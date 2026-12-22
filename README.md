@@ -107,6 +107,13 @@ it is running, and 50 GB or 10% of the drive once its disk is full. Change the n
 A VM that would break one is only created if you confirm a warning, and one that cannot fit is refused. VMs stay
 small unless plenty is free, packages come from a fixed list, and the model writes no commands.
 
+## Credits
+
+Some command questions adapt tasks and commands from [tldr-pages](https://github.com/tldr-pages/tldr), by the
+tldr-pages team and contributors, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the header of
+`src/VeyraLabs.Api/Questions/commands.txt`. Review scheduling follows
+[py-fsrs](https://github.com/open-spaced-repetition/py-fsrs) (MIT).
+
 ## Security
 
 VeyraLabs is a single-user tool for your own computer.

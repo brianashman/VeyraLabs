@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using VeyraLabs.Api;
 using VeyraLabs.Api.Ai;
+using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Questions;
 using VeyraLabs.Api.Services;
@@ -38,6 +40,57 @@ public sealed class QuestionTests : IDisposable
             Assert.InRange(q.Difficulty, 1, 3);
         }
         Assert.True(QuestionBank.All.Length >= 150);
+    }
+
+    [Fact]
+    public void Command_questions_are_credited()
+    {
+        Assert.True(QuestionBank.All.Count(q => q.Id.StartsWith("bank.tldr-")) >= 40);
+        using var stream = typeof(QuestionBank).Assembly.GetManifestResourceStream("questions-commands.txt")!;
+        var header = new StreamReader(stream).ReadToEnd();
+        Assert.Contains("tldr-pages", header);
+        Assert.Contains("CC BY 4.0", header);
+    }
+
+    [Fact]
+    public void The_schedule_agrees_with_the_reference_implementation()
+    {
+        // py-fsrs, tests/test_basic.py, test_memo_state: one miss, then five right answers.
+        var at = new DateTimeOffset(2022, 11, 29, 12, 30, 0, TimeSpan.Zero);
+        Memory? memory = null;
+        foreach (var (correct, days) in new[] { (false, 0), (true, 0), (true, 1), (true, 3), (true, 8), (true, 21) })
+            memory = ReviewSchedule.After(memory, correct, false, at = at.AddDays(days));
+        Assert.Equal(53.62691, memory!.Stability, 1e-4);
+        Assert.Equal(6.3574867, memory.Difficulty, 1e-4);
+    }
+
+    [Fact]
+    public void Right_answers_space_reviews_out_and_a_miss_brings_one_back()
+    {
+        var at = DateTimeOffset.UnixEpoch;
+        var first = ReviewSchedule.After(null, true, false, at);
+        var second = ReviewSchedule.After(first, true, false, first.Due);
+        Assert.True(second.Due - second.LastSeen > first.Due - first.LastSeen);
+        // A hint counts for less.
+        Assert.True(ReviewSchedule.After(first, true, true, first.Due).Due < second.Due);
+        var missed = ReviewSchedule.After(second, false, false, second.Due);
+        Assert.Equal((second.Due, true), (missed.Due, missed.Missed));
+        Assert.True(missed.Stability < second.Stability);
+    }
+
+    [Fact]
+    public async Task Reviews_that_are_due_come_first()
+    {
+        var store = _app.Services.GetRequiredService<Store>();
+        var old = QuestionBank.All.Where(q => q.Skill == "storage").Take(2).ToArray();
+        // One answered long ago, so it is due, and one just now, so it is not.
+        foreach (var (q, at) in new[] { (old[0], DateTimeOffset.UtcNow.AddDays(-60)), (old[1], DateTimeOffset.UtcNow) })
+            store.AddQuestionAnswer(new(q.Id, q.Skill, q.Difficulty, true, at, q.Prompt, q.Answer, q.Answer, "built-in"));
+
+        var set = await Set("storage");
+        Assert.Equal(1, set.Due);
+        Assert.Equal((old[0].Id, "Due for review"), (set.Questions[0].Id, set.Questions[0].Reason));
+        Assert.DoesNotContain(set.Questions, q => q.Id == old[1].Id);
     }
 
     [Fact]
