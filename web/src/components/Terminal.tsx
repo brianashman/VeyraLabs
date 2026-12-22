@@ -4,6 +4,7 @@ import { Terminal as Xterm } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import { RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { registerTerminal, terminalSelectionChanged } from '../lib/labContext'
 import { usePrefs } from '../lib/prefs'
 import { terminalSchemes } from '../lib/terminal'
 import { Button, cn } from './ui'
@@ -48,6 +49,23 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
       return true
     })
 
+    // The lab partner may read the latest lines and the selection, only when the learner asks it something.
+    const unregister = registerTerminal({
+      host: host.current!,
+      selection: () => term.getSelection(),
+      lines: () => {
+        const buffer = term.buffer.active
+        const end = buffer.baseY + buffer.cursorY
+        let text = ''
+        for (let y = Math.max(0, end - 39); y <= end; y++) {
+          const line = buffer.getLine(y)
+          if (line) text += (line.isWrapped || !text ? '' : '\n') + line.translateToString(true)
+        }
+        return text.trim()
+      },
+    })
+    term.onSelectionChange(terminalSelectionChanged)
+
     let disposed = false
     const connection: HubConnection = new HubConnectionBuilder().withUrl('/hubs/terminal').configureLogging(LogLevel.Warning).build()
     const send = (method: string, ...args: unknown[]) => {
@@ -82,6 +100,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
 
     return () => {
       disposed = true
+      unregister()
       observer.disconnect()
       void started.finally(() => connection.stop())
       term.dispose()

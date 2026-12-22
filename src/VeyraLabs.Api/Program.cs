@@ -28,6 +28,7 @@ builder.Services.AddSingleton<AttemptService>();
 builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<AiClient>();
 builder.Services.AddSingleton<Tutor>();
+builder.Services.AddSingleton<Helper>();
 builder.Services.AddSingleton<Studio>();
 builder.Services.AddSingleton<LocalModels>();
 builder.Services.AddSingleton<JobLog>();
@@ -230,10 +231,17 @@ api.MapGet("/ai/status", async (Store store, AiClient ai, CancellationToken canc
     catch (LabException e) { return new AiStatus(false, e.Message); }
 });
 api.MapPost("/attempts/{id}/review", (string id, Tutor tutor, CancellationToken cancel) => tutor.ReviewAsync(id, cancel));
-api.MapPost("/attempts/{id}/chat", async (string id, TextRequest r, Tutor tutor, HttpContext context) =>
+api.MapPost("/attempts/{id}/chat", (string id, TextRequest r, Tutor tutor, HttpContext context) =>
+    StreamText(context, tutor.ChatAsync(id, r.Text, context.RequestAborted)));
+api.MapGet("/helper/context", (string? attemptId, Helper helper) => helper.Context(attemptId));
+api.MapPost("/helper/chat", (HelperRequest r, Helper helper, HttpContext context) =>
+    StreamText(context, helper.AskAsync(r, context.RequestAborted)));
+
+// Sends a model's words as they arrive.
+static async Task StreamText(HttpContext context, IAsyncEnumerable<string> words)
 {
     var cancel = context.RequestAborted;
-    await using var reply = tutor.ChatAsync(id, r.Text, cancel).GetAsyncEnumerator(cancel);
+    await using var reply = words.GetAsyncEnumerator(cancel);
     // Wait for the first words before answering, so failures still arrive as ordinary errors.
     var more = await reply.MoveNextAsync();
     context.Response.ContentType = "text/plain; charset=utf-8";
@@ -250,7 +258,7 @@ api.MapPost("/attempts/{id}/chat", async (string id, TextRequest r, Tutor tutor,
     {
         context.Abort(); // the browser sees a broken stream, not a silently shortened answer
     }
-});
+}
 
 api.MapVms();
 api.MapGet("/activity", (JobLog log) => log.List());
@@ -365,6 +373,8 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(AiView))]
     [JsonSerializable(typeof(AiModels))]
     [JsonSerializable(typeof(Review))]
+    [JsonSerializable(typeof(HelperRequest))]
+    [JsonSerializable(typeof(HelperContext))]
     [JsonSerializable(typeof(TutorMessage[]))]
     [JsonSerializable(typeof(ModelCapabilities))]
     [JsonSerializable(typeof(ModelList))]
