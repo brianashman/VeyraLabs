@@ -7,7 +7,7 @@ using VeyraLabs.Api.Services;
 namespace VeyraLabs.Api.Investigations;
 
 public sealed record InvestigationSummary(string Id, string Title, string Teaser, int Difficulty, int EstimatedMinutes,
-    int Attempts, bool Solved, int? BestScore, string? OpenAttemptId);
+    int Attempts, bool Solved, int? BestScore, string? OpenAttemptId, string[] Skills);
 public sealed record InvestigationList(bool Available, InvestigationSummary[] Investigations);
 
 public sealed record QuestionView(string Id, string Prompt, string Type, CaseOption[] Options, string[] Hints, int HintCount);
@@ -39,7 +39,7 @@ public sealed partial class InvestigationService(Store store, CaseStore cases, I
         {
             var done = all[k.ExerciseId].Where(a => a.Status == "completed").ToList();
             return new InvestigationSummary(k.ExerciseId, k.Title, k.Teaser, k.Difficulty, k.Minutes, done.Count,
-                done.Any(a => a.Resolved), done.Max(a => a.Score), all[k.ExerciseId].LastOrDefault(a => a.Status == "active")?.Id);
+                done.Any(a => a.Resolved), done.Max(a => a.Score), all[k.ExerciseId].LastOrDefault(a => a.Status == "active")?.Id, k.Skills);
         }).ToArray());
     }
 

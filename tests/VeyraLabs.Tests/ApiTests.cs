@@ -177,6 +177,9 @@ public sealed class ApiTests : IDisposable
         var json = await _http.GetStringAsync("/api/exercises");
         Assert.DoesNotContain("rootCause", json);
         Assert.DoesNotContain("hints", json);
-        Assert.DoesNotContain("permissions", json);
+        Assert.DoesNotContain("takeaways", json);
+        // Skills are listed per kind of problem, so two problems of a kind with different faults show the same ones.
+        var list = (await _http.GetFromJsonAsync<ExerciseSummary[]>("/api/exercises"))!;
+        Assert.Equal(list.Single(e => e.Id == "inventory-offline").Skills, list.Single(e => e.Id == "inventory-degraded").Skills);
     }
 }

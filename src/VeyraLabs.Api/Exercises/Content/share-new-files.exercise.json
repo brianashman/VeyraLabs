@@ -49,7 +49,8 @@
       "label": "{user} can still add files",
       "args": {
         "user": "{user}"
-      }
+      },
+      "collateral": true
     },
     {
       "id": "private",
@@ -64,5 +65,9 @@
     "Look up the setgid bit on directories.",
     "sudo chmod g+s /srv/reports"
   ],
-  "rootCause": "The setgid bit was missing from /srv/reports, so each new file took its creator's own group. chmod g+s makes new files inherit the reports group."
+  "rootCause": "The setgid bit was missing from /srv/reports, so each new file took its creator's own group. chmod g+s makes new files inherit the reports group.",
+  "takeaways": [
+    "A new file takes its creator's primary group unless the folder has the setgid bit.",
+    "Test as the affected person: sudo -u NAME command."
+  ]
 }

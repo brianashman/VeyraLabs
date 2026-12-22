@@ -43,6 +43,9 @@ Search in plain words ("a short one about backups I have not solved"): your loca
 one the search matches words. Filter by difficulty, time and command, and filter **History** by when you did them.
 Commands are listed by kind of problem, so a filter does not give the fault away.
 
+Each problem lists the broad skills it can use before you start. After you submit, **Skills learned** shows what you
+practised, how each skill level moved and what is worth remembering.
+
 ## Make your own exercises
 
 Open **Create** and describe what you want to practice. The local model picks from the faults the lab knows how to

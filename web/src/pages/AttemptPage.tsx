@@ -2,8 +2,9 @@ import { Check, Loader2, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Celebration, Score, reveal } from '../components/visuals'
+import SkillsLearned from '../components/SkillsLearned'
 import { Alert, Badge, Button, Difficulty, Loading, cn } from '../components/ui'
-import { post, skillName, useApi, when, type Attempt } from '../lib/api'
+import { post, useApi, when, type Attempt } from '../lib/api'
 import RestoreButton from '../components/RestoreButton'
 import SaveControls from '../components/SaveControls'
 import SessionControls from '../components/SessionControls'
@@ -118,9 +119,7 @@ export default function AttemptPage() {
             <p className="reading mt-1">{attempt.debrief.rootCause}</p>
             <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
             <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
-            <h3 className="mt-6 font-serif text-lg font-semibold">What this trained</h3>
-            <ul className="mt-1 list-disc pl-5">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
-            <div className="mt-3 flex flex-wrap gap-1.5">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
+            <SkillsLearned attempt={attempt} />
           </div>
         )}
 

@@ -29,6 +29,8 @@ public sealed record ExerciseDefinition
     public required CheckSpec[] Checks { get; init; }
     public required string[] Hints { get; init; }
     public required string RootCause { get; init; }
+    /// <summary>What is worth remembering, shown only after submission.</summary>
+    public string[] Takeaways { get; init; } = [];
 }
 
 public sealed record StepSpec

@@ -14,6 +14,8 @@ const starters = [
   'A beginner problem about services that do not survive a reboot',
   'Something with file permissions, medium difficulty',
   'A hard one that mixes networking and two other faults',
+  'A shared folder that someone cannot use',
+  'A nightly backup that has gone wrong',
 ]
 
 export default function CreatePage() {

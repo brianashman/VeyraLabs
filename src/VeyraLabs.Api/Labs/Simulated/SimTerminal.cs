@@ -9,7 +9,15 @@ public sealed class SimulatedLab : ILab
     public Action? Changed { get; set; }
 
     public Task<string[]> RunChecksAsync(IReadOnlyList<string> commands, CancellationToken cancel) =>
-        Task.FromResult(commands.Select(c => new SimCommands(Machine).Run(c, "root").Output).ToArray());
+        Task.FromResult(commands.Select(c => new SimCommands(Copy()).Run(c, "root").Output).ToArray());
+
+    // Checks look at a copy, so that running them leaves no trace for the learner to trip over.
+    private SimMachine Copy()
+    {
+        var copy = new SimMachine();
+        lock (Machine.Gate) copy.Import(Machine.Export());
+        return copy;
+    }
 
     public Task<ITerminalSession> OpenTerminalAsync(int columns, int rows, Action<string> output, Action closed, CancellationToken cancel) =>
         Task.FromResult<ITerminalSession>(new SimTerminal(Machine, columns, rows, output, closed, Changed));

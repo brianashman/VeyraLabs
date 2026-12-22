@@ -7,7 +7,7 @@ import { Fold, Hint } from '../components/disclosure'
 import Investigations from '../components/Investigations'
 import ProblemSearch from '../components/ProblemSearch'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
-import { difficultyName, post, request, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
+import { difficultyName, post, request, skillName, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
 
 export default function ProblemsPage() {
   const { data, error, reload } = useApi<Exercise[]>('/api/exercises')
@@ -150,6 +150,7 @@ export default function ProblemsPage() {
                     <Fold id={`problem.${exercise.id}`} title="Description" titleClassName="text-sm" className="mt-2">
                       <p className="reading">{exercise.ticket}</p>
                     </Fold>
+                    <p className="mt-2 text-sm text-muted"><span className="font-semibold">Skills:</span> {exercise.skills.map(skillName).join(', ')}</p>
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                       <p className="text-sm text-muted"><span className="font-semibold">You should know:</span> {exercise.prerequisites.join(', ')}</p>
                       <div className="flex flex-wrap gap-2">
@@ -185,6 +186,7 @@ export default function ProblemsPage() {
 
       <Modal open={!!chosen} onClose={() => !busy && setChosen(undefined)} title={chosen?.title ?? ''} description="Choose where to work.">
         <div className="space-y-4">
+          {chosen && <p className="text-sm"><span className="font-semibold">Skills you will practise:</span> {chosen.skills.map(skillName).join(', ')}</p>}
           <label className="block font-semibold">
             Environment
             <select className="mt-1 font-normal" value={labId} onChange={(e) => { setLabId(e.target.value); setApproved(false) }} disabled={busy}>

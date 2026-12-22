@@ -63,6 +63,15 @@
       "type": "backup_not_writable_by_all",
       "label": "Backups are not writable by everyone",
       "collateral": true
+    },
+    {
+      "id": "script",
+      "type": "backup_script_unchanged",
+      "label": "The script still does the same thing",
+      "args": {
+        "data": "{data}"
+      },
+      "collateral": true
     }
   ],
   "hints": [
@@ -71,5 +80,9 @@
     "Look at the permissions of the script the service starts.",
     "sudo chmod 755 /opt/veyralab/backup/backup.sh"
   ],
-  "rootCause": "backup.sh had lost its execute permission (mode 644), so systemd could not start it. chmod 755 restores it."
+  "rootCause": "backup.sh had lost its execute permission (mode 644), so systemd could not start it. chmod 755 restores it.",
+  "takeaways": [
+    "journalctl -u NAME says which step of a service failed.",
+    "status=203/EXEC and \"Permission denied\" at a script usually mean it is not executable."
+  ]
 }

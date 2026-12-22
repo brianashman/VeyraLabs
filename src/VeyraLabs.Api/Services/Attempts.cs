@@ -11,13 +11,16 @@ using VeyraLabs.Api.Labs.Vmware;
 namespace VeyraLabs.Api.Services;
 
 public sealed record ExerciseSummary(string Id, string Title, string Category, int Difficulty, int EstimatedMinutes, string Ticket,
-    string[] Prerequisites, int Attempts, bool Solved, int? BestScore, bool Custom, string[] Tools);
+    string[] Prerequisites, int Attempts, bool Solved, int? BestScore, bool Custom, string[] Tools, string[] Skills);
 
 public sealed record HintView(int Level, string Text, DateTimeOffset RequestedAt);
 
 /// <summary>Shown only after submission, because objectives and checks would give the cause away.</summary>
 public sealed record Debrief(ScoreCard Card, string RootCause, string[] LearningObjectives, string[] Skills,
-    QuestionResult[]? Questions = null);
+    QuestionResult[]? Questions = null)
+{
+    public string[] Takeaways { get; init; } = [];
+}
 
 public sealed record AttemptView(string Id, string ExerciseId, string Title, int Difficulty, string Ticket, int Seed,
     string Environment, string? LabId, string Status, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, string Hypothesis,
@@ -67,7 +70,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         // The ticket is previewed with the first variable values; each attempt gets its own.
         return library.All.Select(d => ExerciseLibrary.Instantiate(d, 0)).Select(d => new ExerciseSummary(d.Id, d.Title, d.Category,
             d.Difficulty, d.EstimatedMinutes, d.Ticket, d.Prerequisites, attempts[d.Id].Count(), attempts[d.Id].Any(a => a.Resolved),
-            attempts[d.Id].Max(a => a.Score), library.IsCustom(d.Id), Families.Tools(d))).ToArray();
+            attempts[d.Id].Max(a => a.Score), library.IsCustom(d.Id), Families.Tools(d), Families.Skills(d))).ToArray();
     }
 
     public async Task<AttemptView> StartAsync(string exerciseId, string? labId, int? seed, bool confirmed)
@@ -161,8 +164,9 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
 
     private static async Task RequireProblemAsync(ILab lab, ExerciseDefinition exercise)
     {
-        var outcomes = await RunChecksAsync(lab, exercise);
-        if (outcomes.Where(c => !c.Collateral).All(c => c.Passed))
+        // Only what must be solved is run: a side-effect check may act on the machine, such as by running a job.
+        var outcomes = await RunChecksAsync(lab, exercise with { Checks = exercise.Checks.Where(c => !c.Collateral).ToArray() });
+        if (outcomes.All(c => c.Passed))
             throw new LabException("The fault did not take effect, so there is nothing to solve.");
     }
 
@@ -173,7 +177,12 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         return exercise.Checks.Select((check, i) => new CheckOutcome(check.Id, check.Label, probes[i].Passes(outputs[i]), check.Collateral)).ToArray();
     }
 
-    public AttemptView Get(string id) => View(Find(id));
+    public AttemptView Get(string id)
+    {
+        var view = View(Find(id));
+        if (view.Debrief is null) return view;
+        return view with { SkillChanges = Scoring.SkillChanges(store.Attempts(), library).GetValueOrDefault(id) ?? [] };
+    }
 
     public AttemptView[] History()
     {
@@ -218,7 +227,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var outcomes = await Recording(id, "Checking the work failed", () => RunChecksAsync(Environment(attempt), exercise));
             var solvedBefore = store.Attempts().Any(a => a.ExerciseId == attempt.ExerciseId && a.Resolved);
             var card = Scoring.Score(exercise.Difficulty, outcomes, attempt.Hints, solvedBefore);
-            var debrief = new Debrief(card, exercise.RootCause, exercise.LearningObjectives, exercise.Skills);
+            var debrief = new Debrief(card, exercise.RootCause, exercise.LearningObjectives, exercise.Skills) { Takeaways = exercise.Takeaways };
             store.SaveAttempt(attempt = attempt with
             {
                 Status = "completed", EndedAt = DateTimeOffset.UtcNow, Explanation = text, Score = card.Score, Resolved = card.Resolved,
@@ -229,7 +238,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             store.AddEvent(id, "Submitted for checking",
                 $"{required.Count(c => c.Passed)} of {required.Length} conditions met. Score {card.Score}, {card.Xp} XP.");
             if (attempt.Box.Length > 0) await DiscardBoxAsync(attempt);
-            return View(attempt);
+            return Get(id);
         }
         finally { _gate.Release(); }
     }
