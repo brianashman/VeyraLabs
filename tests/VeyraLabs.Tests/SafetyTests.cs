@@ -56,7 +56,8 @@ public sealed class VmSafetyTests : IDisposable
     {
         _vmx = Path.Combine(_directory, "lab.vmx");
         File.WriteAllText(_vmx, Safe);
-        _labs = new VmwareLabs(_vmrun, _ssh, new Store(Path.Combine(_directory, "db.sqlite")), a => a.Equals(IPAddress.Parse("192.168.50.10")));
+        _labs = new VmwareLabs(_vmrun, _ssh, new Store(Path.Combine(_directory, "db.sqlite")), a => a.Equals(IPAddress.Parse("192.168.50.10")))
+            { PollInterval = TimeSpan.Zero };
     }
 
     public void Dispose() => Directory.Delete(_directory, true);
@@ -111,7 +112,19 @@ public sealed class VmSafetyTests : IDisposable
         await _labs.PrepareAsync(lab, Exercise(), true, CancellationToken.None);
         Assert.Equal(3, _ssh.Commands.Count(c => c == "sudo -n bash -s"));
         await _labs.RestoreAsync(lab, true, CancellationToken.None);
-        Assert.Equal(["snapshot", "revertToSnapshot", "start"], _vmrun.Calls.Where(c => c != "listSnapshots"));
+        // The snapshot is taken with the VM shut down, then the VM is started again.
+        Assert.Equal(["list", "snapshot", "start", "revertToSnapshot", "start"], _vmrun.Calls.Where(c => c != "listSnapshots"));
+        Assert.Contains("sudo -n systemctl poweroff", _ssh.Commands);
+    }
+
+    [Fact]
+    public async Task Only_one_vm_task_runs_at_a_time()
+    {
+        var lab = await Register();
+        using var running = _labs.Activity.Begin("Saving the snapshot.");
+        var refused = await Assert.ThrowsAsync<LabException>(() => _labs.PrepareAsync(lab, Exercise(), true, CancellationToken.None));
+        Assert.Equal(409, refused.Status);
+        Assert.Contains("Saving the snapshot", refused.Message);
     }
 
     [Fact]

@@ -90,7 +90,12 @@ public sealed class Vmrun(IConfiguration configuration) : IVmrun
         limit.CancelAfter(TimeSpan.FromMinutes(5));
         var output = process.StandardOutput.ReadToEndAsync(limit.Token);
         var error = process.StandardError.ReadToEndAsync(limit.Token);
-        await process.WaitForExitAsync(limit.Token);
+        try { await process.WaitForExitAsync(limit.Token); }
+        catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+        {
+            process.Kill();
+            throw new LabException($"vmrun {args[0]} did not finish within 5 minutes. Check the VM in VMware.");
+        }
         if (process.ExitCode != 0) throw new LabException($"vmrun {args[0]} failed: {(await output).Trim()} {(await error).Trim()}");
         return await output;
     }

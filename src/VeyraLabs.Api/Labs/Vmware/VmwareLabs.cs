@@ -11,6 +11,8 @@ namespace VeyraLabs.Api.Labs.Vmware;
 /// </summary>
 public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store store, Func<IPAddress, bool> onHostOnlyNetwork)
 {
+    public LabActivity Activity { get; } = new();
+    public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(3);
     public const string Snapshot = "veyralab-baseline";
     public const string Marker = "/etc/veyralab/authorized-lab";
 
@@ -58,10 +60,56 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
     public async Task CreateSnapshotAsync(LabRecord lab, bool confirmed, CancellationToken cancel)
     {
         RequireConfirmation(confirmed);
-        using var _ = await ConnectVerifiedAsync(lab, cancel);
-        if ((await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(Snapshot))
-            throw new LabException($"The snapshot '{Snapshot}' already exists. It is never overwritten.");
-        await vmrun.RunAsync(cancel, "snapshot", lab.VmxPath, Snapshot);
+        using var task = Activity.Begin("Checking the VM.");
+        using (var connection = await ConnectVerifiedAsync(lab, cancel))
+        {
+            if ((await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(Snapshot))
+                throw new LabException($"The snapshot '{Snapshot}' already exists. It is never overwritten.");
+            // A snapshot of a running VM also saves its memory, which is slow and can leave VMware hanging.
+            Activity.Step("Shutting the VM down.");
+            try { await connection.RunAsync("sudo -n systemctl poweroff", cancel); }
+            catch (Exception e) when (e is not OperationCanceledException) { } // the connection often drops first
+        }
+        await WaitForPowerOffAsync(lab, cancel);
+        try
+        {
+            Activity.Step("Saving the snapshot.");
+            await vmrun.RunAsync(cancel, "snapshot", lab.VmxPath, Snapshot);
+        }
+        finally
+        {
+            Activity.Step("Starting the VM again.");
+            await vmrun.RunAsync(cancel, "start", lab.VmxPath, "nogui");
+        }
+        await WaitForGuestAsync(lab, cancel);
+    }
+
+    private async Task WaitForPowerOffAsync(LabRecord lab, CancellationToken cancel)
+    {
+        for (var i = 0; i < 40; i++)
+        {
+            var running = (await vmrun.RunAsync(cancel, "list")).Split('\n', StringSplitOptions.TrimEntries);
+            if (!running.Contains(lab.VmxPath, StringComparer.OrdinalIgnoreCase)) return;
+            await Task.Delay(PollInterval, cancel);
+        }
+        throw new LabException("The VM did not shut down. Shut it down in VMware, start it, and try again.");
+    }
+
+    private async Task WaitForGuestAsync(LabRecord lab, CancellationToken cancel)
+    {
+        Activity.Step("Waiting for the VM to finish starting.");
+        for (var i = 0; ; i++)
+        {
+            try
+            {
+                using var connection = await ConnectVerifiedAsync(lab, cancel);
+                return;
+            }
+            catch (LabException) when (i < 40)
+            {
+                await Task.Delay(PollInterval, cancel);
+            }
+        }
     }
 
     public async Task PrepareAsync(LabRecord lab, ExerciseDefinition exercise, bool confirmed, CancellationToken cancel, Action? changing = null)
@@ -69,10 +117,12 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         RequireConfirmation(confirmed);
         // Build every script before touching the VM, so an invalid definition changes nothing.
         var scripts = exercise.Operations.Select(OperationCatalog.ToScript).ToArray();
+        using var task = Activity.Begin("Checking the VM and its snapshot.");
         if (!(await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(Snapshot))
             throw new LabException($"No '{Snapshot}' snapshot. Create a recovery snapshot before preparing an exercise.");
         using var connection = await ConnectVerifiedAsync(lab, cancel);
         changing?.Invoke(); // from here on the VM may differ from its snapshot
+        Activity.Step("Setting up the exercise on the VM.");
         foreach (var script in scripts)
         {
             var result = await connection.RunAsync("sudo -n bash -s", cancel, script + "\n");
@@ -84,12 +134,15 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
     public async Task RestoreAsync(LabRecord lab, bool confirmed, CancellationToken cancel)
     {
         RequireConfirmation(confirmed);
+        using var task = Activity.Begin("Reverting the VM to its snapshot.");
         if (!(await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(Snapshot))
             throw new LabException($"No '{Snapshot}' snapshot to restore. Restore the VM manually in VMware.");
         await vmrun.RunAsync(cancel, "revertToSnapshot", lab.VmxPath, Snapshot);
         // The snapshot carries its own VM settings; check them before powering on.
         RequireSafe(lab.VmxPath);
+        Activity.Step("Starting the VM.");
         await vmrun.RunAsync(cancel, "start", lab.VmxPath, "nogui");
+        await WaitForGuestAsync(lab, cancel);
     }
 
     private static VmInspection RequireSafe(string vmxPath)

@@ -34,7 +34,7 @@ Needs VMware Workstation, the Windows OpenSSH client, and an **Ubuntu Server** V
    The script (`deploy/lab-vm-setup.sh`) creates a `veyralab` user with passwordless sudo, so use a disposable VM only.
 3. Power off, set the VM's network adapter to **Host-only**, turn shared folders off, and power on.
 4. In Settings, pick the VM from the list (or give its `.vmx` path), check safety, **Detect** or type its IP address, and register.
-5. Create the baseline snapshot.
+5. Create the baseline snapshot. VeyraLabs shuts the VM down for it and starts it again, because saving a running VM's memory can take many minutes.
 
 VeyraLabs refuses bridged or NAT adapters and shared folders. Before every change it confirms the
 machine is the registered VM (SSH host key, network adapter address, machine id and a marker file),

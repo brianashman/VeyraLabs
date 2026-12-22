@@ -9,7 +9,7 @@ export type Attempt = {
   startedAt: string; endedAt: string | null; hypothesis: string; explanation: string
   hints: { level: number; text: string; requestedAt: string }[]; hintCount: number
   environmentAvailable: boolean; needsRestore: boolean; debrief: Debrief | null
-  review: Review | null; tutor: { role: string; content: string }[]
+  review: Review | null; tutor: { role: string; content: string }[]; failure: string
 }
 export type Review = { verdict: string; causeScore: number; strengths: string; gaps: string; nextStep: string; model: string }
 export type Exercise = {

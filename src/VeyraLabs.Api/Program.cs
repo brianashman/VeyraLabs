@@ -84,6 +84,7 @@ api.MapPost("/system/ssh-key", async (CancellationToken cancel) =>
 });
 
 api.MapGet("/labs", (Store store) => store.Labs().ToArray());
+api.MapGet("/labs/progress", (VmwareLabs labs) => labs.Activity.Status);
 api.MapPost("/labs/inspect", async (InspectRequest r, VmwareLabs labs, IVmrun vmrun, CancellationToken cancel) =>
 {
     var inspection = VmxInspector.Inspect(r.VmxPath.Trim().Trim('"'));
@@ -227,6 +228,7 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(AttemptView[]))]
     [JsonSerializable(typeof(Debrief))]
     [JsonSerializable(typeof(LabCheck))]
+    [JsonSerializable(typeof(LabStatus))]
     [JsonSerializable(typeof(GuestAddress))]
     [JsonSerializable(typeof(AiStatus))]
     [JsonSerializable(typeof(DiscoveredVm[]))]

@@ -4,6 +4,7 @@ import { Difficulty, Loading, Page, Section, cn } from '../components/ui'
 import { useApi, type Attempt } from '../lib/api'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+const statusLabel = { preparing: 'Setting up', active: 'In progress', completed: 'Checked', abandoned: 'Given up', failed: 'Setup failed' }
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { timeStyle: 'short' })
 
 export default function HistoryPage() {
@@ -32,9 +33,15 @@ export default function HistoryPage() {
                     <span className={cn('font-semibold whitespace-nowrap', a.debrief.card.resolved ? 'text-good' : 'text-warn')}>
                       {a.debrief.card.resolved ? 'Resolved' : 'Unresolved'} · <span className="tabular-nums">{a.debrief.card.score}</span>
                     </span>
-                  ) : <span className="text-muted capitalize">{a.status}</span>}
+                  ) : <span className={cn('whitespace-nowrap', a.status === 'failed' ? 'font-semibold text-bad' : 'text-muted')}>{statusLabel[a.status]}</span>}
                   {a.needsRestore && <RestoreButton attempt={a} onRestored={reload} />}
                 </div>
+                {a.status === 'failed' && (
+                  <p className="text-sm sm:col-span-2 sm:col-start-2">
+                    <b>VeyraLabs could not set up this exercise.</b> {a.failure || 'The reason was not recorded.'}{' '}
+                    <span className="text-muted">This does not count against your skills or XP.</span>
+                  </p>
+                )}
               </li>
             ))}
           </ul>

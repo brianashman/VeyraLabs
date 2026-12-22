@@ -150,6 +150,9 @@ export default function AttemptPage() {
 
         <div className="mt-6 space-y-3 empty:hidden">
           <Alert>{failure}</Alert>
+          {attempt.status === 'failed' && (
+            <Alert>VeyraLabs could not set up this exercise. {attempt.failure || 'The reason was not recorded.'} This does not count against your skills or XP.</Alert>
+          )}
           {attempt.needsRestore && <RestoreButton attempt={attempt} onRestored={setData} />}
           {!active && (
             <div className="flex flex-wrap gap-2">

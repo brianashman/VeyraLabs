@@ -28,6 +28,8 @@ public sealed record AttemptRecord
     public int Xp { get; init; }
     public string ResultJson { get; init; } = "";
     public bool NeedsRestore { get; init; }
+    /// <summary>Why the environment could not be set up, for failed attempts.</summary>
+    public string Failure { get; init; } = "";
 }
 
 public sealed record HintRecord(string AttemptId, int Level, DateTimeOffset RequestedAt);
@@ -59,16 +61,20 @@ public sealed class Store
             CREATE TABLE IF NOT EXISTS tutor_messages(seq INTEGER PRIMARY KEY AUTOINCREMENT, attempt_id TEXT NOT NULL,
                 role TEXT NOT NULL, content TEXT NOT NULL, at TEXT NOT NULL);
             """);
+        // Added after the first release, so existing databases gain it here.
+        if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("failure"))
+            Execute("ALTER TABLE attempts ADD COLUMN failure TEXT NOT NULL DEFAULT ''");
     }
 
     public void SaveAttempt(AttemptRecord a) => Execute("""
-        INSERT INTO attempts VALUES($id,$ex,$ver,$seed,$lab,$status,$start,$end,$hyp,$exp,$hints,$score,$resolved,$xp,$result,$restore)
+        INSERT INTO attempts VALUES($id,$ex,$ver,$seed,$lab,$status,$start,$end,$hyp,$exp,$hints,$score,$resolved,$xp,$result,$restore,$failure)
         ON CONFLICT(id) DO UPDATE SET status=$status, ended_at=$end, hypothesis=$hyp, explanation=$exp, hints=$hints,
-            score=$score, resolved=$resolved, xp=$xp, result_json=$result, needs_restore=$restore
+            score=$score, resolved=$resolved, xp=$xp, result_json=$result, needs_restore=$restore, failure=$failure
         """,
         ("$id", a.Id), ("$ex", a.ExerciseId), ("$ver", a.ExerciseVersion), ("$seed", a.Seed), ("$lab", a.LabId), ("$status", a.Status),
         ("$start", Text(a.StartedAt)), ("$end", a.EndedAt is { } end ? Text(end) : null), ("$hyp", a.Hypothesis), ("$exp", a.Explanation),
-        ("$hints", a.Hints), ("$score", a.Score), ("$resolved", a.Resolved), ("$xp", a.Xp), ("$result", a.ResultJson), ("$restore", a.NeedsRestore));
+        ("$hints", a.Hints), ("$score", a.Score), ("$resolved", a.Resolved), ("$xp", a.Xp), ("$result", a.ResultJson), ("$restore", a.NeedsRestore),
+        ("$failure", a.Failure));
 
     public AttemptRecord? FindAttempt(string id) => Query("SELECT * FROM attempts WHERE id=$id", ReadAttempt, ("$id", id)).FirstOrDefault();
 
