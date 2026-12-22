@@ -1,7 +1,8 @@
 import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import ConfirmButton from '../components/ConfirmButton'
+import AddProblem from '../components/AddProblem'
+import DeleteProblem from '../components/DeleteProblem'
 import { Hint } from '../components/disclosure'
 import Investigations from '../components/Investigations'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
@@ -10,6 +11,7 @@ import { difficultyName, post, request, useApi, type Attempt, type Exercise, typ
 export default function ProblemsPage() {
   const { data, error, reload } = useApi<Exercise[]>('/api/exercises')
   const { data: labs } = useApi<Lab[]>('/api/labs')
+  const removed = useApi<{ id: string; title: string }[]>('/api/exercises/removed')
   const [level, setLevel] = useState(0)
   const [chosen, setChosen] = useState<Exercise>()
   const [labId, setLabId] = useState('')
@@ -55,6 +57,22 @@ export default function ProblemsPage() {
       setBusy(false)
     }
   }
+  const refresh = () => { reload(); removed.reload() }
+  const remove = async (id: string) => {
+    await request(`/api/exercises/${id}`, 'DELETE')
+    // The filter would otherwise point at a difficulty with nothing left in it.
+    if (data.filter((e) => e.difficulty === level && e.id !== id).length === 0) setLevel(0)
+    refresh()
+  }
+  const restore = async (ids: string[]) => {
+    setFailure('')
+    try {
+      for (const id of ids) await post(`/api/exercises/${id}/restore`)
+    } catch (e) {
+      setFailure((e as Error).message)
+    }
+    refresh()
+  }
   const levels = [...new Set(data.map((e) => e.difficulty))].sort()
   const shown = levels.filter((l) => !level || l === level)
   // Numbers follow the full list, so a problem keeps its number when the list is filtered.
@@ -63,15 +81,19 @@ export default function ProblemsPage() {
   return (
     <Page title="Problems" subtitle="Realistic tickets. Find the cause, fix it, explain it."
       actions={
-        <label className="flex items-center gap-2 text-sm font-semibold text-muted">
-          Difficulty
-          <select className="w-40" value={level} onChange={(e) => setLevel(Number(e.target.value))}>
-            <option value={0}>All</option>
-            {levels.map((l) => <option key={l} value={l}>{difficultyName(l)}</option>)}
-          </select>
-        </label>
+        <div className="flex flex-wrap items-center gap-4">
+          <AddProblem added={refresh} />
+          <label className="flex items-center gap-2 text-sm font-semibold text-muted">
+            Difficulty
+            <select className="w-40" value={level} onChange={(e) => setLevel(Number(e.target.value))}>
+              <option value={0}>All</option>
+              {levels.map((l) => <option key={l} value={l}>{difficultyName(l)}</option>)}
+            </select>
+          </label>
+        </div>
       }>
       <div key={level} className="appear">
+      {data.length === 0 && <p className="reading pb-7">No problems left. Add one, draft one in <Link to="/create" className="link">Create</Link>, or restore a deleted one below.</p>}
       {shown.map((l) => {
         const entries = ordered.filter((e) => e.difficulty === l)
         return (
@@ -93,13 +115,7 @@ export default function ProblemsPage() {
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                       <p className="text-sm text-muted"><span className="font-semibold">You should know:</span> {exercise.prerequisites.join(', ')}</p>
                       <div className="flex flex-wrap gap-2">
-                        {exercise.custom && (
-                          <ConfirmButton variant="ghost" title="Remove this exercise?" confirm="Remove"
-                            description="It leaves Problems. Your history with it is kept, and its Create session can put it back."
-                            action={async () => { await request(`/api/exercises/${exercise.id}`, 'DELETE'); reload() }}>
-                            Remove
-                          </ConfirmButton>
-                        )}
+                        <DeleteProblem title={exercise.title} action={() => remove(exercise.id)} />
                         <Button variant={exercise.solved ? 'secondary' : 'primary'} onClick={() => open(exercise)}>
                           {exercise.attempts ? 'Try again' : 'Take this ticket'}
                         </Button>
@@ -112,7 +128,21 @@ export default function ProblemsPage() {
           </Section>
         )
       })}
-      {!level && <Investigations />}
+      {!level && <Investigations deleted={removed.data?.map((r) => r.id) ?? []} remove={remove} />}
+      {!level && !!removed.data?.length && (
+        <Section title="Deleted" aside="Past results and skills are kept." fold={{ id: 'deleted-problems', summary: `${removed.data.length} deleted` }}>
+          <ul className="divide-y divide-line">
+            {removed.data.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="font-serif">{r.title}</span>
+                <Button variant="secondary" size="sm" onClick={() => restore([r.id])}>Restore</Button>
+              </li>
+            ))}
+          </ul>
+          {removed.data.length > 1 && <Button variant="ghost" size="sm" className="mt-2" onClick={() => restore(removed.data!.map((r) => r.id))}>Restore all</Button>}
+          <Alert>{failure}</Alert>
+        </Section>
+      )}
       </div>
 
       <Modal open={!!chosen} onClose={() => !busy && setChosen(undefined)} title={chosen?.title ?? ''} description="Choose where to work.">

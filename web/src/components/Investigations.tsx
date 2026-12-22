@@ -3,15 +3,18 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { post, useApi, type Attempt } from '../lib/api'
 import type { InvestigationList } from '../lib/investigation'
+import DeleteProblem from './DeleteProblem'
 import { Alert, Button, Difficulty, Section } from './ui'
 
 /** The log investigations on the Problems page. Without Veyra they are shown greyed out, with how to turn them on. */
-export default function Investigations() {
+export default function Investigations({ deleted, remove }: { deleted: string[]; remove: (id: string) => Promise<void> }) {
   const { data, error } = useApi<InvestigationList>('/api/investigations')
   const [busy, setBusy] = useState('')
   const [failure, setFailure] = useState('')
   const navigate = useNavigate()
   if (!data) return <Alert>{error}</Alert>
+  const offered = data.investigations.filter((i) => !deleted.includes(i.id))
+  if (offered.length === 0) return null
 
   const start = async (id: string) => {
     setBusy(id)
@@ -35,7 +38,7 @@ export default function Investigations() {
       )}
       <Alert>{failure}</Alert>
       <ul className="divide-y divide-line">
-        {data.investigations.map((i) => (
+        {offered.map((i) => (
           <li key={i.id} className={data.available ? 'py-5 first:pt-0 last:pb-0' : 'py-5 opacity-55 first:pt-0 last:pb-0'}>
             <h3 className="font-serif text-xl leading-snug font-semibold">{i.title}</h3>
             <p className="mt-1 flex flex-wrap items-center gap-x-4 text-sm text-muted">
@@ -45,6 +48,7 @@ export default function Investigations() {
             </p>
             <p className="reading mt-3">{i.teaser}</p>
             <div className="mt-3 flex flex-wrap justify-end gap-2">
+              <DeleteProblem title={i.title} action={() => remove(i.id)} />
               {i.openAttemptId && <Button onClick={() => navigate(`/attempts/${i.openAttemptId}`)}>Continue</Button>}
               <Button variant={i.openAttemptId || i.solved ? 'secondary' : 'primary'} disabled={!data.available || !!busy} onClick={() => start(i.id)}>
                 {busy === i.id ? <><Loader2 size={16} className="animate-spin" /> Generating the logs…</> : i.openAttemptId || i.attempts ? 'Start a new one' : 'Investigate'}

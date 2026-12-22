@@ -1,4 +1,4 @@
-import { ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-react'
+import { ImagePlus, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import ConfirmButton from '../components/ConfirmButton'
@@ -37,6 +37,12 @@ export default function CreatePage() {
     }
   }
 
+  const forget = (gone: string) => {
+    const left = sessions.data?.filter((s) => s.id !== gone) ?? []
+    sessions.setData(left)
+    if (gone === id) navigate(left[0] ? `/create/${left[0].id}` : '/create', { replace: true })
+  }
+
   if (!sessions.data) return <Loading error={sessions.error} />
 
   return (
@@ -48,19 +54,22 @@ export default function CreatePage() {
           {sessions.data.length > 0 && (
             <ul className="mt-3 max-h-40 divide-y divide-line overflow-y-auto border-y border-line md:max-h-[60vh]">
               {sessions.data.map((s) => (
-                <li key={s.id}>
-                  <Link to={`/create/${s.id}`} aria-current={s.id === id ? 'page' : undefined}
-                    className={cn('block border-l-[3px] transition-colors py-2 pr-1 pl-2.5', s.id === id ? 'border-accent bg-sunk' : 'border-transparent hover:bg-sunk')}>
-                    <span className="line-clamp-2 text-sm leading-snug font-semibold">{s.title}</span>
-                    <span className="text-xs text-muted">{when(s.updatedAt)}</span>
-                  </Link>
-                </li>
+                <SessionRow key={s.id} session={s} current={s.id === id} renamed={sessions.reload} deleted={() => forget(s.id)} />
               ))}
             </ul>
           )}
+          {sessions.data.length > 1 && (
+            <div className="mt-2">
+              <ConfirmButton variant="ghost" size="sm" title="Delete every session?" confirm="Delete all"
+                description={`All ${sessions.data.length} conversations are removed for good. Problems you added stay.`}
+                action={async () => { await request('/api/studio/sessions', 'DELETE'); sessions.setData([]); navigate('/create', { replace: true }) }}>
+                Delete all sessions
+              </ConfirmButton>
+            </div>
+          )}
         </aside>
         {id
-          ? <Conversation key={id} id={id} changed={sessions.reload} removed={() => { sessions.reload(); navigate('/create', { replace: true }) }} />
+          ? <Conversation key={id} id={id} changed={sessions.reload} />
           : <div><p className="reading">No sessions yet. A session keeps one conversation, so you can ask for changes until the exercise is what you want.</p>
               <Button className="mt-4" onClick={create}>Start a session</Button></div>}
       </div>
@@ -68,7 +77,56 @@ export default function CreatePage() {
   )
 }
 
-function Conversation({ id, changed, removed }: { id: string; changed: () => void; removed: () => void }) {
+function SessionRow({ session, current, renamed, deleted }:
+  { session: SessionSummary; current: boolean; renamed: () => void; deleted: () => void }) {
+  const [name, setName] = useState<string>()
+  const [failure, setFailure] = useState('')
+
+  const rename = async (event: FormEvent) => {
+    event.preventDefault()
+    setFailure('')
+    try {
+      await request(`/api/studio/sessions/${session.id}`, 'PUT', { title: name })
+      setName(undefined)
+      renamed()
+    } catch (e) {
+      setFailure((e as Error).message)
+    }
+  }
+
+  if (name !== undefined) {
+    return (
+      <li className="py-2">
+        <form onSubmit={rename} onKeyDown={(e) => e.key === 'Escape' && setName(undefined)}>
+          <input autoFocus required maxLength={80} aria-label="Session name" value={name} onChange={(e) => setName(e.target.value)} />
+          <div className="mt-1 flex gap-2">
+            <Button type="submit" size="sm" disabled={!name.trim()}>Save name</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setName(undefined)}>Cancel</Button>
+          </div>
+        </form>
+        <Alert>{failure}</Alert>
+      </li>
+    )
+  }
+  return (
+    <li className={cn('flex items-center border-l-[3px] transition-colors', current ? 'border-accent bg-sunk' : 'border-transparent hover:bg-sunk')}>
+      <Link to={`/create/${session.id}`} aria-current={current ? 'page' : undefined} className="min-w-0 flex-1 py-2 pr-1 pl-2.5">
+        <span className="line-clamp-2 text-sm leading-snug font-semibold">{session.title}</span>
+        <span className="text-xs text-muted">{when(session.updatedAt)}</span>
+      </Link>
+      <button type="button" className="cursor-pointer p-1.5 text-muted hover:text-ink" title="Rename" onClick={() => setName(session.title)}>
+        <Pencil size={14} aria-hidden /><span className="sr-only">Rename {session.title}</span>
+      </button>
+      <ConfirmButton variant="ghost" size="sm" title="Delete this session?" confirm="Delete session"
+        description={`"${session.title}" is removed for good. Problems you added from it stay.`}
+        action={async () => { await request(`/api/studio/sessions/${session.id}`, 'DELETE'); deleted() }}>
+        <Trash2 size={14} aria-hidden /><span className="sr-only">Delete {session.title}</span>
+      </ConfirmButton>
+    </li>
+  )
+}
+
+function Conversation({ id, changed }: { id: string; changed: () => void }) {
   const session = useApi<Session>(`/api/studio/sessions/${id}`)
   const faults = useApi<{ label: string; category: string }[]>('/api/studio/faults')
   const saved = useApi<{ endpoint: string; model: string }>('/api/ai/settings')
@@ -237,16 +295,6 @@ function Conversation({ id, changed, removed }: { id: string; changed: () => voi
           <Alert>{failure}</Alert>
         </div>
       </form>
-
-      {messages.length > 0 && (
-        <div className="mt-6 flex justify-end">
-          <ConfirmButton variant="ghost" size="sm" title="Delete this session?" confirm="Delete session"
-            description="The conversation is removed. Exercises you added to Problems stay."
-            action={async () => { await request(`/api/studio/sessions/${id}`, 'DELETE'); removed() }}>
-            <Trash2 size={14} aria-hidden /> Delete session
-          </ConfirmButton>
-        </div>
-      )}
     </div>
   )
 }

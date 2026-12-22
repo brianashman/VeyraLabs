@@ -101,3 +101,5 @@ Limits: three scenarios with little variety, and some of Veyra's question wordin
 1. Run Milestone 1 on a real Ubuntu Server VM and fix what that shows.
 2. Finish Milestone 2 as real use shows what is missing.
 3. Run a made exercise on the real VM, then widen the fault catalog.
+
+- Problems can be deleted and restored (built-in and investigations too), and added by hand. Create sessions can be added, renamed and deleted.
