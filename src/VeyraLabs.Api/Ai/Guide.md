@@ -24,7 +24,8 @@ project on that tab makes a new one from the same kinds of part; say what you wa
 ## Questions
 Words: question questions quiz test review practice revise topic multiple choice recall
 Problems has a Questions tab: short multiple-choice questions, chosen from your past problems, mistakes, hints and
-weaker skills; each has a hint, which halves what a right answer adds. A switch there lets a loaded model add questions now and then, at most as often as you choose beside it (every 5 minutes to once a day). Without any history, general questions take turns. Pick a topic or From your history. Right answers raise a skill a little, at most to Capable, and every
+weaker skills; each has a hint, which halves what a right answer adds. A switch there lets a loaded model add questions now and then, at most as often as you choose beside it (every 5 minutes to once a day). Without any history, general questions take turns. Pick a topic or From your history. A skill's score is the share of everything in the app that practises it, so 100 means all of it is done; a question is one
+point, and a problem, project or investigation five per difficulty level. Every
 answer is listed in History. With a model loaded it can set them in new situations; the answers stay the app's own. Questions that
 would give away an open problem are held back.
 

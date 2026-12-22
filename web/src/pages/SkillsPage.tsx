@@ -9,10 +9,14 @@ export default function SkillsPage() {
   const { data, error } = useApi<Dashboard>('/api/dashboard')
   if (!data) return <Loading error={error} />
   return (
-    <Page title="Skills" subtitle="Estimates from what you have actually fixed.">
+    <Page title="Skills" subtitle="How much of everything there is to do you have done.">
       <SectionTabs set="Progress" />
       <Section title="Your skills" aside={data.skills.length > 0 && <>{data.skills.length} practiced so far<Hint about="the four stages">Early is 0 to 24, Developing 25 to 49, Capable 50 to 74, and Strong 75 and up.</Hint></>}>
         {data.skills.length === 0 && <p className="text-muted">Nothing yet. <Link to="/problems" className="link">Submit a problem</Link> to start your profile.</p>}
+        <p className="mb-5 text-sm text-muted">
+          In all there are {data.totals.problems} problems, {data.totals.projects} projects, {data.totals.investigations} investigations
+          and {data.totals.questions} questions. A skill reaches 100 when you have done all of those that practise it.
+        </p>
         <ul className="divide-y divide-line">
           {data.skills.map((s) => (
             <li key={s.skill} className="py-5 first:pt-0">
@@ -22,8 +26,12 @@ export default function SkillsPage() {
               </div>
               <Mastery value={s.proficiency} label={skillName(s.skill)} names />
               <p className="mt-2 text-sm text-muted">
-                {s.attempts > 0 ? `${s.resolved} of ${s.attempts} attempts resolved · ${s.hints} hints used` : 'No problems yet'}
-                {s.questions > 0 && ` · ${s.questionsRight} of ${s.questions} questions right`}{s.lastPracticed && ` · last ${when(s.lastPracticed)}`}
+                {[
+                  s.work > 0 && `${s.solved} of ${s.work} problems, projects and investigations solved`,
+                  s.bank > 0 && `${s.known} of ${s.bank} questions known`,
+                  s.hints > 0 && `${s.hints} hints used`,
+                  s.lastPracticed && `last ${when(s.lastPracticed)}`,
+                ].filter(Boolean).join(' · ')}
               </p>
             </li>
           ))}
@@ -33,9 +41,11 @@ export default function SkillsPage() {
       <AiSummary />
       <Section id="scoring" title="How this is scored">
         <p className="reading">
-          Each skill moves toward a ceiling set by the exercise difficulty (25 per level), in proportion to your score, so one easy win
-          never reads as mastery. An unresolved attempt takes away 15 percent. Repeating a solved exercise counts for much less. A question answered right the first time adds a little (half as much with a hint), never past Capable, and a wrong one takes a
-          little away.
+          A skill's score is the share you have done of everything that practises it. A problem, project or investigation is worth
+          five points per difficulty level, scaled by your best score, and a question is one point, or half with a hint. Getting a
+          question wrong takes its point back, and failing something you had solved halves its points until you solve it again.
+          Items you delete stop counting. New problems and projects you publish raise the total, so a score can dip. AI-reworded
+          questions count as their originals.
         </p>
       </Section>
     </Page>

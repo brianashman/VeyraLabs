@@ -221,7 +221,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     {
         var view = View(Find(id));
         if (view.Debrief is null) return view;
-        return view with { SkillChanges = Scoring.SkillChanges(store.Attempts(), library).GetValueOrDefault(id) ?? [] };
+        return view with { SkillChanges = Scoring.SkillChanges(store.Attempts(), library, store.QuestionAnswers()).GetValueOrDefault(id) ?? [] };
     }
 
     public AttemptView[] History()

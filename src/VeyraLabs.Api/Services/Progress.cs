@@ -10,12 +10,14 @@ public sealed record ScoreLine(string Label, int Points);
 public sealed record ScoreCard(bool Resolved, int Score, int Xp, CheckOutcome[] Checks, ScoreLine[] Breakdown);
 
 public sealed record SkillState(string Skill, int Proficiency, int Attempts, int Resolved, int Hints, DateTimeOffset? LastPracticed,
-    int Questions = 0, int QuestionsRight = 0);
+    int Questions = 0, int QuestionsRight = 0, int Solved = 0, int Work = 0, int Known = 0, int Bank = 0);
+/// <summary>How much there is to do in all.</summary>
+public sealed record ContentTotals(int Problems, int Projects, int Investigations, int Questions);
 public sealed record SkillChange(string Skill, int Before, int After);
 public sealed record Achievement(string Id, string Title, string Description, bool Earned);
 public sealed record Recommendation(string ExerciseId, string Title, string Reason);
 public sealed record Dashboard(int Xp, int Level, int XpIntoLevel, int XpForLevel, int Resolved, int Completed, int StreakDays,
-    int MinutesPracticed, SkillState[] Skills, Achievement[] Achievements, Recommendation? Next);
+    int MinutesPracticed, SkillState[] Skills, Achievement[] Achievements, Recommendation? Next, ContentTotals Totals);
 
 /// <summary>Every number the learner sees comes from these rules, so it can be explained and tested.</summary>
 public static class Scoring
@@ -52,14 +54,33 @@ public static class Scoring
     }
 
     /// <summary>
-    /// Proficiency moves toward a ceiling set by difficulty (25 per level), so easy wins never read as mastery.
-    /// An unresolved attempt takes away 15 percent; a repeat of a solved exercise counts for little.
+    /// A skill's score is the share of everything in the app that practises it: 100 means all of it is done. Problems,
+    /// projects and investigations are worth <see cref="PointsPerLevel"/> points per difficulty level, a question one
+    /// point. Deleted items, and questions a model or your own work produced that have no hand-written original, are
+    /// left out of both sides.
     /// </summary>
     public static SkillState[] Skills(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library, IEnumerable<QuestionAnswer>? answers = null) =>
         Replay(attempts, library, answers).Skills;
 
-    /// <summary>Questions alone never read as more than "Capable": that takes fixing things.</summary>
-    public const int QuestionCeiling = 50;
+    public const int PointsPerLevel = 5;
+
+    private sealed record Item(string[] Skills, int Points);
+
+    /// <summary>Everything that counts toward a skill, keyed by exercise id or bank question id.</summary>
+    private static Dictionary<string, Item> Content(ExerciseLibrary library)
+    {
+        var items = new Dictionary<string, Item>();
+        foreach (var e in library.All.Concat(library.Projects)) items[e.Id] = new(e.Skills, e.Difficulty * PointsPerLevel);
+        foreach (var k in InvestigationKind.All) items[k.ExerciseId] = new(k.Skills, k.Difficulty * PointsPerLevel);
+        foreach (var q in QuestionBank.All) items[q.Id] = new([q.Skill], 1);
+        return items;
+    }
+
+    public static ContentTotals Totals(ExerciseLibrary library) =>
+        new(library.All.Count, library.Projects.Count, InvestigationKind.All.Length, QuestionBank.All.Length);
+
+    // A model's rewording of a bank question keeps its skill and answer, so it earns what the original would, once.
+    private static readonly Dictionary<(string, string), string> Originals = QuestionBank.All.ToDictionary(q => (q.Skill, q.Answer), q => q.Id);
 
     /// <summary>What each submitted attempt did to the skill estimates, keyed by attempt id.</summary>
     public static Dictionary<string, SkillChange[]> SkillChanges(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library,
@@ -68,27 +89,31 @@ public static class Scoring
     private static (SkillState[] Skills, Dictionary<string, SkillChange[]> Changes) Replay(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library,
         IEnumerable<QuestionAnswer>? answers)
     {
+        var content = Content(library);
+        var available = content.Values.SelectMany(i => i.Skills.Select(skill => (skill, i.Points)))
+            .GroupBy(x => x.skill).ToDictionary(g => g.Key, g => g.Sum(x => x.Points));
+        var earned = new Dictionary<string, double>(); // by item, so nothing counts twice
         var changes = new Dictionary<string, SkillChange[]>();
-        var values = new Dictionary<string, (double P, int Attempts, int Resolved, int Hints, DateTimeOffset? Last)>();
-        var solved = new HashSet<string>();
-        // Questions and problems move the same estimates, in the order they happened.
+        var values = new Dictionary<string, (int Attempts, int Resolved, int Hints, DateTimeOffset? Last)>();
+        // Rounded down, so 100 is only ever everything.
+        int Score(string skill) => available.TryGetValue(skill, out var all)
+            ? (int)(100 * earned.Where(e => content[e.Key].Skills.Contains(skill)).Sum(e => e.Value) / all + 1e-9) : 0;
+
+        // Questions and problems are replayed in the order they happened.
         var asked = new Queue<QuestionAnswer>((answers ?? []).OrderBy(a => a.At));
         var tally = new Dictionary<string, (int Asked, int Right)>();
-        var known = new HashSet<string>();
         void Answered(DateTimeOffset until)
         {
             while (asked.TryPeek(out var answer) && answer.At <= until)
             {
                 asked.Dequeue();
-                var v = values.GetValueOrDefault(answer.Skill);
-                if (!answer.Correct) v.P *= 0.97;
-                // Only the first right answer to a question teaches anything.
-                else if (known.Add(answer.QuestionId))
+                if (Originals.TryGetValue((answer.Skill, answer.Answer), out var id))
                 {
-                    var target = Math.Min(answer.Difficulty * 25, QuestionCeiling);
-                    // With a hint it counts for half.
-                    if (target > v.P) v.P += (answer.Hinted ? 0.05 : 0.1) * (target - v.P);
+                    // The latest answer counts: getting it wrong takes the point back. With a hint it is worth half.
+                    if (!answer.Correct) earned.Remove(id);
+                    else earned[id] = Math.Max(earned.GetValueOrDefault(id), answer.Hinted ? 0.5 : 1);
                 }
+                var v = values.GetValueOrDefault(answer.Skill);
                 v.Last = v.Last > answer.At ? v.Last : answer.At;
                 values[answer.Skill] = v;
                 var t = tally.GetValueOrDefault(answer.Skill);
@@ -99,29 +124,36 @@ public static class Scoring
         {
             Answered(attempt.EndedAt ?? DateTimeOffset.MinValue);
             // Server problems and investigations feed the same skills.
-            var (skills, difficulty) = InvestigationKind.Find(attempt.ExerciseId) is { } kind ? (kind.Skills, kind.Difficulty)
-                : library.Find(attempt.ExerciseId) is { } exercise ? (exercise.Skills, exercise.Difficulty) : ([], 0);
-            var repeat = solved.Contains(attempt.ExerciseId);
+            var skills = InvestigationKind.Find(attempt.ExerciseId)?.Skills ?? library.Find(attempt.ExerciseId)?.Skills ?? [];
+            var before = skills.Select(Score).ToArray();
+            if (content.TryGetValue(attempt.ExerciseId, out var item))
+            {
+                var had = earned.GetValueOrDefault(attempt.ExerciseId);
+                // The best score stands; failing it later halves what it is worth until it is solved again.
+                if (attempt.Resolved) earned[attempt.ExerciseId] = Math.Max(had, item.Points * (attempt.Score ?? 0) / 100.0);
+                else if (had > 0) earned[attempt.ExerciseId] = had / 2;
+            }
             var changed = new List<SkillChange>();
-            foreach (var skill in skills)
+            foreach (var (skill, was) in skills.Zip(before))
             {
                 var v = values.GetValueOrDefault(skill);
-                var before = (int)Math.Round(v.P);
-                if (!attempt.Resolved) v.P *= 0.85;
-                else
-                {
-                    var target = difficulty * 25 * (attempt.Score ?? 0) / 100.0;
-                    if (target > v.P) v.P += (repeat ? 0.1 : 0.4) * (target - v.P);
-                }
-                changed.Add(new(skill, before, (int)Math.Round(v.P)));
-                values[skill] = (v.P, v.Attempts + 1, v.Resolved + (attempt.Resolved ? 1 : 0), v.Hints + attempt.Hints, attempt.EndedAt);
+                changed.Add(new(skill, was, Score(skill)));
+                values[skill] = (v.Attempts + 1, v.Resolved + (attempt.Resolved ? 1 : 0), v.Hints + attempt.Hints, attempt.EndedAt);
             }
-            if (attempt.Resolved) solved.Add(attempt.ExerciseId);
             changes[attempt.Id] = [.. changed];
         }
         Answered(DateTimeOffset.MaxValue);
-        return (values.Select(v => new SkillState(v.Key, (int)Math.Round(v.Value.P), v.Value.Attempts, v.Value.Resolved, v.Value.Hints, v.Value.Last,
-                tally.GetValueOrDefault(v.Key).Asked, tally.GetValueOrDefault(v.Key).Right))
+
+        return (values.Select(v =>
+            {
+                var mine = content.Where(i => i.Value.Skills.Contains(v.Key)).Select(i => i.Key).ToArray();
+                var questions = mine.Count(id => id.StartsWith("bank.", StringComparison.Ordinal));
+                var known = mine.Count(id => id.StartsWith("bank.", StringComparison.Ordinal) && earned.ContainsKey(id));
+                var solved = mine.Count(earned.ContainsKey) - known;
+                return new SkillState(v.Key, Score(v.Key), v.Value.Attempts, v.Value.Resolved, v.Value.Hints, v.Value.Last,
+                    tally.GetValueOrDefault(v.Key).Asked, tally.GetValueOrDefault(v.Key).Right,
+                    solved, mine.Length - questions, known, questions);
+            })
             .OrderByDescending(s => s.Proficiency).ThenBy(s => s.Skill).ToArray(), changes);
     }
 
@@ -167,6 +199,6 @@ public static class Scoring
             next = new(review.Id, review.Title, "Everything is solved. This is the one you practiced longest ago.");
 
         return new Dashboard(xp, level, xp - floor, 100 * level * level - floor, solvedIds.Count, completed.Count, streak, minutes,
-            Skills(attempts, library, answers), achievements, next);
+            Skills(attempts, library, answers), achievements, next, Totals(library));
     }
 }

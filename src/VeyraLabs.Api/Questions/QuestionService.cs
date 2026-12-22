@@ -75,7 +75,7 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         var investigating = open.Any(a => InvestigationKind.Find(a.ExerciseId) is not null);
         var openIds = open.Select(a => a.ExerciseId).ToHashSet();
 
-        var weak = Scoring.Skills(attempts, library, answers).Where(s => s.Proficiency < 50).Select(s => s.Skill).ToHashSet();
+        var weak = Scoring.Skills(attempts, library, answers).Where(s => s.QuestionsRight * 2 < s.Questions || s.Resolved * 2 < s.Attempts).Select(s => s.Skill).ToHashSet();
         // The latest finished attempt of each problem, and which faults it was about.
         var worked = attempts.Where(a => a.Status == "completed" && Definition(a) is not null)
             .GroupBy(a => a.ExerciseId).Select(g => g.Last()).Select(a => (Attempt: a, Exercise: Definition(a)!)).ToArray();
