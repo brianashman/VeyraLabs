@@ -66,6 +66,14 @@ public sealed class VmSafetyTests : IDisposable
 
     private static ExerciseDefinition Exercise() => ExerciseLibrary.Instantiate(new ExerciseLibrary().Find("inventory-offline")!, 3);
 
+    [Fact]
+    public async Task A_vm_cannot_be_registered_twice()
+    {
+        await Register();
+        var refused = await Assert.ThrowsAsync<LabException>(() => Register());
+        Assert.Equal(409, refused.Status);
+    }
+
     [Theory]
     [InlineData("ethernet0.connectionType = \"nat\"")]
     [InlineData("ethernet0.connectionType = \"bridged\"")]

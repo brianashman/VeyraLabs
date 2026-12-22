@@ -25,6 +25,8 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         if (port is < 1 or > 65535) throw new LabException("Port must be between 1 and 65535.");
         var inspection = RequireSafe(vmxPath);
         var address = RequireHostOnly(host);
+        if (store.Labs().Any(l => l.VmxPath.Equals(vmxPath, StringComparison.OrdinalIgnoreCase)))
+            throw new LabException("This VM is already registered. To register it again, Forget it first.", 409);
 
         using var connection = await ssh.ConnectAsync(new SshTarget(address, port, user, keyPath, null), cancel);
         var machineId = await ProveIdentityAsync(connection, inspection, cancel);

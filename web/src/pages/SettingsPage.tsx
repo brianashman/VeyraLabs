@@ -1,5 +1,5 @@
 import { Check, Copy, Loader2, X } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert, Button, Loading, Modal, Page, Section } from '../components/ui'
 import { post, request, useApi, type Inspection, type Lab, type SystemStatus } from '../lib/api'
 import AiSettingsCard from '../components/AiSettingsCard'
@@ -16,6 +16,11 @@ export default function SettingsPage() {
   const [snapshotFor, setSnapshotFor] = useState<Lab>()
   const [notice, setNotice] = useState('')
   const found = useApi<{ name: string; path: string }[]>('/api/labs/discovered')
+  // The result of a lab action sits under the list of labs, often below the fold.
+  const feedback = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (failure || notice) feedback.current?.scrollIntoView({ block: 'nearest' })
+  }, [failure, notice])
   if (!system.data) return <Loading error={system.error} />
   const status = system.data
 
@@ -185,7 +190,7 @@ export default function SettingsPage() {
               </ul>
             </li>
           </ol>
-          <div className="mt-2 space-y-2">
+          <div ref={feedback} className="mt-2 space-y-2">
             <Alert>{failure}</Alert>
             {notice && <p role="status" className="note text-good [--note:var(--good)]">{notice}</p>}
           </div>
