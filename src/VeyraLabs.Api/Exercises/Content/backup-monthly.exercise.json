@@ -1,0 +1,99 @@
+{
+  "id": "backup-monthly",
+  "version": 1,
+  "title": "The newest backup is weeks old",
+  "category": "Scheduled jobs",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "ticket": "The newest copy of the {data} export in /var/backups/veyra is weeks old, although the veyra-backup job was meant to run every night and nothing has reported a failure. Put it back on a nightly schedule and explain the cause.",
+  "learningObjectives": [
+    "Read when a timer will next fire",
+    "Correct a calendar expression and reload systemd"
+  ],
+  "skills": [
+    "scheduling",
+    "systemd"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "data": [
+      "orders",
+      "invoices",
+      "customers"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_backup_job",
+      "args": {
+        "data": "{data}"
+      }
+    },
+    {
+      "op": "set_timer_schedule",
+      "args": {
+        "when": "monthly"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "runs",
+      "type": "backup_runs",
+      "label": "The backup job succeeds",
+      "collateral": true
+    },
+    {
+      "id": "nightly",
+      "type": "timer_nightly",
+      "label": "The job is scheduled for every night"
+    },
+    {
+      "id": "active",
+      "type": "timer_active",
+      "label": "The nightly timer is still waiting",
+      "collateral": true
+    },
+    {
+      "id": "boot",
+      "type": "timer_enabled",
+      "label": "The timer still starts at boot",
+      "collateral": true
+    },
+    {
+      "id": "user",
+      "type": "backup_user",
+      "label": "The job still runs as its own user",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "backup_not_writable_by_all",
+      "label": "Backups are not writable by everyone",
+      "collateral": true
+    },
+    {
+      "id": "script",
+      "type": "backup_script_unchanged",
+      "label": "The script still does the same thing",
+      "args": {
+        "data": "{data}"
+      },
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Find out when the job is due to run next.",
+    "systemctl list-timers shows the next run; systemctl cat veyra-backup.timer shows why.",
+    "OnCalendar is written as year-month-day and then the time. A star means every.",
+    "Set OnCalendar=*-*-* 02:00:00 in the timer file, then sudo systemctl daemon-reload and sudo systemctl restart veyra-backup.timer."
+  ],
+  "rootCause": "veyra-backup.timer had OnCalendar=*-*-01, which fires on the first day of each month only.",
+  "takeaways": [
+    "systemctl list-timers is the quickest way to check a schedule.",
+    "After editing a unit file, run systemctl daemon-reload and restart the unit."
+  ]
+}

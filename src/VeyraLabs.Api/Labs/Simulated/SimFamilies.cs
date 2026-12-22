@@ -46,7 +46,7 @@ public sealed partial class SimMachine
                 (Files[TeamShare.Folder].Group, Files[TeamShare.Folder].Mode) = (a["group"], Octal(a["mode"]));
                 break;
             case OperationCatalog.InstallBackup:
-                Put(BackupJob.Source(a["data"]), "id,total\n1,120\n2,75\n");
+                Put(BackupJob.Source(a["data"]), BackupJob.CurrentData);
                 Put(BackupJob.Script, BackupJob.ScriptText(a["data"]), mode: "755");
                 Put(BackupJob.ServicePath, BackupJob.ServiceText);
                 Put(BackupJob.TimerPath, BackupJob.TimerText);
@@ -62,6 +62,20 @@ public sealed partial class SimMachine
                 break;
             case OperationCatalog.ScriptMode:
                 Files[BackupJob.Script].Mode = Octal(a["mode"]);
+                break;
+            case OperationCatalog.ReportMode:
+                Files[TeamShare.File].Mode = Octal(a["mode"]);
+                break;
+            case OperationCatalog.TimerSchedule:
+                Files[BackupJob.TimerPath].Content = a["when"] == "monthly" ? BackupJob.MonthlyTimerText : BackupJob.TimerText;
+                break;
+            case OperationCatalog.ScriptSource:
+                Put(BackupJob.OldSource(a["data"]), BackupJob.OldData);
+                Files[BackupJob.Script].Content = OperationCatalog.SourceScript(a["data"], a["source"]);
+                RunBackup();
+                break;
+            case OperationCatalog.BackupMode:
+                Files[BackupJob.Destination].Mode = Octal(a["mode"]);
                 break;
             case OperationCatalog.BackupOwner:
                 (Files[BackupJob.Destination].Owner, Files[BackupJob.Destination].Group) = (a["owner"], a["owner"]);

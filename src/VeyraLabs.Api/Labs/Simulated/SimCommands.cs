@@ -10,7 +10,7 @@ public sealed partial class SimCommands(SimMachine machine)
     public static readonly string[] Names =
     [
         "cat", "cd", "chgrp", "chmod", "chown", "clear", "curl", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
-        "help", "history", "hostname", "id", "journalctl", "ls", "nano", "ping", "ps", "pwd", "rm", "sed", "sha256sum", "ss",
+        "cmp", "help", "history", "hostname", "id", "journalctl", "ls", "nano", "ping", "ps", "pwd", "rm", "sed", "sha256sum", "ss",
         "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "usermod", "whoami",
     ];
 
@@ -110,6 +110,7 @@ public sealed partial class SimCommands(SimMachine machine)
                 return machine.UserExists(member) ? new Result(string.Join(' ', machine.GroupsOf(member)) + "\n") : Fail($"groups: '{member}': no such user");
             case "usermod" or "gpasswd": return Membership(command, rest, user);
             case "test": return Test(rest, user);
+            case "cmp": return Compare(operands, flags, user);
             case "touch": return Touch(operands, user);
             case "rm": return Remove(operands, user);
             case "hostname": return new Result(SimMachine.HostName + "\n");

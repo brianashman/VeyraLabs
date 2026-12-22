@@ -1,0 +1,99 @@
+{
+  "id": "backup-open",
+  "version": 1,
+  "title": "Anyone on the server can alter the backups",
+  "category": "Scheduled jobs",
+  "difficulty": 1,
+  "estimatedMinutes": 10,
+  "ticket": "A security review found that any account on this server can delete or replace the copies of the {data} export in /var/backups/veyra. Close that without stopping the nightly job, then explain the risk.",
+  "learningObjectives": [
+    "Keep backups from being altered by other accounts",
+    "Harden a folder a service still has to write to"
+  ],
+  "skills": [
+    "linux-permissions",
+    "scheduling"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "data": [
+      "orders",
+      "invoices",
+      "customers"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_backup_job",
+      "args": {
+        "data": "{data}"
+      }
+    },
+    {
+      "op": "set_backup_mode",
+      "args": {
+        "mode": "777"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "runs",
+      "type": "backup_runs",
+      "label": "The backup job succeeds",
+      "collateral": true
+    },
+    {
+      "id": "nightly",
+      "type": "timer_nightly",
+      "label": "The job is scheduled for every night",
+      "collateral": true
+    },
+    {
+      "id": "active",
+      "type": "timer_active",
+      "label": "The nightly timer is still waiting",
+      "collateral": true
+    },
+    {
+      "id": "boot",
+      "type": "timer_enabled",
+      "label": "The timer still starts at boot",
+      "collateral": true
+    },
+    {
+      "id": "user",
+      "type": "backup_user",
+      "label": "The job still runs as its own user",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "backup_not_writable_by_all",
+      "label": "Backups are not writable by everyone"
+    },
+    {
+      "id": "script",
+      "type": "backup_script_unchanged",
+      "label": "The script still does the same thing",
+      "args": {
+        "data": "{data}"
+      },
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Look at who may write in the backup folder.",
+    "ls -ld shows the mode of the folder itself.",
+    "Only the account the job runs as needs to write there.",
+    "sudo chmod 750 /var/backups/veyra"
+  ],
+  "rootCause": "/var/backups/veyra had mode 777, so any account could replace or delete the copies. Its owner, backupsvc, is the only one that needs to write.",
+  "takeaways": [
+    "A backup anyone can write to is not a safe backup.",
+    "Give write access to the account doing the work and to nobody else."
+  ]
+}

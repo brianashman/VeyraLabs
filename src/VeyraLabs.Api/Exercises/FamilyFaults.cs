@@ -8,6 +8,11 @@ public static partial class FaultCatalog
     public const string NotInGroup = "share-not-member";
     public const string FolderClosed = "share-folder-closed";
     public const string NoInheritance = "share-no-inherit";
+    public const string FolderOpen = "share-folder-open";
+    public const string ReportLocked = "share-report-read-only";
+    public const string WrongSchedule = "backup-wrong-schedule";
+    public const string StaleSource = "backup-stale-source";
+    public const string DestinationOpen = "backup-destination-open";
     public const string TimerOff = "backup-timer-off";
     public const string ScriptNotExecutable = "backup-not-executable";
     public const string DestinationOwned = "backup-destination-owner";
@@ -30,6 +35,33 @@ public static partial class FaultCatalog
             "Use the setgid bit on a shared folder", "", "Create a file as a team member and look at its group. A folder can change that rule.",
             "sudo chmod g+s /srv/reports", "The shared folder had lost its setgid bit, so each new file took its creator's own group.",
             ["setgid", "g+s", "chmod"], "The setgid bit on a folder makes new files take the folder's group.", Share),
+        new(FolderOpen, "Outsiders can get in", "accounts outside the team can open the shared folder and add files to it",
+            2, "Users and groups", ["users-groups", "linux-permissions"],
+            "Close a shared folder to everyone outside its group", "", "The last digit of a folder's mode is what everyone else may do.",
+            "sudo chmod 2770 /srv/reports", "The shared folder had mode 2777, so every account on the server could enter it and add or remove files.",
+            ["chmod", "777", "mode", "permission", "everyone"], "The last digit of a mode applies to every account that is neither the owner nor in the group.", Share),
+        new(ReportLocked, "The report is read only", "the team can open the report but nobody in it can save changes",
+            1, "Users and groups", ["linux-permissions"],
+            "Tell a file's permissions from its folder's", "", "The folder may be fine. Look at the report itself with ls -l.",
+            "sudo chmod 660 /srv/reports/summary.txt", "The report had mode 640, so the reports group could read it but not write to it.",
+            ["chmod", "read-only", "read only", "mode", "permission"], "A file has its own mode: access to the folder does not let you change the file.", Share),
+        new(WrongSchedule, "The job runs too rarely", "the timer fires once a month, not every night",
+            2, "Scheduled jobs", ["scheduling", "systemd"],
+            "Read and correct a timer's calendar expression", "", "systemctl list-timers shows when the job will next run. Is that what you expect?",
+            "sudo sed -i 's/-01 02/-* 02/' /etc/systemd/system/veyra-backup.timer; sudo systemctl daemon-reload; sudo systemctl restart veyra-backup.timer",
+            "veyra-backup.timer had OnCalendar=*-*-01, which fires on the first day of each month only.",
+            ["oncalendar", "monthly", "calendar", "schedule is"], "In OnCalendar, *-*-* is every day; reload systemd after editing a unit.", Backup),
+        new(StaleSource, "The job copies the wrong file", "the script copies an old export, so the job succeeds and the copy is out of date",
+            3, "Scheduled jobs", ["scheduling", "log-analysis"],
+            "Verify what a backup holds, not only that it ran", "", "A job can succeed and still be wrong. Compare the copy with the data, then read the script.",
+            "sudo sed -i 's/-old//' /opt/veyralab/backup/backup.sh; sudo systemctl start veyra-backup.service",
+            "backup.sh copied the file ending in -old.csv, so every successful run saved out-of-date figures.",
+            ["-old", "wrong file", "source", "backup.sh", "old export"], "A successful job proves it ran, not that it saved the right thing: compare the copy.", Backup),
+        new(DestinationOpen, "Anyone can change the backups", "the backup folder is writable by every account on the server",
+            2, "Scheduled jobs", ["linux-permissions"],
+            "Keep backups from being altered by other accounts", "", "ls -ld shows who may write in the backup folder.",
+            "sudo chmod 750 /var/backups/veyra", "/var/backups/veyra had mode 777, so any account could replace or delete the copies.",
+            ["chmod", "777", "writable", "permission", "mode"], "A backup anyone can write to is not a safe backup.", Backup),
         new(TimerOff, "The schedule is off", "the nightly timer is stopped and will not start at boot",
             1, "Scheduled jobs", ["scheduling", "systemd"],
             "Tell a systemd timer from the service it starts", "", "systemctl list-timers shows what is scheduled.",
@@ -74,10 +106,16 @@ public static partial class FaultCatalog
             case Share:
                 if (Has(FolderClosed)) seen.Add($"Nobody in the reports team, {subject} included, can open or save anything in the team's shared folder.");
                 else if (Has(NotInGroup)) seen.Add($"{subject} cannot open the team's report, although colleagues can.");
+                if (Has(ReportLocked)) seen.Add("The team cannot save changes to its report.");
+                if (Has(FolderOpen)) seen.Add("Somebody from outside the team was able to add a file to the team's shared folder.");
                 if (Has(NoInheritance)) seen.Add("Files that one person creates in the shared folder cannot be edited by their colleagues.");
                 break;
             case Backup:
-                seen.Add($"No new copy of the {subject} export has appeared in the backup folder.");
+                if (Has(TimerOff) || Has(ScriptNotExecutable) || Has(DestinationOwned))
+                    seen.Add($"No new copy of the {subject} export has appeared in the backup folder.");
+                else if (Has(WrongSchedule)) seen.Add($"The last copy of the {subject} export in the backup folder is weeks old.");
+                if (Has(StaleSource)) seen.Add($"The figures in the backed up {subject} export are out of date.");
+                if (Has(DestinationOpen)) seen.Add("A security review asks for the backup folder to be tightened before Friday.");
                 if (Has(ScriptNotExecutable) || Has(DestinationOwned)) seen.Add("Monitoring says the nightly job ends in failure.");
                 break;
             default:
@@ -117,11 +155,14 @@ public static partial class FaultCatalog
             if (Has(NotInGroup)) operations.Add(Step(OperationCatalog.GroupMember, ("user", subject), ("member", "false")));
             if (Has(FolderClosed)) operations.Add(Step(OperationCatalog.FolderAccess, ("group", "root"), ("mode", "750")));
             if (Has(NoInheritance)) operations.Add(Step(OperationCatalog.FolderAccess, ("group", TeamShare.Group), ("mode", "770")));
+            if (Has(FolderOpen)) operations.Add(Step(OperationCatalog.FolderAccess, ("group", TeamShare.Group), ("mode", "2777")));
+            if (Has(ReportLocked)) operations.Add(Step(OperationCatalog.ReportMode, ("mode", "640")));
             var locked = Has(NotInGroup) || Has(FolderClosed);
             checks.Add(Check("read", "user_can_read", $"{subject} can read the report", !locked));
             checks.Add(Check("write", "user_can_write", $"{subject} can add files to the folder", !locked));
             checks.Add(Check("inherit", "folder_setgid", "New files belong to the team", !(Has(NoInheritance) || Has(FolderClosed))));
-            checks.Add(Check("private", "folder_private", "The folder is closed to everyone outside the team", true));
+            checks.Add(Check("edit", "report_editable", $"{subject} can save changes to the report", !(locked || Has(ReportLocked))));
+            checks.Add(Check("private", "folder_private", "The folder is closed to everyone outside the team", !Has(FolderOpen)));
             outcome = $" The team's folder is {TeamShare.Folder} and the account in question is {subject}. When you are done, the team must be able to use the folder," +
                       " files added there must belong to the team, and nobody outside it may get in. Then explain what you found.";
             first = "Start by finding out who owns the shared folder and which groups the person belongs to.";
@@ -131,14 +172,20 @@ public static partial class FaultCatalog
             operations.Add(Step(OperationCatalog.InstallBackup, ("data", subject)));
             if (Has(DestinationOwned)) operations.Add(Step(OperationCatalog.BackupOwner, ("owner", "root")));
             if (Has(ScriptNotExecutable)) operations.Add(Step(OperationCatalog.ScriptMode, ("mode", "644")));
+            if (Has(StaleSource)) operations.Add(Step(OperationCatalog.ScriptSource, ("data", subject), ("source", "old")));
+            if (Has(DestinationOpen)) operations.Add(Step(OperationCatalog.BackupMode, ("mode", "777")));
+            if (Has(WrongSchedule)) operations.Add(Step(OperationCatalog.TimerSchedule, ("when", "monthly")));
             if (Has(TimerOff)) operations.Add(Step(OperationCatalog.TimerState, ("running", "false"), ("enabled", "false")));
             var fails = Has(DestinationOwned) || Has(ScriptNotExecutable);
             checks.Add(Check("runs", "backup_runs", "The backup job succeeds", !fails));
             checks.Add(Check("boot", "timer_enabled", "The timer starts at boot", !Has(TimerOff)));
             checks.Add(Check("active", "timer_active", "The nightly timer is waiting to run", !Has(TimerOff)));
             checks.Add(Check("user", "backup_user", "The job still runs as its own user", true));
-            checks.Add(Check("private", "backup_not_writable_by_all", "Backups are not writable by everyone", true));
-            checks.Add(Check("script", "backup_script_unchanged", "The script still does the same thing", true));
+            checks.Add(Check("private", "backup_not_writable_by_all", "Backups are not writable by everyone", !Has(DestinationOpen)));
+            checks.Add(Check("nightly", "timer_nightly", "The job is scheduled for every night", !Has(WrongSchedule)));
+            checks.Add(Has(StaleSource)
+                ? Check("current", "backup_current", "The copy matches the current export", false)
+                : Check("script", "backup_script_unchanged", "The script still does the same thing", true));
             outcome = $" The {subject} export is copied to {BackupJob.Destination} every night by {BackupJob.Name}. When you are done, the job must succeed" +
                       " and run on schedule, including after a restart, and backups must stay private. Then explain what you found.";
             first = "Check both halves of a scheduled job: does it work when started, and will anything start it?";
@@ -175,10 +222,15 @@ public static partial class FaultCatalog
             case OperationCatalog.InstallShare:
                 foreach (var person in TeamShare.People) machine.Apply(Step(OperationCatalog.GroupMember, ("user", person), ("member", "true")));
                 machine.Apply(Step(OperationCatalog.FolderAccess, ("group", TeamShare.Group), ("mode", "2770")));
+                machine.Apply(Step(OperationCatalog.ReportMode, ("mode", "660")));
                 break;
             case OperationCatalog.InstallBackup:
                 machine.Apply(Step(OperationCatalog.BackupOwner, ("owner", BackupJob.User)));
                 machine.Apply(Step(OperationCatalog.ScriptMode, ("mode", "755")));
+                machine.Apply(Step(OperationCatalog.BackupMode, ("mode", "750")));
+                machine.Apply(Step(OperationCatalog.TimerSchedule, ("when", "nightly")));
+                var data = exercise.Operations[0].Args["data"];
+                machine.Apply(Step(OperationCatalog.ScriptSource, ("data", data), ("source", "current")));
                 machine.Apply(Step(OperationCatalog.TimerState, ("running", "true"), ("enabled", "true")));
                 break;
             default:

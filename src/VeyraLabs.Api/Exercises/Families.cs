@@ -27,6 +27,11 @@ public static class BackupJob
 
     public const string ServiceText = "[Unit]\nDescription=Nightly data backup\n\n[Service]\nType=oneshot\nUser=backupsvc\nExecStart=/opt/veyralab/backup/backup.sh\n";
     public const string TimerText = "[Unit]\nDescription=Run the data backup every night\n\n[Timer]\nOnCalendar=*-*-* 02:00:00\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n";
+    public static readonly string MonthlyTimerText = TimerText.Replace("*-*-* 02:00:00", "*-*-01 02:00:00");
+
+    public static string OldSource(string data) => $"/srv/data/{data}-old.csv";
+    public const string CurrentData = "id,total\n1,120\n2,75\n";
+    public const string OldData = "id,total\n1,95\n2,60\n";
 }
 
 /// <summary>
@@ -48,7 +53,7 @@ public static class Families
     {
         OperationCatalog.InstallService => ["systemctl", "journalctl", "curl", "ss", "ls", "getent"],
         OperationCatalog.InstallShare => ["ls", "stat", "id", "groups", "usermod", "chmod", "chgrp"],
-        OperationCatalog.InstallBackup => ["systemctl", "journalctl", "ls", "stat", "chmod", "chown"],
+        OperationCatalog.InstallBackup => ["systemctl", "journalctl", "ls", "stat", "cat", "chmod", "chown", "nano"],
         _ => [],
     };
 }
@@ -62,6 +67,10 @@ public static partial class OperationCatalog
     public const string TimerState = "set_timer_state";
     public const string ScriptMode = "set_script_mode";
     public const string BackupOwner = "set_backup_owner";
+    public const string ReportMode = "set_report_mode";
+    public const string TimerSchedule = "set_timer_schedule";
+    public const string ScriptSource = "set_script_source";
+    public const string BackupMode = "set_backup_mode";
 
     private static bool ValidateFamily(StepSpec step)
     {
@@ -88,6 +97,19 @@ public static partial class OperationCatalog
                 break;
             case BackupOwner:
                 Arg(step, "owner", BackupOwnerPattern());
+                break;
+            case ReportMode:
+                Arg(step, "mode", ReportModePattern());
+                break;
+            case TimerSchedule:
+                Arg(step, "when", SchedulePattern());
+                break;
+            case ScriptSource:
+                Arg(step, "data", DataPattern());
+                Arg(step, "source", SourcePattern());
+                break;
+            case BackupMode:
+                Arg(step, "mode", BackupModePattern());
                 break;
             default: return false;
         }
@@ -116,7 +138,7 @@ public static partial class OperationCatalog
                 $"id {BackupJob.User} >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin {BackupJob.User}",
                 "install -d -m 755 /srv/data /opt/veyralab/backup /var/backups",
                 $"install -d -m 750 -o {BackupJob.User} -g {BackupJob.User} {BackupJob.Destination}",
-                Put(BackupJob.Source(a["data"]), "id,total\n1,120\n2,75\n"),
+                Put(BackupJob.Source(a["data"]), BackupJob.CurrentData),
                 Put(BackupJob.Script, BackupJob.ScriptText(a["data"])),
                 $"chmod 755 {BackupJob.Script}",
                 Put(BackupJob.ServicePath, BackupJob.ServiceText),
@@ -130,13 +152,33 @@ public static partial class OperationCatalog
                 $"systemctl {(a["running"] == "true" ? "start" : "stop")} {BackupJob.Name}.timer"),
             ScriptMode => $"set -e\nchmod {a["mode"]} {BackupJob.Script}",
             BackupOwner => $"set -e\nchown {a["owner"]}:{a["owner"]} {BackupJob.Destination}",
+            ReportMode => $"set -e\nchmod {a["mode"]} {TeamShare.File}",
+            TimerSchedule => string.Join('\n',
+                "set -e",
+                Put(BackupJob.TimerPath, a["when"] == "monthly" ? BackupJob.MonthlyTimerText : BackupJob.TimerText),
+                "systemctl daemon-reload",
+                $"systemctl try-restart {BackupJob.Name}.timer"),
+            ScriptSource => string.Join('\n',
+                "set -e",
+                Put(BackupJob.OldSource(a["data"]), BackupJob.OldData),
+                Put(BackupJob.Script, SourceScript(a["data"], a["source"])),
+                $"systemctl start {BackupJob.Name}.service"),
+            BackupMode => $"set -e\nchmod {a["mode"]} {BackupJob.Destination}",
             _ => throw new InvalidDataException(step.Op),
         };
     }
 
+    internal static string SourceScript(string data, string source) => source == "old"
+        ? BackupJob.ScriptText(data).Replace(BackupJob.Source(data), BackupJob.OldSource(data))
+        : BackupJob.ScriptText(data);
+
+    [GeneratedRegex(@"\A(640|660)\z")] private static partial Regex ReportModePattern();
+    [GeneratedRegex(@"\A(nightly|monthly)\z")] private static partial Regex SchedulePattern();
+    [GeneratedRegex(@"\A(current|old)\z")] private static partial Regex SourcePattern();
+    [GeneratedRegex(@"\A(750|777)\z")] private static partial Regex BackupModePattern();
     [GeneratedRegex(@"\A(maria|sam|priya)\z")] private static partial Regex PersonPattern();
     [GeneratedRegex(@"\A(root|reports)\z")] private static partial Regex FolderGroupPattern();
-    [GeneratedRegex(@"\A(700|750|770|2770)\z")] private static partial Regex FolderModePattern();
+    [GeneratedRegex(@"\A(700|750|770|2770|2777)\z")] private static partial Regex FolderModePattern();
     [GeneratedRegex(@"\A(orders|invoices|customers)\z")] private static partial Regex DataPattern();
     [GeneratedRegex(@"\A(644|755)\z")] private static partial Regex ScriptModePattern();
     [GeneratedRegex(@"\A(root|backupsvc)\z")] private static partial Regex BackupOwnerPattern();
@@ -159,12 +201,16 @@ public static partial class CheckCatalog
         {
             "user_can_read" => new($"sudo -u {Person()} test -r {TeamShare.File} && echo yes", Yes),
             "user_can_write" => new($"sudo -u {Person()} test -w {TeamShare.Folder} && echo yes", Yes),
+            "report_editable" => new($"sudo -u {Person()} test -w {TeamShare.File} && echo yes", Yes),
             "folder_private" => new($"stat -c %a {TeamShare.Folder}", o => Mode(o) is { Length: >= 3 } m && m[^1] == '0'),
             "folder_setgid" => new($"stat -c %a {TeamShare.Folder}", o => Mode(o) is { Length: 4 } m && m[0] is '2' or '3' or '6' or '7'),
             "timer_active" => new($"systemctl is-active {BackupJob.Name}.timer", o => o.Trim() == "active"),
             "timer_enabled" => new($"systemctl is-enabled {BackupJob.Name}.timer", o => o.Trim() == "enabled"),
             "backup_runs" => new($"systemctl start {BackupJob.Name}.service && echo yes", Yes),
             "backup_script_unchanged" => new($"sha256sum {BackupJob.Script}", o => o.TrimStart().StartsWith(Sha(BackupJob.ScriptText(Data())), StringComparison.Ordinal)),
+            // Any time of night will do, as long as it is every day.
+            "timer_nightly" => new($"cat {BackupJob.TimerPath}", o => Regex.IsMatch(o, @"^OnCalendar=(daily|\*-\*-\* \d{1,2}:\d\d(:\d\d)?)[ \t\r]*$", RegexOptions.Multiline)),
+            "backup_current" => new($"cmp -s {BackupJob.Source(Data())} {BackupJob.Destination}/{Data()}.csv && echo yes", Yes),
             "backup_user" => new($"systemctl show -p User --value {BackupJob.Name}.service", o => o.Trim() == BackupJob.User),
             "backup_not_writable_by_all" => new($"stat -c %a {BackupJob.Destination}", o => Mode(o) is { Length: >= 3 } m && m[^1] is '0' or '1' or '4' or '5'),
             _ => throw new InvalidDataException($"Check '{check.Type}' is not in the approved catalog."),

@@ -1,0 +1,103 @@
+{
+  "id": "inventory-wrong-database",
+  "version": 1,
+  "title": "The warehouse dashboard shows unhealthy",
+  "category": "Networking",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "ticket": "The inventory service on http://127.0.0.1:{port}/health has returned errors since the settings were edited yesterday. The database runs on this server under the name db.veyra.internal. Get the health check passing and explain the cause.",
+  "learningObjectives": [
+    "Follow a failing health check to the dependency it names",
+    "Verify a configured hostname resolves"
+  ],
+  "skills": [
+    "networking",
+    "log-analysis",
+    "name-resolution"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "port": [
+      "8081",
+      "8095",
+      "8123",
+      "9100"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_lab_service",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "op": "set_config_value",
+      "args": {
+        "key": "DB_HOST",
+        "value": "db-old.veyra.internal"
+      }
+    },
+    {
+      "op": "set_service_state",
+      "args": {
+        "running": "true",
+        "enabled": "true"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "running",
+      "type": "service_active",
+      "label": "The service is still running",
+      "collateral": true
+    },
+    {
+      "id": "health",
+      "type": "http_health",
+      "label": "Health check returns 200 on port {port}",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "boot",
+      "type": "service_enabled",
+      "label": "Still starts at boot",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "config_private",
+      "label": "Config with the API token is not readable by everyone",
+      "collateral": true
+    },
+    {
+      "id": "user",
+      "type": "service_user",
+      "label": "Still runs as its own unprivileged user",
+      "collateral": true
+    },
+    {
+      "id": "code",
+      "type": "program_unchanged",
+      "label": "Application code left unmodified",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Call the health check yourself, then read the journal of the service.",
+    "The journal names the host the service tries to reach.",
+    "getent hosts shows whether a name leads anywhere.",
+    "Set DB_HOST=db.veyra.internal in /etc/veyralab/inventory.conf, then restart veyra-inventory."
+  ],
+  "rootCause": "DB_HOST had been changed to db-old.veyra.internal, a name that resolves to nothing, so every health check failed.",
+  "takeaways": [
+    "A running service can still be unhealthy. Call it, then read what it logged.",
+    "getent hosts NAME tells you whether a name resolves before you blame the network."
+  ]
+}

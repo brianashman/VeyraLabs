@@ -1,0 +1,95 @@
+{
+  "id": "share-handover",
+  "version": 1,
+  "title": "A new colleague, and files nobody can edit",
+  "category": "Users and groups",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "ticket": "Two complaints arrived together about /srv/reports. A colleague with the account {user} cannot open the report at all. The others say that files one of them creates there cannot be edited by the rest. Fix both without letting outsiders in, and explain each cause.",
+  "learningObjectives": [
+    "Separate two faults reported in one ticket",
+    "Set up a folder so that new files are shared"
+  ],
+  "skills": [
+    "users-groups",
+    "linux-permissions"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "user": [
+      "maria",
+      "sam",
+      "priya"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_shared_folder"
+    },
+    {
+      "op": "set_group_member",
+      "args": {
+        "user": "{user}",
+        "member": "false"
+      }
+    },
+    {
+      "op": "set_folder_access",
+      "args": {
+        "group": "reports",
+        "mode": "770"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "read",
+      "type": "user_can_read",
+      "label": "The account {user} can read the report",
+      "args": {
+        "user": "{user}"
+      }
+    },
+    {
+      "id": "write",
+      "type": "user_can_write",
+      "label": "The account {user} can add files to the folder",
+      "args": {
+        "user": "{user}"
+      }
+    },
+    {
+      "id": "edit",
+      "type": "report_editable",
+      "label": "The account {user} can save changes to the report",
+      "args": {
+        "user": "{user}"
+      }
+    },
+    {
+      "id": "inherit",
+      "type": "folder_setgid",
+      "label": "New files belong to the team"
+    },
+    {
+      "id": "private",
+      "type": "folder_private",
+      "label": "The folder is closed to everyone outside the team",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Treat the two complaints separately: one is about an account, one about the folder.",
+    "Compare the groups of {user} with the group that owns the folder.",
+    "Create a file as a team member and look at which group it gets.",
+    "sudo usermod -aG reports {user}, then sudo chmod g+s /srv/reports"
+  ],
+  "rootCause": "{user} was not a member of the reports group, and the folder had lost its setgid bit, so new files took their creator's own group.",
+  "takeaways": [
+    "usermod -aG adds one group; without -a it replaces them all.",
+    "The setgid bit on a folder makes new files take the folder's group."
+  ]
+}

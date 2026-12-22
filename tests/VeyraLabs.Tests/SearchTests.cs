@@ -34,7 +34,7 @@ public sealed class SearchTests : IDisposable
     public async Task Words_find_problems_and_a_deleted_one_is_not_found()
     {
         var found = await Search("show me the backup problems");
-        Assert.Equal(3, found.Ids.Count(id => id.StartsWith("backup-")));
+        Assert.Equal(6, found.Ids.Count(id => id.StartsWith("backup-")));
         Assert.False(found.Ai);
 
         await _http.DeleteAsync("/api/exercises/backup-failing");

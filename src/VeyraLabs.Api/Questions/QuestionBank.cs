@@ -16,7 +16,8 @@ public static class QuestionBank
     private const string Access = OperationCatalog.ConfigAccess, Service = OperationCatalog.ServiceState, Hosts = OperationCatalog.HostsEntry,
         Value = OperationCatalog.ConfigValue, Program = OperationCatalog.ProgramAccess, Member = OperationCatalog.GroupMember,
         Folder = OperationCatalog.FolderAccess, Timer = OperationCatalog.TimerState, Script = OperationCatalog.ScriptMode,
-        Owner = OperationCatalog.BackupOwner;
+        Owner = OperationCatalog.BackupOwner, Report = OperationCatalog.ReportMode, Schedule = OperationCatalog.TimerSchedule,
+        Source = OperationCatalog.ScriptSource, Mode = OperationCatalog.BackupMode;
 
     public static readonly Question[] All = Load();
 
@@ -86,6 +87,11 @@ public static class QuestionBank
         new("foldergroup", "share", "The shared folder belonged to the wrong group"),
         new("setgid", "share", "New files did not take the shared folder's group"),
         new("closed", "share", "The team's group was not allowed to write in the folder"),
+        new("outsiders", "share", "Accounts outside the team could get into the shared folder"),
+        new("readonly", "share", "The report itself did not allow the team to write to it"),
+        new("schedule", "backup", "The timer was set to run far less often than every night"),
+        new("source", "backup", "The script copied an out-of-date file"),
+        new("open", "backup", "Every account could write in the backup folder"),
         new("timer", "backup", "The timer that starts the job was not active or not enabled"),
         new("script", "backup", "The job's script could not be executed"),
         new("owner", "backup", "The job's user could not write to the destination folder"),
@@ -106,9 +112,13 @@ public static class QuestionBank
             case Value: yield return Arg("key") == "PORT" ? "port" : "dbhost"; break;
             case Program: yield return "program"; break;
             case Member when Arg("member") == "false": yield return "member"; break;
-            case Folder: yield return Arg("group") != TeamShare.Group ? "foldergroup" : Arg("mode") == "770" ? "setgid" : "closed"; break;
+            case Folder: yield return Arg("group") != TeamShare.Group ? "foldergroup" : Arg("mode") == "770" ? "setgid" : Arg("mode") == "2777" ? "outsiders" : "closed"; break;
             case Timer when Arg("running") == "false" || Arg("enabled") == "false": yield return "timer"; break;
             case Script: yield return "script"; break;
+            case Report when Arg("mode") == "640": yield return "readonly"; break;
+            case Schedule when Arg("when") == "monthly": yield return "schedule"; break;
+            case Source when Arg("source") == "old": yield return "source"; break;
+            case Mode when Arg("mode") == "777": yield return "open"; break;
             case Owner when Arg("owner") != BackupJob.User: yield return "owner"; break;
         }
     }

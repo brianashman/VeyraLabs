@@ -290,7 +290,8 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
 
             Use one fault for an easy, beginner or medium request, two for a hard one, three only if asked for the hardest. Never mix groups.
             A short or vague request ("security", "surprise me") is enough: choose for the learner. For security, {FaultCatalog.ConfigExposed} fits.
-            Do not combine {FaultCatalog.ConfigUnreadable} with {FaultCatalog.ConfigExposed}, or {FaultCatalog.FolderClosed} with {FaultCatalog.NoInheritance}.
+            Do not combine {FaultCatalog.ConfigUnreadable} with {FaultCatalog.ConfigExposed}, two faults that both change the shared folder itself, or
+            {FaultCatalog.DestinationOwned} with {FaultCatalog.DestinationOpen}.
             When the request leaves the choice open, pick a different group or fault from your earlier drafts.
             {(weakest.Length == 0 ? "" : $"If the learner leaves the topic open, favour their weakest skills: {string.Join(", ", weakest)}.")}
 

@@ -1,0 +1,90 @@
+{
+  "id": "share-report-read-only",
+  "version": 1,
+  "title": "The team cannot save its report",
+  "category": "Users and groups",
+  "difficulty": 1,
+  "estimatedMinutes": 10,
+  "ticket": "Everyone in the reports team can open /srv/reports/summary.txt but nobody can save changes to it, the account {user} included. Make it editable by the team and nobody else, then explain the cause.",
+  "learningObjectives": [
+    "Tell the permissions of a file from those of its folder",
+    "Give a group write access to one file"
+  ],
+  "skills": [
+    "linux-permissions",
+    "users-groups"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "user": [
+      "maria",
+      "sam",
+      "priya"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_shared_folder"
+    },
+    {
+      "op": "set_report_mode",
+      "args": {
+        "mode": "640"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "read",
+      "type": "user_can_read",
+      "label": "The account {user} can read the report",
+      "args": {
+        "user": "{user}"
+      },
+      "collateral": true
+    },
+    {
+      "id": "write",
+      "type": "user_can_write",
+      "label": "The account {user} can add files to the folder",
+      "args": {
+        "user": "{user}"
+      },
+      "collateral": true
+    },
+    {
+      "id": "edit",
+      "type": "report_editable",
+      "label": "The account {user} can save changes to the report",
+      "args": {
+        "user": "{user}"
+      }
+    },
+    {
+      "id": "inherit",
+      "type": "folder_setgid",
+      "label": "New files belong to the team",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "folder_private",
+      "label": "The folder is closed to everyone outside the team",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "The folder may be fine. Look at the report itself.",
+    "ls -l shows the owner, group and mode of the file.",
+    "The team owns the file through its group, which can read it and no more.",
+    "sudo chmod 660 /srv/reports/summary.txt"
+  ],
+  "rootCause": "summary.txt had mode 640, so the reports group could read it but not write to it.",
+  "takeaways": [
+    "A file has its own mode: access to the folder does not let you change the file.",
+    "660 lets the owner and the group read and write, and nobody else."
+  ]
+}

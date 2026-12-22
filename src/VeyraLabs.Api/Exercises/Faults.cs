@@ -102,7 +102,8 @@ public static partial class FaultCatalog
         .. TeamAndBackup,
     ];
 
-    private static readonly (string, string)[] Exclusive = [(ConfigUnreadable, ConfigExposed), (FolderClosed, NoInheritance)];
+    private static readonly (string, string)[] Exclusive = [(ConfigUnreadable, ConfigExposed), (FolderClosed, NoInheritance),
+        (FolderOpen, FolderClosed), (FolderOpen, NoInheritance), (DestinationOpen, DestinationOwned)];
 
     private static readonly Dictionary<string, string[]> Pools = new()
     {

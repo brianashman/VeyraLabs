@@ -46,6 +46,21 @@ public sealed partial class SimCommands
         return new Result("", ok ? 0 : 1);
     }
 
+    private Result Compare(List<string> operands, List<string> flags, string user)
+    {
+        if (operands.Count != 2) return Fail("usage: cmp [-s] FILE1 FILE2", 2);
+        var contents = new string[2];
+        for (var i = 0; i < 2; i++)
+        {
+            var path = Full(operands[i]);
+            if (!machine.Files.TryGetValue(path, out var file) || file.IsDirectory) return Fail($"cmp: {operands[i]}: No such file or directory", 2);
+            if (!Reachable(path, user) || !machine.Allows(file, user, 4)) return Fail($"cmp: {operands[i]}: Permission denied", 2);
+            contents[i] = file.Content;
+        }
+        if (contents[0] == contents[1]) return new Result("");
+        return new Result(flags.Contains("-s") ? "" : $"{operands[0]} {operands[1]} differ\n", 1);
+    }
+
     private Result Touch(List<string> operands, string user)
     {
         foreach (var name in operands)
@@ -75,9 +90,11 @@ public sealed partial class SimCommands
     {
         if (!machine.Files.ContainsKey(BackupJob.TimerPath)) return null;
         var verb = operands[0];
+        var next = machine.Files[BackupJob.TimerPath].Content.Contains("*-*-01 ")
+            ? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1) : DateTime.Today.AddDays(1);
         if (verb == "list-timers")
             return new Result(machine.TimerActive
-                ? $"NEXT                        UNIT                ACTIVATES\n{DateTime.Today.AddDays(1).AddHours(2):ddd yyyy-MM-dd HH:mm:ss}     veyra-backup.timer  veyra-backup.service\n\n1 timers listed.\n"
+                ? $"NEXT                        UNIT                ACTIVATES\n{next.AddHours(2):ddd yyyy-MM-dd HH:mm:ss}     veyra-backup.timer  veyra-backup.service\n\n1 timers listed.\n"
                 : "0 timers listed.\n");
         if ((verb == "--failed" || verb == "list-units" || flags.Contains("--failed")) && machine.BackupFailed && !machine.Failed)
             return new Result("● veyra-backup.service loaded failed failed Nightly data backup\n");

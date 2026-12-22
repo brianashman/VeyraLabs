@@ -19,6 +19,15 @@ public sealed class FamilyTests
     [InlineData("backup-not-running", "sudo systemctl enable --now veyra-backup.timer")]
     [InlineData("backup-failing", "sudo chmod +x /opt/veyralab/backup/backup.sh")]
     [InlineData("backup-after-move", "sudo chown backupsvc:backupsvc /var/backups/veyra && sudo systemctl enable veyra-backup.timer")]
+    [InlineData("share-open-to-all", "sudo chmod 2770 /srv/reports")]
+    [InlineData("share-report-read-only", "sudo chmod 660 /srv/reports/summary.txt")]
+    [InlineData("share-handover", "sudo usermod -aG reports {user} && sudo chmod g+s /srv/reports")]
+    [InlineData("backup-monthly", "sudo sed -i 's/-01 02/-* 02/' /etc/systemd/system/veyra-backup.timer && sudo systemctl daemon-reload && sudo systemctl restart veyra-backup.timer")]
+    [InlineData("backup-stale", "sudo sed -i 's/-old//' /opt/veyralab/backup/backup.sh && sudo systemctl start veyra-backup.service")]
+    [InlineData("backup-open", "sudo chmod 750 /var/backups/veyra")]
+    [InlineData("inventory-wrong-port", "sudo sed -i 's/^PORT=.*/PORT={port}/' /etc/veyralab/inventory.conf && sudo systemctl restart veyra-inventory")]
+    [InlineData("inventory-wrong-database", "sudo sed -i 's/^DB_HOST=.*/DB_HOST=db.veyra.internal/' /etc/veyralab/inventory.conf && sudo systemctl restart veyra-inventory")]
+    [InlineData("inventory-exposed-token", "sudo chmod 640 /etc/veyralab/inventory.conf")]
     public async Task Each_starts_broken_and_the_taught_fix_solves_it(string id, string fix)
     {
         var definition = new ExerciseLibrary().Find(id)!;
@@ -35,7 +44,8 @@ public sealed class FamilyTests
             reloaded.Machine.Import(lab.Machine.Export());
             var user = exercise.Operations.Select(o => o.Args.GetValueOrDefault("user")).FirstOrDefault(u => u is not null)
                        ?? exercise.Checks.Select(c => c.Args.GetValueOrDefault("user")).FirstOrDefault(u => u is not null) ?? "";
-            var result = new SimCommands(reloaded.Machine).Run(fix.Replace("{user}", user));
+            var port = exercise.Checks.Select(c => c.Args.GetValueOrDefault("port")).FirstOrDefault(p => p is not null) ?? "";
+            var result = new SimCommands(reloaded.Machine).Run(fix.Replace("{user}", user).Replace("{port}", port));
             Assert.True(result.Code == 0, result.Error);
             var after = await Check(reloaded, exercise);
             Assert.All(exercise.Checks.Zip(after), c => Assert.True(c.Second, c.First.Id));

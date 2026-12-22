@@ -1,0 +1,91 @@
+{
+  "id": "share-open-to-all",
+  "version": 1,
+  "title": "Someone outside the team wrote in its folder",
+  "category": "Users and groups",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "ticket": "A file from an account outside the reports team turned up in /srv/reports, which is meant for the team only. Close the folder to everyone else without getting in the way of the team, the account {user} included, then explain how it was possible.",
+  "learningObjectives": [
+    "Close a shared folder to everyone outside its group",
+    "Harden without removing what the team needs"
+  ],
+  "skills": [
+    "users-groups",
+    "linux-permissions"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "user": [
+      "maria",
+      "sam",
+      "priya"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_shared_folder"
+    },
+    {
+      "op": "set_folder_access",
+      "args": {
+        "group": "reports",
+        "mode": "2777"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "read",
+      "type": "user_can_read",
+      "label": "The account {user} can read the report",
+      "args": {
+        "user": "{user}"
+      },
+      "collateral": true
+    },
+    {
+      "id": "write",
+      "type": "user_can_write",
+      "label": "The account {user} can add files to the folder",
+      "args": {
+        "user": "{user}"
+      },
+      "collateral": true
+    },
+    {
+      "id": "edit",
+      "type": "report_editable",
+      "label": "The account {user} can save changes to the report",
+      "args": {
+        "user": "{user}"
+      },
+      "collateral": true
+    },
+    {
+      "id": "inherit",
+      "type": "folder_setgid",
+      "label": "New files belong to the team",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "folder_private",
+      "label": "The folder is closed to everyone outside the team"
+    }
+  ],
+  "hints": [
+    "Look at the mode of /srv/reports itself.",
+    "A mode has digits for the owner, the group and everyone else.",
+    "Keep the leading 2, which hands the group on to new files.",
+    "sudo chmod 2770 /srv/reports"
+  ],
+  "rootCause": "/srv/reports had mode 2777, so every account could enter it and add or remove files. Mode 2770 keeps it to the team.",
+  "takeaways": [
+    "The last digit of a mode applies to every account that is neither the owner nor in the group.",
+    "ls -ld shows the folder itself rather than what is in it."
+  ]
+}
