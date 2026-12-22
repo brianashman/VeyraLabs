@@ -8,6 +8,7 @@ public sealed record ScoreLine(string Label, int Points);
 public sealed record ScoreCard(bool Resolved, int Score, int Xp, CheckOutcome[] Checks, ScoreLine[] Breakdown);
 
 public sealed record SkillState(string Skill, int Proficiency, int Attempts, int Resolved, int Hints, DateTimeOffset? LastPracticed);
+public sealed record SkillChange(string Skill, int Before, int After);
 public sealed record Achievement(string Id, string Title, string Description, bool Earned);
 public sealed record Recommendation(string ExerciseId, string Title, string Reason);
 public sealed record Dashboard(int Xp, int Level, int XpIntoLevel, int XpForLevel, int Resolved, int Completed, int StreakDays,
@@ -51,29 +52,40 @@ public static class Scoring
     /// Proficiency moves toward a ceiling set by difficulty (25 per level), so easy wins never read as mastery.
     /// An unresolved attempt takes away 15 percent; a repeat of a solved exercise counts for little.
     /// </summary>
-    public static SkillState[] Skills(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library)
+    public static SkillState[] Skills(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library) => Replay(attempts, library).Skills;
+
+    /// <summary>What each submitted attempt did to the skill estimates, keyed by attempt id.</summary>
+    public static Dictionary<string, SkillChange[]> SkillChanges(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library) =>
+        Replay(attempts, library).Changes;
+
+    private static (SkillState[] Skills, Dictionary<string, SkillChange[]> Changes) Replay(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library)
     {
+        var changes = new Dictionary<string, SkillChange[]>();
         var values = new Dictionary<string, (double P, int Attempts, int Resolved, int Hints, DateTimeOffset? Last)>();
         var solved = new HashSet<string>();
         foreach (var attempt in attempts.Where(a => a.Status == "completed").OrderBy(a => a.EndedAt))
         {
             if (library.Find(attempt.ExerciseId) is not { } exercise) continue;
             var repeat = solved.Contains(attempt.ExerciseId);
+            var changed = new List<SkillChange>();
             foreach (var skill in exercise.Skills)
             {
                 var v = values.GetValueOrDefault(skill);
+                var before = (int)Math.Round(v.P);
                 if (!attempt.Resolved) v.P *= 0.85;
                 else
                 {
                     var target = exercise.Difficulty * 25 * (attempt.Score ?? 0) / 100.0;
                     if (target > v.P) v.P += (repeat ? 0.1 : 0.4) * (target - v.P);
                 }
+                changed.Add(new(skill, before, (int)Math.Round(v.P)));
                 values[skill] = (v.P, v.Attempts + 1, v.Resolved + (attempt.Resolved ? 1 : 0), v.Hints + attempt.Hints, attempt.EndedAt);
             }
             if (attempt.Resolved) solved.Add(attempt.ExerciseId);
+            changes[attempt.Id] = [.. changed];
         }
-        return values.Select(v => new SkillState(v.Key, (int)Math.Round(v.Value.P), v.Value.Attempts, v.Value.Resolved, v.Value.Hints, v.Value.Last))
-            .OrderByDescending(s => s.Proficiency).ThenBy(s => s.Skill).ToArray();
+        return (values.Select(v => new SkillState(v.Key, (int)Math.Round(v.Value.P), v.Value.Attempts, v.Value.Resolved, v.Value.Hints, v.Value.Last))
+            .OrderByDescending(s => s.Proficiency).ThenBy(s => s.Skill).ToArray(), changes);
     }
 
     public static Dashboard Dashboard(List<AttemptRecord> attempts, ExerciseLibrary library, DateTimeOffset now)

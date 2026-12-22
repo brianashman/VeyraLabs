@@ -82,6 +82,8 @@ public static partial class OperationCatalog
     public const string ConfigAccess = "set_config_access";
     public const string ServiceState = "set_service_state";
     public const string HostsEntry = "set_hosts_entry";
+    public const string ConfigValue = "set_config_value";
+    public const string ProgramAccess = "set_program_access";
 
     public static void Validate(StepSpec step)
     {
@@ -102,6 +104,13 @@ public static partial class OperationCatalog
             case HostsEntry:
                 Arg(step, "name", InternalNamePattern());
                 Arg(step, "address", PrivateAddressPattern());
+                break;
+            case ConfigValue:
+                Arg(step, "key", ConfigKeyPattern());
+                Arg(step, "value", step.Args["key"] == "PORT" ? PortPattern() : InternalNamePattern());
+                break;
+            case ProgramAccess:
+                Arg(step, "mode", ProgramModePattern());
                 break;
             default:
                 throw new InvalidDataException($"Operation '{step.Op}' is not in the approved catalog.");
@@ -135,6 +144,9 @@ public static partial class OperationCatalog
                 // A restart can fail on purpose: a broken service is often the exercise.
                 a["running"] == "true" ? $"systemctl restart {LabService.Unit} || true" : $"systemctl stop {LabService.Unit}"),
             HostsEntry => $"set -e\nsed -i '/ {a["name"].Replace(".", "\\.")}$/d' /etc/hosts\necho '{a["address"]} {a["name"]}' >> /etc/hosts",
+            // sed -i keeps the file's owner and mode.
+            ConfigValue => $"set -e\nsed -i 's/^{a["key"]}=.*/{a["key"]}={a["value"]}/' {LabService.ConfigPath}",
+            ProgramAccess => $"set -e\nchmod {a["mode"]} {LabService.ProgramPath}",
             _ => throw new InvalidDataException(step.Op),
         };
     }
@@ -152,6 +164,8 @@ public static partial class OperationCatalog
     [GeneratedRegex(@"\A[89][0-9]{3}\z")] private static partial Regex PortPattern();
     [GeneratedRegex(@"\A(root|veyrasvc)\z")] private static partial Regex AccountPattern();
     [GeneratedRegex(@"\A(600|640|644|400)\z")] private static partial Regex ModePattern();
+    [GeneratedRegex(@"\A(PORT|DB_HOST)\z")] private static partial Regex ConfigKeyPattern();
+    [GeneratedRegex(@"\A(600|644)\z")] private static partial Regex ProgramModePattern();
     [GeneratedRegex(@"\A(true|false)\z")] private static partial Regex BoolPattern();
     [GeneratedRegex(@"\A[a-z][a-z0-9-]{0,20}\.veyra\.internal\z")] private static partial Regex InternalNamePattern();
     [GeneratedRegex(@"\A10\.66\.[0-9]{1,2}\.[0-9]{1,2}\z")] private static partial Regex PrivateAddressPattern();

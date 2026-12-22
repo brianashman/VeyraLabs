@@ -108,6 +108,14 @@ public sealed class SimMachine
             case OperationCatalog.HostsEntry:
                 SetHost(a["name"], a["address"]);
                 break;
+            case OperationCatalog.ConfigValue:
+                var settings = Files[LabService.ConfigPath];
+                settings.Content = string.Join('\n', settings.Content.Split('\n')
+                    .Select(l => l.StartsWith(a["key"] + "=", StringComparison.Ordinal) ? $"{a["key"]}={a["value"]}" : l));
+                break;
+            case OperationCatalog.ProgramAccess:
+                Files[LabService.ProgramPath].Mode = Octal(a["mode"]);
+                break;
         }
     }
 

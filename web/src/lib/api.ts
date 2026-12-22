@@ -10,6 +10,8 @@ export type Attempt = {
   hints: { level: number; text: string; requestedAt: string }[]; hintCount: number
   environmentAvailable: boolean; needsRestore: boolean; debrief: Debrief | null
   review: Review | null; tutor: { role: string; content: string }[]; failure: string; savedAt: string | null
+  events: { at: string; action: string; result: string; failed: boolean }[]
+  skillChanges: { skill: string; before: number; after: number }[]
 }
 export type Review = { verdict: string; causeScore: number; strengths: string; gaps: string; nextStep: string; model: string }
 export type Exercise = {

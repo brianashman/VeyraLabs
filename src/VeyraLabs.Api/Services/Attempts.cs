@@ -10,7 +10,7 @@ using VeyraLabs.Api.Labs.Vmware;
 namespace VeyraLabs.Api.Services;
 
 public sealed record ExerciseSummary(string Id, string Title, string Category, int Difficulty, int EstimatedMinutes, string Ticket,
-    string[] Prerequisites, int Attempts, bool Solved, int? BestScore);
+    string[] Prerequisites, int Attempts, bool Solved, int? BestScore, bool Custom);
 
 public sealed record HintView(int Level, string Text, DateTimeOffset RequestedAt);
 
@@ -19,7 +19,8 @@ public sealed record Debrief(ScoreCard Card, string RootCause, string[] Learning
 
 public sealed record AttemptView(string Id, string ExerciseId, string Title, int Difficulty, string Ticket, int Seed,
     string Environment, string? LabId, string Status, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, string Hypothesis,
-    string Explanation, HintView[] Hints, int HintCount, bool EnvironmentAvailable, bool NeedsRestore, Debrief? Debrief, Review? Review, TutorMessage[] Tutor, string Failure, DateTimeOffset? SavedAt);
+    string Explanation, HintView[] Hints, int HintCount, bool EnvironmentAvailable, bool NeedsRestore, Debrief? Debrief, Review? Review, TutorMessage[] Tutor, string Failure, DateTimeOffset? SavedAt,
+    AttemptEvent[] Events, SkillChange[] SkillChanges);
 
 /// <summary>The lifecycle of one exercise attempt: prepare, investigate, hint, submit, restore.</summary>
 public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareLabs vmware)
@@ -41,7 +42,10 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             if (attempt.LabId is null) store.DeleteSim(attempt.Id);
 
             if (attempt.LabId is null && attempt.Status is "active" or "preparing")
+                {
                 store.SaveAttempt(attempt with { Status = "abandoned", EndedAt = DateTimeOffset.UtcNow });
+                store.AddEvent(attempt.Id, "Closed", "VeyraLabs restarted and this simulated server could not be kept.");
+            }
             else if (attempt.Status == "preparing")
                 store.SaveAttempt(attempt with { Status = "failed", EndedAt = DateTimeOffset.UtcNow, NeedsRestore = true,
                     Failure = "VeyraLabs closed while it was setting up the exercise. Restore the VM before using it." });
@@ -54,7 +58,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         // The ticket is previewed with the first variable values; each attempt gets its own.
         return library.All.Select(d => ExerciseLibrary.Instantiate(d, 0)).Select(d => new ExerciseSummary(d.Id, d.Title, d.Category,
             d.Difficulty, d.EstimatedMinutes, d.Ticket, d.Prerequisites, attempts[d.Id].Count(), attempts[d.Id].Any(a => a.Resolved),
-            attempts[d.Id].Max(a => a.Score))).ToArray();
+            attempts[d.Id].Max(a => a.Score), library.IsCustom(d.Id))).ToArray();
     }
 
     public async Task<AttemptView> StartAsync(string exerciseId, string? labId, int? seed, bool confirmed)
@@ -80,6 +84,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
                 store.SaveAttempt(attempt);
                 Track(attempt.Id, sim);
                 store.SaveSim(attempt.Id, sim.Machine.Export());
+                store.AddEvent(attempt.Id, "Started", "A simulated server was set up with the fault.");
                 return View(attempt);
             }
 
@@ -100,10 +105,12 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             {
                 var reason = changed ? $"{e.Message} The VM may be partly changed: restore it from History." : $"{e.Message} Nothing on the VM was changed.";
                 store.SaveAttempt(attempt with { Status = "failed", EndedAt = DateTimeOffset.UtcNow, NeedsRestore = changed, Failure = reason });
+                store.AddEvent(attempt.Id, "Setup failed", reason, failed: true);
                 throw new LabException(reason, 502);
             }
             attempt = attempt with { Status = "active", StartedAt = DateTimeOffset.UtcNow };
             store.SaveAttempt(attempt);
+            store.AddEvent(attempt.Id, "Started", $"{lab.Name} was set up with the fault, and checks confirmed it.");
             return View(attempt);
         }
         finally { _gate.Release(); }
@@ -125,7 +132,12 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
 
     public AttemptView Get(string id) => View(Find(id));
 
-    public AttemptView[] History() => store.Attempts().AsEnumerable().Reverse().Select(View).ToArray();
+    public AttemptView[] History()
+    {
+        var attempts = store.Attempts();
+        var changes = Scoring.SkillChanges(attempts, library);
+        return attempts.AsEnumerable().Reverse().Select(a => View(a) with { SkillChanges = changes.GetValueOrDefault(a.Id) ?? [] }).ToArray();
+    }
 
     public AttemptView SetHypothesis(string id, string text)
     {
@@ -134,6 +146,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         if (hypothesis.Length is < MinimumHypothesis or > 4000)
             throw new LabException($"Describe what you suspect and why, in at least {MinimumHypothesis} characters.");
         store.SaveAttempt(attempt = attempt with { Hypothesis = hypothesis });
+        store.AddEvent(id, "Wrote a hypothesis", hypothesis);
         return View(attempt);
     }
 
@@ -145,6 +158,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         if (attempt.Hints >= ladder) throw new LabException("There are no more hints for this exercise.", 409);
         store.SaveHint(new HintRecord(id, attempt.Hints + 1, DateTimeOffset.UtcNow));
         store.SaveAttempt(attempt = attempt with { Hints = store.Hints(id).Count });
+        store.AddEvent(id, $"Asked for hint {attempt.Hints}", $"{Scoring.HintPenalty} points off the score.");
         return View(attempt);
     }
 
@@ -159,7 +173,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var attempt = Active(id);
             var definition = library.Find(attempt.ExerciseId)!;
             var exercise = ExerciseLibrary.Instantiate(definition, attempt.Seed);
-            var outcomes = await RunChecksAsync(Environment(attempt), exercise);
+            var outcomes = await Recording(id, "Checking the work failed", () => RunChecksAsync(Environment(attempt), exercise));
             var solvedBefore = store.Attempts().Any(a => a.ExerciseId == attempt.ExerciseId && a.Resolved);
             var card = Scoring.Score(exercise.Difficulty, outcomes, attempt.Hints, solvedBefore);
             var debrief = new Debrief(card, exercise.RootCause, exercise.LearningObjectives, exercise.Skills);
@@ -169,6 +183,9 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
                 Xp = card.Xp, NeedsRestore = attempt.LabId is not null,
                 ResultJson = JsonSerializer.Serialize(debrief, AppJson.Default.Debrief),
             });
+            var required = card.Checks.Where(c => !c.Collateral).ToArray();
+            store.AddEvent(id, "Submitted for checking",
+                $"{required.Count(c => c.Passed)} of {required.Length} conditions met. Score {card.Score}, {card.Xp} XP.");
             return View(attempt);
         }
         finally { _gate.Release(); }
@@ -185,6 +202,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             store.DeleteSim(id);
             // A paused problem is not on the VM, so there is nothing to restore for it.
             store.SaveAttempt(attempt = attempt with { Status = "abandoned", EndedAt = DateTimeOffset.UtcNow, NeedsRestore = attempt.LabId is not null && attempt.Status == "active" });
+            store.AddEvent(id, "Gave up", "The attempt ended. It does not change your skills or XP.");
             return View(attempt);
         }
         finally { _gate.Release(); }
@@ -198,7 +216,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var attempt = Find(id);
             if (attempt.LabId is null) throw new LabException("A simulated environment needs no restore.");
             if (!attempt.NeedsRestore && attempt.Status != "active") throw new LabException("This attempt has already been restored.", 409);
-            await RestoreBaselineAsync(FindLab(attempt.LabId), confirmed);
+            await Recording(id, "Restore failed", () => RestoreBaselineAsync(FindLab(attempt.LabId), confirmed));
             return Get(id);
         }
         finally { _gate.Release(); }
@@ -212,10 +230,22 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         finally { _gate.Release(); }
     }
 
-    private async Task RestoreBaselineAsync(LabRecord lab, bool confirmed)
+    private async Task<bool> RestoreBaselineAsync(LabRecord lab, bool confirmed)
     {
         await vmware.RestoreAsync(lab, confirmed, CancellationToken.None);
         LeftTheVm(lab.Id, except: null);
+        return true;
+    }
+
+    /// <summary>Runs an action on an attempt's VM and, if it fails, keeps why in the attempt's history.</summary>
+    private async Task<T> Recording<T>(string attemptId, string failure, Func<Task<T>> action)
+    {
+        try { return await action(); }
+        catch (Exception e)
+        {
+            store.AddEvent(attemptId, failure, e.Message, failed: true);
+            throw;
+        }
     }
 
     // The revert replaced whatever was on the VM. Saved problems wait to be resumed; unsaved ones are over.
@@ -224,6 +254,12 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         foreach (var other in store.Attempts().Where(a => a.LabId == labId && a.Id != except && (a.NeedsRestore || a.Status == "active")))
         {
             var status = other.Status != "active" ? other.Status : other.SaveName.Length > 0 ? "paused" : "abandoned";
+            store.AddEvent(other.Id, "VM reverted", status switch
+            {
+                "paused" => "This problem left the VM. Its saved copy can be resumed; changes after that save are gone.",
+                "abandoned" when other.Status == "active" => "This problem had no saved copy, so it ended.",
+                _ => "The VM was cleaned up after this attempt.",
+            });
             store.SaveAttempt(other with
             {
                 NeedsRestore = false,
@@ -241,8 +277,10 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var attempt = Active(id);
             if (attempt.LabId is null) throw new LabException("A simulated problem is saved automatically.");
             var name = $"{VmwareLabs.SavePrefix}{id[..8]}-{DateTime.UtcNow:MMddHHmmss}";
-            var running = await vmware.SaveProblemAsync(FindLab(attempt.LabId), name, attempt.SaveName, confirmed, CancellationToken.None);
+            var running = await Recording(id, "Save failed",
+                () => vmware.SaveProblemAsync(FindLab(attempt.LabId), name, attempt.SaveName, confirmed, CancellationToken.None));
             store.SaveAttempt(attempt = attempt with { SaveName = name, SavedAt = DateTimeOffset.UtcNow, SavedRunning = running });
+            store.AddEvent(id, "Saved progress", $"The disk was snapshotted with the VM off. The practice service was {(running ? "running" : "stopped")}.");
             return View(attempt);
         }
         finally { _gate.Release(); }
@@ -259,7 +297,12 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
                 throw new LabException("There is no saved copy to resume.", 409);
             if (store.Attempts().Any(a => a.LabId == attempt.LabId && a.Id != id && a.Status == "active"))
                 throw new LabException("Another problem is open on this VM. Save it and restore the VM first, or give it up.", 409);
-            await vmware.ResumeProblemAsync(FindLab(attempt.LabId), attempt.SaveName, attempt.SavedRunning, confirmed, CancellationToken.None);
+            await Recording(id, "Loading the save failed", async () =>
+            {
+                await vmware.ResumeProblemAsync(FindLab(attempt.LabId), attempt.SaveName, attempt.SavedRunning, confirmed, CancellationToken.None);
+                return true;
+            });
+            store.AddEvent(id, "Loaded the saved copy", "The VM went back to the last save.");
             LeftTheVm(attempt.LabId, except: id);
             store.SaveAttempt(attempt = attempt with { Status = "active", NeedsRestore = false });
             return View(attempt);
@@ -276,6 +319,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             if (attempt.LabId is null || attempt.SaveName.Length == 0) throw new LabException("There is no saved copy to delete.", 409);
             await vmware.DeleteSaveAsync(FindLab(attempt.LabId), attempt.SaveName, confirmed, CancellationToken.None);
             var wasPaused = attempt.Status == "paused"; // the save was all there was of it
+            store.AddEvent(id, "Deleted the saved copy", wasPaused ? "Nothing else held this problem, so it ended." : "Its disk space was freed.");
             store.SaveAttempt(attempt = attempt with
             {
                 SaveName = "", SavedAt = null,
@@ -339,6 +383,6 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         return new AttemptView(a.Id, a.ExerciseId, exercise?.Title ?? a.ExerciseId, exercise?.Difficulty ?? 1, exercise?.Ticket ?? "", a.Seed,
             a.LabId is null ? "Simulated" : lab?.Name ?? "Removed VM", a.LabId, a.Status, a.StartedAt, a.EndedAt, a.Hypothesis, a.Explanation,
             hints, exercise?.Hints.Length ?? 0, Available(a), a.NeedsRestore,
-            a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief), store.FindReview(a.Id), store.TutorMessages(a.Id), a.Failure, a.SaveName.Length > 0 ? a.SavedAt : null);
+            a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief), store.FindReview(a.Id), store.TutorMessages(a.Id), a.Failure, a.SaveName.Length > 0 ? a.SavedAt : null, store.Events(a.Id), []);
     }
 }
