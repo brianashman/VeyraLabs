@@ -18,7 +18,7 @@ const clamp = (value: number, low: number, high: number) => Math.min(Math.max(va
 export function clampFloat(box: Box): Box {
   const view = viewport()
   const width = clamp(box.width, 300, view.width - 16)
-  const height = clamp(box.height, 320, view.height - 16)
+  const height = clamp(box.height, 420, view.height - 16)
   return { width, height, x: clamp(box.x, 8, view.width - width - 8), y: clamp(box.y, 8, view.height - height - 8) }
 }
 

@@ -1,5 +1,5 @@
 import { ChevronDown, Cpu } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { request } from '../lib/api'
 import { chooseModel, loadModel, refreshModels, unloadModel, useAiReady, useModels, type Model } from '../lib/models'
 import ConfirmButton from './ConfirmButton'
@@ -16,6 +16,26 @@ export default function ModelPicker({ placement = 'below', header }: { placement
   const [machine, setMachine] = useState<Machine>()
   const [failure, setFailure] = useState('')
   const root = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState<CSSProperties>()
+
+  // The list hangs from the button's right edge, moved and narrowed as needed to stay inside the window, or inside
+  // the lab partner, which clips whatever sticks out of it.
+  useLayoutEffect(() => {
+    if (!open || !root.current) return
+    const place = () => {
+      const anchor = root.current!.getBoundingClientRect()
+      const panel = root.current!.closest('.partner')?.getBoundingClientRect()
+      const low = (panel?.left ?? 0) + 8
+      const high = (panel?.right ?? document.documentElement.clientWidth) - 8
+      const width = Math.min(22 * parseFloat(getComputedStyle(document.documentElement).fontSize), high - low)
+      const left = Math.min(Math.max(anchor.right - width, low), high - width)
+      const room = panel && (placement === 'above' ? anchor.top - panel.top : panel.bottom - anchor.bottom) - 8
+      setBox({ width, right: anchor.right - left - width, maxHeight: room, overflowY: room ? 'auto' : undefined })
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [open, placement])
 
   useEffect(() => {
     if (!open) return
@@ -63,7 +83,7 @@ export default function ModelPicker({ placement = 'below', header }: { placement
       </button>
       {data.loading && <div className="absolute inset-x-0 bottom-0"><LoadingBar /></div>}
       {open && (
-        <div role="dialog" aria-label="AI models" className={cn('appear absolute right-0 z-40 w-[min(22rem,calc(100vw-2rem))] border border-rule border-t-4 border-t-accent bg-surface p-3 text-left',
+        <div role="dialog" aria-label="AI models" style={box} className={cn('appear absolute right-0 z-40 border border-rule border-t-4 border-t-accent bg-surface p-3 text-left',
           placement === 'above' ? 'bottom-full mb-1' : 'top-full')}>
           {!data.ready && <p className="mb-2 text-sm text-warn">{data.reason}</p>}
           {!data.managed && data.ready && <p className="text-sm text-muted">This AI server does not report which models are loaded. Choose the model in Settings.</p>}
