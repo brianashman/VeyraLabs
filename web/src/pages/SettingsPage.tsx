@@ -90,7 +90,7 @@ export default function SettingsPage() {
             <li>
               <h3 className="font-serif text-lg font-semibold">2. Prepare the guest</h3>
               <p className="text-muted">
-                Keep the adapter on NAT for now, with OpenSSH server installed. From Windows, run <code>ssh yourname@VM-IP</code>
+                Keep the adapter on NAT for now, with OpenSSH server installed. From Windows, run <code>ssh yourname@VM-IP</code>{' '}
                 (<code>ip -4 a</code> in the VM shows the address) so you can paste these two commands:
               </p>
               {status.keyExists

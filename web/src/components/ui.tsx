@@ -12,7 +12,7 @@ import { difficultyName } from '../lib/api'
 export const cn = (...classes: ClassValue[]) => twMerge(clsx(classes))
 
 const button = cva(
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-[3px] border text-[0.9375rem] font-semibold transition-colors disabled:cursor-default disabled:opacity-45 disabled:pointer-events-none',
+  'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[3px] border text-[0.9375rem] font-semibold transition-colors disabled:cursor-default disabled:opacity-45 disabled:pointer-events-none',
   {
     variants: {
       variant: {
@@ -109,7 +109,7 @@ export function Page({ title, subtitle, actions, children }:
         </div>
         {actions}
       </header>
-      {children}
+      <div>{children}</div>
     </motion.main>
   )
 }

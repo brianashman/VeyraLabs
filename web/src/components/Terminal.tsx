@@ -21,7 +21,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
       fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace",
       fontSize: 13.5,
       scrollback: 5000,
-      theme: { background: '#10120e', foreground: '#e3e2d8', cursor: '#d9d5c3', selectionBackground: '#3f4a3a' },
+      theme: { background: '#10120e', overviewRulerBorder: '#10120e', foreground: '#e3e2d8', cursor: '#d9d5c3', selectionBackground: '#3f4a3a' },
     })
     const fit = new FitAddon()
     term.loadAddon(fit)

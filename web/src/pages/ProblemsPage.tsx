@@ -49,6 +49,7 @@ export default function ProblemsPage() {
           </select>
         </label>
       }>
+      <div>
       {shown.map((l) => {
         const entries = ordered.filter((e) => e.difficulty === l)
         return (
@@ -79,6 +80,7 @@ export default function ProblemsPage() {
           </Section>
         )
       })}
+      </div>
 
       <Modal open={!!chosen} onClose={() => !busy && setChosen(undefined)} title={chosen?.title ?? ''} description="Choose where to work.">
         <div className="space-y-4">

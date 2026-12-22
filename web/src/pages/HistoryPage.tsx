@@ -14,6 +14,7 @@ export default function HistoryPage() {
   return (
     <Page title="History" subtitle="Every attempt, kept on this computer.">
       {data.length === 0 && <p className="text-muted">No attempts yet. <Link to="/problems" className="link">Take your first ticket</Link>.</p>}
+      <div>
       {days.map((date) => (
         <Section key={date} title={date}>
           <ul className="divide-y divide-line">
@@ -39,6 +40,7 @@ export default function HistoryPage() {
           </ul>
         </Section>
       ))}
+      </div>
     </Page>
   )
 }

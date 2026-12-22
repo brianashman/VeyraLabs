@@ -52,9 +52,9 @@ export default function AttemptPage() {
   const card = attempt.debrief?.card
 
   return (
-    <main id="main" className="flex flex-col lg:h-[calc(100vh-var(--masthead))] lg:min-h-[600px] lg:flex-row">
+    <main id="main" className="flex flex-col lg:h-[calc(100vh-var(--masthead)-1px)] lg:min-h-[600px] lg:flex-row">
       {celebrate && <Celebration />}
-      <section aria-label="Worksheet" className="min-h-0 bg-surface px-5 py-6 sm:px-7 lg:w-[27rem] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-line xl:w-[32rem]">
+      <section aria-label="Worksheet" className="relative min-h-0 bg-surface px-5 py-6 sm:px-7 lg:w-[27rem] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-line xl:w-[32rem]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Difficulty level={attempt.difficulty} />
           <Badge className={attempt.labId ? 'border-good/60 text-good' : 'border-warn/60 text-warn'}>{attempt.environment}</Badge>
