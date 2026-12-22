@@ -246,8 +246,8 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
     {
         async Task<SshResult> Run(string command) => await connection.RunAsync(command, cancel);
 
-        var os = await Run("cat /etc/os-release");
-        if (!os.Output.Split('\n').Any(l => l.Trim() is "ID=ubuntu")) throw new LabException("The guest is not Ubuntu.");
+        // Any distribution will do, but the exercises are built on systemd services, timers and the journal.
+        if ((await Run("test -d /run/systemd/system")).ExitCode != 0) throw new LabException("The guest must be Linux running systemd.");
         var macs = (await Run("cat /sys/class/net/*/address")).Output.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (!macs.Any(m => vm.MacAddresses.Contains(m.ToLowerInvariant())))
             throw new LabException("The machine at this address does not have the selected VM's network adapter. Check the IP address and .vmx file.");

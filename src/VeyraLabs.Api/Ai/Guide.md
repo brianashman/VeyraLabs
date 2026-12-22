@@ -48,7 +48,7 @@ Create baseline snapshot, in the same list, takes that baseline. VeyraLabs delet
 ## Setting up a real lab VM
 Words: setup set register add new vm lab vmware ubuntu ssh key host-only nat network install
 Settings, General, Real lab VMs, "Set up a lab VM by hand": create the lab SSH key, run the two commands it shows
-inside an Ubuntu Server guest, switch the adapter to Host-only, then check and register the VM and create the baseline
+inside a Linux guest that runs systemd, switch the adapter to Host-only, then check and register the VM and create the baseline
 snapshot. With Automatic VMs switched on in Settings, the app can build one for you from a description.
 
 ## Using VMs outside problems

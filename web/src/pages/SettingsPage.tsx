@@ -59,7 +59,7 @@ export default function SettingsPage() {
 
         <Section id="labs" title="Real lab VMs" aside={labs.data && `${labs.data.length} registered`}>
           <p className="max-w-[68ch]">
-            VMware Workstation with an Ubuntu Server guest on a <b>Host-only</b><Hint about="Host-only">A VMware network that only this computer and the VM share. The VM cannot reach the internet or your home network.</Hint> network adapter. Use a VM you can afford to reset.
+            VMware Workstation with a Linux guest (any distribution that uses systemd) on a <b>Host-only</b><Hint about="Host-only">A VMware network that only this computer and the VM share. The VM cannot reach the internet or your home network.</Hint> network adapter. Use a VM you can afford to reset.
           </p>
           <ul className="note mt-3 list-disc space-y-1 pl-8 text-sm [--note:var(--warn)]" aria-label="Security notes">
             <li>Use a disposable VM with no personal files or reused passwords. Its lab user can run anything as root without a password.</li>

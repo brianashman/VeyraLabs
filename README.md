@@ -69,7 +69,12 @@ missing). Only `Investigations/VeyraAdapter.cs` uses Veyra's code.
 
 ## Use a real VM
 
-Needs VMware Workstation, the Windows OpenSSH client, and an **Ubuntu Server** VM you can afford to reset.
+Needs VMware Workstation, the Windows OpenSSH client, and a Linux VM you can afford to reset.
+
+**Which distributions.** Any that runs systemd and has Python 3.7 or newer. The setup script installs what is
+missing with `apt`, `dnf`, `yum`, `zypper` or `pacman`; with another package manager it lists the packages to
+install by hand. Distributions without systemd (Alpine, Void, Devuan) and NixOS are not supported. Only Ubuntu
+Server has been run on a real VM. The simulated server imitates Ubuntu, and automatic VM creation makes Ubuntu.
 
 1. In **Settings**, generate the lab SSH key. It is separate from your own keys.
 2. Install the VM with **OpenSSH server** and a NAT adapter. 2 vCPUs, 4 GB RAM and a 30 GB disk are plenty.
@@ -79,7 +84,7 @@ Needs VMware Workstation, the Windows OpenSSH client, and an **Ubuntu Server** V
 4. In Settings, pick the VM from the list (or give its `.vmx` path), check safety, **Detect** or type its IP address, and register.
 5. Create the baseline snapshot. VeyraLabs shuts the VM down for it and starts it again, because saving a running VM's memory can take many minutes.
 
-**Containers.** With the `systemd-container` package in the VM, each problem runs in its own
+**Containers.** With `systemd-nspawn` in the VM (the `systemd-container` package on most distributions), each problem runs in its own
 `systemd-nspawn` container (`deploy/lab-box.sh`): its own files, services and loopback network on a
 shared copy of the VM's system. Several problems can be open at once, they save themselves, and the VM
 is not changed, so no restore is needed. The setup script installs the package. Without it, a problem

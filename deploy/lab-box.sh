@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs inside the lab VM, as root. VeyraLabs sends it over SSH; you do not need to install it.
-# Each problem gets a "box": a small Ubuntu system in a systemd-nspawn container. All boxes share one
+# Each problem gets a "box": a copy of the VM's Linux in a systemd-nspawn container. All boxes share one
 # base copy of the VM's own system, and each stores only what was changed in it.
 #
 #   base          build the shared base (once)
@@ -28,15 +28,22 @@ build_base() {
   [ -f "$base/.ready" ] && return 0
   rm -rf "$base.new"
   mkdir -p "$base.new"
-  # -x stays on the root disk. Left out: hardware files a container never loads, logs, caches and lab secrets.
-  rsync -aHAXx --numeric-ids \
+  # -x stays on one filesystem, so system folders mounted on their own (a separate partition, or the
+  # btrfs subvolumes Fedora and openSUSE use) are named as sources too. -R keeps their paths.
+  local sources=(/)
+  for dir in /usr /usr/local /var /opt /srv /home /root; do
+    if mountpoint -q "$dir"; then sources+=("$dir"); fi
+  done
+  # Left out: hardware files a container never loads, logs, caches and lab secrets.
+  rsync -aHAXxR --numeric-ids \
     --exclude="$root/" --exclude='/var/lib/machines/*' --exclude='/boot/*' --exclude='/usr/lib/firmware/*' \
     --exclude='/usr/lib/modules/*' --exclude='/swap.img' --exclude='/tmp/*' --exclude='/var/tmp/*' \
-    --exclude='/var/cache/apt/*' --exclude='/var/log/journal/*' --exclude='/var/lib/snapd/*' --exclude='/snap/*' \
+    --exclude='/var/cache/apt/*' --exclude='/var/cache/dnf/*' --exclude='/var/cache/zypp/*' \
+    --exclude='/var/cache/pacman/pkg/*' --exclude='/swapfile' --exclude='/swap/*' --exclude='/var/log/journal/*' --exclude='/var/lib/snapd/*' --exclude='/snap/*' \
     --exclude='/lost+found' --exclude='/home/*/.ssh' --exclude='/root/.ssh' --exclude='/etc/ssh/ssh_host_*' \
-    --exclude='/etc/netplan/*' --exclude='/etc/veyralab/' --exclude='/opt/veyralab/' \
+    --exclude='/etc/netplan/*' --exclude='/etc/NetworkManager/system-connections/*' --exclude='/etc/veyralab/' --exclude='/opt/veyralab/' \
     --exclude='/etc/systemd/system/veyra-inventory.service' --exclude='/etc/systemd/system/*.wants/veyra-inventory.service' \
-    / "$base.new/"
+    "${sources[@]}" "$base.new/"
   : > "$base.new/etc/fstab"
   : > "$base.new/etc/machine-id"
   echo labserver > "$base.new/etc/hostname"
@@ -49,7 +56,8 @@ build_base() {
   ln -sfn /dev/null "$base.new/etc/systemd/system/tpm-udev.path"
   ln -sfn /dev/null "$base.new/etc/systemd/system/tpm-udev.service"
   # Services that only make sense on the machine itself.
-  for unit in ssh.service ssh.socket snapd.service snapd.socket snapd.seeded.service multipathd.service multipathd.socket \
+  for unit in ssh.service ssh.socket sshd.service sshd.socket firewalld.service auditd.service \
+      NetworkManager-wait-online.service snapd.service snapd.socket snapd.seeded.service multipathd.service multipathd.socket \
       ModemManager.service udisks2.service unattended-upgrades.service fwupd.service fwupd-refresh.timer \
       systemd-networkd-wait-online.service apparmor.service; do
     ln -sfn /dev/null "$base.new/etc/systemd/system/$unit"

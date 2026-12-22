@@ -127,7 +127,7 @@ public static partial class OperationCatalog
         {
             InstallService => string.Join('\n',
                 "set -e",
-                $"id {LabService.User} >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin {LabService.User}",
+                $"id {LabService.User} >/dev/null 2>&1 || useradd --user-group --system --no-create-home --shell /usr/sbin/nologin {LabService.User}",
                 "install -d -m 755 /opt/veyralab/inventory /etc/veyralab",
                 Put(LabService.ProgramPath, LabService.Program),
                 Put(LabService.ConfigPath, LabService.Config(int.Parse(a["port"]))),

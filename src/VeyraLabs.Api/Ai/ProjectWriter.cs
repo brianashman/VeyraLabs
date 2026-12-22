@@ -62,7 +62,7 @@ public sealed partial class ProjectWriter(AiClient ai, Store store, ExerciseLibr
         ChatMessage[] messages =
         [
             new("system", $"""
-                You plan a Linux build project for one learner on one Ubuntu server. A project is one to three of these parts and nothing else:
+                You plan a Linux build project for one learner on one Linux server. A project is one to three of these parts and nothing else:
                 {string.Join('\n', Parts.Select(p => $"- {p.Key}: {p.Value.About}"))}
 
                 Reply with one JSON object:

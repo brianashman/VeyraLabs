@@ -35,7 +35,7 @@ public static partial class OperationCatalog
     private static string ProjectScript(StepSpec step) => step.Op switch
     {
         InstallTeam => string.Join('\n', new[] { "set -e" }
-            .Concat(TeamShare.People.Select(p => $"id {p} >/dev/null 2>&1 || useradd --no-create-home --shell /usr/sbin/nologin {p}"))),
+            .Concat(TeamShare.People.Select(p => $"id {p} >/dev/null 2>&1 || useradd --user-group --no-create-home --shell /usr/sbin/nologin {p}"))),
         InstallPage => string.Join('\n', "set -e", "install -d -m 755 /srv/incoming",
             Put(ProjectNames.PageSource, ProjectNames.Page(step.Args["team"])), $"chmod 644 {ProjectNames.PageSource}"),
         InstallData => string.Join('\n', "set -e", "install -d -m 755 /srv/data",

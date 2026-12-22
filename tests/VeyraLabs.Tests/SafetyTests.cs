@@ -76,6 +76,26 @@ public sealed class VmSafetyTests : IDisposable
     }
 
     [Theory]
+    [InlineData("debian12-64")]
+    [InlineData("fedora-64")]
+    [InlineData("rhel9-64")]
+    [InlineData("opensuse-64")]
+    [InlineData("other6xlinux-64")]
+    public async Task Any_linux_distribution_can_be_registered(string guest)
+    {
+        File.WriteAllText(_vmx, Safe.Replace("ubuntu-64", guest));
+        await Register();
+    }
+
+    [Fact]
+    public async Task A_guest_without_systemd_is_refused()
+    {
+        _ssh.Systemd = false;
+        var refused = await Assert.ThrowsAsync<LabException>(() => Register());
+        Assert.Contains("systemd", refused.Message);
+    }
+
+    [Theory]
     [InlineData("ethernet0.connectionType = \"nat\"")]
     [InlineData("ethernet0.connectionType = \"bridged\"")]
     [InlineData("ethernet1.present = \"TRUE\"")]
@@ -182,6 +202,7 @@ public sealed class VmSafetyTests : IDisposable
         public string Mac = "00:0c:29:aa:bb:cc";
         public string MachineId = "machine-1";
         public int Connections;
+        public bool Systemd = true;
         public List<string> Commands { get; } = [];
         public string Fingerprint => "SHA256:fake";
 
@@ -196,12 +217,12 @@ public sealed class VmSafetyTests : IDisposable
             Commands.Add(command);
             var output = command switch
             {
-                "cat /etc/os-release" => "ID=ubuntu\n",
                 "cat /sys/class/net/*/address" => $"{Mac}\n00:00:00:00:00:00\n",
                 "cat /etc/machine-id" => MachineId + "\n",
                 _ => "",
             };
-            return Task.FromResult(new SshResult(0, output, ""));
+            var code = !Systemd && command == "test -d /run/systemd/system" ? 1 : 0;
+            return Task.FromResult(new SshResult(code, output, ""));
         }
 
         public ITerminalSession OpenShell(int columns, int rows, Action<string> output, Action closed) => throw new NotSupportedException();

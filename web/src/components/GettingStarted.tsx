@@ -18,7 +18,7 @@ export default function GettingStarted({ solved }: { solved: boolean }) {
       done: ai.data?.connected ?? false, title: 'Connect your local AI (optional)',
       detail: ai.data ? (ai.data.connected ? ai.data.message : 'Start the server in LM Studio, then check Settings.') : 'Checking…', to: '/settings',
     },
-    { done: !!labs.data?.length, title: 'Add a real lab VM (optional)', detail: 'Ubuntu Server in VMware, guided step by step.', to: '/settings' },
+    { done: !!labs.data?.length, title: 'Add a real lab VM (optional)', detail: 'Your Linux distro in VMware, guided step by step.', to: '/settings' },
   ]
   if (dismissed || !labs.data || steps.every((s) => s.done)) return null
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run once, inside the Ubuntu Server VM you want to use as a VeyraLabs lab:
+# Run once, inside the Linux VM you want to use as a VeyraLabs lab:
 #   sudo bash lab-vm-setup.sh "ssh-ed25519 AAAA... veyralabs-lab-key"
 # It creates a "veyralab" user that can log in with your lab key and use sudo without a password,
 # and marks the machine as an authorized lab. Use a disposable VM only.
@@ -15,26 +15,71 @@ case "$key" in
   *) echo "Pass the public key shown in VeyraLabs Settings, in quotes." >&2; exit 1 ;;
 esac
 . /etc/os-release
-if [ "$ID" != "ubuntu" ]; then echo "This lab setup supports Ubuntu only." >&2; exit 1; fi
+name=${PRETTY_NAME:-$ID}
+# The exercises are built on systemd services, timers and the journal.
+if [ ! -d /run/systemd/system ]; then echo "$name does not run systemd, which the exercises need." >&2; exit 1; fi
+# NixOS manages users and /etc from its own configuration, which would undo this setup.
+if [ "$ID" = "nixos" ]; then echo "NixOS is not supported." >&2; exit 1; fi
 
+manager=
+for candidate in apt-get dnf yum zypper pacman; do
+  if command -v "$candidate" >/dev/null 2>&1; then manager=$candidate; break; fi
+done
 missing=()
-command -v sshd >/dev/null 2>&1 || missing+=(openssh-server)
-command -v python3 >/dev/null 2>&1 || missing+=(python3)
-command -v curl >/dev/null 2>&1 || missing+=(curl)
+# need COMMAND PACKAGE: queue the package when the command is not there.
+need() { command -v "$1" >/dev/null 2>&1 || missing+=("$2"); }
+case "$manager" in
+  zypper) ssh_package=openssh python_package=python3 ip_package=iproute2 ;;
+  pacman) ssh_package=openssh python_package=python ip_package=iproute2 ;;
+  dnf|yum) ssh_package=openssh-server python_package=python3 ip_package=iproute ;;
+  *) ssh_package=openssh-server python_package=python3 ip_package=iproute2 ;;
+esac
+need sshd "$ssh_package"
+need sudo sudo
+need python3 "$python_package"
+need curl curl
+need ss "$ip_package"
+need nano nano
 # These two let each problem run in its own container instead of taking over the whole VM.
-command -v systemd-nspawn >/dev/null 2>&1 || missing+=(systemd-container)
-command -v rsync >/dev/null 2>&1 || missing+=(rsync)
+need systemd-nspawn systemd-container
+need rsync rsync
+# VeyraLabs asks VMware for the VM's address, which only works with VMware's guest tools.
+if [ "$(systemd-detect-virt 2>/dev/null || true)" = "vmware" ]; then need vmtoolsd open-vm-tools; fi
+
 if [ "${#missing[@]}" -gt 0 ]; then
   # Needs internet access, so run this before switching the adapter to Host-only.
-  apt-get update && apt-get install -y "${missing[@]}"
+  case "$manager" in
+    apt-get) apt-get update && apt-get install -y "${missing[@]}" ;;
+    dnf|yum) "$manager" install -y "${missing[@]}" ;;
+    zypper) zypper --non-interactive install "${missing[@]}" ;;
+    # Arch does not support installing onto a system that is not up to date.
+    pacman) pacman -Syu --noconfirm --needed "${missing[@]}" ;;
+    *) echo "No supported package manager. Install these, then run this again: ${missing[*]}" >&2; exit 1 ;;
+  esac
 fi
-systemctl enable --now ssh
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 7))' || { echo "The exercises need Python 3.7 or newer as python3." >&2; exit 1; }
 
-id veyralab >/dev/null 2>&1 || useradd --create-home --shell /bin/bash --groups adm veyralab
+# The service is "ssh" on Debian and Ubuntu and "sshd" elsewhere.
+systemctl enable --now ssh 2>/dev/null || systemctl enable --now sshd
+systemctl enable --now vmtoolsd 2>/dev/null || systemctl enable --now open-vm-tools 2>/dev/null || true
+if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
+  firewall-cmd --quiet --permanent --add-service=ssh
+  firewall-cmd --quiet --reload
+elif command -v ufw >/dev/null 2>&1 && ufw status | grep -q '^Status: active'; then
+  ufw allow 22/tcp >/dev/null
+fi
+
+id veyralab >/dev/null 2>&1 || useradd --create-home --user-group --shell /bin/bash veyralab
+# Lets the lab user read logs without sudo, under whichever of these groups this distribution has.
+for group in adm systemd-journal; do
+  if getent group "$group" >/dev/null; then usermod -aG "$group" veyralab; fi
+done
 install -d -m 700 -o veyralab -g veyralab /home/veyralab/.ssh
 printf '%s\n' "$key" > /home/veyralab/.ssh/authorized_keys
 chown veyralab:veyralab /home/veyralab/.ssh/authorized_keys
 chmod 600 /home/veyralab/.ssh/authorized_keys
+# With SELinux, sshd only reads keys that carry the right label.
+if command -v restorecon >/dev/null 2>&1; then restorecon -R /home/veyralab/.ssh; fi
 
 echo 'veyralab ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-veyralab
 chmod 440 /etc/sudoers.d/90-veyralab

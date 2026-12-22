@@ -276,7 +276,7 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
         var weakest = Scoring.Skills(store.Attempts(), library, store.QuestionAnswers()).OrderBy(s => s.Proficiency).Take(2).Select(s => s.Skill).ToArray();
         return $"""
             You design Linux troubleshooting exercises for one learner.
-            The lab is one Ubuntu server. An exercise is 1 to {FaultCatalog.MaximumFaults} faults from ONE of these three groups, and nothing else.
+            The lab is one Linux server. An exercise is 1 to {FaultCatalog.MaximumFaults} faults from ONE of these three groups, and nothing else.
 
             Group A, a small web service (veyra-inventory) with a settings file and a database. For services, systemd, boot, networking,
             DNS, names, ports, logs, secrets and "the app or website is down":

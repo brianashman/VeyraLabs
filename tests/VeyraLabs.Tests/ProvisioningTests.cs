@@ -252,7 +252,6 @@ public sealed class ProvisioningTests : IDisposable
             if (command.Contains("poweroff")) _running.Clear();
             var output = command switch
             {
-                "cat /etc/os-release" => "ID=ubuntu\n",
                 "cat /sys/class/net/*/address" => Mac + "\n",
                 "cat /etc/machine-id" => "new-machine\n",
                 _ => "",

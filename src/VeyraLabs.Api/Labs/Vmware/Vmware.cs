@@ -14,6 +14,13 @@ public sealed record VmInspection(string VmxPath, string DisplayName, string Gue
 /// <summary>Reads a .vmx file and refuses configurations that could let an exercise reach beyond the host.</summary>
 public static class VmxInspector
 {
+    // VMware names many distributions, and calls the rest "otherlinux", "other6xlinux-64" and the like.
+    private static readonly string[] LinuxGuests =
+        ["ubuntu", "debian", "fedora", "rhel", "centos", "rocky", "alma", "opensuse", "suse", "sles", "vmware-photon", "asianux", "mandriva"];
+
+    private static bool IsLinux(string guest) => guest.Contains("linux", StringComparison.OrdinalIgnoreCase)
+        || LinuxGuests.Any(name => guest.StartsWith(name, StringComparison.OrdinalIgnoreCase));
+
     public static VmInspection Inspect(string vmxPath)
     {
         if (!vmxPath.EndsWith(".vmx", StringComparison.OrdinalIgnoreCase) || !Path.IsPathFullyQualified(vmxPath) || !File.Exists(vmxPath))
@@ -47,7 +54,7 @@ public static class VmxInspector
 
         return new VmInspection(vmxPath, Get("displayName"), Get("guestOS"), macs, Get("uuid.bios"),
         [
-            new("guest", "Ubuntu guest", Get("guestOS").StartsWith("ubuntu", StringComparison.OrdinalIgnoreCase), $"guestOS is '{Get("guestOS")}'."),
+            new("guest", "Linux guest", IsLinux(Get("guestOS")), $"guestOS is '{Get("guestOS")}'."),
             new("network", "Host-only networking", adapters.Length > 0 && exposed.Length == 0,
                 adapters.Length == 0 ? "No network adapter." : exposed.Length == 0 ? "Every adapter is host-only." : string.Join("; ", exposed) + ". Set it to Host-only in VM settings."),
             new("mac", "Network adapter identity", macs.Length > 0, macs.Length > 0 ? string.Join(", ", macs) : "No MAC address yet. Power the VM on once."),

@@ -122,7 +122,7 @@ public static partial class OperationCatalog
         return step.Op switch
         {
             InstallShare => string.Join('\n', new[] { "set -e", $"getent group {TeamShare.Group} >/dev/null || groupadd {TeamShare.Group}" }
-                .Concat(TeamShare.People.Select(p => $"id {p} >/dev/null 2>&1 || useradd --no-create-home --shell /usr/sbin/nologin {p}"))
+                .Concat(TeamShare.People.Select(p => $"id {p} >/dev/null 2>&1 || useradd --user-group --no-create-home --shell /usr/sbin/nologin {p}"))
                 .Concat(TeamShare.People.Select(p => $"usermod -aG {TeamShare.Group} {p}"))
                 .Concat([
                     $"install -d -m 2770 -o root -g {TeamShare.Group} {TeamShare.Folder}",
@@ -135,7 +135,7 @@ public static partial class OperationCatalog
             FolderAccess => $"set -e\nchgrp {a["group"]} {TeamShare.Folder}\nchmod {a["mode"].PadLeft(5, '0')} {TeamShare.Folder}",
             InstallBackup => string.Join('\n',
                 "set -e",
-                $"id {BackupJob.User} >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin {BackupJob.User}",
+                $"id {BackupJob.User} >/dev/null 2>&1 || useradd --user-group --system --no-create-home --shell /usr/sbin/nologin {BackupJob.User}",
                 "install -d -m 755 /srv/data /opt/veyralab/backup /var/backups",
                 $"install -d -m 750 -o {BackupJob.User} -g {BackupJob.User} {BackupJob.Destination}",
                 Put(BackupJob.Source(a["data"]), BackupJob.CurrentData),
