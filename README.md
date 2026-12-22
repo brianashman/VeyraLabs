@@ -135,7 +135,8 @@ VM creation have not.
 Some command questions adapt tasks and commands from [tldr-pages](https://github.com/tldr-pages/tldr), by the
 tldr-pages team and contributors, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the header of
 `src/VeyraLabs.Api/Questions/commands.txt`. Review scheduling follows
-[py-fsrs](https://github.com/open-spaced-repetition/py-fsrs) (MIT).
+[py-fsrs](https://github.com/open-spaced-repetition/py-fsrs) (MIT). Port questions use the
+[IANA port registry](https://www.iana.org/assignments/service-names-port-numbers) (CC0 1.0).
 
 ## Security
 
@@ -164,6 +165,13 @@ dotnet run --project src/VeyraLabs.Api
 
 ```powershell
 npm --prefix web run dev
+```
+
+The interface tests start their own server on port 5182 with an empty data folder, and use Edge on Windows.
+They do not touch a copy of VeyraLabs that is running.
+
+```powershell
+npm --prefix web run e2e
 ```
 
 The dev web server on <http://localhost:5173> forwards API calls to the backend.

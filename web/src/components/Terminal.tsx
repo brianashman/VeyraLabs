@@ -1,8 +1,9 @@
 import { HubConnectionBuilder, LogLevel, type HubConnection } from '@microsoft/signalr'
 import { FitAddon } from '@xterm/addon-fit'
+import { SearchAddon } from '@xterm/addon-search'
 import { Terminal as Xterm } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
-import { RotateCcw } from 'lucide-react'
+import { ChevronDown, ChevronUp, RotateCcw, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { registerTerminal, terminalSelectionChanged } from '../lib/labContext'
 import { usePrefs } from '../lib/prefs'
@@ -21,6 +22,23 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
   const scheme = terminalScheme(prefs.terminalColours, theme)
   const { terminalBlink, terminalCursor, terminalFontSize, terminalScrollback, reduceMotion } = prefs
   const xterm = useRef<Xterm>(null)
+  const search = useRef<SearchAddon>(null)
+  const [finding, setFinding] = useState(false)
+  const [query, setQuery] = useState('')
+  const [missing, setMissing] = useState(false)
+  // Looks upwards first, as the line wanted has usually scrolled past.
+  const find = (text: string, down = false, incremental = false) => {
+    const found = text ? (down ? search.current?.findNext(text, { incremental }) : search.current?.findPrevious(text, { incremental })) : undefined
+    if (!text) xterm.current?.clearSelection()
+    setMissing(found === false)
+  }
+  // A match left selected would make Ctrl+C copy instead of interrupt.
+  const closeFind = () => {
+    setFinding(false)
+    setMissing(false)
+    xterm.current?.clearSelection()
+    xterm.current?.focus()
+  }
   const colours = useRef(scheme.theme)
   // Colours change in place, so a new theme never drops the session.
   useEffect(() => {
@@ -40,6 +58,9 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
     xterm.current = term
     const fit = new FitAddon()
     term.loadAddon(fit)
+    const finder = new SearchAddon()
+    term.loadAddon(finder)
+    search.current = finder
     term.open(host.current!)
     fit.fit()
 
@@ -47,6 +68,11 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
     term.attachCustomKeyEventHandler((event) => {
       if (event.type !== 'keydown' || !(event.ctrlKey || event.metaKey)) return true
       const key = event.key.toLowerCase()
+      if (key === 'f' && event.shiftKey) {
+        setFinding(true)
+        event.preventDefault()
+        return false
+      }
       if (key === 'v') return false
       if (key === 'c' && term.hasSelection()) {
         void navigator.clipboard.writeText(term.getSelection())
@@ -113,6 +139,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
       void started.finally(() => connection.stop())
       term.dispose()
       xterm.current = null
+      search.current = null
     }
   }, [attemptId, session, terminalBlink, terminalCursor, terminalFontSize, terminalScrollback, reduceMotion])
 
@@ -123,12 +150,31 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
         <span role="status">{status === 'connected' ? 'Connected' : status === 'connecting' ? 'Connecting…' : status === 'closed' ? 'Session ended' : 'Could not connect'}</span>
         {message && <span className="truncate text-[#cf5f45]">{message}</span>}
         <span className="ml-auto hidden sm:inline">Ctrl+C copies a selection · Ctrl+V pastes</span>
+        <Button size="sm" variant="ghost" className="text-inherit hover:text-inherit max-sm:ml-auto" aria-expanded={finding}
+          title="Find in the terminal (Ctrl+Shift+F)" onClick={() => (finding ? closeFind() : setFinding(true))}>
+          <Search size={14} aria-hidden /> Find
+        </Button>
         {(status === 'closed' || status === 'error') && (
           <Button size="sm" variant="ghost" className="text-inherit hover:text-inherit" onClick={() => setSession((s) => s + 1)}>
             <RotateCcw size={14} /> Reconnect
           </Button>
         )}
       </div>
+      {finding && (
+        <form role="search" className={cn('flex flex-wrap items-center gap-2 border-b px-4 py-1 font-mono text-xs', scheme.bar)}
+          onSubmit={(e) => { e.preventDefault(); find(query) }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') { e.stopPropagation(); closeFind() }
+            if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); find(query, true) }
+          }}>
+          <input aria-label="Find in the terminal" className="w-56! py-1!" autoFocus value={query}
+            onChange={(e) => { setQuery(e.target.value); find(e.target.value, false, true) }} />
+          <Button type="submit" size="sm" variant="ghost" className="text-inherit hover:text-inherit" aria-label="Previous match" title="Previous match (Enter)"><ChevronUp size={14} /></Button>
+          <Button type="button" size="sm" variant="ghost" className="text-inherit hover:text-inherit" aria-label="Next match" title="Next match (Shift+Enter)" onClick={() => find(query, true)}><ChevronDown size={14} /></Button>
+          <span role="status">{missing ? 'No match' : ''}</span>
+          <Button type="button" size="sm" variant="ghost" className="ml-auto text-inherit hover:text-inherit" aria-label="Close find" onClick={closeFind}><X size={14} /></Button>
+        </form>
+      )}
       <div className="min-h-0 flex-1 p-2 pb-[calc(0.5rem+var(--partner-lift,0px))]">
         <div ref={host} className="h-full w-full" />
       </div>

@@ -21,10 +21,12 @@ it like a problem, after you explain what you built. Saving a plan is required b
 simulated server, or in a container on a lab VM, so the VM itself is never changed. With a model loaded, Write a
 project on that tab makes a new one from the same kinds of part; say what you want or leave it empty.
 
+To find text in a problem's terminal, press Find above it or Ctrl+Shift+F.
+
 ## Questions
 Words: question questions quiz test review practice revise topic multiple choice recall
 Problems has a Questions tab: short multiple-choice questions, chosen from your past problems, mistakes, hints and
-weaker skills; each has a hint, which halves what a right answer adds. A switch there lets a loaded model add questions now and then, at most as often as you choose beside it (every 5 minutes to once a day). Without any history, general questions take turns. Pick a topic or From your history. Scores are out of everything there is to do in the app, so 100 overall means all of it is done, and each skill can
+weaker skills; each has a hint, which halves what a right answer adds. A switch there lets a loaded model add questions now and then, at most as often as you choose beside it (every 5 minutes to once a day). Questions you get right come back after longer and longer gaps, missed ones right away, and Today shows how many are due. Without any history, general questions take turns. Pick a topic or From your history. Scores are out of everything there is to do in the app, so 100 overall means all of it is done, and each skill can
 reach only its own share; a question is one
 point, and a problem, project or investigation five per difficulty level. Every
 answer is listed in History. With a model loaded it can set them in new situations; the answers stay the app's own. Questions that

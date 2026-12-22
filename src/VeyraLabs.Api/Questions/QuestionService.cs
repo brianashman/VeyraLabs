@@ -30,6 +30,8 @@ public sealed record WritingSetting(bool Automatic, int Minutes = WritingSetting
     /// <summary>The choices offered, in minutes.</summary>
     public static readonly int[] Choices = [5, 10, Default, 60, 240, 1440];
 }
+/// <summary>How many answered questions are ready for review now.</summary>
+public sealed record DueQuestions(int Due);
 public sealed record AnswerRequest(string Id, string Choice, bool Hinted = false);
 public sealed record AnswerResult(bool Correct, string Answer, string Explanation, string Skill, double Before, double After);
 public sealed record GenerateRequest(string Category = "");
@@ -37,6 +39,7 @@ public sealed record GenerateResult(int Added, int Dropped);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Question))]
+[JsonSerializable(typeof(DueQuestions))]
 [JsonSerializable(typeof(QuestionSet))]
 [JsonSerializable(typeof(QuestionCount[]))]
 [JsonSerializable(typeof(WritingSetting))]
@@ -200,6 +203,13 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
             offered.Count(c => c.Review(DateTimeOffset.UtcNow)));
     }
 
+    /// <summary>Held-back questions are not counted, so this matches what the Questions page offers.</summary>
+    public DueQuestions Due()
+    {
+        var now = DateTimeOffset.UtcNow;
+        return new(Pool().Offered.Count(c => c.Review(now)));
+    }
+
     /// <summary>Every topic of the hand-written bank, and any other that has been answered.</summary>
     public QuestionCount[] Counts()
     {
@@ -358,6 +368,7 @@ public static class QuestionApi
             _ = questions.WriteNowAndThenAsync();
             return Results.NoContent();
         });
+        api.MapGet("/questions/due", (QuestionService questions) => questions.Due());
         api.MapGet("/questions/summary", (QuestionService questions) => questions.Counts());
         api.MapGet("/questions/answers", (QuestionService questions) => questions.Answered());
         api.MapPost("/questions/answer", (AnswerRequest r, QuestionService questions) => questions.Answer(r));

@@ -53,6 +53,17 @@ public sealed class QuestionTests : IDisposable
     }
 
     [Fact]
+    public async Task Due_reviews_are_counted_without_marking_anything_as_shown()
+    {
+        var q = QuestionBank.All.Single(x => x.Id == "bank.iana-dns-port");
+        var store = _app.Services.GetRequiredService<Store>();
+        Assert.Equal(0, (await _http.GetFromJsonAsync<DueQuestions>("/api/questions/due"))!.Due);
+        store.AddQuestionAnswer(new(q.Id, q.Skill, q.Difficulty, false, DateTimeOffset.UtcNow, q.Prompt, q.Wrong[0], q.Answer, "built-in"));
+        Assert.Equal(1, (await _http.GetFromJsonAsync<DueQuestions>("/api/questions/due"))!.Due);
+        Assert.Empty(store.ShownQuestions());
+    }
+
+    [Fact]
     public void The_schedule_agrees_with_the_reference_implementation()
     {
         // py-fsrs, tests/test_basic.py, test_memo_state: one miss, then five right answers.

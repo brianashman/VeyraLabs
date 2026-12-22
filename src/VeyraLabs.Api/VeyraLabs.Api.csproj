@@ -32,6 +32,7 @@
     <EmbeddedResource Include="Exercises\Content\*.exercise.json" />
     <EmbeddedResource Include="Questions\bank.txt" LogicalName="questions-bank.txt" />
     <EmbeddedResource Include="Questions\commands.txt" LogicalName="questions-commands.txt" />
+    <EmbeddedResource Include="Questions\ports.txt" LogicalName="questions-ports.txt" />
     <EmbeddedResource Include="Ai\Guide.md" LogicalName="VeyraLabs.Api.Ai.Guide.md" />
     <EmbeddedResource Include="..\..\deploy\lab-box.sh" LogicalName="lab-box.sh" />
   </ItemGroup>
