@@ -4,6 +4,7 @@ import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
 import LabLock from './components/LabLock'
 import VmSwitch from './components/VmSwitch'
+import LabPartner from './components/partner/LabPartner'
 import { cn, Loading } from './components/ui'
 import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
@@ -79,6 +80,7 @@ export default function App() {
         </Suspense>
       </div>
       <BackToTop />
+      <LabPartner />
       <LabLock />
     </div>
   )

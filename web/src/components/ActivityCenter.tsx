@@ -142,7 +142,7 @@ export default function ActivityCenter() {
       </Modal>
 
       {notice && !open && (
-        <div key={notice.id} role="status" className={cn('appear fixed right-4 bottom-4 z-50 w-[min(24rem,calc(100vw-2rem))] border border-rule border-l-4 bg-surface p-4', notice.error ? 'border-l-bad' : 'border-l-good')}>
+        <div key={notice.id} role="status" className={cn('appear fixed right-[calc(var(--partner-space,0px)+1rem)] bottom-4 z-50 w-[min(24rem,calc(100vw-2rem))] border border-rule border-l-4 bg-surface p-4', notice.error ? 'border-l-bad' : 'border-l-good')}>
           <p className="font-semibold">{notice.error ? 'Failed' : 'Done'}: {notice.title}</p>
           <p className="text-sm break-words text-muted">{notice.error || notice.detail}</p>
           <div className="mt-2 flex justify-end gap-2">

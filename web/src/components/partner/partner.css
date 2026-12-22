@@ -1,0 +1,60 @@
+/* The page makes room for the panel, or for the tab in its margin. */
+body { padding-right: var(--partner-space, 0px); }
+
+.partner {
+  position: fixed; z-index: 35; overflow: hidden; contain: layout paint;
+  background: var(--surface); color: var(--ink); border-left: 3px solid var(--accent);
+}
+.partner[data-mode='float'] { border: 1px solid var(--rule); border-top: 4px solid var(--accent); }
+.partner[data-mode='closed'] { border: 1px solid var(--rule); border-right: 0; border-left: 3px solid var(--accent); }
+.partner[data-mode='closed']:not([data-moving]):hover { background: var(--sunk); }
+
+/* The tab's face and the open body share the surface and trade places. */
+.partner-tab {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem;
+  border: 0; background: none; color: inherit; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; cursor: pointer;
+  transition: opacity 140ms ease 260ms;
+}
+.partner-tab span { writing-mode: vertical-rl; rotate: 180deg; white-space: nowrap; }
+.partner:not([data-mode='closed']) .partner-tab { opacity: 0; transition-delay: 0s; pointer-events: none; }
+
+.partner-body {
+  position: absolute; top: 0; right: 0; display: flex; flex-direction: column;
+  width: var(--partner-w, 24rem); height: var(--partner-h, 100vh);
+  transition: opacity 120ms ease;
+}
+.partner[data-mode='float'] .partner-body { width: calc(var(--partner-w) - 2px); height: calc(var(--partner-h) - 5px); }
+.partner[data-mode='dock'] .partner-body { width: calc(var(--partner-w) - 3px); }
+.partner[data-mode='closed'] .partner-body { opacity: 0; visibility: hidden; transition: opacity 120ms ease, visibility 0s 120ms; }
+
+/* Parts of the body arrive one after another as the panel opens. */
+.partner:not([data-mode='closed']) .partner-row { animation: appear 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(220ms + var(--row) * 70ms); }
+
+.partner-bar { display: flex; align-items: center; gap: 0.25rem; padding: 0.5rem 0.5rem 0.5rem 1rem; border-bottom: 1px solid var(--ink); touch-action: none; user-select: none; cursor: grab; }
+.partner-bar:active { cursor: grabbing; }
+.partner-icon { display: grid; place-items: center; width: 2rem; height: 2rem; color: var(--muted); cursor: pointer; }
+.partner-icon:hover { color: var(--ink); background: var(--sunk); }
+
+.partner-grip { position: absolute; touch-action: none; }
+.partner[data-mode='dock'] .partner-grip { inset: 0 auto 0 0; width: 7px; cursor: ew-resize; }
+.partner[data-mode='float'] .partner-grip {
+  right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, var(--rule) 50%, var(--rule) 60%, transparent 60%, transparent 75%, var(--rule) 75%, var(--rule) 85%, transparent 85%);
+}
+.partner-grip:hover, .partner-grip:focus-visible { outline: none; background-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+.partner-dropzone { position: fixed; z-index: 34; inset: 0 0 0 auto; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); animation: fade-in 140ms ease-out; pointer-events: none; }
+
+.partner-chip {
+  position: fixed; z-index: 36; display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--accent); background: var(--surface);
+  color: var(--ink); padding: 0.3rem 0.65rem; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+}
+.partner-chip:hover { background: var(--accent); color: var(--on-accent); }
+
+/* The three marks shown while the model has not said anything yet. */
+.partner-waiting span { display: inline-block; width: 0.4rem; height: 0.4rem; margin-right: 0.25rem; background: var(--accent); animation: partner-wait 900ms ease-in-out infinite; }
+.partner-waiting span:nth-child(2) { animation-delay: 120ms; }
+.partner-waiting span:nth-child(3) { animation-delay: 240ms; }
+@keyframes partner-wait { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+
+@media print { .partner, .partner-chip { display: none; } body { padding-right: 0; } }
