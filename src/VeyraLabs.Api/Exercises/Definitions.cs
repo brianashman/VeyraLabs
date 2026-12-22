@@ -61,7 +61,14 @@ public sealed partial class ExerciseLibrary
     private readonly ConcurrentDictionary<string, bool> _hidden = [];
     private readonly ConcurrentDictionary<string, bool> _custom = [];
 
-    public ExerciseLibrary() : this(ReadEmbedded()) { }
+    public ExerciseLibrary() : this(ReadEmbedded())
+    {
+        foreach (var def in Mine.MyContent.Problems())
+        {
+            Validate(def);
+            if (!_byId.TryAdd(def.Id, def)) throw new InvalidDataException($"Exercise '{def.Id}' is defined twice.");
+        }
+    }
 
     public ExerciseLibrary(IEnumerable<string> documents)
     {
