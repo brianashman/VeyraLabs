@@ -76,6 +76,15 @@
       "type": "backup_not_writable_by_all",
       "label": "Backups are not writable by everyone",
       "collateral": true
+    },
+    {
+      "id": "script",
+      "type": "backup_script_unchanged",
+      "label": "The script still does the same thing",
+      "args": {
+        "data": "{data}"
+      },
+      "collateral": true
     }
   ],
   "hints": [
@@ -84,5 +93,9 @@
     "The destination folder no longer belongs to the account that writes into it, and the timer will not survive a reboot.",
     "sudo chown backupsvc:backupsvc /var/backups/veyra && sudo systemctl enable veyra-backup.timer"
   ],
-  "rootCause": "/var/backups/veyra had been given to root, so backupsvc could not write the copy, and veyra-backup.timer was disabled, so it would not return after a reboot."
+  "rootCause": "/var/backups/veyra had been given to root, so backupsvc could not write the copy, and veyra-backup.timer was disabled, so it would not return after a reboot.",
+  "takeaways": [
+    "Check both halves of a scheduled job: does it work when started, and will it be started?",
+    "Compare a service's User= with the owner of everything it writes."
+  ]
 }

@@ -35,6 +35,15 @@ public static class BackupJob
 /// </summary>
 public static class Families
 {
+    /// <summary>The broad skills any problem of a kind may use: safe to show before it is solved.</summary>
+    public static string[] Skills(ExerciseDefinition definition) => definition.Operations.FirstOrDefault()?.Op switch
+    {
+        OperationCatalog.InstallService => ["systemd", "log-analysis", "networking", "linux-permissions"],
+        OperationCatalog.InstallShare => ["users-groups", "linux-permissions"],
+        OperationCatalog.InstallBackup => ["scheduling", "systemd", "log-analysis"],
+        _ => [],
+    };
+
     public static string[] Tools(ExerciseDefinition definition) => definition.Operations.FirstOrDefault()?.Op switch
     {
         OperationCatalog.InstallService => ["systemctl", "journalctl", "curl", "ss", "ls", "getent"],
@@ -113,6 +122,7 @@ public static partial class OperationCatalog
                 Put(BackupJob.ServicePath, BackupJob.ServiceText),
                 Put(BackupJob.TimerPath, BackupJob.TimerText),
                 "systemctl daemon-reload",
+                $"systemctl start {BackupJob.Name}.service", // one earlier copy, and its trace in the journal
                 $"systemctl enable --now {BackupJob.Name}.timer"),
             TimerState => string.Join('\n',
                 "set -e",
@@ -139,6 +149,9 @@ public static partial class CheckCatalog
     {
         string Person() => check.Args.GetValueOrDefault("user", "") is var user && TeamShare.People.Contains(user)
             ? user : throw new InvalidDataException($"{check.Type} needs a known user.");
+        string Data() => check.Args.GetValueOrDefault("data", "") is "orders" or "invoices" or "customers"
+            ? check.Args["data"] : throw new InvalidDataException($"{check.Type} needs a known data set.");
+        static string Sha(string text) => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
         static bool Yes(string output) => output.Trim() == "yes";
         static string Mode(string output) => output.Trim();
 
@@ -151,6 +164,7 @@ public static partial class CheckCatalog
             "timer_active" => new($"systemctl is-active {BackupJob.Name}.timer", o => o.Trim() == "active"),
             "timer_enabled" => new($"systemctl is-enabled {BackupJob.Name}.timer", o => o.Trim() == "enabled"),
             "backup_runs" => new($"systemctl start {BackupJob.Name}.service && echo yes", Yes),
+            "backup_script_unchanged" => new($"sha256sum {BackupJob.Script}", o => o.TrimStart().StartsWith(Sha(BackupJob.ScriptText(Data())), StringComparison.Ordinal)),
             "backup_user" => new($"systemctl show -p User --value {BackupJob.Name}.service", o => o.Trim() == BackupJob.User),
             "backup_not_writable_by_all" => new($"stat -c %a {BackupJob.Destination}", o => Mode(o) is { Length: >= 3 } m && m[^1] is '0' or '1' or '4' or '5'),
             _ => throw new InvalidDataException($"Check '{check.Type}' is not in the approved catalog."),

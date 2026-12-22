@@ -237,8 +237,9 @@ public sealed partial class SimCommands(SimMachine machine)
         var target = operands.FirstOrDefault() ?? ".";
         var path = Full(target);
         if (!machine.Files.TryGetValue(path, out var file)) return Fail($"ls: cannot access '{target}': No such file or directory", 2);
-        if (file.IsDirectory && !machine.Allows(file, user, 4)) return Fail($"ls: cannot open directory '{target}': Permission denied", 2);
         var self = flags.Any(f => f.Contains('d'));
+        // ls -d describes the folder itself, which needs no right to read what is in it.
+        if (file.IsDirectory && !self && !machine.Allows(file, user, 4)) return Fail($"ls: cannot open directory '{target}': Permission denied", 2);
         var entries = file.IsDirectory && !self ? Children(path).ToList() : [path];
         string Name(string p) => file.IsDirectory && !self ? p[(p.LastIndexOf('/') + 1)..] : target;
         if (!flags.Any(f => f.Contains('l')))

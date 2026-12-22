@@ -5,7 +5,7 @@
   "category": "Users and groups",
   "difficulty": 1,
   "estimatedMinutes": 10,
-  "ticket": "{user} says they cannot open /srv/reports/summary.txt, although the rest of the team reads it without trouble. Give {user} the access their colleagues have, and no more, then explain what was wrong.",
+  "ticket": "A colleague with the account {user} cannot open /srv/reports/summary.txt, although the rest of the team reads it without trouble. Give {user} the access their colleagues have, and no more, then explain what was wrong.",
   "learningObjectives": [
     "Check which groups a user belongs to",
     "Grant access through group membership instead of opening a file to everyone"
@@ -62,10 +62,14 @@
     }
   ],
   "hints": [
-    "Look at who may enter /srv/reports, then at who {user} is as far as the system knows.",
+    "Look at who may enter /srv/reports, then at what {user} is as far as the system knows.",
     "id and groups show a user's memberships. getent group reports shows who is in the team.",
-    "{user} is missing from the group that owns the folder.",
+    "The account {user} is missing from the group that owns the folder.",
     "sudo usermod -aG reports {user}"
   ],
-  "rootCause": "{user} was not a member of the reports group, which is the only group allowed into /srv/reports. Adding the membership (usermod -aG, keeping the other groups) restores access without widening the folder."
+  "rootCause": "{user} was not a member of the reports group, which is the only group allowed into /srv/reports. Adding the membership (usermod -aG, keeping the other groups) restores access without widening the folder.",
+  "takeaways": [
+    "id and groups show what an account belongs to.",
+    "usermod -aG adds one group; without -a it replaces them all."
+  ]
 }

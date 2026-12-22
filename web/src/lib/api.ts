@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 export type Check = { id: string; label: string; passed: boolean; collateral: boolean }
 export type ScoreCard = { resolved: boolean; score: number; xp: number; checks: Check[]; breakdown: { label: string; points: number }[] }
-export type Debrief = { card: ScoreCard; rootCause: string; learningObjectives: string[]; skills: string[]; questions?: import('./investigation').QuestionResult[] | null }
+export type Debrief = { card: ScoreCard; rootCause: string; learningObjectives: string[]; skills: string[]; questions?: import('./investigation').QuestionResult[] | null; takeaways?: string[] }
 export type Attempt = {
   id: string; exerciseId: string; title: string; difficulty: number; ticket: string; seed: number
   environment: string; labId: string | null; status: 'preparing' | 'active' | 'paused' | 'completed' | 'abandoned' | 'failed'
@@ -16,7 +16,7 @@ export type Attempt = {
 export type Review = { verdict: string; causeScore: number; strengths: string; gaps: string; nextStep: string; model: string }
 export type Exercise = {
   id: string; title: string; category: string; difficulty: number; estimatedMinutes: number; ticket: string
-  prerequisites: string[]; attempts: number; solved: boolean; bestScore: number | null; custom: boolean; tools: string[]
+  prerequisites: string[]; attempts: number; solved: boolean; bestScore: number | null; custom: boolean; tools: string[]; skills: string[]
 }
 export type Skill = { skill: string; proficiency: number; attempts: number; resolved: number; hints: number; lastPracticed: string | null; questions: number; questionsRight: number }
 export type Dashboard = {
@@ -29,6 +29,8 @@ export type Lab = { id: string; name: string; vmxPath: string; host: string; por
 export type LabState = { id: string; name: string; running: boolean; baseline: boolean; problem: string }
 export type SystemStatus = { vmrunFound: boolean; keyExists: boolean; keyPath: string; publicKey: string; dataDirectory: string; snapshotName: string }
 export type Inspection = { displayName: string; safe: boolean; findings: { id: string; label: string; passed: boolean; detail: string }[]; snapshots: string[] }
+
+export const restartNeeded = 'VeyraLabs was updated since it started. Restart it: press Ctrl+C in its window, then run .\\start.ps1.'
 
 export async function request<T>(url: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, {
@@ -43,6 +45,8 @@ export async function request<T>(url: string, method = 'GET', body?: unknown, si
     const problem = await response.json().catch(() => null)
     throw new Error(problem?.error ?? `The request failed (${response.status}).`)
   }
+  // Only a server without this route answers with the app's own page.
+  if (response.headers.get('content-type')?.includes('text/html')) throw new Error(restartNeeded)
   return (response.status === 204 ? undefined : await response.json()) as T
 }
 
@@ -62,6 +66,6 @@ export function useApi<T>(url: string) {
   return { data, error, reload, setData }
 }
 
-export const skillName = (id: string) => id.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')
+export const skillName = (id: string) => id === 'users-groups' ? 'Users And Groups' : id.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')
 export const difficultyName = (level: number) => ['', 'Foundation', 'Intermediate', 'Advanced', 'Expert'][level] ?? String(level)
 export const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })

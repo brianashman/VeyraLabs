@@ -21,12 +21,15 @@ export default function AddProblem({ added }: { added: () => void }) {
 }
 
 function Form({ done }: { done: () => void }) {
-  const faults = useApi<{ id: string; label: string }[]>('/api/studio/faults')
+  const faults = useApi<{ id: string; label: string; category: string; family: string }[]>('/api/studio/faults')
   const [title, setTitle] = useState('')
   const [ticket, setTicket] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
+  // One problem is one kind of server, so picking a fault closes the other kinds.
+  const family = faults.data?.find((f) => picked.includes(f.id))?.family
+  const groups = [...new Set(faults.data?.map((f) => f.family))]
 
   const save = async (event: FormEvent) => {
     event.preventDefault()
@@ -53,17 +56,26 @@ function Form({ done }: { done: () => void }) {
       <fieldset>
         <legend className="font-semibold">What breaks <span className="font-normal text-muted">(one to {maximum})</span></legend>
         <Alert>{faults.error}</Alert>
-        <ul className="mt-1 space-y-1">
-          {faults.data?.map((f) => (
-            <li key={f.id}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={picked.includes(f.id)} disabled={!picked.includes(f.id) && picked.length >= maximum}
-                  onChange={(e) => setPicked(e.target.checked ? [...picked, f.id] : picked.filter((p) => p !== f.id))} />
-                {f.label}
-              </label>
-            </li>
-          ))}
-        </ul>
+        {groups.map((group) => {
+          const entries = faults.data!.filter((f) => f.family === group)
+          return (
+            <div key={group} className="mt-2">
+              <p className="label">{{ web: 'Web service', share: 'Shared folder', backup: 'Nightly backup' }[group] ?? entries[0].category}</p>
+              <ul className="mt-1 space-y-1">
+                {entries.map((f) => (
+                  <li key={f.id}>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" checked={picked.includes(f.id)}
+                        disabled={!picked.includes(f.id) && (picked.length >= maximum || (!!family && f.family !== family))}
+                        onChange={(e) => setPicked(e.target.checked ? [...picked, f.id] : picked.filter((p) => p !== f.id))} />
+                      {f.label}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })}
       </fieldset>
       <p className="text-sm text-muted">
         Choosing faults yourself means you know the answer. To be surprised, <Link to="/create" className="link">describe it to your model</Link> instead.

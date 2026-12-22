@@ -296,7 +296,7 @@ api.MapPost("/ai/models/load", (ModelRequest r, LocalModels models) => models.Lo
 api.MapPost("/ai/models/unload", (InstanceRequest r, LocalModels models) => models.UnloadAsync(r.InstanceId));
 api.MapGet("/ai/capabilities", (string? model, Studio studio, CancellationToken cancel) => studio.CapabilitiesAsync(model, cancel));
 
-api.MapGet("/studio/faults", () => FaultCatalog.All.Select(f => new FaultInfo(f.Id, f.Label, f.Category)).ToArray());
+api.MapGet("/studio/faults", () => FaultCatalog.All.Select(f => new FaultInfo(f.Id, f.Label, f.Category, f.Family)).ToArray());
 api.MapGet("/studio/sessions", (Store store) => store.ChatSessions().ToArray());
 api.MapPost("/studio/sessions", (Studio studio) => studio.Create());
 api.MapGet("/studio/sessions/{id}", (string id, Studio studio) => studio.Get(id));
@@ -334,6 +334,7 @@ api.MapProvisioning();
 api.MapInvestigations();
 
 app.MapHub<TerminalHub>("/hubs/terminal");
+app.MapServerChecks();
 app.MapFallbackToFile("index.html");
 if (app.Configuration.GetValue<bool>("OpenBrowser"))
     app.Lifetime.ApplicationStarted.Register(() =>

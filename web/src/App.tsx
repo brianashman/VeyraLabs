@@ -4,6 +4,7 @@ import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
 import LabLock from './components/LabLock'
 import ModelPicker from './components/ModelPicker'
+import RestartNotice from './components/RestartNotice'
 import VmSwitch from './components/VmSwitch'
 import LabPartner from './components/partner/LabPartner'
 import { cn, Loading } from './components/ui'
@@ -63,6 +64,7 @@ export default function App() {
           <ActivityCenter />
         </div>
       </header>
+      <RestartNotice />
       <div className="partner-room min-w-0 flex-1" key={page}>
         <Suspense fallback={<Loading />}>
         <Routes location={location}>

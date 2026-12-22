@@ -11,7 +11,7 @@ export type LogPage = { total: number; events: LogEvent[]; fields: string[]; gro
 export type QuestionResult = { id: string; prompt: string; correct: boolean; given: string; answer: string; explanation: string; evidence: LogEvent[] }
 export type InvestigationSummary = {
   id: string; title: string; teaser: string; difficulty: number; estimatedMinutes: number
-  attempts: number; solved: boolean; bestScore: number | null; openAttemptId: string | null
+  attempts: number; solved: boolean; bestScore: number | null; openAttemptId: string | null; skills: string[]
 }
 export type InvestigationList = { available: boolean; investigations: InvestigationSummary[] }
 export type { Attempt }

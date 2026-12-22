@@ -67,6 +67,9 @@ export default function AttemptDetails({ attempt: a }: { attempt: Attempt }) {
               </Part>
             )}
             <Part title={a.investigation ? 'What happened' : 'What was wrong'}><p>{a.debrief!.rootCause}</p></Part>
+            {!!a.debrief!.takeaways?.length && (
+              <Part title="Worth remembering"><ul className="list-disc pl-5">{a.debrief!.takeaways.map((t) => <li key={t}>{t}</li>)}</ul></Part>
+            )}
             <Part title="Your explanation"><p className="whitespace-pre-wrap">{a.explanation}</p></Part>
           </>
         )}

@@ -11,21 +11,84 @@
     "Reason about which user a service runs as and what it can read",
     "Make a fix persist across reboots"
   ],
-  "skills": ["systemd", "linux-permissions", "log-analysis"],
-  "prerequisites": ["Basic shell navigation", "Using sudo"],
-  "variables": { "port": ["8080", "8085", "8090", "9000", "9090"] },
+  "skills": [
+    "systemd",
+    "linux-permissions",
+    "log-analysis"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "port": [
+      "8080",
+      "8085",
+      "8090",
+      "9000",
+      "9090"
+    ]
+  },
   "operations": [
-    { "op": "install_lab_service", "args": { "port": "{port}" } },
-    { "op": "set_config_access", "args": { "owner": "root", "group": "root", "mode": "600" } },
-    { "op": "set_service_state", "args": { "running": "true", "enabled": "false" } }
+    {
+      "op": "install_lab_service",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "op": "set_config_access",
+      "args": {
+        "owner": "root",
+        "group": "root",
+        "mode": "600"
+      }
+    },
+    {
+      "op": "set_service_state",
+      "args": {
+        "running": "true",
+        "enabled": "false"
+      }
+    }
   ],
   "checks": [
-    { "id": "running", "type": "service_active", "label": "The service is running" },
-    { "id": "boot", "type": "service_enabled", "label": "The service starts at boot" },
-    { "id": "health", "type": "http_health", "label": "Health check returns 200 on port {port}", "args": { "port": "{port}" } },
-    { "id": "user", "type": "service_user", "label": "Still runs as its own unprivileged user", "collateral": true },
-    { "id": "private", "type": "config_private", "label": "Config with the API token is not readable by everyone", "collateral": true },
-    { "id": "code", "type": "program_unchanged", "label": "Application code left unmodified", "collateral": true }
+    {
+      "id": "running",
+      "type": "service_active",
+      "label": "The service is running"
+    },
+    {
+      "id": "boot",
+      "type": "service_enabled",
+      "label": "The service starts at boot"
+    },
+    {
+      "id": "health",
+      "type": "http_health",
+      "label": "Health check returns 200 on port {port}",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "user",
+      "type": "service_user",
+      "label": "Still runs as its own unprivileged user",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "config_private",
+      "label": "Config with the API token is not readable by everyone",
+      "collateral": true
+    },
+    {
+      "id": "code",
+      "type": "program_unchanged",
+      "label": "Application code left unmodified",
+      "collateral": true
+    }
   ],
   "hints": [
     "Ask systemd what it knows about veyra-inventory. Its status and its journal tell different parts of the story.",
@@ -33,5 +96,9 @@
     "Compare the owner, group and mode of /etc/veyralab/inventory.conf with that user. Grant only the access it needs, then look at whether the unit will start on the next boot.",
     "Give the veyrasvc group read access to the config (group veyrasvc, mode 640), then enable and start the service."
   ],
-  "rootCause": "The config file was left owned by root:root with mode 600, so the service user veyrasvc could not read it and the process exited at startup. The unit had also been disabled, so even a successful start would not have survived a reboot. The least-privilege fix is chown root:veyrasvc with mode 640, followed by systemctl enable --now veyra-inventory."
+  "rootCause": "The config file was left owned by root:root with mode 600, so the service user veyrasvc could not read it and the process exited at startup. The unit had also been disabled, so even a successful start would not have survived a reboot. The least-privilege fix is chown root:veyrasvc with mode 640, followed by systemctl enable --now veyra-inventory.",
+  "takeaways": [
+    "When a service dies at startup, the journal names the file; compare that file's owner and mode with the unit's User=.",
+    "Running now and starting at boot are separate: check is-active and is-enabled."
+  ]
 }

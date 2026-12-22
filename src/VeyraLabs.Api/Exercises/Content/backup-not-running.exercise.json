@@ -68,6 +68,15 @@
       "type": "backup_not_writable_by_all",
       "label": "Backups are not writable by everyone",
       "collateral": true
+    },
+    {
+      "id": "script",
+      "type": "backup_script_unchanged",
+      "label": "The script still does the same thing",
+      "args": {
+        "data": "{data}"
+      },
+      "collateral": true
     }
   ],
   "hints": [
@@ -76,5 +85,9 @@
     "The timer is neither running nor enabled.",
     "sudo systemctl enable --now veyra-backup.timer"
   ],
-  "rootCause": "veyra-backup.timer was stopped and disabled, so nothing started the backup service at night. enable --now starts it and keeps it across reboots."
+  "rootCause": "veyra-backup.timer was stopped and disabled, so nothing started the backup service at night. enable --now starts it and keeps it across reboots.",
+  "takeaways": [
+    "A timer decides when and a service does the work; enable the timer, not the service.",
+    "systemctl list-timers shows what will run next."
+  ]
 }

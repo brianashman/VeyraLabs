@@ -78,7 +78,7 @@ public sealed partial class SimCommands
         if (verb == "list-timers")
             return new Result(machine.TimerActive
                 ? $"NEXT                        UNIT                ACTIVATES\n{DateTime.Today.AddDays(1).AddHours(2):ddd yyyy-MM-dd HH:mm:ss}     veyra-backup.timer  veyra-backup.service\n\n1 timers listed.\n"
-                : "0 timers listed.\nPass --all to see loaded but inactive timers, too.\n");
+                : "0 timers listed.\n");
         if ((verb == "--failed" || verb == "list-units" || flags.Contains("--failed")) && machine.BackupFailed && !machine.Failed)
             return new Result("● veyra-backup.service loaded failed failed Nightly data backup\n");
         var unit = operands.Skip(1).FirstOrDefault(o => o.StartsWith(BackupJob.Name, StringComparison.Ordinal));

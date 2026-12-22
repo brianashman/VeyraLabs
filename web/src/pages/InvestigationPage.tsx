@@ -6,8 +6,9 @@ import { ExplanationReview, TutorChat } from '../components/Debrief'
 import LogExplorer from '../components/LogExplorer'
 import SessionControls from '../components/SessionControls'
 import { Celebration, Score, reveal } from '../components/visuals'
+import SkillsLearned from '../components/SkillsLearned'
 import { Alert, Badge, Button, Difficulty, Loading, Meter, cn } from '../components/ui'
-import { post, skillName, useApi, type Attempt } from '../lib/api'
+import { post, useApi, type Attempt } from '../lib/api'
 import { stamp, type Case, type Question } from '../lib/investigation'
 import { usePrefs } from '../lib/prefs'
 import { Saved, Step, Timer, worksheetWidths } from './AttemptPage'
@@ -139,9 +140,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
             <p className="reading mt-1 whitespace-pre-line">{attempt.debrief.rootCause}</p>
             <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
             <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
-            <h3 className="mt-6 font-serif text-lg font-semibold">What this trained</h3>
-            <ul className="mt-1 list-disc pl-5">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
-            <div className="mt-3 flex flex-wrap gap-1.5">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
+            <SkillsLearned attempt={attempt} />
             <ExplanationReview attempt={attempt} onReviewed={(review) => onChanged({ ...attempt, review })} />
             <TutorChat attempt={attempt} onAnswered={reload} />
           </>

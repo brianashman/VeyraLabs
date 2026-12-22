@@ -50,10 +50,12 @@ public sealed partial class SimMachine
                 Put(BackupJob.Script, BackupJob.ScriptText(a["data"]), mode: "755");
                 Put(BackupJob.ServicePath, BackupJob.ServiceText);
                 Put(BackupJob.TimerPath, BackupJob.TimerText);
-                Put(BackupJob.Destination + "/.keep", "", BackupJob.User, BackupJob.User);
+                Put(BackupJob.Destination + "/.keep", "");
+                Files.Remove(BackupJob.Destination + "/.keep"); // only the folder is wanted
                 var destination = Files[BackupJob.Destination];
                 (destination.Owner, destination.Group, destination.Mode) = (BackupJob.User, BackupJob.User, Octal("750"));
                 TimerEnabled = TimerActive = true;
+                RunBackup(); // one earlier copy, and its trace in the journal
                 break;
             case OperationCatalog.TimerState:
                 (TimerActive, TimerEnabled) = (a["running"] == "true", a["enabled"] == "true");

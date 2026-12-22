@@ -64,4 +64,29 @@ public sealed class FamilyTests
         Assert.NotEqual(0, shell.Run("sudo -u maria sudo cat /etc/hosts").Code);
         Assert.Equal(0, shell.Run("sudo -u maria cat /srv/reports/summary.txt").Code);
     }
+
+    [Fact]
+    public async Task Doing_nothing_earns_no_success_condition()
+    {
+        var definitions = new ExerciseLibrary().All.Concat(FaultCatalog.All.Select(f => FaultCatalog.Compose("x", "Title", "Something is wrong.", [f])));
+        foreach (var definition in definitions)
+        {
+            var exercise = ExerciseLibrary.Instantiate(definition, 2);
+            var lab = new SimulatedLab();
+            foreach (var step in exercise.Operations) lab.Machine.Apply(step);
+            var passed = await Check(lab, exercise);
+            Assert.All(exercise.Checks.Zip(passed).Where(c => !c.First.Collateral), c => Assert.False(c.Second, $"{definition.Id} {c.First.Id}"));
+        }
+    }
+
+    [Fact]
+    public async Task Checking_leaves_no_trace_in_the_journal()
+    {
+        var exercise = ExerciseLibrary.Instantiate(new ExerciseLibrary().Find("backup-failing")!, 1);
+        var lab = new SimulatedLab();
+        foreach (var step in exercise.Operations) lab.Machine.Apply(step);
+        var before = lab.Machine.Journal.Count;
+        await Check(lab, exercise);
+        Assert.Equal(before, lab.Machine.Journal.Count);
+    }
 }

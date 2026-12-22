@@ -1,7 +1,7 @@
 import { Check, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { post, useApi, type Attempt } from '../lib/api'
+import { post, skillName, useApi, type Attempt } from '../lib/api'
 import type { InvestigationList } from '../lib/investigation'
 import DeleteProblem from './DeleteProblem'
 import { Fold } from './disclosure'
@@ -51,6 +51,7 @@ export default function Investigations({ deleted, remove, shown }:
             <Fold id={`problem.${i.id}`} title="Description" titleClassName="text-sm" className="mt-2">
               <p className="reading">{i.teaser}</p>
             </Fold>
+            <p className="mt-2 text-sm text-muted"><span className="font-semibold">Skills:</span> {i.skills.map(skillName).join(', ')}</p>
             <div className="mt-3 flex flex-wrap justify-end gap-2">
               <DeleteProblem title={i.title} action={() => remove(i.id)} />
               {i.openAttemptId && <Button onClick={() => navigate(`/attempts/${i.openAttemptId}`)}>Continue</Button>}
