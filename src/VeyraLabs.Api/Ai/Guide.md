@@ -62,7 +62,7 @@ Everything is kept on this computer. Settings, Advanced shows where your data is
 
 ## The lab partner
 Words: partner helper assistant panel window dock float shortcut explain stuck
-Ctrl+J or the tab on the right opens the lab partner; Esc closes it. It can be docked or dragged out as a window.
-Select text and choose Explain this, or press I'm stuck. The line under its title shows what it reads, with switches.
+Ctrl+J or the Lab partner button at the bottom right opens the lab partner; Esc closes it. It can be docked or dragged out as a window.
+Select text and choose Ask about this to put it in the message box, then type a question or just send it. There is also I'm stuck. The line under its title shows what it reads, with switches.
 It can recall past attempts, such as "what was the problem I did yesterday?".
 While a problem is open it is not given the answer.

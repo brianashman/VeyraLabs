@@ -136,6 +136,15 @@ public sealed class HelperTests : IDisposable
         Assert.Contains("skills", Used(await Ask(new { mode = "ask", question = "What level am I?", allowRemote = true })));
     }
 
+    [Fact]
+    public async Task Text_pasted_into_a_question_is_blanked_like_screen_text()
+    {
+        var history = new[] { new { role = "user", content = "export PASSWORD=hunter1" } };
+        await Ask(new { mode = "ask", question = "export PASSWORD=hunter2\nWhat does this do?", history });
+        Assert.DoesNotContain("hunter1", SentToModel);
+        Assert.DoesNotContain("hunter2", SentToModel);
+    }
+
     [Theory]
     [InlineData("export PASSWORD=hunter2", "hunter2")]
     [InlineData("Authorization: Bearer abc.def.ghi", "abc.def.ghi")]

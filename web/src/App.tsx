@@ -44,7 +44,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col [--masthead:3.5rem]">
       <a href="#main" className="sr-only z-50 bg-accent px-3 py-2 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
-      <header className="flex min-h-(--masthead) flex-wrap items-stretch gap-x-8 border-b border-line bg-surface px-5 sm:px-8">
+      <header id="masthead" className="flex min-h-(--masthead) flex-wrap items-stretch gap-x-8 border-b border-line bg-surface px-5 sm:px-8">
         <NavLink to="/" className="flex h-(--masthead) items-center gap-2.5" aria-label="VeyraLabs, today">
           <img src="/favicon.svg" alt="" className="h-6 w-6" />
           <span className="font-serif text-lg font-bold">VeyraLabs</span>
@@ -63,7 +63,7 @@ export default function App() {
           <ActivityCenter />
         </div>
       </header>
-      <div className="min-w-0 flex-1" key={page}>
+      <div className="partner-room min-w-0 flex-1" key={page}>
         <Suspense fallback={<Loading />}>
         <Routes location={location}>
           <Route path="/" element={<DashboardPage />} />

@@ -15,7 +15,7 @@ import { Alert, Button } from '../ui'
 import { usePrefs } from '../../lib/prefs'
 import type { Explain } from './LabPartner'
 
-type Msg = { id: string; role: 'user' | 'assistant'; text: string; running?: boolean; mode?: string; selection?: string; used?: string[] }
+type Msg = { id: string; role: 'user' | 'assistant'; text: string; running?: boolean; mode?: string; used?: string[] }
 type Context = { server: string; local: boolean; phase: 'none' | 'open' | 'finished'; title: string; ticket: string; hypothesis: string; hints: string[] }
 type Include = { ticket: boolean; hypothesis: boolean; terminal: boolean; records?: boolean }
 
@@ -74,7 +74,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
 
   const update = (thread: string, change: (list: Msg[]) => Msg[]) => setThreads((all) => ({ ...all, [thread]: change(all[thread] ?? []).slice(-40) }))
 
-  const send = async (question: string, mode: 'ask' | 'explain' | 'stuck' = 'ask', selection = '', earlier = messages) => {
+  const send = async (question: string, mode: 'ask' | 'stuck' = 'ask', earlier = messages) => {
     if (controller.current) return
     if (!ai.ready) { setFailure(ai.reason); return }
     const abort = (controller.current = new AbortController())
@@ -82,7 +82,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
     const reply = crypto.randomUUID()
     setFailure('')
     setRunning(thread)
-    update(thread, () => [...earlier, { id: crypto.randomUUID(), role: 'user', text: question, mode, selection },
+    update(thread, () => [...earlier, { id: crypto.randomUUID(), role: 'user', text: question, mode },
       { id: reply, role: 'assistant', text: '', running: true }])
     let answer = ''
     try {
@@ -91,10 +91,10 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
       const response = await fetch('/api/helper/chat', {
         method: 'POST', signal: abort.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mode, question, attemptId, page, selection, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis, records,
+          mode, question, attemptId, page, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis, records,
           appearance: `theme ${prefs.theme}, accent ${prefs.accent}, text size ${prefs.textSize}, pointer ${prefs.pointer}, scrolling ${prefs.scrolling}, motion ${prefs.reduceMotion ? 'reduced' : 'full'}`,
           allowRemote: remote && screenAllowed,
-          history: earlier.map((m) => ({ role: m.role, content: m.selection ? `${m.text}\n${m.selection}` : m.text })),
+          history: earlier.map((m) => ({ role: m.role, content: m.text })),
         }),
       })
       if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? `The request failed (${response.status}).`)
@@ -131,24 +131,30 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
     onReload: async () => {
       const last = messages.findLastIndex((m) => m.role === 'user')
       const asked = messages[last]
-      if (asked) await send(asked.text, asked.mode as 'ask', asked.selection, messages.slice(0, last))
+      if (asked) await send(asked.text, asked.mode === 'stuck' ? 'stuck' : 'ask', messages.slice(0, last))
     },
   })
 
-  const explainText = (text: string) => void send('What does this mean?', 'explain', text)
-
-  // "Explain this" clicked on the page. It waits for the context, which says whether the text may be sent.
+  const input = useRef<HTMLTextAreaElement>(null)
+  // Highlighted text goes into the box, after anything already typed. Nothing is sent until the learner sends it.
   useEffect(() => {
-    if (!explain || !context) return
+    if (!explain) return
     onExplained()
-    if (controller.current) setFailure('Wait for this answer to finish, or stop it, then ask again.')
-    else explainText(explain.text)
-  }, [explain, context]) // eslint-disable-line react-hooks/exhaustive-deps
+    const typed = runtime.thread.composer.getState().text.trimEnd()
+    runtime.thread.composer.setText(`${typed ? `${typed}\n` : ''}${explain.text}\n`.slice(0, 2000))
+    // Not cancelled on rerun: clearing the request above reruns this at once.
+    setTimeout(() => {
+      const box = input.current
+      if (!box) return
+      box.focus({ preventScroll: true })
+      box.setSelectionRange(box.value.length, box.value.length)
+      box.scrollTop = box.scrollHeight
+    }, 320)
+  }, [explain]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => controller.current?.abort(), [])
 
   // Put the keyboard in the box once the panel has arrived.
-  const input = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
     if (!open) return
     const timer = setTimeout(() => input.current?.focus({ preventScroll: true }), 300)
@@ -190,7 +196,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
         {remote && (
           <label className="mt-1 flex items-start gap-2">
             <input type="checkbox" checked={screenAllowed} onChange={(e) => setAllowed(e.target.checked ? context.server : '')} />
-            <span>Your AI server is not on this computer. Allow sending terminal text, selected text and app records to {context.server}.</span>
+            <span>Your AI server is not on this computer. Allow sending terminal text and app records to {context.server}.</span>
           </label>
         )}
       </div>
@@ -199,12 +205,12 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
         <ThreadPrimitive.Viewport className="relative min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-3">
           {messages.length === 0 && (
             <div className="font-serif text-muted">
-              <p>Ask about what is in front of you. Select a command, an error or a log line and choose <b>Explain this</b>.</p>
+              <p>Ask about what is in front of you. Select a command, an error or a log line and choose <b>Ask about this</b> to put it in your message.</p>
               {context?.phase === 'open' && <p className="mt-2">While a problem is open I help you reason, and leave the finding to you.</p>}
             </div>
           )}
           <ThreadPrimitive.Messages>
-            {({ message }) => message.role === 'user' ? <Asked selection={messages.find((m) => m.id === message.id)?.selection} /> : <Answered used={messages.find((m) => m.id === message.id)?.used} />}
+            {({ message }) => message.role === 'user' ? <Asked /> : <Answered used={messages.find((m) => m.id === message.id)?.used} />}
           </ThreadPrimitive.Messages>
           <ThreadPrimitive.ScrollToBottom aria-label="Newest" className="sticky bottom-0 ml-auto grid h-8 w-8 cursor-pointer place-items-center border border-rule bg-surface disabled:invisible">
             <ArrowDown size={16} aria-hidden />
@@ -216,7 +222,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
           {picked && (
             <div className="appear mb-2 flex items-center gap-2 text-sm">
               <code className="min-w-0 flex-1 truncate bg-sunk px-2 py-1">{picked}</code>
-              <Button size="sm" variant="secondary" disabled={!!running || !screenAllowed || !ai.ready} onClick={onExplainPicked}>Explain</Button>
+              <Button size="sm" variant="secondary" onClick={onExplainPicked}>Add to message</Button>
             </div>
           )}
           <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -250,12 +256,11 @@ function Switch({ label, on, set, preview }: { label: string; on: boolean; set: 
   )
 }
 
-function Asked({ selection }: { selection?: string }) {
+function Asked() {
   return (
     <MessagePrimitive.Root className="appear border-l-3 border-line pl-3">
       <p className="label">You</p>
       <p className="whitespace-pre-wrap"><MessagePrimitive.Parts>{({ part }) => (part.type === 'text' ? part.text : null)}</MessagePrimitive.Parts></p>
-      {selection && <pre className="mt-1 max-h-24 overflow-auto bg-sunk p-2 font-mono text-xs whitespace-pre-wrap">{selection}</pre>}
     </MessagePrimitive.Root>
   )
 }

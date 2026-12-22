@@ -63,7 +63,7 @@ export default function ModelPicker({ placement = 'below', header }: { placement
       </button>
       {data.loading && <div className="absolute inset-x-0 bottom-0"><LoadingBar /></div>}
       {open && (
-        <div role="dialog" aria-label="AI models" className={cn('appear absolute right-0 z-30 w-[min(22rem,calc(100vw-2rem))] border border-rule border-t-4 border-t-accent bg-surface p-3 text-left',
+        <div role="dialog" aria-label="AI models" className={cn('appear absolute right-0 z-40 w-[min(22rem,calc(100vw-2rem))] border border-rule border-t-4 border-t-accent bg-surface p-3 text-left',
           placement === 'above' ? 'bottom-full mb-1' : 'top-full')}>
           {!data.ready && <p className="mb-2 text-sm text-warn">{data.reason}</p>}
           {!data.managed && data.ready && <p className="text-sm text-muted">This AI server does not report which models are loaded. Choose the model in Settings.</p>}
