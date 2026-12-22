@@ -1,20 +1,21 @@
-import { motion } from 'motion/react'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
 import LabLock from './components/LabLock'
-import { cn } from './components/ui'
-import AdvancedSettingsPage from './pages/AdvancedSettingsPage'
-import AppearancePage from './pages/AppearancePage'
-import AttemptPage from './pages/AttemptPage'
-import CreatePage from './pages/CreatePage'
+import { cn, Loading } from './components/ui'
 import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
 import ProblemsPage from './pages/ProblemsPage'
-import SettingsPage from './pages/SettingsPage'
 import SkillsPage from './pages/SkillsPage'
 import { jumpToTop, useSmoothScrolling } from './lib/scroll'
+
+// The larger pages load when first opened, so the everyday ones start sooner.
+const AdvancedSettingsPage = lazy(() => import('./pages/AdvancedSettingsPage'))
+const AppearancePage = lazy(() => import('./pages/AppearancePage'))
+const AttemptPage = lazy(() => import('./pages/AttemptPage'))
+const CreatePage = lazy(() => import('./pages/CreatePage'))
+const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 
 // Only sections that work are listed. Questions, Projects and Learning arrive with their milestones.
 const sections = [
@@ -44,22 +45,18 @@ export default function App() {
           <img src="/favicon.svg" alt="" className="h-6 w-6" />
           <span className="font-serif text-lg font-bold">VeyraLabs</span>
         </NavLink>
-        <nav aria-label="Main" className="order-last flex h-11 w-full min-w-0 items-stretch sm:order-none sm:w-auto gap-3.5 overflow-x-auto text-[0.9rem] sm:h-(--masthead) sm:gap-6 sm:text-base">
+        <nav aria-label="Main" className="tabs order-last flex h-11 w-full min-w-0 items-stretch sm:order-none sm:w-auto gap-3.5 overflow-x-auto text-[0.9rem] sm:h-(--masthead) sm:gap-6 sm:text-base">
           {sections.map(({ to, label }) => (
             <NavLink key={to} to={to} end={to === '/'}
-              className={({ isActive }) => cn('relative flex items-center font-semibold whitespace-nowrap', isActive ? 'text-ink' : 'text-muted hover:text-ink')}>
-              {({ isActive }) => (
-                <>
-                  {label}
-                  {isActive && <motion.span layoutId="nav" className="absolute inset-x-0 bottom-0 h-[3px] bg-accent" transition={{ duration: 0.2 }} />}
-                </>
-              )}
+              className={({ isActive }) => cn('flex items-center font-semibold whitespace-nowrap', isActive ? 'text-ink' : 'text-muted hover:text-ink')}>
+              {label}
             </NavLink>
           ))}
         </nav>
         <ActivityCenter />
       </header>
       <div className="min-w-0 flex-1" key={page}>
+        <Suspense fallback={<Loading />}>
         <Routes location={location}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/problems" element={<ProblemsPage />} />
@@ -73,6 +70,7 @@ export default function App() {
           <Route path="/settings/advanced" element={<AdvancedSettingsPage />} />
           <Route path="*" element={<DashboardPage />} />
         </Routes>
+        </Suspense>
       </div>
       <BackToTop />
       <LabLock />

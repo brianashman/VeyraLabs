@@ -1,4 +1,3 @@
-import { motion } from 'motion/react'
 import { useId } from 'react'
 import { NavLink } from 'react-router'
 import { cn } from './ui'
@@ -11,16 +10,11 @@ const tabs = [
 
 export function SettingsTabs() {
   return (
-    <nav aria-label="Settings" className="flex gap-5">
+    <nav aria-label="Settings" className="tabs flex gap-5">
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end className={({ isActive }) =>
-          cn('relative pb-1.5 font-semibold', isActive ? 'text-ink' : 'text-muted hover:text-ink')}>
-          {({ isActive }) => (
-            <>
-              {tab.label}
-              {isActive && <motion.span layoutId="settings-tab" className="absolute inset-x-0 bottom-0 h-[3px] bg-accent" transition={{ duration: 0.2 }} />}
-            </>
-          )}
+          cn('pb-1.5 font-semibold', isActive ? 'text-ink' : 'text-muted hover:text-ink')}>
+          {tab.label}
         </NavLink>
       ))}
     </nav>

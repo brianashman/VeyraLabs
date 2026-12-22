@@ -4,7 +4,6 @@ import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { clsx, type ClassValue } from 'clsx'
 import { X } from 'lucide-react'
-import { motion } from 'motion/react'
 import { useRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { difficultyName } from '../lib/api'
@@ -41,12 +40,7 @@ export function Badge({ className, ...props }: HTMLAttributes<HTMLSpanElement>) 
 export function Meter({ value, className, label }: { value: number; className?: string; label?: string }) {
   return (
     <div className={cn('h-1 bg-line', className)} role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
-      <motion.div
-        className="h-full bg-accent"
-        initial={{ width: 0 }}
-        animate={{ width: `${Math.min(100, Math.max(0, value))}%` }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
-      />
+      <div className="grow h-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
     </div>
   )
 }
@@ -61,8 +55,7 @@ export function Mastery({ value, label, names }: { value: number; label: string;
       <div className="grid grid-cols-4 gap-0.5">
         {bands.map((name, i) => (
           <span key={name} className="h-2 bg-line">
-            <motion.span className="block h-full bg-accent" initial={{ width: 0 }}
-              animate={{ width: `${Math.min(100, Math.max(0, (value - i * 25) * 4))}%` }} transition={{ duration: 0.5, delay: i * 0.05 }} />
+            <span className="grow block h-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, (value - i * 25) * 4))}%`, animationDelay: `${i * 50}ms` }} />
           </span>
         ))}
       </div>
@@ -105,7 +98,7 @@ export function Modal({ open, onClose, title, description, children }:
 export function Page({ title, subtitle, actions, children }:
   { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
   return (
-    <motion.main id="main" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: 'easeOut' }} className="mx-auto w-full max-w-5xl px-5 pt-8 pb-16 sm:px-8">
+    <main id="main" className="appear mx-auto w-full max-w-5xl px-5 pt-8 pb-16 sm:px-8">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-ink pb-3">
         <div>
           <h1 className="font-serif text-[1.75rem] leading-tight font-semibold">{title}</h1>
@@ -114,7 +107,7 @@ export function Page({ title, subtitle, actions, children }:
         {actions}
       </header>
       <div>{children}</div>
-    </motion.main>
+    </main>
   )
 }
 

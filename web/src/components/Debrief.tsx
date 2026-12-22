@@ -1,5 +1,4 @@
 import { Loader2, Square } from 'lucide-react'
-import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import CopyButton from './CopyButton'
 import { post, type Attempt, type Review } from '../lib/api'
@@ -31,7 +30,7 @@ export function ExplanationReview({ attempt, onReviewed }: { attempt: Attempt; o
       <h2 id="review-title" className="font-serif text-lg font-semibold">AI feedback on your explanation</h2>
       {!review && !busy && <p className="text-sm text-muted">Graded by your local model. It never changes your score.</p>}
       {review && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-2 space-y-2">
+        <div className="fade-in mt-2 space-y-2">
           <div className="flex items-center justify-between gap-3">
             <b>{review.verdict}</b>
             <span className="flex items-center gap-2 text-sm text-muted tabular-nums">
@@ -43,7 +42,7 @@ export function ExplanationReview({ attempt, onReviewed }: { attempt: Attempt; o
           {review.gaps && <p className="note reading-face [--note:var(--warn)]"><b className="font-sans text-warn">Missing.</b> {review.gaps}</p>}
           {review.nextStep && <p className="note reading-face [--note:var(--accent)]"><b className="font-sans text-accent">Try next.</b> {review.nextStep}</p>}
           <p className="text-sm text-muted">{review.model}. A model can be wrong: check it against the root cause.</p>
-        </motion.div>
+        </div>
       )}
       <Alert>{failure}</Alert>
       <div className="mt-3 flex gap-2">

@@ -1,4 +1,3 @@
-import { MotionConfig } from 'motion/react'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { applyCursor } from './cursor'
 
@@ -70,7 +69,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 
   return (
     <Context.Provider value={{ prefs, set: (patch) => setPrefs((p) => ({ ...p, ...patch })) }}>
-      <MotionConfig reducedMotion={prefs.reduceMotion ? 'always' : 'user'}>{children}</MotionConfig>
+      {children}
     </Context.Provider>
   )
 }
