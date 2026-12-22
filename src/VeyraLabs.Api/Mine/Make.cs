@@ -40,6 +40,14 @@ public static class Do
     /// <summary>mode: 750 or 777.</summary>
     public static StepSpec BackupMode(string mode) => Step(OperationCatalog.BackupMode, ("mode", mode));
 
+    // The lab account "labuser", a member of the group "labops". Install it first, then break one thing.
+    public static StepSpec InstallLabUser() => Step(OperationCatalog.InstallLabUser, ("user", LabUser.Name), ("group", LabUser.Group));
+    public static StepSpec LabUserLocked(bool locked) => Step(OperationCatalog.SetUserLocked, ("user", LabUser.Name), ("locked", Text(locked)));
+    public static StepSpec LabUserExpired(bool expired) => Step(OperationCatalog.SetUserExpired, ("user", LabUser.Name), ("expired", Text(expired)));
+    /// <summary>false gives the account /usr/sbin/nologin as its shell.</summary>
+    public static StepSpec LabUserCanLogIn(bool canLogIn) => Step(OperationCatalog.SetUserShell, ("user", LabUser.Name), ("shell", canLogIn ? LabUser.BashShell : LabUser.NoLoginShell));
+    public static StepSpec LabUserInGroup(bool member) => Step(OperationCatalog.SetLabUserGroup, ("user", LabUser.Name), ("group", LabUser.Group), ("member", Text(member)));
+
     private static string Text(bool value) => value ? "true" : "false";
 
     private static StepSpec Step(string op, params (string Name, string Value)[] args) =>
@@ -74,6 +82,11 @@ public static class Expect
     public static CheckSpec BackupScriptUnchanged(string data, string label) => Check("backup_script_unchanged", label, ("data", data));
     public static CheckSpec BackupUserUnchanged(string label) => Check("backup_user", label);
     public static CheckSpec BackupNotWritableByAll(string label) => Check("backup_not_writable_by_all", label);
+
+    public static CheckSpec LabUserUnlocked(string label) => Check("user_unlocked", label);
+    public static CheckSpec LabUserNotExpired(string label) => Check("user_not_expired", label);
+    public static CheckSpec LabUserHasBash(string label) => Check("user_shell_bash", label);
+    public static CheckSpec LabUserInGroup(string label) => Check("user_in_group", label);
 
     public static CheckSpec Keep(this CheckSpec check) => check with { Collateral = true };
 
