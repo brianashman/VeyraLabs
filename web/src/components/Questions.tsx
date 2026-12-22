@@ -100,8 +100,11 @@ export default function Questions() {
 
       {set.questions.length === 0 && (
         <p className="reading pb-7" role="status">
-          {topic === 'history' ? 'Nothing from your history yet. Finish a problem, then come back.' : 'No questions in this topic just now.'}
+          No questions in this topic just now.
         </p>
+      )}
+      {topic === 'history' && set.fromHistory === 0 && set.questions.length > 0 && (
+        <p className="mb-5 text-sm text-muted" role="status">Nothing from your history yet, so these are general questions. Finish a problem to get ones about your work.</p>
       )}
 
       {question && (

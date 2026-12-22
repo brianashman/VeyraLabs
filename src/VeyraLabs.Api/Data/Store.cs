@@ -108,6 +108,7 @@ public sealed class Store
             CREATE TABLE IF NOT EXISTS question_answers(seq INTEGER PRIMARY KEY AUTOINCREMENT, question_id TEXT NOT NULL,
                 skill TEXT NOT NULL, difficulty INTEGER NOT NULL, correct INTEGER NOT NULL, at TEXT NOT NULL,
                 prompt TEXT NOT NULL, chosen TEXT NOT NULL, answer TEXT NOT NULL, source TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS shown_questions(question_id TEXT PRIMARY KEY, turn INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS model_questions(seq INTEGER PRIMARY KEY AUTOINCREMENT, json TEXT NOT NULL);
             """);
     }
@@ -242,6 +243,16 @@ public sealed class Store
         "INSERT INTO question_answers(question_id, skill, difficulty, correct, at, prompt, chosen, answer, source) VALUES($q,$s,$d,$c,$t,$p,$h,$a,$o)",
         ("$q", a.QuestionId), ("$s", a.Skill), ("$d", a.Difficulty), ("$c", a.Correct), ("$t", Text(a.At)), ("$p", a.Prompt),
         ("$h", a.Chosen), ("$a", a.Answer), ("$o", a.Source));
+
+    /// <summary>The set in which each question was last shown, counting up from 1.</summary>
+    public Dictionary<string, long> ShownQuestions() =>
+        Query("SELECT question_id, turn FROM shown_questions", r => (Id: r.GetString(0), Turn: r.GetInt64(1))).ToDictionary(x => x.Id, x => x.Turn);
+
+    public void MarkShown(IEnumerable<string> ids, long turn)
+    {
+        foreach (var id in ids)
+            Execute("INSERT INTO shown_questions VALUES($q,$t) ON CONFLICT(question_id) DO UPDATE SET turn=$t", ("$q", id), ("$t", turn));
+    }
 
     /// <summary>Questions the learner's model wrote, so they can be asked again after a restart.</summary>
     public List<Question> ModelQuestions() => Query("SELECT json FROM model_questions ORDER BY seq",

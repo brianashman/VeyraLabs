@@ -63,6 +63,18 @@ public sealed class QuestionTests : IDisposable
     }
 
     [Fact]
+    public async Task Without_history_general_questions_take_turns()
+    {
+        var seen = new HashSet<string>();
+        var total = QuestionBank.All.Length;
+        // Every question comes up once before any comes round again, also in the history topic.
+        for (var i = 0; i < total / QuestionService.SetSize; i++)
+            foreach (var q in (await Set(i == 0 ? QuestionService.History : "")).Questions)
+                Assert.True(seen.Add(q.Id), q.Id);
+        Assert.Equal(total / QuestionService.SetSize * QuestionService.SetSize, seen.Count);
+    }
+
+    [Fact]
     public async Task Questions_that_would_answer_an_open_problem_are_held_back()
     {
         var before = await Set("users-groups");

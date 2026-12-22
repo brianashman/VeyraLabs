@@ -46,7 +46,7 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
     private const int ModelBatch = 3;
     private const int KeptFromModel = 40;
 
-    private sealed record Candidate(Question Question, string Source, string Reason, double Weight, bool FromHistory);
+    private sealed record Candidate(Question Question, string Source, string Reason, double Weight, bool FromHistory, bool AnsweredLately);
 
     private (List<Candidate> Offered, int Held) Pool()
     {
@@ -64,7 +64,6 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         // The latest finished attempt of each problem, and which faults it was about.
         var worked = attempts.Where(a => a.Status == "completed" && Definition(a) is not null)
             .GroupBy(a => a.ExerciseId).Select(g => g.Last()).Select(a => (Attempt: a, Exercise: Definition(a)!)).ToArray();
-        var newcomer = worked.Length == 0 && answers.Count == 0;
         var latest = answers.GroupBy(a => a.QuestionId).ToDictionary(g => g.Key, g => g.Last());
 
         (double, string, bool) Related(string[] ops)
@@ -85,15 +84,19 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         var all = new List<Candidate>();
         void Add(Question q, string source, double weight, string reason, bool fromHistory)
         {
+            var lately = false;
             if (latest.TryGetValue(q.Id, out var last))
             {
                 if (!last.Correct) (weight, reason, fromHistory) = (weight + 8, "You missed this last time", true);
-                else weight -= DateTimeOffset.UtcNow - last.At < TimeSpan.FromDays(3) ? 8 : 3;
+                else
+                {
+                    lately = DateTimeOffset.UtcNow - last.At < TimeSpan.FromDays(3);
+                    weight -= lately ? 8 : 3;
+                }
             }
             else weight += 1;
             if (weak.Contains(q.Skill)) (weight, reason) = (weight + 2, reason.Length > 0 ? reason : "A skill you are still building");
-            if (newcomer) weight += 4 - q.Difficulty;
-            all.Add(new(q, source, reason, weight, fromHistory));
+            all.Add(new(q, source, reason, weight, fromHistory, lately));
         }
 
         foreach (var q in QuestionBank.All)
@@ -144,14 +147,31 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         _ => pool.Where(c => c.Question.Skill == category),
     };
 
-    private static List<Candidate> Best(IEnumerable<Candidate> pool, int count) =>
-        pool.OrderByDescending(c => c.Weight + Random.Shared.NextDouble() * 3).Take(count).ToList();
+    /// <summary>
+    /// What the learner's history calls for comes first. The rest are general questions taken in turn, the ones shown
+    /// longest ago first and easier before harder, so that without any history the whole bank is gone through before
+    /// anything comes round again.
+    /// </summary>
+    private List<Candidate> Best(IEnumerable<Candidate> pool, int count)
+    {
+        var shown = store.ShownQuestions();
+        var candidates = pool.ToArray();
+        var due = candidates.Where(c => c.FromHistory && c.Weight > 0).OrderByDescending(c => c.Weight + Random.Shared.NextDouble() * 3).ToArray();
+        var rest = candidates.Except(due).OrderBy(c => c.AnsweredLately).ThenBy(c => shown.GetValueOrDefault(c.Question.Id))
+            .ThenBy(c => c.Question.Difficulty).ThenBy(_ => Random.Shared.Next());
+        return due.Concat(rest).Take(count).ToList();
+    }
 
     public QuestionSet Next(string category)
     {
         var (offered, held) = Pool();
         var answers = store.QuestionAnswers();
-        var questions = Best(InCategory(offered, category), SetSize).Select(c => new QuestionView(c.Question.Id, c.Question.Skill,
+        var chosen = InCategory(offered, category).ToList();
+        // With nothing from history yet, that topic still has something to practice.
+        if (category == History && chosen.Count == 0) chosen = offered;
+        var picked = Best(chosen, SetSize);
+        store.MarkShown(picked.Select(c => c.Question.Id), store.ShownQuestions().Values.DefaultIfEmpty().Max() + 1);
+        var questions = picked.Select(c => new QuestionView(c.Question.Id, c.Question.Skill,
             c.Question.Difficulty, c.Question.Prompt,
             c.Question.Wrong.Append(c.Question.Answer).OrderBy(_ => Random.Shared.Next()).ToArray(), c.Reason, c.Source)).ToArray();
         return new QuestionSet(offered.GroupBy(c => c.Question.Skill).OrderBy(g => g.Key).Select(g => new QuestionCategory(g.Key, g.Count())).ToArray(),
