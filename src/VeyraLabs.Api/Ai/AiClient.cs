@@ -21,7 +21,14 @@ public sealed record AiSettings(string Endpoint = "http://localhost:1234/v1", st
     }
 }
 
-public sealed record ChatMessage(string Role, string Content);
+/// <summary>Image is a data URL. Only send one to a model that reports it can read pictures.</summary>
+public sealed record ChatMessage(string Role, string Content, string Image = "");
+
+/// <summary>
+/// What a model can do beyond plain text, as its server reports it. When the server does not say
+/// (<see cref="Known"/> is false), nothing extra is offered.
+/// </summary>
+public sealed record ModelCapabilities(string Model, bool Known, bool Vision, bool Thinking, int ContextLength);
 
 /// <summary>A minimal OpenAI-compatible chat client with no tool calling: models only ever return text.</summary>
 public sealed class AiClient(HttpMessageHandler handler)
@@ -53,10 +60,75 @@ public sealed class AiClient(HttpMessageHandler handler)
         settings.Model.Length > 0 ? settings.Model
             : (await ListModelsAsync(settings, cancel)).FirstOrDefault() ?? throw new LabException("The AI server has no chat model available.", 502);
 
+    private static JsonNode Message(ChatMessage m) => new JsonObject
+    {
+        ["role"] = m.Role,
+        ["content"] = m.Image.Length == 0
+            ? JsonValue.Create(m.Content)
+            : new JsonArray(
+                new JsonObject { ["type"] = "text", ["text"] = m.Content },
+                new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = m.Image } }),
+    };
+
+    /// <summary>
+    /// Asks the server what a model can do. LM Studio describes its models on its own API, next to the
+    /// OpenAI-compatible one (newer versions at /api/v1/models, older at /api/v0/models).
+    /// </summary>
+    public async Task<ModelCapabilities> CapabilitiesAsync(AiSettings settings, string model, CancellationToken cancel)
+    {
+        var unknown = new ModelCapabilities(model, false, false, false, 0);
+        var root = settings with { Endpoint = new Uri(settings.Endpoint).GetLeftPart(UriPartial.Authority) };
+        foreach (var path in new[] { "/api/v1/models", "/api/v0/models" })
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            limit.CancelAfter(TimeSpan.FromSeconds(10));
+            using var response = await SendAsync(Request(root, HttpMethod.Get, path), HttpCompletionOption.ResponseContentRead, limit.Token, cancel);
+            if (!response.IsSuccessStatusCode) continue;
+            JsonDocument json;
+            try { json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(limit.Token)); }
+            catch (JsonException) { continue; }
+            using (json)
+                if (Describe(json.RootElement, model) is { } found) return found;
+        }
+        return unknown;
+    }
+
+    private static ModelCapabilities? Describe(JsonElement root, string model)
+    {
+        if (root.ValueKind != JsonValueKind.Object) return null;
+        static string Text(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString()! : "";
+        static int Number(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var n) ? n : 0;
+
+        var newer = root.TryGetProperty("models", out var list);
+        if (!newer && !root.TryGetProperty("data", out list)) return null;
+        if (list.ValueKind != JsonValueKind.Array) return null;
+
+        foreach (var entry in list.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object))
+        {
+            if (Text(entry, newer ? "key" : "id") != model) continue;
+            if (!newer)
+            {
+                var type = Text(entry, "type");
+                return type.Length == 0 ? null : new ModelCapabilities(model, true, type == "vlm", false, Number(entry, "max_context_length"));
+            }
+            if (!entry.TryGetProperty("capabilities", out var can) || can.ValueKind != JsonValueKind.Object) return null;
+            var vision = can.TryGetProperty("vision", out var v) && v.ValueKind == JsonValueKind.True;
+            // Thinking is only a choice when the model lets it be switched off as well as on.
+            var thinking = can.TryGetProperty("reasoning", out var r) && r.ValueKind == JsonValueKind.Object
+                           && r.TryGetProperty("allowed_options", out var options) && options.ValueKind == JsonValueKind.Array
+                           && options.EnumerateArray().Any(o => o.ValueKind == JsonValueKind.String && o.GetString() == "off")
+                           && options.GetArrayLength() > 1;
+            return new ModelCapabilities(model, true, vision, thinking, Number(entry, "max_context_length"));
+        }
+        return null;
+    }
+
     private static JsonObject Body(AiSettings settings, string model, IEnumerable<ChatMessage> messages, bool stream) => new()
     {
         ["model"] = model,
-        ["messages"] = new JsonArray(messages.Select(m => (JsonNode)new JsonObject { ["role"] = m.Role, ["content"] = m.Content }).ToArray()),
+        ["messages"] = new JsonArray(messages.Select(Message).ToArray()),
         ["temperature"] = settings.Temperature,
         ["max_tokens"] = settings.MaxTokens,
         ["stream"] = stream,
@@ -67,7 +139,7 @@ public sealed class AiClient(HttpMessageHandler handler)
     /// to instructions alone when the model or server rejects it. The caller still validates the result.
     /// </summary>
     public async Task<JsonDocument> CompleteJsonAsync(AiSettings settings, string model, ChatMessage[] messages, string schemaName,
-        JsonObject schema, CancellationToken cancel)
+        JsonObject schema, CancellationToken cancel, bool think = true)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
@@ -75,6 +147,7 @@ public sealed class AiClient(HttpMessageHandler handler)
         foreach (var enforce in new[] { true, false })
         {
             var body = Body(settings, model, messages, stream: false);
+            if (!think) body["reasoning_effort"] = "none";
             if (enforce)
                 body["response_format"] = new JsonObject
                 {

@@ -205,6 +205,8 @@ public static class FaultCatalog
 
             var port = exercise.Operations[0].Args["port"];
             foreach (var repair in Repair(port)) lab.Machine.Apply(repair);
+            // Not a catalog operation: exercises may only point names at lab addresses, never back at this host.
+            lab.Machine.SetHost(LabService.DbHost, "127.0.0.1");
             if ((await Run()).Any(passed => !passed))
                 throw new InvalidDataException("The known repair does not satisfy every check, so the exercise could not be solved.");
         }
@@ -217,7 +219,6 @@ public static class FaultCatalog
         yield return Step(OperationCatalog.ConfigValue, ("key", "DB_HOST"), ("value", LabService.DbHost));
         yield return Step(OperationCatalog.ConfigAccess, ("owner", "root"), ("group", LabService.User), ("mode", "640"));
         yield return Step(OperationCatalog.ProgramAccess, ("mode", "644"));
-        yield return Step(OperationCatalog.HostsEntry, ("name", LabService.DbHost), ("address", "127.0.0.1"));
         yield return Step(OperationCatalog.ServiceState, ("running", "true"), ("enabled", "true"));
     }
 }

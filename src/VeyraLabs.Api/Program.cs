@@ -26,9 +26,11 @@ builder.Services.AddSingleton<AttemptService>();
 builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<AiClient>();
 builder.Services.AddSingleton<Tutor>();
+builder.Services.AddSingleton<Studio>();
 builder.Services.AddSingleton<TerminalRegistry>();
 
 var app = builder.Build();
+app.Services.GetRequiredService<Studio>().LoadSaved(app.Logger);
 app.Services.GetRequiredService<AttemptService>().CloseOrphans();
 
 // The app drives terminals and VMs, so only this computer's own pages may call it.
@@ -205,6 +207,25 @@ api.MapPost("/attempts/{id}/chat", async (string id, TextRequest r, Tutor tutor,
     }
 });
 
+api.MapGet("/ai/capabilities", (string? model, Studio studio, CancellationToken cancel) => studio.CapabilitiesAsync(model, cancel));
+
+api.MapGet("/studio/faults", () => FaultCatalog.All.Select(f => new FaultInfo(f.Label, f.Category)).ToArray());
+api.MapGet("/studio/sessions", (Store store) => store.ChatSessions().ToArray());
+api.MapPost("/studio/sessions", (Studio studio) => studio.Create());
+api.MapGet("/studio/sessions/{id}", (string id, Studio studio) => studio.Get(id));
+api.MapDelete("/studio/sessions/{id}", (string id, Store store) =>
+{
+    store.DeleteChatSession(id);
+    return Results.NoContent();
+});
+api.MapPost("/studio/sessions/{id}/messages", (string id, StudioRequest r, Studio studio, CancellationToken cancel) => studio.SendAsync(id, r, cancel));
+api.MapPost("/studio/sessions/{id}/messages/{seq:long}/publish", (string id, long seq, Studio studio) => studio.PublishAsync(id, seq));
+api.MapDelete("/exercises/{id}", (string id, Studio studio) =>
+{
+    studio.Remove(id);
+    return Results.NoContent();
+});
+
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapFallbackToFile("index.html");
 if (app.Configuration.GetValue<bool>("OpenBrowser"))
@@ -265,6 +286,13 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(AiModels))]
     [JsonSerializable(typeof(Review))]
     [JsonSerializable(typeof(TutorMessage[]))]
+    [JsonSerializable(typeof(ModelCapabilities))]
+    [JsonSerializable(typeof(FaultInfo[]))]
+    [JsonSerializable(typeof(ChatSession[]))]
+    [JsonSerializable(typeof(SessionView))]
+    [JsonSerializable(typeof(StudioRequest))]
+    [JsonSerializable(typeof(Draft))]
+    [JsonSerializable(typeof(ModelTurn))]
     [JsonSerializable(typeof(string))]
     [JsonSerializable(typeof(int))]
     [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]

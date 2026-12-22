@@ -119,7 +119,7 @@ public sealed class SimMachine
         }
     }
 
-    private void SetHost(string name, string address)
+    public void SetHost(string name, string address)
     {
         var hosts = Files["/etc/hosts"];
         var lines = hosts.Content.Split('\n', StringSplitOptions.RemoveEmptyEntries)

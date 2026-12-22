@@ -43,6 +43,10 @@ public sealed record AttemptEvent(DateTimeOffset At, string Action, string Resul
 
 public sealed record HintRecord(string AttemptId, int Level, DateTimeOffset RequestedAt);
 
+public sealed record ChatSession(string Id, string Title, DateTimeOffset UpdatedAt);
+
+public sealed record StoredMessage(long Seq, string Role, string Content, string Image, string DraftJson, DateTimeOffset At);
+
 /// <summary>SQLite persistence. Hand-written SQL keeps it small and Native AOT friendly.</summary>
 public sealed class Store
 {
@@ -80,6 +84,12 @@ public sealed class Store
                 ALTER TABLE attempts ADD COLUMN saved_running INTEGER NOT NULL DEFAULT 0;
                 """);
         Execute("CREATE TABLE IF NOT EXISTS sim_states(attempt_id TEXT PRIMARY KEY, json TEXT NOT NULL)");
+        Execute("""
+            CREATE TABLE IF NOT EXISTS chat_sessions(id TEXT PRIMARY KEY, title TEXT NOT NULL, updated_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS chat_messages(seq INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL,
+                role TEXT NOT NULL, content TEXT NOT NULL, image TEXT NOT NULL, draft_json TEXT NOT NULL, at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS custom_exercises(id TEXT PRIMARY KEY, json TEXT NOT NULL, hidden INTEGER NOT NULL);
+            """);
         Execute("""
             CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, attempt_id TEXT NOT NULL,
                 at TEXT NOT NULL, action TEXT NOT NULL, result TEXT NOT NULL, failed INTEGER NOT NULL)
@@ -155,6 +165,38 @@ public sealed class Store
         r => JsonSerializer.Deserialize(r.GetString(0), AppJson.Default.SimState), ("$a", attemptId)).FirstOrDefault();
 
     public void DeleteSim(string attemptId) => Execute("DELETE FROM sim_states WHERE attempt_id=$a", ("$a", attemptId));
+
+    public List<ChatSession> ChatSessions() => Query("SELECT id, title, updated_at FROM chat_sessions ORDER BY updated_at DESC",
+        r => new ChatSession(r.GetString(0), r.GetString(1), Time(r.GetString(2))));
+
+    public ChatSession? FindChatSession(string id) => ChatSessions().FirstOrDefault(s => s.Id == id);
+
+    public void SaveChatSession(ChatSession s) => Execute(
+        "INSERT INTO chat_sessions VALUES($id,$t,$u) ON CONFLICT(id) DO UPDATE SET title=$t, updated_at=$u",
+        ("$id", s.Id), ("$t", s.Title), ("$u", Text(s.UpdatedAt)));
+
+    /// <summary>Forgets the conversation. Exercises made in it stay.</summary>
+    public void DeleteChatSession(string id) => Execute(
+        "DELETE FROM chat_messages WHERE session_id=$id; DELETE FROM chat_sessions WHERE id=$id", ("$id", id));
+
+    public List<StoredMessage> ChatMessages(string sessionId) => Query(
+        "SELECT seq, role, content, image, draft_json, at FROM chat_messages WHERE session_id=$s ORDER BY seq",
+        r => new StoredMessage(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), Time(r.GetString(5))),
+        ("$s", sessionId));
+
+    public void AddChatMessage(string sessionId, StoredMessage m) => Execute(
+        "INSERT INTO chat_messages(session_id, role, content, image, draft_json, at) VALUES($s,$r,$c,$i,$d,$t)",
+        ("$s", sessionId), ("$r", m.Role), ("$c", m.Content), ("$i", m.Image), ("$d", m.DraftJson), ("$t", Text(m.At)));
+
+    public void SaveDraft(long seq, string draftJson) => Execute("UPDATE chat_messages SET draft_json=$d WHERE seq=$s", ("$d", draftJson), ("$s", seq));
+
+    public List<(string Json, bool Hidden)> CustomExercises() => Query("SELECT json, hidden FROM custom_exercises",
+        r => (r.GetString(0), r.GetBoolean(1)));
+
+    public void SaveCustomExercise(string id, string json) => Execute(
+        "INSERT INTO custom_exercises VALUES($id,$j,0) ON CONFLICT(id) DO UPDATE SET json=$j, hidden=0", ("$id", id), ("$j", json));
+
+    public void HideCustomExercise(string id, bool hidden) => Execute("UPDATE custom_exercises SET hidden=$h WHERE id=$id", ("$h", hidden), ("$id", id));
 
     private static AttemptRecord ReadAttempt(SqliteDataReader r) => new()
     {
