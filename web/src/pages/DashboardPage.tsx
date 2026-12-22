@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import ConfirmButton from '../components/ConfirmButton'
 import GettingStarted from '../components/GettingStarted'
+import SessionControls from '../components/SessionControls'
 import { Button, Difficulty, Loading, Mastery, Meter, Page, cn } from '../components/ui'
 import { post, skillName, useApi, when, type Attempt, type Dashboard, type Exercise, type LabState } from '../lib/api'
 
@@ -61,9 +62,12 @@ export default function DashboardPage() {
             )}
             {(active?.ticket ?? exercise?.ticket) && <p className="reading mt-4 border-l-3 border-accent pl-4">{active?.ticket ?? exercise?.ticket}</p>}
             <p className="mt-4 text-muted">{!active ? data.next?.reason : active.status === 'paused' ? 'Open it to load it back onto the VM.' : 'Your environment is still set up.'}</p>
-            <Button asChild size="lg" className="mt-4">
-              <Link to={active ? `/attempts/${active.id}` : '/problems'}>{active ? 'Resume the investigation' : 'Open problems'}</Link>
-            </Button>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button asChild size="lg">
+                <Link to={active ? `/attempts/${active.id}` : '/problems'}>{active ? 'Resume the investigation' : 'Open problems'}</Link>
+              </Button>
+              {active && <SessionControls attempt={active} onChanged={() => { reload(); reloadLabs() }} />}
+            </div>
           </article>
 
           <GettingStarted solved={data.resolved > 0} />

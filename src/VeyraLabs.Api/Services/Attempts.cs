@@ -208,6 +208,66 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         finally { _gate.Release(); }
     }
 
+    /// <summary>
+    /// Puts an open problem back to how it started, with its fault in place. On a real VM that means the clean
+    /// baseline followed by the same preparation. Hints and the hypothesis stay, so the score cannot be reset.
+    /// </summary>
+    public async Task<AttemptView> ResetAsync(string id, bool confirmed)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            var attempt = Find(id);
+            if (attempt.Status is not ("active" or "paused")) throw new LabException("This attempt is no longer active.", 409);
+            var exercise = ExerciseLibrary.Instantiate(library.Find(attempt.ExerciseId)!, attempt.Seed);
+
+            if (attempt.LabId is null)
+            {
+                var fresh = new SimulatedLab();
+                foreach (var step in exercise.Operations) fresh.Machine.Apply(step);
+                var sim = Simulated(id) ?? Track(id, new SimulatedLab());
+                sim.Machine.Import(fresh.Machine.Export()); // in place, so an open terminal sees the fresh machine
+                store.SaveSim(id, sim.Machine.Export());
+                store.AddEvent(id, "Started over", "The simulated server was set up again with the fault.");
+                return View(attempt);
+            }
+
+            var lab = FindLab(attempt.LabId);
+            if (store.Attempts().Any(a => a.LabId == lab.Id && a.Id != id && a.Status == "active"))
+                throw new LabException("Another problem is open on this VM. Save or stop it first.", 409);
+            await Recording(id, "Starting over failed", () => RestoreBaselineKeeping(lab, id, confirmed));
+            var changed = false;
+            try
+            {
+                await vmware.PrepareAsync(lab, exercise, confirmed, CancellationToken.None, () => changed = true);
+                await RequireProblemAsync(new VmwareLab(vmware, lab), exercise);
+            }
+            catch (Exception e)
+            {
+                // The VM no longer holds this problem. A saved copy can still be resumed.
+                var saved = attempt.SaveName.Length > 0;
+                var reason = $"{e.Message} {(changed ? "The VM may be partly changed: restore it from History." : "The VM is at its clean baseline.")}";
+                store.SaveAttempt(attempt with
+                {
+                    Status = saved ? "paused" : "failed", EndedAt = saved ? null : DateTimeOffset.UtcNow, NeedsRestore = changed, Failure = reason,
+                });
+                store.AddEvent(id, "Starting over failed", reason, failed: true);
+                throw new LabException(reason, 502);
+            }
+            store.SaveAttempt(attempt = attempt with { Status = "active", NeedsRestore = false });
+            store.AddEvent(id, "Started over", $"{lab.Name} went back to its baseline and the fault was set up again.");
+            return View(attempt);
+        }
+        finally { _gate.Release(); }
+    }
+
+    private async Task<bool> RestoreBaselineKeeping(LabRecord lab, string attemptId, bool confirmed)
+    {
+        await vmware.RestoreAsync(lab, confirmed, CancellationToken.None);
+        LeftTheVm(lab.Id, except: attemptId);
+        return true;
+    }
+
     public async Task<AttemptView> RestoreAsync(string id, bool confirmed)
     {
         await _gate.WaitAsync();

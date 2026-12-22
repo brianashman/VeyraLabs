@@ -4,10 +4,11 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Terminal from '../components/Terminal'
 import { Celebration } from '../components/visuals'
-import { Alert, Badge, Button, Difficulty, Loading, Modal, cn } from '../components/ui'
+import { Alert, Badge, Button, Difficulty, Loading, cn } from '../components/ui'
 import { post, skillName, useApi, when, type Attempt } from '../lib/api'
 import RestoreButton from '../components/RestoreButton'
 import SaveControls from '../components/SaveControls'
+import SessionControls from '../components/SessionControls'
 import { ExplanationReview, TutorChat } from '../components/Debrief'
 import { usePrefs } from '../lib/prefs'
 
@@ -26,7 +27,6 @@ export default function AttemptPage() {
   const [busy, setBusy] = useState('')
   const [failure, setFailure] = useState('')
   const [celebrate, setCelebrate] = useState(false)
-  const [abandoning, setAbandoning] = useState(false)
   const navigate = useNavigate()
   const { prefs } = usePrefs()
 
@@ -149,11 +149,10 @@ export default function AttemptPage() {
 
             <Step number={3} title="Explain and check" htmlFor="explanation" help="Explain the cause and what you changed. The machine is then checked." last>
               <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} />
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="mt-2">
                 <Button disabled={!!busy || explanation.trim().length < 20} onClick={() => act('submit', 'submit', { text: explanation })}>
                   {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Checking…</> : 'Check my work'}
                 </Button>
-                <Button variant="ghost" disabled={!!busy} onClick={() => setAbandoning(true)}>Give up</Button>
               </div>
             </Step>
           </ol>
@@ -175,7 +174,8 @@ export default function AttemptPage() {
           )}
           <div className="flex flex-wrap gap-2 empty:hidden">
             <SaveControls attempt={attempt} onChanged={setData} />
-            {attempt.labId && (attempt.needsRestore || active) && <RestoreButton attempt={attempt} onRestored={setData} />}
+            <SessionControls attempt={attempt} onChanged={setData} />
+            {attempt.labId && attempt.needsRestore && <RestoreButton attempt={attempt} onRestored={setData} />}
           </div>
           {!active && attempt.status !== 'paused' && (
             <div className="flex flex-wrap gap-2">
@@ -192,18 +192,11 @@ export default function AttemptPage() {
       </section>
 
       <section aria-label="Terminal" className="h-[30rem] min-w-0 lg:h-auto lg:flex-1">
-        {attempt.environmentAvailable ? <Terminal key={`${attempt.savedAt}-${attempt.status}`} attemptId={attempt.id} /> : (
+        {attempt.environmentAvailable ? <Terminal key={`${attempt.savedAt}-${attempt.status}-${attempt.events.filter((e) => e.action === 'Started over').length}`} attemptId={attempt.id} /> : (
           <div className="grid h-full place-items-center bg-sunk p-6 text-center font-serif text-muted italic">{attempt.status === 'paused' ? 'Saved. Resume to get your terminal back.' : 'This environment has ended.'}</div>
         )}
       </section>
 
-      <Modal open={abandoning} onClose={() => setAbandoning(false)} title="Give up on this attempt?"
-        description={attempt.labId ? 'The VM stays as it is until you restore it.' : 'The simulated server is discarded.'}>
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setAbandoning(false)}>Keep trying</Button>
-          <Button variant="danger" onClick={() => { setAbandoning(false); void act('abandon', 'abandon') }}>Give up</Button>
-        </div>
-      </Modal>
     </main>
   )
 }

@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import AttemptDetails from '../components/AttemptDetails'
 import RestoreButton from '../components/RestoreButton'
 import SaveControls from '../components/SaveControls'
+import SessionControls from '../components/SessionControls'
 import { Difficulty, Loading, Page, Section, cn } from '../components/ui'
 import { useApi, type Attempt } from '../lib/api'
 
@@ -30,7 +31,7 @@ export default function HistoryPage() {
                     <Difficulty level={a.difficulty} /><span>{a.environment}</span><span>{a.hints.length} hints</span>
                   </p>
                 </div>
-                <div className="flex items-start gap-3 sm:justify-end">
+                <div className="flex flex-wrap items-start gap-3 sm:justify-end">
                   {a.debrief ? (
                     <span className={cn('font-semibold whitespace-nowrap', a.debrief.card.resolved ? 'text-good' : 'text-warn')}>
                       {a.debrief.card.resolved ? 'Resolved' : 'Unresolved'} · <span className="tabular-nums">{a.debrief.card.score}</span>
@@ -38,6 +39,7 @@ export default function HistoryPage() {
                   ) : <span className={cn('whitespace-nowrap', a.status === 'failed' ? 'font-semibold text-bad' : 'text-muted')}>{statusLabel[a.status]}</span>}
                   {a.needsRestore && <RestoreButton attempt={a} onRestored={reload} />}
                   <SaveControls attempt={a} onChanged={reload} size="sm" />
+                  <SessionControls attempt={a} onChanged={reload} size="sm" />
                 </div>
                 {a.status === 'failed' && (
                   <p className="text-sm sm:col-span-2 sm:col-start-2">

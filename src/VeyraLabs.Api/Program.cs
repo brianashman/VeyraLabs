@@ -69,6 +69,7 @@ api.MapPost("/attempts/{id}/hypothesis", (string id, TextRequest r, AttemptServi
 api.MapPost("/attempts/{id}/hints", (string id, AttemptService attempts) => attempts.RequestHint(id));
 api.MapPost("/attempts/{id}/submit", (string id, TextRequest r, AttemptService attempts) => attempts.SubmitAsync(id, r.Text));
 api.MapPost("/attempts/{id}/abandon", (string id, AttemptService attempts) => attempts.AbandonAsync(id));
+api.MapPost("/attempts/{id}/reset", (string id, ConfirmRequest r, AttemptService attempts) => attempts.ResetAsync(id, r.Confirmed));
 api.MapPost("/attempts/{id}/restore", (string id, ConfirmRequest r, AttemptService attempts) => attempts.RestoreAsync(id, r.Confirmed));
 
 api.MapPost("/attempts/{id}/save", (string id, ConfirmRequest r, AttemptService attempts) => attempts.SaveProgressAsync(id, r.Confirmed));
