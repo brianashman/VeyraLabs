@@ -5,8 +5,8 @@ import { useAiReady } from '../lib/models'
 import { ModelNeeded } from './ModelPicker'
 import { Alert, Button, Difficulty, Section, cn } from './ui'
 
-type Question = { id: string; category: string; difficulty: number; prompt: string; options: string[]; reason: string; source: string }
-type QuestionSet = { categories: { id: string; count: number }[]; fromHistory: number; questions: Question[]; answered: number; correct: number; held: number }
+type Question = { id: string; category: string; difficulty: number; prompt: string; options: string[]; reason: string; source: string; hint: string }
+type QuestionSet = { categories: { id: string; count: number }[]; fromHistory: number; questions: Question[]; answered: number; correct: number; held: number; writing: boolean }
 type Result = { correct: boolean; answer: string; explanation: string; skill: string; before: number; after: number }
 
 const TOPIC = 'veyralabs.questions.topic'
@@ -23,6 +23,7 @@ export default function Questions() {
   const [failure, setFailure] = useState('')
   const [writing, setWriting] = useState(false)
   const [note, setNote] = useState('')
+  const [hinted, setHinted] = useState('')
   const { ready } = useAiReady()
   // A topic changed while loading must not be overwritten by the older reply.
   const turn = useRef(0)
@@ -36,6 +37,7 @@ export default function Questions() {
       setAt(0)
       setChoice('')
       setResult(undefined)
+      setHinted('')
       setRight(0)
     }, (e: Error) => mine === turn.current && setFailure(e.message))
   }, [])
@@ -52,7 +54,7 @@ export default function Questions() {
     setBusy(true)
     setFailure('')
     try {
-      const answered = await post<Result>('/api/questions/answer', { id: question.id, choice })
+      const answered = await post<Result>('/api/questions/answer', { id: question.id, choice, hinted: hinted === question.id })
       setResult(answered)
       if (answered.correct) setRight((n) => n + 1)
     } catch (e) {
@@ -74,6 +76,15 @@ export default function Questions() {
       setFailure((e as Error).message)
     }
     setWriting(false)
+  }
+  const automatic = async (on: boolean) => {
+    setFailure('')
+    try {
+      await request('/api/questions/writing', 'PUT', { automatic: on })
+      setSet((now) => now && { ...now, writing: on })
+    } catch (e) {
+      setFailure((e as Error).message)
+    }
   }
   const next = () => {
     setAt(at + 1)
@@ -127,6 +138,7 @@ export default function Questions() {
                 )
               })}
             </fieldset>
+            {hinted === question.id && <p className="note appear mt-3 reading [--note:var(--accent)]" role="status">{question.hint}</p>}
             {result && (
               <div role="status" className={cn('note appear mt-3', result.correct ? '[--note:var(--good)]' : '[--note:var(--warn)]')}>
                 <p className="font-semibold">{result.correct ? 'Right.' : 'Not quite.'}</p>
@@ -139,6 +151,9 @@ export default function Questions() {
               {result
                 ? <Button key="next" type="button" onClick={next} autoFocus>{at + 1 < set.questions.length ? 'Next question' : 'Finish'}</Button>
                 : <Button key="check" type="submit" disabled={!choice || busy}>Check answer</Button>}
+              {!result && question.hint && hinted !== question.id && (
+                <Button type="button" variant="ghost" className="ml-2" onClick={() => setHinted(question.id)}>Show a hint</Button>
+              )}
             </div>
           </form>
         </Section>
@@ -161,6 +176,13 @@ export default function Questions() {
           {writing ? <><Loader2 size={16} className="animate-spin" /> Writing and checking…</> : 'Write new questions'}
         </Button>
         {note && <p className="mt-2 text-sm text-muted" role="status">{note}</p>}
+        <label className="mt-4 flex items-start gap-3">
+          <input type="checkbox" className="mt-1" checked={set.writing} onChange={(e) => void automatic(e.target.checked)} />
+          <span>
+            <span className="font-semibold">Add new ones now and then</span>
+            <span className="block text-sm text-muted">While you practice, at most every 20 minutes, using a model that is already loaded. It shows under Activity.</span>
+          </span>
+        </label>
       </Section>
     </div>
   )

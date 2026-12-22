@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using VeyraLabs.Api;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Questions;
 using VeyraLabs.Api.Services;
@@ -29,7 +30,13 @@ public sealed class QuestionTests : IDisposable
     public void Bank_questions_are_well_formed()
     {
         Assert.Equal(QuestionBank.All.Length, QuestionBank.All.Select(q => q.Id).Distinct().Count());
-        foreach (var q in QuestionBank.All) Assert.Equal(4, q.Wrong.Append(q.Answer).Distinct().Count());
+        foreach (var q in QuestionBank.All)
+        {
+            Assert.Equal(4, q.Wrong.Append(q.Answer).Distinct().Count());
+            Assert.True(q.Hint.Length > 0 && !q.Hint.Contains(q.Answer, StringComparison.OrdinalIgnoreCase), q.Id);
+            Assert.InRange(q.Difficulty, 1, 3);
+        }
+        Assert.True(QuestionBank.All.Length >= 150);
     }
 
     [Fact]
@@ -72,6 +79,39 @@ public sealed class QuestionTests : IDisposable
             foreach (var q in (await Set(i == 0 ? QuestionService.History : "")).Questions)
                 Assert.True(seen.Add(q.Id), q.Id);
         Assert.Equal(total / QuestionService.SetSize * QuestionService.SetSize, seen.Count);
+    }
+
+    [Fact]
+    public void A_hint_halves_what_a_right_answer_adds()
+    {
+        int After(bool hinted) => Scoring.Skills([], new ExerciseLibrary(),
+            [new("q", "storage", 2, true, DateTimeOffset.UtcNow, "", "", "", "built-in", hinted)]).Single().Proficiency;
+        Assert.Equal((5, 2), (After(false), After(true)));
+    }
+
+    [Fact]
+    public async Task A_hinted_answer_is_recorded()
+    {
+        var shown = (await Set("storage")).Questions;
+        foreach (var (asked, hinted) in new[] { (shown[0], false), (shown[0], true) })
+        {
+            Assert.NotEmpty(asked.Hint);
+            var response = await _http.PostAsJsonAsync("/api/questions/answer",
+                new AnswerRequest(asked.Id, QuestionBank.All.Single(q => q.Id == asked.Id).Answer, hinted));
+            response.EnsureSuccessStatusCode();
+        }
+        var answered = (await _http.GetFromJsonAsync<QuestionAnswer[]>("/api/questions/answers"))!;
+        Assert.Equal([true, false], answered.Select(a => a.Hinted));
+    }
+
+    [Fact]
+    public async Task Writing_questions_by_itself_is_off_until_switched_on()
+    {
+        // Never the real model server: nothing listens here.
+        (await _http.PutAsJsonAsync("/api/ai/settings", new AiRequest("http://127.0.0.1:9/v1", "", 0.2, 2000, 30))).EnsureSuccessStatusCode();
+        Assert.False((await Set()).Writing);
+        (await _http.PutAsJsonAsync("/api/questions/writing", new WritingSetting(true))).EnsureSuccessStatusCode();
+        Assert.True((await Set()).Writing);
     }
 
     [Fact]

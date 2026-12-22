@@ -86,7 +86,8 @@ public static class Scoring
                 else if (known.Add(answer.QuestionId))
                 {
                     var target = Math.Min(answer.Difficulty * 25, QuestionCeiling);
-                    if (target > v.P) v.P += 0.1 * (target - v.P);
+                    // With a hint it counts for half.
+                    if (target > v.P) v.P += (answer.Hinted ? 0.05 : 0.1) * (target - v.P);
                 }
                 v.Last = v.Last > answer.At ? v.Last : answer.At;
                 values[answer.Skill] = v;

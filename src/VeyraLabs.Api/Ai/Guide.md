@@ -15,7 +15,7 @@ cause and your fix and press Check my work. The machine itself is checked. A hin
 ## Questions
 Words: question questions quiz test review practice revise topic multiple choice recall
 Problems has a Questions tab: short multiple-choice questions, chosen from your past problems, mistakes, hints and
-weaker skills; without any history, general questions take turns. Pick a topic or From your history. Right answers raise a skill a little, at most to Capable, and every
+weaker skills; each has a hint, which halves what a right answer adds. A switch there lets a loaded model add questions now and then. Without any history, general questions take turns. Pick a topic or From your history. Right answers raise a skill a little, at most to Capable, and every
 answer is listed in History. With a model loaded it can set them in new situations; the answers stay the app's own. Questions that
 would give away an open problem are held back.
 

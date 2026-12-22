@@ -11,13 +11,16 @@ namespace VeyraLabs.Api.Questions;
 
 /// <summary>One answer as it was given, kept for the History page and the skill estimates.</summary>
 public sealed record QuestionAnswer(string QuestionId, string Skill, int Difficulty, bool Correct, DateTimeOffset At,
-    string Prompt, string Chosen, string Answer, string Source);
+    string Prompt, string Chosen, string Answer, string Source,
+    bool Hinted = false);
 
 public sealed record QuestionCategory(string Id, int Count);
-public sealed record QuestionView(string Id, string Category, int Difficulty, string Prompt, string[] Options, string Reason, string Source);
+public sealed record QuestionView(string Id, string Category, int Difficulty, string Prompt, string[] Options, string Reason, string Source, string Hint);
 /// <summary><c>Held</c> counts questions kept back because they would give away a problem that is still open.</summary>
-public sealed record QuestionSet(QuestionCategory[] Categories, int FromHistory, QuestionView[] Questions, int Answered, int Correct, int Held);
-public sealed record AnswerRequest(string Id, string Choice);
+public sealed record QuestionSet(QuestionCategory[] Categories, int FromHistory, QuestionView[] Questions, int Answered, int Correct, int Held, bool Writing);
+/// <summary>Whether the loaded model may add questions now and then without being asked.</summary>
+public sealed record WritingSetting(bool Automatic);
+public sealed record AnswerRequest(string Id, string Choice, bool Hinted = false);
 public sealed record AnswerResult(bool Correct, string Answer, string Explanation, string Skill, int Before, int After);
 public sealed record GenerateRequest(string Category = "");
 public sealed record GenerateResult(int Added, int Dropped);
@@ -25,6 +28,7 @@ public sealed record GenerateResult(int Added, int Dropped);
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Question))]
 [JsonSerializable(typeof(QuestionSet))]
+[JsonSerializable(typeof(WritingSetting))]
 [JsonSerializable(typeof(AnswerRequest))]
 [JsonSerializable(typeof(AnswerResult))]
 [JsonSerializable(typeof(GenerateRequest))]
@@ -36,15 +40,20 @@ public sealed partial class QuestionJson : JsonSerializerContext;
 /// Picks questions that fit what the learner has done, grades them, and can have the loaded model put them in new
 /// situations. Every answer key comes from the app: the hand-written bank, the faults a finished problem used, or Veyra's record.
 /// </summary>
-public sealed class QuestionService(Store store, ExerciseLibrary library, CaseStore cases, AiClient ai)
+public sealed class QuestionService(Store store, ExerciseLibrary library, CaseStore cases, AiClient ai, JobLog jobs, ILogger<QuestionService> log)
 {
+    /// <summary>How long automatic writing waits between tries, so a model is not kept busy.</summary>
+    public static readonly TimeSpan BetweenWrites = TimeSpan.FromMinutes(20);
+    // One writer at a time, whether it was asked for or not.
+    private readonly SemaphoreSlim _writing = new(1, 1);
+    private DateTimeOffset _lastAutomatic = DateTimeOffset.MinValue;
     public const string Mix = "";
     public const string History = "history";
     public const string FromModel = "model";
     private const string BuiltIn = "built-in";
     public const int SetSize = 5;
     private const int ModelBatch = 3;
-    private const int KeptFromModel = 40;
+    private const int KeptFromModel = 200;
 
     private sealed record Candidate(Question Question, string Source, string Reason, double Weight, bool FromHistory, bool AnsweredLately);
 
@@ -119,7 +128,8 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
                 if (asked.Options.Length < 2 || asked.Options.FirstOrDefault(o => o.Id == asked.Answer) is not { } right) continue;
                 var q = new Question($"case.{attempt.Id}.{asked.Id}", kind.Skills[0], kind.Difficulty,
                     $"In \"{kind.Title}\": {asked.Prompt}", right.Text,
-                    asked.Options.Where(o => o.Id != right.Id).Select(o => o.Text).ToArray(), asked.Explanation, [], true);
+                    asked.Options.Where(o => o.Id != right.Id).Select(o => o.Text).ToArray(), asked.Explanation, [], true,
+                    asked.Hints.FirstOrDefault() ?? "");
                 Add(q, "your history", attempt.Resolved ? 2 : 5, attempt.Resolved ? "From an investigation you finished" : "From an investigation you have not resolved", true);
             }
         }
@@ -173,9 +183,9 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         store.MarkShown(picked.Select(c => c.Question.Id), store.ShownQuestions().Values.DefaultIfEmpty().Max() + 1);
         var questions = picked.Select(c => new QuestionView(c.Question.Id, c.Question.Skill,
             c.Question.Difficulty, c.Question.Prompt,
-            c.Question.Wrong.Append(c.Question.Answer).OrderBy(_ => Random.Shared.Next()).ToArray(), c.Reason, c.Source)).ToArray();
+            c.Question.Wrong.Append(c.Question.Answer).OrderBy(_ => Random.Shared.Next()).ToArray(), c.Reason, c.Source, c.Question.Hint)).ToArray();
         return new QuestionSet(offered.GroupBy(c => c.Question.Skill).OrderBy(g => g.Key).Select(g => new QuestionCategory(g.Key, g.Count())).ToArray(),
-            offered.Count(c => c.FromHistory), questions, answers.Count, answers.Count(a => a.Correct), held);
+            offered.Count(c => c.FromHistory), questions, answers.Count, answers.Count(a => a.Correct), held, store.WritesQuestions());
     }
 
     public AnswerResult Answer(AnswerRequest request)
@@ -189,7 +199,7 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         int Proficiency() => Scoring.Skills(store.Attempts(), library, store.QuestionAnswers()).FirstOrDefault(s => s.Skill == q.Skill)?.Proficiency ?? 0;
         var before = Proficiency();
         var correct = request.Choice == q.Answer;
-        store.AddQuestionAnswer(new(q.Id, q.Skill, q.Difficulty, correct, DateTimeOffset.UtcNow, q.Prompt, request.Choice, q.Answer, found.Source));
+        store.AddQuestionAnswer(new(q.Id, q.Skill, q.Difficulty, correct, DateTimeOffset.UtcNow, q.Prompt, request.Choice, q.Answer, found.Source, request.Hinted));
         return new(correct, q.Answer, q.Explanation, q.Skill, before, Proficiency());
     }
 
@@ -210,6 +220,35 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
     /// a situation in which it does not reach the checked answer is thrown away.
     /// </summary>
     public async Task<GenerateResult> GenerateAsync(GenerateRequest request, CancellationToken cancel)
+    {
+        if (!await _writing.WaitAsync(0, cancel)) throw new LabException("Questions are already being written. Try again shortly.", 409);
+        try { return await WriteAsync(request, cancel); }
+        finally { _writing.Release(); }
+    }
+
+    /// <summary>
+    /// Adds a few questions if the learner switched that on, it has been a while, and a model is already loaded. It never
+    /// loads one, and says nothing when there is none.
+    /// </summary>
+    public async Task WriteNowAndThenAsync(CancellationToken cancel = default)
+    {
+        if (!store.WritesQuestions() || DateTimeOffset.UtcNow - _lastAutomatic < BetweenWrites) return;
+        if (!await _writing.WaitAsync(0, cancel)) return;
+        try
+        {
+            await ai.ResolveModelAsync(store.AiSettings(), cancel);
+            _lastAutomatic = DateTimeOffset.UtcNow;
+            await jobs.TrackAsync("Writing questions", "Added by itself. Switch this off under Problems, Questions.", true,
+                () => WriteAsync(new(), cancel));
+        }
+        catch (Exception e) when (e is LabException or OperationCanceledException or IOException or HttpRequestException or JsonException)
+        {
+            log.LogInformation("No questions were written: {Reason}", e.Message);
+        }
+        finally { _writing.Release(); }
+    }
+
+    private async Task<GenerateResult> WriteAsync(GenerateRequest request, CancellationToken cancel)
     {
         var settings = store.AiSettings();
         var model = await ai.ResolveModelAsync(settings, cancel);
@@ -266,7 +305,19 @@ public static class QuestionApi
 {
     public static void MapQuestions(this IEndpointRouteBuilder api)
     {
-        api.MapGet("/questions", (string? category, QuestionService questions) => questions.Next(category ?? QuestionService.Mix));
+        api.MapGet("/questions", (string? category, QuestionService questions) =>
+        {
+            var set = questions.Next(category ?? QuestionService.Mix);
+            // Not awaited or tied to this request: the page does not wait, and leaving it must not stop the writing.
+            _ = questions.WriteNowAndThenAsync();
+            return set;
+        });
+        api.MapPut("/questions/writing", (WritingSetting setting, Store store, QuestionService questions) =>
+        {
+            store.SaveWritesQuestions(setting.Automatic);
+            _ = questions.WriteNowAndThenAsync();
+            return Results.NoContent();
+        });
         api.MapGet("/questions/answers", (QuestionService questions) => questions.Answered());
         api.MapPost("/questions/answer", (AnswerRequest r, QuestionService questions) => questions.Answer(r));
         api.MapPost("/questions/generate", (GenerateRequest r, QuestionService questions, CancellationToken cancel) => questions.GenerateAsync(r, cancel));

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useApi, when } from '../lib/api'
 import { Section } from './ui'
 
-type Answered = { questionId: string; prompt: string; chosen: string; answer: string; correct: boolean; at: string; source: string }
+type Answered = { questionId: string; prompt: string; chosen: string; answer: string; correct: boolean; at: string; source: string; hinted: boolean }
 
 /** Answers to questions, under the attempts on the History page. */
 export default function AnsweredQuestions({ after }: { after: number }) {
@@ -22,7 +22,7 @@ export default function AnsweredQuestions({ after }: { after: number }) {
               <span>{a.correct ? 'Right' : 'Wrong'}: {a.chosen}</span>
             </p>
             {!a.correct && <p className="text-sm text-muted">Answer: {a.answer}</p>}
-            <p className="text-sm text-muted">{when(a.at)}{a.source === 'model' && ' · situation written by your model'}</p>
+            <p className="text-sm text-muted">{when(a.at)}{a.hinted && ' · with a hint'}{a.source === 'model' && ' · situation written by your model'}</p>
           </li>
         ))}
       </ul>

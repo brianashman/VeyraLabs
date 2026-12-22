@@ -1,0 +1,1439 @@
+; The hand-written questions. A line starting with ";" is a note.
+; "# skill" starts a topic. Each question is:
+;   = id difficulty [faults it would give away, comma separated] [!investigation]
+;   ? question   + right answer   - wrong answer (three)   h hint, which must not give the answer   e explanation
+; Faults: access service hosts value program member folder timer script owner.
+
+# linux-permissions
+= mode-640 1 access,program
+? A file has mode 640. Who can read it?
++ Its owner and members of its group
+- Only its owner
+- Every user on the machine
+- Members of its group only
+h Read the three digits as owner, group and everyone else.
+e 6 gives the owner read and write, 4 gives the group read, 0 gives everyone else nothing.
+= mode-execute 1 script
+? A script has mode 644. What happens when a user runs it as ./job.sh?
++ It is refused, because no one has execute permission
+- It runs, because the owner can write it
+- It runs only for its owner
+- It runs, but cannot change any files
+h Work out which of read, write and execute 6 and 4 include.
+e Running a file directly needs the execute bit. 644 grants read and write only.
+= dir-execute 2 folder,access
+? On a directory, what does the execute (x) permission allow?
++ Entering it and reaching the files inside
+- Running the programs stored in it
+- Listing the names of its files
+- Deleting the directory itself
+h A directory is not a program, so x must mean something else for it.
+e x on a directory means passing through it. Listing names needs r.
+= least-privilege 2 access,program
+? A service must read a file holding a secret. Which setup exposes it least?
++ Owner root, group the service's own group, mode 640
+- Owner root, group root, mode 644
+- Owner the service user, mode 666
+- Mode 777, so that the service is certain to read it
+h The service should read but not change it, and nobody else should see it.
+e The service reads through its group, cannot change the file, and other users get nothing.
+= sudo-test 2 access,program
+? How can you check whether the user svc can read /etc/app.conf without signing in as svc?
++ sudo -u svc test -r /etc/app.conf && echo yes
+- sudo cat /etc/app.conf
+- ls /etc/app.conf
+- chmod --check svc /etc/app.conf
+h The check has to run as the user in question.
+e Testing as that user takes ownership, groups and directory permissions into account. Reading as root proves nothing about svc.
+= chmod-600 1 access,program
+? Which permissions does mode 600 give?
++ The owner can read and write; no one else can do anything
+- Everyone can read, only the owner can write
+- The owner and group can read and write
+- The owner can do anything, others can read
+h Each digit is a sum of 4, 2 and 1.
+e 6 is read plus write for the owner. The two zeros give the group and others nothing.
+= chmod-755 1 script,program
+? What does mode 755 on a program allow?
++ The owner can change it; everyone can read and run it
+- Only the owner can run it
+- Everyone can change and run it
+- The group can change it but not run it
+h 7 is all three permissions, 5 is two of them.
+e 7 is read, write and execute for the owner; 5 is read and execute for group and others.
+= chmod-symbolic 1 access
+? What does chmod g+r notes.txt do?
++ Adds read permission for the file's group, leaving the rest as it was
+- Gives read permission to everyone
+- Changes the file's group to r
+- Removes every permission except group read
+h In symbolic mode, the letter before the plus says who.
+e g is the group, + adds, r is read. Other bits are untouched.
+= chown-group 1 access,owner
+? Which command sets a file's owner to root and its group to web?
++ sudo chown root:web file
+- sudo chmod root:web file
+- sudo usermod root web file
+- sudo chgrp root web file
+h One command changes who a file belongs to; another changes what they may do.
+e chown takes owner:group. chmod changes permissions, not ownership.
+= delete-needs 3
+? A user can write to a file but not to its directory. Can they delete the file?
++ No, deleting a name needs write permission on the directory
+- Yes, write permission on the file is enough
+- Only if the file is empty
+- Only if they can also read it
+h Ask where a file's name is stored.
+e A directory holds the names, so adding and removing them needs write on the directory.
+= sticky 2 folder
+? Why does /tmp have the sticky bit set?
++ So users can only delete or rename their own files there
+- So files are kept after a reboot
+- So new files take the directory's group
+- So only root can create files there
+h /tmp is writable by everyone; think about what that would otherwise allow.
+e With the sticky bit, write access to the directory no longer lets you remove other people's files.
+= umask 2
+? With a umask of 027, what mode does a newly created ordinary file usually get?
++ 640
+- 027
+- 750
+- 666
+h New files start from 666, and the umask takes bits away.
+e 666 with the 027 bits removed is 640. Directories start from 777 and would get 750.
+= ls-l 1 access,program,script
+? ls -l shows -rwxr-x---. What can a user outside the owner and group do?
++ Nothing with the file
+- Read it
+- Run it
+- Read and run it
+h The nine letters come in three groups of three.
+e The last group, ---, applies to everyone else.
+= setuid 3
+? What does the setuid bit on an executable do?
++ Runs it with the file owner's identity
+- Lets only its owner run it
+- Keeps it loaded in memory
+- Makes new files take its group
+h It is how an ordinary user can change their own password.
+e A setuid program runs as its owner, which is why such files deserve a close look.
+= parent-path 3 access,program
+? A file is mode 644, yet a service still gets Permission denied opening it. What should you check next?
++ Execute permission on every directory in its path
+- Whether the file is larger than memory
+- The file's last modification time
+- Whether another user is signed in
+h Opening a file means walking to it first.
+e Each directory on the way needs x for that user. namei -l shows them all.
+= namei 3 access,program
+? Which command shows the permissions of every step in a path?
++ namei -l /path/to/file
+- ls -l /path/to/file
+- stat /path/to/file
+- file /path/to/file
+h It breaks a path name into its parts.
+e namei follows the path and lists each component with its owner and mode.
+= world-writable 2 access,owner
+? Why is a world-writable settings file a serious problem?
++ Any local user can change what the program does
+- It takes more disk space
+- Root can no longer edit it
+- The program cannot read it
+h Think about who the last digit applies to.
+e Whoever can edit a program's settings can often steer what it does with its privileges.
+= stat-mode 1 access
+? Which command prints a file's permissions as a number, such as 640?
++ stat -c '%a' file
+- chmod -p file
+- file --mode file
+- id file
+h It reports the details the filesystem keeps about a file.
+e %a is the octal mode. %U and %G give the owner and group.
+
+# systemd
+= enable-start 1 service,timer
+? What does systemctl enable do to a service?
++ Sets it to start at boot, without starting it now
+- Starts it now, without changing what happens at boot
+- Restarts it whenever it exits
+- Allows ordinary users to control it
+h Think about the difference between now and next boot.
+e enable changes what happens at boot. Use enable --now to start it at the same time.
+= status 1
+? A service is not answering. What is a good first command?
++ systemctl status <name>
+- sudo reboot
+- systemctl enable <name>
+- rm -rf /var/log/<name>
+h Look before you change anything.
+e status shows whether it runs, why it stopped and its last log lines.
+= daemon-reload 2
+? You edited a unit file. What makes systemd read the change?
++ systemctl daemon-reload
+- systemctl enable <name>
+- journalctl --flush
+- systemctl status <name>
+h It is systemd itself that has the old copy.
+e systemd keeps unit files in memory until told to reload them. The service still needs a restart.
+= unit-user 2 access,program,owner
+? Where is it decided which user a systemd service runs as?
++ The User= line of its unit
+- The owner of its program file
+- Whoever last ran systemctl start
+- The group of its configuration file
+h The unit file describes how to run the service.
+e Without User= a system service runs as root.
+= oneshot 3 timer,script
+? A Type=oneshot service shows as inactive after running. What does that mean?
++ Nothing by itself: it did its job and exited
+- It failed
+- It is disabled
+- It was never started
+h Consider what this type of service is for.
+e A oneshot unit runs to completion. A failure shows as failed, with the reason in the journal.
+= is-active 1 service
+? Which command answers only whether a service is running now?
++ systemctl is-active <name>
+- systemctl is-enabled <name>
+- systemctl list-unit-files
+- journalctl -u <name>
+h Running now and set to run at boot are two different questions.
+e is-active reports the current state; is-enabled reports the boot setting.
+= restart-reload 2
+? How does systemctl reload differ from restart?
++ Reload asks the running service to reread its settings without stopping
+- Reload rereads the unit file; restart rereads nothing
+- Reload restarts the whole machine's services
+- They are two names for the same action
+h One of them keeps the process alive.
+e Not every service supports reload. daemon-reload is the one that rereads unit files.
+= failed-list 1
+? Which command lists the units that have failed?
++ systemctl --failed
+- systemctl --broken
+- journalctl --failed-units
+- service --errors
+h It is a filter on systemctl's unit list.
+e It is a quick look at what is wrong after a boot.
+= cat-unit 2
+? Which command shows the unit file systemd is using, including any overrides?
++ systemctl cat <name>
+- systemctl show-file <name>
+- cat /var/log/<name>
+- journalctl -u <name>
+h It borrows the name of the usual command for printing files.
+e systemctl cat prints the unit and its drop-ins with their paths.
+= restart-policy 2
+? What does Restart=on-failure do?
++ Starts the service again if it exits with an error
+- Starts the service at boot only if the last boot failed
+- Restarts the machine when the service fails
+- Stops the service after its first error
+h It is about what happens after the process exits.
+e A clean stop is left alone; a crash or error exit is restarted.
+= execstart 1
+? In a unit file, what does ExecStart= give?
++ The command that runs the service
+- The time the service should start
+- The user who may start it
+- The units that must start first
+h Read it as "what to execute".
+e ExecStart is the program and its arguments, given with a full path.
+= after-requires 3
+? What does After=network.target do on its own?
++ Orders this unit after that one, without requiring it
+- Makes this unit fail if the network is down
+- Starts the network when this unit starts
+- Restarts this unit when the network changes
+h Ordering and depending are separate things in systemd.
+e After= only orders. Wants= or Requires= expresses a dependency.
+= wantedby 3 service,timer
+? What is the [Install] section's WantedBy= used for?
++ It says which target pulls the unit in when it is enabled
+- It names the person responsible for the service
+- It lists the programs to install
+- It limits which users may start it
+h It only matters when you enable or disable the unit.
+e enable creates a link in the target's wants directory.
+= masked 3 service
+? What does a masked unit mean?
++ It cannot be started at all until it is unmasked
+- It runs without writing to the journal
+- It starts only by hand
+- Its file is hidden from ls
+h It is stronger than disabled.
+e A mask points the unit at /dev/null, so nothing can start it.
+= exit-203 3 script,program
+? systemctl status shows status=203/EXEC. What does it point to?
++ systemd could not execute the command in ExecStart
+- The service ran out of memory
+- The network was unavailable
+- The service was stopped by an administrator
+h The word after the number names the step that failed.
+e Look for a wrong path, a missing execute bit or a bad first line in a script.
+= show-property 2
+? Which command prints a single setting of a unit, such as its user?
++ systemctl show -p User --value <name>
+- systemctl get User <name>
+- journalctl -p User <name>
+- id <name>
+h One subcommand shows a unit's properties.
+e show -p selects a property and --value prints just its value.
+
+# log-analysis
+= journal-unit 1
+? Which command shows the log of just one service?
++ journalctl -u <name>
+- cat /etc/<name>
+- systemctl list-units
+- dmesg <name>
+h One option of journalctl names a unit.
+e -u limits the journal to one unit.
+= first-error 2
+? A service logs hundreds of errors after failing. Which line usually says most about the cause?
++ The first error after it last worked
+- The very last line
+- The line repeated most often
+- Any line with the word warning
+h Later errors may only be consequences.
+e Find where things changed, then read forward.
+= journal-since 2
+? A problem began this morning. How do you limit the journal to that time?
++ journalctl --since today
+- journalctl --limit morning
+- systemctl status --today
+- journalctl -u today
+h There is an option for a starting time.
+e --since and --until accept dates, times and words such as today.
+= journal-follow 1
+? Which command shows new log lines as they arrive?
++ journalctl -f
+- journalctl -r
+- journalctl --once
+- cat /var/log/live
+h The same letter works with tail.
+e -f follows the journal. -r shows newest first.
+= journal-boot 2
+? How do you see messages from the current boot only?
++ journalctl -b
+- journalctl -u boot
+- systemctl boot-log
+- dmesg --all-boots
+h Think of the first letter of what you want to limit to.
+e -b limits to this boot, and -b -1 to the one before.
+= journal-priority 2
+? What does journalctl -p err show?
++ Messages of priority error and worse
+- Only messages containing the word err
+- Messages from a program named err
+- Every message except errors
+h Priorities form a ladder.
+e -p filters by syslog priority, including everything more severe.
+= grep-i 1
+? Which command finds "denied" in a log whatever its capitals?
++ grep -i denied app.log
+- grep -v denied app.log
+- find denied app.log
+- grep -c Denied app.log
+h One grep option ignores a difference between letters.
+e -i ignores case. -v inverts the match and -c counts.
+= grep-context 2
+? How do you see the lines just before and after each match?
++ grep -C 3 pattern file
+- grep -n pattern file
+- grep -l pattern file
+- grep -o pattern file
+h The option stands for context.
+e -C shows lines on both sides; -B and -A show one side.
+= tail 1
+? Which command shows the last 50 lines of a file?
++ tail -n 50 file
+- head -n 50 file
+- cat -50 file
+- less --end 50 file
+h One command reads from the top, the other from the bottom.
+e tail prints the end of a file.
+= count-lines 2
+? Which pipeline counts how often each line occurs, most frequent first?
++ sort file | uniq -c | sort -rn
+- uniq file | count
+- wc -l file | sort
+- cat file | sort -u
+h uniq only compares neighbouring lines.
+e Sorting first brings duplicates together, uniq -c counts them and sort -rn orders the counts.
+= var-log 1
+? Where are traditional text logs usually kept on Linux?
++ /var/log
+- /etc/log
+- /usr/log
+- /home/log
+h It is under the directory for data that changes.
+e /var holds changing data, and logs live in /var/log.
+= auth-log 2 !
+? On Ubuntu, which file traditionally records sign-ins and sudo use?
++ /var/log/auth.log
+- /var/log/kern.log
+- /etc/passwd
+- /var/log/dpkg.log
+h The name is short for proving who you are.
+e auth.log holds authentication messages. The journal has them too.
+= timeline 2 !
+? Why put events from different machines on one timeline in the same time zone?
++ So their order, and therefore cause and effect, can be seen
+- So the logs take less space
+- So duplicate events are deleted
+- So each machine's clock is corrected
+h Think about what you want to learn from two events together.
+e Mixed time zones can make an effect appear to come before its cause.
+= evidence 2 !
+? Many failed sign-ins are followed by a successful one. What should you establish first?
++ Whether the success came from the same source and account as the failures
+- That the server should be rebuilt
+- That the user forgot their password
+- That the failures can be ignored because one succeeded
+h Decide what would tie those events together.
+e Source and account tie the events together. Only then can you say what the success means.
+= absence 3 !
+? A log has no entry for an event you expected. What can you conclude?
++ Little on its own, until you know it would have been recorded
+- The event did not happen
+- The log was deleted by an attacker
+- The system clock is wrong
+h Ask what has to be true for silence to mean something.
+e Check that auditing or logging for that event was on before reading anything into its absence.
+= correlate 2 !
+? What best links a process start to the sign-in session that caused it on Windows?
++ The logon ID recorded in both events
+- The two events having the same length
+- The computer's model
+- The order of fields in the event
+h Look for an identifier shared by both.
+e The logon ID follows a session through its events.
+
+# name-resolution
+= hosts-order 1 hosts
+? On most Linux servers, what is consulted before DNS for a host name?
++ /etc/hosts
+- /etc/hostname
+- /etc/services
+- The ARP table
+h It is a plain file of addresses and names.
+e nsswitch.conf normally lists files before dns, so an /etc/hosts entry wins.
+= getent 2 hosts,value
+? Which command shows the address a name resolves to the way programs on this machine see it?
++ getent hosts <name>
+- nslookup <name>
+- hostname <name>
+- cat /etc/resolv.conf
+h Choose one that follows the system's own lookup order.
+e getent follows nsswitch.conf. nslookup asks DNS only and skips /etc/hosts.
+= nxdomain 2 value,hosts
+? A program reports that a host name could not be resolved. What does that tell you?
++ No address was found for the name, so no connection was tried
+- The other host refused the connection
+- The port is closed
+- A firewall dropped the reply
+h Think about which step comes first.
+e Resolution comes before connecting.
+= stale-dns 3 hosts
+? A name resolves on one server to an old address, but correctly everywhere else. Where do you look first?
++ That server's /etc/hosts
+- The DNS server's zone file
+- The database's own log
+- The network switch
+h The difference is on one machine only.
+e A difference on one machine points to something local to it.
+= resolv 1
+? Which file tells a Linux machine which DNS server to ask?
++ /etc/resolv.conf
+- /etc/hosts
+- /etc/hostname
+- /etc/dns.allow
+h Its name is short for resolver.
+e It lists nameserver addresses, though a local stub may manage it.
+= dig 2
+? Which command asks DNS directly and shows the full answer?
++ dig <name>
+- ping <name>
+- getent hosts <name>
+- ss <name>
+h It is a tool made for DNS only.
+e dig queries DNS servers and shows records and their lifetimes. It ignores /etc/hosts.
+= a-record 1
+? What does a DNS A record hold?
++ An IPv4 address for a name
+- Another name that this name stands for
+- The mail server for a domain
+- The name for an address
+h The A stands for address.
+e A is IPv4, AAAA is IPv6.
+= cname 2
+? What is a CNAME record?
++ An alias pointing one name at another
+- An IPv6 address
+- A record of who owns the domain
+- A list of name servers
+h C is for canonical.
+e Looking up the alias leads to the canonical name's records.
+= ttl 2
+? A DNS record was changed, but some machines still get the old address. What is the usual reason?
++ They cached the old answer until its time to live runs out
+- DNS changes need those machines to reboot
+- The old address is stored in their routing table
+- The change applies only to new machines
+h Answers are kept for a while.
+e Resolvers cache records for the TTL the server gave.
+= ping-name 2 hosts,value
+? ping by address works but ping by name fails. What is most likely at fault?
++ Name resolution
+- The network cable
+- The other machine's power
+- A full disk on the other machine
+h Compare what the two tests have in common.
+e The path to the host is fine; turning the name into an address is what fails.
+= nsswitch 3 hosts
+? Which file sets the order in which Linux tries sources such as files and DNS?
++ /etc/nsswitch.conf
+- /etc/resolv.conf
+- /etc/networks
+- /etc/host.conf.d
+h Its name is about switching between name services.
+e The hosts: line lists the sources in order.
+= ptr 3
+? What does a reverse DNS lookup find?
++ The name registered for an address
+- The address registered for a name
+- The routers between two hosts
+- The owner of a network card
+h It runs the usual lookup backwards.
+e PTR records map addresses back to names.
+
+# networking
+= listening 1 value
+? Which command lists the ports this server is listening on?
++ ss -ltnp
+- ping localhost
+- ip route
+- systemctl list-ports
+h It is the tool for looking at sockets.
+e -l listening, -t TCP, -n numbers, -p the process.
+= loopback 2
+? A service listens on 127.0.0.1 only. Who can connect to it?
++ Programs on the same machine
+- Any machine on the network
+- Only machines on the same subnet
+- Only root
+h That address has a special meaning.
+e The loopback address is not reachable from outside.
+= refused 2 value,service
+? curl reports connection refused. What is the most likely meaning?
++ Nothing is listening on that address and port
+- The name did not resolve
+- The server returned an error page
+- The request timed out on the way
+h Something did answer, and said no.
+e A refusal is the machine answering that the port is closed.
+= health-503 2 hosts,value
+? A health check answers with HTTP 503. What do you know?
++ The service is listening but reports it cannot do its job
+- Nothing is listening
+- The client's name lookup failed
+- The service is not running
+h You got an HTTP reply at all.
+e Any HTTP status means something accepted the connection and replied.
+= timeout 2
+? A connection times out rather than being refused. What does that suggest?
++ Packets are being dropped or the host is unreachable
+- The port is closed and the host said so
+- The password was wrong
+- The service answered too quickly
+h A refusal is a reply; this is silence.
+e Silence often means a firewall that drops, a wrong route or a machine that is off.
+= ip-addr 1
+? Which command shows this machine's IP addresses?
++ ip addr
+- ss -a
+- hostname -d
+- route add
+h The ip tool has a word for each kind of thing.
+e ip addr lists interfaces and their addresses.
+= default-route 2
+? A server reaches its own subnet but nothing beyond. What do you check first?
++ The default route
+- The hosts file
+- The SSH keys
+- The disk space
+h Traffic for elsewhere has to be sent somewhere.
+e ip route should show a default gateway.
+= port-22 1
+? Which service normally listens on TCP port 22?
++ SSH
+- HTTP
+- DNS
+- SMTP
+h You use it to administer servers remotely.
+e 22 is SSH, 80 HTTP, 443 HTTPS, 53 DNS, 25 SMTP.
+= port-443 1
+? Which port is normally used for HTTPS?
++ 443
+- 80
+- 8443
+- 22
+h It is not the plain web port.
+e HTTPS uses 443 by default.
+= tcp-udp 2
+? What does TCP provide that UDP does not?
++ Ordered delivery with retransmission
+- Addresses and port numbers
+- Encryption
+- Lower overhead
+h One of them sets up a connection first.
+e TCP keeps order and resends lost data. Neither encrypts by itself.
+= curl-i 2
+? Which command shows the HTTP status and headers of a response?
++ curl -i http://localhost:8080/
+- ping localhost:8080
+- ss -i 8080
+- wget --silent localhost
+h One curl option includes what comes before the body.
+e -i includes the response headers, and the first line has the status.
+= 404-500 1
+? What does HTTP status 500 mean, compared with 404?
++ The server failed while handling the request, not that the page is missing
+- The request was not allowed
+- The server could not be reached
+- The page moved permanently
+h The first digit says whose fault it is.
+e 5xx are server errors; 404 means the thing asked for was not found.
+= private-range 2
+? Which of these is a private IPv4 address?
++ 192.168.10.5
+- 8.8.8.8
+- 172.200.1.1
+- 100.200.10.1
+h Private ranges start with 10, 172.16 to 172.31, or 192.168.
+e Those ranges are not routed on the public internet.
+= cidr 3
+? How many addresses does a /24 network contain?
++ 256
+- 24
+- 254
+- 1024
+h 32 bits in all, 24 of them fixed.
+e 8 bits remain, giving 256 addresses, of which 254 can usually be given to hosts.
+= bind-all 3
+? What does a service listening on 0.0.0.0 accept?
++ Connections on every IPv4 address of the machine
+- Only connections from itself
+- No connections
+- Only IPv6 connections
+h Compare it with the loopback address.
+e 0.0.0.0 means all local IPv4 addresses, so a firewall decides who gets through.
+= ufw 2
+? On Ubuntu, which command shows the simple firewall's rules?
++ sudo ufw status
+- sudo ss -f
+- ip firewall
+- systemctl rules
+h The tool's name is short for uncomplicated firewall.
+e ufw status lists whether it is on and what it allows.
+
+# users-groups
+= usermod-a 1 member
+? How do you add sam to the group reports and keep sam's other groups?
++ sudo usermod -aG reports sam
+- sudo usermod -G reports sam
+- sudo groupadd reports sam
+- sudo chown sam reports
+h One letter means append.
+e Without -a, -G replaces the whole list of supplementary groups.
+= id 1 member
+? Which command shows the groups a user belongs to?
++ id <user>
+- who <user>
+- passwd -S <user>
+- ls -l /home/<user>
+h It is about a user's identity.
+e id prints the user, primary group and every supplementary group.
+= new-file-group 2 folder
+? A user creates a file in an ordinary shared directory. Which group does the file get?
++ The user's primary group
+- The directory's group
+- The root group
+- Every group the user is in
+h Nothing special is set on the directory.
+e A new file takes its creator's primary group unless the directory says otherwise.
+= setgid 3 folder
+? What does the setgid bit on a directory do?
++ New files in it take the directory's group
+- Only the owner can delete files in it
+- Files in it run as root
+- New members join its group automatically
+h It is about which group new things belong to.
+e It keeps files in a shared folder belonging to the team.
+= new-session 2 member
+? A user was just added to a group but is still refused. What is a likely reason?
++ Their current session started before the change
+- Group changes need a reboot of the server
+- Groups do not apply to directories
+- The group needs a password
+h Think about when a session learns its groups.
+e Group membership is read when a session starts. Sign out and in again.
+= passwd-file 1
+? Which file lists local user accounts?
++ /etc/passwd
+- /etc/users
+- /etc/group
+- /var/users
+h Its name suggests passwords, which are now kept elsewhere.
+e /etc/passwd lists accounts; password hashes are in /etc/shadow.
+= shadow 2
+? Where are local password hashes stored?
++ /etc/shadow
+- /etc/passwd
+- /etc/group
+- /var/log/auth.log
+h It is a file ordinary users cannot read.
+e Keeping hashes in a root-only file protects them from being cracked.
+= group-file 1 member
+? Which command lists the members of the group reports?
++ getent group reports
+- cat /etc/reports
+- id reports
+- members --all
+h The same tool looks up hosts and users.
+e The last field of the line lists supplementary members.
+= useradd-system 2
+? Why give a service its own account with no login shell?
++ So a compromise of it gains little and nobody can sign in as it
+- So it starts faster
+- So it can read every file
+- So it needs no permissions
+h Think about what an attacker would get.
+e A narrow account limits the damage a faulty or attacked service can do.
+= sudo-l 2
+? Which command shows what you are allowed to run with sudo?
++ sudo -l
+- sudo -h
+- who -a
+- id -s
+h The option is short for list.
+e sudo -l lists your allowed commands.
+= visudo 2
+? Why edit sudo rules with visudo?
++ It checks the syntax before saving, so a mistake does not lock you out
+- It is the only editor root may use
+- It encrypts the rules
+- It applies them without root
+h Consider what a broken rules file would do.
+e A syntax error in sudoers can stop sudo working altogether.
+= lock-account 2 !
+? Which command locks a local account's password?
++ sudo passwd -l <user>
+- sudo userdel <user>
+- sudo usermod -aG nologin <user>
+- sudo chmod 000 /home/<user>
+h Locking should be possible to undo.
+e -l locks the password. SSH keys still work, so expire the account too when that matters.
+= root-uid 1
+? What makes an account the superuser?
++ Having user ID 0
+- Being named admin
+- Being in the users group
+- Being created first after installing
+h It is a number rather than a name.
+e The kernel treats user ID 0 as root whatever the account is called.
+= supplementary 2 member,folder
+? A folder belongs to root:reports with mode 2770. Who can create files in it?
++ Root and members of reports
+- Every user
+- Only root
+- Members of the root group only
+h Read the three permission digits after the 2.
+e Owner and group have full access, others none; the 2 keeps new files in the group.
+= primary 3 folder
+? How do newgrp or sg differ from being added to a group with usermod?
++ They switch the group of one session rather than changing the account
+- They create a new group
+- They remove a user from a group
+- They change a file's group
+h One change is temporary.
+e newgrp starts a shell with a different current group; usermod changes membership itself.
+
+# scheduling
+= timer-unit 1 timer
+? Which command lists systemd timers and when each runs next?
++ systemctl list-timers
+- crontab -l
+- systemctl status cron.d
+- journalctl --timers
+h These are systemd's own timers, not cron jobs.
+e crontab shows cron jobs only.
+= persistent 3 timer
+? What does Persistent=true do in a timer?
++ Runs a missed job after the machine starts again
+- Keeps the service running all the time
+- Retries the job until it succeeds
+- Stops the timer being disabled
+h Think about a machine that was off at the scheduled time.
+e It covers runs missed while the machine was off.
+= test-job 2 timer,script,owner
+? You repaired a nightly job run by a timer. How do you prove it now works?
++ Start its service by hand and read the result
+- Wait until tomorrow
+- Check that the timer is enabled
+- Run the script as root
+h Run it the way the timer will.
+e Starting the service uses the same user and settings. Running as root hides permission faults.
+= job-user 2 owner,script
+? A job works when root runs the script but fails from its service. What differs most often?
++ The user it runs as, and so what it may read and write
+- The kernel version
+- The shell's colour settings
+- The network card
+h Compare who is running it in each case.
+e A service with User= has that user's permissions only.
+= timer-pair 2 timer
+? A timer named report.timer starts which unit by default?
++ report.service
+- report.job
+- timer.service
+- The script of the same name
+h The two share part of their name.
+e A timer activates the service with the same base name unless Unit= says otherwise.
+= enable-timer 2 timer
+? To make a scheduled job run again, which do you enable?
++ The .timer unit
+- The .service unit it starts
+- The script
+- The target multi-user
+h Ask which unit holds the schedule.
+e The timer decides when; the service only says what to do.
+= cron-fields 2
+? In a crontab, what does 30 2 * * * mean?
++ Every day at 02:30
+- Every 30 minutes from 2 o'clock
+- On the 30th of February
+- Twice an hour
+h The first field is minutes, the second hours.
+e Minute 30, hour 2, any day of month, month and weekday.
+= cron-weekday 3
+? When does 0 9 * * 1 run?
++ At 09:00 every Monday
+- At 09:00 on the first of each month
+- Every minute from 9 on day one
+- Once, at 09:01
+h The last field is the day of the week.
+e Weekday 1 is Monday.
+= crontab-e 1
+? Which command edits your own cron jobs?
++ crontab -e
+- cron --edit
+- nano /etc/cron
+- systemctl edit cron
+h It is one command with an option for editing.
+e crontab -e edits the current user's table and installs it.
+= cron-env 3 script
+? A script runs in your terminal but fails from cron with command not found. Why?
++ Cron runs with a much shorter PATH and a bare environment
+- Cron cannot run shell scripts
+- Cron uses a different kernel
+- The clock is wrong
+h Think about what your shell sets up that cron does not.
+e Use full paths or set PATH in the job.
+= oncalendar 2 timer
+? What does OnCalendar=daily mean in a timer?
++ Run once a day, at midnight
+- Run every 24 minutes
+- Run at boot every day
+- Run at noon each day
+h daily is a shorthand for a fixed time.
+e It expands to *-*-* 00:00:00.
+= calendar-check 3 timer
+? Which command checks when an OnCalendar expression will next fire?
++ systemd-analyze calendar "<expression>"
+- systemctl test-time "<expression>"
+- journalctl --next "<expression>"
+- date --timer "<expression>"
+h One systemd tool analyses things.
+e It prints the normalised form and the next elapse.
+= exit-code 1 script
+? What exit status does a shell script return when it succeeds?
++ 0
+- 1
+- 200
+- -1
+h Failure can have many numbers; success has one.
+e Zero means success, and systemd treats anything else as a failure.
+= backup-verify 2
+? What is the only sure sign that a backup is good?
++ Restoring from it and checking the data
+- The job reporting success
+- The file existing
+- The disk not being full
+h Ask what a backup is for.
+e A backup that has never been restored is only hoped to work.
+= backup-separate 2
+? Why keep a copy of backups on another machine or storage?
++ So one failure or attack cannot destroy both the data and its copy
+- So backups run faster
+- So permissions are not needed
+- So the files compress better
+h Think about what a single disk failure would take.
+e A copy on the same disk shares its fate.
+
+# authentication
+= spray 2 !
+? What marks a password spray rather than a brute force attack?
++ A few passwords tried against many accounts
+- Many passwords tried against one account
+- One correct password used twice
+- Sign-ins only during office hours
+h Think about how to stay under a lockout limit.
+e Spreading attempts across accounts keeps each below its limit.
+= lockout 2 !
+? An account keeps locking soon after its password was changed. What is a common cause?
++ A device or saved session still using the old password
+- The new password being too long
+- The server's clock showing the right time
+- Too few accounts on the domain
+h Something may not know about the change.
+e Phones, mapped drives and saved credentials keep retrying the old password.
+= logon-fail 1 !
+? Which Windows security event records a failed sign-in?
++ 4625
+- 4624
+- 4688
+- 7045
+h It is next to the number for a successful one.
+e 4624 is a successful sign-in, 4688 a new process and 7045 a new service.
+= logon-ok 1 !
+? Which Windows security event records a successful sign-in?
++ 4624
+- 4625
+- 4720
+- 1102
+h It is next to the number for a failed one.
+e 4624 is success, 4720 a new account, 1102 the audit log cleared.
+= logon-type-10 2 !
+? What does logon type 10 in a Windows sign-in event indicate?
++ A remote desktop sign-in
+- A sign-in at the keyboard
+- A scheduled task
+- A service starting
+h Think of a screen used from elsewhere.
+e Type 2 is at the console, 3 over the network, 4 batch, 5 service and 10 remote desktop.
+= logon-type-3 2 !
+? Which logon type is used when a file share is accessed over the network?
++ 3
+- 2
+- 5
+- 10
+h It is neither the keyboard nor remote desktop.
+e Type 3 is a network logon.
+= lockout-event 2 !
+? Which Windows event records that an account was locked out?
++ 4740
+- 4624
+- 4688
+- 4698
+h It is in the 47xx account management range.
+e 4740 names the locked account and often the computer the attempts came from.
+= mfa 1 !
+? Why does multi-factor authentication help when a password is stolen?
++ The password alone is no longer enough to sign in
+- It makes passwords longer
+- It encrypts the disk
+- It stops phishing emails arriving
+h The word factor is the clue.
+e A second kind of proof is needed. It reduces the risk, though not to zero.
+= hashing 2
+? Why do systems store password hashes rather than passwords?
++ A stolen store does not directly reveal the passwords
+- Hashes are shorter to type
+- Hashes can be turned back when needed
+- It makes sign-in faster
+h Consider which direction the calculation can be run.
+e A hash is checked by hashing the attempt; salting and slow hashes resist guessing.
+= authn-authz 2
+? What is the difference between authentication and authorization?
++ Proving who you are, versus deciding what you may do
+- Encrypting data, versus signing it
+- Signing in, versus signing out
+- A password, versus a key
+h One question comes before the other.
+e Identity is established first; permissions are applied to it.
+= ssh-key 1
+? With SSH key sign-in, which key goes on the server?
++ The public key
+- The private key
+- Both keys
+- Neither, only a password
+h One of the two is safe to hand out.
+e The public key goes in authorized_keys; the private key stays with you.
+= authorized-keys 2
+? Where does OpenSSH look for a user's accepted public keys by default?
++ ~/.ssh/authorized_keys
+- /etc/ssh/passwords
+- ~/.ssh/known_hosts
+- /var/ssh/keys
+h The file name says what the keys are allowed to do.
+e known_hosts is the other direction: servers your client has seen.
+= known-hosts 3
+? SSH warns that a server's host key has changed. What should you do?
++ Confirm why it changed before accepting the new key
+- Delete the whole .ssh folder
+- Accept it at once
+- Switch to password sign-in and carry on
+h The warning exists to catch something.
+e A rebuilt server is one cause; someone in the middle is another. Check by another route.
+= key-perms 3
+? Why might SSH ignore a private key file with mode 644?
++ Others can read it, so it is treated as exposed
+- It needs to be executable
+- Keys must be owned by root
+- The file is too small
+h Who should be able to read a private key?
+e OpenSSH refuses private keys that other users can read.
+= kerberos-time 3 !
+? Why do Kerberos sign-ins fail when a machine's clock is far out?
++ Tickets are only valid within a small time window
+- Passwords are derived from the date
+- DNS stops answering
+- The disk becomes read only
+h Tickets carry times.
+e A few minutes of skew is enough for tickets to be rejected.
+= least-admin 2 !
+? Why avoid using an administrator account for everyday work?
++ A mistake or malware then has far more power
+- Administrator accounts cannot use email
+- It uses more memory
+- Logs are not kept for administrators
+h Think about what runs with your rights.
+e Whatever you run inherits your privileges.
+
+# incident-response
+= contain 2 !
+? You confirm an attacker is using an account right now. What comes first?
++ Contain it: disable the account or end its sessions, keeping the evidence
+- Delete the logs to protect the data
+- Rebuild every server
+- Write the final report
+h Stop the harm without destroying what shows how it happened.
+e Containment limits damage while evidence is preserved.
+= benign 2 !
+? A detection rule fires on an administrator's commands. What decides whether it is an incident?
++ Whether the person, time and purpose are accounted for
+- The rule firing at all
+- The command being run from a terminal
+- How many characters the command has
+h An alert is a question, not a verdict.
+e Context and confirmation answer it.
+= preserve 2 !
+? Why copy logs off a suspect machine early?
++ They may be overwritten or tampered with later
+- It makes the machine faster
+- It ends the attack
+- Logs cannot be read on the machine
+h Think about what can happen to them while you work.
+e Rotation or an attacker can remove evidence.
+= order-volatile 3 !
+? Which evidence is usually lost first if a machine is switched off?
++ What is held in memory
+- Files on the disk
+- Backups
+- Printed reports
+h Consider what needs power to exist.
+e Running processes, connections and memory contents disappear at power off.
+= scope 2 !
+? After confirming one compromised account, what should you find out next?
++ What else that account or source touched
+- Who wrote the software
+- How much the server cost
+- Whether the logs are tidy
+h One finding is rarely the whole story.
+e Scoping finds the other accounts and machines involved.
+= false-positive 1 !
+? What is a false positive?
++ An alert for activity that turns out to be harmless
+- An attack that raised no alert
+- A log with the wrong time
+- A password that was rejected
+h The alarm sounded.
+e A missed attack is a false negative.
+= log-cleared 2 !
+? Why is Windows event 1102 worth attention?
++ It records that the security audit log was cleared
+- It records a normal sign-in
+- It records a printer error
+- It records a time change
+h Think about what someone hiding their tracks might do.
+e Clearing the log is rarely part of normal work.
+= new-service 2 !
+? Why is an unexpected new service (event 7045) suspicious?
++ Services are a common way to run code and to stay on a machine
+- Services cannot be removed
+- Windows never adds services
+- It means the disk is full
+h Consider what a service gets to do.
+e A service often runs with high privilege and survives reboots.
+= recover 2 !
+? What should happen before a cleaned system returns to use?
++ The way in is closed and affected credentials are changed
+- All logs are deleted
+- The incident is kept from users
+- Monitoring is switched off
+h Ask what would let it happen again.
+e Restoring without fixing the cause invites a repeat.
+= facts 2 !
+? What belongs in an incident report's findings?
++ What the evidence shows, with what is inference marked as such
+- The most dramatic explanation
+- Only conclusions, with no evidence
+- Guesses about the attacker's motives as fact
+h A reader must be able to check you.
+e Separate observation from interpretation.
+
+# processes
+= ps-aux 1
+? Which command lists all running processes with their users?
++ ps aux
+- ls /bin
+- who
+- jobs
+h The command's name is short for process status.
+e ps aux shows every process, its user, CPU and memory use.
+= kill-term 2
+? What does kill send by default?
++ SIGTERM, asking the process to stop
+- SIGKILL, ending it at once
+- SIGHUP, restarting it
+- SIGSTOP, pausing it
+h The default gives a program the chance to tidy up.
+e SIGTERM can be handled; SIGKILL (-9) cannot.
+= kill-9 2
+? Why is kill -9 a last resort?
++ The process gets no chance to save or clean up
+- Only root can ever use it
+- It restarts the process
+- It deletes the program
+h Compare it with asking politely.
+e SIGKILL ends the process immediately, which can leave files half written.
+= pgrep 1
+? Which command finds the process IDs of programs named nginx?
++ pgrep nginx
+- grep nginx /bin
+- find -name nginx
+- top nginx
+h It joins the words process and grep.
+e pgrep matches process names and prints their IDs.
+= top 1
+? Which tool gives a live view of what is using the CPU?
++ top
+- df
+- du
+- uptime -s
+h It puts the busiest first.
+e top, or htop, refreshes and sorts by usage.
+= load 3
+? What does a load average of 4 on a two core machine suggest?
++ More work is waiting than the processors can run
+- The disk is 4 percent full
+- Four users are signed in
+- The machine is half idle
+h Compare the number with the number of cores.
+e Load above the core count means processes are queueing, on CPU or uninterruptible IO.
+= zombie 3
+? What is a zombie process?
++ One that has exited but whose parent has not collected its result
+- One using all the memory
+- One started by an attacker
+- One that cannot be seen by ps
+h It is already dead.
+e It holds only a table entry until the parent waits for it.
+= oom 2
+? A process vanished and the kernel log mentions Out of memory. What happened?
++ The kernel killed it to free memory
+- The disk filled up
+- It exited normally
+- A user signed out
+h The kernel protects itself when memory runs out.
+e The OOM killer chooses a process to end. Check dmesg or journalctl -k.
+= free 1
+? Which command shows how much memory is free?
++ free -h
+- df -h
+- du -h
+- mem --free
+h The command's name is what you are looking for.
+e free reports RAM and swap; df is for disk space.
+= nice 3
+? What does raising a process's nice value do?
++ Lowers its scheduling priority
+- Raises its priority
+- Gives it more memory
+- Protects it from being killed
+h A nicer process gives way to others.
+e Nice runs from -20 to 19; higher means less urgent.
+= background 1
+? What does adding & to the end of a command do?
++ Runs it in the background so the shell is free
+- Runs it as root
+- Repeats it forever
+- Hides its errors
+h You get your prompt back.
+e The job runs while you carry on; jobs lists it.
+= lsof-port 3 value
+? Which command shows which process has a port open?
++ sudo lsof -i :8080
+- ps --port 8080
+- ping :8080
+- kill -l 8080
+h One tool lists open files, and sockets count.
+e lsof -i filters to network connections; ss -ltnp also works.
+
+# storage
+= df 1
+? Which command shows how full each filesystem is?
++ df -h
+- du -h
+- free -h
+- ls -h
+h It stands for disk free.
+e df reports filesystems; du measures directories.
+= du 2
+? Which command shows the total size of a directory?
++ du -sh /var/log
+- df /var/log --sum
+- ls -l /var/log
+- wc -c /var/log
+h It stands for disk usage.
+e -s summarises and -h prints readable units. ls shows only the directory entry's size.
+= inodes 3
+? Writes fail with No space left, yet df shows free space. What else do you check?
++ Whether the inodes have run out, with df -i
+- The CPU temperature
+- The DNS settings
+- The user's shell
+h Every file needs something besides space.
+e Many tiny files can use every inode.
+= deleted-open 3
+? A large log was deleted but the space did not come back. Why?
++ A running process still holds the file open
+- Deleted files are kept for a week
+- df is always a day old
+- Only a reboot frees any file
+h Removing a name is not the same as removing the data.
+e The space is freed when the last process closes it. lsof +L1 finds such files.
+= fstab 2
+? Which file lists filesystems to mount at boot?
++ /etc/fstab
+- /etc/mtab.d
+- /etc/disks
+- /boot/mounts
+h Its name is short for filesystem table.
+e A mistake there can stop a machine booting cleanly, so test with mount -a.
+= lsblk 1
+? Which command lists disks and partitions as a tree?
++ lsblk
+- lsdisk
+- ls /disk
+- fdisk -t
+h It lists block devices.
+e lsblk shows devices, sizes and mount points.
+= logrotate 2
+? What is logrotate for?
++ Keeping logs from growing without limit
+- Encrypting logs
+- Sending logs to users
+- Sorting logs by priority
+h Think about what happens to a log over months.
+e It renames, compresses and removes old logs on a schedule.
+= readonly 3
+? A filesystem suddenly became read only. What is a likely reason?
++ The kernel found errors and remounted it to protect the data
+- A user ran chmod on a file
+- The network went down
+- The clock changed
+h Check what the kernel logged.
+e Disk or filesystem errors commonly trigger a read only remount.
+= symlink 2
+? What happens to a symbolic link when its target is deleted?
++ It remains but points to nothing
+- It is deleted too
+- It becomes a copy of the file
+- It points to the parent directory
+h The link stores a path.
+e A dangling link names a path that no longer exists. A hard link would keep the data.
+= find-big 3
+? Which command finds files over 100 MB under /var?
++ sudo find /var -type f -size +100M
+- sudo grep -size 100M /var
+- ls -S /var 100M
+- du --over 100M
+h One command searches by what a file is like.
+e find tests type and size; the plus means larger than.
+
+# shell
+= pipe 1
+? What does the | symbol do between two commands?
++ Sends the output of the first into the second
+- Runs the second only if the first fails
+- Saves output to a file
+- Runs both as root
+h Think of plumbing.
+e A pipe connects one program's output to the next one's input.
+= redirect 1
+? What is the difference between > and >> ?
++ > replaces the file, >> adds to its end
+- > adds, >> replaces
+- >> writes errors only
+- There is none
+h Two arrows do the gentler thing.
+e Be careful with >: it empties the file first.
+= stderr 2
+? What does 2>&1 do?
++ Sends errors to the same place as normal output
+- Runs the command twice
+- Hides all output
+- Sends output to a file named 1
+h The numbers are stream numbers.
+e 1 is standard output and 2 is standard error.
+= and 2
+? In a && b, when does b run?
++ Only if a succeeds
+- Always
+- Only if a fails
+- At the same time as a
+h Read it as "and then".
+e && continues on success; || continues on failure.
+= sudo-redirect 3 value,hosts
+? Why can sudo echo x > /etc/file be refused?
++ The redirect is done by your own shell, not by sudo
+- echo cannot run under sudo
+- /etc cannot be written by root
+- The file must be empty
+h Work out which program opens the file.
+e Use echo x | sudo tee /etc/file, so the program that writes is the one with rights.
+= man 1
+? Which command shows the manual for a program?
++ man <program>
+- help --manual
+- info-page <program>
+- doc <program>
+h It is the first three letters of the word.
+e man pages describe options and files.
+= which 1
+? Which command shows the path of the program that will run?
++ command -v <name>
+- find <name>
+- whereami <name>
+- ls <name>
+h Ask the shell how it would resolve the name.
+e command -v follows PATH and also reports built-ins and aliases.
+= glob 2
+? What does the shell do with *.log before running a command?
++ Replaces it with the matching file names
+- Passes the star to every program
+- Deletes matching files
+- Searches inside the files
+h The expansion happens before the program starts.
+e The program receives the file names. Quote the pattern to pass it through.
+= quotes 3
+? How do single quotes differ from double quotes?
++ Single quotes keep everything literal; double quotes still expand variables
+- Double quotes keep everything literal
+- Single quotes run a command
+- They are identical
+h Try echoing a variable with each.
+e '$HOME' prints as written; "$HOME" prints the directory.
+= history 1
+? Which key searches back through earlier commands in bash?
++ Ctrl+R
+- Ctrl+C
+- Ctrl+D
+- Ctrl+Z
+h R is for reverse search.
+e Type part of the command after Ctrl+R.
+= set-e 3 script
+? What does set -e do in a shell script?
++ Stops the script when a command fails
+- Prints every line before running it
+- Exports all variables
+- Runs the script as root
+h e stands for something that went wrong.
+e It stops errors being passed over; set -x prints commands.
+= shebang 2 script
+? What does the line #!/bin/sh at the top of a script do?
++ Names the program that runs the script
+- Comments out the whole file
+- Makes the file executable
+- Imports the system settings
+h The kernel reads it when you run the file directly.
+e Without execute permission it still cannot be run as ./script.
+
+# packages
+= apt-update 1
+? What does sudo apt update do?
++ Refreshes the list of available packages
+- Upgrades every installed package
+- Installs a package
+- Removes unused packages
+h It updates what apt knows, not what is installed.
+e apt upgrade installs the newer versions.
+= apt-upgrade 1
+? Which command installs newer versions of installed packages?
++ sudo apt upgrade
+- sudo apt update
+- sudo apt list
+- sudo apt show
+h Refreshing the list comes first; this comes second.
+e upgrade applies what update found.
+= dpkg-s 3
+? Which command shows which package a file came from?
++ dpkg -S /path/to/file
+- apt find /path/to/file
+- which /path/to/file
+- apt-get source /path/to/file
+h The lower level package tool can search by file.
+e dpkg -S searches the installed packages' file lists.
+= apt-remove 2
+? How does apt purge differ from apt remove?
++ Purge also deletes the package's system configuration
+- Purge keeps the configuration
+- Remove deletes user files
+- They are the same
+h One is more thorough.
+e remove leaves configuration files behind.
+= unattended 2
+? Why apply security updates promptly?
++ Known flaws are attacked soon after they are published
+- Old packages use more disk
+- apt stops working otherwise
+- It resets passwords
+h A published fix also tells others where the flaw was.
+e Delay leaves a known way in.
+= signed 3
+? Why does apt check repository signatures?
++ To be sure packages come from the expected source unaltered
+- To speed up downloads
+- To record who installed them
+- To choose the newest mirror
+h Downloads pass through places you do not control.
+e A bad or missing signature is a warning not to install.
+= snapshot-before 2
+? What is sensible before a large upgrade on an important server?
++ Take a tested backup or snapshot
+- Delete the logs
+- Disable the firewall
+- Remove all users
+h Plan the way back first.
+e If the upgrade fails you can return to a known state.
+= which-version 1
+? Which command shows the installed and candidate versions of a package?
++ apt policy <name>
+- apt version <name>
+- dpkg --candidate <name>
+- apt history <name>
+h It shows apt's decision about a package.
+e apt policy lists installed, candidate and where each comes from.

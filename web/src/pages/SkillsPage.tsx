@@ -29,7 +29,7 @@ export default function SkillsPage() {
       <Section title="How this is scored">
         <p className="reading">
           Each skill moves toward a ceiling set by the exercise difficulty (25 per level), in proportion to your score, so one easy win
-          never reads as mastery. An unresolved attempt takes away 15 percent. Repeating a solved exercise counts for much less. A question answered right the first time adds a little, never past Capable, and a wrong one takes a
+          never reads as mastery. An unresolved attempt takes away 15 percent. Repeating a solved exercise counts for much less. A question answered right the first time adds a little (half as much with a hint), never past Capable, and a wrong one takes a
           little away.
         </p>
       </Section>

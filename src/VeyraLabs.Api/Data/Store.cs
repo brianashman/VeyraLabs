@@ -111,6 +111,8 @@ public sealed class Store
             CREATE TABLE IF NOT EXISTS shown_questions(question_id TEXT PRIMARY KEY, turn INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS model_questions(seq INTEGER PRIMARY KEY AUTOINCREMENT, json TEXT NOT NULL);
             """);
+        if (!Query("SELECT name FROM pragma_table_info('question_answers')", r => r.GetString(0)).Contains("hinted"))
+            Execute("ALTER TABLE question_answers ADD COLUMN hinted INTEGER NOT NULL DEFAULT 0");
     }
 
     public void SaveAttempt(AttemptRecord a) => Execute("""
@@ -235,14 +237,20 @@ public sealed class Store
 
     /// <summary>Oldest first.</summary>
     public List<QuestionAnswer> QuestionAnswers() => Query(
-        "SELECT question_id, skill, difficulty, correct, at, prompt, chosen, answer, source FROM question_answers ORDER BY seq",
+        "SELECT question_id, skill, difficulty, correct, at, prompt, chosen, answer, source, hinted FROM question_answers ORDER BY seq",
         r => new QuestionAnswer(r.GetString(0), r.GetString(1), r.GetInt32(2), r.GetBoolean(3), Time(r.GetString(4)),
-            r.GetString(5), r.GetString(6), r.GetString(7), r.GetString(8)));
+            r.GetString(5), r.GetString(6), r.GetString(7), r.GetString(8), r.GetBoolean(9)));
 
     public void AddQuestionAnswer(QuestionAnswer a) => Execute(
-        "INSERT INTO question_answers(question_id, skill, difficulty, correct, at, prompt, chosen, answer, source) VALUES($q,$s,$d,$c,$t,$p,$h,$a,$o)",
+        "INSERT INTO question_answers(question_id, skill, difficulty, correct, at, prompt, chosen, answer, source, hinted) VALUES($q,$s,$d,$c,$t,$p,$h,$a,$o,$i)",
         ("$q", a.QuestionId), ("$s", a.Skill), ("$d", a.Difficulty), ("$c", a.Correct), ("$t", Text(a.At)), ("$p", a.Prompt),
-        ("$h", a.Chosen), ("$a", a.Answer), ("$o", a.Source));
+        ("$h", a.Chosen), ("$a", a.Answer), ("$o", a.Source), ("$i", a.Hinted));
+
+    /// <summary>Whether the loaded model may add questions by itself. Off until the learner switches it on.</summary>
+    public bool WritesQuestions() => Query("SELECT value FROM settings WHERE key='question-writing'", r => r.GetString(0)).FirstOrDefault() == "on";
+
+    public void SaveWritesQuestions(bool on) => Execute(
+        "INSERT INTO settings VALUES('question-writing',$v) ON CONFLICT(key) DO UPDATE SET value=$v", ("$v", on ? "on" : "off"));
 
     /// <summary>The set in which each question was last shown, counting up from 1.</summary>
     public Dictionary<string, long> ShownQuestions() =>
