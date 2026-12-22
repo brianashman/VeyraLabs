@@ -52,11 +52,36 @@
   --bad: #ea8b73;
   color-scheme: dark;
 }
+:root[data-theme='sepia'] {
+  --bg: #f0e7d4;
+  --surface: #f7f0e0;
+  --sunk: #e7dcc4;
+  --line: #d3c6a8;
+  --rule: #857659;
+  --ink: #2a2216;
+  --muted: #574d3a;
+  --good: #25603a;
+  --warn: #704d00;
+  --bad: #94301a;
+  color-scheme: light;
+}
 /* Stored preference values are unchanged: aurora is shown as Pine, ocean as Ink blue, ember as Rust. */
 :root[data-accent='ocean'] { --accent: #22508a; }
 :root[data-accent='ember'] { --accent: #95421f; }
+:root[data-accent='ochre'] { --accent: #755200; }
+:root[data-accent='slate'] { --accent: #3d4650; }
 :root[data-theme='dark'][data-accent='ocean'] { --accent: #96bbe8; }
 :root[data-theme='dark'][data-accent='ember'] { --accent: #e59d75; }
+:root[data-theme='dark'][data-accent='ochre'] { --accent: #dcb461; }
+:root[data-theme='dark'][data-accent='slate'] { --accent: #b9c4cf; }
+
+:root[data-contrast='high'] { --muted: color-mix(in srgb, var(--ink) 88%, var(--bg)); --line: color-mix(in srgb, var(--ink) 45%, var(--bg)); --rule: var(--ink); }
+
+/* How long-form text is set: tickets, hints, feedback and the student's own writing. */
+:root { --reading-font: var(--font-serif); --reading-leading: 1.65; }
+:root[data-reading='sans'] { --reading-font: var(--font-sans); }
+:root[data-spacing='compact'] { --reading-leading: 1.45; }
+:root[data-spacing='relaxed'] { --reading-leading: 1.9; }
 
 body {
   margin: 0;
@@ -85,18 +110,24 @@ input, textarea, select {
   font-size: 0.9375rem;
 }
 input[type='checkbox'] { width: 1rem; height: 1rem; accent-color: var(--accent); }
-textarea { font-family: var(--font-serif); line-height: 1.55; resize: vertical; }
+/* The unlayered rules above would otherwise stretch a visually hidden input across the page. */
+input.sr-only { width: 1px; padding: 0; border: 0; }
+textarea { font-family: var(--reading-font); line-height: var(--reading-leading); resize: vertical; }
 
 @layer components {
   /* Small caps label that names a part of a page. */
   .label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   /* Anything the student is meant to read, not scan. */
-  .reading { font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.65; max-width: 68ch; }
+  .reading { font-family: var(--reading-font); font-size: 1.0625rem; line-height: var(--reading-leading); max-width: 68ch; }
+  .reading-face { font-family: var(--reading-font); line-height: var(--reading-leading); }
   /* A note set apart by a rule in the margin. */
   .note { border-left: 3px solid var(--note, var(--rule)); background: var(--sunk); padding: 0.65rem 0.85rem; }
   .link { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .link:hover { text-decoration-thickness: 2px; }
 }
+
+/* xterm paints this black underneath, which shows as a hairline around a light terminal. */
+.xterm .xterm-viewport { background-color: transparent !important; }
 
 code { font-family: var(--font-mono); font-size: 0.85em; }
 

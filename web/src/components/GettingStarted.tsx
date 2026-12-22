@@ -4,11 +4,11 @@ import { Link } from 'react-router'
 import { useApi, type Lab } from '../lib/api'
 import { cn } from './ui'
 
-const KEY = 'veyralabs.welcome-dismissed'
+export const WELCOME_KEY = 'veyralabs.welcome-dismissed'
 
 /** First-run checklist. Each tick reflects the real state, not a button press. */
 export default function GettingStarted({ solved }: { solved: boolean }) {
-  const [dismissed, setDismissed] = useState(() => localStorage.getItem(KEY) === 'yes')
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem(WELCOME_KEY) === 'yes')
   const ai = useApi<{ connected: boolean; message: string }>('/api/ai/status')
   const labs = useApi<Lab[]>('/api/labs')
 
@@ -29,7 +29,7 @@ export default function GettingStarted({ solved }: { solved: boolean }) {
           Getting started <span className="ml-1 font-sans text-sm font-normal text-muted">{steps.filter((s) => s.done).length} of {steps.length}</span>
         </h2>
         <button aria-label="Hide getting started" className="cursor-pointer p-1 text-muted hover:text-ink"
-          onClick={() => { localStorage.setItem(KEY, 'yes'); setDismissed(true) }}><X size={16} /></button>
+          onClick={() => { localStorage.setItem(WELCOME_KEY, 'yes'); setDismissed(true) }}><X size={16} /></button>
       </div>
       <ol>
         {steps.map((step, i) => (

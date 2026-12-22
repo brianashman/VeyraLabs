@@ -4,6 +4,8 @@ import { Terminal as Xterm } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import { RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { usePrefs } from '../lib/prefs'
+import { terminalSchemes } from '../lib/terminal'
 import { Button, cn } from './ui'
 
 type Status = 'connecting' | 'connected' | 'closed' | 'error'
@@ -14,14 +16,18 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
   const [status, setStatus] = useState<Status>('connecting')
   const [message, setMessage] = useState('')
   const [session, setSession] = useState(0)
+  // These only change on the Settings pages, where no terminal is mounted, so depending on them never drops a session.
+  const { prefs } = usePrefs()
+  const scheme = terminalSchemes[prefs.terminalColours] ?? terminalSchemes.dark
 
   useEffect(() => {
     const term = new Xterm({
-      cursorBlink: true,
+      cursorBlink: prefs.terminalBlink && !prefs.reduceMotion,
+      cursorStyle: prefs.terminalCursor,
       fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace",
-      fontSize: 13.5,
-      scrollback: 5000,
-      theme: { background: '#10120e', overviewRulerBorder: '#10120e', foreground: '#e3e2d8', cursor: '#d9d5c3', selectionBackground: '#3f4a3a' },
+      fontSize: prefs.terminalFontSize,
+      scrollback: prefs.terminalScrollback,
+      theme: { ...scheme.theme, overviewRulerBorder: scheme.theme.background },
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
@@ -80,17 +86,17 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
       void started.finally(() => connection.stop())
       term.dispose()
     }
-  }, [attemptId, session])
+  }, [attemptId, session, prefs, scheme])
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[#10120e]">
-      <div className="flex items-center gap-2 min-h-10 border-b border-white/10 px-4 py-1 font-mono text-xs text-[#a7ac9f]">
-        <span className={cn('h-2 w-2', status === 'connected' ? 'bg-[#8fcb8c]' : status === 'connecting' ? 'animate-pulse bg-[#dcb05a]' : 'bg-[#ea8b73]')} />
+    <div className="flex h-full min-h-0 flex-col overflow-hidden" style={{ background: scheme.theme.background }}>
+      <div className={cn('flex min-h-10 items-center gap-2 border-b px-4 py-1 font-mono text-xs', scheme.bar)}>
+        <span className={cn('h-2 w-2', status === 'connected' ? 'bg-[#4f9a4c]' : status === 'connecting' ? 'animate-pulse bg-[#b98a2a]' : 'bg-[#cf5f45]')} />
         <span role="status">{status === 'connected' ? 'Connected' : status === 'connecting' ? 'Connecting…' : status === 'closed' ? 'Session ended' : 'Could not connect'}</span>
-        {message && <span className="truncate text-[#ea8b73]">{message}</span>}
+        {message && <span className="truncate text-[#cf5f45]">{message}</span>}
         <span className="ml-auto hidden sm:inline">Ctrl+C copies a selection · Ctrl+V pastes</span>
         {(status === 'closed' || status === 'error') && (
-          <Button size="sm" variant="ghost" className="text-[#e3e2d8] hover:text-white" onClick={() => setSession((s) => s + 1)}>
+          <Button size="sm" variant="ghost" className="text-inherit hover:text-inherit" onClick={() => setSession((s) => s + 1)}>
             <RotateCcw size={14} /> Reconnect
           </Button>
         )}
