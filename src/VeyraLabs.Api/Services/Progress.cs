@@ -1,6 +1,7 @@
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Investigations;
+using VeyraLabs.Api.Questions;
 
 namespace VeyraLabs.Api.Services;
 
@@ -8,7 +9,8 @@ public sealed record CheckOutcome(string Id, string Label, bool Passed, bool Col
 public sealed record ScoreLine(string Label, int Points);
 public sealed record ScoreCard(bool Resolved, int Score, int Xp, CheckOutcome[] Checks, ScoreLine[] Breakdown);
 
-public sealed record SkillState(string Skill, int Proficiency, int Attempts, int Resolved, int Hints, DateTimeOffset? LastPracticed);
+public sealed record SkillState(string Skill, int Proficiency, int Attempts, int Resolved, int Hints, DateTimeOffset? LastPracticed,
+    int Questions = 0, int QuestionsRight = 0);
 public sealed record SkillChange(string Skill, int Before, int After);
 public sealed record Achievement(string Id, string Title, string Description, bool Earned);
 public sealed record Recommendation(string ExerciseId, string Title, string Reason);
@@ -53,19 +55,48 @@ public static class Scoring
     /// Proficiency moves toward a ceiling set by difficulty (25 per level), so easy wins never read as mastery.
     /// An unresolved attempt takes away 15 percent; a repeat of a solved exercise counts for little.
     /// </summary>
-    public static SkillState[] Skills(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library) => Replay(attempts, library).Skills;
+    public static SkillState[] Skills(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library, IEnumerable<QuestionAnswer>? answers = null) =>
+        Replay(attempts, library, answers).Skills;
+
+    /// <summary>Questions alone never read as more than "Capable": that takes fixing things.</summary>
+    public const int QuestionCeiling = 50;
 
     /// <summary>What each submitted attempt did to the skill estimates, keyed by attempt id.</summary>
-    public static Dictionary<string, SkillChange[]> SkillChanges(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library) =>
-        Replay(attempts, library).Changes;
+    public static Dictionary<string, SkillChange[]> SkillChanges(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library,
+        IEnumerable<QuestionAnswer>? answers = null) => Replay(attempts, library, answers).Changes;
 
-    private static (SkillState[] Skills, Dictionary<string, SkillChange[]> Changes) Replay(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library)
+    private static (SkillState[] Skills, Dictionary<string, SkillChange[]> Changes) Replay(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library,
+        IEnumerable<QuestionAnswer>? answers)
     {
         var changes = new Dictionary<string, SkillChange[]>();
         var values = new Dictionary<string, (double P, int Attempts, int Resolved, int Hints, DateTimeOffset? Last)>();
         var solved = new HashSet<string>();
+        // Questions and problems move the same estimates, in the order they happened.
+        var asked = new Queue<QuestionAnswer>((answers ?? []).OrderBy(a => a.At));
+        var tally = new Dictionary<string, (int Asked, int Right)>();
+        var known = new HashSet<string>();
+        void Answered(DateTimeOffset until)
+        {
+            while (asked.TryPeek(out var answer) && answer.At <= until)
+            {
+                asked.Dequeue();
+                var v = values.GetValueOrDefault(answer.Skill);
+                if (!answer.Correct) v.P *= 0.97;
+                // Only the first right answer to a question teaches anything.
+                else if (known.Add(answer.QuestionId))
+                {
+                    var target = Math.Min(answer.Difficulty * 25, QuestionCeiling);
+                    if (target > v.P) v.P += 0.1 * (target - v.P);
+                }
+                v.Last = v.Last > answer.At ? v.Last : answer.At;
+                values[answer.Skill] = v;
+                var t = tally.GetValueOrDefault(answer.Skill);
+                tally[answer.Skill] = (t.Asked + 1, t.Right + (answer.Correct ? 1 : 0));
+            }
+        }
         foreach (var attempt in attempts.Where(a => a.Status == "completed").OrderBy(a => a.EndedAt))
         {
+            Answered(attempt.EndedAt ?? DateTimeOffset.MinValue);
             // Server problems and investigations feed the same skills.
             var (skills, difficulty) = InvestigationKind.Find(attempt.ExerciseId) is { } kind ? (kind.Skills, kind.Difficulty)
                 : library.Find(attempt.ExerciseId) is { } exercise ? (exercise.Skills, exercise.Difficulty) : ([], 0);
@@ -87,11 +118,14 @@ public static class Scoring
             if (attempt.Resolved) solved.Add(attempt.ExerciseId);
             changes[attempt.Id] = [.. changed];
         }
-        return (values.Select(v => new SkillState(v.Key, (int)Math.Round(v.Value.P), v.Value.Attempts, v.Value.Resolved, v.Value.Hints, v.Value.Last))
+        Answered(DateTimeOffset.MaxValue);
+        return (values.Select(v => new SkillState(v.Key, (int)Math.Round(v.Value.P), v.Value.Attempts, v.Value.Resolved, v.Value.Hints, v.Value.Last,
+                tally.GetValueOrDefault(v.Key).Asked, tally.GetValueOrDefault(v.Key).Right))
             .OrderByDescending(s => s.Proficiency).ThenBy(s => s.Skill).ToArray(), changes);
     }
 
-    public static Dashboard Dashboard(List<AttemptRecord> attempts, ExerciseLibrary library, DateTimeOffset now)
+    public static Dashboard Dashboard(List<AttemptRecord> attempts, ExerciseLibrary library, DateTimeOffset now,
+        IEnumerable<QuestionAnswer>? answers = null)
     {
         var completed = attempts.Where(a => a.Status == "completed").ToList();
         var resolved = completed.Where(a => a.Resolved).ToList();
@@ -130,6 +164,6 @@ public static class Scoring
             next = new(review.Id, review.Title, "Everything is solved. This is the one you practiced longest ago.");
 
         return new Dashboard(xp, level, xp - floor, 100 * level * level - floor, solvedIds.Count, completed.Count, streak, minutes,
-            Skills(attempts, library), achievements, next);
+            Skills(attempts, library, answers), achievements, next);
     }
 }

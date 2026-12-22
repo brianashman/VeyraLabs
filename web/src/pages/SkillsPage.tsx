@@ -19,7 +19,8 @@ export default function SkillsPage() {
               </div>
               <Mastery value={s.proficiency} label={skillName(s.skill)} names />
               <p className="mt-2 text-sm text-muted">
-                {s.resolved} of {s.attempts} attempts resolved · {s.hints} hints used{s.lastPracticed && ` · last ${when(s.lastPracticed)}`}
+                {s.attempts > 0 ? `${s.resolved} of ${s.attempts} attempts resolved · ${s.hints} hints used` : 'No problems yet'}
+                {s.questions > 0 && ` · ${s.questionsRight} of ${s.questions} questions right`}{s.lastPracticed && ` · last ${when(s.lastPracticed)}`}
               </p>
             </li>
           ))}
@@ -28,7 +29,8 @@ export default function SkillsPage() {
       <Section title="How this is scored">
         <p className="reading">
           Each skill moves toward a ceiling set by the exercise difficulty (25 per level), in proportion to your score, so one easy win
-          never reads as mastery. An unresolved attempt takes away 15 percent. Repeating a solved exercise counts for much less.
+          never reads as mastery. An unresolved attempt takes away 15 percent. Repeating a solved exercise counts for much less. A question answered right the first time adds a little, never past Capable, and a wrong one takes a
+          little away.
         </p>
       </Section>
     </Page>

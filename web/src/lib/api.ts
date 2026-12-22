@@ -18,7 +18,7 @@ export type Exercise = {
   id: string; title: string; category: string; difficulty: number; estimatedMinutes: number; ticket: string
   prerequisites: string[]; attempts: number; solved: boolean; bestScore: number | null; custom: boolean; tools: string[]; skills: string[]
 }
-export type Skill = { skill: string; proficiency: number; attempts: number; resolved: number; hints: number; lastPracticed: string | null }
+export type Skill = { skill: string; proficiency: number; attempts: number; resolved: number; hints: number; lastPracticed: string | null; questions: number; questionsRight: number }
 export type Dashboard = {
   xp: number; level: number; xpIntoLevel: number; xpForLevel: number; resolved: number; completed: number
   streakDays: number; minutesPracticed: number; skills: Skill[]

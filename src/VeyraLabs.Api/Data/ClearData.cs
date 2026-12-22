@@ -63,7 +63,7 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
         var parts = new List<DataPart>
         {
             new("history", "Progress, history and settings",
-                $"{Count(all.Count, "attempt")}, skills and XP, {Count(store.CustomExercises().Count, "problem you made", "problems you made")}, " +
+                $"{Count(all.Count, "attempt")}, {Count(store.QuestionAnswers().Count, "answered question")}, skills and XP, {Count(store.CustomExercises().Count, "problem you made", "problems you made")}, " +
                 $"{Count(store.ChatSessions().Count, "Create session")}, {Count(store.Labs().Count, "lab VM registration")}, " +
                 "AI settings and any API key, appearance and the activity log.",
                 Size(Database), false, true),

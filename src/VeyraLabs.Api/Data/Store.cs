@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Labs.Simulated;
+using VeyraLabs.Api.Questions;
 
 namespace VeyraLabs.Api.Data;
 
@@ -102,6 +103,12 @@ public sealed class Store
         Execute("""
             CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, attempt_id TEXT NOT NULL,
                 at TEXT NOT NULL, action TEXT NOT NULL, result TEXT NOT NULL, failed INTEGER NOT NULL)
+            """);
+        Execute("""
+            CREATE TABLE IF NOT EXISTS question_answers(seq INTEGER PRIMARY KEY AUTOINCREMENT, question_id TEXT NOT NULL,
+                skill TEXT NOT NULL, difficulty INTEGER NOT NULL, correct INTEGER NOT NULL, at TEXT NOT NULL,
+                prompt TEXT NOT NULL, chosen TEXT NOT NULL, answer TEXT NOT NULL, source TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS model_questions(seq INTEGER PRIMARY KEY AUTOINCREMENT, json TEXT NOT NULL);
             """);
     }
 
@@ -224,6 +231,27 @@ public sealed class Store
     public void SaveDraft(long seq, string draftJson) => Execute("UPDATE chat_messages SET draft_json=$d WHERE seq=$s", ("$d", draftJson), ("$s", seq));
 
     public void DeleteChatSessions() => Execute("DELETE FROM chat_messages; DELETE FROM chat_sessions");
+
+    /// <summary>Oldest first.</summary>
+    public List<QuestionAnswer> QuestionAnswers() => Query(
+        "SELECT question_id, skill, difficulty, correct, at, prompt, chosen, answer, source FROM question_answers ORDER BY seq",
+        r => new QuestionAnswer(r.GetString(0), r.GetString(1), r.GetInt32(2), r.GetBoolean(3), Time(r.GetString(4)),
+            r.GetString(5), r.GetString(6), r.GetString(7), r.GetString(8)));
+
+    public void AddQuestionAnswer(QuestionAnswer a) => Execute(
+        "INSERT INTO question_answers(question_id, skill, difficulty, correct, at, prompt, chosen, answer, source) VALUES($q,$s,$d,$c,$t,$p,$h,$a,$o)",
+        ("$q", a.QuestionId), ("$s", a.Skill), ("$d", a.Difficulty), ("$c", a.Correct), ("$t", Text(a.At)), ("$p", a.Prompt),
+        ("$h", a.Chosen), ("$a", a.Answer), ("$o", a.Source));
+
+    /// <summary>Questions the learner's model wrote, so they can be asked again after a restart.</summary>
+    public List<Question> ModelQuestions() => Query("SELECT json FROM model_questions ORDER BY seq",
+        r => JsonSerializer.Deserialize(r.GetString(0), QuestionJson.Default.Question)!);
+
+    public void SaveModelQuestion(Question question, int keep)
+    {
+        Execute("INSERT INTO model_questions(json) VALUES($j)", ("$j", JsonSerializer.Serialize(question, QuestionJson.Default.Question)));
+        Execute("DELETE FROM model_questions WHERE seq NOT IN (SELECT seq FROM model_questions ORDER BY seq DESC LIMIT $n)", ("$n", keep));
+    }
 
     /// <summary>Deleted problems that ship with the app. Made ones carry their own flag.</summary>
     public List<string> RemovedExercises() => Query("SELECT id FROM removed_exercises", r => r.GetString(0));

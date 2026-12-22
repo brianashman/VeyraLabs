@@ -69,11 +69,11 @@ public sealed partial class Knowledge(Store store, ExerciseLibrary library, JobL
 
     private string Progress()
     {
-        var d = Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow);
+        var d = Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers());
         var text = new StringBuilder($"Level {d.Level}, {d.Xp} XP. {d.Resolved} problems solved, {d.Completed} attempts submitted. " +
                                      $"Day streak {d.StreakDays}, {d.MinutesPracticed} minutes practiced.\n");
         foreach (var s in d.Skills)
-            text.AppendLine($"Skill {s.Skill}: {s.Proficiency} of 100, {s.Resolved} solved of {s.Attempts} attempts, {s.Hints} hints.");
+            text.AppendLine($"Skill {s.Skill}: {s.Proficiency} of 100, {s.Resolved} solved of {s.Attempts} attempts, {s.Hints} hints, {s.QuestionsRight} of {s.Questions} questions right.");
         if (d.Skills.Length == 0) text.AppendLine("No skills measured yet: they come from submitted problems.");
         var earned = d.Achievements.Where(a => a.Earned).Select(a => a.Title).ToArray();
         text.AppendLine($"Achievements earned: {(earned.Length == 0 ? "none" : string.Join(", ", earned))}.");
