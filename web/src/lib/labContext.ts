@@ -23,6 +23,15 @@ export function onTerminalSelection(listener: () => void) {
   return () => void listeners.delete(listener)
 }
 
+const ASK = 'veyralabs:ask'
+/** Puts words in the lab partner's message box and opens it. Nothing is sent until the learner sends it. */
+export const askPartner = (text: string) => window.dispatchEvent(new CustomEvent<string>(ASK, { detail: text }))
+export function onAskPartner(listener: (text: string) => void) {
+  const heard = (event: Event) => listener((event as CustomEvent<string>).detail)
+  window.addEventListener(ASK, heard)
+  return () => window.removeEventListener(ASK, heard)
+}
+
 export type Picked = { text: string; x: number; y: number }
 
 /** The selected text in the terminal or on the page, and where to put a button beside it. */

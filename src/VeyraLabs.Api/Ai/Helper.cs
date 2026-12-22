@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using VeyraLabs.Api.Data;
+using VeyraLabs.Api.Learning;
 using VeyraLabs.Api.Services;
 
 namespace VeyraLabs.Api.Ai;
@@ -15,7 +16,7 @@ public sealed record HelperTurn(string Role, string Content);
 /// </summary>
 public sealed record HelperRequest(string Mode, string Question, HelperTurn[]? History = null, string? AttemptId = null,
     string? Page = null, bool Ticket = true, bool Hypothesis = true, string? Terminal = null,
-    bool AllowRemote = false, bool Records = true, string? Appearance = null, bool Succinct = false);
+    bool AllowRemote = false, bool Records = true, string? Appearance = null, bool Succinct = false, string? LessonId = null);
 
 /// <summary>A question ready to send, with the names of what was looked up for it.</summary>
 public sealed record Prepared(AiSettings Settings, string Model, ChatMessage[] Messages, string[] Used, bool Think = true);
@@ -76,7 +77,10 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
                 request.AllowRemote || new Uri(settings.Endpoint).IsLoopback, cancel)
             : [];
 
-        List<ChatMessage> messages = [new("system", Instructions(mode, attempt, open, request.Page, request.Succinct))];
+        // The lesson on screen is the app's own text, so the partner teaches from it and not from memory alone.
+        var lesson = attempt is null && request.LessonId is { } id ? LessonLibrary.Find(id) : null;
+
+        List<ChatMessage> messages = [new("system", Instructions(mode, attempt, open, request.Page, request.Succinct, lesson is not null))];
         // Only the two speaking roles are accepted, so history cannot smuggle in new instructions as the system.
         messages.AddRange((request.History ?? []).Where(t => t.Role is "user" or "assistant" && !string.IsNullOrWhiteSpace(t.Content))
             .TakeLast(request.Succinct ? SuccinctHistoryTurns : HistoryTurns).Select(t => new ChatMessage(t.Role, Clean(t.Content, 4000, keepEnd: false))));
@@ -91,6 +95,12 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
             }
             if (request.Hypothesis && !(open && attempt.Debrief is not null)) Append(content, "learner_hypothesis", attempt.Hypothesis);
         }
+        var used = records.Select(r => r.Label).ToList();
+        if (lesson is not null)
+        {
+            Append(content, "lesson", LessonService.Text(lesson));
+            used.Insert(0, "This lesson");
+        }
         Append(content, "app_records", string.Join("\n\n", records.Select(r => $"[{r.Label}]\n{r.Text}")));
         Append(content, "terminal", terminal);
         content.Append(question);
@@ -100,7 +110,7 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
         if (open && attempt!.Status == "active")
             store.AddEvent(attempt.Id, "Asked the lab partner", mode == "stuck" ? "Said they were stuck." : Cut(question, 200, keepEnd: false));
 
-        return new(settings, model, [.. messages], records.Select(r => r.Label).ToArray(), think);
+        return new(settings, model, [.. messages], [.. used], think);
     }
 
     public async IAsyncEnumerable<string> ReplyAsync(Prepared prepared, [EnumeratorCancellation] CancellationToken cancel)
@@ -122,7 +132,7 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
         if (!answered) throw new LabException("The model returned no answer. Raise the output limit or pick another model.", 502);
     }
 
-    private static string Instructions(string mode, AttemptView? attempt, bool open, string? page, bool succinct)
+    private static string Instructions(string mode, AttemptView? attempt, bool open, string? page, bool succinct, bool lesson)
     {
         var text = new StringBuilder("""
             You are the lab partner inside VeyraLabs, an app for learning IT, Linux and security by doing.
@@ -135,6 +145,14 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
             """);
         text.Append('\n').Append(attempt switch
         {
+            null when lesson => """
+                The learner is reading the lesson below. Teach from it: explain the part they ask about in other words,
+                with one small example, and check they follow before going further. Where you go beyond the lesson, say so.
+                """,
+            null when page is "learn" => """
+                The learner is on the Learn page and may ask you to teach a topic. Take one idea at a time, ask what they
+                already know, and end each step with a small thing to try or answer before going on.
+                """,
             null => $"The learner is on the {(page is "today" or "problems" or "create" or "skills" or "history" or "settings" ? page : "main")} page.",
             _ when open => """
                 The learner is working on an unsolved exercise and must find the cause themselves. Never state what the root

@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import ConfirmButton from '../components/ConfirmButton'
 import { Hint } from '../components/disclosure'
 import GettingStarted from '../components/GettingStarted'
+import type { LessonList } from '../lib/lessons'
 import SessionControls from '../components/SessionControls'
 import { Button, Difficulty, Loading, Mastery, Meter, Page, cn } from '../components/ui'
 import { post, skillName, useApi, when, type Attempt, type Dashboard, type Exercise, type LabState } from '../lib/api'
@@ -38,6 +39,7 @@ export default function DashboardPage() {
   const { data: labs, reload: reloadLabs } = useApi<LabState[]>('/api/labs/status')
   const { data: exercises } = useApi<Exercise[]>('/api/exercises')
   const { data: questions } = useApi<{ due: number }>('/api/questions/due')
+  const { data: lessons } = useApi<LessonList>('/api/lessons')
   if (!data) return <Loading error={error} />
 
   const open = attempts?.filter((a) => a.status === 'active' || a.status === 'paused') ?? []
@@ -74,6 +76,15 @@ export default function DashboardPage() {
           </article>
 
           <GettingStarted solved={data.resolved > 0} />
+
+          {lessons?.next && (
+            <Block title="Lesson to read" aside={<Link to="/learn" className="link text-sm">All lessons</Link>}>
+              <p className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-2.5">
+                <Link to={`/learn/${lessons.next.id}`} className="link">{lessons.next.title}</Link>
+                <span className="text-sm text-muted">{lessons.next.reason}</span>
+              </p>
+            </Block>
+          )}
 
           {open.length > 1 && (
             <Block title="Also open">

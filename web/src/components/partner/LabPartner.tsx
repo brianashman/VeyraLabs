@@ -3,7 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { useLocation } from 'react-router'
 import { Hint } from '../disclosure'
 import { Button } from '../ui'
-import { onTerminalSelection, pickedText, type Picked } from '../../lib/labContext'
+import { onAskPartner, onTerminalSelection, pickedText, type Picked } from '../../lib/labContext'
 import { usePrefs } from '../../lib/prefs'
 import { morph, rectFor, saveLayout, loadLayout, pageSpace, clampFloat, DOCK_LIMITS, type Mode, type Layout, cornerLift, viewport } from './geometry'
 import './partner.css'
@@ -16,7 +16,7 @@ export type Explain = { id: number; text: string }
 const TIP = 'veyralabs.partner.tip'
 const HIGHLIGHTING = 'Highlight text on a page or in the terminal and choose Ask about this. It goes into your message, and nothing is sent until you press send.'
 
-const pages: Record<string, string> = { '': 'today', problems: 'problems', create: 'create', skills: 'skills', history: 'history', settings: 'settings' }
+const pages: Record<string, string> = { '': 'today', learn: 'learn', problems: 'problems', create: 'create', skills: 'skills', history: 'history', settings: 'settings' }
 
 /**
  * The lab partner: one surface in three shapes. A tab in the right margin, a panel docked beside the work,
@@ -33,6 +33,7 @@ export default function LabPartner() {
   const { pathname } = useLocation()
   const [, first = '', second] = pathname.split('/')
   const attemptId = first === 'attempts' ? second ?? null : null
+  const lessonId = first === 'learn' ? second ?? null : null
 
   const surface = useRef<HTMLElement>(null)
   const shown = useRef<Mode>('closed')
@@ -151,6 +152,12 @@ export default function LabPartner() {
     // close reads only refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
+
+  // A page can ask for words to be put in the box, such as a lesson asking for another explanation.
+  useEffect(() => onAskPartner((text) => {
+    setExplain({ id: Date.now(), text })
+    if (shown.current === 'closed') open()
+  }), [open])
 
   // Offers to explain whatever is selected, once the selection has settled.
   useEffect(() => {
@@ -299,7 +306,7 @@ export default function LabPartner() {
           </header>
           {opened && (
             <Suspense fallback={<p className="delayed px-4 py-3 font-serif text-muted italic">Loading…</p>}>
-              <PartnerChat attemptId={attemptId} page={pages[first] ?? 'main'} open={isOpen} explain={explain} picked={picked?.text ?? ''}
+              <PartnerChat attemptId={attemptId} lessonId={lessonId} page={pages[first] ?? 'main'} open={isOpen} explain={explain} picked={picked?.text ?? ''}
                 onExplained={() => setExplain(null)} onExplainPicked={explainPicked} />
             </Suspense>
           )}

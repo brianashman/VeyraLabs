@@ -18,7 +18,7 @@ test.afterEach(() => expect(errors).toEqual([]))
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
 
-for (const [path, title] of [['/', 'Today'], ['/problems', 'Problems'], ['/problems?view=questions', 'Problems'], ['/projects', 'Projects'],
+for (const [path, title] of [['/', 'Today'], ['/learn', 'Learn'], ['/problems', 'Problems'], ['/problems?view=questions', 'Problems'], ['/projects', 'Projects'],
   ['/skills', 'Skills'], ['/history', 'History'], ['/create', 'Create'], ['/sandbox', ''], ['/soc', 'SOC'], ['/settings', 'Settings'],
   ['/settings/appearance', ''], ['/settings/advanced', '']]) {
   test(`${path} opens`, async ({ page }) => {
@@ -26,6 +26,28 @@ for (const [path, title] of [['/', 'Today'], ['/problems', 'Problems'], ['/probl
     await expect(title ? heading(page, title) : page.getByRole('heading', { level: 1 })).toBeVisible()
   })
 }
+
+test('a lesson: step through it, try the model, pass the check', async ({ page }) => {
+  await page.goto('/learn')
+  await page.getByRole('link', { name: 'Read the lesson' }).click()
+  await expect(heading(page, 'Reading file permissions')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Show what it prints' }).click()
+  await expect(page.getByText('-rw-r----- 1 maria editors')).toBeVisible()
+  await page.getByRole('combobox', { name: 'The person asking' }).selectOption('2')
+  await expect(page.getByText(/Only the\s+everyone else\s+set counts/)).toBeVisible()
+
+  for (const answer of ['Read it', 'No, only the owner set applies to Sam', '640', 'Read the file as that account with sudo -u']) {
+    await page.getByRole('radio', { name: answer, exact: true }).check()
+  }
+  await page.getByRole('button', { name: 'Check my answers' }).click()
+  await expect(page.getByText('Passed. This lesson is complete.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Ask to have this explained another way' }).first().click()
+  await expect(page.getByRole('textbox', { name: 'Ask your lab partner' })).toHaveValue(/explain "Three questions, asked three times" another way/)
+  await page.goto('/learn')
+  await expect(page.getByText('Completed', { exact: true })).toBeVisible()
+})
 
 test('a missed question is due, on the question page and on Today', async ({ page }) => {
   await page.goto('/problems?view=questions')

@@ -35,7 +35,7 @@ settings for text size, reading typeface and line spacing.
 
 ## Navigation
 
-The switcher beside the name picks the operating system; the tabs after it (Today, Problems, Progress) are about that
+The switcher beside the name picks the operating system; the tabs after it (Today, Learn, Problems, Progress) are about that
 system. Only Linux works so far (`web/src/lib/systems.ts`). Settings belongs to the whole app and sits apart. Pages that
 share a tab show each other in a row under the heading, and the arrow beside a tab lists its sections. Tabs and their
 menus are in `web/src/lib/menus.ts`: a new area is added there.
@@ -50,6 +50,14 @@ switched by the system setting. They only change surfaces and ink, so accents, t
 terminal (on Match theme) follow. Body text, status colours and accents keep at least 4.5 to 1 contrast on every
 surface. Appearance choices are saved with the app's data (`/api/preferences`); the browser keeps a copy to draw the
 first screen.
+
+## Lessons
+
+A lesson reads top to bottom, one idea to a section, then a check and what to fix next. Its models and command
+walk-throughs sit in the text where the idea is, and nothing folds. Lessons and their answer keys are written by hand
+(`Learning/Content/*.lesson.json`), so they work with no model. The lab partner is the tutor: it is given the lesson on
+screen, and a lesson's "explain another way" only fills its message box. Lessons stay open while a problem is being
+worked on, like any reference, so they must teach the subject and never a particular exercise's answer.
 
 ## Folding, sparingly
 

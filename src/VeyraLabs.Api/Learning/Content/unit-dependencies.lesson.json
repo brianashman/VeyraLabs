@@ -1,0 +1,100 @@
+{
+  "id": "unit-dependencies",
+  "order": 6,
+  "title": "What a service needs first",
+  "skill": "systemd",
+  "difficulty": 2,
+  "minutes": 12,
+  "summary": "The difference between needing another unit and starting after it.",
+  "after": [
+    "services"
+  ],
+  "parts": [
+    {
+      "title": "Need and order are separate",
+      "text": [
+        "`Wants=other.service` asks for the other unit to be started too, and carries on if it fails. `Requires=` is stricter: stopping the other unit stops this one.",
+        "Neither says which goes first. `After=other.service` does, and only that: it does not cause the other unit to start. A service that needs a database usually has both `Requires=` (or `Wants=`) and `After=`. With `Requires=` and `After=` together, a database that fails to start keeps the service from starting."
+      ],
+      "walk": [
+        {
+          "command": "systemctl cat app.service",
+          "output": "# /etc/systemd/system/app.service\n[Unit]\nDescription=Demo application\nRequires=db.service\n\n[Service]\nExecStart=/usr/local/bin/demo-app\n\n[Install]\nWantedBy=multi-user.target",
+          "note": "It needs the database, but nothing says to wait for it. The two are started at the same moment."
+        },
+        {
+          "command": "journalctl -u app.service -b -n 2 --no-pager",
+          "output": "Mar 03 09:00:04 demo demo-app[501]: database refused the connection\nMar 03 09:00:04 demo systemd[1]: app.service: Failed with result 'exit-code'.",
+          "note": "It reached for the database too early. Started by hand a minute later it works, which makes this kind of fault confusing."
+        },
+        {
+          "command": "sudo systemctl edit app.service",
+          "output": "[Unit]\nAfter=db.service",
+          "note": "This adds a small override file without touching the original, and reloads systemd."
+        },
+        {
+          "command": "systemctl list-dependencies app.service",
+          "output": "app.service\n● ├─db.service\n● └─system.slice",
+          "note": "What the unit pulls in. Some entries are added by systemd itself; more are listed in real output."
+        }
+      ]
+    },
+    {
+      "title": "Targets and boot",
+      "text": [
+        "A target is a named group of units. `WantedBy=multi-user.target` in `[Install]` tells `enable` which group to add the service to, and boot starts that group. A unit with no `[Install]` section cannot be enabled.",
+        "After a reboot, check each link in the chain: is the service enabled, is what it needs enabled or wanted, and is the order right?"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "after",
+      "prompt": "A unit has `After=db.service` and no `Wants=` or `Requires=`. Does starting it start the database?",
+      "answer": "No, `After=` only orders the two if both are being started",
+      "wrong": [
+        "Yes, always",
+        "Yes, but only at boot",
+        "Only if the database is enabled and stopped"
+      ],
+      "why": "Ordering and requirement are separate settings."
+    },
+    {
+      "id": "requires",
+      "prompt": "A unit has `Requires=db.service` but no `After=`. When is it started?",
+      "answer": "At the same time as the database",
+      "wrong": [
+        "Once the database is ready",
+        "Before the database stops",
+        "Never, the file is invalid"
+      ],
+      "why": "Without `After=` or `Before=`, units start in parallel."
+    },
+    {
+      "id": "wants",
+      "prompt": "How does `Wants=` differ from `Requires=`?",
+      "answer": "The unit carries on if the wanted one fails",
+      "wrong": [
+        "`Wants=` also sets the order",
+        "`Wants=` applies only at boot",
+        "There is no difference"
+      ],
+      "why": "`Wants=` is the weaker request."
+    },
+    {
+      "id": "install",
+      "prompt": "What does `WantedBy=multi-user.target` under `[Install]` do?",
+      "answer": "Tells `enable` to have that target start this unit",
+      "wrong": [
+        "Starts the unit immediately",
+        "Makes this unit require every other service",
+        "Limits who may log in"
+      ],
+      "why": "It takes effect when the unit is enabled."
+    }
+  ],
+  "practice": [
+    "inventory-after-reboot",
+    "project-status-page"
+  ]
+}

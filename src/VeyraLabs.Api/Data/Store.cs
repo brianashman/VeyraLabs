@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using VeyraLabs.Api.Ai;
+using VeyraLabs.Api.Learning;
 using VeyraLabs.Api.Questions;
 
 namespace VeyraLabs.Api.Data;
@@ -109,6 +110,8 @@ public sealed class Store
                 prompt TEXT NOT NULL, chosen TEXT NOT NULL, answer TEXT NOT NULL, source TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS shown_questions(question_id TEXT PRIMARY KEY, turn INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS model_questions(seq INTEGER PRIMARY KEY AUTOINCREMENT, json TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS lesson_runs(seq INTEGER PRIMARY KEY AUTOINCREMENT, lesson_id TEXT NOT NULL,
+                correct INTEGER NOT NULL, total INTEGER NOT NULL, at TEXT NOT NULL);
             """);
         if (!Query("SELECT name FROM pragma_table_info('question_answers')", r => r.GetString(0)).Contains("hinted"))
             Execute("ALTER TABLE question_answers ADD COLUMN hinted INTEGER NOT NULL DEFAULT 0");
@@ -244,6 +247,13 @@ public sealed class Store
         "INSERT INTO question_answers(question_id, skill, difficulty, correct, at, prompt, chosen, answer, source, hinted) VALUES($q,$s,$d,$c,$t,$p,$h,$a,$o,$i)",
         ("$q", a.QuestionId), ("$s", a.Skill), ("$d", a.Difficulty), ("$c", a.Correct), ("$t", Text(a.At)), ("$p", a.Prompt),
         ("$h", a.Chosen), ("$a", a.Answer), ("$o", a.Source), ("$i", a.Hinted));
+
+    /// <summary>Every go at a lesson's check, oldest first.</summary>
+    public List<LessonRun> LessonRuns() => Query("SELECT lesson_id, correct, total, at FROM lesson_runs ORDER BY seq",
+        r => new LessonRun(r.GetString(0), r.GetInt32(1), r.GetInt32(2), Time(r.GetString(3))));
+
+    public void AddLessonRun(LessonRun run) => Execute("INSERT INTO lesson_runs(lesson_id, correct, total, at) VALUES($l,$r,$n,$t)",
+        ("$l", run.LessonId), ("$r", run.Right), ("$n", run.Total), ("$t", Text(run.At)));
 
     public SkillSummary? SkillSummary() => Query("SELECT value FROM settings WHERE key='skill-summary'",
         r => JsonSerializer.Deserialize(r.GetString(0), SummaryJson.Default.SkillSummary)).FirstOrDefault();

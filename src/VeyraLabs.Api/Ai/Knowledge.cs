@@ -69,7 +69,7 @@ public sealed partial class Knowledge(Store store, ExerciseLibrary library, JobL
 
     private string Progress()
     {
-        var d = Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers());
+        var d = Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers(), store.LessonRuns());
         var text = new StringBuilder($"Level {d.Level}, {d.Xp} XP. {d.Resolved} problems solved, {d.Completed} attempts submitted. " +
                                      $"Day streak {d.StreakDays}, {d.MinutesPracticed} minutes practiced.\n");
         foreach (var s in d.Skills)

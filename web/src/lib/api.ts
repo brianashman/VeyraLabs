@@ -19,12 +19,12 @@ export type Exercise = {
   id: string; title: string; category: string; difficulty: number; estimatedMinutes: number; ticket: string
   prerequisites: string[]; attempts: number; solved: boolean; bestScore: number | null; custom: boolean; tools: string[]; skills: string[]
 }
-export type Skill = { skill: string; proficiency: number; attempts: number; resolved: number; hints: number; lastPracticed: string | null; questions: number; questionsRight: number; solved: number; work: number; known: number; bank: number; ceiling: number }
+export type Skill = { skill: string; proficiency: number; attempts: number; resolved: number; hints: number; lastPracticed: string | null; questions: number; questionsRight: number; solved: number; work: number; known: number; bank: number; ceiling: number; read: number; lessons: number }
 export type Dashboard = {
   xp: number; level: number; xpIntoLevel: number; xpForLevel: number; resolved: number; completed: number
   streakDays: number; minutesPracticed: number; skills: Skill[]
   achievements: { id: string; title: string; description: string; earned: boolean }[]
-  totals: { problems: number; projects: number; investigations: number; questions: number; points: number }
+  totals: { problems: number; projects: number; investigations: number; questions: number; points: number; lessons: number }
   overall: number
   next: { exerciseId: string; title: string; reason: string } | null
 }

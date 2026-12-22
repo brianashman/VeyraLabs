@@ -38,6 +38,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Exercises\Content\*.exercise.json" />
+    <EmbeddedResource Include="Learning\Content\*.lesson.json" />
     <EmbeddedResource Include="Questions\bank.txt" LogicalName="questions-bank.txt" />
     <EmbeddedResource Include="Questions\commands.txt" LogicalName="questions-commands.txt" />
     <EmbeddedResource Include="Questions\ports.txt" LogicalName="questions-ports.txt" />

@@ -1,0 +1,102 @@
+{
+  "id": "timers",
+  "order": 9,
+  "title": "Jobs that run on a schedule",
+  "skill": "scheduling",
+  "difficulty": 2,
+  "minutes": 11,
+  "summary": "A systemd timer starts a service at set times. Check the schedule, the job and what it produced.",
+  "after": [
+    "services",
+    "logs"
+  ],
+  "parts": [
+    {
+      "title": "A timer and its service",
+      "text": [
+        "`backup.timer` says when, and `backup.service` says what. Enable and start the **timer**. The service runs briefly and is inactive the rest of the time, which is normal.",
+        "`OnCalendar=daily` is midnight. `OnCalendar=*-*-* 02:00:00` is every night at two. `Persistent=true` runs a job after boot if the machine was off when it was due."
+      ],
+      "walk": [
+        {
+          "command": "systemctl list-timers backup.timer --no-pager",
+          "output": "NEXT                        LEFT     LAST                        PASSED  UNIT         ACTIVATES\nTue 2027-03-09 02:00:00 UTC 11h left Mon 2027-03-08 02:00:01 UTC 12h ago backup.timer backup.service",
+          "note": "When it last ran and when it runs next. An empty NEXT means the timer is not active."
+        },
+        {
+          "command": "systemd-analyze calendar monthly",
+          "output": "  Original form: monthly\nNormalized form: *-*-01 00:00:00",
+          "note": "Spell out a schedule before trusting it. `monthly` is only the first of each month."
+        },
+        {
+          "command": "sudo systemctl start backup.service",
+          "output": "",
+          "note": "Run the job now instead of waiting. Then read its log."
+        },
+        {
+          "command": "ls -l /var/backups/demo",
+          "output": "-rw-r----- 1 backup backup 2048 Mar  8 02:00 data-2027-03-08.tar.gz",
+          "note": "The real test is the result: a new file, of a sensible size, with the right contents."
+        }
+      ]
+    },
+    {
+      "title": "What the job needs",
+      "text": [
+        "The job runs as the account in the service’s `User=`, or root if there is none. That account must be able to run the script, read the source and write the destination. A job that works when you run it yourself can still fail for its own account.",
+        "A job can also succeed and be useless, for instance by copying the wrong file. Exit status says it ran, not that it did what you wanted."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "enable",
+      "prompt": "Which unit do you enable so a job runs every night?",
+      "answer": "The `.timer`",
+      "wrong": [
+        "The `.service`",
+        "Both must be running all day",
+        "Neither, cron reads them"
+      ],
+      "why": "The timer starts the service."
+    },
+    {
+      "id": "persistent",
+      "prompt": "What does `Persistent=true` add?",
+      "answer": "A missed run happens after the machine is next up",
+      "wrong": [
+        "The service keeps running",
+        "Old backups are kept",
+        "The timer survives being disabled"
+      ],
+      "why": "It covers times when the machine was off."
+    },
+    {
+      "id": "user",
+      "prompt": "A script works when you run it but fails from its timer. What do you check first?",
+      "answer": "What the service’s account may read, write and run",
+      "wrong": [
+        "The colour of the terminal",
+        "Whether DNS has a timer record",
+        "The number of logged-in users"
+      ],
+      "why": "You and the service account usually have different access."
+    },
+    {
+      "id": "success",
+      "prompt": "The job reports success every night. What still needs checking?",
+      "answer": "That the output is new and holds the right data",
+      "wrong": [
+        "Nothing, success is enough",
+        "That the timer is stopped",
+        "That the script is world-writable"
+      ],
+      "why": "A job can exit cleanly after copying the wrong thing."
+    }
+  ],
+  "practice": [
+    "backup-monthly",
+    "backup-open",
+    "project-nightly-backup"
+  ]
+}

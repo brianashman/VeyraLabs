@@ -46,6 +46,12 @@ Commands are listed by kind of problem, so a filter does not give the fault away
 Each problem lists the broad skills it can use before you start. After you submit, **Skills learned** shows what you
 practised, how each skill level moved and what is worth remembering.
 
+## Learn
+
+**Learn** has short Linux lessons with commands to step through, small models to try and a knowledge check, each leading
+into matching problems, projects and questions. They are written by hand and need no model. The lab partner can see the
+lesson you are reading, and can teach other topics with your model, which may get facts wrong.
+
 ## Make your own exercises
 
 Open **Create** and describe what you want to practice. The local model picks from the faults the lab knows how to

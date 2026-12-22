@@ -61,6 +61,15 @@ public sealed class HelperTests : IDisposable
     }
 
     [Fact]
+    public async Task A_lesson_being_read_is_what_the_partner_teaches_from()
+    {
+        var response = await Ask(new { mode = "ask", question = "Explain setgid", page = "learn", lessonId = "shared-folders" });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("chmod g+s", SentToModel);
+        Assert.Contains("This%20lesson", response.Headers.GetValues("X-Partner-Used").Single());
+    }
+
+    [Fact]
     public async Task Parts_switched_off_are_not_sent()
     {
         var attempt = await Attempt();
