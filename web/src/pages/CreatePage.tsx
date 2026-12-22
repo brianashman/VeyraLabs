@@ -6,6 +6,8 @@ import { Hint } from '../components/disclosure'
 import DraftSheet from '../components/DraftSheet'
 import { Alert, Button, Loading, Page, cn } from '../components/ui'
 import { post, request, useApi, when } from '../lib/api'
+import ModelPicker from '../components/ModelPicker'
+import { useAiReady, useModels } from '../lib/models'
 import { pictureReason, readPicture, thinkingReason, useCapabilities, type Session, type SessionSummary } from '../lib/studio'
 
 const starters = [
@@ -129,9 +131,8 @@ function SessionRow({ session, current, renamed, deleted }:
 function Conversation({ id, changed }: { id: string; changed: () => void }) {
   const session = useApi<Session>(`/api/studio/sessions/${id}`)
   const faults = useApi<{ label: string; category: string }[]>('/api/studio/faults')
-  const saved = useApi<{ endpoint: string; model: string }>('/api/ai/settings')
-  const [models, setModels] = useState<string[]>([])
-  const [model, setModel] = useState('')
+  const ai = useAiReady()
+  const model = useModels()?.current ?? ''
   const [text, setText] = useState('')
   const [picture, setPicture] = useState('')
   const [think, setThink] = useState(true)
@@ -146,10 +147,6 @@ function Conversation({ id, changed }: { id: string; changed: () => void }) {
   const noThinking = thinkingReason(capabilities.data)
 
   useEffect(() => () => abort.current?.abort(), [])
-  useEffect(() => {
-    if (!saved.data) return
-    post<{ models: string[] }>('/api/ai/test', { ...saved.data, apiKey: null }).then((r) => setModels(r.models), () => setModels([]))
-  }, [saved.data])
   useEffect(() => {
     if (!sending) return
     setSeconds(0)
@@ -180,14 +177,14 @@ function Conversation({ id, changed }: { id: string; changed: () => void }) {
   const send = async (event?: FormEvent) => {
     event?.preventDefault()
     const prompt = text.trim()
-    if (!prompt || sending) return
+    if (!prompt || sending || !ai.ready) return
     if (picture && noPictures) { setFailure(`${noPictures} Remove the picture or pick another model.`); return }
     setFailure('')
     setSending(prompt)
     abort.current = new AbortController()
     try {
       session.setData(await post<Session>(`/api/studio/sessions/${id}/messages`,
-        { text: prompt, image: picture || null, think, model: model || null }, abort.current.signal))
+        { text: prompt, image: picture || null, think }, abort.current.signal))
       setText('')
       setPicture('')
       changed()
@@ -277,16 +274,11 @@ function Conversation({ id, changed }: { id: string; changed: () => void }) {
             Think first
           </label>
           <Hint about="Think first">The model reasons before it answers. Slower, usually a better draft.</Hint>
-          <label className="flex min-w-0 items-center gap-2 text-sm font-semibold text-muted">
-            Model
-            <select className="w-52 max-w-full" value={model} disabled={!!sending} onChange={(e) => { setModel(e.target.value); setFailure('') }}>
-              <option value="">{saved.data?.model || 'Automatic'} (from Settings)</option>
-              {models.filter((m) => m !== saved.data?.model).map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-          </label>
-          <Button type="submit" className="ml-auto" disabled={!text.trim() || !!sending}>Draft exercise</Button>
+          <ModelPicker placement="above" />
+          <Button type="submit" className="ml-auto" disabled={!text.trim() || !!sending || !ai.ready}>Draft exercise</Button>
         </div>
         <div className="mt-2 space-y-1 text-sm text-muted">
+          {ai.reason && <p className="text-warn">{ai.reason}</p>}
           <p>Enter sends. Shift+Enter starts a new line.</p>
           {capabilities.error && <Alert>{capabilities.error}</Alert>}
           {capabilities.data && noPictures && <p>Pictures are off: {noPictures}</p>}

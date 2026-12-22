@@ -9,7 +9,9 @@ namespace VeyraLabs.Api.Ai;
 /// <summary>One downloaded model. Instances are the ids of the copies that are loaded now.</summary>
 public sealed record ModelInfo(string Key, string Name, long SizeMb, bool Embedding, string[] Instances, int LoadedContext);
 /// <summary>Managed is false when the server cannot load and unload models; Problem then says why.</summary>
-public sealed record ModelList(bool Managed, bool Local, ModelInfo[] Models, string Problem);
+/// <summary>Current is the model AI features would use now; Reason says why there is none. Loading is the model being loaded.</summary>
+public sealed record ModelList(bool Managed, bool Local, ModelInfo[] Models, string Problem,
+    string Selected = "", string Current = "", bool Ready = false, string Reason = "", string Loading = "");
 public sealed record GpuInfo(string Name, long TotalMb, long UsedMb);
 public sealed record MachineReading(HostMemory? Ram, GpuInfo[] Gpus);
 public sealed record ModelRequest(string Model);
@@ -20,27 +22,40 @@ public sealed class LocalModels(AiClient ai, Store store, IVmHost host)
 {
     private readonly SemaphoreSlim _probe = new(1, 1);
     private GpuInfo[] _gpus = [];
+    private volatile string _loading = "";
     private long _probedAt = long.MinValue;
 
     public async Task<ModelList> ListAsync(CancellationToken cancel)
     {
         var settings = store.AiSettings();
         var local = new Uri(settings.Endpoint).IsLoopback;
+        var chosen = settings.Model;
         try
         {
             var models = await ai.ManagedModelsAsync(settings, cancel);
-            return models is null
-                ? new(false, local, [], "This server cannot load or unload models. LM Studio 0.4 or newer can.")
-                : new(true, local, models, "");
+            if (models is not null)
+            {
+                var (current, reason) = AiClient.Choose(models, chosen);
+                return new(true, local, models, "", chosen, current, current.Length > 0, reason, _loading);
+            }
+            // No loaded state to go by: usable whenever it lists a model.
+            var listed = await ai.ListModelsAsync(settings, cancel);
+            var first = chosen.Length > 0 ? chosen : listed.FirstOrDefault() ?? "";
+            return new(false, local, [], "This server cannot load or unload models. LM Studio 0.4 or newer can.",
+                chosen, first, first.Length > 0, first.Length > 0 ? "" : "The AI server has no chat model available.");
         }
-        catch (LabException e) { return new(false, local, [], e.Message); }
+        catch (LabException e) { return new(false, local, [], e.Message, chosen, "", false, e.Message); }
     }
 
     public async Task<ModelList> LoadAsync(string key)
     {
         var list = await ListAsync(CancellationToken.None);
         var model = list.Models.FirstOrDefault(m => m.Key == key) ?? throw new LabException("That model is not on the AI server.", 404);
-        if (model.Instances.Length == 0) await ai.LoadModelAsync(store.AiSettings(), key);
+        if (model.Instances.Length > 0) return list;
+        // A second load of the same model would put a second copy in memory.
+        if (Interlocked.CompareExchange(ref _loading, key, "") != "") throw new LabException("A model is already loading.", 409);
+        try { await ai.LoadModelAsync(store.AiSettings(), key); }
+        finally { _loading = ""; }
         return await ListAsync(CancellationToken.None);
     }
 

@@ -259,3 +259,7 @@ details[open]::details-content { block-size: auto; opacity: 1; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   details::details-content { transition: none !important; }
 }
+
+/* A task whose length is unknown: the bar sweeps and never claims a percentage. */
+@keyframes sweep { from { translate: -100% } to { translate: 300% } }
+.lab-progress { animation: sweep 1.4s linear infinite; }

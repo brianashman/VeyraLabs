@@ -56,9 +56,49 @@ public sealed class AiClient(HttpMessageHandler handler)
             : throw new LabException("That server did not return a model list. Is the address an OpenAI-compatible /v1 endpoint?", 502);
     }
 
-    public async Task<string> ResolveModelAsync(AiSettings settings, CancellationToken cancel) =>
-        settings.Model.Length > 0 ? settings.Model
-            : (await ListModelsAsync(settings, cancel)).FirstOrDefault() ?? throw new LabException("The AI server has no chat model available.", 502);
+    /// <summary>
+    /// The model to send a request to. LM Studio loads any model a request names, on top of what is already
+    /// loaded, so only a loaded one is ever named. Other servers report no loaded state and are taken as they are.
+    /// </summary>
+    public async Task<string> ResolveModelAsync(AiSettings settings, CancellationToken cancel)
+    {
+        if (await ManagedModelsAsync(settings, cancel) is { } models)
+        {
+            var (model, reason) = Choose(models, settings.Model);
+            return model.Length > 0 ? model : throw new LabException(reason, 409);
+        }
+        return await PreferredModelAsync(settings, cancel);
+    }
+
+    /// <summary>The model that would be chosen, loaded or not. For asking about it, never for running it.</summary>
+    public async Task<string> PreferredModelAsync(AiSettings settings, CancellationToken cancel)
+    {
+        if (settings.Model.Length > 0) return settings.Model;
+        if (await ManagedModelsAsync(settings, cancel) is { } models)
+        {
+            var chat = models.Where(m => !m.Embedding).ToArray();
+            if ((chat.FirstOrDefault(m => m.Instances.Length > 0) ?? chat.FirstOrDefault()) is { } found) return found.Key;
+        }
+        return (await ListModelsAsync(settings, cancel)).FirstOrDefault() ?? throw new LabException("The AI server has no chat model available.", 502);
+    }
+
+    /// <summary>The loaded model AI features use, or why there is none. An empty choice means automatic.</summary>
+    public static (string Model, string Reason) Choose(ModelInfo[] models, string chosen)
+    {
+        var loaded = models.Where(m => !m.Embedding && m.Instances.Length > 0).ToArray();
+        if (chosen.Length == 0)
+            return loaded.Length > 0 ? (loaded[0].Key, "") : ("", "No AI model is loaded. Load one from the model menu.");
+        if (loaded.Any(m => m.Key == chosen || m.Instances.Contains(chosen))) return (chosen, "");
+        var name = models.FirstOrDefault(m => m.Key == chosen)?.Name ?? chosen;
+        return ("", $"{name} is not loaded. Load it from the model menu, or choose a loaded one.");
+    }
+
+    // Checked again where the request is sent, so no caller can make the server load a model unasked.
+    private async Task RequireLoadedAsync(AiSettings settings, string model, CancellationToken cancel)
+    {
+        if (await ManagedModelsAsync(settings, cancel) is { } models && Choose(models, model) is { Model.Length: 0 } missing)
+            throw new LabException(missing.Reason, 409);
+    }
 
     private static JsonNode Message(ChatMessage m) => new JsonObject
     {
@@ -104,9 +144,15 @@ public sealed class AiClient(HttpMessageHandler handler)
         using var response = await SendAsync(Request(Root(settings), HttpMethod.Get, "/api/v1/models"),
             HttpCompletionOption.ResponseContentRead, limit.Token, cancel);
         if (!response.IsSuccessStatusCode) return null;
-        using var json = await ParseAsync(response, limit.Token);
+        JsonDocument parsed;
+        try { parsed = JsonDocument.Parse(await response.Content.ReadAsStringAsync(limit.Token)); }
+        catch (JsonException) { return null; }
+        using var json = parsed;
         if (json.RootElement.ValueKind != JsonValueKind.Object || !json.RootElement.TryGetProperty("models", out var list)
             || list.ValueKind != JsonValueKind.Array) return null;
+        // A server that lists models without saying which are loaded has no loaded state to hold anyone to.
+        if (list.GetArrayLength() > 0 && !list.EnumerateArray().Any(e => e.ValueKind == JsonValueKind.Object && e.TryGetProperty("loaded_instances", out _)))
+            return null;
 
         static string Text(JsonElement e, string name) =>
             e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString()! : "";
@@ -189,6 +235,7 @@ public sealed class AiClient(HttpMessageHandler handler)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
+        await RequireLoadedAsync(settings, model, limit.Token);
 
         foreach (var enforce in new[] { true, false })
         {
@@ -232,6 +279,7 @@ public sealed class AiClient(HttpMessageHandler handler)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
+        await RequireLoadedAsync(settings, model, limit.Token);
         using var response = await SendAsync(Request(settings, HttpMethod.Post, "/chat/completions", Body(settings, model, messages, stream: true)),
             HttpCompletionOption.ResponseHeadersRead, limit.Token, cancel);
         await RequireSuccessAsync(response, limit.Token);

@@ -3,6 +3,7 @@ import { NavLink, Route, Routes, useLocation } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
 import LabLock from './components/LabLock'
+import ModelPicker from './components/ModelPicker'
 import VmSwitch from './components/VmSwitch'
 import LabPartner from './components/partner/LabPartner'
 import { cn, Loading } from './components/ui'
@@ -57,6 +58,7 @@ export default function App() {
           ))}
         </nav>
         <div className="ml-auto flex items-stretch gap-5">
+          <ModelPicker header />
           <VmSwitch />
           <ActivityCenter />
         </div>

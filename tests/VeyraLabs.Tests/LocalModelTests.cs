@@ -69,3 +69,22 @@ public sealed class LocalModelTests : IDisposable
         Assert.Equal(("NVIDIA GeForce RTX 4070 Ti SUPER", 16376L, 8812L), (gpu.Name, gpu.TotalMb, gpu.UsedMb));
     }
 }
+
+public sealed class ModelChoiceTests
+{
+    private static ModelInfo Model(string key, bool loaded, bool embedding = false) =>
+        new(key, key.ToUpperInvariant(), 1000, embedding, loaded ? [key] : [], 0);
+
+    [Fact]
+    public void Only_a_loaded_chat_model_is_ever_used()
+    {
+        ModelInfo[] models = [Model("embed", true, embedding: true), Model("big", false), Model("small", true)];
+
+        Assert.Equal("small", AiClient.Choose(models, "").Model);
+        Assert.Equal("small", AiClient.Choose(models, "small").Model);
+        var (model, reason) = AiClient.Choose(models, "big");
+        Assert.Equal("", model); // never swapped for another, and never loaded unasked
+        Assert.Contains("BIG is not loaded", reason);
+        Assert.Equal("", AiClient.Choose([Model("big", false)], "").Model);
+    }
+}

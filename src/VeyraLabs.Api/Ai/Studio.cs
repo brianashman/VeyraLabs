@@ -80,7 +80,7 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
     public async Task<ModelCapabilities> CapabilitiesAsync(string? model, CancellationToken cancel)
     {
         var settings = store.AiSettings();
-        var name = string.IsNullOrWhiteSpace(model) ? await ai.ResolveModelAsync(settings, cancel) : model;
+        var name = string.IsNullOrWhiteSpace(model) ? await ai.PreferredModelAsync(settings, cancel) : model;
         return await ai.CapabilitiesAsync(settings, name, cancel);
     }
 

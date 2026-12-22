@@ -6,6 +6,8 @@ import { ArrowDown, ArrowUp, Check, Copy, RotateCcw, Square } from 'lucide-react
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../../lib/api'
 import { readTerminal } from '../../lib/labContext'
+import { useAiReady } from '../../lib/models'
+import { ModelNeeded } from '../ModelPicker'
 import { formatted } from '../Debrief'
 import { Fold } from '../disclosure'
 import Working from '../Working'
@@ -54,6 +56,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
   const messages = threads[key] ?? []
   const records = include.records ?? true
   const { prefs } = usePrefs()
+  const ai = useAiReady()
 
   // Kept for this browser tab only. A reply still being written is saved once it ends.
   useEffect(() => { if (!running) sessionStorage.setItem(THREADS, JSON.stringify(threads)) }, [threads, running])
@@ -73,6 +76,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
 
   const send = async (question: string, mode: 'ask' | 'explain' | 'stuck' = 'ask', selection = '', earlier = messages) => {
     if (controller.current) return
+    if (!ai.ready) { setFailure(ai.reason); return }
     const abort = (controller.current = new AbortController())
     const thread = key
     const reply = crypto.randomUUID()
@@ -118,7 +122,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
     messages,
     convertMessage: convert,
     isRunning: running === key,
-    isSendDisabled: !!running,
+    isSendDisabled: !!running || !ai.ready,
     onNew: async (message: AppendMessage) => {
       const text = message.content.map((part) => (part.type === 'text' ? part.text : '')).join('').trim()
       if (text) await send(text)
@@ -212,16 +216,17 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
           {picked && (
             <div className="appear mb-2 flex items-center gap-2 text-sm">
               <code className="min-w-0 flex-1 truncate bg-sunk px-2 py-1">{picked}</code>
-              <Button size="sm" variant="secondary" disabled={!!running || !screenAllowed} onClick={onExplainPicked}>Explain</Button>
+              <Button size="sm" variant="secondary" disabled={!!running || !screenAllowed || !ai.ready} onClick={onExplainPicked}>Explain</Button>
             </div>
           )}
           <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Button size="sm" variant="secondary" disabled={!!running || needsHypothesis} onClick={() => void send('I’m stuck.', 'stuck')}>I’m stuck</Button>
+            <Button size="sm" variant="secondary" disabled={!!running || needsHypothesis || !ai.ready} onClick={() => void send('I’m stuck.', 'stuck')}>I’m stuck</Button>
             {needsHypothesis && <span className="text-sm text-muted">Save a hypothesis first.</span>}
             {messages.length > 0 && !running && (
               <Button size="sm" variant="ghost" className="ml-auto px-0" onClick={() => update(key, () => [])}>Clear</Button>
             )}
           </div>
+          <div className="mb-2 empty:hidden"><ModelNeeded placement="above" /></div>
           <ComposerPrimitive.Root className="flex items-end gap-2">
             <ComposerPrimitive.Input ref={input} rows={1} maxRows={6} maxLength={2000} autoFocus={false} placeholder="Ask your lab partner" aria-label="Ask your lab partner" />
             {running === key ? (

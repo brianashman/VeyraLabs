@@ -9,7 +9,7 @@ type Model = { key: string; name: string; sizeMb: number; embedding: boolean; in
 type ModelList = { managed: boolean; local: boolean; models: Model[]; problem: string }
 type Ram = { totalMb: number; freeMb: number }
 type Gpu = { name: string; totalMb: number; usedMb: number }
-type Machine = { ram: Ram | null; gpus: Gpu[] }
+export type Machine = { ram: Ram | null; gpus: Gpu[] }
 
 const gb = (mb: number) => `${(mb / 1024).toFixed(1)} GB`
 // Weights plus a fifth for the context and working buffers: a rough estimate, and labelled as one.
@@ -26,7 +26,7 @@ function usePoll(tick: () => void, ms: number) {
 }
 
 /** Whether a model would fit in what is free right now. */
-function fit(model: Model, { ram, gpus }: Machine) {
+export function fit(model: Model, { ram, gpus }: Machine) {
   const need = needs(model)
   const onCard = gpus.reduce((free, g) => free + g.totalMb - g.usedMb, 0)
   const spare = Math.max(0, (ram?.freeMb ?? 0) - 2048) // leave Windows some room

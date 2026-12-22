@@ -1,0 +1,117 @@
+import { ChevronDown, Cpu } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { request } from '../lib/api'
+import { chooseModel, loadModel, refreshModels, unloadModel, useAiReady, useModels, type Model } from '../lib/models'
+import ConfirmButton from './ConfirmButton'
+import { fit, type Machine } from './ModelMemory'
+import { Alert, Button, cn } from './ui'
+
+const gb = (mb: number) => `${(mb / 1024).toFixed(1)} GB`
+const LoadingBar = () => <div role="progressbar" aria-label="Loading the model" className="h-1 overflow-hidden bg-line"><div className="lab-progress h-full w-1/3 bg-accent" /></div>
+
+/** Shows the model AI features will use, and switches, loads or unloads it. */
+export default function ModelPicker({ placement = 'below', header }: { placement?: 'below' | 'above'; header?: boolean }) {
+  const data = useModels()
+  const [open, setOpen] = useState(false)
+  const [machine, setMachine] = useState<Machine>()
+  const [failure, setFailure] = useState('')
+  const root = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    void refreshModels()
+    request<Machine>('/api/machine').then(setMachine, () => {})
+    // A confirmation dialog opened from the list is outside it on the page, and must not close it.
+    const away = (e: PointerEvent) => {
+      const target = e.target as Element
+      if (!root.current?.contains(target) && !target.closest('.dialog-panel, .dialog-overlay')) setOpen(false)
+    }
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+
+  if (!data) return null
+  const chat = data.models.filter((m) => !m.embedding)
+  const nameOf = (key: string) => chat.find((m) => m.key === key)?.name ?? key
+  const label = data.loading ? `Loading ${nameOf(data.loading)}…`
+    : data.current ? nameOf(data.current)
+      : data.ready ? 'AI model' : 'No model ready'
+
+  const run = async (action: () => Promise<void>) => {
+    setFailure('')
+    try {
+      await action()
+    } catch (e) {
+      setFailure((e as Error).message)
+    }
+  }
+  const load = (m: Model) => run(async () => { await loadModel(m.key); await chooseModel(m.key) })
+
+  return (
+    <div ref={root} className={cn('relative flex items-center', header && 'h-11 sm:h-(--masthead)')}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} title="Choose the AI model"
+        className={cn('flex cursor-pointer items-center gap-2 text-sm font-semibold hover:text-ink', data.ready ? 'text-muted' : 'text-warn')}>
+        <Cpu size={16} aria-hidden className={cn(data.current && !data.loading && 'text-good')} />
+        <span className={cn('max-w-44 truncate', header && 'hidden lg:inline')}>{label}</span>
+        {header && <span className="sr-only lg:hidden">{label}</span>}
+        <ChevronDown size={14} aria-hidden />
+      </button>
+      {data.loading && <div className="absolute inset-x-0 bottom-0"><LoadingBar /></div>}
+      {open && (
+        <div role="dialog" aria-label="AI models" className={cn('appear absolute right-0 z-30 w-[min(22rem,calc(100vw-2rem))] border border-rule border-t-4 border-t-accent bg-surface p-3 text-left',
+          placement === 'above' ? 'bottom-full mb-1' : 'top-full')}>
+          {!data.ready && <p className="mb-2 text-sm text-warn">{data.reason}</p>}
+          {!data.managed && data.ready && <p className="text-sm text-muted">This AI server does not report which models are loaded. Choose the model in Settings.</p>}
+          <ul className="max-h-72 divide-y divide-line overflow-y-auto">
+            {chat.map((m) => {
+              const loaded = m.instances.length > 0
+              const check = !loaded && data.local && machine ? fit(m, machine) : null
+              return (
+                <li key={m.key} className="py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{m.name}</p>
+                      <p className="text-xs text-muted">{gb(m.sizeMb)}{loaded && ' · loaded'}{m.key === data.current && ' · in use'}</p>
+                    </div>
+                    <div className="flex shrink-0 gap-1">
+                      {data.loading === m.key ? <span role="status" className="text-xs text-muted">Loading…</span>
+                        : loaded ? (
+                          <>
+                            {m.key !== data.current && <Button type="button" size="sm" onClick={() => void run(() => chooseModel(m.key))}>Use</Button>}
+                            <Button type="button" size="sm" variant="ghost" onClick={() => void run(() => unloadModel(m.instances[0]))}>Unload</Button>
+                          </>
+                        ) : check && check.level !== 'ok' && !data.loading ? (
+                          <ConfirmButton size="sm" title={`Load ${m.name}?`} confirm="Load anyway" description={check.text}
+                            action={async () => { void load(m) }}>Load</ConfirmButton>
+                        ) : <Button type="button" size="sm" variant="secondary" disabled={!!data.loading} onClick={() => void load(m)}>Load</Button>}
+                    </div>
+                  </div>
+                  {data.loading === m.key && <div className="mt-1"><LoadingBar /></div>}
+                  {check && check.level !== 'ok' && <p className={cn('text-xs', check.level === 'bad' ? 'text-bad' : 'text-warn')}>{check.text}</p>}
+                </li>
+              )
+            })}
+          </ul>
+          <Alert>{failure}</Alert>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Says why an AI action is unavailable, with the picker to fix it. */
+export function ModelNeeded({ placement }: { placement?: 'below' | 'above' }) {
+  const { ready, reason } = useAiReady()
+  if (ready) return null
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p role="status" className="text-sm text-warn">{reason}</p>
+      <ModelPicker placement={placement} />
+    </div>
+  )
+}

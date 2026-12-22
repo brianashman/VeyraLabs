@@ -4,6 +4,8 @@ import { post, request, useApi } from '../lib/api'
 import { Hint } from './disclosure'
 import CopyButton from './CopyButton'
 import ConfirmButton from './ConfirmButton'
+import { useAiReady } from '../lib/models'
+import { ModelNeeded } from './ModelPicker'
 import { Toggle } from './settings'
 import { Alert, Button, Modal, Section } from './ui'
 
@@ -22,6 +24,7 @@ const gb = (mb: number) => `${(mb / 1024).toFixed(1)} GB`
 /** Lets the AI model size and set up a new lab VM from a description. */
 export default function AutoVmSection({ onCreated }: { onCreated: () => void }) {
   const status = useApi<Status>('/api/provision')
+  const ai = useAiReady()
   const [folder, setFolder] = useState('')
   const [description, setDescription] = useState('')
   const [created, setCreated] = useState<Created>()
@@ -110,9 +113,10 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
               <textarea required maxLength={1000} rows={3} className="mt-1" value={description} onChange={(e) => setDescription(e.target.value)}
                 placeholder="A small web server behind a reverse proxy, to practise troubleshooting nginx" />
             </label>
+            <ModelNeeded />
             {data.blocker && <p className="note text-sm [--note:var(--warn)]">{data.blocker}</p>}
             {!data.blocker && data.limitWarning && <p className="note text-sm [--note:var(--warn)]">{data.limitWarning}</p>}
-            <Button type="submit" disabled={!!busy || !!data.blocker}>
+            <Button type="submit" disabled={!!busy || !!data.blocker || !ai.ready}>
               {busy === 'create' && <Loader2 size={16} className="animate-spin" />} Create VM
             </Button>
             <Hint about="the network it uses">The VM is on NAT while Ubuntu installs its packages, then moved to Host-only before it is registered and snapshotted.</Hint>

@@ -1,11 +1,14 @@
 import { Loader2, Square } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import CopyButton from './CopyButton'
+import { useAiReady } from '../lib/models'
+import { ModelNeeded } from './ModelPicker'
 import { post, type Attempt, type Review } from '../lib/api'
 import { Alert, Button, cn } from './ui'
 
 /** The model's view of the written explanation. The machine checks above stay authoritative. */
 export function ExplanationReview({ attempt, onReviewed }: { attempt: Attempt; onReviewed: (review: Review) => void }) {
+  const ai = useAiReady()
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
   const request = useRef<AbortController>(null)
@@ -45,13 +48,14 @@ export function ExplanationReview({ attempt, onReviewed }: { attempt: Attempt; o
         </div>
       )}
       <Alert>{failure}</Alert>
+      <ModelNeeded />
       <div className="mt-3 flex gap-2">
         {busy ? (
           <>
             <Button size="sm" variant="secondary" disabled><Loader2 size={14} className="animate-spin" /> Thinking…</Button>
             <Button size="sm" variant="ghost" onClick={() => request.current?.abort()}>Cancel</Button>
           </>
-        ) : <Button size="sm" variant="secondary" onClick={run}>{review ? 'Grade again' : 'Grade my explanation'}</Button>}
+        ) : <Button size="sm" variant="secondary" disabled={!ai.ready} onClick={run}>{review ? 'Grade again' : 'Grade my explanation'}</Button>}
       </div>
     </section>
   )
@@ -73,6 +77,7 @@ export const formatted = (text: string): React.ReactNode[] => text.split(/(```[\
 
 /** Follow-up questions after submission, streamed as the model writes. */
 export function TutorChat({ attempt, onAnswered }: { attempt: Attempt; onAnswered: () => void }) {
+  const ai = useAiReady()
   const [question, setQuestion] = useState('')
   const [pending, setPending] = useState<{ question: string; answer: string }>()
   const [failure, setFailure] = useState('')
@@ -82,7 +87,7 @@ export function TutorChat({ attempt, onAnswered }: { attempt: Attempt; onAnswere
   const ask = async (event: FormEvent) => {
     event.preventDefault()
     const text = question.trim()
-    if (!text || pending) return
+    if (!text || pending || !ai.ready) return
     const controller = (request.current = new AbortController())
     setQuestion('')
     setFailure('')
@@ -132,8 +137,9 @@ export function TutorChat({ attempt, onAnswered }: { attempt: Attempt; onAnswere
         <input aria-label="Question for the tutor" placeholder="Why did that fix work?" maxLength={2000} value={question} onChange={(e) => setQuestion(e.target.value)} />
         {pending
           ? <Button type="button" variant="secondary" onClick={() => request.current?.abort()}><Square size={12} /> Stop</Button>
-          : <Button type="submit" variant="secondary" disabled={!question.trim()}>Ask</Button>}
+          : <Button type="submit" variant="secondary" disabled={!question.trim() || !ai.ready}>Ask</Button>}
       </form>
+      <ModelNeeded placement="above" />
     </section>
   )
 }
