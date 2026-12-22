@@ -1,89 +1,97 @@
-import { ArrowRight, Award, CheckCircle2, Clock, Flame, Lock } from 'lucide-react'
-import { motion } from 'motion/react'
+import { Check } from 'lucide-react'
 import { Link } from 'react-router'
 import GettingStarted from '../components/GettingStarted'
-import { Ring } from '../components/visuals'
-import { Badge, Button, Card, Loading, Meter, Page, cn } from '../components/ui'
-import { skillName, useApi, type Attempt, type Dashboard } from '../lib/api'
+import { Button, Difficulty, Loading, Mastery, Meter, Page, cn } from '../components/ui'
+import { skillName, useApi, type Attempt, type Dashboard, type Exercise } from '../lib/api'
 
 export default function DashboardPage() {
   const { data, error } = useApi<Dashboard>('/api/dashboard')
   const { data: attempts } = useApi<Attempt[]>('/api/attempts')
+  const { data: exercises } = useApi<Exercise[]>('/api/exercises')
   if (!data) return <Loading error={error} />
 
   const active = attempts?.find((a) => a.status === 'active')
-  const stats = [
-    { icon: CheckCircle2, label: 'Problems solved', value: data.resolved },
-    { icon: Flame, label: 'Day streak', value: data.streakDays },
-    { icon: Clock, label: 'Minutes practiced', value: data.minutesPracticed },
+  const exercise = exercises?.find((e) => e.id === (active?.exerciseId ?? data.next?.exerciseId))
+  const record = [
+    ['Problems solved', data.resolved],
+    ['Day streak', data.streakDays],
+    ['Minutes practiced', data.minutesPracticed],
   ]
 
   return (
-    <Page title="Dashboard" subtitle={data.completed === 0 ? 'Welcome. Fix something real to start your profile.' : 'Where you are, and what to work on next.'}>
-      <GettingStarted solved={data.resolved > 0} />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-center xl:flex-nowrap xl:justify-start xl:text-left">
-          <Ring value={data.xpIntoLevel / data.xpForLevel} label={String(data.level)} caption="level" />
-          <div>
-            <p className="text-2xl font-bold tabular-nums">{data.xp} XP</p>
-            <p className="text-sm text-muted">{data.xpForLevel - data.xpIntoLevel} XP to level {data.level + 1}</p>
-          </div>
-        </Card>
+    <Page title="Today" subtitle={data.completed === 0 ? 'Welcome. Fix something real to start your profile.' : 'Where you are, and what to work on next.'}>
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        <div className="min-w-0 space-y-10">
+          <article aria-labelledby="next-title">
+            <p className="label text-accent">{active ? 'In progress' : 'Recommended next'}</p>
+            <h2 id="next-title" className="mt-2 font-serif text-2xl leading-tight font-semibold">{active?.title ?? data.next?.title ?? 'No exercises available'}</h2>
+            {exercise && (
+              <p className="mt-2 flex flex-wrap items-center gap-x-4 text-sm text-muted">
+                <span>{exercise.category}</span><Difficulty level={exercise.difficulty} /><span>About {exercise.estimatedMinutes} minutes</span>
+              </p>
+            )}
+            {(active?.ticket ?? exercise?.ticket) && <p className="reading mt-4 border-l-3 border-accent pl-4">{active?.ticket ?? exercise?.ticket}</p>}
+            <p className="mt-4 text-muted">{active ? 'Your environment is still set up.' : data.next?.reason}</p>
+            <Button asChild size="lg" className="mt-4">
+              <Link to={active ? `/attempts/${active.id}` : '/problems'}>{active ? 'Resume the investigation' : 'Open problems'}</Link>
+            </Button>
+          </article>
 
-        <Card className="relative overflow-hidden lg:col-span-2">
-          <div className="absolute -top-16 -right-10 h-48 w-48 rounded-full bg-accent/20 blur-3xl" />
-          <Badge className="bg-accent/15 text-accent">{active ? 'In progress' : 'Recommended next'}</Badge>
-          <h2 className="mt-3 text-2xl font-bold">{active?.title ?? data.next?.title ?? 'No exercises available'}</h2>
-          <p className="mt-1 text-muted">{active ? 'Your environment is still set up.' : data.next?.reason}</p>
-          <Button asChild size="lg" className="mt-5">
-            <Link to={active ? `/attempts/${active.id}` : '/problems'}>
-              {active ? 'Resume' : 'Open problems'} <ArrowRight size={18} />
-            </Link>
-          </Button>
-        </Card>
+          <GettingStarted solved={data.resolved > 0} />
 
-        {stats.map(({ icon: Icon, label, value }, i) => (
-          <motion.div key={label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i }}>
-            <Card className="flex items-center gap-4">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-accent/15 text-accent"><Icon size={20} /></span>
-              <div>
-                <p className="text-2xl font-bold tabular-nums">{value}</p>
-                <p className="text-sm text-muted">{label}</p>
-              </div>
-            </Card>
-          </motion.div>
-        ))}
+          <section aria-labelledby="skills-title">
+            <div className="flex items-baseline justify-between border-b border-ink pb-1">
+              <h2 id="skills-title" className="font-serif text-lg font-semibold">Skills in progress</h2>
+              {data.skills.length > 0 && <Link to="/skills" className="link text-sm">All skills</Link>}
+            </div>
+            {data.skills.length === 0 && <p className="mt-3 text-muted">Skills appear after your first submitted problem.</p>}
+            <ul>
+              {data.skills.slice(0, 5).map((s) => (
+                <li key={s.skill} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_2rem] items-center gap-4 border-b border-line py-2.5">
+                  <span>{skillName(s.skill)}</span>
+                  <Mastery value={s.proficiency} label={skillName(s.skill)} />
+                  <span className="text-right text-muted tabular-nums">{s.proficiency}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
 
-        <Card className="lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-bold">Skills</h2>
-            <Link to="/skills" className="text-sm text-accent hover:underline">Details</Link>
-          </div>
-          {data.skills.length === 0 && <p className="text-sm text-muted">Skills appear after your first submitted problem.</p>}
-          <ul className="space-y-3">
-            {data.skills.slice(0, 5).map((s) => (
-              <li key={s.skill}>
-                <div className="mb-1 flex justify-between text-sm"><span>{skillName(s.skill)}</span><span className="text-muted tabular-nums">{s.proficiency}</span></div>
-                <Meter value={s.proficiency} />
-              </li>
-            ))}
-          </ul>
-        </Card>
-
-        <Card>
-          <h2 className="mb-4 font-bold">Achievements</h2>
-          <ul className="space-y-3">
-            {data.achievements.map((a) => (
-              <li key={a.id} className={cn('flex items-start gap-3', !a.earned && 'opacity-50')}>
-                {a.earned ? <Award size={20} className="mt-0.5 text-warn" /> : <Lock size={20} className="mt-0.5 text-muted" />}
-                <div>
-                  <p className="text-sm font-semibold">{a.title}<span className="sr-only">{a.earned ? ' (earned)' : ' (locked)'}</span></p>
-                  <p className="text-xs text-muted">{a.description}</p>
+        <aside aria-label="Your record" className="space-y-8 lg:border-l lg:border-line lg:pl-8">
+          <section>
+            <p className="label">Your record</p>
+            <p className="mt-2 flex items-baseline justify-between">
+              <span className="font-serif text-2xl font-semibold">Level {data.level}</span>
+              <span className="text-muted tabular-nums">{data.xp} XP</span>
+            </p>
+            <Meter value={(data.xpIntoLevel / data.xpForLevel) * 100} className="mt-2" label={`Progress to level ${data.level + 1}`} />
+            <p className="mt-1 text-sm text-muted">{data.xpForLevel - data.xpIntoLevel} XP to level {data.level + 1}</p>
+            <dl className="mt-4">
+              {record.map(([label, value]) => (
+                <div key={label} className="flex justify-between border-t border-line py-1.5">
+                  <dt className="text-muted">{label}</dt><dd className="font-semibold tabular-nums">{value}</dd>
                 </div>
-              </li>
-            ))}
-          </ul>
-        </Card>
+              ))}
+            </dl>
+          </section>
+
+          <section>
+            <h2 className="label">Achievements</h2>
+            <ul className="mt-3 space-y-3">
+              {data.achievements.map((a) => (
+                <li key={a.id} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2.5">
+                  <span aria-hidden className={cn('mt-0.5 grid h-5 w-5 place-items-center border', a.earned ? 'border-accent bg-accent text-on-accent' : 'border-dashed border-rule')}>
+                    {a.earned && <Check size={13} strokeWidth={3} />}
+                  </span>
+                  <span>
+                    <span className={cn('block leading-snug font-semibold', !a.earned && 'text-muted')}>{a.title}<span className="sr-only">{a.earned ? ' (earned)' : ' (locked)'}</span></span>
+                    <span className="block text-sm leading-snug text-muted">{a.description}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </aside>
       </div>
     </Page>
   )

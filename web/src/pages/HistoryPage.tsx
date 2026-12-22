@@ -1,33 +1,44 @@
 import { Link } from 'react-router'
 import RestoreButton from '../components/RestoreButton'
-import { Badge, Card, Difficulty, Loading, Page, cn } from '../components/ui'
-import { useApi, when, type Attempt } from '../lib/api'
+import { Difficulty, Loading, Page, Section, cn } from '../components/ui'
+import { useApi, type Attempt } from '../lib/api'
+
+const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { timeStyle: 'short' })
 
 export default function HistoryPage() {
   const { data, error, reload } = useApi<Attempt[]>('/api/attempts')
   if (!data) return <Loading error={error} />
+  // A logbook: entries stay in the order the server sends them, gathered under their day.
+  const days = [...new Set(data.map((a) => day(a.startedAt)))]
   return (
     <Page title="History" subtitle="Every attempt, kept on this computer.">
-      {data.length === 0 && <p className="text-muted">No attempts yet.</p>}
-      <ul className="space-y-3">
-        {data.map((a) => (
-          <li key={a.id} style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 84px' }}>
-            <Card className="flex flex-wrap items-center gap-4 py-4">
-              <Difficulty level={a.difficulty} />
-              <div className="min-w-0 flex-1">
-                <Link to={`/attempts/${a.id}`} className="font-semibold hover:text-accent">{a.title}</Link>
-                <p className="text-xs text-muted">{when(a.startedAt)} · {a.environment} · {a.hints.length} hints</p>
-              </div>
-              {a.debrief ? (
-                <Badge className={cn(a.debrief.card.resolved ? 'bg-good/15 text-good' : 'bg-warn/15 text-warn')}>
-                  {a.debrief.card.resolved ? 'Resolved' : 'Unresolved'} · {a.debrief.card.score}
-                </Badge>
-              ) : <Badge>{a.status}</Badge>}
-              {a.needsRestore && <RestoreButton attempt={a} onRestored={reload} />}
-            </Card>
-          </li>
-        ))}
-      </ul>
+      {data.length === 0 && <p className="text-muted">No attempts yet. <Link to="/problems" className="link">Take your first ticket</Link>.</p>}
+      {days.map((date) => (
+        <Section key={date} title={date}>
+          <ul className="divide-y divide-line">
+            {data.filter((a) => day(a.startedAt) === date).map((a) => (
+              <li key={a.id} style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 64px' }} className="grid gap-x-4 gap-y-1 py-3 first:pt-0 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]">
+                <time dateTime={a.startedAt} className="font-mono text-sm leading-6 text-muted">{time(a.startedAt)}</time>
+                <div className="min-w-0">
+                  <Link to={`/attempts/${a.id}`} className="font-serif text-lg leading-6 font-semibold hover:underline">{a.title}</Link>
+                  <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+                    <Difficulty level={a.difficulty} /><span>{a.environment}</span><span>{a.hints.length} hints</span>
+                  </p>
+                </div>
+                <div className="flex items-start gap-3 sm:justify-end">
+                  {a.debrief ? (
+                    <span className={cn('font-semibold whitespace-nowrap', a.debrief.card.resolved ? 'text-good' : 'text-warn')}>
+                      {a.debrief.card.resolved ? 'Resolved' : 'Unresolved'} · <span className="tabular-nums">{a.debrief.card.score}</span>
+                    </span>
+                  ) : <span className="text-muted capitalize">{a.status}</span>}
+                  {a.needsRestore && <RestoreButton attempt={a} onRestored={reload} />}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ))}
     </Page>
   )
 }

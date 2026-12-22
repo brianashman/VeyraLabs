@@ -1,7 +1,7 @@
 import { CheckCircle2, Loader2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { post, request, useApi } from '../lib/api'
-import { Alert, Button, Card } from './ui'
+import { Alert, Button, Section } from './ui'
 
 type Settings = { endpoint: string; model: string; temperature: number; maxTokens: number; timeoutSeconds: number; hasApiKey: boolean }
 
@@ -14,7 +14,7 @@ export default function AiSettingsCard() {
   const [failure, setFailure] = useState('')
   const [notice, setNotice] = useState('')
   useEffect(() => setForm(saved.data), [saved.data])
-  if (!form) return <Card><Alert>{saved.error}</Alert></Card>
+  if (!form) return <Section title="AI model"><Alert>{saved.error}</Alert></Section>
 
   // A blank key field means "keep the saved key".
   const body = () => ({ ...form, apiKey: apiKey || null })
@@ -47,17 +47,16 @@ export default function AiSettingsCard() {
   const remote = !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(form.endpoint.trim())
 
   return (
-    <Card>
-      <h2 className="font-bold">AI model</h2>
-      <p className="mt-1 text-sm text-muted">
+    <Section title="AI model">
+      <p className="max-w-[68ch]">
         LM Studio by default: start its local server. Any OpenAI-compatible endpoint works. A remote one receives your explanations and questions.
       </p>
-      <form onSubmit={save} className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+      <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-3">
         <label className="sm:col-span-3">Endpoint
           <input required type="url" className="mt-1" value={form.endpoint} onChange={(e) => setForm({ ...form, endpoint: e.target.value })} />
         </label>
         {remote && (
-          <p className="rounded-xl border border-warn/40 bg-warn/10 p-3 sm:col-span-3">
+          <p className="note text-sm [--note:var(--warn)] sm:col-span-3">
             This endpoint is not on this computer. Your explanations and tutor questions will be sent to it, so leave out anything private.
             {form.endpoint.trim().toLowerCase().startsWith('http:') && ' It also uses plain http, so they and any API key travel unencrypted.'}
           </p>
@@ -88,6 +87,6 @@ export default function AiSettingsCard() {
         <Alert>{failure}</Alert>
         {notice && <p role="status" className="flex items-center gap-2 text-sm text-good"><CheckCircle2 size={16} /> {notice}</p>}
       </div>
-    </Card>
+    </Section>
   )
 }

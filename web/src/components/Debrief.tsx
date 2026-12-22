@@ -1,8 +1,8 @@
-import { Loader2, Send, Sparkles, Square } from 'lucide-react'
+import { Loader2, Square } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { post, type Attempt, type Review } from '../lib/api'
-import { Alert, Button, Card, Meter } from './ui'
+import { Alert, Button, cn } from './ui'
 
 /** The model's view of the written explanation. The machine checks above stay authoritative. */
 export function ExplanationReview({ attempt, onReviewed }: { attempt: Attempt; onReviewed: (review: Review) => void }) {
@@ -26,17 +26,22 @@ export function ExplanationReview({ attempt, onReviewed }: { attempt: Attempt; o
   const review = attempt.review
 
   return (
-    <Card>
-      <h2 className="flex items-center gap-2 text-sm font-bold"><Sparkles size={16} className="text-accent" /> AI feedback on your explanation</h2>
-      {!review && !busy && <p className="mt-1 text-xs text-muted">Graded by your local model. It never changes your score.</p>}
+    <section aria-labelledby="review-title" className="mt-7 border-t border-ink pt-4">
+      <h2 id="review-title" className="font-serif text-lg font-semibold">AI feedback on your explanation</h2>
+      {!review && !busy && <p className="text-sm text-muted">Graded by your local model. It never changes your score.</p>}
       {review && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3 space-y-2 text-sm">
-          <div className="flex items-center justify-between"><b>{review.verdict}</b><span className="text-muted tabular-nums">{review.causeScore}/4</span></div>
-          <Meter value={review.causeScore * 25} />
-          {review.strengths && <p><b className="text-good">Good.</b> {review.strengths}</p>}
-          {review.gaps && <p><b className="text-warn">Missing.</b> {review.gaps}</p>}
-          {review.nextStep && <p><b className="text-accent">Try next.</b> {review.nextStep}</p>}
-          <p className="text-xs text-muted">{review.model}. A model can be wrong: check it against the root cause.</p>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-2 space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <b>{review.verdict}</b>
+            <span className="flex items-center gap-2 text-sm text-muted tabular-nums">
+              <span className="flex gap-0.5" aria-hidden>{[1, 2, 3, 4].map((i) => <span key={i} className={cn('h-2.5 w-5 bg-line', i <= review.causeScore && 'bg-accent')} />)}</span>
+              {review.causeScore}/4<span className="sr-only"> for the cause</span>
+            </span>
+          </div>
+          {review.strengths && <p className="note font-serif [--note:var(--good)]"><b className="font-sans text-good">Good.</b> {review.strengths}</p>}
+          {review.gaps && <p className="note font-serif [--note:var(--warn)]"><b className="font-sans text-warn">Missing.</b> {review.gaps}</p>}
+          {review.nextStep && <p className="note font-serif [--note:var(--accent)]"><b className="font-sans text-accent">Try next.</b> {review.nextStep}</p>}
+          <p className="text-sm text-muted">{review.model}. A model can be wrong: check it against the root cause.</p>
         </motion.div>
       )}
       <Alert>{failure}</Alert>
@@ -48,14 +53,14 @@ export function ExplanationReview({ attempt, onReviewed }: { attempt: Attempt; o
           </>
         ) : <Button size="sm" variant="secondary" onClick={run}>{review ? 'Grade again' : 'Grade my explanation'}</Button>}
       </div>
-    </Card>
+    </section>
   )
 }
 
 // Models often answer in Markdown. Only code and bold are styled; everything else stays as written, never as HTML.
 const formatted = (text: string) => text.split(/(```[\s\S]*?```|`[^`\n]+`|\*\*[^*\n]+\*\*)/).map((part, i) =>
-  part.startsWith('```') && part.length >= 6 ? <code key={i} className="my-1 block overflow-x-auto rounded-lg bg-bg p-2 font-mono text-xs">{part.replace(/^```\w*\n?|\n?```$/g, '')}</code>
-    : part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={i} className="rounded bg-bg px-1 text-[0.85em]">{part.slice(1, -1)}</code>
+  part.startsWith('```') && part.length >= 6 ? <code key={i} className="my-1 block overflow-x-auto bg-sunk p-2 font-mono text-xs whitespace-pre">{part.replace(/^```\w*\n?|\n?```$/g, '')}</code>
+    : part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={i} className="bg-sunk px-1">{part.slice(1, -1)}</code>
     : part.startsWith('**') && part.endsWith('**') && part.length > 4 ? <b key={i}>{part.slice(2, -2)}</b> : part)
 
 /** Follow-up questions after submission, streamed as the model writes. */
@@ -104,22 +109,23 @@ export function TutorChat({ attempt, onAnswered }: { attempt: Attempt; onAnswere
     ...(pending ? [{ role: 'user', content: pending.question }, { role: 'assistant', content: pending.answer || '…' }] : []),
   ]
   return (
-    <Card>
-      <h2 className="text-sm font-bold">Ask the tutor</h2>
-      <div ref={log} className="mt-2 max-h-80 space-y-2 overflow-y-auto" aria-live="polite">
+    <section aria-labelledby="tutor-title" className="mt-7 border-t border-ink pt-4">
+      <h2 id="tutor-title" className="font-serif text-lg font-semibold">Ask the tutor</h2>
+      <div ref={log} className="mt-2 max-h-96 space-y-4 overflow-y-auto empty:hidden" aria-live="polite">
         {messages.map((m, i) => (
-          <p key={i} className={m.role === 'user' ? 'ml-8 rounded-xl bg-accent/15 p-3 text-sm' : 'mr-4 rounded-xl bg-raised p-3 text-sm whitespace-pre-wrap'}>
-            {m.role === 'user' ? m.content : formatted(m.content)}
-          </p>
+          <div key={i} className={cn('border-l-3 pl-3', m.role === 'user' ? 'border-line' : 'border-accent')}>
+            <p className="label">{m.role === 'user' ? 'You' : 'Tutor'}</p>
+            <p className={cn('whitespace-pre-wrap', m.role !== 'user' && 'font-serif leading-relaxed')}>{m.role === 'user' ? m.content : formatted(m.content)}</p>
+          </div>
         ))}
       </div>
       <Alert>{failure}</Alert>
-      <form onSubmit={ask} className="mt-2 flex gap-2">
+      <form onSubmit={ask} className="mt-3 flex gap-2">
         <input aria-label="Question for the tutor" placeholder="Why did that fix work?" maxLength={2000} value={question} onChange={(e) => setQuestion(e.target.value)} />
         {pending
-          ? <Button type="button" variant="secondary" onClick={() => request.current?.abort()} aria-label="Stop"><Square size={14} /></Button>
-          : <Button type="submit" disabled={!question.trim()} aria-label="Send"><Send size={14} /></Button>}
+          ? <Button type="button" variant="secondary" onClick={() => request.current?.abort()}><Square size={12} /> Stop</Button>
+          : <Button type="submit" variant="secondary" disabled={!question.trim()}>Ask</Button>}
       </form>
-    </Card>
+    </section>
   )
 }

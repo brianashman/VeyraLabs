@@ -1,9 +1,8 @@
-import { ArrowRight, CheckCircle2, Circle, X } from 'lucide-react'
-import { motion } from 'motion/react'
+import { Check, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useApi, type Lab } from '../lib/api'
-import { Card, cn } from './ui'
+import { cn } from './ui'
 
 const KEY = 'veyralabs.welcome-dismissed'
 
@@ -24,28 +23,29 @@ export default function GettingStarted({ solved }: { solved: boolean }) {
   if (dismissed || !labs.data || steps.every((s) => s.done)) return null
 
   return (
-    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="mb-4">
-      <Card className="border-accent/40">
-        <div className="flex items-start justify-between">
-          <h2 className="font-bold">Getting started <span className="ml-1 text-sm font-normal text-muted">{steps.filter((s) => s.done).length} of {steps.length}</span></h2>
-          <button aria-label="Hide getting started" className="cursor-pointer text-muted hover:text-ink"
-            onClick={() => { localStorage.setItem(KEY, 'yes'); setDismissed(true) }}><X size={16} /></button>
-        </div>
-        <ol className="mt-3 grid gap-3 md:grid-cols-3">
-          {steps.map((step) => (
-            <li key={step.title}>
-              <Link to={step.to} className="group flex h-full gap-3 rounded-xl bg-raised p-3 transition-colors hover:bg-accent/15">
-                {step.done ? <CheckCircle2 size={20} className="shrink-0 text-good" /> : <Circle size={20} className="shrink-0 text-muted" />}
-                <span className="min-w-0 flex-1">
-                  <span className={cn('block text-sm font-semibold', step.done && 'text-muted line-through')}>{step.title}</span>
-                  <span className="block text-xs text-muted">{step.detail}</span>
-                </span>
-                <ArrowRight size={16} className="shrink-0 self-center text-muted group-hover:text-accent" />
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </Card>
-    </motion.div>
+    <section aria-labelledby="start-title">
+      <div className="flex items-center justify-between border-b border-ink pb-1">
+        <h2 id="start-title" className="font-serif text-lg font-semibold">
+          Getting started <span className="ml-1 font-sans text-sm font-normal text-muted">{steps.filter((s) => s.done).length} of {steps.length}</span>
+        </h2>
+        <button aria-label="Hide getting started" className="cursor-pointer p-1 text-muted hover:text-ink"
+          onClick={() => { localStorage.setItem(KEY, 'yes'); setDismissed(true) }}><X size={16} /></button>
+      </div>
+      <ol>
+        {steps.map((step, i) => (
+          <li key={step.title} className="border-b border-line">
+            <Link to={step.to} className="group grid grid-cols-[1.75rem_minmax(0,1fr)] items-baseline gap-2 py-2.5 hover:bg-sunk">
+              <span className={cn('font-serif text-lg', step.done ? 'text-good' : 'text-muted')}>
+                {step.done ? <><Check size={17} strokeWidth={3} aria-hidden className="inline" /><span className="sr-only">Done: </span></> : `${i + 1}.`}
+              </span>
+              <span>
+                <span className={cn('block font-semibold group-hover:underline', step.done && 'text-muted line-through')}>{step.title}</span>
+                <span className="block text-sm text-muted">{step.detail}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }

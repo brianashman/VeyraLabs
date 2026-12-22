@@ -1,10 +1,10 @@
-import { CheckCircle2, Lightbulb, Loader2, XCircle } from 'lucide-react'
+import { Check, Loader2, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Terminal from '../components/Terminal'
-import { Celebration, Ring } from '../components/visuals'
-import { Alert, Badge, Button, Card, Difficulty, Loading, Modal, cn } from '../components/ui'
+import { Celebration } from '../components/visuals'
+import { Alert, Badge, Button, Difficulty, Loading, Modal, cn } from '../components/ui'
 import { post, skillName, useApi, type Attempt } from '../lib/api'
 import RestoreButton from '../components/RestoreButton'
 import { ExplanationReview, TutorChat } from '../components/Debrief'
@@ -52,50 +52,52 @@ export default function AttemptPage() {
   const card = attempt.debrief?.card
 
   return (
-    <main className="flex h-screen min-h-[640px] flex-col gap-4 p-4 lg:flex-row">
+    <main id="main" className="flex flex-col lg:h-[calc(100vh-var(--masthead))] lg:min-h-[600px] lg:flex-row">
       {celebrate && <Celebration />}
-      <section className="flex min-h-0 flex-col gap-3 overflow-y-auto pr-1 lg:w-[360px] lg:shrink-0 xl:w-[430px]">
-        <Card>
-          <div className="flex flex-wrap items-center gap-2">
-            <Difficulty level={attempt.difficulty} />
-            <Badge className={attempt.labId ? 'bg-good/15 text-good' : 'bg-warn/15 text-warn'}>{attempt.environment}</Badge>
-            {active ? <Timer since={attempt.startedAt} /> : <Badge>{attempt.status}</Badge>}
-          </div>
-          <h1 className="mt-3 text-xl font-bold">{attempt.title}</h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted">{attempt.ticket}</p>
-        </Card>
+      <section aria-label="Worksheet" className="min-h-0 bg-surface px-5 py-6 sm:px-7 lg:w-[27rem] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-line xl:w-[32rem]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Difficulty level={attempt.difficulty} />
+          <Badge className={attempt.labId ? 'border-good/60 text-good' : 'border-warn/60 text-warn'}>{attempt.environment}</Badge>
+          {active ? <Timer since={attempt.startedAt} /> : <Badge className="ml-auto capitalize">{attempt.status}</Badge>}
+        </div>
+        <h1 className="mt-3 font-serif text-2xl leading-tight font-semibold">{attempt.title}</h1>
+        <div className="mt-4 border-y border-ink py-4">
+          <p className="label mb-1">The ticket</p>
+          <p className="reading">{attempt.ticket}</p>
+        </div>
 
         {attempt.debrief && card && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-            <Card className={cn(card.resolved ? 'border-good/50' : 'border-warn/50')}>
-              <div className="flex items-center gap-4">
-                <Ring value={card.score / 100} size={104} label={String(card.score)} caption="score" />
-                <div>
-                  <h2 className="text-lg font-bold">{card.resolved ? 'Resolved' : 'Not resolved yet'}</h2>
-                  <p className="text-sm text-muted">{card.xp > 0 ? `+${card.xp} XP` : 'No XP this time. It will be worth another try.'}</p>
-                </div>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <div className="mt-6 flex items-end justify-between gap-4">
+              <div>
+                <h2 className={cn('font-serif text-xl font-semibold', card.resolved ? 'text-good' : 'text-warn')}>{card.resolved ? 'Resolved' : 'Not resolved yet'}</h2>
+                <p className="text-muted">{card.xp > 0 ? `+${card.xp} XP` : 'No XP this time. It will be worth another try.'}</p>
               </div>
-              <ul className="mt-4 space-y-2">
-                {card.checks.map((c, i) => (
-                  <motion.li key={c.id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.08 }} className="flex gap-2 text-sm">
-                    {c.passed ? <CheckCircle2 size={18} className="shrink-0 text-good" /> : <XCircle size={18} className="shrink-0 text-bad" />}
-                    <span>{c.label}<span className="sr-only">{c.passed ? ': passed' : ': failed'}</span>{c.collateral && <span className="text-muted"> · side effect</span>}</span>
-                  </motion.li>
-                ))}
-              </ul>
-              <dl className="mt-4 space-y-1 border-t border-line pt-3 text-sm">
-                {card.breakdown.map((b) => (
-                  <div key={b.label} className="flex justify-between gap-3"><dt className="text-muted">{b.label}</dt><dd className="tabular-nums">{b.points > 0 ? '+' : ''}{b.points}</dd></div>
-                ))}
-              </dl>
-              <h3 className="mt-4 text-sm font-bold">Root cause</h3>
-              <p className="mt-1 text-sm leading-relaxed text-muted">{attempt.debrief.rootCause}</p>
-              <h3 className="mt-4 text-sm font-bold">Your explanation</h3>
-              <p className="mt-1 text-sm whitespace-pre-wrap text-muted">{attempt.explanation}</p>
-              <h3 className="mt-4 text-sm font-bold">What this trained</h3>
-              <ul className="mt-1 list-disc pl-5 text-sm text-muted">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
-              <div className="mt-3 flex flex-wrap gap-2">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
-            </Card>
+              <p className="shrink-0 font-serif leading-none"><span className="text-5xl font-semibold tabular-nums">{card.score}</span><span className="text-muted"> / 100</span><span className="sr-only"> score</span></p>
+            </div>
+
+            <h3 className="label mt-6 border-b border-line pb-1">Checked on the machine</h3>
+            <ul>
+              {card.checks.map((c, i) => (
+                <motion.li key={c.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 + i * 0.06 }} className="flex gap-2.5 border-b border-line py-2">
+                  {c.passed ? <Check size={18} strokeWidth={3} aria-hidden className="mt-0.5 shrink-0 text-good" /> : <X size={18} strokeWidth={3} aria-hidden className="mt-0.5 shrink-0 text-bad" />}
+                  <span>{c.label}<span className="sr-only">{c.passed ? ': passed' : ': failed'}</span>{c.collateral && <span className="text-muted"> · side effect</span>}</span>
+                </motion.li>
+              ))}
+            </ul>
+            <dl className="mt-3 text-sm">
+              {card.breakdown.map((b) => (
+                <div key={b.label} className="flex justify-between gap-3 py-0.5"><dt className="text-muted">{b.label}</dt><dd className="tabular-nums">{b.points > 0 ? '+' : ''}{b.points}</dd></div>
+              ))}
+            </dl>
+
+            <h3 className="mt-7 font-serif text-lg font-semibold">What was wrong</h3>
+            <p className="reading mt-1">{attempt.debrief.rootCause}</p>
+            <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
+            <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
+            <h3 className="mt-6 font-serif text-lg font-semibold">What this trained</h3>
+            <ul className="mt-1 list-disc pl-5">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
+            <div className="mt-3 flex flex-wrap gap-1.5">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
           </motion.div>
         )}
 
@@ -107,62 +109,65 @@ export default function AttemptPage() {
         )}
 
         {active && (
-          <>
-            <Card>
-              <label className="text-sm font-bold" htmlFor="hypothesis">Your hypothesis</label>
-              <p className="text-xs text-muted">What do you suspect, and why? Required before the first hint.</p>
-              <textarea id="hypothesis" className="mt-2" rows={3} value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} />
+          <ol className="mt-6">
+            <Step number={1} done={!!attempt.hypothesis} title="Form a hypothesis" htmlFor="hypothesis"
+              help="What do you suspect, and why? Required before the first hint.">
+              <textarea id="hypothesis" rows={3} value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} />
               <Button size="sm" variant="secondary" className="mt-2" disabled={!!busy || hypothesis.trim().length < 20 || hypothesis === attempt.hypothesis}
                 onClick={() => act('hypothesis', 'hypothesis', { text: hypothesis })}>
                 {attempt.hypothesis && hypothesis === attempt.hypothesis ? 'Saved' : 'Save hypothesis'}
               </Button>
-            </Card>
+            </Step>
 
-            <Card>
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold">Hints <span className="font-normal text-muted">{attempt.hints.length}/{attempt.hintCount} · −10 points each</span></h2>
-                <Button size="sm" variant="secondary" disabled={!!busy || !attempt.hypothesis || attempt.hints.length >= attempt.hintCount}
-                  onClick={() => act('hint', 'hints')}>
-                  <Lightbulb size={14} /> Get a hint
-                </Button>
-              </div>
+            <Step number={2} title="Investigate and repair" help="Work in the terminal. A hint is there if you stall.">
               <AnimatePresence>
                 {attempt.hints.map((h) => (
-                  <motion.p key={h.level} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mt-3 rounded-xl bg-raised p-3 text-sm">
-                    <b className="text-accent">Hint {h.level}.</b> {h.text}
+                  <motion.p key={h.level} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="note mb-2 overflow-hidden font-serif [--note:var(--accent)]">
+                    <b className="font-sans text-sm text-accent">Hint {h.level}.</b> {h.text}
                   </motion.p>
                 ))}
               </AnimatePresence>
-            </Card>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button size="sm" variant="secondary" disabled={!!busy || !attempt.hypothesis || attempt.hints.length >= attempt.hintCount}
+                  onClick={() => act('hint', 'hints')}>
+                  Get a hint
+                </Button>
+                <span className="text-sm text-muted">{attempt.hints.length} of {attempt.hintCount} used · −10 points each</span>
+              </div>
+            </Step>
 
-            <Card>
-              <label className="text-sm font-bold" htmlFor="explanation">Submit your fix</label>
-              <p className="text-xs text-muted">Explain the cause and what you changed. The machine is then checked.</p>
-              <textarea id="explanation" className="mt-2" rows={4} value={explanation} onChange={(e) => setExplanation(e.target.value)} />
-              <div className="mt-2 flex gap-2">
+            <Step number={3} title="Explain and check" htmlFor="explanation" help="Explain the cause and what you changed. The machine is then checked." last>
+              <textarea id="explanation" rows={5} value={explanation} onChange={(e) => setExplanation(e.target.value)} />
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <Button disabled={!!busy || explanation.trim().length < 20} onClick={() => act('submit', 'submit', { text: explanation })}>
                   {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Checking…</> : 'Check my work'}
                 </Button>
                 <Button variant="ghost" disabled={!!busy} onClick={() => setAbandoning(true)}>Give up</Button>
               </div>
-            </Card>
-          </>
+            </Step>
+          </ol>
         )}
 
-        <Alert>{failure}</Alert>
-        {attempt.needsRestore && <RestoreButton attempt={attempt} onRestored={setData} />}
-        {!active && !attempt.labId && (
-          <div className="grid grid-cols-2 gap-2">
-            <Button disabled={!!busy} onClick={() => replay(null)}>New variation</Button>
-            <Button variant="secondary" disabled={!!busy} onClick={() => replay(attempt.seed)}>Replay this one</Button>
-          </div>
-        )}
-        {!active && <Button asChild variant="secondary"><Link to="/problems">Back to problems</Link></Button>}
+        <div className="mt-6 space-y-3 empty:hidden">
+          <Alert>{failure}</Alert>
+          {attempt.needsRestore && <RestoreButton attempt={attempt} onRestored={setData} />}
+          {!active && (
+            <div className="flex flex-wrap gap-2">
+              {!attempt.labId && (
+                <>
+                  <Button disabled={!!busy} onClick={() => replay(null)}>New variation</Button>
+                  <Button variant="secondary" disabled={!!busy} onClick={() => replay(attempt.seed)}>Replay this one</Button>
+                </>
+              )}
+              <Button asChild variant="ghost"><Link to="/problems">Back to problems</Link></Button>
+            </div>
+          )}
+        </div>
       </section>
 
-      <section className="min-h-[360px] flex-1">
+      <section aria-label="Terminal" className="h-[30rem] min-w-0 lg:h-auto lg:flex-1">
         {attempt.environmentAvailable ? <Terminal attemptId={attempt.id} /> : (
-          <Card className="grid h-full place-items-center text-center text-muted">This environment has ended.</Card>
+          <div className="grid h-full place-items-center bg-sunk p-6 text-center font-serif text-muted italic">This environment has ended.</div>
         )}
       </section>
 
@@ -177,6 +182,27 @@ export default function AttemptPage() {
   )
 }
 
+/** One stage of an exercise, numbered down the margin like a worksheet. */
+function Step({ number, title, help, htmlFor, done, last, children }:
+  { number: number; title: string; help: string; htmlFor?: string; done?: boolean; last?: boolean; children: ReactNode }) {
+  const Title = htmlFor ? 'label' : 'p'
+  return (
+    <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3">
+      <div aria-hidden className="flex flex-col items-center">
+        <span className={cn('grid h-8 w-8 shrink-0 place-items-center border font-serif font-semibold', done ? 'border-accent bg-accent text-on-accent' : 'border-ink')}>
+          {done ? <Check size={16} strokeWidth={3} /> : number}
+        </span>
+        {!last && <span className="w-px flex-1 bg-line" />}
+      </div>
+      <div className="min-w-0 pb-7">
+        <Title htmlFor={htmlFor} className="block font-serif text-lg leading-8 font-semibold">{title}{done && <span className="sr-only"> (done)</span>}</Title>
+        <p className="mb-2 text-sm text-muted">{help}</p>
+        {children}
+      </div>
+    </li>
+  )
+}
+
 function Timer({ since }: { since: string }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
@@ -184,5 +210,5 @@ function Timer({ since }: { since: string }) {
     return () => clearInterval(timer)
   }, [])
   const seconds = Math.max(0, Math.floor((now - Date.parse(since)) / 1000))
-  return <Badge className="ml-auto tabular-nums">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</Badge>
+  return <span className="ml-auto font-mono text-sm text-muted tabular-nums"><span className="sr-only">Time on this problem </span>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span>
 }
