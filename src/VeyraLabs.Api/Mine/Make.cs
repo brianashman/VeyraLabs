@@ -86,7 +86,7 @@ public static class Expect
     public static CheckSpec LabUserUnlocked(string label) => Check("user_unlocked", label);
     public static CheckSpec LabUserNotExpired(string label) => Check("user_not_expired", label);
     public static CheckSpec LabUserHasBash(string label) => Check("user_shell_bash", label);
-    public static CheckSpec LabUserInGroup(string label) => Check("user_in_group", label);
+    public static CheckSpec LabUserInGroup(string label) => Check("lab_user_in_group", label);
 
     public static CheckSpec Keep(this CheckSpec check) => check with { Collateral = true };
 
