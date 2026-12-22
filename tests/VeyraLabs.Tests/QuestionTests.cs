@@ -60,7 +60,7 @@ public sealed class QuestionTests : IDisposable
         var right = QuestionBank.All.Single(q => q.Id == asked.Id).Answer;
 
         var first = await Answer(asked.Id, right);
-        Assert.True(first.Correct && first.After > first.Before);
+        Assert.True(first.Correct && first.After >= first.Before);
         // The same question again teaches nothing more.
         var again = await Answer(asked.Id, right);
         Assert.Equal(first.After, again.After);
@@ -83,11 +83,21 @@ public sealed class QuestionTests : IDisposable
     }
 
     [Fact]
-    public void A_hint_halves_what_a_right_answer_adds()
+    public void A_skill_is_the_share_of_everything_that_practises_it()
     {
-        int After(bool hinted) => Scoring.Skills([], new ExerciseLibrary(),
-            [new("q", "storage", 2, true, DateTimeOffset.UtcNow, "", "", "", "built-in", hinted)]).Single().Proficiency;
-        Assert.Equal((5, 2), (After(false), After(true)));
+        var library = new ExerciseLibrary();
+        var bank = QuestionBank.All.Where(q => q.Skill == "storage").ToArray();
+        QuestionAnswer Answered(Question q, bool correct, bool hinted = false) =>
+            new(q.Id, q.Skill, q.Difficulty, correct, DateTimeOffset.UtcNow, q.Prompt, "", q.Answer, "built-in", hinted);
+        SkillState After(params QuestionAnswer[] answers) => Scoring.Skills([], library, answers).Single();
+
+        var all = After([.. bank.Select(q => Answered(q, true))]);
+        Assert.Equal((100, bank.Length, bank.Length), (all.Proficiency, all.Known, all.Bank));
+        Assert.Equal(100 / bank.Length, After(Answered(bank[0], true)).Proficiency);
+        Assert.Equal(100 / bank.Length / 2, After(Answered(bank[0], true, hinted: true)).Proficiency);
+        // Answering it again adds nothing, and getting it wrong takes it back.
+        Assert.Equal(100 / bank.Length, After(Answered(bank[0], true), Answered(bank[0], true)).Proficiency);
+        Assert.Equal(0, After(Answered(bank[0], true), Answered(bank[0], false)).Proficiency);
     }
 
     [Fact]
