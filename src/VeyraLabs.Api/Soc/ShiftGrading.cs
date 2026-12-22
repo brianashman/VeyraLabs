@@ -60,7 +60,7 @@ public static class ShiftGrading
             var real = facts.Real.Contains(alert);
             var verdict = shift.Decisions[alert.Id].Verdict;
             missed |= real && verdict != Escalate;
-            var why = real ? "This is part of an intrusion."
+            var why = real ? "This is part of an attack."
                 : facts.Real.Length > 0 ? "This is not part of the intrusion found in the same logs."
                 : "This was harmless activity that looks like an attack.";
             results.Add(new($"alert-{alert.Id}", $"Alert {alert.Id}: {alert.Title} at {file.Organization}", verdict == (real ? Escalate : Close),

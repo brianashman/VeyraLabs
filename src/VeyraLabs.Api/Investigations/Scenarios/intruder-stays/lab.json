@@ -1,0 +1,11 @@
+{
+  "id": "intruder-stays",
+  "title": "Processes at night",
+  "teaser": "Monitoring flagged unusual programs running on the remote desktop server overnight. What was done, and by whom?",
+  "difficulty": 3,
+  "minutes": 25,
+  "skills": ["log-analysis", "authentication", "incident-response"],
+  "employees": 8,
+  "days": 3,
+  "intruder": ["q-compromised-account", "q-operator-address"]
+}

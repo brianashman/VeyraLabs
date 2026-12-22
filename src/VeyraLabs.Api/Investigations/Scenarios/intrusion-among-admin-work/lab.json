@@ -1,0 +1,11 @@
+{
+  "id": "intrusion-among-admin-work",
+  "title": "Two people running commands",
+  "teaser": "Command alerts fired on the remote desktop server over a couple of days. Which of them matter?",
+  "difficulty": 3,
+  "minutes": 35,
+  "skills": ["log-analysis", "authentication", "incident-response"],
+  "employees": 12,
+  "days": 7,
+  "intruder": ["q-compromised-account", "q-attacker-address", "q-operator-address"]
+}

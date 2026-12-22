@@ -1,0 +1,11 @@
+{
+  "id": "spray-that-failed",
+  "title": "Knocking on the remote desktop port",
+  "teaser": "Monitoring saw repeated connections to the remote desktop port over two evenings. Did anyone get in?",
+  "difficulty": 2,
+  "minutes": 20,
+  "skills": ["log-analysis", "authentication", "incident-response"],
+  "employees": 10,
+  "days": 5,
+  "intruder": ["q-attacker-address"]
+}

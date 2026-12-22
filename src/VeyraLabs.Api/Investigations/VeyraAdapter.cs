@@ -22,7 +22,8 @@ public sealed class VeyraAdapter : IInvestigationSource
         var questions = made.Questions.Select(q => new CaseQuestion(q.Id, q.Prompt, q.AnswerType,
             [.. q.Options.Select(o => new CaseOption(o.Id, o.Text))], [.. q.Hints], q.Answer, q.Explanation, [.. q.EvidenceRecordIds])).ToArray();
         var file = new CaseFile(made.Briefing, made.Organization, made.DnsDomain, made.TimeZone, made.WindowStart, made.Days,
-            $"{made.Summary}\n\n{made.Background}", [.. made.Objectives], questions);
+            $"{made.Summary}\n\n{made.Background}", [.. made.Objectives], questions,
+            made.MaliciousRecordIds.IsDefaultOrEmpty ? null : [.. made.MaliciousRecordIds]);
         // Records arrive already in one timeline across all sources.
         var events = made.Records.Select(r => new LogEvent(r.Id, r.Time, r.Source, r.Host, r.EventId,
             Summary(r), [.. r.Fields.Select(f => new LogField(f.Name, f.Value))])).ToArray();

@@ -46,7 +46,7 @@ public sealed class SocTests : IDisposable
             }
             if (facts.Real.Length == 0) continue;
             work[one.Id] = new([.. facts.Real.Select(a => new Pin(a.Records[0], "Part of it"))],
-                facts.Addresses[0], facts.Accounts[0], facts.Real[0].Host);
+                facts.Addresses.FirstOrDefault() ?? "", facts.Accounts.FirstOrDefault() ?? "", facts.Real[0].Host);
         }
         return (new(decisions, work), real, harmless);
     }

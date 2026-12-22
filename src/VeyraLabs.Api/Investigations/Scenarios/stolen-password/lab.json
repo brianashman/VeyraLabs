@@ -1,0 +1,11 @@
+{
+  "id": "stolen-password",
+  "title": "A sign-in in the small hours",
+  "teaser": "An alert fired on the remote desktop server overnight. Who signed in, and should they have?",
+  "difficulty": 2,
+  "minutes": 20,
+  "skills": ["log-analysis", "authentication", "incident-response"],
+  "employees": 8,
+  "days": 3,
+  "intruder": ["q-compromised-account", "q-operator-address"]
+}
