@@ -5,7 +5,9 @@ import { post, request } from '../lib/api'
 import ConfirmButton from './ConfirmButton'
 import { Alert, Button, Modal, cn } from './ui'
 
-export type Vm = { id: string; name: string; running: boolean; openProblems: number; problem: string }
+export type Vm = { id: string; name: string; running: boolean; openProblems: number; problem: string; shutsDownAt: string | null }
+
+const wantsNotice = () => typeof Notification !== 'undefined' && Notification.permission === 'granted' && localStorage.getItem('veyralabs.notify') === 'on'
 
 /** How many lab VMs are on, on every page, and a way into each one for free experimenting. */
 export default function VmSwitch() {
@@ -13,13 +15,21 @@ export default function VmSwitch() {
   const [open, setOpen] = useState(false)
 
   const reload = useCallback(() => {
-    if (!document.hidden) request<Vm[]>('/api/vms').then(setVms, () => {})
+    // In a background tab it only looks when it may have to say something.
+    if (!document.hidden || wantsNotice()) request<Vm[]>('/api/vms').then(setVms, () => {})
   }, [])
   useEffect(() => {
     reload()
     const timer = setInterval(reload, open ? 3000 : 15000)
     return () => clearInterval(timer)
   }, [reload, open])
+
+  const closing = vms.filter((v) => v.running && v.shutsDownAt)
+  const closingIds = closing.map((v) => v.id).join()
+  useEffect(() => {
+    if (closingIds && document.hidden && wantsNotice())
+      new Notification('An idle VM is about to shut down', { body: 'Open VeyraLabs to keep it on.', tag: 'veyralabs.idle' })
+  }, [closingIds])
 
   if (!vms.length) return null
   const running = vms.filter((v) => v.running).length
@@ -39,6 +49,17 @@ export default function VmSwitch() {
         <Server size={16} aria-hidden className={cn(running && 'text-good')} />
         {label}
       </button>
+
+      {closing.length > 0 && (
+        <div role="alert" className="appear fixed bottom-4 left-4 z-50 w-[min(24rem,calc(100vw-2rem))] border border-l-4 border-rule border-l-warn bg-surface p-4">
+          {closing.map((vm) => (
+            <div key={vm.id} className="flex items-center justify-between gap-3">
+              <p className="min-w-0 text-sm"><b>{vm.name}</b> is idle and shuts down at {new Date(vm.shutsDownAt!).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p>
+              <Button size="sm" variant="secondary" onClick={() => void post(`/api/vms/${vm.id}/keep`).then(reload, () => {})}>Keep on</Button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <Modal open={open} onClose={() => setOpen(false)} title="Lab VMs" description="Experiment freely on a VM, outside any problem.">
         <ul className="divide-y divide-line border-y border-line">

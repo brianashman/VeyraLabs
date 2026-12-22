@@ -11,20 +11,29 @@ namespace VeyraLabs.Api;
 /// <summary>Owns live terminals, one per browser connection, and sends their output in order.</summary>
 public sealed class TerminalRegistry(IHubContext<TerminalHub> hub)
 {
-    private readonly ConcurrentDictionary<string, (ITerminalSession Session, ChannelWriter<string?> Output)> _sessions = new();
+    private readonly ConcurrentDictionary<string, (ITerminalSession Session, ChannelWriter<string?> Output, string? LabId)> _sessions = new();
 
-    public async Task OpenAsync(string connectionId, ILab lab, int columns, int rows, CancellationToken cancel)
+    /// <summary>Whether a live terminal is on this VM.</summary>
+    public bool InUse(string labId) => _sessions.Values.Any(s => s.LabId == labId);
+
+    public async Task OpenAsync(string connectionId, ILab lab, int columns, int rows, CancellationToken cancel, string? labId = null)
     {
         Close(connectionId);
         var channel = Channel.CreateUnbounded<string?>(new UnboundedChannelOptions { SingleReader = true });
         var session = await lab.OpenTerminalAsync(columns, rows,
             text => channel.Writer.TryWrite(text), () => channel.Writer.TryWrite(null), cancel);
-        _sessions[connectionId] = (session, channel.Writer);
+        _sessions[connectionId] = (session, channel.Writer, labId);
         _ = Task.Run(async () =>
         {
             await foreach (var text in channel.Reader.ReadAllAsync())
             {
-                if (text is null) await hub.Clients.Client(connectionId).SendAsync("closed");
+                if (text is null)
+                {
+                    // An ended shell no longer keeps its VM in use.
+                    if (_sessions.TryGetValue(connectionId, out var ended) && ended.Session == session)
+                        _sessions.TryUpdate(connectionId, ended with { LabId = null }, ended);
+                    await hub.Clients.Client(connectionId).SendAsync("closed");
+                }
                 else await hub.Clients.Client(connectionId).SendAsync("output", text);
             }
         });
@@ -49,11 +58,11 @@ public sealed class TerminalHub(TerminalRegistry terminals, AttemptService attem
         try
         {
             // "lab:<id>" is a free terminal on a VM, outside any problem.
-            var target = attemptId.StartsWith("lab:", StringComparison.Ordinal)
-                ? new SandboxLab(labs, VmApi.Find(store, attemptId[4..]))
-                : attempts.Terminal(attemptId);
+            var free = attemptId.StartsWith("lab:", StringComparison.Ordinal);
+            var target = free ? new SandboxLab(labs, VmApi.Find(store, attemptId[4..])) : attempts.Terminal(attemptId);
+            var labId = free ? attemptId[4..] : store.FindAttempt(attemptId)?.LabId;
             await terminals.OpenAsync(Context.ConnectionId, target,
-                Clamp(columns, 20, 500), Clamp(rows, 5, 200), Context.ConnectionAborted);
+                Clamp(columns, 20, 500), Clamp(rows, 5, 200), Context.ConnectionAborted, labId);
         }
         catch (LabException e) { throw new HubException(e.Message); }
     }

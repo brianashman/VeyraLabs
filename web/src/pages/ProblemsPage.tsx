@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import AddProblem from '../components/AddProblem'
 import DeleteProblem from '../components/DeleteProblem'
-import { Hint } from '../components/disclosure'
+import { Fold, Hint } from '../components/disclosure'
 import Investigations from '../components/Investigations'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
 import { difficultyName, post, request, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
@@ -111,7 +111,9 @@ export default function ProblemsPage() {
                       {exercise.custom && <span className="font-semibold">Made by you</span>}
                       {exercise.solved && <span className="inline-flex items-center gap-1 font-semibold text-good"><Check size={14} strokeWidth={3} aria-hidden /> Solved · best {exercise.bestScore}</span>}
                     </p>
-                    <p className="reading mt-3">{exercise.ticket}</p>
+                    <Fold id={`problem.${exercise.id}`} title="Description" titleClassName="text-sm" className="mt-2">
+                      <p className="reading">{exercise.ticket}</p>
+                    </Fold>
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                       <p className="text-sm text-muted"><span className="font-semibold">You should know:</span> {exercise.prerequisites.join(', ')}</p>
                       <div className="flex flex-wrap gap-2">

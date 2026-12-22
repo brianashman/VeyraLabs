@@ -34,6 +34,18 @@ builder.Services.AddSingleton<JobLog>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, VmJson.Default));
 builder.Services.AddSingleton<TerminalRegistry>();
 builder.Services.AddProvisioning(dataDirectory, keyPath);
+builder.Services.AddSingleton(p =>
+{
+    var labs = p.GetRequiredService<VmwareLabs>();
+    var log = p.GetRequiredService<JobLog>();
+    return new IdleShutdown(p.GetRequiredService<Store>(), (lab, cancel) => labs.IsRunningAsync(lab.VmxPath, cancel),
+        () => labs.Activity.Status.Step is not null, p.GetRequiredService<TerminalRegistry>().InUse,
+        (lab, minutes) => log.TrackAsync("Shutting down an idle VM",
+            $"{lab.Name} was not used for {minutes} minutes. Change this under Settings, Advanced.", true,
+            () => labs.ShutDownVmAsync(lab, confirmed: true, CancellationToken.None)),
+        p.GetRequiredService<ILogger<IdleShutdown>>());
+});
+builder.Services.AddHostedService(p => p.GetRequiredService<IdleShutdown>());
 builder.Services.AddInvestigations(dataDirectory);
 
 var app = builder.Build();
@@ -68,6 +80,19 @@ app.Services.GetRequiredService<VmwareLabs>().Activity.Reported = jobs.Step;
 app.Use((context, next) => JobTracking.Describe(context) is { } job
     ? jobs.TrackAsync(job.Title, job.Detail, job.Keep, () => next(context))
     : next(context));
+
+// Anything done with a VM, or a problem on it, restarts its idle wait.
+var idle = app.Services.GetRequiredService<IdleShutdown>();
+app.Use((context, next) =>
+{
+    var parts = (context.Request.Path.Value ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
+    if (HttpMethods.IsPost(context.Request.Method) && parts is ["api", var kind, var id, ..])
+    {
+        var labId = kind is "vms" or "labs" ? id : kind == "attempts" ? context.RequestServices.GetRequiredService<Store>().FindAttempt(id)?.LabId : null;
+        if (labId is not null) idle.Touch(labId);
+    }
+    return next(context);
+});
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
