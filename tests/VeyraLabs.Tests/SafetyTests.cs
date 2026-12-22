@@ -128,6 +128,18 @@ public sealed class VmSafetyTests : IDisposable
     }
 
     [Fact]
+    public async Task A_problem_is_saved_with_the_vm_off_and_only_saves_can_be_deleted()
+    {
+        var lab = await Register();
+        await _labs.SaveProblemAsync(lab, "veyralab-save-one", "", true, CancellationToken.None);
+        Assert.Equal(["list", "snapshot", "start"], _vmrun.Calls.Where(c => c != "listSnapshots"));
+        Assert.Contains("sudo -n systemctl stop veyra-inventory", _ssh.Commands);
+        await Assert.ThrowsAsync<LabException>(() => _labs.DeleteSaveAsync(lab, VmwareLabs.Snapshot, true, CancellationToken.None));
+        await Assert.ThrowsAsync<LabException>(() => _labs.DeleteSaveAsync(lab, "my-own-snapshot", true, CancellationToken.None));
+        Assert.DoesNotContain("deleteSnapshot", _vmrun.Calls);
+    }
+
+    [Fact]
     public async Task A_different_machine_at_the_same_address_is_refused_later()
     {
         var lab = await Register();

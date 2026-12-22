@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using VeyraLabs.Api.Ai;
+using VeyraLabs.Api.Labs.Simulated;
 
 namespace VeyraLabs.Api.Data;
 
@@ -16,7 +17,7 @@ public sealed record AttemptRecord
     public required int Seed { get; init; }
     /// <summary>Null means the simulated environment.</summary>
     public string? LabId { get; init; }
-    /// <summary>preparing, active, completed, abandoned or failed.</summary>
+    /// <summary>preparing, active, paused (saved, but not on the VM), completed, abandoned or failed.</summary>
     public required string Status { get; init; }
     public required DateTimeOffset StartedAt { get; init; }
     public DateTimeOffset? EndedAt { get; init; }
@@ -30,6 +31,11 @@ public sealed record AttemptRecord
     public bool NeedsRestore { get; init; }
     /// <summary>Why the environment could not be set up, for failed attempts.</summary>
     public string Failure { get; init; } = "";
+    /// <summary>The VMware snapshot holding a saved problem on a real VM. Empty when there is none.</summary>
+    public string SaveName { get; init; } = "";
+    public DateTimeOffset? SavedAt { get; init; }
+    /// <summary>Whether the practice service was running when saved, because a saved VM starts up again from powered off.</summary>
+    public bool SavedRunning { get; init; }
 }
 
 public sealed record HintRecord(string AttemptId, int Level, DateTimeOffset RequestedAt);
@@ -64,17 +70,25 @@ public sealed class Store
         // Added after the first release, so existing databases gain it here.
         if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("failure"))
             Execute("ALTER TABLE attempts ADD COLUMN failure TEXT NOT NULL DEFAULT ''");
+        if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("save_name"))
+            Execute("""
+                ALTER TABLE attempts ADD COLUMN save_name TEXT NOT NULL DEFAULT '';
+                ALTER TABLE attempts ADD COLUMN saved_at TEXT;
+                ALTER TABLE attempts ADD COLUMN saved_running INTEGER NOT NULL DEFAULT 0;
+                """);
+        Execute("CREATE TABLE IF NOT EXISTS sim_states(attempt_id TEXT PRIMARY KEY, json TEXT NOT NULL)");
     }
 
     public void SaveAttempt(AttemptRecord a) => Execute("""
-        INSERT INTO attempts VALUES($id,$ex,$ver,$seed,$lab,$status,$start,$end,$hyp,$exp,$hints,$score,$resolved,$xp,$result,$restore,$failure)
+        INSERT INTO attempts VALUES($id,$ex,$ver,$seed,$lab,$status,$start,$end,$hyp,$exp,$hints,$score,$resolved,$xp,$result,$restore,$failure,$save,$savedAt,$running)
         ON CONFLICT(id) DO UPDATE SET status=$status, ended_at=$end, hypothesis=$hyp, explanation=$exp, hints=$hints,
-            score=$score, resolved=$resolved, xp=$xp, result_json=$result, needs_restore=$restore, failure=$failure
+            score=$score, resolved=$resolved, xp=$xp, result_json=$result, needs_restore=$restore, failure=$failure, save_name=$save, saved_at=$savedAt, saved_running=$running
         """,
         ("$id", a.Id), ("$ex", a.ExerciseId), ("$ver", a.ExerciseVersion), ("$seed", a.Seed), ("$lab", a.LabId), ("$status", a.Status),
         ("$start", Text(a.StartedAt)), ("$end", a.EndedAt is { } end ? Text(end) : null), ("$hyp", a.Hypothesis), ("$exp", a.Explanation),
         ("$hints", a.Hints), ("$score", a.Score), ("$resolved", a.Resolved), ("$xp", a.Xp), ("$result", a.ResultJson), ("$restore", a.NeedsRestore),
-        ("$failure", a.Failure));
+        ("$failure", a.Failure),
+        ("$save", a.SaveName), ("$savedAt", a.SavedAt is { } saved ? Text(saved) : null), ("$running", a.SavedRunning));
 
     public AttemptRecord? FindAttempt(string id) => Query("SELECT * FROM attempts WHERE id=$id", ReadAttempt, ("$id", id)).FirstOrDefault();
 
@@ -119,6 +133,15 @@ public sealed class Store
         "INSERT INTO tutor_messages(attempt_id, role, content, at) VALUES($a,$r,$c,$t)",
         ("$a", attemptId), ("$r", message.Role), ("$c", message.Content), ("$t", Text(message.At)));
 
+    public void SaveSim(string attemptId, SimState state) => Execute(
+        "INSERT INTO sim_states VALUES($a,$j) ON CONFLICT(attempt_id) DO UPDATE SET json=$j",
+        ("$a", attemptId), ("$j", JsonSerializer.Serialize(state, AppJson.Default.SimState)));
+
+    public SimState? FindSim(string attemptId) => Query("SELECT json FROM sim_states WHERE attempt_id=$a",
+        r => JsonSerializer.Deserialize(r.GetString(0), AppJson.Default.SimState), ("$a", attemptId)).FirstOrDefault();
+
+    public void DeleteSim(string attemptId) => Execute("DELETE FROM sim_states WHERE attempt_id=$a", ("$a", attemptId));
+
     private static AttemptRecord ReadAttempt(SqliteDataReader r) => new()
     {
         Id = r.GetString(0), ExerciseId = r.GetString(1), ExerciseVersion = r.GetInt32(2), Seed = r.GetInt32(3),
@@ -126,6 +149,7 @@ public sealed class Store
         EndedAt = r.IsDBNull(7) ? null : Time(r.GetString(7)), Hypothesis = r.GetString(8), Explanation = r.GetString(9),
         Hints = r.GetInt32(10), Score = r.IsDBNull(11) ? null : r.GetInt32(11), Resolved = r.GetBoolean(12),
         Xp = r.GetInt32(13), ResultJson = r.GetString(14), NeedsRestore = r.GetBoolean(15),
+        Failure = r.GetString(16), SaveName = r.GetString(17), SavedAt = r.IsDBNull(18) ? null : Time(r.GetString(18)), SavedRunning = r.GetBoolean(19),
     };
 
     private static string Text(DateTimeOffset time) => time.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);

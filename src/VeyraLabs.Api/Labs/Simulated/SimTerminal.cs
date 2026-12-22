@@ -5,12 +5,14 @@ namespace VeyraLabs.Api.Labs.Simulated;
 public sealed class SimulatedLab : ILab
 {
     public SimMachine Machine { get; } = new();
+    /// <summary>Called after anything the learner does that may have changed the machine.</summary>
+    public Action? Changed { get; set; }
 
     public Task<string[]> RunChecksAsync(IReadOnlyList<string> commands, CancellationToken cancel) =>
         Task.FromResult(commands.Select(c => new SimCommands(Machine).Run(c, "root").Output).ToArray());
 
     public Task<ITerminalSession> OpenTerminalAsync(int columns, int rows, Action<string> output, Action closed, CancellationToken cancel) =>
-        Task.FromResult<ITerminalSession>(new SimTerminal(Machine, columns, rows, output, closed));
+        Task.FromResult<ITerminalSession>(new SimTerminal(Machine, columns, rows, output, closed, Changed));
 }
 
 /// <summary>Line editing, history, tab completion and a small nano for the simulated shell.</summary>
@@ -19,6 +21,7 @@ public sealed class SimTerminal : ITerminalSession
     private readonly SimCommands _commands;
     private readonly Action<string> _output;
     private readonly Action _closed;
+    private readonly Action? _changed;
     private readonly StringBuilder _line = new();
     private readonly List<string> _history = [];
     private readonly Lock _gate = new();
@@ -30,8 +33,9 @@ public sealed class SimTerminal : ITerminalSession
     private bool _done;
     private char _previous;
 
-    public SimTerminal(SimMachine machine, int columns, int rows, Action<string> output, Action closed)
+    public SimTerminal(SimMachine machine, int columns, int rows, Action<string> output, Action closed, Action? changed = null)
     {
+        _changed = changed;
         _commands = new SimCommands(machine);
         (_columns, _rows, _output, _closed) = (columns, rows, output, closed);
         _output("\x1b[33mSimulated server.\x1b[0m This is not a real machine. Type \x1b[1mhelp\x1b[0m to see what works.\r\n\r\n" + Prompt());
@@ -193,6 +197,7 @@ public sealed class SimTerminal : ITerminalSession
                 return;
         }
         var result = _commands.Run(line);
+        _changed?.Invoke();
         _output((result.Output + result.Error).Replace("\n", "\r\n") + Prompt());
     }
 
@@ -274,6 +279,7 @@ public sealed class SimTerminal : ITerminalSession
             var error = _terminal._commands.Write(_path, string.Join('\n', _lines) + "\n", _user);
             _status = error is null ? $"[ Wrote {_lines.Count} lines ]" : $"[ Error writing {_path}: {error} ]";
             if (error is null) _dirty = false;
+            _terminal._changed?.Invoke();
             return error is null;
         }
 

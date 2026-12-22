@@ -13,6 +13,11 @@ public sealed class SimFile
     public bool IsDirectory;
 }
 
+public sealed record SimFileState(string Content, string Owner, string Group, int Mode, bool IsDirectory);
+
+/// <summary>Everything about a simulated machine, so an unfinished problem survives a restart of the app.</summary>
+public sealed record SimState(Dictionary<string, SimFileState> Files, string[] Journal, bool Enabled, bool Active, bool Failed, int ListeningPort, string DbHost);
+
 /// <summary>
 /// A small in-memory model of an Ubuntu server: files with owners and modes, one systemd service,
 /// hosts-file resolution. It is a teaching simulation, never a claim about a real machine.
@@ -42,6 +47,20 @@ public sealed class SimMachine
         Put("/etc/hostname", HostName + "\n");
         Put("/etc/hosts", $"127.0.0.1 localhost\n127.0.1.1 {HostName}\n");
         Put("/etc/os-release", "PRETTY_NAME=\"Ubuntu Server (simulated)\"\nID=ubuntu\n");
+    }
+
+    public SimState Export() => new(
+        Files.ToDictionary(f => f.Key, f => new SimFileState(f.Value.Content, f.Value.Owner, f.Value.Group, f.Value.Mode, f.Value.IsDirectory)),
+        [.. Journal], Enabled, Active, Failed, ListeningPort, _dbHost);
+
+    public void Import(SimState state)
+    {
+        Files.Clear();
+        foreach (var (path, f) in state.Files)
+            Files[path] = new SimFile { Content = f.Content, Owner = f.Owner, Group = f.Group, Mode = f.Mode, IsDirectory = f.IsDirectory };
+        Journal.Clear();
+        Journal.AddRange(state.Journal);
+        (Enabled, Active, Failed, ListeningPort, _dbHost) = (state.Enabled, state.Active, state.Failed, state.ListeningPort, state.DbHost);
     }
 
     public static int Octal(string mode) => Convert.ToInt32(mode, 8);

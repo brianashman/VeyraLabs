@@ -4,6 +4,7 @@ using VeyraLabs.Api;
 using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
+using VeyraLabs.Api.Labs.Simulated;
 using VeyraLabs.Api.Labs.Vmware;
 using VeyraLabs.Api.Services;
 
@@ -68,6 +69,29 @@ api.MapPost("/attempts/{id}/submit", (string id, TextRequest r, AttemptService a
 api.MapPost("/attempts/{id}/abandon", (string id, AttemptService attempts) => attempts.AbandonAsync(id));
 api.MapPost("/attempts/{id}/restore", (string id, ConfirmRequest r, AttemptService attempts) => attempts.RestoreAsync(id, r.Confirmed));
 
+api.MapPost("/attempts/{id}/save", (string id, ConfirmRequest r, AttemptService attempts) => attempts.SaveProgressAsync(id, r.Confirmed));
+api.MapPost("/attempts/{id}/resume", (string id, ConfirmRequest r, AttemptService attempts) => attempts.ResumeAsync(id, r.Confirmed));
+api.MapPost("/attempts/{id}/delete-save", (string id, ConfirmRequest r, AttemptService attempts) => attempts.DeleteSaveAsync(id, r.Confirmed));
+api.MapPost("/labs/{id}/restore", async (string id, ConfirmRequest r, AttemptService attempts) =>
+{
+    await attempts.RestoreLabAsync(id, r.Confirmed);
+    return Results.NoContent();
+});
+api.MapGet("/labs/status", async (Store store, VmwareLabs labs, CancellationToken cancel) =>
+{
+    var states = new List<LabState>();
+    foreach (var lab in store.Labs())
+    {
+        try
+        {
+            states.Add(new(lab.Id, lab.Name, await labs.IsRunningAsync(lab.VmxPath, cancel),
+                (await labs.ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(VmwareLabs.Snapshot), ""));
+        }
+        catch (LabException e) { states.Add(new(lab.Id, lab.Name, false, false, e.Message)); }
+    }
+    return states.ToArray();
+});
+
 api.MapGet("/system", (IVmrun vmrun) => new SystemStatus(vmrun.Available, File.Exists(keyPath), keyPath,
     File.Exists(keyPath + ".pub") ? File.ReadAllText(keyPath + ".pub").Trim() : "", dataDirectory, VmwareLabs.Snapshot));
 
@@ -123,8 +147,8 @@ api.MapPost("/labs/{id}/snapshot", async (string id, ConfirmRequest r, Store sto
 api.MapDelete("/labs/{id}", (string id, Store store) =>
 {
     // Forgets the registration only. The VM and its snapshots are never touched.
-    if (store.Attempts().Any(a => a.LabId == id && (a.Status == "active" || a.NeedsRestore)))
-        throw new LabException("Restore this VM before removing it.", 409);
+    if (store.Attempts().Any(a => a.LabId == id && (a.Status is "active" or "paused" || a.NeedsRestore)))
+        throw new LabException("Restore this VM and finish or give up its saved problems before removing it.", 409);
     store.DeleteLab(id);
     return Results.NoContent();
 });
@@ -204,6 +228,7 @@ namespace VeyraLabs.Api
     public sealed record InspectRequest(string VmxPath);
     public sealed record InspectResponse(string DisplayName, bool Safe, VmFinding[] Findings, string[] Snapshots);
     public sealed record LabCheck(bool Snapshot);
+    public sealed record LabState(string Id, string Name, bool Running, bool Baseline, string Problem);
     public sealed record GuestAddress(string Address);
     public sealed record AiStatus(bool Connected, string Message);
     public sealed record AiRequest(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, string? ApiKey = null);
@@ -229,6 +254,8 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(Debrief))]
     [JsonSerializable(typeof(LabCheck))]
     [JsonSerializable(typeof(LabStatus))]
+    [JsonSerializable(typeof(LabState[]))]
+    [JsonSerializable(typeof(SimState))]
     [JsonSerializable(typeof(GuestAddress))]
     [JsonSerializable(typeof(AiStatus))]
     [JsonSerializable(typeof(DiscoveredVm[]))]

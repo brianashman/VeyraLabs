@@ -12,6 +12,10 @@ Built:
 - First-run checklist, VM picker from VMware's library, IP detection, replay and new-variation buttons
 - Simulated Ubuntu server, including a shell and a small `nano`
 - VMware lab support: safety inspection, registration, identity checks, snapshot, prepare, restore
+- Today overview: open problems, reviews due, lab VM status, recent work
+- Restore a VM to its baseline at any time; save and resume a problem (VM off, disk-only snapshot);
+  simulated problems save themselves
+- A screen lock with the current step and a timer while a VM task runs
 
 ## Milestone 2: local AI (partly)
 
@@ -28,7 +32,7 @@ estimates. Context limits are only the output token setting and fixed input caps
 
 ## Verified
 
-- `dotnet test`: 29 tests pass (the exercises solved through the terminal hub, hint rules,
+- `dotnet test`: 32 tests pass (the exercises solved through the terminal hub, hint rules,
   catalog rejection of unsafe input, VM safety rules against a fake `vmrun` and SSH)
 - In a browser: started an exercise, saved a hypothesis, took a hint, fixed the fault, scored it,
   and saw XP and skills update
@@ -40,13 +44,13 @@ estimates. Context limits are only the output token setting and fixed input caps
 
 ## Not verified
 
-- **Nothing has run against a real VM.** Registration, snapshot, preparation, checks, terminal and
-  restore on VMware Workstation are untested end to end. No authorized Ubuntu Server VM existed.
+- On a real VM, registration, a baseline snapshot and exercise preparation have worked. Submission,
+  restore, save, resume, deleting a save and the powered-off snapshot have not been run on one.
 - Native AOT publish has not been attempted, so no AOT support is claimed.
 
 ## Known limits
 
-- The simulated server supports only the commands `help` lists, and its state is lost when the app restarts.
+- The simulated server supports only the commands `help` lists, and terminal history is not kept across restarts.
 - Passphrase-protected SSH keys are not supported.
 - Questions, Projects, Learning, AI generation and Veyra integration are not built.
 - No CI yet, by priority.

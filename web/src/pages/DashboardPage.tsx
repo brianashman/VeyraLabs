@@ -1,16 +1,45 @@
-import { Check } from 'lucide-react'
+import { Check, RotateCcw } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import ConfirmButton from '../components/ConfirmButton'
 import GettingStarted from '../components/GettingStarted'
 import { Button, Difficulty, Loading, Mastery, Meter, Page, cn } from '../components/ui'
-import { skillName, useApi, type Attempt, type Dashboard, type Exercise } from '../lib/api'
+import { post, skillName, useApi, when, type Attempt, type Dashboard, type Exercise, type LabState } from '../lib/api'
+
+const outcome = (a: Attempt) =>
+  a.debrief ? `${a.debrief.card.resolved ? 'Resolved' : 'Unresolved'} · ${a.debrief.card.score}`
+    : { preparing: 'Setting up', active: 'In progress', paused: 'Saved', completed: 'Checked', abandoned: 'Given up', failed: 'Setup failed' }[a.status]
+
+/** Solved problems worth another go: after 3 days if hints were needed, otherwise after a week. */
+function dueForReview(attempts: Attempt[]) {
+  const latest = new Map<string, Attempt>()
+  // The list is newest first, so the first resolved attempt seen for a problem is its latest.
+  for (const a of attempts) if (a.debrief?.card.resolved && !latest.has(a.exerciseId)) latest.set(a.exerciseId, a)
+  return [...latest.values()].filter((a) => Date.now() - Date.parse(a.endedAt!) > (a.hints.length ? 3 : 7) * 86_400_000)
+}
+
+function Block({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <div className="flex items-baseline justify-between border-b border-ink pb-1">
+        <h2 className="font-serif text-lg font-semibold">{title}</h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  )
+}
 
 export default function DashboardPage() {
   const { data, error } = useApi<Dashboard>('/api/dashboard')
-  const { data: attempts } = useApi<Attempt[]>('/api/attempts')
+  const { data: attempts, reload } = useApi<Attempt[]>('/api/attempts')
+  const { data: labs, reload: reloadLabs } = useApi<LabState[]>('/api/labs/status')
   const { data: exercises } = useApi<Exercise[]>('/api/exercises')
   if (!data) return <Loading error={error} />
 
-  const active = attempts?.find((a) => a.status === 'active')
+  const open = attempts?.filter((a) => a.status === 'active' || a.status === 'paused') ?? []
+  const active = open[0]
+  const review = dueForReview(attempts ?? [])
   const exercise = exercises?.find((e) => e.id === (active?.exerciseId ?? data.next?.exerciseId))
   const record = [
     ['Problems solved', data.resolved],
@@ -23,7 +52,7 @@ export default function DashboardPage() {
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0 space-y-10">
           <article aria-labelledby="next-title">
-            <p className="label text-accent">{active ? 'In progress' : 'Recommended next'}</p>
+            <p className="label text-accent">{active ? (active.status === 'paused' ? 'Saved for later' : 'In progress') : 'Recommended next'}</p>
             <h2 id="next-title" className="mt-2 font-serif text-2xl leading-tight font-semibold">{active?.title ?? data.next?.title ?? 'No exercises available'}</h2>
             {exercise && (
               <p className="mt-2 flex flex-wrap items-center gap-x-4 text-sm text-muted">
@@ -31,13 +60,80 @@ export default function DashboardPage() {
               </p>
             )}
             {(active?.ticket ?? exercise?.ticket) && <p className="reading mt-4 border-l-3 border-accent pl-4">{active?.ticket ?? exercise?.ticket}</p>}
-            <p className="mt-4 text-muted">{active ? 'Your environment is still set up.' : data.next?.reason}</p>
+            <p className="mt-4 text-muted">{!active ? data.next?.reason : active.status === 'paused' ? 'Open it to load it back onto the VM.' : 'Your environment is still set up.'}</p>
             <Button asChild size="lg" className="mt-4">
               <Link to={active ? `/attempts/${active.id}` : '/problems'}>{active ? 'Resume the investigation' : 'Open problems'}</Link>
             </Button>
           </article>
 
           <GettingStarted solved={data.resolved > 0} />
+
+          {open.length > 1 && (
+            <Block title="Also open">
+              <ul className="divide-y divide-line border-b border-line">
+                {open.slice(1).map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5">
+                    <Link to={`/attempts/${a.id}`} className="link">{a.title}</Link>
+                    <span className="text-sm text-muted">{a.environment} · {outcome(a)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          )}
+
+          {review.length > 0 && (
+            <Block title="Due for review">
+              <ul className="divide-y divide-line border-b border-line">
+                {review.map((a) => (
+                  <li key={a.exerciseId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5">
+                    <Link to="/problems" className="link">{a.title}</Link>
+                    <span className="text-sm text-muted">last solved {when(a.endedAt!)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          )}
+
+          {!!labs?.length && (
+            <Block title="Lab VMs">
+              <ul className="divide-y divide-line border-b border-line">
+                {labs.map((lab) => {
+                  const held = open.find((a) => a.labId === lab.id && a.status === 'active')
+                  return (
+                    <li key={lab.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <b>{lab.name}</b>
+                        <p className="text-sm text-muted">
+                          {lab.problem || `${lab.running ? 'Running' : 'Off'} · ${lab.baseline ? 'baseline saved' : 'no baseline yet'}${held ? ` · working on ${held.title}` : ''}`}
+                        </p>
+                      </div>
+                      {lab.baseline && (
+                        <ConfirmButton size="sm" variant="danger" title={`Restore ${lab.name}?`} confirm="Revert the VM"
+                          description={`The VM reverts to its veyralab-baseline snapshot. Everything changed on it since then is lost.${held && !held.savedAt ? ` "${held.title}" has no saved copy, so it ends here.` : held ? ` Changes to "${held.title}" since its last save are lost.` : ''}`}
+                          action={async () => { await post(`/api/labs/${lab.id}/restore`, { confirmed: true }); reload(); reloadLabs() }}>
+                          <RotateCcw size={14} /> Restore
+                        </ConfirmButton>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </Block>
+          )}
+
+          {!!attempts?.length && (
+            <Block title="Recent work" aside={<Link to="/history" className="link text-sm">All history</Link>}>
+              <ul className="divide-y divide-line border-b border-line">
+                {attempts.slice(0, 5).map((a) => (
+                  <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2.5">
+                    <Link to={`/attempts/${a.id}`} className="link">{a.title}</Link>
+                    <span className="text-sm font-semibold">{outcome(a)}</span>
+                    <span className="text-sm text-muted">{when(a.startedAt)} · {a.environment}</span>
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          )}
 
           <section aria-labelledby="skills-title">
             <div className="flex items-baseline justify-between border-b border-ink pb-1">

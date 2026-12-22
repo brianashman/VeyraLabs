@@ -5,15 +5,17 @@ import { Link, useNavigate, useParams } from 'react-router'
 import Terminal from '../components/Terminal'
 import { Celebration } from '../components/visuals'
 import { Alert, Badge, Button, Difficulty, Loading, Modal, cn } from '../components/ui'
-import { post, skillName, useApi, type Attempt } from '../lib/api'
+import { post, skillName, useApi, when, type Attempt } from '../lib/api'
 import RestoreButton from '../components/RestoreButton'
+import SaveControls from '../components/SaveControls'
 import { ExplanationReview, TutorChat } from '../components/Debrief'
 
 export default function AttemptPage() {
   const { id } = useParams()
   const { data: attempt, error, setData, reload } = useApi<Attempt>(`/api/attempts/${id}`)
+  // Unfinished writing is kept in this browser, so leaving the page does not lose it.
   const [hypothesis, setHypothesis] = useState('')
-  const [explanation, setExplanation] = useState('')
+  const [explanation, setExplanation] = useState(() => localStorage.getItem(`veyralabs.draft.${id}`) ?? '')
   const [busy, setBusy] = useState('')
   const [failure, setFailure] = useState('')
   const [celebrate, setCelebrate] = useState(false)
@@ -137,7 +139,7 @@ export default function AttemptPage() {
             </Step>
 
             <Step number={3} title="Explain and check" htmlFor="explanation" help="Explain the cause and what you changed. The machine is then checked." last>
-              <textarea id="explanation" rows={5} value={explanation} onChange={(e) => setExplanation(e.target.value)} />
+              <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} />
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <Button disabled={!!busy || explanation.trim().length < 20} onClick={() => act('submit', 'submit', { text: explanation })}>
                   {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Checking…</> : 'Check my work'}
@@ -153,8 +155,20 @@ export default function AttemptPage() {
           {attempt.status === 'failed' && (
             <Alert>VeyraLabs could not set up this exercise. {attempt.failure || 'The reason was not recorded.'} This does not count against your skills or XP.</Alert>
           )}
-          {attempt.needsRestore && <RestoreButton attempt={attempt} onRestored={setData} />}
-          {!active && (
+          {attempt.status === 'paused' && (
+            <p className="note [--note:var(--accent)]">Saved and waiting. Resume it to load it back onto the VM.</p>
+          )}
+          {active && (
+            <p className="text-sm text-muted">
+              {!attempt.labId ? 'This simulated problem saves itself as you work.'
+                : attempt.savedAt ? `Last saved ${when(attempt.savedAt)}.` : 'Not saved yet. The VM keeps your work until it is restored.'}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2 empty:hidden">
+            <SaveControls attempt={attempt} onChanged={setData} />
+            {attempt.labId && (attempt.needsRestore || active) && <RestoreButton attempt={attempt} onRestored={setData} />}
+          </div>
+          {!active && attempt.status !== 'paused' && (
             <div className="flex flex-wrap gap-2">
               {!attempt.labId && (
                 <>
@@ -169,8 +183,8 @@ export default function AttemptPage() {
       </section>
 
       <section aria-label="Terminal" className="h-[30rem] min-w-0 lg:h-auto lg:flex-1">
-        {attempt.environmentAvailable ? <Terminal attemptId={attempt.id} /> : (
-          <div className="grid h-full place-items-center bg-sunk p-6 text-center font-serif text-muted italic">This environment has ended.</div>
+        {attempt.environmentAvailable ? <Terminal key={`${attempt.savedAt}-${attempt.status}`} attemptId={attempt.id} /> : (
+          <div className="grid h-full place-items-center bg-sunk p-6 text-center font-serif text-muted italic">{attempt.status === 'paused' ? 'Saved. Resume to get your terminal back.' : 'This environment has ended.'}</div>
         )}
       </section>
 

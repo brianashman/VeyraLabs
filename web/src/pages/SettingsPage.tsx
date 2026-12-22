@@ -2,6 +2,7 @@ import { Check, Copy, Loader2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert, Button, Loading, Modal, Page, Section } from '../components/ui'
 import { post, request, useApi, type Inspection, type Lab, type SystemStatus } from '../lib/api'
+import ConfirmButton from '../components/ConfirmButton'
 import AiSettingsCard from '../components/AiSettingsCard'
 import { usePrefs, type Prefs } from '../lib/prefs'
 
@@ -183,6 +184,11 @@ export default function SettingsPage() {
                       {busy === 'check' && <Loader2 size={14} className="animate-spin" />} Check
                     </Button>
                     <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => setSnapshotFor(lab)}>Create baseline snapshot</Button>
+                    <ConfirmButton size="sm" variant="danger" title={`Restore ${lab.name}?`} confirm="Revert the VM"
+                      description="The VM reverts to its veyralab-baseline snapshot. Everything changed on it since then is lost, including an open problem you have not saved."
+                      action={async () => { await post(`/api/labs/${lab.id}/restore`, { confirmed: true }); setNotice(`${lab.name} is back at its baseline.`) }}>
+                      Restore
+                    </ConfirmButton>
                     <Button size="sm" variant="ghost" disabled={!!busy}
                       onClick={() => run('remove', async () => { await request(`/api/labs/${lab.id}`, 'DELETE'); labs.reload() })}>Forget</Button>
                   </li>

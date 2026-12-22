@@ -1,10 +1,11 @@
 import { Link } from 'react-router'
 import RestoreButton from '../components/RestoreButton'
+import SaveControls from '../components/SaveControls'
 import { Difficulty, Loading, Page, Section, cn } from '../components/ui'
 import { useApi, type Attempt } from '../lib/api'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
-const statusLabel = { preparing: 'Setting up', active: 'In progress', completed: 'Checked', abandoned: 'Given up', failed: 'Setup failed' }
+const statusLabel = { preparing: 'Setting up', active: 'In progress', paused: 'Saved', completed: 'Checked', abandoned: 'Given up', failed: 'Setup failed' }
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { timeStyle: 'short' })
 
 export default function HistoryPage() {
@@ -35,6 +36,7 @@ export default function HistoryPage() {
                     </span>
                   ) : <span className={cn('whitespace-nowrap', a.status === 'failed' ? 'font-semibold text-bad' : 'text-muted')}>{statusLabel[a.status]}</span>}
                   {a.needsRestore && <RestoreButton attempt={a} onRestored={reload} />}
+                  <SaveControls attempt={a} onChanged={reload} size="sm" />
                 </div>
                 {a.status === 'failed' && (
                   <p className="text-sm sm:col-span-2 sm:col-start-2">

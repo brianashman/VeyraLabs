@@ -5,11 +5,11 @@ export type ScoreCard = { resolved: boolean; score: number; xp: number; checks: 
 export type Debrief = { card: ScoreCard; rootCause: string; learningObjectives: string[]; skills: string[] }
 export type Attempt = {
   id: string; exerciseId: string; title: string; difficulty: number; ticket: string; seed: number
-  environment: string; labId: string | null; status: 'preparing' | 'active' | 'completed' | 'abandoned' | 'failed'
+  environment: string; labId: string | null; status: 'preparing' | 'active' | 'paused' | 'completed' | 'abandoned' | 'failed'
   startedAt: string; endedAt: string | null; hypothesis: string; explanation: string
   hints: { level: number; text: string; requestedAt: string }[]; hintCount: number
   environmentAvailable: boolean; needsRestore: boolean; debrief: Debrief | null
-  review: Review | null; tutor: { role: string; content: string }[]; failure: string
+  review: Review | null; tutor: { role: string; content: string }[]; failure: string; savedAt: string | null
 }
 export type Review = { verdict: string; causeScore: number; strengths: string; gaps: string; nextStep: string; model: string }
 export type Exercise = {
@@ -24,6 +24,7 @@ export type Dashboard = {
   next: { exerciseId: string; title: string; reason: string } | null
 }
 export type Lab = { id: string; name: string; vmxPath: string; host: string; port: number; user: string; fingerprint: string }
+export type LabState = { id: string; name: string; running: boolean; baseline: boolean; problem: string }
 export type SystemStatus = { vmrunFound: boolean; keyExists: boolean; keyPath: string; publicKey: string; dataDirectory: string; snapshotName: string }
 export type Inspection = { displayName: string; safe: boolean; findings: { id: string; label: string; passed: boolean; detail: string }[]; snapshots: string[] }
 

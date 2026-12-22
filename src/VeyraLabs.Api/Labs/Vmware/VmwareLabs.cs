@@ -14,11 +14,15 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
     public LabActivity Activity { get; } = new();
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(3);
     public const string Snapshot = "veyralab-baseline";
+    public const string SavePrefix = "veyralab-save-";
     public const string Marker = "/etc/veyralab/authorized-lab";
 
     public async Task<string[]> ListSnapshotsAsync(string vmxPath, CancellationToken cancel) =>
         (await vmrun.RunAsync(cancel, "listSnapshots", vmxPath))
         .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Skip(1).ToArray();
+
+    public async Task<bool> IsRunningAsync(string vmxPath, CancellationToken cancel) =>
+        (await vmrun.RunAsync(cancel, "list")).Split('\n', StringSplitOptions.TrimEntries).Contains(vmxPath, StringComparer.OrdinalIgnoreCase);
 
     public async Task<LabRecord> RegisterAsync(string name, string vmxPath, string host, int port, string user, string keyPath, CancellationToken cancel)
     {
@@ -61,11 +65,67 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
     {
         RequireConfirmation(confirmed);
         using var task = Activity.Begin("Checking the VM.");
+        if ((await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(Snapshot))
+            throw new LabException($"The snapshot '{Snapshot}' already exists. It is never overwritten.");
+        await SnapshotPoweredOffAsync(lab, Snapshot, keepServiceState: false, cancel);
+    }
+
+    /// <summary>
+    /// Keeps an unfinished problem as a disk snapshot, replacing that problem's earlier save.
+    /// Returns whether the practice service was running, which Resume needs.
+    /// </summary>
+    public async Task<bool> SaveProblemAsync(LabRecord lab, string name, string replaces, bool confirmed, CancellationToken cancel)
+    {
+        RequireConfirmation(confirmed);
+        RequireSaveName(name);
+        using var task = Activity.Begin("Checking the VM.");
+        var running = await SnapshotPoweredOffAsync(lab, name, keepServiceState: true, cancel);
+        if (replaces.Length > 0)
+        {
+            Activity.Step("Removing the earlier save of this problem.");
+            await RemoveSaveAsync(lab, replaces, cancel);
+        }
+        return running;
+    }
+
+    public async Task ResumeProblemAsync(LabRecord lab, string name, bool serviceRunning, bool confirmed, CancellationToken cancel)
+    {
+        RequireConfirmation(confirmed);
+        RequireSaveName(name);
+        using var task = Activity.Begin("Loading the saved problem.");
+        await RevertAsync(lab, name, cancel);
+        using var connection = await ConnectVerifiedAsync(lab, cancel);
+        await SetServiceAsync(connection, serviceRunning, cancel);
+    }
+
+    public async Task DeleteSaveAsync(LabRecord lab, string name, bool confirmed, CancellationToken cancel)
+    {
+        RequireConfirmation(confirmed);
+        using var task = Activity.Begin("Deleting the saved copy.");
+        await RemoveSaveAsync(lab, name, cancel);
+    }
+
+    /// <summary>Only saves made by this app can be deleted. The baseline and your own snapshots never are.</summary>
+    private async Task RemoveSaveAsync(LabRecord lab, string name, CancellationToken cancel)
+    {
+        RequireSaveName(name);
+        if ((await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(name))
+            await vmrun.RunAsync(cancel, "deleteSnapshot", lab.VmxPath, name);
+    }
+
+    private static void RequireSaveName(string name)
+    {
+        if (!name.StartsWith(SavePrefix, StringComparison.Ordinal)) throw new LabException("That snapshot is not a saved problem.");
+    }
+
+    // A snapshot of a running VM also saves its memory, which is slow and can leave VMware hanging.
+    private async Task<bool> SnapshotPoweredOffAsync(LabRecord lab, string name, bool keepServiceState, CancellationToken cancel)
+    {
+        var running = false;
         using (var connection = await ConnectVerifiedAsync(lab, cancel))
         {
-            if ((await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(Snapshot))
-                throw new LabException($"The snapshot '{Snapshot}' already exists. It is never overwritten.");
-            // A snapshot of a running VM also saves its memory, which is slow and can leave VMware hanging.
+            if (keepServiceState)
+                running = (await connection.RunAsync($"systemctl is-active {LabService.Unit}", cancel)).Output.Trim() == "active";
             Activity.Step("Shutting the VM down.");
             try { await connection.RunAsync("sudo -n systemctl poweroff", cancel); }
             catch (Exception e) when (e is not OperationCanceledException) { } // the connection often drops first
@@ -74,13 +134,36 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         try
         {
             Activity.Step("Saving the snapshot.");
-            await vmrun.RunAsync(cancel, "snapshot", lab.VmxPath, Snapshot);
+            await vmrun.RunAsync(cancel, "snapshot", lab.VmxPath, name);
         }
         finally
         {
             Activity.Step("Starting the VM again.");
             await vmrun.RunAsync(cancel, "start", lab.VmxPath, "nogui");
+            await WaitForGuestAsync(lab, cancel);
+            if (keepServiceState)
+            {
+                using var connection = await ConnectVerifiedAsync(lab, cancel);
+                await SetServiceAsync(connection, running, cancel);
+            }
         }
+        return running;
+    }
+
+    // Starting up can start or leave stopped the practice service, so put it back the way the learner had it.
+    private static async Task SetServiceAsync(ISshConnection connection, bool running, CancellationToken cancel) =>
+        await connection.RunAsync($"sudo -n systemctl {(running ? "start" : "stop")} {LabService.Unit}", cancel);
+
+    private async Task RevertAsync(LabRecord lab, string name, CancellationToken cancel)
+    {
+        if (!(await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(name))
+            throw new LabException($"No '{name}' snapshot to restore. Restore the VM manually in VMware.");
+        Activity.Step("Reverting the VM to its snapshot.");
+        await vmrun.RunAsync(cancel, "revertToSnapshot", lab.VmxPath, name);
+        // The snapshot carries its own VM settings; check them before powering on.
+        RequireSafe(lab.VmxPath);
+        Activity.Step("Starting the VM.");
+        await vmrun.RunAsync(cancel, "start", lab.VmxPath, "nogui");
         await WaitForGuestAsync(lab, cancel);
     }
 
@@ -88,8 +171,7 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
     {
         for (var i = 0; i < 40; i++)
         {
-            var running = (await vmrun.RunAsync(cancel, "list")).Split('\n', StringSplitOptions.TrimEntries);
-            if (!running.Contains(lab.VmxPath, StringComparer.OrdinalIgnoreCase)) return;
+            if (!await IsRunningAsync(lab.VmxPath, cancel)) return;
             await Task.Delay(PollInterval, cancel);
         }
         throw new LabException("The VM did not shut down. Shut it down in VMware, start it, and try again.");
@@ -135,14 +217,7 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
     {
         RequireConfirmation(confirmed);
         using var task = Activity.Begin("Reverting the VM to its snapshot.");
-        if (!(await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(Snapshot))
-            throw new LabException($"No '{Snapshot}' snapshot to restore. Restore the VM manually in VMware.");
-        await vmrun.RunAsync(cancel, "revertToSnapshot", lab.VmxPath, Snapshot);
-        // The snapshot carries its own VM settings; check them before powering on.
-        RequireSafe(lab.VmxPath);
-        Activity.Step("Starting the VM.");
-        await vmrun.RunAsync(cancel, "start", lab.VmxPath, "nogui");
-        await WaitForGuestAsync(lab, cancel);
+        await RevertAsync(lab, Snapshot, cancel);
     }
 
     private static VmInspection RequireSafe(string vmxPath)
