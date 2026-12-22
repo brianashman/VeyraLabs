@@ -28,7 +28,7 @@ public sealed record WritingSetting(bool Automatic, int Minutes = WritingSetting
     public static readonly int[] Choices = [5, 10, Default, 60, 240, 1440];
 }
 public sealed record AnswerRequest(string Id, string Choice, bool Hinted = false);
-public sealed record AnswerResult(bool Correct, string Answer, string Explanation, string Skill, int Before, int After);
+public sealed record AnswerResult(bool Correct, string Answer, string Explanation, string Skill, double Before, double After);
 public sealed record GenerateRequest(string Category = "");
 public sealed record GenerateResult(int Added, int Dropped);
 
@@ -228,7 +228,7 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         var q = found.Question;
         if (request.Choice != q.Answer && !q.Wrong.Contains(request.Choice))
             throw new LabException("Pick one of the answers shown.", 409);
-        int Proficiency() => Scoring.Skills(store.Attempts(), library, store.QuestionAnswers()).FirstOrDefault(s => s.Skill == q.Skill)?.Proficiency ?? 0;
+        double Proficiency() => Scoring.Skills(store.Attempts(), library, store.QuestionAnswers()).FirstOrDefault(s => s.Skill == q.Skill)?.Proficiency ?? 0;
         var before = Proficiency();
         var correct = request.Choice == q.Answer;
         store.AddQuestionAnswer(new(q.Id, q.Skill, q.Difficulty, correct, DateTimeOffset.UtcNow, q.Prompt, request.Choice, q.Answer, found.Source, request.Hinted));

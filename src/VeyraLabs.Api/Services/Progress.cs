@@ -9,15 +9,15 @@ public sealed record CheckOutcome(string Id, string Label, bool Passed, bool Col
 public sealed record ScoreLine(string Label, int Points);
 public sealed record ScoreCard(bool Resolved, int Score, int Xp, CheckOutcome[] Checks, ScoreLine[] Breakdown);
 
-public sealed record SkillState(string Skill, int Proficiency, int Attempts, int Resolved, int Hints, DateTimeOffset? LastPracticed,
-    int Questions = 0, int QuestionsRight = 0, int Solved = 0, int Work = 0, int Known = 0, int Bank = 0);
+public sealed record SkillState(string Skill, double Proficiency, int Attempts, int Resolved, int Hints, DateTimeOffset? LastPracticed,
+    int Questions = 0, int QuestionsRight = 0, int Solved = 0, int Work = 0, int Known = 0, int Bank = 0, double Ceiling = 0);
 /// <summary>How much there is to do in all.</summary>
-public sealed record ContentTotals(int Problems, int Projects, int Investigations, int Questions);
-public sealed record SkillChange(string Skill, int Before, int After);
+public sealed record ContentTotals(int Problems, int Projects, int Investigations, int Questions, int Points);
+public sealed record SkillChange(string Skill, double Before, double After);
 public sealed record Achievement(string Id, string Title, string Description, bool Earned);
 public sealed record Recommendation(string ExerciseId, string Title, string Reason);
 public sealed record Dashboard(int Xp, int Level, int XpIntoLevel, int XpForLevel, int Resolved, int Completed, int StreakDays,
-    int MinutesPracticed, SkillState[] Skills, Achievement[] Achievements, Recommendation? Next, ContentTotals Totals);
+    int MinutesPracticed, SkillState[] Skills, Achievement[] Achievements, Recommendation? Next, ContentTotals Totals, double Overall);
 
 /// <summary>Every number the learner sees comes from these rules, so it can be explained and tested.</summary>
 public static class Scoring
@@ -54,7 +54,8 @@ public static class Scoring
     }
 
     /// <summary>
-    /// A skill's score is the share of everything in the app that practises it: 100 means all of it is done. Problems,
+    /// Every score is out of everything there is to do in the app, so 100 is all of it. A skill holds what you have done
+    /// that practises it, and can only climb as far as its share of the content (its ceiling). Problems,
     /// projects and investigations are worth <see cref="PointsPerLevel"/> points per difficulty level, a question one
     /// point. Deleted items, and questions a model or your own work produced that have no hand-written original, are
     /// left out of both sides.
@@ -77,7 +78,15 @@ public static class Scoring
     }
 
     public static ContentTotals Totals(ExerciseLibrary library) =>
-        new(library.All.Count, library.Projects.Count, InvestigationKind.All.Length, QuestionBank.All.Length);
+        new(library.All.Count, library.Projects.Count, InvestigationKind.All.Length, QuestionBank.All.Length,
+            Content(library).Values.Sum(i => i.Points));
+
+    /// <summary>Points as a score out of 100, to one decimal and rounded down, so 100 is only ever everything.</summary>
+    private static double OutOf(double points, int total) => Math.Floor(1000 * points / total + 1e-9) / 10;
+
+    /// <summary>The score across all skills, each item counted once.</summary>
+    public static double Overall(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library, IEnumerable<QuestionAnswer>? answers = null) =>
+        Replay(attempts, library, answers).Overall;
 
     // A model's rewording of a bank question keeps its skill and answer, so it earns what the original would, once.
     private static readonly Dictionary<(string, string), string> Originals = QuestionBank.All.ToDictionary(q => (q.Skill, q.Answer), q => q.Id);
@@ -86,18 +95,15 @@ public static class Scoring
     public static Dictionary<string, SkillChange[]> SkillChanges(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library,
         IEnumerable<QuestionAnswer>? answers = null) => Replay(attempts, library, answers).Changes;
 
-    private static (SkillState[] Skills, Dictionary<string, SkillChange[]> Changes) Replay(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library,
+    private static (SkillState[] Skills, Dictionary<string, SkillChange[]> Changes, double Overall) Replay(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library,
         IEnumerable<QuestionAnswer>? answers)
     {
         var content = Content(library);
-        var available = content.Values.SelectMany(i => i.Skills.Select(skill => (skill, i.Points)))
-            .GroupBy(x => x.skill).ToDictionary(g => g.Key, g => g.Sum(x => x.Points));
+        var everything = content.Values.Sum(i => i.Points);
         var earned = new Dictionary<string, double>(); // by item, so nothing counts twice
         var changes = new Dictionary<string, SkillChange[]>();
         var values = new Dictionary<string, (int Attempts, int Resolved, int Hints, DateTimeOffset? Last)>();
-        // Rounded down, so 100 is only ever everything.
-        int Score(string skill) => available.TryGetValue(skill, out var all)
-            ? (int)(100 * earned.Where(e => content[e.Key].Skills.Contains(skill)).Sum(e => e.Value) / all + 1e-9) : 0;
+        double Score(string skill) => OutOf(earned.Where(e => content[e.Key].Skills.Contains(skill)).Sum(e => e.Value), everything);
 
         // Questions and problems are replayed in the order they happened.
         var asked = new Queue<QuestionAnswer>((answers ?? []).OrderBy(a => a.At));
@@ -152,9 +158,9 @@ public static class Scoring
                 var solved = mine.Count(earned.ContainsKey) - known;
                 return new SkillState(v.Key, Score(v.Key), v.Value.Attempts, v.Value.Resolved, v.Value.Hints, v.Value.Last,
                     tally.GetValueOrDefault(v.Key).Asked, tally.GetValueOrDefault(v.Key).Right,
-                    solved, mine.Length - questions, known, questions);
+                    solved, mine.Length - questions, known, questions, OutOf(mine.Sum(id => content[id].Points), everything));
             })
-            .OrderByDescending(s => s.Proficiency).ThenBy(s => s.Skill).ToArray(), changes);
+            .OrderByDescending(s => s.Proficiency).ThenBy(s => s.Skill).ToArray(), changes, OutOf(earned.Values.Sum(), everything));
     }
 
     public static Dashboard Dashboard(List<AttemptRecord> attempts, ExerciseLibrary library, DateTimeOffset now,
@@ -199,6 +205,7 @@ public static class Scoring
             next = new(review.Id, review.Title, "Everything is solved. This is the one you practiced longest ago.");
 
         return new Dashboard(xp, level, xp - floor, 100 * level * level - floor, solvedIds.Count, completed.Count, streak, minutes,
-            Skills(attempts, library, answers), achievements, next, Totals(library));
+            Skills(attempts, library, answers), achievements, next, Totals(library),
+            Overall(attempts, library, answers));
     }
 }
