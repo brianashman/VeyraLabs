@@ -32,7 +32,7 @@ export default function App() {
           <img src="/favicon.svg" alt="" className="h-6 w-6" />
           <span className="font-serif text-lg font-bold">VeyraLabs</span>
         </NavLink>
-        <nav aria-label="Main" className="flex h-11 min-w-0 items-stretch gap-5 overflow-x-auto sm:h-(--masthead) sm:gap-6">
+        <nav aria-label="Main" className="flex h-11 min-w-0 items-stretch gap-3.5 overflow-x-auto text-[0.9rem] sm:h-(--masthead) sm:gap-6 sm:text-base">
           {sections.map(({ to, label }) => (
             <NavLink key={to} to={to} end={to === '/'}
               className={({ isActive }) => cn('relative flex items-center font-semibold whitespace-nowrap', isActive ? 'text-ink' : 'text-muted hover:text-ink')}>

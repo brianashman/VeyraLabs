@@ -30,9 +30,20 @@ Verified against LM Studio with `google/gemma-4-e4b`: model listing, one graded 
 Not built: AI-written hints (the ladders are predefined) and using review results in skill
 estimates. Context limits are only the output token setting and fixed input caps.
 
+## Milestone 3: AI-generated exercises (first version)
+
+Built: a Create page with saved chat sessions; a catalog of eight faults the model composes (one to three per
+exercise); app-built operations, checks, hints and root cause; a playability check on the simulated server;
+publishing to Problems and removing again; model capability detection through LM Studio, gating picture
+attachments and the thinking switch.
+
+Verified with `google/gemma-4-e4b`: drafts, a revision, a refusal for an Active Directory request, a request
+with a screenshot, and one drafted exercise solved on the simulated server. A made exercise, including the two new
+operations (`set_config_value`, `set_program_access`), has not been run on a real VM.
+
 ## Verified
 
-- `dotnet test`: 32 tests pass (the exercises solved through the terminal hub, hint rules,
+- `dotnet test`: 38 tests pass (the exercises solved through the terminal hub, hint rules,
   catalog rejection of unsafe input, VM safety rules against a fake `vmrun` and SSH)
 - In a browser: started an exercise, saved a hypothesis, took a hint, fixed the fault, scored it,
   and saw XP and skills update
@@ -52,11 +63,12 @@ estimates. Context limits are only the output token setting and fixed input caps
 
 - The simulated server supports only the commands `help` lists, and terminal history is not kept across restarts.
 - Passphrase-protected SSH keys are not supported.
-- Questions, Projects, Learning, AI generation and Veyra integration are not built.
+- Questions, Projects, Learning and Veyra integration are not built.
+- Made exercises only break the one practice service; new kinds of fault are code changes.
 - No CI yet, by priority.
 
 ## Next
 
 1. Run Milestone 1 on a real Ubuntu Server VM and fix what that shows.
 2. Finish Milestone 2 as real use shows what is missing.
-3. Milestone 3: AI-generated exercises over the same definition format and operation catalog.
+3. Run a made exercise on the real VM, then widen the fault catalog.

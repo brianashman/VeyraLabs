@@ -24,6 +24,16 @@ After you submit a problem you can have your explanation graded and ask the tuto
 questions. The model's grade is advice: the score comes only from checks on the machine, and the
 tutor is unavailable until you submit, so it cannot give the answer away.
 
+## Make your own exercises
+
+Open **Create** and describe what you want to practice. The local model picks from the faults the lab knows how to
+make and undo, writes the ticket, and you refine it in the same session. The application builds the operations, checks
+and answer key itself, and proves on the simulated server that the draft breaks and can be fixed. Add it to
+**Problems** to play it, simulated or on a real VM.
+
+With LM Studio, VeyraLabs asks what the chosen model can do. Attaching a picture and switching thinking off are only
+offered when the model reports them.
+
 ## Use a real VM
 
 Needs VMware Workstation, the Windows OpenSSH client, and an **Ubuntu Server** VM you can afford to reset.
@@ -71,5 +81,6 @@ npm --prefix web run dev
 The dev web server on <http://localhost:5173> forwards API calls to the backend.
 Data lives in `%LOCALAPPDATA%\VeyraLabs`; set `VEYRALABS_DATA` to use another folder.
 
-Exercises are JSON files in `src/VeyraLabs.Api/Exercises/Content`. They can only use the operations
-and checks listed in `Exercises/Catalogs.cs`; there are no free-form scripts.
+Built-in exercises are JSON files in `src/VeyraLabs.Api/Exercises/Content`; made ones are stored in the database in
+the same format. Both can only use the operations and checks listed in `Exercises/Catalogs.cs`; there are no
+free-form scripts.
