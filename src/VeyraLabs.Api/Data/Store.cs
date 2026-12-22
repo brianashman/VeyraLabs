@@ -87,6 +87,10 @@ public sealed class Store
                 """);
         if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("box"))
             Execute("ALTER TABLE attempts ADD COLUMN box TEXT NOT NULL DEFAULT ''");
+        Execute("""
+            CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, title TEXT NOT NULL, detail TEXT NOT NULL, step TEXT NOT NULL,
+                started_at TEXT NOT NULL, ended_at TEXT NOT NULL, error TEXT NOT NULL)
+            """);
         Execute("CREATE TABLE IF NOT EXISTS sim_states(attempt_id TEXT PRIMARY KEY, json TEXT NOT NULL)");
         Execute("""
             CREATE TABLE IF NOT EXISTS chat_sessions(id TEXT PRIMARY KEY, title TEXT NOT NULL, updated_at TEXT NOT NULL);
@@ -122,6 +126,17 @@ public sealed class Store
 
     public AttemptEvent[] Events(string attemptId) => Query("SELECT at, action, result, failed FROM events WHERE attempt_id=$a ORDER BY seq",
         r => new AttemptEvent(Time(r.GetString(0)), r.GetString(1), r.GetString(2), r.GetBoolean(3)), ("$a", attemptId)).ToArray();
+
+    /// <summary>Keeps a finished job. Only the newest two hundred are kept.</summary>
+    public void SaveJob(Services.Job j)
+    {
+        Execute("INSERT OR REPLACE INTO jobs VALUES($id,$t,$d,$s,$a,$e,$x)", ("$id", j.Id), ("$t", j.Title), ("$d", j.Detail),
+            ("$s", j.Step), ("$a", Text(j.StartedAt)), ("$e", Text(j.EndedAt!.Value)), ("$x", j.Error));
+        Execute("DELETE FROM jobs WHERE id NOT IN (SELECT id FROM jobs ORDER BY ended_at DESC LIMIT 200)");
+    }
+
+    public List<Services.Job> Jobs(int count) => Query("SELECT * FROM jobs ORDER BY ended_at DESC LIMIT $n",
+        r => new Services.Job(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), Time(r.GetString(4)), Time(r.GetString(5)), r.GetString(6)), ("$n", count));
 
     public void SaveHint(HintRecord hint) => Execute("INSERT OR IGNORE INTO hints VALUES($a,$l,$t)",
         ("$a", hint.AttemptId), ("$l", hint.Level), ("$t", Text(hint.RequestedAt)));

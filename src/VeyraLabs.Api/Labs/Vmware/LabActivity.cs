@@ -12,6 +12,9 @@ public sealed class LabActivity
     private readonly Lock _lock = new();
     private LabStatus _status = new(null, null);
 
+    /// <summary>Told each step as it starts, so it can be kept in the activity log.</summary>
+    public Action<string>? Reported { get; set; }
+
     public LabStatus Status
     {
         get { lock (_lock) return _status; }
@@ -25,12 +28,14 @@ public sealed class LabActivity
                 throw new LabException($"The VM is still busy: {_status.Step} Wait for that to finish.", 409);
             _status = new(step, DateTimeOffset.UtcNow);
         }
+        Reported?.Invoke(step);
         return new Ending(this);
     }
 
     public void Step(string step)
     {
         lock (_lock) _status = _status with { Step = step };
+        Reported?.Invoke(step);
     }
 
     private sealed class Ending(LabActivity owner) : IDisposable

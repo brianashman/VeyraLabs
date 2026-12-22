@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { post, request, useApi } from '../lib/api'
+import ConfirmButton from './ConfirmButton'
 import { Toggle } from './settings'
 import { Alert, Button, Section } from './ui'
 
@@ -73,10 +74,17 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
               <p className="text-muted">
                 New VMs start from Ubuntu's official server image, about {data.imageMb} MB from cloud-images.ubuntu.com. It is downloaded once.
               </p>
-              <Button type="button" variant="secondary" size="sm" className="mt-2" disabled={!!busy}
-                onClick={() => run('image', async () => { await post('/api/provision/image') })}>
-                {busy === 'image' && <Loader2 size={14} className="animate-spin" />} Download the image
-              </Button>
+              <div className="mt-2">
+                {busy === 'image' ? (
+                  <p role="status" className="flex items-center gap-2 text-sm"><Loader2 size={14} className="animate-spin" /> Downloading.</p>
+                ) : (
+                  <ConfirmButton size="sm" title="Download Ubuntu's image?" confirm={`Download ${data.imageMb} MB`}
+                    description={`About ${data.imageMb} MB from cloud-images.ubuntu.com. It is saved once, in the images folder inside VeyraLabs' data folder.`}
+                    action={async () => { void run('image', async () => { await post('/api/provision/image') }) }}>
+                    Download the image
+                  </ConfirmButton>
+                )}
+              </div>
             </div>
           )}
           <form onSubmit={create} className="space-y-2">

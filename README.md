@@ -27,6 +27,10 @@ tutor is unavailable until you submit, so it cannot give the answer away.
 Under **Models and memory**, Settings lists the models in LM Studio with Load and Unload buttons, a live reading of
 graphics memory (NVIDIA only) and RAM, and a warning when a model is unlikely to fit.
 
+**Activity**, at the top right, shows what is running in the background (downloads, VM creation, snapshots, model
+loading, AI requests), with sizes and where files go, and what finished or failed. It can also send a desktop
+notification when slow work ends.
+
 ## Make your own exercises
 
 Open **Create** and describe what you want to practice. The local model picks from the faults the lab knows how to

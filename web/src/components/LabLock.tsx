@@ -11,6 +11,14 @@ type Status = { step: string | null; startedAt: string | null }
 export default function LabLock() {
   const [status, setStatus] = useState<Status>()
   const [now, setNow] = useState(Date.now)
+  const [detail, setDetail] = useState('')
+  const locked = !!status?.step
+  useEffect(() => {
+    // What the task involves, such as a download's size and where it goes, comes from the activity log.
+    if (locked) request<{ detail: string; step: string; endedAt: string | null }[]>('/api/activity')
+      .then((jobs) => setDetail(jobs.find((j) => !j.endedAt && j.step)?.detail ?? ''), () => {})
+    else setDetail('')
+  }, [locked])
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -33,6 +41,7 @@ export default function LabLock() {
           <Dialog.Description className="mt-1 text-muted">
             This can take several minutes. Leave VeyraLabs running and don't change the VM in VMware.
           </Dialog.Description>
+          {detail && <p className="mt-3 text-sm break-words">{detail}</p>}
           <div role="progressbar" aria-label="VM task in progress" className="mt-5 h-1.5 overflow-hidden bg-line">
             <div className="lab-progress h-full w-1/3 bg-accent" />
           </div>

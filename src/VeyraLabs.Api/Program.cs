@@ -29,6 +29,7 @@ builder.Services.AddSingleton<AiClient>();
 builder.Services.AddSingleton<Tutor>();
 builder.Services.AddSingleton<Studio>();
 builder.Services.AddSingleton<LocalModels>();
+builder.Services.AddSingleton<JobLog>();
 builder.Services.AddSingleton<TerminalRegistry>();
 builder.Services.AddProvisioning(dataDirectory, keyPath);
 
@@ -57,6 +58,13 @@ app.Use(async (context, next) =>
         await context.Response.WriteAsJsonAsync(new ApiError(e.Message), AppJson.Default.ApiError);
     }
 });
+
+// Slow or large work is recorded, so the learner can always see what the app is doing.
+var jobs = app.Services.GetRequiredService<JobLog>();
+app.Services.GetRequiredService<VmwareLabs>().Activity.Reported = jobs.Step;
+app.Use((context, next) => JobTracking.Describe(context) is { } job
+    ? jobs.TrackAsync(job.Title, job.Detail, job.Keep, () => next(context))
+    : next(context));
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -216,6 +224,7 @@ api.MapPost("/attempts/{id}/chat", async (string id, TextRequest r, Tutor tutor,
     }
 });
 
+api.MapGet("/activity", (JobLog log) => log.List());
 api.MapGet("/machine", (LocalModels models, CancellationToken cancel) => models.ReadAsync(cancel));
 api.MapGet("/ai/models", (LocalModels models, CancellationToken cancel) => models.ListAsync(cancel));
 api.MapPost("/ai/models/load", (ModelRequest r, LocalModels models) => models.LoadAsync(r.Model));
@@ -304,6 +313,7 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(TutorMessage[]))]
     [JsonSerializable(typeof(ModelCapabilities))]
     [JsonSerializable(typeof(ModelList))]
+    [JsonSerializable(typeof(Job[]))]
     [JsonSerializable(typeof(MachineReading))]
     [JsonSerializable(typeof(ModelRequest))]
     [JsonSerializable(typeof(InstanceRequest))]
