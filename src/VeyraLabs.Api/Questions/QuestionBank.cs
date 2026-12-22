@@ -19,7 +19,7 @@ public static class QuestionBank
         Owner = OperationCatalog.BackupOwner, Report = OperationCatalog.ReportMode, Schedule = OperationCatalog.TimerSchedule,
         Source = OperationCatalog.ScriptSource, Mode = OperationCatalog.BackupMode;
 
-    public static readonly Question[] All = [.. Load("questions-bank.txt"), .. Load("questions-commands.txt"), .. Load("questions-ports.txt")];
+    public static readonly Question[] All = [.. Load("questions-bank.txt"), .. Load("questions-commands.txt"), .. Load("questions-ports.txt"), .. Mine.MyContent.Questions()];
 
     private static Question[] Load(string name)
     {

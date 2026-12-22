@@ -61,7 +61,14 @@ public sealed partial class ExerciseLibrary
     private readonly ConcurrentDictionary<string, bool> _hidden = [];
     private readonly ConcurrentDictionary<string, bool> _custom = [];
 
-    public ExerciseLibrary() : this(ReadEmbedded()) { }
+    public ExerciseLibrary() : this(ReadEmbedded())
+    {
+        foreach (var def in Mine.MyContent.Problems())
+        {
+            Validate(def);
+            if (!_byId.TryAdd(def.Id, def)) throw new InvalidDataException($"Exercise '{def.Id}' is defined twice.");
+        }
+    }
 
     public ExerciseLibrary(IEnumerable<string> documents)
     {
@@ -98,15 +105,12 @@ public sealed partial class ExerciseLibrary
         SetHidden(def.Id, hidden);
     }
 
-    /// <summary>Back to only the problems that ship with the app, all of them visible.</summary>
-    public void ForgetSaved()
+    /// <summary>Drops a made exercise whose stored copy is deleted.</summary>
+    public void Forget(string id)
     {
-        foreach (var id in _custom.Keys.ToArray())
-        {
-            _custom.TryRemove(id, out _);
-            _byId.TryRemove(id, out _);
-        }
-        _hidden.Clear();
+        if (!_custom.TryRemove(id, out _)) return;
+        _byId.TryRemove(id, out _);
+        _hidden.TryRemove(id, out _);
     }
 
     public void SetHidden(string id, bool hidden)

@@ -62,6 +62,16 @@ and answer key itself, and proves on the simulated server that the draft breaks 
 With LM Studio, VeyraLabs asks what the chosen model can do. Attaching a picture and switching thinking off are only
 offered when the model reports them.
 
+## Add your own
+
+Write your problems, projects, questions, lessons and API addresses in
+[`MyContent.cs`](src/VeyraLabs.Api/Mine/MyContent.cs), which starts with examples. Type `Do.` to see the ways to break
+the practice server and `Expect.` to see what you can check. Then check your work and restart:
+
+```powershell
+dotnet test tests/VeyraLabs.Tests
+```
+
 ## Investigations
 
 Under **Problems**, an investigation gives you the logs of a simulated company. You filter them, count by field, answer
@@ -160,7 +170,7 @@ VeyraLabs is a single-user tool for your own computer.
 - Use **NAT** while installing a VM and **Host-only** for exercises. Avoid Bridged, which puts the VM on your
   home network. Host-only still lets the VM reach services on your computer that listen on that network.
 - The lab SSH key has no passphrase. Do not use it for anything else.
-- History, explanations and any AI API key are stored unencrypted in the data folder. Settings, Advanced, Clear all data deletes them.
+- History, explanations and any AI API key are stored unencrypted in the data folder. Settings, Advanced, Delete data can remove them.
 - A remote AI endpoint receives your explanations and questions. Do not type real passwords or secrets into them.
 - The setup script gives whoever holds the lab key root access to that VM. Read it before you run it.
 

@@ -135,7 +135,7 @@ Limits: little variety, and some question wording hints at the answer.
 3. Run a made exercise on the real VM, then widen the fault catalog.
 
 - Problems can be deleted and restored (built-in and investigations too), and added by hand. Create sessions can be added, renamed and deleted.
-- Settings, Advanced has Clear all data: it lists what VeyraLabs stored with sizes and needs a typed phrase. VMs, snapshots and AI models are never touched, and the lab SSH key is kept unless ticked. Tried on a test data folder only.
+- Settings, Advanced has Delete data: each kind of data is listed with its size and can be deleted on its own, after a typed phrase. VMs, snapshots and AI models are never touched, and the lab SSH key is kept unless ticked. Tried on a test data folder only.
 
 ## Practice server moved to Veyra (2026-12-22)
 

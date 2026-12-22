@@ -60,7 +60,7 @@ public static class LessonLibrary
                 using var stream = assembly.GetManifestResourceStream(name)!;
                 return JsonSerializer.Deserialize(stream, LessonJson.Default.Lesson)!;
             })
-            .OrderBy(l => l.Order).ToArray();
+            .Concat(Mine.MyContent.Lessons()).OrderBy(l => l.Order).ToArray();
     }
 }
 

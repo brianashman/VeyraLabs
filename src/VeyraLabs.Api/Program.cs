@@ -350,6 +350,7 @@ api.MapPost("/soc/shifts/{id}/alerts/{alert}/explain", (string id, string alert,
 api.MapPost("/soc/shifts/{id}/report-check", (string id, ReportCheck r, SocAssistant a, HttpContext context) =>
     StreamText(context, a.CheckReportAsync(id, r, context.RequestAborted)));
 api.MapPost("/soc/plan", (PlanShift r, SocAssistant a, CancellationToken cancel) => a.PlanAsync(r, cancel));
+VeyraLabs.Api.Mine.MyContent.Endpoints(api);
 
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapServerChecks();
