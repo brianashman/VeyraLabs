@@ -166,12 +166,27 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
         throw new LabException($"The new VM could not be reached. {last}");
     }
 
+    // The folder is about to go, and these say why VMware or Ubuntu failed.
+    private void KeepLogs(string folder)
+    {
+        foreach (var log in new[] { "vmware.log", "console.log" })
+        {
+            var from = Path.Combine(folder, log);
+            try
+            {
+                if (File.Exists(from)) File.Copy(from, Path.Combine(Path.GetDirectoryName(image.FilePath)!, "last-failed-" + log), overwrite: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // the failure being reported matters more
+        }
+    }
+
     // Only reached for the folder this call created, so nothing of the learner's is in it.
     private async Task DiscardAsync(string vmx, string folder, LabRecord? lab)
     {
         if (lab is not null) store.DeleteLab(lab.Id);
         try { await vmrun.RunAsync(CancellationToken.None, "stop", vmx, "hard"); }
         catch (LabException) { } // it may never have started
+        KeepLogs(folder);
         try { Directory.Delete(folder, recursive: true); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
@@ -227,7 +242,15 @@ public static class VmxFile
 {
     public static void Configure(string vmx, VmPlan plan, string network, string userData, string metaData) => Rewrite(vmx, settings =>
     {
-        foreach (var key in settings.Keys.Where(k => k.StartsWith("ethernet", StringComparison.OrdinalIgnoreCase)).ToArray()) settings.Remove(key);
+        foreach (var key in settings.Keys.Where(k => k.StartsWith("ethernet", StringComparison.OrdinalIgnoreCase)
+                                                     || k.StartsWith("serial", StringComparison.OrdinalIgnoreCase)).ToArray()) settings.Remove(key);
+        // Ubuntu's image asks for a hardware version no VMware release has, and names a serial port this
+        // computer lacks. The port it does need is kept as a log of the boot.
+        settings["virtualHW.version"] = "19";
+        foreach (var key in settings.Keys.Where(k => k.StartsWith("powerType.", StringComparison.OrdinalIgnoreCase)).ToArray()) settings[key] = "soft";
+        settings["serial0.present"] = "TRUE";
+        settings["serial0.fileType"] = "file";
+        settings["serial0.fileName"] = "console.log";
         // An imported CD drive can point at nothing and stop the start with a question.
         foreach (var drive in settings.Where(s => s.Key.EndsWith(".deviceType", StringComparison.OrdinalIgnoreCase) && s.Value.Contains("cdrom", StringComparison.OrdinalIgnoreCase)).ToArray())
             settings[drive.Key[..^".deviceType".Length] + ".present"] = "FALSE";
