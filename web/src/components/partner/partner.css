@@ -16,6 +16,7 @@ body { padding-right: var(--partner-space, 0px); }
   transition: opacity 140ms ease 260ms;
 }
 .partner-tab span { writing-mode: vertical-rl; rotate: 180deg; white-space: nowrap; }
+@media (width < 640px) { .partner-tab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .partner:not([data-mode='closed']) .partner-tab { opacity: 0; transition-delay: 0s; pointer-events: none; }
 
 .partner-body {
@@ -50,11 +51,5 @@ body { padding-right: var(--partner-space, 0px); }
   color: var(--ink); padding: 0.3rem 0.65rem; font-size: 0.875rem; font-weight: 600; cursor: pointer;
 }
 .partner-chip:hover { background: var(--accent); color: var(--on-accent); }
-
-/* The three marks shown while the model has not said anything yet. */
-.partner-waiting span { display: inline-block; width: 0.4rem; height: 0.4rem; margin-right: 0.25rem; background: var(--accent); animation: partner-wait 900ms ease-in-out infinite; }
-.partner-waiting span:nth-child(2) { animation-delay: 120ms; }
-.partner-waiting span:nth-child(3) { animation-delay: 240ms; }
-@keyframes partner-wait { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
 
 @media print { .partner, .partner-chip { display: none; } body { padding-right: 0; } }

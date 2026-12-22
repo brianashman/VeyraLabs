@@ -39,7 +39,6 @@ public static class JobTracking
             ["api", "attempts", var id, "delete-save"] => ("Deleting a saved copy", Attempt(id), true),
             ["api", "attempts", var id, "review"] => ("AI is reviewing your explanation", $"{Attempt(id)}. {Model()}", true),
             ["api", "attempts", var id, "chat"] => ("AI is answering your question", $"{Attempt(id)}. {Model()}", true),
-            ["api", "helper", "chat"] => ("AI is helping you", Model(), false),
             ["api", "studio", "sessions", _, "messages"] => ("AI is drafting an exercise", Model(), true),
             ["api", "labs", var id, "snapshot"] => ("Taking a baseline snapshot", Lab(id), true),
             ["api", "labs", var id, "restore"] => ("Restoring a VM", Lab(id), true),

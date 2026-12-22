@@ -8,6 +8,7 @@ import { request } from '../../lib/api'
 import { readTerminal } from '../../lib/labContext'
 import { formatted } from '../Debrief'
 import { Fold } from '../disclosure'
+import Working from '../Working'
 import { Alert, Button } from '../ui'
 import type { Explain } from './LabPartner'
 
@@ -130,7 +131,8 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
   useEffect(() => {
     if (!explain || !context) return
     onExplained()
-    explainText(explain.text)
+    if (controller.current) setFailure('Wait for this answer to finish, or stop it, then ask again.')
+    else explainText(explain.text)
   }, [explain, context]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => controller.current?.abort(), [])
@@ -251,7 +253,7 @@ function Answered() {
       <div className="reading-face whitespace-pre-wrap">
         <MessagePrimitive.Parts>
           {({ part }) => part.type !== 'text' ? null : part.text ? formatted(part.text)
-            : <span className="partner-waiting" role="status" aria-label="Thinking"><span /><span /><span /></span>}
+            : <span className="text-accent" role="status"><Working size={18} label="Thinking" /></span>}
         </MessagePrimitive.Parts>
       </div>
       <ActionBarPrimitive.Root hideWhenRunning className="mt-1 flex gap-1 text-muted">

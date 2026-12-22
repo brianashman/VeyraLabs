@@ -30,7 +30,7 @@ export function pickedText(): Picked | null {
   const inTerminal = terminal?.selection().trim()
   if (terminal && inTerminal) {
     const box = terminal.host.getBoundingClientRect()
-    return { text: inTerminal, x: box.right - 12, y: box.bottom - 12 }
+    return { text: inTerminal, x: box.right - 160, y: box.bottom - 52 }
   }
   const selection = window.getSelection()
   const text = selection?.toString().trim()

@@ -35,6 +35,8 @@ export const saveLayout = (layout: Layout) => localStorage.setItem(KEY, JSON.str
 export function rectFor(mode: Mode, layout: Layout): Rect {
   const view = viewport()
   if (mode === 'closed') {
+    // On a phone a full tab would lie over the text, so it is a small square near the thumb.
+    if (view.width < 640) return { left: view.width - 40, top: view.height - 128, width: 40, height: 44 }
     return { left: view.width - TAB_WIDTH, top: Math.round(view.height * 0.34), width: TAB_WIDTH, height: TAB_HEIGHT }
   }
   if (mode === 'dock') {

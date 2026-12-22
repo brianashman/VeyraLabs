@@ -35,6 +35,8 @@ export default function LabPartner() {
   const returnFocus = useRef<HTMLElement>(null)
   // A drag moves the surface itself, so the change of shape must not also animate.
   const instant = useRef(false)
+  // A selection already asked about is not offered again while it stays selected.
+  const asked = useRef('')
 
   const still = () => prefs.reduceMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -137,7 +139,8 @@ export default function LabPartner() {
         // Clicking into the partner collapses the page's selection; keep what was picked.
         if (surface.current?.contains(document.activeElement)) return
         const next = pickedText()
-        setPicked(next && next.text.length > 2 && next.text.length <= 2000 ? next : null)
+        if (!next) asked.current = ''
+        setPicked(next && next.text !== asked.current && next.text.length > 2 && next.text.length <= 2000 ? next : null)
       }, 250)
     }
     document.addEventListener('selectionchange', look)
@@ -155,6 +158,7 @@ export default function LabPartner() {
 
   const explainPicked = () => {
     if (!picked) return
+    asked.current = picked.text
     setExplain({ id: Date.now(), text: picked.text })
     setPicked(null)
     if (mode === 'closed') open()
@@ -238,7 +242,7 @@ export default function LabPartner() {
   return (
     <>
       {dropping && <div className="partner-dropzone" style={{ width: layout.dockWidth }} aria-hidden />}
-      {picked && picked.x >= 0 && (
+      {!isOpen && picked && picked.x >= 0 && (
         <button type="button" className="partner-chip pop" onPointerDown={(e) => e.preventDefault()} onClick={explainPicked}
           style={{ left: Math.min(picked.x, window.innerWidth - 170), top: Math.min(picked.y + 8, window.innerHeight - 44) }}>
           <MessageCircleQuestion size={15} aria-hidden /> Explain this
