@@ -10,15 +10,16 @@ import { formatted } from '../Debrief'
 import { Fold } from '../disclosure'
 import Working from '../Working'
 import { Alert, Button } from '../ui'
+import { usePrefs } from '../../lib/prefs'
 import type { Explain } from './LabPartner'
 
-type Msg = { id: string; role: 'user' | 'assistant'; text: string; running?: boolean; mode?: string; selection?: string }
+type Msg = { id: string; role: 'user' | 'assistant'; text: string; running?: boolean; mode?: string; selection?: string; used?: string[] }
 type Context = { server: string; local: boolean; phase: 'none' | 'open' | 'finished'; title: string; ticket: string; hypothesis: string; hints: string[] }
-type Include = { ticket: boolean; hypothesis: boolean; terminal: boolean }
+type Include = { ticket: boolean; hypothesis: boolean; terminal: boolean; records?: boolean }
 
 const THREADS = 'veyralabs.partner.threads'
 const INCLUDE = 'veyralabs.partner.include'
-const ALLOWED = 'veyralabs.partner.allowed'
+const ALLOWED = 'veyralabs.partner.allowed-records'
 
 function stored<T>(storage: Storage, key: string, fallback: T): T {
   try {
@@ -51,6 +52,8 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
   const [running, setRunning] = useState('')
   const controller = useRef<AbortController>(null)
   const messages = threads[key] ?? []
+  const records = include.records ?? true
+  const { prefs } = usePrefs()
 
   // Kept for this browser tab only. A reply still being written is saved once it ends.
   useEffect(() => { if (!running) sessionStorage.setItem(THREADS, JSON.stringify(threads)) }, [threads, running])
@@ -84,12 +87,15 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
       const response = await fetch('/api/helper/chat', {
         method: 'POST', signal: abort.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mode, question, attemptId, page, selection, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis,
+          mode, question, attemptId, page, selection, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis, records,
+          appearance: `theme ${prefs.theme}, accent ${prefs.accent}, text size ${prefs.textSize}, pointer ${prefs.pointer}, scrolling ${prefs.scrolling}, motion ${prefs.reduceMotion ? 'reduced' : 'full'}`,
           allowRemote: remote && screenAllowed,
           history: earlier.map((m) => ({ role: m.role, content: m.selection ? `${m.text}\n${m.selection}` : m.text })),
         }),
       })
       if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? `The request failed (${response.status}).`)
+      const used = decodeURIComponent(response.headers.get('X-Partner-Used') ?? '').split('\n').filter(Boolean)
+      update(thread, (list) => list.map((m) => (m.id === reply ? { ...m, used } : m)))
       const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
       for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
         answer += chunk.value
@@ -150,6 +156,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
     inProblem && include.ticket && 'the ticket',
     inProblem && include.hypothesis && context.hypothesis && 'your hypothesis',
     include.terminal && screenAllowed && terminal && `the last ${terminal.split('\n').length} terminal lines`,
+    records && screenAllowed && 'app records as needed',
   ].filter(Boolean)
   const needsHypothesis = context?.phase === 'open' && !context.hypothesis
 
@@ -168,6 +175,8 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
             )}
             <Switch label="Terminal, last 40 lines" on={include.terminal} set={(on) => { setInclude({ ...include, terminal: on }); setTerminal(readTerminal()) }}
               preview={terminal || 'No terminal open.'} />
+            <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={records} onChange={(e) => setInclude({ ...include, records: e.target.checked })} />Your progress, problems, VMs, activity and settings</label>
+            <p className="text-muted">Only what a question is about is looked up, and each answer lists it. API keys are never read.</p>
             <p className="text-muted">
               Sent to {context?.server ?? 'your AI server'} only when you ask. Things that look like passwords or keys are blanked first, but check before sending.
               {context?.phase === 'open' && ' The answer to this problem is not included.'}
@@ -177,7 +186,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
         {remote && (
           <label className="mt-1 flex items-start gap-2">
             <input type="checkbox" checked={screenAllowed} onChange={(e) => setAllowed(e.target.checked ? context.server : '')} />
-            <span>Your AI server is not on this computer. Allow sending terminal and selected text to {context.server}.</span>
+            <span>Your AI server is not on this computer. Allow sending terminal text, selected text and app records to {context.server}.</span>
           </label>
         )}
       </div>
@@ -191,7 +200,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
             </div>
           )}
           <ThreadPrimitive.Messages>
-            {({ message }) => message.role === 'user' ? <Asked selection={messages.find((m) => m.id === message.id)?.selection} /> : <Answered />}
+            {({ message }) => message.role === 'user' ? <Asked selection={messages.find((m) => m.id === message.id)?.selection} /> : <Answered used={messages.find((m) => m.id === message.id)?.used} />}
           </ThreadPrimitive.Messages>
           <ThreadPrimitive.ScrollToBottom aria-label="Newest" className="sticky bottom-0 ml-auto grid h-8 w-8 cursor-pointer place-items-center border border-rule bg-surface disabled:invisible">
             <ArrowDown size={16} aria-hidden />
@@ -246,7 +255,7 @@ function Asked({ selection }: { selection?: string }) {
   )
 }
 
-function Answered() {
+function Answered({ used }: { used?: string[] }) {
   return (
     <MessagePrimitive.Root className="appear group/answer border-l-3 border-accent pl-3" aria-live="polite">
       <p className="label">Partner</p>
@@ -256,6 +265,7 @@ function Answered() {
             : <span className="text-accent" role="status"><Working size={18} label="Thinking" /></span>}
         </MessagePrimitive.Parts>
       </div>
+      {!!used?.length && <p className="mt-1 text-xs text-muted">Looked up: {used.join(' · ')}</p>}
       <ActionBarPrimitive.Root hideWhenRunning className="mt-1 flex gap-1 text-muted">
         <ActionBarPrimitive.Copy className="group/copy grid h-7 w-7 cursor-pointer place-items-center hover:bg-sunk hover:text-ink" aria-label="Copy answer" title="Copy answer">
           <Copy size={14} aria-hidden className="group-data-[copied]/copy:hidden" /><Check size={14} aria-hidden className="pop hidden group-data-[copied]/copy:block" />

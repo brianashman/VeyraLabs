@@ -79,6 +79,46 @@ public sealed class HelperTests : IDisposable
             : (await Ask(new { mode = "ask", question = "What is this?", terminal = "output", allowRemote = true })).StatusCode);
     }
 
+    private static string Used(HttpResponseMessage r) => Uri.UnescapeDataString(r.Headers.GetValues("X-Partner-Used").Single());
+
+    [Fact]
+    public async Task Only_what_the_question_is_about_is_looked_up_and_never_the_key()
+    {
+        await _http.PutAsJsonAsync("/api/ai/settings", new { endpoint = "http://localhost:1234/v1", model = "tiny-model", temperature = 0.2, maxTokens = 1000, timeoutSeconds = 30, apiKey = "sk-very-secret" });
+        var settings = await Ask(new { mode = "ask", question = "Which AI model is in my settings?" });
+        Assert.Contains("Your settings", Used(settings));
+        Assert.Contains("tiny-model", SentToModel);
+        Assert.DoesNotContain("sk-very-secret", SentToModel);
+
+        var restore = await Ask(new { mode = "ask", question = "How do I restore a VM?" });
+        Assert.Contains("Guide: Restoring a VM", Used(restore));
+        Assert.DoesNotContain("skills", Used(restore));
+
+        Assert.Equal("", Used(await Ask(new { mode = "ask", question = "Tell me about DNS." })));
+    }
+
+    [Fact]
+    public async Task A_replay_keeps_the_earlier_answer_back()
+    {
+        var first = await Attempt();
+        await _http.PostAsJsonAsync($"/api/attempts/{first.Id}/submit", new { text = "The service was stopped and disabled." });
+        var request = new { mode = "ask", question = "What was the cause?", attemptId = first.Id };
+        await Ask(request);
+        Assert.Contains("Verified root cause", SentToModel);
+
+        await Attempt();
+        await Ask(request);
+        Assert.DoesNotContain("Verified root cause", SentToModel);
+    }
+
+    [Fact]
+    public async Task Records_stay_here_when_the_server_is_elsewhere()
+    {
+        await _http.PutAsJsonAsync("/api/ai/settings", new { endpoint = "http://other.example/v1", model = "m", temperature = 0.2, maxTokens = 1000, timeoutSeconds = 30 });
+        Assert.Equal("", Used(await Ask(new { mode = "ask", question = "What level am I?" })));
+        Assert.Contains("skills", Used(await Ask(new { mode = "ask", question = "What level am I?", allowRemote = true })));
+    }
+
     [Theory]
     [InlineData("export PASSWORD=hunter2", "hunter2")]
     [InlineData("Authorization: Bearer abc.def.ghi", "abc.def.ghi")]

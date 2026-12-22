@@ -29,6 +29,7 @@ builder.Services.AddSingleton<AttemptService>();
 builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<AiClient>();
 builder.Services.AddSingleton<Tutor>();
+builder.Services.AddSingleton<Knowledge>();
 builder.Services.AddSingleton<Helper>();
 builder.Services.AddSingleton<Studio>();
 builder.Services.AddSingleton<LocalModels>();
@@ -245,8 +246,13 @@ api.MapPost("/attempts/{id}/review", (string id, Tutor tutor, CancellationToken 
 api.MapPost("/attempts/{id}/chat", (string id, TextRequest r, Tutor tutor, HttpContext context) =>
     StreamText(context, tutor.ChatAsync(id, r.Text, context.RequestAborted)));
 api.MapGet("/helper/context", (string? attemptId, Helper helper) => helper.Context(attemptId));
-api.MapPost("/helper/chat", (HelperRequest r, Helper helper, HttpContext context) =>
-    StreamText(context, helper.AskAsync(r, context.RequestAborted)));
+api.MapPost("/helper/chat", async (HelperRequest r, Helper helper, HttpContext context) =>
+{
+    var prepared = await helper.PrepareAsync(r, context.RequestAborted);
+    // What was looked up travels ahead of the answer, so the learner can see it.
+    context.Response.Headers["X-Partner-Used"] = Uri.EscapeDataString(string.Join("\n", prepared.Used));
+    await StreamText(context, helper.ReplyAsync(prepared, context.RequestAborted));
+});
 
 // Sends a model's words as they arrive.
 static async Task StreamText(HttpContext context, IAsyncEnumerable<string> words)
