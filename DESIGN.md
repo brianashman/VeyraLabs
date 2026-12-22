@@ -105,6 +105,8 @@ compressed JavaScript, measured in December 2026.
 | Sonner | Not added | About 10 KB; results already show where the action was, and background work in Activity |
 | cmdk | Not added | About 4 KB more than the dialog; six sections do not need a command palette yet |
 | TanStack Virtual | Not added | About 13 KB; the log table shows 100 rows at a time and lays out in about 4 ms |
+| xterm search add-on | Kept | Find in the terminal; loaded with the terminal |
+| Playwright | Development only | Opens every page and drives the main flows; uses the installed Edge, ships nothing |
 | assistant-ui | Lab partner only | About 123 KB for the thread, composer and message actions; downloaded the first time the partner opens, not used by the two existing chats |
 
 The larger pages and the terminal load when first opened. Together with removing Motion this took the JavaScript

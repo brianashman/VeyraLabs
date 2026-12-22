@@ -37,11 +37,13 @@ export default function DashboardPage() {
   const { data: attempts, reload } = useApi<Attempt[]>('/api/attempts')
   const { data: labs, reload: reloadLabs } = useApi<LabState[]>('/api/labs/status')
   const { data: exercises } = useApi<Exercise[]>('/api/exercises')
+  const { data: questions } = useApi<{ due: number }>('/api/questions/due')
   if (!data) return <Loading error={error} />
 
   const open = attempts?.filter((a) => a.status === 'active' || a.status === 'paused') ?? []
   const active = open[0]
   const review = dueForReview(attempts ?? [])
+  const due = questions?.due ?? 0
   const exercise = exercises?.find((e) => e.id === (active?.exerciseId ?? data.next?.exerciseId))
   const record = [
     ['Problems solved', data.resolved],
@@ -86,9 +88,15 @@ export default function DashboardPage() {
             </Block>
           )}
 
-          {review.length > 0 && (
+          {(review.length > 0 || due > 0) && (
             <Block title="Due for review">
               <ul className="divide-y divide-line border-b border-line">
+                {due > 0 && (
+                  <li className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5">
+                    <Link to="/problems?view=questions" className="link">{due} {due === 1 ? 'question' : 'questions'} to review</Link>
+                    <span className="text-sm text-muted">due now</span>
+                  </li>
+                )}
                 {review.map((a) => (
                   <li key={a.exerciseId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5">
                     <Link to={`/problems?start=${a.exerciseId}`} className="link">{a.title}</Link>

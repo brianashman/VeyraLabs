@@ -1,0 +1,164 @@
+; Port and protocol questions, in the same format as bank.txt. Ids start with "iana-".
+; Port numbers and service names are from the IANA Service Name and Transport Protocol Port Number Registry,
+; https://www.iana.org/assignments/service-names-port-numbers (CC0 1.0, https://www.iana.org/help/licensing-terms).
+; The questions, wrong answers, hints and explanations are VeyraLabs's own.
+
+# networking
+= iana-dns-port 1
+? Which port is registered for DNS queries?
++ 53
+- 35
+- 67
+- 123
+h It is below 100 and is used over both UDP and TCP.
+e IANA registers port 53 as "domain", for both UDP and TCP.
+= iana-http-port 1
+? Which port is registered for plain, unencrypted HTTP?
++ 80
+- 81
+- 8000
+- 143
+h A web address with no port and no encryption uses it.
+e Port 80 is "http". 8000 and 81 are used by habit for test servers.
+= iana-smtp-port 1
+? Which port does one mail server use to deliver mail to another with SMTP?
++ 25
+- 110
+- 143
+- 993
+h It is one of the oldest and lowest of the mail ports.
+e Port 25 is "smtp". 110 and 143 are for reading mail.
+= iana-submission-port 2
+? Which port is registered for a mail program submitting a message to its server?
++ 587
+- 25
+- 465
+- 995
+h It is separate from the port servers use between themselves.
+e Port 587 is "submission". Port 25 is for delivery between servers.
+= iana-ftp-port 1
+? Which port does an FTP server listen on for commands?
++ 21
+- 20
+- 23
+- 69
+h It is next to, but not the same as, the port FTP registers for data.
+e Port 21 is "ftp", the control connection. 20 is ftp-data, 23 telnet and 69 TFTP.
+= iana-telnet-port 2
+? A scan shows port 23 open. Which service is registered there?
++ Telnet, which sends passwords unencrypted
+- FTP, which transfers files
+- SSH, which encrypts the session
+- SMTP, which carries mail
+h It is the old way of signing in remotely.
+e Port 23 is "telnet". It should be replaced by SSH.
+= iana-ntp-port 2
+? A firewall blocks UDP port 123. Which service is likely to stop working?
++ Clock synchronisation with NTP
+- Name lookups with DNS
+- Address assignment with DHCP
+- Monitoring with SNMP
+h Think of a service whose failure slowly makes logs hard to compare.
+e UDP 123 is "ntp". DNS uses 53, DHCP 67 and 68, and SNMP 161.
+= iana-imaps-port 2
+? Which port is registered for IMAP over TLS?
++ 993
+- 143
+- 995
+- 587
+h The encrypted version has its own number, high in the hundreds.
+e 993 is "imaps". 143 is plain IMAP and 995 is POP3 over TLS.
+= iana-smb-port 2
+? Which port does Windows file sharing (SMB) use directly over TCP?
++ 445
+- 139
+- 389
+- 3389
+h The registry calls it microsoft-ds.
+e 445 is "microsoft-ds". 139 is the older NetBIOS session service.
+= iana-mysql-port 2
+? A new application cannot reach MySQL. Which TCP port should the firewall allow by default?
++ 3306
+- 5432
+- 1433
+- 6379
+h It is in the three thousands.
+e 3306 is "mysql". 5432 is PostgreSQL and 1433 Microsoft SQL Server.
+= iana-postgres-port 2
+? Which TCP port is registered for PostgreSQL?
++ 5432
+- 3306
+- 1521
+- 27017
+h Its digits count downwards.
+e 5432 is "postgresql". 3306 is MySQL.
+= iana-dhcp-port 3
+? On which UDP port does a DHCP server listen for requests?
++ 67
+- 68
+- 53
+- 69
+h The server and the client have neighbouring ports.
+e The server listens on 67 ("bootps") and the client on 68. 69 is TFTP.
+= iana-tftp-port 3
+? Which service is registered on UDP port 69, often used to boot machines over the network?
++ TFTP
+- DHCP
+- NFS
+- FTP
+h It is a much simpler relative of a well-known file transfer protocol.
+e UDP 69 is "tftp". It has no sign-in, so it should stay on trusted networks.
+= iana-snmp-trap-port 3
+? A monitoring server receives no SNMP traps. Which UDP port must reach it?
++ 162
+- 161
+- 514
+- 123
+h Queries and unsolicited alerts use neighbouring ports.
+e Traps go to 162 ("snmptrap"). Queries to a device use 161.
+
+# authentication
+= iana-kerberos-port 2
+? Which port is registered for Kerberos?
++ 88
+- 389
+- 636
+- 464
+h It is a two digit number.
+e 88 is "kerberos". 464 changes Kerberos passwords, and 389 and 636 are LDAP.
+= iana-ldaps-port 2
+? Which port is registered for LDAP over TLS?
++ 636
+- 389
+- 443
+- 993
+h The unencrypted directory port is in the three hundreds; this one is higher.
+e 636 is "ldaps". 389 is plain LDAP, which may upgrade with StartTLS.
+
+# log-analysis
+= iana-syslog-port 2
+? Devices send classic syslog messages over UDP to which port?
++ 514
+- 162
+- 6514
+- 601
+h The same number over TCP is registered to something else.
+e UDP 514 is "syslog". TCP 514 is registered as "shell", and syslog over TLS uses 6514.
+= iana-syslog-tls-port 3
+? Which port is registered for syslog carried over TLS?
++ 6514
+- 514
+- 636
+- 8443
+h It is the classic syslog number with a digit in front.
+e 6514 is "syslog-tls". 514 is unencrypted.
+
+# incident-response
+= iana-rdp-port 2
+? Sign-in attempts arrive from the internet on TCP 3389. Which service is being targeted?
++ Remote Desktop (RDP)
+- SSH
+- A MySQL database
+- VNC
+h It gives a full Windows desktop.
+e 3389 is registered as "ms-wbt-server", used by Remote Desktop. It should not face the internet.
