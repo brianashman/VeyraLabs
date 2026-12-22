@@ -73,7 +73,7 @@ public sealed partial class Knowledge(Store store, ExerciseLibrary library, JobL
         var text = new StringBuilder($"Level {d.Level}, {d.Xp} XP. {d.Resolved} problems solved, {d.Completed} attempts submitted. " +
                                      $"Day streak {d.StreakDays}, {d.MinutesPracticed} minutes practiced.\n");
         foreach (var s in d.Skills)
-            text.AppendLine($"Skill {s.Skill}: {s.Proficiency} of 100 (share of all content for it), {s.Resolved} solved of {s.Attempts} attempts, {s.Hints} hints, {s.QuestionsRight} of {s.Questions} questions right.");
+            text.AppendLine($"Skill {s.Skill}: {s.Proficiency} of 100 (out of everything in the app; this skill can reach {s.Ceiling}), {s.Resolved} solved of {s.Attempts} attempts, {s.Hints} hints, {s.QuestionsRight} of {s.Questions} questions right.");
         if (d.Skills.Length == 0) text.AppendLine("No skills measured yet: they come from submitted problems.");
         var earned = d.Achievements.Where(a => a.Earned).Select(a => a.Title).ToArray();
         text.AppendLine($"Achievements earned: {(earned.Length == 0 ? "none" : string.Join(", ", earned))}.");

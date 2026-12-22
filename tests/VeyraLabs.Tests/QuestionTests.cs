@@ -143,13 +143,18 @@ public sealed class QuestionTests : IDisposable
         QuestionAnswer Answered(Question q, bool correct, bool hinted = false) =>
             new(q.Id, q.Skill, q.Difficulty, correct, DateTimeOffset.UtcNow, q.Prompt, "", q.Answer, "built-in", hinted);
         SkillState After(params QuestionAnswer[] answers) => Scoring.Skills([], library, answers).Single();
+        var points = Scoring.Totals(library).Points;
+        double OutOf(double earned) => Math.Floor(1000 * earned / points + 1e-9) / 10;
 
         var all = After([.. bank.Select(q => Answered(q, true))]);
-        Assert.Equal((100, bank.Length, bank.Length), (all.Proficiency, all.Known, all.Bank));
-        Assert.Equal(100 / bank.Length, After(Answered(bank[0], true)).Proficiency);
-        Assert.Equal(100 / bank.Length / 2, After(Answered(bank[0], true, hinted: true)).Proficiency);
+        // Everything in one topic is still only that topic's share of the whole.
+        Assert.Equal((OutOf(bank.Length), bank.Length, bank.Length), (all.Proficiency, all.Known, all.Bank));
+        Assert.True(all.Proficiency < 10 && all.Proficiency == all.Ceiling);
+        Assert.Equal(OutOf(1), After(Answered(bank[0], true)).Proficiency);
+        Assert.Equal(OutOf(0.5), After(Answered(bank[0], true, hinted: true)).Proficiency);
+        Assert.Equal(OutOf(bank.Length), Scoring.Overall([], library, bank.Select(q => Answered(q, true))));
         // Answering it again adds nothing, and getting it wrong takes it back.
-        Assert.Equal(100 / bank.Length, After(Answered(bank[0], true), Answered(bank[0], true)).Proficiency);
+        Assert.Equal(OutOf(1), After(Answered(bank[0], true), Answered(bank[0], true)).Proficiency);
         Assert.Equal(0, After(Answered(bank[0], true), Answered(bank[0], false)).Proficiency);
     }
 
