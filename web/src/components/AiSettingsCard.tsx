@@ -1,6 +1,7 @@
 import { CheckCircle2, Loader2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { post, request, useApi } from '../lib/api'
+import { Hint } from './disclosure'
 import ModelAbilities from './ModelAbilities'
 import { Alert, Button, Section } from './ui'
 
@@ -41,8 +42,8 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
       setNotice('Saved.')
     })
   }
-  const number = (key: 'temperature' | 'maxTokens' | 'timeoutSeconds', label: string, min: number, max: number, step = 1) => (
-    <label>{label}
+  const number = (key: 'temperature' | 'maxTokens' | 'timeoutSeconds', label: string, help: string, min: number, max: number, step = 1) => (
+    <label>{label}<Hint about={label.toLowerCase()}>{help}</Hint>
       <input type="number" required className="mt-1" min={min} max={max} step={step} value={form[key]} onChange={(e) => setForm({ ...form, [key]: Number(e.target.value) })} />
     </label>
   )
@@ -50,7 +51,17 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
   const remote = !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(form.endpoint.trim())
 
   return (
-    <Section title={title}>
+    <Section title={title} fold={{
+      id: advanced ? 'advanced.ai' : 'settings.ai', defaultOpen: !advanced,
+      summary: advanced ? `Temperature ${form.temperature} · ${form.maxTokens} tokens · ${form.timeoutSeconds}s timeout` : `${form.model || 'Automatic model'} at ${form.endpoint}`,
+      // Where the writing is sent is a warning, so closing the section does not hide it.
+      keep: !advanced && remote && (
+        <p className="note text-sm [--note:var(--warn)]">
+          This endpoint is not on this computer. Your explanations and tutor questions will be sent to it, so leave out anything private.
+          {form.endpoint.trim().toLowerCase().startsWith('http:') && ' It also uses plain http, so they and any API key travel unencrypted.'}
+        </p>
+      ),
+    }}>
       <p className="max-w-[68ch]">
         {advanced
           ? 'Limits sent with each request to the model. The defaults suit most local models.'
@@ -58,15 +69,9 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
       </p>
       <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-3">
         {!advanced && <>
-        <label className="sm:col-span-3">Endpoint
-          <input required type="url" className="mt-1" value={form.endpoint} onChange={(e) => setForm({ ...form, endpoint: e.target.value })} />
+        <label className="sm:col-span-3">Endpoint<Hint about="the endpoint">The web address of the AI server. LM Studio shows it on its Developer tab.</Hint>
+          <input required type="url" placeholder="http://localhost:1234/v1" className="mt-1" value={form.endpoint} onChange={(e) => setForm({ ...form, endpoint: e.target.value })} />
         </label>
-        {remote && (
-          <p className="note text-sm [--note:var(--warn)] sm:col-span-3">
-            This endpoint is not on this computer. Your explanations and tutor questions will be sent to it, so leave out anything private.
-            {form.endpoint.trim().toLowerCase().startsWith('http:') && ' It also uses plain http, so they and any API key travel unencrypted.'}
-          </p>
-        )}
         <label className="sm:col-span-2">Model
           <select className="mt-1" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })}>
             <option value="">Automatic (first available)</option>
@@ -83,9 +88,9 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
         </Button>
         </>}
         {advanced && <>
-        {number('temperature', 'Temperature', 0, 2, 0.1)}
-        {number('maxTokens', 'Max output tokens', 200, 32000, 100)}
-        {number('timeoutSeconds', 'Timeout (seconds)', 10, 900, 10)}
+        {number('temperature', 'Temperature', 'How varied the replies are. Low values are steadier, which suits grading.', 0, 2, 0.1)}
+        {number('maxTokens', 'Max output tokens', 'The longest reply allowed. A token is about three quarters of a word.', 200, 32000, 100)}
+        {number('timeoutSeconds', 'Timeout (seconds)', 'How long to wait for a reply before giving up.', 10, 900, 10)}
         </>}
         {!advanced && <>
         <label className="sm:col-span-3">API key {form.hasApiKey && <span className="text-muted">(one is saved; leave blank to keep it)</span>}

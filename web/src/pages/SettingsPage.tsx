@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert, Button, Loading, Modal, Page, Section } from '../components/ui'
 import { post, request, useApi, type Inspection, type Lab, type SystemStatus } from '../lib/api'
 import ConfirmButton from '../components/ConfirmButton'
+import { Fold, Hint } from '../components/disclosure'
 import CopyButton from '../components/CopyButton'
 import AiSettingsCard from '../components/AiSettingsCard'
 import ModelMemory from '../components/ModelMemory'
@@ -56,19 +57,55 @@ export default function SettingsPage() {
 
         <ModelMemory />
 
-        <Section title="Real lab VMs">
+        <Section title="Real lab VMs" aside={labs.data && `${labs.data.length} registered`}>
           <p className="max-w-[68ch]">
-            VMware Workstation with an Ubuntu Server guest on a <b>Host-only</b> network adapter. Use a VM you can afford to reset.
+            VMware Workstation with an Ubuntu Server guest on a <b>Host-only</b><Hint about="Host-only">A VMware network that only this computer and the VM share. The VM cannot reach the internet or your home network.</Hint> network adapter. Use a VM you can afford to reset.
           </p>
           <ul className="note mt-3 list-disc space-y-1 pl-8 text-sm [--note:var(--warn)]" aria-label="Security notes">
             <li>Use a disposable VM with no personal files or reused passwords. Its lab user can run anything as root without a password.</li>
-            <li>Prefer <b>NAT</b> while installing, and switch to <b>Host-only</b> before exercises. Avoid Bridged: it puts a deliberately broken machine on your home network.</li>
+            <li>Prefer <b>NAT</b><Hint about="NAT">A VMware network that lets the VM reach the internet through this computer, without being visible on your home network.</Hint> while installing, and switch to <b>Host-only</b> before exercises. Avoid Bridged: it puts a deliberately broken machine on your home network.</li>
             <li>Host-only is not total isolation: the VM can still reach services on this computer that listen on that network.</li>
             <li>The lab SSH key has no passphrase. Use it for lab VMs only.</li>
           </ul>
           {!status.vmrunFound && <div className="mt-3"><Alert>VMware's vmrun.exe was not found on this computer.</Alert></div>}
 
-          <ol className="mt-6 divide-y divide-line border-t border-line *:py-5">
+          {!!labs.data?.length && (
+            <ul className="mt-4 divide-y divide-line border-y border-line" aria-label="Registered labs">
+              {labs.data.map((lab) => (
+                <li key={lab.id} className="flex flex-wrap items-center gap-2 py-3">
+                  <div className="min-w-0 flex-1">
+                    <b>{lab.name}</b> <span className="text-muted">{lab.user}@{lab.host}:{lab.port}</span>
+                    <Fold id={`lab.${lab.id}`} title="Host key" titleClassName="text-xs text-muted">
+                      <p className="text-xs break-all text-muted">{lab.fingerprint}</p>
+                    </Fold>
+                  </div>
+                  <Button size="sm" variant="ghost" disabled={!!busy}
+                    onClick={() => run('check', async () => {
+                      const result = await post<{ snapshot: boolean }>(`/api/labs/${lab.id}/check`)
+                      setNotice(`${lab.name} is reachable, isolated and verified. ${result.snapshot ? 'The baseline snapshot exists.' : 'Create the baseline snapshot next.'}`)
+                    })}>
+                    {busy === 'check' && <Loader2 size={14} className="animate-spin" />} Check
+                  </Button>
+                  <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => setSnapshotFor(lab)}>Create baseline snapshot</Button>
+                  <ConfirmButton size="sm" variant="danger" title={`Restore ${lab.name}?`} confirm="Revert the VM"
+                    description="The VM reverts to its baseline snapshot. Everything changed on it since then is lost, including open problems in containers and any whole-VM problem you have not saved."
+                    action={async () => { await post(`/api/labs/${lab.id}/restore`, { confirmed: true }); setNotice(`${lab.name} is back at its baseline.`) }}>
+                    Restore
+                  </ConfirmButton>
+                  <Button size="sm" variant="ghost" disabled={!!busy}
+                    onClick={() => run('remove', async () => { await request(`/api/labs/${lab.id}`, 'DELETE'); labs.reload() })}>Forget</Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div ref={feedback} className="mt-2 space-y-2 empty:hidden">
+            <Alert>{failure}</Alert>
+            {notice && <p role="status" className="note appear text-good [--note:var(--good)]">{notice}</p>}
+          </div>
+
+          {labs.data && (
+          <Fold id="settings.newlab" title="Set up a lab VM by hand" note="3 steps" defaultOpen={!labs.data.length} className="mt-4">
+          <ol className="divide-y divide-line border-t border-line *:py-5">
             <li>
               <h3 className="font-serif text-lg font-semibold">1. Create the lab SSH key</h3>
               {status.keyExists ? <p className="text-muted">Ready: <code className="break-all">{status.keyPath}</code></p> : (
@@ -110,7 +147,7 @@ export default function SettingsPage() {
                 )}
                 <label className="sm:col-span-2">Path to the .vmx file
                   <div className="mt-1 flex gap-2">
-                    <input required value={form.vmxPath} onChange={(e) => { setForm({ ...form, vmxPath: e.target.value }); setInspection(undefined) }} />
+                    <input required placeholder="C:\Virtual Machines\lab\lab.vmx" value={form.vmxPath} onChange={(e) => { setForm({ ...form, vmxPath: e.target.value }); setInspection(undefined) }} />
                     <Button type="button" variant="secondary" disabled={!form.vmxPath || !!busy}
                       onClick={() => run('inspect', async () => {
                         const result = await post<Inspection>('/api/labs/inspect', { vmxPath: form.vmxPath })
@@ -129,10 +166,10 @@ export default function SettingsPage() {
                     ))}
                   </ul>
                 )}
-                <label>Name<input required className="mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+                <label>Name<input required placeholder="practice-server" className="mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
                 <label>IP address (run <code>ip -4 a</code> in the VM)
                   <span className="mt-1 flex gap-2">
-                    <input required value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} />
+                    <input required placeholder="192.168.56.128" value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} />
                     <Button type="button" variant="secondary" disabled={!form.vmxPath || !!busy}
                       onClick={() => run('detect', async () => {
                         const result = await post<{ address: string }>('/api/labs/detect-ip', { vmxPath: form.vmxPath })
@@ -142,47 +179,16 @@ export default function SettingsPage() {
                     </Button>
                   </span>
                 </label>
-                <label>User<input required className="mt-1" value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} /></label>
+                <label>User<input required placeholder="veyralab" className="mt-1" value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} /></label>
                 <label>SSH port<input required type="number" min={1} max={65535} className="mt-1" value={form.port} onChange={(e) => setForm({ ...form, port: Number(e.target.value) })} /></label>
                 <Button type="submit" className="justify-self-start" disabled={!!busy || !inspection?.safe || !status.keyExists}>
                   {busy === 'register' && <Loader2 size={16} className="animate-spin" />} Register lab
                 </Button>
               </form>
             </li>
-            <li>
-              <h3 className="font-serif text-lg font-semibold">4. Registered labs</h3>
-              {!labs.data?.length && <p className="text-muted">None yet.</p>}
-              <ul className="mt-2 divide-y divide-line">
-                {labs.data?.map((lab) => (
-                  <li key={lab.id} className="flex flex-wrap items-center gap-2 py-3">
-                    <div className="min-w-0 flex-1">
-                      <b>{lab.name}</b> <span className="text-muted">{lab.user}@{lab.host}:{lab.port}</span>
-                      <div className="text-xs break-all text-muted">{lab.fingerprint}</div>
-                    </div>
-                    <Button size="sm" variant="ghost" disabled={!!busy}
-                      onClick={() => run('check', async () => {
-                        const result = await post<{ snapshot: boolean }>(`/api/labs/${lab.id}/check`)
-                        setNotice(`${lab.name} is reachable, isolated and verified. ${result.snapshot ? 'The baseline snapshot exists.' : 'Create the baseline snapshot next.'}`)
-                      })}>
-                      {busy === 'check' && <Loader2 size={14} className="animate-spin" />} Check
-                    </Button>
-                    <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => setSnapshotFor(lab)}>Create baseline snapshot</Button>
-                    <ConfirmButton size="sm" variant="danger" title={`Restore ${lab.name}?`} confirm="Revert the VM"
-                      description="The VM reverts to its baseline snapshot. Everything changed on it since then is lost, including open problems in containers and any whole-VM problem you have not saved."
-                      action={async () => { await post(`/api/labs/${lab.id}/restore`, { confirmed: true }); setNotice(`${lab.name} is back at its baseline.`) }}>
-                      Restore
-                    </ConfirmButton>
-                    <Button size="sm" variant="ghost" disabled={!!busy}
-                      onClick={() => run('remove', async () => { await request(`/api/labs/${lab.id}`, 'DELETE'); labs.reload() })}>Forget</Button>
-                  </li>
-                ))}
-              </ul>
-            </li>
           </ol>
-          <div ref={feedback} className="mt-2 space-y-2">
-            <Alert>{failure}</Alert>
-            {notice && <p role="status" className="note appear text-good [--note:var(--good)]">{notice}</p>}
-          </div>
+          </Fold>
+          )}
         </Section>
 
         <AutoVmSection onCreated={labs.reload} />

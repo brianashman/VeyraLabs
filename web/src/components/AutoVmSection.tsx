@@ -1,6 +1,8 @@
 import { Loader2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { post, request, useApi } from '../lib/api'
+import { Link } from 'react-router'
+import { Fold, Hint } from './disclosure'
 import ConfirmButton from './ConfirmButton'
 import { Toggle } from './settings'
 import { Alert, Button, Modal, Section } from './ui'
@@ -75,15 +77,21 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
       <p>{gb(data.diskFreeMb)} free on the VM drive ({data.diskFreePercent}%)</p>
     </>}>
       <Toggle label="Let the AI create lab VMs" checked={data.enabled} onChange={(on) => void save(on)}
-        help={`Describe a task and the AI sizes and sets up a VMware VM for it. VMs are kept small. You are warned if one would leave less than ${gb(data.memoryKeepMb)} of memory or ${gb(data.diskKeepMb)} of disk free; change that under Advanced.`} />
+        help="Describe a task, and the AI sizes and sets up a small VMware VM for it." />
+      <Fold id="settings.autovm.limits" title="What it will leave free" titleClassName="text-sm" className="mt-2 ml-7">
+        <p className="text-sm text-muted">
+          You are warned if a new VM would leave less than {gb(data.memoryKeepMb)} of memory or {gb(data.diskKeepMb)} of disk free.
+          Change that under <Link to="/settings/advanced" className="link">Advanced</Link>.
+        </p>
+      </Fold>
       {data.enabled && (
         <div className="appear mt-4 space-y-4">
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="min-w-0 flex-1">Folder for new VMs
-              <input className="mt-1" value={folder} onChange={(e) => setFolder(e.target.value)} />
-            </label>
-            <Button type="button" variant="secondary" disabled={!!busy || folder === data.folder} onClick={() => void save(true)}>Save folder</Button>
-          </div>
+          <Fold id="settings.autovm.folder" title="Folder for new VMs" note={data.folder}>
+            <div className="flex flex-wrap items-center gap-2">
+              <input aria-label="Folder for new VMs" className="min-w-0 flex-1" placeholder="E:\Virtual Machines" value={folder} onChange={(e) => setFolder(e.target.value)} />
+              <Button type="button" variant="secondary" disabled={!!busy || folder === data.folder} onClick={() => void save(true)}>Save folder</Button>
+            </div>
+          </Fold>
           {!data.imageReady && (
             <div>
               <p className="text-muted">
@@ -109,12 +117,10 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
             </label>
             {data.blocker && <p className="note text-sm [--note:var(--warn)]">{data.blocker}</p>}
             {!data.blocker && data.limitWarning && <p className="note text-sm [--note:var(--warn)]">{data.limitWarning}</p>}
-            <p className="text-sm text-muted">
-              The VM is on NAT while Ubuntu installs its packages, then moved to Host-only before it is registered and snapshotted.
-            </p>
             <Button type="submit" disabled={!!busy || !!data.blocker}>
               {busy === 'create' && <Loader2 size={16} className="animate-spin" />} Create VM
             </Button>
+            <Hint about="the network it uses">The VM is on NAT while Ubuntu installs its packages, then moved to Host-only before it is registered and snapshotted.</Hint>
           </form>
         </div>
       )}

@@ -18,13 +18,13 @@ export default function AdvancedSettingsPage() {
 
       <VmLimitsSection />
 
-      <Section title="Terminal history">
+      <Section title="Terminal history" fold={{ id: 'advanced.history', summary: `${prefs.terminalScrollback.toLocaleString()} lines kept` }}>
         <Choice legend="Lines kept for scrolling back" value={prefs.terminalScrollback} onChange={(terminalScrollback) => set({ terminalScrollback })}
           options={[1000, 5000, 20000, 50000].map((value) => ({ value, label: value.toLocaleString() }))} />
         <p className="mt-2 text-sm text-muted">Applies the next time a terminal opens. More lines use more memory.</p>
       </Section>
 
-      <Section title="Reset">
+      <Section title="Reset" fold={{ id: 'advanced.reset', summary: 'Restore defaults, or show getting started again' }}>
         <div className="space-y-4">
           <div>
             <Button variant="secondary" onClick={() => { set(defaults); setNotice('Appearance and terminal settings are back to their defaults.') }}>Restore default appearance</Button>
@@ -37,7 +37,7 @@ export default function AdvancedSettingsPage() {
         </div>
       </Section>
 
-      <Section title="Your data">
+      <Section title="Your data" fold={{ id: 'advanced.data', summary: 'Where VeyraLabs keeps its files' }}>
         <p className="text-muted">{system.data ? <>Data folder: <code className="break-all">{system.data.dataDirectory}</code></> : system.error || 'Loading…'}</p>
       </Section>
     </Page>

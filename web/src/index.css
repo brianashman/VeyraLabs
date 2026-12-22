@@ -148,6 +148,14 @@ code { font-family: var(--font-mono); font-size: 0.85em; }
   * { scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 }
 
+/* The explanation beside a term. It sits by its "?" and flips when the screen edge is close. */
+.hint-tip {
+  position: fixed; margin: 6px 0; inset: auto; position-area: block-end span-inline-end; position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  width: max-content; max-width: min(18rem, calc(100vw - 2rem)); border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
+  padding: 0.5rem 0.7rem; font: 400 0.875rem/1.45 var(--font-sans); letter-spacing: normal; text-transform: none; text-align: left; white-space: normal;
+}
+.hint-tip:popover-open { animation: appear 140ms ease-out; }
+
 /* Motion. Each one shows that something arrived, left or opened; none makes anyone wait. */
 @keyframes appear { from { opacity: 0; translate: 0 6px; } }
 @keyframes vanish { to { opacity: 0; translate: 0 6px; } }
@@ -164,6 +172,8 @@ code { font-family: var(--font-mono); font-size: 0.85em; }
 .dialog-panel[data-state='closed'] { animation: vanish 130ms ease-in forwards; }
 
 details { interpolate-size: allow-keywords; }
+/* Turns with its own section only, not with one it happens to sit inside. */
+details[open] > summary .chevron { rotate: 90deg; }
 details::details-content { block-size: 0; overflow: clip; overflow-clip-margin: 4px; opacity: 0; transition: block-size 220ms ease, opacity 220ms ease, content-visibility 220ms allow-discrete; }
 details[open]::details-content { block-size: auto; opacity: 1; }
 

@@ -2,6 +2,7 @@ import { Check, RotateCcw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import ConfirmButton from '../components/ConfirmButton'
+import { Fold, Hint } from '../components/disclosure'
 import GettingStarted from '../components/GettingStarted'
 import SessionControls from '../components/SessionControls'
 import { Button, Difficulty, Loading, Mastery, Meter, Page, cn } from '../components/ui'
@@ -19,14 +20,12 @@ function dueForReview(attempts: Attempt[]) {
   return [...latest.values()].filter((a) => Date.now() - Date.parse(a.endedAt!) > (a.hints.length ? 3 : 7) * 86_400_000)
 }
 
-function Block({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+function Block({ id, title, note, open = false, children }: { id: string; title: string; note?: ReactNode; open?: boolean; children: ReactNode }) {
   return (
     <section aria-label={title}>
-      <div className="flex items-baseline justify-between border-b border-ink pb-1">
-        <h2 className="font-serif text-lg font-semibold">{title}</h2>
-        {aside}
-      </div>
-      {children}
+      <Fold id={`today.${id}`} title={title} note={note} defaultOpen={open} titleClassName="font-serif text-lg" className="border-b border-ink">
+        {children}
+      </Fold>
     </section>
   )
 }
@@ -73,7 +72,7 @@ export default function DashboardPage() {
           <GettingStarted solved={data.resolved > 0} />
 
           {open.length > 1 && (
-            <Block title="Also open">
+            <Block id="open" title="Also open" note={`${open.length - 1} more`} open>
               <ul className="divide-y divide-line border-b border-line">
                 {open.slice(1).map((a) => (
                   <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5">
@@ -86,7 +85,7 @@ export default function DashboardPage() {
           )}
 
           {review.length > 0 && (
-            <Block title="Due for review">
+            <Block id="review" title="Due for review" note={`${review.length} to revisit`} open>
               <ul className="divide-y divide-line border-b border-line">
                 {review.map((a) => (
                   <li key={a.exerciseId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5">
@@ -99,7 +98,7 @@ export default function DashboardPage() {
           )}
 
           {!!labs?.length && (
-            <Block title="Lab VMs">
+            <Block id="labs" title="Lab VMs" open={labs.some((l) => l.problem)} note={labs.some((l) => l.problem) ? 'Needs attention' : `${labs.filter((l) => l.running).length} of ${labs.length} running`}>
               <ul className="divide-y divide-line border-b border-line">
                 {labs.map((lab) => {
                   const here = open.filter((a) => a.labId === lab.id && a.status === 'active')
@@ -128,8 +127,8 @@ export default function DashboardPage() {
           )}
 
           {!!attempts?.length && (
-            <Block title="Recent work" aside={<Link to="/history" className="link text-sm">All history</Link>}>
-              <ul className="divide-y divide-line border-b border-line">
+            <Block id="recent" title="Recent work" note={`Last: ${attempts[0].title}`}>
+              <ul className="divide-y divide-line">
                 {attempts.slice(0, 5).map((a) => (
                   <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2.5">
                     <Link to={`/attempts/${a.id}`} className="link">{a.title}</Link>
@@ -138,15 +137,12 @@ export default function DashboardPage() {
                   </li>
                 ))}
               </ul>
+              <Link to="/history" className="link my-2 inline-block text-sm">All history</Link>
             </Block>
           )}
 
-          <section aria-labelledby="skills-title">
-            <div className="flex items-baseline justify-between border-b border-ink pb-1">
-              <h2 id="skills-title" className="font-serif text-lg font-semibold">Skills in progress</h2>
-              {data.skills.length > 0 && <Link to="/skills" className="link text-sm">All skills</Link>}
-            </div>
-            {data.skills.length === 0 && <p className="mt-3 text-muted">Skills appear after your first submitted problem.</p>}
+          <Block id="skills" title="Skills in progress" note={data.skills.length ? `${data.skills.length} practiced` : 'None yet'}>
+            {data.skills.length === 0 && <p className="mb-3 text-muted">Skills appear after your first submitted problem.</p>}
             <ul>
               {data.skills.slice(0, 5).map((s) => (
                 <li key={s.skill} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_2rem] items-center gap-4 border-b border-line py-2.5">
@@ -156,7 +152,8 @@ export default function DashboardPage() {
                 </li>
               ))}
             </ul>
-          </section>
+            {data.skills.length > 0 && <Link to="/skills" className="link my-2 inline-block text-sm">All skills</Link>}
+          </Block>
         </div>
 
         <aside aria-label="Your record" className="space-y-8 lg:border-l lg:border-line lg:pl-8">
@@ -164,7 +161,7 @@ export default function DashboardPage() {
             <p className="label">Your record</p>
             <p className="mt-2 flex items-baseline justify-between">
               <span className="font-serif text-2xl font-semibold">Level {data.level}</span>
-              <span className="text-muted tabular-nums">{data.xp} XP</span>
+              <span className="text-muted tabular-nums">{data.xp} XP<Hint about="XP">Experience points. You earn them by resolving problems; higher difficulty and fewer hints earn more.</Hint></span>
             </p>
             <Meter value={(data.xpIntoLevel / data.xpForLevel) * 100} className="mt-2" label={`Progress to level ${data.level + 1}`} />
             <p className="mt-1 text-sm text-muted">{data.xpForLevel - data.xpIntoLevel} XP to level {data.level + 1}</p>
@@ -178,8 +175,8 @@ export default function DashboardPage() {
           </section>
 
           <section>
-            <h2 className="label">Achievements</h2>
-            <ul className="mt-3 space-y-3">
+            <Fold id="today.achievements" title="Achievements" titleClassName="label" note={`${data.achievements.filter((a) => a.earned).length} of ${data.achievements.length}`}>
+            <ul className="mt-1 space-y-3">
               {data.achievements.map((a) => (
                 <li key={a.id} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2.5">
                   <span aria-hidden className={cn('mt-0.5 grid h-5 w-5 place-items-center border', a.earned ? 'border-accent bg-accent text-on-accent' : 'border-dashed border-rule')}>
@@ -192,6 +189,7 @@ export default function DashboardPage() {
                 </li>
               ))}
             </ul>
+            </Fold>
           </section>
         </aside>
       </div>

@@ -12,13 +12,15 @@ const accents = [
   { value: 'slate', label: 'Graphite', swatch: '#3d4650' },
 ] as const
 
+const label = (value: string) => value[0].toUpperCase() + value.slice(1)
+
 export default function AppearancePage() {
   const { prefs, set } = usePrefs()
   const terminal = terminalSchemes[prefs.terminalColours] ?? terminalSchemes.dark
 
   return (
     <Page title="Settings" subtitle="Changes apply at once and are kept in this browser." actions={<SettingsTabs />}>
-      <Section title="Colour">
+      <Section title="Colour" fold={{ id: 'appearance.colour', defaultOpen: true, summary: `${label(prefs.theme)} · ${accents.find((a) => a.value === prefs.accent)?.label}` }}>
         <div className="space-y-4">
           <Choice legend="Theme" value={prefs.theme} onChange={(theme) => set({ theme })}
             options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'sepia', label: 'Sepia' }, { value: 'system', label: 'Match system' }]} />
@@ -29,7 +31,7 @@ export default function AppearancePage() {
         </div>
       </Section>
 
-      <Section title="Reading">
+      <Section title="Reading" fold={{ id: 'appearance.reading', summary: `${label(prefs.textSize)} text · ${prefs.readingFace === 'serif' ? 'Serif' : 'Sans serif'} · ${label(prefs.lineSpacing)} spacing` }}>
         <div className="space-y-4">
           <Choice legend="Text size" value={prefs.textSize} onChange={(textSize) => set({ textSize })}
             options={[{ value: 'small', label: 'Small' }, { value: 'standard', label: 'Standard' }, { value: 'large', label: 'Large' }, { value: 'larger', label: 'Larger' }]} />
@@ -44,7 +46,7 @@ export default function AppearancePage() {
         </div>
       </Section>
 
-      <Section title="Exercise screen">
+      <Section title="Exercise screen" fold={{ id: 'appearance.exercise', summary: `Worksheet ${prefs.worksheetSide}, ${prefs.worksheetWidth} · Timer ${prefs.showTimer ? 'shown' : 'hidden'}` }}>
         <div className="space-y-4">
           <Choice legend="Worksheet position" value={prefs.worksheetSide} onChange={(worksheetSide) => set({ worksheetSide })}
             options={[{ value: 'left', label: 'Left of the terminal' }, { value: 'right', label: 'Right of the terminal' }]} />
@@ -54,7 +56,7 @@ export default function AppearancePage() {
         </div>
       </Section>
 
-      <Section title="Terminal">
+      <Section title="Terminal" fold={{ id: 'appearance.terminal', summary: `${terminal.name} · ${prefs.terminalFontSize} px · ${label(prefs.terminalCursor)} cursor` }}>
         <div className="space-y-4">
           <Choice legend="Colours" value={prefs.terminalColours} onChange={(terminalColours) => set({ terminalColours })}
             options={(['dark', 'light', 'contrast'] as const).map((value) => ({ value, label: terminalSchemes[value].name, swatch: terminalSchemes[value].theme.background }))} />
@@ -70,7 +72,7 @@ export default function AppearancePage() {
         </div>
       </Section>
 
-      <Section title="Motion">
+      <Section title="Motion" fold={{ id: 'appearance.motion', summary: `${prefs.reduceMotion ? 'Reduced' : 'Full'} motion · Celebrations ${prefs.celebrations ? 'on' : 'off'}` }}>
         <div className="space-y-4">
           <Toggle label="Reduce motion" checked={prefs.reduceMotion} onChange={(reduceMotion) => set({ reduceMotion })} />
           <Toggle label="Celebrate solved problems" checked={prefs.celebrations} onChange={(celebrations) => set({ celebrations })} />

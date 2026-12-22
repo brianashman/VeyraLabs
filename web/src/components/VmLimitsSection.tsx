@@ -35,7 +35,7 @@ export default function VmLimitsSection() {
   }
 
   return (
-    <Section title="Automatic VM limits">
+    <Section title="Automatic VM limits" fold={{ id: 'advanced.limits', summary: `Keep ${(data.memoryKeepMb / 1024).toFixed(1)} GB memory and ${(data.diskKeepMb / 1024).toFixed(0)} GB disk free` }}>
       <p className="max-w-[68ch]">
         What must stay free once a new VM is running and its disk is full. The larger of each pair applies, and creating a VM that would break one asks you first. On this computer that is{' '}
         {(data.memoryKeepMb / 1024).toFixed(1)} GB of memory and {(data.diskKeepMb / 1024).toFixed(0)} GB of disk.

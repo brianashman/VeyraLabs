@@ -1,0 +1,75 @@
+# Design
+
+How VeyraLabs looks and behaves, and why. Read this before adding or changing a screen.
+
+## Direction: a lab manual
+
+VeyraLabs is a place to study for long stretches, so it reads like a well set technical manual: paper and ink,
+ruled lines, headings in the margin and text set for reading. The learning content is the centrepiece, and the
+interface around it stays quiet.
+
+It is deliberately not a software-as-a-service dashboard or a chat window. That rules out:
+
+- gradients, glows, frosted glass and decorative shadows
+- purple and blue product-page styling
+- grids of identical rounded cards and pill shapes
+- oversized headings and large empty areas
+- emoji used as icons
+
+## Type and colour
+
+| Use | Choice |
+| --- | --- |
+| Headings, tickets, hints, feedback and the learner's writing | Source Serif 4 |
+| Controls and labels | Source Sans 3 |
+| Terminal, logs and code | JetBrains Mono |
+
+Hierarchy comes from type, spacing and alignment before colour. Parts of a page are separated by thin rules, not
+boxes, and corners are nearly square. A note that needs setting apart gets a rule in its left margin.
+
+There is one accent, pine by default, and it marks what to do next. Green, amber and red mean passed, warning and
+failed, and are never the only signal: a tick, a cross or words say the same thing.
+
+The dark theme is the default, with light and sepia alternatives, a choice of accents, higher contrast, and
+settings for text size, reading typeface and line spacing.
+
+## Showing only what is needed
+
+A page should be readable at a glance, so detail is folded away until asked for.
+
+- **Stays open:** warnings, errors, and whatever the current step needs.
+- **Starts closed:** background explanation, history, finished work and rarely changed settings. The closed
+  heading says what is inside, such as a count or the current values.
+- **Folds once done:** a saved hypothesis shrinks to one line, so the next step stands out.
+- **Remembered:** what was opened or closed stays that way in the browser.
+
+A small **?** beside a term explains it. It never holds anything needed to carry on. Text boxes show an example of
+what to write; the example must not give away an exercise's answer.
+
+## Motion
+
+Motion shows that something arrived, left or opened. It is short, never makes anyone wait, and is turned off by the
+system's reduced-motion setting or the one under Settings, Appearance. Loading words appear only when something is
+actually slow. A score counts up once, when it is earned.
+
+## Pointer and scroll bars
+
+The pointer is drawn in the theme's ink and accent: an arrow, and a pen nib over anything clickable. It is a native
+cursor image, so it cannot lag. Text boxes and the terminal keep the system text cursor, and the system pointer can
+be chosen instead. Scroll bars are square, in the rule colour, with no track.
+
+## Access
+
+Everything works from the keyboard with a visible focus ring, pages fit a phone without scrolling sideways, and
+there is a skip link to the content.
+
+## Where it lives
+
+| What | File |
+| --- | --- |
+| Colours, type, rules, motion, scroll bars | `web/src/index.css` |
+| Buttons, pages, sections, dialogs, meters | `web/src/components/ui.tsx` |
+| Folding sections and the **?** hints | `web/src/components/disclosure.tsx` |
+| Score count and bringing a result into view | `web/src/components/visuals.tsx` |
+| Pointer | `web/src/lib/cursor.ts` |
+| Appearance preferences | `web/src/lib/prefs.tsx` |
