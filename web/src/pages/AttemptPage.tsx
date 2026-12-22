@@ -213,7 +213,7 @@ export default function AttemptPage() {
       </section>
 
       <section aria-label="Terminal" className="h-[30rem] min-w-0 lg:h-auto lg:flex-1">
-        {attempt.environmentAvailable ? <Suspense fallback={<p className="delayed p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal key={`${attempt.savedAt}-${attempt.status}-${attempt.events.filter((e) => e.action === 'Started over').length}`} attemptId={attempt.id} /></Suspense> : (
+        {attempt.environmentAvailable ? <Suspense fallback={<p className="delayed p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal key={`${attempt.savedAt}-${attempt.events.filter((e) => e.action === 'Started over').length}`} attemptId={attempt.id} /></Suspense> : (
           <div className="grid h-full place-items-center bg-sunk p-6 text-center font-serif text-muted italic">{attempt.status === 'paused' ? 'Saved. Resume to get your terminal back.' : 'This environment has ended.'}</div>
         )}
       </section>

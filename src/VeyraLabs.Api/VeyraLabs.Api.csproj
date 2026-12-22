@@ -5,8 +5,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Published as native code. Every build then checks for code that would break there, and`n         reflection-based JSON is off, so a type missing from the JSON contexts fails in development too. -->
+    <!-- Published as native code. Every build then checks for code that would break there, and
+         reflection-based JSON is off, so a type missing from the JSON contexts fails in development too. -->
     <PublishAot>true</PublishAot>
+    <Version>0.1.0</Version>
   </PropertyGroup>
 
   <!-- Veyra is a separate project, expected next to this one (or set the VeyraRoot property). Veyra.Labs is the
@@ -23,7 +25,7 @@
   </ItemGroup>
   <Target Name="RequireVeyra" BeforeTargets="ResolveProjectReferences">
     <Error Condition="!Exists('$(VeyraRoot)/src/Veyra.Labs/Veyra.Labs.csproj')"
-           Text="VeyraLabs needs a Veyra checkout with src/Veyra.Labs at '$(VeyraRoot)'. Get https://github.com/brianashman/veyra (branch feat/phase-1) or set the VeyraRoot property." />
+           Text="VeyraLabs needs a Veyra checkout with src/Veyra.Labs at '$(VeyraRoot)'. Get https://github.com/brianashman/veyra (see README.md for the version) or set the VeyraRoot property." />
   </Target>
 
   <!-- The license and the notices its terms require go wherever a build goes. -->

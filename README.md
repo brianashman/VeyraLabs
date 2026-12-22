@@ -13,10 +13,12 @@ disposable VMware VMs and a local AI model in [LM Studio](https://lmstudio.ai).
 
 You need Windows, [Git](https://git-scm.com), the [.NET 11 SDK](https://dotnet.microsoft.com/download) and
 [Node.js 22+](https://nodejs.org). VeyraLabs builds against [Veyra](https://github.com/brianashman/Veyra), so clone
-the two side by side:
+the two side by side. The second command picks the
+version of Veyra that VeyraLabs 0.1.0 was built and tested with:
 
 ```powershell
 git clone https://github.com/brianashman/Veyra
+git -C Veyra checkout 62dcb3f
 git clone https://github.com/brianashman/VeyraLabs
 cd VeyraLabs
 .\start.ps1
