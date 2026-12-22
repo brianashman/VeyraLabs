@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import AiSettingsCard from '../components/AiSettingsCard'
+import CopyButton from '../components/CopyButton'
 import { WELCOME_KEY } from '../components/GettingStarted'
 import { Choice, SettingsTabs } from '../components/settings'
 import { Button, Page, Section } from '../components/ui'
@@ -38,7 +39,12 @@ export default function AdvancedSettingsPage() {
       </Section>
 
       <Section title="Your data" fold={{ id: 'advanced.data', summary: 'Where VeyraLabs keeps its files' }}>
-        <p className="text-muted">{system.data ? <>Data folder: <code className="break-all">{system.data.dataDirectory}</code></> : system.error || 'Loading…'}</p>
+        {system.data ? (
+          <p className="flex flex-wrap items-center gap-x-2 text-muted">
+            Data folder: <code className="min-w-0 break-all">{system.data.dataDirectory}</code>
+            <CopyButton text={system.data.dataDirectory} what="data folder path" />
+          </p>
+        ) : <p className="text-muted">{system.error || 'Loading…'}</p>}
       </Section>
     </Page>
   )

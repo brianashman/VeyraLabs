@@ -1,6 +1,7 @@
 import { Check, Loader2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { request, when } from '../lib/api'
+import CopyButton from './CopyButton'
 import { Fold } from './disclosure'
 import { Button, Modal, cn } from './ui'
 
@@ -68,7 +69,9 @@ export default function ActivityCenter() {
         {job.step && !job.endedAt && <p>{job.step}</p>}
         {job.detail && (!job.endedAt
           ? <p className="text-sm break-words text-muted">{job.detail}</p>
-          : <Fold id={`activity.${job.id}`} title="Details" titleClassName="text-sm"><p className="text-sm break-words text-muted">{job.detail}</p></Fold>)}
+          : <Fold id={`activity.${job.id}`} title="Details" titleClassName="text-sm">
+              <div className="flex items-start gap-1"><p className="min-w-0 flex-1 text-sm break-words text-muted">{job.detail}</p><CopyButton text={job.detail} what="details" /></div>
+            </Fold>)}
         {job.error && <p className="text-sm text-bad">{job.error}</p>}
         {job.endedAt && <p className="text-sm text-muted">{when(job.endedAt)}</p>}
       </div>

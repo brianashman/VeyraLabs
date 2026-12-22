@@ -72,6 +72,21 @@ export default function AppearancePage() {
         </div>
       </Section>
 
+      <Section title="Scrolling" fold={{ id: 'appearance.scrolling', summary: `${prefs.scrolling === 'smooth' ? `Smooth, ${{ light: 'short', medium: 'medium', heavy: 'long' }[prefs.scrollFeel]} glide` : 'Standard'} · Back to top ${prefs.backToTop ? 'on' : 'off'}` }}>
+        <div className="space-y-4">
+          <Choice legend="Wheel scrolling" value={prefs.scrolling} onChange={(scrolling) => set({ scrolling })}
+            options={[{ value: 'smooth', label: 'Smooth' }, { value: 'native', label: 'Standard' }]} />
+          {prefs.scrolling === 'smooth' && (
+            <Choice legend="Glide" value={prefs.scrollFeel} onChange={(scrollFeel) => set({ scrollFeel })}
+              options={[{ value: 'light', label: 'Short' }, { value: 'medium', label: 'Medium' }, { value: 'heavy', label: 'Long' }]} />
+          )}
+          <p className="text-sm text-muted">
+            {prefs.reduceMotion ? 'Reduce motion is on, so scrolling is standard.' : 'For pages. The terminal, logs and lists inside a page always scroll as usual.'}
+          </p>
+          <Toggle label="Back to top button" help="Shown once a long page is scrolled well down." checked={prefs.backToTop} onChange={(backToTop) => set({ backToTop })} />
+        </div>
+      </Section>
+
       <Section title="Motion" fold={{ id: 'appearance.motion', summary: `${prefs.reduceMotion ? 'Reduced' : 'Full'} motion · Celebrations ${prefs.celebrations ? 'on' : 'off'}` }}>
         <div className="space-y-4">
           <Toggle label="Reduce motion" checked={prefs.reduceMotion} onChange={(reduceMotion) => set({ reduceMotion })} />

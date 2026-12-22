@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'lenis/dist/lenis.css';
 
 /*
   VeyraLabs reads like a lab manual: paper and ink, hairline rules instead of boxes,

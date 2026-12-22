@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
+import BackToTop from './components/BackToTop'
 import LabLock from './components/LabLock'
 import { cn } from './components/ui'
 import AdvancedSettingsPage from './pages/AdvancedSettingsPage'
@@ -13,6 +14,7 @@ import HistoryPage from './pages/HistoryPage'
 import ProblemsPage from './pages/ProblemsPage'
 import SettingsPage from './pages/SettingsPage'
 import SkillsPage from './pages/SkillsPage'
+import { jumpToTop, useSmoothScrolling } from './lib/scroll'
 
 // Only sections that work are listed. Questions, Projects and Learning arrive with their milestones.
 const sections = [
@@ -26,10 +28,11 @@ const sections = [
 
 export default function App() {
   const location = useLocation()
+  useSmoothScrolling()
   // Create keeps one page while moving between its sessions, so the list beside them does not blink.
   const page = location.pathname.startsWith('/create') ? '/create' : location.pathname
   useEffect(() => {
-    window.scrollTo(0, 0)
+    jumpToTop()
     const section = sections.find((s) => s.to !== '/' && page.startsWith(s.to))?.label
     document.title = section ? `${section} · VeyraLabs` : 'VeyraLabs'
   }, [page])
@@ -71,6 +74,7 @@ export default function App() {
           <Route path="*" element={<DashboardPage />} />
         </Routes>
       </div>
+      <BackToTop />
       <LabLock />
     </div>
   )
