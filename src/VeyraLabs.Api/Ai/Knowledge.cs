@@ -18,12 +18,24 @@ public sealed record Record(string Label, string Text);
 /// checks, objectives or hints.
 /// </summary>
 public sealed partial class Knowledge(Store store, ExerciseLibrary library, JobLog jobs, VmwareLabs labs, IVmrun vmrun,
-    Provisioner provisioner)
+    Provisioner provisioner, ProblemSearch search, AttemptService attempts)
 {
     private const int GuideTopics = 2;
     private const int Longest = 1800;
 
     private static readonly (string Title, string[] Words, string Text)[] Guide = ReadGuide();
+
+    private const int PastAttempts = 3;
+
+    // Words that ask about the past without naming a problem, so they are not searched for.
+    private static readonly HashSet<string> Asking =
+    [
+        "what", "which", "when", "how", "did", "was", "were", "had", "have", "that", "this", "these", "those", "my", "me", "i", "we", "you",
+        "it", "the", "a", "an", "of", "on", "in", "to", "and", "or", "is", "do", "does", "can", "tell", "about", "show", "remind",
+        "remember", "recall", "again", "one", "thing", "problem", "problems", "exercise", "attempt", "attempts", "ticket",
+        "yesterday", "today", "week", "last", "latest", "recent", "recently", "previous", "earlier", "before", "past", "ago", "time",
+        "history", "work", "worked", "solve", "solved", "fail", "failed", "tried", "try", "go", "went", "score", "get", "got",
+    ];
 
     [GeneratedRegex(@"[a-z0-9]+(?:-[a-z0-9]+)*")]
     private static partial Regex Word();
@@ -39,6 +51,9 @@ public sealed partial class Knowledge(Store store, ExerciseLibrary library, JobL
         if (!personal) return [.. records];
 
         bool About(string list) => list.Split(' ').Any(words.Contains);
+        if (About("yesterday today week last latest recent recently previous earlier before past history did was tried failed attempt attempts remember recall score")
+            && Past(words) is { Length: > 0 } past)
+            records.Add(new("Your past attempts", past));
         if (About("skill skills level xp streak progress weak weakest strong strongest achievement achievements recommend next practice practiced improve"))
             records.Add(new("Your skills and progress", Progress()));
         if (About("problem problems exercise exercises solved unsolved available try next recommend list many"))
@@ -68,17 +83,72 @@ public sealed partial class Knowledge(Store store, ExerciseLibrary library, JobL
 
     private string Problems()
     {
-        var attempts = store.Attempts().ToLookup(a => a.ExerciseId);
+        var open = store.Attempts().Where(a => a.Status is "active" or "paused").Select(a => a.ExerciseId).ToHashSet();
         var text = new StringBuilder();
-        foreach (var e in library.All.OrderBy(e => e.Difficulty).ThenBy(e => e.Title))
+        foreach (var p in search.All().OrderBy(p => p.Difficulty).ThenBy(p => p.Title))
         {
-            var mine = attempts[e.Id].ToList();
-            var state = mine.Any(a => a.Resolved) ? $"solved, best score {mine.Max(a => a.Score)}"
-                : mine.Any(a => a.Status is "active" or "paused") ? "open now" : mine.Count > 0 ? "tried, not solved" : "not tried";
-            text.AppendLine($"{e.Title} ({e.Category}, difficulty {e.Difficulty} of 4): {state}.");
+            var state = open.Contains(p.Id) ? "open now" : p.Solved ? $"solved, best score {p.BestScore}" : p.Attempts > 0 ? "tried, not solved" : "not tried";
+            text.AppendLine($"{p.Title} ({p.Category}, difficulty {p.Difficulty} of 4): {state}.");
         }
         return text.ToString();
     }
+
+    /// <summary>
+    /// The attempts a question seems to mean, by day and by what it names, newest first. While a problem is open, what
+    /// earlier attempts at it found is left out, the learner's own words included: it would be the answer.
+    /// </summary>
+    private string Past(HashSet<string> words)
+    {
+        var all = store.Attempts();
+        var open = all.Where(a => a.Status is "preparing" or "active" or "paused").Select(a => a.ExerciseId).ToHashSet();
+        var today = DateTimeOffset.Now.Date;
+        var (from, to) = words.Contains("yesterday") ? (today.AddDays(-1), today)
+            : words.Contains("today") ? (today, today.AddDays(1))
+            : words.Contains("week") ? (today.AddDays(words.Contains("last") ? -14 : -7), today.AddDays(1))
+            : (DateTime.MinValue, DateTime.MaxValue);
+        var when = all.Where(a => a.StartedAt.LocalDateTime >= from && a.StartedAt.LocalDateTime < to).Reverse().ToList();
+        if (when.Count == 0) return all.Count == 0 ? "" : "No attempt was started in that time.";
+
+        var note = "";
+        var named = string.Join(' ', words.Where(w => !Asking.Contains(w)));
+        if (named.Length > 0)
+        {
+            // The shared problem search. A finished problem that is not open can also be found by what turned out to be wrong.
+            var findings = all.Where(a => a.ResultJson.Length > 0 && !open.Contains(a.ExerciseId))
+                .ToLookup(a => a.ExerciseId, a => attempts.Get(a.Id).Debrief);
+            var ids = ProblemSearch.Match([.. search.All().Select(p => p with
+            {
+                Ticket = $"{p.Ticket} {string.Join(' ', findings[p.Id].Select(d => $"{d?.RootCause} {string.Join(' ', d?.Skills ?? [])}"))}",
+            })], named).ToList();
+            var matching = when.Where(a => ids.Contains(a.ExerciseId)).OrderBy(a => ids.IndexOf(a.ExerciseId)).ToList();
+            if (matching.Count > 0) when = matching;
+            else note = "No attempted problem matched those words. The most recent attempts are:\n";
+        }
+
+        var text = new StringBuilder(note);
+        foreach (var record in when.Take(PastAttempts))
+        {
+            var a = attempts.Get(record.Id);
+            var state = a.Status switch
+            {
+                "completed" => a.Debrief?.Card.Resolved == true ? "solved" : "submitted, not solved",
+                "active" or "paused" or "preparing" => "open now",
+                _ => "ended without a score",
+            };
+            text.AppendLine($"{a.Title}, started {a.StartedAt.ToLocalTime():dddd d MMMM HH:mm}: {state}.");
+            text.AppendLine($"Ticket: {Short(a.Ticket)}");
+            if (open.Contains(record.ExerciseId))
+            {
+                text.AppendLine("This problem is open again, so what was found before is not shown.");
+                continue;
+            }
+            if (a.Debrief is { } d) text.AppendLine($"Score {d.Card.Score}, {a.Hints.Length} hints. What was wrong: {Short(d.RootCause)}");
+            if (a.Explanation.Length > 0) text.AppendLine($"Their explanation: {Short(a.Explanation)}");
+        }
+        return text.ToString();
+    }
+
+    private static string Short(string text) => text.Length <= 260 ? text : text[..260] + "…";
 
     private async Task<string> VmsAsync(CancellationToken cancel)
     {
