@@ -72,7 +72,7 @@ SOFTWARE.
 
 ## Veyra (MIT)
 
-VeyraLabs is built with [Veyra](https://github.com/brianashman/veyra).
+VeyraLabs is built with [Veyra](https://github.com/vylera/Veyra).
 
 ```text
 MIT License

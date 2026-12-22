@@ -48,7 +48,7 @@ export default function SettingsPage() {
       labs.reload()
     })
   }
-  const download = 'curl -fsSLO https://raw.githubusercontent.com/brianashman/VeyraLabs/main/deploy/lab-vm-setup.sh'
+  const download = 'curl -fsSLO https://raw.githubusercontent.com/vylera/veyra-labs/main/deploy/lab-vm-setup.sh'
   const command = `sudo bash lab-vm-setup.sh "${status.publicKey}"`
 
   return (

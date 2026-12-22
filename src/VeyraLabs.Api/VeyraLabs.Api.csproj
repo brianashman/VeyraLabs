@@ -25,7 +25,7 @@
   </ItemGroup>
   <Target Name="RequireVeyra" BeforeTargets="ResolveProjectReferences">
     <Error Condition="!Exists('$(VeyraRoot)/src/Veyra.Labs/Veyra.Labs.csproj')"
-           Text="VeyraLabs needs a Veyra checkout with src/Veyra.Labs at '$(VeyraRoot)'. Get https://github.com/brianashman/veyra (see README.md for the version) or set the VeyraRoot property." />
+           Text="VeyraLabs needs a Veyra checkout with src/Veyra.Labs at '$(VeyraRoot)'. Get https://github.com/vylera/Veyra (see README.md for the version) or set the VeyraRoot property." />
   </Target>
 
   <!-- The license and the notices its terms require go wherever a build goes. -->

@@ -4,6 +4,9 @@
 broken server in a real terminal, fix it and explain it. Then the machine itself is checked, including for anything
 you broke along the way. Your results build a skill profile that stays with you.
 
+Part of the V Suite by Vylera: VeyraLabs, [Veyra](https://github.com/vylera/Veyra), [Vyko SDK](https://github.com/vylera/vyko-sdk) and
+[Vyko Lang](https://github.com/vylera/vyko-lang).
+
 ![A broken service in the terminal, with the ticket beside it and the lab partner helping](docs/screenshots/lab-partner.png)
 
 No VM, account or cloud service is needed to start. VeyraLabs comes with a simulated Ubuntu server, and can also use
@@ -12,15 +15,15 @@ disposable VMware VMs and a local AI model in [LM Studio](https://lmstudio.ai).
 ## Quick start
 
 You need Windows, [Git](https://git-scm.com), the [.NET 11 SDK](https://dotnet.microsoft.com/download) and
-[Node.js 22+](https://nodejs.org). VeyraLabs builds against [Veyra](https://github.com/brianashman/Veyra), so clone
+[Node.js 22+](https://nodejs.org). VeyraLabs builds against [Veyra](https://github.com/vylera/Veyra), so clone
 the two side by side. The second command picks the
 version of Veyra that VeyraLabs 0.1.0 was built and tested with:
 
 ```powershell
-git clone https://github.com/brianashman/Veyra
+git clone https://github.com/vylera/Veyra
 git -C Veyra checkout 62dcb3f
-git clone https://github.com/brianashman/VeyraLabs
-cd VeyraLabs
+git clone https://github.com/vylera/veyra-labs
+cd veyra-labs
 .\start.ps1
 ```
 
