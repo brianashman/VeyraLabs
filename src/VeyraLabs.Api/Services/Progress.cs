@@ -1,6 +1,7 @@
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Investigations;
+using VeyraLabs.Api.Learning;
 using VeyraLabs.Api.Questions;
 
 namespace VeyraLabs.Api.Services;
@@ -10,9 +11,10 @@ public sealed record ScoreLine(string Label, int Points);
 public sealed record ScoreCard(bool Resolved, int Score, int Xp, CheckOutcome[] Checks, ScoreLine[] Breakdown);
 
 public sealed record SkillState(string Skill, double Proficiency, int Attempts, int Resolved, int Hints, DateTimeOffset? LastPracticed,
-    int Questions = 0, int QuestionsRight = 0, int Solved = 0, int Work = 0, int Known = 0, int Bank = 0, double Ceiling = 0);
+    int Questions = 0, int QuestionsRight = 0, int Solved = 0, int Work = 0, int Known = 0, int Bank = 0, double Ceiling = 0,
+    int Read = 0, int Lessons = 0);
 /// <summary>How much there is to do in all.</summary>
-public sealed record ContentTotals(int Problems, int Projects, int Investigations, int Questions, int Points);
+public sealed record ContentTotals(int Problems, int Projects, int Investigations, int Questions, int Points, int Lessons);
 public sealed record SkillChange(string Skill, double Before, double After);
 public sealed record Achievement(string Id, string Title, string Description, bool Earned);
 public sealed record Recommendation(string ExerciseId, string Title, string Reason);
@@ -56,14 +58,16 @@ public static class Scoring
     /// <summary>
     /// Every score is out of everything there is to do in the app, so 100 is all of it. A skill holds what you have done
     /// that practises it, and can only climb as far as its share of the content (its ceiling). Problems,
-    /// projects and investigations are worth <see cref="PointsPerLevel"/> points per difficulty level, a question one
-    /// point. Deleted items, and questions a model or your own work produced that have no hand-written original, are
+    /// projects and investigations are worth <see cref="PointsPerLevel"/> points per difficulty level, a lesson
+    /// <see cref="LessonPoints"/> and a question one point. Deleted items, and questions a model or your own work produced that have no hand-written original, are
     /// left out of both sides.
     /// </summary>
-    public static SkillState[] Skills(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library, IEnumerable<QuestionAnswer>? answers = null) =>
-        Replay(attempts, library, answers).Skills;
+    public static SkillState[] Skills(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library, IEnumerable<QuestionAnswer>? answers = null,
+        IEnumerable<LessonRun>? lessons = null) => Replay(attempts, library, answers, lessons).Skills;
 
     public const int PointsPerLevel = 5;
+    /// <summary>For passing a lesson's check first time. Passing it on a later go is worth half.</summary>
+    public const int LessonPoints = 2;
 
     private sealed record Item(string[] Skills, int Points);
 
@@ -74,29 +78,30 @@ public static class Scoring
         foreach (var e in library.All.Concat(library.Projects)) items[e.Id] = new(e.Skills, e.Difficulty * PointsPerLevel);
         foreach (var k in InvestigationKind.All.Append(InvestigationKind.Shift)) items[k.ExerciseId] = new(k.Skills, k.Difficulty * PointsPerLevel);
         foreach (var q in QuestionBank.All) items[q.Id] = new([q.Skill], 1);
+        foreach (var l in LessonLibrary.All) items["lesson." + l.Id] = new([l.Skill], LessonPoints);
         return items;
     }
 
     public static ContentTotals Totals(ExerciseLibrary library) =>
         new(library.All.Count, library.Projects.Count, InvestigationKind.All.Length, QuestionBank.All.Length,
-            Content(library).Values.Sum(i => i.Points));
+            Content(library).Values.Sum(i => i.Points), LessonLibrary.All.Length);
 
     /// <summary>Points as a score out of 100, to one decimal and rounded down, so 100 is only ever everything.</summary>
     private static double OutOf(double points, int total) => Math.Floor(1000 * points / total + 1e-9) / 10;
 
     /// <summary>The score across all skills, each item counted once.</summary>
-    public static double Overall(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library, IEnumerable<QuestionAnswer>? answers = null) =>
-        Replay(attempts, library, answers).Overall;
+    public static double Overall(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library, IEnumerable<QuestionAnswer>? answers = null,
+        IEnumerable<LessonRun>? lessons = null) => Replay(attempts, library, answers, lessons).Overall;
 
     // A model's rewording of a bank question keeps its skill and answer, so it earns what the original would, once.
     private static readonly Dictionary<(string, string), string> Originals = QuestionBank.All.ToDictionary(q => (q.Skill, q.Answer), q => q.Id);
 
     /// <summary>What each submitted attempt did to the skill estimates, keyed by attempt id.</summary>
     public static Dictionary<string, SkillChange[]> SkillChanges(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library,
-        IEnumerable<QuestionAnswer>? answers = null) => Replay(attempts, library, answers).Changes;
+        IEnumerable<QuestionAnswer>? answers = null, IEnumerable<LessonRun>? lessons = null) => Replay(attempts, library, answers, lessons).Changes;
 
     private static (SkillState[] Skills, Dictionary<string, SkillChange[]> Changes, double Overall) Replay(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library,
-        IEnumerable<QuestionAnswer>? answers)
+        IEnumerable<QuestionAnswer>? answers, IEnumerable<LessonRun>? lessons)
     {
         var content = Content(library);
         var everything = content.Values.Sum(i => i.Points);
@@ -108,6 +113,26 @@ public static class Scoring
         // Questions and problems are replayed in the order they happened.
         var asked = new Queue<QuestionAnswer>((answers ?? []).OrderBy(a => a.At));
         var tally = new Dictionary<string, (int Asked, int Right)>();
+        var checks = new Queue<LessonRun>((lessons ?? []).OrderBy(r => r.At));
+        var tried = new HashSet<string>();
+        void Checked(DateTimeOffset until)
+        {
+            while (checks.TryPeek(out var run) && run.At <= until)
+            {
+                checks.Dequeue();
+                var id = "lesson." + run.LessonId;
+                if (!content.TryGetValue(id, out var lesson)) continue;
+                // Only the first go can earn everything, as the check shows its answers afterwards.
+                var first = tried.Add(id);
+                if (run.Passed) earned[id] = Math.Max(earned.GetValueOrDefault(id), first ? LessonPoints : LessonPoints / 2.0);
+                foreach (var skill in lesson.Skills)
+                {
+                    var v = values.GetValueOrDefault(skill);
+                    v.Last = v.Last > run.At ? v.Last : run.At;
+                    values[skill] = v;
+                }
+            }
+        }
         void Answered(DateTimeOffset until)
         {
             while (asked.TryPeek(out var answer) && answer.At <= until)
@@ -129,6 +154,7 @@ public static class Scoring
         foreach (var attempt in attempts.Where(a => a.Status == "completed").OrderBy(a => a.EndedAt))
         {
             Answered(attempt.EndedAt ?? DateTimeOffset.MinValue);
+            Checked(attempt.EndedAt ?? DateTimeOffset.MinValue);
             // Server problems and investigations feed the same skills.
             var skills = InvestigationKind.Find(attempt.ExerciseId)?.Skills ?? library.Find(attempt.ExerciseId)?.Skills ?? [];
             var before = skills.Select(Score).ToArray();
@@ -149,22 +175,26 @@ public static class Scoring
             changes[attempt.Id] = [.. changed];
         }
         Answered(DateTimeOffset.MaxValue);
+        Checked(DateTimeOffset.MaxValue);
 
         return (values.Select(v =>
             {
                 var mine = content.Where(i => i.Value.Skills.Contains(v.Key)).Select(i => i.Key).ToArray();
                 var questions = mine.Count(id => id.StartsWith("bank.", StringComparison.Ordinal));
                 var known = mine.Count(id => id.StartsWith("bank.", StringComparison.Ordinal) && earned.ContainsKey(id));
-                var solved = mine.Count(earned.ContainsKey) - known;
+                var read = mine.Count(id => id.StartsWith("lesson.", StringComparison.Ordinal));
+                var passed = mine.Count(id => id.StartsWith("lesson.", StringComparison.Ordinal) && earned.ContainsKey(id));
+                var solved = mine.Count(earned.ContainsKey) - known - passed;
                 return new SkillState(v.Key, Score(v.Key), v.Value.Attempts, v.Value.Resolved, v.Value.Hints, v.Value.Last,
                     tally.GetValueOrDefault(v.Key).Asked, tally.GetValueOrDefault(v.Key).Right,
-                    solved, mine.Length - questions, known, questions, OutOf(mine.Sum(id => content[id].Points), everything));
+                    solved, mine.Length - questions - read, known, questions, OutOf(mine.Sum(id => content[id].Points), everything),
+                    passed, read);
             })
             .OrderByDescending(s => s.Proficiency).ThenBy(s => s.Skill).ToArray(), changes, OutOf(earned.Values.Sum(), everything));
     }
 
     public static Dashboard Dashboard(List<AttemptRecord> attempts, ExerciseLibrary library, DateTimeOffset now,
-        IEnumerable<QuestionAnswer>? answers = null)
+        IEnumerable<QuestionAnswer>? answers = null, IEnumerable<LessonRun>? lessons = null)
     {
         var completed = attempts.Where(a => a.Status == "completed").ToList();
         var resolved = completed.Where(a => a.Resolved).ToList();
@@ -205,7 +235,7 @@ public static class Scoring
             next = new(review.Id, review.Title, "Everything is solved. This is the one you practiced longest ago.");
 
         return new Dashboard(xp, level, xp - floor, 100 * level * level - floor, solvedIds.Count, completed.Count, streak, minutes,
-            Skills(attempts, library, answers), achievements, next, Totals(library),
-            Overall(attempts, library, answers));
+            Skills(attempts, library, answers, lessons), achievements, next, Totals(library),
+            Overall(attempts, library, answers, lessons));
     }
 }

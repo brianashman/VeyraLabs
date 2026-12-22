@@ -39,11 +39,12 @@ const convert = (m: Msg): ThreadMessageLike => ({
 })
 
 /** The conversation itself, built on assistant-ui. One is kept per problem, and one for everywhere else. */
-export default function PartnerChat({ attemptId, page, open, explain, picked, onExplained, onExplainPicked }: {
-  attemptId: string | null; page: string; open: boolean; explain: Explain | null; picked: string
+export default function PartnerChat({ attemptId, lessonId, page, open, explain, picked, onExplained, onExplainPicked }: {
+  attemptId: string | null; lessonId: string | null; page: string; open: boolean; explain: Explain | null; picked: string
   onExplained: () => void; onExplainPicked: () => void
 }) {
-  const key = attemptId ?? 'general'
+  // One conversation per problem and per lesson, and one for everywhere else.
+  const key = attemptId ?? (lessonId ? `lesson:${lessonId}` : 'general')
   const [threads, setThreads] = useState<Record<string, Msg[]>>(() => stored(sessionStorage, THREADS, {}))
   const [include, setInclude] = useState<Include>(() => stored(localStorage, INCLUDE, { ticket: true, hypothesis: true, terminal: true }))
   // The AI server the learner has agreed may receive text from the screen, when it is not this computer.
@@ -91,7 +92,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
       const response = await fetch('/api/helper/chat', {
         method: 'POST', signal: abort.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mode, question, attemptId, page, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis, records, succinct: include.succinct,
+          mode, question, attemptId, lessonId, page, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis, records, succinct: include.succinct,
           appearance: `theme ${prefs.theme}, accent ${prefs.accent}, text size ${prefs.textSize}, pointer ${prefs.pointer}, scrolling ${prefs.scrolling}, motion ${prefs.reduceMotion ? 'reduced' : 'full'}`,
           allowRemote: remote && screenAllowed,
           history: earlier.map((m) => ({ role: m.role, content: m.text })),
@@ -163,6 +164,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
 
   const inProblem = context && context.phase !== 'none'
   const reading = [
+    lessonId && 'this lesson',
     inProblem && include.ticket && 'the ticket',
     inProblem && include.hypothesis && context.hypothesis && 'your hypothesis',
     include.terminal && screenAllowed && terminal && `the last ${terminal.split('\n').length} terminal lines`,

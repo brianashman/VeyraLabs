@@ -53,6 +53,14 @@ more: it picks one to three of those parts, their details, a title and a short b
 requirements, checks, hints and answer. Not built: kinds of project beyond those three parts, and projects in
 programming languages or build tools.
 
+## Learning (2026-12-22)
+
+A Learn tab with nine hand-written lessons, each with command walk-throughs, some with a model to try (permissions,
+service state, name lookup, ports), a knowledge check graded by the app, and links to matching problems, projects and
+questions. It suggests what to read from unresolved problems and missed questions, and Today and a checked problem link
+to it. Passing a check first time is worth two points, later one. The lab partner is given the lesson being read.
+Tested with API tests and in a browser; not tried with a real model, and the lesson commands were not run on a real VM.
+
 ## SOC alert queue (2026-12-22)
 
 A shift takes one case of each installed kind (up to five), runs the app's detection rules (`Soc/Alerts.cs`) over the
@@ -115,7 +123,7 @@ Limits: little variety, and some question wording hints at the answer.
 
 - The simulated server supports only the commands `help` lists, and terminal history is not kept across restarts.
 - Passphrase-protected SSH keys are not supported.
-- Learning is not built.
+- Lessons cover the Linux topics the problems practise, and nothing else. Other topics are taught only by the lab partner.
 - Made exercises only break the one practice service; new kinds of fault are code changes.
 - The shared-folder and backup problems have been solved only on the simulated server, never on a real VM.
 - No CI yet, by priority.

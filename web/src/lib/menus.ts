@@ -12,6 +12,10 @@ export const sections = [
     ],
   },
   {
+    label: 'Learn', to: '/learn', paths: ['/learn'],
+    items: [{ to: '/learn', label: 'Lessons', note: 'Read, try, check, then fix one' }],
+  },
+  {
     label: 'Problems', to: '/problems', paths: ['/problems', '/create'],
     items: [
       { to: '/problems', label: 'Tickets', note: 'Fix a broken server' },

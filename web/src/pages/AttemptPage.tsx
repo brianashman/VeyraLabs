@@ -11,6 +11,7 @@ import SessionControls from '../components/SessionControls'
 import { Fold, Hint } from '../components/disclosure'
 import { ExplanationReview, TutorChat } from '../components/Debrief'
 import ProjectBrief from '../components/ProjectBrief'
+import RelatedLessons from '../components/RelatedLessons'
 import { usePrefs } from '../lib/prefs'
 import InvestigationPage from './InvestigationPage'
 import ShiftPage from './ShiftPage'
@@ -122,6 +123,7 @@ export default function AttemptPage() {
 
             <h3 className="mt-7 font-serif text-lg font-semibold">{project ? 'One way to build it' : 'What was wrong'}</h3>
             <p className="reading mt-1">{attempt.debrief.rootCause}</p>
+            <RelatedLessons exerciseId={attempt.exerciseId} />
             <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
             <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
             <SkillsLearned attempt={attempt} />

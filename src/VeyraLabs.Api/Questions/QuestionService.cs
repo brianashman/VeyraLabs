@@ -86,7 +86,7 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         var investigating = open.Any(a => InvestigationKind.Find(a.ExerciseId) is not null);
         var openIds = open.Select(a => a.ExerciseId).ToHashSet();
 
-        var weak = Scoring.Skills(attempts, library, answers).Where(s => s.QuestionsRight * 2 < s.Questions || s.Resolved * 2 < s.Attempts).Select(s => s.Skill).ToHashSet();
+        var weak = Scoring.Skills(attempts, library, answers, store.LessonRuns()).Where(s => s.QuestionsRight * 2 < s.Questions || s.Resolved * 2 < s.Attempts).Select(s => s.Skill).ToHashSet();
         // The latest finished attempt of each problem, and which faults it was about.
         var worked = attempts.Where(a => a.Status == "completed" && Definition(a) is not null)
             .GroupBy(a => a.ExerciseId).Select(g => g.Last()).Select(a => (Attempt: a, Exercise: Definition(a)!)).ToArray();
@@ -244,7 +244,7 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         var q = found.Question;
         if (request.Choice != q.Answer && !q.Wrong.Contains(request.Choice))
             throw new LabException("Pick one of the answers shown.", 409);
-        double Proficiency() => Scoring.Skills(store.Attempts(), library, store.QuestionAnswers()).FirstOrDefault(s => s.Skill == q.Skill)?.Proficiency ?? 0;
+        double Proficiency() => Scoring.Skills(store.Attempts(), library, store.QuestionAnswers(), store.LessonRuns()).FirstOrDefault(s => s.Skill == q.Skill)?.Proficiency ?? 0;
         var before = Proficiency();
         var correct = request.Choice == q.Answer;
         store.AddQuestionAnswer(new(q.Id, q.Skill, q.Difficulty, correct, DateTimeOffset.UtcNow, q.Prompt, request.Choice, q.Answer, found.Source, request.Hinted));

@@ -1,0 +1,100 @@
+{
+  "id": "ports",
+  "order": 8,
+  "title": "Ports and who is listening",
+  "skill": "networking",
+  "difficulty": 1,
+  "minutes": 9,
+  "summary": "A running service is reachable only at the address and port it is listening on.",
+  "after": [
+    "services"
+  ],
+  "parts": [
+    {
+      "title": "Address and port",
+      "text": [
+        "A server program listens on an address and a port. `0.0.0.0` means every IPv4 address of the machine. `127.0.0.1` means only programs on the same machine."
+      ],
+      "walk": [
+        {
+          "command": "sudo ss -ltnp",
+          "output": "State  Local Address:Port   Process\nLISTEN 127.0.0.1:8080       users:((\"demo-web\",pid=812,fd=3))\nLISTEN 0.0.0.0:22           users:((\"sshd\",pid=640,fd=3))",
+          "note": "Listening TCP sockets. The web server answers only on this machine, and only on 8080. Output is shortened."
+        },
+        {
+          "command": "curl -i http://127.0.0.1:8080/",
+          "output": "HTTP/1.1 200 OK",
+          "note": "It answers locally."
+        },
+        {
+          "command": "curl -i http://127.0.0.1:80/",
+          "output": "curl: (7) Failed to connect to 127.0.0.1 port 80 after 0 ms: Couldn't connect to server",
+          "note": "Nothing listens on 80, so the connection is refused at once."
+        }
+      ]
+    },
+    {
+      "title": "Try it",
+      "text": [
+        "Move the service and the client around, and see which requests get through."
+      ],
+      "demo": "ports"
+    },
+    {
+      "title": "Reading the failure",
+      "text": [
+        "Refused at once usually means nothing is listening there. A long wait and a timeout usually means a firewall is dropping the packets or the machine cannot be reached. An HTTP error such as 503 means you reached the service, and the trouble is behind it."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "local",
+      "prompt": "A service listens on `127.0.0.1:8080`. Another computer cannot reach it. Why?",
+      "answer": "It accepts connections only from its own machine",
+      "wrong": [
+        "Port 8080 is reserved",
+        "It is not enabled at boot",
+        "HTTP needs port 80"
+      ],
+      "why": "The loopback address is not reachable from outside."
+    },
+    {
+      "id": "ss",
+      "prompt": "Which command shows the listening TCP ports and their programs?",
+      "answer": "`sudo ss -ltnp`",
+      "wrong": [
+        "`ip route`",
+        "`getent hosts`",
+        "`systemctl list-timers`"
+      ],
+      "why": "`-l` listening, `-t` TCP, `-n` numbers, `-p` process."
+    },
+    {
+      "id": "refused",
+      "prompt": "A request is refused immediately. What is the likeliest reason?",
+      "answer": "Nothing is listening on that address and port",
+      "wrong": [
+        "A firewall is silently dropping it",
+        "The network is slow",
+        "The page does not exist"
+      ],
+      "why": "A silent drop would make you wait instead."
+    },
+    {
+      "id": "503",
+      "prompt": "A health check returns 503. What do you know?",
+      "answer": "The service is reachable but cannot do its job",
+      "wrong": [
+        "Nothing is listening",
+        "The name did not resolve",
+        "A firewall blocked the request"
+      ],
+      "why": "Only a running server can send a status code."
+    }
+  ],
+  "practice": [
+    "inventory-wrong-port",
+    "project-status-page"
+  ]
+}

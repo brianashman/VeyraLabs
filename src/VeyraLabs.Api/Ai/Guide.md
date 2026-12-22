@@ -6,6 +6,13 @@ Words: page pages where find navigate section menu app veyralabs today skills hi
 The top bar has Today (what is in progress, your record and what to try next), Problems, Create, Skills (your
 proficiency estimates), History (every attempt) and Settings. Activity, at the top right, shows background work.
 
+## Lessons
+Words: learn learning lesson lessons teach tutor study read explain topic check course
+The Learn tab has short lessons written by hand, so they need no model. Each has a few ideas, some with a model to
+try or commands to step through, then a knowledge check and the problems and projects that practise it. Passing the
+check first time is worth two points, on a later go one. The lab partner can see the lesson you are on; its
+buttons only put a request in the message box, and you send it. For a topic with no lesson, ask the partner to teach it.
+
 ## Problems and scoring
 Words: problem problems exercise ticket score scoring xp check submit hint hints hypothesis penalty points solve resolved
 Open a problem from Problems or Today. Write a hypothesis, investigate and repair in the terminal, then explain the

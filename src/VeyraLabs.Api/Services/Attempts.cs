@@ -220,13 +220,13 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     {
         var view = View(Find(id));
         if (view.Debrief is null) return view;
-        return view with { SkillChanges = Scoring.SkillChanges(store.Attempts(), library, store.QuestionAnswers()).GetValueOrDefault(id) ?? [] };
+        return view with { SkillChanges = Scoring.SkillChanges(store.Attempts(), library, store.QuestionAnswers(), store.LessonRuns()).GetValueOrDefault(id) ?? [] };
     }
 
     public AttemptView[] History()
     {
         var attempts = store.Attempts();
-        var changes = Scoring.SkillChanges(attempts, library, store.QuestionAnswers());
+        var changes = Scoring.SkillChanges(attempts, library, store.QuestionAnswers(), store.LessonRuns());
         return attempts.AsEnumerable().Reverse().Select(a => View(a) with { SkillChanges = changes.GetValueOrDefault(a.Id) ?? [] }).ToArray();
     }
 

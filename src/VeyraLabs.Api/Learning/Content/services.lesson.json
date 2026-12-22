@@ -1,0 +1,104 @@
+{
+  "id": "services",
+  "order": 4,
+  "title": "Services: running and enabled",
+  "skill": "systemd",
+  "difficulty": 1,
+  "minutes": 10,
+  "summary": "What systemd does with a service, and why one that works today may be gone after a restart.",
+  "after": [],
+  "parts": [
+    {
+      "title": "Two separate switches",
+      "text": [
+        "systemd starts and watches services. Each is described by a unit file, such as `web.service`.",
+        "**Active** means it is running now. **Enabled** means it will be started at boot. Either can be true without the other."
+      ],
+      "walk": [
+        {
+          "command": "systemctl status web.service",
+          "output": "○ web.service - Demo web server\n     Loaded: loaded (/etc/systemd/system/web.service; disabled)\n     Active: inactive (dead)",
+          "note": "Both answers in one place. `disabled` on the Loaded line, `inactive` on the Active line."
+        },
+        {
+          "command": "sudo systemctl start web.service",
+          "output": "",
+          "note": "Runs it now. Nothing about boot changes."
+        },
+        {
+          "command": "systemctl is-active web.service; systemctl is-enabled web.service",
+          "output": "active\ndisabled",
+          "note": "It works, and it will not come back after a reboot."
+        },
+        {
+          "command": "sudo systemctl enable web.service",
+          "output": "Created symlink /etc/systemd/system/multi-user.target.wants/web.service → /etc/systemd/system/web.service.",
+          "note": "Enabling adds a link that boot follows. `enable --now` does both at once."
+        }
+      ]
+    },
+    {
+      "title": "Try it",
+      "text": [
+        "Start and enable the service, then reboot and see what survives."
+      ],
+      "demo": "service"
+    },
+    {
+      "title": "When it does not start",
+      "text": [
+        "`systemctl status` shows the last few log lines, and `journalctl -u web.service` shows them all. After editing a unit file, run `sudo systemctl daemon-reload` so systemd reads it again, then restart the service."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "enabled",
+      "prompt": "What does `enabled` mean?",
+      "answer": "It will be started at boot",
+      "wrong": [
+        "It is running now",
+        "It has no errors",
+        "Any user may start it"
+      ],
+      "why": "Running now is `active`."
+    },
+    {
+      "id": "reboot",
+      "prompt": "A service was started with `systemctl start` but never enabled. What happens after a reboot?",
+      "answer": "It is not started",
+      "wrong": [
+        "It starts, as it was running before",
+        "It starts after a delay",
+        "systemd enables it on first use"
+      ],
+      "why": "systemd does not remember what you started by hand."
+    },
+    {
+      "id": "now",
+      "prompt": "Which command starts a service and makes it start at boot?",
+      "answer": "`systemctl enable --now name`",
+      "wrong": [
+        "`systemctl enable name`",
+        "`systemctl restart name`",
+        "`systemctl daemon-reload`"
+      ],
+      "why": "`enable` alone only affects the next boot."
+    },
+    {
+      "id": "reload",
+      "prompt": "You edited a unit file. What must happen before systemd uses the change?",
+      "answer": "Run `systemctl daemon-reload`, then restart the service",
+      "wrong": [
+        "Nothing, it is read on every command",
+        "Only enable it again",
+        "Delete the old logs"
+      ],
+      "why": "systemd keeps the unit files it has already read."
+    }
+  ],
+  "practice": [
+    "inventory-offline",
+    "backup-not-running"
+  ]
+}

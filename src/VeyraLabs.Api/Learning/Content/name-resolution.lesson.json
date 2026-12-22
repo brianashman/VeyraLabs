@@ -1,0 +1,103 @@
+{
+  "id": "name-resolution",
+  "order": 7,
+  "title": "How a name becomes an address",
+  "skill": "name-resolution",
+  "difficulty": 2,
+  "minutes": 10,
+  "summary": "The hosts file is asked before DNS, so one stale line can send a program to the wrong machine.",
+  "after": [],
+  "parts": [
+    {
+      "title": "Who is asked, in what order",
+      "text": [
+        "When a program looks up a name, the `hosts:` line of `/etc/nsswitch.conf` sets the order. On a server it usually reads `files dns`: first `/etc/hosts`, then DNS. An entry in the file wins, even when it is out of date."
+      ],
+      "walk": [
+        {
+          "command": "getent hosts db.example.internal",
+          "output": "192.0.2.50      db.example.internal",
+          "note": "The answer a program would get, following the same order."
+        },
+        {
+          "command": "grep db.example.internal /etc/hosts",
+          "output": "192.0.2.50 db.example.internal",
+          "note": "There it comes from the file, not from DNS."
+        },
+        {
+          "command": "dig +short db.example.internal @192.0.2.1",
+          "output": "192.0.2.61",
+          "note": "`dig` asks the DNS server you name with `@`, and here it disagrees with the file. Without `@`, Ubuntu’s local resolver answers, and it reads `/etc/hosts` too."
+        },
+        {
+          "command": "resolvectl status",
+          "output": "Link 2 (ens33)\n    Current DNS Server: 192.0.2.1\n       DNS Servers: 192.0.2.1",
+          "note": "Where to find the DNS server’s address. `/etc/resolv.conf` usually shows only the local resolver, `127.0.0.53`."
+        }
+      ]
+    },
+    {
+      "title": "Try it",
+      "text": [
+        "Edit the two sources and see which answer a program receives."
+      ],
+      "demo": "resolver"
+    },
+    {
+      "title": "Telling the faults apart",
+      "text": [
+        "No address at all is a lookup failure. A wrong address gives a connection that is refused or hangs, and the message may not mention names at all. Compare what `getent` returns with what the address should be."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "order",
+      "prompt": "With `hosts: files dns`, the file and DNS give different addresses. Which does a program use?",
+      "answer": "The one in `/etc/hosts`",
+      "wrong": [
+        "The one from DNS",
+        "Whichever answers first",
+        "Both, in turn"
+      ],
+      "why": "The first source in the list that knows the name ends the search."
+    },
+    {
+      "id": "getent",
+      "prompt": "Which command answers the way an ordinary program on the server would be answered?",
+      "answer": "`getent hosts name`",
+      "wrong": [
+        "`dig name @server`",
+        "`ping -c1 address`",
+        "`cat /etc/resolv.conf`"
+      ],
+      "why": "`dig` with a named server skips the hosts file."
+    },
+    {
+      "id": "stale",
+      "prompt": "A service says its database connection was refused. DNS is correct. What else should you check?",
+      "answer": "Whether `/etc/hosts` overrides the name",
+      "wrong": [
+        "Whether the disk is full of logs",
+        "The terminal’s font",
+        "Whether the service file has a description"
+      ],
+      "why": "A stale entry sends the program elsewhere while DNS looks fine."
+    },
+    {
+      "id": "stub",
+      "prompt": "What is `127.0.0.53` on an Ubuntu server?",
+      "answer": "The local resolver that passes queries on",
+      "wrong": [
+        "A public DNS server",
+        "The gateway",
+        "The database"
+      ],
+      "why": "The real servers are shown by `resolvectl status`."
+    }
+  ],
+  "practice": [
+    "inventory-degraded",
+    "inventory-wrong-database"
+  ]
+}

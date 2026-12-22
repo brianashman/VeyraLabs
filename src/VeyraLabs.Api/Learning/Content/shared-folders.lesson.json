@@ -1,0 +1,116 @@
+{
+  "id": "shared-folders",
+  "order": 3,
+  "title": "Folders a team shares",
+  "skill": "users-groups",
+  "difficulty": 2,
+  "minutes": 12,
+  "summary": "What `r`, `w` and `x` mean on a directory, and how new files end up belonging to the team.",
+  "after": [
+    "users-and-groups"
+  ],
+  "parts": [
+    {
+      "title": "A directory is a list of names",
+      "text": [
+        "On a directory, `r` lets you list the names in it, `w` lets you add, remove and rename entries (together with `x`), and `x` lets you pass through to reach what is inside.",
+        "So reaching a file needs `x` on every directory above it. Deleting a file needs write access to its directory, not to the file."
+      ],
+      "walk": [
+        {
+          "command": "namei -l /srv/team/plan.txt",
+          "output": "f: /srv/team/plan.txt\ndrwxr-xr-x root root    /\ndrwxr-xr-x root root    srv\ndrwxrwx--- root editors team\n-rw-rw---- sam  editors plan.txt",
+          "note": "Every step of the path at once. The first one that refuses you is the one to fix."
+        }
+      ]
+    },
+    {
+      "title": "Try it",
+      "text": [
+        "Switch to a directory and see what each bit allows."
+      ],
+      "demo": "permissions"
+    },
+    {
+      "title": "The setgid bit",
+      "text": [
+        "A new file normally takes its creator’s primary group, so in a shared folder the others may be shut out. Setting setgid on the directory (`chmod g+s`, or a leading 2 as in `2770`) makes new files take the directory’s group.",
+        "It decides only the group. What the group may do with a new file still depends on the permissions it was created with."
+      ],
+      "walk": [
+        {
+          "command": "ls -ld /srv/team",
+          "output": "drwxrwx--- 2 root editors 4096 Mar  3 10:02 /srv/team",
+          "note": "The team can write here, but there is no `s` in the group set."
+        },
+        {
+          "command": "sudo chmod g+s /srv/team",
+          "output": "",
+          "note": "Set setgid on the folder."
+        },
+        {
+          "command": "ls -ld /srv/team",
+          "output": "drwxrws--- 2 root editors 4096 Mar  3 10:02 /srv/team",
+          "note": "The `s` takes the place of the group’s `x`. New files here belong to editors."
+        },
+        {
+          "command": "ls -l /srv/team",
+          "output": "-rw-rw-r-- 1 sam  sam 120 Mar  3 09:40 old.txt",
+          "note": "Files that were there before keep their group. Change those with `chgrp`."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "x",
+      "prompt": "A directory is `drw-rw----` for its group. What happens when a member tries to open a file in it?",
+      "answer": "It is refused, as the group has no `x` to pass through",
+      "wrong": [
+        "It opens, as the group can read",
+        "It opens read-only",
+        "Only the file’s permissions matter"
+      ],
+      "why": "Without `x` on a directory nothing inside it can be reached."
+    },
+    {
+      "id": "delete",
+      "prompt": "What decides whether you may delete a file?",
+      "answer": "Write and execute on the directory holding it",
+      "wrong": [
+        "Write on the file",
+        "Owning the file",
+        "Read on the directory"
+      ],
+      "why": "Deleting changes the directory’s list of names."
+    },
+    {
+      "id": "setgid",
+      "prompt": "What does setgid on a directory do?",
+      "answer": "New files in it take the directory’s group",
+      "wrong": [
+        "New files are owned by root",
+        "Only the group may enter",
+        "Existing files change group"
+      ],
+      "why": "It applies to what is created afterwards."
+    },
+    {
+      "id": "mode",
+      "prompt": "Which mode gives owner and group full use, shuts others out and keeps new files in the group?",
+      "answer": "2770",
+      "wrong": [
+        "0770",
+        "2777",
+        "1770"
+      ],
+      "why": "The leading 2 is setgid, and the final 0 leaves others nothing."
+    }
+  ],
+  "practice": [
+    "share-new-files",
+    "share-handover",
+    "share-open-to-all",
+    "project-team-folder"
+  ]
+}

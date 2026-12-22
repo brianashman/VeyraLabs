@@ -273,7 +273,7 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
     private string Instructions()
     {
         static string List(string family) => string.Join('\n', FaultCatalog.All.Where(f => f.Family == family).Select(f => $"- {f.Id}: {f.About}"));
-        var weakest = Scoring.Skills(store.Attempts(), library, store.QuestionAnswers()).OrderBy(s => s.Proficiency).Take(2).Select(s => s.Skill).ToArray();
+        var weakest = Scoring.Skills(store.Attempts(), library, store.QuestionAnswers(), store.LessonRuns()).OrderBy(s => s.Proficiency).Take(2).Select(s => s.Skill).ToArray();
         return $"""
             You design Linux troubleshooting exercises for one learner.
             The lab is one Linux server. An exercise is 1 to {FaultCatalog.MaximumFaults} faults from ONE of these three groups, and nothing else.

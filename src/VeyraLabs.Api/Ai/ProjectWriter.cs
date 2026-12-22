@@ -57,7 +57,7 @@ public sealed partial class ProjectWriter(AiClient ai, Store store, ExerciseLibr
         var model = await ai.ResolveModelAsync(settings, cancel);
         var capabilities = await ai.CapabilitiesAsync(settings, model, cancel);
         var roomy = settings with { MaxTokens = Math.Max(settings.MaxTokens, 3000), Temperature = Math.Max(settings.Temperature, 0.8) };
-        var weakest = Scoring.Skills(store.Attempts(), library, store.QuestionAnswers()).OrderBy(s => s.Proficiency).Take(2).Select(s => s.Skill).ToArray();
+        var weakest = Scoring.Skills(store.Attempts(), library, store.QuestionAnswers(), store.LessonRuns()).OrderBy(s => s.Proficiency).Take(2).Select(s => s.Skill).ToArray();
         var earlier = library.Projects.Where(p => library.IsCustom(p.Id)).Select(p => p.Title).TakeLast(8).ToArray();
         ChatMessage[] messages =
         [

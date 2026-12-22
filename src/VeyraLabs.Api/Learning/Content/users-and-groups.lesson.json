@@ -1,0 +1,99 @@
+{
+  "id": "users-and-groups",
+  "order": 2,
+  "title": "Users and groups",
+  "skill": "users-groups",
+  "difficulty": 1,
+  "minutes": 8,
+  "summary": "How a group gives several people the same access, and why a new membership seems not to work.",
+  "after": [
+    "file-permissions"
+  ],
+  "parts": [
+    {
+      "title": "Access by membership",
+      "text": [
+        "A group is a named list of accounts. Give the group access to something once, and after that you manage people by adding and removing members, without touching the files.",
+        "Each account has one primary group and any number of others."
+      ],
+      "walk": [
+        {
+          "command": "id priya",
+          "output": "uid=1003(priya) gid=1003(priya) groups=1003(priya)",
+          "note": "priya belongs only to a group of the same name."
+        },
+        {
+          "command": "getent group editors",
+          "output": "editors:x:1100:maria,sam",
+          "note": "The group and its members. priya is not among them."
+        },
+        {
+          "command": "sudo usermod -aG editors priya",
+          "output": "",
+          "note": "`-a` appends. Without it, `-G` replaces every other group the account had, which can take away sudo."
+        },
+        {
+          "command": "id priya",
+          "output": "uid=1003(priya) gid=1003(priya) groups=1003(priya),1100(editors)",
+          "note": "The account database now says so."
+        }
+      ]
+    },
+    {
+      "title": "Sessions remember the old list",
+      "text": [
+        "A program receives its groups when it starts. A shell that was already open keeps the old list, so priya has to sign in again. A service has to be restarted for the same reason."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "append",
+      "prompt": "What does leaving out `-a` in `usermod -aG editors priya` do?",
+      "answer": "Removes priya from every other supplementary group",
+      "wrong": [
+        "Nothing different",
+        "Removes the other members of editors",
+        "Makes editors priya’s primary group"
+      ],
+      "why": "`-G` sets the whole list. `-a` adds to it instead."
+    },
+    {
+      "id": "session",
+      "prompt": "priya was just added to a group but still gets Permission denied in an open terminal. Why?",
+      "answer": "That shell still has the groups it started with",
+      "wrong": [
+        "The change needs a reboot",
+        "Groups apply only to new files",
+        "The file has to be recreated"
+      ],
+      "why": "Signing in again starts a shell with the new list."
+    },
+    {
+      "id": "why-group",
+      "prompt": "Five people need to edit one folder. What is the best way?",
+      "answer": "Put them in a group and give the group the access",
+      "wrong": [
+        "Let everyone write to the folder",
+        "Make each of them the owner in turn",
+        "Give them all sudo"
+      ],
+      "why": "Membership is easy to change and grants nothing to anyone else."
+    },
+    {
+      "id": "list",
+      "prompt": "Which command lists the members of the group editors?",
+      "answer": "`getent group editors`",
+      "wrong": [
+        "`ls -l editors`",
+        "`chown editors`",
+        "`groups --add editors`"
+      ],
+      "why": "`getent` reads the same account database the system uses."
+    }
+  ],
+  "practice": [
+    "share-new-starter",
+    "share-after-cleanup"
+  ]
+}

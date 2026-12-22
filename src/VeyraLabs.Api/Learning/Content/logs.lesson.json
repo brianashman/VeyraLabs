@@ -1,0 +1,90 @@
+{
+  "id": "logs",
+  "order": 5,
+  "title": "Finding the cause in the logs",
+  "skill": "log-analysis",
+  "difficulty": 1,
+  "minutes": 9,
+  "summary": "Narrow the journal to one service and one stretch of time, then read for the first thing that went wrong.",
+  "after": [
+    "services"
+  ],
+  "parts": [
+    {
+      "title": "Ask for less",
+      "text": [
+        "The journal holds what services print and what systemd says about them. Read all of it and you learn nothing, so narrow it first.",
+        "`-u name` keeps one unit, `-b` this boot, `--since \"15 min ago\"` a stretch of time, `-p err` errors and worse, `-n 20` the last 20 lines and `-f` follows new ones."
+      ],
+      "walk": [
+        {
+          "command": "journalctl -u web.service -n 4 --no-pager",
+          "output": "Mar 03 09:12:01 demo systemd[1]: Started web.service - Demo web server.\nMar 03 09:12:01 demo web[812]: could not open /etc/demo/web.conf: Permission denied\nMar 03 09:12:01 demo systemd[1]: web.service: Main process exited, code=exited, status=1/FAILURE\nMar 03 09:12:01 demo systemd[1]: web.service: Failed with result 'exit-code'.",
+          "note": "The last two lines only say that it failed. The line before them says why."
+        },
+        {
+          "command": "journalctl -u web.service -p err -b --no-pager",
+          "output": "Mar 03 09:12:01 demo systemd[1]: Failed to start web.service - Demo web server.",
+          "note": "A priority filter is quick, but programs often print their reason as ordinary output, which it would hide."
+        }
+      ]
+    },
+    {
+      "title": "Read it as a timeline",
+      "text": [
+        "Find the first line that is unexpected. Later errors are often its consequences. Then note who reported it, `systemd` or the program itself, and check the claim yourself before changing anything: the file it names, the address, the account."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "unit",
+      "prompt": "Which shows only the messages of `web.service`?",
+      "answer": "`journalctl -u web.service`",
+      "wrong": [
+        "`journalctl -b`",
+        "`systemctl list-units`",
+        "`journalctl -p web`"
+      ],
+      "why": "`-u` selects a unit."
+    },
+    {
+      "id": "first",
+      "prompt": "A log shows “cannot connect to database”, then twenty “request failed” lines. Where do you start?",
+      "answer": "The first error, the failed connection",
+      "wrong": [
+        "The last line",
+        "The most frequent line",
+        "Restarting the service"
+      ],
+      "why": "The rest follow from it."
+    },
+    {
+      "id": "priority",
+      "prompt": "Why can `-p err` mislead you?",
+      "answer": "A program may print the reason without marking it as an error",
+      "wrong": [
+        "It shows only warnings",
+        "It changes the log",
+        "It works only after a reboot"
+      ],
+      "why": "Filtering by priority hides ordinary output, which is often where the reason is."
+    },
+    {
+      "id": "since",
+      "prompt": "How do you see what was logged in the last quarter hour?",
+      "answer": "`journalctl --since \"15 min ago\"`",
+      "wrong": [
+        "`journalctl -n 15`",
+        "`journalctl -f 15`",
+        "`journalctl -b 15`"
+      ],
+      "why": "`-n` counts lines, not minutes."
+    }
+  ],
+  "practice": [
+    "backup-failing",
+    "backup-after-move",
+    "backup-stale"
+  ]
+}

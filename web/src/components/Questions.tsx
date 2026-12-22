@@ -14,7 +14,7 @@ const frequencies = [[5, '5 minutes'], [10, '10 minutes'], [20, '20 minutes'], [
 
 /** Multiple-choice review, a few at a time. The server holds the answers until one is given. */
 export default function Questions() {
-  const [topic, setTopic] = useState(() => localStorage.getItem(TOPIC) ?? '')
+  const [topic, setTopic] = useState(() => new URLSearchParams(window.location.search).get('topic') ?? localStorage.getItem(TOPIC) ?? '')
   const [set, setSet] = useState<QuestionSet>()
   const [at, setAt] = useState(0)
   const [choice, setChoice] = useState('')
