@@ -10,7 +10,7 @@ namespace VeyraLabs.Api.Questions;
 public sealed record Question(string Id, string Skill, int Difficulty, string Prompt, string Answer, string[] Wrong,
     string Explanation, string[] Ops, bool Investigation = false, string Hint = "");
 
-/// <summary>Written and checked by hand in bank.txt, so they need no model.</summary>
+/// <summary>Written and checked by hand in bank.txt and commands.txt, so they need no model.</summary>
 public static class QuestionBank
 {
     private const string Access = OperationCatalog.ConfigAccess, Service = OperationCatalog.ServiceState, Hosts = OperationCatalog.HostsEntry,
@@ -19,11 +19,11 @@ public static class QuestionBank
         Owner = OperationCatalog.BackupOwner, Report = OperationCatalog.ReportMode, Schedule = OperationCatalog.TimerSchedule,
         Source = OperationCatalog.ScriptSource, Mode = OperationCatalog.BackupMode;
 
-    public static readonly Question[] All = Load();
+    public static readonly Question[] All = [.. Load("questions-bank.txt"), .. Load("questions-commands.txt")];
 
-    private static Question[] Load()
+    private static Question[] Load(string name)
     {
-        using var stream = typeof(QuestionBank).Assembly.GetManifestResourceStream("questions-bank.txt")!;
+        using var stream = typeof(QuestionBank).Assembly.GetManifestResourceStream(name)!;
         using var reader = new StreamReader(stream);
         return Parse(reader.ReadToEnd());
     }

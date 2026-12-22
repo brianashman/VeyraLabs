@@ -6,7 +6,7 @@ import { ModelNeeded } from './ModelPicker'
 import { Alert, Button, Difficulty, Section, cn } from './ui'
 
 type Question = { id: string; category: string; difficulty: number; prompt: string; options: string[]; reason: string; source: string; hint: string }
-type QuestionSet = { categories: { id: string; count: number }[]; fromHistory: number; questions: Question[]; answered: number; correct: number; held: number; writing: boolean; every: number }
+type QuestionSet = { categories: { id: string; count: number }[]; fromHistory: number; questions: Question[]; answered: number; correct: number; held: number; writing: boolean; every: number; due: number }
 type Result = { correct: boolean; answer: string; explanation: string; skill: string; before: number; after: number }
 
 const TOPIC = 'veyralabs.questions.topic'
@@ -107,7 +107,7 @@ export default function Questions() {
             {set.categories.map((c) => <option key={c.id} value={c.id}>{skillName(c.id)} ({c.count})</option>)}
           </select>
         </label>
-        {set.answered > 0 && <span className="tabular-nums">{set.correct} of {set.answered} answered right so far</span>}
+        {set.answered > 0 && <span className="tabular-nums">{set.correct} of {set.answered} answered right so far{set.due > 0 && ` · ${set.due} due for review`}</span>}
       </div>
 
       {set.questions.length === 0 && (
@@ -146,6 +146,9 @@ export default function Questions() {
                 <p className="reading">{result.explanation}</p>
                 {result.before !== result.after && <p className="text-sm text-muted">{skillName(result.skill)}: {result.before} to {result.after}</p>}
               </div>
+            )}
+            {question.id.startsWith('bank.tldr-') && (
+              <p className="mt-2 text-sm text-muted">Task and answer adapted from <a className="underline" href="https://github.com/tldr-pages/tldr" target="_blank" rel="noreferrer">tldr-pages</a>, <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.</p>
             )}
             {question.source === 'model' && <p className="mt-2 text-sm text-muted">Situation written by your model. The answers are the app’s own.</p>}
             <div className="mt-4">

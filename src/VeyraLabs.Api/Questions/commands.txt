@@ -1,0 +1,365 @@
+; Command questions, in the same format as bank.txt. Ids start with "tldr-".
+; The tasks and the right answers are adapted from tldr-pages (https://github.com/tldr-pages/tldr),
+; (c) 2014 onwards the tldr-pages team and contributors, used under CC BY 4.0
+; (https://creativecommons.org/licenses/by/4.0/). The wording was changed, placeholders were filled in,
+; and the wrong answers, hints and explanations were added by VeyraLabs. Check every change by hand.
+
+# linux-permissions
+= tldr-chmod-owner-exec 1 script
+? Which command lets the owner of job.sh execute it, and changes nothing else?
++ chmod u+x job.sh
+- chmod o+x job.sh
+- chmod u=x job.sh
+- chown u+x job.sh
+h The letters name who is affected, and a plus sign adds without taking anything away.
+e u is the owner and +x adds execute. o means others, = would replace the owner's rights, and chown changes ownership.
+= tldr-chmod-remove-others 2 access,folder
+? Which command takes away every right that "others" have on a file named notes?
++ chmod o= notes
+- chmod o+ notes
+- chmod a= notes
+- chmod u= notes
+h One operator sets the rights to exactly what follows it, even when nothing follows.
+e o= sets the rights of others to nothing. a= would strip everyone, and u= the owner.
+= tldr-chown-user-group 1 owner
+? Which command makes alice the owner and devs the group of report.txt?
++ sudo chown alice:devs report.txt
+- sudo chown devs:alice report.txt
+- sudo chgrp alice:devs report.txt
+- sudo chmod alice:devs report.txt
+h One command sets both at once, written as two names joined together.
+e chown takes user:group. chgrp sets only a group, and chmod sets permissions.
+= tldr-chgrp-recursive 1 folder
+? Which command gives the directory /srv/team and everything in it to the group devs?
++ sudo chgrp -R devs /srv/team
+- sudo chgrp devs /srv/team
+- sudo groupadd -R devs /srv/team
+- sudo chmod -R devs /srv/team
+h Changing a directory alone leaves what is inside as it was.
+e chgrp -R works through the whole tree. Without -R only the directory itself changes.
+= tldr-stat-octal 2 access,script
+? Which command prints a file's permissions as an octal number?
++ stat -c "%a %n" app.conf
+- stat -c "%U %G" app.conf
+- stat -f app.conf
+- wc -c app.conf
+h A format string chooses which property is shown.
+e %a is the mode in octal and %n the name. %U and %G give owner and group, and -f reports on the filesystem.
+
+# systemd
+= tldr-list-running 1 service
+? Which command lists only the services that are running?
++ systemctl list-units --type service --state running
+- systemctl list-unit-files --type service
+- systemctl list-units --type service --state failed
+- systemctl list-timers
+h You need to narrow the list twice: by kind of unit and by state.
+e --type service keeps services and --state running keeps those running now. list-unit-files shows what is installed.
+= tldr-is-enabled 1 service,timer
+? Which command answers whether nginx is set to start at boot?
++ systemctl is-enabled nginx
+- systemctl is-active nginx
+- systemctl is-failed nginx
+- systemctl enable nginx
+h Running now and starting at boot are two separate questions.
+e is-enabled reports the boot setting. is-active reports whether it runs now, and enable changes the setting.
+= tldr-unit-cat 1 value,timer
+? Which command shows the contents of a unit file and where it is?
++ systemctl cat backup.timer
+- systemctl show backup.timer
+- systemctl edit backup.timer
+- systemctl list-units backup.timer
+h It is named after the everyday command for printing a file.
+e systemctl cat prints the unit file with its path. show lists properties, and edit opens an editor.
+= tldr-analyze-blame 2
+? Which command lists units by how long each took to start?
++ systemd-analyze blame
+- systemd-analyze critical-chain
+- systemctl list-dependencies
+- journalctl --list-boots
+h One subcommand is named for finding who is at fault.
+e blame orders units by start-up time. critical-chain shows the chain the boot waited on.
+= tldr-analyze-security 3
+? Which command scores how exposed each running service is?
++ systemd-analyze security
+- systemctl status --security
+- systemd-analyze verify
+- journalctl --verify
+h The tool that examines boot time examines other things about units too.
+e systemd-analyze security rates how well each service is confined. verify checks unit files for mistakes.
+
+# log-analysis
+= tldr-journal-follow-last 1
+? Which command shows the latest 50 journal lines and then follows new ones?
++ journalctl -n 50 -f
+- journalctl -b 50 -f
+- journalctl -p 50 -f
+- journalctl -r -n 50
+h One option sets how many lines, another keeps the output open.
+e -n limits the lines and -f follows. -b picks a boot, -p a priority, and -r only reverses the order.
+= tldr-journal-pid 2
+? Which command shows only the journal messages written by process 812?
++ journalctl _PID=812
+- journalctl -p 812
+- journalctl -u 812
+- journalctl -b 812
+h The journal stores named fields that can be matched directly.
+e _PID matches the process id field. -p is a priority, -u a unit name and -b a boot.
+= tldr-tail-from-line 2
+? Which command prints a file starting at its line 200?
++ tail -n +200 app.log
+- tail -n 200 app.log
+- head -n 200 app.log
+- tail -c +200 app.log
+h A plus sign changes the meaning of the number from "how many" to "from where".
+e +200 starts at line 200. Without the plus it is the last 200 lines, and -c counts bytes.
+= tldr-uniq-duplicates 2
+? Which pipeline shows only the lines that appear more than once in a file?
++ sort app.log | uniq -d
+- sort app.log | uniq -u
+- sort -u app.log
+- uniq -c app.log
+h Matching lines must be next to each other first, and one option keeps only the repeats.
+e uniq -d prints duplicated lines from sorted input. -u keeps the lines that appear once.
+= tldr-grep-only-matching 2
+? Which command prints only the part of each line that matches, not the whole line?
++ grep -o "10\.0\.[0-9.]*" app.log
+- grep -c "10\.0\.[0-9.]*" app.log
+- grep -v "10\.0\.[0-9.]*" app.log
+- grep -l "10\.0\.[0-9.]*" app.log
+h Each of these options changes what is printed, and you want only the matched text.
+e -o prints the matched text. -c counts lines, -v inverts the match and -l names files.
+= tldr-last-reboot 2
+? Which command lists when this machine was rebooted, from the login records?
++ last reboot
+- lastlog reboot
+- uptime -p
+- who -a reboot
+h The command that lists past logins has a special name it records restarts under.
+e last reads wtmp, where a reboot appears as a pseudo user. uptime only says how long it has been up.
+
+# name-resolution
+= tldr-getent-hosts 1 hosts
+? Which command looks a name up the way programs on this machine do, including /etc/hosts?
++ getent hosts db.internal
+- dig +short db.internal
+- getent services db.internal
+- hostname db.internal
+h A DNS tool asks a server and skips the local file.
+e getent follows the system's lookup order. dig asks DNS only, so it does not see /etc/hosts.
+= tldr-dig-reverse 2
+? Which command asks DNS for the name belonging to an IP address?
++ dig -x 10.0.0.53
+- dig +short 10.0.0.53
+- dig +trace 10.0.0.53
+- dig @10.0.0.53
+h One option turns the question round, from address to name.
+e -x does a reverse lookup of the PTR record. @ only chooses which server to ask.
+= tldr-curl-resolve 3 hosts
+? Which command requests http://shop.test from 127.0.0.1 without editing /etc/hosts?
++ curl --resolve shop.test:80:127.0.0.1 http://shop.test
+- curl --proxy shop.test:80:127.0.0.1 http://shop.test
+- curl --interface 127.0.0.1 http://shop.test
+- curl --header shop.test:127.0.0.1 http://shop.test
+h You are supplying the answer to the name lookup for this one request.
+e --resolve gives curl an address for a name and port. --interface only chooses where to send from.
+
+# networking
+= tldr-ip-brief 1
+? Which command gives a short, one line per interface list of addresses?
++ ip -br address
+- ip -br link
+- ip route
+- ip neighbor
+h One option shortens the output, and the object decides which layer you see.
+e ip -br address lists addresses briefly. link shows the link layer, route the routes and neighbor nearby machines.
+= tldr-ss-filter-port 2 value
+? Which command shows TCP sockets listening on local port 8080?
++ ss -lt src :8080
+- ss -lu src :8080
+- ss -lt dst :8080
+- ss -t dst :8080
+h You want listening TCP sockets, filtered by the port on this end.
+e -l is listening, -t is TCP and src is the local end. dst is the far end and -u is UDP.
+= tldr-ssh-forward 3
+? Which command makes local port 9999 reach port 80 of example.org through the host gate?
++ ssh -N -L 9999:example.org:80 gate
+- ssh -N -R 9999:example.org:80 gate
+- ssh -N -D 9999:example.org:80 gate
+- ssh -N -J 9999:example.org:80 gate
+h The option letter stands for the end where the new port is opened.
+e -L opens a local port and forwards it. -R opens one on the far host, -D is a SOCKS proxy and -J jumps through a host.
+
+# users-groups
+= tldr-usermod-append 1 member
+? Which command adds sam to the group devs and keeps sam's other groups?
++ sudo usermod -aG devs sam
+- sudo usermod -G devs sam
+- sudo usermod -g devs sam
+- sudo useradd -G devs sam
+h Setting a list of groups and adding to it are different things.
+e -aG appends. -G alone replaces the supplementary groups, -g sets the primary group and useradd makes a new account.
+= tldr-getent-group 1 member
+? Which command shows who is listed as a member of the group devs?
++ getent group devs
+- getent passwd devs
+- id devs
+- groups devs
+h Ask the group database, not the user one.
+e getent group prints the group's entry with its members. id and groups take a user name.
+= tldr-useradd-system 2
+? Which command creates an account for a service, without a home directory?
++ sudo useradd -r appsvc
+- sudo useradd -m appsvc
+- sudo useradd -s appsvc
+- sudo usermod -r appsvc
+h One option marks the account as belonging to the system.
+e -r creates a system account. -m creates a home directory and -s sets a shell.
+
+# authentication
+= tldr-usermod-lock 2
+? Which command locks the password of the account sam?
++ sudo usermod -L sam
+- sudo usermod -U sam
+- sudo usermod -l sam
+- sudo userdel -r sam
+h Capital and small letters mean different things here.
+e -L locks and -U unlocks. -l renames an account, and userdel removes it. A locked password does not block key sign-in.
+= tldr-keygen-remove-host 2
+? A server was rebuilt and ssh warns that its key changed. Once you know why, which command forgets the old key?
++ ssh-keygen -R server
+- ssh-keygen -p -f server
+- ssh-keygen -y -f server
+- ssh-add -d server
+h The stored host keys are on your side, and one option removes a host's entry.
+e -R removes a host from known_hosts. -p changes a passphrase and -y prints a public key.
+= tldr-ssh-identity 1
+? Which command signs in to server as ops using the key file lab_key?
++ ssh -i lab_key ops@server
+- ssh -p lab_key ops@server
+- ssh -l lab_key ops@server
+- ssh -F lab_key ops@server
+h The option stands for identity.
+e -i names the private key. -p is a port, -l a user name and -F a configuration file.
+
+# processes
+= tldr-pgrep-full 2
+? Which command finds process ids by matching the whole command line, not only the program name?
++ pgrep -f "server.py --port"
+- pgrep -x "server.py --port"
+- pgrep -u "server.py --port"
+- pidof "server.py --port"
+h A script's process is named after its interpreter.
+e -f matches the full command line. -x requires an exact name and -u selects a user.
+= tldr-kill-hup 2
+? Which command sends process 812 the hang-up signal, which many daemons treat as "reload"?
++ kill -HUP 812
+- kill -INT 812
+- kill -STOP 812
+- kill -TERM 812
+h The signal is named after a telephone line dropping.
+e SIGHUP is signal 1. INT is what Ctrl+C sends, STOP pauses and TERM asks it to end.
+= tldr-ps-parent 2
+? Which command prints the parent process id of process 812?
++ ps -o ppid= -p 812
+- ps -o pid= -p 812
+- ps -L -p 812
+- pgrep -P 812
+h Ask for one column, for one process. Parent and child point in opposite directions.
+e -o ppid= prints the parent's id. pgrep -P lists the children of 812, and -L lists its threads.
+= tldr-lsof-file 2
+? Which command shows the processes that have app.db open?
++ lsof app.db
+- lsof -u app.db
+- lsof -c app.db
+- stat app.db
+h The tool lists open files, and can be asked about one.
+e lsof with a path lists who holds it open. -u selects a user, -c a command name, and stat describes the file.
+
+# storage
+= tldr-df-inodes 2
+? Which command shows how many inodes each filesystem has left?
++ df -i
+- df -h
+- df -T
+- du -i
+h Free space and free inodes are counted separately.
+e df -i reports inodes. -h is sizes in readable units and -T adds the filesystem type.
+= tldr-du-depth 2
+? Which command shows the size of /var and of the directories one level below it?
++ du -h -d 1 /var
+- du -sh /var
+- du -ah /var
+- df -h /var
+h One option limits how deep the listing goes.
+e -d 1 stops one level down. -s gives only the total, -a lists every file and df reports the filesystem.
+= tldr-findmnt-verify 3
+? Which command checks /etc/fstab for mistakes before you reboot?
++ findmnt --verify --verbose
+- findmnt --types fstab
+- lsblk --fs
+- mount --fake
+h The tool that lists mounts can also check the table of them.
+e findmnt --verify reads fstab and reports problems. lsblk -f only shows the filesystems on devices.
+
+# shell
+= tldr-xargs-each 3
+? Which form runs a command once for every input line, putting the line where _ is written?
++ xargs -I _ cp _ /backup/
+- xargs -n _ cp _ /backup/
+- xargs -p _ cp _ /backup/
+- xargs -a _ cp _ /backup/
+h One option names a placeholder that each line replaces.
+e -I sets the placeholder. -n limits arguments per run, -p asks first and -a reads arguments from a file.
+= tldr-tee-append 2
+? Which command shows a line on screen and also adds it to the end of app.log?
++ echo done | tee -a app.log
+- echo done | tee app.log
+- echo done >> app.log
+- echo done | cat > app.log
+h It has to go two ways at once, without replacing what the file holds.
+e tee copies to the file and to the screen, and -a appends. >> appends but shows nothing.
+= tldr-sed-inplace 2
+? Which command replaces every "http:" with "https:" inside the file itself?
++ sed -i 's/http:/https:/g' site.conf
+- sed 's/http:/https:/g' site.conf
+- sed -n 's/http:/https:/g' site.conf
+- sed -i 's/http:/https:/' site.conf
+h Two things are needed: writing to the file, and every match on a line.
+e -i edits in place and g replaces every match. Without g only the first match on each line changes.
+
+# packages
+= tldr-dpkg-list-files 2
+? Which command lists the files an installed package put on the system?
++ dpkg -L nginx
+- dpkg -S nginx
+- dpkg -l nginx
+- dpkg -c nginx
+h Small and capital letters ask different questions.
+e -L lists a package's files. -S finds which package owns a path, -l lists packages and -c reads a .deb file.
+= tldr-apt-search 1
+? Which command searches package names and descriptions for "proxy"?
++ apt search proxy
+- apt show proxy
+- apt list proxy
+- apt install proxy
+h You do not yet know the package's name.
+e apt search looks through names and descriptions. show describes one known package.
+
+# incident-response
+= tldr-find-recent 3
+? Which command lists files under /etc changed within the last day?
++ find /etc -type f -mtime -1
+- find /etc -type f -mtime +1
+- find /etc -type f -perm -1
+- find /etc -type f -size -1
+h The sign before the number says whether you mean newer or older.
+e -mtime -1 means modified less than a day ago. +1 means longer ago than that.
+= tldr-tar-list 2
+? Before extracting an archive you were sent, which command only lists what is in it?
++ tar tvf unknown.tar
+- tar xvf unknown.tar
+- tar cvf unknown.tar
+- tar xf unknown.tar
+h Each of the first letters is a different operation, and one only looks.
+e t lists, x extracts and c creates, which would overwrite the file you were sent.
