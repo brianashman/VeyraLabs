@@ -65,7 +65,7 @@ public sealed class HelperTests : IDisposable
     {
         var response = await Ask(new { mode = "ask", question = "Explain setgid", page = "learn", lessonId = "shared-folders" });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("chmod g+s", SentToModel);
+        Assert.Contains("namei -l /srv/team/plan.txt", SentToModel);
         Assert.Contains("This%20lesson", response.Headers.GetValues("X-Partner-Used").Single());
     }
 
