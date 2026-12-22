@@ -33,15 +33,17 @@ failed, and are never the only signal: a tick, a cross or words say the same thi
 The dark theme is the default, with light and sepia alternatives, a choice of accents, higher contrast, and
 settings for text size, reading typeface and line spacing.
 
-## Showing only what is needed
+## Folding, sparingly
 
-A page should be readable at a glance, so detail is folded away until asked for.
+Pages are shown open. Something folds only when it is long or rarely wanted, and opening it saves real reading:
 
-- **Stays open:** warnings, errors, and whatever the current step needs.
-- **Starts closed:** background explanation, history, finished work and rarely changed settings. The closed
-  heading says what is inside, such as a count or the current values.
-- **Folds once done:** a saved hypothesis shrinks to one line, so the next step stands out.
-- **Remembered:** what was opened or closed stays that way in the browser.
+- older days in History, and the log of every action in an attempt
+- the steps for setting up a VM by hand, a VM's file and host key, and the list of downloaded models
+- the evidence behind each investigation answer, and details of finished background work
+- a saved hypothesis, which shrinks to one line so the next step stands out
+
+Warnings, errors and whatever the current step needs never fold. A closed heading says what is inside, and what was
+opened or closed is remembered in the browser.
 
 A small **?** beside a term explains it. It never holds anything needed to carry on. Text boxes show an example of
 what to write; the example must not give away an exercise's answer.

@@ -83,10 +83,9 @@ export default function AttemptPage() {
           {active ? prefs.showTimer && <Timer since={attempt.startedAt} /> : <Badge className="ml-auto capitalize">{attempt.status}</Badge>}
         </div>
         <h1 className="mt-3 font-serif text-2xl leading-tight font-semibold">{attempt.title}</h1>
-        <div className="mt-4 border-y border-ink py-2">
-          <Fold id="attempt.ticket" title="The ticket" titleClassName="label" defaultOpen>
-            <p className="reading pb-2">{attempt.ticket}</p>
-          </Fold>
+        <div className="mt-4 border-y border-ink py-4">
+          <p className="label mb-1">The ticket</p>
+          <p className="reading">{attempt.ticket}</p>
         </div>
 
         {attempt.debrief && card && (
@@ -108,23 +107,19 @@ export default function AttemptPage() {
                 </motion.li>
               ))}
             </ul>
-            <Fold id="debrief.score" title="How the score adds up" titleClassName="text-sm" className="mt-2">
-              <dl className="text-sm">
-                {card.breakdown.map((b) => (
-                  <div key={b.label} className="flex justify-between gap-3 py-0.5"><dt className="text-muted">{b.label}</dt><dd className="tabular-nums">{b.points > 0 ? '+' : ''}{b.points}</dd></div>
-                ))}
-              </dl>
-            </Fold>
+            <dl className="mt-3 text-sm">
+              {card.breakdown.map((b) => (
+                <div key={b.label} className="flex justify-between gap-3 py-0.5"><dt className="text-muted">{b.label}</dt><dd className="tabular-nums">{b.points > 0 ? '+' : ''}{b.points}</dd></div>
+              ))}
+            </dl>
 
             <h3 className="mt-7 font-serif text-lg font-semibold">What was wrong</h3>
             <p className="reading mt-1">{attempt.debrief.rootCause}</p>
-            <Fold id="debrief.explanation" title="Your explanation" titleClassName="font-serif text-lg" className="mt-4 border-t border-line pt-2">
-              <blockquote className="reading border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
-            </Fold>
-            <Fold id="debrief.trained" title="What this trained" titleClassName="font-serif text-lg" note={`${attempt.debrief.skills.length} skills`} className="border-t border-line pt-2">
-              <ul className="list-disc pl-5">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
-              <div className="mt-3 flex flex-wrap gap-1.5">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
-            </Fold>
+            <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
+            <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
+            <h3 className="mt-6 font-serif text-lg font-semibold">What this trained</h3>
+            <ul className="mt-1 list-disc pl-5">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
+            <div className="mt-3 flex flex-wrap gap-1.5">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
           </motion.div>
         )}
 

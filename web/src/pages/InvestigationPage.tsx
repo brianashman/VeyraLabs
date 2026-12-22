@@ -94,12 +94,10 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
         <div className="mt-4 border-y border-ink py-4">
           <p className="label mb-1">The request</p>
           <p className="reading">{data.briefing}</p>
-          <Fold id="investigation.about" title="About these logs" titleClassName="text-sm" note={`${data.records.toLocaleString()} records, ${data.days} days`} className="mt-2">
-            <p className="text-sm text-muted">
-              {data.organization} ({data.domain}). {data.records.toLocaleString()} records over {data.days} days from {stamp(data.windowStart)} UTC.
-              Business hours are {data.timeZone}. All of it is made up.
-            </p>
-          </Fold>
+          <p className="mt-2 text-sm text-muted">
+            {data.organization} ({data.domain}). {data.records.toLocaleString()} records over {data.days} days from {stamp(data.windowStart)} UTC.
+            Business hours are {data.timeZone}. All of it is made up.
+          </p>
         </div>
 
         {attempt.debrief && card && (
@@ -139,13 +137,11 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
 
             <h3 className="mt-7 font-serif text-lg font-semibold">What happened</h3>
             <p className="reading mt-1 whitespace-pre-line">{attempt.debrief.rootCause}</p>
-            <Fold id="debrief.explanation" title="Your explanation" titleClassName="font-serif text-lg" className="mt-4 border-t border-line pt-2">
-              <blockquote className="reading border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
-            </Fold>
-            <Fold id="debrief.trained" title="What this trained" titleClassName="font-serif text-lg" note={`${attempt.debrief.skills.length} skills`} className="border-t border-line pt-2">
-              <ul className="list-disc pl-5">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
-              <div className="mt-3 flex flex-wrap gap-1.5">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
-            </Fold>
+            <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
+            <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
+            <h3 className="mt-6 font-serif text-lg font-semibold">What this trained</h3>
+            <ul className="mt-1 list-disc pl-5">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
+            <div className="mt-3 flex flex-wrap gap-1.5">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
             <ExplanationReview attempt={attempt} onReviewed={(review) => onChanged({ ...attempt, review })} />
             <TutorChat attempt={attempt} onAnswered={reload} />
           </>

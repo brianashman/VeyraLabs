@@ -18,12 +18,12 @@ function why(a: Attempt) {
   return 'Still open. Nothing is scored until you submit it.'
 }
 
-function Part({ title, note, open = false, children }: { title: string; note?: string; open?: boolean; children: ReactNode }) {
-  const name = title.startsWith('Score') ? 'score' : title.toLowerCase().replaceAll(' ', '-')
+function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Fold id={`details.${name}`} title={title} titleClassName="label" note={note} defaultOpen={open} className="border-b border-line">
-      <div className="pb-2">{children}</div>
-    </Fold>
+    <div>
+      <h3 className="label mb-1 border-b border-line pb-1">{title}</h3>
+      {children}
+    </div>
   )
 }
 
@@ -32,12 +32,12 @@ export default function AttemptDetails({ attempt: a }: { attempt: Attempt }) {
   return (
     <details className="text-sm sm:col-span-2 sm:col-start-2">
       <summary className="link w-fit cursor-pointer">What happened</summary>
-      <div className="mt-3 space-y-1">
+      <div className="mt-3 space-y-4">
         <p>{why(a)}</p>
 
         {card && (
           <>
-            <Part title={a.investigation ? 'Against the record' : 'Checked on the machine'} note={`${card.checks.filter((c) => c.passed).length} of ${card.checks.length} passed`} open>
+            <Part title={a.investigation ? 'Against the record' : 'Checked on the machine'}>
               <ul>
                 {card.checks.map((c) => (
                   <li key={c.id} className="flex gap-2 py-0.5">
@@ -66,19 +66,19 @@ export default function AttemptDetails({ attempt: a }: { attempt: Attempt }) {
                 </ul>
               </Part>
             )}
-            <Part title={a.investigation ? 'What happened' : 'What was wrong'} open><p>{a.debrief!.rootCause}</p></Part>
+            <Part title={a.investigation ? 'What happened' : 'What was wrong'}><p>{a.debrief!.rootCause}</p></Part>
             <Part title="Your explanation"><p className="whitespace-pre-wrap">{a.explanation}</p></Part>
           </>
         )}
 
         {a.hypothesis && <Part title="Your hypothesis"><p className="whitespace-pre-wrap">{a.hypothesis}</p></Part>}
         {a.hints.length > 0 && (
-          <Part title="Hints you took" note={`${a.hints.length}`}>
+          <Part title="Hints you took">
             <ol className="space-y-1">{a.hints.map((h) => <li key={h.level}><b>{h.level}.</b> {h.text}</li>)}</ol>
           </Part>
         )}
 
-        <Part title="Actions and results" note={`${a.events.length} recorded`}>
+        <Fold id="details.actions" title="Actions and results" titleClassName="label" note={`${a.events.length} recorded`} className="border-b border-line">
           {a.events[0]?.action !== 'Started' && a.events[0]?.action !== 'Setup failed' && (
             <p className="text-muted">{a.events.length ? 'Earlier actions on this attempt were not recorded.' : 'Actions were not recorded for this attempt.'}</p>
           )}
@@ -94,7 +94,7 @@ export default function AttemptDetails({ attempt: a }: { attempt: Attempt }) {
             ))}
           </ol>
           {!a.investigation && <p className="mt-1 text-muted">Commands typed in the terminal are not recorded.</p>}
-        </Part>
+        </Fold>
       </div>
     </details>
   )

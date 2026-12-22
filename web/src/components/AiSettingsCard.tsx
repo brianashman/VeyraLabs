@@ -51,17 +51,7 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
   const remote = !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(form.endpoint.trim())
 
   return (
-    <Section title={title} fold={{
-      id: advanced ? 'advanced.ai' : 'settings.ai', defaultOpen: !advanced,
-      summary: advanced ? `Temperature ${form.temperature} · ${form.maxTokens} tokens · ${form.timeoutSeconds}s timeout` : `${form.model || 'Automatic model'} at ${form.endpoint}`,
-      // Where the writing is sent is a warning, so closing the section does not hide it.
-      keep: !advanced && remote && (
-        <p className="note text-sm [--note:var(--warn)]">
-          This endpoint is not on this computer. Your explanations and tutor questions will be sent to it, so leave out anything private.
-          {form.endpoint.trim().toLowerCase().startsWith('http:') && ' It also uses plain http, so they and any API key travel unencrypted.'}
-        </p>
-      ),
-    }}>
+    <Section title={title}>
       <p className="max-w-[68ch]">
         {advanced
           ? 'Limits sent with each request to the model. The defaults suit most local models.'
@@ -72,6 +62,12 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
         <label className="sm:col-span-3">Endpoint<Hint about="the endpoint">The web address of the AI server. LM Studio shows it on its Developer tab.</Hint>
           <input required type="url" placeholder="http://localhost:1234/v1" className="mt-1" value={form.endpoint} onChange={(e) => setForm({ ...form, endpoint: e.target.value })} />
         </label>
+        {remote && (
+          <p className="note text-sm [--note:var(--warn)] sm:col-span-3">
+            This endpoint is not on this computer. Your explanations and tutor questions will be sent to it, so leave out anything private.
+            {form.endpoint.trim().toLowerCase().startsWith('http:') && ' It also uses plain http, so they and any API key travel unencrypted.'}
+          </p>
+        )}
         <label className="sm:col-span-2">Model
           <select className="mt-1" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })}>
             <option value="">Automatic (first available)</option>
