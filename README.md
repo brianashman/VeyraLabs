@@ -64,7 +64,8 @@ and the result counts towards your skills and history. No VM is needed.
 
 The logs come from Veyra, a separate project that VeyraLabs references at build time. Put a checkout in a folder named
 `Veyra` next to this one (or set the `VeyraRoot` MSBuild property) and rebuild. Without it VeyraLabs builds and runs as
-usual, and investigations are shown greyed out. Only `Investigations/VeyraAdapter.cs` uses Veyra's code.
+usual, and investigations are shown greyed out. The checkout needs Veyra's `InvestigationLibrary` (an older one counts as
+missing). Only `Investigations/VeyraAdapter.cs` uses Veyra's code.
 
 ## Use a real VM
 

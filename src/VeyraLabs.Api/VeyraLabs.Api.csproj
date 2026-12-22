@@ -11,7 +11,7 @@
        Without it everything else builds and runs. Override the location with the VeyraRoot property. -->
   <PropertyGroup>
     <VeyraRoot Condition="'$(VeyraRoot)' == ''">$(MSBuildThisFileDirectory)../../../Veyra</VeyraRoot>
-    <HasVeyra Condition="Exists('$(VeyraRoot)/src/Veyra.Application/Veyra.Application.csproj')">true</HasVeyra>
+    <HasVeyra Condition="Exists('$(VeyraRoot)/src/Veyra.Application/Investigations/InvestigationLibrary.cs')">true</HasVeyra>
     <DefineConstants Condition="'$(HasVeyra)' == 'true'">$(DefineConstants);VEYRA</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(HasVeyra)' == 'true'">
