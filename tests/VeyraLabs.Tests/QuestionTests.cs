@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using VeyraLabs.Api;
+using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Questions;
 using VeyraLabs.Api.Services;
@@ -116,6 +117,33 @@ public sealed class QuestionTests : IDisposable
         Assert.Equal(240, (await Set()).Every);
         var odd = await _http.PutAsJsonAsync("/api/questions/writing", new WritingSetting(true, 1));
         Assert.Equal(HttpStatusCode.BadRequest, odd.StatusCode);
+    }
+
+    [Fact]
+    public async Task Questions_are_counted_by_topic()
+    {
+        var asked = (await Set("storage")).Questions[0];
+        await Answer(asked.Id, QuestionBank.All.Single(q => q.Id == asked.Id).Answer);
+
+        var counts = (await _http.GetFromJsonAsync<QuestionCount[]>("/api/questions/summary"))!;
+        var storage = counts.Single(c => c.Id == "storage");
+        Assert.Equal((1, 1, 1), (storage.Answered, storage.Right, storage.Tried));
+        Assert.Equal(QuestionBank.All.Count(q => q.Skill == "storage"), storage.Total);
+        var state = (await _http.GetFromJsonAsync<SkillSummaryState>("/api/skills/summary"))!;
+        Assert.True(state.HasResults && state.Summary is null);
+    }
+
+    [Fact]
+    public void A_skill_summary_is_held_short()
+    {
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(new
+        {
+            strengths = new[] { "a", "b", "c", "d" },
+            improvements = new[] { new string('x', 400), "" },
+        }));
+        var summary = SkillSummaries.Read(json.RootElement, DateTimeOffset.UtcNow, 1)!;
+        Assert.Equal(SkillSummaries.Points, summary.Strengths.Length);
+        Assert.Equal(SkillSummaries.PointLength, Assert.Single(summary.Improvements).Length);
     }
 
     [Fact]

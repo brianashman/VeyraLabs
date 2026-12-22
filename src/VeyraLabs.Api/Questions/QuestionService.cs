@@ -15,6 +15,8 @@ public sealed record QuestionAnswer(string QuestionId, string Skill, int Difficu
     bool Hinted = false);
 
 public sealed record QuestionCategory(string Id, int Count);
+/// <summary>How one topic's questions have gone. <c>Tried</c> and <c>Total</c> count different questions.</summary>
+public sealed record QuestionCount(string Id, int Answered, int Right, int Hinted, int Tried, int Total);
 public sealed record QuestionView(string Id, string Category, int Difficulty, string Prompt, string[] Options, string Reason, string Source, string Hint);
 /// <summary><c>Held</c> counts questions kept back because they would give away a problem that is still open.</summary>
 public sealed record QuestionSet(QuestionCategory[] Categories, int FromHistory, QuestionView[] Questions, int Answered, int Correct, int Held, bool Writing, int Every);
@@ -33,6 +35,7 @@ public sealed record GenerateResult(int Added, int Dropped);
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Question))]
 [JsonSerializable(typeof(QuestionSet))]
+[JsonSerializable(typeof(QuestionCount[]))]
 [JsonSerializable(typeof(WritingSetting))]
 [JsonSerializable(typeof(AnswerRequest))]
 [JsonSerializable(typeof(AnswerResult))]
@@ -191,6 +194,32 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
             offered.Count(c => c.FromHistory), questions, answers.Count, answers.Count(a => a.Correct), held, store.QuestionWriting().Automatic, store.QuestionWriting().Minutes);
     }
 
+    /// <summary>Every topic of the hand-written bank, and any other that has been answered.</summary>
+    public QuestionCount[] Counts()
+    {
+        var answers = store.QuestionAnswers().ToLookup(a => a.Skill);
+        var bank = QuestionBank.All.ToLookup(q => q.Skill);
+        return bank.Select(g => g.Key).Union(answers.Select(g => g.Key)).Order().Select(skill =>
+        {
+            var mine = answers[skill].ToArray();
+            var tried = mine.Select(a => a.QuestionId).ToHashSet();
+            // Questions about the learner's own work, or set in new situations, are on top of the bank's.
+            var total = bank[skill].Select(q => q.Id).Union(tried).Count();
+            return new QuestionCount(skill, mine.Length, mine.Count(a => a.Correct), mine.Count(a => a.Hinted), tried.Count, total);
+        }).ToArray();
+    }
+
+    /// <summary>
+    /// What was asked in questions last answered wrongly, newest first. Held-back ones are left out, so nothing about
+    /// an open problem travels with them.
+    /// </summary>
+    public string[] Missed(int count)
+    {
+        var offered = Pool().Offered.Select(c => c.Question.Id).ToHashSet();
+        return store.QuestionAnswers().GroupBy(a => a.QuestionId).Select(g => g.Last())
+            .Where(a => !a.Correct && offered.Contains(a.QuestionId)).OrderByDescending(a => a.At).Take(count).Select(a => a.Prompt).ToArray();
+    }
+
     public AnswerResult Answer(AnswerRequest request)
     {
         // Looked up again, so a question held back since it was shown cannot be answered for its explanation.
@@ -323,6 +352,7 @@ public static class QuestionApi
             _ = questions.WriteNowAndThenAsync();
             return Results.NoContent();
         });
+        api.MapGet("/questions/summary", (QuestionService questions) => questions.Counts());
         api.MapGet("/questions/answers", (QuestionService questions) => questions.Answered());
         api.MapPost("/questions/answer", (AnswerRequest r, QuestionService questions) => questions.Answer(r));
         api.MapPost("/questions/generate", (GenerateRequest r, QuestionService questions, CancellationToken cancel) => questions.GenerateAsync(r, cancel));

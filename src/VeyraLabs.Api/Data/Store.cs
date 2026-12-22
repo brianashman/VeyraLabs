@@ -246,6 +246,13 @@ public sealed class Store
         ("$q", a.QuestionId), ("$s", a.Skill), ("$d", a.Difficulty), ("$c", a.Correct), ("$t", Text(a.At)), ("$p", a.Prompt),
         ("$h", a.Chosen), ("$a", a.Answer), ("$o", a.Source), ("$i", a.Hinted));
 
+    public SkillSummary? SkillSummary() => Query("SELECT value FROM settings WHERE key='skill-summary'",
+        r => JsonSerializer.Deserialize(r.GetString(0), SummaryJson.Default.SkillSummary)).FirstOrDefault();
+
+    public void SaveSkillSummary(SkillSummary summary) => Execute(
+        "INSERT INTO settings VALUES('skill-summary',$v) ON CONFLICT(key) DO UPDATE SET value=$v",
+        ("$v", JsonSerializer.Serialize(summary, SummaryJson.Default.SkillSummary)));
+
     /// <summary>
     /// Whether the loaded model may add questions by itself, off until the learner switches it on, and how often.
     /// Kept as "on 60"; "on" alone, from before there was a choice, means the default.

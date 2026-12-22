@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { Hint } from '../components/disclosure'
+import { AiSummary, QuestionCounts } from '../components/SkillSummaries'
 import { Loading, Mastery, Page, Section, band } from '../components/ui'
 import { skillName, useApi, when, type Dashboard } from '../lib/api'
 
@@ -26,6 +27,8 @@ export default function SkillsPage() {
           ))}
         </ul>
       </Section>
+      <QuestionCounts />
+      <AiSummary />
       <Section id="scoring" title="How this is scored">
         <p className="reading">
           Each skill moves toward a ceiling set by the exercise difficulty (25 per level), in proportion to your score, so one easy win
