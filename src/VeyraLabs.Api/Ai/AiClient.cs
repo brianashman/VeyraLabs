@@ -93,6 +93,52 @@ public sealed class AiClient(HttpMessageHandler handler)
         return unknown;
     }
 
+    private static AiSettings Root(AiSettings settings) =>
+        settings with { Endpoint = new Uri(settings.Endpoint).GetLeftPart(UriPartial.Authority) };
+
+    /// <summary>Every model LM Studio has, loaded or not. Null when the server has no such API.</summary>
+    public async Task<ModelInfo[]?> ManagedModelsAsync(AiSettings settings, CancellationToken cancel)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        limit.CancelAfter(TimeSpan.FromSeconds(10));
+        using var response = await SendAsync(Request(Root(settings), HttpMethod.Get, "/api/v1/models"),
+            HttpCompletionOption.ResponseContentRead, limit.Token, cancel);
+        if (!response.IsSuccessStatusCode) return null;
+        using var json = await ParseAsync(response, limit.Token);
+        if (json.RootElement.ValueKind != JsonValueKind.Object || !json.RootElement.TryGetProperty("models", out var list)
+            || list.ValueKind != JsonValueKind.Array) return null;
+
+        static string Text(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString()! : "";
+
+        return list.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object && Text(e, "key").Length > 0).Select(e =>
+        {
+            var instances = e.TryGetProperty("loaded_instances", out var l) && l.ValueKind == JsonValueKind.Array
+                ? l.EnumerateArray().ToArray() : [];
+            var context = instances.Length > 0 && instances[0].TryGetProperty("config", out var config)
+                          && config.TryGetProperty("context_length", out var c) && c.TryGetInt32(out var tokens) ? tokens : 0;
+            var bytes = e.TryGetProperty("size_bytes", out var s) && s.TryGetInt64(out var size) ? size : 0;
+            var name = Text(e, "display_name");
+            return new ModelInfo(Text(e, "key"), name.Length > 0 ? name : Text(e, "key"), bytes >> 20, Text(e, "type") == "embedding",
+                instances.Select(i => Text(i, "id")).Where(id => id.Length > 0).ToArray(), context);
+        }).ToArray();
+    }
+
+    public Task LoadModelAsync(AiSettings settings, string key) =>
+        ManageAsync(settings, "/api/v1/models/load", new JsonObject { ["model"] = key });
+
+    public Task UnloadModelAsync(AiSettings settings, string instanceId) =>
+        ManageAsync(settings, "/api/v1/models/unload", new JsonObject { ["instance_id"] = instanceId });
+
+    // Not tied to the page's request: leaving Settings must not abandon a model half loaded.
+    private async Task ManageAsync(AiSettings settings, string path, JsonObject body)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Max(settings.TimeoutSeconds, 600)));
+        using var response = await SendAsync(Request(Root(settings), HttpMethod.Post, path, body),
+            HttpCompletionOption.ResponseContentRead, limit.Token, CancellationToken.None);
+        await RequireSuccessAsync(response, limit.Token);
+    }
+
     private static ModelCapabilities? Describe(JsonElement root, string model)
     {
         if (root.ValueKind != JsonValueKind.Object) return null;

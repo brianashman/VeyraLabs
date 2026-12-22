@@ -28,6 +28,7 @@ builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler { 
 builder.Services.AddSingleton<AiClient>();
 builder.Services.AddSingleton<Tutor>();
 builder.Services.AddSingleton<Studio>();
+builder.Services.AddSingleton<LocalModels>();
 builder.Services.AddSingleton<TerminalRegistry>();
 builder.Services.AddProvisioning(dataDirectory, keyPath);
 
@@ -215,6 +216,10 @@ api.MapPost("/attempts/{id}/chat", async (string id, TextRequest r, Tutor tutor,
     }
 });
 
+api.MapGet("/machine", (LocalModels models, CancellationToken cancel) => models.ReadAsync(cancel));
+api.MapGet("/ai/models", (LocalModels models, CancellationToken cancel) => models.ListAsync(cancel));
+api.MapPost("/ai/models/load", (ModelRequest r, LocalModels models) => models.LoadAsync(r.Model));
+api.MapPost("/ai/models/unload", (InstanceRequest r, LocalModels models) => models.UnloadAsync(r.InstanceId));
 api.MapGet("/ai/capabilities", (string? model, Studio studio, CancellationToken cancel) => studio.CapabilitiesAsync(model, cancel));
 
 api.MapGet("/studio/faults", () => FaultCatalog.All.Select(f => new FaultInfo(f.Label, f.Category)).ToArray());
@@ -298,6 +303,10 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(Review))]
     [JsonSerializable(typeof(TutorMessage[]))]
     [JsonSerializable(typeof(ModelCapabilities))]
+    [JsonSerializable(typeof(ModelList))]
+    [JsonSerializable(typeof(MachineReading))]
+    [JsonSerializable(typeof(ModelRequest))]
+    [JsonSerializable(typeof(InstanceRequest))]
     [JsonSerializable(typeof(FaultInfo[]))]
     [JsonSerializable(typeof(ChatSession[]))]
     [JsonSerializable(typeof(SessionView))]

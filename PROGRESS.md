@@ -66,6 +66,11 @@ builds it from Ubuntu's cloud image with cloud-init. Verified: planning with `go
 limits and build steps against a fake VMware in tests. The image download, `ovftool` import, disk growth,
 first boot and registration have not been run on real VMware.
 
+## Models and memory (2026-12-22)
+
+Settings loads and unloads LM Studio models and shows graphics memory and RAM. Loading and unloading was run for real
+with the small embedding model only; the memory needed by a model is an estimate from its file size.
+
 ## Not verified
 
 - On a real VM, registration, a baseline snapshot and exercise preparation have worked. Submission,

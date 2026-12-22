@@ -4,6 +4,7 @@ import { Alert, Button, Loading, Modal, Page, Section } from '../components/ui'
 import { post, request, useApi, type Inspection, type Lab, type SystemStatus } from '../lib/api'
 import ConfirmButton from '../components/ConfirmButton'
 import AiSettingsCard from '../components/AiSettingsCard'
+import ModelMemory from '../components/ModelMemory'
 import AutoVmSection from '../components/AutoVmSection'
 import { SettingsTabs } from '../components/settings'
 
@@ -51,6 +52,8 @@ export default function SettingsPage() {
   return (
     <Page title="Settings" subtitle="AI model and lab machines." actions={<SettingsTabs />}>
         <AiSettingsCard />
+
+        <ModelMemory />
 
         <Section title="Real lab VMs">
           <p className="max-w-[68ch]">

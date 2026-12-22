@@ -24,6 +24,9 @@ After you submit a problem you can have your explanation graded and ask the tuto
 questions. The model's grade is advice: the score comes only from checks on the machine, and the
 tutor is unavailable until you submit, so it cannot give the answer away.
 
+Under **Models and memory**, Settings lists the models in LM Studio with Load and Unload buttons, a live reading of
+graphics memory (NVIDIA only) and RAM, and a warning when a model is unlikely to fit.
+
 ## Make your own exercises
 
 Open **Create** and describe what you want to practice. The local model picks from the faults the lab knows how to

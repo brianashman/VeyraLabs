@@ -1,0 +1,104 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using VeyraLabs.Api.Data;
+using VeyraLabs.Api.Labs.Provisioning;
+
+namespace VeyraLabs.Api.Ai;
+
+/// <summary>One downloaded model. Instances are the ids of the copies that are loaded now.</summary>
+public sealed record ModelInfo(string Key, string Name, long SizeMb, bool Embedding, string[] Instances, int LoadedContext);
+/// <summary>Managed is false when the server cannot load and unload models; Problem then says why.</summary>
+public sealed record ModelList(bool Managed, bool Local, ModelInfo[] Models, string Problem);
+public sealed record GpuInfo(string Name, long TotalMb, long UsedMb);
+public sealed record MachineReading(HostMemory? Ram, GpuInfo[] Gpus);
+public sealed record ModelRequest(string Model);
+public sealed record InstanceRequest(string InstanceId);
+
+/// <summary>Loads and unloads models on the configured server, and reads this computer's memory.</summary>
+public sealed class LocalModels(AiClient ai, Store store, IVmHost host)
+{
+    private readonly SemaphoreSlim _probe = new(1, 1);
+    private GpuInfo[] _gpus = [];
+    private long _probedAt = long.MinValue;
+
+    public async Task<ModelList> ListAsync(CancellationToken cancel)
+    {
+        var settings = store.AiSettings();
+        var local = new Uri(settings.Endpoint).IsLoopback;
+        try
+        {
+            var models = await ai.ManagedModelsAsync(settings, cancel);
+            return models is null
+                ? new(false, local, [], "This server cannot load or unload models. LM Studio 0.4 or newer can.")
+                : new(true, local, models, "");
+        }
+        catch (LabException e) { return new(false, local, [], e.Message); }
+    }
+
+    public async Task<ModelList> LoadAsync(string key)
+    {
+        var list = await ListAsync(CancellationToken.None);
+        var model = list.Models.FirstOrDefault(m => m.Key == key) ?? throw new LabException("That model is not on the AI server.", 404);
+        if (model.Instances.Length == 0) await ai.LoadModelAsync(store.AiSettings(), key);
+        return await ListAsync(CancellationToken.None);
+    }
+
+    public async Task<ModelList> UnloadAsync(string instanceId)
+    {
+        var list = await ListAsync(CancellationToken.None);
+        if (!list.Models.Any(m => m.Instances.Contains(instanceId))) throw new LabException("That model is not loaded.", 404);
+        await ai.UnloadModelAsync(store.AiSettings(), instanceId);
+        return await ListAsync(CancellationToken.None);
+    }
+
+    public async Task<MachineReading> ReadAsync(CancellationToken cancel)
+    {
+        HostMemory? ram = null;
+        try { ram = host.Memory(); }
+        catch (LabException) { }
+        await _probe.WaitAsync(cancel);
+        try
+        {
+            // Several open pages share one reading.
+            if (_probedAt == long.MinValue || Environment.TickCount64 - _probedAt > 2000)
+            {
+                _gpus = await ProbeGpusAsync();
+                _probedAt = Environment.TickCount64;
+            }
+            return new(ram, _gpus);
+        }
+        finally { _probe.Release(); }
+    }
+
+    // Only NVIDIA's driver tool is asked. Other cards are reported as unreadable rather than guessed.
+    private static async Task<GpuInfo[]> ProbeGpusAsync()
+    {
+        var start = new ProcessStartInfo("nvidia-smi") { RedirectStandardOutput = true, CreateNoWindow = true };
+        start.ArgumentList.Add("--query-gpu=name,memory.total,memory.used");
+        start.ArgumentList.Add("--format=csv,noheader,nounits");
+        try
+        {
+            using var process = Process.Start(start)!;
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            try
+            {
+                var output = await process.StandardOutput.ReadToEndAsync(limit.Token);
+                await process.WaitForExitAsync(limit.Token);
+                return process.ExitCode == 0 ? ParseGpus(output) : [];
+            }
+            catch (OperationCanceledException)
+            {
+                process.Kill(true);
+                return [];
+            }
+        }
+        catch (Win32Exception) { return []; } // not installed
+    }
+
+    public static GpuInfo[] ParseGpus(string csv) => csv.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Select(line => line.Split(',', StringSplitOptions.TrimEntries))
+        .Where(p => p.Length == 3 && long.TryParse(p[1], CultureInfo.InvariantCulture, out _) && long.TryParse(p[2], CultureInfo.InvariantCulture, out _))
+        .Select(p => new GpuInfo(p[0], long.Parse(p[1], CultureInfo.InvariantCulture), long.Parse(p[2], CultureInfo.InvariantCulture)))
+        .ToArray();
+}
