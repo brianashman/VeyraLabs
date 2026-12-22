@@ -239,6 +239,15 @@ public sealed class Store
 
     public void HideCustomExercise(string id, bool hidden) => Execute("UPDATE custom_exercises SET hidden=$h WHERE id=$id", ("$h", hidden), ("$id", id));
 
+    /// <summary>Empties every table, whichever exist, and gives the space back.</summary>
+    public void ClearAll()
+    {
+        var tables = Query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'", r => r.GetString(0));
+        Execute(string.Concat(tables.Select(t => $"DELETE FROM \"{t}\";")));
+        Execute("VACUUM");
+        Execute("PRAGMA wal_checkpoint(TRUNCATE)");
+    }
+
     private static AttemptRecord ReadAttempt(SqliteDataReader r) => new()
     {
         Id = r.GetString(0), ExerciseId = r.GetString(1), ExerciseVersion = r.GetInt32(2), Seed = r.GetInt32(3),

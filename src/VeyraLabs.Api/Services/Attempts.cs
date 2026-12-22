@@ -58,6 +58,9 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         }
     }
 
+    /// <summary>Drops the simulated machines held in memory, after the stored data is deleted.</summary>
+    public void Forget() => _simulated.Clear();
+
     public ExerciseSummary[] Exercises()
     {
         var attempts = store.Attempts().Where(a => a.Status == "completed").ToLookup(a => a.ExerciseId);

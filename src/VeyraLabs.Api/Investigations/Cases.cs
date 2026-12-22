@@ -102,6 +102,13 @@ public sealed class CaseStore(string directory)
         return events;
     }
 
+    /// <summary>Drops what is held in memory, after the files are deleted.</summary>
+    public void Forget()
+    {
+        _files.Clear();
+        _events = null;
+    }
+
     public void Delete(string id)
     {
         _files.TryRemove(id, out _);

@@ -90,6 +90,17 @@ public sealed partial class ExerciseLibrary
         SetHidden(def.Id, hidden);
     }
 
+    /// <summary>Back to only the problems that ship with the app, all of them visible.</summary>
+    public void ForgetSaved()
+    {
+        foreach (var id in _custom.Keys.ToArray())
+        {
+            _custom.TryRemove(id, out _);
+            _byId.TryRemove(id, out _);
+        }
+        _hidden.Clear();
+    }
+
     public void SetHidden(string id, bool hidden)
     {
         if (hidden) _hidden[id] = true;

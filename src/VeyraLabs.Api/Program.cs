@@ -51,6 +51,8 @@ builder.Services.AddSingleton(p =>
 });
 builder.Services.AddHostedService(p => p.GetRequiredService<IdleShutdown>());
 builder.Services.AddInvestigations(dataDirectory);
+builder.Services.AddSingleton(p => ActivatorUtilities.CreateInstance<DataCleaner>(p, dataDirectory));
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, DataJson.Default));
 
 var app = builder.Build();
 app.Services.GetRequiredService<Studio>().LoadSaved(app.Logger);
@@ -140,6 +142,8 @@ api.MapGet("/labs/status", async (Store store, VmwareLabs labs, CancellationToke
     return states.ToArray();
 });
 
+api.MapGet("/data", (DataCleaner data) => data.Summary());
+api.MapPost("/data/clear", (ClearRequest request, DataCleaner data) => data.ClearAsync(request));
 api.MapGet("/system", (IVmrun vmrun) => new SystemStatus(vmrun.Available, File.Exists(keyPath), keyPath,
     File.Exists(keyPath + ".pub") ? File.ReadAllText(keyPath + ".pub").Trim() : "", dataDirectory, VmwareLabs.Snapshot));
 

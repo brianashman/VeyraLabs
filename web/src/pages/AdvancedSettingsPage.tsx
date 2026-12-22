@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import AiSettingsCard from '../components/AiSettingsCard'
+import ClearData from '../components/ClearData'
 import CopyButton from '../components/CopyButton'
 import { WELCOME_KEY } from '../components/GettingStarted'
 import { Choice, SettingsTabs } from '../components/settings'
@@ -48,6 +49,7 @@ export default function AdvancedSettingsPage() {
             <CopyButton text={system.data.dataDirectory} what="data folder path" />
           </p>
         ) : <p className="text-muted">{system.error || 'Loading…'}</p>}
+        <ClearData />
       </Section>
     </Page>
   )
