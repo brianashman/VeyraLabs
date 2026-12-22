@@ -3,6 +3,7 @@ import { NavLink, Route, Routes, useLocation } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
 import LabLock from './components/LabLock'
+import VmSwitch from './components/VmSwitch'
 import { cn, Loading } from './components/ui'
 import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
@@ -16,6 +17,7 @@ const AppearancePage = lazy(() => import('./pages/AppearancePage'))
 const AttemptPage = lazy(() => import('./pages/AttemptPage'))
 const CreatePage = lazy(() => import('./pages/CreatePage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const SandboxPage = lazy(() => import('./pages/SandboxPage'))
 
 // Only sections that work are listed. Questions, Projects and Learning arrive with their milestones.
 const sections = [
@@ -53,7 +55,10 @@ export default function App() {
             </NavLink>
           ))}
         </nav>
-        <ActivityCenter />
+        <div className="ml-auto flex items-stretch gap-5">
+          <VmSwitch />
+          <ActivityCenter />
+        </div>
       </header>
       <div className="min-w-0 flex-1" key={page}>
         <Suspense fallback={<Loading />}>
@@ -63,6 +68,7 @@ export default function App() {
           <Route path="/create" element={<CreatePage />} />
           <Route path="/create/:id" element={<CreatePage />} />
           <Route path="/attempts/:id" element={<AttemptPage />} />
+          <Route path="/sandbox/:id" element={<SandboxPage />} />
           <Route path="/skills" element={<SkillsPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />

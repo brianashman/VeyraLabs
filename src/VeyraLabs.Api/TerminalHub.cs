@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
 using Microsoft.AspNetCore.SignalR;
+using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Labs;
+using VeyraLabs.Api.Labs.Vmware;
 using VeyraLabs.Api.Services;
 
 namespace VeyraLabs.Api;
@@ -38,7 +40,7 @@ public sealed class TerminalRegistry(IHubContext<TerminalHub> hub)
     }
 }
 
-public sealed class TerminalHub(TerminalRegistry terminals, AttemptService attempts) : Hub
+public sealed class TerminalHub(TerminalRegistry terminals, AttemptService attempts, Store store, VmwareLabs labs) : Hub
 {
     private static int Clamp(int value, int low, int high) => Math.Clamp(value, low, high);
 
@@ -46,7 +48,11 @@ public sealed class TerminalHub(TerminalRegistry terminals, AttemptService attem
     {
         try
         {
-            await terminals.OpenAsync(Context.ConnectionId, attempts.Terminal(attemptId),
+            // "lab:<id>" is a free terminal on a VM, outside any problem.
+            var target = attemptId.StartsWith("lab:", StringComparison.Ordinal)
+                ? new SandboxLab(labs, VmApi.Find(store, attemptId[4..]))
+                : attempts.Terminal(attemptId);
+            await terminals.OpenAsync(Context.ConnectionId, target,
                 Clamp(columns, 20, 500), Clamp(rows, 5, 200), Context.ConnectionAborted);
         }
         catch (LabException e) { throw new HubException(e.Message); }

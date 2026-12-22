@@ -43,6 +43,9 @@ public static class JobTracking
             ["api", "labs", var id, "snapshot"] => ("Taking a baseline snapshot", Lab(id), true),
             ["api", "labs", var id, "restore"] => ("Restoring a VM", Lab(id), true),
             ["api", "labs", var id, "check"] => ("Checking a lab VM", Lab(id), false),
+            ["api", "vms", var id, "start"] => ("Starting a VM", Lab(id), true),
+            ["api", "vms", var id, "shutdown"] => ("Shutting a VM down", Lab(id), true),
+            ["api", "vms", var id, "sandbox-reset"] => ("Resetting a scratch container", Lab(id), true),
             ["api", "labs"] => ("Registering a lab VM", "", false),
             _ => null,
         };

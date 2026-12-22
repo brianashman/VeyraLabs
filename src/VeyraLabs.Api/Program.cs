@@ -31,6 +31,7 @@ builder.Services.AddSingleton<Tutor>();
 builder.Services.AddSingleton<Studio>();
 builder.Services.AddSingleton<LocalModels>();
 builder.Services.AddSingleton<JobLog>();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, VmJson.Default));
 builder.Services.AddSingleton<TerminalRegistry>();
 builder.Services.AddProvisioning(dataDirectory, keyPath);
 builder.Services.AddInvestigations(dataDirectory);
@@ -226,6 +227,7 @@ api.MapPost("/attempts/{id}/chat", async (string id, TextRequest r, Tutor tutor,
     }
 });
 
+api.MapVms();
 api.MapGet("/activity", (JobLog log) => log.List());
 api.MapGet("/machine", (LocalModels models, CancellationToken cancel) => models.ReadAsync(cancel));
 api.MapGet("/ai/models", (LocalModels models, CancellationToken cancel) => models.ListAsync(cancel));
