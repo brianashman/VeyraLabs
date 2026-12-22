@@ -1,0 +1,169 @@
+import { CheckCircle2, Copy, Loader2, XCircle } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Alert, Button, Card, Loading, Modal, Page, cn } from '../components/ui'
+import { post, request, useApi, type Inspection, type Lab, type SystemStatus } from '../lib/api'
+import { usePrefs, type Prefs } from '../lib/prefs'
+
+export default function SettingsPage() {
+  const { prefs, set } = usePrefs()
+  const system = useApi<SystemStatus>('/api/system')
+  const labs = useApi<Lab[]>('/api/labs')
+  const [form, setForm] = useState({ vmxPath: '', name: '', host: '', port: 22, user: 'veyralab' })
+  const [inspection, setInspection] = useState<Inspection>()
+  const [busy, setBusy] = useState('')
+  const [failure, setFailure] = useState('')
+  const [snapshotFor, setSnapshotFor] = useState<Lab>()
+  const [notice, setNotice] = useState('')
+  if (!system.data) return <Loading error={system.error} />
+  const status = system.data
+
+  const run = async (name: string, action: () => Promise<void>) => {
+    setBusy(name)
+    setFailure('')
+    setNotice('')
+    try {
+      await action()
+    } catch (e) {
+      setFailure((e as Error).message)
+    } finally {
+      setBusy('')
+    }
+  }
+  const register = (e: FormEvent) => {
+    e.preventDefault()
+    void run('register', async () => {
+      await post('/api/labs', form)
+      setNotice('Lab registered. Create its baseline snapshot next.')
+      labs.reload()
+    })
+  }
+  const command = `sudo bash lab-vm-setup.sh "${status.publicKey}"`
+
+  return (
+    <Page title="Settings" subtitle="Appearance and lab machines.">
+      <div className="space-y-6">
+        <Card>
+          <h2 className="mb-4 font-bold">Appearance</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="text-sm">Theme
+              <select className="mt-1" value={prefs.theme} onChange={(e) => set({ theme: e.target.value as Prefs['theme'] })}>
+                <option value="dark">Dark</option><option value="light">Light</option><option value="system">Match system</option>
+              </select>
+            </label>
+            <label className="text-sm">Accent
+              <select className="mt-1" value={prefs.accent} onChange={(e) => set({ accent: e.target.value as Prefs['accent'] })}>
+                <option value="aurora">Aurora</option><option value="ocean">Ocean</option><option value="ember">Ember</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={prefs.reduceMotion} onChange={(e) => set({ reduceMotion: e.target.checked })} /> Reduce motion
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={prefs.celebrations} onChange={(e) => set({ celebrations: e.target.checked })} /> Celebrate solved problems
+            </label>
+          </div>
+        </Card>
+
+        <Card>
+          <h2 className="font-bold">Real lab VMs</h2>
+          <p className="mt-1 text-sm text-muted">
+            VMware Workstation with an Ubuntu Server guest on a <b>Host-only</b> network adapter. Use a VM you can afford to reset.
+          </p>
+          {!status.vmrunFound && <div className="mt-3"><Alert>VMware's vmrun.exe was not found on this computer.</Alert></div>}
+
+          <ol className="mt-5 space-y-6 text-sm">
+            <li>
+              <h3 className="font-semibold">1. Create the lab SSH key</h3>
+              {status.keyExists ? <p className="text-muted">Ready: <code className="break-all">{status.keyPath}</code></p> : (
+                <Button size="sm" variant="secondary" className="mt-2" disabled={!!busy}
+                  onClick={() => run('key', async () => { system.setData(await post<SystemStatus>('/api/system/ssh-key')) })}>Generate key</Button>
+              )}
+            </li>
+            <li>
+              <h3 className="font-semibold">2. Prepare the guest</h3>
+              <p className="text-muted">Copy <code>deploy/lab-vm-setup.sh</code> from the repository into the VM and run it there, once:</p>
+              {status.keyExists && (
+                <div className="mt-2 flex items-start gap-2 rounded-xl bg-raised p-3">
+                  <code className="min-w-0 flex-1 text-xs break-all">{command}</code>
+                  <Button size="sm" variant="ghost" aria-label="Copy command" onClick={() => void navigator.clipboard.writeText(command)}><Copy size={14} /></Button>
+                </div>
+              )}
+              <p className="mt-2 text-muted">Then power the VM off, set its adapter to Host-only, and power it on.</p>
+            </li>
+            <li>
+              <h3 className="font-semibold">3. Check the VM and register it</h3>
+              <form onSubmit={register} className="mt-2 grid gap-3 sm:grid-cols-2">
+                <label className="sm:col-span-2">Path to the .vmx file
+                  <div className="mt-1 flex gap-2">
+                    <input required value={form.vmxPath} onChange={(e) => { setForm({ ...form, vmxPath: e.target.value }); setInspection(undefined) }} />
+                    <Button type="button" variant="secondary" disabled={!form.vmxPath || !!busy}
+                      onClick={() => run('inspect', async () => {
+                        const result = await post<Inspection>('/api/labs/inspect', { vmxPath: form.vmxPath })
+                        setInspection(result)
+                        setForm((f) => ({ ...f, name: f.name || result.displayName }))
+                      })}>Check safety</Button>
+                  </div>
+                </label>
+                {inspection && (
+                  <ul className="space-y-1 sm:col-span-2">
+                    {inspection.findings.map((f) => (
+                      <li key={f.id} className="flex gap-2">
+                        {f.passed ? <CheckCircle2 size={16} className="shrink-0 text-good" /> : <XCircle size={16} className="shrink-0 text-bad" />}
+                        <span><b>{f.label}.</b> <span className="text-muted">{f.detail}</span></span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <label>Name<input required className="mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+                <label>IP address (run <code>ip -4 a</code> in the VM)<input required className="mt-1" value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} /></label>
+                <label>User<input required className="mt-1" value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} /></label>
+                <label>SSH port<input required type="number" min={1} max={65535} className="mt-1" value={form.port} onChange={(e) => setForm({ ...form, port: Number(e.target.value) })} /></label>
+                <Button type="submit" className="justify-self-start" disabled={!!busy || !inspection?.safe || !status.keyExists}>
+                  {busy === 'register' && <Loader2 size={16} className="animate-spin" />} Register lab
+                </Button>
+              </form>
+            </li>
+            <li>
+              <h3 className="font-semibold">4. Registered labs</h3>
+              {!labs.data?.length && <p className="text-muted">None yet.</p>}
+              <ul className="mt-2 space-y-2">
+                {labs.data?.map((lab) => (
+                  <li key={lab.id} className={cn('flex flex-wrap items-center gap-2 rounded-xl bg-raised p-3')}>
+                    <div className="min-w-0 flex-1">
+                      <b>{lab.name}</b> <span className="text-muted">{lab.user}@{lab.host}:{lab.port}</span>
+                      <div className="text-xs break-all text-muted">{lab.fingerprint}</div>
+                    </div>
+                    <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => setSnapshotFor(lab)}>Create baseline snapshot</Button>
+                    <Button size="sm" variant="ghost" disabled={!!busy}
+                      onClick={() => run('remove', async () => { await request(`/api/labs/${lab.id}`, 'DELETE'); labs.reload() })}>Forget</Button>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          </ol>
+          <div className="mt-4 space-y-2">
+            <Alert>{failure}</Alert>
+            {notice && <p role="status" className="text-sm text-good">{notice}</p>}
+          </div>
+        </Card>
+
+        <p className="text-xs text-muted">Data folder: {status.dataDirectory}</p>
+      </div>
+
+      <Modal open={!!snapshotFor} onClose={() => setSnapshotFor(undefined)} title={`Snapshot ${snapshotFor?.name}?`}
+        description={`VMware will save the VM's current state as "${status.snapshotName}". Restores return to exactly this point.`}>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setSnapshotFor(undefined)}>Cancel</Button>
+          <Button onClick={() => {
+            const lab = snapshotFor!
+            setSnapshotFor(undefined)
+            void run('snapshot', async () => {
+              await post(`/api/labs/${lab.id}/snapshot`, { confirmed: true })
+              setNotice(`Snapshot created for ${lab.name}.`)
+            })
+          }}>Create snapshot</Button>
+        </div>
+      </Modal>
+    </Page>
+  )
+}

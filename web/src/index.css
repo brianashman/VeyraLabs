@@ -1,0 +1,86 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+}
+
+:root {
+  --bg: #f4f5fa;
+  --surface: #ffffff;
+  --raised: #eef0f7;
+  --line: #dfe2ee;
+  --ink: #171a2b;
+  --muted: #5d6480;
+  --accent: #5b47e0;
+  --accent-2: #0891b2;
+  --good: #0f8a5f;
+  --warn: #a86400;
+  --bad: #c8324b;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --bg: #0b0d17;
+  --surface: #121523;
+  --raised: #1a1e31;
+  --line: #262b42;
+  --ink: #e9ebf6;
+  --muted: #9aa1bd;
+  --accent: #8b7bff;
+  --accent-2: #22d3ee;
+  --good: #3ddc97;
+  --warn: #f5b84a;
+  --bad: #ff6b81;
+  color-scheme: dark;
+}
+:root[data-accent='ocean'] { --accent: #1f7ae0; --accent-2: #0d9488; }
+:root[data-accent='ember'] { --accent: #d9542b; --accent-2: #b7791f; }
+:root[data-theme='dark'][data-accent='ocean'] { --accent: #4da3ff; --accent-2: #2dd4bf; }
+:root[data-theme='dark'][data-accent='ember'] { --accent: #ff7a4d; --accent-2: #fbbf24; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 500px at 85% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent),
+    radial-gradient(900px 500px at -10% 110%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { letter-spacing: -0.02em; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+input, textarea, select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.875rem;
+}
+input[type='checkbox'] { width: auto; accent-color: var(--accent); }
+
+:root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
