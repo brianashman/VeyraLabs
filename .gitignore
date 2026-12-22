@@ -11,6 +11,6 @@ src/VeyraLabs.Api/wwwroot/
 *.pem
 *.key
 id_ed25519*
-data/
+/data/
 artifacts/
 TestResults/

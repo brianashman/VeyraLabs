@@ -1,0 +1,154 @@
+using System.Globalization;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using VeyraLabs.Api.Ai;
+
+namespace VeyraLabs.Api.Data;
+
+public sealed record LabRecord(string Id, string Name, string VmxPath, string Host, int Port, string User, string KeyPath,
+    string Fingerprint, string MachineId, string BiosUuid, DateTimeOffset RegisteredAt);
+
+public sealed record AttemptRecord
+{
+    public required string Id { get; init; }
+    public required string ExerciseId { get; init; }
+    public required int ExerciseVersion { get; init; }
+    public required int Seed { get; init; }
+    /// <summary>Null means the simulated environment.</summary>
+    public string? LabId { get; init; }
+    /// <summary>preparing, active, completed, abandoned or failed.</summary>
+    public required string Status { get; init; }
+    public required DateTimeOffset StartedAt { get; init; }
+    public DateTimeOffset? EndedAt { get; init; }
+    public string Hypothesis { get; init; } = "";
+    public string Explanation { get; init; } = "";
+    public int Hints { get; init; }
+    public int? Score { get; init; }
+    public bool Resolved { get; init; }
+    public int Xp { get; init; }
+    public string ResultJson { get; init; } = "";
+    public bool NeedsRestore { get; init; }
+}
+
+public sealed record HintRecord(string AttemptId, int Level, DateTimeOffset RequestedAt);
+
+/// <summary>SQLite persistence. Hand-written SQL keeps it small and Native AOT friendly.</summary>
+public sealed class Store
+{
+    private readonly string _connection;
+
+    public Store(string databasePath)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(databasePath))!);
+        _connection = new SqliteConnectionStringBuilder { DataSource = databasePath, Pooling = false }.ToString();
+        Execute("""
+            PRAGMA journal_mode=WAL;
+            CREATE TABLE IF NOT EXISTS attempts(
+                id TEXT PRIMARY KEY, exercise_id TEXT NOT NULL, exercise_version INTEGER NOT NULL, seed INTEGER NOT NULL,
+                lab_id TEXT, status TEXT NOT NULL, started_at TEXT NOT NULL, ended_at TEXT, hypothesis TEXT NOT NULL,
+                explanation TEXT NOT NULL, hints INTEGER NOT NULL, score INTEGER, resolved INTEGER NOT NULL,
+                xp INTEGER NOT NULL, result_json TEXT NOT NULL, needs_restore INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS hints(attempt_id TEXT NOT NULL, level INTEGER NOT NULL, requested_at TEXT NOT NULL,
+                PRIMARY KEY(attempt_id, level));
+            CREATE TABLE IF NOT EXISTS labs(
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, vmx_path TEXT NOT NULL, host TEXT NOT NULL, port INTEGER NOT NULL,
+                user TEXT NOT NULL, key_path TEXT NOT NULL, fingerprint TEXT NOT NULL, machine_id TEXT NOT NULL,
+                bios_uuid TEXT NOT NULL, registered_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS reviews(attempt_id TEXT PRIMARY KEY, json TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS tutor_messages(seq INTEGER PRIMARY KEY AUTOINCREMENT, attempt_id TEXT NOT NULL,
+                role TEXT NOT NULL, content TEXT NOT NULL, at TEXT NOT NULL);
+            """);
+    }
+
+    public void SaveAttempt(AttemptRecord a) => Execute("""
+        INSERT INTO attempts VALUES($id,$ex,$ver,$seed,$lab,$status,$start,$end,$hyp,$exp,$hints,$score,$resolved,$xp,$result,$restore)
+        ON CONFLICT(id) DO UPDATE SET status=$status, ended_at=$end, hypothesis=$hyp, explanation=$exp, hints=$hints,
+            score=$score, resolved=$resolved, xp=$xp, result_json=$result, needs_restore=$restore
+        """,
+        ("$id", a.Id), ("$ex", a.ExerciseId), ("$ver", a.ExerciseVersion), ("$seed", a.Seed), ("$lab", a.LabId), ("$status", a.Status),
+        ("$start", Text(a.StartedAt)), ("$end", a.EndedAt is { } end ? Text(end) : null), ("$hyp", a.Hypothesis), ("$exp", a.Explanation),
+        ("$hints", a.Hints), ("$score", a.Score), ("$resolved", a.Resolved), ("$xp", a.Xp), ("$result", a.ResultJson), ("$restore", a.NeedsRestore));
+
+    public AttemptRecord? FindAttempt(string id) => Query("SELECT * FROM attempts WHERE id=$id", ReadAttempt, ("$id", id)).FirstOrDefault();
+
+    /// <summary>Oldest first, which is the order proficiency is computed in.</summary>
+    public List<AttemptRecord> Attempts() => Query("SELECT * FROM attempts ORDER BY started_at", ReadAttempt);
+
+    public void SaveHint(HintRecord hint) => Execute("INSERT OR IGNORE INTO hints VALUES($a,$l,$t)",
+        ("$a", hint.AttemptId), ("$l", hint.Level), ("$t", Text(hint.RequestedAt)));
+
+    public List<HintRecord> Hints(string attemptId) => Query("SELECT * FROM hints WHERE attempt_id=$a ORDER BY level",
+        r => new HintRecord(r.GetString(0), r.GetInt32(1), Time(r.GetString(2))), ("$a", attemptId));
+
+    public void SaveLab(LabRecord l) => Execute("INSERT INTO labs VALUES($id,$name,$vmx,$host,$port,$user,$key,$fp,$mid,$uuid,$at)",
+        ("$id", l.Id), ("$name", l.Name), ("$vmx", l.VmxPath), ("$host", l.Host), ("$port", l.Port), ("$user", l.User),
+        ("$key", l.KeyPath), ("$fp", l.Fingerprint), ("$mid", l.MachineId), ("$uuid", l.BiosUuid), ("$at", Text(l.RegisteredAt)));
+
+    public void DeleteLab(string id) => Execute("DELETE FROM labs WHERE id=$id", ("$id", id));
+
+    public List<LabRecord> Labs() => Query("SELECT * FROM labs ORDER BY registered_at", r => new LabRecord(
+        r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt32(4), r.GetString(5), r.GetString(6),
+        r.GetString(7), r.GetString(8), r.GetString(9), Time(r.GetString(10))));
+
+    public AiSettings AiSettings() => Query("SELECT value FROM settings WHERE key='ai'",
+        r => JsonSerializer.Deserialize(r.GetString(0), AppJson.Default.AiSettings)!).FirstOrDefault() ?? new AiSettings();
+
+    public void SaveAiSettings(AiSettings settings) => Execute(
+        "INSERT INTO settings VALUES('ai',$v) ON CONFLICT(key) DO UPDATE SET value=$v",
+        ("$v", JsonSerializer.Serialize(settings, AppJson.Default.AiSettings)));
+
+    public Review? FindReview(string attemptId) => Query("SELECT json FROM reviews WHERE attempt_id=$a",
+        r => JsonSerializer.Deserialize(r.GetString(0), AppJson.Default.Review), ("$a", attemptId)).FirstOrDefault();
+
+    public void SaveReview(string attemptId, Review review) => Execute(
+        "INSERT INTO reviews VALUES($a,$j) ON CONFLICT(attempt_id) DO UPDATE SET json=$j",
+        ("$a", attemptId), ("$j", JsonSerializer.Serialize(review, AppJson.Default.Review)));
+
+    public TutorMessage[] TutorMessages(string attemptId) => Query(
+        "SELECT role, content, at FROM tutor_messages WHERE attempt_id=$a ORDER BY seq",
+        r => new TutorMessage(r.GetString(0), r.GetString(1), Time(r.GetString(2))), ("$a", attemptId)).ToArray();
+
+    public void AddTutorMessage(string attemptId, TutorMessage message) => Execute(
+        "INSERT INTO tutor_messages(attempt_id, role, content, at) VALUES($a,$r,$c,$t)",
+        ("$a", attemptId), ("$r", message.Role), ("$c", message.Content), ("$t", Text(message.At)));
+
+    private static AttemptRecord ReadAttempt(SqliteDataReader r) => new()
+    {
+        Id = r.GetString(0), ExerciseId = r.GetString(1), ExerciseVersion = r.GetInt32(2), Seed = r.GetInt32(3),
+        LabId = r.IsDBNull(4) ? null : r.GetString(4), Status = r.GetString(5), StartedAt = Time(r.GetString(6)),
+        EndedAt = r.IsDBNull(7) ? null : Time(r.GetString(7)), Hypothesis = r.GetString(8), Explanation = r.GetString(9),
+        Hints = r.GetInt32(10), Score = r.IsDBNull(11) ? null : r.GetInt32(11), Resolved = r.GetBoolean(12),
+        Xp = r.GetInt32(13), ResultJson = r.GetString(14), NeedsRestore = r.GetBoolean(15),
+    };
+
+    private static string Text(DateTimeOffset time) => time.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
+    private static DateTimeOffset Time(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+
+    private SqliteCommand Command(SqliteConnection db, string sql, (string Name, object? Value)[] args)
+    {
+        var command = db.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in args) command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        return command;
+    }
+
+    private void Execute(string sql, params (string, object?)[] args)
+    {
+        using var db = new SqliteConnection(_connection);
+        db.Open();
+        using var command = Command(db, sql, args);
+        command.ExecuteNonQuery();
+    }
+
+    private List<T> Query<T>(string sql, Func<SqliteDataReader, T> read, params (string, object?)[] args)
+    {
+        using var db = new SqliteConnection(_connection);
+        db.Open();
+        using var command = Command(db, sql, args);
+        using var reader = command.ExecuteReader();
+        var rows = new List<T>();
+        while (reader.Read()) rows.Add(read(reader));
+        return rows;
+    }
+}
