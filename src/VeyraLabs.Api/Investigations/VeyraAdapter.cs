@@ -1,4 +1,4 @@
-// The only file that touches Veyra. It is left out of the build when Veyra is not present, so keep Veyra types in here:
+// The only file that touches Veyra's telemetry generator, so keep its types in here:
 // swapping the project reference for a package or another source later means changing this file and the project file.
 using Veyra.Application.Investigations;
 using Veyra.Core.Telemetry;

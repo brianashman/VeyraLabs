@@ -260,7 +260,7 @@ public sealed class ProvisioningTests : IDisposable
             return Task.FromResult(new SshResult(code, output, ""));
         }
 
-        public VeyraLabs.Api.Labs.ITerminalSession OpenShell(int columns, int rows, Action<string> output, Action closed) => throw new NotSupportedException();
+        public Veyra.Labs.ITerminalSession OpenShell(int columns, int rows, Action<string> output, Action closed) => throw new NotSupportedException();
         public void Dispose() { }
     }
 }

@@ -7,7 +7,6 @@ using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Investigations;
 using VeyraLabs.Api.Labs.Provisioning;
-using VeyraLabs.Api.Labs.Simulated;
 using VeyraLabs.Api.Labs.Vmware;
 using VeyraLabs.Api.Questions;
 using VeyraLabs.Api.Services;

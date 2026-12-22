@@ -1,4 +1,3 @@
-using VeyraLabs.Api.Labs.Simulated;
 
 namespace VeyraLabs.Api.Exercises;
 
@@ -210,7 +209,7 @@ public static partial class FaultCatalog
             var exercise = ExerciseLibrary.Instantiate(definition, seed);
             var lab = new SimulatedLab();
             foreach (var step in exercise.Operations) lab.Machine.Apply(step);
-            var probes = exercise.Checks.Select(CheckCatalog.Probe).ToArray();
+            var probes = exercise.Checks.Select(c => CheckCatalog.Probe(c.Condition)).ToArray();
             async Task<bool[]> Run()
             {
                 var outputs = await lab.RunChecksAsync(probes.Select(p => p.Command).ToArray(), CancellationToken.None);

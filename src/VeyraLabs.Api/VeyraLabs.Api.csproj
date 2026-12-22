@@ -9,19 +9,22 @@
     <PublishAot>true</PublishAot>
   </PropertyGroup>
 
-  <!-- Investigations reference a local copy of Veyra, which is not part of this repository.
-       Without it everything else builds and runs. Override the location with the VeyraRoot property. -->
+  <!-- Veyra is a separate project, expected next to this one (or set the VeyraRoot property). Veyra.Labs is the
+       practice server and the ways it breaks; Veyra.Application generates the investigation logs. -->
   <PropertyGroup>
     <VeyraRoot Condition="'$(VeyraRoot)' == ''">$(MSBuildThisFileDirectory)../../../Veyra</VeyraRoot>
-    <HasVeyra Condition="Exists('$(VeyraRoot)/src/Veyra.Application/Investigations/InvestigationPack.cs')">true</HasVeyra>
-    <DefineConstants Condition="'$(HasVeyra)' == 'true'">$(DefineConstants);VEYRA</DefineConstants>
   </PropertyGroup>
-  <ItemGroup Condition="'$(HasVeyra)' == 'true'">
+  <ItemGroup>
     <ProjectReference Include="$(VeyraRoot)/src/Veyra.Application/Veyra.Application.csproj" />
+    <ProjectReference Include="$(VeyraRoot)/src/Veyra.Labs/Veyra.Labs.csproj" />
+    <Using Include="Veyra.Labs" />
+    <Using Include="Veyra.Labs.Environments" />
+    <Using Include="Veyra.Labs.Simulated" />
   </ItemGroup>
-  <ItemGroup Condition="'$(HasVeyra)' != 'true'">
-    <Compile Remove="Investigations/VeyraAdapter.cs" />
-  </ItemGroup>
+  <Target Name="RequireVeyra" BeforeTargets="ResolveProjectReferences">
+    <Error Condition="!Exists('$(VeyraRoot)/src/Veyra.Labs/Veyra.Labs.csproj')"
+           Text="VeyraLabs needs a Veyra checkout with src/Veyra.Labs at '$(VeyraRoot)'. Get https://github.com/brianashman/veyra (branch feat/phase-1) or set the VeyraRoot property." />
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />

@@ -1,5 +1,4 @@
 using VeyraLabs.Api.Exercises;
-using VeyraLabs.Api.Labs.Simulated;
 
 namespace VeyraLabs.Tests;
 
@@ -7,7 +6,7 @@ public sealed class FamilyTests
 {
     private static async Task<bool[]> Check(SimulatedLab lab, ExerciseDefinition exercise)
     {
-        var probes = exercise.Checks.Select(CheckCatalog.Probe).ToArray();
+        var probes = exercise.Checks.Select(c => CheckCatalog.Probe(c.Condition)).ToArray();
         var outputs = await lab.RunChecksAsync(probes.Select(p => p.Command).ToArray(), CancellationToken.None);
         return probes.Select((p, i) => p.Passes(outputs[i])).ToArray();
     }

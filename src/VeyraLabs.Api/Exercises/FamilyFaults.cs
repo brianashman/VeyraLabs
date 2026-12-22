@@ -1,4 +1,3 @@
-using VeyraLabs.Api.Labs.Simulated;
 
 namespace VeyraLabs.Api.Exercises;
 

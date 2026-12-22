@@ -66,13 +66,6 @@ public interface IInvestigationSource
     GeneratedCase Generate(InvestigationKind kind, int seed, CancellationToken cancel);
 }
 
-public sealed class NoInvestigationSource : IInvestigationSource
-{
-    public bool Available => false;
-    public GeneratedCase Generate(InvestigationKind kind, int seed, CancellationToken cancel) =>
-        throw new LabException("Investigations need Veyra, which this build of VeyraLabs does not include.", 409);
-}
-
 /// <summary>
 /// Keeps each attempt's incident on disk, so a later change to Veyra cannot move the answers under an open attempt and
 /// finished ones can be reread without Veyra.

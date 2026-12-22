@@ -1,6 +1,5 @@
 using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Exercises;
-using VeyraLabs.Api.Labs.Simulated;
 using VeyraLabs.Api.Services;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.TestHost;
@@ -52,7 +51,7 @@ public sealed class ProjectTests
 {
     private static async Task<(string Id, bool Passed)[]> Check(SimulatedLab lab, ExerciseDefinition project)
     {
-        var probes = project.Checks.Select(CheckCatalog.Probe).ToArray();
+        var probes = project.Checks.Select(c => CheckCatalog.Probe(c.Condition)).ToArray();
         var outputs = await lab.RunChecksAsync(probes.Select(p => p.Command).ToArray(), CancellationToken.None);
         return probes.Select((p, i) => (project.Checks[i].Id, p.Passes(outputs[i]))).ToArray();
     }

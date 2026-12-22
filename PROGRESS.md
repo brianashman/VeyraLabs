@@ -118,3 +118,8 @@ Limits: little variety, and some question wording hints at the answer.
 
 - Problems can be deleted and restored (built-in and investigations too), and added by hand. Create sessions can be added, renamed and deleted.
 - Settings, Advanced has Clear all data: it lists what VeyraLabs stored with sizes and needs a typed phrase. VMs, snapshots and AI models are never touched, and the lab SSH key is kept unless ticked. Tried on a test data folder only.
+
+## Practice server moved to Veyra (2026-12-22)
+
+The simulated server, break scripts and state probes now live in `Veyra.Labs`, so VeyraLabs no longer builds without
+Veyra. Exercise files are unchanged. Not tried on a real VM since the move.

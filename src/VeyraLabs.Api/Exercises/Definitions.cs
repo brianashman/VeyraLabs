@@ -37,12 +37,6 @@ public sealed record ExerciseDefinition
     public string[] Takeaways { get; init; } = [];
 }
 
-public sealed record StepSpec
-{
-    public required string Op { get; init; }
-    public Dictionary<string, string> Args { get; init; } = [];
-}
-
 public sealed record CheckSpec
 {
     public required string Id { get; init; }
@@ -51,6 +45,9 @@ public sealed record CheckSpec
     public Dictionary<string, string> Args { get; init; } = [];
     /// <summary>A side-effect check: failing it means the learner introduced a new problem.</summary>
     public bool Collateral { get; init; }
+    /// <summary>The fact to test. Whether it counts, and what it is called, is the exercise's business.</summary>
+    [JsonIgnore]
+    public ConditionSpec Condition => new() { Type = Type, Args = Args };
 }
 
 [JsonSerializable(typeof(ExerciseDefinition))]
@@ -170,7 +167,7 @@ public sealed partial class ExerciseLibrary
             var pick = def.Variables.ToDictionary(v => v.Key, v => new[] { v.Value[i % v.Value.Length] });
             var concrete = Instantiate(def with { Variables = pick }, 0);
             foreach (var step in concrete.Operations) OperationCatalog.Validate(step);
-            foreach (var check in concrete.Checks) CheckCatalog.Validate(check);
+            foreach (var check in concrete.Checks) CheckCatalog.Validate(check.Condition);
         }
     }
 

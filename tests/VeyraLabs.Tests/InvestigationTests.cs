@@ -16,9 +16,6 @@ public sealed class InvestigationTests : IDisposable
 
     public void Dispose() => _app.Dispose();
 
-    // Without a Veyra checkout these have nothing to run against; the grading tests below still do.
-    private bool HasVeyra => _app.Services.GetRequiredService<IInvestigationSource>().Available;
-
     private async Task<T> Post<T>(string url, object body)
     {
         var response = await _http.PostAsJsonAsync(url, body);
@@ -33,7 +30,6 @@ public sealed class InvestigationTests : IDisposable
     [InlineData("veyra.after-hours-maintenance")]
     public async Task Every_question_is_answerable_from_the_logs_and_correct_answers_score_full(string id)
     {
-        if (!HasVeyra) return;
         foreach (var seed in new[] { 7, 42, 1234 })
         {
             var attempt = await Post<AttemptView>("/api/investigations", new { id, seed });
@@ -63,7 +59,6 @@ public sealed class InvestigationTests : IDisposable
     [Fact]
     public async Task Answers_stay_on_the_server_and_results_reach_skills_and_history()
     {
-        if (!HasVeyra) return;
         var attempt = await Post<AttemptView>("/api/investigations", new { id = "veyra.rdp-password-spray", seed = 42 });
         var file = _app.Services.GetRequiredService<CaseStore>().Find(attempt.Id)!;
         var secret = file.Questions.First(q => q.Type == "ipAddress").Answer;

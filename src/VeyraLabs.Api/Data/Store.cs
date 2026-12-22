@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using VeyraLabs.Api.Ai;
-using VeyraLabs.Api.Labs.Simulated;
 using VeyraLabs.Api.Questions;
 
 namespace VeyraLabs.Api.Data;

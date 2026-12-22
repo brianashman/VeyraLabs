@@ -56,16 +56,16 @@ and answer key itself, and proves on the simulated server that the draft breaks 
 With LM Studio, VeyraLabs asks what the chosen model can do. Attaching a picture and switching thinking off are only
 offered when the model reports them.
 
-## Investigations (optional, needs Veyra)
+## Investigations
 
 Under **Problems**, an investigation gives you the logs of a simulated company. You filter them, count by field, answer
 questions and submit. Answers are compared with the generator's own record of what happened, not judged by a model,
 and the result counts towards your skills and history. No VM is needed.
 
-The logs come from Veyra, a separate project that VeyraLabs references at build time. Put a checkout in a folder named
-`Veyra` next to this one (or set the `VeyraRoot` MSBuild property) and rebuild. Without it VeyraLabs builds and runs as
-usual, and investigations are shown greyed out. The checkout needs Veyra's `InvestigationPack` (an older one counts as
-missing). Only `Investigations/VeyraAdapter.cs` uses Veyra's code.
+VeyraLabs needs Veyra, a separate project, to build. Put a checkout of its `feat/phase-1` branch in a folder named
+`Veyra` next to this one (or set the `VeyraRoot` MSBuild property). `Veyra.Labs` is the practice server, the ways it
+breaks and the tests of its state; `Veyra.Application` generates the investigation logs. The exercises, hints, grading
+and everything that runs a VM stay here.
 
 More investigations are folders under `src/VeyraLabs.Api/Investigations/Scenarios`; see the README there.
 
@@ -170,5 +170,5 @@ The dev web server on <http://localhost:5173> forwards API calls to the backend.
 Data lives in `%LOCALAPPDATA%\VeyraLabs`; set `VEYRALABS_DATA` to use another folder.
 
 Built-in exercises are JSON files in `src/VeyraLabs.Api/Exercises/Content`; made ones are stored in the database in
-the same format. Both can only use the operations and checks listed in `Exercises/Catalogs.cs`; there are no
+the same format. Both can only use the operations and checks listed in Veyra's `src/Veyra.Labs/Environments`; there are no
 free-form scripts.

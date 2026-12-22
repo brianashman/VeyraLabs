@@ -5,11 +5,7 @@ public static class InvestigationApi
     public static void AddInvestigations(this IServiceCollection services, string dataDirectory)
     {
         services.AddSingleton(_ => new CaseStore(Path.Combine(dataDirectory, "investigations")));
-#if VEYRA
         services.AddSingleton<IInvestigationSource, VeyraAdapter>();
-#else
-        services.AddSingleton<IInvestigationSource, NoInvestigationSource>();
-#endif
         services.AddSingleton<InvestigationService>();
     }
 

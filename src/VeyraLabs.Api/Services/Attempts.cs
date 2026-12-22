@@ -5,7 +5,6 @@ using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Investigations;
 using VeyraLabs.Api.Labs;
-using VeyraLabs.Api.Labs.Simulated;
 using VeyraLabs.Api.Labs.Vmware;
 
 namespace VeyraLabs.Api.Services;
@@ -212,7 +211,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
 
     private static async Task<CheckOutcome[]> RunChecksAsync(ILab lab, ExerciseDefinition exercise)
     {
-        var probes = exercise.Checks.Select(CheckCatalog.Probe).ToArray();
+        var probes = exercise.Checks.Select(c => CheckCatalog.Probe(c.Condition)).ToArray();
         var outputs = await lab.RunChecksAsync(probes.Select(p => p.Command).ToArray(), CancellationToken.None);
         return exercise.Checks.Select((check, i) => new CheckOutcome(check.Id, check.Label, probes[i].Passes(outputs[i]), check.Collateral)).ToArray();
     }

@@ -24,4 +24,10 @@
     <ProjectReference Include="..\..\src\VeyraLabs.Api\VeyraLabs.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="Veyra.Labs" />
+    <Using Include="Veyra.Labs.Environments" />
+    <Using Include="Veyra.Labs.Simulated" />
+  </ItemGroup>
+
 </Project>
