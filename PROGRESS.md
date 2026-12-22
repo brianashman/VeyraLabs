@@ -12,9 +12,22 @@ Built:
 - Simulated Ubuntu server, including a shell and a small `nano`
 - VMware lab support: safety inspection, registration, identity checks, snapshot, prepare, restore
 
+## Milestone 2: local AI (partly)
+
+Built: endpoint, model, temperature, token and timeout settings with a connection test; grading of
+the written explanation with structured output (falls back when a server rejects the schema);
+a streaming tutor chat after submission; saved results. The API key is never sent back to the
+browser or to a different server.
+
+Verified against LM Studio with `google/gemma-4-e4b`: model listing, one graded explanation
+(about 14 s) and tutor answers, plus the same flow against a fake server in tests.
+
+Not built: AI-written hints (the ladders are predefined) and using review results in skill
+estimates. Context limits are only the output token setting and fixed input caps.
+
 ## Verified
 
-- `dotnet test`: 20 tests pass (both exercises solved through the terminal hub, hint rules,
+- `dotnet test`: 27 tests pass (both exercises solved through the terminal hub, hint rules,
   catalog rejection of unsafe input, VM safety rules against a fake `vmrun` and SSH)
 - In a browser: started an exercise, saved a hypothesis, took a hint, fixed the fault, scored it,
   and saw XP and skills update
@@ -33,7 +46,6 @@ Built:
 ## Known limits
 
 - The simulated server supports only the commands `help` lists, and its state is lost when the app restarts.
-- Explanations are saved but not graded (needs Milestone 2).
 - Passphrase-protected SSH keys are not supported.
 - Questions, Projects, Learning, AI generation and Veyra integration are not built.
 - No CI yet, by priority.
@@ -41,5 +53,5 @@ Built:
 ## Next
 
 1. Run Milestone 1 on a real Ubuntu Server VM and fix what that shows.
-2. Milestone 2: LM Studio connection, graded explanations, debriefs.
+2. Finish Milestone 2 as real use shows what is missing.
 3. Milestone 3: AI-generated exercises over the same definition format and operation catalog.

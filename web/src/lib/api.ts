@@ -9,7 +9,9 @@ export type Attempt = {
   startedAt: string; endedAt: string | null; hypothesis: string; explanation: string
   hints: { level: number; text: string; requestedAt: string }[]; hintCount: number
   environmentAvailable: boolean; needsRestore: boolean; debrief: Debrief | null
+  review: Review | null; tutor: { role: string; content: string }[]
 }
+export type Review = { verdict: string; causeScore: number; strengths: string; gaps: string; nextStep: string; model: string }
 export type Exercise = {
   id: string; title: string; category: string; difficulty: number; estimatedMinutes: number; ticket: string
   prerequisites: string[]; attempts: number; solved: boolean; bestScore: number | null
@@ -25,9 +27,10 @@ export type Lab = { id: string; name: string; vmxPath: string; host: string; por
 export type SystemStatus = { vmrunFound: boolean; keyExists: boolean; keyPath: string; publicKey: string; dataDirectory: string; snapshotName: string }
 export type Inspection = { displayName: string; safe: boolean; findings: { id: string; label: string; passed: boolean; detail: string }[]; snapshots: string[] }
 
-export async function request<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
+export async function request<T>(url: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, {
     method,
+    signal,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(() => {
@@ -40,7 +43,7 @@ export async function request<T>(url: string, method = 'GET', body?: unknown): P
   return (response.status === 204 ? undefined : await response.json()) as T
 }
 
-export const post = <T>(url: string, body: unknown = {}) => request<T>(url, 'POST', body)
+export const post = <T>(url: string, body: unknown = {}, signal?: AbortSignal) => request<T>(url, 'POST', body, signal)
 
 /** Loads data once per URL, with a manual reload. */
 export function useApi<T>(url: string) {

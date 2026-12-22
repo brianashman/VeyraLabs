@@ -7,10 +7,11 @@ import { Celebration, Ring } from '../components/visuals'
 import { Alert, Badge, Button, Card, Difficulty, Loading, Modal, cn } from '../components/ui'
 import { post, skillName, useApi, type Attempt } from '../lib/api'
 import RestoreButton from '../components/RestoreButton'
+import { ExplanationReview, TutorChat } from '../components/Debrief'
 
 export default function AttemptPage() {
   const { id } = useParams()
-  const { data: attempt, error, setData } = useApi<Attempt>(`/api/attempts/${id}`)
+  const { data: attempt, error, setData, reload } = useApi<Attempt>(`/api/attempts/${id}`)
   const [hypothesis, setHypothesis] = useState('')
   const [explanation, setExplanation] = useState('')
   const [busy, setBusy] = useState('')
@@ -78,12 +79,18 @@ export default function AttemptPage() {
               <p className="mt-1 text-sm leading-relaxed text-muted">{attempt.debrief.rootCause}</p>
               <h3 className="mt-4 text-sm font-bold">Your explanation</h3>
               <p className="mt-1 text-sm whitespace-pre-wrap text-muted">{attempt.explanation}</p>
-              <p className="mt-1 text-xs text-muted">Saved with the result. It is not graded yet: AI evaluation is not built.</p>
               <h3 className="mt-4 text-sm font-bold">What this trained</h3>
               <ul className="mt-1 list-disc pl-5 text-sm text-muted">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
               <div className="mt-3 flex flex-wrap gap-2">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
             </Card>
           </motion.div>
+        )}
+
+        {attempt.debrief && (
+          <>
+            <ExplanationReview attempt={attempt} onReviewed={(review) => setData({ ...attempt, review })} />
+            <TutorChat attempt={attempt} onAnswered={reload} />
+          </>
         )}
 
         {active && (

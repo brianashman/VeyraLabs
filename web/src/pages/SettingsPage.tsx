@@ -2,6 +2,7 @@ import { CheckCircle2, Copy, Loader2, XCircle } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Alert, Button, Card, Loading, Modal, Page, cn } from '../components/ui'
 import { post, request, useApi, type Inspection, type Lab, type SystemStatus } from '../lib/api'
+import AiSettingsCard from '../components/AiSettingsCard'
 import { usePrefs, type Prefs } from '../lib/prefs'
 
 export default function SettingsPage() {
@@ -40,7 +41,7 @@ export default function SettingsPage() {
   const command = `sudo bash lab-vm-setup.sh "${status.publicKey}"`
 
   return (
-    <Page title="Settings" subtitle="Appearance and lab machines.">
+    <Page title="Settings" subtitle="Appearance, AI model and lab machines.">
       <div className="space-y-6">
         <Card>
           <h2 className="mb-4 font-bold">Appearance</h2>
@@ -63,6 +64,8 @@ export default function SettingsPage() {
             </label>
           </div>
         </Card>
+
+        <AiSettingsCard />
 
         <Card>
           <h2 className="font-bold">Real lab VMs</h2>

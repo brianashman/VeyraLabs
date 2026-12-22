@@ -17,6 +17,13 @@ Requirements: [.NET 11 SDK](https://dotnet.microsoft.com/download) and [Node.js 
 Then open <http://localhost:5180>. No VM is needed for the **simulated server**, a built-in
 imitation of Ubuntu with a limited set of commands (type `help` in its terminal).
 
+## Local AI (optional)
+
+Start the local server in LM Studio, then open **Settings** and press **Test and list models**.
+After you submit a problem you can have your explanation graded and ask the tutor follow-up
+questions. The model's grade is advice: the score comes only from checks on the machine, and the
+tutor is unavailable until you submit, so it cannot give the answer away.
+
 ## Use a real VM
 
 Needs VMware Workstation, the Windows OpenSSH client, and an **Ubuntu Server** VM you can afford to reset.
