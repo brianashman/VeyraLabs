@@ -30,6 +30,8 @@ export type LabState = { id: string; name: string; running: boolean; baseline: b
 export type SystemStatus = { vmrunFound: boolean; keyExists: boolean; keyPath: string; publicKey: string; dataDirectory: string; snapshotName: string }
 export type Inspection = { displayName: string; safe: boolean; findings: { id: string; label: string; passed: boolean; detail: string }[]; snapshots: string[] }
 
+export const restartNeeded = 'VeyraLabs was updated since it started. Restart it: press Ctrl+C in its window, then run .\\start.ps1.'
+
 export async function request<T>(url: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, {
     method,
@@ -43,6 +45,8 @@ export async function request<T>(url: string, method = 'GET', body?: unknown, si
     const problem = await response.json().catch(() => null)
     throw new Error(problem?.error ?? `The request failed (${response.status}).`)
   }
+  // Only a server without this route answers with the app's own page.
+  if (response.headers.get('content-type')?.includes('text/html')) throw new Error(restartNeeded)
   return (response.status === 204 ? undefined : await response.json()) as T
 }
 

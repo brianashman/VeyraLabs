@@ -330,6 +330,7 @@ api.MapProvisioning();
 api.MapInvestigations();
 
 app.MapHub<TerminalHub>("/hubs/terminal");
+app.MapServerChecks();
 app.MapFallbackToFile("index.html");
 if (app.Configuration.GetValue<bool>("OpenBrowser"))
     app.Lifetime.ApplicationStarted.Register(() =>
