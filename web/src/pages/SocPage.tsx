@@ -1,8 +1,9 @@
 import { Loader2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import Investigations from '../components/Investigations'
 import { ModelNeeded } from '../components/ModelPicker'
+import SectionTabs from '../components/SectionTabs'
 import { Alert, Button, Difficulty, Loading, Page, Section, cn } from '../components/ui'
 import { post, request, skillName, useApi, when, type Attempt } from '../lib/api'
 import type { InvestigationList } from '../lib/investigation'
@@ -20,6 +21,8 @@ export default function SocPage() {
   // An opening the model wrote for the next shift.
   const [story, setStory] = useState('')
   const navigate = useNavigate()
+  // Which tab is showing. The tabs are listed in lib/menus.ts.
+  const view = useSearchParams()[0].get('view') ?? 'queue'
   if (!data) return <Loading error={error} />
 
   const past = attempts?.filter((a) => a.exerciseId === 'soc.shift' && a.status === 'completed') ?? []
@@ -37,7 +40,9 @@ export default function SocPage() {
 
   return (
     <Page title="SOC" subtitle="The daily work of a security analyst, on Windows and network logs.">
-      <Section title="Alert queue" aside="No VM needed.">
+      <SectionTabs set="SOC" />
+
+      {view === 'queue' && <Section title="Alert queue" aside="No VM needed.">
         <p className="reading">
           A shift puts alerts from several companies in one queue. Some are attacks and some only look like one. Search each
           company's logs, close the false alarms, escalate the rest, then build a timeline and write up what you found.
@@ -60,17 +65,17 @@ export default function SocPage() {
             </Button>
           )}
         </div>
-      </Section>
+      </Section>}
 
-      <Settings prefs={prefs} set={set} planned={(options, written) => {
+      {view === 'settings' && <Settings prefs={prefs} set={set} planned={(options, written) => {
         set({
           socCompanies: options.companies, socMix: options.mix, socHardest: options.hardest, socAlerts: options.maxAlerts,
           socHints: options.hints, socGuidance: options.guidance,
         })
         setStory(written)
-      }} />
+      }} />}
 
-      {past.length > 0 && (
+      {view === 'queue' && past.length > 0 && (
         <Section title="Past shifts">
           <ul className="divide-y divide-line">
             {past.slice(0, 10).map((a) => (
@@ -85,7 +90,7 @@ export default function SocPage() {
         </Section>
       )}
 
-      <SingleCases />
+      {view === 'investigations' && <SingleCases />}
     </Page>
   )
 }

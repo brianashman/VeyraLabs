@@ -15,6 +15,7 @@ import HistoryPage from './pages/HistoryPage'
 import ProblemsPage from './pages/ProblemsPage'
 import SkillsPage from './pages/SkillsPage'
 import { sections, within } from './lib/menus'
+import { myPages } from './mine/pages'
 import { jumpToTop, useLinkedSection, useSmoothScrolling } from './lib/scroll'
 
 // The larger pages load when first opened, so the everyday ones start sooner.
@@ -89,6 +90,7 @@ export default function App() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/settings/appearance" element={<AppearancePage />} />
           <Route path="/settings/advanced" element={<AdvancedSettingsPage />} />
+          {myPages.map(({ path, Page }) => <Route key={path} path={path} element={<Page />} />)}
           <Route path="*" element={<DashboardPage />} />
         </Routes>
         </Suspense>

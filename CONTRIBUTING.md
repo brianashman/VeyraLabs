@@ -29,6 +29,19 @@ Run `.\start.ps1` again after pulling changes to the web pages (the `web` folder
 Problems and questions work the same way. `Do.` lists the ways to break the practice server and `Expect.` lists what
 you can check. A mistake in a problem stops the app at startup, and the message names the problem.
 
+## Change the interface
+
+1. Keep VeyraLabs running (F5 or `start.ps1`).
+2. In a second PowerShell, run `npm --prefix web run dev`.
+3. Open <http://localhost:5173>. Saved changes under `web/src` show at once.
+4. Run `.\start.ps1` again to put them in the normal app on port 5180.
+
+| To change | Edit |
+| --- | --- |
+| Top menu, or the tabs inside a page | [`lib/menus.ts`](web/src/lib/menus.ts) |
+| A page's words and layout | its file in [`pages`](web/src/pages) |
+| Add your own page | [`mine/pages.ts`](web/src/mine/pages.ts): remove the two `//` |
+
 ## Test
 
 1. Stop the app (Shift+F5).

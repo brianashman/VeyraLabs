@@ -1,3 +1,12 @@
+import { myPages } from '../mine/pages'
+
+/** The tabs inside a page, as [text, link]. A page shows them with <SectionTabs set="..." />. */
+export const tabs = {
+  Problems: [['Tickets', '/problems'], ['Questions', '/problems?view=questions'], ['Create', '/create']],
+  Progress: [['Skills', '/skills'], ['History', '/history']],
+  SOC: [['Alert queue', '/soc'], ['Investigations', '/soc?view=investigations'], ['Shift settings', '/soc?view=settings']],
+}
+
 /**
  * The main tabs and what belongs with each, so related things are reached from one place. `paths` are the pages a tab
  * stays lit on; a `#` part of a link names a section on the page. Settings belongs to the app, the rest to the system.
@@ -31,8 +40,8 @@ export const sections = [
     label: 'SOC', to: '/soc', paths: ['/soc'],
     items: [
       { to: '/soc', label: 'Alert queue', note: 'Real threat or false alarm' },
-      { to: '/soc#investigations', label: 'Investigations', note: 'One case, worked from its logs' },
-      { to: '/soc#settings', label: 'Shift settings', note: 'Length, difficulty, cases and AI help' },
+      { to: '/soc?view=investigations', label: 'Investigations', note: 'One case, worked from its logs' },
+      { to: '/soc?view=settings', label: 'Shift settings', note: 'Length, difficulty, cases and AI help' },
     ],
   },
   {
@@ -46,6 +55,7 @@ export const sections = [
       { to: '/skills#scoring', label: 'How it is scored', note: 'What moves a skill' },
     ],
   },
+  ...myPages.map((p) => ({ label: p.label, to: p.path, paths: [p.path], items: [{ to: p.path, label: p.label, note: '' }] })),
   {
     label: 'Settings', to: '/settings', paths: ['/settings'],
     items: [
