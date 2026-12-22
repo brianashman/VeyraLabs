@@ -29,6 +29,7 @@ public static class JobTracking
             ["api", "ai", "models", "unload"] => ("Unloading an AI model", "Frees the memory it used", true),
             ["api", "attempts"] => ("Setting up a problem", "", false),
             ["api", "questions", "generate"] => ("Writing questions", Model(), false),
+            ["api", "skills", "summary"] => ("Summing up your skills", Model(), false),
             ["api", "investigations"] => ("Generating an investigation", "Veyra is simulating the company and its logs", false),
             ["api", "investigations", var id, "submit"] => ("Grading your conclusions", Attempt(id), false),
             ["api", "attempts", var id, "submit"] => ("Checking your work", Attempt(id), false),

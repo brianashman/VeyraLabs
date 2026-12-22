@@ -19,6 +19,11 @@ weaker skills; each has a hint, which halves what a right answer adds. A switch 
 answer is listed in History. With a model loaded it can set them in new situations; the answers stay the app's own. Questions that
 would give away an open problem are held back.
 
+## Skill summaries
+Words: skill skills summary strong strengths weak improve improvements progress count topic
+Skills has a table of questions seen, answered and right in each topic. Below it, with a model loaded, Sum up my
+progress writes a few short strong points and things to improve. It is kept until written again.
+
 ## Start over, stop, save and resume
 Words: start restart reset over stop abandon give save saved resume pause continue
 An open problem has Start over (the machine goes back to how it began, hypothesis and hints stay) and Stop (ends it

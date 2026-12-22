@@ -18,6 +18,8 @@ export const menus = {
   ],
   Skills: [
     { to: '/skills', label: 'Your skills', note: 'Estimates from what you fixed' },
+    { to: '/skills#questions', label: 'Questions by topic', note: 'What you have answered' },
+    { to: '/skills#summary', label: 'Strong points', note: 'A short summary by your AI model' },
     { to: '/skills#scoring', label: 'How it is scored', note: 'What moves a skill' },
     { to: '/problems?view=questions', label: 'Practice questions', note: 'A quick way to add to a skill' },
     { to: '/history', label: 'Past attempts', note: 'What the estimates come from' },
