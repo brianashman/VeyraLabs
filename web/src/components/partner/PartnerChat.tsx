@@ -9,7 +9,7 @@ import { readTerminal } from '../../lib/labContext'
 import { useAiReady } from '../../lib/models'
 import { ModelNeeded } from '../ModelPicker'
 import { formatted } from '../Debrief'
-import { Fold } from '../disclosure'
+import { Fold, Hint } from '../disclosure'
 import Working from '../Working'
 import { Alert, Button } from '../ui'
 import { usePrefs } from '../../lib/prefs'
@@ -17,7 +17,7 @@ import type { Explain } from './LabPartner'
 
 type Msg = { id: string; role: 'user' | 'assistant'; text: string; running?: boolean; mode?: string; used?: string[] }
 type Context = { server: string; local: boolean; phase: 'none' | 'open' | 'finished'; title: string; ticket: string; hypothesis: string; hints: string[] }
-type Include = { ticket: boolean; hypothesis: boolean; terminal: boolean; records?: boolean }
+type Include = { ticket: boolean; hypothesis: boolean; terminal: boolean; records?: boolean; succinct?: boolean }
 
 const THREADS = 'veyralabs.partner.threads'
 const INCLUDE = 'veyralabs.partner.include'
@@ -91,7 +91,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
       const response = await fetch('/api/helper/chat', {
         method: 'POST', signal: abort.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mode, question, attemptId, page, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis, records,
+          mode, question, attemptId, page, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis, records, succinct: include.succinct,
           appearance: `theme ${prefs.theme}, accent ${prefs.accent}, text size ${prefs.textSize}, pointer ${prefs.pointer}, scrolling ${prefs.scrolling}, motion ${prefs.reduceMotion ? 'reduced' : 'full'}`,
           allowRemote: remote && screenAllowed,
           history: earlier.map((m) => ({ role: m.role, content: m.text })),
@@ -231,6 +231,13 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
             {messages.length > 0 && !running && (
               <Button size="sm" variant="ghost" className="ml-auto px-0" onClick={() => update(key, () => [])}>Clear</Button>
             )}
+          </div>
+          <div className="mb-2 flex items-center text-sm">
+            <label className="flex items-center gap-2 font-semibold">
+              <input type="checkbox" checked={include.succinct ?? false} onChange={(e) => setInclude({ ...include, succinct: e.target.checked })} />
+              Succinct answers
+            </label>
+            <Hint about="succinct answers">Saves tokens and gives shorter, to-the-point answers.</Hint>
           </div>
           <div className="mb-2 empty:hidden"><ModelNeeded placement="above" /></div>
           <ComposerPrimitive.Root className="flex items-end gap-2">

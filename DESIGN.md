@@ -122,6 +122,8 @@ guide in `Ai/Guide.md`), and each answer lists what was looked up. Change the gu
 Highlighted text, from the page or the terminal, is offered as **Ask about this**, which only puts it in the message box,
 after anything already typed. A tip says so until dismissed (never over an exercise), and the **?** beside the panel's title repeats it.
 
+**Succinct answers** asks for a few sentences, sends less of the conversation, and switches thinking off on models that allow it.
+
 It runs only when asked, and the line under its title says what it is reading, with a switch for each part. While a
 problem is open it is not given the root cause, checks or unseen hints. **Ctrl+J** opens it and **Esc** closes it.
 

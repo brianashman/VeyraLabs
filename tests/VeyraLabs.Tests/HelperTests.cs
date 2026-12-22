@@ -145,6 +145,25 @@ public sealed class HelperTests : IDisposable
         Assert.DoesNotContain("hunter2", SentToModel);
     }
 
+    [Fact]
+    public async Task Succinct_answers_ask_for_less_and_skip_thinking_where_it_is_a_choice()
+    {
+        var history = Enumerable.Range(1, 6).Select(i => new { role = "user", content = $"turn {i}." }).ToArray();
+        await Ask(new { mode = "ask", question = "What is a unit file?", history });
+        Assert.DoesNotContain("succinct", SentToModel);
+        Assert.Contains("turn 1.", SentToModel);
+
+        _model.Models = """{"models":[{"key":"m","type":"llm","loaded_instances":[{"id":"m"}],"capabilities":{"reasoning":{"allowed_options":["off","on"]}}}]}""";
+        await _http.PutAsJsonAsync("/api/ai/settings", new { endpoint = "http://localhost:1234/v1", model = "m", temperature = 0.2, maxTokens = 1000, timeoutSeconds = 30 });
+        await Ask(new { mode = "ask", question = "What is a unit file?", history, succinct = true });
+        Assert.Contains("succinct", SentToModel);
+        Assert.Contains("\"reasoning_effort\":\"none\"", SentToModel);
+        Assert.DoesNotContain("turn 2.", SentToModel);
+
+        await Ask(new { mode = "ask", question = "What is a unit file?" });
+        Assert.DoesNotContain("reasoning_effort", SentToModel);
+    }
+
     [Theory]
     [InlineData("export PASSWORD=hunter2", "hunter2")]
     [InlineData("Authorization: Bearer abc.def.ghi", "abc.def.ghi")]

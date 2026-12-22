@@ -275,12 +275,14 @@ public sealed class AiClient(HttpMessageHandler handler)
 
     /// <summary>Yields reply text as it is generated. Cancelling stops the request, and so the generation.</summary>
     public async IAsyncEnumerable<string> StreamAsync(AiSettings settings, string model, ChatMessage[] messages,
-        [EnumeratorCancellation] CancellationToken cancel)
+        [EnumeratorCancellation] CancellationToken cancel, bool think = true)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
         await RequireLoadedAsync(settings, model, limit.Token);
-        using var response = await SendAsync(Request(settings, HttpMethod.Post, "/chat/completions", Body(settings, model, messages, stream: true)),
+        var body = Body(settings, model, messages, stream: true);
+        if (!think) body["reasoning_effort"] = "none";
+        using var response = await SendAsync(Request(settings, HttpMethod.Post, "/chat/completions", body),
             HttpCompletionOption.ResponseHeadersRead, limit.Token, cancel);
         await RequireSuccessAsync(response, limit.Token);
         using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(limit.Token));
