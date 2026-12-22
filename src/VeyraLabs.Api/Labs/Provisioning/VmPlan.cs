@@ -22,16 +22,33 @@ public sealed record HostDisk(long TotalMb, long FreeMb)
 }
 
 /// <summary>
+/// What must still be free once a VM is running and its disk is full: the larger of a fixed size and a share of
+/// the whole, so a small computer keeps a floor and a large one keeps room in proportion.
+/// </summary>
+public sealed record VmLimits(int MemoryKeepGb = 4, int MemoryKeepPercent = 15, int DiskKeepGb = 50, int DiskKeepPercent = 10)
+{
+    public long MemoryKeepMb(HostMemory memory) => Math.Max(MemoryKeepGb * 1024L, memory.TotalMb * MemoryKeepPercent / 100);
+    public long DiskKeepMb(HostDisk disk) => Math.Max(DiskKeepGb * 1024L, disk.TotalMb * DiskKeepPercent / 100);
+
+    public VmLimits Validated() =>
+        MemoryKeepGb is >= 1 and <= 256 && MemoryKeepPercent is >= 0 and <= 90 && DiskKeepGb is >= 5 and <= 10000 && DiskKeepPercent is >= 0 and <= 90
+            ? this
+            : throw new LabException("Keep 1 to 256 GB and 0 to 90% of memory free, and 5 to 10000 GB and 0 to 90% of the drive.");
+}
+
+/// <summary>
 /// The limits the application holds the model to. The model sizes and furnishes each VM, but it cannot
 /// exceed what this computer can spare, or ask for anything that is not listed here.
 /// </summary>
 public static partial class VmPolicy
 {
-    public const int MinimumFreePercent = 30;
-    public const int ReservedForHostMb = 2048;
     public const int SmallestMb = 1024;
     public const int SmallestDiskGb = 12;
-    public const int ReservedDiskGb = 10;
+    /// <summary>What a VM can never take, even when the learner overrides their limits.</summary>
+    public const int HostFloorMb = 512;
+    public const int DiskFloorGb = 5;
+    /// <summary>The status of a refusal the learner may override.</summary>
+    public const int LimitStatus = 428;
 
     /// <summary>Ubuntu packages a plan may ask for, with what each is for.</summary>
     public static readonly IReadOnlyDictionary<string, string> Packages = new SortedDictionary<string, string>(StringComparer.Ordinal)
@@ -55,49 +72,55 @@ public static partial class VmPolicy
     /// <summary>Every VM gets these: the lab needs them to reach, check and box the machine.</summary>
     public static readonly string[] Required = ["curl", "open-vm-tools", "openssh-server", "python3", "rsync", "systemd-container"];
 
-    /// <summary>Why no VM may be created right now, or null when one may.</summary>
-    public static string? MemoryProblem(HostMemory memory)
+    /// <summary>Why a VM cannot fit at all, or null. Nothing overrides this.</summary>
+    public static string? CannotFit(HostMemory memory, HostDisk disk) =>
+        memory.FreeMb < SmallestMb + HostFloorMb
+            ? $"Only {Gb(memory.FreeMb)} of memory is free. The smallest VM needs {Gb(SmallestMb)} and this computer needs some left, so close some programs first."
+            : disk.FreeMb / 1024 < SmallestDiskGb + DiskFloorGb
+                ? $"Only {Gb(disk.FreeMb)} is free on the drive for new VMs. The smallest disk is {SmallestDiskGb} GB, so free some space or choose another drive."
+                : null;
+
+    /// <summary>Which of the learner's limits even the smallest VM would break, and what it would leave. Null when none.</summary>
+    public static string? LimitWarning(HostMemory memory, HostDisk disk, VmLimits limits)
     {
-        if (memory.FreePercent < MinimumFreePercent)
-            return $"Only {memory.FreePercent}% of this computer's memory is free ({Gb(memory.FreeMb)} of {Gb(memory.TotalMb)}). " +
-                   $"A VM is only created when at least {MinimumFreePercent}% is free. Close some programs or unload the AI model, then try again.";
-        return memory.FreeMb - ReservedForHostMb < SmallestMb
-            ? $"Only {Gb(memory.FreeMb)} of memory is free, which is not enough for a VM and {Gb(ReservedForHostMb)} left over for this computer."
-            : null;
+        var warnings = new List<string>();
+        if (MemoryBroken(memory, limits))
+            warnings.Add($"A {Gb(SmallestMb)} VM would leave {Gb(memory.FreeMb - SmallestMb)} of memory free. " +
+                         $"Your limit keeps {Gb(limits.MemoryKeepMb(memory))} free.");
+        if (DiskBroken(disk, limits))
+            warnings.Add($"A full {SmallestDiskGb} GB disk would leave {Gb(disk.FreeMb - SmallestDiskGb * 1024L)} on the drive. " +
+                         $"Your limit keeps {Gb(limits.DiskKeepMb(disk))} free.");
+        return warnings.Count == 0 ? null : string.Join(' ', warnings);
     }
 
+    private static bool MemoryBroken(HostMemory memory, VmLimits limits) => memory.FreeMb - limits.MemoryKeepMb(memory) < SmallestMb;
+    private static bool DiskBroken(HostDisk disk, VmLimits limits) => (disk.FreeMb - limits.DiskKeepMb(disk)) / 1024 < SmallestDiskGb;
+
     /// <summary>VMs stay small. Larger ones are only allowed when plenty of memory is free.</summary>
-    public static int MemoryCapMb(HostMemory memory)
+    public static int MemoryCapMb(HostMemory memory, VmLimits limits)
     {
         var cap = memory.FreePercent >= 60 ? 4096 : memory.FreePercent >= 45 ? 3072 : 2048;
-        var spare = (memory.FreeMb - ReservedForHostMb) / 256 * 256;
+        var spare = (memory.FreeMb - limits.MemoryKeepMb(memory)) / 256 * 256;
         return (int)Math.Clamp(spare, 0, cap);
     }
 
-    /// <summary>Why the drive has no room for a VM, or null when it has.</summary>
-    public static string? DiskProblem(HostDisk disk)
-    {
-        if (disk.FreePercent < MinimumFreePercent)
-            return $"Only {disk.FreePercent}% of the drive for new VMs is free ({Gb(disk.FreeMb)} of {Gb(disk.TotalMb)}). " +
-                   $"A VM is only created when at least {MinimumFreePercent}% is free. Free some space or choose a folder on another drive.";
-        return disk.FreeMb / 1024 - ReservedDiskGb < SmallestDiskGb
-            ? $"Only {Gb(disk.FreeMb)} is free on the drive for new VMs, which is not enough for a {SmallestDiskGb} GB VM with {ReservedDiskGb} GB to spare."
-            : null;
-    }
-
     /// <summary>Disks stay small too, unless the drive has plenty of room.</summary>
-    public static int DiskCapGb(HostDisk disk)
+    public static int DiskCapGb(HostDisk disk, VmLimits limits)
     {
         var cap = disk.FreePercent >= 60 ? 40 : disk.FreePercent >= 45 ? 30 : 20;
-        return (int)Math.Clamp(disk.FreeMb / 1024 - ReservedDiskGb, 0, cap);
+        return (int)Math.Clamp((disk.FreeMb - limits.DiskKeepMb(disk)) / 1024, 0, cap);
     }
 
     public static int CpuCap(HostMemory memory, int processors) =>
         Math.Clamp(processors / 2, 1, memory.FreePercent >= 60 ? 4 : 2);
 
-    public static VmPlan Apply(VmRequest request, HostMemory memory, HostDisk disk, int processors)
+    public static VmPlan Apply(VmRequest request, HostMemory memory, HostDisk disk, int processors, VmLimits limits, bool overrideLimits = false)
     {
-        if ((MemoryProblem(memory) ?? DiskProblem(disk)) is { } problem) throw new LabException(problem, 409);
+        if (CannotFit(memory, disk) is { } impossible) throw new LabException(impossible, 409);
+        if (!overrideLimits && LimitWarning(memory, disk, limits) is { } warning) throw new LabException(warning, LimitStatus);
+        // Past a limit the learner chose to ignore, a VM is still kept small and never takes the last of anything.
+        var memoryCap = MemoryBroken(memory, limits) ? (int)Math.Min(2048, (memory.FreeMb - HostFloorMb) / 256 * 256) : MemoryCapMb(memory, limits);
+        var diskCap = DiskBroken(disk, limits) ? (int)Math.Min(20, disk.FreeMb / 1024 - DiskFloorGb) : DiskCapGb(disk, limits);
         var packages = request.Packages.Where(Packages.ContainsKey).Distinct().Take(20).Order(StringComparer.Ordinal).ToArray();
         var name = NotInName().Replace(request.Name.ToLowerInvariant(), "-").Trim('-');
         if (name.Length > 30) name = name[..30].Trim('-');
@@ -105,9 +128,9 @@ public static partial class VmPolicy
         return new VmPlan(
             name.Length == 0 ? "veyra-lab" : name.StartsWith("veyra-", StringComparison.Ordinal) ? name : "veyra-" + name,
             summary.Length > 400 ? summary[..400] : summary,
-            Math.Clamp(request.MemoryMb / 256 * 256, SmallestMb, Math.Max(SmallestMb, MemoryCapMb(memory))),
+            Math.Clamp(request.MemoryMb / 256 * 256, SmallestMb, Math.Max(SmallestMb, memoryCap)),
             Math.Clamp(request.Cpus, 1, CpuCap(memory, processors)),
-            Math.Clamp(request.DiskGb, SmallestDiskGb, Math.Max(SmallestDiskGb, DiskCapGb(disk))),
+            Math.Clamp(request.DiskGb, SmallestDiskGb, Math.Max(SmallestDiskGb, diskCap)),
             request.SwapMb >= 2048 ? 2048 : request.SwapMb >= 512 ? 1024 : 0,
             packages,
             request.Users.Select(u => u.Trim()).Where(u => UserName().IsMatch(u) && !Reserved.Contains(u)).Distinct().Take(5).ToArray(),

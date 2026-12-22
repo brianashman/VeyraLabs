@@ -36,7 +36,7 @@ public sealed class VmPlanner(AiClient ai, Store store)
 
     private static JsonObject Of(string type) => new() { ["type"] = type };
 
-    public async Task<VmRequest> PlanAsync(string description, HostMemory memory, HostDisk disk, int processors, CancellationToken cancel)
+    public async Task<VmRequest> PlanAsync(string description, HostMemory memory, HostDisk disk, int processors, VmLimits limits, CancellationToken cancel)
     {
         var settings = store.AiSettings();
         // Left on automatic, use a model that is already loaded: loading another takes the memory the VM needs.
@@ -45,15 +45,15 @@ public sealed class VmPlanner(AiClient ai, Store store)
         var model = loaded?.Key ?? await ai.ResolveModelAsync(settings, cancel);
         var roomy = settings with { MaxTokens = Math.Max(settings.MaxTokens, 4000) };
         using var json = await ai.CompleteJsonAsync(roomy, model,
-            [new("system", Instructions(memory, disk, processors)), new("user", description)], "vm_plan", Schema, cancel);
+            [new("system", Instructions(memory, disk, processors, limits)), new("user", description)], "vm_plan", Schema, cancel);
         return Read(json.RootElement);
     }
 
-    private static string Instructions(HostMemory memory, HostDisk disk, int processors) => $"""
+    private static string Instructions(HostMemory memory, HostDisk disk, int processors, VmLimits limits) => $"""
         You plan one Ubuntu Server virtual machine for a learner's practice task. It runs on their own computer.
         Plan for this task only, and be lean: take the least memory, processors and disk that will do the job well.
         A plain server needs 1024 MB. Databases, Java or Docker justify more. Never ask for more just because it is allowed.
-        Limits right now: memoryMb at most {VmPolicy.MemoryCapMb(memory)}, cpus at most {VmPolicy.CpuCap(memory, processors)}, diskGb {VmPolicy.SmallestDiskGb} to {VmPolicy.DiskCapGb(disk)}.
+        Limits right now: memoryMb at most {Math.Max(VmPolicy.SmallestMb, VmPolicy.MemoryCapMb(memory, limits))}, cpus at most {VmPolicy.CpuCap(memory, processors)}, diskGb {VmPolicy.SmallestDiskGb} to {Math.Max(VmPolicy.SmallestDiskGb, VmPolicy.DiskCapGb(disk, limits))}.
         A plain server needs 12 GB of disk. Only databases, container images or large toolchains justify more.
 
         Reply with one JSON object:

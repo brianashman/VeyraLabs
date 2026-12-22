@@ -3,12 +3,12 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { post, request, useApi } from '../lib/api'
 import ConfirmButton from './ConfirmButton'
 import { Toggle } from './settings'
-import { Alert, Button, Section } from './ui'
+import { Alert, Button, Modal, Section } from './ui'
 
 type Status = {
   enabled: boolean; folder: string; imageReady: boolean; imageMb: number
   freeMb: number; totalMb: number; freePercent: number; diskFreeMb: number; diskFreePercent: number
-  minimumFreePercent: number; blocker: string
+  memoryKeepMb: number; diskKeepMb: number; blocker: string; limitWarning: string
 }
 type Created = {
   labName: string; warning: string
@@ -25,6 +25,7 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
   const [created, setCreated] = useState<Created>()
   const [busy, setBusy] = useState('')
   const [failure, setFailure] = useState('')
+  const [warning, setWarning] = useState('')
   useEffect(() => setFolder(status.data?.folder ?? ''), [status.data?.folder])
   const data = status.data
   if (!data) return <Section title="Automatic VMs"><Alert>{status.error}</Alert></Section>
@@ -44,14 +45,28 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
   const save = (enabled: boolean) => run('save', async () => {
     status.setData(await request<Status>('/api/provision', 'PUT', { enabled, folder }))
   })
-  const create = (event: FormEvent) => {
-    event.preventDefault()
+  const build = (overrideLimits: boolean) => {
+    setWarning('')
     setCreated(undefined)
     void run('create', async () => {
-      setCreated(await post<Created>('/api/provision/vms', { description, confirmed: true }))
+      const response = await fetch('/api/provision/vms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description, confirmed: true, overrideLimits }),
+      })
+      const result = await response.json().catch(() => null)
+      // 428: a limit of the learner's would be broken, which only they can allow.
+      if (response.status === 428) return setWarning(result.error)
+      if (!response.ok) throw new Error(result?.error ?? `The request failed (${response.status}).`)
+      setCreated(result as Created)
       setDescription('')
       onCreated()
     })
+  }
+  const create = (event: FormEvent) => {
+    event.preventDefault()
+    if (data.limitWarning) setWarning(data.limitWarning)
+    else build(false)
   }
 
   return (
@@ -60,7 +75,7 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
       <p>{gb(data.diskFreeMb)} free on the VM drive ({data.diskFreePercent}%)</p>
     </>}>
       <Toggle label="Let the AI create lab VMs" checked={data.enabled} onChange={(on) => void save(on)}
-        help={`Describe a task and the AI sizes and sets up a VMware VM for it. VMs are kept small, and none is created while less than ${data.minimumFreePercent}% of memory or disk is free.`} />
+        help={`Describe a task and the AI sizes and sets up a VMware VM for it. VMs are kept small. You are warned if one would leave less than ${gb(data.memoryKeepMb)} of memory or ${gb(data.diskKeepMb)} of disk free; change that under Advanced.`} />
       {data.enabled && (
         <div className="mt-4 space-y-4">
           <div className="flex flex-wrap items-end gap-2">
@@ -93,6 +108,7 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
                 placeholder="A small web server behind a reverse proxy, to practise troubleshooting nginx" />
             </label>
             {data.blocker && <p className="note text-sm [--note:var(--warn)]">{data.blocker}</p>}
+            {!data.blocker && data.limitWarning && <p className="note text-sm [--note:var(--warn)]">{data.limitWarning}</p>}
             <p className="text-sm text-muted">
               The VM is on NAT while Ubuntu installs its packages, then moved to Host-only before it is registered and snapshotted.
             </p>
@@ -102,6 +118,13 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
           </form>
         </div>
       )}
+      <Modal open={!!warning} onClose={() => setWarning('')} title="This VM would break your limits" description={warning}>
+        <p className="text-sm text-muted">This computer may slow down or run short of space. The VM will still be kept small.</p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setWarning('')}>Cancel</Button>
+          <Button variant="danger" onClick={() => build(true)}>Create it anyway</Button>
+        </div>
+      </Modal>
       <div className="mt-3 space-y-2">
         <Alert>{failure}</Alert>
         {created && (

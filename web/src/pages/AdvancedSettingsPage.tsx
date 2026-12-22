@@ -3,6 +3,7 @@ import AiSettingsCard from '../components/AiSettingsCard'
 import { WELCOME_KEY } from '../components/GettingStarted'
 import { Choice, SettingsTabs } from '../components/settings'
 import { Button, Page, Section } from '../components/ui'
+import VmLimitsSection from '../components/VmLimitsSection'
 import { useApi, type SystemStatus } from '../lib/api'
 import { defaults, usePrefs } from '../lib/prefs'
 
@@ -14,6 +15,8 @@ export default function AdvancedSettingsPage() {
   return (
     <Page title="Settings" subtitle="Things you will rarely need to change." actions={<SettingsTabs />}>
       <AiSettingsCard advanced />
+
+      <VmLimitsSection />
 
       <Section title="Terminal history">
         <Choice legend="Lines kept for scrolling back" value={prefs.terminalScrollback} onChange={(terminalScrollback) => set({ terminalScrollback })}

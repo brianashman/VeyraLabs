@@ -6,7 +6,7 @@ using VeyraLabs.Api.Labs.Vmware;
 
 namespace VeyraLabs.Api.Labs.Provisioning;
 
-public sealed record AutoVmSettings(bool Enabled = false, string Folder = "");
+public sealed record AutoVmSettings(bool Enabled = false, string Folder = "", VmLimits? Limits = null);
 
 public sealed record CreatedVm(VmPlan Plan, string LabId, string LabName, string Warning);
 
@@ -33,19 +33,21 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
         }
         catch (Exception e) when (e is JsonException or IOException) { }
         saved ??= new();
-        return saved.Folder.Length > 0 ? saved : saved with { Folder = host.DefaultVmFolder };
+        saved = saved with { Limits = saved.Limits ?? new() };
+        return saved.Folder is { Length: > 0 } ? saved : saved with { Folder = host.DefaultVmFolder };
     }
 
     public AutoVmSettings Save(AutoVmSettings next)
     {
-        next = next with { Folder = (next.Folder ?? "").Trim().Trim('"') };
+        // Saving the switch or the folder leaves the limits as they were.
+        next = next with { Folder = (next.Folder ?? "").Trim().Trim('"'), Limits = (next.Limits ?? Settings().Limits!).Validated() };
         if (next.Folder.Length > 0 && !Path.IsPathFullyQualified(next.Folder)) throw new LabException("Give the full path of a folder.");
         Directory.CreateDirectory(dataDirectory);
         File.WriteAllText(SettingsPath, JsonSerializer.Serialize(next, ProvisionJson.Default.AutoVmSettings));
         return Settings();
     }
 
-    /// <summary>Everything except the AI model that stops a VM being created, or an empty string.</summary>
+    /// <summary>Everything except the AI model and the overridable limits that stops a VM being created, or an empty string.</summary>
     public string Blocker()
     {
         if (!Settings().Enabled) return "Automatic VM creation is switched off.";
@@ -53,7 +55,14 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
         if (host.MissingTool is { } tool) return $"VMware's {tool} was not found. It comes with VMware Workstation.";
         if (!File.Exists(keyPath + ".pub")) return "Create the lab SSH key first (step 1 above).";
         if (!image.Ready) return "Download the Ubuntu image first.";
-        return VmPolicy.MemoryProblem(host.Memory()) ?? VmPolicy.DiskProblem(host.Disk(Settings().Folder)) ?? "";
+        return VmPolicy.CannotFit(host.Memory(), host.Disk(Settings().Folder)) ?? "";
+    }
+
+    /// <summary>The limits a VM would break right now, which the learner may override. Empty when none.</summary>
+    public string LimitWarning()
+    {
+        var settings = Settings();
+        return VmPolicy.LimitWarning(host.Memory(), host.Disk(settings.Folder), settings.Limits!) ?? "";
     }
 
     public async Task DownloadImageAsync(CancellationToken cancel)
@@ -62,20 +71,22 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
         await image.DownloadAsync(percent => labs.Activity.Step($"Downloading Ubuntu's server image: {percent}%."), cancel);
     }
 
-    public async Task<CreatedVm> CreateAsync(string description, CancellationToken cancel)
+    public async Task<CreatedVm> CreateAsync(string description, CancellationToken cancel, bool overrideLimits = false)
     {
         description = (description ?? "").Trim();
         if (description.Length is 0 or > 1000) throw new LabException("Describe what the VM is for in up to 1000 characters.");
         if (Blocker() is { Length: > 0 } blocker) throw new LabException(blocker, 409);
+        if (!overrideLimits && LimitWarning() is { Length: > 0 } broken) throw new LabException(broken, VmPolicy.LimitStatus);
 
         VmPlan plan;
         LabRecord lab;
         using (labs.Activity.Begin("Asking the AI model what this VM needs."))
         {
-            var folder = Settings().Folder;
-            var request = await planner.PlanAsync(description, host.Memory(), host.Disk(folder), host.Processors, cancel);
+            var settings = Settings();
+            var (folder, limits) = (settings.Folder, settings.Limits!);
+            var request = await planner.PlanAsync(description, host.Memory(), host.Disk(folder), host.Processors, limits, cancel);
             // Loading the model takes memory too, so what is free is measured again after it has answered.
-            plan = VmPolicy.Apply(request, host.Memory(), host.Disk(folder), host.Processors);
+            plan = VmPolicy.Apply(request, host.Memory(), host.Disk(folder), host.Processors, limits, overrideLimits);
             (plan, lab) = await BuildAsync(plan, cancel);
         }
 

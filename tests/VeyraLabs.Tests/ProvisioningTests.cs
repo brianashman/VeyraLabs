@@ -47,15 +47,25 @@ public sealed class ProvisioningTests : IDisposable
     [Theory]
     [InlineData(70, 4096)]
     [InlineData(50, 3072)]
-    [InlineData(35, 2048)]
+    [InlineData(28, 2048)]
     public void VmsStaySmallUnlessPlentyIsFree(int freePercent, int cap) =>
-        Assert.Equal(cap, VmPolicy.Apply(Greedy, Memory(freePercent), RoomyDisk, 24).MemoryMb);
+        Assert.Equal(cap, VmPolicy.Apply(Greedy, Memory(freePercent), RoomyDisk, 24, new()).MemoryMb);
 
     [Fact]
-    public void NothingIsPlannedBelowThirtyPercentFree()
+    public void TheLargerOfTheFixedSizeAndTheShareStaysFree()
     {
-        Assert.Contains("29% of this computer's memory", Assert.Throws<LabException>(() => VmPolicy.Apply(Greedy, Memory(29) with { FreeMb = 9600 }, RoomyDisk, 8)).Message);
-        Assert.Contains("of the drive", Assert.Throws<LabException>(() => VmPolicy.Apply(Greedy, Memory(70), new(1000_000, 299_000), 8)).Message);
+        var limits = new VmLimits();
+        // 32 GB keeps 15% (4.8 GB); 16 GB keeps the 4 GB floor.
+        Assert.Equal(4915, limits.MemoryKeepMb(new(32768, 0)));
+        Assert.Equal(4096, limits.MemoryKeepMb(new(16384, 0)));
+        Assert.Equal(1792, VmPolicy.MemoryCapMb(new(32768, 4915 + 1900), limits));
+        Assert.Contains("of memory free", VmPolicy.LimitWarning(new(32768, 4915 + 1023), RoomyDisk, limits));
+        Assert.Null(VmPolicy.LimitWarning(new(32768, 4915 + 1024), RoomyDisk, limits));
+        // 1 TB keeps 10%; 200 GB keeps the 50 GB floor. The VM's full disk has to fit above that.
+        Assert.Equal(102400, limits.DiskKeepMb(new(1_024_000, 0)));
+        Assert.Equal(51200, limits.DiskKeepMb(new(204_800, 0)));
+        Assert.Contains("drive", VmPolicy.LimitWarning(Memory(70), new(204_800, 51200 + 11 * 1024), limits));
+        Assert.Equal(15, VmPolicy.DiskCapGb(new(204_800, 51200 + 15 * 1024), limits));
     }
 
     [Theory]
@@ -63,7 +73,18 @@ public sealed class ProvisioningTests : IDisposable
     [InlineData(500_000, 30)]
     [InlineData(350_000, 20)]
     public void DisksStaySmallUnlessPlentyIsFree(long freeMb, int cap) =>
-        Assert.Equal(cap, VmPolicy.Apply(Greedy, Memory(70), new(1_000_000, freeMb), 8).DiskGb);
+        Assert.Equal(cap, VmPolicy.Apply(Greedy, Memory(70), new(1_000_000, freeMb), 8, new()).DiskGb);
+
+    [Fact]
+    public void LimitsSurviveSavingTheSwitchAndOlderSettingsGetTheDefaults()
+    {
+        File.WriteAllText(Path.Combine(_root, "auto-vm.json"), """{"enabled":true,"folder":""}""");
+        Assert.Equal(new VmLimits(), _provisioner.Settings().Limits);
+        _provisioner.Save(new(true, "", new VmLimits(MemoryKeepGb: 6)));
+        _provisioner.Save(new(false, ""));
+        Assert.Equal(6, _provisioner.Settings().Limits!.MemoryKeepGb);
+        Assert.Throws<LabException>(() => _provisioner.Save(new(true, "", new VmLimits(MemoryKeepGb: 0))));
+    }
 
     [Fact]
     public async Task CreatesRegistersAndSnapshotsAVm()
@@ -107,12 +128,27 @@ public sealed class ProvisioningTests : IDisposable
     public async Task LowMemoryRefusesBeforeTheModelIsAsked()
     {
         await _provisioner.DownloadImageAsync(CancellationToken.None);
-        _host.FreeMb = 4000;
+        _host.FreeMb = 5000;
 
-        await Assert.ThrowsAsync<LabException>(() => _provisioner.CreateAsync("anything", CancellationToken.None));
+        var error = await Assert.ThrowsAsync<LabException>(() => _provisioner.CreateAsync("anything", CancellationToken.None));
 
+        Assert.Equal(VmPolicy.LimitStatus, error.Status);
         Assert.Empty(_model.Requests);
         Assert.Empty(_vm.Starts);
+    }
+
+    [Fact]
+    public async Task TheLearnerCanOverrideALimitButNotWhatCannotFit()
+    {
+        await _provisioner.DownloadImageAsync(CancellationToken.None);
+        Plan(memoryMb: 8192);
+        _host.FreeMb = 5000;
+        var created = await _provisioner.CreateAsync("a server", CancellationToken.None, overrideLimits: true);
+        Assert.Equal(2048, created.Plan.MemoryMb);
+
+        _host.FreeMb = 1400;
+        var error = await Assert.ThrowsAsync<LabException>(() => _provisioner.CreateAsync("a server", CancellationToken.None, overrideLimits: true));
+        Assert.Equal(409, error.Status);
     }
 
     [Fact]

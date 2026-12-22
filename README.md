@@ -71,8 +71,10 @@ In **Settings**, switch on **Automatic VMs**, download Ubuntu's server image onc
 the VM is for. The local model chooses its size, packages, extra accounts and folders; without a model the feature
 is unavailable. The app builds it, sets it up on NAT, moves it to host-only, registers it and takes its baseline.
 
-The app holds the model to these limits: nothing is created while less than 30% of memory, or of the drive for
-VMs, is free; VMs stay small unless plenty is free; packages come from a fixed list; the model writes no commands.
+The app, not the model, holds each VM to your limits: 4 GB or 15% of memory (whichever is larger) stays free once
+it is running, and 50 GB or 10% of the drive once its disk is full. Change the numbers under **Settings → Advanced**.
+A VM that would break one is only created if you confirm a warning, and one that cannot fit is refused. VMs stay
+small unless plenty is free, packages come from a fixed list, and the model writes no commands.
 
 ## Security
 

@@ -6,9 +6,9 @@ using VeyraLabs.Api.Labs.Vmware;
 namespace VeyraLabs.Api.Labs.Provisioning;
 
 public sealed record ProvisionStatus(bool Enabled, string Folder, bool ImageReady, int ImageMb, long FreeMb, long TotalMb,
-    int FreePercent, long DiskFreeMb, int DiskFreePercent, int MinimumFreePercent, string Blocker);
+    int FreePercent, long DiskFreeMb, int DiskFreePercent, long MemoryKeepMb, long DiskKeepMb, VmLimits Limits, string Blocker, string LimitWarning);
 
-public sealed record ProvisionRequest(string Description, bool Confirmed = false);
+public sealed record ProvisionRequest(string Description, bool Confirmed = false, bool OverrideLimits = false);
 
 [JsonSerializable(typeof(AutoVmSettings))]
 [JsonSerializable(typeof(ProvisionStatus))]
@@ -46,7 +46,7 @@ public static class ProvisionApi
         });
         // Not tied to the request: closing the page must not leave a VM half built.
         api.MapPost("/provision/vms", (ProvisionRequest r, Provisioner vms) => r.Confirmed
-            ? vms.CreateAsync(r.Description, CancellationToken.None)
+            ? vms.CreateAsync(r.Description, CancellationToken.None, r.OverrideLimits)
             : throw new LabException("Creating a VM needs your explicit approval."));
     }
 
@@ -65,6 +65,6 @@ public static class ProvisionApi
             catch (LabException e) { blocker = $"Automatic VM creation needs the AI model. {e.Message}"; }
         }
         return new(settings.Enabled, settings.Folder, vms.Image.Ready, UbuntuImage.ApproximateMb, memory.FreeMb, memory.TotalMb,
-            memory.FreePercent, disk.FreeMb, disk.FreePercent, VmPolicy.MinimumFreePercent, blocker);
+            memory.FreePercent, disk.FreeMb, disk.FreePercent, settings.Limits!.MemoryKeepMb(memory), settings.Limits.DiskKeepMb(disk), settings.Limits, blocker, vms.LimitWarning());
     }
 }
