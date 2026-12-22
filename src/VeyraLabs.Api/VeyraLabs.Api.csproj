@@ -26,6 +26,11 @@
            Text="VeyraLabs needs a Veyra checkout with src/Veyra.Labs at '$(VeyraRoot)'. Get https://github.com/brianashman/veyra (branch feat/phase-1) or set the VeyraRoot property." />
   </Target>
 
+  <!-- The license and the notices its terms require go wherever a build goes. -->
+  <ItemGroup>
+    <None Include="..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageReference Include="SSH.NET" Version="2026.0.1" />

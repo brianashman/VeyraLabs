@@ -130,13 +130,13 @@ the API sends or receives has to be listed in a `JsonSerializerContext`. In the 
 its read-only checks, and starting and shutting it down have been run. Lab terminals, exercises on a VM and automatic
 VM creation have not.
 
-## Credits
+## License and credits
 
-Some command questions adapt tasks and commands from [tldr-pages](https://github.com/tldr-pages/tldr), by the
-tldr-pages team and contributors, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the header of
-`src/VeyraLabs.Api/Questions/commands.txt`. Review scheduling follows
-[py-fsrs](https://github.com/open-spaced-repetition/py-fsrs) (MIT). Port questions use the
-[IANA port registry](https://www.iana.org/assignments/service-names-port-numbers) (CC0 1.0).
+VeyraLabs is under the [MIT License](LICENSE), except `src/VeyraLabs.Api/Questions/commands.txt`, which adapts
+[tldr-pages](https://github.com/tldr-pages/tldr) and stays under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Port questions use the IANA port registry, review scheduling
+follows py-fsrs, and investigations use MITRE ATT&CK technique names, (c) The MITRE Corporation.
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) has these and the fonts and packages, with their terms.
 
 ## Security
 
