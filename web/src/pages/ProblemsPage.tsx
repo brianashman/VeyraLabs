@@ -1,11 +1,12 @@
 import { Check, Loader2 } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import ConfirmButton from '../components/ConfirmButton'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
-import { difficultyName, post, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
+import { difficultyName, post, request, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
 
 export default function ProblemsPage() {
-  const { data, error } = useApi<Exercise[]>('/api/exercises')
+  const { data, error, reload } = useApi<Exercise[]>('/api/exercises')
   const { data: labs } = useApi<Lab[]>('/api/labs')
   const [level, setLevel] = useState(0)
   const [chosen, setChosen] = useState<Exercise>()
@@ -14,6 +15,15 @@ export default function ProblemsPage() {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
   const navigate = useNavigate()
+  // Create links here with ?start=id to open the new exercise straight away.
+  const [search, setSearch] = useSearchParams()
+  const wanted = search.get('start')
+  useEffect(() => {
+    const exercise = data?.find((e) => e.id === wanted)
+    if (!exercise) return
+    setChosen(exercise)
+    setSearch({}, { replace: true })
+  }, [data, wanted, setSearch])
   if (!data) return <Loading error={error} />
 
   const lab = labs?.find((l) => l.id === labId)
@@ -64,14 +74,24 @@ export default function ProblemsPage() {
                       <span>{exercise.category}</span>
                       <Difficulty level={exercise.difficulty} />
                       <span>About {exercise.estimatedMinutes} minutes</span>
+                      {exercise.custom && <span className="font-semibold">Made by you</span>}
                       {exercise.solved && <span className="inline-flex items-center gap-1 font-semibold text-good"><Check size={14} strokeWidth={3} aria-hidden /> Solved · best {exercise.bestScore}</span>}
                     </p>
                     <p className="reading mt-3">{exercise.ticket}</p>
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                       <p className="text-sm text-muted"><span className="font-semibold">You should know:</span> {exercise.prerequisites.join(', ')}</p>
-                      <Button variant={exercise.solved ? 'secondary' : 'primary'} onClick={() => open(exercise)}>
-                        {exercise.attempts ? 'Try again' : 'Take this ticket'}
-                      </Button>
+                      <div className="flex flex-wrap gap-2">
+                        {exercise.custom && (
+                          <ConfirmButton variant="ghost" title="Remove this exercise?" confirm="Remove"
+                            description="It leaves Problems. Your history with it is kept, and its Create session can put it back."
+                            action={async () => { await request(`/api/exercises/${exercise.id}`, 'DELETE'); reload() }}>
+                            Remove
+                          </ConfirmButton>
+                        )}
+                        <Button variant={exercise.solved ? 'secondary' : 'primary'} onClick={() => open(exercise)}>
+                          {exercise.attempts ? 'Try again' : 'Take this ticket'}
+                        </Button>
+                      </div>
                     </div>
                   </article>
                 </li>

@@ -56,23 +56,23 @@ public static class FaultCatalog
             "Ask systemd what state veyra-inventory is in.",
             "Start veyra-inventory with systemctl.",
             "The service had been stopped and was never started again.",
-            ["stopped", "systemctl start", "not running"]),
+            ["service is stopped", "service was stopped", "left stopped", "systemctl start"]),
         new(StaleDatabaseAddress, "Database name points at an old address", "/etc/hosts maps the database name to a stale address, so health checks return errors",
             2, "Networking", ["name-resolution", "networking", "log-analysis"],
             "Check how a hostname actually resolves on a Linux host",
-            "The warehouse dashboard shows the inventory API as unhealthy. The database team says their side is fine: the database is served locally on this host.",
+            "The warehouse dashboard shows the inventory API as unhealthy. The database team says their side is fine.",
             "The journal names a host the service cannot reach. Find out what address that name turns into on this machine.",
             "Point db.veyra.internal at 127.0.0.1 in /etc/hosts.",
             "A stale /etc/hosts entry mapped db.veyra.internal to {stale}. /etc/hosts is consulted before DNS, so the service connected to the wrong place.",
-            ["/etc/hosts", "hosts file", "stale", "resolve", "dns entry"]),
+            ["/etc/hosts", "hosts file", "stale address", "stale entry", "name resolution", "dns entry"]),
         new(WrongDatabaseName, "Wrong database host in the settings", "the settings file names a database host that does not exist",
             2, "Service troubleshooting", ["name-resolution", "log-analysis"],
             "Trace a failing dependency back to the setting that names it",
-            "Since a configuration change, the inventory API reports errors. The database is served locally on this host and its own name is db.veyra.internal.",
+            "Since a configuration change, the inventory API reports errors.",
             "The journal names the host the service is trying to reach. Is it the name you expect, and where does that name come from?",
             "Set DB_HOST=db.veyra.internal in /etc/veyralab/inventory.conf and restart the service.",
             "DB_HOST in the settings file named {wrongName}, which does not resolve, so the service could not reach its database.",
-            ["db_host", "hostname", "inventory.conf", "typo", "{wrongName}"]),
+            ["db_host", "wrong hostname", "wrong host name", "inventory.conf", "typo"]),
         new(WrongPort, "Listening on the wrong port", "the settings file has the wrong port, so nothing answers where monitoring looks",
             2, "Networking", ["networking", "systemd", "log-analysis"],
             "Find where a service is really listening",
@@ -80,7 +80,7 @@ public static class FaultCatalog
             "Find out which ports are actually listening on this machine and compare with what monitoring expects.",
             "Set PORT={port} in /etc/veyralab/inventory.conf and restart the service.",
             "PORT in the settings file was {wrongPort} rather than {port}, so the service listened where nobody was looking.",
-            ["wrong port", "port=", "listening on", "inventory.conf", "{wrongPort}"]),
+            ["wrong port", "port=", "port number", "inventory.conf"]),
         new(ProgramUnreadable, "Service cannot read its own program", "the program file is locked to root, so the service user cannot run it",
             2, "Linux administration", ["linux-permissions", "systemd", "log-analysis"],
             "Read a startup failure that happens before the application runs",
@@ -119,7 +119,7 @@ public static class FaultCatalog
     }
 
     public static bool GivesAway(string text, IEnumerable<Fault> faults) =>
-        faults.SelectMany(f => f.Gives).Append("root cause").Any(word => !word.StartsWith('{') && text.Contains(word, StringComparison.OrdinalIgnoreCase));
+        faults.SelectMany(f => f.Gives).Append("root cause").Any(word => text.Contains(word, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Builds a complete definition in the shared exercise format from a title, a ticket and chosen faults.</summary>
     public static ExerciseDefinition Compose(string id, string title, string story, Fault[] faults)
@@ -167,6 +167,7 @@ public static class FaultCatalog
             Difficulty = difficulty,
             EstimatedMinutes = 5 + 5 * difficulty,
             Ticket = story.Replace("{", "(").Replace("}", ")").Trim() +
+                     $" The database runs on this server under the name {LabService.DbHost}." +
                      " When you are done, http://127.0.0.1:{port}/health must return 200, the service must survive a reboot and nothing may be left less secure than it should be." +
                      " Then explain what you found.",
             LearningObjectives = faults.Select(f => f.Objective).ToArray(),

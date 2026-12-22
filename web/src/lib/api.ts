@@ -16,7 +16,7 @@ export type Attempt = {
 export type Review = { verdict: string; causeScore: number; strengths: string; gaps: string; nextStep: string; model: string }
 export type Exercise = {
   id: string; title: string; category: string; difficulty: number; estimatedMinutes: number; ticket: string
-  prerequisites: string[]; attempts: number; solved: boolean; bestScore: number | null
+  prerequisites: string[]; attempts: number; solved: boolean; bestScore: number | null; custom: boolean
 }
 export type Skill = { skill: string; proficiency: number; attempts: number; resolved: number; hints: number; lastPracticed: string | null }
 export type Dashboard = {

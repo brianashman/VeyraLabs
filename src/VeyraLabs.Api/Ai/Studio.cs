@@ -250,7 +250,9 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
 
         // The application states the address and the success condition itself, so the model's versions are dropped.
         var story = string.Join(' ', Sentences().Split(Text("ticket", 700)).Where(s => s.Length > 0 && !Address().IsMatch(s)));
-        if (story.Length == 0 || FaultCatalog.GivesAway(story, faults)) story = string.Join(' ', faults.Select(f => f.Symptom));
+        // Several symptoms side by side tend to contradict each other, so a combined fallback stays general.
+        if (story.Length == 0 || FaultCatalog.GivesAway(story, faults))
+            story = faults.Length == 1 ? faults[0].Symptom : "Several people report trouble with the inventory API since the last round of changes on this server.";
         return (reply, new Draft(title, story, faults.Select(f => f.Id).ToArray()));
     }
 

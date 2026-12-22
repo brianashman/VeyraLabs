@@ -1,6 +1,7 @@
 import { CheckCircle2, Loader2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { post, request, useApi } from '../lib/api'
+import ModelAbilities from './ModelAbilities'
 import { Alert, Button, Section } from './ui'
 
 type Settings = { endpoint: string; model: string; temperature: number; maxTokens: number; timeoutSeconds: number; hasApiKey: boolean }
@@ -94,6 +95,7 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
         <Button type="submit" className="justify-self-start" disabled={!!busy}>Save</Button>
       </form>
       <div className="mt-3 space-y-2">
+        {!advanced && saved.data && <ModelAbilities key={`${saved.data.endpoint}|${saved.data.model}`} model={saved.data.model} />}
         <Alert>{failure}</Alert>
         {notice && <p role="status" className="flex items-center gap-2 text-sm text-good"><CheckCircle2 size={16} /> {notice}</p>}
       </div>

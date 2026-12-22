@@ -86,7 +86,7 @@ public sealed class StudioTests : IDisposable
         var drafted = (await (await Send(session.Id, "something about networking")).Content.ReadFromJsonAsync<SessionView>())!;
         var draft = drafted.Messages[^1].Draft!;
         Assert.Equal("Orders stopped loading", drafted.Title);
-        Assert.StartsWith("Staff say orders stopped loading. When you are done, http://127.0.0.1:", draft.Ticket);
+        Assert.StartsWith("Staff say orders stopped loading. The database runs on this server under the name db.veyra.internal. When you are done, http://127.0.0.1:", draft.Ticket);
         Assert.DoesNotContain("10.0.0.5", draft.Ticket);
         Assert.Equal(["Listening on the wrong port"], draft.Faults);
         Assert.Equal("", draft.ExerciseId);

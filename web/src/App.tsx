@@ -5,6 +5,7 @@ import { cn } from './components/ui'
 import AdvancedSettingsPage from './pages/AdvancedSettingsPage'
 import AppearancePage from './pages/AppearancePage'
 import AttemptPage from './pages/AttemptPage'
+import CreatePage from './pages/CreatePage'
 import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
 import ProblemsPage from './pages/ProblemsPage'
@@ -15,6 +16,7 @@ import SkillsPage from './pages/SkillsPage'
 const sections = [
   { to: '/', label: 'Today' },
   { to: '/problems', label: 'Problems' },
+  { to: '/create', label: 'Create' },
   { to: '/skills', label: 'Skills' },
   { to: '/history', label: 'History' },
   { to: '/settings', label: 'Settings' },
@@ -48,6 +50,8 @@ export default function App() {
         <Routes location={location}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/problems" element={<ProblemsPage />} />
+          <Route path="/create" element={<CreatePage />} />
+          <Route path="/create/:id" element={<CreatePage />} />
           <Route path="/attempts/:id" element={<AttemptPage />} />
           <Route path="/skills" element={<SkillsPage />} />
           <Route path="/history" element={<HistoryPage />} />
