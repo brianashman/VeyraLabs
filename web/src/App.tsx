@@ -1,11 +1,12 @@
 import { Fragment, lazy, Suspense, useEffect } from 'react'
-import { NavLink, Route, Routes, useLocation } from 'react-router'
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
 import LabLock from './components/LabLock'
 import ModelPicker from './components/ModelPicker'
 import NavMenu from './components/NavMenu'
 import RestartNotice from './components/RestartNotice'
+import SystemSwitch from './components/SystemSwitch'
 import VmSwitch from './components/VmSwitch'
 import LabPartner from './components/partner/LabPartner'
 import { cn, Loading } from './components/ui'
@@ -13,6 +14,7 @@ import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
 import ProblemsPage from './pages/ProblemsPage'
 import SkillsPage from './pages/SkillsPage'
+import { sections, within } from './lib/menus'
 import { jumpToTop, useLinkedSection, useSmoothScrolling } from './lib/scroll'
 
 // The larger pages load when first opened, so the everyday ones start sooner.
@@ -23,16 +25,6 @@ const CreatePage = lazy(() => import('./pages/CreatePage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const SandboxPage = lazy(() => import('./pages/SandboxPage'))
 
-// Only sections that work are listed. Questions, Projects and Learning arrive with their milestones.
-const sections = [
-  { to: '/', label: 'Today' },
-  { to: '/problems', label: 'Problems' },
-  { to: '/create', label: 'Create' },
-  { to: '/skills', label: 'Skills' },
-  { to: '/history', label: 'History' },
-  { to: '/settings', label: 'Settings' },
-] as const
-
 export default function App() {
   const location = useLocation()
   useSmoothScrolling()
@@ -40,28 +32,33 @@ export default function App() {
   const page = location.pathname.startsWith('/create') ? '/create' : location.pathname
   useEffect(() => {
     jumpToTop()
-    const section = sections.find((s) => s.to !== '/' && page.startsWith(s.to))?.label
+    const section = sections.find((s) => s.to !== '/' && within(s, page))?.label
     document.title = section ? `${section} · VeyraLabs` : 'VeyraLabs'
   }, [page])
   useLinkedSection()
   return (
     <div className="flex min-h-screen flex-col [--masthead:3.5rem]">
       <a href="#main" className="sr-only z-50 bg-accent px-3 py-2 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
-      <header id="masthead" className="flex min-h-(--masthead) flex-wrap items-stretch gap-x-8 border-b border-line bg-surface px-5 sm:px-8">
+      <header id="masthead" className="flex min-h-(--masthead) flex-wrap items-stretch gap-x-6 border-b border-line bg-surface px-5 sm:px-8">
         <NavLink to="/" className="flex h-(--masthead) items-center gap-2.5" aria-label="VeyraLabs, today">
           <img src="/favicon.svg" alt="" className="h-6 w-6" />
-          <span className="font-serif text-lg font-bold">VeyraLabs</span>
+          <span className="hidden font-serif text-lg font-bold sm:inline">VeyraLabs</span>
         </NavLink>
+        <SystemSwitch />
         <nav aria-label="Main" className="tabs order-last flex h-11 w-full min-w-0 items-stretch sm:order-none sm:w-auto overflow-x-auto text-[0.9rem] sm:h-(--masthead) sm:text-base">
-          {sections.map(({ to, label }) => (
-            <Fragment key={to}>
-              <NavLink to={to} end={to === '/'}
-                className={({ isActive }) => cn('flex items-center font-semibold whitespace-nowrap', isActive ? 'text-ink' : 'text-muted hover:text-ink')}>
-                {label}
-              </NavLink>
-              <NavMenu section={label} />
-            </Fragment>
-          ))}
+          {sections.map((section) => {
+            const here = within(section, location.pathname)
+            return (
+              <Fragment key={section.label}>
+                {section.label === 'Settings' && <span aria-hidden className="mr-3 h-5 w-px shrink-0 self-center bg-line sm:mr-5" />}
+                <Link to={section.to} aria-current={here ? 'page' : undefined}
+                  className={cn('flex items-center font-semibold whitespace-nowrap', here ? 'text-ink' : 'text-muted hover:text-ink')}>
+                  {section.label}
+                </Link>
+                <NavMenu section={section} />
+              </Fragment>
+            )
+          })}
         </nav>
         <div className="ml-auto flex items-stretch gap-5">
           <ModelPicker header />

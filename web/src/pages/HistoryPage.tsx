@@ -4,6 +4,7 @@ import AnsweredQuestions from '../components/AnsweredQuestions'
 import AttemptDetails from '../components/AttemptDetails'
 import RestoreButton from '../components/RestoreButton'
 import SaveControls from '../components/SaveControls'
+import SectionTabs from '../components/SectionTabs'
 import SessionControls from '../components/SessionControls'
 import { Button, Difficulty, Loading, Page, Section, cn } from '../components/ui'
 import { useApi, type Attempt } from '../lib/api'
@@ -33,6 +34,7 @@ export default function HistoryPage() {
           </select>
         </label>
       )}>
+      <SectionTabs set="Progress" />
       {all.length === 0 && <p className="text-muted">No attempts yet. <Link to="/problems" className="link">Take your first ticket</Link>.</p>}
       {all.length > 0 && data.length === 0 && (
         <p className="text-muted" role="status">Nothing in that time. <Button variant="ghost" size="sm" onClick={() => setRange('')}>Show everything</Button></p>

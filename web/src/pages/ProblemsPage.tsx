@@ -7,7 +7,8 @@ import { Fold, Hint } from '../components/disclosure'
 import Investigations from '../components/Investigations'
 import ProblemSearch from '../components/ProblemSearch'
 import Questions from '../components/Questions'
-import { Alert, Button, Difficulty, Loading, Modal, Page, Section, cn } from '../components/ui'
+import SectionTabs from '../components/SectionTabs'
+import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
 import { difficultyName, post, request, skillName, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
 
 export default function ProblemsPage() {
@@ -103,14 +104,7 @@ export default function ProblemsPage() {
       actions={
         !asking && <AddProblem added={refresh} />
       }>
-      <nav aria-label="Problems" className="tabs mb-7 flex h-9 gap-6 border-b border-line">
-        {[['Tickets', ''], ['Questions', 'questions']].map(([label, view]) => (
-          <Link key={label} to={view ? `?view=${view}` : '/problems'} aria-current={(view === 'questions') === asking ? 'page' : undefined}
-            className={cn('flex items-center font-semibold', (view === 'questions') === asking ? 'text-ink' : 'text-muted hover:text-ink')}>
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <SectionTabs set="Problems" />
       {asking ? <Questions /> : <>
       <div className="mb-7 space-y-3">
         <ProblemSearch found={setFound} />
