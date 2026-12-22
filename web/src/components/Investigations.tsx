@@ -7,7 +7,7 @@ import DeleteProblem from './DeleteProblem'
 import { Fold } from './disclosure'
 import { Alert, Button, Difficulty, Section } from './ui'
 
-/** The log investigations on the Problems page. Without Veyra they are shown greyed out, with how to turn them on. */
+/** The log investigations on the SOC page. Without Veyra they are shown greyed out, with how to turn them on. */
 export default function Investigations({ deleted, remove, shown }:
   { deleted: string[]; remove: (id: string) => Promise<void>; shown: (i: { id: string; difficulty: number; estimatedMinutes: number }) => boolean }) {
   const { data, error } = useApi<InvestigationList>('/api/investigations')

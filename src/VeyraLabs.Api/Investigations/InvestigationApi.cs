@@ -8,6 +8,7 @@ public static class InvestigationApi
         services.AddSingleton<IInvestigationSource, VeyraAdapter>();
         services.AddSingleton<InvestigationService>();
         services.AddSingleton<Soc.SocService>();
+        services.AddSingleton<Soc.SocAssistant>();
     }
 
     public static void MapInvestigations(this RouteGroupBuilder api)

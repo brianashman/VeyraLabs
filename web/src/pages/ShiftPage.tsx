@@ -1,6 +1,7 @@
 import { Loader2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import AskModel from '../components/AskModel'
 import CaseDebrief from '../components/CaseDebrief'
 import LogExplorer from '../components/LogExplorer'
 import SessionControls from '../components/SessionControls'
@@ -9,7 +10,7 @@ import { Celebration } from '../components/visuals'
 import { post, request, useApi, type Attempt } from '../lib/api'
 import { stamp, type LogEvent } from '../lib/investigation'
 import { usePrefs } from '../lib/prefs'
-import { saved, workOf, type CaseSheet, type Alert as QueueAlert, type Sheet, type Shift, type Verdict, type Work } from '../lib/soc'
+import { optionsOf, saved, workOf, type CaseSheet, type Alert as QueueAlert, type Sheet, type Shift, type Verdict, type Work } from '../lib/soc'
 import { Timer, worksheetWidths } from './AttemptPage'
 
 const said: Record<Verdict, string> = { '': 'Open', escalate: 'Escalated', close: 'Closed' }
@@ -35,8 +36,10 @@ function Loaded(props: { attempt: Attempt; onChanged: (next: Attempt) => void; r
   return <Open shift={data} {...props} />
 }
 
-function Open({ shift, attempt, onChanged, reload }:
+function Open({ shift: loaded, attempt, onChanged, reload }:
   { shift: Shift; attempt: Attempt; onChanged: (next: Attempt) => void; reload: () => void }) {
+  // Replaced when a hint is taken. The learner's own work is held separately.
+  const [shift, setShift] = useState(loaded)
   const url = `/api/soc/shifts/${attempt.id}`
   const active = attempt.status === 'active'
   const [work, setWork] = useState<Work>(() => workOf(shift))
@@ -98,6 +101,11 @@ function Open({ shift, attempt, onChanged, reload }:
     catch (e) { setFailure((e as Error).message) }
     finally { setBusy('') }
   }
+  const hint = () => run('hint', async () => {
+    await flush()
+    setShift(await post<Shift>(`${url}/hints`, { alertId: alert.id }))
+    reload()
+  })
   const submit = () => run('submit', async () => {
     await flush()
     if (pending.current) throw new Error('Your work could not be saved, so nothing was submitted.')
@@ -107,7 +115,7 @@ function Open({ shift, attempt, onChanged, reload }:
     if (next.debrief?.card.resolved) setCelebrate(true)
   })
   const again = () => run('again', async () => {
-    const next = await post<Attempt>('/api/soc/shifts', {})
+    const next = await post<Attempt>('/api/soc/shifts', { options: optionsOf(prefs) })
     navigate(`/attempts/${next.id}`)
   })
 
@@ -129,6 +137,8 @@ function Open({ shift, attempt, onChanged, reload }:
           </p>
         )}
 
+        {shift.story && <p className="reading mt-3 text-muted italic">{shift.story}</p>}
+
         <CaseDebrief attempt={attempt} fresh={graded} onChanged={onChanged} reload={reload} />
 
         <h2 className="mt-6 flex items-baseline justify-between border-b border-ink pb-1 font-serif text-lg font-semibold">
@@ -145,8 +155,15 @@ function Open({ shift, attempt, onChanged, reload }:
           <h2 className="font-serif text-lg leading-snug font-semibold">{alert.id}. {alert.title}</h2>
           <p className="mt-1 text-sm text-muted">{alert.severity} severity · {company.organization} ({company.domain}) · {alert.host} · {stamp(alert.time)} UTC</p>
           <p className="reading mt-2">{alert.summary}</p>
-          <p className="mt-1 text-sm text-muted">The rule looks for: {alert.looks}</p>
-          <Button size="sm" variant="ghost" className="px-0" onClick={() => setShown((n) => n + 1)}>Show these records in the logs</Button>
+          {alert.looks && <p className="mt-1 text-sm text-muted">The rule looks for: {alert.looks}</p>}
+          {alert.search && <Button size="sm" variant="ghost" className="px-0" onClick={() => setShown((n) => n + 1)}>Show these records in the logs</Button>}
+          {alert.hints.map((h) => <p key={h} className="note appear mt-1.5 text-sm [--note:var(--accent)]">{h}</p>)}
+          {active && alert.hints.length < alert.hintCount && (
+            <div>
+              <Button size="sm" variant="ghost" className="px-0" disabled={!!busy} onClick={hint}>{alert.hints.length ? 'Another hint' : 'Hint'} (10 points)</Button>
+            </div>
+          )}
+          {active && prefs.socAi && <AskModel key={alert.id} url={`${url}/alerts/${alert.id}/explain`} label="Explain this kind of alert" />}
           {active && (
             <>
               <div role="group" aria-label="Verdict" className="mt-2 flex flex-wrap gap-2">
@@ -178,6 +195,7 @@ function Open({ shift, attempt, onChanged, reload }:
             <p className="text-sm text-muted">
               {open ? `Decide the ${open} open ${open === 1 ? 'alert' : 'alerts'} first.` : 'At least 20 characters.'}
             </p>
+            {prefs.socAi && <AskModel url={`${url}/report-check`} body={() => { void flush(); return { explanation } }} label="Ask my model to review the handover" />}
             <Button className="mt-2" disabled={!!busy || open > 0 || explanation.trim().length < 20} onClick={submit}>
               {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Grading…</> : 'Submit the shift'}
             </Button>
@@ -206,7 +224,8 @@ function Open({ shift, attempt, onChanged, reload }:
         </p>
         <div className="min-h-0 flex-1">
           <LogExplorer key={`${alert.id}.${shown}`} url={`${url}/cases/${company.id}/logs`} sources={company.sources} hosts={company.hosts}
-            initial={{ eventId: alert.search.eventId ? String(alert.search.eventId) : '', text: alert.search.text }}
+            explain={{ attemptId: attempt.id, caseId: company.id }}
+            initial={alert.search ? { eventId: alert.search.eventId ? String(alert.search.eventId) : '', text: alert.search.text } : undefined}
             actions={active ? (event) => sheet.timeline.some((p) => p.pin.record === event.id)
               ? <Button size="sm" variant="secondary" className="mt-2" onClick={() => unpin(event.id)}>Remove from the timeline</Button>
               : <Button size="sm" variant="secondary" className="mt-2" onClick={() => pin(event)}>Add to the timeline</Button>

@@ -553,11 +553,15 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     private AttemptView InvestigationView(AttemptRecord a, InvestigationKind kind)
     {
         var file = cases?.Find(a.Id);
+        // A shift has its hints on alerts rather than on questions.
+        var shift = kind == InvestigationKind.Shift ? cases?.FindShift(a.Id) : null;
         var hints = store.Hints(a.Id).OrderBy(h => h.RequestedAt).Select((h, i) =>
         {
             var question = h.Level / 10 - 1;
-            var text = file?.Questions.ElementAtOrDefault(question)?.Hints.ElementAtOrDefault(h.Level % 10 - 1) ?? "";
-            return new HintView(i + 1, $"Question {question + 1}: {text}", h.RequestedAt);
+            var rule = shift?.Alerts.ElementAtOrDefault(question)?.Rule;
+            var list = rule is null ? file?.Questions.ElementAtOrDefault(question)?.Hints : Soc.DetectionRules.Hints.GetValueOrDefault(rule);
+            var text = list?.ElementAtOrDefault(h.Level % 10 - 1) ?? "";
+            return new HintView(i + 1, $"{(kind == InvestigationKind.Shift ? "Alert" : "Question")} {question + 1}: {text}", h.RequestedAt);
         }).ToArray();
         return new AttemptView(a.Id, a.ExerciseId, kind.Title, kind.Difficulty, file?.Briefing ?? kind.Teaser, a.Seed, "Investigation", null,
             a.Status, a.StartedAt, a.EndedAt, a.Hypothesis, a.Explanation, hints, file?.Questions.Sum(q => q.Hints.Length) ?? 0, false, false,

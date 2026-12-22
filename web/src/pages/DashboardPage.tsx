@@ -110,7 +110,7 @@ export default function DashboardPage() {
                 )}
                 {review.map((a) => (
                   <li key={a.exerciseId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5">
-                    <Link to={a.exerciseId === 'soc.shift' ? '/soc' : `/problems?start=${a.exerciseId}`} className="link">{a.title}</Link>
+                    <Link to={a.exerciseId === 'soc.shift' ? '/soc' : a.exerciseId.startsWith('veyra.') ? '/soc#investigations' : `/problems?start=${a.exerciseId}`} className="link">{a.title}</Link>
                     <span className="text-sm text-muted">last solved {when(a.endedAt!)}</span>
                   </li>
                 ))}

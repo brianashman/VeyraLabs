@@ -29,6 +29,18 @@ export type Prefs = {
   scrolling: 'smooth' | 'native'
   scrollFeel: 'light' | 'medium' | 'heavy'
   backToTop: boolean
+  /** How the next SOC shift is made. */
+  socCompanies: number
+  socMix: 'fewer' | 'some' | 'more'
+  socHardest: 1 | 2 | 3
+  /** The longest queue, or 0 for every alert. */
+  socAlerts: number
+  socHints: boolean
+  socGuidance: boolean
+  /** Cases left out, as their ids separated by spaces. */
+  socSkip: string
+  /** Whether SOC pages offer help from the loaded model. */
+  socAi: boolean
   version: number
 }
 
@@ -36,7 +48,8 @@ export const defaults: Prefs = {
   theme: 'dark', lightTheme: 'light', darkTheme: 'dark', accent: 'aurora', highContrast: false, textSize: 'standard', readingFace: 'serif', lineSpacing: 'standard',
   worksheetSide: 'left', worksheetWidth: 'standard', showTimer: true,
   terminalColours: 'theme', terminalFontSize: 13.5, terminalCursor: 'block', terminalBlink: true, terminalScrollback: 5000,
-  reduceMotion: false, celebrations: true, pointer: 'lab', scrolling: 'smooth', scrollFeel: 'medium', backToTop: true, version: 2,
+  reduceMotion: false, celebrations: true, pointer: 'lab', scrolling: 'smooth', scrollFeel: 'medium', backToTop: true,
+  socCompanies: 4, socMix: 'some', socHardest: 3, socAlerts: 0, socHints: true, socGuidance: true, socSkip: '', socAi: true, version: 2,
 }
 const Context = createContext<{ prefs: Prefs; theme: ThemeId; set: (patch: Partial<Prefs>) => void }>({ prefs: defaults, theme: 'dark', set: () => {} })
 

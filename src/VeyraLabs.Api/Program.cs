@@ -344,6 +344,12 @@ api.MapPost("/exercises", async (NewProblem r, Studio studio) =>
 api.MapProvisioning();
 api.MapInvestigations();
 api.MapSoc();
+api.MapPost("/logs/explain", (ExplainRecord r, SocAssistant a, HttpContext context) => StreamText(context, a.ExplainRecordAsync(r, context.RequestAborted)));
+api.MapPost("/soc/shifts/{id}/alerts/{alert}/explain", (string id, string alert, SocAssistant a, HttpContext context) =>
+    StreamText(context, a.ExplainAlertAsync(id, alert, context.RequestAborted)));
+api.MapPost("/soc/shifts/{id}/report-check", (string id, ReportCheck r, SocAssistant a, HttpContext context) =>
+    StreamText(context, a.CheckReportAsync(id, r, context.RequestAborted)));
+api.MapPost("/soc/plan", (PlanShift r, SocAssistant a, CancellationToken cancel) => a.PlanAsync(r, cancel));
 
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapServerChecks();
@@ -446,6 +452,11 @@ namespace VeyraLabs.Api
 [JsonSerializable(typeof(ShiftWork))]
 [JsonSerializable(typeof(SubmitShift))]
 [JsonSerializable(typeof(StartShift))]
+[JsonSerializable(typeof(AlertHint))]
+[JsonSerializable(typeof(ExplainRecord))]
+[JsonSerializable(typeof(ReportCheck))]
+[JsonSerializable(typeof(PlanShift))]
+[JsonSerializable(typeof(ShiftPlan))]
 [JsonSerializable(typeof(SocOverview))]
     [JsonSerializable(typeof(string))]
     [JsonSerializable(typeof(int))]

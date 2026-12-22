@@ -171,7 +171,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
       </section>
 
       <section aria-label="Logs" className="h-[36rem] min-w-0 bg-surface lg:h-auto lg:flex-1">
-        <LogExplorer url={`/api/investigations/${attempt.id}/logs`} sources={data.sources} hosts={data.hosts}
+        <LogExplorer explain={{ attemptId: attempt.id }} url={`/api/investigations/${attempt.id}/logs`} sources={data.sources} hosts={data.hosts}
           actions={(event) => picks.map((p) => (
             <Button key={p.question.id} size="sm" variant="secondary" className="mt-2 mr-2" disabled={p.value === event.id} onClick={() => answer(p.question.id, event.id)}>
               {p.value === event.id ? `Chosen for question ${p.number}` : `Use as answer ${p.number}`}

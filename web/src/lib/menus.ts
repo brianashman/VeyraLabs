@@ -19,7 +19,6 @@ export const sections = [
     label: 'Problems', to: '/problems', paths: ['/problems', '/create'],
     items: [
       { to: '/problems', label: 'Tickets', note: 'Fix a broken server' },
-      { to: '/problems#investigations', label: 'Investigations', note: 'Work it out from the logs' },
       { to: '/problems?view=questions', label: 'Questions', note: 'Short checks on what you practiced' },
       { to: '/create', label: 'Create a problem', note: 'Draft one with your AI model' },
     ],
@@ -32,7 +31,8 @@ export const sections = [
     label: 'SOC', to: '/soc', paths: ['/soc'],
     items: [
       { to: '/soc', label: 'Alert queue', note: 'Real threat or false alarm' },
-      { to: '/problems#investigations', label: 'Investigations', note: 'One case, worked from its logs' },
+      { to: '/soc#investigations', label: 'Investigations', note: 'One case, worked from its logs' },
+      { to: '/soc#settings', label: 'Shift settings', note: 'Length, difficulty, cases and AI help' },
     ],
   },
   {

@@ -27,6 +27,13 @@ public static class Scoring
     public const int HintPenalty = 10;
     public const int CollateralPenalty = 15;
     public const int UnresolvedCap = 40;
+    public const int FullShift = 4;
+
+    /// <summary>
+    /// What share of a shift's points and XP a shift of this size is worth. The attempt's version is 100 plus its number
+    /// of companies; shifts from before they could be sized have version 1 and count in full.
+    /// </summary>
+    public static double ShiftShare(int version) => version < 100 ? 1 : Math.Min(1.0, (version - 100) / (double)FullShift);
 
     public static ScoreCard Score(int difficulty, CheckOutcome[] checks, int hints, bool solvedBefore, bool project = false)
     {
@@ -162,7 +169,8 @@ public static class Scoring
             {
                 var had = earned.GetValueOrDefault(attempt.ExerciseId);
                 // The best score stands; failing it later halves what it is worth until it is solved again.
-                if (attempt.Resolved) earned[attempt.ExerciseId] = Math.Max(had, item.Points * (attempt.Score ?? 0) / 100.0);
+                var share = attempt.ExerciseId == InvestigationKind.Shift.ExerciseId ? ShiftShare(attempt.ExerciseVersion) : 1;
+                if (attempt.Resolved) earned[attempt.ExerciseId] = Math.Max(had, item.Points * share * (attempt.Score ?? 0) / 100.0);
                 else if (had > 0) earned[attempt.ExerciseId] = had / 2;
             }
             var changed = new List<SkillChange>();

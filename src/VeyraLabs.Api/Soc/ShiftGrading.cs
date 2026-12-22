@@ -92,9 +92,9 @@ public static class ShiftGrading
     }
 
     /// <summary>The investigation score, and a shift with a real threat closed or missed is never solved.</summary>
-    public static ScoreCard Score(int difficulty, QuestionResult[] results, bool missed, bool solvedBefore)
+    public static ScoreCard Score(int difficulty, QuestionResult[] results, int hints, bool missed, bool solvedBefore)
     {
-        var card = Grading.Score(difficulty, results, 0, solvedBefore);
+        var card = Grading.Score(difficulty, results, hints, solvedBefore);
         if (!missed) return card;
         var breakdown = card.Breakdown.ToList();
         if (card.Score > Scoring.UnresolvedCap) breakdown.Add(new($"A real threat was closed: capped at {Scoring.UnresolvedCap}", Scoring.UnresolvedCap - card.Score));

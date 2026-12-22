@@ -1,10 +1,9 @@
 import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import AddProblem from '../components/AddProblem'
 import DeleteProblem from '../components/DeleteProblem'
 import { Fold, Hint } from '../components/disclosure'
-import Investigations from '../components/Investigations'
 import ProblemSearch from '../components/ProblemSearch'
 import Questions from '../components/Questions'
 import SectionTabs from '../components/SectionTabs'
@@ -30,6 +29,11 @@ export default function ProblemsPage() {
   const [search, setSearch] = useSearchParams()
   const wanted = search.get('start')
   const asking = search.get('view') === 'questions'
+  // Investigations moved to SOC, so an old link to them follows.
+  const moved = useLocation().hash === '#investigations'
+  useEffect(() => {
+    if (moved) navigate('/soc#investigations', { replace: true })
+  }, [moved, navigate])
   useEffect(() => {
     const exercise = data?.find((e) => e.id === wanted)
     if (!exercise) return
@@ -95,9 +99,8 @@ export default function ProblemsPage() {
   const groups = found
     ? [{ title: 'Search results', entries: [...matching].sort((a, b) => found.indexOf(a.id) - found.indexOf(b.id)) }].filter((g) => g.entries.length)
     : levels.map((l) => ({ title: difficultyName(l), entries: matching.filter((e) => e.difficulty === l) })).filter((g) => g.entries.length)
-  // Investigations take no commands, so a command filter leaves them out.
-  const investigation = (i: { id: string; difficulty: number; estimatedMinutes: number }) =>
-    !tool && (!level || i.difficulty === level) && (!minutes || i.estimatedMinutes <= minutes) && (!found || found.includes(i.id))
+  // Deleted investigations are restored from the SOC page, where they are listed.
+  const deleted = removed.data?.filter((r) => !r.id.startsWith('veyra.')) ?? []
 
   return (
     <Page title="Problems" subtitle={asking ? 'Short questions on what you have practiced.' : 'Realistic tickets. Find the cause, fix it, explain it.'}
@@ -135,7 +138,7 @@ export default function ProblemsPage() {
       </div>
       <div key={`${level} ${minutes} ${tool} ${found?.join()}`} className="appear">
       {data.length === 0 && <p className="reading pb-7">No problems left. Add one, draft one in <Link to="/create" className="link">Create</Link>, or restore a deleted one below.</p>}
-      {filtering && data.length > 0 && matching.length === 0 && <p className="pb-7 text-muted" role="status">No server problem matches.</p>}
+      {filtering && data.length > 0 && matching.length === 0 && <p className="pb-7 text-muted" role="status">No problem here matches. Investigations are under <Link to="/soc#investigations" className="link">SOC</Link>.</p>}
       {groups.map(({ title, entries }) => {
         return (
           <Section key={title} title={title} aside={`${entries.filter((e) => e.solved).length} of ${entries.length} solved`}>
@@ -172,18 +175,17 @@ export default function ProblemsPage() {
           </Section>
         )
       })}
-      <Investigations deleted={removed.data?.map((r) => r.id) ?? []} remove={remove} shown={investigation} />
-      {!filtering && !!removed.data?.length && (
-        <Section title="Deleted" aside="Past results and skills are kept." fold={{ id: 'deleted-problems', summary: `${removed.data.length} deleted` }}>
+      {!filtering && !!deleted.length && (
+        <Section title="Deleted" aside="Past results and skills are kept." fold={{ id: 'deleted-problems', summary: `${deleted.length} deleted` }}>
           <ul className="divide-y divide-line">
-            {removed.data.map((r) => (
+            {deleted.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="font-serif">{r.title}</span>
                 <Button variant="secondary" size="sm" onClick={() => restore([r.id])}>Restore</Button>
               </li>
             ))}
           </ul>
-          {removed.data.length > 1 && <Button variant="ghost" size="sm" className="mt-2" onClick={() => restore(removed.data!.map((r) => r.id))}>Restore all</Button>}
+          {deleted.length > 1 && <Button variant="ghost" size="sm" className="mt-2" onClick={() => restore(deleted.map((r) => r.id))}>Restore all</Button>}
           <Alert>{failure}</Alert>
         </Section>
       )}

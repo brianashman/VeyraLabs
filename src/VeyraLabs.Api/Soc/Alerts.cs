@@ -20,6 +20,33 @@ public sealed record SocAlert(string Id, string CaseId, string Rule, string Titl
 /// </summary>
 public static class DetectionRules
 {
+    /// <summary>
+    /// Advice for each rule, the same for a real threat and a false alarm, so a hint never says which this one is.
+    /// </summary>
+    public static readonly Dictionary<string, string[]> Hints = new()
+    {
+        ["many-failed-logons"] =
+        [
+            "Count the account names tried, then look for any successful logon (4624) from the same address.",
+            "Group the failures by IpAddress and TargetUserName. A person mistyping tries one account; guessing tries many.",
+        ],
+        ["external-remote-logon"] =
+        [
+            "Search the same address across all records. What did it do before this logon?",
+            "Compare with the account's other logons: the usual address, the hour, and what ran in the session.",
+        ],
+        ["repeated-lockouts"] =
+        [
+            "Find where the failed attempts come from: one device or many, inside the network or outside.",
+            "Look at the timing. A saved password retries at steady intervals and only ever for its owner.",
+        ],
+        ["discovery-commands"] =
+        [
+            "Find the logon that started this session. Where did it come from, and when?",
+            "Administrators run these commands too. Check the source computer and whether it belongs to that user.",
+        ],
+    };
+
     private const int SprayAccounts = 10;
     private const int DiscoveryTools = 3;
     private static readonly string[] Discovery = ["whoami", "net", "net1", "nltest", "nltestrk", "quser", "ipconfig", "systeminfo", "sysinfo"];

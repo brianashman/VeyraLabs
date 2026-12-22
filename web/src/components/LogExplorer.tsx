@@ -2,6 +2,8 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { request } from '../lib/api'
 import { stamp, type LogEvent, type LogPage } from '../lib/investigation'
+import { usePrefs } from '../lib/prefs'
+import AskModel from './AskModel'
 import CopyButton from './CopyButton'
 import { Alert, Button, cn } from './ui'
 
@@ -10,14 +12,17 @@ const pageSize = 100
 const term = (name: string, value: string) => /\s/.test(value) ? `${name}="${value.replaceAll('"', '')}"` : `${name}=${value}`
 
 /** Every record of the incident on one timeline, with filtering, counting by field and the raw fields of each record. */
-export default function LogExplorer({ url, sources, hosts, initial, actions }: {
+export default function LogExplorer({ url, sources, hosts, initial, actions, explain }: {
   /** The search address of one case's records. */
   url: string; sources: string[]; hosts: string[]
   /** What the search starts with, such as what an alert is about. */
   initial?: { eventId?: string; text?: string }
   /** What can be done with a record, shown under its fields. */
   actions?: (event: LogEvent) => ReactNode
+  /** Whose logs these are, so a record can be explained by the model. */
+  explain?: { attemptId: string; caseId?: string }
 }) {
+  const { prefs } = usePrefs()
   const [filter, setFilter] = useState({ source: '', host: '', eventId: initial?.eventId ?? '', text: initial?.text ?? '', groupBy: '', offset: 0 })
   const [page, setPage] = useState<LogPage>()
   const [error, setError] = useState('')
@@ -93,7 +98,7 @@ export default function LogExplorer({ url, sources, hosts, initial, actions }: {
           <tbody>
             {page?.events.map((event) => (
               <Row key={event.id} event={event} open={open === event.id} toggle={() => setOpen(open === event.id ? '' : event.id)}
-                addTerm={addTerm} actions={actions} />
+                addTerm={addTerm} actions={actions} explain={prefs.socAi ? explain : undefined} />
             ))}
           </tbody>
         </table>
@@ -113,9 +118,10 @@ export default function LogExplorer({ url, sources, hosts, initial, actions }: {
   )
 }
 
-function Row({ event, open, toggle, addTerm, actions }: {
+function Row({ event, open, toggle, addTerm, actions, explain }: {
   event: LogEvent; open: boolean; toggle: () => void; addTerm: (name: string, value: string) => void
   actions?: (event: LogEvent) => ReactNode
+  explain?: { attemptId: string; caseId?: string }
 }) {
   const Icon = open ? ChevronDown : ChevronRight
   return (
@@ -148,6 +154,7 @@ function Row({ event, open, toggle, addTerm, actions }: {
               ))}
             </dl>
             {actions?.(event)}
+            {explain && <AskModel quiet url="/api/logs/explain" body={() => ({ ...explain, record: event.id })} label="Explain this record" />}
           </td>
         </tr>
       )}
