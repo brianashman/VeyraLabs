@@ -164,7 +164,7 @@ public static partial class OperationCatalog
                 Put(BackupJob.Script, SourceScript(a["data"], a["source"])),
                 $"systemctl start {BackupJob.Name}.service"),
             BackupMode => $"set -e\nchmod {a["mode"]} {BackupJob.Destination}",
-            _ => throw new InvalidDataException(step.Op),
+            _ => ProjectScript(step),
         };
     }
 
@@ -213,7 +213,7 @@ public static partial class CheckCatalog
             "backup_current" => new($"cmp -s {BackupJob.Source(Data())} {BackupJob.Destination}/{Data()}.csv && echo yes", Yes),
             "backup_user" => new($"systemctl show -p User --value {BackupJob.Name}.service", o => o.Trim() == BackupJob.User),
             "backup_not_writable_by_all" => new($"stat -c %a {BackupJob.Destination}", o => Mode(o) is { Length: >= 3 } m && m[^1] is '0' or '1' or '4' or '5'),
-            _ => throw new InvalidDataException($"Check '{check.Type}' is not in the approved catalog."),
+            _ => ProjectProbe(check),
         };
     }
 }

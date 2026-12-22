@@ -10,6 +10,7 @@ import SaveControls from '../components/SaveControls'
 import SessionControls from '../components/SessionControls'
 import { Fold, Hint } from '../components/disclosure'
 import { ExplanationReview, TutorChat } from '../components/Debrief'
+import ProjectBrief from '../components/ProjectBrief'
 import { usePrefs } from '../lib/prefs'
 import InvestigationPage from './InvestigationPage'
 
@@ -70,6 +71,7 @@ export default function AttemptPage() {
     }
   }
   const card = attempt.debrief?.card
+  const project = attempt.project
 
   return (
     <main id="main" className="flex flex-col lg:h-[calc(100vh-var(--masthead)-1px)] lg:min-h-[600px] lg:flex-row">
@@ -86,15 +88,16 @@ export default function AttemptPage() {
         </div>
         <h1 className="mt-3 font-serif text-2xl leading-tight font-semibold">{attempt.title}</h1>
         <div className="mt-4 border-y border-ink py-4">
-          <p className="label mb-1">The ticket</p>
+          <p className="label mb-1">{project ? 'The brief' : 'The ticket'}</p>
           <p className="reading">{attempt.ticket}</p>
         </div>
+        {project && <ProjectBrief key={attempt.id} attempt={attempt} checkable={active} />}
 
         {attempt.debrief && card && (
           <div ref={graded ? reveal : undefined} className="fade-in">
             <div className="mt-6 flex items-end justify-between gap-4">
               <div>
-                <h2 className={cn('font-serif text-xl font-semibold', card.resolved ? 'text-good' : 'text-warn')}>{card.resolved ? 'Resolved' : 'Not resolved yet'}</h2>
+                <h2 className={cn('font-serif text-xl font-semibold', card.resolved ? 'text-good' : 'text-warn')}>{project ? card.resolved ? 'Completed' : 'Not complete yet' : card.resolved ? 'Resolved' : 'Not resolved yet'}</h2>
                 <p className="text-muted">{card.xp > 0 ? `+${card.xp} XP` : 'No XP this time. It will be worth another try.'}</p>
               </div>
               <Score value={card.score} fresh={graded} />
@@ -115,7 +118,7 @@ export default function AttemptPage() {
               ))}
             </dl>
 
-            <h3 className="mt-7 font-serif text-lg font-semibold">What was wrong</h3>
+            <h3 className="mt-7 font-serif text-lg font-semibold">{project ? 'One way to build it' : 'What was wrong'}</h3>
             <p className="reading mt-1">{attempt.debrief.rootCause}</p>
             <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
             <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
@@ -132,19 +135,19 @@ export default function AttemptPage() {
 
         {active && (
           <ol className="mt-6">
-            <Step number={1} done={!!attempt.hypothesis} title="Form a hypothesis" htmlFor="hypothesis"
-              help="What do you suspect, and why? Required before the first hint.">
+            <Step number={1} done={!!attempt.hypothesis} title={project ? 'Plan it' : 'Form a hypothesis'} htmlFor="hypothesis"
+              help={project ? 'What will you make, and in what order? Required before the first hint.' : 'What do you suspect, and why? Required before the first hint.'}>
               <Saved id={`attempt.${attempt.id}.hypothesis`} saved={attempt.hypothesis}>
-                <textarea id="hypothesis" rows={3} value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} placeholder="I think the problem is … because …" />
+                <textarea id="hypothesis" rows={3} value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} placeholder={project ? 'First I will … then … and check it by …' : 'I think the problem is … because …'} />
                 <p className="text-sm text-muted">At least 20 characters.</p>
                 <Button size="sm" variant="secondary" className="mt-2" disabled={!!busy || hypothesis.trim().length < 20 || hypothesis === attempt.hypothesis}
                   onClick={() => act('hypothesis', 'hypothesis', { text: hypothesis })}>
-                  {attempt.hypothesis && hypothesis === attempt.hypothesis ? 'Saved' : 'Save hypothesis'}
+                  {attempt.hypothesis && hypothesis === attempt.hypothesis ? 'Saved' : project ? 'Save plan' : 'Save hypothesis'}
                 </Button>
               </Saved>
             </Step>
 
-            <Step number={2} title="Investigate and repair" help="Work in the terminal. A hint is there if you stall.">
+            <Step number={2} title={project ? 'Build it' : 'Investigate and repair'} help="Work in the terminal. A hint is there if you stall.">
                 {attempt.hints.map((h) => (
                   <p key={h.level} className="unroll note mb-2 reading-face [--note:var(--accent)]">
                     <b className="font-sans text-sm text-accent">Hint {h.level}.</b> {h.text}
@@ -159,12 +162,12 @@ export default function AttemptPage() {
               </div>
             </Step>
 
-            <Step number={3} title="Explain and check" htmlFor="explanation" help="Explain the cause and what you changed. The machine is then checked." last>
-              <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} placeholder="The cause was … I fixed it by … I checked it with …" />
+            <Step number={3} title={project ? 'Explain and submit' : 'Explain and check'} htmlFor="explanation" help={project ? 'Say what you built and why it is set up that way. The machine is then checked.' : 'Explain the cause and what you changed. The machine is then checked.'} last>
+              <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} placeholder={project ? 'I made … I chose … because … I checked it with …' : 'The cause was … I fixed it by … I checked it with …'} />
               <p className="text-sm text-muted">At least 20 characters.</p>
               <div className="mt-2">
                 <Button disabled={!!busy || explanation.trim().length < 20} onClick={() => act('submit', 'submit', { text: explanation })}>
-                  {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Checking…</> : 'Check my work'}
+                  {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Checking…</> : project ? 'Submit project' : 'Check my work'}
                 </Button>
               </div>
             </Step>
@@ -181,8 +184,8 @@ export default function AttemptPage() {
           )}
           {active && (
             <p className="text-sm text-muted">
-              {!attempt.labId ? 'This simulated problem saves itself as you work.'
-                : attempt.boxed ? 'This problem saves itself as you work, in its own container.'
+              {!attempt.labId ? 'This simulated server saves itself as you work.'
+                : attempt.boxed ? 'Your work saves itself, in its own container.'
                 : attempt.savedAt ? `Last saved ${when(attempt.savedAt)}.` : 'Not saved yet. The VM keeps your work until it is restored.'}
             </p>
           )}
@@ -199,7 +202,7 @@ export default function AttemptPage() {
                   <Button variant="secondary" disabled={!!busy} onClick={() => replay(attempt.seed)}>Replay this one</Button>
                 </>
               )}
-              <Button asChild variant="ghost"><Link to="/problems">Back to problems</Link></Button>
+              <Button asChild variant="ghost"><Link to={project ? '/projects' : '/problems'}>Back to {project ? 'projects' : 'problems'}</Link></Button>
             </div>
           )}
         </div>

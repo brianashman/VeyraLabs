@@ -10,8 +10,8 @@ public sealed partial class SimCommands(SimMachine machine)
     public static readonly string[] Names =
     [
         "cat", "cd", "chgrp", "chmod", "chown", "clear", "curl", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
-        "cmp", "help", "history", "hostname", "id", "journalctl", "ls", "nano", "ping", "ps", "pwd", "rm", "sed", "sha256sum", "ss",
-        "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "usermod", "whoami",
+        "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "ping", "ps", "pwd", "rm", "sed",
+        "sha256sum", "ss", "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "useradd", "usermod", "whoami",
     ];
 
     public string Cwd { get; private set; } = $"/home/{SimMachine.Learner}";
@@ -112,7 +112,11 @@ public sealed partial class SimCommands(SimMachine machine)
             case "test": return Test(rest, user);
             case "cmp": return Compare(operands, flags, user);
             case "touch": return Touch(operands, user);
-            case "rm": return Remove(operands, user);
+            case "rm": return Remove(operands, user, flags.Any(f => f.Contains('f')));
+            case "mkdir": return MakeDirectory(rest, user);
+            case "cp": return Copy(operands, user);
+            case "groupadd": return GroupAdd(rest, user);
+            case "useradd": return UserAdd(rest, user);
             case "hostname": return new Result(SimMachine.HostName + "\n");
             case "pwd": return new Result(Cwd + "\n");
             case "echo": return new Result(string.Join(' ', rest.Where(a => a != "-e")) + "\n");
@@ -142,7 +146,8 @@ public sealed partial class SimCommands(SimMachine machine)
             case "curl": return Curl(rest);
             case "ss":
                 return new Result("State   Local Address:Port   Process\nLISTEN  0.0.0.0:22           sshd\n" +
-                                  (machine.Active ? $"LISTEN  127.0.0.1:{machine.ListeningPort}{new string(' ', 8)}{(user == "root" ? "python3" : "")}\n" : ""));
+                                  (machine.Active ? $"LISTEN  127.0.0.1:{machine.ListeningPort}{new string(' ', 8)}{(user == "root" ? "python3" : "")}\n" : "") +
+                                  Join(machine.WebServers().Select(s => $"LISTEN  {s.Address}:{s.Port}{new string(' ', 8)}{(user == "root" ? "python3" : "")}")));
             case "ps":
                 return new Result("USER       PID COMMAND\nroot         1 /sbin/init\n" +
                                   (machine.Active ? $"{LabService.User}  1412 /usr/bin/python3 {LabService.ProgramPath}\n" : "") + $"{SimMachine.Learner}    2001 -bash\n");
@@ -417,12 +422,12 @@ public sealed partial class SimCommands(SimMachine machine)
         var url = args.FirstOrDefault(a => a.StartsWith("http://") || a.StartsWith("localhost") || a.StartsWith("127."));
         if (url is null) return Fail("curl: try 'curl http://127.0.0.1:PORT/health'", 2);
         if (!Uri.TryCreate(url.Contains("://") ? url : "http://" + url, UriKind.Absolute, out var uri)) return Fail("curl: (3) URL rejected", 3);
-        var (status, body) = machine.Get(uri.Host, uri.Port);
+        var (status, body) = machine.Fetch(uri.Host, uri.Port, uri.AbsolutePath) ?? machine.Get(uri.Host, uri.Port);
         var format = args.IndexOf("-w");
         var discard = args.IndexOf("-o") >= 0;
         var head = args.Any(a => a is "-I" or "-i" or "--head" or "--include");
         var output = "";
-        if (status != 0 && head) output += $"HTTP/1.0 {status} {(status == 200 ? "OK" : "Service Unavailable")}\n\n";
+        if (status != 0 && head) output += $"HTTP/1.0 {status} {(status == 200 ? "OK" : status == 404 ? "File not found" : "Service Unavailable")}\n\n";
         if (status != 0 && !discard && !args.Any(a => a is "-I" or "--head")) output += body;
         if (format >= 0 && format + 1 < args.Count) output += args[format + 1].Replace("%{http_code}", status.ToString("000")).Replace("\\n", "\n");
         return status != 0
@@ -434,6 +439,7 @@ public sealed partial class SimCommands(SimMachine machine)
     {
         if (operands.Count == 0) return Fail("usage: systemctl status|start|stop|restart|enable|disable|cat UNIT");
         var verb = operands[0];
+        if (OwnUnit(operands, flags, args, user) is { } own) return own;
         if (BackupUnit(operands, flags, args, user) is { } backup) return backup;
         if (verb == "daemon-reload") return user == "root" ? new Result("") : Fail("Failed to reload daemon: Access denied");
         if (verb is "list-units" or "--failed")
@@ -496,7 +502,7 @@ public sealed partial class SimCommands(SimMachine machine)
         IEnumerable<string> lines = unit is null ? machine.Journal
             : unit.StartsWith(LabService.Unit) ? machine.Journal.Where(l => !l.Contains(BackupJob.Name))
             : unit.StartsWith(BackupJob.Name) ? machine.Journal.Where(l => l.Contains(BackupJob.Name))
-            : [];
+            : machine.Journal.Where(l => l.Contains(unit.Split('.')[0]));
         var n = args.IndexOf("-n");
         if (n >= 0) lines = lines.TakeLast(n + 1 < args.Count && int.TryParse(args[n + 1], out var count) ? count : 10);
         var text = Join(lines);

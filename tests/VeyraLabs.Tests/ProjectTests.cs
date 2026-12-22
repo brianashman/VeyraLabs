@@ -1,0 +1,128 @@
+using VeyraLabs.Api.Exercises;
+using VeyraLabs.Api.Labs.Simulated;
+
+namespace VeyraLabs.Tests;
+
+public sealed class ProjectTests
+{
+    private static async Task<(string Id, bool Passed)[]> Check(SimulatedLab lab, ExerciseDefinition project)
+    {
+        var probes = project.Checks.Select(CheckCatalog.Probe).ToArray();
+        var outputs = await lab.RunChecksAsync(probes.Select(p => p.Command).ToArray(), CancellationToken.None);
+        return probes.Select((p, i) => (project.Checks[i].Id, p.Passes(outputs[i]))).ToArray();
+    }
+
+    private static (SimulatedLab, ExerciseDefinition) Start(string id, int seed)
+    {
+        var project = ExerciseLibrary.Instantiate(new ExerciseLibrary().Find(id)!, seed);
+        var lab = new SimulatedLab();
+        foreach (var step in project.Operations) lab.Machine.Apply(step);
+        return (lab, project);
+    }
+
+    private static void Run(SimCommands shell, params string[] lines)
+    {
+        foreach (var line in lines)
+        {
+            var result = shell.Run(line);
+            Assert.True(result.Code == 0, $"{line}: {result.Error}");
+        }
+    }
+
+    // What the learner would type, or write in nano.
+    private static void Build(SimulatedLab lab, ExerciseDefinition project)
+    {
+        var shell = new SimCommands(lab.Machine);
+        string Value(string name) => project.Checks.Select(c => c.Args.GetValueOrDefault(name)).First(v => v is not null)!;
+        void Write(string path, string text) => Assert.Null(shell.Write(path, text, "root"));
+
+        switch (project.Id)
+        {
+            case "project-team-folder":
+                var team = Value("team");
+                Run(shell, $"sudo groupadd {team}", $"sudo usermod -aG {team} maria", $"sudo usermod -aG {team} sam",
+                    $"sudo mkdir -p /srv/teams/{team}", $"sudo chgrp {team} /srv/teams/{team}", $"sudo chmod 2770 /srv/teams/{team}");
+                break;
+            case "project-status-page":
+                var port = Value("port");
+                Run(shell, "sudo useradd --system --no-create-home webpage", "sudo mkdir /srv/www", "sudo cp /srv/incoming/index.html /srv/www/");
+                Write("/etc/systemd/system/status-page.service",
+                    $"[Service]\nUser=webpage\nExecStart=/usr/bin/python3 -m http.server --bind 127.0.0.1 --directory /srv/www {port}\n\n[Install]\nWantedBy=multi-user.target\n");
+                Run(shell, "sudo systemctl daemon-reload", "sudo systemctl enable --now status-page", $"curl -s http://127.0.0.1:{port}/index.html");
+                break;
+            case "project-nightly-backup":
+                var data = Value("data");
+                Run(shell, "sudo useradd --system archiver", $"sudo mkdir -p /var/backups/{data}", $"sudo chown archiver:archiver /var/backups/{data}");
+                Write($"/usr/local/bin/backup-{data}.sh", $"#!/bin/sh\ncp /srv/data/{data}.csv /var/backups/{data}/{data}.csv\n");
+                Run(shell, $"sudo chmod +x /usr/local/bin/backup-{data}.sh");
+                Write("/etc/systemd/system/nightly-backup.service", $"[Service]\nType=oneshot\nUser=archiver\nExecStart=/usr/local/bin/backup-{data}.sh\n");
+                Write("/etc/systemd/system/nightly-backup.timer", "[Timer]\nOnCalendar=daily\n\n[Install]\nWantedBy=timers.target\n");
+                Run(shell, "sudo systemctl daemon-reload", "sudo systemctl enable --now nightly-backup.timer");
+                break;
+            default: Assert.Fail($"No reference build for {project.Id}"); break;
+        }
+    }
+
+    [Theory]
+    [InlineData("project-team-folder")]
+    [InlineData("project-status-page")]
+    [InlineData("project-nightly-backup")]
+    public async Task Each_project_starts_unmet_and_a_reference_build_meets_every_requirement(string id)
+    {
+        for (var seed = 1; seed <= 6; seed++)
+        {
+            var (lab, project) = Start(id, seed);
+            var before = await Check(lab, project);
+            Assert.All(project.Checks.Zip(before).Where(c => !c.First.Collateral), c => Assert.False(c.Second.Passed, c.First.Id));
+
+            Build(lab, project);
+            // A saved and reloaded machine behaves the same.
+            var reloaded = new SimulatedLab();
+            reloaded.Machine.Import(lab.Machine.Export());
+            Assert.All(await Check(reloaded, project), c => Assert.True(c.Passed, c.Id));
+        }
+    }
+
+    [Fact]
+    public void Projects_are_listed_apart_from_problems_and_can_be_built_on_a_real_vm()
+    {
+        var library = new ExerciseLibrary();
+        Assert.Equal(3, library.Projects.Count);
+        Assert.DoesNotContain(library.All, e => e.Project);
+        Assert.All(library.Projects, d =>
+            Assert.All(ExerciseLibrary.Instantiate(d, 3).Operations, step => Assert.NotEmpty(OperationCatalog.ToScript(step))));
+    }
+
+    [Fact]
+    public async Task A_service_that_runs_as_root_or_a_job_that_cannot_copy_is_not_accepted()
+    {
+        var (lab, project) = Start("project-nightly-backup", 1);
+        Build(lab, project);
+        var shell = new SimCommands(lab.Machine);
+        var data = project.Checks.Select(c => c.Args.GetValueOrDefault("data")).First(v => v is not null)!;
+        Run(shell, $"sudo chown root:root /var/backups/{data}");
+
+        var copies = (await Check(lab, project)).Single(c => c.Id == "copies");
+        Assert.False(copies.Passed);
+    }
+
+    [Fact]
+    public void Even_root_cannot_run_a_script_without_an_execute_bit()
+    {
+        var shell = new SimCommands(new SimulatedLab().Machine);
+        Assert.Null(shell.Write("/usr/local/bin/x.sh", "#!/bin/sh\n", "root"));
+        Assert.NotEqual(0, shell.Run("sudo test -x /usr/local/bin/x.sh").Code);
+        Run(shell, "sudo chmod +x /usr/local/bin/x.sh", "sudo test -x /usr/local/bin/x.sh");
+    }
+
+    [Fact]
+    public void An_edited_unit_changes_nothing_until_systemd_reads_it_again()
+    {
+        var lab = new SimulatedLab();
+        var shell = new SimCommands(lab.Machine);
+        Assert.Null(shell.Write("/etc/systemd/system/hello.service", "[Service]\nExecStart=/usr/bin/python3 -m http.server 8099\n", "root"));
+        Assert.Contains("daemon-reload", shell.Run("sudo systemctl start hello").Error);
+        Run(shell, "sudo systemctl daemon-reload", "sudo systemctl start hello", "systemctl is-active hello");
+        Assert.NotEqual(0, shell.Run("sudo systemctl enable hello").Code); // no WantedBy=
+    }
+}

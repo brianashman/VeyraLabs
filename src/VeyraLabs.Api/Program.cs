@@ -112,6 +112,7 @@ var api = app.MapGroup("/api");
 
 api.MapGet("/dashboard", (Store store, ExerciseLibrary library) => Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers()));
 api.MapGet("/exercises", (AttemptService attempts) => attempts.Exercises());
+api.MapGet("/projects", (AttemptService attempts) => attempts.Projects());
 api.MapGet("/problems", (ProblemSearch search) => search.All());
 api.MapPost("/problems/search", (ProblemSearchRequest r, ProblemSearch search, CancellationToken cancel) => search.SearchAsync(r, cancel));
 api.MapQuestions();
@@ -120,6 +121,7 @@ api.MapGet("/attempts", (AttemptService attempts) => attempts.History());
 api.MapGet("/attempts/{id}", (string id, AttemptService attempts) => attempts.Get(id));
 api.MapPost("/attempts", (StartRequest r, AttemptService attempts) => attempts.StartAsync(r.ExerciseId, r.LabId, r.Seed, r.Confirmed));
 api.MapPost("/attempts/{id}/hypothesis", (string id, TextRequest r, AttemptService attempts) => attempts.SetHypothesis(id, r.Text));
+api.MapPost("/attempts/{id}/check", (string id, AttemptService attempts) => attempts.CheckProgressAsync(id));
 api.MapPost("/attempts/{id}/hints", (string id, AttemptService attempts) => attempts.RequestHint(id));
 api.MapPost("/attempts/{id}/submit", (string id, TextRequest r, AttemptService attempts) => attempts.SubmitAsync(id, r.Text));
 api.MapPost("/attempts/{id}/abandon", (string id, AttemptService attempts) => attempts.AbandonAsync(id));
@@ -392,6 +394,8 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(ExerciseSummary[]))]
     [JsonSerializable(typeof(AttemptView))]
     [JsonSerializable(typeof(AttemptView[]))]
+    [JsonSerializable(typeof(ProjectSummary[]))]
+    [JsonSerializable(typeof(CheckOutcome[]))]
     [JsonSerializable(typeof(Debrief))]
     [JsonSerializable(typeof(LabCheck))]
     [JsonSerializable(typeof(LabStatus))]

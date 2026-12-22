@@ -24,7 +24,7 @@ public static class Scoring
     public const int CollateralPenalty = 15;
     public const int UnresolvedCap = 40;
 
-    public static ScoreCard Score(int difficulty, CheckOutcome[] checks, int hints, bool solvedBefore)
+    public static ScoreCard Score(int difficulty, CheckOutcome[] checks, int hints, bool solvedBefore, bool project = false)
     {
         var required = checks.Where(c => !c.Collateral).ToArray();
         var passed = required.Count(c => c.Passed);
@@ -37,7 +37,7 @@ public static class Scoring
         var score = Math.Clamp(breakdown.Sum(b => b.Points), 0, 100);
         if (!resolved && score > UnresolvedCap)
         {
-            breakdown.Add(new($"Problem not resolved: capped at {UnresolvedCap}", UnresolvedCap - score));
+            breakdown.Add(new($"{(project ? "Requirements not all met" : "Problem not resolved")}: capped at {UnresolvedCap}", UnresolvedCap - score));
             score = UnresolvedCap;
         }
 
@@ -145,6 +145,7 @@ public static class Scoring
         var minutes = (int)attempts.Where(a => a.EndedAt is not null && a.Status != "failed").Sum(a => Math.Min(120, (a.EndedAt!.Value - a.StartedAt).TotalMinutes));
 
         var solvedIds = resolved.Select(a => a.ExerciseId).ToHashSet();
+        bool IsProject(AttemptRecord a) => library.Find(a.ExerciseId)?.Project == true;
         Achievement[] achievements =
         [
             new("first-fix", "First fix", "Resolve your first problem.", resolved.Count > 0),
@@ -152,16 +153,17 @@ public static class Scoring
             new("clean", "Clean hands", "Score 100: fixed, nothing else broken, no hints.", resolved.Any(a => a.Score == 100)),
             new("comeback", "Comeback", "Resolve a problem you failed earlier.",
                 resolved.Any(r => completed.Any(f => !f.Resolved && f.ExerciseId == r.ExerciseId && f.EndedAt < r.EndedAt))),
+            new("builder", "Builder", "Complete a project.", resolved.Any(IsProject)),
             new("breadth", "Breadth", "Resolve two different problems.", solvedIds.Count >= 2),
         ];
 
         var failed = completed.LastOrDefault(a => !a.Resolved && !solvedIds.Contains(a.ExerciseId));
         Recommendation? next = null;
-        if (failed is not null && library.Offered(failed.ExerciseId) is { } retry)
+        if (failed is not null && library.Offered(failed.ExerciseId) is { Project: false } retry)
             next = new(retry.Id, retry.Title, "You have not resolved this one yet. A new attempt gets different details.");
         else if (library.All.FirstOrDefault(e => !solvedIds.Contains(e.Id)) is { } fresh)
             next = new(fresh.Id, fresh.Title, solvedIds.Count == 0 ? "A good place to start." : "You have not tried to solve this one yet.");
-        else if (resolved.OrderBy(a => a.EndedAt).FirstOrDefault(a => library.Offered(a.ExerciseId) is not null) is { } oldest && library.Offered(oldest.ExerciseId) is { } review)
+        else if (resolved.OrderBy(a => a.EndedAt).FirstOrDefault(a => library.Offered(a.ExerciseId) is { Project: false }) is { } oldest && library.Offered(oldest.ExerciseId) is { } review)
             next = new(review.Id, review.Title, "Everything is solved. This is the one you practiced longest ago.");
 
         return new Dashboard(xp, level, xp - floor, 100 * level * level - floor, solvedIds.Count, completed.Count, streak, minutes,

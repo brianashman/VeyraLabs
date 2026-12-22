@@ -17,7 +17,8 @@ public sealed record SimFileState(string Content, string Owner, string Group, in
 
 /// <summary>Everything about a simulated machine, so an unfinished problem survives a restart of the app.</summary>
 public sealed record SimState(Dictionary<string, SimFileState> Files, string[] Journal, bool Enabled, bool Active, bool Failed, int ListeningPort, string DbHost,
-    Dictionary<string, string[]>? Groups = null, bool TimerEnabled = false, bool TimerActive = false, bool BackupFailed = false);
+    Dictionary<string, string[]>? Groups = null, bool TimerEnabled = false, bool TimerActive = false, bool BackupFailed = false,
+    Dictionary<string, SimUnit>? Units = null, string[]? NamedGroups = null);
 
 /// <summary>
 /// A small in-memory model of an Ubuntu server: files with owners and modes, one systemd service,
@@ -41,7 +42,7 @@ public sealed partial class SimMachine
 
     public SimMachine()
     {
-        foreach (var dir in new[] { "/", "/etc", "/etc/systemd", "/etc/systemd/system", "/opt", "/home", "/var", "/var/log", "/tmp" })
+        foreach (var dir in new[] { "/", "/etc", "/etc/systemd", "/etc/systemd/system", "/opt", "/home", "/var", "/var/log", "/var/backups", "/srv", "/usr", "/usr/local", "/usr/local/bin", "/tmp" })
             Files[dir] = new SimFile { IsDirectory = true, Mode = Octal("755") };
         Files["/tmp"].Mode = Octal("777");
         Files[$"/home/{Learner}"] = new SimFile { IsDirectory = true, Owner = Learner, Group = Learner, Mode = Octal("750") };
@@ -53,7 +54,8 @@ public sealed partial class SimMachine
     public SimState Export() => new(
         Files.ToDictionary(f => f.Key, f => new SimFileState(f.Value.Content, f.Value.Owner, f.Value.Group, f.Value.Mode, f.Value.IsDirectory)),
         [.. Journal], Enabled, Active, Failed, ListeningPort, _dbHost,
-        Groups.ToDictionary(g => g.Key, g => g.Value.ToArray()), TimerEnabled, TimerActive, BackupFailed);
+        Groups.ToDictionary(g => g.Key, g => g.Value.ToArray()), TimerEnabled, TimerActive, BackupFailed,
+        new(Units), [.. NamedGroups]);
 
     public void Import(SimState state)
     {
@@ -64,6 +66,10 @@ public sealed partial class SimMachine
         Journal.AddRange(state.Journal);
         (Enabled, Active, Failed, ListeningPort, _dbHost) = (state.Enabled, state.Active, state.Failed, state.ListeningPort, state.DbHost);
         (TimerEnabled, TimerActive, BackupFailed) = (state.TimerEnabled, state.TimerActive, state.BackupFailed);
+        Units.Clear();
+        foreach (var (name, unit) in state.Units ?? []) Units[name] = unit;
+        NamedGroups.Clear();
+        NamedGroups.UnionWith(state.NamedGroups ?? []);
         // A machine saved before there were groups keeps the ones a new machine has.
         if (state.Groups is null) return;
         Groups.Clear();

@@ -113,7 +113,7 @@ public static partial class OperationCatalog
                 Arg(step, "mode", ProgramModePattern());
                 break;
             default:
-                if (ValidateFamily(step)) break;
+                if (ValidateFamily(step) || ValidateProject(step)) break;
                 throw new InvalidDataException($"Operation '{step.Op}' is not in the approved catalog.");
         }
     }

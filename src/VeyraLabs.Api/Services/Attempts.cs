@@ -22,10 +22,19 @@ public sealed record Debrief(ScoreCard Card, string RootCause, string[] Learning
     public string[] Takeaways { get; init; } = [];
 }
 
+/// <summary>What a project asks for. Requirements are the checks, so they are known from the start.</summary>
+public sealed record ProjectBrief(string[] Deliverables, string[] Constraints, string[] Requirements);
+
+public sealed record ProjectSummary(string Id, string Title, string Category, int Difficulty, int EstimatedMinutes, string Brief,
+    string[] Prerequisites, int Requirements, string[] Skills, int Attempts, bool Completed, int? BestScore, string? OpenAttemptId);
+
 public sealed record AttemptView(string Id, string ExerciseId, string Title, int Difficulty, string Ticket, int Seed,
     string Environment, string? LabId, string Status, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, string Hypothesis,
     string Explanation, HintView[] Hints, int HintCount, bool EnvironmentAvailable, bool NeedsRestore, Debrief? Debrief, Review? Review, TutorMessage[] Tutor, string Failure, DateTimeOffset? SavedAt,
-    AttemptEvent[] Events, SkillChange[] SkillChanges, bool Boxed, bool Investigation = false);
+    AttemptEvent[] Events, SkillChange[] SkillChanges, bool Boxed, bool Investigation = false)
+{
+    public ProjectBrief? Project { get; init; }
+}
 
 /// <summary>The lifecycle of one exercise attempt: prepare, investigate, hint, submit, restore.</summary>
 public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareLabs vmware, CaseStore? cases = null)
@@ -73,6 +82,34 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             attempts[d.Id].Max(a => a.Score), library.IsCustom(d.Id), Families.Tools(d), Families.Skills(d))).ToArray();
     }
 
+    public ProjectSummary[] Projects()
+    {
+        var attempts = store.Attempts().ToLookup(a => a.ExerciseId);
+        return library.Projects.Select(d => ExerciseLibrary.Instantiate(d, 0)).Select(d =>
+        {
+            var done = attempts[d.Id].Where(a => a.Status == "completed").ToArray();
+            return new ProjectSummary(d.Id, d.Title, d.Category, d.Difficulty, d.EstimatedMinutes, d.Ticket, d.Prerequisites,
+                d.Checks.Length, d.Skills, done.Length, done.Any(a => a.Resolved), done.Max(a => a.Score),
+                attempts[d.Id].LastOrDefault(a => a.Status == "active")?.Id);
+        }).ToArray();
+    }
+
+    /// <summary>Runs a project's checks without submitting, so the learner can see what is left to build.</summary>
+    public async Task<CheckOutcome[]> CheckProgressAsync(string id)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            var attempt = Active(id);
+            var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
+            if (!exercise.Project) throw new LabException("A problem is checked when you submit it.", 409);
+            var outcomes = await Recording(id, "Checking the work failed", () => RunChecksAsync(Environment(attempt), exercise));
+            store.AddEvent(id, "Checked progress", $"{outcomes.Count(c => c.Passed)} of {outcomes.Length} requirements met.");
+            return outcomes;
+        }
+        finally { _gate.Release(); }
+    }
+
     public async Task<AttemptView> StartAsync(string exerciseId, string? labId, int? seed, bool confirmed)
     {
         var definition = library.Find(exerciseId) ?? throw new LabException("Unknown exercise.", 404);
@@ -105,6 +142,9 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             await vmware.StartIfOffAsync(lab, CancellationToken.None);
             if (!definition.WholeVm && await vmware.SupportsBoxesAsync(lab, CancellationToken.None))
                 return await StartBoxedAsync(attempt with { Box = VmwareLabs.BoxName(attempt.Id) }, lab, exercise);
+            // A project is only ever built in a container, so it never leaves anything on the VM to restore.
+            if (definition.Project)
+                throw new LabException("Projects on a VM need containers. Add the systemd-container package inside the VM, or use the simulated server.", 409);
             if (store.Attempts().Any(a => a.LabId == labId && a.Box.Length == 0 && (a.Status == "active" || a.NeedsRestore)))
                 throw new LabException("This VM still holds an earlier exercise. Restore it first (see History).", 409);
 
@@ -226,7 +266,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
             var outcomes = await Recording(id, "Checking the work failed", () => RunChecksAsync(Environment(attempt), exercise));
             var solvedBefore = store.Attempts().Any(a => a.ExerciseId == attempt.ExerciseId && a.Resolved);
-            var card = Scoring.Score(exercise.Difficulty, outcomes, attempt.Hints, solvedBefore);
+            var card = Scoring.Score(exercise.Difficulty, outcomes, attempt.Hints, solvedBefore, exercise.Project);
             var debrief = new Debrief(card, exercise.RootCause, exercise.LearningObjectives, exercise.Skills) { Takeaways = exercise.Takeaways };
             store.SaveAttempt(attempt = attempt with
             {
@@ -536,6 +576,10 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         return new AttemptView(a.Id, a.ExerciseId, exercise?.Title ?? a.ExerciseId, exercise?.Difficulty ?? 1, exercise?.Ticket ?? "", a.Seed,
             a.LabId is null ? "Simulated" : lab?.Name ?? "Removed VM", a.LabId, a.Status, a.StartedAt, a.EndedAt, a.Hypothesis, a.Explanation,
             hints, exercise?.Hints.Length ?? 0, Available(a), a.NeedsRestore,
-            a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief), store.FindReview(a.Id), store.TutorMessages(a.Id), a.Failure, a.SaveName.Length > 0 ? a.SavedAt : null, store.Events(a.Id), [], a.Box.Length > 0);
+            a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief), store.FindReview(a.Id), store.TutorMessages(a.Id), a.Failure, a.SaveName.Length > 0 ? a.SavedAt : null, store.Events(a.Id), [], a.Box.Length > 0)
+        {
+            Project = exercise is { Project: true }
+                ? new(exercise.Deliverables, exercise.Constraints, exercise.Checks.Select(c => c.Label).ToArray()) : null,
+        };
     }
 }

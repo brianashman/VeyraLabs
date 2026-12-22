@@ -12,6 +12,14 @@ Open a problem from Problems or Today. Write a hypothesis, investigate and repai
 cause and your fix and press Check my work. The machine itself is checked. A hint needs a saved hypothesis and takes
 10 points off; breaking something else takes 15; an unresolved problem scores at most 40. Replays pay less XP.
 
+## Projects
+Words: project projects build assignment deliverable deliverables requirement requirements plan submit progress
+The Projects tab has assignments where you build something on the server: a shared team folder, a web page run as a
+service, and a nightly backup. The brief lists what to deliver, limits to keep to and the requirements. Check
+progress tests the server against each requirement as often as you like, without submitting. Submit project scores
+it like a problem, after you explain what you built. Saving a plan is required before the first hint. They run on the
+simulated server, or in a container on a lab VM, so the VM itself is never changed.
+
 ## Questions
 Words: question questions quiz test review practice revise topic multiple choice recall
 Problems has a Questions tab: short multiple-choice questions, chosen from your past problems, mistakes, hints and

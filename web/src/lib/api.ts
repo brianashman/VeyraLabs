@@ -12,6 +12,7 @@ export type Attempt = {
   review: Review | null; tutor: { role: string; content: string }[]; failure: string; savedAt: string | null
   events: { at: string; action: string; result: string; failed: boolean }[]
   skillChanges: { skill: string; before: number; after: number }[]
+  project: { deliverables: string[]; constraints: string[]; requirements: string[] } | null
 }
 export type Review = { verdict: string; causeScore: number; strengths: string; gaps: string; nextStep: string; model: string }
 export type Exercise = {

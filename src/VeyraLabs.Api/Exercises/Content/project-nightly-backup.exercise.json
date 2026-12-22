@@ -1,0 +1,47 @@
+{
+  "id": "project-nightly-backup",
+  "version": 1,
+  "project": true,
+  "title": "Automate a nightly backup",
+  "category": "Scheduled jobs",
+  "difficulty": 3,
+  "estimatedMinutes": 35,
+  "ticket": "Nothing backs up /srv/data/{data}.csv. Write a script at /usr/local/bin/backup-{data}.sh that copies it to /var/backups/{data}/{data}.csv, and have systemd run it every night as a service and timer both named nightly-backup.",
+  "learningObjectives": [
+    "Write a script and run it as a service",
+    "Schedule a job with a systemd timer"
+  ],
+  "skills": ["scheduling", "systemd", "linux-permissions"],
+  "prerequisites": ["Editing a file with nano", "Using sudo"],
+  "deliverables": [
+    "The script /usr/local/bin/backup-{data}.sh",
+    "nightly-backup.service and nightly-backup.timer in /etc/systemd/system"
+  ],
+  "constraints": [
+    "The job must not run as root",
+    "The job runs once and exits (Type=oneshot)",
+    "The script starts with a #! line"
+  ],
+  "variables": { "data": ["orders", "invoices", "customers"] },
+  "operations": [{ "op": "install_data_export", "args": { "data": "{data}" } }],
+  "checks": [
+    { "id": "script", "type": "script_executable", "label": "/usr/local/bin/backup-{data}.sh exists and can be run", "args": { "data": "{data}" } },
+    { "id": "copies", "type": "unit_copies", "label": "Starting nightly-backup makes a fresh copy (the check removes the old copy, then runs your service)", "args": { "unit": "nightly-backup", "data": "{data}" } },
+    { "id": "account", "type": "unit_not_root", "label": "The service runs under an account that is not root", "args": { "unit": "nightly-backup" } },
+    { "id": "daily", "type": "timer_unit_daily", "label": "The timer runs every day", "args": { "unit": "nightly-backup" } },
+    { "id": "active", "type": "timer_unit_active", "label": "The timer is waiting for its next run", "args": { "unit": "nightly-backup" } },
+    { "id": "enabled", "type": "timer_unit_enabled", "label": "The timer starts when the server starts", "args": { "unit": "nightly-backup" } }
+  ],
+  "hints": [
+    "Get the script working by hand before involving systemd.",
+    "The account that runs the job must be able to read the data and write in /var/backups/{data}.",
+    "The service needs [Service] with Type=oneshot, User= and ExecStart=. The timer needs [Timer] with OnCalendar= and [Install] with WantedBy=timers.target.",
+    "After writing both units: sudo systemctl daemon-reload, then sudo systemctl enable --now nightly-backup.timer"
+  ],
+  "rootCause": "One way: create a system account, give it /var/backups/{data}, write a two line script that copies the file and make it executable, then a oneshot service with User= and ExecStart=, and a timer with OnCalendar=daily that is enabled and started.",
+  "takeaways": [
+    "A timer starts the service of the same name, so only the timer is enabled.",
+    "A backup is only real once you have seen the job make a copy.",
+    "A script needs its #! line and its execute bit before systemd can run it."
+  ]
+}

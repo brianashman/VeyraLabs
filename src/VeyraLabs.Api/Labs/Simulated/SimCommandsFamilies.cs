@@ -38,7 +38,8 @@ public sealed partial class SimCommands
         {
             "-r" => machine.Allows(file, user, 4),
             "-w" => machine.Allows(file, user, 2),
-            "-x" => machine.Allows(file, user, 1),
+            // Even root can only run a file that has an execute bit.
+            "-x" => machine.Allows(file, user, 1) && (file.IsDirectory || (file.Mode & 0b001_001_001) != 0),
             "-f" => !file.IsDirectory,
             "-d" => file.IsDirectory,
             _ => true,
@@ -72,12 +73,16 @@ public sealed partial class SimCommands
         return new Result("");
     }
 
-    private Result Remove(List<string> operands, string user)
+    private Result Remove(List<string> operands, string user, bool force)
     {
         foreach (var name in operands)
         {
             var path = Full(name);
-            if (!machine.Files.TryGetValue(path, out var file)) return Fail($"rm: cannot remove '{name}': No such file or directory");
+            if (!machine.Files.TryGetValue(path, out var file))
+            {
+                if (force) continue;
+                return Fail($"rm: cannot remove '{name}': No such file or directory");
+            }
             if (file.IsDirectory) return Fail($"rm: cannot remove '{name}': Is a directory");
             if (!Reachable(path, user) || !machine.Allows(machine.Files[Parent(path)], user, 2)) return Fail($"rm: cannot remove '{name}': Permission denied");
             machine.Files.Remove(path);

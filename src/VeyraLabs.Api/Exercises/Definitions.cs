@@ -23,6 +23,10 @@ public sealed record ExerciseDefinition
     public int EstimatedMinutes { get; init; } = 15;
     /// <summary>For faults a container cannot hold (boot, kernel, disks): the whole VM is used instead.</summary>
     public bool WholeVm { get; init; }
+    /// <summary>A project: the learner builds something, and its checks are the requirements, shown from the start.</summary>
+    public bool Project { get; init; }
+    public string[] Deliverables { get; init; } = [];
+    public string[] Constraints { get; init; } = [];
     /// <summary>Parameter name to the values a seed may pick from.</summary>
     public Dictionary<string, string[]> Variables { get; init; } = [];
     public required StepSpec[] Operations { get; init; }
@@ -73,7 +77,12 @@ public sealed partial class ExerciseLibrary
         }
     }
 
-    public IReadOnlyCollection<ExerciseDefinition> All => _byId.Values.Where(d => !_hidden.ContainsKey(d.Id))
+    /// <summary>The problems on offer. Projects are listed apart.</summary>
+    public IReadOnlyCollection<ExerciseDefinition> All => Listed(project: false);
+
+    public IReadOnlyCollection<ExerciseDefinition> Projects => Listed(project: true);
+
+    private ExerciseDefinition[] Listed(bool project) => _byId.Values.Where(d => d.Project == project && !_hidden.ContainsKey(d.Id))
         .OrderBy(d => d.Difficulty).ThenBy(d => d.Id).ToArray();
 
     public bool IsCustom(string id) => _custom.ContainsKey(id);
@@ -131,6 +140,8 @@ public sealed partial class ExerciseLibrary
             Ticket = Fill(def.Ticket),
             RootCause = Fill(def.RootCause),
             Hints = def.Hints.Select(Fill).ToArray(),
+            Deliverables = def.Deliverables.Select(Fill).ToArray(),
+            Constraints = def.Constraints.Select(Fill).ToArray(),
             Operations = def.Operations.Select(o => o with { Args = FillArgs(o.Args) }).ToArray(),
             Checks = def.Checks.Select(c => c with { Label = Fill(c.Label), Args = FillArgs(c.Args) }).ToArray(),
         };
@@ -149,6 +160,7 @@ public sealed partial class ExerciseLibrary
         Require(def.Checks.Any(c => !c.Collateral), "needs at least one success condition.");
         Require(def.Hints.Length > 0, "needs a hint ladder.");
         Require(def.Skills.Length > 0, "needs at least one skill.");
+        Require(!def.Project || def.Deliverables.Length > 0, "a project needs deliverables.");
         Require(def.Variables.Values.All(v => v.Length > 0), "a variable has no values.");
 
         // Substitute each variable value in turn so an unsafe value cannot hide behind an unlucky seed.

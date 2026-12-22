@@ -1,0 +1,45 @@
+{
+  "id": "project-team-folder",
+  "version": 1,
+  "project": true,
+  "title": "Set up a shared folder for a new team",
+  "category": "Users and groups",
+  "difficulty": 2,
+  "estimatedMinutes": 20,
+  "ticket": "The {team} team is new on this server. maria and sam have joined it; priya works elsewhere. Give the team a folder at /srv/teams/{team} where its members can work on each other's files and nobody else can get in.",
+  "learningObjectives": [
+    "Create a group and manage who belongs to it",
+    "Set up a folder that a team shares"
+  ],
+  "skills": ["users-groups", "linux-permissions"],
+  "prerequisites": ["Basic shell navigation", "Using sudo"],
+  "deliverables": [
+    "A group named {team}",
+    "The folder /srv/teams/{team}"
+  ],
+  "constraints": [
+    "Do not use mode 777 or any mode that lets outsiders in",
+    "Give access through the group, not by changing who owns the folder for each person"
+  ],
+  "variables": { "team": ["design", "finance", "support"] },
+  "operations": [{ "op": "install_team" }],
+  "checks": [
+    { "id": "maria", "type": "user_in_group", "label": "maria belongs to the {team} group", "args": { "user": "maria", "team": "{team}" } },
+    { "id": "sam", "type": "user_in_group", "label": "sam belongs to the {team} group", "args": { "user": "sam", "team": "{team}" } },
+    { "id": "priya", "type": "user_not_in_group", "label": "priya is not in the {team} group", "args": { "user": "priya", "team": "{team}" } },
+    { "id": "folder", "type": "team_folder", "label": "/srv/teams/{team} belongs to the group, its members have full access and others have none", "args": { "team": "{team}" } },
+    { "id": "inherit", "type": "team_folder_setgid", "label": "Files made in the folder belong to the {team} group", "args": { "team": "{team}" } },
+    { "id": "add", "type": "user_can_add", "label": "maria can add files to the folder", "args": { "user": "maria", "team": "{team}" } }
+  ],
+  "hints": [
+    "Work in this order: the group, its members, then the folder.",
+    "groupadd makes a group and usermod -aG adds someone to it. mkdir -p makes the folder and its parents.",
+    "chgrp gives the folder to the group. In a four digit mode, the first digit is where the setgid bit lives.",
+    "sudo groupadd {team}; sudo usermod -aG {team} maria; sudo usermod -aG {team} sam; sudo mkdir -p /srv/teams/{team}; sudo chgrp {team} /srv/teams/{team}; sudo chmod 2770 /srv/teams/{team}"
+  ],
+  "rootCause": "One way: create the group {team}, add maria and sam with usermod -aG, create /srv/teams/{team}, give it to the group and set mode 2770. The 2 is the setgid bit, which makes new files take the folder's group, and the final 0 keeps everyone else out.",
+  "takeaways": [
+    "Access for a team is managed by membership, so a joiner or leaver is one command.",
+    "The setgid bit on a folder makes new files take the folder's group."
+  ]
+}

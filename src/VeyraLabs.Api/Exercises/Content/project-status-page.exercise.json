@@ -1,0 +1,50 @@
+{
+  "id": "project-status-page",
+  "version": 1,
+  "project": true,
+  "title": "Serve a status page as a service",
+  "category": "Web services",
+  "difficulty": 3,
+  "estimatedMinutes": 30,
+  "ticket": "The {team} team wrote a status page and left it at /srv/incoming/index.html. Serve a copy of it from /srv/www on port {port} of this server, as a service named status-page that runs under its own account and comes back after a restart.",
+  "learningObjectives": [
+    "Write a systemd service from nothing",
+    "Run a web server with no more rights than it needs"
+  ],
+  "skills": ["systemd", "linux-permissions", "networking"],
+  "prerequisites": ["Editing a file with nano", "Using sudo"],
+  "deliverables": [
+    "A copy of the page in /srv/www",
+    "The unit file /etc/systemd/system/status-page.service"
+  ],
+  "constraints": [
+    "The service must not run as root",
+    "Listen on 127.0.0.1 only",
+    "Leave the original page where it is",
+    "Python's built-in web server is enough: python3 -m http.server"
+  ],
+  "variables": {
+    "team": ["design", "finance", "support"],
+    "port": ["8081", "8088", "8090"]
+  },
+  "operations": [{ "op": "install_page_source", "args": { "team": "{team}" } }],
+  "checks": [
+    { "id": "served", "type": "page_published", "label": "http://127.0.0.1:{port}/index.html shows the team's page", "args": { "team": "{team}", "port": "{port}" } },
+    { "id": "active", "type": "unit_active", "label": "The status-page service is running", "args": { "unit": "status-page" } },
+    { "id": "enabled", "type": "unit_enabled", "label": "The status-page service starts when the server starts", "args": { "unit": "status-page" } },
+    { "id": "account", "type": "unit_not_root", "label": "The service runs under an account that is not root", "args": { "unit": "status-page" } },
+    { "id": "kept", "type": "page_source_kept", "label": "The original page is still in /srv/incoming", "args": { "team": "{team}" }, "collateral": true }
+  ],
+  "hints": [
+    "There are four parts: a folder with the page, an account, a unit file, then telling systemd about it.",
+    "useradd --system makes an account for a service. A unit needs [Service] with User= and ExecStart=, and [Install] with WantedBy=multi-user.target.",
+    "ExecStart=/usr/bin/python3 -m http.server --bind 127.0.0.1 --directory /srv/www {port}",
+    "After writing the unit: sudo systemctl daemon-reload, then sudo systemctl enable --now status-page"
+  ],
+  "rootCause": "One way: copy the page to /srv/www, create a system account, and write status-page.service with User= set to it and ExecStart= running python3 -m http.server bound to 127.0.0.1 on port {port} with --directory /srv/www. Then daemon-reload and enable --now.",
+  "takeaways": [
+    "systemd only sees a new or edited unit after daemon-reload.",
+    "start runs a service now; enable runs it at every boot. They are separate.",
+    "A service that only reads files needs an account that can read them and nothing else."
+  ]
+}

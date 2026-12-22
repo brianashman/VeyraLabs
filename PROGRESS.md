@@ -41,6 +41,16 @@ Verified with `google/gemma-4-e4b`: drafts, a revision, a refusal for an Active 
 with a screenshot, and one drafted exercise solved on the simulated server. A made exercise, including the two new
 operations (`set_config_value`, `set_program_access`), has not been run on a real VM.
 
+## Projects (2026-12-22)
+
+Three assignments under the Projects tab (a team folder, a status page run as a systemd service, a nightly backup with
+a timer), with seed variations, requirements checked on the server, progress checks before submitting, hints, scoring,
+skills and history. They use the problem machinery, so a project is a definition with `project: true`. The simulated
+server gained `mkdir`, `cp`, `groupadd`, `useradd`, user-written units and timers, shell scripts without variables and
+Python's web server. On a real VM a project always uses a container. Tested: a reference build of each project meets
+every requirement on the simulated server; not run on a real VM. Not built: AI-written projects and projects in other
+languages or build tools.
+
 ## Verified
 
 - `dotnet test`: 38 tests pass (the exercises solved through the terminal hub, hint rules,
@@ -92,7 +102,7 @@ Limits: three scenarios with little variety, and some of Veyra's question wordin
 
 - The simulated server supports only the commands `help` lists, and terminal history is not kept across restarts.
 - Passphrase-protected SSH keys are not supported.
-- Questions, Projects and Learning are not built.
+- Learning is not built.
 - Made exercises only break the one practice service; new kinds of fault are code changes.
 - The shared-folder and backup problems have been solved only on the simulated server, never on a real VM.
 - No CI yet, by priority.

@@ -21,6 +21,10 @@ export const sections = [
     ],
   },
   {
+    label: 'Projects', to: '/projects', paths: ['/projects'],
+    items: [{ to: '/projects', label: 'Projects', note: 'Build something and have it checked' }],
+  },
+  {
     label: 'Progress', to: '/skills', paths: ['/skills', '/history'],
     items: [
       { to: '/skills', label: 'Skills', note: 'Estimates from what you fixed' },

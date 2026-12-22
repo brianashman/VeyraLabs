@@ -16,7 +16,7 @@ public sealed partial class SimMachine
     public bool UserExists(string name) => name is "root" or Learner or LabService.User || Groups.ContainsKey(name)
         || (name == BackupJob.User && Files.ContainsKey(BackupJob.ServicePath));
 
-    public bool GroupExists(string name) => UserExists(name) || Groups.Values.Any(g => g.Contains(name));
+    public bool GroupExists(string name) => UserExists(name) || NamedGroups.Contains(name) || Groups.Values.Any(g => g.Contains(name));
 
     public IEnumerable<string> GroupsOf(string user) => new[] { user }.Concat(Groups.GetValueOrDefault(user)?.Order() ?? Enumerable.Empty<string>());
 
@@ -33,6 +33,15 @@ public sealed partial class SimMachine
         var a = step.Args;
         switch (step.Op)
         {
+            case OperationCatalog.InstallTeam:
+                foreach (var person in TeamShare.People) Groups.TryAdd(person, []);
+                break;
+            case OperationCatalog.InstallPage:
+                Put(ProjectNames.PageSource, ProjectNames.Page(a["team"]));
+                break;
+            case OperationCatalog.InstallData:
+                Put(BackupJob.Source(a["data"]), BackupJob.CurrentData);
+                break;
             case OperationCatalog.InstallShare:
                 foreach (var person in TeamShare.People) Groups[person] = [TeamShare.Group];
                 Put($"{TeamShare.File}", "Quarterly summary (practice data).\n", "root", TeamShare.Group, "660");
