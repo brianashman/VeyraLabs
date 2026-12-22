@@ -6,7 +6,7 @@ Built:
 
 - React app: dashboard, problems, exercise workspace, skills, history, settings
 - ASP.NET Core (.NET 11) backend, SQLite persistence, SignalR terminal
-- Two data-driven exercises with seed variations and four-step hint ladders
+- Three data-driven exercises (one with two faults) with seed variations and four-step hint ladders
 - Hypothesis required before the first hint; hints are recorded and cost points
 - Objective checks, side-effect checks, transparent scoring, skill estimates, achievements
 - Simulated Ubuntu server, including a shell and a small `nano`
@@ -27,7 +27,7 @@ estimates. Context limits are only the output token setting and fixed input caps
 
 ## Verified
 
-- `dotnet test`: 27 tests pass (both exercises solved through the terminal hub, hint rules,
+- `dotnet test`: 28 tests pass (the exercises solved through the terminal hub, hint rules,
   catalog rejection of unsafe input, VM safety rules against a fake `vmrun` and SSH)
 - In a browser: started an exercise, saved a hypothesis, took a hint, fixed the fault, scored it,
   and saw XP and skills update

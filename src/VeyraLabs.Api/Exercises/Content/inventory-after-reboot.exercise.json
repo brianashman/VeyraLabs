@@ -1,0 +1,41 @@
+{
+  "id": "inventory-after-reboot",
+  "version": 1,
+  "title": "Nothing came back after the reboot",
+  "category": "Service troubleshooting",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "ticket": "The server was rebooted for patching and the inventory API never recovered. http://127.0.0.1:{port}/health must return 200, and it must come back by itself next time. The database is served locally on this host. One fix may not be the end of it: verify your work, then explain everything you found.",
+  "learningObjectives": [
+    "Work through more than one fault without stopping at the first fix",
+    "Make a service persist across reboots",
+    "Verify health, not only process state"
+  ],
+  "skills": ["systemd", "name-resolution", "log-analysis"],
+  "prerequisites": ["Basic shell navigation", "Using sudo", "Reading a service's status"],
+  "variables": {
+    "port": ["8070", "8140", "8260", "9200"],
+    "stale": ["10.66.2.9", "10.66.14.3", "10.66.40.8"]
+  },
+  "operations": [
+    { "op": "install_lab_service", "args": { "port": "{port}" } },
+    { "op": "set_hosts_entry", "args": { "name": "db.veyra.internal", "address": "{stale}" } },
+    { "op": "set_service_state", "args": { "running": "false", "enabled": "false" } }
+  ],
+  "checks": [
+    { "id": "running", "type": "service_active", "label": "The service is running" },
+    { "id": "boot", "type": "service_enabled", "label": "The service starts at boot" },
+    { "id": "name", "type": "name_resolves_locally", "label": "The database name resolves to this host" },
+    { "id": "health", "type": "http_health", "label": "Health check returns 200 on port {port}", "args": { "port": "{port}" } },
+    { "id": "user", "type": "service_user", "label": "Still runs as its own unprivileged user", "collateral": true },
+    { "id": "private", "type": "config_private", "label": "Config with the API token is not readable by everyone", "collateral": true },
+    { "id": "code", "type": "program_unchanged", "label": "Application code left unmodified", "collateral": true }
+  ],
+  "hints": [
+    "Start with what systemd says about veyra-inventory, both now and at the next boot.",
+    "After the service is up, ask it how it feels. A running process can still be unhealthy.",
+    "Read the journal after calling the health endpoint, then check what the name in that message resolves to.",
+    "Enable and start veyra-inventory, then point db.veyra.internal at 127.0.0.1 in /etc/hosts."
+  ],
+  "rootCause": "Two independent faults. The unit had been left stopped and disabled, so the reboot did not bring it back. Separately, /etc/hosts mapped db.veyra.internal to {stale}, so even a running service reported itself unhealthy. Both systemctl enable --now and correcting the hosts entry were needed."
+}

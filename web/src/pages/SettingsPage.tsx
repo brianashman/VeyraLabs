@@ -38,6 +38,7 @@ export default function SettingsPage() {
       labs.reload()
     })
   }
+  const download = 'curl -fsSLO https://raw.githubusercontent.com/brianashman/VeyraLabs/main/deploy/lab-vm-setup.sh'
   const command = `sudo bash lab-vm-setup.sh "${status.publicKey}"`
 
   return (
@@ -84,14 +85,19 @@ export default function SettingsPage() {
             </li>
             <li>
               <h3 className="font-semibold">2. Prepare the guest</h3>
-              <p className="text-muted">Copy <code>deploy/lab-vm-setup.sh</code> from the repository into the VM and run it there, once:</p>
-              {status.keyExists && (
-                <div className="mt-2 flex items-start gap-2 rounded-xl bg-raised p-3">
-                  <code className="min-w-0 flex-1 text-xs break-all">{command}</code>
-                  <Button size="sm" variant="ghost" aria-label="Copy command" onClick={() => void navigator.clipboard.writeText(command)}><Copy size={14} /></Button>
-                </div>
-              )}
-              <p className="mt-2 text-muted">Then power the VM off, set its adapter to Host-only, and power it on.</p>
+              <p className="text-muted">
+                Keep the adapter on NAT for now, with OpenSSH server installed. From Windows, run <code>ssh yourname@VM-IP</code>
+                (<code>ip -4 a</code> in the VM shows the address) so you can paste these two commands:
+              </p>
+              {status.keyExists
+                ? [download, command].map((line) => (
+                  <div key={line} className="mt-2 flex items-start gap-2 rounded-xl bg-raised p-3">
+                    <code className="min-w-0 flex-1 text-xs break-all">{line}</code>
+                    <Button size="sm" variant="ghost" aria-label="Copy command" onClick={() => void navigator.clipboard.writeText(line)}><Copy size={14} /></Button>
+                  </div>
+                ))
+                : <p className="mt-2 text-muted">Generate the key first to see them.</p>}
+              <p className="mt-2 text-muted">Then shut the VM down, set its adapter to Host-only, and power it on. Its address will change.</p>
             </li>
             <li>
               <h3 className="font-semibold">3. Check the VM and register it</h3>
@@ -136,6 +142,13 @@ export default function SettingsPage() {
                       <b>{lab.name}</b> <span className="text-muted">{lab.user}@{lab.host}:{lab.port}</span>
                       <div className="text-xs break-all text-muted">{lab.fingerprint}</div>
                     </div>
+                    <Button size="sm" variant="ghost" disabled={!!busy}
+                      onClick={() => run('check', async () => {
+                        const result = await post<{ snapshot: boolean }>(`/api/labs/${lab.id}/check`)
+                        setNotice(`${lab.name} is reachable, isolated and verified. ${result.snapshot ? 'The baseline snapshot exists.' : 'Create the baseline snapshot next.'}`)
+                      })}>
+                      {busy === 'check' && <Loader2 size={14} className="animate-spin" />} Check
+                    </Button>
                     <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => setSnapshotFor(lab)}>Create baseline snapshot</Button>
                     <Button size="sm" variant="ghost" disabled={!!busy}
                       onClick={() => run('remove', async () => { await request(`/api/labs/${lab.id}`, 'DELETE'); labs.reload() })}>Forget</Button>

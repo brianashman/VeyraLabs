@@ -114,6 +114,21 @@ public sealed class ApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Two_fault_exercise_needs_both_fixes()
+    {
+        var half = await Start("inventory-after-reboot");
+        await Type(half.Id, "sudo systemctl enable --now veyra-inventory");
+        var partial = await Post<AttemptView>($"/api/attempts/{half.Id}/submit", new { text = "I enabled and started the stopped service." });
+        Assert.False(partial.Debrief!.Card.Resolved);
+
+        var full = await Start("inventory-after-reboot");
+        await Type(full.Id, "sudo systemctl enable --now veyra-inventory", "sudo sed -i 's/^10\\.66\\.[0-9.]* /127.0.0.1 /' /etc/hosts");
+        var done = await Post<AttemptView>($"/api/attempts/{full.Id}/submit", new { text = "Enabled the unit and fixed the stale hosts entry." });
+        Assert.True(done.Debrief!.Card.Resolved);
+        Assert.Equal(100, done.Debrief.Card.Score);
+    }
+
+    [Fact]
     public async Task Shortcuts_that_create_new_problems_cost_points()
     {
         var attempt = await Start("inventory-offline");

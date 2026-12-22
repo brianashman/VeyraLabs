@@ -93,6 +93,13 @@ api.MapPost("/labs/inspect", async (InspectRequest r, VmwareLabs labs, IVmrun vm
 api.MapPost("/labs", (RegisterRequest r, VmwareLabs labs, CancellationToken cancel) =>
     labs.RegisterAsync(r.Name, r.VmxPath.Trim().Trim('"'), r.Host.Trim(), r.Port, r.User.Trim(),
         string.IsNullOrWhiteSpace(r.KeyPath) ? keyPath : r.KeyPath.Trim(), cancel));
+// Read-only: proves isolation and identity again and looks for the snapshot.
+api.MapPost("/labs/{id}/check", async (string id, Store store, VmwareLabs labs, CancellationToken cancel) =>
+{
+    var lab = store.Labs().FirstOrDefault(l => l.Id == id) ?? throw new LabException("Unknown lab.", 404);
+    using var connection = await labs.ConnectVerifiedAsync(lab, cancel);
+    return new LabCheck((await labs.ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(VmwareLabs.Snapshot));
+});
 api.MapPost("/labs/{id}/snapshot", async (string id, ConfirmRequest r, Store store, VmwareLabs labs) =>
 {
     var lab = store.Labs().FirstOrDefault(l => l.Id == id) ?? throw new LabException("Unknown lab.", 404);
@@ -165,6 +172,7 @@ namespace VeyraLabs.Api
     public sealed record ConfirmRequest(bool Confirmed);
     public sealed record InspectRequest(string VmxPath);
     public sealed record InspectResponse(string DisplayName, bool Safe, VmFinding[] Findings, string[] Snapshots);
+    public sealed record LabCheck(bool Snapshot);
     public sealed record AiRequest(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, string? ApiKey = null);
     public sealed record AiView(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, bool HasApiKey);
     public sealed record AiModels(string[] Models);
@@ -186,6 +194,7 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(AttemptView))]
     [JsonSerializable(typeof(AttemptView[]))]
     [JsonSerializable(typeof(Debrief))]
+    [JsonSerializable(typeof(LabCheck))]
     [JsonSerializable(typeof(AiSettings))]
     [JsonSerializable(typeof(AiRequest))]
     [JsonSerializable(typeof(AiView))]

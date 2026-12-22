@@ -29,8 +29,9 @@ tutor is unavailable until you submit, so it cannot give the answer away.
 Needs VMware Workstation, the Windows OpenSSH client, and an **Ubuntu Server** VM you can afford to reset.
 
 1. In **Settings**, generate the lab SSH key. It is separate from your own keys.
-2. Copy `deploy/lab-vm-setup.sh` into the VM and run the command Settings shows. It creates a
-   `veyralab` user with passwordless sudo, so use a disposable VM only.
+2. Install the VM with **OpenSSH server** and a NAT adapter. 2 vCPUs, 4 GB RAM and a 30 GB disk are plenty.
+   From Windows, `ssh` into it, then run the download command and the `sudo bash` command that Settings shows.
+   The script (`deploy/lab-vm-setup.sh`) creates a `veyralab` user with passwordless sudo, so use a disposable VM only.
 3. Power off, set the VM's network adapter to **Host-only**, turn shared folders off, and power on.
 4. In Settings, give the `.vmx` path and the VM's IP address, check safety, and register.
 5. Create the baseline snapshot.
