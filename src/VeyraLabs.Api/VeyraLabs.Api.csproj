@@ -31,6 +31,7 @@
   <!-- The license and the notices its terms require go wherever a build goes. -->
   <ItemGroup>
     <None Include="..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\deploy\Start VeyraLabs.cmd" Link="Start VeyraLabs.cmd" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
