@@ -48,8 +48,10 @@ a timer), with seed variations, requirements checked on the server, progress che
 skills and history. They use the problem machinery, so a project is a definition with `project: true`. The simulated
 server gained `mkdir`, `cp`, `groupadd`, `useradd`, user-written units and timers, shell scripts without variables and
 Python's web server. On a real VM a project always uses a container. Tested: a reference build of each project meets
-every requirement on the simulated server; not run on a real VM. Not built: AI-written projects and projects in other
-languages or build tools.
+every requirement on the simulated server; not run on a real VM. The loaded model can write
+more: it picks one to three of those parts, their details, a title and a short background, and the app keeps the
+requirements, checks, hints and answer. Not built: kinds of project beyond those three parts, and projects in
+programming languages or build tools.
 
 ## Verified
 

@@ -18,7 +18,8 @@ The Projects tab has assignments where you build something on the server: a shar
 service, and a nightly backup. The brief lists what to deliver, limits to keep to and the requirements. Check
 progress tests the server against each requirement as often as you like, without submitting. Submit project scores
 it like a problem, after you explain what you built. Saving a plan is required before the first hint. They run on the
-simulated server, or in a container on a lab VM, so the VM itself is never changed.
+simulated server, or in a container on a lab VM, so the VM itself is never changed. With a model loaded, Write a
+project on that tab makes a new one from the same kinds of part; say what you want or leave it empty.
 
 ## Questions
 Words: question questions quiz test review practice revise topic multiple choice recall

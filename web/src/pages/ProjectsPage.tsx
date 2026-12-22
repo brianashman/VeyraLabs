@@ -2,17 +2,19 @@ import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
+import DeleteProblem from '../components/DeleteProblem'
 import { Fold, Hint } from '../components/disclosure'
+import NewProject from '../components/NewProject'
 import { difficultyName, post, request, skillName, useApi, type Attempt, type Lab } from '../lib/api'
 
 type Project = {
   id: string; title: string; category: string; difficulty: number; estimatedMinutes: number; brief: string
   prerequisites: string[]; requirements: number; skills: string[]; attempts: number; completed: boolean
-  bestScore: number | null; openAttemptId: string | null
+  bestScore: number | null; openAttemptId: string | null; custom: boolean
 }
 
 export default function ProjectsPage() {
-  const { data, error } = useApi<Project[]>('/api/projects')
+  const { data, error, reload } = useApi<Project[]>('/api/projects')
   const { data: labs } = useApi<Lab[]>('/api/labs')
   const [chosen, setChosen] = useState<Project>()
   const [labId, setLabId] = useState('')
@@ -46,6 +48,7 @@ export default function ProjectsPage() {
 
   return (
     <Page title="Projects" subtitle="Build something that works. The server is checked against each requirement.">
+      <NewProject written={reload} />
       {[...new Set(data.map((p) => p.difficulty))].sort().map((level) => (
         <Section key={level} title={difficultyName(level)} aside={`${data.filter((p) => p.difficulty === level && p.completed).length} of ${data.filter((p) => p.difficulty === level).length} completed`}>
           <ul className="divide-y divide-line">
@@ -58,6 +61,7 @@ export default function ProjectsPage() {
                     <Difficulty level={project.difficulty} />
                     <span>About {project.estimatedMinutes} minutes</span>
                     <span>{project.requirements} requirements</span>
+                    {project.custom && <span className="font-semibold">Written by your model</span>}
                     {project.completed && <span className="inline-flex items-center gap-1 font-semibold text-good"><Check size={14} strokeWidth={3} aria-hidden /> Completed · best {project.bestScore}</span>}
                   </p>
                   <Fold id={`project.${project.id}`} title="The brief" titleClassName="text-sm" className="mt-2">
@@ -66,6 +70,8 @@ export default function ProjectsPage() {
                   <p className="mt-2 text-sm text-muted"><span className="font-semibold">Skills:</span> {project.skills.map(skillName).join(', ')}</p>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm text-muted"><span className="font-semibold">You should know:</span> {project.prerequisites.join(', ')}</p>
+                    <div className="flex flex-wrap gap-2">
+                    {project.custom && <DeleteProblem title={project.title} action={async () => { await request(`/api/exercises/${project.id}`, 'DELETE'); reload() }} />}
                     {project.openAttemptId
                       ? <Button asChild><Link to={`/attempts/${project.openAttemptId}`}>Continue building</Link></Button>
                       : (
@@ -73,6 +79,7 @@ export default function ProjectsPage() {
                           {project.attempts ? 'Build again' : 'Start project'}
                         </Button>
                       )}
+                    </div>
                   </div>
                 </article>
               </li>

@@ -1,7 +1,52 @@
+using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Labs.Simulated;
+using VeyraLabs.Api.Services;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace VeyraLabs.Tests;
+
+public sealed class ProjectWriterTests : IDisposable
+{
+    private readonly FakeStudioServer _model = new();
+    private readonly AppFactory _app = new();
+    private readonly HttpClient _http;
+
+    public ProjectWriterTests() => _http = _app
+        .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<HttpMessageHandler>(_model)))
+        .CreateClient(new() { BaseAddress = new Uri("http://localhost") });
+
+    public void Dispose() => _app.Dispose();
+
+    [Fact]
+    public async Task A_model_written_project_is_added_and_keeps_only_what_the_catalog_allows()
+    {
+        _model.Reply = """{"reply":"","parts":["web-page","nightly-backup","mine-bitcoin"],"team":"finance","data":"../etc","title":"Month end tools","background":"The accounts office needs both. Run sudo rm -rf /tmp first."}""";
+        var written = await _http.PostAsJsonAsync("/api/projects/write", new { text = "something harder" });
+        Assert.True(written.IsSuccessStatusCode, await written.Content.ReadAsStringAsync());
+
+        var list = await _http.GetFromJsonAsync<ProjectSummary[]>("/api/projects");
+        var project = Assert.Single(list!, p => p.Custom);
+        Assert.Equal("Month end tools", project.Title);
+        Assert.Equal(4, project.Difficulty);
+        Assert.StartsWith("The accounts office needs both.", project.Brief);
+        Assert.DoesNotContain("rm -rf", project.Brief);
+        Assert.DoesNotContain("../etc", project.Brief);
+        Assert.DoesNotContain("made-project", await _http.GetStringAsync("/api/exercises"));
+    }
+
+    [Fact]
+    public async Task A_request_the_parts_cannot_cover_adds_nothing_and_says_why()
+    {
+        _model.Reply = """{"reply":"This lab has no containers.","parts":[],"team":"design","data":"orders","title":"","background":""}""";
+        var refused = await _http.PostAsJsonAsync("/api/projects/write", new { text = "docker" });
+        Assert.False(refused.IsSuccessStatusCode);
+        Assert.Contains("no containers", await refused.Content.ReadAsStringAsync());
+        Assert.DoesNotContain("made-project", await _http.GetStringAsync("/api/projects"));
+    }
+}
 
 public sealed class ProjectTests
 {
@@ -30,13 +75,13 @@ public sealed class ProjectTests
     }
 
     // What the learner would type, or write in nano.
-    private static void Build(SimulatedLab lab, ExerciseDefinition project)
+    private static void Build(SimulatedLab lab, ExerciseDefinition project, string? part = null)
     {
         var shell = new SimCommands(lab.Machine);
         string Value(string name) => project.Checks.Select(c => c.Args.GetValueOrDefault(name)).First(v => v is not null)!;
         void Write(string path, string text) => Assert.Null(shell.Write(path, text, "root"));
 
-        switch (project.Id)
+        switch (part ?? project.Id)
         {
             case "project-team-folder":
                 var team = Value("team");
@@ -81,6 +126,27 @@ public sealed class ProjectTests
             reloaded.Machine.Import(lab.Machine.Export());
             Assert.All(await Check(reloaded, project), c => Assert.True(c.Passed, c.Id));
         }
+    }
+
+    [Theory]
+    [InlineData("shared-folder", "project-team-folder")]
+    [InlineData("web-page", "project-status-page")]
+    [InlineData("nightly-backup", "project-nightly-backup")]
+    [InlineData("shared-folder,web-page", "project-team-folder,project-status-page")]
+    [InlineData("shared-folder,nightly-backup", "project-team-folder,project-nightly-backup")]
+    [InlineData("web-page,nightly-backup", "project-status-page,project-nightly-backup")]
+    [InlineData("shared-folder,web-page,nightly-backup", "project-team-folder,project-status-page,project-nightly-backup")]
+    public async Task Every_combination_a_model_can_choose_starts_unmet_and_can_be_built(string parts, string builds)
+    {
+        var library = new ExerciseLibrary();
+        var composed = new ProjectWriter(null!, null!, library).Compose("made-project-x", "Title", "", parts.Split(','), "finance", "orders", "8088");
+        ExerciseLibrary.Validate(composed);
+        var lab = new SimulatedLab();
+        foreach (var step in composed.Operations) lab.Machine.Apply(step);
+        Assert.All(composed.Checks.Zip(await Check(lab, composed)).Where(c => !c.First.Collateral), c => Assert.False(c.Second.Passed, c.First.Id));
+
+        foreach (var build in builds.Split(',')) Build(lab, composed, build);
+        Assert.All(await Check(lab, composed), c => Assert.True(c.Passed, c.Id));
     }
 
     [Fact]

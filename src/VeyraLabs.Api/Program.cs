@@ -33,6 +33,7 @@ builder.Services.AddSingleton<Tutor>();
 builder.Services.AddSingleton<Knowledge>();
 builder.Services.AddSingleton<Helper>();
 builder.Services.AddSingleton<Studio>();
+builder.Services.AddSingleton<ProjectWriter>();
 builder.Services.AddSingleton<ProblemSearch>();
 builder.Services.AddSingleton<QuestionService>();
 builder.Services.AddSingleton<SkillSummaries>();
@@ -113,6 +114,7 @@ var api = app.MapGroup("/api");
 api.MapGet("/dashboard", (Store store, ExerciseLibrary library) => Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers()));
 api.MapGet("/exercises", (AttemptService attempts) => attempts.Exercises());
 api.MapGet("/projects", (AttemptService attempts) => attempts.Projects());
+api.MapPost("/projects/write", (ProjectRequest r, ProjectWriter writer, CancellationToken cancel) => writer.WriteAsync(r, cancel));
 api.MapGet("/problems", (ProblemSearch search) => search.All());
 api.MapPost("/problems/search", (ProblemSearchRequest r, ProblemSearch search, CancellationToken cancel) => search.SearchAsync(r, cancel));
 api.MapQuestions();
@@ -395,6 +397,8 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(AttemptView))]
     [JsonSerializable(typeof(AttemptView[]))]
     [JsonSerializable(typeof(ProjectSummary[]))]
+    [JsonSerializable(typeof(ProjectRequest))]
+    [JsonSerializable(typeof(WrittenProject))]
     [JsonSerializable(typeof(CheckOutcome[]))]
     [JsonSerializable(typeof(Debrief))]
     [JsonSerializable(typeof(LabCheck))]
