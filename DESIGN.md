@@ -33,6 +33,11 @@ failed, and are never the only signal: a tick, a cross or words say the same thi
 The dark theme is the default, with light and sepia alternatives, a choice of accents, higher contrast, and
 settings for text size, reading typeface and line spacing.
 
+## Menus
+
+Each main tab has a small arrow that opens the places related to it, listed in `web/src/lib/menus.ts`. The tab itself
+still goes straight to its page.
+
 ## Themes
 
 Four light themes (Paper, Chalk, Sepia, Mist) and four dark ones (Night, Midnight, Umber, Black), or one of each

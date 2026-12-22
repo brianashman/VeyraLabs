@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { Fragment, lazy, Suspense, useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
 import LabLock from './components/LabLock'
 import ModelPicker from './components/ModelPicker'
+import NavMenu from './components/NavMenu'
 import RestartNotice from './components/RestartNotice'
 import VmSwitch from './components/VmSwitch'
 import LabPartner from './components/partner/LabPartner'
@@ -12,7 +13,7 @@ import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
 import ProblemsPage from './pages/ProblemsPage'
 import SkillsPage from './pages/SkillsPage'
-import { jumpToTop, useSmoothScrolling } from './lib/scroll'
+import { jumpToTop, useLinkedSection, useSmoothScrolling } from './lib/scroll'
 
 // The larger pages load when first opened, so the everyday ones start sooner.
 const AdvancedSettingsPage = lazy(() => import('./pages/AdvancedSettingsPage'))
@@ -30,7 +31,7 @@ const sections = [
   { to: '/skills', label: 'Skills' },
   { to: '/history', label: 'History' },
   { to: '/settings', label: 'Settings' },
-]
+] as const
 
 export default function App() {
   const location = useLocation()
@@ -42,6 +43,7 @@ export default function App() {
     const section = sections.find((s) => s.to !== '/' && page.startsWith(s.to))?.label
     document.title = section ? `${section} · VeyraLabs` : 'VeyraLabs'
   }, [page])
+  useLinkedSection()
   return (
     <div className="flex min-h-screen flex-col [--masthead:3.5rem]">
       <a href="#main" className="sr-only z-50 bg-accent px-3 py-2 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
@@ -50,12 +52,15 @@ export default function App() {
           <img src="/favicon.svg" alt="" className="h-6 w-6" />
           <span className="font-serif text-lg font-bold">VeyraLabs</span>
         </NavLink>
-        <nav aria-label="Main" className="tabs order-last flex h-11 w-full min-w-0 items-stretch sm:order-none sm:w-auto gap-3.5 overflow-x-auto text-[0.9rem] sm:h-(--masthead) sm:gap-6 sm:text-base">
+        <nav aria-label="Main" className="tabs order-last flex h-11 w-full min-w-0 items-stretch sm:order-none sm:w-auto overflow-x-auto text-[0.9rem] sm:h-(--masthead) sm:text-base">
           {sections.map(({ to, label }) => (
-            <NavLink key={to} to={to} end={to === '/'}
-              className={({ isActive }) => cn('flex items-center font-semibold whitespace-nowrap', isActive ? 'text-ink' : 'text-muted hover:text-ink')}>
-              {label}
-            </NavLink>
+            <Fragment key={to}>
+              <NavLink to={to} end={to === '/'}
+                className={({ isActive }) => cn('flex items-center font-semibold whitespace-nowrap', isActive ? 'text-ink' : 'text-muted hover:text-ink')}>
+                {label}
+              </NavLink>
+              <NavMenu section={label} />
+            </Fragment>
           ))}
         </nav>
         <div className="ml-auto flex items-stretch gap-5">

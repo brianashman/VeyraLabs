@@ -115,8 +115,8 @@ export function Page({ title, subtitle, actions, children }:
  * A part of a page: its name sits in the margin and the content reads beside it. With `fold` the content can be
  * closed; `fold.summary` then says what is inside, and `fold.keep` (warnings) stays on screen either way.
  */
-export function Section({ title, aside, children, className, fold }: {
-  title: string; aside?: ReactNode; children: ReactNode; className?: string
+export function Section({ id, title, aside, children, className, fold }: {
+  id?: string; title: string; aside?: ReactNode; children: ReactNode; className?: string
   fold?: { id: string; defaultOpen?: boolean; summary?: ReactNode; keep?: ReactNode }
 }) {
   const shell = cn('border-t border-line first:border-t-0', className)
@@ -129,22 +129,22 @@ export function Section({ title, aside, children, className, fold }: {
   )
   if (!fold) {
     return (
-      <section className={cn(shell, columns, 'py-7 first:pt-0')}>
+      <section id={id} className={cn(shell, columns, 'py-7 first:pt-0')}>
         {heading}
         <div className="min-w-0">{children}</div>
       </section>
     )
   }
-  return <Folding shell={shell} columns={columns} heading={heading} fold={fold}>{children}</Folding>
+  return <Folding id={id} shell={shell} columns={columns} heading={heading} fold={fold}>{children}</Folding>
 }
 
-function Folding({ shell, columns, heading, fold, children }: {
-  shell: string; columns: string; heading: ReactNode; children: ReactNode
+function Folding({ id, shell, columns, heading, fold, children }: {
+  id?: string; shell: string; columns: string; heading: ReactNode; children: ReactNode
   fold: { id: string; defaultOpen?: boolean; summary?: ReactNode; keep?: ReactNode }
 }) {
   const [open, setOpen] = useRemembered(fold.id, fold.defaultOpen ?? false)
   return (
-    <section className={cn(shell, 'py-5 first:pt-0')}>
+    <section id={id} className={cn(shell, 'py-5 first:pt-0')}>
       <details className="group/fold" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary className={cn(columns, 'cursor-pointer list-none py-1 hover:text-accent [&::-webkit-details-marker]:hidden')}>
           {heading}

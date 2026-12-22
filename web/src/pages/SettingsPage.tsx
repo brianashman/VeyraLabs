@@ -57,7 +57,7 @@ export default function SettingsPage() {
 
         <ModelMemory />
 
-        <Section title="Real lab VMs" aside={labs.data && `${labs.data.length} registered`}>
+        <Section id="labs" title="Real lab VMs" aside={labs.data && `${labs.data.length} registered`}>
           <p className="max-w-[68ch]">
             VMware Workstation with an Ubuntu Server guest on a <b>Host-only</b><Hint about="Host-only">A VMware network that only this computer and the VM share. The VM cannot reach the internet or your home network.</Hint> network adapter. Use a VM you can afford to reset.
           </p>

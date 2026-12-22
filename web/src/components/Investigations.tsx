@@ -31,7 +31,7 @@ export default function Investigations({ deleted, remove, shown }:
   }
 
   return (
-    <Section title="Investigations" aside="Read the logs, work out what happened. No VM needed.">
+    <Section id="investigations" title="Investigations" aside="Read the logs, work out what happened. No VM needed.">
       {!data.available && (
         <p className="note mb-4 text-sm [--note:var(--warn)]">
           Investigations need Veyra, which this copy of VeyraLabs was built without. Put a Veyra checkout in a folder named
