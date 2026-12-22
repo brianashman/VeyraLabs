@@ -1,8 +1,6 @@
 import { Check, Loader2, X } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import Terminal from '../components/Terminal'
 import { Celebration, Score, reveal } from '../components/visuals'
 import { Alert, Badge, Button, Difficulty, Loading, cn } from '../components/ui'
 import { post, skillName, useApi, when, type Attempt } from '../lib/api'
@@ -19,6 +17,9 @@ export const worksheetWidths = {
   standard: 'lg:w-[27rem] xl:w-[32rem]',
   wide: 'lg:w-[32rem] xl:w-[42rem]',
 }
+
+// Only exercises with a machine need the terminal, so investigations never download it.
+const Terminal = lazy(() => import('../components/Terminal'))
 
 export default function AttemptPage() {
   const { id } = useParams()
@@ -89,7 +90,7 @@ export default function AttemptPage() {
         </div>
 
         {attempt.debrief && card && (
-          <motion.div ref={graded ? reveal : undefined} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          <div ref={graded ? reveal : undefined} className="fade-in">
             <div className="mt-6 flex items-end justify-between gap-4">
               <div>
                 <h2 className={cn('font-serif text-xl font-semibold', card.resolved ? 'text-good' : 'text-warn')}>{card.resolved ? 'Resolved' : 'Not resolved yet'}</h2>
@@ -101,10 +102,10 @@ export default function AttemptPage() {
             <h3 className="label mt-6 border-b border-line pb-1">Checked on the machine<Hint about="a side effect">Checks marked "side effect" confirm your fix did not break anything else.</Hint></h3>
             <ul>
               {card.checks.map((c, i) => (
-                <motion.li key={c.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 + i * 0.06 }} className="flex gap-2.5 border-b border-line py-2">
+                <li key={c.id} style={{ animationDelay: `${100 + i * 60}ms` }} className="fade-in flex gap-2.5 border-b border-line py-2">
                   {c.passed ? <Check size={18} strokeWidth={3} aria-hidden className="mt-0.5 shrink-0 text-good" /> : <X size={18} strokeWidth={3} aria-hidden className="mt-0.5 shrink-0 text-bad" />}
                   <span>{c.label}<span className="sr-only">{c.passed ? ': passed' : ': failed'}</span>{c.collateral && <span className="text-muted"> · side effect</span>}</span>
-                </motion.li>
+                </li>
               ))}
             </ul>
             <dl className="mt-3 text-sm">
@@ -120,7 +121,7 @@ export default function AttemptPage() {
             <h3 className="mt-6 font-serif text-lg font-semibold">What this trained</h3>
             <ul className="mt-1 list-disc pl-5">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
             <div className="mt-3 flex flex-wrap gap-1.5">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
-          </motion.div>
+          </div>
         )}
 
         {attempt.debrief && (
@@ -145,13 +146,11 @@ export default function AttemptPage() {
             </Step>
 
             <Step number={2} title="Investigate and repair" help="Work in the terminal. A hint is there if you stall.">
-              <AnimatePresence>
                 {attempt.hints.map((h) => (
-                  <motion.p key={h.level} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="note mb-2 overflow-hidden reading-face [--note:var(--accent)]">
+                  <p key={h.level} className="unroll note mb-2 reading-face [--note:var(--accent)]">
                     <b className="font-sans text-sm text-accent">Hint {h.level}.</b> {h.text}
-                  </motion.p>
+                  </p>
                 ))}
-              </AnimatePresence>
               <div className="flex flex-wrap items-center gap-3">
                 <Button size="sm" variant="secondary" disabled={!!busy || !attempt.hypothesis || attempt.hints.length >= attempt.hintCount}
                   onClick={() => act('hint', 'hints')}>
@@ -208,7 +207,7 @@ export default function AttemptPage() {
       </section>
 
       <section aria-label="Terminal" className="h-[30rem] min-w-0 lg:h-auto lg:flex-1">
-        {attempt.environmentAvailable ? <Terminal key={`${attempt.savedAt}-${attempt.status}-${attempt.events.filter((e) => e.action === 'Started over').length}`} attemptId={attempt.id} /> : (
+        {attempt.environmentAvailable ? <Suspense fallback={<p className="delayed p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal key={`${attempt.savedAt}-${attempt.status}-${attempt.events.filter((e) => e.action === 'Started over').length}`} attemptId={attempt.id} /></Suspense> : (
           <div className="grid h-full place-items-center bg-sunk p-6 text-center font-serif text-muted italic">{attempt.status === 'paused' ? 'Saved. Resume to get your terminal back.' : 'This environment has ended.'}</div>
         )}
       </section>

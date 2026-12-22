@@ -50,6 +50,8 @@ what to write; the example must not give away an exercise's answer.
 
 ## Motion
 
+All motion is CSS (and one short count-up for a new score). There is no animation library.
+
 Motion shows that something arrived, left or opened. It is short, never makes anyone wait, and is turned off by the
 system's reduced-motion setting or the one under Settings, Appearance. Loading words appear only when something is
 actually slow. A score counts up once, when it is earned.
@@ -69,6 +71,27 @@ Appearance, the learner can choose standard scrolling, how long the glide is, an
 
 Paths, commands, addresses and key fingerprints have a copy button that says when it has copied. Secrets, such as a
 saved API key, never do.
+
+## Libraries
+
+A library has to do something the browser cannot do simply, and its cost is measured before it is added. Sizes are
+compressed JavaScript, measured in December 2026.
+
+| Library | Verdict | Why |
+|---|---|---|
+| Radix (dialog, slot) | Kept | Focus handling and accessibility that are easy to get wrong by hand |
+| Lucide | Kept | About 3 KB for the icons used |
+| Lenis | Kept | About 7 KB, loaded only when smooth scrolling is on |
+| Motion | Removed | About 65 KB for effects that CSS does as well |
+| shadcn/ui | Not added | It is code to copy, and the parts in `ui.tsx` already follow its pattern |
+| Aceternity UI | Not added | Decorative effects that this design rules out |
+| Sonner | Not added | About 10 KB; results already show where the action was, and background work in Activity |
+| cmdk | Not added | About 4 KB more than the dialog; six sections do not need a command palette yet |
+| TanStack Virtual | Not added | About 13 KB; the log table shows 100 rows at a time and lays out in about 4 ms |
+| assistant-ui | Lab partner only | About 123 KB; worth it for a new assistant panel, loaded on first open, not for the two existing chats |
+
+The larger pages and the terminal load when first opened. Together with removing Motion this took the JavaScript
+needed for Today from 1033 KB to 409 KB (before compression).
 
 ## Access
 

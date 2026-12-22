@@ -164,6 +164,27 @@ code { font-family: var(--font-mono); font-size: 0.85em; }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes pop { from { scale: 0.6; } 60% { scale: 1.12; } }
 .appear { animation: appear 200ms ease-out; }
+.fade-in { animation: fade-in 250ms ease-out backwards; }
+/* A bar fills from empty when it appears, then follows its value. */
+@keyframes grow { from { width: 0; } }
+.grow { animation: grow 500ms ease-out backwards; transition: width 500ms ease-out; }
+/* A hint opens downwards, so the reader sees where it came from. */
+@keyframes unroll { from { height: 0; opacity: 0; } }
+.unroll { interpolate-size: allow-keywords; overflow: clip; animation: unroll 250ms ease-out; }
+@keyframes fall { to { translate: 0 var(--fall); rotate: var(--spin); opacity: 0; } }
+.fall { animation: fall 1.5s ease-in both; }
+
+/* The line under the current tab slides to the next one. It is anchored to that tab, so no script measures anything. */
+.tabs { position: relative; anchor-scope: --tab; }
+.tabs > [aria-current='page'] { anchor-name: --tab; }
+.tabs::after {
+  content: ''; position: absolute; position-anchor: --tab; left: anchor(left); right: anchor(right); bottom: anchor(bottom);
+  height: 3px; background: var(--accent); transition: left 200ms ease, right 200ms ease;
+}
+@supports not (anchor-scope: --tab) {
+  .tabs::after { display: none; }
+  .tabs > [aria-current='page'] { box-shadow: inset 0 -3px 0 var(--accent); }
+}
 .pop { animation: pop 260ms ease-out; }
 /* For loading words: quick loads finish before these show, so nothing flashes. */
 .delayed { animation: fade-in 200ms ease-out 250ms backwards; }
