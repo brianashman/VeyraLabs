@@ -247,7 +247,15 @@ public sealed class QuestionTests : IDisposable
         var id = (await started.Content.ReadFromJsonAsync<AttemptView>())!.Id;
         (await _http.PostAsJsonAsync($"/api/attempts/{id}/submit", new { text = "I am not sure what caused this one yet." })).EnsureSuccessStatusCode();
 
+        // The recall question shares its place with the bank's questions about the same fault, picked partly at random.
+        // Answering those right leaves it the only one still ready, if it has not come sooner.
         var set = await Set(QuestionService.History);
+        for (var i = 0; i < QuestionBank.All.Length && !set.Questions.Any(q => q.Id == $"recall.{id}"); i++)
+        {
+            foreach (var q in set.Questions)
+                await Answer(q.Id, QuestionBank.All.Single(b => b.Id == q.Id).Answer);
+            set = await Set(QuestionService.History);
+        }
         Assert.Contains(set.Questions, q => q.Id == $"recall.{id}" && q.Reason.Contains("not resolved"));
     }
 
