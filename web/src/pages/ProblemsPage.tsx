@@ -2,6 +2,7 @@ import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import ConfirmButton from '../components/ConfirmButton'
+import Investigations from '../components/Investigations'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
 import { difficultyName, post, request, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
 
@@ -110,6 +111,7 @@ export default function ProblemsPage() {
           </Section>
         )
       })}
+      {!level && <Investigations />}
       </div>
 
       <Modal open={!!chosen} onClose={() => !busy && setChosen(undefined)} title={chosen?.title ?? ''} description="Choose where to work.">

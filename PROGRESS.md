@@ -71,6 +71,14 @@ first boot and registration have not been run on real VMware.
 Settings loads and unloads LM Studio models and shows graphics memory and RAM. Loading and unloading was run for real
 with the small embedding model only; the memory needed by a model is an estimate from its file size.
 
+## Veyra investigations (2026-12-22)
+
+Three investigations (Veyra's three scenarios) through a project reference to a local Veyra checkout. Tested: for three
+seeds each, every typed answer appears in the logs and the correct answers score in full; answers are not sent before
+submission; results reach skills and history. Checked in a browser: generating, searching, counting by field and the
+debrief. Builds and tests also pass without Veyra, where the investigation tests return without running.
+Limits: three scenarios with little variety, and some of Veyra's question wording hints at the answer.
+
 ## Not verified
 
 - On a real VM, registration, a baseline snapshot and exercise preparation have worked. Submission,
@@ -81,7 +89,7 @@ with the small embedding model only; the memory needed by a model is an estimate
 
 - The simulated server supports only the commands `help` lists, and terminal history is not kept across restarts.
 - Passphrase-protected SSH keys are not supported.
-- Questions, Projects, Learning and Veyra integration are not built.
+- Questions, Projects and Learning are not built.
 - Made exercises only break the one practice service; new kinds of fault are code changes.
 - No CI yet, by priority.
 

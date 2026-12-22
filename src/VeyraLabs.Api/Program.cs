@@ -4,6 +4,7 @@ using VeyraLabs.Api;
 using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
+using VeyraLabs.Api.Investigations;
 using VeyraLabs.Api.Labs.Provisioning;
 using VeyraLabs.Api.Labs.Simulated;
 using VeyraLabs.Api.Labs.Vmware;
@@ -32,6 +33,7 @@ builder.Services.AddSingleton<LocalModels>();
 builder.Services.AddSingleton<JobLog>();
 builder.Services.AddSingleton<TerminalRegistry>();
 builder.Services.AddProvisioning(dataDirectory, keyPath);
+builder.Services.AddInvestigations(dataDirectory);
 
 var app = builder.Build();
 app.Services.GetRequiredService<Studio>().LoadSaved(app.Logger);
@@ -249,6 +251,7 @@ api.MapDelete("/exercises/{id}", (string id, Studio studio) =>
 });
 
 api.MapProvisioning();
+api.MapInvestigations();
 
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapFallbackToFile("index.html");
@@ -283,6 +286,14 @@ namespace VeyraLabs.Api
     public sealed record SystemStatus(bool VmrunFound, bool KeyExists, string KeyPath, string PublicKey, string DataDirectory, string SnapshotName);
 
     [JsonSerializable(typeof(bool))]
+    [JsonSerializable(typeof(CaseFile))]
+    [JsonSerializable(typeof(LogEvent[]))]
+    [JsonSerializable(typeof(InvestigationList))]
+    [JsonSerializable(typeof(CaseView))]
+    [JsonSerializable(typeof(LogPage))]
+    [JsonSerializable(typeof(StartInvestigation))]
+    [JsonSerializable(typeof(SubmitInvestigation))]
+    [JsonSerializable(typeof(QuestionRequest))]
     [JsonSerializable(typeof(ApiError))]
     [JsonSerializable(typeof(StartRequest))]
     [JsonSerializable(typeof(TextRequest))]

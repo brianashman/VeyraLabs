@@ -41,6 +41,16 @@ and answer key itself, and proves on the simulated server that the draft breaks 
 With LM Studio, VeyraLabs asks what the chosen model can do. Attaching a picture and switching thinking off are only
 offered when the model reports them.
 
+## Investigations (optional, needs Veyra)
+
+Under **Problems**, an investigation gives you the logs of a simulated company. You filter them, count by field, answer
+questions and submit. Answers are compared with the generator's own record of what happened, not judged by a model,
+and the result counts towards your skills and history. No VM is needed.
+
+The logs come from Veyra, a separate project that VeyraLabs references at build time. Put a checkout in a folder named
+`Veyra` next to this one (or set the `VeyraRoot` MSBuild property) and rebuild. Without it VeyraLabs builds and runs as
+usual, and investigations are shown greyed out. Only `Investigations/VeyraAdapter.cs` uses Veyra's code.
+
 ## Use a real VM
 
 Needs VMware Workstation, the Windows OpenSSH client, and an **Ubuntu Server** VM you can afford to reset.

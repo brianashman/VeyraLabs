@@ -7,6 +7,7 @@ function why(a: Attempt) {
   const card = a.debrief?.card
   if (card) {
     const missed = card.checks.filter((c) => !c.passed && !c.collateral).map((c) => c.label)
+    if (a.investigation) return missed.length === 0 ? 'Every answer matched the record.' : `These did not match the record: ${missed.join('; ')}`
     return card.resolved ? 'Resolved: every required condition passed when the machine was checked.'
       : `Not resolved, because these did not pass: ${missed.join('; ')}.`
   }
@@ -35,7 +36,7 @@ export default function AttemptDetails({ attempt: a }: { attempt: Attempt }) {
 
         {card && (
           <>
-            <Part title="Checked on the machine">
+            <Part title={a.investigation ? 'Against the record' : 'Checked on the machine'}>
               <ul>
                 {card.checks.map((c) => (
                   <li key={c.id} className="flex gap-2 py-0.5">
@@ -64,7 +65,7 @@ export default function AttemptDetails({ attempt: a }: { attempt: Attempt }) {
                 </ul>
               </Part>
             )}
-            <Part title="What was wrong"><p>{a.debrief!.rootCause}</p></Part>
+            <Part title={a.investigation ? 'What happened' : 'What was wrong'}><p>{a.debrief!.rootCause}</p></Part>
             <Part title="Your explanation"><p className="whitespace-pre-wrap">{a.explanation}</p></Part>
           </>
         )}
@@ -91,7 +92,7 @@ export default function AttemptDetails({ attempt: a }: { attempt: Attempt }) {
               </li>
             ))}
           </ol>
-          <p className="mt-1 text-muted">Commands typed in the terminal are not recorded.</p>
+          {!a.investigation && <p className="mt-1 text-muted">Commands typed in the terminal are not recorded.</p>}
         </Part>
       </div>
     </details>

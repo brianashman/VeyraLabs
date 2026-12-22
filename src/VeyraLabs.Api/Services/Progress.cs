@@ -1,5 +1,6 @@
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
+using VeyraLabs.Api.Investigations;
 
 namespace VeyraLabs.Api.Services;
 
@@ -65,17 +66,19 @@ public static class Scoring
         var solved = new HashSet<string>();
         foreach (var attempt in attempts.Where(a => a.Status == "completed").OrderBy(a => a.EndedAt))
         {
-            if (library.Find(attempt.ExerciseId) is not { } exercise) continue;
+            // Server problems and investigations feed the same skills.
+            var (skills, difficulty) = InvestigationKind.Find(attempt.ExerciseId) is { } kind ? (kind.Skills, kind.Difficulty)
+                : library.Find(attempt.ExerciseId) is { } exercise ? (exercise.Skills, exercise.Difficulty) : ([], 0);
             var repeat = solved.Contains(attempt.ExerciseId);
             var changed = new List<SkillChange>();
-            foreach (var skill in exercise.Skills)
+            foreach (var skill in skills)
             {
                 var v = values.GetValueOrDefault(skill);
                 var before = (int)Math.Round(v.P);
                 if (!attempt.Resolved) v.P *= 0.85;
                 else
                 {
-                    var target = exercise.Difficulty * 25 * (attempt.Score ?? 0) / 100.0;
+                    var target = difficulty * 25 * (attempt.Score ?? 0) / 100.0;
                     if (target > v.P) v.P += (repeat ? 0.1 : 0.4) * (target - v.P);
                 }
                 changed.Add(new(skill, before, (int)Math.Round(v.P)));

@@ -3,6 +3,7 @@ using System.Text.Json;
 using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
+using VeyraLabs.Api.Investigations;
 using VeyraLabs.Api.Labs;
 using VeyraLabs.Api.Labs.Simulated;
 using VeyraLabs.Api.Labs.Vmware;
@@ -15,15 +16,16 @@ public sealed record ExerciseSummary(string Id, string Title, string Category, i
 public sealed record HintView(int Level, string Text, DateTimeOffset RequestedAt);
 
 /// <summary>Shown only after submission, because objectives and checks would give the cause away.</summary>
-public sealed record Debrief(ScoreCard Card, string RootCause, string[] LearningObjectives, string[] Skills);
+public sealed record Debrief(ScoreCard Card, string RootCause, string[] LearningObjectives, string[] Skills,
+    QuestionResult[]? Questions = null);
 
 public sealed record AttemptView(string Id, string ExerciseId, string Title, int Difficulty, string Ticket, int Seed,
     string Environment, string? LabId, string Status, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, string Hypothesis,
     string Explanation, HintView[] Hints, int HintCount, bool EnvironmentAvailable, bool NeedsRestore, Debrief? Debrief, Review? Review, TutorMessage[] Tutor, string Failure, DateTimeOffset? SavedAt,
-    AttemptEvent[] Events, SkillChange[] SkillChanges, bool Boxed);
+    AttemptEvent[] Events, SkillChange[] SkillChanges, bool Boxed, bool Investigation = false);
 
 /// <summary>The lifecycle of one exercise attempt: prepare, investigate, hint, submit, restore.</summary>
-public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareLabs vmware)
+public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareLabs vmware, CaseStore? cases = null)
 {
     public const int MinimumHypothesis = 20;
     public const int MinimumExplanation = 20;
@@ -38,6 +40,8 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         foreach (var attempt in store.Attempts())
         {
             // A simulated problem with a saved machine carries on; finished machines are dropped.
+            // Investigations are files on disk, so they survive a restart.
+            if (InvestigationKind.Find(attempt.ExerciseId) is not null) continue;
             if (attempt.LabId is null && attempt.Status == "active" && store.FindSim(attempt.Id) is not null) continue;
             if (attempt.LabId is null) store.DeleteSim(attempt.Id);
 
@@ -190,7 +194,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     {
         var attempt = Active(id);
         if (attempt.Hypothesis.Length == 0) throw new LabException("Write down your hypothesis before asking for a hint.", 409);
-        var ladder = library.Find(attempt.ExerciseId)!.Hints.Length;
+        var ladder = Exercise(attempt).Hints.Length;
         if (attempt.Hints >= ladder) throw new LabException("There are no more hints for this exercise.", 409);
         store.SaveHint(new HintRecord(id, attempt.Hints + 1, DateTimeOffset.UtcNow));
         store.SaveAttempt(attempt = attempt with { Hints = store.Hints(id).Count });
@@ -207,8 +211,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         try
         {
             var attempt = Active(id);
-            var definition = library.Find(attempt.ExerciseId)!;
-            var exercise = ExerciseLibrary.Instantiate(definition, attempt.Seed);
+            var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
             var outcomes = await Recording(id, "Checking the work failed", () => RunChecksAsync(Environment(attempt), exercise));
             var solvedBefore = store.Attempts().Any(a => a.ExerciseId == attempt.ExerciseId && a.Resolved);
             var card = Scoring.Score(exercise.Difficulty, outcomes, attempt.Hints, solvedBefore);
@@ -236,6 +239,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var attempt = Find(id);
             if (attempt.Status is not ("active" or "paused")) throw new LabException("This attempt is no longer active.", 409);
             _simulated.TryRemove(id, out _);
+            cases?.Delete(id);
             store.DeleteSim(id);
             // A paused problem is not on the VM, so there is nothing to restore for it.
             store.SaveAttempt(attempt = attempt with { Status = "abandoned", EndedAt = DateTimeOffset.UtcNow, NeedsRestore = attempt.LabId is not null && attempt.Box.Length == 0 && attempt.Status == "active" });
@@ -257,7 +261,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         {
             var attempt = Find(id);
             if (attempt.Status is not ("active" or "paused")) throw new LabException("This attempt is no longer active.", 409);
-            var exercise = ExerciseLibrary.Instantiate(library.Find(attempt.ExerciseId)!, attempt.Seed);
+            var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
 
             if (attempt.LabId is null)
             {
@@ -489,10 +493,30 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         return attempt.Status == "active" ? attempt : throw new LabException("This attempt is no longer active.", 409);
     }
 
+    private ExerciseDefinition Exercise(AttemptRecord a) => library.Find(a.ExerciseId)
+        ?? throw new LabException("This attempt has no server to work on.", 409);
+
     private LabRecord FindLab(string id) => store.Labs().FirstOrDefault(l => l.Id == id) ?? throw new LabException("That lab VM is no longer registered.", 404);
+
+    // An investigation has logs instead of a server, so it has no environment, ticket ladder or VM state.
+    private AttemptView InvestigationView(AttemptRecord a, InvestigationKind kind)
+    {
+        var file = cases?.Find(a.Id);
+        var hints = store.Hints(a.Id).OrderBy(h => h.RequestedAt).Select((h, i) =>
+        {
+            var question = h.Level / 10 - 1;
+            var text = file?.Questions.ElementAtOrDefault(question)?.Hints.ElementAtOrDefault(h.Level % 10 - 1) ?? "";
+            return new HintView(i + 1, $"Question {question + 1}: {text}", h.RequestedAt);
+        }).ToArray();
+        return new AttemptView(a.Id, a.ExerciseId, kind.Title, kind.Difficulty, file?.Briefing ?? kind.Teaser, a.Seed, "Investigation", null,
+            a.Status, a.StartedAt, a.EndedAt, a.Hypothesis, a.Explanation, hints, file?.Questions.Sum(q => q.Hints.Length) ?? 0, false, false,
+            a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief), store.FindReview(a.Id),
+            store.TutorMessages(a.Id), a.Failure, null, store.Events(a.Id), [], false, true);
+    }
 
     private AttemptView View(AttemptRecord a)
     {
+        if (InvestigationKind.Find(a.ExerciseId) is { } kind) return InvestigationView(a, kind);
         var definition = library.Find(a.ExerciseId);
         var exercise = definition is null ? null : ExerciseLibrary.Instantiate(definition, a.Seed);
         var hints = store.Hints(a.Id).Select(h => new HintView(h.Level, exercise?.Hints.ElementAtOrDefault(h.Level - 1) ?? "", h.RequestedAt)).ToArray();

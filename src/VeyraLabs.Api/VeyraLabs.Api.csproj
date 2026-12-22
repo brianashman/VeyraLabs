@@ -7,6 +7,20 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!-- Investigations reference a local copy of Veyra, which is not part of this repository.
+       Without it everything else builds and runs. Override the location with the VeyraRoot property. -->
+  <PropertyGroup>
+    <VeyraRoot Condition="'$(VeyraRoot)' == ''">$(MSBuildThisFileDirectory)../../../Veyra</VeyraRoot>
+    <HasVeyra Condition="Exists('$(VeyraRoot)/src/Veyra.Application/Veyra.Application.csproj')">true</HasVeyra>
+    <DefineConstants Condition="'$(HasVeyra)' == 'true'">$(DefineConstants);VEYRA</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(HasVeyra)' == 'true'">
+    <ProjectReference Include="$(VeyraRoot)/src/Veyra.Application/Veyra.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(HasVeyra)' != 'true'">
+    <Compile Remove="Investigations/VeyraAdapter.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageReference Include="SSH.NET" Version="2026.0.1" />

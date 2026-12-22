@@ -11,8 +11,9 @@ import SaveControls from '../components/SaveControls'
 import SessionControls from '../components/SessionControls'
 import { ExplanationReview, TutorChat } from '../components/Debrief'
 import { usePrefs } from '../lib/prefs'
+import InvestigationPage from './InvestigationPage'
 
-const worksheetWidths = {
+export const worksheetWidths = {
   narrow: 'lg:w-[22rem] xl:w-[26rem]',
   standard: 'lg:w-[27rem] xl:w-[32rem]',
   wide: 'lg:w-[32rem] xl:w-[42rem]',
@@ -32,6 +33,7 @@ export default function AttemptPage() {
 
   useEffect(() => setHypothesis(attempt?.hypothesis ?? ''), [attempt?.hypothesis])
   if (!attempt) return <Loading error={error} />
+  if (attempt.investigation) return <InvestigationPage key={attempt.id} attempt={attempt} onChanged={setData} reload={reload} />
 
   const act = async (name: string, url: string, body: unknown = {}) => {
     setBusy(name)
@@ -203,7 +205,7 @@ export default function AttemptPage() {
 }
 
 /** One stage of an exercise, numbered down the margin like a worksheet. */
-function Step({ number, title, help, htmlFor, done, last, children }:
+export function Step({ number, title, help, htmlFor, done, last, children }:
   { number: number; title: string; help: string; htmlFor?: string; done?: boolean; last?: boolean; children: ReactNode }) {
   const Title = htmlFor ? 'label' : 'p'
   return (
@@ -223,7 +225,7 @@ function Step({ number, title, help, htmlFor, done, last, children }:
   )
 }
 
-function Timer({ since }: { since: string }) {
+export function Timer({ since }: { since: string }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)

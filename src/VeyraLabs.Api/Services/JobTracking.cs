@@ -1,5 +1,6 @@
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
+using VeyraLabs.Api.Investigations;
 using VeyraLabs.Api.Labs.Provisioning;
 
 namespace VeyraLabs.Api.Services;
@@ -14,7 +15,7 @@ public static class JobTracking
         var services = context.RequestServices;
 
         string Attempt(string id) => services.GetRequiredService<Store>().FindAttempt(id) is { } a
-            ? services.GetRequiredService<ExerciseLibrary>().Find(a.ExerciseId)?.Title ?? "" : "";
+            ? InvestigationKind.Find(a.ExerciseId)?.Title ?? services.GetRequiredService<ExerciseLibrary>().Find(a.ExerciseId)?.Title ?? "" : "";
         string Lab(string id) => services.GetRequiredService<Store>().Labs().FirstOrDefault(l => l.Id == id)?.Name ?? "";
         string Model() => services.GetRequiredService<Store>().AiSettings().Model is { Length: > 0 } m ? m : "Model chosen automatically";
 
@@ -27,6 +28,8 @@ public static class JobTracking
             ["api", "ai", "models", "load"] => ("Loading an AI model", "Into this computer's memory, by LM Studio", true),
             ["api", "ai", "models", "unload"] => ("Unloading an AI model", "Frees the memory it used", true),
             ["api", "attempts"] => ("Setting up a problem", "", false),
+            ["api", "investigations"] => ("Generating an investigation", "Veyra is simulating the company and its logs", false),
+            ["api", "investigations", var id, "submit"] => ("Grading your conclusions", Attempt(id), false),
             ["api", "attempts", var id, "submit"] => ("Checking your work", Attempt(id), false),
             ["api", "attempts", var id, "reset"] => ("Starting a problem over", Attempt(id), false),
             ["api", "attempts", var id, "abandon"] => ("Stopping a problem", Attempt(id), false),

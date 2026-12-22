@@ -1,0 +1,142 @@
+import { ChevronDown, ChevronRight } from 'lucide-react'
+import { Fragment, useEffect, useState } from 'react'
+import { request } from '../lib/api'
+import { stamp, type LogEvent, type LogPage, type Question } from '../lib/investigation'
+import { Alert, Button } from './ui'
+
+const pageSize = 100
+// A value with spaces is quoted so it stays one search term.
+const term = (name: string, value: string) => /\s/.test(value) ? `${name}="${value.replaceAll('"', '')}"` : `${name}=${value}`
+
+/** Every record of the incident on one timeline, with filtering, counting by field and the raw fields of each record. */
+export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }:
+  { attemptId: string; sources: string[]; hosts: string[]; picks: { question: Question; number: number; value: string }[]; onPick: (questionId: string, record: string) => void }) {
+  const [filter, setFilter] = useState({ source: '', host: '', eventId: '', text: '', groupBy: '', offset: 0 })
+  const [page, setPage] = useState<LogPage>()
+  const [error, setError] = useState('')
+  const [open, setOpen] = useState('')
+  const change = (next: Partial<typeof filter>) => setFilter((f) => ({ ...f, offset: 0, ...next }))
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const query = new URLSearchParams()
+    for (const [key, value] of Object.entries(filter)) if (value) query.set(key, String(value))
+    // Waits for typing to pause, so each keystroke does not search every record.
+    const timer = setTimeout(() => request<LogPage>(`/api/investigations/${attemptId}/logs?${query}`, 'GET', undefined, controller.signal)
+      .then((p) => { setPage(p); setError('') }, (e: Error) => { if (!controller.signal.aborted) setError(e.message) }), 200)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [attemptId, filter])
+
+  const addTerm = (name: string, value: string) => change({ text: [filter.text.trim(), term(name, value)].filter(Boolean).join(' ') })
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <form className="grid grid-cols-2 gap-2 border-b border-line p-3 md:grid-cols-[1fr_1fr_6rem_2fr_1fr]" onSubmit={(e) => e.preventDefault()}>
+        <select aria-label="Source" value={filter.source} onChange={(e) => change({ source: e.target.value })}>
+          <option value="">All sources</option>
+          {sources.map((s) => <option key={s}>{s}</option>)}
+        </select>
+        <select aria-label="Host" value={filter.host} onChange={(e) => change({ host: e.target.value })}>
+          <option value="">All hosts</option>
+          {hosts.map((h) => <option key={h}>{h}</option>)}
+        </select>
+        <input aria-label="Event ID" placeholder="Event ID" inputMode="numeric" value={filter.eventId} onChange={(e) => change({ eventId: e.target.value.replace(/\D/g, '').slice(0, 5) })} />
+        <input aria-label="Search" placeholder="Search words, or Field=value" value={filter.text} onChange={(e) => change({ text: e.target.value })} />
+        <select aria-label="Count by field" value={filter.groupBy} onChange={(e) => change({ groupBy: e.target.value })}>
+          <option value="">Count by…</option>
+          {filter.groupBy && !page?.fields.includes(filter.groupBy) && <option>{filter.groupBy}</option>}
+          {page?.fields.map((f) => <option key={f}>{f}</option>)}
+        </select>
+      </form>
+
+      <Alert>{error}</Alert>
+      {page && filter.groupBy && (
+        <div className="max-h-48 shrink-0 overflow-y-auto border-b border-line bg-sunk px-3 py-2 text-sm">
+          <p className="label">{page.distinct} different values of {filter.groupBy}{page.distinct > page.groups.length && `, the ${page.groups.length} most common shown`}</p>
+          <ul>
+            {page.groups.map((g) => (
+              <li key={g.value} className="flex gap-3">
+                <span className="w-14 shrink-0 text-right tabular-nums">{g.count}</span>
+                <button type="button" className="link min-w-0 cursor-pointer truncate text-left font-mono text-xs leading-5" title="Show only these" onClick={() => addTerm(filter.groupBy, g.value)}>{g.value}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="min-h-0 flex-1 overflow-auto">
+        <table className="w-full table-fixed border-collapse text-left text-sm">
+          <thead className="sticky top-0 bg-surface">
+            <tr className="border-b border-ink">
+              <th scope="col" className="w-36 px-3 py-1.5 font-semibold">Time (UTC)</th>
+              <th scope="col" className="hidden w-32 py-1.5 font-semibold sm:table-cell">Host</th>
+              <th scope="col" className="hidden w-44 py-1.5 font-semibold xl:table-cell">Source</th>
+              <th scope="col" className="py-1.5 pr-3 font-semibold">Record</th>
+            </tr>
+          </thead>
+          <tbody>
+            {page?.events.map((event) => (
+              <Row key={event.id} event={event} open={open === event.id} toggle={() => setOpen(open === event.id ? '' : event.id)}
+                addTerm={addTerm} picks={picks} onPick={onPick} />
+            ))}
+          </tbody>
+        </table>
+        {page?.total === 0 && <p className="p-4 font-serif text-muted italic">No record matches these filters.</p>}
+      </div>
+
+      <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2 text-sm text-muted">
+        <span aria-live="polite" className="tabular-nums">
+          {page ? page.total === 0 ? '0 records' : `${filter.offset + 1}–${filter.offset + page.events.length} of ${page.total.toLocaleString()} records` : 'Loading…'}
+        </span>
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" disabled={filter.offset === 0} onClick={() => setFilter((f) => ({ ...f, offset: Math.max(0, f.offset - pageSize) }))}>Earlier</Button>
+          <Button size="sm" variant="secondary" disabled={!page || filter.offset + pageSize >= page.total} onClick={() => setFilter((f) => ({ ...f, offset: f.offset + pageSize }))}>Later</Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Row({ event, open, toggle, addTerm, picks, onPick }: {
+  event: LogEvent; open: boolean; toggle: () => void; addTerm: (name: string, value: string) => void
+  picks: { question: Question; number: number; value: string }[]; onPick: (questionId: string, record: string) => void
+}) {
+  const Icon = open ? ChevronDown : ChevronRight
+  return (
+    <Fragment>
+      <tr className="border-b border-line align-top">
+        <td className="px-3 py-1 font-mono text-xs leading-5 whitespace-nowrap text-muted">{stamp(event.time)}</td>
+        <td className="hidden truncate py-1 pr-2 sm:table-cell">{event.host}</td>
+        <td className="hidden truncate py-1 pr-2 text-muted xl:table-cell">{event.source}{event.eventId > 0 && ` · ${event.eventId}`}</td>
+        <td className="py-1 pr-3">
+          <button type="button" aria-expanded={open} onClick={toggle} className="flex w-full cursor-pointer items-start gap-1 text-left hover:text-accent">
+            <Icon size={14} aria-hidden className="mt-0.5 shrink-0" />
+            <span className={open ? 'break-words' : 'truncate'}>{event.summary}</span>
+          </button>
+        </td>
+      </tr>
+      {open && (
+        <tr className="border-b border-line bg-sunk">
+          <td colSpan={4} className="px-3 py-2">
+            <p className="text-muted">{event.source}{event.eventId > 0 && ` · event ${event.eventId}`} · {event.host} · record <span className="font-mono text-xs">{event.id}</span></p>
+            <dl className="mt-1 grid grid-cols-[minmax(7rem,12rem)_minmax(0,1fr)] gap-x-3 font-mono text-xs leading-5">
+              {event.fields.map((f) => (
+                <Fragment key={f.name}>
+                  <dt className="truncate text-muted">{f.name}</dt>
+                  <dd className="break-all">
+                    {f.value ? <button type="button" className="cursor-pointer text-left hover:underline" title="Search for this value" onClick={() => addTerm(f.name, f.value)}>{f.value}</button> : '–'}
+                  </dd>
+                </Fragment>
+              ))}
+            </dl>
+            {picks.map((p) => (
+              <Button key={p.question.id} size="sm" variant="secondary" className="mt-2 mr-2" disabled={p.value === event.id} onClick={() => onPick(p.question.id, event.id)}>
+                {p.value === event.id ? `Chosen for question ${p.number}` : `Use as answer ${p.number}`}
+              </Button>
+            ))}
+          </td>
+        </tr>
+      )}
+    </Fragment>
+  )
+}

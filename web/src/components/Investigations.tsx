@@ -1,0 +1,58 @@
+import { Check, Loader2 } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { post, useApi, type Attempt } from '../lib/api'
+import type { InvestigationList } from '../lib/investigation'
+import { Alert, Button, Difficulty, Section } from './ui'
+
+/** The log investigations on the Problems page. Without Veyra they are shown greyed out, with how to turn them on. */
+export default function Investigations() {
+  const { data, error } = useApi<InvestigationList>('/api/investigations')
+  const [busy, setBusy] = useState('')
+  const [failure, setFailure] = useState('')
+  const navigate = useNavigate()
+  if (!data) return <Alert>{error}</Alert>
+
+  const start = async (id: string) => {
+    setBusy(id)
+    setFailure('')
+    try {
+      const attempt = await post<Attempt>('/api/investigations', { id })
+      navigate(`/attempts/${attempt.id}`)
+    } catch (e) {
+      setFailure((e as Error).message)
+      setBusy('')
+    }
+  }
+
+  return (
+    <Section title="Investigations" aside="Read the logs, work out what happened. No VM needed.">
+      {!data.available && (
+        <p className="note mb-4 text-sm [--note:var(--warn)]">
+          Investigations need Veyra, which this copy of VeyraLabs was built without. Put a Veyra checkout in a folder named
+          <code> Veyra</code> next to the VeyraLabs folder, then restart with <code>start.ps1</code>.
+        </p>
+      )}
+      <Alert>{failure}</Alert>
+      <ul className="divide-y divide-line">
+        {data.investigations.map((i) => (
+          <li key={i.id} className={data.available ? 'py-5 first:pt-0 last:pb-0' : 'py-5 opacity-55 first:pt-0 last:pb-0'}>
+            <h3 className="font-serif text-xl leading-snug font-semibold">{i.title}</h3>
+            <p className="mt-1 flex flex-wrap items-center gap-x-4 text-sm text-muted">
+              <Difficulty level={i.difficulty} />
+              <span>About {i.estimatedMinutes} minutes</span>
+              {i.solved && <span className="inline-flex items-center gap-1 font-semibold text-good"><Check size={14} strokeWidth={3} aria-hidden /> Solved · best {i.bestScore}</span>}
+            </p>
+            <p className="reading mt-3">{i.teaser}</p>
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
+              {i.openAttemptId && <Button onClick={() => navigate(`/attempts/${i.openAttemptId}`)}>Continue</Button>}
+              <Button variant={i.openAttemptId || i.solved ? 'secondary' : 'primary'} disabled={!data.available || !!busy} onClick={() => start(i.id)}>
+                {busy === i.id ? <><Loader2 size={16} className="animate-spin" /> Generating the logs…</> : i.openAttemptId || i.attempts ? 'Start a new one' : 'Investigate'}
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
+}

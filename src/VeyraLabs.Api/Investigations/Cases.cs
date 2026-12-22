@@ -1,0 +1,113 @@
+using System.Collections.Concurrent;
+using System.IO.Compression;
+using System.Text.Json;
+
+namespace VeyraLabs.Api.Investigations;
+
+/// <summary>
+/// An investigation the app offers. The titles and teasers are ours and deliberately neutral, so they never name the
+/// answer, and they are known without Veyra so that history and skills always read.
+/// </summary>
+public sealed record InvestigationKind(string Id, string Title, string Teaser, int Difficulty, int Minutes, string[] Skills,
+    int Employees, int Days)
+{
+    public const string Prefix = "veyra.";
+    public string ExerciseId => Prefix + Id;
+
+    public static readonly InvestigationKind[] All =
+    [
+        new("rdp-password-spray", "The slow remote desktop server",
+            "The office manager says the remote desktop server felt slow one morning. Did anything unusual happen?",
+            2, 30, ["log-analysis", "authentication", "incident-response"], 12, 7),
+        new("stale-mobile-lockouts", "The account that keeps locking",
+            "An employee's account keeps getting locked out. The help desk has unlocked it more than once.",
+            2, 20, ["log-analysis", "authentication"], 10, 5),
+        new("admin-discovery-troubleshooting", "An alert on the server",
+            "A detection rule fired on commands run on the remote desktop server. Does this need an incident response?",
+            1, 15, ["log-analysis", "incident-response"], 8, 3),
+    ];
+
+    public static InvestigationKind? Find(string exerciseId) => All.FirstOrDefault(k => k.ExerciseId == exerciseId);
+}
+
+public sealed record CaseOption(string Id, string Text);
+
+/// <summary>One question with its answer. The answer and explanation never leave the server before submission.</summary>
+public sealed record CaseQuestion(string Id, string Prompt, string Type, CaseOption[] Options, string[] Hints,
+    string Answer, string Explanation, string[] Evidence);
+
+public sealed record LogField(string Name, string Value);
+
+public sealed record LogEvent(string Id, string Time, string Source, string Host, int EventId, string Summary, LogField[] Fields);
+
+/// <summary>Everything about one generated incident except its logs.</summary>
+public sealed record CaseFile(string Briefing, string Organization, string Domain, string TimeZone, string WindowStart, int Days,
+    string WhatHappened, string[] Objectives, CaseQuestion[] Questions);
+
+public sealed record GeneratedCase(CaseFile File, LogEvent[] Events);
+
+/// <summary>Where incidents come from. Only the Veyra adapter implements it for real.</summary>
+public interface IInvestigationSource
+{
+    bool Available { get; }
+    /// <summary>The same kind and seed give the same incident.</summary>
+    GeneratedCase Generate(InvestigationKind kind, int seed, CancellationToken cancel);
+}
+
+public sealed class NoInvestigationSource : IInvestigationSource
+{
+    public bool Available => false;
+    public GeneratedCase Generate(InvestigationKind kind, int seed, CancellationToken cancel) =>
+        throw new LabException("Investigations need Veyra, which this build of VeyraLabs does not include.", 409);
+}
+
+/// <summary>
+/// Keeps each attempt's incident on disk, so a later change to Veyra cannot move the answers under an open attempt and
+/// finished ones can be reread without Veyra.
+/// </summary>
+public sealed class CaseStore(string directory)
+{
+    private readonly ConcurrentDictionary<string, CaseFile> _files = new();
+    // Logs are large, so only the last one looked at stays in memory.
+    private (string Id, LogEvent[] Events)? _events;
+
+    private string FilePath(string id) => Path.Combine(directory, id + ".json");
+    private string LogPath(string id) => Path.Combine(directory, id + ".logs.json.gz");
+
+    public void Save(string id, GeneratedCase generated)
+    {
+        Directory.CreateDirectory(directory);
+        System.IO.File.WriteAllBytes(FilePath(id), JsonSerializer.SerializeToUtf8Bytes(generated.File, AppJson.Default.CaseFile));
+        using var file = System.IO.File.Create(LogPath(id));
+        using var zip = new GZipStream(file, CompressionLevel.Fastest);
+        JsonSerializer.Serialize(zip, generated.Events, AppJson.Default.LogEventArray);
+        _files[id] = generated.File;
+    }
+
+    public CaseFile? Find(string id)
+    {
+        if (_files.TryGetValue(id, out var known)) return known;
+        if (!System.IO.File.Exists(FilePath(id))) return null;
+        return _files[id] = JsonSerializer.Deserialize(System.IO.File.ReadAllBytes(FilePath(id)), AppJson.Default.CaseFile)!;
+    }
+
+    public LogEvent[] Events(string id)
+    {
+        if (_events is { } cached && cached.Id == id) return cached.Events;
+        if (!System.IO.File.Exists(LogPath(id))) throw new LabException("The logs for this investigation are gone.", 410);
+        using var file = System.IO.File.OpenRead(LogPath(id));
+        using var zip = new GZipStream(file, CompressionMode.Decompress);
+        var events = JsonSerializer.Deserialize(zip, AppJson.Default.LogEventArray)!;
+        _events = (id, events);
+        return events;
+    }
+
+    public void Delete(string id)
+    {
+        _files.TryRemove(id, out _);
+        if (_events?.Id == id) _events = null;
+        if (!Directory.Exists(directory)) return;
+        System.IO.File.Delete(FilePath(id));
+        System.IO.File.Delete(LogPath(id));
+    }
+}
