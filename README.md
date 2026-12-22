@@ -38,7 +38,7 @@ notification when slow work ends.
 
 ## Finding a problem
 
-**Problems** covers a small web service, a team's shared folder and a nightly backup job, plus log investigations.
+**Problems** covers a small web service, a team's shared folder and a nightly backup job.
 Search in plain words ("a short one about backups I have not solved"): your local model picks the matches, and without
 one the search matches words. Filter by difficulty, time and command, and filter **History** by when you did them.
 Commands are listed by kind of problem, so a filter does not give the fault away.
@@ -72,11 +72,24 @@ the practice server and `Expect.` to see what you can check. Then check your wor
 dotnet test tests/VeyraLabs.Tests
 ```
 
-## Investigations
+## SOC
 
-Under **Problems**, an investigation gives you the logs of a simulated company. You filter them, count by field, answer
-questions and submit. Answers are compared with the generator's own record of what happened, not judged by a model,
-and the result counts towards your skills and history. No VM is needed.
+Everything about security work is under **SOC**. It runs on simulated Windows and network logs, so it needs no VM.
+
+A **shift** puts alerts from several simulated companies in one queue. Some are intrusions and some only look like one.
+You search each company's logs, close or escalate each alert, build a timeline and write a short incident report.
+VeyraLabs raises the alerts with its own rules over Veyra's records; whether each one is real, and what the report has
+to say, comes from Veyra's facts about the incident.
+
+**Shift settings** choose how many companies, how many of them are under attack, how hard the cases are, the longest
+queue, which cases can be drawn, and whether there are hints, guidance and AI help. A shift with fewer than four
+companies earns less XP and counts for less toward your skills.
+
+With a model loaded you can ask it to explain a log record or an alert rule, review your handover, or set a shift up
+from a description and write its opening. It is not told the answers, and it can be wrong. It does not write cases.
+
+An **investigation** is one company's logs with questions to answer. Answers are compared with the generator's own
+record of what happened, not judged by a model, and the result counts toward your skills and history.
 
 VeyraLabs needs Veyra, a separate project, to build. Put a checkout of its `feat/phase-1` branch in a folder named
 `Veyra` next to this one (or set the `VeyraRoot` MSBuild property). `Veyra.Labs` is the practice server, the ways it
@@ -84,13 +97,6 @@ breaks and the tests of its state; `Veyra.Application` generates the investigati
 and everything that runs a VM stay here.
 
 More investigations are folders under `src/VeyraLabs.Api/Investigations/Scenarios`; see the README there.
-
-## SOC alert queue
-
-Under **SOC**, a shift puts alerts from several simulated companies in one queue. Some are intrusions and some only look
-like one. You search each company's logs, close or escalate each alert, build a timeline and write a short incident
-report. VeyraLabs raises the alerts with its own rules over Veyra's records; whether each one is real, and what the
-report has to say, comes from Veyra's facts about the incident. No VM is needed.
 
 ## Use a real VM
 

@@ -75,7 +75,7 @@ to Problems. Sessions there can be renamed or deleted. On Problems you can also 
 
 ## Investigations
 Words: investigation investigations log logs veyra incident evidence filter
-Under Problems, an investigation gives you a simulated company's logs. Filter them, count by field, answer the
+Under SOC, an investigation gives you a simulated company's logs. Filter them, count by field, answer the
 questions and submit. Answers are compared with what really happened, not judged by a model. It needs Veyra.
 
 ## The SOC alert queue
@@ -83,7 +83,11 @@ Words: soc alert alerts queue shift triage analyst escalate close false positive
 The SOC tab has the alert queue. A shift puts alerts from several simulated companies in one queue. Search each
 company's logs, then Escalate or Close as false alarm, with a reason. Open a record and choose Add to the timeline.
 An escalated alert opens a short incident report. Submit the shift once every alert is decided; closing a real threat
-means it is not solved. Verdicts, reports and timeline are compared with what really happened, not judged by a model.
+means it is not solved.
+Shift settings, on the SOC page, choose the number of companies and alerts, how many are under attack, the hardest
+case, which cases, hints, guidance and AI help. With AI help on, a loaded model can explain a record or an alert,
+review the handover, or set up a shift from a description; it is not told the answers. Fewer than four companies
+earns less. Verdicts, reports and timeline are compared with what really happened, not judged by a model.
 It needs Veyra and no VM.
 
 ## Local AI

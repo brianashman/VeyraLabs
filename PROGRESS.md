@@ -63,13 +63,14 @@ Tested with API tests and in a browser; not tried with a real model, and the les
 
 ## SOC alert queue (2026-12-22)
 
-A shift takes one case of each installed kind (up to five), runs the app's detection rules (`Soc/Alerts.cs`) over the
+A shift takes one case per company, runs the app's detection rules (`Soc/Alerts.cs`) over the
 records and mixes the alerts into one queue. The learner closes or escalates each, keeps a timeline and reports on what
-they escalate. Which alerts are real comes from the case's facts: today the answers to the questions named in
-`Intruder`, later Veyra's marked malicious records (`CaseFile.MaliciousRecords`, not filled in by the adapter yet).
-Tested for three seeds: right work scores 100, closing everything does not solve it. Driven in a browser. With today's
-four cases there is one intrusion per shift, always the same kind, so more cases are what it needs next. Not built:
-writing detection rules.
+they escalate. Which alerts are real comes from the case's facts (Veyra's marked malicious records, and the answers to
+the questions named in `Intruder`). Shift settings (companies, share under attack, hardest case, longest queue, which
+cases, hints, guidance) are saved preferences. Investigations moved here from Problems; `/problems#investigations`
+redirects. A loaded model can explain a record or alert, review the handover or plan a shift, and is never told the
+answers. Tested with API tests, a fake model server and in a browser; not tried with a real model or a Native AOT
+publish. Not built: writing detection rules, and AI-written cases.
 
 ## Verified
 
