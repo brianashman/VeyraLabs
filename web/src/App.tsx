@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { NavLink, Route, Routes, useLocation } from 'react-router'
+import LabLock from './components/LabLock'
 import { cn } from './components/ui'
 import AttemptPage from './pages/AttemptPage'
 import DashboardPage from './pages/DashboardPage'
@@ -52,6 +53,7 @@ export default function App() {
           <Route path="*" element={<DashboardPage />} />
         </Routes>
       </div>
+      <LabLock />
     </div>
   )
 }

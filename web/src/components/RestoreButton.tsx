@@ -1,7 +1,6 @@
 import { Loader2, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { post, type Attempt } from '../lib/api'
-import LabProgress from './LabProgress'
 import { Alert, Button, Modal } from './ui'
 
 /** Reverting a VM discards everything on it since the snapshot, so it always asks first. */
@@ -28,7 +27,6 @@ export default function RestoreButton({ attempt, onRestored }: { attempt: Attemp
       <Button variant="danger" onClick={() => setOpen(true)}><RotateCcw size={16} /> Restore VM</Button>
       <Modal open={open} onClose={() => !busy && setOpen(false)} title={`Restore ${attempt.environment}?`}
         description="The VM reverts to its veyralab-baseline snapshot. Everything changed on it since then is lost.">
-        <LabProgress active={busy} />
         <Alert>{failure}</Alert>
         <div className="mt-3 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>

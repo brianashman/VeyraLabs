@@ -2,7 +2,6 @@ import { Check, Copy, Loader2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert, Button, Loading, Modal, Page, Section } from '../components/ui'
 import { post, request, useApi, type Inspection, type Lab, type SystemStatus } from '../lib/api'
-import LabProgress from '../components/LabProgress'
 import AiSettingsCard from '../components/AiSettingsCard'
 import { usePrefs, type Prefs } from '../lib/prefs'
 
@@ -22,9 +21,6 @@ export default function SettingsPage() {
   useEffect(() => {
     if (failure || notice) feedback.current?.scrollIntoView({ block: 'nearest' })
   }, [failure, notice])
-  useEffect(() => {
-    if (busy === 'snapshot') feedback.current?.scrollIntoView({ block: 'nearest' })
-  }, [busy])
   if (!system.data) return <Loading error={system.error} />
   const status = system.data
 
@@ -195,7 +191,6 @@ export default function SettingsPage() {
             </li>
           </ol>
           <div ref={feedback} className="mt-2 space-y-2">
-            <LabProgress active={busy === 'snapshot'} />
             <Alert>{failure}</Alert>
             {notice && <p role="status" className="note text-good [--note:var(--good)]">{notice}</p>}
           </div>

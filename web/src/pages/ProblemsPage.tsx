@@ -1,7 +1,6 @@
 import { Check, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import LabProgress from '../components/LabProgress'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
 import { difficultyName, post, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
 
@@ -107,7 +106,6 @@ export default function ProblemsPage() {
               </span>
             </label>
           )}
-          <LabProgress active={busy && !!lab} />
           <Alert>{failure}</Alert>
           <Button size="lg" className="w-full" onClick={start} disabled={busy || (!!lab && !approved)}>
             {busy ? <><Loader2 size={18} className="animate-spin" /> Preparing the environment…</> : 'Start exercise'}
