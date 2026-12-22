@@ -69,6 +69,13 @@ and everything that runs a VM stay here.
 
 More investigations are folders under `src/VeyraLabs.Api/Investigations/Scenarios`; see the README there.
 
+## SOC alert queue
+
+Under **SOC**, a shift puts alerts from several simulated companies in one queue. Some are intrusions and some only look
+like one. You search each company's logs, close or escalate each alert, build a timeline and write a short incident
+report. VeyraLabs raises the alerts with its own rules over Veyra's records; whether each one is real, and what the
+report has to say, comes from Veyra's facts about the incident. No VM is needed.
+
 ## Use a real VM
 
 Needs VMware Workstation, the Windows OpenSSH client, and a Linux VM you can afford to reset.

@@ -6,6 +6,7 @@ using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Investigations;
+using VeyraLabs.Api.Soc;
 using VeyraLabs.Api.Labs.Provisioning;
 using VeyraLabs.Api.Labs.Vmware;
 using VeyraLabs.Api.Questions;
@@ -338,6 +339,7 @@ api.MapPost("/exercises", async (NewProblem r, Studio studio) =>
 
 api.MapProvisioning();
 api.MapInvestigations();
+api.MapSoc();
 
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapServerChecks();
@@ -435,6 +437,12 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(Draft))]
     [JsonSerializable(typeof(ModelTurn))]
     [JsonSerializable(typeof(InvestigationKind))]
+[JsonSerializable(typeof(Shift))]
+[JsonSerializable(typeof(ShiftView))]
+[JsonSerializable(typeof(ShiftWork))]
+[JsonSerializable(typeof(SubmitShift))]
+[JsonSerializable(typeof(StartShift))]
+[JsonSerializable(typeof(SocOverview))]
     [JsonSerializable(typeof(string))]
     [JsonSerializable(typeof(int))]
     [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]

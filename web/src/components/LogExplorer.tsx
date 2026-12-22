@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { request } from '../lib/api'
-import { stamp, type LogEvent, type LogPage, type Question } from '../lib/investigation'
+import { stamp, type LogEvent, type LogPage } from '../lib/investigation'
 import CopyButton from './CopyButton'
 import { Alert, Button, cn } from './ui'
 
@@ -10,9 +10,15 @@ const pageSize = 100
 const term = (name: string, value: string) => /\s/.test(value) ? `${name}="${value.replaceAll('"', '')}"` : `${name}=${value}`
 
 /** Every record of the incident on one timeline, with filtering, counting by field and the raw fields of each record. */
-export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }:
-  { attemptId: string; sources: string[]; hosts: string[]; picks: { question: Question; number: number; value: string }[]; onPick: (questionId: string, record: string) => void }) {
-  const [filter, setFilter] = useState({ source: '', host: '', eventId: '', text: '', groupBy: '', offset: 0 })
+export default function LogExplorer({ url, sources, hosts, initial, actions }: {
+  /** The search address of one case's records. */
+  url: string; sources: string[]; hosts: string[]
+  /** What the search starts with, such as what an alert is about. */
+  initial?: { eventId?: string; text?: string }
+  /** What can be done with a record, shown under its fields. */
+  actions?: (event: LogEvent) => ReactNode
+}) {
+  const [filter, setFilter] = useState({ source: '', host: '', eventId: initial?.eventId ?? '', text: initial?.text ?? '', groupBy: '', offset: 0 })
   const [page, setPage] = useState<LogPage>()
   const [error, setError] = useState('')
   const [open, setOpen] = useState('')
@@ -26,10 +32,10 @@ export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }
     for (const [key, value] of Object.entries(filter)) if (value) query.set(key, String(value))
     setStale(true)
     // Waits for typing to pause, so each keystroke does not search every record.
-    const timer = setTimeout(() => request<LogPage>(`/api/investigations/${attemptId}/logs?${query}`, 'GET', undefined, controller.signal)
+    const timer = setTimeout(() => request<LogPage>(`${url}?${query}`, 'GET', undefined, controller.signal)
       .then((p) => { setPage(p); setError(''); setStale(false) }, (e: Error) => { if (!controller.signal.aborted) { setError(e.message); setStale(false) } }), 200)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [attemptId, filter])
+  }, [url, filter])
 
   const addTerm = (name: string, value: string) => change({ text: [filter.text.trim(), term(name, value)].filter(Boolean).join(' ') })
 
@@ -87,7 +93,7 @@ export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }
           <tbody>
             {page?.events.map((event) => (
               <Row key={event.id} event={event} open={open === event.id} toggle={() => setOpen(open === event.id ? '' : event.id)}
-                addTerm={addTerm} picks={picks} onPick={onPick} />
+                addTerm={addTerm} actions={actions} />
             ))}
           </tbody>
         </table>
@@ -107,9 +113,9 @@ export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }
   )
 }
 
-function Row({ event, open, toggle, addTerm, picks, onPick }: {
+function Row({ event, open, toggle, addTerm, actions }: {
   event: LogEvent; open: boolean; toggle: () => void; addTerm: (name: string, value: string) => void
-  picks: { question: Question; number: number; value: string }[]; onPick: (questionId: string, record: string) => void
+  actions?: (event: LogEvent) => ReactNode
 }) {
   const Icon = open ? ChevronDown : ChevronRight
   return (
@@ -141,11 +147,7 @@ function Row({ event, open, toggle, addTerm, picks, onPick }: {
                 </Fragment>
               ))}
             </dl>
-            {picks.map((p) => (
-              <Button key={p.question.id} size="sm" variant="secondary" className="mt-2 mr-2" disabled={p.value === event.id} onClick={() => onPick(p.question.id, event.id)}>
-                {p.value === event.id ? `Chosen for question ${p.number}` : `Use as answer ${p.number}`}
-              </Button>
-            ))}
+            {actions?.(event)}
           </td>
         </tr>
       )}

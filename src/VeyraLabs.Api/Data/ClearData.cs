@@ -31,7 +31,7 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    [GeneratedRegex(@"^[0-9a-f]{32}(\.json|\.logs\.json\.gz)$")]
+    [GeneratedRegex(@"^[0-9a-f]{32}(\.json|\.logs\.json\.gz|\.shift\.json)$")]
     private static partial Regex CaseFileName();
 
     private IEnumerable<string> Existing(params string[] relative) =>

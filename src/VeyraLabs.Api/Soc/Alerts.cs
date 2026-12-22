@@ -1,0 +1,127 @@
+using System.Globalization;
+using System.Net;
+using VeyraLabs.Api.Investigations;
+
+namespace VeyraLabs.Api.Soc;
+
+/// <summary>A search that shows what an alert is about in the log explorer.</summary>
+public sealed record AlertSearch(int? EventId, string Text);
+
+/// <summary>
+/// One alert in the queue. It says only what the rule saw, never whether it is a real threat: that is worked out from
+/// the case's facts when the shift is submitted.
+/// </summary>
+public sealed record SocAlert(string Id, string CaseId, string Rule, string Title, string Looks, string Severity, string Host,
+    string Time, string Summary, AlertSearch Search, string[] Records);
+
+/// <summary>
+/// The app's own detection rules, run over a case's records. Veyra supplies the records and the facts, not alerts. A rule
+/// fires the same way on an attack and on harmless work that looks like one, which is the point of the queue.
+/// </summary>
+public static class DetectionRules
+{
+    private const int SprayAccounts = 10;
+    private const int DiscoveryTools = 3;
+    private static readonly string[] Discovery = ["whoami", "net", "net1", "nltest", "nltestrk", "quser", "ipconfig", "systeminfo", "sysinfo"];
+
+    public static List<SocAlert> Run(string caseId, IReadOnlyList<LogEvent> events)
+    {
+        var alerts = new List<SocAlert>();
+        void Raise(string rule, string title, string looks, string severity, LogEvent at, string summary, AlertSearch search,
+            IEnumerable<LogEvent> matched) =>
+            alerts.Add(new SocAlert("", caseId, rule, title, looks, severity, at.Host, at.Time, summary, search, [.. matched.Select(e => e.Id)]));
+
+        // Failed network logons for many different accounts from one address.
+        foreach (var from in events.Where(e => e.EventId == 4625 && Value(e, "IpAddress") is not null).GroupBy(e => Value(e, "IpAddress")!))
+        {
+            var accounts = from.Select(e => Value(e, "TargetUserName")).Where(v => v is not null).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+            if (accounts < SprayAccounts) continue;
+            Raise("many-failed-logons", "Failed logons for many accounts",
+                $"One address failing to sign in as {SprayAccounts} or more different accounts.", "High", from.First(),
+                $"{from.Count()} failed logons for {accounts} account names from {from.Key}.",
+                new(4625, "IpAddress=" + from.Key), from);
+        }
+
+        // A remote desktop logon from outside the network.
+        foreach (var from in events.Where(e => e.EventId == 4624 && Value(e, "LogonType") == "10" && IsExternal(Value(e, "IpAddress")))
+                     .GroupBy(e => Value(e, "IpAddress")!))
+        {
+            var first = from.First();
+            Raise("external-remote-logon", "Remote desktop logon from the internet",
+                "A successful remote interactive logon whose source address is not a private one.", "High", first,
+                $"{Value(first, "TargetUserName")} signed in from {from.Key}.", new(4624, "IpAddress=" + from.Key), from);
+        }
+
+        // The same account locked out again and again.
+        foreach (var account in events.Where(e => e.EventId == 4740 && Value(e, "TargetUserName") is not null)
+                     .GroupBy(e => Value(e, "TargetUserName")!, StringComparer.OrdinalIgnoreCase))
+        {
+            if (account.Count() < 2) continue;
+            Raise("repeated-lockouts", "Account locked out repeatedly", "The same account locked out two or more times.", "Medium",
+                account.First(), $"{account.Key} was locked out {account.Count()} times.", new(4740, "TargetUserName=" + account.Key), account);
+        }
+
+        // Several discovery commands from one user within ten minutes. Sysmon where it is deployed, else the Security log.
+        var sysmon = events.Where(e => e.Source.Contains("sysmon", StringComparison.Ordinal) && e.EventId == 1).ToList();
+        var started = sysmon.Count > 0 ? sysmon : events.Where(e => e.EventId == 4688).ToList();
+        foreach (var who in started.Where(IsDiscovery).GroupBy(e => (e.Host, User: AccountOf(e) ?? "")))
+        {
+            var burst = new List<LogEvent>();
+            var reported = false;
+            foreach (var process in who)
+            {
+                if (burst.Count > 0 && At(process) - At(burst[^1]) > TimeSpan.FromMinutes(10))
+                {
+                    Burst(burst);
+                    burst = [];
+                }
+                burst.Add(process);
+            }
+            Burst(burst);
+
+            void Burst(List<LogEvent> run)
+            {
+                if (reported || run.Count < DiscoveryTools) return;
+                reported = true;
+                Raise("discovery-commands", "Several discovery commands in one session",
+                    $"{DiscoveryTools} or more commands that list users, groups or the network, run by one user within ten minutes.",
+                    "Medium", run[0], $"{run.Count} commands run by {who.Key.User}, starting with {Program(run[0])}.",
+                    new(run[0].EventId, $"{(Value(run[0], "User") is null ? "SubjectUserName" : "User")}={who.Key.User}"), run);
+            }
+        }
+
+        return alerts;
+    }
+
+    /// <summary>A field's value, or nothing when it is absent or a dash.</summary>
+    public static string? Value(LogEvent e, string name) =>
+        e.Fields.FirstOrDefault(f => f.Name == name)?.Value is { Length: > 0 } v && v != "-" ? v : null;
+
+    /// <summary>The account a record is about: who ran a process, or whose logon it was.</summary>
+    public static string? AccountOf(LogEvent e) => Value(e, "User") ?? Value(e, "TargetUserName") ?? Value(e, "SubjectUserName");
+
+    public static bool IsExternal(string? address)
+    {
+        if (!IPAddress.TryParse(address, out var ip)) return false;
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        if (IPAddress.IsLoopback(ip) || ip.IsIPv6LinkLocal) return false;
+        var b = ip.GetAddressBytes();
+        if (b.Length != 4) return (b[0] & 0xfe) != 0xfc;
+        return !(b[0] == 10 || (b[0] == 172 && b[1] is >= 16 and < 32) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254) || b[0] == 0);
+    }
+
+    private static string Program(LogEvent e)
+    {
+        var path = Value(e, "Image") ?? Value(e, "NewProcessName") ?? "";
+        return path[(path.LastIndexOf('\\') + 1)..];
+    }
+
+    private static bool IsDiscovery(LogEvent e)
+    {
+        var name = Program(e);
+        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
+        return Discovery.Contains(name, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static DateTimeOffset At(LogEvent e) => DateTimeOffset.Parse(e.Time, CultureInfo.InvariantCulture);
+}

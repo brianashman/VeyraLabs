@@ -13,6 +13,7 @@ import { ExplanationReview, TutorChat } from '../components/Debrief'
 import ProjectBrief from '../components/ProjectBrief'
 import { usePrefs } from '../lib/prefs'
 import InvestigationPage from './InvestigationPage'
+import ShiftPage from './ShiftPage'
 
 export const worksheetWidths = {
   narrow: 'lg:w-[22rem] xl:w-[26rem]',
@@ -39,6 +40,7 @@ export default function AttemptPage() {
 
   useEffect(() => setHypothesis(attempt?.hypothesis ?? ''), [attempt?.hypothesis])
   if (!attempt) return <Loading error={error} />
+  if (attempt.exerciseId === 'soc.shift') return <ShiftPage key={attempt.id} attempt={attempt} onChanged={setData} reload={reload} />
   if (attempt.investigation) return <InvestigationPage key={attempt.id} attempt={attempt} onChanged={setData} reload={reload} />
 
   const act = async (name: string, url: string, body: unknown = {}) => {

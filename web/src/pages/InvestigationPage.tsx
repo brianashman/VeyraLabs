@@ -1,12 +1,10 @@
-import { Check, Loader2, X } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Fold } from '../components/disclosure'
-import { ExplanationReview, TutorChat } from '../components/Debrief'
+import CaseDebrief from '../components/CaseDebrief'
 import LogExplorer from '../components/LogExplorer'
 import SessionControls from '../components/SessionControls'
-import { Celebration, Score, reveal } from '../components/visuals'
-import SkillsLearned from '../components/SkillsLearned'
+import { Celebration } from '../components/visuals'
 import { Alert, Badge, Button, Difficulty, Loading, Meter, cn } from '../components/ui'
 import { post, useApi, type Attempt } from '../lib/api'
 import { stamp, type Case, type Question } from '../lib/investigation'
@@ -78,7 +76,6 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
   })
   const picks = active ? data.questions.map((question, i) => ({ question, number: i + 1, value: answers[question.id] ?? '' }))
     .filter((p) => p.question.type === 'recordSelection') : []
-  const card = attempt.debrief?.card
   const answered = data.questions.filter((q) => answers[q.id]?.trim()).length
 
   return (
@@ -101,50 +98,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
           </p>
         </div>
 
-        {attempt.debrief && card && (
-          <>
-            <div ref={graded ? reveal : undefined} className="appear mt-6 flex items-end justify-between gap-4">
-              <div>
-                <h2 className={cn('font-serif text-xl font-semibold', card.resolved ? 'text-good' : 'text-warn')}>{card.resolved ? 'Solved' : 'Not solved yet'}</h2>
-                <p className="text-muted">{card.xp > 0 ? `+${card.xp} XP` : 'No XP this time. It will be worth another try.'}</p>
-              </div>
-              <Score value={card.score} fresh={graded} />
-            </div>
-            <dl className="mt-3 text-sm">
-              {card.breakdown.map((b) => (
-                <div key={b.label} className="flex justify-between gap-3 py-0.5"><dt className="text-muted">{b.label}</dt><dd className="tabular-nums">{b.points > 0 ? '+' : ''}{b.points}</dd></div>
-              ))}
-            </dl>
-
-            <h3 className="label mt-6 border-b border-line pb-1">Against the record</h3>
-            <ol>
-              {attempt.debrief.questions?.map((r, i) => (
-                <li key={r.id} className="flex gap-2.5 border-b border-line py-2">
-                  {r.correct ? <Check size={18} strokeWidth={3} aria-label="Right" className="mt-0.5 shrink-0 text-good" /> : <X size={18} strokeWidth={3} aria-label="Wrong" className="mt-0.5 shrink-0 text-bad" />}
-                  <div className="min-w-0 break-words">
-                    <p>{i + 1}. {r.prompt}</p>
-                    <p className="text-sm text-muted">You: {r.given || 'no answer'}</p>
-                    {!r.correct && <p className="text-sm">The record: <b>{r.answer}</b></p>}
-                    {(r.explanation || r.evidence.length > 0) && (
-                      <Fold id={`investigation.${attempt.id}.${r.id}`} title="Why, and the evidence" titleClassName="text-sm">
-                        {r.explanation && <p className="text-sm">{r.explanation}</p>}
-                        {r.evidence.map((e) => <p key={e.id} className="font-mono text-xs text-muted">{stamp(e.time)} {e.host}: {e.summary}</p>)}
-                      </Fold>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
-
-            <h3 className="mt-7 font-serif text-lg font-semibold">What happened</h3>
-            <p className="reading mt-1 whitespace-pre-line">{attempt.debrief.rootCause}</p>
-            <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
-            <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
-            <SkillsLearned attempt={attempt} />
-            <ExplanationReview attempt={attempt} onReviewed={(review) => onChanged({ ...attempt, review })} />
-            <TutorChat attempt={attempt} onAnswered={reload} />
-          </>
-        )}
+        <CaseDebrief attempt={attempt} fresh={graded} onChanged={onChanged} reload={reload} />
 
         {active && (
           <ol className="mt-6">
@@ -217,7 +171,12 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
       </section>
 
       <section aria-label="Logs" className="h-[36rem] min-w-0 bg-surface lg:h-auto lg:flex-1">
-        <LogExplorer attemptId={attempt.id} sources={data.sources} hosts={data.hosts} picks={picks} onPick={answer} />
+        <LogExplorer url={`/api/investigations/${attempt.id}/logs`} sources={data.sources} hosts={data.hosts}
+          actions={(event) => picks.map((p) => (
+            <Button key={p.question.id} size="sm" variant="secondary" className="mt-2 mr-2" disabled={p.value === event.id} onClick={() => answer(p.question.id, event.id)}>
+              {p.value === event.id ? `Chosen for question ${p.number}` : `Use as answer ${p.number}`}
+            </Button>
+          ))} />
       </section>
     </main>
   )

@@ -32,6 +32,8 @@ public static class JobTracking
             ["api", "skills", "summary"] => ("Summing up your skills", Model(), false),
             ["api", "investigations"] => ("Generating an investigation", "Veyra is simulating the company and its logs", false),
             ["api", "investigations", var id, "submit"] => ("Grading your conclusions", Attempt(id), false),
+            ["api", "soc", "shifts"] => ("Starting a shift", "Veyra is simulating several companies and their logs", false),
+            ["api", "soc", "shifts", var id, "submit"] => ("Grading your shift", Attempt(id), false),
             ["api", "attempts", var id, "submit"] => ("Checking your work", Attempt(id), false),
             ["api", "attempts", var id, "reset"] => ("Starting a problem over", Attempt(id), false),
             ["api", "attempts", var id, "abandon"] => ("Stopping a problem", Attempt(id), false),

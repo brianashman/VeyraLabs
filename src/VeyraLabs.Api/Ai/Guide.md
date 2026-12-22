@@ -71,6 +71,14 @@ Words: investigation investigations log logs veyra incident evidence filter
 Under Problems, an investigation gives you a simulated company's logs. Filter them, count by field, answer the
 questions and submit. Answers are compared with what really happened, not judged by a model. It needs Veyra.
 
+## The SOC alert queue
+Words: soc alert alerts queue shift triage analyst escalate close false positive alarm timeline incident report
+The SOC tab has the alert queue. A shift puts alerts from several simulated companies in one queue. Search each
+company's logs, then Escalate or Close as false alarm, with a reason. Open a record and choose Add to the timeline.
+An escalated alert opens a short incident report. Submit the shift once every alert is decided; closing a real threat
+means it is not solved. Verdicts, reports and timeline are compared with what really happened, not judged by a model.
+It needs Veyra and no VM.
+
 ## Local AI
 Words: ai model lm studio endpoint load unload memory gpu vram connect test
 Start the local server in LM Studio, then Settings, General: Test and list models, and pick one. Models and memory

@@ -25,6 +25,7 @@ const CreatePage = lazy(() => import('./pages/CreatePage'))
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const SandboxPage = lazy(() => import('./pages/SandboxPage'))
+const SocPage = lazy(() => import('./pages/SocPage'))
 
 export default function App() {
   const location = useLocation()
@@ -75,6 +76,7 @@ export default function App() {
           <Route path="/problems" element={<ProblemsPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/create" element={<CreatePage />} />
+          <Route path="/soc" element={<SocPage />} />
           <Route path="/create/:id" element={<CreatePage />} />
           <Route path="/attempts/:id" element={<AttemptPage />} />
           <Route path="/sandbox/:id" element={<SandboxPage />} />

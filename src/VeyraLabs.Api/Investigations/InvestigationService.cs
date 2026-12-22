@@ -83,9 +83,14 @@ public sealed partial class InvestigationService(Store store, CaseStore cases, I
     public LogPage Query(string attemptId, LogQuery query)
     {
         Find(attemptId);
+        return Search(cases.Events(attemptId), query);
+    }
+
+    internal static LogPage Search(LogEvent[] events, LogQuery query)
+    {
         // Quotes keep a value with spaces together: CommandLine="net user /domain".
         var words = Terms().Matches(query.Text ?? "").Select(m => m.Value.Replace("\"", "")).Where(w => w.Length > 0).Take(10).ToArray();
-        var matches = cases.Events(attemptId).Where(e =>
+        var matches = events.Where(e =>
             (string.IsNullOrEmpty(query.Source) || e.Source == query.Source)
             && (string.IsNullOrEmpty(query.Host) || e.Host == query.Host)
             && (query.EventId is null || e.EventId == query.EventId)
@@ -181,7 +186,7 @@ public sealed partial class InvestigationService(Store store, CaseStore cases, I
     private (AttemptRecord, CaseFile) Find(string attemptId)
     {
         var attempt = store.FindAttempt(attemptId);
-        if (attempt is null || InvestigationKind.Find(attempt.ExerciseId) is null) throw new LabException("Unknown investigation.", 404);
+        if (attempt is null || InvestigationKind.Find(attempt.ExerciseId) is not { } kind || kind == InvestigationKind.Shift) throw new LabException("Unknown investigation.", 404);
         return (attempt, cases.Find(attemptId) ?? throw new LabException("The files for this investigation are gone.", 410));
     }
 

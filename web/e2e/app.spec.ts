@@ -19,7 +19,7 @@ test.afterEach(() => expect(errors).toEqual([]))
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
 
 for (const [path, title] of [['/', 'Today'], ['/problems', 'Problems'], ['/problems?view=questions', 'Problems'], ['/projects', 'Projects'],
-  ['/skills', 'Skills'], ['/history', 'History'], ['/create', 'Create'], ['/sandbox', ''], ['/settings', 'Settings'],
+  ['/skills', 'Skills'], ['/history', 'History'], ['/create', 'Create'], ['/sandbox', ''], ['/soc', 'SOC'], ['/settings', 'Settings'],
   ['/settings/appearance', ''], ['/settings/advanced', '']]) {
   test(`${path} opens`, async ({ page }) => {
     await page.goto(path)
@@ -64,4 +64,39 @@ test('a simulated problem: find text in the terminal', async ({ page }) => {
   // xterm draws a found match as a selection.
   await expect(page.locator('.xterm-selection div').first()).toBeAttached()
   await expect(page.getByRole('search').getByText('No match')).toBeHidden()
+})
+
+test('a SOC shift: work an alert, build a timeline and hand over', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/soc')
+  await page.getByRole('button', { name: 'Start a shift' }).click()
+  await page.waitForURL(/\/attempts\//)
+  const queue = page.getByRole('region', { name: 'Worksheet' })
+  await expect(queue.getByRole('heading', { name: /Alert queue \d+ of \d+ open/ })).toBeVisible()
+
+  // Open a record the first alert is about and put it on the timeline.
+  const logs = page.getByRole('region', { name: 'Logs' })
+  await logs.locator('tbody button').first().click()
+  await logs.getByRole('button', { name: 'Add to the timeline' }).click()
+  await queue.getByRole('textbox', { name: /Note on the record/ }).fill('First sign of it')
+
+  // Decide every alert. The first is escalated, so it gets a report.
+  const rows = queue.locator('li button.grid')
+  const count = await rows.count()
+  for (let i = 0; i < count; i++) {
+    await rows.nth(i).click()
+    await queue.getByRole('button', { name: i === 0 ? 'Escalate' : 'Close as false alarm' }).click()
+  }
+  await rows.nth(0).click()
+  await queue.getByRole('textbox', { name: 'Account they used' }).fill('someone')
+
+  // What was saved is still there after leaving.
+  await page.waitForTimeout(1200)
+  await page.reload()
+  await expect(queue.getByRole('textbox', { name: /Note on the record/ })).toHaveValue('First sign of it')
+  await expect(queue.getByRole('heading', { name: 'Alert queue All decided' })).toBeVisible()
+
+  await queue.getByRole('textbox', { name: 'Hand over the shift' }).fill('One alert escalated, the others closed as harmless.')
+  await queue.getByRole('button', { name: 'Submit the shift' }).click()
+  await expect(queue.getByRole('heading', { name: 'Against the record' })).toBeVisible()
 })

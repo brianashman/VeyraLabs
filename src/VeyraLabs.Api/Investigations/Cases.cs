@@ -9,17 +9,27 @@ namespace VeyraLabs.Api.Investigations;
 /// answer, and they are known without Veyra so that history and skills always read.
 /// </summary>
 public sealed record InvestigationKind(string Id, string Title, string Teaser, int Difficulty, int Minutes, string[] Skills,
-    int Employees, int Days)
+    int Employees, int Days, string[]? Intruder = null)
 {
     public const string Prefix = "veyra.";
-    public string ExerciseId => Prefix + Id;
+    public const string ShiftPrefix = "soc.";
+    public string ExerciseId => Id.StartsWith(ShiftPrefix, StringComparison.Ordinal) ? Id : Prefix + Id;
+
+    /// <summary>
+    /// A shift on the alert queue. It is not one of the investigations listed with the problems, but attempts, skills and
+    /// history treat it like one.
+    /// </summary>
+    public static readonly InvestigationKind Shift = new("soc.shift", "Alert queue shift",
+        "Alerts from several companies. Decide which are real, and report on those.",
+        3, 45, ["log-analysis", "authentication", "incident-response"], 0, 0);
 
     /// <summary>The three built into Veyra, then one for each folder under Investigations/Scenarios.</summary>
     public static readonly InvestigationKind[] All =
     [
         new("rdp-password-spray", "The slow remote desktop server",
             "The office manager says the remote desktop server felt slow one morning. Did anything unusual happen?",
-            2, 30, ["log-analysis", "authentication", "incident-response"], 12, 7),
+            2, 30, ["log-analysis", "authentication", "incident-response"], 12, 7,
+            ["q-attacker-address", "q-operator-address", "q-compromised-account"]),
         new("stale-mobile-lockouts", "The account that keeps locking",
             "An employee's account keeps getting locked out. The help desk has unlocked it more than once.",
             2, 20, ["log-analysis", "authentication"], 10, 5),
@@ -39,7 +49,7 @@ public sealed record InvestigationKind(string Id, string Title, string Teaser, i
         }
     }
 
-    public static InvestigationKind? Find(string exerciseId) => All.FirstOrDefault(k => k.ExerciseId == exerciseId);
+    public static InvestigationKind? Find(string exerciseId) => exerciseId == Shift.ExerciseId ? Shift : All.FirstOrDefault(k => k.ExerciseId == exerciseId);
 }
 
 public sealed record CaseOption(string Id, string Text);
@@ -54,7 +64,7 @@ public sealed record LogEvent(string Id, string Time, string Source, string Host
 
 /// <summary>Everything about one generated incident except its logs.</summary>
 public sealed record CaseFile(string Briefing, string Organization, string Domain, string TimeZone, string WindowStart, int Days,
-    string WhatHappened, string[] Objectives, CaseQuestion[] Questions);
+    string WhatHappened, string[] Objectives, CaseQuestion[] Questions, string[]? MaliciousRecords = null);
 
 public sealed record GeneratedCase(CaseFile File, LogEvent[] Events);
 
@@ -96,6 +106,20 @@ public sealed class CaseStore(string directory)
         return _files[id] = JsonSerializer.Deserialize(System.IO.File.ReadAllBytes(FilePath(id)), AppJson.Default.CaseFile)!;
     }
 
+    private string ShiftPath(string id) => Path.Combine(directory, id + ".shift.json");
+
+    public void SaveShift(string id, Soc.Shift shift)
+    {
+        Directory.CreateDirectory(directory);
+        // Written aside first, so a stop part way cannot lose the work already saved.
+        var aside = ShiftPath(id) + ".tmp";
+        System.IO.File.WriteAllBytes(aside, JsonSerializer.SerializeToUtf8Bytes(shift, AppJson.Default.Shift));
+        System.IO.File.Move(aside, ShiftPath(id), true);
+    }
+
+    public Soc.Shift? FindShift(string id) => System.IO.File.Exists(ShiftPath(id))
+        ? JsonSerializer.Deserialize(System.IO.File.ReadAllBytes(ShiftPath(id)), AppJson.Default.Shift) : null;
+
     public LogEvent[] Events(string id)
     {
         if (_events is { } cached && cached.Id == id) return cached.Events;
@@ -114,8 +138,14 @@ public sealed class CaseStore(string directory)
         _events = null;
     }
 
+    /// <summary>Drops an attempt's case, or for a shift every case in it.</summary>
     public void Delete(string id)
     {
+        if (FindShift(id) is { } shift)
+        {
+            foreach (var one in shift.Cases) Delete(one.Id);
+            System.IO.File.Delete(ShiftPath(id));
+        }
         _files.TryRemove(id, out _);
         if (_events?.Id == id) _events = null;
         if (!Directory.Exists(directory)) return;

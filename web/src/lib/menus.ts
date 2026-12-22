@@ -25,6 +25,13 @@ export const sections = [
     items: [{ to: '/projects', label: 'Projects', note: 'Build something and have it checked' }],
   },
   {
+    label: 'SOC', to: '/soc', paths: ['/soc'],
+    items: [
+      { to: '/soc', label: 'Alert queue', note: 'Real threat or false alarm' },
+      { to: '/problems#investigations', label: 'Investigations', note: 'One case, worked from its logs' },
+    ],
+  },
+  {
     label: 'Progress', to: '/skills', paths: ['/skills', '/history'],
     items: [
       { to: '/skills', label: 'Skills', note: 'Estimates from what you fixed' },

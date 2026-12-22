@@ -53,6 +53,16 @@ more: it picks one to three of those parts, their details, a title and a short b
 requirements, checks, hints and answer. Not built: kinds of project beyond those three parts, and projects in
 programming languages or build tools.
 
+## SOC alert queue (2026-12-22)
+
+A shift takes one case of each installed kind (up to five), runs the app's detection rules (`Soc/Alerts.cs`) over the
+records and mixes the alerts into one queue. The learner closes or escalates each, keeps a timeline and reports on what
+they escalate. Which alerts are real comes from the case's facts: today the answers to the questions named in
+`Intruder`, later Veyra's marked malicious records (`CaseFile.MaliciousRecords`, not filled in by the adapter yet).
+Tested for three seeds: right work scores 100, closing everything does not solve it. Driven in a browser. With today's
+four cases there is one intrusion per shift, always the same kind, so more cases are what it needs next. Not built:
+writing detection rules.
+
 ## Verified
 
 - `dotnet test`: 38 tests pass (the exercises solved through the terminal hub, hint rules,

@@ -7,6 +7,7 @@ public static class InvestigationApi
         services.AddSingleton(_ => new CaseStore(Path.Combine(dataDirectory, "investigations")));
         services.AddSingleton<IInvestigationSource, VeyraAdapter>();
         services.AddSingleton<InvestigationService>();
+        services.AddSingleton<Soc.SocService>();
     }
 
     public static void MapInvestigations(this RouteGroupBuilder api)

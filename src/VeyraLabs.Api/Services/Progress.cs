@@ -72,7 +72,7 @@ public static class Scoring
     {
         var items = new Dictionary<string, Item>();
         foreach (var e in library.All.Concat(library.Projects)) items[e.Id] = new(e.Skills, e.Difficulty * PointsPerLevel);
-        foreach (var k in InvestigationKind.All) items[k.ExerciseId] = new(k.Skills, k.Difficulty * PointsPerLevel);
+        foreach (var k in InvestigationKind.All.Append(InvestigationKind.Shift)) items[k.ExerciseId] = new(k.Skills, k.Difficulty * PointsPerLevel);
         foreach (var q in QuestionBank.All) items[q.Id] = new([q.Skill], 1);
         return items;
     }

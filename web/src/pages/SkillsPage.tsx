@@ -14,7 +14,7 @@ export default function SkillsPage() {
       <Section title="Your skills" aside={data.skills.length > 0 && <>{data.skills.length} practiced so far<Hint about="the four stages">Early is 0 to 24, Developing 25 to 49, Capable 50 to 74, and Strong 75 and up.</Hint></>}>
         {data.skills.length === 0 && <p className="text-muted">Nothing yet. <Link to="/problems" className="link">Submit a problem</Link> to start your profile.</p>}
         <p className="mb-5 text-sm text-muted">
-          In all there are {data.totals.problems} problems, {data.totals.projects} projects, {data.totals.investigations} investigations
+          In all there are {data.totals.problems} problems, {data.totals.projects} projects, {data.totals.investigations} investigations, the SOC alert queue
           and {data.totals.questions} questions, worth {data.totals.points} points. All of them together make 100.
         </p>
         <div className="mb-6 border-b border-ink pb-5">
