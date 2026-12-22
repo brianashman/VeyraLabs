@@ -44,6 +44,8 @@ export default function AiSettingsCard() {
     </label>
   )
 
+  const remote = !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(form.endpoint.trim())
+
   return (
     <Card>
       <h2 className="font-bold">AI model</h2>
@@ -54,6 +56,12 @@ export default function AiSettingsCard() {
         <label className="sm:col-span-3">Endpoint
           <input required type="url" className="mt-1" value={form.endpoint} onChange={(e) => setForm({ ...form, endpoint: e.target.value })} />
         </label>
+        {remote && (
+          <p className="rounded-xl border border-warn/40 bg-warn/10 p-3 sm:col-span-3">
+            This endpoint is not on this computer. Your explanations and tutor questions will be sent to it, so leave out anything private.
+            {form.endpoint.trim().toLowerCase().startsWith('http:') && ' It also uses plain http, so they and any API key travel unencrypted.'}
+          </p>
+        )}
         <label className="sm:col-span-2">Model
           <select className="mt-1" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })}>
             <option value="">Automatic (first available)</option>

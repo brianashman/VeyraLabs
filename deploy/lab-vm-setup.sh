@@ -3,6 +3,9 @@
 #   sudo bash lab-vm-setup.sh "ssh-ed25519 AAAA... veyralabs-lab-key"
 # It creates a "veyralab" user that can log in with your lab key and use sudo without a password,
 # and marks the machine as an authorized lab. Use a disposable VM only.
+#
+# SECURITY: whoever holds the lab key gets root on this VM. Do not run this on a machine that holds
+# personal data or does real work. Use NAT during setup and Host-only for exercises, never Bridged.
 set -euo pipefail
 
 if [ "$(id -u)" -ne 0 ]; then echo "Run this with sudo." >&2; exit 1; fi

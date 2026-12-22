@@ -73,6 +73,12 @@ export default function SettingsPage() {
           <p className="mt-1 text-sm text-muted">
             VMware Workstation with an Ubuntu Server guest on a <b>Host-only</b> network adapter. Use a VM you can afford to reset.
           </p>
+          <ul className="mt-3 list-disc space-y-1 rounded-xl border border-warn/40 bg-warn/10 py-3 pr-3 pl-7 text-sm" aria-label="Security notes">
+            <li>Use a disposable VM with no personal files or reused passwords. Its lab user can run anything as root without a password.</li>
+            <li>Prefer <b>NAT</b> while installing, and switch to <b>Host-only</b> before exercises. Avoid Bridged: it puts a deliberately broken machine on your home network.</li>
+            <li>Host-only is not total isolation: the VM can still reach services on this computer that listen on that network.</li>
+            <li>The lab SSH key has no passphrase. Use it for lab VMs only.</li>
+          </ul>
           {!status.vmrunFound && <div className="mt-3"><Alert>VMware's vmrun.exe was not found on this computer.</Alert></div>}
 
           <ol className="mt-5 space-y-6 text-sm">
