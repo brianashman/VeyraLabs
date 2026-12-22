@@ -174,7 +174,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
     <AssistantRuntimeProvider runtime={runtime}>
       <div className="partner-row border-b border-line px-4 py-2 text-sm" style={{ '--row': 1 } as React.CSSProperties}>
         <Fold id="partner.reading" title={reading.length ? `Reading ${reading.join(', ')}` : 'Reading only what you type'} titleClassName="text-sm">
-          <div className="max-h-52 space-y-2 overflow-y-auto pb-1">
+          <div className="max-h-[min(13rem,calc(var(--partner-h,100vh)*0.25))] space-y-2 overflow-y-auto pb-1">
             {inProblem && (
               <>
                 <Switch label="Ticket and hints you have seen" on={include.ticket} set={(ticket) => setInclude({ ...include, ticket })}
@@ -185,7 +185,7 @@ export default function PartnerChat({ attemptId, page, open, explain, picked, on
             )}
             <Switch label="Terminal, last 40 lines" on={include.terminal} set={(on) => { setInclude({ ...include, terminal: on }); setTerminal(readTerminal()) }}
               preview={terminal || 'No terminal open.'} />
-            <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={records} onChange={(e) => setInclude({ ...include, records: e.target.checked })} />Your progress, problems, VMs, activity and settings</label>
+            <label className="flex items-start gap-2 font-semibold"><input type="checkbox" className="mt-0.5 shrink-0" checked={records} onChange={(e) => setInclude({ ...include, records: e.target.checked })} />Your progress, problems, VMs, activity and settings</label>
             <p className="text-muted">Only what a question is about is looked up, and each answer lists it. API keys are never read.</p>
             <p className="text-muted">
               Sent to {context?.server ?? 'your AI server'} only when you ask. Things that look like passwords or keys are blanked first, but check before sending.

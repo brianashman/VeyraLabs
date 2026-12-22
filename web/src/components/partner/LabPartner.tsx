@@ -291,7 +291,7 @@ export default function LabPartner() {
         </button>
         <div className="partner-body" inert={!isOpen}>
           <header className="partner-bar partner-row" style={{ '--row': 0 } as React.CSSProperties} onPointerDown={drag}>
-            <h2 className="mr-auto font-serif text-lg font-semibold">Lab partner<Hint about="highlighting">{HIGHLIGHTING}</Hint></h2>
+            <h2 className="mr-auto flex items-center gap-0.5 font-serif text-lg font-semibold [&>span]:flex">Lab partner<Hint about="highlighting">{HIGHLIGHTING}</Hint></h2>
             {mode === 'float'
               ? <button type="button" className="partner-icon" aria-label="Dock to the side" title="Dock to the side" onClick={() => reshape('dock')}><PanelRight size={17} aria-hidden /></button>
               : <button type="button" className="partner-icon" aria-label="Open as a window" title="Open as a window" onClick={() => reshape('float')}><PictureInPicture2 size={17} aria-hidden /></button>}
