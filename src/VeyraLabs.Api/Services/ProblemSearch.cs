@@ -25,7 +25,8 @@ public sealed partial class ProblemSearch(AiClient ai, Store store, ExerciseLibr
 {
     public const int MaximumQuery = 300;
 
-    private static readonly string[] Levels = ["", "beginner", "intermediate", "advanced", "expert"];
+    private static readonly string[] Levels = ["", "foundation", "intermediate", "advanced", "expert"];
+    private static readonly string[] OtherWords = ["", "beginner easy", "medium", "hard", "hardest"];
     private static readonly HashSet<string> Filler = new(StringComparer.OrdinalIgnoreCase)
     {
         "a", "an", "and", "about", "any", "are", "at", "be", "can", "do", "find", "for", "give", "i", "in", "is", "it", "me", "my",
@@ -74,7 +75,7 @@ public sealed partial class ProblemSearch(AiClient ai, Store store, ExerciseLibr
         return problems.Select(p =>
             {
                 var head = $"{p.Title} {p.Category} {string.Join(' ', p.Tools)}".ToLowerInvariant();
-                var rest = $"{p.Ticket} {Levels.ElementAtOrDefault(p.Difficulty)} {(p.Solved ? "solved" : "unsolved")} {(p.Attempts > 0 ? "tried" : "new untried")} {(p.Custom ? "made by me" : "")}".ToLowerInvariant();
+                var rest = $"{p.Ticket} {Levels.ElementAtOrDefault(p.Difficulty)} {OtherWords.ElementAtOrDefault(p.Difficulty)} {(p.Solved ? "solved" : "unsolved")} {(p.Attempts > 0 ? "tried" : "new untried")} {(p.Custom ? "made by me" : "")}".ToLowerInvariant();
                 // A word counts from its start, so "service" finds "services" but "solved" does not find "unsolved".
                 bool Has(string text, string word) => Regex.IsMatch(text, $@"\b{Regex.Escape(word)}");
                 return (p.Id, Score: words.Sum(w => Has(head, w) ? 3 : Has(rest, w) ? 1 : 0), Covered: words.Count(w => Has(head, w) || Has(rest, w)));

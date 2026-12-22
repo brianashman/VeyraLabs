@@ -94,6 +94,7 @@ Limits: three scenarios with little variety, and some of Veyra's question wordin
 - Passphrase-protected SSH keys are not supported.
 - Questions, Projects and Learning are not built.
 - Made exercises only break the one practice service; new kinds of fault are code changes.
+- The shared-folder and backup problems have been solved only on the simulated server, never on a real VM.
 - No CI yet, by priority.
 
 ## Next

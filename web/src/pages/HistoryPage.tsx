@@ -1,23 +1,41 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import AttemptDetails from '../components/AttemptDetails'
 import RestoreButton from '../components/RestoreButton'
 import SaveControls from '../components/SaveControls'
 import SessionControls from '../components/SessionControls'
-import { Difficulty, Loading, Page, Section, cn } from '../components/ui'
+import { Button, Difficulty, Loading, Page, Section, cn } from '../components/ui'
 import { useApi, type Attempt } from '../lib/api'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
 const statusLabel = { preparing: 'Setting up', active: 'In progress', paused: 'Saved', completed: 'Checked', abandoned: 'Given up', failed: 'Setup failed' }
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { timeStyle: 'short' })
 
+/** Midnight at the start of the day this many days before today, so "7 days" means whole days. */
+const since = (days: number) => new Date().setHours(0, 0, 0, 0) - days * 86_400_000
+const ranges = [{ value: '', label: 'Any time' }, { value: '0', label: 'Today' }, { value: '6', label: 'Last 7 days' }, { value: '29', label: 'Last 30 days' }]
+
 export default function HistoryPage() {
-  const { data, error, reload } = useApi<Attempt[]>('/api/attempts')
-  if (!data) return <Loading error={error} />
+  const { data: all, error, reload } = useApi<Attempt[]>('/api/attempts')
+  const [range, setRange] = useState('')
+  if (!all) return <Loading error={error} />
+  const data = range ? all.filter((a) => new Date(a.startedAt).getTime() >= since(Number(range))) : all
   // A logbook: entries stay in the order the server sends them, gathered under their day.
   const days = [...new Set(data.map((a) => day(a.startedAt)))]
   return (
-    <Page title="History" subtitle="Every attempt, kept on this computer.">
-      {data.length === 0 && <p className="text-muted">No attempts yet. <Link to="/problems" className="link">Take your first ticket</Link>.</p>}
+    <Page title="History" subtitle="Every attempt, kept on this computer."
+      actions={all.length > 0 && (
+        <label className="flex items-center gap-2 text-sm font-semibold text-muted">
+          When
+          <select className="w-40" value={range} onChange={(e) => setRange(e.target.value)}>
+            {ranges.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </select>
+        </label>
+      )}>
+      {all.length === 0 && <p className="text-muted">No attempts yet. <Link to="/problems" className="link">Take your first ticket</Link>.</p>}
+      {all.length > 0 && data.length === 0 && (
+        <p className="text-muted" role="status">Nothing in that time. <Button variant="ghost" size="sm" onClick={() => setRange('')}>Show everything</Button></p>
+      )}
       <div>
       {days.map((date) => (
         <Section key={date} title={date} fold={{

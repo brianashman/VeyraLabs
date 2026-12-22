@@ -36,6 +36,13 @@ first).
 loading, AI requests), with sizes and where files go, and what finished or failed. It can also send a desktop
 notification when slow work ends.
 
+## Finding a problem
+
+**Problems** covers a small web service, a team's shared folder and a nightly backup job, plus log investigations.
+Search in plain words ("a short one about backups I have not solved"): your local model picks the matches, and without
+one the search matches words. Filter by difficulty, time and command, and filter **History** by when you did them.
+Commands are listed by kind of problem, so a filter does not give the fault away.
+
 ## Make your own exercises
 
 Open **Create** and describe what you want to practice. The local model picks from the faults the lab knows how to

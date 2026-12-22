@@ -5,6 +5,7 @@ import AddProblem from '../components/AddProblem'
 import DeleteProblem from '../components/DeleteProblem'
 import { Fold, Hint } from '../components/disclosure'
 import Investigations from '../components/Investigations'
+import ProblemSearch from '../components/ProblemSearch'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
 import { difficultyName, post, request, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
 
@@ -13,6 +14,10 @@ export default function ProblemsPage() {
   const { data: labs } = useApi<Lab[]>('/api/labs')
   const removed = useApi<{ id: string; title: string }[]>('/api/exercises/removed')
   const [level, setLevel] = useState(0)
+  const [minutes, setMinutes] = useState(0)
+  const [tool, setTool] = useState('')
+  // Ids from a search, best first. Undefined while nothing has been searched for.
+  const [found, setFound] = useState<string[]>()
   const [chosen, setChosen] = useState<Exercise>()
   const [labId, setLabId] = useState('')
   const [approved, setApproved] = useState(false)
@@ -60,8 +65,10 @@ export default function ProblemsPage() {
   const refresh = () => { reload(); removed.reload() }
   const remove = async (id: string) => {
     await request(`/api/exercises/${id}`, 'DELETE')
-    // The filter would otherwise point at a difficulty with nothing left in it.
-    if (data.filter((e) => e.difficulty === level && e.id !== id).length === 0) setLevel(0)
+    // A filter would otherwise point at a choice with nothing left in it.
+    const left = data.filter((e) => e.id !== id)
+    if (!left.some((e) => e.difficulty === level)) setLevel(0)
+    if (tool && !left.some((e) => e.tools.includes(tool))) setTool('')
     refresh()
   }
   const restore = async (ids: string[]) => {
@@ -74,30 +81,59 @@ export default function ProblemsPage() {
     refresh()
   }
   const levels = [...new Set(data.map((e) => e.difficulty))].sort()
-  const shown = levels.filter((l) => !level || l === level)
+  const tools = [...new Set(data.flatMap((e) => e.tools))].sort()
+  const match = (e: Exercise) => (!level || e.difficulty === level) && (!minutes || e.estimatedMinutes <= minutes) &&
+    (!tool || e.tools.includes(tool)) && (!found || found.includes(e.id))
+  const filtering = !!(level || minutes || tool || found)
   // Numbers follow the full list, so a problem keeps its number when the list is filtered.
   const ordered = [...data].sort((a, b) => a.difficulty - b.difficulty)
+  const matching = ordered.filter(match)
+  // A search lists its results in one run, best first; otherwise problems are grouped by difficulty.
+  const groups = found
+    ? [{ title: 'Search results', entries: [...matching].sort((a, b) => found.indexOf(a.id) - found.indexOf(b.id)) }].filter((g) => g.entries.length)
+    : levels.map((l) => ({ title: difficultyName(l), entries: matching.filter((e) => e.difficulty === l) })).filter((g) => g.entries.length)
+  // Investigations take no commands, so a command filter leaves them out.
+  const investigation = (i: { id: string; difficulty: number; estimatedMinutes: number }) =>
+    !tool && (!level || i.difficulty === level) && (!minutes || i.estimatedMinutes <= minutes) && (!found || found.includes(i.id))
 
   return (
     <Page title="Problems" subtitle="Realistic tickets. Find the cause, fix it, explain it."
       actions={
-        <div className="flex flex-wrap items-center gap-4">
-          <AddProblem added={refresh} />
-          <label className="flex items-center gap-2 text-sm font-semibold text-muted">
+        <AddProblem added={refresh} />
+      }>
+      <div className="mb-7 space-y-3">
+        <ProblemSearch found={setFound} />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-muted">
+          <label className="flex items-center gap-2">
             Difficulty
-            <select className="w-40" value={level} onChange={(e) => setLevel(Number(e.target.value))}>
-              <option value={0}>All</option>
+            <select className="w-36" value={level} onChange={(e) => setLevel(Number(e.target.value))}>
+              <option value={0}>Any</option>
               {levels.map((l) => <option key={l} value={l}>{difficultyName(l)}</option>)}
             </select>
           </label>
+          <label className="flex items-center gap-2">
+            Time
+            <select className="w-36" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
+              <option value={0}>Any</option>
+              {[10, 15, 20, 30].map((m) => <option key={m} value={m}>{m} min or less</option>)}
+            </select>
+          </label>
+          <label className="flex items-center gap-2">
+            Command
+            <select className="w-36" value={tool} onChange={(e) => setTool(e.target.value)}>
+              <option value="">Any</option>
+              {tools.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+          {!!(level || minutes || tool) && <Button variant="ghost" size="sm" onClick={() => { setLevel(0); setMinutes(0); setTool('') }}>Clear filters</Button>}
         </div>
-      }>
-      <div key={level} className="appear">
+      </div>
+      <div key={`${level} ${minutes} ${tool} ${found?.join()}`} className="appear">
       {data.length === 0 && <p className="reading pb-7">No problems left. Add one, draft one in <Link to="/create" className="link">Create</Link>, or restore a deleted one below.</p>}
-      {shown.map((l) => {
-        const entries = ordered.filter((e) => e.difficulty === l)
+      {filtering && data.length > 0 && matching.length === 0 && <p className="pb-7 text-muted" role="status">No server problem matches.</p>}
+      {groups.map(({ title, entries }) => {
         return (
-          <Section key={l} title={difficultyName(l)} aside={`${entries.filter((e) => e.solved).length} of ${entries.length} solved`}>
+          <Section key={title} title={title} aside={`${entries.filter((e) => e.solved).length} of ${entries.length} solved`}>
             <ol className="divide-y divide-line">
               {entries.map((exercise) => (
                 <li key={exercise.id} className="grid grid-cols-[2.25rem_minmax(0,1fr)] py-6 first:pt-0 last:pb-0">
@@ -130,8 +166,8 @@ export default function ProblemsPage() {
           </Section>
         )
       })}
-      {!level && <Investigations deleted={removed.data?.map((r) => r.id) ?? []} remove={remove} />}
-      {!level && !!removed.data?.length && (
+      <Investigations deleted={removed.data?.map((r) => r.id) ?? []} remove={remove} shown={investigation} />
+      {!filtering && !!removed.data?.length && (
         <Section title="Deleted" aside="Past results and skills are kept." fold={{ id: 'deleted-problems', summary: `${removed.data.length} deleted` }}>
           <ul className="divide-y divide-line">
             {removed.data.map((r) => (
