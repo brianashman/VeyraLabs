@@ -1,5 +1,6 @@
 import { MotionConfig } from 'motion/react'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { applyCursor } from './cursor'
 
 export type Prefs = {
   theme: 'dark' | 'light' | 'sepia' | 'system'
@@ -19,13 +20,14 @@ export type Prefs = {
   terminalScrollback: number
   reduceMotion: boolean
   celebrations: boolean
+  pointer: 'lab' | 'system'
 }
 
 export const defaults: Prefs = {
   theme: 'dark', accent: 'aurora', highContrast: false, textSize: 'standard', readingFace: 'serif', lineSpacing: 'standard',
   worksheetSide: 'left', worksheetWidth: 'standard', showTimer: true,
   terminalColours: 'dark', terminalFontSize: 13.5, terminalCursor: 'block', terminalBlink: true, terminalScrollback: 5000,
-  reduceMotion: false, celebrations: true,
+  reduceMotion: false, celebrations: true, pointer: 'lab',
 }
 const Context = createContext<{ prefs: Prefs; set: (patch: Partial<Prefs>) => void }>({ prefs: defaults, set: () => {} })
 
@@ -55,6 +57,8 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       root.dataset.motion = prefs.reduceMotion ? 'reduced' : 'full'
       // Everything is sized in rem, so one number scales the whole interface.
       root.style.fontSize = rootSize[prefs.textSize] ?? ''
+      // After the theme attributes, because the pointer is drawn in their colours.
+      applyCursor(root, prefs.pointer === 'lab')
     }
     apply()
     media.addEventListener('change', apply)

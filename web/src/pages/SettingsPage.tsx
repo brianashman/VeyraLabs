@@ -1,8 +1,9 @@
-import { Check, Copy, Loader2, X } from 'lucide-react'
+import { Check, Loader2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert, Button, Loading, Modal, Page, Section } from '../components/ui'
 import { post, request, useApi, type Inspection, type Lab, type SystemStatus } from '../lib/api'
 import ConfirmButton from '../components/ConfirmButton'
+import CopyButton from '../components/CopyButton'
 import AiSettingsCard from '../components/AiSettingsCard'
 import ModelMemory from '../components/ModelMemory'
 import AutoVmSection from '../components/AutoVmSection'
@@ -85,7 +86,7 @@ export default function SettingsPage() {
                 ? [download, command].map((line) => (
                   <div key={line} className="mt-2 flex items-start gap-2 border border-line bg-sunk p-3">
                     <code className="min-w-0 flex-1 text-xs break-all">{line}</code>
-                    <Button size="sm" variant="ghost" aria-label="Copy command" onClick={() => void navigator.clipboard.writeText(line)}><Copy size={14} /></Button>
+                    <CopyButton text={line} />
                   </div>
                 ))
                 : <p className="mt-2 text-muted">Generate the key first to see them.</p>}
@@ -119,7 +120,7 @@ export default function SettingsPage() {
                   </div>
                 </label>
                 {inspection && (
-                  <ul className="space-y-1 sm:col-span-2">
+                  <ul className="appear space-y-1 sm:col-span-2">
                     {inspection.findings.map((f) => (
                       <li key={f.id} className="flex gap-2">
                         {f.passed ? <Check size={16} strokeWidth={3} aria-label="Passed" className="mt-1 shrink-0 text-good" /> : <X size={16} strokeWidth={3} aria-label="Failed" className="mt-1 shrink-0 text-bad" />}
@@ -180,7 +181,7 @@ export default function SettingsPage() {
           </ol>
           <div ref={feedback} className="mt-2 space-y-2">
             <Alert>{failure}</Alert>
-            {notice && <p role="status" className="note text-good [--note:var(--good)]">{notice}</p>}
+            {notice && <p role="status" className="note appear text-good [--note:var(--good)]">{notice}</p>}
           </div>
         </Section>
 

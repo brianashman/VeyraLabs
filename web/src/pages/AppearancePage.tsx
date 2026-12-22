@@ -24,6 +24,8 @@ export default function AppearancePage() {
             options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'sepia', label: 'Sepia' }, { value: 'system', label: 'Match system' }]} />
           <Choice legend="Accent" value={prefs.accent} onChange={(accent) => set({ accent })} options={[...accents]} />
           <Toggle label="Higher contrast" help="Darker secondary text and stronger rules." checked={prefs.highContrast} onChange={(highContrast) => set({ highContrast })} />
+          <Choice legend="Mouse pointer" value={prefs.pointer} onChange={(pointer) => set({ pointer })}
+            options={[{ value: 'lab', label: 'VeyraLabs' }, { value: 'system', label: 'System' }]} />
         </div>
       </Section>
 

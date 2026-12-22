@@ -64,7 +64,7 @@ export default function DashboardPage() {
             <p className="mt-4 text-muted">{!active ? data.next?.reason : active.status === 'paused' ? 'Open it to load it back onto the VM.' : 'Your environment is still set up.'}</p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button asChild size="lg">
-                <Link to={active ? `/attempts/${active.id}` : '/problems'}>{active ? 'Resume the investigation' : 'Open problems'}</Link>
+                <Link to={active ? `/attempts/${active.id}` : data.next ? `/problems?start=${data.next.exerciseId}` : '/problems'}>{active ? 'Resume the investigation' : data.next ? 'Take this ticket' : 'Open problems'}</Link>
               </Button>
               {active && <SessionControls attempt={active} onChanged={() => { reload(); reloadLabs() }} />}
             </div>
@@ -90,7 +90,7 @@ export default function DashboardPage() {
               <ul className="divide-y divide-line border-b border-line">
                 {review.map((a) => (
                   <li key={a.exerciseId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5">
-                    <Link to="/problems" className="link">{a.title}</Link>
+                    <Link to={`/problems?start=${a.exerciseId}`} className="link">{a.title}</Link>
                     <span className="text-sm text-muted">last solved {when(a.endedAt!)}</span>
                   </li>
                 ))}

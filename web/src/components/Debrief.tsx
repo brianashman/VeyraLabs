@@ -113,7 +113,7 @@ export function TutorChat({ attempt, onAnswered }: { attempt: Attempt; onAnswere
       <h2 id="tutor-title" className="font-serif text-lg font-semibold">Ask the tutor</h2>
       <div ref={log} className="mt-2 max-h-96 space-y-4 overflow-y-auto empty:hidden" aria-live="polite">
         {messages.map((m, i) => (
-          <div key={i} className={cn('border-l-3 pl-3', m.role === 'user' ? 'border-line' : 'border-accent')}>
+          <div key={i} className={cn('appear border-l-3 pl-3', m.role === 'user' ? 'border-line' : 'border-accent')}>
             <p className="label">{m.role === 'user' ? 'You' : 'Tutor'}</p>
             <p className={cn('whitespace-pre-wrap', m.role !== 'user' && 'reading-face')}>{m.role === 'user' ? m.content : formatted(m.content)}</p>
           </div>

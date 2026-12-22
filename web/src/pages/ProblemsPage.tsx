@@ -70,7 +70,7 @@ export default function ProblemsPage() {
           </select>
         </label>
       }>
-      <div>
+      <div key={level} className="appear">
       {shown.map((l) => {
         const entries = ordered.filter((e) => e.difficulty === l)
         return (
@@ -129,15 +129,15 @@ export default function ProblemsPage() {
               <Link to="/settings" className="link">register a lab VM</Link>.
             </p>
           )}
-          {lab && boxed === undefined && <p className="text-sm text-muted">Checking {lab.name}…</p>}
+          {lab && boxed === undefined && <p className="delayed text-sm text-muted">Checking {lab.name}…</p>}
           {lab && boxed && (
-            <p className="note text-sm [--note:var(--accent)]">
+            <p className="note appear text-sm [--note:var(--accent)]">
               This problem gets its own container on <b>{lab.name}</b>, with its own files and services. Other problems can stay
               open, it saves itself, and the VM and its snapshots are not changed.
             </p>
           )}
           {lab && boxed === false && (
-            <label className="note flex gap-3 text-sm [--note:var(--warn)]">
+            <label className="note appear flex gap-3 text-sm [--note:var(--warn)]">
               <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} disabled={busy} />
               <span>
                 I approve changing <b>{lab.name}</b>. VeyraLabs will install a practice service and deliberately break it.
