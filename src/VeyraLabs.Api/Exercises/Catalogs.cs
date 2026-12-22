@@ -113,6 +113,7 @@ public static partial class OperationCatalog
                 Arg(step, "mode", ProgramModePattern());
                 break;
             default:
+                if (ValidateFamily(step)) break;
                 throw new InvalidDataException($"Operation '{step.Op}' is not in the approved catalog.");
         }
     }
@@ -147,7 +148,7 @@ public static partial class OperationCatalog
             // sed -i keeps the file's owner and mode.
             ConfigValue => $"set -e\nsed -i 's/^{a["key"]}=.*/{a["key"]}={a["value"]}/' {LabService.ConfigPath}",
             ProgramAccess => $"set -e\nchmod {a["mode"]} {LabService.ProgramPath}",
-            _ => throw new InvalidDataException(step.Op),
+            _ => FamilyScript(step),
         };
     }
 
@@ -200,7 +201,7 @@ public static partial class CheckCatalog
             case "name_resolves_locally":
                 return new($"getent hosts {LabService.DbHost}", o => o.TrimStart().StartsWith("127.", StringComparison.Ordinal));
             default:
-                throw new InvalidDataException($"Check '{check.Type}' is not in the approved catalog.");
+                return FamilyProbe(check);
         }
     }
 

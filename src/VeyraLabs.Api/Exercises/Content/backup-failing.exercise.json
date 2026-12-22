@@ -1,0 +1,75 @@
+{
+  "id": "backup-failing",
+  "version": 1,
+  "title": "The nightly backup fails",
+  "category": "Scheduled jobs",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "ticket": "Monitoring reports that the veyra-backup job for the {data} export fails every time it runs. Get it to succeed without changing what it does or who it runs as, then explain the cause.",
+  "learningObjectives": [
+    "Read why a oneshot service failed",
+    "Know what a script needs before systemd can run it"
+  ],
+  "skills": [
+    "scheduling",
+    "log-analysis",
+    "linux-permissions"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "data": [
+      "orders",
+      "invoices",
+      "customers"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_backup_job",
+      "args": {
+        "data": "{data}"
+      }
+    },
+    {
+      "op": "set_script_mode",
+      "args": {
+        "mode": "644"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "runs",
+      "type": "backup_runs",
+      "label": "The backup job succeeds"
+    },
+    {
+      "id": "active",
+      "type": "timer_active",
+      "label": "The nightly timer is still waiting",
+      "collateral": true
+    },
+    {
+      "id": "user",
+      "type": "backup_user",
+      "label": "The job still runs as its own user",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "backup_not_writable_by_all",
+      "label": "Backups are not writable by everyone",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Run the job by hand with systemctl and read what it says in the journal.",
+    "The journal names the step that failed and the file involved.",
+    "Look at the permissions of the script the service starts.",
+    "sudo chmod 755 /opt/veyralab/backup/backup.sh"
+  ],
+  "rootCause": "backup.sh had lost its execute permission (mode 644), so systemd could not start it. chmod 755 restores it."
+}

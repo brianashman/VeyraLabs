@@ -1,0 +1,159 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace VeyraLabs.Api.Exercises;
+
+/// <summary>Fixed names of the team folder that the shared-folder problems break.</summary>
+public static class TeamShare
+{
+    public const string Folder = "/srv/reports";
+    public const string File = "/srv/reports/summary.txt";
+    public const string Group = "reports";
+    public static readonly string[] People = ["maria", "sam", "priya"];
+}
+
+/// <summary>Fixed names and files of the nightly copy job that the backup problems break.</summary>
+public static class BackupJob
+{
+    public const string Name = "veyra-backup";
+    public const string User = "backupsvc";
+    public const string Script = "/opt/veyralab/backup/backup.sh";
+    public const string Destination = "/var/backups/veyra";
+    public const string ServicePath = "/etc/systemd/system/veyra-backup.service";
+    public const string TimerPath = "/etc/systemd/system/veyra-backup.timer";
+
+    public static string Source(string data) => $"/srv/data/{data}.csv";
+    public static string ScriptText(string data) => $"#!/bin/sh\n# Nightly copy of the {data} export.\ncp {Source(data)} {Destination}/{data}.csv\n";
+
+    public const string ServiceText = "[Unit]\nDescription=Nightly data backup\n\n[Service]\nType=oneshot\nUser=backupsvc\nExecStart=/opt/veyralab/backup/backup.sh\n";
+    public const string TimerText = "[Unit]\nDescription=Run the data backup every night\n\n[Timer]\nOnCalendar=*-*-* 02:00:00\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n";
+}
+
+/// <summary>
+/// The kinds of server a problem is set on, told apart by what its first step installs. The tools listed are those
+/// any problem of that kind may call for, never only the ones for its fault, so filtering by tool gives nothing away.
+/// </summary>
+public static class Families
+{
+    public static string[] Tools(ExerciseDefinition definition) => definition.Operations.FirstOrDefault()?.Op switch
+    {
+        OperationCatalog.InstallService => ["systemctl", "journalctl", "curl", "ss", "ls", "getent"],
+        OperationCatalog.InstallShare => ["ls", "stat", "id", "groups", "usermod", "chmod", "chgrp"],
+        OperationCatalog.InstallBackup => ["systemctl", "journalctl", "ls", "stat", "chmod", "chown"],
+        _ => [],
+    };
+}
+
+public static partial class OperationCatalog
+{
+    public const string InstallShare = "install_shared_folder";
+    public const string GroupMember = "set_group_member";
+    public const string FolderAccess = "set_folder_access";
+    public const string InstallBackup = "install_backup_job";
+    public const string TimerState = "set_timer_state";
+    public const string ScriptMode = "set_script_mode";
+    public const string BackupOwner = "set_backup_owner";
+
+    private static bool ValidateFamily(StepSpec step)
+    {
+        switch (step.Op)
+        {
+            case InstallShare: break;
+            case GroupMember:
+                Arg(step, "user", PersonPattern());
+                Arg(step, "member", BoolPattern());
+                break;
+            case FolderAccess:
+                Arg(step, "group", FolderGroupPattern());
+                Arg(step, "mode", FolderModePattern());
+                break;
+            case InstallBackup:
+                Arg(step, "data", DataPattern());
+                break;
+            case TimerState:
+                Arg(step, "running", BoolPattern());
+                Arg(step, "enabled", BoolPattern());
+                break;
+            case ScriptMode:
+                Arg(step, "mode", ScriptModePattern());
+                break;
+            case BackupOwner:
+                Arg(step, "owner", BackupOwnerPattern());
+                break;
+            default: return false;
+        }
+        return true;
+    }
+
+    private static string FamilyScript(StepSpec step)
+    {
+        var a = step.Args;
+        return step.Op switch
+        {
+            InstallShare => string.Join('\n', new[] { "set -e", $"getent group {TeamShare.Group} >/dev/null || groupadd {TeamShare.Group}" }
+                .Concat(TeamShare.People.Select(p => $"id {p} >/dev/null 2>&1 || useradd --no-create-home --shell /usr/sbin/nologin {p}"))
+                .Concat(TeamShare.People.Select(p => $"usermod -aG {TeamShare.Group} {p}"))
+                .Concat([
+                    $"install -d -m 2770 -o root -g {TeamShare.Group} {TeamShare.Folder}",
+                    Put(TeamShare.File, "Quarterly summary (practice data).\n"),
+                    $"chown root:{TeamShare.Group} {TeamShare.File}",
+                    $"chmod 660 {TeamShare.File}",
+                ])),
+            GroupMember => a["member"] == "true" ? $"set -e\nusermod -aG {TeamShare.Group} {a["user"]}" : $"gpasswd -d {a["user"]} {TeamShare.Group} || true",
+            // Five digits make GNU chmod clear the setgid bit on a folder when it is not asked for.
+            FolderAccess => $"set -e\nchgrp {a["group"]} {TeamShare.Folder}\nchmod {a["mode"].PadLeft(5, '0')} {TeamShare.Folder}",
+            InstallBackup => string.Join('\n',
+                "set -e",
+                $"id {BackupJob.User} >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin {BackupJob.User}",
+                "install -d -m 755 /srv/data /opt/veyralab/backup /var/backups",
+                $"install -d -m 750 -o {BackupJob.User} -g {BackupJob.User} {BackupJob.Destination}",
+                Put(BackupJob.Source(a["data"]), "id,total\n1,120\n2,75\n"),
+                Put(BackupJob.Script, BackupJob.ScriptText(a["data"])),
+                $"chmod 755 {BackupJob.Script}",
+                Put(BackupJob.ServicePath, BackupJob.ServiceText),
+                Put(BackupJob.TimerPath, BackupJob.TimerText),
+                "systemctl daemon-reload",
+                $"systemctl enable --now {BackupJob.Name}.timer"),
+            TimerState => string.Join('\n',
+                "set -e",
+                $"systemctl {(a["enabled"] == "true" ? "enable" : "disable")} {BackupJob.Name}.timer",
+                $"systemctl {(a["running"] == "true" ? "start" : "stop")} {BackupJob.Name}.timer"),
+            ScriptMode => $"set -e\nchmod {a["mode"]} {BackupJob.Script}",
+            BackupOwner => $"set -e\nchown {a["owner"]}:{a["owner"]} {BackupJob.Destination}",
+            _ => throw new InvalidDataException(step.Op),
+        };
+    }
+
+    [GeneratedRegex(@"\A(maria|sam|priya)\z")] private static partial Regex PersonPattern();
+    [GeneratedRegex(@"\A(root|reports)\z")] private static partial Regex FolderGroupPattern();
+    [GeneratedRegex(@"\A(700|750|770|2770)\z")] private static partial Regex FolderModePattern();
+    [GeneratedRegex(@"\A(orders|invoices|customers)\z")] private static partial Regex DataPattern();
+    [GeneratedRegex(@"\A(644|755)\z")] private static partial Regex ScriptModePattern();
+    [GeneratedRegex(@"\A(root|backupsvc)\z")] private static partial Regex BackupOwnerPattern();
+}
+
+public static partial class CheckCatalog
+{
+    // Each is one command, or one command and "&& echo", because a real VM runs it behind a single sudo.
+    private static CheckProbe FamilyProbe(CheckSpec check)
+    {
+        string Person() => check.Args.GetValueOrDefault("user", "") is var user && TeamShare.People.Contains(user)
+            ? user : throw new InvalidDataException($"{check.Type} needs a known user.");
+        static bool Yes(string output) => output.Trim() == "yes";
+        static string Mode(string output) => output.Trim();
+
+        return check.Type switch
+        {
+            "user_can_read" => new($"sudo -u {Person()} test -r {TeamShare.File} && echo yes", Yes),
+            "user_can_write" => new($"sudo -u {Person()} test -w {TeamShare.Folder} && echo yes", Yes),
+            "folder_private" => new($"stat -c %a {TeamShare.Folder}", o => Mode(o) is { Length: >= 3 } m && m[^1] == '0'),
+            "folder_setgid" => new($"stat -c %a {TeamShare.Folder}", o => Mode(o) is { Length: 4 } m && m[0] is '2' or '3' or '6' or '7'),
+            "timer_active" => new($"systemctl is-active {BackupJob.Name}.timer", o => o.Trim() == "active"),
+            "timer_enabled" => new($"systemctl is-enabled {BackupJob.Name}.timer", o => o.Trim() == "enabled"),
+            "backup_runs" => new($"systemctl start {BackupJob.Name}.service && echo yes", Yes),
+            "backup_user" => new($"systemctl show -p User --value {BackupJob.Name}.service", o => o.Trim() == BackupJob.User),
+            "backup_not_writable_by_all" => new($"stat -c %a {BackupJob.Destination}", o => Mode(o) is { Length: >= 3 } m && m[^1] is '0' or '1' or '4' or '5'),
+            _ => throw new InvalidDataException($"Check '{check.Type}' is not in the approved catalog."),
+        };
+    }
+}

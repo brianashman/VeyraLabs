@@ -1,0 +1,80 @@
+{
+  "id": "backup-not-running",
+  "version": 1,
+  "title": "There is no backup from last night",
+  "category": "Scheduled jobs",
+  "difficulty": 1,
+  "estimatedMinutes": 10,
+  "ticket": "The {data} export should be copied every night by veyra-backup, but nothing new has appeared in /var/backups/veyra. Make sure it runs on schedule again, including after a restart, and explain why it stopped.",
+  "learningObjectives": [
+    "Tell a systemd timer from the service it starts",
+    "Make a scheduled job persist across reboots"
+  ],
+  "skills": [
+    "scheduling",
+    "systemd"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "data": [
+      "orders",
+      "invoices",
+      "customers"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_backup_job",
+      "args": {
+        "data": "{data}"
+      }
+    },
+    {
+      "op": "set_timer_state",
+      "args": {
+        "running": "false",
+        "enabled": "false"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "active",
+      "type": "timer_active",
+      "label": "The nightly timer is waiting to run"
+    },
+    {
+      "id": "boot",
+      "type": "timer_enabled",
+      "label": "The timer starts at boot"
+    },
+    {
+      "id": "runs",
+      "type": "backup_runs",
+      "label": "The backup job succeeds",
+      "collateral": true
+    },
+    {
+      "id": "user",
+      "type": "backup_user",
+      "label": "The job still runs as its own user",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "backup_not_writable_by_all",
+      "label": "Backups are not writable by everyone",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "A scheduled job in systemd has two units: what runs, and what decides when.",
+    "systemctl list-timers shows what is scheduled. Ask about veyra-backup.timer.",
+    "The timer is neither running nor enabled.",
+    "sudo systemctl enable --now veyra-backup.timer"
+  ],
+  "rootCause": "veyra-backup.timer was stopped and disabled, so nothing started the backup service at night. enable --now starts it and keeps it across reboots."
+}

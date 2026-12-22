@@ -1,0 +1,88 @@
+{
+  "id": "backup-after-move",
+  "version": 1,
+  "title": "Backups stopped after the storage work",
+  "category": "Scheduled jobs",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "ticket": "After work on the backup storage, the {data} export is no longer being copied to /var/backups/veyra. Restore nightly backups so that they also survive a restart, keeping them private, and explain everything you found.",
+  "learningObjectives": [
+    "Find more than one cause behind one symptom",
+    "Give a service account write access to exactly what it needs"
+  ],
+  "skills": [
+    "scheduling",
+    "systemd",
+    "linux-permissions",
+    "log-analysis"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "data": [
+      "orders",
+      "invoices",
+      "customers"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_backup_job",
+      "args": {
+        "data": "{data}"
+      }
+    },
+    {
+      "op": "set_backup_owner",
+      "args": {
+        "owner": "root"
+      }
+    },
+    {
+      "op": "set_timer_state",
+      "args": {
+        "running": "true",
+        "enabled": "false"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "runs",
+      "type": "backup_runs",
+      "label": "The backup job succeeds"
+    },
+    {
+      "id": "boot",
+      "type": "timer_enabled",
+      "label": "The timer starts at boot"
+    },
+    {
+      "id": "active",
+      "type": "timer_active",
+      "label": "The nightly timer is waiting",
+      "collateral": true
+    },
+    {
+      "id": "user",
+      "type": "backup_user",
+      "label": "The job still runs as its own user",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "backup_not_writable_by_all",
+      "label": "Backups are not writable by everyone",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Check both halves: does the job work when started by hand, and will it be started?",
+    "The journal shows what the job may not do. systemctl is-enabled answers the other half.",
+    "The destination folder no longer belongs to the account that writes into it, and the timer will not survive a reboot.",
+    "sudo chown backupsvc:backupsvc /var/backups/veyra && sudo systemctl enable veyra-backup.timer"
+  ],
+  "rootCause": "/var/backups/veyra had been given to root, so backupsvc could not write the copy, and veyra-backup.timer was disabled, so it would not return after a reboot."
+}

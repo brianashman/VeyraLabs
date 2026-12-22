@@ -1,0 +1,71 @@
+{
+  "id": "share-new-starter",
+  "version": 1,
+  "title": "One person cannot open the team report",
+  "category": "Users and groups",
+  "difficulty": 1,
+  "estimatedMinutes": 10,
+  "ticket": "{user} says they cannot open /srv/reports/summary.txt, although the rest of the team reads it without trouble. Give {user} the access their colleagues have, and no more, then explain what was wrong.",
+  "learningObjectives": [
+    "Check which groups a user belongs to",
+    "Grant access through group membership instead of opening a file to everyone"
+  ],
+  "skills": [
+    "users-groups",
+    "linux-permissions"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "user": [
+      "maria",
+      "sam",
+      "priya"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_shared_folder"
+    },
+    {
+      "op": "set_group_member",
+      "args": {
+        "user": "{user}",
+        "member": "false"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "read",
+      "type": "user_can_read",
+      "label": "{user} can read the report",
+      "args": {
+        "user": "{user}"
+      }
+    },
+    {
+      "id": "write",
+      "type": "user_can_write",
+      "label": "{user} can add files to the folder",
+      "args": {
+        "user": "{user}"
+      }
+    },
+    {
+      "id": "private",
+      "type": "folder_private",
+      "label": "The folder is closed to everyone outside the team",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Look at who may enter /srv/reports, then at who {user} is as far as the system knows.",
+    "id and groups show a user's memberships. getent group reports shows who is in the team.",
+    "{user} is missing from the group that owns the folder.",
+    "sudo usermod -aG reports {user}"
+  ],
+  "rootCause": "{user} was not a member of the reports group, which is the only group allowed into /srv/reports. Adding the membership (usermod -aG, keeping the other groups) restores access without widening the folder."
+}

@@ -1,0 +1,71 @@
+{
+  "id": "share-after-cleanup",
+  "version": 1,
+  "title": "The team lost its shared folder",
+  "category": "Users and groups",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "ticket": "Since a tidy-up of the server, nobody in the reports team can save work in /srv/reports, {user} included. The folder is for the team only. Put it right and explain what happened.",
+  "learningObjectives": [
+    "Read owner, group and mode together",
+    "Restore team access without opening a folder to everyone"
+  ],
+  "skills": [
+    "users-groups",
+    "linux-permissions"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "user": [
+      "maria",
+      "sam",
+      "priya"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_shared_folder"
+    },
+    {
+      "op": "set_folder_access",
+      "args": {
+        "group": "root",
+        "mode": "750"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "read",
+      "type": "user_can_read",
+      "label": "{user} can read the report",
+      "args": {
+        "user": "{user}"
+      }
+    },
+    {
+      "id": "write",
+      "type": "user_can_write",
+      "label": "{user} can add files to the folder",
+      "args": {
+        "user": "{user}"
+      }
+    },
+    {
+      "id": "private",
+      "type": "folder_private",
+      "label": "The folder is closed to everyone outside the team",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "ls -ld shows a folder itself rather than what is in it.",
+    "Compare the group on the folder with the group the team belongs to, then what that group may do.",
+    "Both the folder's group and its group permissions changed.",
+    "sudo chgrp reports /srv/reports && sudo chmod 2770 /srv/reports"
+  ],
+  "rootCause": "The folder had been given to the group root with mode 750, so the reports team had no access to it, and even its own group could not write. Group reports with mode 2770 restores it."
+}

@@ -16,13 +16,14 @@ public sealed class SimFile
 public sealed record SimFileState(string Content, string Owner, string Group, int Mode, bool IsDirectory);
 
 /// <summary>Everything about a simulated machine, so an unfinished problem survives a restart of the app.</summary>
-public sealed record SimState(Dictionary<string, SimFileState> Files, string[] Journal, bool Enabled, bool Active, bool Failed, int ListeningPort, string DbHost);
+public sealed record SimState(Dictionary<string, SimFileState> Files, string[] Journal, bool Enabled, bool Active, bool Failed, int ListeningPort, string DbHost,
+    Dictionary<string, string[]>? Groups = null, bool TimerEnabled = false, bool TimerActive = false, bool BackupFailed = false);
 
 /// <summary>
 /// A small in-memory model of an Ubuntu server: files with owners and modes, one systemd service,
 /// hosts-file resolution. It is a teaching simulation, never a claim about a real machine.
 /// </summary>
-public sealed class SimMachine
+public sealed partial class SimMachine
 {
     public const string HostName = "veyra-sim";
     public const string Learner = "student";
@@ -51,7 +52,8 @@ public sealed class SimMachine
 
     public SimState Export() => new(
         Files.ToDictionary(f => f.Key, f => new SimFileState(f.Value.Content, f.Value.Owner, f.Value.Group, f.Value.Mode, f.Value.IsDirectory)),
-        [.. Journal], Enabled, Active, Failed, ListeningPort, _dbHost);
+        [.. Journal], Enabled, Active, Failed, ListeningPort, _dbHost,
+        Groups.ToDictionary(g => g.Key, g => g.Value.ToArray()), TimerEnabled, TimerActive, BackupFailed);
 
     public void Import(SimState state)
     {
@@ -61,6 +63,11 @@ public sealed class SimMachine
         Journal.Clear();
         Journal.AddRange(state.Journal);
         (Enabled, Active, Failed, ListeningPort, _dbHost) = (state.Enabled, state.Active, state.Failed, state.ListeningPort, state.DbHost);
+        (TimerEnabled, TimerActive, BackupFailed) = (state.TimerEnabled, state.TimerActive, state.BackupFailed);
+        // A machine saved before there were groups keeps the ones a new machine has.
+        if (state.Groups is null) return;
+        Groups.Clear();
+        foreach (var (user, groups) in state.Groups) Groups[user] = [.. groups];
     }
 
     public static int Octal(string mode) => Convert.ToInt32(mode, 8);
@@ -72,14 +79,6 @@ public sealed class SimMachine
             if ((i == parent.Length || parent[i] == '/') && !Files.ContainsKey(parent[..i]))
                 Files[parent[..i]] = new SimFile { IsDirectory = true, Mode = Octal("755") };
         Files[path] = new SimFile { Content = content, Owner = owner, Group = group, Mode = Octal(mode) };
-    }
-
-    /// <summary>bits: 4 read, 2 write, 1 execute.</summary>
-    public static bool Allows(SimFile file, string user, int bits)
-    {
-        if (user == "root") return true;
-        var shift = file.Owner == user ? 6 : file.Group == user ? 3 : 0;
-        return ((file.Mode >> shift) & bits) == bits;
     }
 
     public void Apply(StepSpec step)
@@ -115,6 +114,9 @@ public sealed class SimMachine
                 break;
             case OperationCatalog.ProgramAccess:
                 Files[LabService.ProgramPath].Mode = Octal(a["mode"]);
+                break;
+            default:
+                ApplyFamily(step);
                 break;
         }
     }

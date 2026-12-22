@@ -9,9 +9,9 @@ public sealed partial class SimCommands(SimMachine machine)
 {
     public static readonly string[] Names =
     [
-        "cat", "cd", "chgrp", "chmod", "chown", "clear", "curl", "echo", "exit", "getent", "grep", "head", "help", "history",
-        "hostname", "id", "journalctl", "ls", "nano", "ping", "ps", "pwd", "sed", "sha256sum", "ss", "stat", "sudo",
-        "systemctl", "tail", "tee", "whoami",
+        "cat", "cd", "chgrp", "chmod", "chown", "clear", "curl", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
+        "help", "history", "hostname", "id", "journalctl", "ls", "nano", "ping", "ps", "pwd", "rm", "sed", "sha256sum", "ss",
+        "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "usermod", "whoami",
     ];
 
     public string Cwd { get; private set; } = $"/home/{SimMachine.Learner}";
@@ -86,17 +86,32 @@ public sealed partial class SimCommands(SimMachine machine)
         switch (command)
         {
             case "sudo":
-                while (rest.Count > 0 && rest[0].StartsWith('-')) rest.RemoveAt(0);
-                return rest.Count == 0 ? Fail("usage: sudo command") : Execute(rest, stdin, "root");
+                var runAs = "root";
+                while (rest.Count > 0 && rest[0].StartsWith('-'))
+                {
+                    if (rest[0] == "-u" && rest.Count > 1) { runAs = rest[1]; rest.RemoveAt(0); }
+                    rest.RemoveAt(0);
+                }
+                if (!machine.UserExists(runAs)) return Fail($"sudo: unknown user {runAs}");
+                // Only the learner is in the sudo group.
+                if (user is not ("root" or SimMachine.Learner)) return Fail($"{user} is not in the sudoers file.");
+                return rest.Count == 0 ? Fail("usage: sudo [-u USER] command") : Execute(rest, stdin, runAs);
             case "help":
                 return new Result("Simulated shell. Available commands:\n  " + string.Join(' ', Names) +
                                   "\nPipes, >, >>, ; and && work. Edit files with: sudo nano FILE\n");
             case "whoami": return new Result(user + "\n");
             case "id":
                 var who = operands.FirstOrDefault() ?? user;
-                return who is "root" or SimMachine.Learner or LabService.User
-                    ? new Result($"uid={(who == "root" ? 0 : who == LabService.User ? 998 : 1000)}({who}) gid={(who == "root" ? 0 : who == LabService.User ? 998 : 1000)}({who}) groups={(who == "root" ? 0 : who == LabService.User ? 998 : 1000)}({who}){(who == SimMachine.Learner ? ",27(sudo)" : "")}\n")
-                    : Fail($"id: '{who}': no such user");
+                if (!machine.UserExists(who)) return Fail($"id: '{who}': no such user");
+                if (flags.Contains("-nG")) return new Result(string.Join(' ', machine.GroupsOf(who)) + "\n");
+                return new Result($"uid={Number(who)}({who}) gid={Number(who)}({who}) groups={string.Join(',', machine.GroupsOf(who).Select(g => $"{Number(g)}({g})"))}\n");
+            case "groups":
+                var member = operands.FirstOrDefault() ?? user;
+                return machine.UserExists(member) ? new Result(string.Join(' ', machine.GroupsOf(member)) + "\n") : Fail($"groups: '{member}': no such user");
+            case "usermod" or "gpasswd": return Membership(command, rest, user);
+            case "test": return Test(rest, user);
+            case "touch": return Touch(operands, user);
+            case "rm": return Remove(operands, user);
             case "hostname": return new Result(SimMachine.HostName + "\n");
             case "pwd": return new Result(Cwd + "\n");
             case "echo": return new Result(string.Join(' ', rest.Where(a => a != "-e")) + "\n");
@@ -155,7 +170,7 @@ public sealed partial class SimCommands(SimMachine machine)
     {
         for (var at = Parent(path); ; at = Parent(at))
         {
-            if (machine.Files.TryGetValue(at, out var dir) && !SimMachine.Allows(dir, user, 1)) return false;
+            if (machine.Files.TryGetValue(at, out var dir) && !machine.Allows(dir, user, 1)) return false;
             if (at == "/") return true;
         }
     }
@@ -166,7 +181,7 @@ public sealed partial class SimCommands(SimMachine machine)
     {
         if (!machine.Files.TryGetValue(path, out var file)) return (null, "No such file or directory");
         if (file.IsDirectory) return (null, "Is a directory");
-        if (!Reachable(path, user) || !SimMachine.Allows(file, user, 4)) return (null, "Permission denied");
+        if (!Reachable(path, user) || !machine.Allows(file, user, 4)) return (null, "Permission denied");
         return (file.Content, null);
     }
 
@@ -179,13 +194,14 @@ public sealed partial class SimCommands(SimMachine machine)
             if (machine.Files.TryGetValue(path, out var file))
             {
                 if (file.IsDirectory) return "Is a directory";
-                if (!Reachable(path, user) || !SimMachine.Allows(file, user, 2)) return "Permission denied";
+                if (!Reachable(path, user) || !machine.Allows(file, user, 2)) return "Permission denied";
                 file.Content = append ? file.Content + content : content;
                 return null;
             }
             if (!machine.Files.TryGetValue(Parent(path), out var dir) || !dir.IsDirectory) return "No such file or directory";
-            if (!Reachable(path, user) || !SimMachine.Allows(dir, user, 2)) return "Permission denied";
-            machine.Files[path] = new SimFile { Content = content, Owner = user, Group = user };
+            if (!Reachable(path, user) || !machine.Allows(dir, user, 2)) return "Permission denied";
+            // A setgid folder hands its group to what is made inside it.
+            machine.Files[path] = new SimFile { Content = content, Owner = user, Group = (dir.Mode & SimMachine.SetGroupId) != 0 ? dir.Group : user };
             return null;
         }
     }
@@ -208,7 +224,7 @@ public sealed partial class SimCommands(SimMachine machine)
         var path = Full(target);
         if (!machine.Files.TryGetValue(path, out var dir)) return Fail($"cd: {target}: No such file or directory");
         if (!dir.IsDirectory) return Fail($"cd: {target}: Not a directory");
-        if (!SimMachine.Allows(dir, user, 1)) return Fail($"cd: {target}: Permission denied");
+        if (!machine.Allows(dir, user, 1)) return Fail($"cd: {target}: Permission denied");
         Cwd = path;
         return new Result("");
     }
@@ -221,7 +237,7 @@ public sealed partial class SimCommands(SimMachine machine)
         var target = operands.FirstOrDefault() ?? ".";
         var path = Full(target);
         if (!machine.Files.TryGetValue(path, out var file)) return Fail($"ls: cannot access '{target}': No such file or directory", 2);
-        if (file.IsDirectory && !SimMachine.Allows(file, user, 4)) return Fail($"ls: cannot open directory '{target}': Permission denied", 2);
+        if (file.IsDirectory && !machine.Allows(file, user, 4)) return Fail($"ls: cannot open directory '{target}': Permission denied", 2);
         var self = flags.Any(f => f.Contains('d'));
         var entries = file.IsDirectory && !self ? Children(path).ToList() : [path];
         string Name(string p) => file.IsDirectory && !self ? p[(p.LastIndexOf('/') + 1)..] : target;
@@ -240,6 +256,7 @@ public sealed partial class SimCommands(SimMachine machine)
     {
         var text = new StringBuilder(file.IsDirectory ? "d" : "-");
         for (var bit = 8; bit >= 0; bit--) text.Append((file.Mode & (1 << bit)) != 0 ? "rwx"[(8 - bit) % 3] : '-');
+        if ((file.Mode & SimMachine.SetGroupId) != 0) text[6] = (file.Mode & 8) != 0 ? 's' : 'S';
         return text.ToString();
     }
 
@@ -294,14 +311,20 @@ public sealed partial class SimCommands(SimMachine machine)
             if (!machine.Files.TryGetValue(Full(name), out var file)) return Fail($"chmod: cannot access '{name}': No such file or directory");
             if (user != "root" && file.Owner != user) return Fail($"chmod: changing permissions of '{name}': Operation not permitted");
             var spec = args[0];
-            if (OctalMode().IsMatch(spec)) { file.Mode = SimMachine.Octal(spec) & 0x1FF; continue; }
+            if (OctalMode().IsMatch(spec)) { file.Mode = SimMachine.Octal(spec) & 0xFFF; continue; }
             var mode = file.Mode;
             foreach (var clause in spec.Split(','))
             {
                 var match = SymbolicMode().Match(clause);
                 if (!match.Success) return Fail($"chmod: invalid mode: '{spec}'");
                 var who = match.Groups[1].Value is "" or "a" ? "ugo" : match.Groups[1].Value;
-                var bits = match.Groups[3].Value.Sum(c => c == 'r' ? 4 : c == 'w' ? 2 : 1);
+                var bits = match.Groups[3].Value.Sum(c => c == 'r' ? 4 : c == 'w' ? 2 : c == 'x' ? 1 : 0);
+                if (who.Contains('g'))
+                {
+                    var setgid = match.Groups[3].Value.Contains('s');
+                    if (setgid && match.Groups[2].Value != "-") mode |= SimMachine.SetGroupId;
+                    else if ((setgid && match.Groups[2].Value == "-") || match.Groups[2].Value == "=") mode &= ~SimMachine.SetGroupId;
+                }
                 foreach (var w in who)
                 {
                     var shift = w == 'u' ? 6 : w == 'g' ? 3 : 0;
@@ -325,7 +348,7 @@ public sealed partial class SimCommands(SimMachine machine)
         var owner = command == "chown" ? spec[0] : "";
         var group = command == "chgrp" ? operands[0] : spec.Length > 1 ? spec[1] : "";
         foreach (var id in new[] { owner, group }.Where(v => v != ""))
-            if (id is not ("root" or SimMachine.Learner or LabService.User)) return Fail($"{command}: invalid user: '{operands[0]}'");
+            if (!machine.GroupExists(id)) return Fail($"{command}: invalid {(id == group ? "group" : "user")}: '{operands[0]}'");
         foreach (var name in operands.Skip(1))
         {
             if (!machine.Files.TryGetValue(Full(name), out var file)) return Fail($"{command}: cannot access '{name}': No such file or directory");
@@ -366,7 +389,11 @@ public sealed partial class SimCommands(SimMachine machine)
 
     private Result Getent(List<string> operands)
     {
-        if (operands.Count < 2 || operands[0] != "hosts") return Fail("usage: getent hosts NAME");
+        if (operands is ["group", var group])
+            return machine.GroupExists(group)
+                ? new Result($"{group}:x:{Number(group)}:{string.Join(',', machine.Groups.Where(g => g.Value.Contains(group)).Select(g => g.Key).Order())}\n")
+                : new Result("", 2);
+        if (operands.Count < 2 || operands[0] != "hosts") return Fail("usage: getent hosts NAME, or getent group NAME");
         var address = machine.Resolve(operands[1]);
         return address is null ? new Result("", 2) : new Result($"{address,-15} {operands[1]}\n");
     }
@@ -405,6 +432,7 @@ public sealed partial class SimCommands(SimMachine machine)
     {
         if (operands.Count == 0) return Fail("usage: systemctl status|start|stop|restart|enable|disable|cat UNIT");
         var verb = operands[0];
+        if (BackupUnit(operands, flags, args, user) is { } backup) return backup;
         if (verb == "daemon-reload") return user == "root" ? new Result("") : Fail("Failed to reload daemon: Access denied");
         if (verb is "list-units" or "--failed")
             return new Result(machine.Failed ? $"● {LabService.Unit}.service loaded failed failed Veyra inventory API\n" : "0 loaded units listed.\n");
@@ -463,7 +491,10 @@ public sealed partial class SimCommands(SimMachine machine)
         var u = args.IndexOf("-u");
         var unit = u >= 0 && u + 1 < args.Count ? args[u + 1] : args.FirstOrDefault(a => a.StartsWith("--unit="))?[7..]
             ?? args.FirstOrDefault(a => a.Length > 2 && a.StartsWith("-u"))?[2..] ?? args.FirstOrDefault(a => a.StartsWith("-") && a.EndsWith('u') && a.Length > 2 && u < 0);
-        IEnumerable<string> lines = unit is null || unit.StartsWith(LabService.Unit) ? machine.Journal : [];
+        IEnumerable<string> lines = unit is null ? machine.Journal
+            : unit.StartsWith(LabService.Unit) ? machine.Journal.Where(l => !l.Contains(BackupJob.Name))
+            : unit.StartsWith(BackupJob.Name) ? machine.Journal.Where(l => l.Contains(BackupJob.Name))
+            : [];
         var n = args.IndexOf("-n");
         if (n >= 0) lines = lines.TakeLast(n + 1 < args.Count && int.TryParse(args[n + 1], out var count) ? count : 10);
         var text = Join(lines);
@@ -517,6 +548,6 @@ public sealed partial class SimCommands(SimMachine machine)
     private static List<string> Lines(string text) => text.Length == 0 ? [] : (text.EndsWith('\n') ? text[..^1] : text).Split('\n').ToList();
     private static string Join(IEnumerable<string> lines) => string.Concat(lines.Select(l => l + "\n"));
 
-    [GeneratedRegex(@"\A0?[0-7]{3}\z")] private static partial Regex OctalMode();
-    [GeneratedRegex(@"\A([ugo]*|a)([+\-=])([rwx]+)\z")] private static partial Regex SymbolicMode();
+    [GeneratedRegex(@"\A[0-7]{3,5}\z")] private static partial Regex OctalMode();
+    [GeneratedRegex(@"\A([ugo]*|a)([+\-=])([rwxs]+)\z")] private static partial Regex SymbolicMode();
 }

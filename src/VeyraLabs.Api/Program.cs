@@ -32,6 +32,7 @@ builder.Services.AddSingleton<Tutor>();
 builder.Services.AddSingleton<Knowledge>();
 builder.Services.AddSingleton<Helper>();
 builder.Services.AddSingleton<Studio>();
+builder.Services.AddSingleton<ProblemSearch>();
 builder.Services.AddSingleton<LocalModels>();
 builder.Services.AddSingleton<JobLog>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, VmJson.Default));
@@ -104,6 +105,8 @@ var api = app.MapGroup("/api");
 
 api.MapGet("/dashboard", (Store store, ExerciseLibrary library) => Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow));
 api.MapGet("/exercises", (AttemptService attempts) => attempts.Exercises());
+api.MapGet("/problems", (ProblemSearch search) => search.All());
+api.MapPost("/problems/search", (ProblemSearchRequest r, ProblemSearch search, CancellationToken cancel) => search.SearchAsync(r, cancel));
 api.MapGet("/attempts", (AttemptService attempts) => attempts.History());
 api.MapGet("/attempts/{id}", (string id, AttemptService attempts) => attempts.Get(id));
 api.MapPost("/attempts", (StartRequest r, AttemptService attempts) => attempts.StartAsync(r.ExerciseId, r.LabId, r.Seed, r.Confirmed));
@@ -400,6 +403,9 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(ModelRequest))]
     [JsonSerializable(typeof(InstanceRequest))]
     [JsonSerializable(typeof(FaultInfo[]))]
+    [JsonSerializable(typeof(ProblemEntry[]))]
+    [JsonSerializable(typeof(ProblemSearchRequest))]
+    [JsonSerializable(typeof(ProblemSearchResult))]
     [JsonSerializable(typeof(RemovedProblem[]))]
     [JsonSerializable(typeof(NewProblem))]
     [JsonSerializable(typeof(RenameRequest))]

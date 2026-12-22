@@ -136,7 +136,7 @@ public sealed class SimTerminal : ITerminalSession
         IEnumerable<string> candidates;
         if (start == 0) candidates = SimCommands.Names.Where(n => n.StartsWith(word));
         else if (before.Contains("systemctl ") || before.EndsWith("-u " + word))
-            candidates = new[] { "veyra-inventory", "status", "start", "stop", "restart", "enable", "disable" }.Where(n => word.Length > 0 && n.StartsWith(word));
+            candidates = new[] { "veyra-inventory", "veyra-backup.timer", "veyra-backup.service", "status", "start", "stop", "restart", "enable", "disable" }.Where(n => word.Length > 0 && n.StartsWith(word));
         else
         {
             var slash = word.LastIndexOf('/');

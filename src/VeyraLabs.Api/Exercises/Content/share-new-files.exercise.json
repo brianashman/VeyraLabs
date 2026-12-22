@@ -1,0 +1,68 @@
+{
+  "id": "share-new-files",
+  "version": 1,
+  "title": "New files are not shared with the team",
+  "category": "Users and groups",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "ticket": "Files that {user} creates in /srv/reports end up belonging only to {user}, so colleagues cannot edit them. Every new file there should belong to the team, without anyone having to remember a command. The folder stays private to the team.",
+  "learningObjectives": [
+    "Understand which group a new file gets",
+    "Use the setgid bit on a shared folder"
+  ],
+  "skills": [
+    "users-groups",
+    "linux-permissions"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "user": [
+      "maria",
+      "sam",
+      "priya"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_shared_folder"
+    },
+    {
+      "op": "set_folder_access",
+      "args": {
+        "group": "reports",
+        "mode": "770"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "inherit",
+      "type": "folder_setgid",
+      "label": "New files take the folder's group"
+    },
+    {
+      "id": "write",
+      "type": "user_can_write",
+      "label": "{user} can still add files",
+      "args": {
+        "user": "{user}"
+      }
+    },
+    {
+      "id": "private",
+      "type": "folder_private",
+      "label": "The folder is closed to everyone outside the team",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Make a file as that user (sudo -u {user} touch ...) and look at its group.",
+    "A new file normally takes its creator's primary group. A folder can change that rule.",
+    "Look up the setgid bit on directories.",
+    "sudo chmod g+s /srv/reports"
+  ],
+  "rootCause": "The setgid bit was missing from /srv/reports, so each new file took its creator's own group. chmod g+s makes new files inherit the reports group."
+}
