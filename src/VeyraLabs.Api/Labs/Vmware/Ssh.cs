@@ -51,7 +51,10 @@ public sealed class SshConnector : ISshConnector
             client.Dispose();
             if (target.Fingerprint is not null && seen.Length > 0 && seen != target.Fingerprint)
                 throw new LabException("The VM's SSH host key changed since it was registered. Connection refused. Register the VM again if you rebuilt it.");
-            throw new LabException($"SSH connection to {target.Host}:{target.Port} failed: {e.Message}");
+            var hint = e is SshAuthenticationException
+                ? " The VM did not accept the lab key for that user. The setup script creates the user \"veyralab\": use that name, and check the script finished."
+                : "";
+            throw new LabException($"SSH connection to {target.Host}:{target.Port} failed: {e.Message}{hint}");
         }
         return new Connection(client, seen);
     }
