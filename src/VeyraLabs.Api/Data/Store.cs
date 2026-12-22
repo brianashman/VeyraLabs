@@ -162,6 +162,12 @@ public sealed class Store
         "INSERT INTO settings VALUES('ai',$v) ON CONFLICT(key) DO UPDATE SET value=$v",
         ("$v", JsonSerializer.Serialize(settings, AppJson.Default.AiSettings)));
 
+    /// <summary>How the learner has set up the interface, as the web app wrote it.</summary>
+    public string Preferences() => Query("SELECT value FROM settings WHERE key='preferences'", r => r.GetString(0)).FirstOrDefault() ?? "{}";
+
+    public void SavePreferences(string json) => Execute(
+        "INSERT INTO settings VALUES('preferences',$v) ON CONFLICT(key) DO UPDATE SET value=$v", ("$v", json));
+
     public VeyraLabs.Api.Labs.Vmware.VmIdleSettings VmIdle() => Query("SELECT value FROM settings WHERE key='vm-idle'",
         r => JsonSerializer.Deserialize(r.GetString(0), VeyraLabs.Api.Labs.Vmware.VmJson.Default.VmIdleSettings)!).FirstOrDefault() ?? new();
 

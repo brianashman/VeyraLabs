@@ -1,7 +1,8 @@
 import { Choice, SettingsTabs, Toggle } from '../components/settings'
 import { Page, Section } from '../components/ui'
 import { usePrefs } from '../lib/prefs'
-import { terminalSchemes } from '../lib/terminal'
+import { terminalScheme } from '../lib/terminal'
+import { themeIds, themes, type ThemeId } from '../lib/themes'
 
 // Swatches show each accent as it looks on light paper.
 const accents = [
@@ -13,15 +14,24 @@ const accents = [
 ] as const
 
 export default function AppearancePage() {
-  const { prefs, set } = usePrefs()
-  const terminal = terminalSchemes[prefs.terminalColours] ?? terminalSchemes.dark
+  const { prefs, set, theme } = usePrefs()
+  const terminal = terminalScheme(prefs.terminalColours, theme)
+  const system = prefs.theme === 'system'
+  const group = (scheme: 'light' | 'dark') => (
+    <Choice legend={system ? `When your system is ${scheme}` : scheme === 'light' ? 'Light themes' : 'Dark themes'}
+      value={system ? prefs[`${scheme}Theme`] : theme}
+      onChange={(id: ThemeId) => set(system ? { [`${scheme}Theme`]: id } : { theme: id })}
+      options={themeIds.filter((id) => themes[id].scheme === scheme).map((id) => ({ value: id, label: themes[id].name, swatch: themes[id].paper }))} />
+  )
 
   return (
-    <Page title="Settings" subtitle="Changes apply at once and are kept in this browser." actions={<SettingsTabs />}>
+    <Page title="Settings" subtitle="Changes apply at once and are saved with your VeyraLabs data." actions={<SettingsTabs />}>
       <Section title="Colour">
         <div className="space-y-4">
-          <Choice legend="Theme" value={prefs.theme} onChange={(theme) => set({ theme })}
-            options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'sepia', label: 'Sepia' }, { value: 'system', label: 'Match system' }]} />
+          {group('light')}
+          {group('dark')}
+          <Toggle label="Match my system" help="Switches between a light and a dark theme when your computer does." checked={system}
+            onChange={(on) => set({ theme: on ? 'system' : theme, ...(on && { [`${themes[theme].scheme}Theme`]: theme }) })} />
           <Choice legend="Accent" value={prefs.accent} onChange={(accent) => set({ accent })} options={[...accents]} />
           <Toggle label="Higher contrast" help="Darker secondary text and stronger rules." checked={prefs.highContrast} onChange={(highContrast) => set({ highContrast })} />
           <Choice legend="Mouse pointer" value={prefs.pointer} onChange={(pointer) => set({ pointer })}
@@ -57,7 +67,7 @@ export default function AppearancePage() {
       <Section title="Terminal">
         <div className="space-y-4">
           <Choice legend="Colours" value={prefs.terminalColours} onChange={(terminalColours) => set({ terminalColours })}
-            options={(['dark', 'light', 'contrast'] as const).map((value) => ({ value, label: terminalSchemes[value].name, swatch: terminalSchemes[value].theme.background }))} />
+            options={(['theme', 'dark', 'light', 'contrast'] as const).map((value) => { const s = terminalScheme(value, theme); return { value, label: s.name, swatch: s.theme.background } })} />
           <Choice legend="Text size" value={prefs.terminalFontSize} onChange={(terminalFontSize) => set({ terminalFontSize })}
             options={[12, 13.5, 15, 17].map((value) => ({ value, label: `${value} px` }))} />
           <Choice legend="Cursor" value={prefs.terminalCursor} onChange={(terminalCursor) => set({ terminalCursor })}

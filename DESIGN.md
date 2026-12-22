@@ -33,6 +33,14 @@ failed, and are never the only signal: a tick, a cross or words say the same thi
 The dark theme is the default, with light and sepia alternatives, a choice of accents, higher contrast, and
 settings for text size, reading typeface and line spacing.
 
+## Themes
+
+Four light themes (Paper, Chalk, Sepia, Mist) and four dark ones (Night, Midnight, Umber, Black), or one of each
+switched by the system setting. They only change surfaces and ink, so accents, the pointer, scroll bars and the
+terminal (on Match theme) follow. Body text, status colours and accents keep at least 4.5 to 1 contrast on every
+surface. Appearance choices are saved with the app's data (`/api/preferences`); the browser keeps a copy to draw the
+first screen.
+
 ## Folding, sparingly
 
 Pages are shown open. Something folds only when it is long or rarely wanted, and opening it saves real reading:

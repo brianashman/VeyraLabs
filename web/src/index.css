@@ -38,6 +38,15 @@
   --bad: #a1341d;
   color-scheme: light;
 }
+/* What every dark theme shares; each then sets its own surfaces and ink. */
+:root[data-scheme='dark'] {
+  --accent: #86c2a2;
+  --on-accent: #10160f;
+  --good: #8fcb8c;
+  --warn: #dcb05a;
+  --bad: #ea8b73;
+  color-scheme: dark;
+}
 :root[data-theme='dark'] {
   --bg: #161815;
   --surface: #1c1f1b;
@@ -46,12 +55,51 @@
   --rule: #6d7465;
   --ink: #e8e6dd;
   --muted: #a7ac9f;
-  --accent: #86c2a2;
-  --on-accent: #10160f;
-  --good: #8fcb8c;
-  --warn: #dcb05a;
-  --bad: #ea8b73;
-  color-scheme: dark;
+}
+:root[data-theme='midnight'] {
+  --bg: #10151f;
+  --surface: #161c28;
+  --sunk: #1e2635;
+  --line: #2d374a;
+  --rule: #66738c;
+  --ink: #e2e7f0;
+  --muted: #a3adc0;
+}
+:root[data-theme='umber'] {
+  --bg: #1b1612;
+  --surface: #221c17;
+  --sunk: #2b231c;
+  --line: #3f342a;
+  --rule: #84735f;
+  --ink: #ede4d6;
+  --muted: #b7a995;
+}
+:root[data-theme='black'] {
+  --bg: #000000;
+  --surface: #0c0c0c;
+  --sunk: #171717;
+  --line: #2c2c2c;
+  --rule: #6e6e6e;
+  --ink: #e6e6e6;
+  --muted: #a3a3a3;
+}
+:root[data-theme='white'] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --sunk: #f1f2f0;
+  --line: #dcded9;
+  --rule: #84887f;
+  --ink: #16191a;
+  --muted: #50575a;
+}
+:root[data-theme='mist'] {
+  --bg: #edf0f3;
+  --surface: #f8fafb;
+  --sunk: #e1e6eb;
+  --line: #ccd4dc;
+  --rule: #74828f;
+  --ink: #17202a;
+  --muted: #4b5764;
 }
 :root[data-theme='sepia'] {
   --bg: #f0e7d4;
@@ -71,10 +119,10 @@
 :root[data-accent='ember'] { --accent: #95421f; }
 :root[data-accent='ochre'] { --accent: #755200; }
 :root[data-accent='slate'] { --accent: #3d4650; }
-:root[data-theme='dark'][data-accent='ocean'] { --accent: #96bbe8; }
-:root[data-theme='dark'][data-accent='ember'] { --accent: #e59d75; }
-:root[data-theme='dark'][data-accent='ochre'] { --accent: #dcb461; }
-:root[data-theme='dark'][data-accent='slate'] { --accent: #b9c4cf; }
+:root[data-scheme='dark'][data-accent='ocean'] { --accent: #96bbe8; }
+:root[data-scheme='dark'][data-accent='ember'] { --accent: #e59d75; }
+:root[data-scheme='dark'][data-accent='ochre'] { --accent: #dcb461; }
+:root[data-scheme='dark'][data-accent='slate'] { --accent: #b9c4cf; }
 
 :root[data-contrast='high'] { --muted: color-mix(in srgb, var(--ink) 88%, var(--bg)); --line: color-mix(in srgb, var(--ink) 45%, var(--bg)); --rule: var(--ink); }
 
