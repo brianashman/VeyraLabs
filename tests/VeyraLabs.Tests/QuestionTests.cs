@@ -111,7 +111,11 @@ public sealed class QuestionTests : IDisposable
         (await _http.PutAsJsonAsync("/api/ai/settings", new AiRequest("http://127.0.0.1:9/v1", "", 0.2, 2000, 30))).EnsureSuccessStatusCode();
         Assert.False((await Set()).Writing);
         (await _http.PutAsJsonAsync("/api/questions/writing", new WritingSetting(true))).EnsureSuccessStatusCode();
-        Assert.True((await Set()).Writing);
+        Assert.Equal((true, WritingSetting.Default), ((await Set()).Writing, (await Set()).Every));
+        (await _http.PutAsJsonAsync("/api/questions/writing", new WritingSetting(true, 240))).EnsureSuccessStatusCode();
+        Assert.Equal(240, (await Set()).Every);
+        var odd = await _http.PutAsJsonAsync("/api/questions/writing", new WritingSetting(true, 1));
+        Assert.Equal(HttpStatusCode.BadRequest, odd.StatusCode);
     }
 
     [Fact]

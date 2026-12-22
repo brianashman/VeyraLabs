@@ -246,11 +246,19 @@ public sealed class Store
         ("$q", a.QuestionId), ("$s", a.Skill), ("$d", a.Difficulty), ("$c", a.Correct), ("$t", Text(a.At)), ("$p", a.Prompt),
         ("$h", a.Chosen), ("$a", a.Answer), ("$o", a.Source), ("$i", a.Hinted));
 
-    /// <summary>Whether the loaded model may add questions by itself. Off until the learner switches it on.</summary>
-    public bool WritesQuestions() => Query("SELECT value FROM settings WHERE key='question-writing'", r => r.GetString(0)).FirstOrDefault() == "on";
+    /// <summary>
+    /// Whether the loaded model may add questions by itself, off until the learner switches it on, and how often.
+    /// Kept as "on 60"; "on" alone, from before there was a choice, means the default.
+    /// </summary>
+    public WritingSetting QuestionWriting()
+    {
+        var parts = (Query("SELECT value FROM settings WHERE key='question-writing'", r => r.GetString(0)).FirstOrDefault() ?? "off").Split(' ');
+        return new(parts[0] == "on", parts.Length > 1 && int.TryParse(parts[1], out var minutes) ? minutes : WritingSetting.Default);
+    }
 
-    public void SaveWritesQuestions(bool on) => Execute(
-        "INSERT INTO settings VALUES('question-writing',$v) ON CONFLICT(key) DO UPDATE SET value=$v", ("$v", on ? "on" : "off"));
+    public void SaveQuestionWriting(WritingSetting setting) => Execute(
+        "INSERT INTO settings VALUES('question-writing',$v) ON CONFLICT(key) DO UPDATE SET value=$v",
+        ("$v", $"{(setting.Automatic ? "on" : "off")} {setting.Minutes}"));
 
     /// <summary>The set in which each question was last shown, counting up from 1.</summary>
     public Dictionary<string, long> ShownQuestions() =>

@@ -6,10 +6,11 @@ import { ModelNeeded } from './ModelPicker'
 import { Alert, Button, Difficulty, Section, cn } from './ui'
 
 type Question = { id: string; category: string; difficulty: number; prompt: string; options: string[]; reason: string; source: string; hint: string }
-type QuestionSet = { categories: { id: string; count: number }[]; fromHistory: number; questions: Question[]; answered: number; correct: number; held: number; writing: boolean }
+type QuestionSet = { categories: { id: string; count: number }[]; fromHistory: number; questions: Question[]; answered: number; correct: number; held: number; writing: boolean; every: number }
 type Result = { correct: boolean; answer: string; explanation: string; skill: string; before: number; after: number }
 
 const TOPIC = 'veyralabs.questions.topic'
+const frequencies = [[5, '5 minutes'], [10, '10 minutes'], [20, '20 minutes'], [60, 'hour'], [240, '4 hours'], [1440, 'day']] as const
 
 /** Multiple-choice review, a few at a time. The server holds the answers until one is given. */
 export default function Questions() {
@@ -77,11 +78,11 @@ export default function Questions() {
     }
     setWriting(false)
   }
-  const automatic = async (on: boolean) => {
+  const automatic = async (writing: boolean, every: number) => {
     setFailure('')
     try {
-      await request('/api/questions/writing', 'PUT', { automatic: on })
-      setSet((now) => now && { ...now, writing: on })
+      await request('/api/questions/writing', 'PUT', { automatic: writing, minutes: every })
+      setSet((now) => now && { ...now, writing, every })
     } catch (e) {
       setFailure((e as Error).message)
     }
@@ -177,11 +178,17 @@ export default function Questions() {
         </Button>
         {note && <p className="mt-2 text-sm text-muted" role="status">{note}</p>}
         <label className="mt-4 flex items-start gap-3">
-          <input type="checkbox" className="mt-1" checked={set.writing} onChange={(e) => void automatic(e.target.checked)} />
+          <input type="checkbox" className="mt-1" checked={set.writing} onChange={(e) => void automatic(e.target.checked, set.every)} />
           <span>
             <span className="font-semibold">Add new ones now and then</span>
-            <span className="block text-sm text-muted">While you practice, at most every 20 minutes, using a model that is already loaded. It shows under Activity.</span>
+            <span className="block text-sm text-muted">While you practice, using a model that is already loaded. It shows under Activity.</span>
           </span>
+        </label>
+        <label className="mt-2 ml-7 flex flex-wrap items-center gap-2 text-sm font-semibold text-muted">
+          At most once every
+          <select className="w-36" value={set.every} disabled={!set.writing} onChange={(e) => void automatic(set.writing, Number(e.target.value))}>
+            {frequencies.map(([minutes, label]) => <option key={minutes} value={minutes}>{label}</option>)}
+          </select>
         </label>
       </Section>
     </div>

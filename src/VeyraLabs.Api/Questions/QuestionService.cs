@@ -17,9 +17,14 @@ public sealed record QuestionAnswer(string QuestionId, string Skill, int Difficu
 public sealed record QuestionCategory(string Id, int Count);
 public sealed record QuestionView(string Id, string Category, int Difficulty, string Prompt, string[] Options, string Reason, string Source, string Hint);
 /// <summary><c>Held</c> counts questions kept back because they would give away a problem that is still open.</summary>
-public sealed record QuestionSet(QuestionCategory[] Categories, int FromHistory, QuestionView[] Questions, int Answered, int Correct, int Held, bool Writing);
-/// <summary>Whether the loaded model may add questions now and then without being asked.</summary>
-public sealed record WritingSetting(bool Automatic);
+public sealed record QuestionSet(QuestionCategory[] Categories, int FromHistory, QuestionView[] Questions, int Answered, int Correct, int Held, bool Writing, int Every);
+/// <summary>Whether the loaded model may add questions without being asked, and how long it waits between tries.</summary>
+public sealed record WritingSetting(bool Automatic, int Minutes = WritingSetting.Default)
+{
+    public const int Default = 20;
+    /// <summary>The choices offered, in minutes.</summary>
+    public static readonly int[] Choices = [5, 10, Default, 60, 240, 1440];
+}
 public sealed record AnswerRequest(string Id, string Choice, bool Hinted = false);
 public sealed record AnswerResult(bool Correct, string Answer, string Explanation, string Skill, int Before, int After);
 public sealed record GenerateRequest(string Category = "");
@@ -42,8 +47,6 @@ public sealed partial class QuestionJson : JsonSerializerContext;
 /// </summary>
 public sealed class QuestionService(Store store, ExerciseLibrary library, CaseStore cases, AiClient ai, JobLog jobs, ILogger<QuestionService> log)
 {
-    /// <summary>How long automatic writing waits between tries, so a model is not kept busy.</summary>
-    public static readonly TimeSpan BetweenWrites = TimeSpan.FromMinutes(20);
     // One writer at a time, whether it was asked for or not.
     private readonly SemaphoreSlim _writing = new(1, 1);
     private DateTimeOffset _lastAutomatic = DateTimeOffset.MinValue;
@@ -185,7 +188,7 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
             c.Question.Difficulty, c.Question.Prompt,
             c.Question.Wrong.Append(c.Question.Answer).OrderBy(_ => Random.Shared.Next()).ToArray(), c.Reason, c.Source, c.Question.Hint)).ToArray();
         return new QuestionSet(offered.GroupBy(c => c.Question.Skill).OrderBy(g => g.Key).Select(g => new QuestionCategory(g.Key, g.Count())).ToArray(),
-            offered.Count(c => c.FromHistory), questions, answers.Count, answers.Count(a => a.Correct), held, store.WritesQuestions());
+            offered.Count(c => c.FromHistory), questions, answers.Count, answers.Count(a => a.Correct), held, store.QuestionWriting().Automatic, store.QuestionWriting().Minutes);
     }
 
     public AnswerResult Answer(AnswerRequest request)
@@ -232,7 +235,8 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
     /// </summary>
     public async Task WriteNowAndThenAsync(CancellationToken cancel = default)
     {
-        if (!store.WritesQuestions() || DateTimeOffset.UtcNow - _lastAutomatic < BetweenWrites) return;
+        var setting = store.QuestionWriting();
+        if (!setting.Automatic || DateTimeOffset.UtcNow - _lastAutomatic < TimeSpan.FromMinutes(setting.Minutes)) return;
         if (!await _writing.WaitAsync(0, cancel)) return;
         try
         {
@@ -314,7 +318,8 @@ public static class QuestionApi
         });
         api.MapPut("/questions/writing", (WritingSetting setting, Store store, QuestionService questions) =>
         {
-            store.SaveWritesQuestions(setting.Automatic);
+            if (!WritingSetting.Choices.Contains(setting.Minutes)) throw new LabException("Choose one of the offered frequencies.");
+            store.SaveQuestionWriting(setting);
             _ = questions.WriteNowAndThenAsync();
             return Results.NoContent();
         });
