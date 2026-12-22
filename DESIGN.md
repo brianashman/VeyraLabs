@@ -37,6 +37,7 @@ settings for text size, reading typeface and line spacing.
 
 Pages are shown open. Something folds only when it is long or rarely wanted, and opening it saves real reading:
 
+- each problem's description on the Problems page, so the list can be scanned by title
 - older days in History, and the log of every action in an attempt
 - the steps for setting up a VM by hand, a VM's file and host key, and the list of downloaded models
 - the evidence behind each investigation answer, and details of finished background work

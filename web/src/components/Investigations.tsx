@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { post, useApi, type Attempt } from '../lib/api'
 import type { InvestigationList } from '../lib/investigation'
+import { Fold } from './disclosure'
 import { Alert, Button, Difficulty, Section } from './ui'
 
 /** The log investigations on the Problems page. Without Veyra they are shown greyed out, with how to turn them on. */
@@ -43,7 +44,9 @@ export default function Investigations() {
               <span>About {i.estimatedMinutes} minutes</span>
               {i.solved && <span className="inline-flex items-center gap-1 font-semibold text-good"><Check size={14} strokeWidth={3} aria-hidden /> Solved · best {i.bestScore}</span>}
             </p>
-            <p className="reading mt-3">{i.teaser}</p>
+            <Fold id={`problem.${i.id}`} title="Description" titleClassName="text-sm" className="mt-2">
+              <p className="reading">{i.teaser}</p>
+            </Fold>
             <div className="mt-3 flex flex-wrap justify-end gap-2">
               {i.openAttemptId && <Button onClick={() => navigate(`/attempts/${i.openAttemptId}`)}>Continue</Button>}
               <Button variant={i.openAttemptId || i.solved ? 'secondary' : 'primary'} disabled={!data.available || !!busy} onClick={() => start(i.id)}>
