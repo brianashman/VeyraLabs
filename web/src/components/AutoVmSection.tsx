@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { post, request, useApi } from '../lib/api'
 import { Link } from 'react-router'
 import { Fold, Hint } from './disclosure'
+import CopyButton from './CopyButton'
 import ConfirmButton from './ConfirmButton'
 import { Toggle } from './settings'
 import { Alert, Button, Modal, Section } from './ui'
@@ -89,6 +90,7 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
           <Fold id="settings.autovm.folder" title="Folder for new VMs" note={data.folder}>
             <div className="flex flex-wrap items-center gap-2">
               <input aria-label="Folder for new VMs" className="min-w-0 flex-1" placeholder="E:\Virtual Machines" value={folder} onChange={(e) => setFolder(e.target.value)} />
+              {data.folder && <CopyButton text={data.folder} what="VM folder path" />}
               <Button type="button" variant="secondary" disabled={!!busy || folder === data.folder} onClick={() => void save(true)}>Save folder</Button>
             </div>
           </Fold>

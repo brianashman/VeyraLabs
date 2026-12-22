@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Fragment, useEffect, useState } from 'react'
 import { request } from '../lib/api'
 import { stamp, type LogEvent, type LogPage, type Question } from '../lib/investigation'
+import CopyButton from './CopyButton'
 import { Alert, Button, cn } from './ui'
 
 const pageSize = 100
@@ -50,6 +51,11 @@ export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }
           {filter.groupBy && !page?.fields.includes(filter.groupBy) && <option>{filter.groupBy}</option>}
           {page?.fields.map((f) => <option key={f}>{f}</option>)}
         </select>
+        {(filter.source || filter.host || filter.eventId || filter.text || filter.groupBy) && (
+          <Button type="button" size="sm" variant="ghost" className="col-span-6! justify-self-start px-0 2xl:col-span-5!" onClick={() => change({ source: '', host: '', eventId: '', text: '', groupBy: '' })}>
+            Clear filters
+          </Button>
+        )}
       </form>
 
       <Alert>{error}</Alert>
@@ -122,7 +128,9 @@ function Row({ event, open, toggle, addTerm, picks, onPick }: {
       {open && (
         <tr className="appear border-b border-line bg-sunk">
           <td colSpan={4} className="px-3 py-2">
-            <p className="text-muted">{event.source}{event.eventId > 0 && ` · event ${event.eventId}`} · {event.host} · record <span className="font-mono text-xs">{event.id}</span></p>
+            <p className="text-muted">{event.source}{event.eventId > 0 && ` · event ${event.eventId}`} · {event.host} · record <span className="font-mono text-xs">{event.id}</span>
+              <CopyButton what="record" text={[`${stamp(event.time)} UTC ${event.host} ${event.source} ${event.id}`, event.summary, ...event.fields.map((f) => `${f.name}=${f.value}`)].join('\n')} />
+            </p>
             <dl className="mt-1 grid grid-cols-[minmax(7rem,12rem)_minmax(0,1fr)] gap-x-3 font-mono text-xs leading-5">
               {event.fields.map((f) => (
                 <Fragment key={f.name}>

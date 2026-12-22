@@ -1,6 +1,7 @@
 import { Loader2, Square } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import CopyButton from './CopyButton'
 import { Fold } from './disclosure'
 import { post, type Attempt, type Review } from '../lib/api'
 import { Alert, Button, cn } from './ui'
@@ -59,9 +60,17 @@ export function ExplanationReview({ attempt, onReviewed }: { attempt: Attempt; o
   )
 }
 
+// A span rather than a div, because it sits inside the paragraph of the answer.
+const CodeBlock = ({ code }: { code: string }) => (
+  <span className="my-1 flex items-start gap-1 bg-sunk p-2">
+    <code className="block min-w-0 flex-1 overflow-x-auto font-mono text-xs whitespace-pre">{code}</code>
+    <CopyButton text={code} what="code" />
+  </span>
+)
+
 // Models often answer in Markdown. Only code and bold are styled; everything else stays as written, never as HTML.
 const formatted = (text: string) => text.split(/(```[\s\S]*?```|`[^`\n]+`|\*\*[^*\n]+\*\*)/).map((part, i) =>
-  part.startsWith('```') && part.length >= 6 ? <code key={i} className="my-1 block overflow-x-auto bg-sunk p-2 font-mono text-xs whitespace-pre">{part.replace(/^```\w*\n?|\n?```$/g, '')}</code>
+  part.startsWith('```') && part.length >= 6 ? <CodeBlock key={i} code={part.replace(/^```\w*\n?|\n?```$/g, '')} />
     : part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={i} className="bg-sunk px-1">{part.slice(1, -1)}</code>
     : part.startsWith('**') && part.endsWith('**') && part.length > 4 ? <b key={i}>{part.slice(2, -2)}</b> : part)
 

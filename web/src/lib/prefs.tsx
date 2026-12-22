@@ -21,13 +21,16 @@ export type Prefs = {
   reduceMotion: boolean
   celebrations: boolean
   pointer: 'lab' | 'system'
+  scrolling: 'smooth' | 'native'
+  scrollFeel: 'light' | 'medium' | 'heavy'
+  backToTop: boolean
 }
 
 export const defaults: Prefs = {
   theme: 'dark', accent: 'aurora', highContrast: false, textSize: 'standard', readingFace: 'serif', lineSpacing: 'standard',
   worksheetSide: 'left', worksheetWidth: 'standard', showTimer: true,
   terminalColours: 'dark', terminalFontSize: 13.5, terminalCursor: 'block', terminalBlink: true, terminalScrollback: 5000,
-  reduceMotion: false, celebrations: true, pointer: 'lab',
+  reduceMotion: false, celebrations: true, pointer: 'lab', scrolling: 'smooth', scrollFeel: 'medium', backToTop: true,
 }
 const Context = createContext<{ prefs: Prefs; set: (patch: Partial<Prefs>) => void }>({ prefs: defaults, set: () => {} })
 

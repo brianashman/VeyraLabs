@@ -10,7 +10,11 @@ if (Get-NetTCPConnection -LocalPort 5180 -State Listen -ErrorAction SilentlyCont
 }
 Push-Location "$PSScriptRoot/web"
 try {
-    if (-not (Test-Path node_modules)) { npm ci; if ($LASTEXITCODE) { throw 'npm ci failed.' } }
+    # Install again when an update has changed the list of dependencies.
+    $installed = 'node_modules/.package-lock.json'
+    if (-not (Test-Path $installed) -or (Get-Item package-lock.json).LastWriteTime -gt (Get-Item $installed).LastWriteTime) {
+        npm ci; if ($LASTEXITCODE) { throw 'npm ci failed.' }
+    }
     npm run build; if ($LASTEXITCODE) { throw 'The web build failed.' }
 }
 finally { Pop-Location }

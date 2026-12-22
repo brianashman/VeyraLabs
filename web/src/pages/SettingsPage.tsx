@@ -75,8 +75,10 @@ export default function SettingsPage() {
                 <li key={lab.id} className="flex flex-wrap items-center gap-2 py-3">
                   <div className="min-w-0 flex-1">
                     <b>{lab.name}</b> <span className="text-muted">{lab.user}@{lab.host}:{lab.port}</span>
-                    <Fold id={`lab.${lab.id}`} title="Host key" titleClassName="text-xs text-muted">
-                      <p className="text-xs break-all text-muted">{lab.fingerprint}</p>
+                    <CopyButton text={`ssh -p ${lab.port} -i "${status.keyPath}" ${lab.user}@${lab.host}`} what={`SSH command for ${lab.name}`} />
+                    <Fold id={`lab.${lab.id}`} title="File and host key" titleClassName="text-xs text-muted">
+                      <p className="flex items-center gap-1 text-xs text-muted"><span className="min-w-0 break-all">{lab.vmxPath}</span><CopyButton text={lab.vmxPath} what=".vmx path" /></p>
+                      <p className="flex items-center gap-1 text-xs text-muted"><span className="min-w-0 break-all">{lab.fingerprint}</span><CopyButton text={lab.fingerprint} what="host key fingerprint" /></p>
                     </Fold>
                   </div>
                   <Button size="sm" variant="ghost" disabled={!!busy}
@@ -108,7 +110,7 @@ export default function SettingsPage() {
           <ol className="divide-y divide-line border-t border-line *:py-5">
             <li>
               <h3 className="font-serif text-lg font-semibold">1. Create the lab SSH key</h3>
-              {status.keyExists ? <p className="text-muted">Ready: <code className="break-all">{status.keyPath}</code></p> : (
+              {status.keyExists ? <p className="flex flex-wrap items-center gap-x-2 text-muted">Ready: <code className="min-w-0 break-all">{status.keyPath}</code><CopyButton text={status.keyPath} what="key path" /></p> : (
                 <Button size="sm" variant="secondary" className="mt-2" disabled={!!busy}
                   onClick={() => run('key', async () => { system.setData(await post<SystemStatus>('/api/system/ssh-key')) })}>Generate key</Button>
               )}

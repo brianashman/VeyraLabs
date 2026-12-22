@@ -58,6 +58,16 @@ The pointer is drawn in the theme's ink and accent: an arrow, and a pen nib over
 cursor image, so it cannot lag. Text boxes and the terminal keep the system text cursor, and the system pointer can
 be chosen instead. Scroll bars are square, in the rule colour, with no track.
 
+## Scrolling and shortcuts
+
+Pages scroll smoothly with [Lenis](https://github.com/darkroomengineering/lenis), a small library (about 7 KB
+compressed) that is downloaded only when smoothing is on and draws frames only while the page moves. The terminal,
+logs and other lists inside a page scroll natively, as does everything when motion is reduced. Under Settings,
+Appearance, the learner can choose standard scrolling, how long the glide is, and whether a back to top button shows.
+
+Paths, commands, addresses and key fingerprints have a copy button that says when it has copied. Secrets, such as a
+saved API key, never do.
+
 ## Access
 
 Everything works from the keyboard with a visible focus ring, pages fit a phone without scrolling sideways, and
@@ -73,3 +83,5 @@ there is a skip link to the content.
 | Score count and bringing a result into view | `web/src/components/visuals.tsx` |
 | Pointer | `web/src/lib/cursor.ts` |
 | Appearance preferences | `web/src/lib/prefs.tsx` |
+| Smooth scrolling | `web/src/lib/scroll.ts` |
+| Copy button | `web/src/components/CopyButton.tsx` |
