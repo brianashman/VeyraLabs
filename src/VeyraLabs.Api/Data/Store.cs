@@ -168,6 +168,13 @@ public sealed class Store
     public void SavePreferences(string json) => Execute(
         "INSERT INTO settings VALUES('preferences',$v) ON CONFLICT(key) DO UPDATE SET value=$v", ("$v", json));
 
+    public VeyraLabs.Api.Labs.Vmware.VmIdleSettings VmIdle() => Query("SELECT value FROM settings WHERE key='vm-idle'",
+        r => JsonSerializer.Deserialize(r.GetString(0), VeyraLabs.Api.Labs.Vmware.VmJson.Default.VmIdleSettings)!).FirstOrDefault() ?? new();
+
+    public void SaveVmIdle(VeyraLabs.Api.Labs.Vmware.VmIdleSettings settings) => Execute(
+        "INSERT INTO settings VALUES('vm-idle',$v) ON CONFLICT(key) DO UPDATE SET value=$v",
+        ("$v", JsonSerializer.Serialize(settings, VeyraLabs.Api.Labs.Vmware.VmJson.Default.VmIdleSettings)));
+
     public Review? FindReview(string attemptId) => Query("SELECT json FROM reviews WHERE attempt_id=$a",
         r => JsonSerializer.Deserialize(r.GetString(0), AppJson.Default.Review), ("$a", attemptId)).FirstOrDefault();
 

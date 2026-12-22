@@ -29,12 +29,25 @@ builder.Services.AddSingleton<AttemptService>();
 builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<AiClient>();
 builder.Services.AddSingleton<Tutor>();
+builder.Services.AddSingleton<Helper>();
 builder.Services.AddSingleton<Studio>();
 builder.Services.AddSingleton<LocalModels>();
 builder.Services.AddSingleton<JobLog>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, VmJson.Default));
 builder.Services.AddSingleton<TerminalRegistry>();
 builder.Services.AddProvisioning(dataDirectory, keyPath);
+builder.Services.AddSingleton(p =>
+{
+    var labs = p.GetRequiredService<VmwareLabs>();
+    var log = p.GetRequiredService<JobLog>();
+    return new IdleShutdown(p.GetRequiredService<Store>(), (lab, cancel) => labs.IsRunningAsync(lab.VmxPath, cancel),
+        () => labs.Activity.Status.Step is not null, p.GetRequiredService<TerminalRegistry>().InUse,
+        (lab, minutes) => log.TrackAsync("Shutting down an idle VM",
+            $"{lab.Name} was not used for {minutes} minutes. Change this under Settings, Advanced.", true,
+            () => labs.ShutDownVmAsync(lab, confirmed: true, CancellationToken.None)),
+        p.GetRequiredService<ILogger<IdleShutdown>>());
+});
+builder.Services.AddHostedService(p => p.GetRequiredService<IdleShutdown>());
 builder.Services.AddInvestigations(dataDirectory);
 
 var app = builder.Build();
@@ -69,6 +82,19 @@ app.Services.GetRequiredService<VmwareLabs>().Activity.Reported = jobs.Step;
 app.Use((context, next) => JobTracking.Describe(context) is { } job
     ? jobs.TrackAsync(job.Title, job.Detail, job.Keep, () => next(context))
     : next(context));
+
+// Anything done with a VM, or a problem on it, restarts its idle wait.
+var idle = app.Services.GetRequiredService<IdleShutdown>();
+app.Use((context, next) =>
+{
+    var parts = (context.Request.Path.Value ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
+    if (HttpMethods.IsPost(context.Request.Method) && parts is ["api", var kind, var id, ..])
+    {
+        var labId = kind is "vms" or "labs" ? id : kind == "attempts" ? context.RequestServices.GetRequiredService<Store>().FindAttempt(id)?.LabId : null;
+        if (labId is not null) idle.Touch(labId);
+    }
+    return next(context);
+});
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -216,10 +242,17 @@ api.MapGet("/ai/status", async (Store store, AiClient ai, CancellationToken canc
     catch (LabException e) { return new AiStatus(false, e.Message); }
 });
 api.MapPost("/attempts/{id}/review", (string id, Tutor tutor, CancellationToken cancel) => tutor.ReviewAsync(id, cancel));
-api.MapPost("/attempts/{id}/chat", async (string id, TextRequest r, Tutor tutor, HttpContext context) =>
+api.MapPost("/attempts/{id}/chat", (string id, TextRequest r, Tutor tutor, HttpContext context) =>
+    StreamText(context, tutor.ChatAsync(id, r.Text, context.RequestAborted)));
+api.MapGet("/helper/context", (string? attemptId, Helper helper) => helper.Context(attemptId));
+api.MapPost("/helper/chat", (HelperRequest r, Helper helper, HttpContext context) =>
+    StreamText(context, helper.AskAsync(r, context.RequestAborted)));
+
+// Sends a model's words as they arrive.
+static async Task StreamText(HttpContext context, IAsyncEnumerable<string> words)
 {
     var cancel = context.RequestAborted;
-    await using var reply = tutor.ChatAsync(id, r.Text, cancel).GetAsyncEnumerator(cancel);
+    await using var reply = words.GetAsyncEnumerator(cancel);
     // Wait for the first words before answering, so failures still arrive as ordinary errors.
     var more = await reply.MoveNextAsync();
     context.Response.ContentType = "text/plain; charset=utf-8";
@@ -236,7 +269,7 @@ api.MapPost("/attempts/{id}/chat", async (string id, TextRequest r, Tutor tutor,
     {
         context.Abort(); // the browser sees a broken stream, not a silently shortened answer
     }
-});
+}
 
 api.MapVms();
 api.MapGet("/activity", (JobLog log) => log.List());
@@ -351,6 +384,8 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(AiView))]
     [JsonSerializable(typeof(AiModels))]
     [JsonSerializable(typeof(Review))]
+    [JsonSerializable(typeof(HelperRequest))]
+    [JsonSerializable(typeof(HelperContext))]
     [JsonSerializable(typeof(TutorMessage[]))]
     [JsonSerializable(typeof(ModelCapabilities))]
     [JsonSerializable(typeof(ModelList))]

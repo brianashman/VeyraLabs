@@ -4,6 +4,7 @@ import CopyButton from '../components/CopyButton'
 import { WELCOME_KEY } from '../components/GettingStarted'
 import { Choice, SettingsTabs } from '../components/settings'
 import { Button, Page, Section } from '../components/ui'
+import VmIdleSection from '../components/VmIdleSection'
 import VmLimitsSection from '../components/VmLimitsSection'
 import { useApi, type SystemStatus } from '../lib/api'
 import { defaults, usePrefs } from '../lib/prefs'
@@ -18,6 +19,8 @@ export default function AdvancedSettingsPage() {
       <AiSettingsCard advanced />
 
       <VmLimitsSection />
+
+      <VmIdleSection />
 
       <Section title="Terminal history">
         <Choice legend="Lines kept for scrolling back" value={prefs.terminalScrollback} onChange={(terminalScrollback) => set({ terminalScrollback })}

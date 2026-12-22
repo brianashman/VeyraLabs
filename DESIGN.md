@@ -45,6 +45,8 @@ first screen.
 
 Pages are shown open. Something folds only when it is long or rarely wanted, and opening it saves real reading:
 
+- each problem's description on the Problems page, so the list can be scanned by title
+- deleted problems at the bottom of the Problems page
 - older days in History, and the log of every action in an attempt
 - the steps for setting up a VM by hand, a VM's file and host key, and the list of downloaded models
 - the evidence behind each investigation answer, and details of finished background work
@@ -96,10 +98,21 @@ compressed JavaScript, measured in December 2026.
 | Sonner | Not added | About 10 KB; results already show where the action was, and background work in Activity |
 | cmdk | Not added | About 4 KB more than the dialog; six sections do not need a command palette yet |
 | TanStack Virtual | Not added | About 13 KB; the log table shows 100 rows at a time and lays out in about 4 ms |
-| assistant-ui | Lab partner only | About 123 KB; worth it for a new assistant panel, loaded on first open, not for the two existing chats |
+| assistant-ui | Lab partner only | About 123 KB for the thread, composer and message actions; downloaded the first time the partner opens, not used by the two existing chats |
 
 The larger pages and the terminal load when first opened. Together with removing Motion this took the JavaScript
 needed for Today from 1033 KB to 409 KB (before compression).
+
+## The lab partner
+
+One surface in three shapes: a tab in the right margin, a panel docked beside the work, and a window that can be put
+anywhere. It changes shape in place. Opening runs a spine up the margin and then unrolls it like a page; between
+panel and window it lifts, draws in and lands. Only that one element changes size, with the Web Animations API; the
+page makes room once, after the movement, so the terminal is never re-measured mid-way. Reduced motion changes shape
+at once.
+
+It runs only when asked, and the line under its title says what it is reading, with a switch for each part. While a
+problem is open it is not given the root cause, checks or unseen hints. **Ctrl+J** opens it and **Esc** closes it.
 
 ## Access
 
@@ -117,4 +130,5 @@ there is a skip link to the content.
 | Pointer | `web/src/lib/cursor.ts` |
 | Appearance preferences | `web/src/lib/prefs.tsx` |
 | Smooth scrolling | `web/src/lib/scroll.ts` |
+| Lab partner | `web/src/components/partner/`, `web/src/lib/labContext.ts` |
 | Copy button | `web/src/components/CopyButton.tsx` |

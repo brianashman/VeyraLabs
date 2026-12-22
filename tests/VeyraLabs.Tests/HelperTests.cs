@@ -1,0 +1,89 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using VeyraLabs.Api.Ai;
+using VeyraLabs.Api.Services;
+
+namespace VeyraLabs.Tests;
+
+public sealed class HelperTests : IDisposable
+{
+    private readonly FakeModelServer _model = new();
+    private readonly AppFactory _app = new();
+    private readonly HttpClient _http;
+
+    public HelperTests() => _http = _app
+        .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<HttpMessageHandler>(_model)))
+        .CreateClient(new() { BaseAddress = new Uri("http://localhost") });
+
+    public void Dispose() => _app.Dispose();
+
+    private async Task<AttemptView> Attempt() =>
+        (await (await _http.PostAsJsonAsync("/api/attempts", new { exerciseId = "inventory-offline", seed = 1 })).Content.ReadFromJsonAsync<AttemptView>())!;
+
+    private Task<HttpResponseMessage> Ask(object request) => _http.PostAsJsonAsync("/api/helper/chat", request);
+
+    private string SentToModel => _model.Requests.Last(r => r.Path.EndsWith("/completions")).Body;
+
+    [Fact]
+    public async Task An_open_problem_is_described_without_its_answer()
+    {
+        var attempt = await Attempt();
+        var response = await Ask(new { mode = "ask", question = "What should I look at?", attemptId = attempt.Id, terminal = "$ systemctl status" });
+        Assert.Equal("Use stat to read the mode. a <", await response.Content.ReadAsStringAsync());
+
+        var exercise = new VeyraLabs.Api.Exercises.ExerciseLibrary();
+        var definition = VeyraLabs.Api.Exercises.ExerciseLibrary.Instantiate(exercise.Find("inventory-offline")!, 1);
+        var text = string.Join("\n", JsonDocument.Parse(SentToModel).RootElement.GetProperty("messages").EnumerateArray()
+            .Select(m => m.GetProperty("content").GetString()));
+        Assert.Contains(definition.Ticket, text);
+        Assert.Contains("systemctl status", text);
+        Assert.DoesNotContain(definition.RootCause, text);
+        Assert.All(definition.Hints, hint => Assert.DoesNotContain(hint, text));
+        Assert.All(definition.Checks, check => Assert.DoesNotContain(check.Label, text));
+
+        var events = (await _http.GetFromJsonAsync<AttemptView>($"/api/attempts/{attempt.Id}"))!.Events;
+        Assert.Contains(events, e => e.Action == "Asked the lab partner");
+    }
+
+    [Fact]
+    public async Task Being_stuck_needs_a_hypothesis_first()
+    {
+        var attempt = await Attempt();
+        var request = new { mode = "stuck", question = "I'm stuck.", attemptId = attempt.Id };
+        Assert.Equal(HttpStatusCode.Conflict, (await Ask(request)).StatusCode);
+        Assert.Empty(_model.Requests);
+
+        await _http.PostAsJsonAsync($"/api/attempts/{attempt.Id}/hypothesis", new { text = "The service is stopped because it crashed." });
+        Assert.Equal(HttpStatusCode.OK, (await Ask(request)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Parts_switched_off_are_not_sent()
+    {
+        var attempt = await Attempt();
+        await Ask(new { mode = "ask", question = "Hello", attemptId = attempt.Id, ticket = false, hypothesis = false });
+        Assert.DoesNotContain("<ticket>", SentToModel.Replace("\\u003C", "<").Replace("\\u003E", ">"));
+    }
+
+    [Fact]
+    public async Task Screen_text_stays_on_this_computer_unless_allowed()
+    {
+        await _http.PutAsJsonAsync("/api/ai/settings", new { endpoint = "http://other.example/v1", model = "m", temperature = 0.2, maxTokens = 1000, timeoutSeconds = 30 });
+        var request = new { mode = "ask", question = "What is this?", terminal = "secret output" };
+        Assert.Equal(HttpStatusCode.Conflict, (await Ask(request)).StatusCode);
+        Assert.Empty(_model.Requests);
+        Assert.Equal(HttpStatusCode.OK, (await Ask(request with { })).StatusCode == HttpStatusCode.OK ? HttpStatusCode.OK
+            : (await Ask(new { mode = "ask", question = "What is this?", terminal = "output", allowRemote = true })).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("export PASSWORD=hunter2", "hunter2")]
+    [InlineData("Authorization: Bearer abc.def.ghi", "abc.def.ghi")]
+    [InlineData("sshpass -p hunter2 ssh me@host", "hunter2")]
+    [InlineData("-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXk\n-----END OPENSSH PRIVATE KEY-----", "b3BlbnNzaC1rZXk")]
+    [InlineData("root:$6$abcdefgh$0123456789012345678901234567890123:1:0", "0123456789012345")]
+    public void Secrets_are_blanked(string text, string secret) => Assert.DoesNotContain(secret, Helper.Redact(text));
+}

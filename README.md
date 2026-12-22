@@ -29,6 +29,8 @@ graphics memory (NVIDIA only) and RAM, and a warning when a model is unlikely to
 
 Beside it, **active VMs** shows how many lab VMs are on. From there you can start or shut down a VM, or experiment on
 it freely: in a scratch container of its own where the VM supports containers, so open problems are not disturbed.
+Under **Settings, Advanced** you can have idle VMs shut down after a time you choose (off by default, with a warning
+first).
 
 **Activity**, at the top right, shows what is running in the background (downloads, VM creation, snapshots, model
 loading, AI requests), with sizes and where files go, and what finished or failed. It can also send a desktop
