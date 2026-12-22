@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Published as native code. Every build then checks for code that would break there, and`n         reflection-based JSON is off, so a type missing from the JSON contexts fails in development too. -->
+    <PublishAot>true</PublishAot>
   </PropertyGroup>
 
   <!-- Investigations reference a local copy of Veyra, which is not part of this repository.

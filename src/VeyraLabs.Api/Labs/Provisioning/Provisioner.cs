@@ -212,14 +212,14 @@ public static class CloudConfig
             ["ssh_authorized_keys"] = new JsonArray(publicKey),
         });
         foreach (var user in plan.Users)
-            users.Add(new JsonObject { ["name"] = user, ["shell"] = "/bin/bash", ["lock_passwd"] = true });
+            users.Add((JsonNode)new JsonObject { ["name"] = user, ["shell"] = "/bin/bash", ["lock_passwd"] = true });
 
         var packages = VmPolicy.Required.Concat(plan.Packages).Distinct().ToArray();
         var commands = new JsonArray();
-        foreach (var folder in plan.Folders) commands.Add(new JsonArray("install", "-d", "-m", "755", $"/srv/{folder}"));
+        foreach (var folder in plan.Folders) commands.Add((JsonNode)new JsonArray("install", "-d", "-m", "755", $"/srv/{folder}"));
         // Safe in a shell: every package name comes from the application's own lists.
-        commands.Add(new JsonArray("sh", "-c", $"dpkg -s {string.Join(' ', packages)} >/dev/null && touch {DoneMarker}"));
-        commands.Add(new JsonArray("touch", "/etc/cloud/cloud-init.disabled"));
+        commands.Add((JsonNode)new JsonArray("sh", "-c", $"dpkg -s {string.Join(' ', packages)} >/dev/null && touch {DoneMarker}"));
+        commands.Add((JsonNode)new JsonArray("touch", "/etc/cloud/cloud-init.disabled"));
 
         var config = new JsonObject
         {

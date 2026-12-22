@@ -373,6 +373,7 @@ namespace VeyraLabs.Api
     public sealed record RegisterRequest(string Name, string VmxPath, string Host, int Port, string User, string? KeyPath = null);
     public sealed record SystemStatus(bool VmrunFound, bool KeyExists, string KeyPath, string PublicKey, string DataDirectory, string SnapshotName);
 
+    [JsonSerializable(typeof(JsonElement))]
     [JsonSerializable(typeof(bool))]
     [JsonSerializable(typeof(CaseFile))]
     [JsonSerializable(typeof(LogEvent[]))]

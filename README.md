@@ -107,6 +107,26 @@ it is running, and 50 GB or 10% of the drive once its disk is full. Change the n
 A VM that would break one is only created if you confirm a warning, and one that cannot fit is refused. VMs stay
 small unless plenty is free, packages come from a fixed list, and the model writes no commands.
 
+## Native build (optional)
+
+VeyraLabs compiles with .NET Native AOT into a native program that needs no .NET runtime to run. Building it needs
+the C++ build tools (Visual Studio's "Desktop development with C++" workload).
+
+```powershell
+npm --prefix web ci; npm --prefix web run build
+dotnet publish src/VeyraLabs.Api -c Release -r win-x64 -o publish
+```
+
+Run it from inside that folder, where it finds the web pages:
+
+```powershell
+cd publish; .\VeyraLabs.Api.exe --urls=http://localhost:5180 --OpenBrowser=true
+```
+
+`start.ps1` and `dotnet run` still use the ordinary runtime, but reflection-based JSON is off there too: every type
+the API sends or receives has to be listed in a `JsonSerializerContext`. Lab VM work over SSH has not been run in
+the native build.
+
 ## Security
 
 VeyraLabs is a single-user tool for your own computer.
