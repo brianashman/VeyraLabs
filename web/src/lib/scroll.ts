@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router'
 import type Lenis from 'lenis'
 import { useEffect } from 'react'
 import { usePrefs } from './prefs'
@@ -21,6 +22,22 @@ export function glideToTop() {
  * Smooth wheel scrolling for the page itself. The library is only downloaded when it is switched on, and it only
  * runs frames while the page is moving. The terminal, logs and other inner lists keep their native scrolling.
  */
+/** Goes to the section a link names after `#`, once the page has loaded what is in it. */
+export function useLinkedSection() {
+  const { hash, key } = useLocation()
+  useEffect(() => {
+    if (!hash || hash === '#main') return
+    let tries = 0
+    const timer = window.setInterval(() => {
+      const section = document.getElementById(hash.slice(1))
+      // Sections above may still be loading, so it is brought into view again for a moment.
+      section?.scrollIntoView()
+      if (++tries >= 8) window.clearInterval(timer)
+    }, 120)
+    return () => window.clearInterval(timer)
+  }, [hash, key])
+}
+
 export function useSmoothScrolling() {
   const { prefs } = usePrefs()
   const on = prefs.scrolling === 'smooth' && !prefs.reduceMotion

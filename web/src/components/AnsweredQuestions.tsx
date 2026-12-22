@@ -12,7 +12,7 @@ export default function AnsweredQuestions({ after }: { after: number }) {
   if (!shown.length) return null
   const right = shown.filter((a) => a.correct).length
   return (
-    <Section title="Questions" fold={{ id: 'history.questions', summary: `${right} of ${shown.length} answered right` }}>
+    <Section id="answered" title="Questions" fold={{ id: 'history.questions', summary: `${right} of ${shown.length} answered right` }}>
       <ul className="divide-y divide-line">
         {shown.slice(0, 50).map((a) => (
           <li key={`${a.questionId} ${a.at}`} className="py-3 first:pt-0">

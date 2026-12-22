@@ -51,7 +51,7 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
   const remote = !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(form.endpoint.trim())
 
   return (
-    <Section title={title}>
+    <Section id="model" title={title}>
       <p className="max-w-[68ch]">
         {advanced
           ? 'Limits sent with each request to the model. The defaults suit most local models.'

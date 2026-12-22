@@ -42,7 +42,7 @@ export default function AdvancedSettingsPage() {
         </div>
       </Section>
 
-      <Section title="Your data">
+      <Section id="data" title="Your data">
         {system.data ? (
           <p className="flex flex-wrap items-center gap-x-2 text-muted">
             Data folder: <code className="min-w-0 break-all">{system.data.dataDirectory}</code>
