@@ -34,7 +34,6 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
     public const int MaximumImage = 4 * 1024 * 1024;
     private const int HistoryMessages = 8;
     private const string NewTitle = "New exercise";
-    private const string SafeReply = "Here is a draft. Read the ticket, then add it to your problems, or tell me what to change.";
 
     private static readonly JsonObject Schema = new()
     {
@@ -215,7 +214,7 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
             {(weakest.Length == 0 ? "" : $"If the learner leaves the topic open, favour their weakest skills: {string.Join(", ", weakest)}.")}
 
             Reply with one JSON object:
-            - reply: one to three plain sentences to the learner.
+            - reply: one to three plain sentences to the learner. It is only shown when faults is empty.
             - faults: the ids you chose. When changing an earlier draft, give the complete new list. Empty if you are not proposing an exercise.
             - title: a short ticket title, like a help desk would write it.
             - ticket: two or three sentences describing what a user or team reports. Symptoms only.
@@ -244,7 +243,9 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
         if (faults.Length == 0)
             return (reply.Length > 0 ? reply : "I could not make an exercise from that. Say which kind of problem you want to practice.", null);
 
-        if (reply.Length == 0 || FaultCatalog.GivesAway(reply, faults)) reply = SafeReply;
+        // Models tend to explain what they broke, however they are told not to, so the application words this reply.
+        reply = $"Here is a draft with {(faults.Length == 1 ? "one fault" : faults.Length == 2 ? "two faults" : "three faults")} to find. " +
+                "Read the ticket, then add it to your problems, or tell me what to change.";
         var title = Text("title", 80);
         if (title.Length == 0 || FaultCatalog.GivesAway(title, faults)) title = "Trouble on the inventory server";
 

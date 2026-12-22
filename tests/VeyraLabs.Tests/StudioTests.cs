@@ -111,12 +111,13 @@ public sealed class StudioTests : IDisposable
     }
 
     [Fact]
-    public async Task A_reply_that_gives_the_answer_away_is_replaced()
+    public async Task A_draft_never_repeats_a_reply_or_ticket_that_gives_the_answer_away()
     {
-        _model.Answer("I disabled the unit.", "Disabled service", "The service is disabled.", "service-disabled");
+        _model.Answer("It was never set to come up by itself.", "Disabled service", "The service is disabled.", "service-disabled");
         var session = await Session();
         var result = (await (await Send(session.Id, "boot problem")).Content.ReadFromJsonAsync<SessionView>())!;
         var message = result.Messages[^1];
+        Assert.StartsWith("Here is a draft with one fault", message.Content);
         Assert.DoesNotContain("disabled", message.Content + message.Draft!.Title + message.Draft.Ticket, StringComparison.OrdinalIgnoreCase);
     }
 
