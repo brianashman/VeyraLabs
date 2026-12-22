@@ -8,12 +8,15 @@ using VeyraLabs.Api.Services;
 
 namespace VeyraLabs.Api.Data;
 
-/// <summary>One part of what VeyraLabs keeps. Optional parts can be kept when the rest is deleted.</summary>
-public sealed record DataPart(string Id, string Label, string Detail, long Bytes, bool Optional, bool Default);
+/// <summary>
+/// One kind of thing VeyraLabs keeps, which can be deleted on its own. <c>Items</c> says what is in it,
+/// <c>Note</c> what deleting it does, and <c>Warning</c> what the learner should read before choosing it.
+/// </summary>
+public sealed record DataPart(string Id, string Group, string Label, string Items, string Note, long Bytes, bool Empty, string Warning = "");
 
-public sealed record DataSummary(string Folder, DataPart[] Parts, string[] Warnings, string Blocker, string Phrase);
+public sealed record DataSummary(string Folder, DataPart[] Parts, string Blocker, string Phrase);
 
-public sealed record ClearRequest(string Phrase, bool Image = false, bool Key = false);
+public sealed record ClearRequest(string Phrase, string[] Parts);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(DataSummary))]
@@ -21,28 +24,34 @@ public sealed record ClearRequest(string Phrase, bool Image = false, bool Key = 
 public sealed partial class DataJson : JsonSerializerContext;
 
 /// <summary>
-/// Sizes and deletes VeyraLabs' own data. Only files the app is known to write are touched, because the data
-/// folder can be any folder. VMs, snapshots and AI models belong to other programs and are never touched.
+/// Sizes and deletes VeyraLabs' own data, a part at a time. Only files the app is known to write are touched,
+/// because the data folder can be any folder. VMs, snapshots and AI models belong to other programs and are
+/// never touched.
 /// </summary>
 public sealed partial class DataCleaner(string folder, Store store, ExerciseLibrary library, AttemptService attempts,
     CaseStore cases, VmwareLabs labs, TerminalRegistry terminals, JobLog jobs)
 {
     public const string Phrase = "delete my data";
 
+    private const string Work = "Your work", Setup = "App setup", Files = "Downloads and keys";
+
+    private static readonly string[] AttemptTables = ["hints", "reviews", "tutor_messages", "sim_states", "events"];
+    private static readonly string[] QuestionTables = ["question_answers", "shown_questions", "model_questions"];
+    private static readonly string[] LessonTables = ["lesson_runs"];
+
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    [GeneratedRegex(@"^[0-9a-f]{32}(\.json|\.logs\.json\.gz|\.shift\.json)$")]
+    [GeneratedRegex(@"^[0-9a-f]{32}(\.json|\.logs\.json\.gz|\.shift\.json|\.shift\.json\.tmp)$")]
     private static partial Regex CaseFileName();
 
     private IEnumerable<string> Existing(params string[] relative) =>
         relative.Select(r => Path.Combine(folder, r)).Where(File.Exists);
 
-    private IEnumerable<string> Database => Existing("veyralabs.db", "veyralabs.db-wal", "veyralabs.db-shm");
     private IEnumerable<string> VmSettings => Existing("auto-vm.json");
     private IEnumerable<string> Image => Existing(Path.Combine("images", UbuntuImage.FileName), Path.Combine("images", UbuntuImage.FileName + ".part"));
     private IEnumerable<string> Key => Existing(Path.Combine("ssh", "veyralabs_ed25519"), Path.Combine("ssh", "veyralabs_ed25519.pub"));
 
-    private IEnumerable<string> Investigations
+    private IEnumerable<string> CaseFiles
     {
         get
         {
@@ -57,33 +66,68 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
 
     private static string Count(int n, string one, string? many = null) => $"{n} {(n == 1 ? one : many ?? one + "s")}";
 
+    /// <summary>Which part an attempt belongs to.</summary>
+    private string Kind(AttemptRecord attempt) =>
+        InvestigationKind.Find(attempt.ExerciseId) is not null ? "investigations"
+        : library.Find(attempt.ExerciseId)?.Project == true ? "projects" : "problems";
+
+    private long Bytes(IReadOnlySet<string> attemptIds) =>
+        store.Measure("attempts", "id", attemptIds).Bytes + AttemptTables.Sum(t => store.Measure(t, "attempt_id", attemptIds).Bytes);
+
+    private DataPart Attempted(string id, string label, string one, string many, string note, List<AttemptRecord> all, long extra = 0)
+    {
+        var mine = all.Where(a => Kind(a) == id).ToArray();
+        var onVm = mine.Where(a => a.LabId is not null && (a.Status is "active" or "paused" || a.SaveName.Length > 0)).ToArray();
+        var warning = onVm.Length == 0 ? ""
+            : $"{Count(onVm.Length, "one is", "are")} open or saved on a VM " +
+              $"({string.Join(", ", onVm.Select(a => library.Find(a.ExerciseId)?.Title ?? a.ExerciseId).Distinct())}). " +
+              "It stays on the VM and VeyraLabs forgets it. Restore the VM from its snapshot to clean it.";
+        var bytes = Bytes(mine.Select(a => a.Id).ToHashSet()) + extra;
+        return new(id, Work, label, Count(mine.Length, one, many), note, bytes, mine.Length == 0 && extra == 0, warning);
+    }
+
+    private DataPart Tabled(string id, string group, string label, string items, string note, int rows, params string[] tables) =>
+        new(id, group, label, items, note, tables.Sum(t => store.Measure(t).Bytes), rows == 0);
+
     public DataSummary Summary()
     {
         var all = store.Attempts();
-        var parts = new List<DataPart>
-        {
-            new("history", "Progress, history and settings",
-                $"{Count(all.Count, "attempt")}, {Count(store.QuestionAnswers().Count, "answered question")}, {Count(store.LessonRuns().Count, "lesson check")}, skills and XP, {Count(store.CustomExercises().Count, "problem you made", "problems you made")}, " +
-                $"{Count(store.ChatSessions().Count, "Create session")}, {Count(store.Labs().Count, "lab VM registration")}, " +
-                "AI settings and any API key, appearance and the activity log.",
-                Size(Database), false, true),
-            new("investigations", "Investigation logs", Count(Investigations.Count(), "file"), Size(Investigations), false, true),
-            new("vm-settings", "Automatic VM settings", "The switch, folder and limits.", Size(VmSettings), false, true),
-            new("image", "Downloaded Ubuntu image", "Creating a VM automatically needs it, so it would be downloaded again.", Size(Image), true, true),
-            new("key", "Lab SSH key", "Without it VeyraLabs cannot sign in to VMs already set up with it. Their setup would have to be run again.", Size(Key), true, false),
-        };
+        var answers = store.QuestionAnswers().Count;
+        var made = store.CustomExercises().Count;
+        var chats = store.ChatSessions().Count;
+        var registered = store.Labs().Count;
+        var logged = store.Measure("jobs").Rows;
+        var lessons = LessonTables.Sum(t => store.Measure(t).Rows);
+        var caseBytes = Size(CaseFiles);
+        var ai = store.Measure("settings", "key", new HashSet<string> { "ai" });
+        var preferences = PreferenceKeys();
+        var restored = store.RemovedExercises().Count;
 
-        var warnings = new List<string>();
-        var onVm = all.Where(a => a.LabId is not null && (a.Status is "active" or "paused" || a.SaveName.Length > 0)).ToArray();
-        if (onVm.Length > 0)
-            warnings.Add($"{Count(onVm.Length, "problem is", "problems are")} open or saved on a VM " +
-                         $"({string.Join(", ", onVm.Select(a => library.Find(a.ExerciseId)?.Title ?? a.ExerciseId).Distinct())}). " +
-                         "They stay on the VM and VeyraLabs forgets them. Restore the VM from its snapshot to clean it.");
-        if (store.Labs().Count > 0)
-            warnings.Add("Your VMs, their snapshots and your AI models are not deleted. VeyraLabs only forgets the VMs.");
+        DataPart[] parts =
+        [
+            Attempted("problems", "Problem history", "attempt", "attempts", "Scores, XP, hints, tutor chats and saved simulated servers.", all),
+            Attempted("projects", "Project history", "attempt", "attempts", "Your scores and progress on projects.", all),
+            Attempted("investigations", "Investigations and SOC shifts", "attempt", "attempts", "Answers, scores and the generated logs.", all, caseBytes),
+            Tabled("questions", Work, "Questions", Count(answers, "answer"), "Answers, the review schedule and questions your model wrote.", answers, QuestionTables),
+            Tabled("lessons", Work, "Lessons", Count(lessons, "knowledge check"), "Your results on lesson checks.", lessons, LessonTables),
+            Tabled("create", Work, "Create chats", Count(chats, "session"), "The conversations and attached pictures. Problems you added from them stay.", chats, "chat_sessions", "chat_messages"),
+            Tabled("made", Work, "Problems and projects you made", Count(made, "item"), "Ones you keep history for are only hidden, so History still reads.", made, "custom_exercises"),
+            new("preferences", Setup, "Appearance and preferences", "Theme, layout, VM options",
+                restored > 0 ? $"Back to defaults, and {Count(restored, "deleted built-in problem")} come back." : "Back to defaults.",
+                store.Measure("settings", "key", preferences).Bytes + Size(VmSettings), preferences.Count == 0 && restored == 0 && Size(VmSettings) == 0),
+            new("ai", Setup, "AI settings and API key", ai.Rows == 0 ? "Not set" : "Server, model and key", "The models themselves are not touched.", ai.Bytes, ai.Rows == 0),
+            new("labs", Setup, "Lab VM registrations", Count(registered, "VM"), "VeyraLabs forgets the VMs. The VMs and their snapshots are not deleted.", store.Measure("labs").Bytes, registered == 0),
+            Tabled("activity", Setup, "Activity log", Count(logged, "entry", "entries"), "The list of what ran in the background.", logged, "jobs"),
+            new("image", Files, "Downloaded Ubuntu image", Image.Any() ? "Downloaded" : "Not downloaded", "Creating a VM automatically downloads it again.", Size(Image), !Image.Any()),
+            new("key", Files, "Lab SSH key", Key.Any() ? "Present" : "Not made", "", Size(Key), !Key.Any(),
+                Key.Any() ? "Without the key VeyraLabs cannot sign in to VMs set up with it. Their setup would have to be run again." : ""),
+        ];
 
-        return new(folder, [.. parts], [.. warnings], Blocker(all), Phrase);
+        return new(folder, parts, Blocker(all), Phrase);
     }
+
+    // Everything in settings apart from the AI server, which is its own part, and the summary made from history.
+    private HashSet<string> PreferenceKeys() => store.Keys("settings", "key").Where(k => k is not ("ai" or "skill-summary")).ToHashSet();
 
     private string Blocker(List<AttemptRecord> all)
     {
@@ -100,26 +144,74 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
         await _gate.WaitAsync();
         try
         {
-            if (Blocker(store.Attempts()) is { Length: > 0 } blocker) throw new LabException(blocker, 409);
+            var summary = Summary();
+            var chosen = (request.Parts ?? []).ToHashSet();
+            if (chosen.Count == 0 || chosen.Except(summary.Parts.Select(p => p.Id)).Any()) throw new LabException("Choose what to delete.");
+            if (summary.Blocker.Length > 0) throw new LabException(summary.Blocker, 409);
 
-            var files = Investigations.Concat(VmSettings)
-                .Concat(request.Image ? Image : [])
-                .Concat(request.Key ? Key : []).ToArray();
             var failed = new List<string>();
+            var files = new List<string>();
+            if (chosen.Contains("investigations")) files.AddRange(CaseFiles);
+            if (chosen.Contains("preferences")) files.AddRange(VmSettings);
+            if (chosen.Contains("image")) files.AddRange(Image);
+            if (chosen.Contains("key")) files.AddRange(Key);
             foreach (var file in files)
             {
                 try { File.Delete(file); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { failed.Add(Path.GetFileName(file)); }
             }
 
-            store.ClearAll();
-            attempts.Forget();
-            cases.Forget();
-            library.ForgetSaved();
+            DeleteRows(chosen);
 
             return failed.Count == 0 ? Summary()
-                : throw new LabException($"Your history and settings are deleted, but these files are in use and remain: {string.Join(", ", failed)}.", 500);
+                : throw new LabException($"The rest is deleted, but these files are in use and remain: {string.Join(", ", failed)}.", 500);
         }
         finally { _gate.Release(); }
+    }
+
+    private void DeleteRows(HashSet<string> chosen)
+    {
+        // Sorted into parts before anything goes, because the sorting reads the exercises.
+        var ids = store.Attempts().Where(a => chosen.Contains(Kind(a))).Select(a => a.Id).ToHashSet();
+        foreach (var table in AttemptTables) store.DeleteRows(table, "attempt_id", ids);
+        store.DeleteRows("attempts", "id", ids);
+        attempts.Forget(ids);
+        if (chosen.Contains("investigations")) cases.Forget();
+
+        if (chosen.Contains("questions")) foreach (var table in QuestionTables) store.DeleteRows(table);
+        if (chosen.Contains("lessons")) foreach (var table in LessonTables) store.DeleteRows(table);
+        if (chosen.Contains("create")) store.DeleteChatSessions();
+        if (chosen.Contains("made")) DeleteMade();
+        if (chosen.Contains("preferences"))
+        {
+            store.DeleteRows("settings", "key", PreferenceKeys());
+            foreach (var id in store.RemovedExercises()) if (!library.IsCustom(id)) library.SetHidden(id, false);
+            store.DeleteRows("removed_exercises");
+        }
+        if (chosen.Contains("ai")) store.DeleteRows("settings", "key", ["ai"]);
+        if (chosen.Contains("labs")) store.DeleteRows("labs");
+        if (chosen.Contains("activity")) store.DeleteRows("jobs");
+        // It describes the history, so it goes whenever any of the history does.
+        if (chosen.Overlaps(["problems", "projects", "investigations", "questions", "lessons"]))
+            store.DeleteRows("settings", "key", ["skill-summary"]);
+        store.Compact();
+    }
+
+    private void DeleteMade()
+    {
+        var used = store.Attempts().Select(a => a.ExerciseId).ToHashSet();
+        foreach (var id in store.Keys("custom_exercises", "id"))
+        {
+            if (used.Contains(id))
+            {
+                store.HideCustomExercise(id, true);
+                library.SetHidden(id, true);
+            }
+            else
+            {
+                store.DeleteRows("custom_exercises", "id", [id]);
+                library.Forget(id);
+            }
+        }
     }
 }

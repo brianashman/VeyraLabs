@@ -14,8 +14,13 @@ public sealed class ClearDataTests
         return file;
     }
 
+    private static Task<HttpResponseMessage> Clear(HttpClient client, string phrase, params string[] parts) =>
+        client.PostAsJsonAsync("/api/data/clear", new { phrase, parts });
+
+    private static async Task<DataSummary> Summary(HttpClient client) => (await client.GetFromJsonAsync<DataSummary>("/api/data"))!;
+
     [Fact]
-    public async Task Clearing_needs_the_phrase_and_deletes_only_what_the_app_wrote()
+    public async Task Clearing_needs_the_phrase_and_deletes_only_what_was_chosen_and_the_app_wrote()
     {
         using var app = new AppFactory();
         var client = app.CreateClient();
@@ -26,17 +31,40 @@ public sealed class ClearDataTests
         var key = Write(app, "ssh", "veyralabs_ed25519");
         await client.PostAsync("/api/studio/sessions", null);
 
-        var refused = await client.PostAsJsonAsync("/api/data/clear", new { phrase = "yes", image = true, key = true });
-        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Clear(client, "yes", "image")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Clear(client, DataCleaner.Phrase)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Clear(client, DataCleaner.Phrase, "holiday.txt")).StatusCode);
         Assert.True(File.Exists(caseFile) && File.Exists(image));
 
-        var cleared = await client.PostAsJsonAsync("/api/data/clear", new { phrase = DataCleaner.Phrase, image = true, key = false });
-        Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Clear(client, DataCleaner.Phrase, "image", "investigations")).StatusCode);
 
         Assert.False(File.Exists(caseFile));
         Assert.False(File.Exists(image));
-        Assert.True(File.Exists(key), "The SSH key stays unless asked for.");
-        Assert.True(File.Exists(notMine) && File.Exists(other));
-        Assert.Equal("[]", await client.GetStringAsync("/api/studio/sessions"));
+        Assert.True(File.Exists(key) && File.Exists(notMine) && File.Exists(other));
+        Assert.NotEqual("[]", await client.GetStringAsync("/api/studio/sessions"));
+    }
+
+    [Fact]
+    public async Task Each_kind_of_history_goes_without_the_others()
+    {
+        using var app = new AppFactory();
+        var client = app.CreateClient();
+        foreach (var exercise in new[] { "inventory-offline", "project-team-folder" })
+            Assert.True((await client.PostAsJsonAsync("/api/attempts", new { exerciseId = exercise })).IsSuccessStatusCode);
+        await client.PostAsync("/api/studio/sessions", null);
+        int Attempts(DataSummary s, string id) => int.Parse(s.Parts.Single(p => p.Id == id).Items.Split(' ')[0]);
+
+        var before = await Summary(client);
+        Assert.Equal((1, 1), (Attempts(before, "problems"), Attempts(before, "projects")));
+        Assert.True(before.Parts.Single(p => p.Id == "problems").Bytes > 0);
+
+        Assert.Equal(HttpStatusCode.OK, (await Clear(client, DataCleaner.Phrase, "problems")).StatusCode);
+
+        var after = await Summary(client);
+        Assert.Equal((0, 1), (Attempts(after, "problems"), Attempts(after, "projects")));
+        Assert.False(after.Parts.Single(p => p.Id == "create").Empty);
+
+        Assert.Equal(HttpStatusCode.OK, (await Clear(client, DataCleaner.Phrase, [.. after.Parts.Select(p => p.Id)])).StatusCode);
+        Assert.All((await Summary(client)).Parts.Where(p => p.Id != "activity"), p => Assert.True(p.Empty, p.Id));
     }
 }
