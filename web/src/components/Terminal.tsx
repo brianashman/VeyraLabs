@@ -129,7 +129,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
           </Button>
         )}
       </div>
-      <div className="min-h-0 flex-1 p-2">
+      <div className="min-h-0 flex-1 p-2 pb-[calc(0.5rem+var(--partner-lift,0px))]">
         <div ref={host} className="h-full w-full" />
       </div>
     </div>

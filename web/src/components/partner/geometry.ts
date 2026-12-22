@@ -6,12 +6,13 @@ export type Layout = { shape: 'dock' | 'float'; dockWidth: number; float: Box }
 type Rect = { left: number; top: number; width: number; height: number }
 
 export const DOCK_LIMITS = { min: 320, max: 640 }
-export const TAB_WIDTH = 26
-const TAB_HEIGHT = 132
+/** The spine that runs up the margin while the panel opens and closes. */
+export const SPINE_WIDTH = 26
+const TAB = { width: 144, height: 40, up: 16 }
 const KEY = 'veyralabs.partner'
 
-// Without the scrollbar, so a docked panel sits beside it rather than over it.
-const viewport = () => ({ width: document.documentElement.clientWidth, height: window.innerHeight })
+// Without the scroll bar, so nothing here sits underneath it.
+export const viewport = () => ({ width: document.documentElement.clientWidth, height: window.innerHeight })
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), Math.max(low, high))
 
 export function clampFloat(box: Box): Box {
@@ -37,12 +38,14 @@ export function rectFor(mode: Mode, layout: Layout): Rect {
   if (mode === 'closed') {
     // On a phone a full tab would lie over the text, so it is a small square near the thumb.
     if (view.width < 640) return { left: view.width - 40, top: view.height - 128, width: 40, height: 44 }
-    return { left: view.width - TAB_WIDTH, top: Math.round(view.height * 0.34), width: TAB_WIDTH, height: TAB_HEIGHT }
+    return { left: view.width - TAB.width - TAB.up, top: view.height - TAB.height - TAB.up, width: TAB.width, height: TAB.height }
   }
   if (mode === 'dock') {
     // A narrow screen has no room beside the work, so the panel covers it.
     const width = view.width < 640 ? view.width : Math.min(layout.dockWidth, view.width)
-    return { left: view.width - width, top: 0, width, height: view.height }
+    // Below the top bar while it is in view, so the bar keeps its full width and nothing in it is covered.
+    const top = view.width < 640 ? 0 : Math.max(0, document.getElementById('masthead')?.getBoundingClientRect().bottom ?? 0)
+    return { left: view.width - width, top, width, height: view.height - top }
   }
   const { x, y, width, height } = clampFloat(layout.float)
   return { left: x, top: y, width, height }
@@ -51,14 +54,16 @@ export function rectFor(mode: Mode, layout: Layout): Rect {
 /** How much of the window's width the page leaves free for the partner. */
 export function pageSpace(mode: Mode, layout: Layout) {
   const width = viewport().width
-  if (width < 640) return 0
   // Beside the work only where both still fit; otherwise the panel lies over the page.
-  return mode === 'dock' && width >= 1100 ? layout.dockWidth : TAB_WIDTH
+  return mode === 'dock' && width >= 1100 ? layout.dockWidth : 0
 }
 
 const px = (r: Rect) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` })
 const gather = 'cubic-bezier(0.55, 0, 0.3, 1)'
 const settle = 'cubic-bezier(0.16, 1, 0.3, 1)'
+
+/** How far corner buttons and notices move up to stay clear of the closed tab. A phone's tab already sits above them. */
+export const cornerLift = (mode: Mode) => mode === 'closed' && viewport().width >= 640 ? TAB.height + 8 : 0
 
 /**
  * From the tab, a spine first runs the height of the margin and then opens like a page. Between panel and window
@@ -66,8 +71,8 @@ const settle = 'cubic-bezier(0.16, 1, 0.3, 1)'
  */
 export function morph(element: HTMLElement, from: Rect, to: Rect, was: Mode, becomes: Mode) {
   let middle: Rect & { offset: number }
-  if (was === 'closed') middle = { left: from.left, top: to.top, width: TAB_WIDTH, height: to.height, offset: 0.34 }
-  else if (becomes === 'closed') middle = { left: to.left, top: from.top, width: TAB_WIDTH, height: from.height, offset: 0.62 }
+  if (was === 'closed') middle = { left: from.left + from.width - SPINE_WIDTH, top: to.top, width: SPINE_WIDTH, height: to.height, offset: 0.34 }
+  else if (becomes === 'closed') middle = { left: to.left + to.width - SPINE_WIDTH, top: from.top, width: SPINE_WIDTH, height: from.height, offset: 0.62 }
   else {
     const mix = (a: number, b: number) => (a + b) / 2
     const width = Math.min(from.width, to.width) * 0.94

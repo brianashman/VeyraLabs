@@ -1,15 +1,20 @@
 import { MessageCircleQuestion, PanelRight, PictureInPicture2, X } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { useLocation } from 'react-router'
+import { Hint } from '../disclosure'
+import { Button } from '../ui'
 import { onTerminalSelection, pickedText, type Picked } from '../../lib/labContext'
 import { usePrefs } from '../../lib/prefs'
-import { morph, rectFor, saveLayout, loadLayout, pageSpace, clampFloat, DOCK_LIMITS, type Mode, type Layout } from './geometry'
+import { morph, rectFor, saveLayout, loadLayout, pageSpace, clampFloat, DOCK_LIMITS, type Mode, type Layout, cornerLift, viewport } from './geometry'
 import './partner.css'
 
 // The chat and its library are downloaded the first time the partner is opened.
 const PartnerChat = lazy(() => import('./PartnerChat'))
 
 export type Explain = { id: number; text: string }
+
+const TIP = 'veyralabs.partner.tip'
+const HIGHLIGHTING = 'Highlight text on a page or in the terminal and choose Ask about this. It goes into your message, and nothing is sent until you press send.'
 
 const pages: Record<string, string> = { '': 'today', problems: 'problems', create: 'create', skills: 'skills', history: 'history', settings: 'settings' }
 
@@ -37,11 +42,15 @@ export default function LabPartner() {
   const instant = useRef(false)
   // A selection already asked about is not offered again while it stays selected.
   const asked = useRef('')
+  // The window width the surface was last placed for.
+  const placedFor = useRef(0)
+  const [tip, setTip] = useState(() => localStorage.getItem(TIP) !== 'seen')
 
   const still = () => prefs.reduceMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   const place = useCallback((next: Mode, at: Layout) => {
     const element = surface.current!
+    placedFor.current = viewport().width
     const rect = rectFor(next, at)
     Object.assign(element.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` })
     // The body keeps its final size while the surface opens around it, so no text is re-wrapped mid-way.
@@ -51,7 +60,10 @@ export default function LabPartner() {
     }
   }, [])
 
-  const reserve = (space: number) => document.documentElement.style.setProperty('--partner-space', `${space}px`)
+  const reserve = (next: Mode, at: Layout) => {
+    document.documentElement.style.setProperty('--partner-space', `${pageSpace(next, at)}px`)
+    document.documentElement.style.setProperty('--partner-lift', `${cornerLift(next)}px`)
+  }
 
   useLayoutEffect(() => {
     const element = surface.current!
@@ -63,18 +75,18 @@ export default function LabPartner() {
     place(mode, layout)
     if (from === mode || instant.current || still()) {
       instant.current = false
-      reserve(pageSpace(mode, layout))
+      reserve(mode, layout)
       return
     }
     // The page gives up room only once the panel has arrived, and takes it back before the panel leaves,
     // so the terminal is re-measured once and never during the movement.
-    if (mode !== 'dock') reserve(pageSpace(mode, layout))
+    if (mode !== 'dock') reserve(mode, layout)
     element.dataset.moving = ''
     const moving = morph(element, start, rectFor(mode, layout), from, mode)
     animation.current = moving
     moving.finished.then(() => {
       delete element.dataset.moving
-      reserve(pageSpace(mode, layout))
+      reserve(mode, layout)
     }, () => {})
     // Only a change of shape animates; dragging and resizing place the surface themselves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -83,13 +95,23 @@ export default function LabPartner() {
   useEffect(() => {
     const fit = () => {
       place(shown.current, layout)
-      reserve(pageSpace(shown.current, layout))
+      reserve(shown.current, layout)
     }
     window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
+    // The docked panel starts under the top bar, so it grows as the bar scrolls away.
+    const scrolled = () => { if (shown.current === 'dock' && !surface.current!.hasAttribute('data-moving')) place('dock', layout) }
+    window.addEventListener('scroll', scrolled, { passive: true })
+    // A scroll bar arriving once a page has loaded narrows the window without a resize event.
+    const narrowed = new ResizeObserver(() => { if (viewport().width !== placedFor.current) fit() })
+    narrowed.observe(document.documentElement)
+    return () => {
+      window.removeEventListener('resize', fit)
+      window.removeEventListener('scroll', scrolled)
+      narrowed.disconnect()
+    }
   }, [layout, place])
 
-  useEffect(() => () => void document.documentElement.style.removeProperty('--partner-space'), [])
+  useEffect(() => () => ['--partner-space', '--partner-lift'].forEach((name) => document.documentElement.style.removeProperty(name)), [])
 
   const focusInside = () => surface.current?.querySelector<HTMLElement>('textarea')?.focus({ preventScroll: true })
 
@@ -156,8 +178,14 @@ export default function LabPartner() {
   }, [])
   useEffect(() => setPicked(null), [pathname])
 
+  const dismissTip = () => {
+    localStorage.setItem(TIP, 'seen')
+    setTip(false)
+  }
+
   const explainPicked = () => {
     if (!picked) return
+    dismissTip()
     asked.current = picked.text
     setExplain({ id: Date.now(), text: picked.text })
     setPicked(null)
@@ -220,7 +248,7 @@ export default function LabPartner() {
       grip.removeEventListener('pointermove', move)
       grip.removeEventListener('lostpointercapture', up)
       update(next)
-      reserve(pageSpace(shown.current, next))
+      reserve(shown.current, next)
     }
     grip.addEventListener('pointermove', move)
     grip.addEventListener('lostpointercapture', up)
@@ -235,7 +263,7 @@ export default function LabPartner() {
     const next = resized(box.width + (mode === 'dock' ? -step[0] : step[0]), box.height + step[1])
     update(next)
     place(mode, next)
-    reserve(pageSpace(mode, next))
+    reserve(mode, next)
   }
 
   const isOpen = mode !== 'closed'
@@ -245,8 +273,15 @@ export default function LabPartner() {
       {!isOpen && picked && picked.x >= 0 && (
         <button type="button" className="partner-chip pop" onPointerDown={(e) => e.preventDefault()} onClick={explainPicked}
           style={{ left: Math.min(picked.x, window.innerWidth - 170), top: Math.min(picked.y + 8, window.innerHeight - 44) }}>
-          <MessageCircleQuestion size={15} aria-hidden /> Explain this
+          <MessageCircleQuestion size={15} aria-hidden /> Ask about this
         </button>
+      )}
+      {/* Shown until dismissed, and kept off the exercise screens so it never lies over the terminal. */}
+      {!isOpen && tip && first !== 'attempts' && first !== 'sandbox' && (
+        <div className="partner-tip appear" role="note">
+          <p><b>Tip:</b> {HIGHLIGHTING}</p>
+          <Button size="sm" variant="secondary" className="mt-2" onClick={dismissTip}>Got it</Button>
+        </div>
       )}
       <aside ref={surface} className="partner" data-mode={mode} aria-label="Lab partner" data-lenis-prevent
         onKeyDown={(e) => { if (e.key === 'Escape' && isOpen) close() }}>
@@ -256,7 +291,7 @@ export default function LabPartner() {
         </button>
         <div className="partner-body" inert={!isOpen}>
           <header className="partner-bar partner-row" style={{ '--row': 0 } as React.CSSProperties} onPointerDown={drag}>
-            <h2 className="mr-auto font-serif text-lg font-semibold">Lab partner</h2>
+            <h2 className="mr-auto font-serif text-lg font-semibold">Lab partner<Hint about="highlighting">{HIGHLIGHTING}</Hint></h2>
             {mode === 'float'
               ? <button type="button" className="partner-icon" aria-label="Dock to the side" title="Dock to the side" onClick={() => reshape('dock')}><PanelRight size={17} aria-hidden /></button>
               : <button type="button" className="partner-icon" aria-label="Open as a window" title="Open as a window" onClick={() => reshape('float')}><PictureInPicture2 size={17} aria-hidden /></button>}

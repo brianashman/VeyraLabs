@@ -105,14 +105,17 @@ needed for Today from 1033 KB to 409 KB (before compression).
 
 ## The lab partner
 
-One surface in three shapes: a tab in the right margin, a panel docked beside the work, and a window that can be put
+One surface in three shapes: a labelled button floating in the bottom right corner (it takes no layout width; terminals keep their last line above it), a panel docked beside the work, and a window that can be put
 anywhere. It changes shape in place. Opening runs a spine up the margin and then unrolls it like a page; between
 panel and window it lifts, draws in and lands. Only that one element changes size, with the Web Animations API; the
-page makes room once, after the movement, so the terminal is never re-measured mid-way. Reduced motion changes shape
+page under the top bar makes room once, after the movement, so the terminal is never re-measured mid-way. Reduced motion changes shape
 at once.
 
 It knows the app by looking up only what a question is about (past attempts through the shared problem search, progress, problems, VMs, activity, settings and the short
 guide in `Ai/Guide.md`), and each answer lists what was looked up. Change the guide when the interface changes.
+
+Highlighted text, from the page or the terminal, is offered as **Ask about this**, which only puts it in the message box,
+after anything already typed. A tip says so until dismissed (never over an exercise), and the **?** beside the panel's title repeats it.
 
 It runs only when asked, and the line under its title says what it is reading, with a switch for each part. While a
 problem is open it is not given the root cause, checks or unseen hints. **Ctrl+J** opens it and **Esc** closes it.
