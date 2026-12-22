@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -50,7 +51,10 @@ public sealed partial class DefinitionJson : JsonSerializerContext;
 
 public sealed partial class ExerciseLibrary
 {
-    private readonly Dictionary<string, ExerciseDefinition> _byId = [];
+    private readonly ConcurrentDictionary<string, ExerciseDefinition> _byId = [];
+    // Made exercises the learner removed: kept so that history still reads, but no longer offered.
+    private readonly ConcurrentDictionary<string, bool> _hidden = [];
+    private readonly ConcurrentDictionary<string, bool> _custom = [];
 
     public ExerciseLibrary() : this(ReadEmbedded()) { }
 
@@ -61,11 +65,29 @@ public sealed partial class ExerciseLibrary
             var def = JsonSerializer.Deserialize(json, DefinitionJson.Default.ExerciseDefinition)
                       ?? throw new InvalidDataException("Empty exercise definition.");
             Validate(def);
-            _byId.Add(def.Id, def);
+            if (!_byId.TryAdd(def.Id, def)) throw new InvalidDataException($"Exercise '{def.Id}' is defined twice.");
         }
     }
 
-    public IReadOnlyCollection<ExerciseDefinition> All => _byId.Values.OrderBy(d => d.Difficulty).ThenBy(d => d.Id).ToArray();
+    public IReadOnlyCollection<ExerciseDefinition> All => _byId.Values.Where(d => !_hidden.ContainsKey(d.Id))
+        .OrderBy(d => d.Difficulty).ThenBy(d => d.Id).ToArray();
+
+    public bool IsCustom(string id) => _custom.ContainsKey(id);
+
+    /// <summary>Adds an exercise made in the studio. It passes the same catalog checks as a built-in one.</summary>
+    public void AddCustom(ExerciseDefinition def, bool hidden = false)
+    {
+        Validate(def);
+        _byId[def.Id] = def;
+        _custom[def.Id] = true;
+        SetHidden(def.Id, hidden);
+    }
+
+    public void SetHidden(string id, bool hidden)
+    {
+        if (hidden) _hidden[id] = true;
+        else _hidden.TryRemove(id, out _);
+    }
 
     public ExerciseDefinition? Find(string id) => _byId.GetValueOrDefault(id);
 

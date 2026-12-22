@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import AttemptDetails from '../components/AttemptDetails'
 import RestoreButton from '../components/RestoreButton'
 import SaveControls from '../components/SaveControls'
 import { Difficulty, Loading, Page, Section, cn } from '../components/ui'
@@ -44,6 +45,7 @@ export default function HistoryPage() {
                     <span className="text-muted">This does not count against your skills or XP.</span>
                   </p>
                 )}
+                <AttemptDetails attempt={a} />
               </li>
             ))}
           </ul>

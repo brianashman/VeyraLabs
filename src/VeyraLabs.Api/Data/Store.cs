@@ -38,6 +38,9 @@ public sealed record AttemptRecord
     public bool SavedRunning { get; init; }
 }
 
+/// <summary>Something done on an attempt and what came of it, for the History page.</summary>
+public sealed record AttemptEvent(DateTimeOffset At, string Action, string Result, bool Failed);
+
 public sealed record HintRecord(string AttemptId, int Level, DateTimeOffset RequestedAt);
 
 /// <summary>SQLite persistence. Hand-written SQL keeps it small and Native AOT friendly.</summary>
@@ -77,6 +80,10 @@ public sealed class Store
                 ALTER TABLE attempts ADD COLUMN saved_running INTEGER NOT NULL DEFAULT 0;
                 """);
         Execute("CREATE TABLE IF NOT EXISTS sim_states(attempt_id TEXT PRIMARY KEY, json TEXT NOT NULL)");
+        Execute("""
+            CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, attempt_id TEXT NOT NULL,
+                at TEXT NOT NULL, action TEXT NOT NULL, result TEXT NOT NULL, failed INTEGER NOT NULL)
+            """);
     }
 
     public void SaveAttempt(AttemptRecord a) => Execute("""
@@ -94,6 +101,13 @@ public sealed class Store
 
     /// <summary>Oldest first, which is the order proficiency is computed in.</summary>
     public List<AttemptRecord> Attempts() => Query("SELECT * FROM attempts ORDER BY started_at", ReadAttempt);
+
+    public void AddEvent(string attemptId, string action, string result, bool failed = false) => Execute(
+        "INSERT INTO events(attempt_id, at, action, result, failed) VALUES($a,$t,$n,$r,$f)",
+        ("$a", attemptId), ("$t", Text(DateTimeOffset.UtcNow)), ("$n", action), ("$r", result), ("$f", failed));
+
+    public AttemptEvent[] Events(string attemptId) => Query("SELECT at, action, result, failed FROM events WHERE attempt_id=$a ORDER BY seq",
+        r => new AttemptEvent(Time(r.GetString(0)), r.GetString(1), r.GetString(2), r.GetBoolean(3)), ("$a", attemptId)).ToArray();
 
     public void SaveHint(HintRecord hint) => Execute("INSERT OR IGNORE INTO hints VALUES($a,$l,$t)",
         ("$a", hint.AttemptId), ("$l", hint.Level), ("$t", Text(hint.RequestedAt)));
