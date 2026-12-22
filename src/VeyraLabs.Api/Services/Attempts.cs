@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Labs;
@@ -18,7 +19,7 @@ public sealed record Debrief(ScoreCard Card, string RootCause, string[] Learning
 
 public sealed record AttemptView(string Id, string ExerciseId, string Title, int Difficulty, string Ticket, int Seed,
     string Environment, string? LabId, string Status, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, string Hypothesis,
-    string Explanation, HintView[] Hints, int HintCount, bool EnvironmentAvailable, bool NeedsRestore, Debrief? Debrief);
+    string Explanation, HintView[] Hints, int HintCount, bool EnvironmentAvailable, bool NeedsRestore, Debrief? Debrief, Review? Review, TutorMessage[] Tutor);
 
 /// <summary>The lifecycle of one exercise attempt: prepare, investigate, hint, submit, restore.</summary>
 public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareLabs vmware)
@@ -242,6 +243,6 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         return new AttemptView(a.Id, a.ExerciseId, exercise?.Title ?? a.ExerciseId, exercise?.Difficulty ?? 1, exercise?.Ticket ?? "", a.Seed,
             a.LabId is null ? "Simulated" : lab?.Name ?? "Removed VM", a.LabId, a.Status, a.StartedAt, a.EndedAt, a.Hypothesis, a.Explanation,
             hints, exercise?.Hints.Length ?? 0, Available(a), a.NeedsRestore,
-            a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief));
+            a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief), store.FindReview(a.Id), store.TutorMessages(a.Id));
     }
 }

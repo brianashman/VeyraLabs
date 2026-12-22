@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json.Serialization;
 using VeyraLabs.Api;
+using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Labs.Vmware;
@@ -21,6 +22,9 @@ builder.Services.AddSingleton<ISshConnector, SshConnector>();
 builder.Services.AddSingleton(p => new VmwareLabs(p.GetRequiredService<IVmrun>(), p.GetRequiredService<ISshConnector>(),
     p.GetRequiredService<Store>(), HostOnlyNetwork.Contains));
 builder.Services.AddSingleton<AttemptService>();
+builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<AiClient>();
+builder.Services.AddSingleton<Tutor>();
 builder.Services.AddSingleton<TerminalRegistry>();
 
 var app = builder.Build();
@@ -107,6 +111,48 @@ api.MapDelete("/labs/{id}", (string id, Store store) =>
     return Results.NoContent();
 });
 
+// The API key is write-only: it is never sent back to the browser, or to a different server than it was saved for.
+static AiSettings Merge(AiRequest r, AiSettings saved)
+{
+    var next = new AiSettings(r.Endpoint, r.Model, r.Temperature, r.MaxTokens, r.TimeoutSeconds, r.ApiKey ?? "").Validated();
+    var sameServer = new Uri(next.Endpoint).GetLeftPart(UriPartial.Authority) == new Uri(saved.Endpoint).GetLeftPart(UriPartial.Authority);
+    return r.ApiKey is null && sameServer ? next with { ApiKey = saved.ApiKey } : next;
+}
+static AiView Show(AiSettings s) => new(s.Endpoint, s.Model, s.Temperature, s.MaxTokens, s.TimeoutSeconds, s.ApiKey.Length > 0);
+
+api.MapGet("/ai/settings", (Store store) => Show(store.AiSettings()));
+api.MapPut("/ai/settings", (AiRequest r, Store store) =>
+{
+    var next = Merge(r, store.AiSettings());
+    store.SaveAiSettings(next);
+    return Show(next);
+});
+api.MapPost("/ai/test", async (AiRequest r, Store store, AiClient ai, CancellationToken cancel) =>
+    new AiModels(await ai.ListModelsAsync(Merge(r, store.AiSettings()), cancel)));
+
+api.MapPost("/attempts/{id}/review", (string id, Tutor tutor, CancellationToken cancel) => tutor.ReviewAsync(id, cancel));
+api.MapPost("/attempts/{id}/chat", async (string id, TextRequest r, Tutor tutor, HttpContext context) =>
+{
+    var cancel = context.RequestAborted;
+    await using var reply = tutor.ChatAsync(id, r.Text, cancel).GetAsyncEnumerator(cancel);
+    // Wait for the first words before answering, so failures still arrive as ordinary errors.
+    var more = await reply.MoveNextAsync();
+    context.Response.ContentType = "text/plain; charset=utf-8";
+    try
+    {
+        while (more)
+        {
+            await context.Response.WriteAsync(reply.Current, cancel);
+            await context.Response.Body.FlushAsync(cancel);
+            more = await reply.MoveNextAsync();
+        }
+    }
+    catch (Exception e) when (e is LabException or IOException or HttpRequestException or OperationCanceledException)
+    {
+        context.Abort(); // the browser sees a broken stream, not a silently shortened answer
+    }
+});
+
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapFallbackToFile("index.html");
 app.Run();
@@ -119,6 +165,9 @@ namespace VeyraLabs.Api
     public sealed record ConfirmRequest(bool Confirmed);
     public sealed record InspectRequest(string VmxPath);
     public sealed record InspectResponse(string DisplayName, bool Safe, VmFinding[] Findings, string[] Snapshots);
+    public sealed record AiRequest(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, string? ApiKey = null);
+    public sealed record AiView(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, bool HasApiKey);
+    public sealed record AiModels(string[] Models);
     public sealed record RegisterRequest(string Name, string VmxPath, string Host, int Port, string User, string? KeyPath = null);
     public sealed record SystemStatus(bool VmrunFound, bool KeyExists, string KeyPath, string PublicKey, string DataDirectory, string SnapshotName);
 
@@ -137,6 +186,12 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(AttemptView))]
     [JsonSerializable(typeof(AttemptView[]))]
     [JsonSerializable(typeof(Debrief))]
+    [JsonSerializable(typeof(AiSettings))]
+    [JsonSerializable(typeof(AiRequest))]
+    [JsonSerializable(typeof(AiView))]
+    [JsonSerializable(typeof(AiModels))]
+    [JsonSerializable(typeof(Review))]
+    [JsonSerializable(typeof(TutorMessage[]))]
     [JsonSerializable(typeof(string))]
     [JsonSerializable(typeof(int))]
     [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
