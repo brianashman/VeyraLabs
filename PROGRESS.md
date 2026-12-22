@@ -53,6 +53,12 @@ operations (`set_config_value`, `set_program_access`), has not been run on a rea
 - `start.ps1` builds and serves the app; the safety check reads a real `.vmx` file and rejects a bridged adapter
 - Generated preparation scripts and the VM setup script pass `bash -n`
 
+## Containers (2026-12-22)
+
+On the real VM: three problems open at once, terminal inside a container, repair and submit, scoring
+after a container reboot, start over and stop. Not run there: a VM restart with problems open, and a
+made (AI) exercise.
+
 ## Not verified
 
 - On a real VM, registration, a baseline snapshot and exercise preparation have worked. Submission,

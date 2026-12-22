@@ -8,7 +8,7 @@ export type Attempt = {
   environment: string; labId: string | null; status: 'preparing' | 'active' | 'paused' | 'completed' | 'abandoned' | 'failed'
   startedAt: string; endedAt: string | null; hypothesis: string; explanation: string
   hints: { level: number; text: string; requestedAt: string }[]; hintCount: number
-  environmentAvailable: boolean; needsRestore: boolean; debrief: Debrief | null
+  environmentAvailable: boolean; needsRestore: boolean; boxed: boolean; debrief: Debrief | null
   review: Review | null; tutor: { role: string; content: string }[]; failure: string; savedAt: string | null
   events: { at: string; action: string; result: string; failed: boolean }[]
   skillChanges: { skill: string; before: number; after: number }[]

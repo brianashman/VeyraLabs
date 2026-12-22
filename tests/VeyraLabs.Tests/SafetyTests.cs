@@ -118,6 +118,22 @@ public sealed class VmSafetyTests : IDisposable
     }
 
     [Fact]
+    public async Task A_container_problem_is_set_up_inside_its_container_on_the_verified_vm()
+    {
+        var lab = await Register();
+        _ssh.Commands.Clear();
+        await _labs.DeployBoxAsync(lab, "box-abc123", Exercise(), CancellationToken.None);
+        Assert.Contains("sudo -n bash -s -- up box-abc123", _ssh.Commands);
+        Assert.Equal(3, _ssh.Commands.Count(c => c == VmwareLabs.InBox("box-abc123")));
+        Assert.DoesNotContain("sudo -n bash -s", _ssh.Commands); // nothing is run on the VM itself
+
+        _ssh.MachineId = "other";
+        _ssh.Commands.Clear();
+        await Assert.ThrowsAsync<LabException>(() => _labs.DeployBoxAsync(lab, "box-abc123", Exercise(), CancellationToken.None));
+        Assert.DoesNotContain(_ssh.Commands, c => c.Contains("box-abc123"));
+    }
+
+    [Fact]
     public async Task Only_one_vm_task_runs_at_a_time()
     {
         var lab = await Register();

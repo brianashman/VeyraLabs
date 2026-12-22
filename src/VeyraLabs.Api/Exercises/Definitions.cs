@@ -21,6 +21,8 @@ public sealed record ExerciseDefinition
     public required string[] Skills { get; init; }
     public string[] Prerequisites { get; init; } = [];
     public int EstimatedMinutes { get; init; } = 15;
+    /// <summary>For faults a container cannot hold (boot, kernel, disks): the whole VM is used instead.</summary>
+    public bool WholeVm { get; init; }
     /// <summary>Parameter name to the values a seed may pick from.</summary>
     public Dictionary<string, string[]> Variables { get; init; } = [];
     public required StepSpec[] Operations { get; init; }

@@ -46,6 +46,13 @@ Needs VMware Workstation, the Windows OpenSSH client, and an **Ubuntu Server** V
 4. In Settings, pick the VM from the list (or give its `.vmx` path), check safety, **Detect** or type its IP address, and register.
 5. Create the baseline snapshot. VeyraLabs shuts the VM down for it and starts it again, because saving a running VM's memory can take many minutes.
 
+**Containers.** With the `systemd-container` package in the VM, each problem runs in its own
+`systemd-nspawn` container (`deploy/lab-box.sh`): its own files, services and loopback network on a
+shared copy of the VM's system. Several problems can be open at once, they save themselves, and the VM
+is not changed, so no restore is needed. The setup script installs the package. Without it, a problem
+uses the whole VM. Containers share the VM's kernel, so they are not a security boundary. Restoring the
+VM removes any open containers.
+
 VeyraLabs refuses bridged or NAT adapters and shared folders. Before every change it confirms the
 machine is the registered VM (SSH host key, network adapter address, machine id and a marker file),
 and it asks for your approval before preparing or restoring. Restore uses VMware snapshots, so it

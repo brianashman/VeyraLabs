@@ -24,6 +24,16 @@ export default function ProblemsPage() {
     setChosen(exercise)
     setSearch({}, { replace: true })
   }, [data, wanted, setSearch])
+  // Whether the chosen VM gives each problem its own container. Unknown (undefined) while it is being asked.
+  const [boxes, setBoxes] = useState<{ labId: string; on: boolean }>()
+  useEffect(() => {
+    if (!labId) return
+    let current = true
+    // A VM that cannot be asked is treated as having none, so starting still reports the real problem.
+    request<boolean>(`/api/labs/${labId}/boxes`).then((on) => current && setBoxes({ labId, on }), () => current && setBoxes({ labId, on: false }))
+    return () => { current = false }
+  }, [labId])
+  const boxed = boxes?.labId === labId ? boxes.on : undefined
   if (!data) return <Loading error={error} />
 
   const lab = labs?.find((l) => l.id === labId)
@@ -36,7 +46,7 @@ export default function ProblemsPage() {
     setBusy(true)
     setFailure('')
     try {
-      const attempt = await post<Attempt>('/api/attempts', { exerciseId: chosen!.id, labId: labId || null, confirmed: approved })
+      const attempt = await post<Attempt>('/api/attempts', { exerciseId: chosen!.id, labId: labId || null, confirmed: approved || !!boxed })
       navigate(`/attempts/${attempt.id}`)
     } catch (e) {
       setFailure((e as Error).message)
@@ -117,17 +127,24 @@ export default function ProblemsPage() {
               <Link to="/settings" className="link">register a lab VM</Link>.
             </p>
           )}
-          {lab && (
+          {lab && boxed === undefined && <p className="text-sm text-muted">Checking {lab.name}…</p>}
+          {lab && boxed && (
+            <p className="note text-sm [--note:var(--accent)]">
+              This problem gets its own container on <b>{lab.name}</b>, with its own files and services. Other problems can stay
+              open, it saves itself, and the VM and its snapshots are not changed.
+            </p>
+          )}
+          {lab && boxed === false && (
             <label className="note flex gap-3 text-sm [--note:var(--warn)]">
               <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} disabled={busy} />
               <span>
                 I approve changing <b>{lab.name}</b>. VeyraLabs will install a practice service and deliberately break it.
-                Restoring later reverts the whole VM to its <code>veyralab-baseline</code> snapshot.
+                Restoring later reverts the whole VM to its baseline snapshot.
               </span>
             </label>
           )}
           <Alert>{failure}</Alert>
-          <Button size="lg" className="w-full" onClick={start} disabled={busy || (!!lab && !approved)}>
+          <Button size="lg" className="w-full" onClick={start} disabled={busy || (!!lab && !boxed && !approved)}>
             {busy ? <><Loader2 size={18} className="animate-spin" /> Preparing the environment…</> : 'Start exercise'}
           </Button>
         </div>

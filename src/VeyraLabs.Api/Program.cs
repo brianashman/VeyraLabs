@@ -4,6 +4,7 @@ using VeyraLabs.Api;
 using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
+using VeyraLabs.Api.Labs.Provisioning;
 using VeyraLabs.Api.Labs.Simulated;
 using VeyraLabs.Api.Labs.Vmware;
 using VeyraLabs.Api.Services;
@@ -28,6 +29,7 @@ builder.Services.AddSingleton<AiClient>();
 builder.Services.AddSingleton<Tutor>();
 builder.Services.AddSingleton<Studio>();
 builder.Services.AddSingleton<TerminalRegistry>();
+builder.Services.AddProvisioning(dataDirectory, keyPath);
 
 var app = builder.Build();
 app.Services.GetRequiredService<Studio>().LoadSaved(app.Logger);
@@ -138,6 +140,11 @@ api.MapPost("/labs/{id}/check", async (string id, Store store, VmwareLabs labs, 
     using var connection = await labs.ConnectVerifiedAsync(lab, cancel);
     return new LabCheck((await labs.ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(VmwareLabs.Snapshot));
 });
+api.MapGet("/labs/{id}/boxes", async (string id, Store store, VmwareLabs labs, CancellationToken cancel) =>
+{
+    var lab = store.Labs().FirstOrDefault(l => l.Id == id) ?? throw new LabException("Unknown lab.", 404);
+    return await labs.SupportsBoxesAsync(lab, cancel);
+});
 api.MapPost("/labs/{id}/snapshot", async (string id, ConfirmRequest r, Store store, VmwareLabs labs) =>
 {
     var lab = store.Labs().FirstOrDefault(l => l.Id == id) ?? throw new LabException("Unknown lab.", 404);
@@ -227,6 +234,8 @@ api.MapDelete("/exercises/{id}", (string id, Studio studio) =>
     return Results.NoContent();
 });
 
+api.MapProvisioning();
+
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapFallbackToFile("index.html");
 if (app.Configuration.GetValue<bool>("OpenBrowser"))
@@ -259,6 +268,7 @@ namespace VeyraLabs.Api
     public sealed record RegisterRequest(string Name, string VmxPath, string Host, int Port, string User, string? KeyPath = null);
     public sealed record SystemStatus(bool VmrunFound, bool KeyExists, string KeyPath, string PublicKey, string DataDirectory, string SnapshotName);
 
+    [JsonSerializable(typeof(bool))]
     [JsonSerializable(typeof(ApiError))]
     [JsonSerializable(typeof(StartRequest))]
     [JsonSerializable(typeof(TextRequest))]

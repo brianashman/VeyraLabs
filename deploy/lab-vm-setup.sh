@@ -21,6 +21,9 @@ missing=()
 command -v sshd >/dev/null 2>&1 || missing+=(openssh-server)
 command -v python3 >/dev/null 2>&1 || missing+=(python3)
 command -v curl >/dev/null 2>&1 || missing+=(curl)
+# These two let each problem run in its own container instead of taking over the whole VM.
+command -v systemd-nspawn >/dev/null 2>&1 || missing+=(systemd-container)
+command -v rsync >/dev/null 2>&1 || missing+=(rsync)
 if [ "${#missing[@]}" -gt 0 ]; then
   # Needs internet access, so run this before switching the adapter to Host-only.
   apt-get update && apt-get install -y "${missing[@]}"

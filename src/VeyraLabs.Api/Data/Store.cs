@@ -36,6 +36,8 @@ public sealed record AttemptRecord
     public DateTimeOffset? SavedAt { get; init; }
     /// <summary>Whether the practice service was running when saved, because a saved VM starts up again from powered off.</summary>
     public bool SavedRunning { get; init; }
+    /// <summary>The container inside the lab VM that holds this problem. Empty when it uses the whole VM or is simulated.</summary>
+    public string Box { get; init; } = "";
 }
 
 /// <summary>Something done on an attempt and what came of it, for the History page.</summary>
@@ -83,6 +85,8 @@ public sealed class Store
                 ALTER TABLE attempts ADD COLUMN saved_at TEXT;
                 ALTER TABLE attempts ADD COLUMN saved_running INTEGER NOT NULL DEFAULT 0;
                 """);
+        if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("box"))
+            Execute("ALTER TABLE attempts ADD COLUMN box TEXT NOT NULL DEFAULT ''");
         Execute("CREATE TABLE IF NOT EXISTS sim_states(attempt_id TEXT PRIMARY KEY, json TEXT NOT NULL)");
         Execute("""
             CREATE TABLE IF NOT EXISTS chat_sessions(id TEXT PRIMARY KEY, title TEXT NOT NULL, updated_at TEXT NOT NULL);
@@ -97,15 +101,15 @@ public sealed class Store
     }
 
     public void SaveAttempt(AttemptRecord a) => Execute("""
-        INSERT INTO attempts VALUES($id,$ex,$ver,$seed,$lab,$status,$start,$end,$hyp,$exp,$hints,$score,$resolved,$xp,$result,$restore,$failure,$save,$savedAt,$running)
+        INSERT INTO attempts VALUES($id,$ex,$ver,$seed,$lab,$status,$start,$end,$hyp,$exp,$hints,$score,$resolved,$xp,$result,$restore,$failure,$save,$savedAt,$running,$box)
         ON CONFLICT(id) DO UPDATE SET status=$status, ended_at=$end, hypothesis=$hyp, explanation=$exp, hints=$hints,
-            score=$score, resolved=$resolved, xp=$xp, result_json=$result, needs_restore=$restore, failure=$failure, save_name=$save, saved_at=$savedAt, saved_running=$running
+            score=$score, resolved=$resolved, xp=$xp, result_json=$result, needs_restore=$restore, failure=$failure, save_name=$save, saved_at=$savedAt, saved_running=$running, box=$box
         """,
         ("$id", a.Id), ("$ex", a.ExerciseId), ("$ver", a.ExerciseVersion), ("$seed", a.Seed), ("$lab", a.LabId), ("$status", a.Status),
         ("$start", Text(a.StartedAt)), ("$end", a.EndedAt is { } end ? Text(end) : null), ("$hyp", a.Hypothesis), ("$exp", a.Explanation),
         ("$hints", a.Hints), ("$score", a.Score), ("$resolved", a.Resolved), ("$xp", a.Xp), ("$result", a.ResultJson), ("$restore", a.NeedsRestore),
         ("$failure", a.Failure),
-        ("$save", a.SaveName), ("$savedAt", a.SavedAt is { } saved ? Text(saved) : null), ("$running", a.SavedRunning));
+        ("$save", a.SaveName), ("$savedAt", a.SavedAt is { } saved ? Text(saved) : null), ("$running", a.SavedRunning), ("$box", a.Box));
 
     public AttemptRecord? FindAttempt(string id) => Query("SELECT * FROM attempts WHERE id=$id", ReadAttempt, ("$id", id)).FirstOrDefault();
 
@@ -206,6 +210,7 @@ public sealed class Store
         Hints = r.GetInt32(10), Score = r.IsDBNull(11) ? null : r.GetInt32(11), Resolved = r.GetBoolean(12),
         Xp = r.GetInt32(13), ResultJson = r.GetString(14), NeedsRestore = r.GetBoolean(15),
         Failure = r.GetString(16), SaveName = r.GetString(17), SavedAt = r.IsDBNull(18) ? null : Time(r.GetString(18)), SavedRunning = r.GetBoolean(19),
+        Box = r.GetString(20),
     };
 
     private static string Text(DateTimeOffset time) => time.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);

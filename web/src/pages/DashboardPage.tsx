@@ -102,18 +102,20 @@ export default function DashboardPage() {
             <Block title="Lab VMs">
               <ul className="divide-y divide-line border-b border-line">
                 {labs.map((lab) => {
-                  const held = open.find((a) => a.labId === lab.id && a.status === 'active')
+                  const here = open.filter((a) => a.labId === lab.id && a.status === 'active')
+                  const held = here.find((a) => !a.boxed)
+                  const boxed = here.filter((a) => a.boxed).length
                   return (
                     <li key={lab.id} className="flex flex-wrap items-center gap-3 py-2.5">
                       <div className="min-w-0 flex-1">
                         <b>{lab.name}</b>
                         <p className="text-sm text-muted">
-                          {lab.problem || `${lab.running ? 'Running' : 'Off'} · ${lab.baseline ? 'baseline saved' : 'no baseline yet'}${held ? ` · working on ${held.title}` : ''}`}
+                          {lab.problem || `${lab.running ? 'Running' : 'Off'} · ${lab.baseline ? 'baseline saved' : 'no baseline yet'}${held ? ` · working on ${held.title}` : ''}${boxed ? ` · ${boxed} in containers` : ''}`}
                         </p>
                       </div>
                       {lab.baseline && (
                         <ConfirmButton size="sm" variant="danger" title={`Restore ${lab.name}?`} confirm="Revert the VM"
-                          description={`The VM reverts to its veyralab-baseline snapshot. Everything changed on it since then is lost.${held && !held.savedAt ? ` "${held.title}" has no saved copy, so it ends here.` : held ? ` Changes to "${held.title}" since its last save are lost.` : ''}`}
+                          description={`The VM reverts to its baseline snapshot. Everything changed on it since then is lost.${held && !held.savedAt ? ` "${held.title}" has no saved copy, so it ends here.` : held ? ` Changes to "${held.title}" since its last save are lost.` : ''}${boxed ? ` Open container problems on this VM (${boxed}) are removed with it and end.` : ''}`}
                           action={async () => { await post(`/api/labs/${lab.id}/restore`, { confirmed: true }); reload(); reloadLabs() }}>
                           <RotateCcw size={14} /> Restore
                         </ConfirmButton>

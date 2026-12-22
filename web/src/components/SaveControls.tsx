@@ -1,9 +1,9 @@
 import { post, when, type Attempt } from '../lib/api'
 import ConfirmButton from './ConfirmButton'
 
-/** Save, resume and discard a problem on a real VM. Simulated problems save themselves and show none of this. */
+/** Save, resume and discard a problem that uses a whole VM. Containers and simulated problems save themselves and show none of this. */
 export default function SaveControls({ attempt, onChanged, size = 'md' }: { attempt: Attempt; onChanged: (next: Attempt) => void; size?: 'sm' | 'md' }) {
-  if (!attempt.labId) return null
+  if (!attempt.labId || attempt.boxed) return null
   const call = (path: string) => async () => onChanged(await post<Attempt>(`/api/attempts/${attempt.id}/${path}`, { confirmed: true }))
   const open = attempt.status === 'active' || attempt.status === 'paused'
   return (

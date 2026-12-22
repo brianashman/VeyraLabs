@@ -169,6 +169,7 @@ export default function AttemptPage() {
           {active && (
             <p className="text-sm text-muted">
               {!attempt.labId ? 'This simulated problem saves itself as you work.'
+                : attempt.boxed ? 'This problem saves itself as you work, in its own container.'
                 : attempt.savedAt ? `Last saved ${when(attempt.savedAt)}.` : 'Not saved yet. The VM keeps your work until it is restored.'}
             </p>
           )}

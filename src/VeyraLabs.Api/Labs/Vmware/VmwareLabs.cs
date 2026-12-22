@@ -14,6 +14,8 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
     public LabActivity Activity { get; } = new();
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(3);
     public const string Snapshot = "veyralab-baseline";
+    /// <summary>A later clean baseline that includes container support. Restores prefer it when it exists.</summary>
+    public const string ContainerSnapshot = "veyralab-baseline-containers";
     public const string SavePrefix = "veyralab-save-";
     public const string Marker = "/etc/veyralab/authorized-lab";
 
@@ -217,7 +219,8 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
     {
         RequireConfirmation(confirmed);
         using var task = Activity.Begin("Reverting the VM to its snapshot.");
-        await RevertAsync(lab, Snapshot, cancel);
+        var newer = (await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(ContainerSnapshot);
+        await RevertAsync(lab, newer ? ContainerSnapshot : Snapshot, cancel);
     }
 
     private static VmInspection RequireSafe(string vmxPath)

@@ -4,6 +4,7 @@ import { Alert, Button, Loading, Modal, Page, Section } from '../components/ui'
 import { post, request, useApi, type Inspection, type Lab, type SystemStatus } from '../lib/api'
 import ConfirmButton from '../components/ConfirmButton'
 import AiSettingsCard from '../components/AiSettingsCard'
+import AutoVmSection from '../components/AutoVmSection'
 import { SettingsTabs } from '../components/settings'
 
 export default function SettingsPage() {
@@ -163,7 +164,7 @@ export default function SettingsPage() {
                     </Button>
                     <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => setSnapshotFor(lab)}>Create baseline snapshot</Button>
                     <ConfirmButton size="sm" variant="danger" title={`Restore ${lab.name}?`} confirm="Revert the VM"
-                      description="The VM reverts to its veyralab-baseline snapshot. Everything changed on it since then is lost, including an open problem you have not saved."
+                      description="The VM reverts to its baseline snapshot. Everything changed on it since then is lost, including open problems in containers and any whole-VM problem you have not saved."
                       action={async () => { await post(`/api/labs/${lab.id}/restore`, { confirmed: true }); setNotice(`${lab.name} is back at its baseline.`) }}>
                       Restore
                     </ConfirmButton>
@@ -179,6 +180,8 @@ export default function SettingsPage() {
             {notice && <p role="status" className="note text-good [--note:var(--good)]">{notice}</p>}
           </div>
         </Section>
+
+        <AutoVmSection onCreated={labs.reload} />
 
       <Modal open={!!snapshotFor} onClose={() => setSnapshotFor(undefined)} title={`Snapshot ${snapshotFor?.name}?`}
         description={`VeyraLabs will shut the VM down, save it as "${status.snapshotName}", and start it again. This takes a minute or two. Restores return to exactly this point.`}>
