@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { Hint } from '../components/disclosure'
+import SectionTabs from '../components/SectionTabs'
 import { AiSummary, QuestionCounts } from '../components/SkillSummaries'
 import { Loading, Mastery, Page, Section, band } from '../components/ui'
 import { skillName, useApi, when, type Dashboard } from '../lib/api'
@@ -9,6 +10,7 @@ export default function SkillsPage() {
   if (!data) return <Loading error={error} />
   return (
     <Page title="Skills" subtitle="Estimates from what you have actually fixed.">
+      <SectionTabs set="Progress" />
       <Section title="Your skills" aside={data.skills.length > 0 && <>{data.skills.length} practiced so far<Hint about="the four stages">Early is 0 to 24, Developing 25 to 49, Capable 50 to 74, and Strong 75 and up.</Hint></>}>
         {data.skills.length === 0 && <p className="text-muted">Nothing yet. <Link to="/problems" className="link">Submit a problem</Link> to start your profile.</p>}
         <ul className="divide-y divide-line">

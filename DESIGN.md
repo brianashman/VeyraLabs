@@ -33,10 +33,12 @@ failed, and are never the only signal: a tick, a cross or words say the same thi
 The dark theme is the default, with light and sepia alternatives, a choice of accents, higher contrast, and
 settings for text size, reading typeface and line spacing.
 
-## Menus
+## Navigation
 
-Each main tab has a small arrow that opens the places related to it, listed in `web/src/lib/menus.ts`. The tab itself
-still goes straight to its page.
+The switcher beside the name picks the operating system; the tabs after it (Today, Problems, Progress) are about that
+system. Only Linux works so far (`web/src/lib/systems.ts`). Settings belongs to the whole app and sits apart. Pages that
+share a tab show each other in a row under the heading, and the arrow beside a tab lists its sections. Tabs and their
+menus are in `web/src/lib/menus.ts`: a new area is added there.
 
 ## Themes
 
