@@ -7,20 +7,21 @@ import { X } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
 import { twMerge } from 'tailwind-merge'
+import { difficultyName } from '../lib/api'
 
 export const cn = (...classes: ClassValue[]) => twMerge(clsx(classes))
 
 const button = cva(
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-all active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45',
+  'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[3px] border text-[0.9375rem] font-semibold transition-colors disabled:cursor-default disabled:opacity-45 disabled:pointer-events-none',
   {
     variants: {
       variant: {
-        primary: 'bg-linear-to-br from-accent to-accent-2 text-white shadow-lg shadow-accent/20 hover:brightness-110',
-        secondary: 'border border-line bg-raised text-ink hover:border-accent/60',
-        ghost: 'text-muted hover:bg-raised hover:text-ink',
-        danger: 'border border-bad/40 text-bad hover:bg-bad/10',
+        primary: 'border-accent bg-accent text-on-accent hover:bg-[color-mix(in_srgb,var(--accent)_86%,var(--ink))]',
+        secondary: 'border-rule text-ink hover:border-ink hover:bg-sunk',
+        ghost: 'border-transparent text-muted underline-offset-4 hover:text-ink hover:underline',
+        danger: 'border-bad/60 text-bad hover:bg-bad/10',
       },
-      size: { sm: 'h-8 px-3', md: 'h-10 px-4', lg: 'h-12 px-6 text-base' },
+      size: { sm: 'h-8 px-3 text-sm', md: 'h-10 px-4', lg: 'h-11 px-5 text-base' },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
   },
@@ -32,23 +33,43 @@ export function Button({ className, variant, size, asChild, ...props }:
   return <Component className={cn(button({ variant, size }), className)} {...props} />
 }
 
-export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-2xl border border-line bg-surface p-5', className)} {...props} />
-}
-
 export function Badge({ className, ...props }: HTMLAttributes<HTMLSpanElement>) {
-  return <span className={cn('inline-flex items-center gap-1 rounded-full bg-raised px-2.5 py-0.5 text-xs font-medium text-muted', className)} {...props} />
+  return <span className={cn('inline-flex items-center gap-1 rounded-[2px] border border-line px-1.5 text-xs leading-5 font-semibold whitespace-nowrap text-muted', className)} {...props} />
 }
 
-export function Meter({ value, className }: { value: number; className?: string }) {
+export function Meter({ value, className, label }: { value: number; className?: string; label?: string }) {
   return (
-    <div className={cn('h-2 overflow-hidden rounded-full bg-raised', className)} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={cn('h-1 bg-line', className)} role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
       <motion.div
-        className="h-full rounded-full bg-linear-to-r from-accent to-accent-2"
+        className="h-full bg-accent"
         initial={{ width: 0 }}
         animate={{ width: `${Math.min(100, Math.max(0, value))}%` }}
-        transition={{ duration: 0.7, ease: 'easeOut' }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
       />
+    </div>
+  )
+}
+
+const bands = ['Early', 'Developing', 'Capable', 'Strong']
+export const band = (p: number) => bands[Math.min(3, Math.floor(p / 25))]
+
+/** Proficiency on a ruler with the four named bands, so a number reads as a stage of learning. */
+export function Mastery({ value, label, names }: { value: number; label: string; names?: boolean }) {
+  return (
+    <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${value} of 100, ${band(value)}`}>
+      <div className="grid grid-cols-4 gap-0.5">
+        {bands.map((name, i) => (
+          <span key={name} className="h-2 bg-line">
+            <motion.span className="block h-full bg-accent" initial={{ width: 0 }}
+              animate={{ width: `${Math.min(100, Math.max(0, (value - i * 25) * 4))}%` }} transition={{ duration: 0.5, delay: i * 0.05 }} />
+          </span>
+        ))}
+      </div>
+      {names && (
+        <div className="mt-1 grid grid-cols-4 gap-0.5 text-xs text-muted" aria-hidden>
+          {bands.map((name) => <span key={name} className={cn(name === band(value) && value > 0 && 'font-bold text-ink')}>{name}</span>)}
+        </div>
+      )}
     </div>
   )
 }
@@ -58,17 +79,17 @@ export function Modal({ open, onClose, title, description, children }:
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/55" />
         <Dialog.Content asChild {...(description ? {} : { 'aria-describedby': undefined })}>
           <div className="fixed inset-0 z-50 grid place-items-center p-4">
-            <motion.div initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-              className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-2xl">
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.15 }}
+              className="max-h-[90vh] w-full max-w-lg overflow-y-auto border border-rule border-t-4 border-t-accent bg-surface p-6">
               <div className="flex items-start justify-between gap-4">
-                <Dialog.Title className="text-lg font-bold">{title}</Dialog.Title>
-                <Dialog.Close aria-label="Close" className="cursor-pointer text-muted hover:text-ink"><X size={18} /></Dialog.Close>
+                <Dialog.Title className="font-serif text-xl font-semibold">{title}</Dialog.Title>
+                <Dialog.Close aria-label="Close" className="cursor-pointer p-1 text-muted hover:text-ink"><X size={18} /></Dialog.Close>
               </div>
-              {description && <Dialog.Description className="mt-1 text-sm text-muted">{description}</Dialog.Description>}
-              <div className="mt-4">{children}</div>
+              {description && <Dialog.Description className="mt-1 text-muted">{description}</Dialog.Description>}
+              <div className="mt-5">{children}</div>
             </motion.div>
           </div>
         </Dialog.Content>
@@ -80,31 +101,48 @@ export function Modal({ open, onClose, title, description, children }:
 export function Page({ title, subtitle, actions, children }:
   { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
   return (
-    <motion.main initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="mx-auto w-full max-w-6xl p-6 lg:p-10">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <motion.main id="main" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="mx-auto w-full max-w-5xl px-5 pt-8 pb-16 sm:px-8">
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-ink pb-3">
         <div>
-          <h1 className="text-3xl font-extrabold">{title}</h1>
+          <h1 className="font-serif text-[1.75rem] leading-tight font-semibold">{title}</h1>
           {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
         </div>
         {actions}
       </header>
-      {children}
+      <div>{children}</div>
     </motion.main>
   )
 }
 
+/** A part of a page: its name sits in the margin and the content reads beside it. */
+export function Section({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn('grid gap-x-8 gap-y-3 border-t border-line py-7 first:border-t-0 first:pt-0 md:grid-cols-[11rem_minmax(0,1fr)]', className)}>
+      <div>
+        <h2 className="font-serif text-lg leading-snug font-semibold">{title}</h2>
+        {aside && <div className="mt-1 text-sm text-muted">{aside}</div>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  )
+}
+
 export function Alert({ children }: { children: ReactNode }) {
-  return children ? <p role="alert" className="rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-bad">{children}</p> : null
+  return children ? <p role="alert" className="note text-bad [--note:var(--bad)]">{children}</p> : null
 }
 
 export function Loading({ error }: { error?: string }) {
-  return <main className="p-10">{error ? <Alert>{error}</Alert> : <p className="animate-pulse text-muted">Loading…</p>}</main>
+  return <main id="main" className="mx-auto max-w-5xl p-8">{error ? <Alert>{error}</Alert> : <p className="font-serif text-muted italic">Loading…</p>}</main>
 }
 
 export function Difficulty({ level }: { level: number }) {
   return (
-    <span className="inline-flex items-center gap-1" title={`Difficulty ${level} of 4`} aria-label={`Difficulty ${level} of 4`}>
-      {[1, 2, 3, 4].map((i) => <span key={i} className={cn('h-3 w-1.5 rounded-full', i <= level ? 'bg-accent' : 'bg-line')} />)}
+    <span className="inline-flex items-center gap-1.5 text-sm text-muted" title={`Difficulty ${level} of 4`}>
+      <span className="inline-flex gap-0.5" aria-hidden>
+        {[1, 2, 3, 4].map((i) => <span key={i} className={cn('h-2 w-2 border border-rule', i <= level && 'border-ink bg-ink')} />)}
+      </span>
+      {difficultyName(level)}
+      <span className="sr-only">, difficulty {level} of 4</span>
     </span>
   )
 }

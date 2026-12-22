@@ -1,81 +1,104 @@
 @import 'tailwindcss';
 
+/*
+  VeyraLabs reads like a lab manual: paper and ink, hairline rules instead of boxes,
+  a serif for anything the student reads closely, and one accent that marks what to do next.
+*/
 @theme inline {
-  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-sans: 'Source Sans 3 Variable', system-ui, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
-  --color-raised: var(--raised);
+  --color-sunk: var(--sunk);
   --color-line: var(--line);
+  --color-rule: var(--rule);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
-  --color-accent-2: var(--accent-2);
+  --color-on-accent: var(--on-accent);
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
 }
 
 :root {
-  --bg: #f4f5fa;
-  --surface: #ffffff;
-  --raised: #eef0f7;
-  --line: #dfe2ee;
-  --ink: #171a2b;
-  --muted: #5d6480;
-  --accent: #5b47e0;
-  --accent-2: #0891b2;
-  --good: #0f8a5f;
-  --warn: #a86400;
-  --bad: #c8324b;
+  --bg: #f6f5f1;
+  --surface: #fdfcf9;
+  --sunk: #eceae3;
+  --line: #d9d6cb;
+  --rule: #8f8a7b;
+  --ink: #1b201d;
+  --muted: #555c56;
+  --accent: #1f5c46;
+  --on-accent: #ffffff;
+  --good: #24683f;
+  --warn: #7d5700;
+  --bad: #a1341d;
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --bg: #0b0d17;
-  --surface: #121523;
-  --raised: #1a1e31;
-  --line: #262b42;
-  --ink: #e9ebf6;
-  --muted: #9aa1bd;
-  --accent: #8b7bff;
-  --accent-2: #22d3ee;
-  --good: #3ddc97;
-  --warn: #f5b84a;
-  --bad: #ff6b81;
+  --bg: #161815;
+  --surface: #1c1f1b;
+  --sunk: #242822;
+  --line: #353a32;
+  --rule: #6d7465;
+  --ink: #e8e6dd;
+  --muted: #a7ac9f;
+  --accent: #86c2a2;
+  --on-accent: #10160f;
+  --good: #8fcb8c;
+  --warn: #dcb05a;
+  --bad: #ea8b73;
   color-scheme: dark;
 }
-:root[data-accent='ocean'] { --accent: #1f7ae0; --accent-2: #0d9488; }
-:root[data-accent='ember'] { --accent: #d9542b; --accent-2: #b7791f; }
-:root[data-theme='dark'][data-accent='ocean'] { --accent: #4da3ff; --accent-2: #2dd4bf; }
-:root[data-theme='dark'][data-accent='ember'] { --accent: #ff7a4d; --accent-2: #fbbf24; }
+/* Stored preference values are unchanged: aurora is shown as Pine, ocean as Ink blue, ember as Rust. */
+:root[data-accent='ocean'] { --accent: #22508a; }
+:root[data-accent='ember'] { --accent: #95421f; }
+:root[data-theme='dark'][data-accent='ocean'] { --accent: #96bbe8; }
+:root[data-theme='dark'][data-accent='ember'] { --accent: #e59d75; }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(1200px 500px at 85% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent),
-    radial-gradient(900px 500px at -10% 110%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3 { letter-spacing: -0.02em; }
+h1, h2, h3 { text-wrap: balance; }
+
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 input, textarea, select {
   width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 0.6rem;
-  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--surface);
   color: var(--ink);
-  padding: 0.55rem 0.75rem;
-  font-size: 0.875rem;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.9375rem;
 }
-input[type='checkbox'] { width: auto; accent-color: var(--accent); }
+input[type='checkbox'] { width: 1rem; height: 1rem; accent-color: var(--accent); }
+textarea { font-family: var(--font-serif); line-height: 1.55; resize: vertical; }
+
+@layer components {
+  /* Small caps label that names a part of a page. */
+  .label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  /* Anything the student is meant to read, not scan. */
+  .reading { font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.65; max-width: 68ch; }
+  /* A note set apart by a rule in the margin. */
+  .note { border-left: 3px solid var(--note, var(--rule)); background: var(--sunk); padding: 0.65rem 0.85rem; }
+  .link { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .link:hover { text-decoration-thickness: 2px; }
+}
+
+code { font-family: var(--font-mono); font-size: 0.85em; }
 
 :root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after {
   animation: none !important;

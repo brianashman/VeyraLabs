@@ -1,36 +1,35 @@
-import { motion } from 'motion/react'
-import { Card, Loading, Meter, Page } from '../components/ui'
+import { Link } from 'react-router'
+import { Loading, Mastery, Page, Section, band } from '../components/ui'
 import { skillName, useApi, when, type Dashboard } from '../lib/api'
-
-const band = (p: number) => (p >= 75 ? 'Strong' : p >= 50 ? 'Capable' : p >= 25 ? 'Developing' : 'Early')
 
 export default function SkillsPage() {
   const { data, error } = useApi<Dashboard>('/api/dashboard')
   if (!data) return <Loading error={error} />
   return (
     <Page title="Skills" subtitle="Estimates from what you have actually fixed.">
-      <Card className="mb-6 text-sm text-muted">
-        <b className="text-ink">How this is scored.</b> Each skill moves toward a ceiling set by the exercise difficulty (25 per level),
-        in proportion to your score, so one easy win never reads as mastery. An unresolved attempt takes away 15 percent.
-        Repeating a solved exercise counts for much less.
-      </Card>
-      {data.skills.length === 0 && <p className="text-muted">Nothing yet. Submit a problem to start your profile.</p>}
-      <div className="grid gap-4 md:grid-cols-2">
-        {data.skills.map((s, i) => (
-          <motion.div key={s.skill} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-            <Card>
-              <div className="flex items-baseline justify-between">
-                <h2 className="font-bold">{skillName(s.skill)}</h2>
-                <span className="text-sm text-muted">{band(s.proficiency)} · <b className="text-ink tabular-nums">{s.proficiency}</b>/100</span>
+      <Section title="Your skills" aside={data.skills.length > 0 && `${data.skills.length} practiced so far`}>
+        {data.skills.length === 0 && <p className="text-muted">Nothing yet. <Link to="/problems" className="link">Submit a problem</Link> to start your profile.</p>}
+        <ul className="divide-y divide-line">
+          {data.skills.map((s) => (
+            <li key={s.skill} className="py-5 first:pt-0">
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+                <h3 className="font-serif text-lg font-semibold">{skillName(s.skill)}</h3>
+                <span className="text-muted"><span className="sr-only">{band(s.proficiency)}, </span><b className="text-ink tabular-nums">{s.proficiency}</b> / 100</span>
               </div>
-              <Meter value={s.proficiency} className="mt-3 h-3" />
-              <p className="mt-3 text-xs text-muted">
+              <Mastery value={s.proficiency} label={skillName(s.skill)} names />
+              <p className="mt-2 text-sm text-muted">
                 {s.resolved} of {s.attempts} attempts resolved · {s.hints} hints used{s.lastPracticed && ` · last ${when(s.lastPracticed)}`}
               </p>
-            </Card>
-          </motion.div>
-        ))}
-      </div>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="How this is scored">
+        <p className="reading">
+          Each skill moves toward a ceiling set by the exercise difficulty (25 per level), in proportion to your score, so one easy win
+          never reads as mastery. An unresolved attempt takes away 15 percent. Repeating a solved exercise counts for much less.
+        </p>
+      </Section>
     </Page>
   )
 }

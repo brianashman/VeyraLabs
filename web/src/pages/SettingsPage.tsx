@@ -1,6 +1,6 @@
-import { CheckCircle2, Copy, Loader2, XCircle } from 'lucide-react'
+import { Check, Copy, Loader2, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Alert, Button, Card, Loading, Modal, Page, cn } from '../components/ui'
+import { Alert, Button, Loading, Modal, Page, Section } from '../components/ui'
 import { post, request, useApi, type Inspection, type Lab, type SystemStatus } from '../lib/api'
 import AiSettingsCard from '../components/AiSettingsCard'
 import { usePrefs, type Prefs } from '../lib/prefs'
@@ -44,9 +44,7 @@ export default function SettingsPage() {
 
   return (
     <Page title="Settings" subtitle="Appearance, AI model and lab machines.">
-      <div className="space-y-6">
-        <Card>
-          <h2 className="mb-4 font-bold">Appearance</h2>
+        <Section title="Appearance">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm">Theme
               <select className="mt-1" value={prefs.theme} onChange={(e) => set({ theme: e.target.value as Prefs['theme'] })}>
@@ -55,7 +53,7 @@ export default function SettingsPage() {
             </label>
             <label className="text-sm">Accent
               <select className="mt-1" value={prefs.accent} onChange={(e) => set({ accent: e.target.value as Prefs['accent'] })}>
-                <option value="aurora">Aurora</option><option value="ocean">Ocean</option><option value="ember">Ember</option>
+                <option value="aurora">Pine</option><option value="ocean">Ink blue</option><option value="ember">Rust</option>
               </select>
             </label>
             <label className="flex items-center gap-2 text-sm">
@@ -65,16 +63,15 @@ export default function SettingsPage() {
               <input type="checkbox" checked={prefs.celebrations} onChange={(e) => set({ celebrations: e.target.checked })} /> Celebrate solved problems
             </label>
           </div>
-        </Card>
+        </Section>
 
         <AiSettingsCard />
 
-        <Card>
-          <h2 className="font-bold">Real lab VMs</h2>
-          <p className="mt-1 text-sm text-muted">
+        <Section title="Real lab VMs">
+          <p className="max-w-[68ch]">
             VMware Workstation with an Ubuntu Server guest on a <b>Host-only</b> network adapter. Use a VM you can afford to reset.
           </p>
-          <ul className="mt-3 list-disc space-y-1 rounded-xl border border-warn/40 bg-warn/10 py-3 pr-3 pl-7 text-sm" aria-label="Security notes">
+          <ul className="note mt-3 list-disc space-y-1 pl-8 text-sm [--note:var(--warn)]" aria-label="Security notes">
             <li>Use a disposable VM with no personal files or reused passwords. Its lab user can run anything as root without a password.</li>
             <li>Prefer <b>NAT</b> while installing, and switch to <b>Host-only</b> before exercises. Avoid Bridged: it puts a deliberately broken machine on your home network.</li>
             <li>Host-only is not total isolation: the VM can still reach services on this computer that listen on that network.</li>
@@ -82,23 +79,23 @@ export default function SettingsPage() {
           </ul>
           {!status.vmrunFound && <div className="mt-3"><Alert>VMware's vmrun.exe was not found on this computer.</Alert></div>}
 
-          <ol className="mt-5 space-y-6 text-sm">
+          <ol className="mt-6 divide-y divide-line border-t border-line *:py-5">
             <li>
-              <h3 className="font-semibold">1. Create the lab SSH key</h3>
+              <h3 className="font-serif text-lg font-semibold">1. Create the lab SSH key</h3>
               {status.keyExists ? <p className="text-muted">Ready: <code className="break-all">{status.keyPath}</code></p> : (
                 <Button size="sm" variant="secondary" className="mt-2" disabled={!!busy}
                   onClick={() => run('key', async () => { system.setData(await post<SystemStatus>('/api/system/ssh-key')) })}>Generate key</Button>
               )}
             </li>
             <li>
-              <h3 className="font-semibold">2. Prepare the guest</h3>
+              <h3 className="font-serif text-lg font-semibold">2. Prepare the guest</h3>
               <p className="text-muted">
-                Keep the adapter on NAT for now, with OpenSSH server installed. From Windows, run <code>ssh yourname@VM-IP</code>
+                Keep the adapter on NAT for now, with OpenSSH server installed. From Windows, run <code>ssh yourname@VM-IP</code>{' '}
                 (<code>ip -4 a</code> in the VM shows the address) so you can paste these two commands:
               </p>
               {status.keyExists
                 ? [download, command].map((line) => (
-                  <div key={line} className="mt-2 flex items-start gap-2 rounded-xl bg-raised p-3">
+                  <div key={line} className="mt-2 flex items-start gap-2 border border-line bg-sunk p-3">
                     <code className="min-w-0 flex-1 text-xs break-all">{line}</code>
                     <Button size="sm" variant="ghost" aria-label="Copy command" onClick={() => void navigator.clipboard.writeText(line)}><Copy size={14} /></Button>
                   </div>
@@ -107,7 +104,7 @@ export default function SettingsPage() {
               <p className="mt-2 text-muted">Then shut the VM down, set its adapter to Host-only, and power it on. Its address will change.</p>
             </li>
             <li>
-              <h3 className="font-semibold">3. Check the VM and register it</h3>
+              <h3 className="font-serif text-lg font-semibold">3. Check the VM and register it</h3>
               <form onSubmit={register} className="mt-2 grid gap-3 sm:grid-cols-2">
                 {!!found.data?.length && (
                   <label className="sm:col-span-2">Your VMware VMs
@@ -137,7 +134,7 @@ export default function SettingsPage() {
                   <ul className="space-y-1 sm:col-span-2">
                     {inspection.findings.map((f) => (
                       <li key={f.id} className="flex gap-2">
-                        {f.passed ? <CheckCircle2 size={16} className="shrink-0 text-good" /> : <XCircle size={16} className="shrink-0 text-bad" />}
+                        {f.passed ? <Check size={16} strokeWidth={3} aria-label="Passed" className="mt-1 shrink-0 text-good" /> : <X size={16} strokeWidth={3} aria-label="Failed" className="mt-1 shrink-0 text-bad" />}
                         <span><b>{f.label}.</b> <span className="text-muted">{f.detail}</span></span>
                       </li>
                     ))}
@@ -164,11 +161,11 @@ export default function SettingsPage() {
               </form>
             </li>
             <li>
-              <h3 className="font-semibold">4. Registered labs</h3>
+              <h3 className="font-serif text-lg font-semibold">4. Registered labs</h3>
               {!labs.data?.length && <p className="text-muted">None yet.</p>}
-              <ul className="mt-2 space-y-2">
+              <ul className="mt-2 divide-y divide-line">
                 {labs.data?.map((lab) => (
-                  <li key={lab.id} className={cn('flex flex-wrap items-center gap-2 rounded-xl bg-raised p-3')}>
+                  <li key={lab.id} className="flex flex-wrap items-center gap-2 py-3">
                     <div className="min-w-0 flex-1">
                       <b>{lab.name}</b> <span className="text-muted">{lab.user}@{lab.host}:{lab.port}</span>
                       <div className="text-xs break-all text-muted">{lab.fingerprint}</div>
@@ -188,14 +185,15 @@ export default function SettingsPage() {
               </ul>
             </li>
           </ol>
-          <div className="mt-4 space-y-2">
+          <div className="mt-2 space-y-2">
             <Alert>{failure}</Alert>
-            {notice && <p role="status" className="text-sm text-good">{notice}</p>}
+            {notice && <p role="status" className="note text-good [--note:var(--good)]">{notice}</p>}
           </div>
-        </Card>
+        </Section>
 
-        <p className="text-xs text-muted">Data folder: {status.dataDirectory}</p>
-      </div>
+        <Section title="Your data">
+          <p className="text-muted">Data folder: <code className="break-all">{status.dataDirectory}</code></p>
+        </Section>
 
       <Modal open={!!snapshotFor} onClose={() => setSnapshotFor(undefined)} title={`Snapshot ${snapshotFor?.name}?`}
         description={`VMware will save the VM's current state as "${status.snapshotName}". Restores return to exactly this point.`}>
