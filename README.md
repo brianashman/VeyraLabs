@@ -62,6 +62,16 @@ and answer key itself, and proves on the simulated server that the draft breaks 
 With LM Studio, VeyraLabs asks what the chosen model can do. Attaching a picture and switching thinking off are only
 offered when the model reports them.
 
+## Add your own
+
+Write your problems, projects, questions, lessons and API addresses in
+[`MyContent.cs`](src/VeyraLabs.Api/Mine/MyContent.cs), which starts with examples. Type `Do.` to see the ways to break
+the practice server and `Expect.` to see what you can check. Then check your work and restart:
+
+```powershell
+dotnet test tests/VeyraLabs.Tests
+```
+
 ## Investigations
 
 Under **Problems**, an investigation gives you the logs of a simulated company. You filter them, count by field, answer

@@ -344,6 +344,7 @@ api.MapPost("/exercises", async (NewProblem r, Studio studio) =>
 api.MapProvisioning();
 api.MapInvestigations();
 api.MapSoc();
+VeyraLabs.Api.Mine.MyContent.Endpoints(api);
 
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapServerChecks();
