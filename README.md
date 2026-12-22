@@ -1,21 +1,73 @@
 # VeyraLabs
 
-A local-first technical learning platform. You get a ticket, investigate a broken Linux server
-in a real terminal, fix it, explain it, and the machine itself is checked. Your results build a
-skill profile that stays on your computer.
+**Practice Linux troubleshooting and security investigation on your own computer.** You get a ticket, investigate a
+broken server in a real terminal, fix it and explain it. Then the machine itself is checked, including for anything
+you broke along the way. Your results build a skill profile that stays with you.
 
-This is an early build: the first milestone. See [PROGRESS.md](PROGRESS.md) for what is verified and what is not.
+![A broken service in the terminal, with the ticket beside it and the lab partner helping](docs/screenshots/lab-partner.png)
 
-## Run it
+No VM, account or cloud service is needed to start. VeyraLabs comes with a simulated Ubuntu server, and can also use
+disposable VMware VMs and a local AI model in [LM Studio](https://lmstudio.ai).
 
-Requirements: [.NET 11 SDK](https://dotnet.microsoft.com/download) and [Node.js 22+](https://nodejs.org).
+## Quick start
+
+You need Windows, [Git](https://git-scm.com), the [.NET 11 SDK](https://dotnet.microsoft.com/download) and
+[Node.js 22+](https://nodejs.org). VeyraLabs builds against [Veyra](https://github.com/brianashman/Veyra), so clone
+the two side by side:
 
 ```powershell
+git clone https://github.com/brianashman/Veyra
+git clone https://github.com/brianashman/VeyraLabs
+cd VeyraLabs
 .\start.ps1
 ```
 
-It opens <http://localhost:5180> in your browser (`-NoBrowser` turns that off). No VM is needed for the **simulated server**, a built-in
-imitation of Ubuntu with a limited set of commands (type `help` in its terminal).
+It opens <http://localhost:5180> in your browser (`-NoBrowser` turns that off). The simulated server has a limited set
+of commands; type `help` in its terminal.
+
+## What you can do
+
+| | |
+| --- | --- |
+| **Problems** | 18 tickets about a small web service, a team's shared folder and a nightly backup job |
+| **Questions** | Short review questions, scheduled to come back when you need them |
+| **Projects** | 3 build assignments: a team folder, a status page service and a nightly backup |
+| **Learn** | 9 hand-written Linux lessons with things to try and a knowledge check |
+| **SOC** | An alert queue and 8 investigations over simulated Windows and network logs |
+| **Lab partner** | A local model that helps you think it through |
+
+### Fix it, then have it checked
+
+The score comes from checks on the machine, not from a model reading your answer. Side effects count: opening a file
+to everyone may bring a service back, but it loses you points.
+
+![A solved ticket scoring 100, with each check listed](docs/screenshots/solved.png)
+
+### Pick up where you left off
+
+![The Today page: work in progress, level, achievements and a suggested lesson](docs/screenshots/today.png)
+
+![The list of tickets, with search and filters](docs/screenshots/problems.png)
+
+### Work a SOC shift
+
+Alerts from several made-up companies land in one queue. Search their logs, close or escalate each alert, and report
+on what was real.
+
+![An alert queue beside the log records of one company](docs/screenshots/soc-shift.png)
+
+### Learn and track your skills
+
+![A lesson on file permissions, with a model to try, in the Paper theme](docs/screenshots/lesson.png)
+
+![Skill levels built from lessons, problems and questions](docs/screenshots/skills.png)
+
+There are several light and dark themes under **Settings, Appearance**.
+
+## Status
+
+VeyraLabs is an early build. On real VMs, only Ubuntu Server has been run. [PROGRESS.md](PROGRESS.md) records what is
+verified and what is not.
 
 ## Local AI (optional)
 
@@ -23,6 +75,9 @@ Start the local server in LM Studio, then open **Settings** and press **Test and
 After you submit a problem you can have your explanation graded and ask the tutor follow-up
 questions. The model's grade is advice: the score comes only from checks on the machine, and the
 tutor is unavailable until you submit, so it cannot give the answer away.
+
+While a problem is open you can ask the **lab partner** (Ctrl+J) for help. It reads the ticket and your recent terminal
+lines, and is not given the root cause or hints you have not opened.
 
 Under **Models and memory**, Settings lists the models in LM Studio with Load and Unload buttons, a live reading of
 graphics memory (NVIDIA only) and RAM, and a warning when a model is unlikely to fit.
@@ -91,10 +146,9 @@ from a description and write its opening. It is not told the answers, and it can
 An **investigation** is one company's logs with questions to answer. Answers are compared with the generator's own
 record of what happened, not judged by a model, and the result counts toward your skills and history.
 
-VeyraLabs needs Veyra, a separate project, to build. Put a checkout of its `feat/phase-1` branch in a folder named
-`Veyra` next to this one (or set the `VeyraRoot` MSBuild property). `Veyra.Labs` is the practice server, the ways it
-breaks and the tests of its state; `Veyra.Application` generates the investigation logs. The exercises, hints, grading
-and everything that runs a VM stay here.
+`Veyra.Labs` is the practice server, the ways it breaks and the tests of its state; `Veyra.Application` generates the
+investigation logs. The exercises, hints, grading and everything that runs a VM stay here. If your Veyra checkout is
+not beside this one, set the `VeyraRoot` MSBuild property.
 
 More investigations are folders under `src/VeyraLabs.Api/Investigations/Scenarios`; see the README there.
 
