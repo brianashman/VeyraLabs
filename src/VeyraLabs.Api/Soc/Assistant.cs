@@ -105,7 +105,7 @@ public sealed class SocAssistant(AiClient ai, Store store, CaseStore cases, SocS
                 """),
             new("user", $"<data>\n{text}\n</data>"),
         ];
-        using var json = await ai.CompleteJsonAsync(settings, model, messages, "shift_plan", schema, cancel);
+        using var json = await ai.CompleteJsonAsync(settings, model, messages, "shift_plan", schema, cancel, think: await ThinkAsync(settings, model, cancel));
 
         var root = json.RootElement;
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("companies", out _))
@@ -121,15 +121,20 @@ public sealed class SocAssistant(AiClient ai, Store store, CaseStore cases, SocS
         return new(options, Words("story", 600), Words("note", 300));
     }
 
+    // Thinking is switched off where the model allows it: it can use up the whole output limit before any answer.
+    private async Task<bool> ThinkAsync(AiSettings settings, string model, CancellationToken cancel) =>
+        !(await ai.CapabilitiesAsync(settings, model, cancel)).Thinking;
+
     private static string Cut(string text, int most) => text.Length > most ? text[..most] : text;
 
     private async IAsyncEnumerable<string> Answer(string system, string user, [EnumeratorCancellation] CancellationToken cancel)
     {
         var settings = store.AiSettings();
         var model = await ai.ResolveModelAsync(settings, cancel);
+        var think = await ThinkAsync(settings, model, cancel);
         var thinking = new Tutor.ThinkFilter();
         var any = false;
-        await foreach (var piece in ai.StreamAsync(settings, model, [new("system", system), new("user", user)], cancel))
+        await foreach (var piece in ai.StreamAsync(settings, model, [new("system", system), new("user", user)], cancel, think))
         {
             var visible = thinking.Push(piece);
             if (visible.Length == 0) continue;
