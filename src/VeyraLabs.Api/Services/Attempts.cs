@@ -111,13 +111,9 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
 
     private static async Task<CheckOutcome[]> RunChecksAsync(ILab lab, ExerciseDefinition exercise)
     {
-        var outcomes = new List<CheckOutcome>();
-        foreach (var check in exercise.Checks)
-        {
-            var probe = CheckCatalog.Probe(check);
-            outcomes.Add(new(check.Id, check.Label, probe.Passes(await lab.RunCheckAsync(probe.Command, CancellationToken.None)), check.Collateral));
-        }
-        return [.. outcomes];
+        var probes = exercise.Checks.Select(CheckCatalog.Probe).ToArray();
+        var outputs = await lab.RunChecksAsync(probes.Select(p => p.Command).ToArray(), CancellationToken.None);
+        return exercise.Checks.Select((check, i) => new CheckOutcome(check.Id, check.Label, probes[i].Passes(outputs[i]), check.Collateral)).ToArray();
     }
 
     public AttemptView Get(string id) => View(Find(id));

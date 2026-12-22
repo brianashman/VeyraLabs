@@ -1,7 +1,7 @@
 import { CheckCircle2, Lightbulb, Loader2, XCircle } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import Terminal from '../components/Terminal'
 import { Celebration, Ring } from '../components/visuals'
 import { Alert, Badge, Button, Card, Difficulty, Loading, Modal, cn } from '../components/ui'
@@ -18,6 +18,7 @@ export default function AttemptPage() {
   const [failure, setFailure] = useState('')
   const [celebrate, setCelebrate] = useState(false)
   const [abandoning, setAbandoning] = useState(false)
+  const navigate = useNavigate()
 
   useEffect(() => setHypothesis(attempt?.hypothesis ?? ''), [attempt?.hypothesis])
   if (!attempt) return <Loading error={error} />
@@ -36,6 +37,18 @@ export default function AttemptPage() {
     }
   }
   const active = attempt.status === 'active'
+  // Simulated servers can be rebuilt at once; a real VM goes through restore and approval first.
+  const replay = async (seed: number | null) => {
+    setBusy('replay')
+    setFailure('')
+    try {
+      const next = await post<Attempt>('/api/attempts', { exerciseId: attempt.exerciseId, seed })
+      navigate(`/attempts/${next.id}`)
+    } catch (e) {
+      setFailure((e as Error).message)
+      setBusy('')
+    }
+  }
   const card = attempt.debrief?.card
 
   return (
@@ -138,6 +151,12 @@ export default function AttemptPage() {
 
         <Alert>{failure}</Alert>
         {attempt.needsRestore && <RestoreButton attempt={attempt} onRestored={setData} />}
+        {!active && !attempt.labId && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button disabled={!!busy} onClick={() => replay(null)}>New variation</Button>
+            <Button variant="secondary" disabled={!!busy} onClick={() => replay(attempt.seed)}>Replay this one</Button>
+          </div>
+        )}
         {!active && <Button asChild variant="secondary"><Link to="/problems">Back to problems</Link></Button>}
       </section>
 

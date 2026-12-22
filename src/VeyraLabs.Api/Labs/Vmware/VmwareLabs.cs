@@ -131,10 +131,14 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
 /// <summary>An exercise running on a real VM. Checks go over a freshly verified connection.</summary>
 public sealed class VmwareLab(VmwareLabs labs, LabRecord record) : ILab
 {
-    public async Task<string> RunCheckAsync(string command, CancellationToken cancel)
+    public async Task<string[]> RunChecksAsync(IReadOnlyList<string> commands, CancellationToken cancel)
     {
+        // One verified connection serves the whole set, instead of proving identity again for every check.
         using var connection = await labs.ConnectVerifiedAsync(record, cancel);
-        return (await connection.RunAsync("sudo -n " + command, cancel)).Output;
+        var outputs = new string[commands.Count];
+        for (var i = 0; i < commands.Count; i++)
+            outputs[i] = (await connection.RunAsync("sudo -n " + commands[i], cancel)).Output;
+        return outputs;
     }
 
     public async Task<ITerminalSession> OpenTerminalAsync(int columns, int rows, Action<string> output, Action closed, CancellationToken cancel)

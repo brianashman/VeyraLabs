@@ -90,6 +90,16 @@ api.MapPost("/labs/inspect", async (InspectRequest r, VmwareLabs labs, IVmrun vm
     var snapshots = vmrun.Available && inspection.Findings.All(f => f.Id != "file") ? await labs.ListSnapshotsAsync(inspection.VmxPath, cancel) : [];
     return new InspectResponse(inspection.DisplayName, inspection.Safe, inspection.Findings, snapshots);
 });
+api.MapGet("/labs/discovered", (IConfiguration config) => VmInventory.Read(config["VmInventoryPath"] ?? VmInventory.DefaultPath));
+api.MapPost("/labs/detect-ip", async (InspectRequest r, IVmrun vmrun, CancellationToken cancel) =>
+{
+    var inspection = VmxInspector.Inspect(r.VmxPath.Trim().Trim('"'));
+    if (inspection.Findings.Any(f => f.Id == "file")) throw new LabException("Give the full path to an existing .vmx file.");
+    var output = (await vmrun.RunAsync(cancel, "getGuestIPAddress", inspection.VmxPath)).Trim();
+    return System.Net.IPAddress.TryParse(output, out var address)
+        ? new GuestAddress(address.ToString())
+        : throw new LabException("VMware could not tell the address. Check the VM is on, or read it from 'ip -4 a' inside the VM.");
+});
 api.MapPost("/labs", (RegisterRequest r, VmwareLabs labs, CancellationToken cancel) =>
     labs.RegisterAsync(r.Name, r.VmxPath.Trim().Trim('"'), r.Host.Trim(), r.Port, r.User.Trim(),
         string.IsNullOrWhiteSpace(r.KeyPath) ? keyPath : r.KeyPath.Trim(), cancel));
@@ -137,6 +147,16 @@ api.MapPut("/ai/settings", (AiRequest r, Store store) =>
 api.MapPost("/ai/test", async (AiRequest r, Store store, AiClient ai, CancellationToken cancel) =>
     new AiModels(await ai.ListModelsAsync(Merge(r, store.AiSettings()), cancel)));
 
+api.MapGet("/ai/status", async (Store store, AiClient ai, CancellationToken cancel) =>
+{
+    var settings = store.AiSettings();
+    try
+    {
+        var models = await ai.ListModelsAsync(settings, cancel);
+        return new AiStatus(models.Length > 0, models.Length > 0 ? $"{models.Length} models available." : "Connected, but no chat model is available.");
+    }
+    catch (LabException e) { return new AiStatus(false, e.Message); }
+});
 api.MapPost("/attempts/{id}/review", (string id, Tutor tutor, CancellationToken cancel) => tutor.ReviewAsync(id, cancel));
 api.MapPost("/attempts/{id}/chat", async (string id, TextRequest r, Tutor tutor, HttpContext context) =>
 {
@@ -162,6 +182,16 @@ api.MapPost("/attempts/{id}/chat", async (string id, TextRequest r, Tutor tutor,
 
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapFallbackToFile("index.html");
+if (app.Configuration.GetValue<bool>("OpenBrowser"))
+    app.Lifetime.ApplicationStarted.Register(() =>
+    {
+        var url = app.Urls.FirstOrDefault() ?? "http://localhost:5180";
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or PlatformNotSupportedException)
+        {
+            app.Logger.LogWarning("Open {Url} in your browser.", url);
+        }
+    });
 app.Run();
 
 namespace VeyraLabs.Api
@@ -173,6 +203,8 @@ namespace VeyraLabs.Api
     public sealed record InspectRequest(string VmxPath);
     public sealed record InspectResponse(string DisplayName, bool Safe, VmFinding[] Findings, string[] Snapshots);
     public sealed record LabCheck(bool Snapshot);
+    public sealed record GuestAddress(string Address);
+    public sealed record AiStatus(bool Connected, string Message);
     public sealed record AiRequest(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, string? ApiKey = null);
     public sealed record AiView(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, bool HasApiKey);
     public sealed record AiModels(string[] Models);
@@ -195,6 +227,9 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(AttemptView[]))]
     [JsonSerializable(typeof(Debrief))]
     [JsonSerializable(typeof(LabCheck))]
+    [JsonSerializable(typeof(GuestAddress))]
+    [JsonSerializable(typeof(AiStatus))]
+    [JsonSerializable(typeof(DiscoveredVm[]))]
     [JsonSerializable(typeof(AiSettings))]
     [JsonSerializable(typeof(AiRequest))]
     [JsonSerializable(typeof(AiView))]

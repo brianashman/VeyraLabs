@@ -15,6 +15,7 @@ export default function SettingsPage() {
   const [failure, setFailure] = useState('')
   const [snapshotFor, setSnapshotFor] = useState<Lab>()
   const [notice, setNotice] = useState('')
+  const found = useApi<{ name: string; path: string }[]>('/api/labs/discovered')
   if (!system.data) return <Loading error={system.error} />
   const status = system.data
 
@@ -108,6 +109,19 @@ export default function SettingsPage() {
             <li>
               <h3 className="font-semibold">3. Check the VM and register it</h3>
               <form onSubmit={register} className="mt-2 grid gap-3 sm:grid-cols-2">
+                {!!found.data?.length && (
+                  <label className="sm:col-span-2">Your VMware VMs
+                    <select className="mt-1" value={found.data.some((v) => v.path === form.vmxPath) ? form.vmxPath : ''}
+                      onChange={(e) => {
+                        const vm = found.data!.find((v) => v.path === e.target.value)
+                        setForm({ ...form, vmxPath: vm?.path ?? '', name: vm?.name ?? '', host: '' })
+                        setInspection(undefined)
+                      }}>
+                      <option value="">Choose a VM, or type its path below</option>
+                      {found.data.map((v) => <option key={v.path} value={v.path}>{v.name}</option>)}
+                    </select>
+                  </label>
+                )}
                 <label className="sm:col-span-2">Path to the .vmx file
                   <div className="mt-1 flex gap-2">
                     <input required value={form.vmxPath} onChange={(e) => { setForm({ ...form, vmxPath: e.target.value }); setInspection(undefined) }} />
@@ -130,7 +144,18 @@ export default function SettingsPage() {
                   </ul>
                 )}
                 <label>Name<input required className="mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-                <label>IP address (run <code>ip -4 a</code> in the VM)<input required className="mt-1" value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} /></label>
+                <label>IP address (run <code>ip -4 a</code> in the VM)
+                  <span className="mt-1 flex gap-2">
+                    <input required value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} />
+                    <Button type="button" variant="secondary" disabled={!form.vmxPath || !!busy}
+                      onClick={() => run('detect', async () => {
+                        const result = await post<{ address: string }>('/api/labs/detect-ip', { vmxPath: form.vmxPath })
+                        setForm((f) => ({ ...f, host: result.address }))
+                      })}>
+                      {busy === 'detect' && <Loader2 size={14} className="animate-spin" />} Detect
+                    </Button>
+                  </span>
+                </label>
                 <label>User<input required className="mt-1" value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} /></label>
                 <label>SSH port<input required type="number" min={1} max={65535} className="mt-1" value={form.port} onChange={(e) => setForm({ ...form, port: Number(e.target.value) })} /></label>
                 <Button type="submit" className="justify-self-start" disabled={!!busy || !inspection?.safe || !status.keyExists}>

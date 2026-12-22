@@ -1,6 +1,7 @@
 import { ArrowRight, Award, CheckCircle2, Clock, Flame, Lock } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Link } from 'react-router'
+import GettingStarted from '../components/GettingStarted'
 import { Ring } from '../components/visuals'
 import { Badge, Button, Card, Loading, Meter, Page, cn } from '../components/ui'
 import { skillName, useApi, type Attempt, type Dashboard } from '../lib/api'
@@ -19,6 +20,7 @@ export default function DashboardPage() {
 
   return (
     <Page title="Dashboard" subtitle={data.completed === 0 ? 'Welcome. Fix something real to start your profile.' : 'Where you are, and what to work on next.'}>
+      <GettingStarted solved={data.resolved > 0} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-center xl:flex-nowrap xl:justify-start xl:text-left">
           <Ring value={data.xpIntoLevel / data.xpForLevel} label={String(data.level)} caption="level" />

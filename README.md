@@ -14,7 +14,7 @@ Requirements: [.NET 11 SDK](https://dotnet.microsoft.com/download) and [Node.js 
 .\start.ps1
 ```
 
-Then open <http://localhost:5180>. No VM is needed for the **simulated server**, a built-in
+It opens <http://localhost:5180> in your browser (`-NoBrowser` turns that off). No VM is needed for the **simulated server**, a built-in
 imitation of Ubuntu with a limited set of commands (type `help` in its terminal).
 
 ## Local AI (optional)
@@ -33,7 +33,7 @@ Needs VMware Workstation, the Windows OpenSSH client, and an **Ubuntu Server** V
    From Windows, `ssh` into it, then run the download command and the `sudo bash` command that Settings shows.
    The script (`deploy/lab-vm-setup.sh`) creates a `veyralab` user with passwordless sudo, so use a disposable VM only.
 3. Power off, set the VM's network adapter to **Host-only**, turn shared folders off, and power on.
-4. In Settings, give the `.vmx` path and the VM's IP address, check safety, and register.
+4. In Settings, pick the VM from the list (or give its `.vmx` path), check safety, **Detect** or type its IP address, and register.
 5. Create the baseline snapshot.
 
 VeyraLabs refuses bridged or NAT adapters and shared folders. Before every change it confirms the

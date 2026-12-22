@@ -9,6 +9,7 @@ Built:
 - Three data-driven exercises (one with two faults) with seed variations and four-step hint ladders
 - Hypothesis required before the first hint; hints are recorded and cost points
 - Objective checks, side-effect checks, transparent scoring, skill estimates, achievements
+- First-run checklist, VM picker from VMware's library, IP detection, replay and new-variation buttons
 - Simulated Ubuntu server, including a shell and a small `nano`
 - VMware lab support: safety inspection, registration, identity checks, snapshot, prepare, restore
 
@@ -27,7 +28,7 @@ estimates. Context limits are only the output token setting and fixed input caps
 
 ## Verified
 
-- `dotnet test`: 28 tests pass (the exercises solved through the terminal hub, hint rules,
+- `dotnet test`: 29 tests pass (the exercises solved through the terminal hub, hint rules,
   catalog rejection of unsafe input, VM safety rules against a fake `vmrun` and SSH)
 - In a browser: started an exercise, saved a hypothesis, took a hint, fixed the fault, scored it,
   and saw XP and skills update

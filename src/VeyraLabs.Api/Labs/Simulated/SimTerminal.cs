@@ -6,8 +6,8 @@ public sealed class SimulatedLab : ILab
 {
     public SimMachine Machine { get; } = new();
 
-    public Task<string> RunCheckAsync(string command, CancellationToken cancel) =>
-        Task.FromResult(new SimCommands(Machine).Run(command, "root").Output);
+    public Task<string[]> RunChecksAsync(IReadOnlyList<string> commands, CancellationToken cancel) =>
+        Task.FromResult(commands.Select(c => new SimCommands(Machine).Run(c, "root").Output).ToArray());
 
     public Task<ITerminalSession> OpenTerminalAsync(int columns, int rows, Action<string> output, Action closed, CancellationToken cancel) =>
         Task.FromResult<ITerminalSession>(new SimTerminal(Machine, columns, rows, output, closed));
