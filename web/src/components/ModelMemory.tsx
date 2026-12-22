@@ -143,10 +143,10 @@ export default function ModelMemory() {
           </div>
         )}
         {best && (
-          <Fold id="settings.recommended" className="note text-sm [--note:var(--accent)]"
-            title={<>{best.model.instances.length ? 'Keep using' : 'Recommended:'} {best.model.name}</>} note="Why">
-            <p>{best.reason}{chosen !== best.model.key && ' To have VeyraLabs use it, choose it under AI model above.'}</p>
-          </Fold>
+          <p className="note text-sm [--note:var(--accent)]">
+            <b>{best.model.instances.length ? 'Keep using' : 'Recommended:'} {best.model.name}.</b> {best.reason}
+            {chosen !== best.model.key && ' To have VeyraLabs use it, choose it under AI model above.'}
+          </p>
         )}
         <Alert>{machine.error}</Alert>
       </div>

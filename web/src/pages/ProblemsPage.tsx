@@ -2,7 +2,7 @@ import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import ConfirmButton from '../components/ConfirmButton'
-import { Fold, Hint } from '../components/disclosure'
+import { Hint } from '../components/disclosure'
 import Investigations from '../components/Investigations'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
 import { difficultyName, post, request, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
@@ -75,11 +75,10 @@ export default function ProblemsPage() {
       {shown.map((l) => {
         const entries = ordered.filter((e) => e.difficulty === l)
         return (
-          <Section key={l} title={difficultyName(l)} aside={`${entries.filter((e) => e.solved).length} of ${entries.length} solved`}
-            fold={{ id: `problems.${l}`, defaultOpen: true, summary: `${entries.length} ${entries.length === 1 ? 'problem' : 'problems'}` }}>
+          <Section key={l} title={difficultyName(l)} aside={`${entries.filter((e) => e.solved).length} of ${entries.length} solved`}>
             <ol className="divide-y divide-line">
               {entries.map((exercise) => (
-                <li key={exercise.id} className="grid grid-cols-[2.25rem_minmax(0,1fr)] py-4 first:pt-0 last:pb-0">
+                <li key={exercise.id} className="grid grid-cols-[2.25rem_minmax(0,1fr)] py-6 first:pt-0 last:pb-0">
                   <span className="font-serif text-xl text-muted tabular-nums" aria-hidden>{ordered.indexOf(exercise) + 1}</span>
                   <article>
                     <h3 className="font-serif text-xl leading-snug font-semibold">{exercise.title}</h3>
@@ -90,11 +89,9 @@ export default function ProblemsPage() {
                       {exercise.custom && <span className="font-semibold">Made by you</span>}
                       {exercise.solved && <span className="inline-flex items-center gap-1 font-semibold text-good"><Check size={14} strokeWidth={3} aria-hidden /> Solved · best {exercise.bestScore}</span>}
                     </p>
-                    <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-                      <Fold id={`ticket.${exercise.id}`} title="Read the ticket" titleClassName="text-sm" className="min-w-0 flex-1 basis-72">
-                        <p className="reading">{exercise.ticket}</p>
-                        <p className="mt-2 text-sm text-muted"><span className="font-semibold">You should know:</span> {exercise.prerequisites.join(', ')}</p>
-                      </Fold>
+                    <p className="reading mt-3">{exercise.ticket}</p>
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-sm text-muted"><span className="font-semibold">You should know:</span> {exercise.prerequisites.join(', ')}</p>
                       <div className="flex flex-wrap gap-2">
                         {exercise.custom && (
                           <ConfirmButton variant="ghost" title="Remove this exercise?" confirm="Remove"
@@ -120,7 +117,6 @@ export default function ProblemsPage() {
 
       <Modal open={!!chosen} onClose={() => !busy && setChosen(undefined)} title={chosen?.title ?? ''} description="Choose where to work.">
         <div className="space-y-4">
-          <p className="reading border-l-3 border-accent pl-3">{chosen?.ticket}</p>
           <label className="block font-semibold">
             Environment
             <select className="mt-1 font-normal" value={labId} onChange={(e) => { setLabId(e.target.value); setApproved(false) }} disabled={busy}>

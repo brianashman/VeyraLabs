@@ -25,7 +25,7 @@ export default function SkillsPage() {
           ))}
         </ul>
       </Section>
-      <Section title="How this is scored" fold={{ id: 'skills.scoring', summary: 'What moves a skill up or down' }}>
+      <Section title="How this is scored">
         <p className="reading">
           Each skill moves toward a ceiling set by the exercise difficulty (25 per level), in proportion to your score, so one easy win
           never reads as mastery. An unresolved attempt takes away 15 percent. Repeating a solved exercise counts for much less.
