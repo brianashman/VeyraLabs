@@ -101,6 +101,8 @@ VeyraLabs is a single-user tool for your own computer.
 
 ## Develop
 
+The look and behaviour of the interface, and the reasons for them, are in [DESIGN.md](DESIGN.md).
+
 ```powershell
 dotnet test
 ```
