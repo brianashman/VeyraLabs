@@ -13,7 +13,7 @@
        Without it everything else builds and runs. Override the location with the VeyraRoot property. -->
   <PropertyGroup>
     <VeyraRoot Condition="'$(VeyraRoot)' == ''">$(MSBuildThisFileDirectory)../../../Veyra</VeyraRoot>
-    <HasVeyra Condition="Exists('$(VeyraRoot)/src/Veyra.Application/Investigations/InvestigationLibrary.cs')">true</HasVeyra>
+    <HasVeyra Condition="Exists('$(VeyraRoot)/src/Veyra.Application/Investigations/InvestigationPack.cs')">true</HasVeyra>
     <DefineConstants Condition="'$(HasVeyra)' == 'true'">$(DefineConstants);VEYRA</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(HasVeyra)' == 'true'">
@@ -31,8 +31,18 @@
   <ItemGroup>
     <EmbeddedResource Include="Exercises\Content\*.exercise.json" />
     <EmbeddedResource Include="Questions\bank.txt" LogicalName="questions-bank.txt" />
+    <EmbeddedResource Include="Questions\commands.txt" LogicalName="questions-commands.txt" />
     <EmbeddedResource Include="Ai\Guide.md" LogicalName="VeyraLabs.Api.Ai.Guide.md" />
     <EmbeddedResource Include="..\..\deploy\lab-box.sh" LogicalName="lab-box.sh" />
+  </ItemGroup>
+
+  <!-- Added investigations: what the app shows is built in, and Veyra reads the scenario files beside the app. -->
+  <ItemGroup>
+    <Content Remove="Investigations\Scenarios\**\lab.json" />
+    <EmbeddedResource Include="Investigations\Scenarios\**\lab.json" LogicalName="investigation/%(RecursiveDir)lab.json" />
+    <None Remove="Investigations\Scenarios\**\*.yaml" />
+    <None Include="Investigations\Scenarios\**\*.yaml" Link="scenarios\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

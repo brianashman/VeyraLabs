@@ -18,8 +18,11 @@ public sealed record QuestionCategory(string Id, int Count);
 /// <summary>How one topic's questions have gone. <c>Tried</c> and <c>Total</c> count different questions.</summary>
 public sealed record QuestionCount(string Id, int Answered, int Right, int Hinted, int Tried, int Total);
 public sealed record QuestionView(string Id, string Category, int Difficulty, string Prompt, string[] Options, string Reason, string Source, string Hint);
-/// <summary><c>Held</c> counts questions kept back because they would give away a problem that is still open.</summary>
-public sealed record QuestionSet(QuestionCategory[] Categories, int FromHistory, QuestionView[] Questions, int Answered, int Correct, int Held, bool Writing, int Every);
+/// <summary>
+/// <c>Held</c> counts questions kept back because they would give away a problem that is still open. <c>Due</c> counts
+/// answered ones that are ready for review.
+/// </summary>
+public sealed record QuestionSet(QuestionCategory[] Categories, int FromHistory, QuestionView[] Questions, int Answered, int Correct, int Held, bool Writing, int Every, int Due);
 /// <summary>Whether the loaded model may add questions without being asked, and how long it waits between tries.</summary>
 public sealed record WritingSetting(bool Automatic, int Minutes = WritingSetting.Default)
 {
@@ -61,7 +64,12 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
     private const int ModelBatch = 3;
     private const int KeptFromModel = 200;
 
-    private sealed record Candidate(Question Question, string Source, string Reason, double Weight, bool FromHistory, bool AnsweredLately);
+    private sealed record Candidate(Question Question, string Source, string Reason, double Weight, bool FromHistory, Memory? Memory)
+    {
+        public bool Review(DateTimeOffset now) => Memory is { } m && m.Due <= now;
+        /// <summary>Ready now: a review, or something not yet tried that the learner's work calls for.</summary>
+        public bool Ready(DateTimeOffset now) => Memory is null ? FromHistory && Weight > 0 : Review(now);
+    }
 
     private (List<Candidate> Offered, int Held) Pool()
     {
@@ -79,7 +87,8 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         // The latest finished attempt of each problem, and which faults it was about.
         var worked = attempts.Where(a => a.Status == "completed" && Definition(a) is not null)
             .GroupBy(a => a.ExerciseId).Select(g => g.Last()).Select(a => (Attempt: a, Exercise: Definition(a)!)).ToArray();
-        var latest = answers.GroupBy(a => a.QuestionId).ToDictionary(g => g.Key, g => g.Last());
+        var memories = ReviewSchedule.From(answers);
+        var now = DateTimeOffset.UtcNow;
 
         (double, string, bool) Related(string[] ops)
         {
@@ -99,19 +108,14 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         var all = new List<Candidate>();
         void Add(Question q, string source, double weight, string reason, bool fromHistory)
         {
-            var lately = false;
-            if (latest.TryGetValue(q.Id, out var last))
-            {
-                if (!last.Correct) (weight, reason, fromHistory) = (weight + 8, "You missed this last time", true);
-                else
-                {
-                    lately = DateTimeOffset.UtcNow - last.At < TimeSpan.FromDays(3);
-                    weight -= lately ? 8 : 3;
-                }
-            }
-            else weight += 1;
+            var memory = memories.GetValueOrDefault(q.Id);
+            if (memory is null) weight += 1;
+            else if (memory.Missed) (weight, reason, fromHistory) = (weight + 8, "You missed this last time", true);
+            else if (memory.Due <= now)
+                // The less likely it is still remembered, the sooner it comes.
+                (weight, reason, fromHistory) = (weight + 4 + 4 * (1 - memory.Recall(now)), "Due for review", true);
             if (weak.Contains(q.Skill)) (weight, reason) = (weight + 2, reason.Length > 0 ? reason : "A skill you are still building");
-            all.Add(new(q, source, reason, weight, fromHistory, lately));
+            all.Add(new(q, source, reason, weight, fromHistory, memory));
         }
 
         foreach (var q in QuestionBank.All)
@@ -164,18 +168,19 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
     };
 
     /// <summary>
-    /// What the learner's history calls for comes first. The rest are general questions taken in turn, the ones shown
-    /// longest ago first and easier before harder, so that without any history the whole bank is gone through before
-    /// anything comes round again.
+    /// Reviews that are due and what the learner's work calls for come first. Then questions not yet tried, the ones
+    /// shown longest ago first and easier before harder, so the whole bank is gone through. Those not yet due come
+    /// last, so there is always something to practice.
     /// </summary>
     private List<Candidate> Best(IEnumerable<Candidate> pool, int count)
     {
         var shown = store.ShownQuestions();
         var candidates = pool.ToArray();
-        var due = candidates.Where(c => c.FromHistory && c.Weight > 0).OrderByDescending(c => c.Weight + Random.Shared.NextDouble() * 3).ToArray();
-        var rest = candidates.Except(due).OrderBy(c => c.AnsweredLately).ThenBy(c => shown.GetValueOrDefault(c.Question.Id))
-            .ThenBy(c => c.Question.Difficulty).ThenBy(_ => Random.Shared.Next());
-        return due.Concat(rest).Take(count).ToList();
+        var now = DateTimeOffset.UtcNow;
+        var ready = candidates.Where(c => c.Ready(now)).OrderByDescending(c => c.Weight + Random.Shared.NextDouble() * 3).ToArray();
+        var rest = candidates.Except(ready).OrderBy(c => c.Memory is not null).ThenBy(c => shown.GetValueOrDefault(c.Question.Id))
+            .ThenBy(c => c.Memory?.Due).ThenBy(c => c.Question.Difficulty).ThenBy(_ => Random.Shared.Next());
+        return ready.Concat(rest).Take(count).ToList();
     }
 
     public QuestionSet Next(string category)
@@ -191,7 +196,8 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
             c.Question.Difficulty, c.Question.Prompt,
             c.Question.Wrong.Append(c.Question.Answer).OrderBy(_ => Random.Shared.Next()).ToArray(), c.Reason, c.Source, c.Question.Hint)).ToArray();
         return new QuestionSet(offered.GroupBy(c => c.Question.Skill).OrderBy(g => g.Key).Select(g => new QuestionCategory(g.Key, g.Count())).ToArray(),
-            offered.Count(c => c.FromHistory), questions, answers.Count, answers.Count(a => a.Correct), held, store.QuestionWriting().Automatic, store.QuestionWriting().Minutes);
+            offered.Count(c => c.FromHistory), questions, answers.Count, answers.Count(a => a.Correct), held, store.QuestionWriting().Automatic, store.QuestionWriting().Minutes,
+            offered.Count(c => c.Review(DateTimeOffset.UtcNow)));
     }
 
     /// <summary>Every topic of the hand-written bank, and any other that has been answered.</summary>

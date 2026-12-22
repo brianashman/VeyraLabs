@@ -64,8 +64,10 @@ and the result counts towards your skills and history. No VM is needed.
 
 The logs come from Veyra, a separate project that VeyraLabs references at build time. Put a checkout in a folder named
 `Veyra` next to this one (or set the `VeyraRoot` MSBuild property) and rebuild. Without it VeyraLabs builds and runs as
-usual, and investigations are shown greyed out. The checkout needs Veyra's `InvestigationLibrary` (an older one counts as
+usual, and investigations are shown greyed out. The checkout needs Veyra's `InvestigationPack` (an older one counts as
 missing). Only `Investigations/VeyraAdapter.cs` uses Veyra's code.
+
+More investigations are folders under `src/VeyraLabs.Api/Investigations/Scenarios`; see the README there.
 
 ## Use a real VM
 
@@ -114,7 +116,7 @@ the C++ build tools (Visual Studio's "Desktop development with C++" workload).
 
 ```powershell
 npm --prefix web ci; npm --prefix web run build
-dotnet publish src/VeyraLabs.Api -c Release -r win-x64 -o publish
+dotnet publish src/VeyraLabs.Api -c Release -o publish
 ```
 
 Run it from inside that folder, where it finds the web pages:
@@ -126,6 +128,13 @@ cd publish; .\VeyraLabs.Api.exe --urls=http://localhost:5180 --OpenBrowser=true
 `start.ps1` and `dotnet run` still use the ordinary runtime, but reflection-based JSON is off there too: every type
 the API sends or receives has to be listed in a `JsonSerializerContext`. Lab VM work over SSH has not been run in
 the native build.
+
+## Credits
+
+Some command questions adapt tasks and commands from [tldr-pages](https://github.com/tldr-pages/tldr), by the
+tldr-pages team and contributors, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the header of
+`src/VeyraLabs.Api/Questions/commands.txt`. Review scheduling follows
+[py-fsrs](https://github.com/open-spaced-repetition/py-fsrs) (MIT).
 
 ## Security
 
