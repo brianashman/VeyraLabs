@@ -1,6 +1,7 @@
 import { Check, Loader2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { request, when } from '../lib/api'
+import { Fold } from './disclosure'
 import { Button, Modal, cn } from './ui'
 
 type Job = { id: string; title: string; detail: string; step: string; startedAt: string; endedAt: string | null; error: string }
@@ -65,7 +66,9 @@ export default function ActivityCenter() {
           <span className="text-sm text-muted tabular-nums">{lasted(job, now)}</span>
         </p>
         {job.step && !job.endedAt && <p>{job.step}</p>}
-        {job.detail && <p className="text-sm break-words text-muted">{job.detail}</p>}
+        {job.detail && (!job.endedAt
+          ? <p className="text-sm break-words text-muted">{job.detail}</p>
+          : <Fold id={`activity.${job.id}`} title="Details" titleClassName="text-sm"><p className="text-sm break-words text-muted">{job.detail}</p></Fold>)}
         {job.error && <p className="text-sm text-bad">{job.error}</p>}
         {job.endedAt && <p className="text-sm text-muted">{when(job.endedAt)}</p>}
       </div>

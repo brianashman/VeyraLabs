@@ -1,6 +1,7 @@
 import { Check, Loader2, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { Fold } from '../components/disclosure'
 import { ExplanationReview, TutorChat } from '../components/Debrief'
 import LogExplorer from '../components/LogExplorer'
 import SessionControls from '../components/SessionControls'
@@ -9,10 +10,10 @@ import { Alert, Badge, Button, Difficulty, Loading, Meter, cn } from '../compone
 import { post, skillName, useApi, type Attempt } from '../lib/api'
 import { stamp, type Case, type Question } from '../lib/investigation'
 import { usePrefs } from '../lib/prefs'
-import { Step, Timer, worksheetWidths } from './AttemptPage'
+import { Saved, Step, Timer, worksheetWidths } from './AttemptPage'
 
 const formats: Record<string, string> = {
-  ipAddress: 'An IP address', account: 'An account name', integer: 'A number', host: 'A computer name', text: 'Exactly as the logs show it',
+  ipAddress: 'IP address, e.g. 10.0.0.5', account: 'Account name, e.g. jsmith', integer: 'A number, e.g. 12', host: 'Computer name, e.g. SRV-01', text: 'Exactly as the logs show it',
 }
 
 /** The worksheet for an investigation beside its logs. Grading compares answers with Veyra's record of the incident. */
@@ -93,10 +94,12 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
         <div className="mt-4 border-y border-ink py-4">
           <p className="label mb-1">The request</p>
           <p className="reading">{data.briefing}</p>
-          <p className="mt-2 text-sm text-muted">
-            {data.organization} ({data.domain}). {data.records.toLocaleString()} records over {data.days} days from {stamp(data.windowStart)} UTC.
-            Business hours are {data.timeZone}. All of it is made up.
-          </p>
+          <Fold id="investigation.about" title="About these logs" titleClassName="text-sm" note={`${data.records.toLocaleString()} records, ${data.days} days`} className="mt-2">
+            <p className="text-sm text-muted">
+              {data.organization} ({data.domain}). {data.records.toLocaleString()} records over {data.days} days from {stamp(data.windowStart)} UTC.
+              Business hours are {data.timeZone}. All of it is made up.
+            </p>
+          </Fold>
         </div>
 
         {attempt.debrief && card && (
@@ -123,8 +126,12 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
                     <p>{i + 1}. {r.prompt}</p>
                     <p className="text-sm text-muted">You: {r.given || 'no answer'}</p>
                     {!r.correct && <p className="text-sm">The record: <b>{r.answer}</b></p>}
-                    {r.explanation && <p className="text-sm">{r.explanation}</p>}
-                    {r.evidence.map((e) => <p key={e.id} className="font-mono text-xs text-muted">{stamp(e.time)} {e.host}: {e.summary}</p>)}
+                    {(r.explanation || r.evidence.length > 0) && (
+                      <Fold id={`investigation.${attempt.id}.${r.id}`} title="Why, and the evidence" titleClassName="text-sm">
+                        {r.explanation && <p className="text-sm">{r.explanation}</p>}
+                        {r.evidence.map((e) => <p key={e.id} className="font-mono text-xs text-muted">{stamp(e.time)} {e.host}: {e.summary}</p>)}
+                      </Fold>
+                    )}
                   </div>
                 </li>
               ))}
@@ -132,11 +139,13 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
 
             <h3 className="mt-7 font-serif text-lg font-semibold">What happened</h3>
             <p className="reading mt-1 whitespace-pre-line">{attempt.debrief.rootCause}</p>
-            <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
-            <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
-            <h3 className="mt-6 font-serif text-lg font-semibold">What this trained</h3>
-            <ul className="mt-1 list-disc pl-5">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
-            <div className="mt-3 flex flex-wrap gap-1.5">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
+            <Fold id="debrief.explanation" title="Your explanation" titleClassName="font-serif text-lg" className="mt-4 border-t border-line pt-2">
+              <blockquote className="reading border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
+            </Fold>
+            <Fold id="debrief.trained" title="What this trained" titleClassName="font-serif text-lg" note={`${attempt.debrief.skills.length} skills`} className="border-t border-line pt-2">
+              <ul className="list-disc pl-5">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
+              <div className="mt-3 flex flex-wrap gap-1.5">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
+            </Fold>
             <ExplanationReview attempt={attempt} onReviewed={(review) => onChanged({ ...attempt, review })} />
             <TutorChat attempt={attempt} onAnswered={reload} />
           </>
@@ -146,11 +155,14 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
           <ol className="mt-6">
             <Step number={1} done={!!attempt.hypothesis} title="Form a hypothesis" htmlFor="hypothesis"
               help="After a first look, what do you suspect? Required before the first hint.">
-              <textarea id="hypothesis" rows={3} value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} />
+              <Saved id={`attempt.${attempt.id}.hypothesis`} saved={attempt.hypothesis}>
+              <textarea id="hypothesis" rows={3} value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} placeholder="I think … happened, because the logs show …" />
+              <p className="text-sm text-muted">At least 20 characters.</p>
               <Button size="sm" variant="secondary" className="mt-2" disabled={!!busy || hypothesis.trim().length < 20 || hypothesis === attempt.hypothesis}
                 onClick={() => run('hypothesis', async () => onChanged(await post<Attempt>(`/api/attempts/${attempt.id}/hypothesis`, { text: hypothesis })))}>
                 {attempt.hypothesis && hypothesis === attempt.hypothesis ? 'Saved' : 'Save hypothesis'}
               </Button>
+              </Saved>
             </Step>
 
             <Step number={2} done={answered === data.questions.length} title="Answer from the evidence" help={`${answered} of ${data.questions.length} answered. Each hint takes 10 points off.`}>
@@ -185,7 +197,8 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
             </Step>
 
             <Step number={3} title="Explain and submit" htmlFor="explanation" help="What happened, and which records show it?" last>
-              <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} />
+              <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} placeholder="What happened, in what order, and which records show it" />
+              <p className="text-sm text-muted">At least 20 characters.</p>
               <Button className="mt-2" disabled={!!busy || explanation.trim().length < 20} onClick={submit}>
                 {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Grading…</> : 'Submit my conclusions'}
               </Button>

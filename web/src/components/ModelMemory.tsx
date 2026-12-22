@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { post, useApi } from '../lib/api'
+import { Fold, Hint } from './disclosure'
 import ConfirmButton from './ConfirmButton'
 import { Alert, Button, Section, cn } from './ui'
 
@@ -125,12 +126,11 @@ export default function ModelMemory() {
   const loadedCount = models.filter((m) => m.instances.length).length
 
   return (
-    <Section title="Models and memory">
+    <Section title="Models and memory" aside={<>Updates live<Hint about="these meters">Graphics and system memory on this computer, read every 3 seconds while this page is open. A model has to fit in them to run well.</Hint></>}>
       <div className="space-y-3">
         {reading?.gpus.map((g, i) => <Meter key={i} label={g.name} used={g.usedMb} total={g.totalMb} />)}
         {reading && !reading.gpus.length && <p className="text-sm text-muted">Graphics memory could not be read. Only NVIDIA cards are supported for this.</p>}
         {ram && <Meter label="System memory (RAM)" used={ram.totalMb - ram.freeMb} total={ram.totalMb} />}
-        <p className="text-sm text-muted">Updates every 3 seconds while this page is open.</p>
         {short && (
           <div className="note flex flex-wrap items-center justify-between gap-3 [--note:var(--warn)]">
             <p className="min-w-0 flex-1 basis-64 text-sm"><b>{short.short}</b> {short.advice}</p>
@@ -143,10 +143,10 @@ export default function ModelMemory() {
           </div>
         )}
         {best && (
-          <p className="note text-sm [--note:var(--accent)]">
-            <b>{best.model.instances.length ? 'Keep using' : 'Recommended:'} {best.model.name}.</b> {best.reason}
-            {chosen !== best.model.key && ' To have VeyraLabs use it, choose it under AI model above.'}
-          </p>
+          <Fold id="settings.recommended" className="note text-sm [--note:var(--accent)]"
+            title={<>{best.model.instances.length ? 'Keep using' : 'Recommended:'} {best.model.name}</>} note="Why">
+            <p>{best.reason}{chosen !== best.model.key && ' To have VeyraLabs use it, choose it under AI model above.'}</p>
+          </Fold>
         )}
         <Alert>{machine.error}</Alert>
       </div>
@@ -156,10 +156,7 @@ export default function ModelMemory() {
       )}
       {list.data && !list.data.managed && <p className="mt-4 text-muted">{list.data.problem}</p>}
       {list.data?.managed && (
-        <details className="mt-5">
-          <summary className="cursor-pointer font-semibold">
-            LLM models <span className="font-normal text-muted">· {models.length} downloaded, {loadedCount} loaded</span>
-          </summary>
+        <Fold id="settings.models" title="LLM models" note={`${models.length} downloaded, ${loadedCount} loaded`} className="mt-4">
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {list.data.models.map((m) => {
               const loaded = m.instances.length > 0
@@ -170,7 +167,7 @@ export default function ModelMemory() {
                   <div className="min-w-0 flex-1 basis-64">
                     <p className="font-semibold">{m.name} {loaded && <span className="ml-1 text-sm text-good">Loaded</span>}</p>
                     <p className="text-sm text-muted">
-                      {gb(m.sizeMb)} on disk{m.embedding && ' · embedding model'}{loaded && m.loadedContext > 0 && ` · ${m.loadedContext.toLocaleString()} token context`}
+                      {gb(m.sizeMb)} on disk{m.embedding && <> · embedding model<Hint about="an embedding model">It turns text into numbers for searching. It cannot answer questions, and VeyraLabs does not use it.</Hint></>}{loaded && m.loadedContext > 0 && ` · ${m.loadedContext.toLocaleString()} token context`}
                     </p>
                     {check && <p className={cn('text-sm', check.level === 'bad' ? 'text-bad' : check.level === 'warn' ? 'text-warn' : 'text-muted')}>{check.text}</p>}
                   </div>
@@ -188,7 +185,7 @@ export default function ModelMemory() {
             })}
           </ul>
           <p className="mt-2 text-sm text-muted">Sizes needed are estimates. Using an AI feature can make LM Studio load its model again by itself.</p>
-        </details>
+        </Fold>
       )}
       <div className="mt-3"><Alert>{failure || list.error}</Alert></div>
     </Section>

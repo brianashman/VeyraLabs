@@ -2,6 +2,7 @@ import { ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import ConfirmButton from '../components/ConfirmButton'
+import { Hint } from '../components/disclosure'
 import DraftSheet from '../components/DraftSheet'
 import { Alert, Button, Loading, Page, cn } from '../components/ui'
 import { post, request, useApi, when } from '../lib/api'
@@ -199,7 +200,7 @@ function Conversation({ id, changed, removed }: { id: string; changed: () => voi
         <label className="block font-semibold">
           {messages.length ? 'Ask for a change, or something else' : 'Your request'}
           <textarea className="mt-1 font-normal" rows={3} maxLength={2000} value={text} disabled={!!sending}
-            onChange={(e) => setText(e.target.value)} onKeyDown={keys} onPaste={paste} placeholder="Enter sends, Shift+Enter starts a new line" />
+            onChange={(e) => setText(e.target.value)} onKeyDown={keys} onPaste={paste} placeholder="e.g. A medium problem where a service will not start after a reboot" />
         </label>
         {picture && (
           <div className="mt-2 flex items-start gap-2">
@@ -217,6 +218,7 @@ function Conversation({ id, changed, removed }: { id: string; changed: () => voi
             <input type="checkbox" checked={think && !noThinking} disabled={!!noThinking || !!sending} onChange={(e) => setThink(e.target.checked)} />
             Think first
           </label>
+          <Hint about="Think first">The model reasons before it answers. Slower, usually a better draft.</Hint>
           <label className="flex min-w-0 items-center gap-2 text-sm font-semibold text-muted">
             Model
             <select className="w-52 max-w-full" value={model} disabled={!!sending} onChange={(e) => { setModel(e.target.value); setFailure('') }}>
@@ -227,6 +229,7 @@ function Conversation({ id, changed, removed }: { id: string; changed: () => voi
           <Button type="submit" className="ml-auto" disabled={!text.trim() || !!sending}>Draft exercise</Button>
         </div>
         <div className="mt-2 space-y-1 text-sm text-muted">
+          <p>Enter sends. Shift+Enter starts a new line.</p>
           {capabilities.error && <Alert>{capabilities.error}</Alert>}
           {capabilities.data && noPictures && <p>Pictures are off: {noPictures}</p>}
           {capabilities.data && noThinking && <p>Thinking choice is off: {noThinking}</p>}

@@ -9,6 +9,7 @@ import { post, skillName, useApi, when, type Attempt } from '../lib/api'
 import RestoreButton from '../components/RestoreButton'
 import SaveControls from '../components/SaveControls'
 import SessionControls from '../components/SessionControls'
+import { Fold, Hint } from '../components/disclosure'
 import { ExplanationReview, TutorChat } from '../components/Debrief'
 import { usePrefs } from '../lib/prefs'
 import InvestigationPage from './InvestigationPage'
@@ -75,13 +76,17 @@ export default function AttemptPage() {
         worksheetWidths[prefs.worksheetWidth], prefs.worksheetSide === 'right' ? 'lg:order-last lg:border-l' : 'lg:border-r')}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Difficulty level={attempt.difficulty} />
-          <Badge className={attempt.labId ? 'border-good/60 text-good' : 'border-warn/60 text-warn'}>{attempt.environment}</Badge>
+          <span className="inline-flex items-center">
+            <Badge className={attempt.labId ? 'border-good/60 text-good' : 'border-warn/60 text-warn'}>{attempt.environment}</Badge>
+            {!attempt.labId && <Hint about="a simulated server">A practice machine built into VeyraLabs. It supports a limited set of commands; type help in the terminal.</Hint>}
+          </span>
           {active ? prefs.showTimer && <Timer since={attempt.startedAt} /> : <Badge className="ml-auto capitalize">{attempt.status}</Badge>}
         </div>
         <h1 className="mt-3 font-serif text-2xl leading-tight font-semibold">{attempt.title}</h1>
-        <div className="mt-4 border-y border-ink py-4">
-          <p className="label mb-1">The ticket</p>
-          <p className="reading">{attempt.ticket}</p>
+        <div className="mt-4 border-y border-ink py-2">
+          <Fold id="attempt.ticket" title="The ticket" titleClassName="label" defaultOpen>
+            <p className="reading pb-2">{attempt.ticket}</p>
+          </Fold>
         </div>
 
         {attempt.debrief && card && (
@@ -94,7 +99,7 @@ export default function AttemptPage() {
               <Score value={card.score} fresh={graded} />
             </div>
 
-            <h3 className="label mt-6 border-b border-line pb-1">Checked on the machine</h3>
+            <h3 className="label mt-6 border-b border-line pb-1">Checked on the machine<Hint about="a side effect">Checks marked "side effect" confirm your fix did not break anything else.</Hint></h3>
             <ul>
               {card.checks.map((c, i) => (
                 <motion.li key={c.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 + i * 0.06 }} className="flex gap-2.5 border-b border-line py-2">
@@ -103,19 +108,23 @@ export default function AttemptPage() {
                 </motion.li>
               ))}
             </ul>
-            <dl className="mt-3 text-sm">
-              {card.breakdown.map((b) => (
-                <div key={b.label} className="flex justify-between gap-3 py-0.5"><dt className="text-muted">{b.label}</dt><dd className="tabular-nums">{b.points > 0 ? '+' : ''}{b.points}</dd></div>
-              ))}
-            </dl>
+            <Fold id="debrief.score" title="How the score adds up" titleClassName="text-sm" className="mt-2">
+              <dl className="text-sm">
+                {card.breakdown.map((b) => (
+                  <div key={b.label} className="flex justify-between gap-3 py-0.5"><dt className="text-muted">{b.label}</dt><dd className="tabular-nums">{b.points > 0 ? '+' : ''}{b.points}</dd></div>
+                ))}
+              </dl>
+            </Fold>
 
             <h3 className="mt-7 font-serif text-lg font-semibold">What was wrong</h3>
             <p className="reading mt-1">{attempt.debrief.rootCause}</p>
-            <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
-            <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
-            <h3 className="mt-6 font-serif text-lg font-semibold">What this trained</h3>
-            <ul className="mt-1 list-disc pl-5">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
-            <div className="mt-3 flex flex-wrap gap-1.5">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
+            <Fold id="debrief.explanation" title="Your explanation" titleClassName="font-serif text-lg" className="mt-4 border-t border-line pt-2">
+              <blockquote className="reading border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
+            </Fold>
+            <Fold id="debrief.trained" title="What this trained" titleClassName="font-serif text-lg" note={`${attempt.debrief.skills.length} skills`} className="border-t border-line pt-2">
+              <ul className="list-disc pl-5">{attempt.debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
+              <div className="mt-3 flex flex-wrap gap-1.5">{attempt.debrief.skills.map((s) => <Badge key={s}>{skillName(s)}</Badge>)}</div>
+            </Fold>
           </motion.div>
         )}
 
@@ -130,11 +139,14 @@ export default function AttemptPage() {
           <ol className="mt-6">
             <Step number={1} done={!!attempt.hypothesis} title="Form a hypothesis" htmlFor="hypothesis"
               help="What do you suspect, and why? Required before the first hint.">
-              <textarea id="hypothesis" rows={3} value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} />
-              <Button size="sm" variant="secondary" className="mt-2" disabled={!!busy || hypothesis.trim().length < 20 || hypothesis === attempt.hypothesis}
-                onClick={() => act('hypothesis', 'hypothesis', { text: hypothesis })}>
-                {attempt.hypothesis && hypothesis === attempt.hypothesis ? 'Saved' : 'Save hypothesis'}
-              </Button>
+              <Saved id={`attempt.${attempt.id}.hypothesis`} saved={attempt.hypothesis}>
+                <textarea id="hypothesis" rows={3} value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} placeholder="I think the problem is … because …" />
+                <p className="text-sm text-muted">At least 20 characters.</p>
+                <Button size="sm" variant="secondary" className="mt-2" disabled={!!busy || hypothesis.trim().length < 20 || hypothesis === attempt.hypothesis}
+                  onClick={() => act('hypothesis', 'hypothesis', { text: hypothesis })}>
+                  {attempt.hypothesis && hypothesis === attempt.hypothesis ? 'Saved' : 'Save hypothesis'}
+                </Button>
+              </Saved>
             </Step>
 
             <Step number={2} title="Investigate and repair" help="Work in the terminal. A hint is there if you stall.">
@@ -155,7 +167,8 @@ export default function AttemptPage() {
             </Step>
 
             <Step number={3} title="Explain and check" htmlFor="explanation" help="Explain the cause and what you changed. The machine is then checked." last>
-              <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} />
+              <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} placeholder="The cause was … I fixed it by … I checked it with …" />
+              <p className="text-sm text-muted">At least 20 characters.</p>
               <div className="mt-2">
                 <Button disabled={!!busy || explanation.trim().length < 20} onClick={() => act('submit', 'submit', { text: explanation })}>
                   {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Checking…</> : 'Check my work'}
@@ -207,6 +220,13 @@ export default function AttemptPage() {
 
     </main>
   )
+}
+
+/** Writing that has been saved folds to one line, so the next step is what stands out. */
+export function Saved({ id, saved, children }: { id: string; saved: string; children: ReactNode }) {
+  return saved
+    ? <Fold id={id} title="Saved" titleClassName="text-sm" note={saved}>{children}</Fold>
+    : <>{children}</>
 }
 
 /** One stage of an exercise, numbered down the margin like a worksheet. */

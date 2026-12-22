@@ -1,6 +1,7 @@
 import { Loader2, Square } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Fold } from './disclosure'
 import { post, type Attempt, type Review } from '../lib/api'
 import { Alert, Button, cn } from './ui'
 
@@ -26,8 +27,8 @@ export function ExplanationReview({ attempt, onReviewed }: { attempt: Attempt; o
   const review = attempt.review
 
   return (
-    <section aria-labelledby="review-title" className="mt-7 border-t border-ink pt-4">
-      <h2 id="review-title" className="font-serif text-lg font-semibold">AI feedback on your explanation</h2>
+    <section aria-label="AI feedback on your explanation" className="mt-5 border-t border-ink pt-2">
+      <Fold id="debrief.review" title="AI feedback on your explanation" titleClassName="font-serif text-lg" note={review?.verdict ?? 'Optional'} defaultOpen={!!review}>
       {!review && !busy && <p className="text-sm text-muted">Graded by your local model. It never changes your score.</p>}
       {review && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-2 space-y-2">
@@ -53,6 +54,7 @@ export function ExplanationReview({ attempt, onReviewed }: { attempt: Attempt; o
           </>
         ) : <Button size="sm" variant="secondary" onClick={run}>{review ? 'Grade again' : 'Grade my explanation'}</Button>}
       </div>
+      </Fold>
     </section>
   )
 }
@@ -109,8 +111,8 @@ export function TutorChat({ attempt, onAnswered }: { attempt: Attempt; onAnswere
     ...(pending ? [{ role: 'user', content: pending.question }, { role: 'assistant', content: pending.answer || '…' }] : []),
   ]
   return (
-    <section aria-labelledby="tutor-title" className="mt-7 border-t border-ink pt-4">
-      <h2 id="tutor-title" className="font-serif text-lg font-semibold">Ask the tutor</h2>
+    <section aria-label="Ask the tutor" className="border-t border-line pt-2">
+      <Fold id="debrief.tutor" title="Ask the tutor" titleClassName="font-serif text-lg" note={attempt.tutor.length ? `${attempt.tutor.length} messages` : 'Follow-up questions'} defaultOpen={attempt.tutor.length > 0}>
       <div ref={log} className="mt-2 max-h-96 space-y-4 overflow-y-auto empty:hidden" aria-live="polite">
         {messages.map((m, i) => (
           <div key={i} className={cn('appear border-l-3 pl-3', m.role === 'user' ? 'border-line' : 'border-accent')}>
@@ -126,6 +128,7 @@ export function TutorChat({ attempt, onAnswered }: { attempt: Attempt; onAnswere
           ? <Button type="button" variant="secondary" onClick={() => request.current?.abort()}><Square size={12} /> Stop</Button>
           : <Button type="submit" variant="secondary" disabled={!question.trim()}>Ask</Button>}
       </form>
+      </Fold>
     </section>
   )
 }

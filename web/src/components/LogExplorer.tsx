@@ -43,9 +43,9 @@ export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }
           <option value="">All hosts</option>
           {hosts.map((h) => <option key={h}>{h}</option>)}
         </select>
-        <input aria-label="Event ID" placeholder="Event ID" inputMode="numeric" value={filter.eventId} onChange={(e) => change({ eventId: e.target.value.replace(/\D/g, '').slice(0, 5) })} />
-        <input aria-label="Search" className="col-span-4! 2xl:col-span-1!" placeholder="Search words, or Field=value" value={filter.text} onChange={(e) => change({ text: e.target.value })} />
-        <select aria-label="Count by field" value={filter.groupBy} onChange={(e) => change({ groupBy: e.target.value })}>
+        <input aria-label="Event ID" placeholder="Event ID" title="The number Windows gives each kind of event" inputMode="numeric" value={filter.eventId} onChange={(e) => change({ eventId: e.target.value.replace(/\D/g, '').slice(0, 5) })} />
+        <input aria-label="Search" className="col-span-4! 2xl:col-span-1!" placeholder="Search words, or Field=value" title="Words must all appear. Field=value matches one field exactly." value={filter.text} onChange={(e) => change({ text: e.target.value })} />
+        <select aria-label="Count by field" title="Groups the matching records by one field and counts each value" value={filter.groupBy} onChange={(e) => change({ groupBy: e.target.value })}>
           <option value="">Count by…</option>
           {filter.groupBy && !page?.fields.includes(filter.groupBy) && <option>{filter.groupBy}</option>}
           {page?.fields.map((f) => <option key={f}>{f}</option>)}
