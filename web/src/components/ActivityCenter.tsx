@@ -1,11 +1,34 @@
-import { Check, Loader2, X } from 'lucide-react'
+import {
+  Activity, Camera, Check, ClipboardCheck, Cpu, Download, FolderOpen, MessageSquare, PencilLine, RotateCcw, Save, Search, Server, Square, Trash2,
+  Wrench, X, type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { request, when } from '../lib/api'
 import CopyButton from './CopyButton'
 import { Fold } from './disclosure'
 import { Button, Modal, cn } from './ui'
+import Working from './Working'
 
 type Job = { id: string; title: string; detail: string; step: string; startedAt: string; endedAt: string | null; error: string }
+
+// The server names each piece of work in words; the first pattern that matches picks its icon.
+const kinds: [RegExp, LucideIcon][] = [
+  [/download/i, Download],
+  [/model$/i, Cpu],
+  [/answering/i, MessageSquare],
+  [/drafting|reviewing/i, PencilLine],
+  [/snapshot$/i, Camera],
+  [/^saving/i, Save],
+  [/^loading a saved/i, FolderOpen],
+  [/^deleting/i, Trash2],
+  [/^stopping/i, Square],
+  [/restoring|starting a problem over/i, RotateCcw],
+  [/grading|checking your work/i, ClipboardCheck],
+  [/investigation/i, Search],
+  [/problem/i, Wrench],
+  [/\bVM\b/, Server],
+]
+const iconFor = (title: string) => kinds.find(([pattern]) => pattern.test(title))?.[1] ?? Activity
 
 const NOTIFY_KEY = 'veyralabs.notify'
 const WORTH_TELLING_MS = 5000
@@ -56,15 +79,22 @@ export default function ActivityCenter() {
   const running = jobs.filter((j) => !j.endedAt)
   const finished = jobs.filter((j) => j.endedAt)
 
-  const row = (job: Job) => (
+  const row = (job: Job) => {
+    const Icon = iconFor(job.title)
+    return (
     <li key={job.id} className="flex gap-3 py-3">
-      {!job.endedAt ? <Loader2 size={18} aria-label="Running" className="mt-0.5 shrink-0 animate-spin text-accent" />
-        : job.error ? <X size={18} aria-label="Failed" className="mt-0.5 shrink-0 text-bad" />
-          : <Check size={18} aria-label="Done" className="mt-0.5 shrink-0 text-good" />}
+      <span className={cn('grid h-9 w-9 shrink-0 place-items-center border', job.endedAt ? 'border-line text-muted' : 'border-accent text-accent')}>
+        <Icon size={18} aria-hidden />
+      </span>
       <div className="min-w-0 flex-1">
         <p className="flex justify-between gap-3">
           <span className="font-semibold">{job.title}</span>
-          <span className="text-sm text-muted tabular-nums">{lasted(job, now)}</span>
+          <span className="flex shrink-0 items-center gap-1.5 text-sm text-muted tabular-nums">
+            {!job.endedAt ? <span className="text-accent"><Working size={16} label="Running" /></span>
+              : job.error ? <X size={15} aria-label="Failed" className="text-bad" />
+                : <Check size={15} aria-label="Done" className="text-good" />}
+            {lasted(job, now)}
+          </span>
         </p>
         {job.step && !job.endedAt && <p>{job.step}</p>}
         {job.detail && (!job.endedAt
@@ -76,18 +106,19 @@ export default function ActivityCenter() {
         {job.endedAt && <p className="text-sm text-muted">{when(job.endedAt)}</p>}
       </div>
     </li>
-  )
+    )
+  }
 
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}
         className={cn('ml-auto flex h-11 cursor-pointer items-center gap-2 text-[0.9rem] font-semibold whitespace-nowrap sm:h-(--masthead) sm:text-base', running.length ? 'text-accent' : 'text-muted hover:text-ink')}>
-        {running.length > 0 && <Loader2 size={15} className="animate-spin" />}
+        {running.length > 0 ? <Working size={18} /> : <Activity size={16} aria-hidden />}
         Activity{running.length > 0 && ` · ${running.length} running`}
       </button>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Activity" description="What VeyraLabs is doing in the background, and what it has done.">
-        <div className="max-h-[55vh] overflow-y-auto">
+        <div className="max-h-[min(55vh,calc(90vh-20rem))] overflow-y-auto">
           <h3 className="label">Running now</h3>
           {running.length ? <ul className="divide-y divide-line">{running.map(row)}</ul> : <p className="py-2 text-muted">Nothing is running.</p>}
           <h3 className="label mt-4">Finished</h3>

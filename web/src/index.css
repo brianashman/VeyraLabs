@@ -171,6 +171,10 @@ code { font-family: var(--font-mono); font-size: 0.85em; }
 /* A hint opens downwards, so the reader sees where it came from. */
 @keyframes unroll { from { height: 0; opacity: 0; } }
 .unroll { interpolate-size: allow-keywords; overflow: clip; animation: unroll 250ms ease-out; }
+@keyframes work-turn { 50% { transform: rotate(90deg) scale(0.62); } to { transform: rotate(180deg); } }
+@keyframes work-twinkle { 0%, 100% { transform: scale(0.35); opacity: 0.35; } 50% { transform: scale(1.1); opacity: 1; } }
+.working-star { animation: work-turn 1.6s ease-in-out infinite; }
+.working-spark { animation: work-twinkle 1.6s ease-in-out infinite; }
 @keyframes fall { to { translate: 0 var(--fall); rotate: var(--spin); opacity: 0; } }
 .fall { animation: fall 1.5s ease-in both; }
 
