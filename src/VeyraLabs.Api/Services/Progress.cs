@@ -122,11 +122,11 @@ public static class Scoring
 
         var failed = completed.LastOrDefault(a => !a.Resolved && !solvedIds.Contains(a.ExerciseId));
         Recommendation? next = null;
-        if (failed is not null && library.Find(failed.ExerciseId) is { } retry)
+        if (failed is not null && library.Offered(failed.ExerciseId) is { } retry)
             next = new(retry.Id, retry.Title, "You have not resolved this one yet. A new attempt gets different details.");
         else if (library.All.FirstOrDefault(e => !solvedIds.Contains(e.Id)) is { } fresh)
             next = new(fresh.Id, fresh.Title, solvedIds.Count == 0 ? "A good place to start." : "You have not tried to solve this one yet.");
-        else if (resolved.OrderBy(a => a.EndedAt).FirstOrDefault() is { } oldest && library.Find(oldest.ExerciseId) is { } review)
+        else if (resolved.OrderBy(a => a.EndedAt).FirstOrDefault(a => library.Offered(a.ExerciseId) is not null) is { } oldest && library.Offered(oldest.ExerciseId) is { } review)
             next = new(review.Id, review.Title, "Everything is solved. This is the one you practiced longest ago.");
 
         return new Dashboard(xp, level, xp - floor, 100 * level * level - floor, solvedIds.Count, completed.Count, streak, minutes,

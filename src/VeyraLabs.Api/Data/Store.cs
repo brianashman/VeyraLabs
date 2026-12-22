@@ -97,6 +97,7 @@ public sealed class Store
             CREATE TABLE IF NOT EXISTS chat_messages(seq INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL,
                 role TEXT NOT NULL, content TEXT NOT NULL, image TEXT NOT NULL, draft_json TEXT NOT NULL, at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS custom_exercises(id TEXT PRIMARY KEY, json TEXT NOT NULL, hidden INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS removed_exercises(id TEXT PRIMARY KEY);
             """);
         Execute("""
             CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, attempt_id TEXT NOT NULL,
@@ -208,6 +209,14 @@ public sealed class Store
         ("$s", sessionId), ("$r", m.Role), ("$c", m.Content), ("$i", m.Image), ("$d", m.DraftJson), ("$t", Text(m.At)));
 
     public void SaveDraft(long seq, string draftJson) => Execute("UPDATE chat_messages SET draft_json=$d WHERE seq=$s", ("$d", draftJson), ("$s", seq));
+
+    public void DeleteChatSessions() => Execute("DELETE FROM chat_messages; DELETE FROM chat_sessions");
+
+    /// <summary>Deleted problems that ship with the app. Made ones carry their own flag.</summary>
+    public List<string> RemovedExercises() => Query("SELECT id FROM removed_exercises", r => r.GetString(0));
+
+    public void SetRemovedExercise(string id, bool removed) => Execute(
+        removed ? "INSERT OR IGNORE INTO removed_exercises VALUES($id)" : "DELETE FROM removed_exercises WHERE id=$id", ("$id", id));
 
     public List<(string Json, bool Hidden)> CustomExercises() => Query("SELECT json, hidden FROM custom_exercises",
         r => (r.GetString(0), r.GetBoolean(1)));

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
+using VeyraLabs.Api.Investigations;
 using VeyraLabs.Api.Services;
 
 namespace VeyraLabs.Api.Ai;
@@ -13,7 +14,14 @@ public sealed record Draft(string Title, string Story, string[] Faults, string E
 /// <summary>A turn as the model wrote it, sent back to it so that "make it harder" has something to change.</summary>
 public sealed record ModelTurn(string Reply, string[] Faults, string Title, string Ticket);
 
-public sealed record FaultInfo(string Label, string Category);
+public sealed record FaultInfo(string Id, string Label, string Category);
+
+public sealed record RemovedProblem(string Id, string Title);
+
+/// <summary>A problem the learner writes by hand: their words, and faults picked from the catalog.</summary>
+public sealed record NewProblem(string Title, string? Ticket, string[] Faults);
+
+public sealed record RenameRequest(string Title);
 
 public sealed record DraftView(string Title, string Ticket, string Category, int Difficulty, int EstimatedMinutes,
     string[] Faults, string RootCause, string ExerciseId, bool Removed);
@@ -32,6 +40,8 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
 {
     public const int MaximumPrompt = 2000;
     public const int MaximumImage = 4 * 1024 * 1024;
+    private const int MaximumTitle = 80;
+    private const int MaximumStory = 700;
     private const int HistoryMessages = 8;
     private const string NewTitle = "New exercise";
 
@@ -64,6 +74,7 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
                 log.LogWarning("A saved exercise was skipped: {Reason}", e.Message);
             }
         }
+        foreach (var id in store.RemovedExercises()) library.SetHidden(id, true);
     }
 
     public async Task<ModelCapabilities> CapabilitiesAsync(string? model, CancellationToken cancel)
@@ -75,9 +86,6 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
 
     public SessionView Create()
     {
-        // Reuse an untouched session rather than piling up empty ones.
-        var empty = store.ChatSessions().FirstOrDefault(s => s.Title == NewTitle && store.ChatMessages(s.Id).Count == 0);
-        if (empty is not null) return Get(empty.Id);
         var session = new ChatSession(Guid.NewGuid().ToString("n"), NewTitle, DateTimeOffset.UtcNow);
         store.SaveChatSession(session);
         return Get(session.Id);
@@ -137,7 +145,10 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
         store.AddChatMessage(id, new StoredMessage(0, "user", text, image, "", asked));
         store.AddChatMessage(id, new StoredMessage(0, "assistant", reply, "",
             draft is null ? "" : JsonSerializer.Serialize(draft, AppJson.Default.Draft), DateTimeOffset.UtcNow));
-        var title = draft?.Title ?? (session.Title == NewTitle ? (text.Length > 48 ? text[..48].TrimEnd() + "…" : text) : session.Title);
+        // Only a session nobody has named yet takes a name from the conversation.
+        var title = session.Title != NewTitle ? session.Title : draft?.Title ?? (text.Length > 48 ? text[..48].TrimEnd() + "…" : text);
+        // Read again, so a rename made while the model was working is kept.
+        if (store.FindChatSession(id) is { } current && current.Title != session.Title) title = current.Title;
         store.SaveChatSession(session with { Title = title, UpdatedAt = DateTimeOffset.UtcNow });
         return Get(id);
     }
@@ -167,12 +178,53 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
         return Get(sessionId);
     }
 
-    /// <summary>Takes a made exercise out of Problems. Past and open attempts keep working.</summary>
-    public void Remove(string exerciseId)
+    public SessionView Rename(string id, string title)
     {
-        if (!library.IsCustom(exerciseId)) throw new LabException("Only exercises you made can be removed.", 404);
-        library.SetHidden(exerciseId, true);
-        store.HideCustomExercise(exerciseId, true);
+        var name = (title ?? "").Trim();
+        if (name.Length is 0 or > MaximumTitle) throw new LabException($"Give the session a name of up to {MaximumTitle} characters.");
+        store.SaveChatSession(Find(id) with { Title = name });
+        return Get(id);
+    }
+
+    /// <summary>Takes a problem out of Problems. Past and open attempts keep working, and it can be restored.</summary>
+    public void Remove(string exerciseId) => SetRemoved(exerciseId, true);
+
+    public void Restore(string exerciseId) => SetRemoved(exerciseId, false);
+
+    public RemovedProblem[] Removed()
+    {
+        var investigations = store.RemovedExercises().Select(InvestigationKind.Find).OfType<InvestigationKind>()
+            .Select(k => new RemovedProblem(k.ExerciseId, k.Title));
+        return [.. library.Removed.Select(d => new RemovedProblem(d.Id, d.Title)).Concat(investigations)];
+    }
+
+    private void SetRemoved(string exerciseId, bool removed)
+    {
+        if (library.IsCustom(exerciseId)) store.HideCustomExercise(exerciseId, removed);
+        else if (library.Find(exerciseId) is not null || InvestigationKind.Find(exerciseId) is not null)
+            store.SetRemovedExercise(exerciseId, removed);
+        else throw new LabException("Unknown problem.", 404);
+        if (library.Find(exerciseId) is not null) library.SetHidden(exerciseId, removed);
+    }
+
+    /// <summary>A problem written by hand. It passes the same playability proof as a drafted one.</summary>
+    public async Task Add(NewProblem problem)
+    {
+        var title = (problem.Title ?? "").Trim();
+        if (title.Length is 0 or > MaximumTitle) throw new LabException($"Give the problem a title of up to {MaximumTitle} characters.");
+        var story = (problem.Ticket ?? "").Trim();
+        if (story.Length > MaximumStory) throw new LabException($"Keep the ticket under {MaximumStory} characters.");
+        var picked = (problem.Faults ?? []).Distinct().ToArray();
+        var faults = FaultCatalog.Choose(picked);
+        if (faults.Length == 0 || faults.Length != picked.Length)
+            throw new LabException($"Pick one to {FaultCatalog.MaximumFaults} faults. A settings file cannot be both unreadable and exposed.");
+        if (story.Length == 0)
+            story = faults.Length == 1 ? faults[0].Symptom : "Several people report trouble with the inventory API since the last round of changes on this server.";
+
+        var definition = FaultCatalog.Compose("made-" + Guid.NewGuid().ToString("n")[..10], title, story, faults);
+        await FaultCatalog.RequirePlayableAsync(definition);
+        library.AddCustom(definition);
+        store.SaveCustomExercise(definition.Id, JsonSerializer.Serialize(definition, DefinitionJson.Default.ExerciseDefinition));
     }
 
     private ChatSession Find(string id) => store.FindChatSession(id) ?? throw new LabException("That session no longer exists.", 404);

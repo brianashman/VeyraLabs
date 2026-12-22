@@ -107,7 +107,6 @@ public sealed class StudioTests : IDisposable
         Assert.Equal(HttpStatusCode.NoContent, (await again.DeleteAsync($"/api/exercises/{id}")).StatusCode);
         Assert.DoesNotContain(await again.GetFromJsonAsync<ExerciseSummary[]>("/api/exercises") ?? [], e => e.Id == id);
         Assert.Equal("Orders stopped loading", (await again.GetFromJsonAsync<AttemptView>($"/api/attempts/{started.Id}"))!.Title);
-        Assert.Equal(HttpStatusCode.NotFound, (await again.DeleteAsync("/api/exercises/inventory-offline")).StatusCode);
     }
 
     [Fact]
@@ -143,5 +142,43 @@ public sealed class StudioTests : IDisposable
         var unknown = await _http.GetFromJsonAsync<ModelCapabilities>("/api/ai/capabilities");
         Assert.Equal((false, false, false), (unknown!.Known, unknown.Vision, unknown.Thinking));
         Assert.Equal(HttpStatusCode.BadRequest, (await Send(session.Id, "like this", Picture)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Any_problem_can_be_deleted_and_restored_even_after_a_restart()
+    {
+        foreach (var id in new[] { "inventory-offline", "veyra.rdp-password-spray" })
+            Assert.Equal(HttpStatusCode.NoContent, (await _http.DeleteAsync($"/api/exercises/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.DeleteAsync("/api/exercises/nothing")).StatusCode);
+
+        var again = Client(_app);
+        Assert.DoesNotContain(await again.GetFromJsonAsync<ExerciseSummary[]>("/api/exercises") ?? [], e => e.Id == "inventory-offline");
+        var removed = await again.GetFromJsonAsync<RemovedProblem[]>("/api/exercises/removed");
+        Assert.Equal(["inventory-offline", "veyra.rdp-password-spray"], removed!.Select(r => r.Id).Order());
+        Assert.NotEqual("inventory-offline", (await again.GetFromJsonAsync<Dashboard>("/api/dashboard"))!.Next?.ExerciseId);
+
+        foreach (var problem in removed!) await again.PostAsync($"/api/exercises/{problem.Id}/restore", null);
+        Assert.Empty(await again.GetFromJsonAsync<RemovedProblem[]>("/api/exercises/removed") ?? []);
+        Assert.Contains(await again.GetFromJsonAsync<ExerciseSummary[]>("/api/exercises") ?? [], e => e.Id == "inventory-offline");
+    }
+
+    [Fact]
+    public async Task A_problem_can_be_written_by_hand_and_sessions_renamed_and_deleted()
+    {
+        var clash = new { title = "Clash", faults = new[] { "config-unreadable", "config-exposed" } };
+        Assert.Equal(HttpStatusCode.BadRequest, (await _http.PostAsJsonAsync("/api/exercises", clash)).StatusCode);
+        var mine = new { title = "My own ticket", ticket = "", faults = new[] { "service-disabled" } };
+        Assert.Equal(HttpStatusCode.NoContent, (await _http.PostAsJsonAsync("/api/exercises", mine)).StatusCode);
+        Assert.True((await _http.GetFromJsonAsync<ExerciseSummary[]>("/api/exercises"))!.Single(e => e.Title == "My own ticket").Custom);
+
+        var first = await Session();
+        Assert.NotEqual(first.Id, (await Session()).Id);
+        await _http.PutAsJsonAsync($"/api/studio/sessions/{first.Id}", new { title = "Reboot practice" });
+        _model.Answer("", "Another title", "Something is off.", "service-stopped");
+        var sent = await (await Send(first.Id, "anything")).Content.ReadFromJsonAsync<SessionView>();
+        Assert.Equal("Reboot practice", sent!.Title);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _http.DeleteAsync("/api/studio/sessions")).StatusCode);
+        Assert.Equal("[]", await _http.GetStringAsync("/api/studio/sessions"));
     }
 }

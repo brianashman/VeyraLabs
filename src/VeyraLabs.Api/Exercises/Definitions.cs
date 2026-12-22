@@ -54,7 +54,7 @@ public sealed partial class DefinitionJson : JsonSerializerContext;
 public sealed partial class ExerciseLibrary
 {
     private readonly ConcurrentDictionary<string, ExerciseDefinition> _byId = [];
-    // Made exercises the learner removed: kept so that history still reads, but no longer offered.
+    // Exercises the learner deleted: kept so that history still reads, but no longer offered.
     private readonly ConcurrentDictionary<string, bool> _hidden = [];
     private readonly ConcurrentDictionary<string, bool> _custom = [];
 
@@ -75,6 +75,11 @@ public sealed partial class ExerciseLibrary
         .OrderBy(d => d.Difficulty).ThenBy(d => d.Id).ToArray();
 
     public bool IsCustom(string id) => _custom.ContainsKey(id);
+
+    public ExerciseDefinition[] Removed => _byId.Values.Where(d => _hidden.ContainsKey(d.Id)).OrderBy(d => d.Title).ToArray();
+
+    /// <summary>The exercise, unless the learner deleted it. Use this wherever it would be suggested.</summary>
+    public ExerciseDefinition? Offered(string id) => _hidden.ContainsKey(id) ? null : Find(id);
 
     /// <summary>Adds an exercise made in the studio. It passes the same catalog checks as a built-in one.</summary>
     public void AddCustom(ExerciseDefinition def, bool hidden = false)
