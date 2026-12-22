@@ -59,12 +59,15 @@ On the real VM: three problems open at once, terminal inside a container, repair
 after a container reboot, start over and stop. Not run there: a VM restart with problems open, and a
 made (AI) exercise.
 
-## Automatic VMs (2026-12-22, not run for real)
+## Automatic VMs (2026-12-22)
 
 The local model plans a VM from a description, within memory and disk limits the app enforces, and the app
-builds it from Ubuntu's cloud image with cloud-init. Verified: planning with `google/gemma-4-12b-qat`, and the
-limits and build steps against a fake VMware in tests. The image download, `ovftool` import, disk growth,
-first boot and registration have not been run on real VMware.
+builds it from Ubuntu's cloud image with cloud-init. One VM has been created on real VMware Workstation 26.5:
+image download, import, disk growth, first boot, package install, move to host-only, registration and baseline
+snapshot all worked in about two minutes (1 CPU, 1 GB, 12 GB, nginx serving, no internet afterwards). Ubuntu's
+image needs its hardware version and serial port rewritten before VMware will start it. A failed build keeps
+`last-failed-vmware.log` and `last-failed-console.log` next to the downloaded image. Not run for real: the
+override of a broken limit, swap, extra accounts and folders, and preparing an exercise on a created VM.
 
 ## Models and memory (2026-12-22)
 

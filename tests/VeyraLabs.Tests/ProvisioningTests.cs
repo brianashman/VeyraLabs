@@ -105,6 +105,7 @@ public sealed class ProvisioningTests : IDisposable
         var vmx = File.ReadAllText(_store.Labs()[0].VmxPath);
         Assert.DoesNotContain("guestinfo", vmx);
         Assert.Contains("memsize = \"2048\"", vmx);
+        Assert.Contains("virtualHW.version = \"19\"", vmx);
         Assert.Contains(VmwareLabs.Snapshot, _vm.Snapshots);
         Assert.Contains("\"nginx\"", _vm.UserData);
         Assert.DoesNotContain("rm -rf", _vm.UserData);
