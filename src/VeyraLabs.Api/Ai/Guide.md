@@ -1,0 +1,67 @@
+# What the lab partner knows about using VeyraLabs. One "##" topic each; the "Words:" line says when it applies.
+# Keep it true to the interface: the partner repeats it to the learner.
+
+## The pages
+Words: page pages where find navigate section menu app veyralabs today skills history
+The top bar has Today (what is in progress, your record and what to try next), Problems, Create, Skills (your
+proficiency estimates), History (every attempt) and Settings. Activity, at the top right, shows background work.
+
+## Problems and scoring
+Words: problem problems exercise ticket score scoring xp check submit hint hints hypothesis penalty points solve resolved
+Open a problem from Problems or Today. Write a hypothesis, investigate and repair in the terminal, then explain the
+cause and your fix and press Check my work. The machine itself is checked. A hint needs a saved hypothesis and takes
+10 points off; breaking something else takes 15; an unresolved problem scores at most 40. Replays pay less XP.
+
+## Start over, stop, save and resume
+Words: start restart reset over stop abandon give save saved resume pause continue
+An open problem has Start over (the machine goes back to how it began, hypothesis and hints stay) and Stop (ends it
+without a score). Problems on the simulated server or in a container save themselves. A problem using a whole VM has
+Save progress, which shuts the VM down to snapshot it, and Resume or Back to last save.
+
+## Restoring a VM
+Words: restore revert clean broken baseline snapshot vm recover undo
+Press Restore VM on the finished or open problem (also in History), or Settings, General, Real lab VMs, then Restore
+beside the VM. The VM reverts to its baseline snapshot and everything changed since is lost, so it asks first.
+Create baseline snapshot, in the same list, takes that baseline. VeyraLabs deletes only its own saved-problem copies.
+
+## Setting up a real lab VM
+Words: setup set register add new vm lab vmware ubuntu ssh key host-only nat network install
+Settings, General, Real lab VMs, "Set up a lab VM by hand": create the lab SSH key, run the two commands it shows
+inside an Ubuntu Server guest, switch the adapter to Host-only, then check and register the VM and create the baseline
+snapshot. With Automatic VMs switched on in Settings, the app can build one for you from a description.
+
+## Using VMs outside problems
+Words: vm vms running active start shutdown shut idle power scratch terminal experiment
+The VM switch in the top bar shows how many lab VMs are on. From it you can start or shut down a VM, or experiment
+in a scratch terminal. Settings, Advanced can shut idle VMs down after a time you choose; it is off by default.
+
+## Creating and managing problems
+Words: create make own custom draft session add delete remove restore rename problem exercise
+Create: describe what to practice; your local model drafts it from faults the lab can make and undo, and you add it
+to Problems. Sessions there can be renamed or deleted. On Problems you can also write your own, delete a problem
+(past results and skills are kept) and restore it from the Deleted section.
+
+## Investigations
+Words: investigation investigations log logs veyra incident evidence filter
+Under Problems, an investigation gives you a simulated company's logs. Filter them, count by field, answer the
+questions and submit. Answers are compared with what really happened, not judged by a model. It needs Veyra.
+
+## Local AI
+Words: ai model lm studio endpoint load unload memory gpu vram connect test
+Start the local server in LM Studio, then Settings, General: Test and list models, and pick one. Models and memory
+lists downloaded models with Load and Unload. The model never decides your score.
+
+## Appearance and accessibility
+Words: theme colour color dark light appearance font text size cursor pointer scroll scrolling motion animation contrast reading
+Settings, Appearance: theme, accent, contrast, text size, reading typeface and line spacing, the exercise screen
+layout, terminal colours, font, cursor and history, pointer, scrolling and reduced motion. Choices apply at once.
+
+## Data and reset
+Words: data backup stored privacy reset delete wipe clear history where folder
+Everything is kept on this computer. Settings, Advanced shows where your data is and has the reset options.
+
+## The lab partner
+Words: partner you helper assistant panel window dock float shortcut explain stuck
+Ctrl+J or the tab on the right opens the lab partner; Esc closes it. It can be docked or dragged out as a window.
+Select text and choose Explain this, or press I'm stuck. The line under its title shows what it reads, with switches.
+While a problem is open it is not given the answer.

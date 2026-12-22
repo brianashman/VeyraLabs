@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Exercises\Content\*.exercise.json" />
+    <EmbeddedResource Include="Ai\Guide.md" LogicalName="VeyraLabs.Api.Ai.Guide.md" />
     <EmbeddedResource Include="..\..\deploy\lab-box.sh" LogicalName="lab-box.sh" />
   </ItemGroup>
 
