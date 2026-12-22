@@ -5,7 +5,7 @@ import '@xterm/xterm/css/xterm.css'
 import { RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { usePrefs } from '../lib/prefs'
-import { terminalSchemes } from '../lib/terminal'
+import { terminalScheme } from '../lib/terminal'
 import { Button, cn } from './ui'
 
 type Status = 'connecting' | 'connected' | 'closed' | 'error'
@@ -16,19 +16,27 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
   const [status, setStatus] = useState<Status>('connecting')
   const [message, setMessage] = useState('')
   const [session, setSession] = useState(0)
-  // These only change on the Settings pages, where no terminal is mounted, so depending on them never drops a session.
-  const { prefs } = usePrefs()
-  const scheme = terminalSchemes[prefs.terminalColours] ?? terminalSchemes.dark
+  const { prefs, theme } = usePrefs()
+  const scheme = terminalScheme(prefs.terminalColours, theme)
+  const { terminalBlink, terminalCursor, terminalFontSize, terminalScrollback, reduceMotion } = prefs
+  const xterm = useRef<Xterm>(null)
+  const colours = useRef(scheme.theme)
+  // Colours change in place, so a new theme never drops the session.
+  useEffect(() => {
+    colours.current = scheme.theme
+    if (xterm.current) xterm.current.options.theme = { ...scheme.theme, overviewRulerBorder: scheme.theme.background }
+  }, [scheme.theme])
 
   useEffect(() => {
     const term = new Xterm({
-      cursorBlink: prefs.terminalBlink && !prefs.reduceMotion,
-      cursorStyle: prefs.terminalCursor,
+      cursorBlink: terminalBlink && !reduceMotion,
+      cursorStyle: terminalCursor,
       fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace",
-      fontSize: prefs.terminalFontSize,
-      scrollback: prefs.terminalScrollback,
-      theme: { ...scheme.theme, overviewRulerBorder: scheme.theme.background },
+      fontSize: terminalFontSize,
+      scrollback: terminalScrollback,
+      theme: { ...colours.current, overviewRulerBorder: colours.current.background },
     })
+    xterm.current = term
     const fit = new FitAddon()
     term.loadAddon(fit)
     term.open(host.current!)
@@ -85,8 +93,9 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
       observer.disconnect()
       void started.finally(() => connection.stop())
       term.dispose()
+      xterm.current = null
     }
-  }, [attemptId, session, prefs, scheme])
+  }, [attemptId, session, terminalBlink, terminalCursor, terminalFontSize, terminalScrollback, reduceMotion])
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden" style={{ background: scheme.theme.background }}>

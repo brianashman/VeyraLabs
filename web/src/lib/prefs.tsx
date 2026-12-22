@@ -1,8 +1,14 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { request } from './api'
 import { applyCursor } from './cursor'
+import { themes, type ThemeId } from './themes'
 
 export type Prefs = {
-  theme: 'dark' | 'light' | 'sepia' | 'system'
+  /** Saved choices from before the newer themes keep their meaning: 'dark' is Night and 'light' is Paper. */
+  theme: ThemeId | 'system'
+  /** Which themes "match my system" switches between. */
+  lightTheme: ThemeId
+  darkTheme: ThemeId
   /** The first three are stored under their original names: aurora is Pine, ocean is Ink blue, ember is Rust. */
   accent: 'aurora' | 'ocean' | 'ember' | 'ochre' | 'slate'
   highContrast: boolean
@@ -12,7 +18,7 @@ export type Prefs = {
   worksheetSide: 'left' | 'right'
   worksheetWidth: 'narrow' | 'standard' | 'wide'
   showTimer: boolean
-  terminalColours: 'dark' | 'light' | 'contrast'
+  terminalColours: 'theme' | 'dark' | 'light' | 'contrast'
   terminalFontSize: number
   terminalCursor: 'block' | 'bar' | 'underline'
   terminalBlink: boolean
@@ -23,35 +29,87 @@ export type Prefs = {
   scrolling: 'smooth' | 'native'
   scrollFeel: 'light' | 'medium' | 'heavy'
   backToTop: boolean
+  version: number
 }
 
 export const defaults: Prefs = {
-  theme: 'dark', accent: 'aurora', highContrast: false, textSize: 'standard', readingFace: 'serif', lineSpacing: 'standard',
+  theme: 'dark', lightTheme: 'light', darkTheme: 'dark', accent: 'aurora', highContrast: false, textSize: 'standard', readingFace: 'serif', lineSpacing: 'standard',
   worksheetSide: 'left', worksheetWidth: 'standard', showTimer: true,
-  terminalColours: 'dark', terminalFontSize: 13.5, terminalCursor: 'block', terminalBlink: true, terminalScrollback: 5000,
-  reduceMotion: false, celebrations: true, pointer: 'lab', scrolling: 'smooth', scrollFeel: 'medium', backToTop: true,
+  terminalColours: 'theme', terminalFontSize: 13.5, terminalCursor: 'block', terminalBlink: true, terminalScrollback: 5000,
+  reduceMotion: false, celebrations: true, pointer: 'lab', scrolling: 'smooth', scrollFeel: 'medium', backToTop: true, version: 2,
 }
-const Context = createContext<{ prefs: Prefs; set: (patch: Partial<Prefs>) => void }>({ prefs: defaults, set: () => {} })
+const Context = createContext<{ prefs: Prefs; theme: ThemeId; set: (patch: Partial<Prefs>) => void }>({ prefs: defaults, theme: 'dark', set: () => {} })
+
+// The app's own data is what counts, so choices survive restarts and other browsers. The browser keeps a copy to draw
+// the first screen with, and remembers if a change has not reached the app yet.
+const KEY = 'veyralabs.prefs'
+const UNSAVED = 'veyralabs.prefs.unsaved'
+
+function complete(saved: Partial<Prefs>): Prefs {
+  // The terminal was dark unless changed; it now follows the theme unless changed.
+  if (!saved.version && saved.terminalColours === 'dark') saved.terminalColours = 'theme'
+  return { ...defaults, ...saved, version: defaults.version }
+}
 
 function load(): Prefs {
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem('veyralabs.prefs') ?? '{}') }
+    return complete(JSON.parse(localStorage.getItem(KEY) ?? '{}'))
   } catch {
     return defaults
   }
+}
+
+let saving: Promise<unknown> = Promise.resolve()
+/** Saves in the order the changes were made. */
+const save = (prefs: Prefs) => {
+  localStorage.setItem(UNSAVED, '1')
+  saving = saving.then(() => request('/api/preferences', 'PUT', prefs).then(() => localStorage.removeItem(UNSAVED), () => {}))
 }
 
 const rootSize = { small: '93.75%', standard: '', large: '112.5%', larger: '125%' }
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState(load)
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
+  const theme: ThemeId = prefs.theme === 'system' ? (systemDark ? prefs.darkTheme : prefs.lightTheme) : prefs.theme in themes ? prefs.theme : 'dark'
+  const current = useRef(prefs)
+  const changed = useRef(false)
 
   useEffect(() => {
-    localStorage.setItem('veyralabs.prefs', JSON.stringify(prefs))
     const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const apply = () => {
-      const root = document.documentElement
-      root.dataset.theme = prefs.theme === 'system' ? (media.matches ? 'dark' : 'light') : prefs.theme
+    const follow = () => setSystemDark(media.matches)
+    media.addEventListener('change', follow)
+    return () => media.removeEventListener('change', follow)
+  }, [])
+
+  // Read what the app has saved, at start and when returning to this window after changing it in another.
+  useEffect(() => {
+    const sync = () => {
+      if (localStorage.getItem(UNSAVED)) return save(current.current)
+      request<Partial<Prefs>>('/api/preferences').then((saved) => {
+        if (localStorage.getItem(UNSAVED)) return
+        if (!Object.keys(saved).length) return save(current.current)
+        const next = complete(saved)
+        // Unchanged choices keep the same object, so an open terminal is left alone.
+        setPrefs((p) => (Object.entries(next).every(([k, v]) => p[k as keyof Prefs] === v) ? p : next))
+      }, () => {})
+    }
+    sync()
+    window.addEventListener('focus', sync)
+    return () => window.removeEventListener('focus', sync)
+  }, [])
+
+  useEffect(() => {
+    current.current = prefs
+    localStorage.setItem(KEY, JSON.stringify(prefs))
+    if (changed.current) save(prefs)
+    changed.current = false
+  }, [prefs])
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.theme = theme
+    root.dataset.scheme = themes[theme].scheme
       root.dataset.accent = prefs.accent
       root.dataset.contrast = prefs.highContrast ? 'high' : 'standard'
       root.dataset.reading = prefs.readingFace
@@ -61,14 +119,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       root.style.fontSize = rootSize[prefs.textSize] ?? ''
       // After the theme attributes, because the pointer is drawn in their colours.
       applyCursor(root, prefs.pointer === 'lab')
-    }
-    apply()
-    media.addEventListener('change', apply)
-    return () => media.removeEventListener('change', apply)
-  }, [prefs])
+  }, [prefs, theme])
 
   return (
-    <Context.Provider value={{ prefs, set: (patch) => setPrefs((p) => ({ ...p, ...patch })) }}>
+    <Context.Provider value={{ prefs, theme, set: (patch) => { changed.current = true; setPrefs((p) => ({ ...p, ...patch })) } }}>
       {children}
     </Context.Provider>
   )

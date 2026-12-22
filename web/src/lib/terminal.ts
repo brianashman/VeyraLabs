@@ -1,8 +1,11 @@
 import type { ITheme } from '@xterm/xterm'
 import type { Prefs } from './prefs'
+import { themes, type ThemeId } from './themes'
 
 /** Terminal colour schemes. The light one restates the ANSI colours so prompts stay legible on paper. */
-export const terminalSchemes: Record<Prefs['terminalColours'], { name: string; bar: string; theme: ITheme & { background: string; foreground: string } }> = {
+type Scheme = { name: string; bar: string; theme: ITheme & { background: string; foreground: string } }
+
+export const terminalSchemes: Record<Exclude<Prefs['terminalColours'], 'theme'>, Scheme> = {
   dark: {
     name: 'Dark',
     bar: 'border-white/10 text-[#a7ac9f]',
@@ -23,4 +26,14 @@ export const terminalSchemes: Record<Prefs['terminalColours'], { name: string; b
     bar: 'border-white/30 text-white',
     theme: { background: '#000000', foreground: '#ffffff', cursor: '#ffd75f', cursorAccent: '#000000', selectionBackground: '#4a4a4a', scrollbarSliderBackground: '#ffffff55', scrollbarSliderHoverBackground: '#ffffff99', scrollbarSliderActiveBackground: '#ffffffcc' },
   },
+}
+
+/** The colours to use. "Match theme" takes the page's paper and ink, with the light or dark ANSI colours. */
+export function terminalScheme(choice: Prefs['terminalColours'], id: ThemeId): Scheme {
+  if (choice !== 'theme') return terminalSchemes[choice] ?? terminalSchemes.dark
+  const page = themes[id]
+  const base = terminalSchemes[page.scheme]
+  // Dark themes take the page's own black; light ones the slightly darker tint, so the terminal still reads as a panel.
+  const background = page.scheme === 'dark' ? page.paper : page.sunk
+  return { name: 'Match theme', bar: base.bar, theme: { ...base.theme, background, foreground: page.ink, cursor: page.ink, cursorAccent: background } }
 }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using VeyraLabs.Api;
 using VeyraLabs.Api.Ai;
@@ -183,6 +184,16 @@ static AiSettings Merge(AiRequest r, AiSettings saved)
     return r.ApiKey is null && sameServer ? next with { ApiKey = saved.ApiKey } : next;
 }
 static AiView Show(AiSettings s) => new(s.Endpoint, s.Model, s.Temperature, s.MaxTokens, s.TimeoutSeconds, s.ApiKey.Length > 0);
+
+// Appearance choices live with the app's data, so they survive a cleared or different browser.
+api.MapGet("/preferences", (Store store) => Results.Content(store.Preferences(), "application/json"));
+api.MapPut("/preferences", (JsonElement preferences, Store store) =>
+{
+    var json = preferences.GetRawText();
+    if (preferences.ValueKind != JsonValueKind.Object || json.Length > 4000) throw new LabException("Those are not preferences.");
+    store.SavePreferences(json);
+    return Results.NoContent();
+});
 
 api.MapGet("/ai/settings", (Store store) => Show(store.AiSettings()));
 api.MapPut("/ai/settings", (AiRequest r, Store store) =>
