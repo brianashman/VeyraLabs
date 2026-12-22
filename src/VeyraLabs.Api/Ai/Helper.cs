@@ -15,10 +15,10 @@ public sealed record HelperTurn(string Role, string Content);
 /// </summary>
 public sealed record HelperRequest(string Mode, string Question, HelperTurn[]? History = null, string? AttemptId = null,
     string? Page = null, bool Ticket = true, bool Hypothesis = true, string? Terminal = null,
-    bool AllowRemote = false, bool Records = true, string? Appearance = null);
+    bool AllowRemote = false, bool Records = true, string? Appearance = null, bool Succinct = false);
 
 /// <summary>A question ready to send, with the names of what was looked up for it.</summary>
-public sealed record Prepared(AiSettings Settings, string Model, ChatMessage[] Messages, string[] Used);
+public sealed record Prepared(AiSettings Settings, string Model, ChatMessage[] Messages, string[] Used, bool Think = true);
 
 /// <summary>What the partner would read from the server's side, shown to the learner before anything is sent.</summary>
 public sealed record HelperContext(string Server, bool Local, string Phase, string Title, string Ticket, string Hypothesis, string[] Hints);
@@ -30,7 +30,8 @@ public sealed record HelperContext(string Server, bool Local, string Phase, stri
 public sealed partial class Helper(AiClient ai, Store store, AttemptService attempts, Knowledge knowledge)
 {
     public const int MaximumQuestion = 2000, MaximumTerminal = 4000;
-    private const int HistoryTurns = 8;
+    // A succinct answer also carries less of the conversation, as both cost tokens.
+    private const int HistoryTurns = 8, SuccinctHistoryTurns = 4;
 
     public HelperContext Context(string? attemptId)
     {
@@ -65,6 +66,9 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
             throw new LabException("Your AI server is not on this computer. Allow sending screen text to it, or switch that off.", 409);
         var model = await ai.ResolveModelAsync(settings, cancel);
 
+        // Reasoning is most of what a thinking model writes, so a succinct answer goes without it where that is a choice.
+        var think = !request.Succinct || !(await ai.CapabilitiesAsync(settings, model, cancel)).Thinking;
+
         // A short follow-up ("and yesterday's?") is looked up together with the question before it.
         var before = question.Length < 60 ? request.History?.LastOrDefault(t => t.Role == "user")?.Content : null;
         var records = request.Records
@@ -72,10 +76,10 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
                 request.AllowRemote || new Uri(settings.Endpoint).IsLoopback, cancel)
             : [];
 
-        List<ChatMessage> messages = [new("system", Instructions(mode, attempt, open, request.Page))];
+        List<ChatMessage> messages = [new("system", Instructions(mode, attempt, open, request.Page, request.Succinct))];
         // Only the two speaking roles are accepted, so history cannot smuggle in new instructions as the system.
         messages.AddRange((request.History ?? []).Where(t => t.Role is "user" or "assistant" && !string.IsNullOrWhiteSpace(t.Content))
-            .TakeLast(HistoryTurns).Select(t => new ChatMessage(t.Role, Clean(t.Content, 4000, keepEnd: false))));
+            .TakeLast(request.Succinct ? SuccinctHistoryTurns : HistoryTurns).Select(t => new ChatMessage(t.Role, Clean(t.Content, 4000, keepEnd: false))));
 
         var content = new StringBuilder();
         if (attempt is not null)
@@ -96,14 +100,14 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
         if (open && attempt!.Status == "active")
             store.AddEvent(attempt.Id, "Asked the lab partner", mode == "stuck" ? "Said they were stuck." : Cut(question, 200, keepEnd: false));
 
-        return new(settings, model, [.. messages], records.Select(r => r.Label).ToArray());
+        return new(settings, model, [.. messages], records.Select(r => r.Label).ToArray(), think);
     }
 
     public async IAsyncEnumerable<string> ReplyAsync(Prepared prepared, [EnumeratorCancellation] CancellationToken cancel)
     {
         var thinking = new Tutor.ThinkFilter();
         var answered = false;
-        await foreach (var piece in ai.StreamAsync(prepared.Settings, prepared.Model, prepared.Messages, cancel))
+        await foreach (var piece in ai.StreamAsync(prepared.Settings, prepared.Model, prepared.Messages, cancel, prepared.Think))
         {
             var visible = thinking.Push(piece);
             if (visible.Length == 0) continue;
@@ -118,7 +122,7 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
         if (!answered) throw new LabException("The model returned no answer. Raise the output limit or pick another model.", 502);
     }
 
-    private static string Instructions(string mode, AttemptView? attempt, bool open, string? page)
+    private static string Instructions(string mode, AttemptView? attempt, bool open, string? page, bool succinct)
     {
         var text = new StringBuilder("""
             You are the lab partner inside VeyraLabs, an app for learning IT, Linux and security by doing.
@@ -144,6 +148,9 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
         if (mode == "stuck")
             text.Append("\nThe learner is stuck. First ask what they have already ruled out, or build on what they said. " +
                         "Suggest one place to look next, as a question or a direction, not an answer.");
+        if (succinct)
+            text.Append("\nThe learner asked for succinct answers. Get straight to the point in one to three short sentences, " +
+                        "or a few short lines of commands. No preamble, recap or closing offer.");
         return text.ToString();
     }
 

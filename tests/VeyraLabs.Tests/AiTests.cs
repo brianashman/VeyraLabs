@@ -15,6 +15,7 @@ public sealed class FakeModelServer : HttpMessageHandler
 {
     public List<(string Path, string Body, string? Auth)> Requests { get; } = [];
     public bool RejectSchema;
+    public string Models = """{"data":[{"id":"text-embedding-x"},{"id":"tiny-model"}]}""";
     public string Reply = """{"causeScore":3,"strengths":"You found the permissions.","gaps":"You skipped boot.","nextStep":"Check is-enabled."}""";
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
@@ -22,7 +23,7 @@ public sealed class FakeModelServer : HttpMessageHandler
         var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancel);
         Requests.Add((request.RequestUri!.AbsolutePath, body, request.Headers.Authorization?.ToString()));
         if (request.RequestUri.AbsolutePath.EndsWith("/models"))
-            return Json("""{"data":[{"id":"text-embedding-x"},{"id":"tiny-model"}]}""");
+            return Json(Models);
         if (RejectSchema && body.Contains("response_format")) return new(HttpStatusCode.BadRequest) { Content = new StringContent("unsupported") };
         if (body.Contains("\"stream\":true"))
         {
