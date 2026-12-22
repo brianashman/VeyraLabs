@@ -39,10 +39,11 @@ public sealed class VmPlanner(AiClient ai, Store store)
     public async Task<VmRequest> PlanAsync(string description, HostMemory memory, HostDisk disk, int processors, VmLimits limits, CancellationToken cancel)
     {
         var settings = store.AiSettings();
-        // Left on automatic, use a model that is already loaded: loading another takes the memory the VM needs.
-        var loaded = settings.Model.Length > 0 ? null
-            : (await ai.ManagedModelsAsync(settings, cancel))?.FirstOrDefault(m => !m.Embedding && m.Instances.Length > 0);
-        var model = loaded?.Key ?? await ai.ResolveModelAsync(settings, cancel);
+        // Loading a model takes the memory the VM needs, so plan with one that is already loaded: the chosen
+        // one if it is, otherwise any chat model.
+        var loaded = (await ai.ManagedModelsAsync(settings, cancel))?.Where(m => !m.Embedding && m.Instances.Length > 0).ToArray() ?? [];
+        var model = (loaded.FirstOrDefault(m => m.Key == settings.Model) ?? loaded.FirstOrDefault())?.Key
+            ?? await ai.ResolveModelAsync(settings, cancel);
         var roomy = settings with { MaxTokens = Math.Max(settings.MaxTokens, 4000) };
         using var json = await ai.CompleteJsonAsync(roomy, model,
             [new("system", Instructions(memory, disk, processors, limits)), new("user", description)], "vm_plan", Schema, cancel);
