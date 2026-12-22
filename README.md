@@ -212,8 +212,8 @@ cd publish; .\VeyraLabs.Api.exe --urls=http://localhost:5180 --OpenBrowser=true
 
 `start.ps1` and `dotnet run` still use the ordinary runtime, but reflection-based JSON is off there too: every type
 the API sends or receives has to be listed in a `JsonSerializerContext`. In the native build, connecting to a lab VM over SSH,
-its read-only checks, and starting and shutting it down have been run. Lab terminals, exercises on a VM and automatic
-VM creation have not.
+its read-only checks, starting and shutting it down, lab terminals and problems in containers have been run. Automatic
+VM creation has not.
 
 ## License and credits
 
