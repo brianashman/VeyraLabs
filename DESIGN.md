@@ -103,6 +103,9 @@ panel and window it lifts, draws in and lands. Only that one element changes siz
 page makes room once, after the movement, so the terminal is never re-measured mid-way. Reduced motion changes shape
 at once.
 
+It knows the app by looking up only what a question is about (progress, problems, VMs, activity, settings and the short
+guide in `Ai/Guide.md`), and each answer lists what was looked up. Change the guide when the interface changes.
+
 It runs only when asked, and the line under its title says what it is reading, with a switch for each part. While a
 problem is open it is not given the root cause, checks or unseen hints. **Ctrl+J** opens it and **Esc** closes it.
 
