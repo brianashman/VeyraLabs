@@ -77,7 +77,7 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
       <Toggle label="Let the AI create lab VMs" checked={data.enabled} onChange={(on) => void save(on)}
         help={`Describe a task and the AI sizes and sets up a VMware VM for it. VMs are kept small. You are warned if one would leave less than ${gb(data.memoryKeepMb)} of memory or ${gb(data.diskKeepMb)} of disk free; change that under Advanced.`} />
       {data.enabled && (
-        <div className="mt-4 space-y-4">
+        <div className="appear mt-4 space-y-4">
           <div className="flex flex-wrap items-end gap-2">
             <label className="min-w-0 flex-1">Folder for new VMs
               <input className="mt-1" value={folder} onChange={(e) => setFolder(e.target.value)} />
@@ -128,7 +128,7 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
       <div className="mt-3 space-y-2">
         <Alert>{failure}</Alert>
         {created && (
-          <div role="status" className="note [--note:var(--good)]">
+          <div role="status" className="note appear [--note:var(--good)]">
             <p><b>{created.labName}</b> was created: {created.plan.cpus} CPU, {gb(created.plan.memoryMb)} memory, {created.plan.diskGb} GB disk.</p>
             <p className="text-muted">{created.plan.summary}</p>
             {created.plan.packages.length > 0 && <p className="text-sm text-muted">Installed: {created.plan.packages.join(', ')}</p>}

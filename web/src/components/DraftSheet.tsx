@@ -23,7 +23,7 @@ export default function DraftSheet({ draft, publish }: { draft: Draft; publish: 
   }
 
   return (
-    <article className="mt-3 border border-line border-t-2 border-t-accent bg-surface p-5" aria-label={`Exercise draft: ${draft.title}`}>
+    <article className="appear mt-3 border border-line border-t-2 border-t-accent bg-surface p-5" aria-label={`Exercise draft: ${draft.title}`}>
       <p className="label">Exercise draft</p>
       <h3 className="mt-1 font-serif text-xl leading-snug font-semibold">{draft.title}</h3>
       <p className="mt-1 flex flex-wrap items-center gap-x-4 text-sm text-muted">

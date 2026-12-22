@@ -49,7 +49,7 @@ export default function CreatePage() {
               {sessions.data.map((s) => (
                 <li key={s.id}>
                   <Link to={`/create/${s.id}`} aria-current={s.id === id ? 'page' : undefined}
-                    className={cn('block border-l-[3px] py-2 pr-1 pl-2.5', s.id === id ? 'border-accent bg-sunk' : 'border-transparent hover:bg-sunk')}>
+                    className={cn('block border-l-[3px] transition-colors py-2 pr-1 pl-2.5', s.id === id ? 'border-accent bg-sunk' : 'border-transparent hover:bg-sunk')}>
                     <span className="line-clamp-2 text-sm leading-snug font-semibold">{s.title}</span>
                     <span className="text-xs text-muted">{when(s.updatedAt)}</span>
                   </Link>
@@ -59,7 +59,7 @@ export default function CreatePage() {
           )}
         </aside>
         {id
-          ? <Conversation id={id} changed={sessions.reload} removed={() => { sessions.reload(); navigate('/create', { replace: true }) }} />
+          ? <Conversation key={id} id={id} changed={sessions.reload} removed={() => { sessions.reload(); navigate('/create', { replace: true }) }} />
           : <div><p className="reading">No sessions yet. A session keeps one conversation, so you can ask for changes until the exercise is what you want.</p>
               <Button className="mt-4" onClick={create}>Start a session</Button></div>}
       </div>
@@ -100,7 +100,7 @@ function Conversation({ id, changed, removed }: { id: string; changed: () => voi
   const count = session.data?.messages.length ?? 0
   useEffect(() => { if (count > 2 || sending) end.current?.scrollIntoView({ block: 'nearest' }) }, [count, sending])
 
-  if (!session.data) return <div><Alert>{session.error}</Alert></div>
+  if (!session.data) return <div><Alert>{session.error}</Alert>{!session.error && <p className="delayed font-serif text-muted italic">Loading…</p>}</div>
 
   const attach = async (chosen?: File) => {
     if (!chosen || noPictures) return
@@ -177,15 +177,15 @@ function Conversation({ id, changed, removed }: { id: string; changed: () => voi
             {m.image && <img src={m.image} alt="Picture you attached" className="mt-2 max-h-48 max-w-full border border-line" />}
           </li>
         ) : (
-          <li key={m.seq}>
+          <li key={m.seq} className="appear">
             <p className="reading whitespace-pre-wrap">{m.content}</p>
             {m.draft && <DraftSheet draft={m.draft} publish={publish(m.seq)} />}
           </li>
         ))}
         {sending && (
           <>
-            <li className="note"><p className="label">You asked</p><p className="mt-1 whitespace-pre-wrap">{sending}</p></li>
-            <li className="flex flex-wrap items-center gap-3 text-muted" role="status">
+            <li className="note appear"><p className="label">You asked</p><p className="mt-1 whitespace-pre-wrap">{sending}</p></li>
+            <li className="appear flex flex-wrap items-center gap-3 text-muted" role="status">
               <Loader2 size={18} className="animate-spin" aria-hidden />
               <span>The model is drafting… {seconds}s{seconds >= 15 && ' (the first request also loads the model)'}</span>
               <Button variant="secondary" size="sm" onClick={() => abort.current?.abort()}>Stop</Button>

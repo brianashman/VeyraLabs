@@ -2,7 +2,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Fragment, useEffect, useState } from 'react'
 import { request } from '../lib/api'
 import { stamp, type LogEvent, type LogPage, type Question } from '../lib/investigation'
-import { Alert, Button } from './ui'
+import { Alert, Button, cn } from './ui'
 
 const pageSize = 100
 // A value with spaces is quoted so it stays one search term.
@@ -15,15 +15,18 @@ export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }
   const [page, setPage] = useState<LogPage>()
   const [error, setError] = useState('')
   const [open, setOpen] = useState('')
+  // The rows on screen belong to the previous filter until the search returns.
+  const [stale, setStale] = useState(false)
   const change = (next: Partial<typeof filter>) => setFilter((f) => ({ ...f, offset: 0, ...next }))
 
   useEffect(() => {
     const controller = new AbortController()
     const query = new URLSearchParams()
     for (const [key, value] of Object.entries(filter)) if (value) query.set(key, String(value))
+    setStale(true)
     // Waits for typing to pause, so each keystroke does not search every record.
     const timer = setTimeout(() => request<LogPage>(`/api/investigations/${attemptId}/logs?${query}`, 'GET', undefined, controller.signal)
-      .then((p) => { setPage(p); setError('') }, (e: Error) => { if (!controller.signal.aborted) setError(e.message) }), 200)
+      .then((p) => { setPage(p); setError(''); setStale(false) }, (e: Error) => { if (!controller.signal.aborted) { setError(e.message); setStale(false) } }), 200)
     return () => { clearTimeout(timer); controller.abort() }
   }, [attemptId, filter])
 
@@ -31,7 +34,7 @@ export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <form className="grid grid-cols-2 gap-2 border-b border-line p-3 md:grid-cols-[1fr_1fr_6rem_2fr_1fr]" onSubmit={(e) => e.preventDefault()}>
+      <form className="grid grid-cols-6 gap-2 border-b border-line p-3 *:col-span-2 2xl:grid-cols-[1fr_1fr_6rem_2fr_1fr] 2xl:*:col-span-1" onSubmit={(e) => e.preventDefault()}>
         <select aria-label="Source" value={filter.source} onChange={(e) => change({ source: e.target.value })}>
           <option value="">All sources</option>
           {sources.map((s) => <option key={s}>{s}</option>)}
@@ -41,7 +44,7 @@ export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }
           {hosts.map((h) => <option key={h}>{h}</option>)}
         </select>
         <input aria-label="Event ID" placeholder="Event ID" inputMode="numeric" value={filter.eventId} onChange={(e) => change({ eventId: e.target.value.replace(/\D/g, '').slice(0, 5) })} />
-        <input aria-label="Search" placeholder="Search words, or Field=value" value={filter.text} onChange={(e) => change({ text: e.target.value })} />
+        <input aria-label="Search" className="col-span-4! 2xl:col-span-1!" placeholder="Search words, or Field=value" value={filter.text} onChange={(e) => change({ text: e.target.value })} />
         <select aria-label="Count by field" value={filter.groupBy} onChange={(e) => change({ groupBy: e.target.value })}>
           <option value="">Count by…</option>
           {filter.groupBy && !page?.fields.includes(filter.groupBy) && <option>{filter.groupBy}</option>}
@@ -64,7 +67,8 @@ export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      {/* Dimming waits a moment, so a quick search does not flicker. */}
+      <div aria-busy={stale} className={cn('min-h-0 flex-1 overflow-auto transition-opacity', stale && 'opacity-50 delay-300')}>
         <table className="w-full table-fixed border-collapse text-left text-sm">
           <thead className="sticky top-0 bg-surface">
             <tr className="border-b border-ink">
@@ -116,7 +120,7 @@ function Row({ event, open, toggle, addTerm, picks, onPick }: {
         </td>
       </tr>
       {open && (
-        <tr className="border-b border-line bg-sunk">
+        <tr className="appear border-b border-line bg-sunk">
           <td colSpan={4} className="px-3 py-2">
             <p className="text-muted">{event.source}{event.eventId > 0 && ` · event ${event.eventId}`} · {event.host} · record <span className="font-mono text-xs">{event.id}</span></p>
             <dl className="mt-1 grid grid-cols-[minmax(7rem,12rem)_minmax(0,1fr)] gap-x-3 font-mono text-xs leading-5">

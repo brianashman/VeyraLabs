@@ -1,3 +1,4 @@
+import { motion } from 'motion/react'
 import { useId } from 'react'
 import { NavLink } from 'react-router'
 import { cn } from './ui'
@@ -13,8 +14,13 @@ export function SettingsTabs() {
     <nav aria-label="Settings" className="flex gap-5">
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end className={({ isActive }) =>
-          cn('border-b-[3px] pb-0.5 font-semibold', isActive ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
-          {tab.label}
+          cn('relative pb-1.5 font-semibold', isActive ? 'text-ink' : 'text-muted hover:text-ink')}>
+          {({ isActive }) => (
+            <>
+              {tab.label}
+              {isActive && <motion.span layoutId="settings-tab" className="absolute inset-x-0 bottom-0 h-[3px] bg-accent" transition={{ duration: 0.2 }} />}
+            </>
+          )}
         </NavLink>
       ))}
     </nav>
@@ -32,7 +38,7 @@ export function Choice<T extends string | number>({ legend, value, options, onCh
       <div className="flex flex-wrap gap-1.5">
         {options.map((option) => (
           <label key={option.value} className={cn(
-            'relative flex cursor-pointer items-center gap-2 rounded-[3px] border px-3 py-1 text-[0.9375rem] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent',
+            'relative flex cursor-pointer items-center gap-2 transition-colors rounded-[3px] border px-3 py-1 text-[0.9375rem] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent',
             option.value === value ? 'border-ink bg-sunk font-semibold' : 'border-line text-muted hover:border-rule hover:text-ink')}>
             <input type="radio" className="sr-only" name={name} checked={option.value === value} onChange={() => onChange(option.value)} />
             {option.swatch && <span aria-hidden className="h-3 w-3" style={{ background: option.swatch }} />}

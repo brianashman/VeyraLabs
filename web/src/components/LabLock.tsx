@@ -34,8 +34,8 @@ export default function LabLock() {
   return (
     <Dialog.Root open>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/70" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-[60] w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 border border-rule border-t-4 border-t-accent bg-surface p-6"
+        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-[60] bg-black/70" />
+        <Dialog.Content className="dialog-overlay fixed top-1/2 left-1/2 z-[60] w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 border border-rule border-t-4 border-t-accent bg-surface p-6"
           onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
           <Dialog.Title className="font-serif text-xl font-semibold">Working on your VM</Dialog.Title>
           <Dialog.Description className="mt-1 text-muted">

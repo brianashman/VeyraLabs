@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Terminal from '../components/Terminal'
-import { Celebration } from '../components/visuals'
+import { Celebration, Score, reveal } from '../components/visuals'
 import { Alert, Badge, Button, Difficulty, Loading, cn } from '../components/ui'
 import { post, skillName, useApi, when, type Attempt } from '../lib/api'
 import RestoreButton from '../components/RestoreButton'
@@ -28,6 +28,8 @@ export default function AttemptPage() {
   const [busy, setBusy] = useState('')
   const [failure, setFailure] = useState('')
   const [celebrate, setCelebrate] = useState(false)
+  // Set when the result on screen was earned just now, so it is brought into view.
+  const [graded, setGraded] = useState(false)
   const navigate = useNavigate()
   const { prefs } = usePrefs()
 
@@ -41,7 +43,10 @@ export default function AttemptPage() {
     try {
       const next = await post<Attempt>(`/api/attempts/${attempt.id}/${url}`, body)
       setData(next)
-      if (name === 'submit' && next.debrief?.card.resolved) setCelebrate(true)
+      if (name === 'submit') {
+        setGraded(true)
+        setCelebrate(!!next.debrief?.card.resolved)
+      }
     } catch (e) {
       setFailure((e as Error).message)
     } finally {
@@ -80,13 +85,13 @@ export default function AttemptPage() {
         </div>
 
         {attempt.debrief && card && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          <motion.div ref={graded ? reveal : undefined} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <div className="mt-6 flex items-end justify-between gap-4">
               <div>
                 <h2 className={cn('font-serif text-xl font-semibold', card.resolved ? 'text-good' : 'text-warn')}>{card.resolved ? 'Resolved' : 'Not resolved yet'}</h2>
                 <p className="text-muted">{card.xp > 0 ? `+${card.xp} XP` : 'No XP this time. It will be worth another try.'}</p>
               </div>
-              <p className="shrink-0 font-serif leading-none"><span className="text-5xl font-semibold tabular-nums">{card.score}</span><span className="text-muted"> / 100</span><span className="sr-only"> score</span></p>
+              <Score value={card.score} fresh={graded} />
             </div>
 
             <h3 className="label mt-6 border-b border-line pb-1">Checked on the machine</h3>
@@ -212,7 +217,7 @@ export function Step({ number, title, help, htmlFor, done, last, children }:
     <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3">
       <div aria-hidden className="flex flex-col items-center">
         <span className={cn('grid h-8 w-8 shrink-0 place-items-center border font-serif font-semibold', done ? 'border-accent bg-accent text-on-accent' : 'border-ink')}>
-          {done ? <Check size={16} strokeWidth={3} /> : number}
+          {done ? <Check size={16} strokeWidth={3} className="pop" /> : number}
         </span>
         {!last && <span className="w-px flex-1 bg-line" />}
       </div>

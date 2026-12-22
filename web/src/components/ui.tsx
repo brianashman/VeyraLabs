@@ -5,14 +5,14 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { clsx, type ClassValue } from 'clsx'
 import { X } from 'lucide-react'
 import { motion } from 'motion/react'
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
+import { useRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { difficultyName } from '../lib/api'
 
 export const cn = (...classes: ClassValue[]) => twMerge(clsx(classes))
 
 const button = cva(
-  'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[3px] border text-[0.9375rem] font-semibold transition-colors disabled:cursor-default disabled:opacity-45 disabled:pointer-events-none',
+  'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[3px] border text-[0.9375rem] font-semibold transition-[color,background-color,border-color,opacity,translate] duration-150 active:translate-y-px disabled:cursor-default disabled:opacity-45 disabled:pointer-events-none',
   {
     variants: {
       variant: {
@@ -76,21 +76,24 @@ export function Mastery({ value, label, names }: { value: number; label: string;
 
 export function Modal({ open, onClose, title, description, children }:
   { open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode }) {
+  // What the dialog said stays as it was while it closes, even after the caller has cleared it.
+  const last = useRef({ title, description, children })
+  if (open) last.current = { title, description, children }
+  const shown = last.current
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/55" />
-        <Dialog.Content asChild {...(description ? {} : { 'aria-describedby': undefined })}>
-          <div className="fixed inset-0 z-50 grid place-items-center p-4">
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.15 }}
-              className="max-h-[90vh] w-full max-w-lg overflow-y-auto border border-rule border-t-4 border-t-accent bg-surface p-6">
+        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-40 bg-black/55" />
+        <Dialog.Content asChild {...(shown.description ? {} : { 'aria-describedby': undefined })}>
+          <div className="dialog-panel fixed inset-0 z-50 grid place-items-center p-4">
+            <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto border border-rule border-t-4 border-t-accent bg-surface p-6">
               <div className="flex items-start justify-between gap-4">
-                <Dialog.Title className="font-serif text-xl font-semibold">{title}</Dialog.Title>
+                <Dialog.Title className="font-serif text-xl font-semibold">{shown.title}</Dialog.Title>
                 <Dialog.Close aria-label="Close" className="cursor-pointer p-1 text-muted hover:text-ink"><X size={18} /></Dialog.Close>
               </div>
-              {description && <Dialog.Description className="mt-1 text-muted">{description}</Dialog.Description>}
-              <div className="mt-5">{children}</div>
-            </motion.div>
+              {shown.description && <Dialog.Description className="mt-1 text-muted">{shown.description}</Dialog.Description>}
+              <div className="mt-5">{shown.children}</div>
+            </div>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
@@ -101,7 +104,7 @@ export function Modal({ open, onClose, title, description, children }:
 export function Page({ title, subtitle, actions, children }:
   { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
   return (
-    <motion.main id="main" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="mx-auto w-full max-w-5xl px-5 pt-8 pb-16 sm:px-8">
+    <motion.main id="main" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: 'easeOut' }} className="mx-auto w-full max-w-5xl px-5 pt-8 pb-16 sm:px-8">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-ink pb-3">
         <div>
           <h1 className="font-serif text-[1.75rem] leading-tight font-semibold">{title}</h1>
@@ -128,11 +131,11 @@ export function Section({ title, aside, children, className }: { title: string; 
 }
 
 export function Alert({ children }: { children: ReactNode }) {
-  return children ? <p role="alert" className="note text-bad [--note:var(--bad)]">{children}</p> : null
+  return children ? <p role="alert" className="note appear text-bad [--note:var(--bad)]">{children}</p> : null
 }
 
 export function Loading({ error }: { error?: string }) {
-  return <main id="main" className="mx-auto max-w-5xl p-8">{error ? <Alert>{error}</Alert> : <p className="font-serif text-muted italic">Loading…</p>}</main>
+  return <main id="main" className="mx-auto max-w-5xl p-8">{error ? <Alert>{error}</Alert> : <p className="delayed font-serif text-muted italic">Loading…</p>}</main>
 }
 
 export function Difficulty({ level }: { level: number }) {

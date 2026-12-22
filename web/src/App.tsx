@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
 import LabLock from './components/LabLock'
@@ -25,6 +26,13 @@ const sections = [
 
 export default function App() {
   const location = useLocation()
+  // Create keeps one page while moving between its sessions, so the list beside them does not blink.
+  const page = location.pathname.startsWith('/create') ? '/create' : location.pathname
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    const section = sections.find((s) => s.to !== '/' && page.startsWith(s.to))?.label
+    document.title = section ? `${section} · VeyraLabs` : 'VeyraLabs'
+  }, [page])
   return (
     <div className="flex min-h-screen flex-col [--masthead:3.5rem]">
       <a href="#main" className="sr-only z-50 bg-accent px-3 py-2 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
@@ -48,7 +56,7 @@ export default function App() {
         </nav>
         <ActivityCenter />
       </header>
-      <div className="min-w-0 flex-1" key={location.pathname}>
+      <div className="min-w-0 flex-1" key={page}>
         <Routes location={location}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/problems" element={<ProblemsPage />} />

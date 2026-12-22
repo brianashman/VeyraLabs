@@ -4,8 +4,8 @@ import { Link, useNavigate } from 'react-router'
 import { ExplanationReview, TutorChat } from '../components/Debrief'
 import LogExplorer from '../components/LogExplorer'
 import SessionControls from '../components/SessionControls'
-import { Celebration } from '../components/visuals'
-import { Alert, Badge, Button, Difficulty, Loading, cn } from '../components/ui'
+import { Celebration, Score, reveal } from '../components/visuals'
+import { Alert, Badge, Button, Difficulty, Loading, Meter, cn } from '../components/ui'
 import { post, skillName, useApi, type Attempt } from '../lib/api'
 import { stamp, type Case, type Question } from '../lib/investigation'
 import { usePrefs } from '../lib/prefs'
@@ -42,6 +42,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
   const [busy, setBusy] = useState('')
   const [failure, setFailure] = useState('')
   const [celebrate, setCelebrate] = useState(false)
+  const [graded, setGraded] = useState(false)
   const navigate = useNavigate()
   const { prefs } = usePrefs()
   if (!data) return <Loading error={error} />
@@ -62,6 +63,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
   const submit = () => run('submit', async () => {
     const next = await post<Attempt>(`/api/investigations/${attempt.id}/submit`, { answers, explanation })
     onChanged(next)
+    setGraded(true)
     if (next.debrief?.card.resolved) setCelebrate(true)
   })
   const hint = (q: Question) => run('hint', async () => {
@@ -99,12 +101,12 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
 
         {attempt.debrief && card && (
           <>
-            <div className="mt-6 flex items-end justify-between gap-4">
+            <div ref={graded ? reveal : undefined} className="appear mt-6 flex items-end justify-between gap-4">
               <div>
                 <h2 className={cn('font-serif text-xl font-semibold', card.resolved ? 'text-good' : 'text-warn')}>{card.resolved ? 'Solved' : 'Not solved yet'}</h2>
                 <p className="text-muted">{card.xp > 0 ? `+${card.xp} XP` : 'No XP this time. It will be worth another try.'}</p>
               </div>
-              <p className="shrink-0 font-serif leading-none"><span className="text-5xl font-semibold tabular-nums">{card.score}</span><span className="text-muted"> / 100</span><span className="sr-only"> score</span></p>
+              <Score value={card.score} fresh={graded} />
             </div>
             <dl className="mt-3 text-sm">
               {card.breakdown.map((b) => (
@@ -152,6 +154,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
             </Step>
 
             <Step number={2} done={answered === data.questions.length} title="Answer from the evidence" help={`${answered} of ${data.questions.length} answered. Each hint takes 10 points off.`}>
+              <Meter value={(answered / data.questions.length) * 100} label="Questions answered" className="mb-4" />
               <ol className="space-y-4">
                 {data.questions.map((q, i) => (
                   <li key={q.id}>
@@ -169,7 +172,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
                     ) : (
                       <input id={q.id} className="mt-1" placeholder={formats[q.type]} maxLength={500} value={answers[q.id] ?? ''} onChange={(e) => answer(q.id, e.target.value)} />
                     )}
-                    {q.hints.map((h) => <p key={h} className="note mt-1.5 text-sm [--note:var(--accent)]">{h}</p>)}
+                    {q.hints.map((h) => <p key={h} className="note appear mt-1.5 text-sm [--note:var(--accent)]">{h}</p>)}
                     {q.hints.length < q.hintCount && (
                       <Button size="sm" variant="ghost" className="px-0" disabled={!!busy || !attempt.hypothesis} onClick={() => hint(q)}
                         title={attempt.hypothesis ? undefined : 'Save a hypothesis first'}>
