@@ -58,6 +58,15 @@ machine is the registered VM (SSH host key, network adapter address, machine id 
 and it asks for your approval before preparing or restoring. Restore uses VMware snapshots, so it
 works even when the guest is badly broken. VeyraLabs never deletes snapshots.
 
+## Let the AI create a VM
+
+In **Settings**, switch on **Automatic VMs**, download Ubuntu's server image once (about 775 MB) and describe what
+the VM is for. The local model chooses its size, packages, extra accounts and folders; without a model the feature
+is unavailable. The app builds it, sets it up on NAT, moves it to host-only, registers it and takes its baseline.
+
+The app holds the model to these limits: nothing is created while less than 30% of memory, or of the drive for
+VMs, is free; VMs stay small unless plenty is free; packages come from a fixed list; the model writes no commands.
+
 ## Security
 
 VeyraLabs is a single-user tool for your own computer.

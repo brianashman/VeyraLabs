@@ -59,6 +59,13 @@ On the real VM: three problems open at once, terminal inside a container, repair
 after a container reboot, start over and stop. Not run there: a VM restart with problems open, and a
 made (AI) exercise.
 
+## Automatic VMs (2026-12-22, not run for real)
+
+The local model plans a VM from a description, within memory and disk limits the app enforces, and the app
+builds it from Ubuntu's cloud image with cloud-init. Verified: planning with `google/gemma-4-12b-qat`, and the
+limits and build steps against a fake VMware in tests. The image download, `ovftool` import, disk growth,
+first boot and registration have not been run on real VMware.
+
 ## Not verified
 
 - On a real VM, registration, a baseline snapshot and exercise preparation have worked. Submission,
