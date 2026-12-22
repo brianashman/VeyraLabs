@@ -34,7 +34,7 @@ export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <form className="grid grid-cols-2 gap-2 border-b border-line p-3 md:grid-cols-[1fr_1fr_6rem_2fr_1fr]" onSubmit={(e) => e.preventDefault()}>
+      <form className="grid grid-cols-6 gap-2 border-b border-line p-3 *:col-span-2 2xl:grid-cols-[1fr_1fr_6rem_2fr_1fr] 2xl:*:col-span-1" onSubmit={(e) => e.preventDefault()}>
         <select aria-label="Source" value={filter.source} onChange={(e) => change({ source: e.target.value })}>
           <option value="">All sources</option>
           {sources.map((s) => <option key={s}>{s}</option>)}
@@ -44,7 +44,7 @@ export default function LogExplorer({ attemptId, sources, hosts, picks, onPick }
           {hosts.map((h) => <option key={h}>{h}</option>)}
         </select>
         <input aria-label="Event ID" placeholder="Event ID" inputMode="numeric" value={filter.eventId} onChange={(e) => change({ eventId: e.target.value.replace(/\D/g, '').slice(0, 5) })} />
-        <input aria-label="Search" placeholder="Search words, or Field=value" value={filter.text} onChange={(e) => change({ text: e.target.value })} />
+        <input aria-label="Search" className="col-span-4! 2xl:col-span-1!" placeholder="Search words, or Field=value" value={filter.text} onChange={(e) => change({ text: e.target.value })} />
         <select aria-label="Count by field" value={filter.groupBy} onChange={(e) => change({ groupBy: e.target.value })}>
           <option value="">Count by…</option>
           {filter.groupBy && !page?.fields.includes(filter.groupBy) && <option>{filter.groupBy}</option>}

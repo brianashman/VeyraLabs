@@ -51,7 +51,7 @@ export default function VmLimitsSection() {
       </form>
       <div className="mt-3 space-y-2">
         <Alert>{failure}</Alert>
-        {notice && <p role="status" className="note text-good [--note:var(--good)]">{notice}</p>}
+        {notice && <p role="status" className="note appear text-good [--note:var(--good)]">{notice}</p>}
       </div>
     </Section>
   )
