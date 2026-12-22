@@ -12,6 +12,13 @@ Open a problem from Problems or Today. Write a hypothesis, investigate and repai
 cause and your fix and press Check my work. The machine itself is checked. A hint needs a saved hypothesis and takes
 10 points off; breaking something else takes 15; an unresolved problem scores at most 40. Replays pay less XP.
 
+## Questions
+Words: question questions quiz test review practice revise topic multiple choice recall
+Problems has a Questions tab: short multiple-choice questions, chosen from your past problems, mistakes, hints and
+weaker skills. Pick a topic or From your history. Right answers raise a skill a little, at most to Capable, and every
+answer is listed in History. With a model loaded it can set them in new situations; the answers stay the app's own. Questions that
+would give away an open problem are held back.
+
 ## Start over, stop, save and resume
 Words: start restart reset over stop abandon give save saved resume pause continue
 An open problem has Start over (the machine goes back to how it began, hypothesis and hints stay) and Stop (ends it

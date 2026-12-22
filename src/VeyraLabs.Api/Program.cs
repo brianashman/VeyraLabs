@@ -9,6 +9,7 @@ using VeyraLabs.Api.Investigations;
 using VeyraLabs.Api.Labs.Provisioning;
 using VeyraLabs.Api.Labs.Simulated;
 using VeyraLabs.Api.Labs.Vmware;
+using VeyraLabs.Api.Questions;
 using VeyraLabs.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -33,6 +34,8 @@ builder.Services.AddSingleton<Knowledge>();
 builder.Services.AddSingleton<Helper>();
 builder.Services.AddSingleton<Studio>();
 builder.Services.AddSingleton<ProblemSearch>();
+builder.Services.AddSingleton<QuestionService>();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, QuestionJson.Default));
 builder.Services.AddSingleton<LocalModels>();
 builder.Services.AddSingleton<JobLog>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, VmJson.Default));
@@ -105,10 +108,11 @@ app.UseStaticFiles();
 
 var api = app.MapGroup("/api");
 
-api.MapGet("/dashboard", (Store store, ExerciseLibrary library) => Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow));
+api.MapGet("/dashboard", (Store store, ExerciseLibrary library) => Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers()));
 api.MapGet("/exercises", (AttemptService attempts) => attempts.Exercises());
 api.MapGet("/problems", (ProblemSearch search) => search.All());
 api.MapPost("/problems/search", (ProblemSearchRequest r, ProblemSearch search, CancellationToken cancel) => search.SearchAsync(r, cancel));
+api.MapQuestions();
 api.MapGet("/attempts", (AttemptService attempts) => attempts.History());
 api.MapGet("/attempts/{id}", (string id, AttemptService attempts) => attempts.Get(id));
 api.MapPost("/attempts", (StartRequest r, AttemptService attempts) => attempts.StartAsync(r.ExerciseId, r.LabId, r.Seed, r.Confirmed));

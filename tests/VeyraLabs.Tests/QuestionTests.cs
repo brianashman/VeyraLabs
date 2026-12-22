@@ -1,0 +1,103 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using VeyraLabs.Api.Exercises;
+using VeyraLabs.Api.Questions;
+using VeyraLabs.Api.Services;
+
+namespace VeyraLabs.Tests;
+
+public sealed class QuestionTests : IDisposable
+{
+    private readonly AppFactory _app = new();
+    private readonly HttpClient _http;
+
+    public QuestionTests() => _http = _app.CreateClient(new() { BaseAddress = new Uri("http://localhost") });
+
+    public void Dispose() => _app.Dispose();
+
+    private Task<QuestionSet> Set(string category = "") => _http.GetFromJsonAsync<QuestionSet>($"/api/questions?category={category}")!;
+
+    private async Task<AnswerResult> Answer(string id, string choice)
+    {
+        var response = await _http.PostAsJsonAsync("/api/questions/answer", new AnswerRequest(id, choice));
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<AnswerResult>())!;
+    }
+
+    [Fact]
+    public void Bank_questions_are_well_formed()
+    {
+        Assert.Equal(QuestionBank.All.Length, QuestionBank.All.Select(q => q.Id).Distinct().Count());
+        foreach (var q in QuestionBank.All) Assert.Equal(4, q.Wrong.Append(q.Answer).Distinct().Count());
+    }
+
+    [Fact]
+    public void Every_built_in_problem_has_a_recall_question()
+    {
+        foreach (var definition in new ExerciseLibrary().All)
+        {
+            var q = QuestionBank.Recall("a", ExerciseLibrary.Instantiate(definition, 3), new Random(1));
+            Assert.True(q is not null && q.Wrong.Length == 3 && !q.Wrong.Contains(q.Answer), definition.Id);
+        }
+    }
+
+    [Fact]
+    public async Task A_new_learner_gets_questions_and_answers_count()
+    {
+        var set = await Set("systemd");
+        Assert.Equal(QuestionService.SetSize, set.Questions.Length);
+        Assert.Equal(0, set.FromHistory);
+        var asked = set.Questions[0];
+        var right = QuestionBank.All.Single(q => q.Id == asked.Id).Answer;
+
+        var first = await Answer(asked.Id, right);
+        Assert.True(first.Correct && first.After > first.Before);
+        // The same question again teaches nothing more.
+        var again = await Answer(asked.Id, right);
+        Assert.Equal(first.After, again.After);
+
+        var dashboard = (await _http.GetFromJsonAsync<Dashboard>("/api/dashboard"))!;
+        var skill = Assert.Single(dashboard.Skills);
+        Assert.Equal((2, 2, 0), (skill.Questions, skill.QuestionsRight, skill.Attempts));
+    }
+
+    [Fact]
+    public async Task Questions_that_would_answer_an_open_problem_are_held_back()
+    {
+        var before = await Set("users-groups");
+        var started = await _http.PostAsJsonAsync("/api/attempts", new { exerciseId = "share-new-files", seed = 7 });
+        started.EnsureSuccessStatusCode();
+
+        var during = await Set("users-groups");
+        Assert.True(during.Held > 0);
+        Assert.True(during.Categories.Single(c => c.Id == "users-groups").Count < before.Categories.Single(c => c.Id == "users-groups").Count);
+        Assert.DoesNotContain(during.Questions, q => q.Id == "bank.setgid");
+        var refused = await _http.PostAsJsonAsync("/api/questions/answer", new AnswerRequest("bank.setgid", "New files in it take the directory's group"));
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_submitted_problem_brings_questions_about_it()
+    {
+        var started = await _http.PostAsJsonAsync("/api/attempts", new { exerciseId = "share-new-files", seed = 7 });
+        var id = (await started.Content.ReadFromJsonAsync<AttemptView>())!.Id;
+        (await _http.PostAsJsonAsync($"/api/attempts/{id}/submit", new { text = "I am not sure what caused this one yet." })).EnsureSuccessStatusCode();
+
+        var set = await Set(QuestionService.History);
+        Assert.Contains(set.Questions, q => q.Id == $"recall.{id}" && q.Reason.Contains("not resolved"));
+    }
+
+    [Theory]
+    [InlineData("A team folder is shared by three people. What should be set so new files belong to the team?", true)]
+    [InlineData("New files in it take the directory's group. Is that what setgid does in a team folder?", false)]
+    [InlineData("A team folder is shared by three people and new files matter.", false)]
+    public void Only_sound_model_situations_are_kept(string prompt, bool kept)
+    {
+        var fact = QuestionBank.All.Single(q => q.Id == "bank.setgid");
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(new { question = prompt }));
+        var read = QuestionService.Read(json.RootElement, fact);
+        Assert.Equal(kept, read is not null);
+        if (read is not null) Assert.Equal((fact.Answer, fact.Wrong), (read.Answer, read.Wrong));
+    }
+}

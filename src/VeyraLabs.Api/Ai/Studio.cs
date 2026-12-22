@@ -254,7 +254,7 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
 
     private string Instructions()
     {
-        var weakest = Scoring.Skills(store.Attempts(), library).OrderBy(s => s.Proficiency).Take(2).Select(s => s.Skill).ToArray();
+        var weakest = Scoring.Skills(store.Attempts(), library, store.QuestionAnswers()).OrderBy(s => s.Proficiency).Take(2).Select(s => s.Skill).ToArray();
         return $"""
             You design Linux troubleshooting exercises for one learner.
             The lab is a single Ubuntu server running one small HTTP service, veyra-inventory, managed by systemd.

@@ -6,7 +6,8 @@ import DeleteProblem from '../components/DeleteProblem'
 import { Fold, Hint } from '../components/disclosure'
 import Investigations from '../components/Investigations'
 import ProblemSearch from '../components/ProblemSearch'
-import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
+import Questions from '../components/Questions'
+import { Alert, Button, Difficulty, Loading, Modal, Page, Section, cn } from '../components/ui'
 import { difficultyName, post, request, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
 
 export default function ProblemsPage() {
@@ -27,6 +28,7 @@ export default function ProblemsPage() {
   // Create links here with ?start=id to open the new exercise straight away.
   const [search, setSearch] = useSearchParams()
   const wanted = search.get('start')
+  const asking = search.get('view') === 'questions'
   useEffect(() => {
     const exercise = data?.find((e) => e.id === wanted)
     if (!exercise) return
@@ -97,10 +99,19 @@ export default function ProblemsPage() {
     !tool && (!level || i.difficulty === level) && (!minutes || i.estimatedMinutes <= minutes) && (!found || found.includes(i.id))
 
   return (
-    <Page title="Problems" subtitle="Realistic tickets. Find the cause, fix it, explain it."
+    <Page title="Problems" subtitle={asking ? 'Short questions on what you have practiced.' : 'Realistic tickets. Find the cause, fix it, explain it.'}
       actions={
-        <AddProblem added={refresh} />
+        !asking && <AddProblem added={refresh} />
       }>
+      <nav aria-label="Problems" className="tabs mb-7 flex h-9 gap-6 border-b border-line">
+        {[['Tickets', ''], ['Questions', 'questions']].map(([label, view]) => (
+          <Link key={label} to={view ? `?view=${view}` : '/problems'} aria-current={(view === 'questions') === asking ? 'page' : undefined}
+            className={cn('flex items-center font-semibold', (view === 'questions') === asking ? 'text-ink' : 'text-muted hover:text-ink')}>
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {asking ? <Questions /> : <>
       <div className="mb-7 space-y-3">
         <ProblemSearch found={setFound} />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-muted">
@@ -182,6 +193,7 @@ export default function ProblemsPage() {
         </Section>
       )}
       </div>
+      </>}
 
       <Modal open={!!chosen} onClose={() => !busy && setChosen(undefined)} title={chosen?.title ?? ''} description="Choose where to work.">
         <div className="space-y-4">

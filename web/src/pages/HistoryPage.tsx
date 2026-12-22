@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import AnsweredQuestions from '../components/AnsweredQuestions'
 import AttemptDetails from '../components/AttemptDetails'
 import RestoreButton from '../components/RestoreButton'
 import SaveControls from '../components/SaveControls'
@@ -74,6 +75,7 @@ export default function HistoryPage() {
           </ul>
         </Section>
       ))}
+      <AnsweredQuestions after={range ? since(Number(range)) : 0} />
       </div>
     </Page>
   )

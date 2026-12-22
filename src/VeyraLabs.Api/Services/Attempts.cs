@@ -178,7 +178,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     public AttemptView[] History()
     {
         var attempts = store.Attempts();
-        var changes = Scoring.SkillChanges(attempts, library);
+        var changes = Scoring.SkillChanges(attempts, library, store.QuestionAnswers());
         return attempts.AsEnumerable().Reverse().Select(a => View(a) with { SkillChanges = changes.GetValueOrDefault(a.Id) ?? [] }).ToArray();
     }
 
