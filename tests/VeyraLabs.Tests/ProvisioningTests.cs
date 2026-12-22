@@ -1,0 +1,230 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using VeyraLabs.Api;
+using VeyraLabs.Api.Ai;
+using VeyraLabs.Api.Data;
+using VeyraLabs.Api.Labs.Provisioning;
+using VeyraLabs.Api.Labs.Vmware;
+
+namespace VeyraLabs.Tests;
+
+public sealed class ProvisioningTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "veyralabs-vms-" + Guid.NewGuid().ToString("n"));
+    private readonly FakeHost _host = new();
+    private readonly FakeVm _vm = new();
+    private readonly FakeStudioServer _model = new();
+    private readonly Store _store;
+    private readonly Provisioner _provisioner;
+
+    public ProvisioningTests()
+    {
+        Directory.CreateDirectory(_root);
+        _store = new Store(Path.Combine(_root, "test.db"));
+        var key = Path.Combine(_root, "key");
+        File.WriteAllText(key + ".pub", "ssh-ed25519 AAAAfake veyralabs-lab-key\n");
+        var image = new UbuntuImage(new FakeMirror(), Path.Combine(_root, "images"));
+        var labs = new VmwareLabs(_vm, _vm, _store, _ => true) { PollInterval = TimeSpan.Zero };
+        _provisioner = new Provisioner(labs, _vm, _host, image, new VmPlanner(new AiClient(_model), _store),
+            _store, _ => true, _root, key) { PollInterval = TimeSpan.Zero, SetupPolls = 4 };
+        _provisioner.Save(new AutoVmSettings(true, Path.Combine(_root, "vms")));
+    }
+
+    public void Dispose() => Directory.Delete(_root, true);
+
+    private void Plan(int memoryMb = 2048, int diskGb = 16, params string[] packages) => _model.Reply = JsonSerializer.Serialize(new
+    {
+        name = "Web Proxy!", summary = "A small proxy.", memoryMb, cpus = 8, diskGb, swapMb = 0,
+        packages, users = new[] { "deploy", "root", "bad name; rm -rf /" }, folders = new[] { "site", "../etc" },
+    });
+
+    private static VmRequest Greedy => new("x", "", 64000, 64, 4000, 9999, ["nginx", "nginx", "made-up-package"], [], []);
+    private static readonly HostDisk RoomyDisk = new(1_000_000, 800_000);
+    private static HostMemory Memory(int freePercent) => new(32768, 32768L * freePercent / 100);
+
+    [Theory]
+    [InlineData(70, 4096)]
+    [InlineData(50, 3072)]
+    [InlineData(35, 2048)]
+    public void VmsStaySmallUnlessPlentyIsFree(int freePercent, int cap) =>
+        Assert.Equal(cap, VmPolicy.Apply(Greedy, Memory(freePercent), RoomyDisk, 24).MemoryMb);
+
+    [Fact]
+    public void NothingIsPlannedBelowThirtyPercentFree()
+    {
+        Assert.Contains("29% of this computer's memory", Assert.Throws<LabException>(() => VmPolicy.Apply(Greedy, Memory(29) with { FreeMb = 9600 }, RoomyDisk, 8)).Message);
+        Assert.Contains("of the drive", Assert.Throws<LabException>(() => VmPolicy.Apply(Greedy, Memory(70), new(1000_000, 299_000), 8)).Message);
+    }
+
+    [Theory]
+    [InlineData(800_000, 40)]
+    [InlineData(500_000, 30)]
+    [InlineData(350_000, 20)]
+    public void DisksStaySmallUnlessPlentyIsFree(long freeMb, int cap) =>
+        Assert.Equal(cap, VmPolicy.Apply(Greedy, Memory(70), new(1_000_000, freeMb), 8).DiskGb);
+
+    [Fact]
+    public async Task CreatesRegistersAndSnapshotsAVm()
+    {
+        await _provisioner.DownloadImageAsync(CancellationToken.None);
+        Plan(packages: ["nginx"]);
+
+        var created = await _provisioner.CreateAsync("practise nginx", CancellationToken.None);
+
+        Assert.Equal("", created.Warning);
+        Assert.Equal("veyra-web-proxy", created.LabName);
+        Assert.Equal(["deploy"], created.Plan.Users);
+        Assert.Equal(["site"], created.Plan.Folders);
+        Assert.Equal(created.LabId, Assert.Single(_store.Labs()).Id);
+        Assert.Equal(16, _host.GrownTo);
+        // Set up once on NAT, then host-only for good, with the setup data gone.
+        Assert.Equal(["nat", "hostonly", "hostonly"], _vm.Starts);
+        var vmx = File.ReadAllText(_store.Labs()[0].VmxPath);
+        Assert.DoesNotContain("guestinfo", vmx);
+        Assert.Contains("memsize = \"2048\"", vmx);
+        Assert.Contains(VmwareLabs.Snapshot, _vm.Snapshots);
+        Assert.Contains("\"nginx\"", _vm.UserData);
+        Assert.DoesNotContain("rm -rf", _vm.UserData);
+    }
+
+    [Fact]
+    public async Task AFailedSetupLeavesNoVmBehind()
+    {
+        await _provisioner.DownloadImageAsync(CancellationToken.None);
+        Plan(packages: ["nginx"]);
+        _vm.PackagesInstalled = false;
+
+        var error = await Assert.ThrowsAsync<LabException>(() => _provisioner.CreateAsync("practise nginx", CancellationToken.None));
+
+        Assert.Contains("not every package installed", error.Message);
+        Assert.Empty(_store.Labs());
+        Assert.Empty(Directory.GetDirectories(Path.Combine(_root, "vms")));
+    }
+
+    [Fact]
+    public async Task LowMemoryRefusesBeforeTheModelIsAsked()
+    {
+        await _provisioner.DownloadImageAsync(CancellationToken.None);
+        _host.FreeMb = 4000;
+
+        await Assert.ThrowsAsync<LabException>(() => _provisioner.CreateAsync("anything", CancellationToken.None));
+
+        Assert.Empty(_model.Requests);
+        Assert.Empty(_vm.Starts);
+    }
+
+    [Fact]
+    public async Task SwitchedOffMeansNoVm()
+    {
+        _provisioner.Save(new AutoVmSettings(false));
+        var error = await Assert.ThrowsAsync<LabException>(() => _provisioner.CreateAsync("anything", CancellationToken.None));
+        Assert.Contains("switched off", error.Message);
+    }
+
+    [Fact]
+    public async Task ADamagedDownloadIsRejected()
+    {
+        var image = new UbuntuImage(new FakeMirror { Corrupt = true }, Path.Combine(_root, "other"));
+        await Assert.ThrowsAsync<LabException>(() => image.DownloadAsync(_ => { }, CancellationToken.None));
+        Assert.False(image.Ready);
+        Assert.Empty(Directory.GetFiles(Path.Combine(_root, "other")));
+    }
+
+    private sealed class FakeMirror : HttpMessageHandler
+    {
+        public bool Corrupt;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+        {
+            var image = Encoding.UTF8.GetBytes("an ova");
+            var text = request.RequestUri!.AbsolutePath.EndsWith("SHA256SUMS")
+                ? $"{Convert.ToHexStringLower(SHA256.HashData(image))} *{UbuntuImage.FileName}\n"
+                : Corrupt ? "not the ova" : "an ova";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(text) });
+        }
+    }
+
+    private sealed class FakeHost : IVmHost
+    {
+        public long FreeMb = 20000;
+        public int GrownTo;
+        public HostMemory Memory() => new(32768, FreeMb);
+        public int Processors => 16;
+        public HostDisk Disk(string folder) => new(1_000_000, 800_000);
+        public string DefaultVmFolder => Path.GetTempPath();
+        public string? MissingTool => null;
+
+        public Task ImportAsync(string ova, string vmx, CancellationToken cancel)
+        {
+            File.WriteAllLines(vmx, ["displayName = \"ubuntu\"", "ide0:0.present = \"TRUE\"", "ide0:0.deviceType = \"cdrom-image\"", "ethernet0.connectionType = \"bridged\""]);
+            File.WriteAllText(Path.ChangeExtension(vmx, ".vmdk"), "disk");
+            return Task.CompletedTask;
+        }
+
+        public Task GrowDiskAsync(string vmdk, int gigabytes, CancellationToken cancel)
+        {
+            GrownTo = gigabytes;
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>VMware and the guest in one: the first start runs the setup and powers off.</summary>
+    private sealed class FakeVm : IVmrun, ISshConnector, ISshConnection
+    {
+        private const string Mac = "00:0c:29:11:22:33";
+        private readonly HashSet<string> _running = [];
+        public List<string> Starts { get; } = [];
+        public List<string> Snapshots { get; } = [];
+        public string UserData = "";
+        public bool PackagesInstalled = true;
+        public bool Available => true;
+        public string Fingerprint => "SHA256:fake";
+
+        public Task<string> RunAsync(CancellationToken cancel, params string[] args)
+        {
+            var output = "";
+            switch (args[0])
+            {
+                case "start":
+                    var lines = File.ReadAllText(args[1]);
+                    var network = lines.Contains("ethernet0.connectionType = \"nat\"") ? "nat" : "hostonly";
+                    Starts.Add(network);
+                    if (network == "nat")
+                    {
+                        var encoded = lines.Split('\n').First(l => l.StartsWith("guestinfo.userdata = ")).Split('"')[1];
+                        UserData = Encoding.UTF8.GetString(Convert.FromBase64String(encoded));
+                        File.AppendAllLines(args[1], [$"ethernet0.generatedAddress = \"{Mac}\"", "uuid.bios = \"1\""]);
+                    }
+                    else _running.Add(args[1]);
+                    break;
+                case "list": output = $"Total running VMs: {_running.Count}\n{string.Join('\n', _running)}\n"; break;
+                case "getGuestIPAddress": output = "192.168.69.200\n"; break;
+                case "snapshot": Snapshots.Add(args[2]); break;
+                case "listSnapshots": output = $"Total snapshots: {Snapshots.Count}\n{string.Join('\n', Snapshots)}\n"; break;
+                case "stop": _running.Remove(args[1]); break;
+            }
+            return Task.FromResult(output);
+        }
+
+        public Task<ISshConnection> ConnectAsync(SshTarget target, CancellationToken cancel) => Task.FromResult<ISshConnection>(this);
+
+        public Task<SshResult> RunAsync(string command, CancellationToken cancel, string? input = null)
+        {
+            if (command.Contains("poweroff")) _running.Clear();
+            var output = command switch
+            {
+                "cat /etc/os-release" => "ID=ubuntu\n",
+                "cat /sys/class/net/*/address" => Mac + "\n",
+                "cat /etc/machine-id" => "new-machine\n",
+                _ => "",
+            };
+            var code = !PackagesInstalled && command.Contains(CloudConfig.DoneMarker) ? 1 : 0;
+            return Task.FromResult(new SshResult(code, output, ""));
+        }
+
+        public VeyraLabs.Api.Labs.ITerminalSession OpenShell(int columns, int rows, Action<string> output, Action closed) => throw new NotSupportedException();
+        public void Dispose() { }
+    }
+}
