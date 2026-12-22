@@ -112,6 +112,23 @@ public sealed class HelperTests : IDisposable
     }
 
     [Fact]
+    public async Task A_past_attempt_is_recalled_without_its_answer_while_it_is_open_again()
+    {
+        var first = await Attempt();
+        await _http.PostAsJsonAsync($"/api/attempts/{first.Id}/submit", new { text = "The service was stopped by the maintenance window." });
+        var request = new { mode = "ask", question = "What was the inventory problem I did today?" };
+        Assert.Contains("Your past attempts", Used(await Ask(request)));
+        Assert.Contains("maintenance window.", SentToModel);
+        Assert.Contains("What was wrong", SentToModel);
+
+        await Attempt();
+        await Ask(request);
+        Assert.DoesNotContain("What was wrong", SentToModel);
+        Assert.DoesNotContain("Their explanation", SentToModel);
+        Assert.Contains("open again", SentToModel);
+    }
+
+    [Fact]
     public async Task Records_stay_here_when_the_server_is_elsewhere()
     {
         await _http.PutAsJsonAsync("/api/ai/settings", new { endpoint = "http://other.example/v1", model = "m", temperature = 0.2, maxTokens = 1000, timeoutSeconds = 30 });

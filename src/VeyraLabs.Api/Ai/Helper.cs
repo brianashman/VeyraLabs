@@ -37,7 +37,7 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
         var server = endpoint.GetLeftPart(UriPartial.Authority);
         if (string.IsNullOrEmpty(attemptId)) return new(server, endpoint.IsLoopback, "none", "", "", "", []);
         var a = attempts.Get(attemptId);
-        return new(server, endpoint.IsLoopback, Unsolved(a) ? "open" : "finished", a.Title, a.Ticket, a.Hypothesis,
+        return new(server, endpoint.IsLoopback, Unsolved(a) ? "open" : "finished", a.Title, a.Ticket, Unsolved(a) && a.Debrief is not null ? "" : a.Hypothesis,
             a.Hints.Select(h => h.Text).ToArray());
     }
 
@@ -84,7 +84,7 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
                 Append(content, "ticket", attempt.Ticket);
                 Append(content, "hints_already_shown", string.Join("\n", attempt.Hints.Select(h => h.Text)));
             }
-            if (request.Hypothesis) Append(content, "learner_hypothesis", attempt.Hypothesis);
+            if (request.Hypothesis && !(open && attempt.Debrief is not null)) Append(content, "learner_hypothesis", attempt.Hypothesis);
         }
         Append(content, "app_records", string.Join("\n\n", records.Select(r => $"[{r.Label}]\n{r.Text}")));
         Append(content, "terminal", terminal);
