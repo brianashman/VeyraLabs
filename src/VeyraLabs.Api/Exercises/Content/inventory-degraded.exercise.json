@@ -1,0 +1,40 @@
+{
+  "id": "inventory-degraded",
+  "version": 1,
+  "title": "Inventory answers, but with errors",
+  "category": "Networking",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "ticket": "The inventory API is running, yet http://127.0.0.1:{port}/health has been failing since this morning and the dashboard shows the warehouse as unhealthy. The database team says their side is fine: the database is served locally on this host. Find out why the health check fails, fix it, and explain the cause.",
+  "learningObjectives": [
+    "Use service logs to find which dependency is failing",
+    "Check how a hostname actually resolves on a Linux host",
+    "Distinguish a running service from a healthy one"
+  ],
+  "skills": ["name-resolution", "networking", "log-analysis"],
+  "prerequisites": ["Basic shell navigation", "Using sudo"],
+  "variables": {
+    "port": ["8081", "8095", "8123", "9100"],
+    "stale": ["10.66.4.17", "10.66.20.5", "10.66.7.42", "10.66.31.9"]
+  },
+  "operations": [
+    { "op": "install_lab_service", "args": { "port": "{port}" } },
+    { "op": "set_hosts_entry", "args": { "name": "db.veyra.internal", "address": "{stale}" } },
+    { "op": "set_service_state", "args": { "running": "true", "enabled": "true" } }
+  ],
+  "checks": [
+    { "id": "running", "type": "service_active", "label": "The service is running" },
+    { "id": "name", "type": "name_resolves_locally", "label": "The database name resolves to this host" },
+    { "id": "health", "type": "http_health", "label": "Health check returns 200 on port {port}", "args": { "port": "{port}" } },
+    { "id": "boot", "type": "service_enabled", "label": "Still starts at boot", "collateral": true },
+    { "id": "private", "type": "config_private", "label": "Config with the API token is not readable by everyone", "collateral": true },
+    { "id": "code", "type": "program_unchanged", "label": "Application code left unmodified", "collateral": true }
+  ],
+  "hints": [
+    "A running process is not necessarily a healthy one. Call the health endpoint yourself and then read the service's journal.",
+    "The journal names a host the service cannot reach. Find out what address that name turns into on this machine.",
+    "getent hosts shows the answer the application gets. Linux consults /etc/hosts before DNS.",
+    "/etc/hosts maps db.veyra.internal to a stale address. Point it at 127.0.0.1."
+  ],
+  "rootCause": "A stale /etc/hosts entry mapped db.veyra.internal to {stale}, an address that no longer hosts the database. Because /etc/hosts is consulted before DNS, the service connected to the wrong place and reported itself unhealthy. Mapping the name to 127.0.0.1 restores it."
+}

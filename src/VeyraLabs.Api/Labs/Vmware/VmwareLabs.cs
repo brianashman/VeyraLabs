@@ -1,0 +1,145 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using VeyraLabs.Api.Data;
+using VeyraLabs.Api.Exercises;
+
+namespace VeyraLabs.Api.Labs.Vmware;
+
+/// <summary>
+/// Registration, identity, isolation, snapshot, preparation and restore for authorized lab VMs.
+/// Every change to a VM first re-proves it is the registered machine, not just the same IP address.
+/// </summary>
+public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store store, Func<IPAddress, bool> onHostOnlyNetwork)
+{
+    public const string Snapshot = "veyralab-baseline";
+    public const string Marker = "/etc/veyralab/authorized-lab";
+
+    public async Task<string[]> ListSnapshotsAsync(string vmxPath, CancellationToken cancel) =>
+        (await vmrun.RunAsync(cancel, "listSnapshots", vmxPath))
+        .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Skip(1).ToArray();
+
+    public async Task<LabRecord> RegisterAsync(string name, string vmxPath, string host, int port, string user, string keyPath, CancellationToken cancel)
+    {
+        if (name.Trim().Length is 0 or > 60) throw new LabException("Give the lab a name of up to 60 characters.");
+        if (!UserName().IsMatch(user)) throw new LabException("That is not a valid Linux user name.");
+        if (port is < 1 or > 65535) throw new LabException("Port must be between 1 and 65535.");
+        var inspection = RequireSafe(vmxPath);
+        var address = RequireHostOnly(host);
+
+        using var connection = await ssh.ConnectAsync(new SshTarget(address, port, user, keyPath, null), cancel);
+        var machineId = await ProveIdentityAsync(connection, inspection, cancel);
+        var record = new LabRecord(Guid.NewGuid().ToString("n"), name.Trim(), vmxPath, address, port, user, keyPath,
+            connection.Fingerprint, machineId, inspection.BiosUuid, DateTimeOffset.UtcNow);
+        store.SaveLab(record);
+        return record;
+    }
+
+    /// <summary>Re-checks isolation and identity, then returns a connection to exactly the registered VM.</summary>
+    public async Task<ISshConnection> ConnectVerifiedAsync(LabRecord lab, CancellationToken cancel)
+    {
+        var inspection = RequireSafe(lab.VmxPath);
+        if (inspection.BiosUuid != lab.BiosUuid) throw new LabException("The .vmx file now describes a different virtual machine. Register it again.");
+        var connection = await ssh.ConnectAsync(new SshTarget(RequireHostOnly(lab.Host), lab.Port, lab.User, lab.KeyPath, lab.Fingerprint), cancel);
+        try
+        {
+            if (await ProveIdentityAsync(connection, inspection, cancel) != lab.MachineId)
+                throw new LabException("The machine answering at this address is not the registered VM.");
+            return connection;
+        }
+        catch
+        {
+            connection.Dispose();
+            throw;
+        }
+    }
+
+    public async Task CreateSnapshotAsync(LabRecord lab, bool confirmed, CancellationToken cancel)
+    {
+        RequireConfirmation(confirmed);
+        using var _ = await ConnectVerifiedAsync(lab, cancel);
+        if ((await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(Snapshot))
+            throw new LabException($"The snapshot '{Snapshot}' already exists. It is never overwritten.");
+        await vmrun.RunAsync(cancel, "snapshot", lab.VmxPath, Snapshot);
+    }
+
+    public async Task PrepareAsync(LabRecord lab, ExerciseDefinition exercise, bool confirmed, CancellationToken cancel)
+    {
+        RequireConfirmation(confirmed);
+        // Build every script before touching the VM, so an invalid definition changes nothing.
+        var scripts = exercise.Operations.Select(OperationCatalog.ToScript).ToArray();
+        if (!(await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(Snapshot))
+            throw new LabException($"No '{Snapshot}' snapshot. Create a recovery snapshot before preparing an exercise.");
+        using var connection = await ConnectVerifiedAsync(lab, cancel);
+        foreach (var script in scripts)
+        {
+            var result = await connection.RunAsync("sudo -n bash -s", cancel, script + "\n");
+            if (result.ExitCode != 0) throw new LabException($"Preparation failed: {result.Error.Trim()} Restore the VM before trying again.");
+        }
+    }
+
+    /// <summary>Reverts to the baseline snapshot using VMware only, so it works even if the guest is broken.</summary>
+    public async Task RestoreAsync(LabRecord lab, bool confirmed, CancellationToken cancel)
+    {
+        RequireConfirmation(confirmed);
+        if (!(await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(Snapshot))
+            throw new LabException($"No '{Snapshot}' snapshot to restore. Restore the VM manually in VMware.");
+        await vmrun.RunAsync(cancel, "revertToSnapshot", lab.VmxPath, Snapshot);
+        // The snapshot carries its own VM settings; check them before powering on.
+        RequireSafe(lab.VmxPath);
+        await vmrun.RunAsync(cancel, "start", lab.VmxPath, "nogui");
+    }
+
+    private static VmInspection RequireSafe(string vmxPath)
+    {
+        var inspection = VmxInspector.Inspect(vmxPath);
+        var failed = inspection.Findings.Where(f => !f.Passed).Select(f => $"{f.Label}: {f.Detail}").ToArray();
+        return failed.Length == 0 ? inspection : throw new LabException("Unsafe VM configuration. " + string.Join(" ", failed));
+    }
+
+    private string RequireHostOnly(string host)
+    {
+        if (!IPAddress.TryParse(host, out var address) || !onHostOnlyNetwork(address))
+            throw new LabException("The address must be an IP inside this computer's VMware host-only (VMnet1) network.");
+        return address.ToString();
+    }
+
+    private static void RequireConfirmation(bool confirmed)
+    {
+        if (!confirmed) throw new LabException("Changing a real VM needs your explicit approval.");
+    }
+
+    private static async Task<string> ProveIdentityAsync(ISshConnection connection, VmInspection vm, CancellationToken cancel)
+    {
+        async Task<SshResult> Run(string command) => await connection.RunAsync(command, cancel);
+
+        var os = await Run("cat /etc/os-release");
+        if (!os.Output.Split('\n').Any(l => l.Trim() is "ID=ubuntu")) throw new LabException("The guest is not Ubuntu.");
+        var macs = (await Run("cat /sys/class/net/*/address")).Output.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (!macs.Any(m => vm.MacAddresses.Contains(m.ToLowerInvariant())))
+            throw new LabException("The machine at this address does not have the selected VM's network adapter. Check the IP address and .vmx file.");
+        if ((await Run($"test -f {Marker}")).ExitCode != 0)
+            throw new LabException($"The guest has not been marked as a lab ({Marker} is missing). Run the lab setup script inside the VM.");
+        if ((await Run("sudo -n true")).ExitCode != 0) throw new LabException("The lab user needs passwordless sudo. Run the lab setup script inside the VM.");
+        var id = (await Run("cat /etc/machine-id")).Output.Trim();
+        return id.Length > 0 ? id : throw new LabException("The guest has no machine id.");
+    }
+
+    [GeneratedRegex(@"\A[a-z_][a-z0-9_-]{0,31}\z")] private static partial Regex UserName();
+}
+
+/// <summary>An exercise running on a real VM. Checks go over a freshly verified connection.</summary>
+public sealed class VmwareLab(VmwareLabs labs, LabRecord record) : ILab
+{
+    public async Task<string> RunCheckAsync(string command, CancellationToken cancel)
+    {
+        using var connection = await labs.ConnectVerifiedAsync(record, cancel);
+        return (await connection.RunAsync("sudo -n " + command, cancel)).Output;
+    }
+
+    public async Task<ITerminalSession> OpenTerminalAsync(int columns, int rows, Action<string> output, Action closed, CancellationToken cancel)
+    {
+        var connection = await labs.ConnectVerifiedAsync(record, cancel);
+        try { return connection.OpenShell(columns, rows, output, closed); }
+        catch { connection.Dispose(); throw; }
+    }
+}

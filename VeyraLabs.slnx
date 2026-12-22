@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VeyraLabs.Api/VeyraLabs.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VeyraLabs.Tests/VeyraLabs.Tests.csproj" />
+  </Folder>
+</Solution>

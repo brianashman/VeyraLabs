@@ -1,0 +1,16 @@
+bin/
+obj/
+node_modules/
+dist/
+src/VeyraLabs.Api/wwwroot/
+*.user
+.vs/
+*.db
+*.db-*
+.env*
+*.pem
+*.key
+id_ed25519*
+data/
+artifacts/
+TestResults/

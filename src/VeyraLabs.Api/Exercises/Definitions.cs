@@ -1,0 +1,135 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace VeyraLabs.Api.Exercises;
+
+/// <summary>
+/// The shared exercise format. Built-in, seeded and (later) AI-generated exercises all use it.
+/// It carries no scripts: operations and checks name entries in the approved catalogs.
+/// </summary>
+public sealed record ExerciseDefinition
+{
+    public required string Id { get; init; }
+    public required int Version { get; init; }
+    public required string Title { get; init; }
+    public required string Category { get; init; }
+    public required int Difficulty { get; init; }
+    public required string Ticket { get; init; }
+    public required string[] LearningObjectives { get; init; }
+    public required string[] Skills { get; init; }
+    public string[] Prerequisites { get; init; } = [];
+    public int EstimatedMinutes { get; init; } = 15;
+    /// <summary>Parameter name to the values a seed may pick from.</summary>
+    public Dictionary<string, string[]> Variables { get; init; } = [];
+    public required StepSpec[] Operations { get; init; }
+    public required CheckSpec[] Checks { get; init; }
+    public required string[] Hints { get; init; }
+    public required string RootCause { get; init; }
+}
+
+public sealed record StepSpec
+{
+    public required string Op { get; init; }
+    public Dictionary<string, string> Args { get; init; } = [];
+}
+
+public sealed record CheckSpec
+{
+    public required string Id { get; init; }
+    public required string Type { get; init; }
+    public required string Label { get; init; }
+    public Dictionary<string, string> Args { get; init; } = [];
+    /// <summary>A side-effect check: failing it means the learner introduced a new problem.</summary>
+    public bool Collateral { get; init; }
+}
+
+[JsonSerializable(typeof(ExerciseDefinition))]
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, ReadCommentHandling = JsonCommentHandling.Skip)]
+public sealed partial class DefinitionJson : JsonSerializerContext;
+
+public sealed partial class ExerciseLibrary
+{
+    private readonly Dictionary<string, ExerciseDefinition> _byId = [];
+
+    public ExerciseLibrary() : this(ReadEmbedded()) { }
+
+    public ExerciseLibrary(IEnumerable<string> documents)
+    {
+        foreach (var json in documents)
+        {
+            var def = JsonSerializer.Deserialize(json, DefinitionJson.Default.ExerciseDefinition)
+                      ?? throw new InvalidDataException("Empty exercise definition.");
+            Validate(def);
+            _byId.Add(def.Id, def);
+        }
+    }
+
+    public IReadOnlyCollection<ExerciseDefinition> All => _byId.Values.OrderBy(d => d.Difficulty).ThenBy(d => d.Id).ToArray();
+
+    public ExerciseDefinition? Find(string id) => _byId.GetValueOrDefault(id);
+
+    /// <summary>Picks variable values from the seed and substitutes {name} everywhere the learner or lab sees it.</summary>
+    public static ExerciseDefinition Instantiate(ExerciseDefinition def, int seed)
+    {
+        var values = new Dictionary<string, string>();
+        var state = (uint)seed;
+        foreach (var (name, options) in def.Variables.OrderBy(v => v.Key, StringComparer.Ordinal))
+        {
+            // Own generator so a seed means the same thing on every runtime version.
+            state = unchecked(state * 1664525u + 1013904223u);
+            values[name] = options[(int)((state >> 16) % (uint)options.Length)];
+        }
+
+        string Fill(string text) => Placeholder().Replace(text, m => values.GetValueOrDefault(m.Groups[1].Value, m.Value));
+        Dictionary<string, string> FillArgs(Dictionary<string, string> args) => args.ToDictionary(a => a.Key, a => Fill(a.Value));
+
+        return def with
+        {
+            Ticket = Fill(def.Ticket),
+            RootCause = Fill(def.RootCause),
+            Hints = def.Hints.Select(Fill).ToArray(),
+            Operations = def.Operations.Select(o => o with { Args = FillArgs(o.Args) }).ToArray(),
+            Checks = def.Checks.Select(c => c with { Label = Fill(c.Label), Args = FillArgs(c.Args) }).ToArray(),
+        };
+    }
+
+    /// <summary>Rejects definitions that use anything outside the approved catalogs, for every variable value.</summary>
+    public static void Validate(ExerciseDefinition def)
+    {
+        void Require(bool ok, string message)
+        {
+            if (!ok) throw new InvalidDataException($"Exercise '{def.Id}': {message}");
+        }
+
+        Require(def.Difficulty is >= 1 and <= 4, "difficulty must be 1 to 4.");
+        Require(def.Operations.Length > 0, "needs at least one operation.");
+        Require(def.Checks.Any(c => !c.Collateral), "needs at least one success condition.");
+        Require(def.Hints.Length > 0, "needs a hint ladder.");
+        Require(def.Skills.Length > 0, "needs at least one skill.");
+        Require(def.Variables.Values.All(v => v.Length > 0), "a variable has no values.");
+
+        // Substitute each variable value in turn so an unsafe value cannot hide behind an unlucky seed.
+        var width = def.Variables.Count == 0 ? 1 : def.Variables.Values.Max(v => v.Length);
+        for (var i = 0; i < width; i++)
+        {
+            var pick = def.Variables.ToDictionary(v => v.Key, v => new[] { v.Value[i % v.Value.Length] });
+            var concrete = Instantiate(def with { Variables = pick }, 0);
+            foreach (var step in concrete.Operations) OperationCatalog.Validate(step);
+            foreach (var check in concrete.Checks) CheckCatalog.Validate(check);
+        }
+    }
+
+    private static IEnumerable<string> ReadEmbedded()
+    {
+        var assembly = typeof(ExerciseLibrary).Assembly;
+        foreach (var name in assembly.GetManifestResourceNames().Where(n => n.EndsWith(".exercise.json", StringComparison.Ordinal)).Order())
+        {
+            using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
+            yield return reader.ReadToEnd();
+        }
+    }
+
+    [GeneratedRegex(@"\{([a-zA-Z][a-zA-Z0-9]*)\}")]
+    private static partial Regex Placeholder();
+}
