@@ -62,7 +62,7 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         await vmrun.RunAsync(cancel, "snapshot", lab.VmxPath, Snapshot);
     }
 
-    public async Task PrepareAsync(LabRecord lab, ExerciseDefinition exercise, bool confirmed, CancellationToken cancel)
+    public async Task PrepareAsync(LabRecord lab, ExerciseDefinition exercise, bool confirmed, CancellationToken cancel, Action? changing = null)
     {
         RequireConfirmation(confirmed);
         // Build every script before touching the VM, so an invalid definition changes nothing.
@@ -70,6 +70,7 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         if (!(await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(Snapshot))
             throw new LabException($"No '{Snapshot}' snapshot. Create a recovery snapshot before preparing an exercise.");
         using var connection = await ConnectVerifiedAsync(lab, cancel);
+        changing?.Invoke(); // from here on the VM may differ from its snapshot
         foreach (var script in scripts)
         {
             var result = await connection.RunAsync("sudo -n bash -s", cancel, script + "\n");

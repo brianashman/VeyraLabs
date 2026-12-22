@@ -82,16 +82,17 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
                 throw new LabException("This VM still holds an earlier exercise. Restore it first (see History).", 409);
 
             store.SaveAttempt(attempt);
+            var changed = false;
             try
             {
                 // Deliberately not cancellable: abandoning half-way would leave the VM in an unknown state.
-                await vmware.PrepareAsync(lab, exercise, confirmed, CancellationToken.None);
+                await vmware.PrepareAsync(lab, exercise, confirmed, CancellationToken.None, () => changed = true);
                 await RequireProblemAsync(new VmwareLab(vmware, lab), exercise);
             }
             catch (Exception e)
             {
-                store.SaveAttempt(attempt with { Status = "failed", EndedAt = DateTimeOffset.UtcNow, NeedsRestore = true });
-                throw new LabException($"{e.Message} The VM may be partly changed: restore it from History.", 502);
+                store.SaveAttempt(attempt with { Status = "failed", EndedAt = DateTimeOffset.UtcNow, NeedsRestore = changed });
+                throw new LabException(changed ? $"{e.Message} The VM may be partly changed: restore it from History." : $"{e.Message} Nothing on the VM was changed.", 502);
             }
             attempt = attempt with { Status = "active", StartedAt = DateTimeOffset.UtcNow };
             store.SaveAttempt(attempt);

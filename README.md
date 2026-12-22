@@ -1,0 +1,54 @@
+# VeyraLabs
+
+A local-first technical learning platform. You get a ticket, investigate a broken Linux server
+in a real terminal, fix it, explain it, and the machine itself is checked. Your results build a
+skill profile that stays on your computer.
+
+This is an early build: the first milestone. See [PROGRESS.md](PROGRESS.md) for what is verified and what is not.
+
+## Run it
+
+Requirements: [.NET 11 SDK](https://dotnet.microsoft.com/download) and [Node.js 22+](https://nodejs.org).
+
+```powershell
+.\start.ps1
+```
+
+Then open <http://localhost:5180>. No VM is needed for the **simulated server**, a built-in
+imitation of Ubuntu with a limited set of commands (type `help` in its terminal).
+
+## Use a real VM
+
+Needs VMware Workstation, the Windows OpenSSH client, and an **Ubuntu Server** VM you can afford to reset.
+
+1. In **Settings**, generate the lab SSH key. It is separate from your own keys.
+2. Copy `deploy/lab-vm-setup.sh` into the VM and run the command Settings shows. It creates a
+   `veyralab` user with passwordless sudo, so use a disposable VM only.
+3. Power off, set the VM's network adapter to **Host-only**, turn shared folders off, and power on.
+4. In Settings, give the `.vmx` path and the VM's IP address, check safety, and register.
+5. Create the baseline snapshot.
+
+VeyraLabs refuses bridged or NAT adapters and shared folders. Before every change it confirms the
+machine is the registered VM (SSH host key, network adapter address, machine id and a marker file),
+and it asks for your approval before preparing or restoring. Restore uses VMware snapshots, so it
+works even when the guest is badly broken. VeyraLabs never deletes snapshots.
+
+## Develop
+
+```powershell
+dotnet test
+```
+
+```powershell
+dotnet run --project src/VeyraLabs.Api
+```
+
+```powershell
+npm --prefix web run dev
+```
+
+The dev web server on <http://localhost:5173> forwards API calls to the backend.
+Data lives in `%LOCALAPPDATA%\VeyraLabs`; set `VEYRALABS_DATA` to use another folder.
+
+Exercises are JSON files in `src/VeyraLabs.Api/Exercises/Content`. They can only use the operations
+and checks listed in `Exercises/Catalogs.cs`; there are no free-form scripts.

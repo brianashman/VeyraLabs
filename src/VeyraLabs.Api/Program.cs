@@ -92,6 +92,9 @@ api.MapPost("/labs", (RegisterRequest r, VmwareLabs labs, CancellationToken canc
 api.MapPost("/labs/{id}/snapshot", async (string id, ConfirmRequest r, Store store, VmwareLabs labs) =>
 {
     var lab = store.Labs().FirstOrDefault(l => l.Id == id) ?? throw new LabException("Unknown lab.", 404);
+    // A baseline taken now would preserve a broken exercise as the "clean" state.
+    if (store.Attempts().Any(a => a.LabId == id && (a.Status == "active" || a.NeedsRestore)))
+        throw new LabException("Restore this VM before taking a snapshot.", 409);
     await labs.CreateSnapshotAsync(lab, r.Confirmed, CancellationToken.None);
     return Results.NoContent();
 });
