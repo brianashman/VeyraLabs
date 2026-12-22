@@ -434,6 +434,7 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(StudioRequest))]
     [JsonSerializable(typeof(Draft))]
     [JsonSerializable(typeof(ModelTurn))]
+    [JsonSerializable(typeof(InvestigationKind))]
     [JsonSerializable(typeof(string))]
     [JsonSerializable(typeof(int))]
     [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]

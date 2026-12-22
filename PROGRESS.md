@@ -92,7 +92,8 @@ Three investigations (Veyra's three scenarios) through a project reference to a 
 seeds each, every typed answer appears in the logs and the correct answers score in full; answers are not sent before
 submission; results reach skills and history. Checked in a browser: generating, searching, counting by field and the
 debrief. Builds and tests also pass without Veyra, where the investigation tests return without running.
-Limits: three scenarios with little variety, and some of Veyra's question wording hints at the answer.
+A fourth, "Commands after hours", is a folder under `Investigations/Scenarios`, which Veyra loads without code (same test).
+Limits: little variety, and some question wording hints at the answer.
 
 ## Not verified
 

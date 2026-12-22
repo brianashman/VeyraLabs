@@ -14,6 +14,7 @@ public sealed record InvestigationKind(string Id, string Title, string Teaser, i
     public const string Prefix = "veyra.";
     public string ExerciseId => Prefix + Id;
 
+    /// <summary>The three built into Veyra, then one for each folder under Investigations/Scenarios.</summary>
     public static readonly InvestigationKind[] All =
     [
         new("rdp-password-spray", "The slow remote desktop server",
@@ -25,7 +26,18 @@ public sealed record InvestigationKind(string Id, string Title, string Teaser, i
         new("admin-discovery-troubleshooting", "An alert on the server",
             "A detection rule fired on commands run on the remote desktop server. Does this need an incident response?",
             1, 15, ["log-analysis", "incident-response"], 8, 3),
+        .. Added(),
     ];
+
+    private static IEnumerable<InvestigationKind> Added()
+    {
+        var assembly = typeof(InvestigationKind).Assembly;
+        foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith("investigation/", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            using var stream = assembly.GetManifestResourceStream(name)!;
+            yield return JsonSerializer.Deserialize(stream, AppJson.Default.InvestigationKind)!;
+        }
+    }
 
     public static InvestigationKind? Find(string exerciseId) => All.FirstOrDefault(k => k.ExerciseId == exerciseId);
 }

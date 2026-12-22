@@ -30,6 +30,7 @@ public sealed class InvestigationTests : IDisposable
     [InlineData("veyra.rdp-password-spray")]
     [InlineData("veyra.stale-mobile-lockouts")]
     [InlineData("veyra.admin-discovery-troubleshooting")]
+    [InlineData("veyra.after-hours-maintenance")]
     public async Task Every_question_is_answerable_from_the_logs_and_correct_answers_score_full(string id)
     {
         if (!HasVeyra) return;

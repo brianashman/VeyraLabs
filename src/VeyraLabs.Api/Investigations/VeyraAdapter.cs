@@ -9,9 +9,15 @@ public sealed class VeyraAdapter : IInvestigationSource
 {
     public bool Available => true;
 
+    // Scenarios of our own, copied beside the app by the build.
+    private static readonly Lazy<InvestigationPack> Added = new(() => InvestigationPack.Load(Path.Combine(AppContext.BaseDirectory, "scenarios")));
+
     public GeneratedCase Generate(InvestigationKind kind, int seed, CancellationToken cancel)
     {
-        var made = InvestigationLibrary.Generate(new(kind.Id, (ulong)seed, kind.Days, kind.Employees), cancel);
+        InvestigationRequest request = new(kind.Id, (ulong)seed, kind.Days, kind.Employees);
+        var made = InvestigationLibrary.ListScenarios().Any(s => s.Id == kind.Id)
+            ? InvestigationLibrary.Generate(request, cancel)
+            : Added.Value.Generate(request, cancel);
 
         var questions = made.Questions.Select(q => new CaseQuestion(q.Id, q.Prompt, q.AnswerType,
             [.. q.Options.Select(o => new CaseOption(o.Id, o.Text))], [.. q.Hints], q.Answer, q.Explanation, [.. q.EvidenceRecordIds])).ToArray();
