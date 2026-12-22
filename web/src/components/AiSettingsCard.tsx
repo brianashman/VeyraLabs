@@ -5,7 +5,8 @@ import { Alert, Button, Section } from './ui'
 
 type Settings = { endpoint: string; model: string; temperature: number; maxTokens: number; timeoutSeconds: number; hasApiKey: boolean }
 
-export default function AiSettingsCard() {
+/** Connection settings by default; `advanced` shows the generation limits instead. Saving either keeps the other. */
+export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
   const saved = useApi<Settings>('/api/ai/settings')
   const [form, setForm] = useState<Settings>()
   const [apiKey, setApiKey] = useState('')
@@ -14,7 +15,8 @@ export default function AiSettingsCard() {
   const [failure, setFailure] = useState('')
   const [notice, setNotice] = useState('')
   useEffect(() => setForm(saved.data), [saved.data])
-  if (!form) return <Section title="AI model"><Alert>{saved.error}</Alert></Section>
+  const title = advanced ? 'AI generation' : 'AI model'
+  if (!form) return <Section title={title}><Alert>{saved.error}</Alert></Section>
 
   // A blank key field means "keep the saved key".
   const body = () => ({ ...form, apiKey: apiKey || null })
@@ -47,11 +49,14 @@ export default function AiSettingsCard() {
   const remote = !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(form.endpoint.trim())
 
   return (
-    <Section title="AI model">
+    <Section title={title}>
       <p className="max-w-[68ch]">
-        LM Studio by default: start its local server. Any OpenAI-compatible endpoint works. A remote one receives your explanations and questions.
+        {advanced
+          ? 'Limits sent with each request to the model. The defaults suit most local models.'
+          : 'LM Studio by default: start its local server. Any OpenAI-compatible endpoint works. A remote one receives your explanations and questions.'}
       </p>
       <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-3">
+        {!advanced && <>
         <label className="sm:col-span-3">Endpoint
           <input required type="url" className="mt-1" value={form.endpoint} onChange={(e) => setForm({ ...form, endpoint: e.target.value })} />
         </label>
@@ -75,12 +80,17 @@ export default function AiSettingsCard() {
           })}>
           {busy === 'test' && <Loader2 size={16} className="animate-spin" />} Test and list models
         </Button>
+        </>}
+        {advanced && <>
         {number('temperature', 'Temperature', 0, 2, 0.1)}
         {number('maxTokens', 'Max output tokens', 200, 32000, 100)}
         {number('timeoutSeconds', 'Timeout (seconds)', 10, 900, 10)}
+        </>}
+        {!advanced && <>
         <label className="sm:col-span-3">API key {form.hasApiKey && <span className="text-muted">(one is saved; leave blank to keep it)</span>}
           <input type="password" autoComplete="off" className="mt-1" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Not needed for LM Studio" />
         </label>
+        </>}
         <Button type="submit" className="justify-self-start" disabled={!!busy}>Save</Button>
       </form>
       <div className="mt-3 space-y-2">

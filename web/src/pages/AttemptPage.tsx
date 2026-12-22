@@ -9,6 +9,13 @@ import { post, skillName, useApi, when, type Attempt } from '../lib/api'
 import RestoreButton from '../components/RestoreButton'
 import SaveControls from '../components/SaveControls'
 import { ExplanationReview, TutorChat } from '../components/Debrief'
+import { usePrefs } from '../lib/prefs'
+
+const worksheetWidths = {
+  narrow: 'lg:w-[22rem] xl:w-[26rem]',
+  standard: 'lg:w-[27rem] xl:w-[32rem]',
+  wide: 'lg:w-[32rem] xl:w-[42rem]',
+}
 
 export default function AttemptPage() {
   const { id } = useParams()
@@ -21,6 +28,7 @@ export default function AttemptPage() {
   const [celebrate, setCelebrate] = useState(false)
   const [abandoning, setAbandoning] = useState(false)
   const navigate = useNavigate()
+  const { prefs } = usePrefs()
 
   useEffect(() => setHypothesis(attempt?.hypothesis ?? ''), [attempt?.hypothesis])
   if (!attempt) return <Loading error={error} />
@@ -56,11 +64,12 @@ export default function AttemptPage() {
   return (
     <main id="main" className="flex flex-col lg:h-[calc(100vh-var(--masthead)-1px)] lg:min-h-[600px] lg:flex-row">
       {celebrate && <Celebration />}
-      <section aria-label="Worksheet" className="relative min-h-0 bg-surface px-5 py-6 sm:px-7 lg:w-[27rem] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-line xl:w-[32rem]">
+      <section aria-label="Worksheet" className={cn('relative min-h-0 bg-surface px-5 py-6 sm:px-7 lg:shrink-0 lg:overflow-y-auto lg:border-line',
+        worksheetWidths[prefs.worksheetWidth], prefs.worksheetSide === 'right' ? 'lg:order-last lg:border-l' : 'lg:border-r')}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Difficulty level={attempt.difficulty} />
           <Badge className={attempt.labId ? 'border-good/60 text-good' : 'border-warn/60 text-warn'}>{attempt.environment}</Badge>
-          {active ? <Timer since={attempt.startedAt} /> : <Badge className="ml-auto capitalize">{attempt.status}</Badge>}
+          {active ? prefs.showTimer && <Timer since={attempt.startedAt} /> : <Badge className="ml-auto capitalize">{attempt.status}</Badge>}
         </div>
         <h1 className="mt-3 font-serif text-2xl leading-tight font-semibold">{attempt.title}</h1>
         <div className="mt-4 border-y border-ink py-4">
@@ -124,7 +133,7 @@ export default function AttemptPage() {
             <Step number={2} title="Investigate and repair" help="Work in the terminal. A hint is there if you stall.">
               <AnimatePresence>
                 {attempt.hints.map((h) => (
-                  <motion.p key={h.level} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="note mb-2 overflow-hidden font-serif [--note:var(--accent)]">
+                  <motion.p key={h.level} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="note mb-2 overflow-hidden reading-face [--note:var(--accent)]">
                     <b className="font-sans text-sm text-accent">Hint {h.level}.</b> {h.text}
                   </motion.p>
                 ))}

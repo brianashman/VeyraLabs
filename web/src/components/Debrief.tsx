@@ -38,9 +38,9 @@ export function ExplanationReview({ attempt, onReviewed }: { attempt: Attempt; o
               {review.causeScore}/4<span className="sr-only"> for the cause</span>
             </span>
           </div>
-          {review.strengths && <p className="note font-serif [--note:var(--good)]"><b className="font-sans text-good">Good.</b> {review.strengths}</p>}
-          {review.gaps && <p className="note font-serif [--note:var(--warn)]"><b className="font-sans text-warn">Missing.</b> {review.gaps}</p>}
-          {review.nextStep && <p className="note font-serif [--note:var(--accent)]"><b className="font-sans text-accent">Try next.</b> {review.nextStep}</p>}
+          {review.strengths && <p className="note reading-face [--note:var(--good)]"><b className="font-sans text-good">Good.</b> {review.strengths}</p>}
+          {review.gaps && <p className="note reading-face [--note:var(--warn)]"><b className="font-sans text-warn">Missing.</b> {review.gaps}</p>}
+          {review.nextStep && <p className="note reading-face [--note:var(--accent)]"><b className="font-sans text-accent">Try next.</b> {review.nextStep}</p>}
           <p className="text-sm text-muted">{review.model}. A model can be wrong: check it against the root cause.</p>
         </motion.div>
       )}
@@ -115,7 +115,7 @@ export function TutorChat({ attempt, onAnswered }: { attempt: Attempt; onAnswere
         {messages.map((m, i) => (
           <div key={i} className={cn('border-l-3 pl-3', m.role === 'user' ? 'border-line' : 'border-accent')}>
             <p className="label">{m.role === 'user' ? 'You' : 'Tutor'}</p>
-            <p className={cn('whitespace-pre-wrap', m.role !== 'user' && 'font-serif leading-relaxed')}>{m.role === 'user' ? m.content : formatted(m.content)}</p>
+            <p className={cn('whitespace-pre-wrap', m.role !== 'user' && 'reading-face')}>{m.role === 'user' ? m.content : formatted(m.content)}</p>
           </div>
         ))}
       </div>

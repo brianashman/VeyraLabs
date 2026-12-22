@@ -4,10 +4,9 @@ import { Alert, Button, Loading, Modal, Page, Section } from '../components/ui'
 import { post, request, useApi, type Inspection, type Lab, type SystemStatus } from '../lib/api'
 import ConfirmButton from '../components/ConfirmButton'
 import AiSettingsCard from '../components/AiSettingsCard'
-import { usePrefs, type Prefs } from '../lib/prefs'
+import { SettingsTabs } from '../components/settings'
 
 export default function SettingsPage() {
-  const { prefs, set } = usePrefs()
   const system = useApi<SystemStatus>('/api/system')
   const labs = useApi<Lab[]>('/api/labs')
   const [form, setForm] = useState({ vmxPath: '', name: '', host: '', port: 22, user: 'veyralab' })
@@ -49,28 +48,7 @@ export default function SettingsPage() {
   const command = `sudo bash lab-vm-setup.sh "${status.publicKey}"`
 
   return (
-    <Page title="Settings" subtitle="Appearance, AI model and lab machines.">
-        <Section title="Appearance">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm">Theme
-              <select className="mt-1" value={prefs.theme} onChange={(e) => set({ theme: e.target.value as Prefs['theme'] })}>
-                <option value="dark">Dark</option><option value="light">Light</option><option value="system">Match system</option>
-              </select>
-            </label>
-            <label className="text-sm">Accent
-              <select className="mt-1" value={prefs.accent} onChange={(e) => set({ accent: e.target.value as Prefs['accent'] })}>
-                <option value="aurora">Pine</option><option value="ocean">Ink blue</option><option value="ember">Rust</option>
-              </select>
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={prefs.reduceMotion} onChange={(e) => set({ reduceMotion: e.target.checked })} /> Reduce motion
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={prefs.celebrations} onChange={(e) => set({ celebrations: e.target.checked })} /> Celebrate solved problems
-            </label>
-          </div>
-        </Section>
-
+    <Page title="Settings" subtitle="AI model and lab machines." actions={<SettingsTabs />}>
         <AiSettingsCard />
 
         <Section title="Real lab VMs">
@@ -200,10 +178,6 @@ export default function SettingsPage() {
             <Alert>{failure}</Alert>
             {notice && <p role="status" className="note text-good [--note:var(--good)]">{notice}</p>}
           </div>
-        </Section>
-
-        <Section title="Your data">
-          <p className="text-muted">Data folder: <code className="break-all">{status.dataDirectory}</code></p>
         </Section>
 
       <Modal open={!!snapshotFor} onClose={() => setSnapshotFor(undefined)} title={`Snapshot ${snapshotFor?.name}?`}

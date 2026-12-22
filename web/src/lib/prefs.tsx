@@ -2,13 +2,31 @@ import { MotionConfig } from 'motion/react'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
 export type Prefs = {
-  theme: 'dark' | 'light' | 'system'
-  accent: 'aurora' | 'ocean' | 'ember'
+  theme: 'dark' | 'light' | 'sepia' | 'system'
+  /** The first three are stored under their original names: aurora is Pine, ocean is Ink blue, ember is Rust. */
+  accent: 'aurora' | 'ocean' | 'ember' | 'ochre' | 'slate'
+  highContrast: boolean
+  textSize: 'small' | 'standard' | 'large' | 'larger'
+  readingFace: 'serif' | 'sans'
+  lineSpacing: 'compact' | 'standard' | 'relaxed'
+  worksheetSide: 'left' | 'right'
+  worksheetWidth: 'narrow' | 'standard' | 'wide'
+  showTimer: boolean
+  terminalColours: 'dark' | 'light' | 'contrast'
+  terminalFontSize: number
+  terminalCursor: 'block' | 'bar' | 'underline'
+  terminalBlink: boolean
+  terminalScrollback: number
   reduceMotion: boolean
   celebrations: boolean
 }
 
-const defaults: Prefs = { theme: 'dark', accent: 'aurora', reduceMotion: false, celebrations: true }
+export const defaults: Prefs = {
+  theme: 'dark', accent: 'aurora', highContrast: false, textSize: 'standard', readingFace: 'serif', lineSpacing: 'standard',
+  worksheetSide: 'left', worksheetWidth: 'standard', showTimer: true,
+  terminalColours: 'dark', terminalFontSize: 13.5, terminalCursor: 'block', terminalBlink: true, terminalScrollback: 5000,
+  reduceMotion: false, celebrations: true,
+}
 const Context = createContext<{ prefs: Prefs; set: (patch: Partial<Prefs>) => void }>({ prefs: defaults, set: () => {} })
 
 function load(): Prefs {
@@ -18,6 +36,8 @@ function load(): Prefs {
     return defaults
   }
 }
+
+const rootSize = { small: '93.75%', standard: '', large: '112.5%', larger: '125%' }
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState(load)
@@ -29,7 +49,12 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       const root = document.documentElement
       root.dataset.theme = prefs.theme === 'system' ? (media.matches ? 'dark' : 'light') : prefs.theme
       root.dataset.accent = prefs.accent
+      root.dataset.contrast = prefs.highContrast ? 'high' : 'standard'
+      root.dataset.reading = prefs.readingFace
+      root.dataset.spacing = prefs.lineSpacing
       root.dataset.motion = prefs.reduceMotion ? 'reduced' : 'full'
+      // Everything is sized in rem, so one number scales the whole interface.
+      root.style.fontSize = rootSize[prefs.textSize] ?? ''
     }
     apply()
     media.addEventListener('change', apply)

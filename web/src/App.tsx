@@ -2,6 +2,8 @@ import { motion } from 'motion/react'
 import { NavLink, Route, Routes, useLocation } from 'react-router'
 import LabLock from './components/LabLock'
 import { cn } from './components/ui'
+import AdvancedSettingsPage from './pages/AdvancedSettingsPage'
+import AppearancePage from './pages/AppearancePage'
 import AttemptPage from './pages/AttemptPage'
 import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
@@ -50,6 +52,8 @@ export default function App() {
           <Route path="/skills" element={<SkillsPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/appearance" element={<AppearancePage />} />
+          <Route path="/settings/advanced" element={<AdvancedSettingsPage />} />
           <Route path="*" element={<DashboardPage />} />
         </Routes>
       </div>
