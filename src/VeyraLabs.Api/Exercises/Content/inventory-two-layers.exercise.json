@@ -1,0 +1,118 @@
+{
+  "id": "inventory-two-layers",
+  "version": 1,
+  "title": "Fixed one thing, still unhealthy",
+  "category": "Services",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "ticket": "After a weekend of changes the inventory service will not start. Get http://127.0.0.1:{port}/health answering 200 without loosening any permissions, and explain everything that was wrong.",
+  "learningObjectives": [
+    "Check the result again after each fix",
+    "Tell a service that runs from a service that works"
+  ],
+  "skills": [
+    "systemd",
+    "networking",
+    "log-analysis"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "port": [
+      "8081",
+      "8095",
+      "8123",
+      "9100"
+    ],
+    "stale": [
+      "10.66.4.17",
+      "10.66.20.5",
+      "10.66.7.42",
+      "10.66.31.9"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_lab_service",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "op": "add_unit_dropin",
+      "args": {
+        "user": "nobody"
+      }
+    },
+    {
+      "op": "set_hosts_entry",
+      "args": {
+        "name": "db.veyra.internal",
+        "address": "{stale}"
+      }
+    },
+    {
+      "op": "set_service_state",
+      "args": {
+        "running": "true",
+        "enabled": "true"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "running",
+      "type": "service_active",
+      "label": "The service is running"
+    },
+    {
+      "id": "health",
+      "type": "http_health",
+      "label": "Health check returns 200 on port {port}",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "boot",
+      "type": "service_enabled",
+      "label": "Still starts at boot",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "config_private",
+      "label": "Config with the API token is not readable by everyone",
+      "collateral": true
+    },
+    {
+      "id": "code",
+      "type": "program_unchanged",
+      "label": "Application code left unmodified",
+      "collateral": true
+    },
+    {
+      "id": "user",
+      "type": "service_user",
+      "label": "Runs as its own unprivileged user"
+    },
+    {
+      "id": "name",
+      "type": "name_resolves_locally",
+      "label": "The database name resolves to this host"
+    }
+  ],
+  "hints": [
+    "Start with the journal. When the service runs again, call its health check before you close the ticket.",
+    "systemctl cat veyra-inventory shows everything that applies to the service, not only the unit file.",
+    "Once it runs, the journal names a host it cannot reach. getent hosts shows what that name turns into here.",
+    "Remove veyra-inventory.service.d/override.conf, run sudo systemctl daemon-reload and restart. Then point db.veyra.internal in /etc/hosts at 127.0.0.1."
+  ],
+  "rootCause": "Two faults, one hiding the other. A drop-in set User=nobody, so the service could not read its settings. Behind it, /etc/hosts mapped db.veyra.internal to {stale}, so the started service could not reach its database.",
+  "takeaways": [
+    "A fix is not finished until the thing the user needs works.",
+    "The first error can hide the next one: read the journal again after every change."
+  ]
+}
