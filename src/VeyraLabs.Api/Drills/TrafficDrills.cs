@@ -126,20 +126,20 @@ static class TrafficDrills
         switch (scenario)
         {
             case 0:
-                sb.Append($"{Time(0, micro + 412)} IP {server}.{port} > {client}.{cport}: Flags [R.], seq 0, ack 1, win 0, length 0");
+                sb.Append($"{Time(0, micro + 412)} IP {server}.{port} > {client}.{cport}: Flags [R.], seq 0, ack {seq + 1}, win 0, length 0");
                 answer = "refused";
                 why = "The server answers the SYN at once with a reset, shown as [R.]. The client reports connection refused. Usually nothing is listening on that port, or a firewall rejects with a TCP reset.";
                 break;
             case 1:
-                sb.Append(Syn(1, micro + 1021, 1001)).Append(Syn(3, micro + 2117, 3002)).Append(Syn(7, micro + 3240, 7003).TrimEnd('\n'));
+                sb.Append(Syn(1, micro + 1021, 1001)).Append(Syn(2, micro + 2117, 2002)).Append(Syn(3, micro + 3240, 3003).TrimEnd('\n'));
                 answer = "no reply";
-                why = "The same SYN with the same sequence number is sent again after 1, 2 and 4 seconds and nothing comes back. The client eventually times out. A firewall that drops packets, or a host that cannot be reached, looks like this.";
+                why = "The same SYN with the same sequence number is sent again about once a second and nothing comes back. Recent Linux kernels do this a few times before they wait longer between tries. The client eventually times out. A firewall that drops packets, or a host that cannot be reached, looks like this.";
                 break;
             default:
-                sb.Append($"{Time(0, micro + 388)} IP {server}.{port} > {client}.{cport}: Flags [S.], seq {reply}, ack 1, win 65160, options [mss 1460,sackOK,TS val {peerTs} ecr {ts},nop,wscale 7], length 0\n");
+                sb.Append($"{Time(0, micro + 388)} IP {server}.{port} > {client}.{cport}: Flags [S.], seq {reply}, ack {seq + 1}, win 65160, options [mss 1460,sackOK,TS val {peerTs} ecr {ts},nop,wscale 7], length 0\n");
                 sb.Append($"{Time(0, micro + 421)} IP {client}.{cport} > {server}.{port}: Flags [.], ack 1, win 502, options [nop,nop,TS val {ts + 1} ecr {peerTs}], length 0");
                 answer = "connected";
-                why = "SYN, then SYN-ACK shown as [S.], then ACK shown as [.] is the complete three-way handshake, so the connection is open. Without -S, tcpdump prints acknowledgement numbers relative to the start of the stream.";
+                why = "SYN, then SYN-ACK shown as [S.], then ACK shown as [.] is the complete three-way handshake, so the connection is open. The SYN-ACK acknowledges the client's sequence number plus one. Without -S, tcpdump then counts from 1, which is why the last line shows ack 1.";
                 break;
         }
         return new(

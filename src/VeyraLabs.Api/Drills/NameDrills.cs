@@ -238,7 +238,7 @@ public static class NameDrills
         var dns = $"{net}.{r.Next(2, 20)}";
         var ip = $"{net}.{r.Next(50, 200)}";
         var mac = Mac(r);
-        var hours = r.Next(2, 25);
+        var hours = r.Next(2, 24); // dnsmasq writes 24 hours as 1d
         var p = $"dnsmasq-dhcp[{r.Next(300, 2000)}]";
         var id = r.NextInt64(100000000, 4000000000);
         return new("dnsmasq runs with log-dhcp. Read what it gave this client.",
