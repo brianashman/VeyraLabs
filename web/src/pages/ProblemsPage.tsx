@@ -147,7 +147,7 @@ export default function ProblemsPage() {
       </div>
       <div key={`${level} ${minutes} ${tool} ${found?.join()}`} className="appear">
       {data.length === 0 && <p className="reading pb-7">No problems left. Add one, draft one in <Link to="/create" className="link">Create</Link>, or restore a deleted one below.</p>}
-      {filtering && data.length > 0 && matching.length === 0 && <p className="pb-7 text-muted" role="status">No problem here matches. Investigations are under <Link to="/soc?view=investigations" className="link">SOC</Link>.</p>}
+      {filtering && data.length > 0 && matching.length === 0 && <p className="pb-7 text-muted" role="status">No problem matches. Try other words in the search, or set the filters to Any. Investigations are under <Link to="/soc?view=investigations" className="link">SOC</Link>.</p>}
       {groups.map(({ title, entries }) => {
         return (
           <Section key={title} title={title} aside={`${entries.filter((e) => e.solved).length} of ${entries.length} solved`}>
