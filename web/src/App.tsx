@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, useEffect } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
+import CommandPalette from './components/CommandPalette'
 import LabLock from './components/LabLock'
 import ModelPicker from './components/ModelPicker'
 import NavMenu from './components/NavMenu'
@@ -67,6 +68,7 @@ export default function App() {
           })}
         </nav>
         <div className="ml-auto flex items-stretch gap-5">
+          <CommandPalette />
           <ModelPicker header />
           <VmSwitch />
           <ActivityCenter />

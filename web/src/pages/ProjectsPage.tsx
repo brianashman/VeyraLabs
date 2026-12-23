@@ -1,6 +1,6 @@
 import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
 import DeleteProblem from '../components/DeleteProblem'
 import { Fold, Hint } from '../components/disclosure'
@@ -30,6 +30,16 @@ export default function ProjectsPage() {
     return () => { current = false }
   }, [labId])
   const boxed = boxes?.labId === labId ? boxes.on : undefined
+  // A link with ?start=id (from Ctrl+K) opens that project straight away.
+  const [search, setSearch] = useSearchParams()
+  const wanted = search.get('start')
+  useEffect(() => {
+    const project = data?.find((p) => p.id === wanted)
+    if (!project) return
+    setChosen(project)
+    setFailure('')
+    setSearch({}, { replace: true })
+  }, [data, wanted, setSearch])
   if (!data) return <Loading error={error} />
 
   const lab = labs?.find((l) => l.id === labId)

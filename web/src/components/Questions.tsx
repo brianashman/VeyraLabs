@@ -1,5 +1,6 @@
 import { Check, Loader2, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router'
 import { post, request, skillName } from '../lib/api'
 import { useAiReady } from '../lib/models'
 import { ModelNeeded } from './ModelPicker'
@@ -26,13 +27,16 @@ export default function Questions() {
   const [note, setNote] = useState('')
   const [hinted, setHinted] = useState('')
   const { ready } = useAiReady()
+  // The finder (Ctrl+K) links to one question, which is then asked first.
+  const [search, setSearch] = useSearchParams()
+  const wanted = search.get('id') ?? ''
   // A topic changed while loading must not be overwritten by the older reply.
   const turn = useRef(0)
 
-  const load = useCallback((category: string) => {
+  const load = useCallback((category: string, first = '') => {
     const mine = ++turn.current
     setFailure('')
-    request<QuestionSet>(`/api/questions?category=${encodeURIComponent(category)}`).then((next) => {
+    request<QuestionSet>(first ? `/api/questions?id=${encodeURIComponent(first)}` : `/api/questions?category=${encodeURIComponent(category)}`).then((next) => {
       if (mine !== turn.current) return
       setSet(next)
       setAt(0)
@@ -42,12 +46,13 @@ export default function Questions() {
       setRight(0)
     }, (e: Error) => mine === turn.current && setFailure(e.message))
   }, [])
-  useEffect(() => load(topic), [load, topic])
+  useEffect(() => load(topic, wanted), [load, topic, wanted])
 
   const change = (next: string) => {
     localStorage.setItem(TOPIC, next)
     setNote('')
     setTopic(next)
+    if (wanted) setSearch({ view: 'questions' }, { replace: true })
   }
   const check = async (event: FormEvent) => {
     event.preventDefault()

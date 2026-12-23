@@ -31,6 +31,8 @@ public sealed record WritingSetting(bool Automatic, int Minutes = WritingSetting
     public static readonly int[] Choices = [5, 10, Default, 60, 240, 1440];
 }
 /// <summary>How many answered questions are ready for review now.</summary>
+/// <summary>A question as the Ctrl+K finder lists it: enough to recognise, nothing that answers it.</summary>
+public sealed record QuestionEntry(string Id, string Category, string Prompt);
 public sealed record DueQuestions(int Due);
 public sealed record AnswerRequest(string Id, string Choice, bool Hinted = false);
 public sealed record AnswerResult(bool Correct, string Answer, string Explanation, string Skill, double Before, double After);
@@ -40,6 +42,7 @@ public sealed record GenerateResult(int Added, int Dropped);
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Question))]
 [JsonSerializable(typeof(DueQuestions))]
+[JsonSerializable(typeof(QuestionEntry[]))]
 [JsonSerializable(typeof(QuestionSet))]
 [JsonSerializable(typeof(QuestionCount[]))]
 [JsonSerializable(typeof(WritingSetting))]
@@ -186,14 +189,19 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         return ready.Concat(rest).Take(count).ToList();
     }
 
-    public QuestionSet Next(string category)
+    /// <summary>Every question that can be asked now, so one held back for an open problem is not listed either.</summary>
+    public QuestionEntry[] Index() => [.. Pool().Offered.Select(c => new QuestionEntry(c.Question.Id, c.Question.Skill, c.Question.Prompt))];
+
+    /// <summary>A set of questions. <paramref name="first"/> names one to start with, if it can be asked now.</summary>
+    public QuestionSet Next(string category, string? first = null)
     {
         var (offered, held) = Pool();
         var answers = store.QuestionAnswers();
         var chosen = InCategory(offered, category).ToList();
         // With nothing from history yet, that topic still has something to practice.
         if (category == History && chosen.Count == 0) chosen = offered;
-        var picked = Best(chosen, SetSize);
+        var named = offered.Where(c => c.Question.Id == first).ToList();
+        List<Candidate> picked = [.. named, .. Best(chosen.Except(named), SetSize - named.Count)];
         store.MarkShown(picked.Select(c => c.Question.Id), store.ShownQuestions().Values.DefaultIfEmpty().Max() + 1);
         var questions = picked.Select(c => new QuestionView(c.Question.Id, c.Question.Skill,
             c.Question.Difficulty, c.Question.Prompt,
@@ -354,9 +362,9 @@ public static class QuestionApi
 {
     public static void MapQuestions(this IEndpointRouteBuilder api)
     {
-        api.MapGet("/questions", (string? category, QuestionService questions) =>
+        api.MapGet("/questions", (string? category, string? id, QuestionService questions) =>
         {
-            var set = questions.Next(category ?? QuestionService.Mix);
+            var set = questions.Next(category ?? QuestionService.Mix, id);
             // Not awaited or tied to this request: the page does not wait, and leaving it must not stop the writing.
             _ = questions.WriteNowAndThenAsync();
             return set;
@@ -368,6 +376,7 @@ public static class QuestionApi
             _ = questions.WriteNowAndThenAsync();
             return Results.NoContent();
         });
+        api.MapGet("/questions/index", (QuestionService questions) => questions.Index());
         api.MapGet("/questions/due", (QuestionService questions) => questions.Due());
         api.MapGet("/questions/summary", (QuestionService questions) => questions.Counts());
         api.MapGet("/questions/answers", (QuestionService questions) => questions.Answered());

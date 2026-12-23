@@ -38,6 +38,8 @@ export default function ProblemsPage() {
     const exercise = data?.find((e) => e.id === wanted)
     if (!exercise) return
     setChosen(exercise)
+    setApproved(false)
+    setFailure('')
     setSearch({}, { replace: true })
   }, [data, wanted, setSearch])
   // Whether the chosen VM gives each problem its own container. Unknown (undefined) while it is being asked.
