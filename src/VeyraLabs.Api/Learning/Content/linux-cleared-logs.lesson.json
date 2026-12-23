@@ -13,7 +13,7 @@
     {
       "title": "Signs of tampering",
       "text": [
-        "In plain text logs such as `/var/log/auth.log` (Ubuntu) or `/var/log/secure` (Rocky Linux), emptying a file leaves it at zero bytes with no rotated copy next to it. Deleting it leaves it missing completely.",
+        "In plain text logs such as `/var/log/auth.log` (Ubuntu) or `/var/log/secure` (Rocky Linux), emptying a file leaves it empty, or starting much later than it should, outside any rotation. Rotated copies stay unless the intruder removes them too. A deleted file is missing until the logging service creates it again.",
         "In the journal, watch for sudden time gaps or missing boots. If Forward Secure Sealing (FSS) was set up with `journalctl --setup-keys`, `journalctl --verify --verify-key=KEY` can check whether the journal file was altered. Without FSS, `journalctl --verify` checks only internal consistency, not whether entries are genuine."
       ]
     },
@@ -28,7 +28,7 @@
       "title": "What survives",
       "text": [
         "Logs already forwarded to a remote **log collector** cannot be erased from the server that sent them. Compare what the server still holds with what the collector received before the gap.",
-        "Check `last` and `lastb` too: `/var/log/wtmp` and `/var/log/btmp` are separate files and may still hold records if only the text log was cleared."
+        "Check the login history too. `last` and `lastb` read their own files, such as `/var/log/wtmp` and `/var/log/btmp`, which may still hold records if only the text log was cleared. Ubuntu 26.04 has no `lastb`, and its `last` comes from the `wtmpdb` package."
       ]
     }
   ],

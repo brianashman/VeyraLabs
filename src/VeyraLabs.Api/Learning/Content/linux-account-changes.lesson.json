@@ -28,7 +28,7 @@
       "title": "SSH keys left behind",
       "text": [
         "An intruder does not always make a new account. Adding a public key to an existing user's `~/.ssh/authorized_keys` gives persistent SSH access without a password.",
-        "OpenSSH does not log edits to `authorized_keys` by default. Check file modification times, unexpected lines inside the file, and whether anyone ran an editor or redirection around that time. A dull username or key comment proves nothing on its own."
+        "Linux does not log edits to `authorized_keys` by default. Check file modification times, unexpected lines inside the file, and whether anyone ran an editor or redirection around that time. A dull username or key comment proves nothing on its own."
       ]
     }
   ],
