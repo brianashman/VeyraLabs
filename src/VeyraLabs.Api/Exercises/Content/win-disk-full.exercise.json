@@ -1,0 +1,82 @@
+{
+  "id": "win-disk-full",
+  "os": "windows",
+  "version": 1,
+  "title": "The data drive is full",
+  "category": "Storage",
+  "difficulty": 2,
+  "estimatedMinutes": 20,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-storage",
+    "windows-scheduling"
+  ],
+  "ticket": "Orders cannot be saved: drive V: has no space left. {person} needs at least half of it free, today, and it should not fill up again. The order data and the audit folder must be kept.",
+  "variables": {
+    "person": [
+      "Priya",
+      "Marcus",
+      "Elena"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_disk_full"
+    }
+  ],
+  "checks": [
+    {
+      "id": "space",
+      "type": "win_disk_space",
+      "label": "At least half of V: is free"
+    },
+    {
+      "id": "cleanup",
+      "type": "win_disk_cleanup_on",
+      "label": "The log cleanup task is on again"
+    },
+    {
+      "id": "orders",
+      "type": "win_disk_orders",
+      "label": "The order data is unchanged",
+      "collateral": true
+    },
+    {
+      "id": "audit",
+      "type": "win_disk_audit",
+      "label": "The audit record is still there",
+      "collateral": true
+    },
+    {
+      "id": "today",
+      "type": "win_disk_today",
+      "label": "Today's log is still there",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Find what takes up a volume",
+    "Decide what is safe to delete",
+    "Restore the job that should have prevented it"
+  ],
+  "hints": [
+    "Measure before deleting: which folder holds the most?",
+    "Get-ChildItem V:\\ -Recurse -File | Sort-Object Length -Descending | Select-Object FullName, Length, LastWriteTime -First 10",
+    "Old application logs fill the drive. Something is meant to remove logs older than two weeks: look at the scheduled tasks.",
+    "Enable-ScheduledTask 'Veyra Log Cleanup'; Start-ScheduledTask 'Veyra Log Cleanup'"
+  ],
+  "rootCause": "The log cleanup task had been disabled, so application logs grew until the drive was full.",
+  "takeaways": [
+    "Find the biggest files and ask what writes them before deleting anything.",
+    "Freeing space without restoring the cleanup only moves the next outage."
+  ],
+  "cause": "The task that removes old logs was disabled",
+  "solution": [
+    "Enable-ScheduledTask -TaskName 'Veyra Log Cleanup' | Out-Null",
+    "Start-ScheduledTask -TaskName 'Veyra Log Cleanup'; Start-Sleep 5"
+  ]
+}

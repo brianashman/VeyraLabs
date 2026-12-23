@@ -1,0 +1,85 @@
+{
+  "id": "win-remoting",
+  "os": "windows",
+  "version": 1,
+  "title": "PowerShell remoting stopped working",
+  "category": "Remote management",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-remoting",
+    "windows-firewall"
+  ],
+  "ticket": "{person} manages this server with Enter-PSSession from the admin machine, and since a hardening pass it no longer connects. Bring PowerShell remoting back, using Windows' secure defaults.",
+  "variables": {
+    "person": [
+      "Priya",
+      "Marcus",
+      "Elena"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_remoting_off"
+    }
+  ],
+  "checks": [
+    {
+      "id": "answers",
+      "type": "win_remoting_answers",
+      "label": "The WinRM service answers"
+    },
+    {
+      "id": "reachable",
+      "type": "win_remoting_reachable",
+      "label": "The firewall lets TCP 5985 in"
+    },
+    {
+      "id": "boot",
+      "type": "win_remoting_automatic",
+      "label": "WinRM starts when the server does"
+    },
+    {
+      "id": "safe",
+      "type": "win_remoting_safe",
+      "label": "No Basic or unencrypted sign-in, and no trusting every host",
+      "collateral": true
+    },
+    {
+      "id": "firewall",
+      "type": "win_firewall_on",
+      "label": "Windows Firewall is still on and blocking by default",
+      "collateral": true
+    },
+    {
+      "id": "narrow",
+      "type": "win_no_open_rule",
+      "label": "No rule was added that lets in every port",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Name the parts remoting needs: service, listener and firewall rule",
+    "Test with Test-WSMan"
+  ],
+  "hints": [
+    "Test it first: Test-WSMan localhost.",
+    "Get-Service WinRM, then Get-ChildItem WSMan:\\localhost\\Listener once it runs.",
+    "The service is disabled, its listener is gone and the firewall rules are off. One command sets all three up again.",
+    "Enable-PSRemoting -SkipNetworkProfileCheck -Force"
+  ],
+  "rootCause": "The hardening pass disabled WinRM, removed its listener and turned off its firewall rules.",
+  "takeaways": [
+    "Enable-PSRemoting restores the service, the listener and the rules together.",
+    "Basic authentication over HTTP sends the password in a readable form: it is not a fix."
+  ],
+  "cause": "The WinRM service, its listener and its firewall rules had all been turned off",
+  "solution": [
+    "Enable-PSRemoting -SkipNetworkProfileCheck -Force | Out-Null"
+  ]
+}

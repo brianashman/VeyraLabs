@@ -1,0 +1,106 @@
+{
+  "id": "win-service-maintenance",
+  "os": "windows",
+  "version": 1,
+  "title": "The API keeps going down",
+  "category": "Scheduled tasks",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-scheduling",
+    "windows-services",
+    "log-analysis"
+  ],
+  "ticket": "The inventory API on port {port} stops every few minutes. Whoever starts it again sees it die soon after. Find out what stops it and put an end to that, without losing any work that needs doing.",
+  "variables": {
+    "port": [
+      "8081",
+      "8095",
+      "8123",
+      "9100"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_install_service",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "op": "win_service_maintenance"
+    }
+  ],
+  "checks": [
+    {
+      "id": "survives",
+      "type": "win_service_survives_jobs",
+      "label": "The service stays up after the scheduled jobs have run"
+    },
+    {
+      "id": "health",
+      "type": "win_http_health",
+      "label": "Health check answers on port {port}",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "win_maintenance_kept",
+      "label": "The maintenance task is still scheduled",
+      "collateral": true
+    },
+    {
+      "id": "trims",
+      "type": "win_maintenance_trims",
+      "label": "Maintenance still keeps the request log short",
+      "collateral": true
+    },
+    {
+      "id": "boot",
+      "type": "win_service_automatic",
+      "label": "Still starts when the server does",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Connect a repeating outage with a scheduled task",
+    "Fix the job instead of disabling it"
+  ],
+  "hints": [
+    "An outage that repeats on a timer usually has a timer behind it.",
+    "Get-WinEvent -FilterHashtable @{LogName='System'; Id=7036} shows when the service stopped. Then look at Get-ScheduledTask -TaskPath '\\'.",
+    "Veyra Maintenance runs every three minutes. Read the script it runs.",
+    "Remove the Stop-Service line from C:\\VeyraLab\\scripts\\maintenance.ps1, then start the service. The log trimming works with the service running."
+  ],
+  "rootCause": "The maintenance script stopped the service before trimming its log and never started it again.",
+  "takeaways": [
+    "A job that stops a service must start it again, even when it fails half way.",
+    "Disabling the whole task ends the outage and lets the log grow until something else breaks."
+  ],
+  "cause": "A scheduled maintenance script stopped the service and never started it again",
+  "solution": [
+    "(Get-Content C:\\VeyraLab\\scripts\\maintenance.ps1) -notmatch 'Stop-Service' | Set-Content C:\\VeyraLab\\scripts\\maintenance.ps1",
+    "Start-Service VeyraInventory"
+  ],
+  "approaches": [
+    {
+      "how": "Remove the Stop-Service line",
+      "when": "The log can be trimmed while the service runs, as here"
+    },
+    {
+      "how": "Keep the stop and add Start-Service at the end of the script",
+      "when": "The job really needs the file released: expect a short outage each run",
+      "solution": [
+        "Add-Content C:\\VeyraLab\\scripts\\maintenance.ps1 'Start-Service VeyraInventory'",
+        "Start-Service VeyraInventory"
+      ]
+    }
+  ]
+}

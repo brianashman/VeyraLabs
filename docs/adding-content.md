@@ -137,7 +137,8 @@ takes these, and nothing in the Linux code changes:
    `Simulated` and `Authoring` off until there is a simulator for it, and AI problem writing knows its faults.
 4. Its id, name and note in `web/src/lib/systems.ts`.
 
-Windows Server is supported this way, without a simulator: its operations and checks are `WindowsCatalog` in Veyra,
+Windows Server is supported this way, without a simulator: its operations and checks are `WindowsCatalog` in Veyra
+(a new area of problems is one file in `Environments/WindowsServer`, listed in `WindowsParts`),
 its guest is `WindowsGuest`, and its problems set `"os": "windows"` and `"wholeVm": true`. Its questions are in
 `Questions/windows.txt`. A Windows problem's `solution` is PowerShell, run by hand on a real VM.
 

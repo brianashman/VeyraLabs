@@ -15,6 +15,12 @@ public static class Families
         WindowsCatalog.InstallService => ["windows-services", "log-analysis", "networking", "windows-permissions"],
         WindowsCatalog.InstallAccount => ["windows-accounts"],
         WindowsCatalog.InstallTask => ["windows-scheduling", "windows-permissions"],
+        "win_share_projects" or "win_share_payroll" => ["windows-shares", "windows-permissions"],
+        "win_disk_full" => ["windows-storage", "windows-scheduling"],
+        "win_audit_off" => ["windows-logging", "log-analysis"],
+        "win_remoting_off" => ["windows-remoting", "windows-firewall"],
+        "win_web_install" => ["windows-web", "windows-accounts", "networking", "log-analysis"],
+        "win_dns_stale" => ["windows-dns", "networking"],
         _ => [],
     };
 
@@ -33,6 +39,12 @@ public static class Families
         WindowsCatalog.InstallService => ["Get-Service", "Get-WinEvent", "Get-Acl", "icacls", "sc.exe", "Get-NetFirewallRule", "Invoke-WebRequest", "notepad"],
         WindowsCatalog.InstallAccount => ["Get-LocalUser", "net user", "Get-LocalGroupMember", "Add-LocalGroupMember"],
         WindowsCatalog.InstallTask => ["Get-ScheduledTask", "Get-ScheduledTaskInfo", "schtasks", "Get-ChildItem", "icacls"],
+        "win_share_projects" or "win_share_payroll" => ["Get-SmbShare", "Get-SmbShareAccess", "Grant-SmbShareAccess", "icacls", "net use"],
+        "win_disk_full" => ["Get-ChildItem", "Get-PSDrive", "Get-ScheduledTask"],
+        "win_audit_off" => ["auditpol", "wevtutil", "Get-WinEvent"],
+        "win_remoting_off" => ["Test-WSMan", "Get-Service", "Get-NetFirewallRule", "Enable-PSRemoting"],
+        "win_web_install" => ["Get-IISAppPool", "Get-WebBinding", "Get-WinEvent", "Invoke-WebRequest", "Get-ChildItem Cert:"],
+        "win_dns_stale" => ["Resolve-DnsName", "Get-DnsServerResourceRecord", "Get-DnsServerZone"],
         _ => [],
     };
 }
