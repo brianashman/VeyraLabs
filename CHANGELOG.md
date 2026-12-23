@@ -40,7 +40,7 @@ Lab partner
 Fixing it your way
 - Checks judge the result, not the command. Moving an old server to another port now counts as much as turning it off,
   a timer drop-in counts like editing the unit, and firewall rules are read in order, with ranges and sets.
-- Eleven problems show their other sound ways after you submit, and when to use each. Every way with commands passed on a
+- Seventeen problems show their other sound ways after you submit, and when to use each. Every way with commands passed on a
   real lab VM.
 
 The app
