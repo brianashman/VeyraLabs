@@ -15,7 +15,7 @@
     "lvm",
     "disk-space"
   ],
-  "ticket": "/srv/reports has no room for the next report. Nothing on it may be deleted. It needs at least {size} MB in total.",
+  "ticket": "/srv/reports has no room for the next report. Nothing on it may be deleted. Make its volume at least {size} MB.",
   "variables": {
     "size": [
       "600",
@@ -36,7 +36,7 @@
     {
       "id": "size",
       "type": "rocky_volume_size",
-      "label": "/srv/reports is at least {size} MB",
+      "label": "The reports volume and its filesystem are at least {size} MB",
       "args": {
         "atLeast": "{size}"
       }

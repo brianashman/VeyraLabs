@@ -4,7 +4,7 @@ using VeyraLabs.Api.Labs.Vmware;
 
 namespace VeyraLabs.Tests;
 
-/// <summary>What can be checked without a Rocky Linux VM. Each problem was also solved on a real one.</summary>
+/// <summary>What can be checked without a Rocky Linux VM. The problems have not yet been run on a real one.</summary>
 public class RockyTests
 {
     [Fact]
