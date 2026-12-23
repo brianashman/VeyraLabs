@@ -87,12 +87,19 @@ public sealed class ProjectTests
                 Run(shell, $"sudo groupadd {team}", $"sudo usermod -aG {team} maria", $"sudo usermod -aG {team} sam",
                     $"sudo mkdir -p /srv/teams/{team}", $"sudo chgrp {team} /srv/teams/{team}", $"sudo chmod 2770 /srv/teams/{team}");
                 break;
+            case "project-page-behind-firewall":
+                Build(lab, project with { Id = "project-status-page" });
+                var opened = Value("port");
+                Run(shell, $"sudo sed -i 's/dport {int.Parse(opened) - 1} accept/dport {opened} accept/' /etc/nftables.conf", "sudo systemctl restart nftables");
+                break;
             case "project-status-page":
                 var port = Value("port");
                 Run(shell, "sudo useradd --system --no-create-home webpage", "sudo mkdir /srv/www", "sudo cp /srv/incoming/index.html /srv/www/");
                 Write("/etc/systemd/system/status-page.service",
                     $"[Service]\nUser=webpage\nExecStart=/usr/bin/python3 -m http.server --bind 127.0.0.1 --directory /srv/www {port}\n\n[Install]\nWantedBy=multi-user.target\n");
-                Run(shell, "sudo systemctl daemon-reload", "sudo systemctl enable --now status-page", $"curl -s http://127.0.0.1:{port}/index.html");
+                Run(shell, "sudo systemctl daemon-reload", "sudo systemctl enable --now status-page");
+                // Behind a firewall the page answers only once the port is opened.
+                if (project.Operations.All(o => o.Op != "set_firewall")) Run(shell, $"curl -s http://127.0.0.1:{port}/index.html");
                 break;
             case "project-nightly-backup":
                 var data = Value("data");
@@ -110,6 +117,7 @@ public sealed class ProjectTests
     [Theory]
     [InlineData("project-team-folder")]
     [InlineData("project-status-page")]
+    [InlineData("project-page-behind-firewall")]
     [InlineData("project-nightly-backup")]
     public async Task Each_project_starts_unmet_and_a_reference_build_meets_every_requirement(string id)
     {
@@ -152,7 +160,7 @@ public sealed class ProjectTests
     public void Projects_are_listed_apart_from_problems_and_can_be_built_on_a_real_vm()
     {
         var library = new ExerciseLibrary();
-        Assert.Equal(3, library.Projects.Count);
+        Assert.Equal(4, library.Projects.Count);
         Assert.DoesNotContain(library.All, e => e.Project);
         Assert.All(library.Projects, d =>
             Assert.All(ExerciseLibrary.Instantiate(d, 3).Operations, step => Assert.NotEmpty(OperationCatalog.ToScript(step))));

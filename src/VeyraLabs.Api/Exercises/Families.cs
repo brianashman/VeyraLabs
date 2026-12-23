@@ -15,9 +15,12 @@ public static class Families
         _ => [],
     };
 
-    public static string[] Tools(ExerciseDefinition definition) => definition.Operations.FirstOrDefault()?.Op switch
+    public static string[] Tools(ExerciseDefinition definition) =>
+        [.. FamilyTools(definition), .. definition.Operations.Any(o => o.Op == OperationCatalog.Firewall) ? ["nft"] : Array.Empty<string>()];
+
+    private static string[] FamilyTools(ExerciseDefinition definition) => definition.Operations.FirstOrDefault()?.Op switch
     {
-        OperationCatalog.InstallService => ["systemctl", "journalctl", "curl", "ss", "ps", "ls", "getent", "nano", .. definition.Operations.Any(o => o.Op == OperationCatalog.Firewall) ? ["nft"] : Array.Empty<string>()],
+        OperationCatalog.InstallService => ["systemctl", "journalctl", "curl", "ss", "ps", "ls", "getent", "nano"],
         OperationCatalog.InstallShare => ["ls", "stat", "id", "groups", "usermod", "chmod", "chgrp"],
         OperationCatalog.InstallBackup => ["systemctl", "journalctl", "ls", "stat", "cat", "chmod", "chown", "nano"],
         _ => [],

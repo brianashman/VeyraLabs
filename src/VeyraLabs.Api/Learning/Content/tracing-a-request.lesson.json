@@ -1,0 +1,101 @@
+{
+  "id": "tracing-a-request",
+  "order": 12,
+  "title": "Finding where a request stops",
+  "skill": "networking",
+  "difficulty": 3,
+  "minutes": 15,
+  "summary": "Name, port, firewall, service: check the layers in order and the fault has nowhere to hide.",
+  "after": [
+    "name-resolution",
+    "ports",
+    "firewalls"
+  ],
+  "parts": [
+    {
+      "title": "Four questions, in order",
+      "text": [
+        "A request has to get through four layers. Does the **name** turn into the right address? Is something **listening** there? Do the packets **get through**? Does the service **do its job**?",
+        "Each has one command. Stop at the first wrong answer, fix it, and start again from the top."
+      ]
+    },
+    {
+      "title": "One command each",
+      "text": [
+        "The failure message already points to a layer: an unknown name, a refusal, a timeout or an error status."
+      ],
+      "walk": [
+        {
+          "command": "getent hosts db.veyra.internal",
+          "output": "10.66.4.17      db.veyra.internal",
+          "note": "The name layer. This address is wrong for a database that runs here."
+        },
+        {
+          "command": "sudo ss -ltnp",
+          "output": "LISTEN 0 5 127.0.0.1:8081 users:((\"python3\",pid=812,fd=3))",
+          "note": "Something is listening, so a refusal is not the problem."
+        },
+        {
+          "command": "sudo nft list ruleset",
+          "output": "(no rule mentions port 8081, policy accept)",
+          "note": "Nothing is dropping the packets."
+        },
+        {
+          "command": "curl -i http://127.0.0.1:8081/health",
+          "output": "HTTP/1.0 503 Service Unavailable",
+          "note": "The server answers but cannot work. Its journal says why."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "order",
+      "prompt": "A request fails with `Name or service not known`. Which layer is it?",
+      "answer": "Turning the name into an address",
+      "wrong": [
+        "The firewall",
+        "The listening port",
+        "The service itself"
+      ],
+      "why": "Nothing was sent: there was no address to send it to."
+    },
+    {
+      "id": "refused",
+      "prompt": "`Connection refused` comes back at once. What do you check?",
+      "answer": "Whether anything listens on that address and port",
+      "wrong": [
+        "The disk space",
+        "The DNS server",
+        "The log rotation"
+      ],
+      "why": "A refusal means the machine was reached and nothing was there."
+    },
+    {
+      "id": "timeout",
+      "prompt": "A request hangs and then times out, and the service is listening. What is next?",
+      "answer": "The firewall rules",
+      "wrong": [
+        "The unit file's description",
+        "The user's shell",
+        "The hostname"
+      ],
+      "why": "Silence suggests dropped packets."
+    },
+    {
+      "id": "again",
+      "prompt": "You fixed one layer and it still fails. What now?",
+      "answer": "Check the layers again from the top",
+      "wrong": [
+        "Undo the fix",
+        "Restart the computer",
+        "Turn the firewall off"
+      ],
+      "why": "One fault can hide another."
+    }
+  ],
+  "practice": [
+    "inventory-two-layers",
+    "project-page-behind-firewall"
+  ]
+}

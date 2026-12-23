@@ -1,0 +1,88 @@
+{
+  "id": "addresses",
+  "order": 11,
+  "title": "Which address is it listening on?",
+  "skill": "networking",
+  "difficulty": 2,
+  "minutes": 10,
+  "summary": "One port, several addresses: who can reach a service depends on which one it chose.",
+  "after": [
+    "ports"
+  ],
+  "parts": [
+    {
+      "title": "A machine has more than one address",
+      "text": [
+        "`127.0.0.1` is the **loopback** address: only programs on this machine can use it. A network card has its own address, such as `192.168.1.20`, which other computers use.",
+        "A program chooses which address it listens on. `0.0.0.0` means all of them."
+      ],
+      "walk": [
+        {
+          "command": "ip -br address",
+          "output": "lo    UNKNOWN  127.0.0.1/8\nens33 UP       192.168.1.20/24",
+          "note": "Two interfaces: the loopback one and the network card."
+        },
+        {
+          "command": "sudo ss -ltnp",
+          "output": "LISTEN 0 5   127.0.0.1:8081  users:((\"python3\",pid=812,fd=3))\nLISTEN 0 128  0.0.0.0:22     users:((\"sshd\",pid=640,fd=3))",
+          "note": "SSH answers on every address. The service on 8081 answers only this machine."
+        }
+      ]
+    },
+    {
+      "title": "Choosing on purpose",
+      "text": [
+        "Listen on `127.0.0.1` when only this machine should connect, for example behind a web server. Listen on `0.0.0.0` or a card's address when others must, and then the firewall decides who gets through."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "all",
+      "prompt": "A service listens on `0.0.0.0:8080`. Who can try to connect?",
+      "answer": "Anyone who can reach any of the machine's addresses",
+      "wrong": [
+        "Only programs on the machine",
+        "Only the first computer that connects",
+        "Nobody until it is enabled"
+      ],
+      "why": "0.0.0.0 means every address the machine has."
+    },
+    {
+      "id": "loop",
+      "prompt": "Which address can only be used from the machine itself?",
+      "answer": "127.0.0.1",
+      "wrong": [
+        "0.0.0.0",
+        "192.168.1.20",
+        "10.0.0.5"
+      ],
+      "why": "It is the loopback address."
+    },
+    {
+      "id": "cmd",
+      "prompt": "Which command shows the address each service listens on?",
+      "answer": "`sudo ss -ltnp`",
+      "wrong": [
+        "`ip route`",
+        "`getent hosts`",
+        "`systemctl is-enabled`"
+      ],
+      "why": "The local address column shows it."
+    },
+    {
+      "id": "both",
+      "prompt": "A service listens on `0.0.0.0` but other computers still time out. What is a likely reason?",
+      "answer": "A firewall drops their packets",
+      "wrong": [
+        "The loopback address is missing",
+        "The port number is too high",
+        "The hosts file of the server is empty"
+      ],
+      "why": "Listening is one layer; the firewall is another."
+    }
+  ],
+  "practice": [
+    "project-status-page"
+  ]
+}

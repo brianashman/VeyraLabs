@@ -1,0 +1,132 @@
+{
+  "id": "project-page-behind-firewall",
+  "version": 1,
+  "project": true,
+  "title": "Publish a page on a locked-down server",
+  "category": "Networking",
+  "difficulty": 3,
+  "estimatedMinutes": 40,
+  "ticket": "The {team} team wrote a status page and left it at /srv/incoming/index.html. This server's firewall drops everything that is not on its list. Serve a copy of the page from /srv/www on port {port}, as a service named status-page under its own account, open the firewall for that port only, and make all of it survive a restart.",
+  "learningObjectives": [
+    "Write a systemd service from nothing",
+    "Open one port on a firewall that refuses by default",
+    "Check each layer: service, port, firewall, restart"
+  ],
+  "skills": [
+    "networking",
+    "systemd",
+    "linux-permissions"
+  ],
+  "prerequisites": [
+    "Editing a file with nano",
+    "Using sudo"
+  ],
+  "deliverables": [
+    "A copy of the page in /srv/www",
+    "The unit file /etc/systemd/system/status-page.service",
+    "A rule in /etc/nftables.conf for port {port}"
+  ],
+  "constraints": [
+    "The service must not run as root",
+    "Listen on 127.0.0.1 only",
+    "Leave the original page where it is",
+    "Python's built-in web server is enough: python3 -m http.server",
+    "Keep the firewall on, with its default of drop"
+  ],
+  "variables": {
+    "team": [
+      "design",
+      "finance",
+      "support"
+    ],
+    "port": [
+      "8081",
+      "8088",
+      "8090"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_page_source",
+      "args": {
+        "team": "{team}"
+      }
+    },
+    {
+      "op": "set_firewall",
+      "args": {
+        "port": "{port}",
+        "mode": "allowlist"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "served",
+      "type": "page_published",
+      "label": "http://127.0.0.1:{port}/index.html shows the team's page",
+      "args": {
+        "team": "{team}",
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "active",
+      "type": "unit_active",
+      "label": "The status-page service is running",
+      "args": {
+        "unit": "status-page"
+      }
+    },
+    {
+      "id": "enabled",
+      "type": "unit_enabled",
+      "label": "The status-page service starts when the server starts",
+      "args": {
+        "unit": "status-page"
+      }
+    },
+    {
+      "id": "account",
+      "type": "unit_not_root",
+      "label": "The service runs under an account that is not root",
+      "args": {
+        "unit": "status-page"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "page_source_kept",
+      "label": "The original page is still in /srv/incoming",
+      "args": {
+        "team": "{team}"
+      },
+      "collateral": true
+    },
+    {
+      "id": "boot-open",
+      "type": "port_open_at_boot",
+      "label": "Port {port} is still open after a restart",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "guarded",
+      "type": "firewall_kept",
+      "label": "The firewall is still on and still protecting the server",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Build the service first, then find out why nothing reaches it.",
+    "A unit needs [Service] with User= and ExecStart=, and [Install] with WantedBy=multi-user.target. Then daemon-reload and enable --now.",
+    "If curl waits and gives up, the packets are being dropped. sudo nft list ruleset shows what is let in.",
+    "Add 'tcp dport {port} accept' to the input chain in /etc/nftables.conf, then sudo systemctl restart nftables."
+  ],
+  "rootCause": "One way: publish the page with a status-page.service under its own account, then add tcp dport {port} accept to /etc/nftables.conf and restart nftables. The service was never enough on its own, because the firewall's default is to drop.",
+  "takeaways": [
+    "A service that runs is not yet a service that can be reached.",
+    "On a default-drop firewall, publishing something is two changes: the service and its rule."
+  ]
+}
