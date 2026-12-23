@@ -44,7 +44,7 @@ export default function LearnPage() {
         </p>
       </Section>
 
-      {shown.length === 0 && <p className="py-6 text-muted" role="status">No lesson covers that yet.</p>}
+      {shown.length === 0 && <p className="py-6 text-muted" role="status">No lesson covers that yet. Ask your lab partner with the button above, or clear the box to see every lesson.</p>}
       {skills.map((skill) => {
         const lessons = shown.filter((l) => l.skill === skill)
         return (

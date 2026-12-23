@@ -19,7 +19,7 @@ public sealed record SkillChange(string Skill, double Before, double After);
 public sealed record Achievement(string Id, string Title, string Description, bool Earned);
 public sealed record Recommendation(string ExerciseId, string Title, string Reason);
 public sealed record Dashboard(int Xp, int Level, int XpIntoLevel, int XpForLevel, int Resolved, int Completed, int StreakDays,
-    int MinutesPracticed, SkillState[] Skills, Achievement[] Achievements, Recommendation? Next, ContentTotals Totals, double Overall);
+    int MinutesPracticed, SkillState[] Skills, Achievement[] Achievements, Recommendation? Next, ContentTotals Totals, double Overall, NextStep? Path = null);
 
 /// <summary>Every number the learner sees comes from these rules, so it can be explained and tested.</summary>
 public static class Scoring
@@ -246,6 +246,6 @@ public static class Scoring
 
         return new Dashboard(xp, level, xp - floor, 100 * level * level - floor, solvedIds.Count, completed.Count, streak, minutes,
             Skills(attempts, library, answers, lessons), achievements, next, Totals(library),
-            Overall(attempts, library, answers, lessons));
+            Overall(attempts, library, answers, lessons), LearningPath.Next(attempts, library, lessons ?? []));
     }
 }

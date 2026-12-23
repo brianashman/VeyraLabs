@@ -12,7 +12,7 @@ export default function SkillsPage() {
     <Page title="Skills" subtitle="How much of everything in the program you have done.">
       <SectionTabs set="Progress" />
       <Section title="Your skills" aside={data.skills.length > 0 && <>{data.skills.length} practiced so far<Hint about="the four stages">Early is 0 to 24, Developing 25 to 49, Capable 50 to 74, and Strong 75 and up.</Hint></>}>
-        {data.skills.length === 0 && <p className="text-muted">Nothing yet. <Link to="/problems" className="link">Submit a problem</Link> to start your profile.</p>}
+        {data.skills.length === 0 && <p className="text-muted">Nothing yet. <Link to="/learn" className="link">Pass a lesson check</Link> or <Link to="/problems" className="link">solve a problem</Link> to start your profile.</p>}
         <p className="mb-5 text-sm text-muted">
           In all there are {data.totals.lessons} lessons, {data.totals.problems} problems, {data.totals.projects} projects, {data.totals.investigations} investigations, the SOC alert queue
           and {data.totals.questions} questions, worth {data.totals.points} points. All of them together make 100.

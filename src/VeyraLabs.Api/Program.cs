@@ -72,6 +72,9 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResol
 builder.Services.AddSingleton(p => new StorageView(dataDirectory, p.GetRequiredService<Store>(), p.GetRequiredService<Provisioner>()));
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, StorageJson.Default));
 
+builder.Services.AddSingleton<ProgressTransfer>();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, ProgressJson.Default));
+
 var app = builder.Build();
 app.Services.GetRequiredService<Studio>().LoadSaved(app.Logger);
 var settings = app.Services.GetRequiredService<Store>();
@@ -174,6 +177,9 @@ api.MapGet("/labs/status", async (Store store, VmwareLabs labs, CancellationToke
     return states.ToArray();
 });
 
+api.MapGet("/progress/export", (ProgressTransfer progress) =>
+    Results.File(progress.Export(), "application/json", $"veyralabs-progress-{DateTime.Now:yyyy-MM-dd}.json"));
+api.MapPost("/progress/import", (HttpRequest request, ProgressTransfer progress) => progress.ImportAsync(request.Body, request.HttpContext.RequestAborted));
 api.MapGet("/data", (DataCleaner data) => data.Summary());
 api.MapPost("/data/clear", (ClearRequest request, DataCleaner data) => data.ClearAsync(request));
 api.MapGet("/storage", (StorageView storage) => storage.Report());

@@ -4,9 +4,9 @@ import { Link } from 'react-router'
 import ConfirmButton from '../components/ConfirmButton'
 import { Hint } from '../components/disclosure'
 import GettingStarted from '../components/GettingStarted'
-import type { LessonList } from '../lib/lessons'
+import { StepDetails, stepAction, stepLink } from '../components/NextStep'
 import SessionControls from '../components/SessionControls'
-import { Button, Difficulty, Loading, Mastery, Meter, Page, cn } from '../components/ui'
+import { Button, Loading, Mastery, Meter, Page, cn } from '../components/ui'
 import { post, skillName, useApi, when, type Attempt, type Dashboard, type Exercise, type LabState } from '../lib/api'
 
 const outcome = (a: Attempt) =>
@@ -39,14 +39,15 @@ export default function DashboardPage() {
   const { data: labs, reload: reloadLabs } = useApi<LabState[]>('/api/labs/status')
   const { data: exercises } = useApi<Exercise[]>('/api/exercises')
   const { data: questions } = useApi<{ due: number }>('/api/questions/due')
-  const { data: lessons } = useApi<LessonList>('/api/lessons')
   if (!data) return <Loading error={error} />
 
   const open = attempts?.filter((a) => a.status === 'active' || a.status === 'paused') ?? []
   const active = open[0]
   const review = dueForReview(attempts ?? [])
   const due = questions?.due ?? 0
-  const exercise = exercises?.find((e) => e.id === (active?.exerciseId ?? data.next?.exerciseId))
+  const step = data.path?.step
+  const instead = data.path?.instead
+  const exercise = exercises?.find((e) => e.id === (active?.exerciseId ?? (step?.kind === 'problem' ? step.id : undefined)))
   const record = [
     ['Problems solved', data.resolved],
     ['Day streak', data.streakDays],
@@ -58,33 +59,23 @@ export default function DashboardPage() {
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0 space-y-10">
           <article aria-labelledby="next-title">
-            <p className="label text-accent">{active ? (active.status === 'paused' ? 'Saved for later' : 'In progress') : 'Recommended next'}</p>
-            <h2 id="next-title" className="mt-2 font-serif text-2xl leading-tight font-semibold">{active?.title ?? data.next?.title ?? 'No exercises available'}</h2>
-            {exercise && (
-              <p className="mt-2 flex flex-wrap items-center gap-x-4 text-sm text-muted">
-                <span>{exercise.category}</span><Difficulty level={exercise.difficulty} /><span>About {exercise.estimatedMinutes} minutes</span>
-              </p>
-            )}
+            <p className="label text-accent">{active ? (active.status === 'paused' ? 'Saved for later' : 'In progress') : 'Your next step'}</p>
+            <h2 id="next-title" className="mt-2 font-serif text-2xl leading-tight font-semibold">{active?.title ?? step?.title ?? (data.completed ? 'You have solved everything here' : 'No exercises available')}</h2>
+            {exercise && <StepDetails exercise={exercise} />}
             {(active?.ticket ?? exercise?.ticket) && <p className="reading mt-4 border-l-3 border-accent pl-4">{active?.ticket ?? exercise?.ticket}</p>}
-            <p className="mt-4 text-muted">{!active ? data.next?.reason : active.status === 'paused' ? 'Open it to load it back onto the VM.' : 'Your environment is still set up.'}</p>
+            <p className="mt-4 text-muted">{!active ? step?.why ?? 'Run any problem again to keep it fresh.' : active.status === 'paused' ? 'Open it to load it back onto the VM.' : 'Your environment is still set up.'}</p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button asChild size="lg">
-                <Link to={active ? `/attempts/${active.id}` : data.next ? `/problems?start=${data.next.exerciseId}` : '/problems'}>{active ? 'Resume the investigation' : data.next ? 'Take this ticket' : 'Open problems'}</Link>
+                <Link to={active ? `/attempts/${active.id}` : step ? stepLink(step) : '/problems'}>{active ? 'Resume the investigation' : step ? stepAction(step) : 'Open problems'}</Link>
               </Button>
               {active && <SessionControls attempt={active} onChanged={() => { reload(); reloadLabs() }} />}
             </div>
+            {!active && instead && (
+              <p className="mt-3 text-sm text-muted">{instead.why} <Link to={stepLink(instead)} className="link">{instead.title}</Link></p>
+            )}
           </article>
 
           <GettingStarted solved={data.resolved > 0} />
-
-          {lessons?.next && (
-            <Block title="Lesson to read" aside={<Link to="/learn" className="link text-sm">All lessons</Link>}>
-              <p className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-2.5">
-                <Link to={`/learn/${lessons.next.id}`} className="link">{lessons.next.title}</Link>
-                <span className="text-sm text-muted">{lessons.next.reason}</span>
-              </p>
-            </Block>
-          )}
 
           {open.length > 1 && (
             <Block title="Also open">

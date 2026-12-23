@@ -102,7 +102,7 @@ layout, terminal colours, font, cursor and history, pointer, scrolling and reduc
 
 ## Data and reset
 Words: data backup stored privacy reset delete wipe clear history where folder
-Everything is kept on this computer. Settings, Advanced shows where your data is and has the reset options.
+Everything is kept on this computer. Settings, Advanced shows where your data is and has the reset options. Export progress there saves finished work to a file; Import progress adds such a file back without changing what is already here.
 
 ## The lab partner
 Words: partner helper assistant panel window dock float shortcut explain stuck

@@ -1,5 +1,13 @@
 # What's new
 
+## 0.4.0 (not released)
+
+- Today gives one next step, with the reason: a lesson, then a problem that uses it, for Linux and for Windows. A result
+  leads straight to the step after it.
+- Export your progress to a file and import it on another computer, under Settings, Advanced.
+- Eight problems that showed no skills now show them.
+- The problem page says why hints are locked, and the lab partner tip no longer covers buttons.
+
 ## 0.3.1 (2026-12-23, pre-release)
 
 Security and bug fixes only.

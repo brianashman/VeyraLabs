@@ -49,7 +49,7 @@ export function Hint({ about, children }: { about: string; children: ReactNode }
     <span className="inline-block align-middle normal-case" onMouseLeave={hide}>
       <button type="button" aria-label={`What is ${about}?`} aria-describedby={id}
         onMouseEnter={(e) => show(e.currentTarget)} onFocus={(e) => show(e.currentTarget)} onBlur={hide} onClick={(e) => show(e.currentTarget)}
-        className="ml-1 inline-grid h-4 w-4 cursor-pointer place-items-center border border-rule font-sans text-[0.6875rem] leading-none font-bold text-muted hover:border-ink hover:text-ink">
+        className="relative ml-1 inline-grid h-4 w-4 after:absolute after:-inset-1 cursor-pointer place-items-center border border-rule font-sans text-[0.6875rem] leading-none font-bold text-muted hover:border-ink hover:text-ink">
         ?
       </button>
       <span id={id} ref={tip} popover="auto" role="tooltip" className="hint-tip">{children}</span>
