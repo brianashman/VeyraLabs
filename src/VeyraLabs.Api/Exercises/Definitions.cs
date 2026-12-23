@@ -12,6 +12,8 @@ namespace VeyraLabs.Api.Exercises;
 public sealed record ExerciseDefinition
 {
     public required string Id { get; init; }
+    /// <summary>The operating system it is for. See OperatingSystems.</summary>
+    public string Os { get; init; } = OperatingSystems.Linux;
     public required int Version { get; init; }
     public required string Title { get; init; }
     public required string Category { get; init; }
@@ -177,14 +179,17 @@ public sealed partial class ExerciseLibrary
         Require(!def.Project || def.Deliverables.Length > 0, "a project needs deliverables.");
         Require(def.Variables.Values.All(v => v.Length > 0), "a variable has no values.");
 
+        var catalog = OperatingSystems.Find(def.Os)?.Catalog;
+        Require(catalog is not null, $"the app does not support the system '{def.Os}'.");
+
         // Substitute each variable value in turn so an unsafe value cannot hide behind an unlucky seed.
         var width = def.Variables.Count == 0 ? 1 : def.Variables.Values.Max(v => v.Length);
         for (var i = 0; i < width; i++)
         {
             var pick = def.Variables.ToDictionary(v => v.Key, v => new[] { v.Value[i % v.Value.Length] });
             var concrete = Instantiate(def with { Variables = pick }, 0);
-            foreach (var step in concrete.Operations) OperationCatalog.Validate(step);
-            foreach (var check in concrete.Checks) CheckCatalog.Validate(check.Condition);
+            foreach (var step in concrete.Operations) catalog!.ValidateOperation(step);
+            foreach (var check in concrete.Checks) catalog!.Probe(check.Condition);
         }
     }
 

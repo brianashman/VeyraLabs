@@ -8,7 +8,10 @@ namespace VeyraLabs.Api.Questions;
 /// investigations.
 /// </summary>
 public sealed record Question(string Id, string Skill, int Difficulty, string Prompt, string Answer, string[] Wrong,
-    string Explanation, string[] Ops, bool Investigation = false, string Hint = "");
+    string Explanation, string[] Ops, bool Investigation = false, string Hint = "")
+{
+    public string Os { get; init; } = OperatingSystems.Linux;
+}
 
 /// <summary>Written and checked by hand in bank.txt, commands.txt and ports.txt, so they need no model.</summary>
 public static class QuestionBank

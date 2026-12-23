@@ -129,6 +129,8 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         {
             if (labId is null)
             {
+                if (!OperatingSystems.Get(exercise.Os).Simulated)
+                    throw new LabException($"{OperatingSystems.Get(exercise.Os).Name} problems need a real VM.", 409);
                 var sim = new SimulatedLab();
                 foreach (var step in exercise.Operations) sim.Machine.Apply(step);
                 await RequireProblemAsync(sim, exercise);
@@ -215,7 +217,8 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
 
     private static async Task<CheckOutcome[]> RunChecksAsync(ILab lab, ExerciseDefinition exercise)
     {
-        var probes = exercise.Checks.Select(c => CheckCatalog.Probe(c.Condition)).ToArray();
+        var catalog = OperatingSystems.Get(exercise.Os).Catalog;
+        var probes = exercise.Checks.Select(c => catalog.Probe(c.Condition)).ToArray();
         var outputs = await lab.RunChecksAsync(probes.Select(p => p.Command).ToArray(), CancellationToken.None);
         return exercise.Checks.Select((check, i) => new CheckOutcome(check.Id, check.Label, probes[i].Passes(outputs[i]), check.Collateral)).ToArray();
     }

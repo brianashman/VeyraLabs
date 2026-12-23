@@ -19,6 +19,7 @@ public sealed record Lesson(string Id, int Order, string Title, string Skill, in
 {
     /// <summary>Investigations that use what the lesson teaches, by folder name.</summary>
     public string[] Investigations { get; init; } = [];
+    public string Os { get; init; } = OperatingSystems.Linux;
 }
 
 /// <summary>One go at a lesson's knowledge check.</summary>
