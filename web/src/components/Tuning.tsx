@@ -17,7 +17,7 @@ type Result = {
 
 /** Change a detection rule, run it over days Veyra generates, and see what it catches and what it gets wrong. */
 export default function Tuning() {
-  const { data, error } = useApi<TuningList>('/api/soc/tuning')
+  const { data, error, reload } = useApi<TuningList>('/api/soc/tuning')
   const [chosen, setChosen] = useState('')
   if (!data) return <Loading error={error} />
   const open = data.rules.find((r) => r.rule.id === chosen) ?? data.rules[0]
@@ -45,12 +45,12 @@ export default function Tuning() {
         </ul>
       </Section>
       <Bench key={open.rule.id} rule={open.rule} solved={open.solved} available={data.available}
-        record={(solved) => { open.solved = solved }} />
+        record={reload} />
     </>
   )
 }
 
-function Bench({ rule, solved, available, record }: { rule: Rule; solved: string[]; available: boolean; record: (solved: string[]) => void }) {
+function Bench({ rule, solved, available, record }: { rule: Rule; solved: string[]; available: boolean; record: () => void }) {
   const [values, setValues] = useState(() => Object.fromEntries(rule.settings.map((s) => [s.id, s.default])))
   const [result, setResult] = useState<Result>()
   // The settings the shown result was made with, to say when they have since changed.
@@ -67,7 +67,7 @@ function Bench({ rule, solved, available, record }: { rule: Rule; solved: string
       setResult(next)
       setRan(JSON.stringify(values))
       setMet(next.solved)
-      record(next.solved)
+      record()
     } catch (e) {
       setFailure((e as Error).message)
     } finally {
