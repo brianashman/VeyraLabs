@@ -43,9 +43,11 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
     })
   }
   const number = (key: 'temperature' | 'maxTokens' | 'timeoutSeconds', label: string, help: string, min: number, max: number, step = 1) => (
-    <label>{label}<Hint about={label.toLowerCase()}>{help}</Hint>
-      <input type="number" required className="mt-1" min={min} max={max} step={step} value={form[key]} onChange={(e) => setForm({ ...form, [key]: Number(e.target.value) })} />
-    </label>
+    <div>
+      {/* The "?" stays outside the label: a button inside it would take the label's name from the box. */}
+      <label htmlFor={`ai-${key}`}>{label}</label><Hint about={label.toLowerCase()}>{help}</Hint>
+      <input id={`ai-${key}`} type="number" required className="mt-1" min={min} max={max} step={step} value={form[key]} onChange={(e) => setForm({ ...form, [key]: Number(e.target.value) })} />
+    </div>
   )
 
   const remote = !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(form.endpoint.trim())
@@ -59,9 +61,10 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
       </p>
       <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-3">
         {!advanced && <>
-        <label className="sm:col-span-3">Endpoint<Hint about="the endpoint">The web address of the AI server. LM Studio shows it on its Developer tab.</Hint>
-          <input required type="url" placeholder="http://localhost:1234/v1" className="mt-1" value={form.endpoint} onChange={(e) => setForm({ ...form, endpoint: e.target.value })} />
-        </label>
+        <div className="sm:col-span-3">
+          <label htmlFor="ai-endpoint">Endpoint</label><Hint about="the endpoint">The web address of the AI server. LM Studio shows it on its Developer tab.</Hint>
+          <input id="ai-endpoint" required type="url" placeholder="http://localhost:1234/v1" className="mt-1" value={form.endpoint} onChange={(e) => setForm({ ...form, endpoint: e.target.value })} />
+        </div>
         {remote && (
           <p className="note text-sm [--note:var(--warn)] sm:col-span-3">
             This endpoint is not on this computer. Your explanations and tutor questions will be sent to it, so leave out anything private.
