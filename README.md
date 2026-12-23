@@ -246,12 +246,14 @@ For a single program file with everything inside (web app, scenarios and SQLite)
 dotnet publish src/VeyraLabs.Api -c Release -p:SingleFile=true -o publish-single
 ```
 
-The same file can be built for Linux (x64), from Windows too. It is not compiled ahead of time, so it is larger (about
-60 MB):
+The Linux (x64) download is compiled ahead of time too, which has to happen on Linux (WSL will do). With the .NET 11
+SDK, clang and zlib1g-dev installed, build the web app, then run this to get the archive in `publish-linux`:
 
-```powershell
-dotnet publish src/VeyraLabs.Api -c Release -r linux-x64 --self-contained -p:SingleFile=true -p:PublishAot=false -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish-single
+```bash
+deploy/package-linux.sh
 ```
+
+The program needs glibc 2.34 or newer (Ubuntu 22.04, Debian 12, RHEL 9 or later).
 
 Publishing adds entries to the `packages.lock.json` files in the Veyra folder beside this one. Discard them with
 `git -C ../Veyra restore "*packages.lock.json"`.
