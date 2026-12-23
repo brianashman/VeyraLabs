@@ -47,6 +47,8 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
     private IEnumerable<string> Existing(params string[] relative) =>
         relative.Select(r => Path.Combine(folder, r)).Where(File.Exists);
 
+    // Which tuning goals were met.
+    private IEnumerable<string> Tuning => Existing("tuning.json");
     private IEnumerable<string> VmSettings => Existing("auto-vm.json");
     // Also the one in a folder the learner chose, when this app is what put it there.
     private IEnumerable<string> Image => Existing(Path.Combine("images", UbuntuImage.FileName), Path.Combine("images", UbuntuImage.FileName + ".part"))
@@ -111,7 +113,7 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
         [
             Attempted("problems", "Problem history", "attempt", "attempts", "Scores, XP, hints, tutor chats and saved simulated servers.", all),
             Attempted("projects", "Project history", "attempt", "attempts", "Your scores and progress on projects.", all),
-            Attempted("investigations", "Investigations and SOC shifts", "attempt", "attempts", "Answers, scores and the generated logs.", all, caseBytes),
+            Attempted("investigations", "Investigations and SOC shifts", "attempt", "attempts", "Answers, scores and the generated logs.", all, caseBytes + Size(Tuning)),
             Tabled("questions", Work, "Questions", Count(answers, "answer"), "Answers, the review schedule and questions your model wrote.", answers, QuestionTables),
             Tabled("lessons", Work, "Lessons", Count(lessons, "knowledge check"), "Your results on lesson checks.", lessons, LessonTables),
             Tabled("create", Work, "Create chats", Count(chats, "session"), "The conversations and attached pictures. Problems you added from them stay.", chats, "chat_sessions", "chat_messages"),
@@ -155,7 +157,7 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
 
             var failed = new List<string>();
             var files = new List<string>();
-            if (chosen.Contains("investigations")) files.AddRange(CaseFiles);
+            if (chosen.Contains("investigations")) files.AddRange(CaseFiles.Concat(Tuning));
             if (chosen.Contains("preferences")) files.AddRange(VmSettings);
             if (chosen.Contains("image")) files.AddRange(Image);
             if (chosen.Contains("key")) files.AddRange(Key);

@@ -50,6 +50,16 @@ public static class DetectionRules
             "Find who was signed in just before the service appeared, and from where.",
             "Look at what it runs. Software from a vendor usually sits under Program Files and was installed on purpose.",
         ],
+        ["ticket-burst"] =
+        [
+            "Compare the encryption type and the services with the account's other ticket requests (4769).",
+            "The request names the computer it came from. Find who was signed in there, and from where.",
+        ],
+        ["domain-admin-added"] =
+        [
+            "Find the logon with the same logon id on the domain controller. Which computer did it come from?",
+            "Look at that computer for the command that made the change, and at who had signed in to it.",
+        ],
         ["log-cleared"] =
         [
             "Find the logon with the same logon id. Who was it, and from where?",
@@ -65,6 +75,7 @@ public static class DetectionRules
     private const int SprayAccounts = 10;
     private const int DiscoveryTools = 3;
     private const int RegularLookups = 6;
+    private const int TicketServices = 4;
     // Windows and the browser ask for these all day.
     private static readonly string[] Everyday = [".microsoft.com", ".windows.com", ".windowsupdate.com", ".office.com", ".office365.com", ".google.com", ".gstatic.com", ".googleapis.com"];
 
@@ -135,6 +146,24 @@ public static class DetectionRules
             Raise("log-cleared", "Security log cleared", "Someone emptied a Security log. It can hide a visit, or be planned maintenance.", "High", cleared,
                 $"{Value(cleared, "SubjectUserName")} cleared the Security log on {cleared.Host}.",
                 new(1102, "SubjectUserName=" + Value(cleared, "SubjectUserName")), [cleared]);
+
+        // RC4 service tickets for several different services within ten minutes, from one account.
+        foreach (var who in events.Where(e => e.EventId == 4769 && Value(e, "TicketEncryptionType") == "0x17")
+                     .GroupBy(e => Value(e, "TargetUserName") ?? ""))
+        {
+            var asked = who.OrderBy(At).ToList();
+            var burst = asked.Where(e => At(e) - At(asked[0]) <= TimeSpan.FromMinutes(10)).ToList();
+            var services = burst.Select(e => Value(e, "ServiceName")).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+            if (services < TicketServices) continue;
+            Raise("ticket-burst", "Many weakly encrypted service tickets",
+                $"One account asking for RC4 tickets to {TicketServices} or more services within ten minutes.", "High", burst[0],
+                $"{who.Key} asked for tickets to {services} services.", new(4769, "TargetUserName=" + who.Key), burst);
+        }
+
+        foreach (var added in events.Where(e => e.EventId == 4728 && Value(e, "TargetUserName") == "Domain Admins"))
+            Raise("domain-admin-added", "Member added to Domain Admins", "The group that controls the whole domain gained a member.", "High", added,
+                $"{Value(added, "SubjectUserName")} added {Value(added, "MemberName")} to Domain Admins.",
+                new(4728, "SubjectUserName=" + Value(added, "SubjectUserName")), [added]);
 
         // Several discovery commands from one user within ten minutes. Sysmon where it is deployed, else the Security log.
         var sysmon = events.Where(e => e.Source.Contains("sysmon", StringComparison.Ordinal) && e.EventId == 1).ToList();

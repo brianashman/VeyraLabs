@@ -4,7 +4,7 @@ import { myPages } from '../mine/pages'
 export const tabs = {
   Problems: [['Tickets', '/problems'], ['Questions', '/problems?view=questions'], ['Create', '/create']],
   Progress: [['Skills', '/skills'], ['History', '/history']],
-  SOC: [['Alert queue', '/soc'], ['Investigations', '/soc?view=investigations'], ['Shift settings', '/soc?view=settings']],
+  SOC: [['Alert queue', '/soc'], ['Investigations', '/soc?view=investigations'], ['Rule tuning', '/soc?view=tuning'], ['Shift settings', '/soc?view=settings']],
 }
 
 /**
@@ -41,6 +41,7 @@ export const sections = [
     items: [
       { to: '/soc', label: 'Alert queue', note: 'Real threat or false alarm' },
       { to: '/soc?view=investigations', label: 'Investigations', note: 'One case, worked from its logs' },
+      { to: '/soc?view=tuning', label: 'Rule tuning', note: 'Catch attacks without drowning in alarms' },
       { to: '/soc?view=settings', label: 'Shift settings', note: 'Length, difficulty, cases and AI help' },
     ],
   },
