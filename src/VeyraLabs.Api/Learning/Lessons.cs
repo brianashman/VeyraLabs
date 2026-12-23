@@ -1,3 +1,4 @@
+using VeyraLabs.Api.Investigations;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using VeyraLabs.Api.Data;
@@ -14,7 +15,11 @@ public sealed record LessonCheck(string Id, string Prompt, string Answer, string
 
 /// <summary>A lesson as written by hand, so what it teaches and its answer key never come from a model.</summary>
 public sealed record Lesson(string Id, int Order, string Title, string Skill, int Difficulty, int Minutes, string Summary,
-    string[] After, LessonPart[] Parts, LessonCheck[] Checks, string[] Practice);
+    string[] After, LessonPart[] Parts, LessonCheck[] Checks, string[] Practice)
+{
+    /// <summary>Investigations that use what the lesson teaches, by folder name.</summary>
+    public string[] Investigations { get; init; } = [];
+}
 
 /// <summary>One go at a lesson's knowledge check.</summary>
 public sealed record LessonRun(string LessonId, int Right, int Total, DateTimeOffset At)
@@ -27,7 +32,7 @@ public sealed record LessonSummary(string Id, string Title, string Skill, int Di
 public sealed record NextLesson(string Id, string Title, string Reason);
 public sealed record LessonList(LessonSummary[] Lessons, NextLesson? Next);
 public sealed record CheckQuestion(string Id, string Prompt, string[] Options);
-public sealed record Practice(string Id, string Title, int Difficulty, bool Project, bool Solved);
+public sealed record Practice(string Id, string Title, int Difficulty, bool Project, bool Solved, bool Investigation = false);
 public sealed record LessonLink(string Id, string Title);
 public sealed record LessonView(string Id, string Title, string Skill, int Difficulty, int Minutes, string Summary,
     LessonPart[] Parts, CheckQuestion[] Checks, Practice[] Practice, LessonLink[] After, LessonLink? Following,
@@ -112,7 +117,10 @@ public sealed class LessonService(Store store, ExerciseLibrary library)
         var lesson = Get(id);
         var solved = store.Attempts().Where(a => a.Resolved).Select(a => a.ExerciseId).ToHashSet();
         var practice = lesson.Practice.Select(library.Offered).OfType<ExerciseDefinition>()
-            .Select(e => new Practice(e.Id, e.Title, e.Difficulty, e.Project, solved.Contains(e.Id))).ToArray();
+            .Select(e => new Practice(e.Id, e.Title, e.Difficulty, e.Project, solved.Contains(e.Id)))
+            .Concat(lesson.Investigations.Select(i => InvestigationKind.Find(InvestigationKind.Prefix + i)).OfType<InvestigationKind>()
+                .Select(k => new Practice(k.ExerciseId, k.Title, k.Difficulty, false, solved.Contains(k.ExerciseId), Investigation: true)))
+            .ToArray();
         var checks = lesson.Checks.Select(c => new CheckQuestion(c.Id, c.Prompt,
             c.Wrong.Append(c.Answer).OrderBy(_ => Random.Shared.Next()).ToArray())).ToArray();
         var index = Array.IndexOf(LessonLibrary.All, lesson);

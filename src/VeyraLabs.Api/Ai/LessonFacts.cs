@@ -16,6 +16,7 @@ public static partial class LessonFacts
         "what", "which", "when", "where", "does", "that", "this", "with", "from", "have", "should", "could", "would", "there", "their",
         "then", "them", "they", "into", "still", "first", "added", "line", "correct", "check", "mean", "tell", "instead", "being",
         "after", "before", "keep", "server", "service", "command", "problem", "lesson", "explain", "work", "using",
+        "how", "are", "you", "the", "and", "can", "why", "for", "not", "but", "one", "today", "hello", "please", "its", "about", "see", "get",
     ];
 
     [GeneratedRegex(@"[a-z0-9]{3,}")]

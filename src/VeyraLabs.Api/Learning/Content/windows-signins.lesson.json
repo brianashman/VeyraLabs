@@ -1,0 +1,87 @@
+{
+  "id": "windows-signins",
+  "order": 14,
+  "title": "Who signed in, and what did they leave?",
+  "skill": "log-analysis",
+  "difficulty": 3,
+  "minutes": 15,
+  "summary": "A few Windows event numbers tell most of the story of a break-in: who got in, from where, and what stayed behind.",
+  "after": [
+    "logs"
+  ],
+  "parts": [
+    {
+      "title": "Sign-ins",
+      "text": [
+        "Windows records a successful sign-in in the Security log as event **4624** and a failed one as **4625**. The **logon type** says how: `2` at the keyboard, `3` over the network, `10` remote desktop.",
+        "A remote desktop sign-in with network level authentication can show a type `3` check just before the type `10` session. The source address field says where it came from.",
+        "Many 4625 events from one outside address across many account names is **password spraying**: few passwords, many accounts, so no single account locks."
+      ]
+    },
+    {
+      "title": "What stays behind",
+      "text": [
+        "Event **7045** in the System log means a new service was installed. It names the service and the program it runs. A service starts again after every restart, which is why intruders like it.",
+        "A new service is not proof of anything: installing software adds services too. Ask who was signed in at that moment, from where, and whether anyone expected it."
+      ]
+    },
+    {
+      "title": "Put them in order",
+      "text": [
+        "Start from the thing that worries you and walk backwards: the service, then the session it was created in, then how that session began. Note each time, account and address. A story that fits every record beats a single alarming line."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "type10",
+      "prompt": "A 4624 event has logon type 10. How did the person sign in?",
+      "answer": "Over remote desktop",
+      "wrong": [
+        "At the keyboard",
+        "By reaching a shared folder",
+        "As a scheduled task"
+      ],
+      "why": "Type 10 is RemoteInteractive."
+    },
+    {
+      "id": "spray",
+      "prompt": "One outside address fails to sign in to forty accounts, once or twice each. What is this?",
+      "answer": "Password spraying",
+      "wrong": [
+        "One person who forgot a password",
+        "A full disk",
+        "A scheduled backup"
+      ],
+      "why": "Few tries per account avoids lockouts."
+    },
+    {
+      "id": "svc",
+      "prompt": "Which event says a new service was installed?",
+      "answer": "7045",
+      "wrong": [
+        "4624",
+        "4625",
+        "4740"
+      ],
+      "why": "It is written to the System log by the Service Control Manager."
+    },
+    {
+      "id": "proof",
+      "prompt": "A service appears that you do not recognise. What do you check first?",
+      "answer": "Who was signed in when it was installed, and from where",
+      "wrong": [
+        "Delete it at once",
+        "Restart the server",
+        "Nothing, services are harmless"
+      ],
+      "why": "The same event can be an installer or an intruder."
+    }
+  ],
+  "practice": [],
+  "investigations": [
+    "service-left-behind",
+    "service-for-a-reason",
+    "stolen-password"
+  ]
+}

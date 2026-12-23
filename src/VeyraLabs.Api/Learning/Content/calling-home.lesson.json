@@ -1,0 +1,86 @@
+{
+  "id": "calling-home",
+  "order": 15,
+  "title": "Spotting a program that calls home",
+  "skill": "log-analysis",
+  "difficulty": 3,
+  "minutes": 12,
+  "summary": "Software left behind often asks for the same name at a steady pace. So does ordinary software, so look further.",
+  "after": [
+    "windows-signins",
+    "name-resolution"
+  ],
+  "parts": [
+    {
+      "title": "Why the names matter",
+      "text": [
+        "Before a program can reach a server it usually asks DNS for its address. A network monitor such as **Zeek** records each question: the time, the machine that asked, and the name in the `query` field.",
+        "Even when the connection itself is encrypted, the name that was asked for is often still visible."
+      ]
+    },
+    {
+      "title": "Rhythm",
+      "text": [
+        "People are irregular. A program on a timer is not: the same name every ten minutes, at night, with nobody signed in. Sort one machine's queries for one name by time and look at the gaps.",
+        "Real tools often add a little random delay, so expect the gaps to be close, not identical."
+      ]
+    },
+    {
+      "title": "The harmless look-alike",
+      "text": [
+        "Update checkers, monitoring agents and time clients also keep a steady rhythm. Rhythm only tells you a program is asking. Then ask which program, who installed it, when the first query appeared, and whether the name belongs to a vendor the organisation uses."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "where",
+      "prompt": "Which record shows the names a server asked for?",
+      "answer": "The DNS log",
+      "wrong": [
+        "The sign-in log",
+        "The mailbox",
+        "The disk usage report"
+      ],
+      "why": "A network monitor records each DNS query."
+    },
+    {
+      "id": "rhythm",
+      "prompt": "The same name is asked for every ten minutes all night. What does that show?",
+      "answer": "A program is asking on a timer",
+      "wrong": [
+        "A person is browsing",
+        "The server is certainly compromised",
+        "The DNS server is broken"
+      ],
+      "why": "Rhythm points to software, not to whether it is wanted."
+    },
+    {
+      "id": "benign",
+      "prompt": "What can also produce a steady rhythm?",
+      "answer": "A software update check",
+      "wrong": [
+        "A password typed wrong once",
+        "A renamed folder",
+        "A printed document"
+      ],
+      "why": "Many harmless programs poll on a timer."
+    },
+    {
+      "id": "next",
+      "prompt": "What is the best next question after finding the rhythm?",
+      "answer": "What installed the program, and when did the queries start?",
+      "wrong": [
+        "How long is the name?",
+        "Is the server new?",
+        "Which printer does it use?"
+      ],
+      "why": "The start time ties the queries to an event you can check."
+    }
+  ],
+  "practice": [],
+  "investigations": [
+    "service-that-calls-home",
+    "calls-for-updates"
+  ]
+}

@@ -7,6 +7,7 @@ Networking
   entry the system never reads.
 - A guided project: publish a page on a server whose firewall refuses everything by default.
 - Lessons: firewalls, listening addresses, routes, and finding where a request stops, with four new questions.
+- Two security lessons, on Windows sign-ins and services and on programs that call home, linked to the investigations.
 
 More Linux problems
 - A wrong ExecStart, a drop-in override, one fault hiding another, and a fix that must survive a restart.

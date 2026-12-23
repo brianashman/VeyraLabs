@@ -8,7 +8,7 @@ export type LessonPart = { title: string; text: string[]; walk: WalkStep[] | nul
 export type LessonView = {
   id: string; title: string; skill: string; difficulty: number; minutes: number; summary: string; parts: LessonPart[]
   checks: { id: string; prompt: string; options: string[] }[]
-  practice: { id: string; title: string; difficulty: number; project: boolean; solved: boolean }[]
+  practice: { id: string; title: string; difficulty: number; project: boolean; solved: boolean; investigation?: boolean }[]
   after: { id: string; title: string }[]; following: { id: string; title: string } | null
   completed: boolean; points: number
 }
