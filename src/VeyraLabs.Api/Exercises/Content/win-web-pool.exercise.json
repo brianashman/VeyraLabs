@@ -1,0 +1,81 @@
+{
+  "id": "win-web-pool",
+  "os": "windows",
+  "version": 1,
+  "title": "The intranet answers with Service Unavailable",
+  "category": "Web server",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-web",
+    "windows-accounts",
+    "log-analysis"
+  ],
+  "ticket": "The intranet (IIS, port 80) shows \"Service Unavailable\" to everyone. It worked before {person} changed some account passwords. Bring the site back.",
+  "variables": {
+    "person": [
+      "Priya",
+      "Marcus",
+      "Elena"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_web_install"
+    },
+    {
+      "op": "win_web_pool_password"
+    }
+  ],
+  "checks": [
+    {
+      "id": "page",
+      "type": "win_web_page",
+      "label": "The intranet page is served"
+    },
+    {
+      "id": "pool",
+      "type": "win_web_pool_limited",
+      "label": "The application pool runs as a limited account",
+      "collateral": true
+    },
+    {
+      "id": "folder",
+      "type": "win_web_folder_guarded",
+      "label": "Visitors and the pool still cannot change the site files",
+      "collateral": true
+    },
+    {
+      "id": "firewall",
+      "type": "win_firewall_on",
+      "label": "Windows Firewall is still on and blocking by default",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Know what an application pool is and why a 503 points at it",
+    "Choose the identity a pool runs as"
+  ],
+  "hints": [
+    "503 means IIS received the request and had nothing running to hand it to.",
+    "Get-IISAppPool Intranet, and Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WAS'} -MaxEvents 5",
+    "The pool is stopped: it is set to sign in as svc_web with a wrong password.",
+    "Import-Module WebAdministration; Set-ItemProperty IIS:\\AppPools\\Intranet -Name processModel.identityType -Value ApplicationPoolIdentity; Start-WebAppPool Intranet"
+  ],
+  "rootCause": "The pool was set to run as svc_web with an outdated password, so IIS could not start a worker process and disabled the pool.",
+  "takeaways": [
+    "A stopped application pool shows as 503, and the System log says why.",
+    "The built-in pool identity needs no password."
+  ],
+  "cause": "The application pool had a wrong password for its account",
+  "solution": [
+    "Import-Module WebAdministration",
+    "Set-ItemProperty IIS:\\AppPools\\Intranet -Name processModel.identityType -Value ApplicationPoolIdentity",
+    "Start-WebAppPool Intranet; Start-Sleep 3"
+  ]
+}

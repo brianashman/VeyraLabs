@@ -22,6 +22,12 @@ public static class Families
         RockyCatalog.WrongZone => ["firewalld", "networking"],
         RockyCatalog.BrokenRepo => ["dnf"],
         RockyCatalog.ReportsVolume => ["lvm", "disk-space"],
+        "win_share_projects" or "win_share_payroll" => ["windows-shares", "windows-permissions"],
+        "win_disk_full" => ["windows-storage", "windows-scheduling"],
+        "win_audit_off" => ["windows-logging", "log-analysis"],
+        "win_remoting_off" => ["windows-remoting", "windows-firewall"],
+        "win_web_install" => ["windows-web", "windows-accounts", "networking", "log-analysis"],
+        "win_dns_stale" => ["windows-dns", "networking"],
         _ => [],
     };
 
@@ -45,6 +51,12 @@ public static class Families
         RockyCatalog.WrongZone => ["firewall-cmd", "curl", "ip"],
         RockyCatalog.BrokenRepo => ["dnf", "cat", "nano"],
         RockyCatalog.ReportsVolume => ["df", "lvs", "vgs", "lvextend", "findmnt", "nano"],
+        "win_share_projects" or "win_share_payroll" => ["Get-SmbShare", "Get-SmbShareAccess", "Grant-SmbShareAccess", "icacls", "net use"],
+        "win_disk_full" => ["Get-ChildItem", "Get-PSDrive", "Get-ScheduledTask"],
+        "win_audit_off" => ["auditpol", "wevtutil", "Get-WinEvent"],
+        "win_remoting_off" => ["Test-WSMan", "Get-Service", "Get-NetFirewallRule", "Enable-PSRemoting"],
+        "win_web_install" => ["Get-IISAppPool", "Get-WebBinding", "Get-WinEvent", "Invoke-WebRequest", "Get-ChildItem Cert:"],
+        "win_dns_stale" => ["Resolve-DnsName", "Get-DnsServerResourceRecord", "Get-DnsServerZone"],
         _ => [],
     };
 }

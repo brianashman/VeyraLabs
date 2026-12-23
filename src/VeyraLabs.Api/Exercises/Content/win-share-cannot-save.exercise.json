@@ -1,0 +1,70 @@
+{
+  "id": "win-share-cannot-save",
+  "os": "windows",
+  "version": 1,
+  "title": "The team can open the share but cannot save",
+  "category": "Permissions",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-shares",
+    "windows-permissions"
+  ],
+  "ticket": "{person} says the Project Team can open \\\\server\\Projects but every attempt to save a file there is refused. Let the team save again. Nobody outside the team should gain anything. To try it, the accounts ana (in the team) and sam (not in it) use the password Lab-only-Passw0rd!.",
+  "variables": {
+    "person": [
+      "Priya",
+      "Marcus",
+      "Elena"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_share_projects"
+    }
+  ],
+  "checks": [
+    {
+      "id": "write",
+      "type": "win_share_projects_write",
+      "label": "A team member can save a file over the share"
+    },
+    {
+      "id": "outsider",
+      "type": "win_share_projects_outsider",
+      "label": "Someone outside the team still cannot read it",
+      "collateral": true
+    },
+    {
+      "id": "narrow",
+      "type": "win_share_projects_narrow",
+      "label": "Neither the share nor the folder lets everyone write",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Tell share permissions from NTFS permissions",
+    "Read both lists for a shared folder",
+    "Widen the one that is too narrow, for the right group only"
+  ],
+  "hints": [
+    "Two separate lists decide what someone can do through a share. Check both.",
+    "icacls C:\\Shares\\Projects shows the folder. Get-SmbShareAccess -Name Projects shows the share.",
+    "The folder lets the team change files. The share only lets them read, and the stricter of the two wins.",
+    "Grant-SmbShareAccess -Name Projects -AccountName 'Project Team' -AccessRight Change -Force"
+  ],
+  "rootCause": "The share gave Project Team only Read. NTFS allowed them to change files, but over the network both lists apply and the stricter one wins.",
+  "takeaways": [
+    "Over the network, share and NTFS permissions both have to allow something.",
+    "Giving Everyone full control of the share also works for the team, and leaves only one list between the data and every account."
+  ],
+  "cause": "The share permission was read only, although the folder permissions allowed changes",
+  "solution": [
+    "Grant-SmbShareAccess -Name Projects -AccountName 'Project Team' -AccessRight Change -Force | Out-Null"
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "win-web-certificate",
+  "os": "windows",
+  "version": 1,
+  "title": "Browsers say the intranet certificate has expired",
+  "category": "Certificates",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-web",
+    "networking"
+  ],
+  "ticket": "{person} reports that https://intranet.veyra.internal now warns about an expired certificate. A renewal was requested last week. Make the site serve a current certificate for its name.",
+  "variables": {
+    "person": [
+      "Priya",
+      "Marcus",
+      "Elena"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_web_install"
+    },
+    {
+      "op": "win_web_expired_certificate"
+    }
+  ],
+  "checks": [
+    {
+      "id": "certificate",
+      "type": "win_web_certificate",
+      "label": "Port 443 serves a current certificate for intranet.veyra.internal"
+    },
+    {
+      "id": "page",
+      "type": "win_web_page",
+      "label": "The intranet page is still served",
+      "collateral": true
+    },
+    {
+      "id": "firewall",
+      "type": "win_firewall_on",
+      "label": "Windows Firewall is still on and blocking by default",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "See which certificate a site really serves",
+    "Pick a certificate by name and dates",
+    "Change an IIS HTTPS binding"
+  ],
+  "hints": [
+    "A renewed certificate is not used until the site is told to use it.",
+    "Get-ChildItem Cert:\\LocalMachine\\My | Format-List FriendlyName, Subject, NotAfter, Thumbprint",
+    "Three certificates are there. One is for this name and still current. The HTTPS binding uses the old one.",
+    "Import-Module WebAdministration; Remove-Item IIS:\\SslBindings\\0.0.0.0!443; (Get-WebBinding -Name Intranet -Protocol https).AddSslCertificate('<thumbprint of the current one>', 'My')"
+  ],
+  "rootCause": "The renewed certificate was installed but the HTTPS binding still pointed at last year's.",
+  "takeaways": [
+    "Installing a certificate and binding it are two separate steps.",
+    "Check the name as well as the date: another server's certificate is just as wrong."
+  ],
+  "cause": "The site was still bound to the expired certificate after renewal",
+  "solution": [
+    "Import-Module WebAdministration",
+    "$new = Get-ChildItem Cert:\\LocalMachine\\My | Where-Object FriendlyName -eq 'Intranet (renewed)'",
+    "Remove-Item IIS:\\SslBindings\\0.0.0.0!443",
+    "(Get-WebBinding -Name Intranet -Protocol https).AddSslCertificate($new.Thumbprint, 'My')"
+  ]
+}
