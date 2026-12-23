@@ -3,7 +3,10 @@
 Practice troubleshooting and security investigation: an ASP.NET app (.NET 11, Native AOT) with a React front end.
 To add something, read this page and **one** recipe. Do not survey the code first.
 
-Before opening source files, use `outline` (`E:\Projects\tools\bin\outline.exe`, where it exists): `outline . --map` for an overview, `<folder>` to list types and members, `--find NAME`, `--refs NAME`, `--changed [git ref]`, and `<file> --body NAME --with-calls`.
+Use `outline` (`E:\Projects\tools\bin\outline.exe`, where it exists) to explore C# and TypeScript code before opening files: `outline . --map` (overview),
+`outline <path>` (types and members), `--find NAME`, `<file> --body NAME --with-calls` (source),
+`--refs NAME` (uses, matched by name), `--changed [git ref]`. Path comes first. TypeScript results
+are approximate (exports only). Open the whole file when you edit it or `outline` shows too little.
 
 ## Where things are
 
