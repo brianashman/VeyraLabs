@@ -156,7 +156,7 @@ public sealed partial class ProgressTransfer(Store store, ExerciseLibrary librar
         var questions = 0;
         foreach (var q in file.Questions.OrderBy(q => q.At))
         {
-            if (!answered.Add((q.QuestionId, q.At.UtcTicks))) { already++; continue; }
+            if (!answered.Add((QuestionBank.Current(q.QuestionId), q.At.UtcTicks))) { already++; continue; }
             store.AddQuestionAnswer(q);
             questions++;
         }

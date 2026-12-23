@@ -22,6 +22,14 @@ public static class QuestionBank
         Owner = OperationCatalog.BackupOwner, Report = OperationCatalog.ReportMode, Schedule = OperationCatalog.TimerSchedule,
         Source = OperationCatalog.ScriptSource, Mode = OperationCatalog.BackupMode;
 
+    // Asked under Linux until 0.4.0, though they are about Windows.
+    private static readonly HashSet<string> MovedToWindows = ["correlate", "logon-fail", "logon-ok", "logon-type-10", "logon-type-3", "lockout-event",
+        "new-account-event", "local-admin-event", "new-admin-judge", "cleared-before", "log-cleared", "new-service"];
+
+    /// <summary>The id a saved answer belongs to now, so that moving a question loses nobody's progress.</summary>
+    public static string Current(string id) =>
+        id.StartsWith("bank.", StringComparison.Ordinal) && MovedToWindows.Contains(id[5..]) ? "bank.win-" + id[5..] : id;
+
     public static readonly Question[] All = [.. Load("questions-bank.txt"), .. Load("questions-commands.txt"), .. Load("questions-ports.txt"),
         .. Load("questions-windows.txt").Select(q => q with { Os = OperatingSystems.Windows }),
         .. Load("questions-rocky.txt").Select(q => q with { Os = OperatingSystems.Rocky }), .. Mine.MyContent.Questions()];
