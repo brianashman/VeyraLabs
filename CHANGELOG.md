@@ -10,6 +10,8 @@
   what logs cannot tell you.
 - Background activity follows natural working days, so quiet and busy hours no longer give an attack away.
 - Four more scenario questions on new accounts, new administrators and a cleared log.
+- Windows Server, on your own VM: problems on a stopped service, NTFS permissions, a firewall rule, a blocked local
+  account and a broken scheduled task, each with a lesson and questions.
 
 ## 0.2.0 (2026-12-23, pre-release)
 

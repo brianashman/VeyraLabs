@@ -196,6 +196,23 @@ machine is the registered VM (SSH host key, network adapter address, machine id 
 and it asks for your approval before preparing or restoring. Restore uses VMware snapshots, so it
 works even when the guest is badly broken. Veyra Labs never deletes snapshots.
 
+## Windows Server
+
+Five problems (services, NTFS permissions, the firewall, a local account and a scheduled task), each with a lesson.
+**They need your own Windows Server VM**: the built-in simulator only imitates Linux. Nothing from Microsoft is
+included. Microsoft offers a free 180-day [evaluation of Windows Server](https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2025),
+which has to be activated over the internet in its first 10 days.
+
+1. Choose **Windows Server** from the system menu at the top, and generate the lab SSH key in **Settings**.
+2. Create a VM with a NAT adapter and install Windows Server (Server Core is enough: 2 vCPUs, 4 GB RAM, 60 GB disk).
+3. Inside it, in PowerShell as Administrator, run the two commands that Settings shows. The script
+   (`deploy/lab-vm-setup.ps1`) turns on OpenSSH, creates a `veyralab` administrator that signs in with the lab key,
+   and marks the VM as a lab. Use a disposable VM only.
+4. Shut it down, set the adapter to **Host-only**, power it on, then register it and create the baseline snapshot.
+
+A Windows problem uses the whole VM, so one can be open at a time and **Restore** reverts it to the snapshot.
+There are no containers, automatic VM creation, projects or AI-written problems for Windows yet.
+
 ## Let the AI create a VM
 
 In **Settings**, switch on **Automatic VMs**, download Ubuntu's server image once (about 775 MB) and describe what

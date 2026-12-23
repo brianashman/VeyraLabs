@@ -137,5 +137,9 @@ takes these, and nothing in the Linux code changes:
    `Simulated` and `Authoring` off until there is a simulator for it, and AI problem writing knows its faults.
 4. Its id, name and note in `web/src/lib/systems.ts`.
 
-Still Linux only, so look at these when its first content needs them: the simulator, containers for single problems,
-automatic VM creation, the lab setup script and its text in Settings, seeded fault variants and AI problem writing.
+Windows Server is supported this way, without a simulator: its operations and checks are `WindowsCatalog` in Veyra,
+its guest is `WindowsGuest`, and its problems set `"os": "windows"` and `"wholeVm": true`. Its questions are in
+`Questions/windows.txt`. A Windows problem's `solution` is PowerShell, run by hand on a real VM.
+
+Still Linux only: the simulator, containers for single problems, automatic VM creation, projects, seeded fault
+variants and AI problem writing.
