@@ -1,0 +1,53 @@
+{
+  "id": "account-expired",
+  "extends": "account",
+  "title": "The contract was extended, the account was not",
+  "ticket": "{who} (account labuser) was a contractor whose contract has been extended. Since this morning they cannot sign in at all, although their password is correct. Let them back in.",
+  "learningObjectives": [
+    "Read an account expiry date and tell it from a password expiry"
+  ],
+  "operations": [
+    {
+      "op": "set_user_expired",
+      "args": {
+        "user": "labuser",
+        "expired": "true"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "current",
+      "type": "user_not_expired",
+      "label": "labuser's account has not expired"
+    }
+  ],
+  "hints": [
+    "A correct password can still be refused. What else does an account have?",
+    "sudo chage -l labuser lists its dates.",
+    "\"Account expires\" is in the past.",
+    "sudo chage -E -1 labuser"
+  ],
+  "rootCause": "The account had an expiry date in the past, so sign-ins were refused whatever the password.",
+  "takeaways": [
+    "Account expiry and password expiry are different dates.",
+    "chage -l shows both."
+  ],
+  "cause": "The account had passed its expiry date",
+  "solution": [
+    "sudo chage -E -1 labuser"
+  ],
+  "approaches": [
+    {
+      "how": "chage -E -1 to remove the date.",
+      "when": "When there is no planned end. Set a real future date instead if the contract has one."
+    },
+    {
+      "how": "usermod -e \"\" labuser.",
+      "when": "The same change through usermod.",
+      "solution": [
+        "sudo usermod -e \"\" labuser"
+      ]
+    }
+  ]
+}

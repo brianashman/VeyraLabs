@@ -1,0 +1,102 @@
+{
+  "id": "sign-in-gates",
+  "order": 16,
+  "title": "Why can this person not sign in?",
+  "skill": "users-groups",
+  "difficulty": 2,
+  "minutes": 10,
+  "summary": "A correct password is only one of the things an account needs. Check each gate.",
+  "after": [
+    "users-and-groups"
+  ],
+  "parts": [
+    {
+      "title": "Three gates",
+      "text": [
+        "A sign-in needs a **password** that is not locked, an **account** that has not expired, and a **shell** that lets the person stay. Each is stored separately and each is refused separately."
+      ],
+      "walk": [
+        {
+          "command": "sudo passwd -S labuser",
+          "output": "labuser P 2026-12-23 0 99999 7 -1",
+          "note": "P is a usable password; L would mean locked."
+        },
+        {
+          "command": "sudo chage -l labuser",
+          "output": "Password expires\t: never\nAccount expires\t\t: Jan 01, 1970",
+          "note": "This account expired long ago. Some lines left out."
+        },
+        {
+          "command": "getent passwd labuser",
+          "output": "labuser:x:1002:1003::/home/labuser:/usr/sbin/nologin",
+          "note": "The last field is the shell. nologin refuses a session."
+        }
+      ]
+    },
+    {
+      "title": "What the person sees",
+      "text": [
+        "The message often names only the first gate that failed, so fix it and test again."
+      ],
+      "walk": [
+        {
+          "command": "su - labuser",
+          "output": "Your account has expired; please contact your system administrator.\nsu: Authentication failure",
+          "note": "From the same account. After fixing the date, the shell would still refuse."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "p",
+      "prompt": "`passwd -S` shows `L`. What does it mean?",
+      "answer": "The password is locked",
+      "wrong": [
+        "The account has expired",
+        "The shell is missing",
+        "The user is logged in"
+      ],
+      "why": "L is locked; unlock with passwd -u."
+    },
+    {
+      "id": "e",
+      "prompt": "Which command shows when an account expires?",
+      "answer": "`sudo chage -l NAME`",
+      "wrong": [
+        "`id NAME`",
+        "`passwd -S NAME`",
+        "`groups NAME`"
+      ],
+      "why": "chage lists the account and password dates."
+    },
+    {
+      "id": "s",
+      "prompt": "What is `/usr/sbin/nologin` for?",
+      "answer": "Accounts that should never have an interactive session",
+      "wrong": [
+        "Locking a password",
+        "Expiring an account",
+        "Adding a user to a group"
+      ],
+      "why": "Service accounts use it."
+    },
+    {
+      "id": "one",
+      "prompt": "You fixed the expiry and it still fails. What now?",
+      "answer": "Check the other gates: password state and shell",
+      "wrong": [
+        "Delete the account",
+        "Restart the server",
+        "Give the user sudo"
+      ],
+      "why": "Each gate is separate."
+    }
+  ],
+  "practice": [
+    "account-two-locks",
+    "account-locked",
+    "account-expired",
+    "account-shell"
+  ]
+}

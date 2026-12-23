@@ -1,0 +1,54 @@
+{
+  "id": "account-group",
+  "extends": "account",
+  "title": "Lost the team permissions",
+  "ticket": "{who} (account labuser) is on the operations team but since yesterday gets \"Permission denied\" on everything that team shares. Put their access back.",
+  "learningObjectives": [
+    "Add someone to a group without removing their others"
+  ],
+  "operations": [
+    {
+      "op": "set_lab_user_group",
+      "args": {
+        "user": "labuser",
+        "group": "labops",
+        "member": "false"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "group",
+      "type": "lab_user_in_group",
+      "label": "labuser is in the labops group"
+    }
+  ],
+  "hints": [
+    "Team access usually comes from a group.",
+    "id labuser lists their groups.",
+    "labops is missing.",
+    "sudo usermod -aG labops labuser"
+  ],
+  "rootCause": "labuser had been removed from the labops group, which is where the team access comes from.",
+  "takeaways": [
+    "usermod -aG adds. Without -a it replaces every other group.",
+    "A new group counts from the next sign-in."
+  ],
+  "cause": "The user had been removed from the team group",
+  "solution": [
+    "sudo usermod -aG labops labuser"
+  ],
+  "approaches": [
+    {
+      "how": "usermod -aG labops labuser.",
+      "when": "Works everywhere. Never forget the -a."
+    },
+    {
+      "how": "gpasswd -a labuser labops.",
+      "when": "Adds one person to one group and cannot remove the others by accident.",
+      "solution": [
+        "sudo gpasswd -a labuser labops"
+      ]
+    }
+  ]
+}

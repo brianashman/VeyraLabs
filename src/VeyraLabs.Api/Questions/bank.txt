@@ -878,6 +878,15 @@ e Owner and group have full access, others none; the 2 keeps new files in the gr
 h One change is temporary.
 e newgrp starts a shell with a different current group; usermod changes membership itself.
 
+= usermod-without-a 2
+? What happens with `usermod -G labops sam`, without `-a`?
++ sam is removed from other supplementary groups
+- sam is added to labops as well
+- The command is refused
+- labops is created
+h -a means append.
+e -G alone sets the whole list.
+
 # scheduling
 = timer-unit 1 timer
 ? Which command lists systemd timers and when each runs next?

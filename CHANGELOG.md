@@ -10,6 +10,7 @@ Networking
 - Two security lessons, on Windows sign-ins and services and on programs that call home, linked to the investigations.
 
 More Linux problems
+- Five user-account problems (locked, expired, no shell, lost group, two at once), with a lesson. All passed on a lab VM.
 - A wrong ExecStart, a drop-in override, one fault hiding another, and a fix that must survive a restart.
 
 Investigations and SOC

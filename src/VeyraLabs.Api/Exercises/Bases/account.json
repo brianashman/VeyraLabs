@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "category": "User accounts",
+  "difficulty": 2,
+  "estimatedMinutes": 10,
+  "prerequisites": ["Using sudo"],
+  "skills": ["users-groups", "linux-permissions"],
+  "variables": { "who": ["Priya", "Sam", "Maria", "Jordan"] },
+  "operations": [{ "op": "install_lab_user", "args": { "user": "labuser", "group": "labops" } }],
+  "checks": [
+    { "id": "unlocked", "type": "user_unlocked", "label": "labuser's password is not locked", "collateral": true },
+    { "id": "current", "type": "user_not_expired", "label": "labuser's account has not expired", "collateral": true },
+    { "id": "shell", "type": "user_shell_bash", "label": "labuser signs in to a bash shell", "collateral": true },
+    { "id": "group", "type": "lab_user_in_group", "label": "labuser is in the labops group", "collateral": true }
+  ]
+}

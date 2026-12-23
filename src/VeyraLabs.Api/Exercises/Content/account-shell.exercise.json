@@ -1,0 +1,40 @@
+{
+  "id": "account-shell",
+  "extends": "account",
+  "title": "Signs in and is thrown straight out",
+  "ticket": "{who} signs in as labuser and says the server accepts their password and then immediately closes the connection with \"This account is currently not available.\" They need a normal shell.",
+  "learningObjectives": [
+    "Check which program an account starts when it signs in"
+  ],
+  "operations": [
+    {
+      "op": "set_user_shell",
+      "args": {
+        "user": "labuser",
+        "shell": "/usr/sbin/nologin"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "shell",
+      "type": "user_shell_bash",
+      "label": "labuser signs in to a bash shell"
+    }
+  ],
+  "hints": [
+    "The password is accepted, so look at what happens next.",
+    "getent passwd labuser shows the whole account line; the last field matters.",
+    "/usr/sbin/nologin refuses politely. That is right for service accounts, not for people.",
+    "sudo usermod -s /bin/bash labuser"
+  ],
+  "rootCause": "The login shell of labuser was /usr/sbin/nologin, which prints a message and exits.",
+  "takeaways": [
+    "The last field of the passwd line is the program a sign-in starts.",
+    "nologin belongs on service accounts."
+  ],
+  "cause": "The login shell was set to nologin",
+  "solution": [
+    "sudo usermod -s /bin/bash labuser"
+  ]
+}

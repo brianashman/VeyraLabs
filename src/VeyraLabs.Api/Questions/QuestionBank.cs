@@ -137,7 +137,7 @@ public static class QuestionBank
 
     /// <summary>The ops of a problem that are faults, which is what a question about it could give away.</summary>
     public static string[] FaultOps(ExerciseDefinition exercise) =>
-        exercise.Operations.Where(o => Broken(o).Any() || exercise.Cause.Length > 0 && o.Op is not (OperationCatalog.InstallService or Service))
+        exercise.Operations.Where(o => Broken(o).Any() || exercise.Cause.Length > 0 && o.Op is not (OperationCatalog.InstallService or Service or OperationCatalog.InstallLabUser))
             .Select(o => o.Op).Distinct().ToArray();
 
     /// <summary>

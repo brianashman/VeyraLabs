@@ -1,0 +1,53 @@
+{
+  "id": "account-locked",
+  "extends": "account",
+  "title": "The password that stopped working",
+  "ticket": "{who}, who uses the account labuser says their password is refused since a security review on Friday. They have not changed it. Get the account working without giving them a new password.",
+  "learningObjectives": [
+    "Tell a locked password from a wrong one"
+  ],
+  "operations": [
+    {
+      "op": "set_user_locked",
+      "args": {
+        "user": "labuser",
+        "locked": "true"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "unlocked",
+      "type": "user_unlocked",
+      "label": "labuser's password is not locked"
+    }
+  ],
+  "hints": [
+    "The account exists. Ask the system what state its password is in.",
+    "sudo passwd -S labuser prints the state: the second field.",
+    "L means locked, P means a usable password.",
+    "sudo passwd -u labuser"
+  ],
+  "rootCause": "The password of labuser had been locked, which puts a ! in front of its stored hash so that no password matches. Unlocking restores the old one.",
+  "takeaways": [
+    "Locking keeps the password; unlocking brings it back.",
+    "passwd -S shows L for locked and P for usable."
+  ],
+  "cause": "The account's password had been locked",
+  "solution": [
+    "sudo passwd -u labuser"
+  ],
+  "approaches": [
+    {
+      "how": "passwd -u labuser.",
+      "when": "The usual way to undo passwd -l."
+    },
+    {
+      "how": "usermod -U labuser.",
+      "when": "Same effect, handy when you are already changing other things with usermod.",
+      "solution": [
+        "sudo usermod -U labuser"
+      ]
+    }
+  ]
+}

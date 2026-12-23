@@ -1,0 +1,53 @@
+{
+  "id": "account-two-locks",
+  "extends": "account",
+  "title": "Unlocked, and still locked out",
+  "difficulty": 3,
+  "ticket": "{who} cannot sign in as labuser. A colleague already unlocked \"the password\" from memory, says it looks fine, and has gone home. Find everything that still keeps labuser out.",
+  "learningObjectives": [
+    "Check every gate on an account, not only the first that fails"
+  ],
+  "operations": [
+    {
+      "op": "set_user_shell",
+      "args": {
+        "user": "labuser",
+        "shell": "/usr/sbin/nologin"
+      }
+    },
+    {
+      "op": "set_user_expired",
+      "args": {
+        "user": "labuser",
+        "expired": "true"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "current",
+      "type": "user_not_expired",
+      "label": "labuser's account has not expired"
+    },
+    {
+      "id": "shell",
+      "type": "user_shell_bash",
+      "label": "labuser signs in to a bash shell"
+    }
+  ],
+  "hints": [
+    "More than one thing can refuse a sign-in.",
+    "Look at the password state, the account dates and the shell.",
+    "Two of those are wrong.",
+    "sudo chage -E -1 labuser, then sudo usermod -s /bin/bash labuser"
+  ],
+  "rootCause": "The account had expired and its shell was nologin. Fixing either alone still left the other refusing.",
+  "takeaways": [
+    "Password, expiry and shell are three separate gates."
+  ],
+  "cause": "The account was expired and also had no login shell",
+  "solution": [
+    "sudo chage -E -1 labuser",
+    "sudo usermod -s /bin/bash labuser"
+  ]
+}
