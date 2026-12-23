@@ -41,7 +41,12 @@ public sealed record ExerciseDefinition
     public string[] Solution { get; init; } = [];
     /// <summary>One sentence naming what was wrong, asked back later. Needed only for a fault the question bank does not know.</summary>
     public string Cause { get; init; } = "";
+    /// <summary>The sound ways to fix it, shown after submitting. Only for problems that really have more than one.</summary>
+    public Approach[] Approaches { get; init; } = [];
 }
+
+/// <summary>One way to fix a problem and when to prefer it. Its solution, if any, is tested like the main one.</summary>
+public sealed record Approach(string How, string When, string[]? Solution = null);
 
 public sealed record CheckSpec
 {
@@ -148,6 +153,7 @@ public sealed partial class ExerciseLibrary
             RootCause = Fill(def.RootCause),
             Hints = def.Hints.Select(Fill).ToArray(),
             Solution = def.Solution.Select(Fill).ToArray(),
+            Approaches = def.Approaches.Select(a => new Approach(Fill(a.How), Fill(a.When), a.Solution?.Select(Fill).ToArray())).ToArray(),
             Deliverables = def.Deliverables.Select(Fill).ToArray(),
             Constraints = def.Constraints.Select(Fill).ToArray(),
             Operations = def.Operations.Select(o => o with { Args = FillArgs(o.Args) }).ToArray(),

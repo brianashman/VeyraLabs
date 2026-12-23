@@ -32,7 +32,11 @@
     { "op": "install_rival_service", "args": { "port": "{port}" } }
   ],
   "checks": [
-    { "id": "old-stopped", "type": "rival_stopped", "label": "The old web server is no longer running" },
-    { "id": "old-boot", "type": "rival_not_at_boot", "label": "The old web server will not start at boot" }
+    { "id": "old-stopped", "type": "rival_stopped", "label": "The old web server no longer holds port {port}", "args": { "port": "{port}" } },
+    { "id": "old-boot", "type": "rival_not_at_boot", "label": "The old web server will not take port {port} at boot", "args": { "port": "{port}" } }
+  ],
+  "approaches": [
+    {"how":"Turn the old server off with disable --now.","when":"Best when nothing needs it: one thing less to run and patch."},
+    {"how":"Keep the old server and move it to another port.","when":"Right when someone still uses it: two services can live side by side, each on its own port.","solution":["sudo sed -i 's/srv {port}$/srv 8199/' /etc/systemd/system/inventory-legacy.service && sudo systemctl daemon-reload && sudo systemctl restart inventory-legacy && sudo systemctl restart veyra-inventory"]}
   ]
 }

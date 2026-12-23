@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 export type Check = { id: string; label: string; passed: boolean; collateral: boolean }
 export type ScoreCard = { resolved: boolean; score: number; xp: number; checks: Check[]; breakdown: { label: string; points: number }[] }
-export type Debrief = { card: ScoreCard; rootCause: string; learningObjectives: string[]; skills: string[]; questions?: import('./investigation').QuestionResult[] | null; takeaways?: string[] }
+export type Debrief = { card: ScoreCard; rootCause: string; learningObjectives: string[]; skills: string[]; questions?: import('./investigation').QuestionResult[] | null; takeaways?: string[]; approaches?: { how: string; when: string }[] }
 export type Attempt = {
   id: string; exerciseId: string; title: string; difficulty: number; ticket: string; seed: number
   environment: string; labId: string | null; status: 'preparing' | 'active' | 'paused' | 'completed' | 'abandoned' | 'failed'

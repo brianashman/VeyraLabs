@@ -32,6 +32,12 @@ Lab partner
   gave the lessons' answers in four, and in the fifth suggested nslookup where getent is the better check.
 - First words after about 2 s for the first question, about 0.1 s for the next ones.
 
+Fixing it your way
+- Checks judge the result, not the command. Moving an old server to another port now counts as much as turning it off,
+  a timer drop-in counts like editing the unit, and firewall rules are read in order, with ranges and sets.
+- Eight problems show their other sound ways after you submit, and when to use each. All sixteen ways passed on a
+  real lab VM.
+
 The app
 - Ctrl+K to search and jump.
 - A quiet moment when the server you were fixing turns healthy.

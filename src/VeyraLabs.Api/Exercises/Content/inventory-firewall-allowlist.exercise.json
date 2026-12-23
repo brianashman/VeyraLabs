@@ -36,5 +36,9 @@
     { "id": "running", "type": "service_active", "label": "The service is still running", "collateral": true },
     { "id": "boot-open", "type": "port_open_at_boot", "label": "Port {port} is still open after a restart", "args": { "port": "{port}" } },
     { "id": "guarded", "type": "firewall_kept", "label": "The firewall is still on and still protecting the server", "collateral": true }
+  ],
+  "approaches": [
+    {"how":"Correct the port in the rule that names the wrong one.","when":"Best when the old port is not used: the list stays as short as it can be."},
+    {"how":"Name both ports in one rule: tcp dport { 22, {port} } accept.","when":"Handy when several ports belong together.","solution":["sudo sed -i 's/tcp dport 22 accept/tcp dport { 22, {port} } accept/' /etc/nftables.conf && sudo systemctl restart nftables"]}
   ]
 }

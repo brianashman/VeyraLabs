@@ -20,8 +20,11 @@ public sealed class FamilyTests
     {
         var definition = new ExerciseLibrary().Find(id)!;
         Assert.NotEmpty(definition.Solution);
-        for (var seed = 1; seed <= 6; seed++)
+        // Every approach that gives commands is held to the same test as the main solution.
+        var ways = 1 + definition.Approaches.Count(a => a.Solution is not null);
+        for (var run = 0; run < 6 * ways; run++)
         {
+            var (seed, way) = (run / ways + 1, run % ways);
             var exercise = ExerciseLibrary.Instantiate(definition, seed);
             var lab = new SimulatedLab();
             foreach (var step in exercise.Operations) lab.Machine.Apply(step);
@@ -32,7 +35,8 @@ public sealed class FamilyTests
             var reloaded = new SimulatedLab();
             reloaded.Machine.Import(lab.Machine.Export());
             var shell = new SimCommands(reloaded.Machine);
-            foreach (var line in exercise.Solution)
+            var lines = way == 0 ? exercise.Solution : exercise.Approaches.Where(a => a.Solution is not null).ElementAt(way - 1).Solution!;
+            foreach (var line in lines)
             {
                 var result = shell.Run(line);
                 Assert.True(result.Code == 0, line + ": " + result.Error);

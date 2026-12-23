@@ -36,5 +36,9 @@
     { "id": "health", "type": "http_health", "label": "Health check returns 200 on port {port}", "args": { "port": "{port}" }, "collateral": true },
     { "id": "private", "type": "config_private", "label": "Config with the API token is not readable by everyone" },
     { "id": "user", "type": "service_user", "label": "Still runs as its own unprivileged user", "collateral": true }
+  ],
+  "approaches": [
+    {"how":"chmod 640, leaving root as the owner.","when":"The usual choice: the service can read its settings and cannot rewrite them."},
+    {"how":"Make the service account the owner and use mode 400.","when":"Useful when there is no suitable group. The account could change the mode back, so it is a little weaker.","solution":["sudo chown veyrasvc:veyrasvc /etc/veyralab/inventory.conf && sudo chmod 400 /etc/veyralab/inventory.conf"]}
   ]
 }

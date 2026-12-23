@@ -67,6 +67,9 @@ export default function AttemptDetails({ attempt: a }: { attempt: Attempt }) {
               </Part>
             )}
             <Part title={a.investigation ? 'What happened' : 'What was wrong'}><p>{a.debrief!.rootCause}</p></Part>
+            {!!a.debrief!.approaches?.length && (
+              <Part title="Ways to fix it"><ul className="list-disc pl-5">{a.debrief!.approaches.map((w) => <li key={w.how}>{w.how} <span className="text-muted">{w.when}</span></li>)}</ul></Part>
+            )}
             {!!a.debrief!.takeaways?.length && (
               <Part title="Worth remembering"><ul className="list-disc pl-5">{a.debrief!.takeaways.map((t) => <li key={t}>{t}</li>)}</ul></Part>
             )}

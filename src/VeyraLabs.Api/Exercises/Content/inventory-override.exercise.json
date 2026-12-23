@@ -31,5 +31,9 @@
   ],
   "checks": [
     { "id": "user", "type": "service_user", "label": "Runs as its own unprivileged user" }
+  ],
+  "approaches": [
+    {"how":"Remove the drop-in file.","when":"Best when the override has no reason to exist."},
+    {"how":"Keep the drop-in and set User=veyrasvc in it.","when":"Right when the file holds other settings worth keeping.","solution":["sudo sed -i 's/User=nobody/User=veyrasvc/' /etc/systemd/system/veyra-inventory.service.d/override.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory"]}
   ]
 }

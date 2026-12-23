@@ -36,5 +36,9 @@
     { "id": "running", "type": "service_active", "label": "The service is still running", "collateral": true },
     { "id": "boot-open", "type": "port_open_at_boot", "label": "Port {port} is still open after a restart", "args": { "port": "{port}" } },
     { "id": "guarded", "type": "firewall_kept", "label": "The firewall is still on and still protecting the server", "collateral": true }
+  ],
+  "approaches": [
+    {"how":"Delete the rule that drops the port.","when":"Cleanest when the rule was a mistake."},
+    {"how":"Change that rule from drop to accept.","when":"Keeps the port listed, which documents that it is meant to be open.","solution":["sudo sed -i 's/tcp dport {port} drop/tcp dport {port} accept/' /etc/nftables.conf && sudo systemctl restart nftables"]}
   ]
 }

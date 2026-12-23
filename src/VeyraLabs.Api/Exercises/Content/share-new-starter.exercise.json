@@ -41,5 +41,9 @@
   ],
   "solution": [
     "sudo usermod -aG reports {user}"
+  ],
+  "approaches": [
+    {"how":"usermod -aG reports NAME.","when":"Works everywhere. The -a matters: without it the other groups are removed."},
+    {"how":"gpasswd -a NAME reports.","when":"Adds one person to one group and cannot remove the others by accident.","solution":["sudo gpasswd -a {user} reports"]}
   ]
 }

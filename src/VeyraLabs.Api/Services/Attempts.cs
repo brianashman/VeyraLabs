@@ -19,6 +19,7 @@ public sealed record Debrief(ScoreCard Card, string RootCause, string[] Learning
     QuestionResult[]? Questions = null)
 {
     public string[] Takeaways { get; init; } = [];
+    public Approach[] Approaches { get; init; } = [];
 }
 
 /// <summary>What a project asks for. Requirements are the checks, so they are known from the start.</summary>
@@ -269,7 +270,8 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var outcomes = await Recording(id, "Checking the work failed", () => RunChecksAsync(Environment(attempt), exercise));
             var solvedBefore = store.Attempts().Any(a => a.ExerciseId == attempt.ExerciseId && a.Resolved);
             var card = Scoring.Score(exercise.Difficulty, outcomes, attempt.Hints, solvedBefore, exercise.Project);
-            var debrief = new Debrief(card, exercise.RootCause, exercise.LearningObjectives, exercise.Skills) { Takeaways = exercise.Takeaways };
+            var debrief = new Debrief(card, exercise.RootCause, exercise.LearningObjectives, exercise.Skills) 
+            { Takeaways = exercise.Takeaways, Approaches = exercise.Approaches };
             store.SaveAttempt(attempt = attempt with
             {
                 Status = "completed", EndedAt = DateTimeOffset.UtcNow, Explanation = text, Score = card.Score, Resolved = card.Resolved,

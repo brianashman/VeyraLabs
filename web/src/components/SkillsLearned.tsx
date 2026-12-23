@@ -30,6 +30,12 @@ export default function SkillsLearned({ attempt }: { attempt: Attempt }) {
       </ul>
       <p className="label mt-4">You practised how to</p>
       <ul className="mt-1 list-disc pl-5">{debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
+      {!!debrief.approaches?.length && (
+        <>
+          <p className="label mt-4">Ways to fix it</p>
+          <ul className="reading mt-1 list-disc pl-5">{debrief.approaches.map((w) => <li key={w.how}>{w.how} <span className="text-muted">{w.when}</span></li>)}</ul>
+        </>
+      )}
       {!!debrief.takeaways?.length && (
         <>
           <p className="label mt-4">Worth remembering</p>

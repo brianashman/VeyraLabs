@@ -31,6 +31,10 @@ One file: `src/VeyraLabs.Api/Exercises/Content/<id>.exercise.json`. It is found 
 and checks that it runs, answers, starts at boot, keeps its token private and its code unchanged. State only what
 differs. A check with the same `id` replaces the shared one; your own `set_service_state` replaces the final step.
 
+`approaches` is optional, for a problem that really has more than one sound fix:
+`[{ "how": "...", "when": "...", "solution": ["..."] }]`. They are shown after submitting, and each `solution` in them
+is tested like the main one.
+
 `solution` is required. The test starts the problem on the simulated server, expects it broken, runs those lines and
 expects every check to pass. The simulator knows a limited set of commands (`sed` takes `s/a/b/` and `/a/d`).
 Run a new kind of fault once on a real lab VM as well: the simulator cannot tell you how Linux behaves.

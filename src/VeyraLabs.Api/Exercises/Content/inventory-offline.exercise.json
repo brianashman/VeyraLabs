@@ -36,5 +36,9 @@
   "checks": [
     { "id": "boot", "type": "service_enabled", "label": "The service starts at boot" },
     { "id": "user", "type": "service_user", "label": "Still runs as its own unprivileged user", "collateral": true }
+  ],
+  "approaches": [
+    {"how":"Give the veyrasvc group read access: chgrp, then chmod 640.","when":"Root stays the owner, so the service cannot change its own settings."},
+    {"how":"Make veyrasvc the owner and keep mode 600.","when":"One command shorter, but the service may now rewrite the file.","solution":["sudo chown veyrasvc /etc/veyralab/inventory.conf && sudo systemctl enable --now veyra-inventory"]}
   ]
 }
