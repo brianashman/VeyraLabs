@@ -229,8 +229,9 @@ dotnet publish src/VeyraLabs.Api -c Release -r linux-x64 --self-contained -p:Sin
 Publishing adds entries to the `packages.lock.json` files in the Veyra folder beside this one. Discard them with
 `git -C ../Veyra restore "*packages.lock.json"`.
 
-On Linux, `chmod +x VeyraLabs.Api`, run it and open http://localhost:5180. Under Ubuntu on WSL the pages load, and a
-simulated problem and an investigation start. Lab VMs, lab terminals and containers have not been tried from Linux.
+On Linux, `chmod +x VeyraLabs.Api`, run it and open http://localhost:5180. Under Ubuntu on WSL the pages load, problems on
+the simulated server can be solved in the terminal and are graded, and an investigation opens. Lab VMs, lab terminals,
+containers and a Linux desktop without Windows have not been tried.
 
 `start.ps1` and `dotnet run` still use the ordinary runtime, but reflection-based JSON is off there too: every type
 the API sends or receives has to be listed in a `JsonSerializerContext`. In the native build, connecting to a lab VM over SSH,

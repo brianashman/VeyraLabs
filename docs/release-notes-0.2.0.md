@@ -31,5 +31,5 @@ Needs the Veyra changes this version was built with.
 
 - Try a few of the new problems on your own lab VM.
 - Read the new lessons once.
-- Run the Linux one-file build on a Linux machine; it has only been built, not run.
+- Try the Linux one-file build on a real Linux machine; so far it has only run under WSL, with the simulated server.
 - Decide what the Veyra branch becomes, since this version needs it.
