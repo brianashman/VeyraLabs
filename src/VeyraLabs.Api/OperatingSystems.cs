@@ -11,6 +11,8 @@ public sealed record OperatingSystemSupport(string Id, string Name, ILabCatalog 
 {
     /// <summary>Whether problems can run on the built-in simulated server. Otherwise they need a real VM.</summary>
     public bool Simulated { get; init; }
+    /// <summary>Whether the AI can write problems and projects for it. It builds from the Linux faults and parts.</summary>
+    public bool Authoring { get; init; }
     /// <summary>Its commands inside a lab VM. Without them its problems cannot run on a real VM.</summary>
     public IGuest? Guest { get; init; }
 }
@@ -21,7 +23,10 @@ public static class OperatingSystems
     public const string Linux = "linux";
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, OperatingSystemSupport> All = new(
-        [KeyValuePair.Create(Linux, new OperatingSystemSupport(Linux, "Linux", LinuxCatalog.Instance) { Simulated = true, Guest = LinuxGuest.Instance })]);
+        [KeyValuePair.Create(Linux, new OperatingSystemSupport(Linux, "Linux", LinuxCatalog.Instance) { Simulated = true, Authoring = true, Guest = LinuxGuest.Instance })]);
+
+    /// <summary>Every supported system, Linux first.</summary>
+    public static IEnumerable<string> Ids => All.Keys.OrderBy(id => id != Linux).ThenBy(id => id);
 
     public static void Add(OperatingSystemSupport system) => All[system.Id] = system;
 

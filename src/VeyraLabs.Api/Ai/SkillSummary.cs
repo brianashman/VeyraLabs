@@ -76,7 +76,7 @@ public sealed class SkillSummaries(AiClient ai, Store store, ExerciseLibrary lib
         ChatMessage[] messages =
         [
             new("system", $"""
-                You sum up a learner's practice record in Linux and security. Be very brief, to save tokens: at most
+                You sum up a learner's practice record in {OperatingSystems.Get(library.Os).Name} and security. Be very brief, to save tokens: at most
                 {Points} strengths and {Points} improvements, each one plain sentence of at most 15 words, with no
                 preamble. Speak to the learner as "you". Say only what the record shows; with little data, give fewer
                 points. A score is out of everything in the program, so it is small and low is normal: judge

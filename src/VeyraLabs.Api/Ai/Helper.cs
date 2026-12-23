@@ -1,3 +1,4 @@
+using VeyraLabs.Api.Exercises;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -28,7 +29,7 @@ public sealed record HelperContext(string Server, bool Local, string Phase, stri
 /// The lab partner: help with whatever is on screen. While a problem is open it is given no root cause, checks,
 /// objectives or unrevealed hints, so it cannot repeat them. It only returns text; it runs nothing.
 /// </summary>
-public sealed partial class Helper(AiClient ai, Store store, AttemptService attempts, Knowledge knowledge)
+public sealed partial class Helper(AiClient ai, Store store, AttemptService attempts, Knowledge knowledge, ExerciseLibrary library)
 {
     public const int MaximumQuestion = 2000, MaximumTerminal = 4000;
     // A succinct answer also carries less of the conversation, as both cost tokens.
@@ -80,7 +81,7 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
         // The lesson on screen is the app's own text, so the partner teaches from it and not from memory alone.
         var lesson = attempt is null && request.LessonId is { } id ? LessonLibrary.Find(id) : null;
 
-        List<ChatMessage> messages = [new("system", Instructions(mode, attempt, open, request.Page, request.Succinct, lesson is not null))];
+        List<ChatMessage> messages = [new("system", Instructions(OperatingSystems.Get(library.Os).Name, mode, attempt, open, request.Page, request.Succinct, lesson is not null))];
         // Only the two speaking roles are accepted, so history cannot smuggle in new instructions as the system.
         messages.AddRange((request.History ?? []).Where(t => t.Role is "user" or "assistant" && !string.IsNullOrWhiteSpace(t.Content))
             .TakeLast(request.Succinct ? SuccinctHistoryTurns : HistoryTurns).Select(t => new ChatMessage(t.Role, Clean(t.Content, 4000, keepEnd: false))));
@@ -132,10 +133,10 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
         if (!answered) throw new LabException("The model returned no answer. Raise the output limit or pick another model.", 502);
     }
 
-    private static string Instructions(string mode, AttemptView? attempt, bool open, string? page, bool succinct, bool lesson)
+    private static string Instructions(string system, string mode, AttemptView? attempt, bool open, string? page, bool succinct, bool lesson)
     {
-        var text = new StringBuilder("""
-            You are the lab partner inside Veyra Labs, an app for learning IT, Linux and security by doing.
+        var text = new StringBuilder($"""
+            You are the lab partner inside Veyra Labs, an app for learning IT, {system} and security by doing.
             Answer briefly, in plain text with `code` for commands. Teach one idea at a time.
             If you are unsure about a command or a version-specific behaviour, say so instead of guessing.
             You cannot run anything. app_records holds facts looked up in this app for this question: use them for questions

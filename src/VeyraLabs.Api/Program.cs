@@ -126,7 +126,7 @@ var api = app.MapGroup("/api");
 
 api.MapGet("/dashboard", (Store store, ExerciseLibrary library) => Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers(), store.LessonRuns()));
 api.MapGet("/systems", (ExerciseLibrary library) => new SystemChoice(library.Os,
-    new[] { OperatingSystems.Linux, "windows" }.Where(library.HasContent).ToArray()));
+    OperatingSystems.Ids.Where(library.HasContent).ToArray()));
 api.MapGet("/exercises", (AttemptService attempts) => attempts.Exercises());
 api.MapGet("/projects", (AttemptService attempts) => attempts.Projects());
 api.MapPost("/projects/write", (ProjectRequest r, ProjectWriter writer, CancellationToken cancel) => writer.WriteAsync(r, cancel));

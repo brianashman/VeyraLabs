@@ -3,6 +3,9 @@
 Each item is data in one place. This page is enough to add one; you do not need to read the rest of the code.
 Check your work with `dotnet test tests/VeyraLabs.Tests`, which covers every problem, lesson and investigation.
 
+Everything here is for Linux unless it says otherwise. A problem, project, lesson or question for another system
+names it in an `"os"` field (in C#, `with { Os = "..." }`). Investigations are shared by every system.
+
 ## A Linux problem
 
 One file: `src/VeyraLabs.Api/Exercises/Content/<id>.exercise.json`. It is found automatically.
@@ -122,3 +125,17 @@ one is read from a record) is in `Investigations/Stages.cs`, shared with the att
 
 Like a problem, in a file named `project-<id>.exercise.json` with `"project": true` and `deliverables`. Its checks are
 shown from the start. Add its reference build to `tests/VeyraLabs.Tests/ProjectTests.cs`.
+
+## Another operating system
+
+Content of a system shows once the app supports the system and it has at least one problem or lesson. Supporting one
+takes these, and nothing in the Linux code changes:
+
+1. In Veyra, an `ILabCatalog`: the operations and checks its problems may name. `LinuxCatalog` is the example.
+2. An `IGuest` (`Labs/Vmware/Guest.cs`): the commands run inside its lab VM. `LinuxGuest` is the example.
+3. One `OperatingSystems.Add(...)` at startup (`OperatingSystems.cs`) with its id, name, catalog and guest. Leave
+   `Simulated` and `Authoring` off until there is a simulator for it, and AI problem writing knows its faults.
+4. Its id, name and note in `web/src/lib/systems.ts`.
+
+Still Linux only, so look at these when its first content needs them: the simulator, containers for single problems,
+automatic VM creation, the lab setup script and its text in Settings, seeded fault variants and AI problem writing.

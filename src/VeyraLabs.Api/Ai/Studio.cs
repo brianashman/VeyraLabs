@@ -130,6 +130,8 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
 
     public async Task<SessionView> SendAsync(string id, StudioRequest request, CancellationToken cancel)
     {
+        if (!OperatingSystems.Get(library.Os).Authoring)
+            throw new LabException($"Making your own problems is not available for {OperatingSystems.Get(library.Os).Name} yet.", 409);
         var session = Find(id);
         var text = (request.Text ?? "").Trim();
         if (text.Length is 0 or > MaximumPrompt) throw new LabException($"Describe the exercise in up to {MaximumPrompt} characters.");

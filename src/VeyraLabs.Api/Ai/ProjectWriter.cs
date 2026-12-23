@@ -50,6 +50,8 @@ public sealed partial class ProjectWriter(AiClient ai, Store store, ExerciseLibr
 
     public async Task<WrittenProject> WriteAsync(ProjectRequest request, CancellationToken cancel)
     {
+        if (!OperatingSystems.Get(library.Os).Authoring)
+            throw new LabException($"Writing a project is not available for {OperatingSystems.Get(library.Os).Name} yet.", 409);
         var asked = (request.Text ?? "").Trim();
         if (asked.Length > MaximumRequest) throw new LabException($"Describe the project in up to {MaximumRequest} characters.");
 

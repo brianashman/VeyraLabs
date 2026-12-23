@@ -9,8 +9,11 @@ import Questions from '../components/Questions'
 import SectionTabs from '../components/SectionTabs'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
 import { difficultyName, post, request, skillName, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
+import { usePrefs } from '../lib/prefs'
+import { simulationOf } from '../lib/systems'
 
 export default function ProblemsPage() {
+  const simulation = simulationOf(usePrefs().prefs.system)
   const { data, error, reload } = useApi<Exercise[]>('/api/exercises')
   const { data: labs } = useApi<Lab[]>('/api/labs')
   const removed = useApi<{ id: string; title: string }[]>('/api/exercises/removed')
@@ -204,9 +207,9 @@ export default function ProblemsPage() {
               {labs?.map((l) => <option key={l.id} value={l.id}>Real VM: {l.name} ({l.host})</option>)}
             </select>
           </label>
-          {!lab && (
+          {!lab && simulation && (
             <p className="text-sm text-muted">
-              A built-in simulation of an Ubuntu server with a limited command set. To practice on a real machine,{' '}
+              A built-in simulation of {simulation} with a limited command set. To practice on a real machine,{' '}
               <Link to="/settings" className="link">register a lab VM</Link>.
             </p>
           )}

@@ -1,3 +1,4 @@
+using VeyraLabs.Api.Exercises;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
@@ -16,7 +17,7 @@ public sealed record TutorMessage(string Role, string Content, DateTimeOffset At
 /// Everything the model is told about an attempt. Only finished attempts qualify, so the tutor
 /// can never leak a solution while the learner is still working on it.
 /// </summary>
-public sealed class Tutor(AiClient ai, Store store, AttemptService attempts)
+public sealed class Tutor(AiClient ai, Store store, AttemptService attempts, ExerciseLibrary library)
 {
     private const int HistoryMessages = 10;
 
@@ -134,7 +135,8 @@ public sealed class Tutor(AiClient ai, Store store, AttemptService attempts)
         return attempt.Debrief is null ? throw new LabException("The tutor opens after you submit this exercise.", 409) : attempt;
     }
 
-    private static string Subject(AttemptView a) => a.Investigation ? "a security log investigation" : "a Linux troubleshooting exercise";
+    private string Subject(AttemptView a) => a.Investigation ? "a security log investigation"
+        : $"a {OperatingSystems.Get(library.Find(a.ExerciseId)?.Os ?? OperatingSystems.Linux).Name} troubleshooting exercise";
 
     private static string Context(AttemptView a) => $"""
         Exercise ticket: {a.Ticket}

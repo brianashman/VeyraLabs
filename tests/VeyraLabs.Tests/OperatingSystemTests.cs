@@ -1,6 +1,7 @@
 using VeyraLabs.Api;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
+using VeyraLabs.Api.Labs.Vmware;
 using VeyraLabs.Api.Learning;
 using VeyraLabs.Api.Questions;
 
@@ -39,6 +40,33 @@ public class OperatingSystemTests
         Assert.Empty(library.Projects);
         // The others are not offered, but history can still read them.
         Assert.NotNull(library.Find(new ExerciseLibrary().All.First().Id));
+    }
+
+    // A made-up system with one operation and one check, to show that a second one needs no change to the Linux code.
+    private sealed class ToyCatalog : ILabCatalog
+    {
+        public void ValidateOperation(StepSpec step) => Require(step.Op == "toy_break");
+        public string ToScript(StepSpec step) => "break";
+        public CheckProbe Probe(ConditionSpec check) { Require(check.Type == "toy_fixed"); return new("look", o => o == "fixed"); }
+        private static void Require(bool approved) { if (!approved) throw new InvalidDataException("Not in the toy catalog."); }
+    }
+
+    [Fact]
+    public void A_second_system_brings_its_own_operations_and_checks()
+    {
+        OperatingSystems.Add(new("sample", "Sample", new ToyCatalog()));
+        var library = new ExerciseLibrary { Chosen = () => "sample" };
+        var made = new ExerciseLibrary().All.First() with
+        {
+            Id = "sample-problem", Os = "sample", Variables = [], Approaches = [],
+            Operations = [new() { Op = "toy_break" }], Checks = [new() { Id = "a", Type = "toy_fixed", Label = "Fixed" }],
+        };
+
+        library.AddCustom(made);
+
+        Assert.Equal("sample-problem", Assert.Single(library.All).Id);
+        Assert.Throws<InvalidDataException>(() => library.AddCustom(made with { Id = "wrong", Os = "linux" }));
+        Assert.Throws<LabException>(() => VmwareLabs.Guest("sample"));
     }
 
     [Fact]

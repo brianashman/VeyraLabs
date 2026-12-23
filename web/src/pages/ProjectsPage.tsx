@@ -6,6 +6,8 @@ import DeleteProblem from '../components/DeleteProblem'
 import { Fold, Hint } from '../components/disclosure'
 import NewProject from '../components/NewProject'
 import { difficultyName, post, request, skillName, useApi, type Attempt, type Lab } from '../lib/api'
+import { usePrefs } from '../lib/prefs'
+import { simulationOf } from '../lib/systems'
 
 type Project = {
   id: string; title: string; category: string; difficulty: number; estimatedMinutes: number; brief: string
@@ -14,6 +16,7 @@ type Project = {
 }
 
 export default function ProjectsPage() {
+  const simulation = simulationOf(usePrefs().prefs.system)
   const { data, error, reload } = useApi<Project[]>('/api/projects')
   const { data: labs } = useApi<Lab[]>('/api/labs')
   const [chosen, setChosen] = useState<Project>()
@@ -107,9 +110,9 @@ export default function ProjectsPage() {
               {labs?.map((l) => <option key={l.id} value={l.id}>Real VM: {l.name} ({l.host})</option>)}
             </select>
           </label>
-          {!lab && (
+          {!lab && simulation && (
             <p className="text-sm text-muted">
-              A built-in simulation of an Ubuntu server with a limited command set. Scripts there cannot use variables.
+              A built-in simulation of {simulation} with a limited command set. Scripts there cannot use variables.
             </p>
           )}
           {lab && boxed === undefined && <p className="delayed text-sm text-muted">Checking {lab.name}…</p>}
