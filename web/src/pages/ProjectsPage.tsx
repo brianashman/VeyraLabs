@@ -12,7 +12,7 @@ import { simulationOf } from '../lib/systems'
 type Project = {
   id: string; title: string; category: string; difficulty: number; estimatedMinutes: number; brief: string
   prerequisites: string[]; requirements: number; skills: string[]; attempts: number; completed: boolean
-  bestScore: number | null; openAttemptId: string | null; custom: boolean
+  bestScore: number | null; openAttemptId: string | null; custom: boolean; wholeVm: boolean
 }
 
 export default function ProjectsPage() {
@@ -50,7 +50,7 @@ export default function ProjectsPage() {
     setBusy(true)
     setFailure('')
     try {
-      // A project on a VM always gets its own container, so the VM itself is never changed.
+      // A project on a VM gets its own container, unless it is about the machine itself.
       const attempt = await post<Attempt>('/api/attempts', { exerciseId: chosen!.id, labId: labId || null, confirmed: !!labId })
       navigate(`/attempts/${attempt.id}`)
     } catch (e) {
@@ -115,19 +115,24 @@ export default function ProjectsPage() {
               A built-in simulation of {simulation} with a limited command set. Scripts there cannot use variables.
             </p>
           )}
-          {lab && boxed === undefined && <p className="delayed text-sm text-muted">Checking {lab.name}…</p>}
-          {lab && boxed && (
+          {lab && !chosen?.wholeVm && boxed === undefined && <p className="delayed text-sm text-muted">Checking {lab.name}…</p>}
+          {lab && !chosen?.wholeVm && boxed && (
             <p className="note appear text-sm [--note:var(--accent)]">
               The project gets its own container<Hint about="a container">A walled-off space inside the VM with its own files and services. Deleting it leaves the VM untouched.</Hint> on <b>{lab.name}</b>. The VM and its snapshots are not changed.
             </p>
           )}
-          {lab && boxed === false && (
+          {lab && !chosen?.wholeVm && boxed === false && (
             <p className="note appear text-sm [--note:var(--warn)]">
               Projects on a VM need containers, and {lab.name} has none available. Install the systemd-container package inside it, or use the simulated server.
             </p>
           )}
+          {lab && chosen?.wholeVm && (
+            <p className="note appear text-sm [--note:var(--warn)]">
+              This project is built on <b>{lab.name}</b> itself. When you are done, restore the VM to its snapshot.
+            </p>
+          )}
           <Alert>{failure}</Alert>
-          <Button size="lg" className="w-full" onClick={start} disabled={busy || (!!lab && !boxed)}>
+          <Button size="lg" className="w-full" onClick={start} disabled={busy || (!!lab && !chosen?.wholeVm && !boxed)}>
             {busy ? <><Loader2 size={18} className="animate-spin" /> Preparing the environment…</> : 'Start project'}
           </Button>
         </div>

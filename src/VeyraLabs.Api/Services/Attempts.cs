@@ -26,7 +26,7 @@ public sealed record Debrief(ScoreCard Card, string RootCause, string[] Learning
 public sealed record ProjectBrief(string[] Deliverables, string[] Constraints, string[] Requirements);
 
 public sealed record ProjectSummary(string Id, string Title, string Category, int Difficulty, int EstimatedMinutes, string Brief,
-    string[] Prerequisites, int Requirements, string[] Skills, int Attempts, bool Completed, int? BestScore, string? OpenAttemptId, bool Custom);
+    string[] Prerequisites, int Requirements, string[] Skills, int Attempts, bool Completed, int? BestScore, string? OpenAttemptId, bool Custom, bool WholeVm);
 
 public sealed record AttemptView(string Id, string ExerciseId, string Title, int Difficulty, string Ticket, int Seed,
     string Environment, string? LabId, string Status, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, string Hypothesis,
@@ -93,7 +93,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var done = attempts[d.Id].Where(a => a.Status == "completed").ToArray();
             return new ProjectSummary(d.Id, d.Title, d.Category, d.Difficulty, d.EstimatedMinutes, d.Ticket, d.Prerequisites,
                 d.Checks.Length, d.Skills, done.Length, done.Any(a => a.Resolved), done.Max(a => a.Score),
-                attempts[d.Id].LastOrDefault(a => a.Status == "active")?.Id, library.IsCustom(d.Id));
+                attempts[d.Id].LastOrDefault(a => a.Status == "active")?.Id, library.IsCustom(d.Id), d.WholeVm);
         }).ToArray();
     }
 
@@ -149,8 +149,8 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             await vmware.StartIfOffAsync(lab, CancellationToken.None);
             if (!definition.WholeVm && await vmware.SupportsBoxesAsync(lab, CancellationToken.None))
                 return await StartBoxedAsync(attempt with { Box = VmwareLabs.BoxName(attempt.Id) }, lab, exercise);
-            // A project is only ever built in a container, so it never leaves anything on the VM to restore.
-            if (definition.Project)
+            // A project is built in a container, unless it is about the machine itself: Windows has no containers.
+            if (definition.Project && !definition.WholeVm)
                 throw new LabException("Projects on a VM need containers. Add the systemd-container package inside the VM, or use the simulated server.", 409);
             if (store.Attempts().Any(a => a.LabId == labId && a.Box.Length == 0 && (a.Status == "active" || a.NeedsRestore)))
                 throw new LabException("This VM still holds an earlier exercise. Restore it first (see History).", 409);
