@@ -46,6 +46,21 @@ public sealed class FamilyTests
         }
     }
 
+    [Theory]
+    [InlineData("sudo systemctl stop search-indexer && sudo systemctl set-property --runtime search-indexer CPUQuota=20%", "boot")]
+    [InlineData("sudo systemctl set-property --runtime search-indexer CPUQuota=20%", "boot")]
+    [InlineData("sudo systemctl disable --now search-indexer && sudo rm /etc/systemd/system/search-indexer.service", "boot")]
+    public async Task A_temporary_limit_or_a_deleted_service_is_not_a_fix(string commands, string fails)
+    {
+        var exercise = ExerciseLibrary.Instantiate(new ExerciseLibrary().Find("process-runaway")!, 1);
+        var lab = new SimulatedLab();
+        foreach (var step in exercise.Operations) lab.Machine.Apply(step);
+        var result = new SimCommands(lab.Machine).Run(commands);
+        Assert.True(result.Code == 0, result.Error);
+        var after = await Check(lab, exercise);
+        Assert.False(exercise.Checks.Zip(after).Single(c => c.First.Id == fails).Second);
+    }
+
     [Fact]
     public void Scripts_for_a_real_vm_can_be_built_for_every_problem()
     {

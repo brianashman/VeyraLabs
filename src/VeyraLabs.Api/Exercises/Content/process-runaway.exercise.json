@@ -5,7 +5,7 @@
   "category": "Processes",
   "difficulty": 2,
   "estimatedMinutes": 15,
-  "ticket": "{who} says this server has been sluggish all morning, even for simple commands, and the fans are loud. Find out what is using it up, stop it in a way that lasts, and explain what it was.",
+  "ticket": "{who} says this server has been sluggish all morning, even for simple commands, and the fans are loud. Find out what is using it up, stop it in a way that lasts: either stop it for good or limit it. Leave it installed so whoever owns it can look at it, and explain what it was.",
   "learningObjectives": [
     "Find the process using the processor",
     "Trace a process back to the service that starts it"
@@ -39,7 +39,7 @@
     {
       "id": "boot",
       "type": "runaway_calm_at_boot",
-      "label": "It will not come back after a restart"
+      "label": "It will not come back after a restart and the service is still installed (a temporary limit does not count)"
     }
   ],
   "hints": [
@@ -51,7 +51,8 @@
   "rootCause": "A service called search-indexer ran an endless empty loop. It held a whole processor, and because it was enabled it started again at every boot.",
   "takeaways": [
     "Killing a process that a service started only treats the symptom: act on the service.",
-    "systemctl status accepts a process id and names its unit."
+    "systemctl status accepts a process id and names its unit.",
+    "A limit set with --runtime is temporary. Without it, set-property lasts across restarts."
   ],
   "cause": "A service stuck in an endless loop was holding a processor",
   "solution": [
@@ -64,7 +65,7 @@
     },
     {
       "how": "Keep it but cap it: sudo systemctl set-property search-indexer CPUQuota=20%.",
-      "when": "When it does real work that may take its time. The cap survives restarts.",
+      "when": "When it does real work that may take its time. This cap lasts: it is written under /etc. With --runtime it is written under /run, which is emptied at every restart, so the limit would be gone and the problem back.",
       "solution": [
         "sudo systemctl set-property search-indexer CPUQuota=20%"
       ]

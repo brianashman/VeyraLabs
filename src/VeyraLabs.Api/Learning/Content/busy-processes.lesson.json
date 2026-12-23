@@ -27,7 +27,7 @@
       "title": "Act on the service, not just the process",
       "text": [
         "A process often belongs to a service. `systemctl status PID` names it. If you only kill the process, the service can be started again at the next boot, or restarted at once.",
-        "When the work matters, you can limit it instead: `sudo systemctl set-property NAME CPUQuota=20%` caps the service at a fifth of one processor and keeps the limit after a restart."
+        "When the work matters, you can limit it instead: `sudo systemctl set-property NAME CPUQuota=20%` caps the service at a fifth of one processor and keeps the limit after a restart. Adding `--runtime` makes it temporary: it is forgotten at the next restart."
       ],
       "walk": [
         {
