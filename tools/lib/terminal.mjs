@@ -11,7 +11,7 @@ const signalR = () => {
 }
 const plain = text => text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
 /** Words in the output that mean a command never did what the plan meant it to. */
-const broken = /command not found|not supported|[Uu]sage:|[Ii]nvalid option|unrecognized option|syntax error/
+const broken = /command not found|not supported|[Uu]sage:|[Ii]nvalid option|unrecognized option|syntax error|unterminated/
 
 export async function openTerminal(url, attemptId, simulated) {
   const { HubConnectionBuilder, LogLevel } = signalR()
