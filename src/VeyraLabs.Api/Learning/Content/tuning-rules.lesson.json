@@ -72,7 +72,6 @@
   ],
   "practice": [],
   "investigations": [
-    "spray-that-failed",
-    "calls-for-updates"
+    "linux-build-server-failures"
   ]
 }

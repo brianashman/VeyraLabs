@@ -1,6 +1,7 @@
 {
   "id": "account-changes",
-  "order": 20,
+  "os": "windows",
+  "order": 107,
   "title": "Who made this account?",
   "skill": "incident-response",
   "difficulty": 3,

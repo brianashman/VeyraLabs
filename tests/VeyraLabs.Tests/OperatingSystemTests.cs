@@ -10,13 +10,44 @@ namespace VeyraLabs.Tests;
 
 public class OperatingSystemTests
 {
+    private static readonly HashSet<string> LegacyWindowsLessons = ["account-changes", "cleared-logs", "missing-evidence"];
+
     [Fact]
     public void Content_that_does_not_name_a_system_is_for_Linux()
     {
         var library = new ExerciseLibrary();
         Assert.All(library.All.Concat(library.Projects), e => Assert.Equal("linux", e.Os));
-        Assert.All(LessonLibrary.All.Where(l => !l.Id.StartsWith("rocky-", StringComparison.Ordinal) && (!l.Id.StartsWith("windows-", StringComparison.Ordinal) || l.Id == "windows-signins")), l => Assert.Equal("linux", l.Os));
+        Assert.All(LessonLibrary.All.Where(l => l.Id.StartsWith("windows-", StringComparison.Ordinal) || LegacyWindowsLessons.Contains(l.Id)), l => Assert.Equal("windows", l.Os));
+        Assert.All(LessonLibrary.All.Where(l => !l.Id.StartsWith("rocky-", StringComparison.Ordinal) && !l.Id.StartsWith("windows-", StringComparison.Ordinal) && !LegacyWindowsLessons.Contains(l.Id)), l => Assert.Equal("linux", l.Os));
         Assert.All(QuestionBank.All.Where(q => !q.Id.StartsWith("bank.win-", StringComparison.Ordinal) && !q.Id.StartsWith("bank.rocky-", StringComparison.Ordinal)), q => Assert.Equal("linux", q.Os));
+    }
+
+    [Fact]
+    public void Every_lesson_link_stays_within_its_operating_system()
+    {
+        var library = new ExerciseLibrary();
+        foreach (var lesson in LessonLibrary.All)
+        {
+            Assert.All(lesson.After, id =>
+            {
+                var target = LessonLibrary.Find(id);
+                Assert.NotNull(target);
+                Assert.Equal(lesson.Os, target.Os);
+            });
+            Assert.All(lesson.Practice, id =>
+            {
+                var exercise = library.Find(id);
+                Assert.NotNull(exercise);
+                Assert.Equal(lesson.Os, exercise.Os);
+            });
+            Assert.All(lesson.Investigations, id =>
+            {
+                var kind = VeyraLabs.Api.Investigations.InvestigationKind.Find(VeyraLabs.Api.Investigations.InvestigationKind.Prefix + id);
+                Assert.NotNull(kind);
+                if (lesson.Os == "linux") Assert.True(kind.Linux, $"{lesson.Id} links non-Linux investigation {id}");
+                if (lesson.Os == "windows") Assert.False(kind.Linux, $"{lesson.Id} links Linux investigation {id}");
+            });
+        }
     }
 
     [Fact]

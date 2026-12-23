@@ -1,14 +1,13 @@
 {
   "id": "windows-signins",
-  "order": 14,
+  "os": "windows",
+  "order": 106,
   "title": "Who signed in, and what did they leave?",
   "skill": "log-analysis",
   "difficulty": 3,
   "minutes": 15,
   "summary": "A few Windows event numbers tell most of the story of a break-in: who got in, from where, and what stayed behind.",
-  "after": [
-    "logs"
-  ],
+  "after": [],
   "parts": [
     {
       "title": "Sign-ins",
