@@ -11,11 +11,7 @@ A project is a build assignment whose checks are the requirements, shown from th
 `Each_project_starts_unmet_and_a_reference_build_meets_every_requirement`, and a `case` in `Build` that does what a
 learner would, using only simulator commands.
 
-**Test**
-
-```powershell
-dotnet test tests/VeyraLabs.Tests --filter "FullyQualifiedName~ProjectTests"
-```
+**Test**: `.\vl check` ([testing.md](testing.md)).
 
 **Traps**
 

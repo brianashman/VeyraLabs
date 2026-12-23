@@ -1,6 +1,6 @@
 # Add a question
 
-**Change** one file in `src/VeyraLabs.Api/Questions/`: `bank.txt` (Linux and security) or `windows.txt` (Windows
+**Start** with `.\vl new question <id> <skill>`, which appends to one file in `src/VeyraLabs.Api/Questions/`: `bank.txt` (Linux and security) or `windows.txt` (Windows
 Server). Add under the `# skill` heading it belongs to. No code.
 
 ```
@@ -14,11 +14,7 @@ h A hint that does not give it away
 e Why the answer is right
 ```
 
-**Test**
-
-```powershell
-dotnet test tests/VeyraLabs.Tests --filter "FullyQualifiedName~QuestionTests|FullyQualifiedName~OperatingSystemTests"
-```
+**Test**: `.\vl check` ([testing.md](testing.md)).
 
 **Traps**
 

@@ -44,6 +44,8 @@ you can check. A mistake in a problem stops the app at startup, and the message 
 
 ## Test
 
+`.\vl check` builds and tests only what your changes can break. `.\vl` lists the other everyday commands.
+
 1. Stop the app (Shift+F5).
 2. Run the tests with **Test > Run All Tests** in Visual Studio, or:
 

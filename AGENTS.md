@@ -8,14 +8,15 @@ To add something, read this page and **one** recipe. Do not survey the code firs
 - `src/VeyraLabs.Api`: the server. Content is in `Exercises/`, `Learning/`, `Questions/`, `Investigations/`.
 - `web/src`: pages, components and `lib/`. `tests/VeyraLabs.Tests`: .NET tests. `web/e2e`: Playwright.
 - `../Veyra`: a second repository, needed to build. `src/Veyra.Labs` (lab operations, checks, simulator) and the log
-  generator. It has its own `AGENTS.md`. Set `$env:VeyraRoot` if your Veyra is somewhere else, such as a second clone.
+  generator. It has its own `AGENTS.md`. For a second copy of both, use `.\vl copy <name>`.
 
 ## Build and test
 
 ```powershell
-dotnet test tests/VeyraLabs.Tests
-npm --prefix web ci; npm --prefix web run build; npm --prefix web run lint
+.\vl check      # only what your changes can break; .\vl alone lists new, copy, play and ui
 ```
+
+[docs/agents/testing.md](docs/agents/testing.md) has the details.
 
 Run the app with `.\start.ps1 -NoBrowser` (port 5180). That port and `%LOCALAPPDATA%\VeyraLabs` are the owner's: to
 try a change, use your own port and data folder:

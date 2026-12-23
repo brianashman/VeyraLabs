@@ -3,7 +3,8 @@
 **Add** a folder `src/VeyraLabs.Api/Investigations/Scenarios/<id>/` with `lab.json`, `scenario.yaml`,
 `questions.yaml` and `answer-key.yaml`. It is found automatically.
 
-**Copy** `service-left-behind` (an attack) or `service-for-a-reason` (a false alarm). Change `<id>` everywhere: every id
+**Start** with `.\vl new investigation <id>`, a copy of `service-left-behind` (an attack). For a false alarm copy
+`service-for-a-reason` instead, and change its id everywhere: every id
 in the YAML starts `veyra.core/<id>`, and `lab.json`'s `id` is the folder name.
 
 - `lab.json`: `title` and `teaser` must not give the answer away. An attack lists `"intruder"`: the ids of the
@@ -18,11 +19,7 @@ in the YAML starts `veyra.core/<id>`, and `lab.json`'s `id` is the folder name.
   `identity.local-account`, `maintenance.log-clear`, `stale-mobile-credentials`, `helpdesk.account-unlock`.
   A new one is code in Veyra (`../Veyra/docs/agents/activity.md`).
 
-**Test**
-
-```powershell
-dotnet test tests/VeyraLabs.Tests --filter "FullyQualifiedName~InvestigationTests|FullyQualifiedName~CoherenceTests|FullyQualifiedName~SolvableTests|FullyQualifiedName~SocTests"
-```
+**Test**: `.\vl check` ([testing.md](testing.md)).
 
 **Traps**
 

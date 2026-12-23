@@ -2,18 +2,14 @@
 
 **Add** `src/VeyraLabs.Api/Learning/Content/<id>.lesson.json`. It is found automatically.
 
-**Copy** `Learning/Content/addresses.lesson.json`. For Windows copy a `windows-*.lesson.json` that has `"os": "windows"`.
+**Start** with `.\vl new lesson <id>`. For Windows copy a `windows-*.lesson.json` that has `"os": "windows"`.
 
 - `order` places it in the list. `after`: ids of lessons with a **lower** order.
 - `parts`: `title`, `text` (paragraphs), and optionally `walk`: a `command`, its real `output` and a `note`.
 - `checks`: `prompt`, `answer`, three `wrong`, and `why`.
 - `practice`: ids of problems or projects. `investigations`: investigation ids. At least one of the two.
 
-**Test**
-
-```powershell
-dotnet test tests/VeyraLabs.Tests --filter "FullyQualifiedName~LessonTests|FullyQualifiedName~OperatingSystemTests"
-```
+**Test**: `.\vl check` ([testing.md](testing.md)).
 
 **Traps**
 

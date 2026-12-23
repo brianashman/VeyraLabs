@@ -14,11 +14,7 @@
 - A new operation or check is code in Veyra (`../Veyra/docs/agents/windows-part.md`). Its skills and tools go in
   `Exercises/Families.cs`, keyed by the first operation.
 
-**Test**
-
-```powershell
-dotnet test tests/VeyraLabs.Tests --filter "FullyQualifiedName~WindowsTests"
-```
+**Test**: `.\vl check` ([testing.md](testing.md)).
 
 This only proves that the scripts build. Say in your report that it was not solved on a real VM, unless it was.
 Testing on a VM needs the owner's permission.

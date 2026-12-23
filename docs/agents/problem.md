@@ -2,7 +2,7 @@
 
 **Add** `src/VeyraLabs.Api/Exercises/Content/<id>.exercise.json`. It is found automatically; change nothing else.
 
-**Copy** `Exercises/Content/inventory-hosts-ignored.exercise.json`, or start from this:
+**Start** with `.\vl new problem <id>`, which writes:
 
 ```json
 {
@@ -27,15 +27,8 @@
 }
 ```
 
-**Test** (under a minute; a failure names the problem or check):
-
-```powershell
-dotnet test tests/VeyraLabs.Tests --filter "FullyQualifiedName~FamilyTests|FullyQualifiedName~QuestionTests"
-```
-
-It starts every problem on the simulated server, expects each check that is not `collateral` to fail, runs `solution`,
-expects every check to pass, and checks that a recall question can be asked. Run `dotnet test tests/VeyraLabs.Tests`
-once before committing.
+**Test**: `.\vl check` ([testing.md](testing.md)). It starts the problem, expects it to be broken and `solution` to fix it, and
+plays it through the app. Add wrong fixes that must be refused to `<id>.play.json`.
 
 ## Fields
 
