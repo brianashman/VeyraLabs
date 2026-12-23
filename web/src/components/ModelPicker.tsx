@@ -78,7 +78,14 @@ export default function ModelPicker({ placement = 'below', header }: { placement
   const load = (m: Model) => run(async () => { await loadModel(m.key); await chooseModel(m.key) })
 
   return (
-    <div ref={root} className={cn('relative flex items-center', header && 'h-11 sm:h-(--masthead)')}>
+    <div ref={root} className={cn('relative flex items-center', header && 'h-11 sm:h-(--masthead)')}
+      // Inside the lab partner, the first Escape closes this list and not the partner as well.
+      onKeyDown={(e) => {
+        if (!open || e.key !== 'Escape' || (e.target as Element).closest('.dialog-panel')) return
+        e.stopPropagation()
+        root.current?.querySelector('button')?.focus()
+        setOpen(false)
+      }}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} title="Choose the AI model"
         className={cn('flex cursor-pointer items-center gap-2 text-sm font-semibold hover:text-ink', data.ready ? 'text-muted' : 'text-warn')}>
         <Cpu size={16} aria-hidden className={cn(data.current && !data.loading && 'text-good')} />
