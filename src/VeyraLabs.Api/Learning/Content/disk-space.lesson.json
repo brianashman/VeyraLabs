@@ -1,0 +1,94 @@
+{
+  "id": "disk-space",
+  "order": 17,
+  "title": "No space left on device",
+  "skill": "log-analysis",
+  "difficulty": 2,
+  "minutes": 8,
+  "summary": "A full filesystem breaks programs that did nothing wrong. Find which one is full, then what filled it.",
+  "after": [
+    "logs"
+  ],
+  "parts": [
+    {
+      "title": "Read the message",
+      "text": [
+        "When a program cannot write because its filesystem has no room, it usually says exactly that."
+      ],
+      "walk": [
+        {
+          "command": "journalctl -u veyra-backup -o cat",
+          "output": "cp: error writing '/var/backups/veyra/invoices.csv': No space left on device\nveyra-backup.service: Failed with result 'exit-code'.",
+          "note": "The job is fine. The place it writes to is not."
+        }
+      ]
+    },
+    {
+      "title": "Which filesystem, and what is in it",
+      "text": [
+        "A server often has several filesystems, and only one may be full. `df` shows each one. `du` shows how much room each file or folder takes.",
+        "Look before deleting: a large file in a backup folder may be the only copy of something. Moving it elsewhere is the careful choice when you are not sure."
+      ],
+      "walk": [
+        {
+          "command": "df -h /var/backups/veyra",
+          "output": "Filesystem      Size  Used Avail Use% Mounted on\ntmpfs           2.0M  2.0M     0 100% /var/backups/veyra"
+        },
+        {
+          "command": "du -h /var/backups/veyra/*",
+          "output": "2.0M\t/var/backups/veyra/debug-dump.bin\n0\t/var/backups/veyra/invoices.csv",
+          "note": "The copy is empty: there was no room for its contents."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "df",
+      "prompt": "Which command shows how full each filesystem is?",
+      "answer": "`df -h`",
+      "wrong": [
+        "`du -h`",
+        "`ls -l`",
+        "`ps aux`"
+      ],
+      "why": "df reports filesystems; du reports files and folders."
+    },
+    {
+      "id": "du",
+      "prompt": "Which command shows what is taking the room in a folder?",
+      "answer": "`du -h folder/*`",
+      "wrong": [
+        "`df -h`",
+        "`chown -R`",
+        "`ss -ltnp`"
+      ],
+      "why": "du measures each file or folder."
+    },
+    {
+      "id": "empty",
+      "prompt": "A backup file exists but is 0 bytes after a full-disk error. What does that mean?",
+      "answer": "The file was created but its contents never fitted",
+      "wrong": [
+        "The backup succeeded",
+        "The source is empty for certain",
+        "The file is compressed"
+      ],
+      "why": "Creating a name can work when writing data cannot."
+    },
+    {
+      "id": "careful",
+      "prompt": "You find a large unknown file in a full backup folder. What is the careful move?",
+      "answer": "Find out what it is, and move it aside if unsure",
+      "wrong": [
+        "Delete everything in the folder",
+        "Reformat the filesystem",
+        "Turn the backup off"
+      ],
+      "why": "Deleting is the step you cannot undo."
+    }
+  ],
+  "practice": [
+    "backup-disk-full"
+  ]
+}

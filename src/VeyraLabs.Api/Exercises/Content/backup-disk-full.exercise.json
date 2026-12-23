@@ -1,0 +1,103 @@
+{
+  "id": "backup-disk-full",
+  "version": 1,
+  "title": "Nowhere left to put it",
+  "category": "Scheduled jobs",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "ticket": "The nightly copy of the {data} export has failed since yesterday. Nothing was changed in the job. Make it work again and explain why it stopped.",
+  "learningObjectives": [
+    "Recognise a full filesystem from a failing program",
+    "Find what is using the space before deleting anything"
+  ],
+  "skills": [
+    "log-analysis",
+    "systemd",
+    "scheduling"
+  ],
+  "prerequisites": [
+    "Using sudo"
+  ],
+  "variables": {
+    "data": [
+      "orders",
+      "invoices",
+      "customers"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_backup_job",
+      "args": {
+        "data": "{data}"
+      }
+    },
+    {
+      "op": "fill_backup_disk"
+    }
+  ],
+  "checks": [
+    {
+      "id": "runs",
+      "type": "backup_runs",
+      "label": "The backup job succeeds"
+    },
+    {
+      "id": "active",
+      "type": "timer_active",
+      "label": "The nightly timer is still waiting",
+      "collateral": true
+    },
+    {
+      "id": "user",
+      "type": "backup_user",
+      "label": "The job still runs as its own user",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "backup_not_writable_by_all",
+      "label": "Backups are not writable by everyone",
+      "collateral": true
+    },
+    {
+      "id": "script",
+      "type": "backup_script_unchanged",
+      "label": "The script still does the same thing",
+      "args": {
+        "data": "{data}"
+      },
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Read what the job said when it failed.",
+    "\"No space left on device\": df -h shows which filesystem is full.",
+    "du -h /var/backups/veyra/* shows what is taking the room. One file there is not a backup.",
+    "sudo rm /var/backups/veyra/debug-dump.bin, then sudo systemctl start veyra-backup"
+  ],
+  "rootCause": "A leftover debug dump had filled the filesystem that holds the backups, so the copy could not be written.",
+  "takeaways": [
+    "df says which filesystem is full; du says what filled it.",
+    "Look at a file before deleting it. A backup folder is a bad place to guess."
+  ],
+  "solution": [
+    "sudo rm /var/backups/veyra/debug-dump.bin",
+    "sudo systemctl start veyra-backup"
+  ],
+  "cause": "A leftover file had filled the filesystem the backups are written to",
+  "approaches": [
+    {
+      "how": "Delete the leftover dump.",
+      "when": "Best when you have confirmed nobody needs it."
+    },
+    {
+      "how": "Move the dump to another filesystem instead.",
+      "when": "When you cannot tell whether someone still needs it.",
+      "solution": [
+        "sudo cp /var/backups/veyra/debug-dump.bin /tmp/ && sudo rm /var/backups/veyra/debug-dump.bin",
+        "sudo systemctl start veyra-backup"
+      ]
+    }
+  ]
+}

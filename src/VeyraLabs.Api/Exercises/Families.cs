@@ -22,7 +22,7 @@ public static class Families
     {
         OperationCatalog.InstallService => ["systemctl", "journalctl", "curl", "ss", "ps", "ls", "getent", "nano"],
         OperationCatalog.InstallShare => ["ls", "stat", "id", "groups", "usermod", "chmod", "chgrp"],
-        OperationCatalog.InstallBackup => ["systemctl", "journalctl", "ls", "stat", "cat", "chmod", "chown", "nano"],
+        OperationCatalog.InstallBackup => ["systemctl", "journalctl", "ls", "stat", "cat", "chmod", "chown", "nano", "df", "du"],
         OperationCatalog.InstallPage => ["systemctl", "journalctl", "curl", "ss", "cat", "nano"],
         OperationCatalog.InstallLabUser => ["id", "getent", "passwd", "chage", "usermod", "gpasswd"],
         _ => [],

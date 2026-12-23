@@ -57,6 +57,9 @@ Checks: `service_active`, `service_enabled`, `http_health` (port), `service_user
 `program_unchanged`, `rival_stopped`, `rival_not_at_boot`, `name_resolves_locally`, `port_open_at_boot` (port),
 `firewall_kept`. A check that only guards against side effects gets `"collateral": true`.
 
+`"extends": "account"` does the same for user-account problems (`set_user_locked`, `set_user_expired`, `set_user_shell`,
+`set_lab_user_group`). Backup problems start with `install_backup_job`.
+
 A new operation or check is code in the Veyra repository (`src/Veyra.Labs`), not content.
 
 ## A lesson
