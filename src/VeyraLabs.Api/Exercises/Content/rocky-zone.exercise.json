@@ -1,0 +1,93 @@
+{
+  "id": "rocky-zone",
+  "os": "rocky",
+  "version": 1,
+  "title": "The port was opened, and nobody can reach it",
+  "category": "Networking",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic Linux commands",
+    "sudo"
+  ],
+  "skills": [
+    "firewalld",
+    "networking"
+  ],
+  "ticket": "A colleague moved the website to port {port} and says they opened the firewall. It works on the server, but not from any other computer.",
+  "variables": {
+    "port": [
+      "7080",
+      "8404",
+      "8282",
+      "10090"
+    ]
+  },
+  "operations": [
+    {
+      "op": "rocky_port_in_wrong_zone",
+      "args": {
+        "port": "{port}"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "open",
+      "type": "rocky_port_open",
+      "label": "The zone of the network card lets {port} in, now and after a reboot",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "page",
+      "type": "rocky_page",
+      "label": "The site still answers on port {port}",
+      "args": {
+        "port": "{port}",
+        "url": "/status.html"
+      },
+      "collateral": true
+    },
+    {
+      "id": "selinux",
+      "type": "rocky_selinux_enforcing",
+      "label": "SELinux is still enforcing, for the web server too",
+      "collateral": true
+    },
+    {
+      "id": "running",
+      "type": "rocky_httpd_running",
+      "label": "The web server is running and starts at boot",
+      "collateral": true
+    },
+    {
+      "id": "firewall",
+      "type": "rocky_firewall_guards",
+      "label": "The firewall is still on and has not been opened wide",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Find which zone applies to a network card",
+    "Change both the running and the saved firewall"
+  ],
+  "hints": [
+    "firewalld keeps separate rules in zones. Which zone is your network card in?",
+    "sudo firewall-cmd --get-active-zones, then sudo firewall-cmd --list-all",
+    "The port is in the internal zone, which no interface uses.",
+    "sudo firewall-cmd --permanent --zone=public --add-port={port}/tcp && sudo firewall-cmd --reload"
+  ],
+  "rootCause": "The port was added to the internal zone, but the network card is in the public zone, so the rule never applied.",
+  "takeaways": [
+    "A rule only matters in the zone the traffic arrives in.",
+    "--permanent changes the saved rules; reload makes them the running ones."
+  ],
+  "cause": "The port was opened in a firewall zone that no network card was in",
+  "solution": [
+    "sudo firewall-cmd --permanent --zone=public --add-port={port}/tcp",
+    "sudo firewall-cmd --reload"
+  ]
+}

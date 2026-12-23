@@ -15,8 +15,8 @@ public class OperatingSystemTests
     {
         var library = new ExerciseLibrary();
         Assert.All(library.All.Concat(library.Projects), e => Assert.Equal("linux", e.Os));
-        Assert.All(LessonLibrary.All.Where(l => !l.Id.StartsWith("windows-", StringComparison.Ordinal) || l.Id == "windows-signins"), l => Assert.Equal("linux", l.Os));
-        Assert.All(QuestionBank.All.Where(q => !q.Id.StartsWith("bank.win-", StringComparison.Ordinal)), q => Assert.Equal("linux", q.Os));
+        Assert.All(LessonLibrary.All.Where(l => !l.Id.StartsWith("rocky-", StringComparison.Ordinal) && (!l.Id.StartsWith("windows-", StringComparison.Ordinal) || l.Id == "windows-signins")), l => Assert.Equal("linux", l.Os));
+        Assert.All(QuestionBank.All.Where(q => !q.Id.StartsWith("bank.win-", StringComparison.Ordinal) && !q.Id.StartsWith("bank.rocky-", StringComparison.Ordinal)), q => Assert.Equal("linux", q.Os));
     }
 
     [Fact]

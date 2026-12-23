@@ -1,0 +1,90 @@
+{
+  "id": "rocky-team-site",
+  "os": "rocky",
+  "version": 1,
+  "title": "The new team site is forbidden",
+  "category": "SELinux",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic Linux commands",
+    "sudo"
+  ],
+  "skills": [
+    "selinux",
+    "web-server"
+  ],
+  "ticket": "We added a team site under /srv/veyra-site, published at http://{host}/site/. It answers 403 Forbidden. It has to stay in /srv and keep working after the system is relabelled.",
+  "variables": {
+    "host": [
+      "localhost",
+      "127.0.0.1"
+    ]
+  },
+  "operations": [
+    {
+      "op": "rocky_site_outside_var_www"
+    }
+  ],
+  "checks": [
+    {
+      "id": "page",
+      "type": "rocky_page",
+      "label": "The team site is served",
+      "args": {
+        "port": "80",
+        "url": "/site/index.html"
+      }
+    },
+    {
+      "id": "labels",
+      "type": "rocky_labels_permanent",
+      "label": "A relabel of the filesystem would not break it again",
+      "args": {
+        "path": "/srv/veyra-site"
+      }
+    },
+    {
+      "id": "closed",
+      "type": "rocky_not_world_writable",
+      "label": "Nobody else gained the right to write the site",
+      "args": {
+        "path": "/srv/veyra-site"
+      },
+      "collateral": true
+    },
+    {
+      "id": "selinux",
+      "type": "rocky_selinux_enforcing",
+      "label": "SELinux is still enforcing, for the web server too",
+      "collateral": true
+    },
+    {
+      "id": "running",
+      "type": "rocky_httpd_running",
+      "label": "The web server is running and starts at boot",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Give a new folder a permanent SELinux label",
+    "Know why chcon alone does not last"
+  ],
+  "hints": [
+    "File permissions and the Apache settings both allow it. What does SELinux think these files are?",
+    "ls -dZ /srv/veyra-site /var/www/html shows the difference.",
+    "Tell the policy what this folder is for (semanage fcontext), then apply it (restorecon).",
+    "sudo semanage fcontext -a -t httpd_sys_content_t \"/srv/veyra-site(/.*)?\" && sudo restorecon -Rv /srv/veyra-site"
+  ],
+  "rootCause": "Files under /srv have a general label that the web server is not allowed to read.",
+  "takeaways": [
+    "semanage fcontext records the rule, restorecon applies it.",
+    "chcon changes a label now, and the next relabel undoes it."
+  ],
+  "cause": "The files of a site outside /var/www had a label the web server may not read",
+  "solution": [
+    "sudo semanage fcontext -a -t httpd_sys_content_t \"/srv/veyra-site(/.*)?\"",
+    "sudo restorecon -Rv /srv/veyra-site"
+  ]
+}

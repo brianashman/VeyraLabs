@@ -1,0 +1,101 @@
+{
+  "id": "rocky-volume-full",
+  "os": "rocky",
+  "version": 1,
+  "title": "The reports volume is full",
+  "category": "Storage",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic Linux commands",
+    "sudo"
+  ],
+  "skills": [
+    "lvm",
+    "disk-space"
+  ],
+  "ticket": "/srv/reports has no room for the next report. Nothing on it may be deleted. Make its volume at least {size} MB.",
+  "variables": {
+    "size": [
+      "600",
+      "700",
+      "800"
+    ]
+  },
+  "operations": [
+    {
+      "op": "rocky_reports_volume",
+      "args": {
+        "mounted": "true",
+        "size": "320"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "type": "rocky_volume_size",
+      "label": "The reports volume and its filesystem are at least {size} MB",
+      "args": {
+        "atLeast": "{size}"
+      }
+    },
+    {
+      "id": "volume",
+      "type": "rocky_volume_mounted",
+      "label": "It is still the reports logical volume",
+      "collateral": true
+    },
+    {
+      "id": "boot",
+      "type": "rocky_volume_at_boot",
+      "label": "It is still mounted at boot",
+      "collateral": true
+    },
+    {
+      "id": "data",
+      "type": "rocky_reports_intact",
+      "label": "Nothing that was on the volume has been deleted",
+      "collateral": true,
+      "args": {
+        "archive": "true"
+      }
+    },
+    {
+      "id": "selinux",
+      "type": "rocky_selinux_enforcing",
+      "label": "SELinux is still enforcing, for the web server too",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "See the layers: volume group, logical volume, filesystem",
+    "Grow a volume and its XFS filesystem while in use"
+  ],
+  "hints": [
+    "df -h /srv/reports shows the filesystem. sudo lvs and sudo vgs show what is underneath.",
+    "The volume group still has free space.",
+    "The logical volume and the filesystem grow separately. XFS grows while mounted, and cannot shrink.",
+    "sudo lvextend -r -L 900M /dev/veyradata/reports"
+  ],
+  "rootCause": "The logical volume was much smaller than the volume group, so the filesystem filled while space sat unused.",
+  "takeaways": [
+    "lvextend -r grows the volume and the filesystem in one step.",
+    "xfs_growfs grows XFS; XFS cannot be shrunk."
+  ],
+  "cause": "The logical volume was too small although its volume group had free space",
+  "solution": [
+    "sudo lvextend -r -L 900M /dev/veyradata/reports"
+  ],
+  "approaches": [
+    {
+      "how": "Two steps: lvextend, then xfs_growfs /srv/reports",
+      "when": "When you want to see each layer change, or the tool has no -r.",
+      "solution": [
+        "sudo lvextend -L 900M /dev/veyradata/reports",
+        "sudo xfs_growfs /srv/reports"
+      ]
+    }
+  ]
+}

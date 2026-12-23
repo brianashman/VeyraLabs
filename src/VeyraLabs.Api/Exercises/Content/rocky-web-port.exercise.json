@@ -1,0 +1,92 @@
+{
+  "id": "rocky-web-port",
+  "os": "rocky",
+  "version": 1,
+  "title": "The web server will not start on its new port",
+  "category": "SELinux",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic Linux commands",
+    "sudo"
+  ],
+  "skills": [
+    "selinux",
+    "systemd"
+  ],
+  "ticket": "We moved the website from port 80 to port {port}. Since then the web server does not start. Get it serving http://localhost:{port}/status.html, from this server and from others.",
+  "variables": {
+    "port": [
+      "7080",
+      "8404",
+      "8282",
+      "10090"
+    ]
+  },
+  "operations": [
+    {
+      "op": "rocky_web_on_new_port",
+      "args": {
+        "port": "{port}"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "page",
+      "type": "rocky_page",
+      "label": "The site answers on port {port}",
+      "args": {
+        "port": "{port}",
+        "url": "/status.html"
+      }
+    },
+    {
+      "id": "open",
+      "type": "rocky_port_open",
+      "label": "The firewall lets {port} in, now and after a reboot",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "selinux",
+      "type": "rocky_selinux_enforcing",
+      "label": "SELinux is still enforcing, for the web server too",
+      "collateral": true
+    },
+    {
+      "id": "running",
+      "type": "rocky_httpd_running",
+      "label": "The web server is running and starts at boot",
+      "collateral": true
+    },
+    {
+      "id": "firewall",
+      "type": "rocky_firewall_guards",
+      "label": "The firewall is still on and has not been opened wide",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Read why a service failed to start",
+    "Label a port for a service"
+  ],
+  "hints": [
+    "systemctl status httpd and journalctl -u httpd say what failed.",
+    "\"Permission denied: could not bind\" as root points at SELinux, which keeps a list of ports each service may use.",
+    "sudo semanage port -l | grep http_port_t shows the list.",
+    "sudo semanage port -a -t http_port_t -p tcp {port} && sudo systemctl restart httpd"
+  ],
+  "rootCause": "SELinux lets the web server listen only on ports labelled for it, and the new port was not one.",
+  "takeaways": [
+    "Moving a service to another port is a change to SELinux as well as to the service and the firewall.",
+    "semanage port -l lists which ports each service may use."
+  ],
+  "cause": "SELinux did not allow the web server to listen on the new port",
+  "solution": [
+    "sudo semanage port -a -t http_port_t -p tcp {port}",
+    "sudo systemctl restart httpd"
+  ]
+}

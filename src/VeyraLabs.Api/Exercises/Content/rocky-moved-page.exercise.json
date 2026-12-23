@@ -1,0 +1,80 @@
+{
+  "id": "rocky-moved-page",
+  "os": "rocky",
+  "version": 1,
+  "title": "One page is forbidden, the rest of the site works",
+  "category": "SELinux",
+  "difficulty": 1,
+  "estimatedMinutes": 10,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic Linux commands",
+    "sudo"
+  ],
+  "skills": [
+    "selinux",
+    "log-analysis"
+  ],
+  "ticket": "I wrote {page} in my home folder and moved it into the website. Everyone gets 403 Forbidden, although the file is readable by all.",
+  "variables": {
+    "page": [
+      "status.html"
+    ]
+  },
+  "operations": [
+    {
+      "op": "rocky_page_moved_from_home"
+    }
+  ],
+  "checks": [
+    {
+      "id": "page",
+      "type": "rocky_page",
+      "label": "The page is served",
+      "args": {
+        "port": "80",
+        "url": "/status.html"
+      }
+    },
+    {
+      "id": "labels",
+      "type": "rocky_labels_permanent",
+      "label": "A relabel of the filesystem would not break it again",
+      "args": {
+        "path": "/var/www/html"
+      }
+    },
+    {
+      "id": "selinux",
+      "type": "rocky_selinux_enforcing",
+      "label": "SELinux is still enforcing, for the web server too",
+      "collateral": true
+    },
+    {
+      "id": "running",
+      "type": "rocky_httpd_running",
+      "label": "The web server is running and starts at boot",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Read the SELinux label of a file",
+    "Put the expected label back"
+  ],
+  "hints": [
+    "The permissions are fine, so something else is refusing. Compare this file with what else is in /var/www/html.",
+    "ls -Z shows a label next to each file. sudo ausearch -m avc -ts recent shows what SELinux refused.",
+    "mv keeps the label a file already had. A file made in the web folder would have been given the right one.",
+    "sudo restorecon -v /var/www/html/status.html"
+  ],
+  "rootCause": "The file was moved from a home folder, so it kept the home folder label. SELinux does not let the web server read files with that label.",
+  "takeaways": [
+    "cp gives a new file the label of where it lands; mv keeps the old one.",
+    "restorecon sets the label the policy expects for a path.",
+    "403 with correct permissions is often a label."
+  ],
+  "cause": "A file moved from a home folder kept a label the web server may not read",
+  "solution": [
+    "sudo restorecon -Rv /var/www/html"
+  ]
+}

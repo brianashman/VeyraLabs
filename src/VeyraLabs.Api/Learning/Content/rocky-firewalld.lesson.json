@@ -1,0 +1,83 @@
+{
+  "id": "rocky-firewalld",
+  "os": "rocky",
+  "order": 202,
+  "title": "firewalld: zones, running and saved rules",
+  "skill": "firewalld",
+  "difficulty": 1,
+  "minutes": 8,
+  "summary": "Why a port that was opened can still be closed.",
+  "after": [],
+  "parts": [
+    {
+      "title": "Zones",
+      "text": [
+        "firewalld sorts traffic into **zones**, each with its own rules. A network card belongs to one zone, and only that zone's rules apply to what arrives on it. Cards nobody assigned are in the **default zone**, normally `public`."
+      ],
+      "walk": [
+        {
+          "command": "sudo firewall-cmd --get-default-zone",
+          "output": "public",
+          "note": "Where unassigned cards go."
+        },
+        {
+          "command": "sudo firewall-cmd --zone=public --list-services",
+          "output": "cockpit dhcpv6-client ssh",
+          "note": "Named services this zone lets in. A service stands for its ports."
+        }
+      ]
+    },
+    {
+      "title": "Running and saved",
+      "text": [
+        "A change without `--permanent` affects the running firewall and is gone after a reload or reboot. With `--permanent` it is only saved, and starts to apply after `--reload`.",
+        "To do both: add it with `--permanent`, then reload."
+      ],
+      "walk": [
+        {
+          "command": "sudo firewall-cmd --permanent --add-port=7080/tcp",
+          "output": "success",
+          "note": "Saved, not yet running."
+        },
+        {
+          "command": "sudo firewall-cmd --reload",
+          "output": "success",
+          "note": "Now running as well."
+        },
+        {
+          "command": "sudo firewall-cmd --list-ports",
+          "output": "7080/tcp",
+          "note": "What the default zone has open by number."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "zone",
+      "prompt": "A port is open in the internal zone, and the card is in public. Can others connect?",
+      "answer": "No",
+      "wrong": [
+        "Yes",
+        "Only until a reload",
+        "Only over IPv6"
+      ],
+      "why": "Only the zone of the card applies."
+    },
+    {
+      "id": "perm",
+      "prompt": "What happens to a rule added without --permanent?",
+      "answer": "It is lost at the next reload or reboot",
+      "wrong": [
+        "It is saved automatically",
+        "It applies only after a reload",
+        "It applies to every zone"
+      ],
+      "why": "It only changes the running firewall."
+    }
+  ],
+  "practice": [
+    "rocky-zone",
+    "rocky-web-port"
+  ]
+}

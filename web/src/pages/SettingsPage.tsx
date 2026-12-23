@@ -12,7 +12,9 @@ import { SettingsTabs } from '../components/settings'
 import { usePrefs } from '../lib/prefs'
 
 export default function SettingsPage() {
-  const windows = usePrefs().prefs.system === 'windows'
+  const { system: os } = usePrefs().prefs
+  const windows = os === 'windows'
+  const rocky = os === 'rocky'
   const system = useApi<SystemStatus>('/api/system')
   const labs = useApi<Lab[]>('/api/labs')
   const [form, setForm] = useState({ vmxPath: '', name: '', host: '', port: 22, user: 'veyralab' })
@@ -64,7 +66,7 @@ export default function SettingsPage() {
 
         <Section id="labs" title="Real lab VMs" aside={labs.data && `${labs.data.length} registered`}>
           <p className="max-w-[68ch]">
-            VMware Workstation with a {windows ? 'Windows Server guest' : 'Linux guest (any distribution that uses systemd)'} on a <b>Host-only</b><Hint about="Host-only">A VMware network that only this computer and the VM share. The VM cannot reach the internet or your home network.</Hint> network adapter. Use a VM you can afford to reset.
+            VMware Workstation with a {windows ? 'Windows Server guest' : rocky ? 'Rocky Linux guest (AlmaLinux and RHEL work too)' : 'Linux guest (any distribution that uses systemd)'} on a <b>Host-only</b><Hint about="Host-only">A VMware network that only this computer and the VM share. The VM cannot reach the internet or your home network.</Hint> network adapter. Use a VM you can afford to reset.
           </p>
           <ul className="note mt-3 list-disc space-y-1 pl-8 text-sm [--note:var(--warn)]" aria-label="Security notes">
             <li>Use a disposable VM with no personal files or reused passwords. Its lab user is {windows ? 'an administrator' : 'able to run anything as root without a password'}.</li>
@@ -205,7 +207,7 @@ export default function SettingsPage() {
           )}
         </Section>
 
-        {!windows && <AutoVmSection onCreated={labs.reload} />}
+        {!windows && !rocky && <AutoVmSection onCreated={labs.reload} />}
 
       <Modal open={!!snapshotFor} onClose={() => setSnapshotFor(undefined)} title={`Snapshot ${snapshotFor?.name}?`}
         description={`Veyra Labs will shut the VM down, save it as "${status.snapshotName}", and start it again. This takes a minute or two. Restores return to exactly this point.`}>
