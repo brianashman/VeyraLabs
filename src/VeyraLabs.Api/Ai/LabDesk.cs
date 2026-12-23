@@ -181,7 +181,8 @@ public sealed class LabDesk(AiClient ai, Store store, ExerciseLibrary library, S
                 var quick = settings with { MaxTokens = 800, TimeoutSeconds = Math.Min(settings.TimeoutSeconds, WriteSeconds) };
                 var draft = await studio.WriteTicketAsync(quick, reader, faults, text, false, cancel);
                 (title, story) = (draft.Title, draft.Story);
-                ticketBy = reader;
+                // The app's own wording stands in when the model's could not be used, and is not passed off as the model's.
+                if (!draft.Plain) ticketBy = reader;
             }
             else
             {

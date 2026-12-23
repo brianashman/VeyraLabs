@@ -204,7 +204,7 @@ function Understood({ reading }: { reading: AskReading }) {
 
 /** What is being done now, and what is done. A step the app skips is never ticked. */
 function Progress({ steps }: { steps: AskEvent[] }) {
-  const current = steps.at(-1)
+  const current = steps.at(-1) ?? { step: 'read', message: 'Reading your request' }
   return (
     <Section title="Building" aside="Usually under a minute.">
       <ol className="space-y-2" aria-live="polite">
@@ -217,7 +217,7 @@ function Progress({ steps }: { steps: AskEvent[] }) {
               <span className="grid w-5 place-items-center">
                 {now ? <Working /> : passed ? <Check size={16} strokeWidth={3} className="text-good" aria-label="Done" /> : <span aria-hidden className="h-1.5 w-1.5 border border-rule" />}
               </span>
-              {now ? current!.message : stage.label}
+              {now ? current.message : stage.label}
             </li>
           )
         })}

@@ -131,6 +131,12 @@ public sealed class LabDeskTests : IDisposable
         Assert.Equal(lab.Ticket, attempt.Ticket);
     }
 
+    [Theory]
+    [InlineData("The customer export is missing.", "customers")]
+    [InlineData("Nobody can find the invoice export.", "invoices")]
+    public void The_ticket_and_the_lab_name_the_same_data(string story, string data) =>
+        Assert.Equal(data, FaultCatalog.Subject(FaultCatalog.Choose([FaultCatalog.TimerOff]), "A title", story));
+
     [Fact]
     public async Task With_no_model_loaded_it_says_so_and_picks_only_when_told_to()
     {

@@ -80,6 +80,11 @@ Checks (`type`): `service_active`, `service_enabled`, `http_health` (port), `ser
 `handbook_private`. A check that only guards against a
 side effect gets `"collateral": true`.
 
+## Ask for a lab
+
+A new problem can be asked for straight away: its subjects come from the words in its id and from its skills
+(`Ai/LabPicker.cs`). A test fails if it ends up with none. For a new composable fault, add it to `FaultTopics` there.
+
 ## Traps
 
 - The simulator knows a limited set of commands (`sed` takes `s/a/b/` and `/a/d`). It cannot tell you how Linux really

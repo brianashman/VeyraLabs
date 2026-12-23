@@ -38,7 +38,7 @@ public static partial class FaultCatalog
             2, "Users and groups", ["users-groups", "linux-permissions"],
             "Close a shared folder to everyone outside its group", "", "The last digit of a folder's mode is what everyone else may do.",
             "sudo chmod 2770 /srv/reports", "The shared folder had mode 2777, so every account on the server could enter it and add or remove files.",
-            ["chmod", "777", "mode", "permission", "everyone"], "The last digit of a mode applies to every account that is neither the owner nor in the group.", Share),
+            ["chmod", "777", "mode", "permission"], "The last digit of a mode applies to every account that is neither the owner nor in the group.", Share),
         new(ReportLocked, "The report is read only", "the team can open the report but nobody in it can save changes",
             1, "Users and groups", ["linux-permissions"],
             "Tell a file's permissions from its folder's", "", "The folder may be fine. Look at the report itself with ls -l.",
@@ -80,7 +80,9 @@ public static partial class FaultCatalog
 
     private static string Pick(string story, string title, string[] options)
     {
-        if (options.FirstOrDefault(o => story.Contains(o, StringComparison.OrdinalIgnoreCase)) is { } named) return named;
+        // A writer may say "the customer export" for the customers data set.
+        if (options.FirstOrDefault(o => story.Contains(o, StringComparison.OrdinalIgnoreCase)
+                || story.Contains(o.TrimEnd('s') + " export", StringComparison.OrdinalIgnoreCase)) is { } named) return named;
         // Stable across restarts, so a draft keeps its details.
         var sum = 0;
         foreach (var c in title + story) sum = unchecked(sum * 31 + c);

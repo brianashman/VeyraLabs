@@ -43,11 +43,11 @@ public static class LabPicker
     private static readonly (string Word, string Topic)[] FromId =
     [
         ("inventory", "services"), ("service", "services"), ("process", "performance"), ("process", "services"),
-        ("account", "accounts"), ("password", "accounts"), ("share", "shared-folder"), ("folder", "shared-folder"), ("sudo", "sudo"),
-        ("backup", "jobs"), ("report", "jobs"), ("task", "jobs"), ("maintenance", "jobs"), ("disk", "disk"), ("volume", "disk"), ("inodes", "disk"),
+        ("account", "accounts"), ("password", "accounts"), ("share", "shared-folder"), ("entry", "shared-folder"), ("sudo", "sudo"),
+        ("backup", "jobs"), ("silent", "jobs"), ("task", "jobs"), ("maintenance", "jobs"), ("disk", "disk"), ("volume", "disk"), ("inodes", "disk"),
         ("firewall", "firewall"), ("zone", "firewall"), ("dns", "network"), ("database", "network"), ("hosts", "network"),
         ("address", "network"), ("port", "network"), ("remoting", "network"), ("web", "web"), ("proxy", "web"), ("page", "web"),
-        ("site", "web"), ("upload", "web"), ("repo", "packages"), ("boot", "boot"), ("rival", "boot"),
+        ("site", "web"), ("upload", "web"), ("repo", "packages"), ("boot", "boot"), ("reboot", "boot"), ("rival", "boot"),
         ("exposed", "security"), ("open", "security"), ("audit", "security"), ("everything", "security"),
     ];
 
@@ -117,7 +117,12 @@ public static class LabPicker
         pool = pool.Where(c => c.System == system).ToArray();
 
         // "Several things wrong" is only met by a lab with several faults, or by a hard problem.
-        if (wish.Several && pool.Where(c => c.Faults.Length > 1 || c.Problem is { Difficulty: >= 3 }).ToArray() is { Length: > 0 } many) pool = many;
+        if (wish.Several && pool.Where(c => c.Faults.Length > 1 || c.Problem is { Difficulty: >= 3 }).ToArray() is { Length: > 0 } many)
+        {
+            pool = many;
+            // A messy day is hard, not the hardest there is, unless that was asked for.
+            if (wish.Difficulty == 0 && pool.Where(c => c.Difficulty == 3).ToArray() is { Length: > 0 } hard) pool = hard;
+        }
 
         if (wish.Difficulty > 0)
         {
