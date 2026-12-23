@@ -337,3 +337,204 @@ e */15 in the minute field matches minutes 0, 15, 30 and 45.
 - systemd-analyze blame
 h It is a list subcommand of the service manager.
 e list-timers shows the next and last run of each timer.
+
+# processes
+
+= ps-tree-b 2
+? Which command shows processes as a tree, so you can see what started what?
++ ps -ef --forest
+- ps -p 1
+- jobs
+- uptime
+h You want to see parents and children, not only a list.
+e --forest draws each process under its parent. pstree does the same job.
+
+= pid-one-b 1
+? On a current Ubuntu server, which process has PID 1?
++ systemd
+- bash
+- sshd
+- cron
+h It starts the services and is the first thing the kernel runs.
+e systemd is the init system, so it is process 1 and the parent of the services it starts.
+
+= kill-hup-b 3
+? Which signal is traditionally sent to ask a daemon to read its configuration again?
++ SIGHUP
+- SIGKILL
+- SIGSTOP
+- SIGSEGV
+h Its name comes from a telephone line hanging up.
+e Many daemons reload on SIGHUP, but not all. Check the program's manual, or use systemctl reload where the unit supports it.
+
+= stop-signal-b 3
+? Which signal pauses a process and cannot be caught or ignored?
++ SIGSTOP
+- SIGTERM
+- SIGINT
+- SIGHUP
+h The process continues later with SIGCONT.
+e SIGSTOP and SIGKILL cannot be caught. Ctrl+Z sends SIGTSTP, which a program may handle.
+
+# networking
+
+= dig-short-b 2
+? Which command prints only the address a DNS server returns for web01.example.com?
++ dig +short web01.example.com
+- ping -c 1 web01.example.com
+- hostname -I web01.example.com
+- ip route get web01.example.com
+h Ask the DNS tool to leave out everything except the answer.
+e +short prints just the records. ping uses the system's lookup order, which may answer from /etc/hosts.
+
+= curl-fail-b 2
+? Which curl option makes it exit with an error when the server answers 404 or 500?
++ -f
+- -s
+- -L
+- -o
+h Without it, an error page still counts as a successful transfer.
+e -f (--fail) makes HTTP status codes of 400 and above fail the command, which matters in scripts and health checks.
+
+= curl-follow-b 1
+? Which curl option follows a redirect to the new address?
++ -L
+- -I
+- -k
+- -v
+h A 301 or 302 answer names another place to go.
+e -L (--location) repeats the request at the address in the Location header. -k skips certificate checking, which is a different thing.
+
+= ip-route-get-b 3
+? Which command shows which route and network card would be used to reach 10.20.0.5?
++ ip route get 10.20.0.5
+- ip addr show 10.20.0.5
+- ss -rn 10.20.0.5
+- ip link set 10.20.0.5
+h Ask the routing table about one destination.
+e ip route get prints the chosen gateway, device and source address for that destination.
+
+# storage
+
+= du-top-b 2
+? Which command lists the sizes of the folders directly under /var, largest last?
++ sudo du -h --max-depth=1 /var | sort -h
+- df -h /var
+- ls -lS /var
+- lsblk /var
+h One tool adds up folder contents, another orders human-readable sizes.
+e du adds up what is in each folder and sort -h orders values such as 20M and 1G correctly. ls shows only the size of a folder's own entry.
+
+= swap-show-b 2
+? Which command shows the swap areas that are in use?
++ swapon --show
+- lsblk -f /swap
+- free -d
+- mount --swap
+h The command that turns swap on can also list it.
+e swapon --show lists each swap file or partition with its size and use. free shows only the totals.
+
+= tar-list-b 2
+? Which command lists what is inside backup.tar.gz without unpacking it?
++ tar -tzf backup.tar.gz
+- tar -xzf backup.tar.gz
+- tar -czf backup.tar.gz
+- gzip -d backup.tar.gz
+h One letter stands for listing the table of contents.
+e t lists, x extracts and c creates. z handles gzip and f names the file.
+
+= tar-check-b 3
+? Before relying on a backup archive, which step proves the most?
++ Restoring it somewhere else and checking the files
+- Seeing that the file exists
+- Checking that its size is above zero
+- Reading the name of the archive
+h Only one of these uses the backup the way you would need it.
+e A restore test shows that the files can actually be recovered and are the ones you expected.
+
+# systemd
+
+= sc-isactive-b 2
+? In a script, which command succeeds only if the nginx service is running?
++ systemctl is-active --quiet nginx
+- systemctl status-all nginx
+- systemctl list-units nginx
+- systemctl cat nginx
+h You want an answer in the exit status, with no output to read.
+e is-active returns 0 when the unit is active, and --quiet suppresses the printed word.
+
+= sc-enabled-b 1
+? Which command tells you whether a service will start at boot?
++ systemctl is-enabled
+- systemctl is-active
+- systemctl reload
+- journalctl -b
+h Running now and starting at boot are two different questions.
+e is-enabled reports the boot setting. A service can be running now and still be disabled.
+
+# log-analysis
+
+= jc-boot-b 2
+? Which command shows the log messages from the boot before this one?
++ journalctl -b -1
+- journalctl -b 0
+- journalctl -k
+- journalctl -n 1
+h Boots are counted backwards from the current one.
+e -b -1 selects the previous boot. It needs the journal to be kept on disk. -b 0 is the current boot.
+
+= jc-since-b 1
+? Which command shows only the last hour of the journal?
++ journalctl --since "1 hour ago"
+- journalctl --lines=hour
+- journalctl -b 60
+- journalctl --until "1 hour ago"
+h Name the time the output should start from.
+e --since sets the start. --until would show everything before that moment instead.
+
+= grep-context-b 2
+? Which grep option shows three lines after each match?
++ -A 3
+- -B 3
+- -c 3
+- -v 3
+h Think of the words after and before.
+e -A prints lines after a match, -B before and -C both.
+
+= zgrep-b 3
+? How do you search a rotated log that was compressed to app.log.2.gz?
++ zgrep error app.log.2.gz
+- grep -z error app.log.2.gz
+- cat app.log.2.gz | grep error
+- tail -f app.log.2.gz
+h There is a version of the search tool that unpacks as it reads.
+e zgrep searches compressed files. cat would feed the compressed bytes to grep, which finds nothing useful.
+
+# authentication
+
+= ssh-copyid-b 1
+? Which command installs your public key on a server so you can sign in with it?
++ ssh-copy-id user@server
+- ssh-keygen user@server
+- scp ~/.ssh/id_ed25519 user@server:
+- ssh-add user@server
+h It copies the public half only.
+e ssh-copy-id appends the public key to the account's authorized_keys. Never copy the private key to a server.
+
+= sshd-test-b 3
+? Which command checks the SSH server's configuration for mistakes before you restart it?
++ sudo sshd -t
+- sudo ssh -t localhost
+- sudo systemctl status ssh
+- ssh-keygen -l
+h The server program has its own test mode.
+e sshd -t validates the configuration and keys. Keep your current session open while you restart, in case sign-in stops working.
+
+= chage-b 3
+? Which command shows when a user's password expires?
++ sudo chage -l sam
+- sudo passwd -l sam
+- id sam
+- groups sam
+h The tool is about the age of passwords.
+e chage -l lists the password and account expiry dates. passwd -l locks the password instead.
