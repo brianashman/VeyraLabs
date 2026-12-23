@@ -2,6 +2,8 @@
 
 ## 0.4.0 (not released)
 
+- Ask the people behind a ticket: whoever uses the server, and their manager. Their answers are written with the
+  problem. With an AI model you can ask in your own words; the model only picks which answer you meant.
 - Rooms, under Learn: one topic at a time, with its lessons, a problem for each and questions to finish. The room on
   what you have been getting wrong is put first.
 - 20 more lessons, on the shell, processes, files, security and Windows Server, with more questions to go with them.

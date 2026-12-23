@@ -13,6 +13,7 @@ import { Fold, Hint } from '../components/disclosure'
 import { ExplanationReview, TutorChat } from '../components/Debrief'
 import ProjectBrief from '../components/ProjectBrief'
 import NextStepAfter from '../components/NextStep'
+import TicketPeople from '../components/TicketPeople'
 import RelatedLessons from '../components/RelatedLessons'
 import Walkthrough, { WalkNext } from '../components/Walkthrough'
 import ConfirmButton from '../components/ConfirmButton'
@@ -106,6 +107,7 @@ export default function AttemptPage() {
           <p className="reading">{attempt.ticket}</p>
         </div>
         {project && <ProjectBrief key={attempt.id} attempt={attempt} checkable={active} />}
+        {active && !project && <TicketPeople key={attempt.id} attempt={attempt.id} />}
 
         {attempt.debrief && card && (
           <div ref={graded ? reveal : undefined} className="fade-in">

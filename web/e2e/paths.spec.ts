@@ -80,3 +80,16 @@ test('settings: a chosen theme survives a reload', async ({ page }) => {
   await page.reload()
   await expect(page.getByRole('group', { name: 'Text size' }).first().getByRole('radio', { name: 'Large', exact: true })).toBeChecked()
 })
+
+test('the people behind a ticket can be asked, by button and in words', async ({ page }) => {
+  await page.goto('/problems?start=backup-not-running')
+  await page.getByRole('button', { name: 'Start exercise' }).click()
+  await page.waitForURL(/\/attempts\//)
+  await page.getByText('Ask the people behind the ticket').click()
+  await page.getByRole('button', { name: 'How urgent is it?' }).click()
+  await expect(page.getByText(/Today, please/)).toBeVisible()
+  await page.getByRole('textbox', { name: 'Ask Tomas Berg' }).fill('Did you change anything on it?')
+  await page.getByRole('textbox', { name: 'Ask Tomas Berg' }).press('Enter')
+  await expect(page.getByText(/changed anything on the server myself/)).toBeVisible()
+  await page.screenshot({ path: '.e2e/people.png' })
+})

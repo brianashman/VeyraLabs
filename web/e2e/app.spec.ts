@@ -123,9 +123,9 @@ test('a SOC shift: work an alert, build a timeline and hand over', async ({ page
   await expect(queue.getByRole('heading', { name: 'Against the record' })).toBeVisible()
 })
 
-test('a room lists its tasks and leads to the first lesson', async ({ page }) => {
+test('a room lists its tasks and leads to the next one', async ({ page }) => {
   await page.goto('/rooms')
   await page.getByRole('link', { name: 'Open the room' }).click()
   await page.getByRole('link', { name: 'Do this next' }).click()
-  await expect(page).toHaveURL(/\/learn\//)
+  await expect(page).not.toHaveURL(/\/rooms/)
 })

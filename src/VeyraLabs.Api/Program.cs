@@ -37,6 +37,8 @@ builder.Services.AddSingleton(p => new VmwareLabs(p.GetRequiredService<IVmrun>()
     p.GetRequiredService<Store>(), HostOnlyNetwork.Contains));
 builder.Services.AddSingleton<AttemptService>();
 builder.Services.AddSingleton<Walkthroughs>();
+builder.Services.AddSingleton<People>();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, PeopleJson.Default));
 builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<AiClient>();
 builder.Services.AddSingleton<Tutor>();
@@ -317,6 +319,8 @@ api.MapGet("/ai/status", async (Store store, AiClient ai, CancellationToken canc
     catch (LabException e) { return new AiStatus(false, e.Message); }
 });
 api.MapPost("/attempts/{id}/review", (string id, Tutor tutor, CancellationToken cancel) => tutor.ReviewAsync(id, cancel));
+api.MapGet("/attempts/{id}/people", (string id, People people) => people.List(id));
+api.MapPost("/attempts/{id}/people", (string id, AskPerson r, People people, CancellationToken cancel) => people.AskAsync(id, r, cancel));
 api.MapGet("/attempts/{id}/walk", (string id, Walkthroughs walks) => walks.Get(id));
 api.MapPost("/attempts/{id}/walk", (string id, Walkthroughs walks) => walks.Start(id));
 api.MapPost("/attempts/{id}/walk/run", (string id, WalkRequest r, Walkthroughs walks, CancellationToken cancel) => walks.RunAsync(id, r.Step, cancel));
