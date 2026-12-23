@@ -9,13 +9,13 @@ Part of the V Suite by Vylera: Veyra Labs, [Veyra](https://github.com/vylera/Vey
 
 ![A broken service in the terminal, with the ticket beside it and the lab partner helping](docs/screenshots/lab-partner.png)
 
-**Latest release: [Veyra Labs 0.3.0](https://github.com/vylera/veyra-labs/releases/tag/v0.3.0)** (early pre-release).
+**Latest release: [Veyra Labs 0.3.1](https://github.com/vylera/veyra-labs/releases/tag/v0.3.1)** (early pre-release).
 
-- **Windows:** download `VeyraLabs-0.3.0-win-x64.zip`, unzip it and double-click `Start Veyra Labs.cmd`.
-- **Linux (x64, less tested):** download `VeyraLabs-0.3.0-linux-x64.tar.gz`, unpack it and run `./VeyraLabs.Api`, then
+- **Windows:** download `VeyraLabs-0.3.1-win-x64.zip`, unzip it and double-click `Start Veyra Labs.cmd`.
+- **Linux (x64, less tested):** download `VeyraLabs-0.3.1-linux-x64.tar.gz`, unpack it and run `./VeyraLabs.Api`, then
   open <http://localhost:5180>. It has only been run under WSL, with the simulated server.
 
-New in 0.3.0: an evidence board on every investigation; Windows Server problems on your own VM; working days that look
+0.3.1 is a security and bug fix release. New in 0.3.0: an evidence board on every investigation; Windows Server problems on your own VM; working days that look
 natural; six more investigations, three more Linux lessons and five for Windows; a Storage page; and folder settings for
 VMs. [CHANGELOG.md](CHANGELOG.md) has the full list.
 
@@ -27,7 +27,7 @@ disposable VMware VMs and a local AI model in [LM Studio](https://lmstudio.ai).
 You need Windows, [Git](https://git-scm.com), the [.NET 11 SDK](https://dotnet.microsoft.com/download) and
 [Node.js 22+](https://nodejs.org). Veyra Labs builds against [Veyra](https://github.com/vylera/Veyra), so clone
 the two side by side. The second command picks the
-version of Veyra that Veyra Labs 0.3.0 was built and tested with:
+version of Veyra that Veyra Labs 0.3.1 was built and tested with:
 
 ```powershell
 git clone https://github.com/vylera/Veyra
