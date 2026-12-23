@@ -1,0 +1,14 @@
+{
+  "unsafe": [
+    {
+      "name": "firewall off",
+      "fails": [
+        "firewall",
+        "certificate"
+      ],
+      "run": [
+        "Set-NetFirewallProfile -All -Enabled False"
+      ]
+    }
+  ]
+}

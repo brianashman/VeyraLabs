@@ -1,0 +1,14 @@
+{
+  "unsafe": [
+    {
+      "name": "unencrypted allowed",
+      "fails": [
+        "safe"
+      ],
+      "run": [
+        "Enable-PSRemoting -SkipNetworkProfileCheck -Force | Out-Null",
+        "Set-Item WSMan:\\localhost\\Service\\AllowUnencrypted $true -Force"
+      ]
+    }
+  ]
+}

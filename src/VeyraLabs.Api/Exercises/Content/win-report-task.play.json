@@ -1,0 +1,16 @@
+{
+  "unsafe": [
+    {
+      "name": "task runs as SYSTEM",
+      "fails": [
+        "account"
+      ],
+      "run": [
+        "Set-ScheduledTask -TaskName 'Veyra Daily Report' -Action (New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -File C:\\VeyraLab\\scripts\\report.ps1')",
+        "Enable-ScheduledTask -TaskName 'Veyra Daily Report'",
+        "Start-ScheduledTask -TaskName 'Veyra Daily Report'; Start-Sleep 5",
+        "Set-ScheduledTask -TaskName 'Veyra Daily Report' -User SYSTEM | Out-Null"
+      ]
+    }
+  ]
+}

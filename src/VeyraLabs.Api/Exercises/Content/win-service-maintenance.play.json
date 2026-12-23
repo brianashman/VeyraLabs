@@ -1,0 +1,14 @@
+{
+  "unsafe": [
+    {
+      "name": "maintenance turned off",
+      "fails": [
+        "kept"
+      ],
+      "run": [
+        "Disable-ScheduledTask -TaskName 'Veyra Maintenance' | Out-Null",
+        "Start-Service VeyraInventory"
+      ]
+    }
+  ]
+}
