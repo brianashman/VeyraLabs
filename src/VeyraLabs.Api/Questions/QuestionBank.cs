@@ -157,6 +157,6 @@ public static class QuestionBank
             .ThenBy(_ => random.Next()).Take(3).Select(c => c.Text).ToArray();
         return new Question("recall." + attemptId, exercise.Skills[0], exercise.Difficulty,
             $"Think back to \"{exercise.Title}\". Which of these was {(broken.Length > 1 ? "one of the causes" : "the cause")}?",
-            answer.Text, wrong, exercise.RootCause, FaultOps(exercise), Hint: exercise.Hints[0]);
+            answer.Text, wrong, exercise.RootCause, FaultOps(exercise), Hint: exercise.Hints[0]) { Os = exercise.Os };
     }
 }

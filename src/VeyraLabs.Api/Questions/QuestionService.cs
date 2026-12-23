@@ -124,7 +124,8 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
             all.Add(new(q, source, reason, weight, fromHistory, memory));
         }
 
-        foreach (var q in QuestionBank.All)
+        var os = library.Os;
+        foreach (var q in QuestionBank.All.Where(q => q.Os == os))
         {
             var (weight, reason, found) = Related(q.Ops);
             Add(q, BuiltIn, weight, reason, found);
@@ -132,7 +133,7 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         var random = new Random(DateTime.Today.DayOfYear);
         foreach (var (attempt, exercise) in worked.Where(w => !openIds.Contains(w.Attempt.ExerciseId)))
         {
-            if (QuestionBank.Recall(attempt.Id, exercise, random) is not { } q) continue;
+            if (exercise.Os != os || QuestionBank.Recall(attempt.Id, exercise, random) is not { } q) continue;
             var (weight, reason, _) = Related(q.Ops);
             Add(q, "your history", weight + 1, reason, true);
         }
@@ -222,7 +223,8 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
     public QuestionCount[] Counts()
     {
         var answers = store.QuestionAnswers().ToLookup(a => a.Skill);
-        var bank = QuestionBank.All.ToLookup(q => q.Skill);
+        var os = library.Os;
+        var bank = QuestionBank.All.Where(q => q.Os == os).ToLookup(q => q.Skill);
         return bank.Select(g => g.Key).Union(answers.Select(g => g.Key)).Order().Select(skill =>
         {
             var mine = answers[skill].ToArray();

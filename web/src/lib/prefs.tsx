@@ -41,6 +41,8 @@ export type Prefs = {
   socSkip: string
   /** Whether SOC pages offer help from the loaded model. */
   socAi: boolean
+  /** Which operating system the app is about. The server lists only its content. */
+  system: string
   version: number
 }
 
@@ -49,7 +51,7 @@ export const defaults: Prefs = {
   worksheetSide: 'left', worksheetWidth: 'standard', showTimer: true,
   terminalColours: 'theme', terminalFontSize: 13.5, terminalCursor: 'block', terminalBlink: true, terminalScrollback: 5000,
   reduceMotion: false, celebrations: true, pointer: 'lab', scrolling: 'smooth', scrollFeel: 'medium', backToTop: true,
-  socCompanies: 4, socMix: 'some', socHardest: 3, socAlerts: 0, socHints: true, socGuidance: true, socSkip: '', socAi: true, version: 2,
+  socCompanies: 4, socMix: 'some', socHardest: 3, socAlerts: 0, socHints: true, socGuidance: true, socSkip: '', socAi: true, system: 'linux', version: 2,
 }
 const Context = createContext<{ prefs: Prefs; theme: ThemeId; set: (patch: Partial<Prefs>) => void }>({ prefs: defaults, theme: 'dark', set: () => {} })
 

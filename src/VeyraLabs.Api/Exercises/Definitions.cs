@@ -3,6 +3,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
+using VeyraLabs.Api.Learning;
+
 namespace VeyraLabs.Api.Exercises;
 
 /// <summary>
@@ -94,13 +96,26 @@ public sealed partial class ExerciseLibrary
         }
     }
 
+    /// <summary>The system chosen in the app. Content of other systems stays, for history, but is not offered.</summary>
+    public Func<string> Chosen { get; set; } = () => OperatingSystems.Linux;
+
+    /// <summary>The chosen system, or Linux while the chosen one has nothing to show.</summary>
+    public string Os => Chosen() is var id && HasContent(id) ? id : OperatingSystems.Linux;
+
+    public bool HasContent(string os) => OperatingSystems.Find(os) is not null
+        && (_byId.Values.Any(d => d.Os == os && !_hidden.ContainsKey(d.Id)) || LessonLibrary.All.Any(l => l.Os == os));
+
     /// <summary>The problems on offer. Projects are listed apart.</summary>
     public IReadOnlyCollection<ExerciseDefinition> All => Listed(project: false);
 
     public IReadOnlyCollection<ExerciseDefinition> Projects => Listed(project: true);
 
-    private ExerciseDefinition[] Listed(bool project) => _byId.Values.Where(d => d.Project == project && !_hidden.ContainsKey(d.Id))
-        .OrderBy(d => d.Difficulty).ThenBy(d => d.Id).ToArray();
+    private ExerciseDefinition[] Listed(bool project)
+    {
+        var os = Os;
+        return _byId.Values.Where(d => d.Project == project && d.Os == os && !_hidden.ContainsKey(d.Id))
+            .OrderBy(d => d.Difficulty).ThenBy(d => d.Id).ToArray();
+    }
 
     public bool IsCustom(string id) => _custom.ContainsKey(id);
 

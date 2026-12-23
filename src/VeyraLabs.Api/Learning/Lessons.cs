@@ -57,6 +57,8 @@ public static class LessonLibrary
 
     public static Lesson? Find(string id) => All.FirstOrDefault(l => l.Id == id);
 
+    public static Lesson[] For(string os) => All.Where(l => l.Os == os).ToArray();
+
     private static Lesson[] Load()
     {
         var assembly = typeof(LessonLibrary).Assembly;
@@ -78,7 +80,7 @@ public sealed class LessonService(Store store, ExerciseLibrary library)
     public LessonList List()
     {
         var runs = store.LessonRuns().ToLookup(r => r.LessonId);
-        var lessons = LessonLibrary.All.Select(l => new LessonSummary(l.Id, l.Title, l.Skill, l.Difficulty, l.Minutes, l.Summary,
+        var lessons = LessonLibrary.For(library.Os).Select(l => new LessonSummary(l.Id, l.Title, l.Skill, l.Difficulty, l.Minutes, l.Summary,
             runs[l.Id].Any(r => r.Passed), runs[l.Id].Any(), l.Practice)).ToArray();
         return new(lessons, Next(lessons));
     }
@@ -124,10 +126,11 @@ public sealed class LessonService(Store store, ExerciseLibrary library)
             .ToArray();
         var checks = lesson.Checks.Select(c => new CheckQuestion(c.Id, c.Prompt,
             c.Wrong.Append(c.Answer).OrderBy(_ => Random.Shared.Next()).ToArray())).ToArray();
-        var index = Array.IndexOf(LessonLibrary.All, lesson);
+        var course = LessonLibrary.For(lesson.Os);
+        var index = Array.IndexOf(course, lesson);
         return new(lesson.Id, lesson.Title, lesson.Skill, lesson.Difficulty, lesson.Minutes, lesson.Summary, lesson.Parts, checks, practice,
             lesson.After.Select(a => new LessonLink(a, Get(a).Title)).ToArray(),
-            index + 1 < LessonLibrary.All.Length ? new(LessonLibrary.All[index + 1].Id, LessonLibrary.All[index + 1].Title) : null,
+            index + 1 < course.Length ? new(course[index + 1].Id, course[index + 1].Title) : null,
             store.LessonRuns().Any(r => r.LessonId == id && r.Passed), Scoring.LessonPoints);
     }
 

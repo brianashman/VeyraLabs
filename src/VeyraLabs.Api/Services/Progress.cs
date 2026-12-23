@@ -84,14 +84,15 @@ public static class Scoring
         var items = new Dictionary<string, Item>();
         foreach (var e in library.All.Concat(library.Projects)) items[e.Id] = new(e.Skills, e.Difficulty * PointsPerLevel);
         foreach (var k in InvestigationKind.All.Append(InvestigationKind.Shift)) items[k.ExerciseId] = new(k.Skills, k.Difficulty * PointsPerLevel);
-        foreach (var q in QuestionBank.All) items[q.Id] = new([q.Skill], 1);
-        foreach (var l in LessonLibrary.All) items["lesson." + l.Id] = new([l.Skill], LessonPoints);
+        var os = library.Os;
+        foreach (var q in QuestionBank.All.Where(q => q.Os == os)) items[q.Id] = new([q.Skill], 1);
+        foreach (var l in LessonLibrary.For(os)) items["lesson." + l.Id] = new([l.Skill], LessonPoints);
         return items;
     }
 
     public static ContentTotals Totals(ExerciseLibrary library) =>
-        new(library.All.Count, library.Projects.Count, InvestigationKind.All.Length, QuestionBank.All.Length,
-            Content(library).Values.Sum(i => i.Points), LessonLibrary.All.Length);
+        new(library.All.Count, library.Projects.Count, InvestigationKind.All.Length, QuestionBank.All.Count(q => q.Os == library.Os),
+            Content(library).Values.Sum(i => i.Points), LessonLibrary.For(library.Os).Length);
 
     /// <summary>Points as a score out of 100, to one decimal and rounded down, so 100 is only ever everything.</summary>
     private static double OutOf(double points, int total) => Math.Floor(1000 * points / total + 1e-9) / 10;
@@ -101,7 +102,7 @@ public static class Scoring
         IEnumerable<LessonRun>? lessons = null) => Replay(attempts, library, answers, lessons).Overall;
 
     // A model's rewording of a bank question keeps its skill and answer, so it earns what the original would, once.
-    private static readonly Dictionary<(string, string), string> Originals = QuestionBank.All.ToDictionary(q => (q.Skill, q.Answer), q => q.Id);
+    private static readonly Dictionary<(string, string), string> Originals = QuestionBank.All.DistinctBy(q => (q.Skill, q.Answer)).ToDictionary(q => (q.Skill, q.Answer), q => q.Id);
 
     /// <summary>What each submitted attempt did to the skill estimates, keyed by attempt id.</summary>
     public static Dictionary<string, SkillChange[]> SkillChanges(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library,

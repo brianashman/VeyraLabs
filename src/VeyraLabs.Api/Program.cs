@@ -72,6 +72,8 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResol
 
 var app = builder.Build();
 app.Services.GetRequiredService<Studio>().LoadSaved(app.Logger);
+var settings = app.Services.GetRequiredService<Store>();
+app.Services.GetRequiredService<ExerciseLibrary>().Chosen = () => settings.ChosenSystem();
 app.Services.GetRequiredService<AttemptService>().CloseOrphans();
 
 // The app drives terminals and VMs, so only this computer's own pages may call it.
@@ -123,6 +125,8 @@ app.UseStaticFiles();
 var api = app.MapGroup("/api");
 
 api.MapGet("/dashboard", (Store store, ExerciseLibrary library) => Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers(), store.LessonRuns()));
+api.MapGet("/systems", (ExerciseLibrary library) => new SystemChoice(library.Os,
+    new[] { OperatingSystems.Linux, "windows" }.Where(library.HasContent).ToArray()));
 api.MapGet("/exercises", (AttemptService attempts) => attempts.Exercises());
 api.MapGet("/projects", (AttemptService attempts) => attempts.Projects());
 api.MapPost("/projects/write", (ProjectRequest r, ProjectWriter writer, CancellationToken cancel) => writer.WriteAsync(r, cancel));
@@ -391,6 +395,8 @@ namespace VeyraLabs.Api
     public sealed record AiView(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, bool HasApiKey);
     public sealed record AiModels(string[] Models);
     public sealed record RegisterRequest(string Name, string VmxPath, string Host, int Port, string User, string? KeyPath = null);
+    /// <summary>The system being shown, and those with content to choose from.</summary>
+    public sealed record SystemChoice(string Current, string[] Ready);
     public sealed record SystemStatus(bool VmrunFound, bool KeyExists, string KeyPath, string PublicKey, string DataDirectory, string SnapshotName);
 
     [JsonSerializable(typeof(JsonElement))]
@@ -414,6 +420,7 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(InspectResponse))]
     [JsonSerializable(typeof(RegisterRequest))]
     [JsonSerializable(typeof(SystemStatus))]
+    [JsonSerializable(typeof(SystemChoice))]
     [JsonSerializable(typeof(LabRecord))]
     [JsonSerializable(typeof(LabRecord[]))]
     [JsonSerializable(typeof(Dashboard))]

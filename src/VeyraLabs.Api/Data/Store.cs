@@ -177,6 +177,14 @@ public sealed class Store
     /// <summary>How the learner has set up the interface, as the web app wrote it.</summary>
     public string Preferences() => Query("SELECT value FROM settings WHERE key='preferences'", r => r.GetString(0)).FirstOrDefault() ?? "{}";
 
+    /// <summary>The "system" preference: which operating system's content to show.</summary>
+    public string ChosenSystem()
+    {
+        using var saved = System.Text.Json.JsonDocument.Parse(Preferences());
+        return saved.RootElement.TryGetProperty("system", out var system) && system.ValueKind == System.Text.Json.JsonValueKind.String
+            ? system.GetString()! : OperatingSystems.Linux;
+    }
+
     public void SavePreferences(string json) => Execute(
         "INSERT INTO settings VALUES('preferences',$v) ON CONFLICT(key) DO UPDATE SET value=$v", ("$v", json));
 
