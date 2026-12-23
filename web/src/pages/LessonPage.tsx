@@ -136,7 +136,7 @@ function Lesson({ id }: { id: string }) {
         </ul>
         <p className="mt-3"><Link to={`/problems?view=questions&topic=${lesson.skill}`} className="link">Questions on {skillName(lesson.skill)}</Link></p>
         {lesson.following && (
-          <Button asChild variant="secondary" className="mt-4"><Link to={`/learn/${lesson.following.id}`}>Next lesson: {lesson.following.title}</Link></Button>
+          <Button asChild variant="secondary" className="mt-4 h-auto max-w-full py-1.5 whitespace-normal"><Link to={`/learn/${lesson.following.id}`}>Next lesson: {lesson.following.title}</Link></Button>
         )}
       </Section>
     </Page>

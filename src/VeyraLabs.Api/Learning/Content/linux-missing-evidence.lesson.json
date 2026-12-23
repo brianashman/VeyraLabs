@@ -1,0 +1,83 @@
+{
+  "id": "linux-missing-evidence",
+  "order": 22,
+  "title": "What Linux does not record by default",
+  "skill": "log-analysis",
+  "difficulty": 3,
+  "minutes": 10,
+  "summary": "Linux records sign-ins and services by default, not every program or file read. Know what is missing so you do not guess.",
+  "after": [
+    "linux-signins"
+  ],
+  "parts": [
+    {
+      "title": "Default gaps",
+      "text": [
+        "By default, Linux logs SSH sign-ins, `sudo` commands, and systemd service events. It does **not** log every program a user runs or every file a user reads.",
+        "If nothing was recording those actions, finding no entry in the log proves nothing about whether a program ran or a file was read."
+      ]
+    },
+    {
+      "title": "What auditd adds",
+      "text": [
+        "The Linux Audit framework (`auditd`) can record system calls such as `execve` (program execution) and watches on specific files. **Rocky Linux** installs and enables `auditd` by default, while **Ubuntu** requires installing it (`sudo apt install auditd`).",
+        "Even when `auditd` is installed, it records only what its rules ask for. You query its logs with `ausearch`, for example by syscall (`-sc execve`) or key (`-k`), with `-i` to decode IDs and text."
+      ]
+    },
+    {
+      "title": "Why shell history is not proof",
+      "text": [
+        "Files such as `~/.bash_history` belong to the user and are easy to edit, truncate, or skip entirely. A user can turn off history in a session or run commands through a script or program that never writes to it.",
+        "Treat shell history as a helpful clue, never as complete proof. Say **\"these logs cannot determine it\"** when no reliable record exists. Enabling `auditd` rules helps from that day on and recovers nothing from before."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "default",
+      "prompt": "A Linux server has default logging and no `auditd` rules for file reads. The logs show no read of `/etc/app/secret.conf`. What does that prove?",
+      "answer": "Nothing: file reads were not being recorded",
+      "wrong": [
+        "Nobody read the file",
+        "Only root read the file",
+        "The log was wiped"
+      ],
+      "why": "Absence of a record means nothing when that action was not being logged."
+    },
+    {
+      "id": "distro",
+      "prompt": "How do Ubuntu and Rocky Linux differ for `auditd` out of the box?",
+      "answer": "Rocky Linux installs and enables `auditd` by default; Ubuntu does not",
+      "wrong": [
+        "Ubuntu installs and enables `auditd` by default; Rocky Linux does not",
+        "Neither distribution supports `auditd`",
+        "Both log every `execve` call by default"
+      ],
+      "why": "On Ubuntu you must install `auditd` yourself; on both systems you still need rules for `execve`."
+    },
+    {
+      "id": "history",
+      "prompt": "Why is `~/.bash_history` not reliable proof of everything a user ran?",
+      "answer": "The user can edit it, turn it off, or run commands outside an interactive shell",
+      "wrong": [
+        "It only records failed commands",
+        "It is deleted every hour by systemd",
+        "Only root can read it"
+      ],
+      "why": "Shell history is user-controlled and is not an audit log."
+    },
+    {
+      "id": "later",
+      "prompt": "You add an `auditd` rule for `execve` after an incident. What do you get?",
+      "answer": "Records from then on, none from before",
+      "wrong": [
+        "Past program runs filled in automatically",
+        "The previous day's `execve` calls",
+        "Nothing until the logs are rotated"
+      ],
+      "why": "Audit rules only record events that happen after the rule is loaded."
+    }
+  ],
+  "practice": [],
+  "investigations": []
+}

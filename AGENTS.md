@@ -3,6 +3,8 @@
 Practice troubleshooting and security investigation: an ASP.NET app (.NET 11, Native AOT) with a React front end.
 To add something, read this page and **one** recipe. Do not survey the code first.
 
+Before opening source files, list them with `E:\Projects\tools\bin\outline.exe <folder>` (also `--find NAME`, and `<file> --body NAME`), where that tool exists.
+
 ## Where things are
 
 - `src/VeyraLabs.Api`: the server. Content is in `Exercises/`, `Learning/`, `Questions/`, `Investigations/`.

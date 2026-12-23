@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router'
 import { request, skillName, type Exercise } from '../lib/api'
 import type { InvestigationList } from '../lib/investigation'
 import type { LessonList } from '../lib/lessons'
-import { sections } from '../lib/menus'
+import { offered, sections } from '../lib/menus'
+import { usePrefs } from '../lib/prefs'
 import { cn } from './ui'
 
 type Entry = { kind: string; title: string; note: string; to: string }
@@ -54,6 +55,7 @@ export default function CommandPalette() {
   const [entries, setEntries] = useState<Entry[]>(pages)
   const [at, setAt] = useState(0)
   const navigate = useNavigate()
+  const { system } = usePrefs().prefs
 
   useEffect(() => {
     const press = (event: globalThis.KeyboardEvent) => {
@@ -78,7 +80,7 @@ export default function CommandPalette() {
     return () => { current = false }
   }, [open])
 
-  const found = matching(entries, query)
+  const found = matching(entries.filter((e) => offered(e.to, system)), query)
   const chosen = Math.min(at, Math.max(0, found.length - 1))
   useEffect(() => {
     if (open) document.getElementById(`palette-${chosen}`)?.scrollIntoView({ block: 'nearest' })

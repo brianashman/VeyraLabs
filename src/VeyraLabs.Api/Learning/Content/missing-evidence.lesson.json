@@ -1,6 +1,7 @@
 {
   "id": "missing-evidence",
-  "order": 22,
+  "os": "windows",
+  "order": 109,
   "title": "What the logs cannot tell you",
   "skill": "log-analysis",
   "difficulty": 3,

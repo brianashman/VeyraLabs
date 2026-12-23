@@ -52,3 +52,105 @@ e An expired account cannot sign in, whether or not it is enabled.
 - Get-LocalUser
 h It is about information on a scheduled task.
 e Get-ScheduledTaskInfo reports LastRunTime, LastTaskResult and NextRunTime.
+
+# log-analysis
+= win-correlate 2 !
+? What best links a process start to the sign-in session that caused it on Windows?
++ The logon ID recorded in both events
+- The two events having the same length
+- The computer's model
+- The order of fields in the event
+h Look for an identifier shared by both.
+e The logon ID follows a session through its events.
+
+# authentication
+= win-logon-fail 1 !
+? Which Windows security event records a failed sign-in?
++ 4625
+- 4624
+- 4688
+- 7045
+h It is next to the number for a successful one.
+e 4624 is a successful sign-in, 4688 a new process and 7045 a new service.
+= win-logon-ok 1 !
+? Which Windows security event records a successful sign-in?
++ 4624
+- 4625
+- 4720
+- 1102
+h It is next to the number for a failed one.
+e 4624 is success, 4720 a new account, 1102 the audit log cleared.
+= win-logon-type-10 2 !
+? What does logon type 10 in a Windows sign-in event indicate?
++ A remote desktop sign-in
+- A sign-in at the keyboard
+- A scheduled task
+- A service starting
+h Think of a screen used from elsewhere.
+e Type 2 is at the console, 3 over the network, 4 batch, 5 service and 10 remote desktop.
+= win-logon-type-3 2 !
+? Which logon type is used when a file share is accessed over the network?
++ 3
+- 2
+- 5
+- 10
+h It is neither the keyboard nor remote desktop.
+e Type 3 is a network logon.
+= win-lockout-event 2 !
+? Which Windows event records that an account was locked out?
++ 4740
+- 4624
+- 4688
+- 4698
+h It is in the 47xx account management range.
+e 4740 names the locked account and often the computer the attempts came from.
+
+# incident-response
+= win-new-account-event 1 !
+? Which Windows Security event records that a user account was created?
++ 4720
+- 4624
+- 4732
+- 1102
+h It is not the one for signing in.
+e 4720 is a new account, 4624 a successful sign-in, 4732 a member added to a local group and 1102 the audit log cleared.
+= win-local-admin-event 2 !
+? An account is added to the local Administrators group. Which Security event shows it?
++ 4732
+- 4720
+- 4625
+- 4634
+h Creating an account and giving it rights are recorded separately.
+e 4732 is a member added to a security-enabled local group. 4720 only says the account was created, 4625 is a failed sign-in and 4634 a sign-out.
+= win-new-admin-judge 2 !
+? A new local administrator appears on a server. What best tells routine work from an intruder?
++ Whether a change request and the person who made it account for it, and what the account did next
+- Whether the account name looks ordinary
+- Whether event 4720 was written
+- Whether it happened on a weekday
+h Both kinds of work write the same events.
+e The events are identical either way. An intruder can pick an ordinary name and a working hour, so check who did it, why, and how the account was then used.
+= win-cleared-before 3 !
+? A Security log was cleared at 02:10. Where can you still learn what happened before that?
++ In copies forwarded elsewhere and in other logs, such as Sysmon or network records
+- In the cleared log, after a restart
+- In event 1102, which lists the removed records
+- Nowhere, so the case is closed
+h Think about what clearing one log does not touch.
+e 1102 says who cleared the log but not what was in it. Other logs on the machine and records already sent elsewhere are not removed with it.
+= win-log-cleared 2 !
+? Why is Windows event 1102 worth attention?
++ It records that the security audit log was cleared
+- It records a normal sign-in
+- It records a printer error
+- It records a time change
+h Think about what someone hiding their tracks might do.
+e Clearing the log is rarely part of normal work.
+= win-new-service 2 !
+? Why is an unexpected new service (event 7045) suspicious?
++ Services are a common way to run code and to stay on a machine
+- Services cannot be removed
+- Windows never adds services
+- It means the disk is full
+h Consider what a service gets to do.
+e A service often runs with high privilege and survives reboots.

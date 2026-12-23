@@ -38,7 +38,7 @@ public static partial class FaultCatalog
             2, "Users and groups", ["users-groups", "linux-permissions"],
             "Close a shared folder to everyone outside its group", "", "The last digit of a folder's mode is what everyone else may do.",
             "sudo chmod 2770 /srv/reports", "The shared folder had mode 2777, so every account on the server could enter it and add or remove files.",
-            ["chmod", "777", "mode", "permission", "everyone"], "The last digit of a mode applies to every account that is neither the owner nor in the group.", Share),
+            ["chmod", "777", "mode", "permission"], "The last digit of a mode applies to every account that is neither the owner nor in the group.", Share),
         new(ReportLocked, "The report is read only", "the team can open the report but nobody in it can save changes",
             1, "Users and groups", ["linux-permissions"],
             "Tell a file's permissions from its folder's", "", "The folder may be fine. Look at the report itself with ls -l.",
@@ -80,7 +80,9 @@ public static partial class FaultCatalog
 
     private static string Pick(string story, string title, string[] options)
     {
-        if (options.FirstOrDefault(o => story.Contains(o, StringComparison.OrdinalIgnoreCase)) is { } named) return named;
+        // A writer may say "the customer export" for the customers data set.
+        if (options.FirstOrDefault(o => story.Contains(o, StringComparison.OrdinalIgnoreCase)
+                || story.Contains(o.TrimEnd('s') + " export", StringComparison.OrdinalIgnoreCase)) is { } named) return named;
         // Stable across restarts, so a draft keeps its details.
         var sum = 0;
         foreach (var c in title + story) sum = unchecked(sum * 31 + c);
@@ -209,7 +211,69 @@ public static partial class FaultCatalog
             Hints = [first, .. faults.Select(f => Named(f.Hint)), Named(string.Join(' ', faults.Select(f => f.FixHint)))],
             RootCause = Named(string.Join(" ", faults.Select(f => f.Cause))),
             Takeaways = faults.Select(f => f.Takeaway).ToArray(),
+            Solution = RepairCommands([.. operations]),
         };
+    }
+
+    /// <summary>
+    /// The commands that undo what a composed exercise's setup broke, read from its operations, so that one saved before
+    /// composed exercises carried a solution has one too.
+    /// </summary>
+    public static string[] RepairCommands(StepSpec[] operations)
+    {
+        var lines = new List<string>();
+        var web = operations.FirstOrDefault()?.Op == OperationCatalog.InstallService;
+        var (restart, enable) = (false, false);
+        foreach (var step in operations.Skip(1))
+        {
+            string Arg(string name) => step.Args.GetValueOrDefault(name, "");
+            switch (step.Op)
+            {
+                case OperationCatalog.ConfigValue:
+                    var value = Arg("key") == "PORT" ? operations[0].Args["port"] : LabService.DbHost;
+                    lines.Add($"sudo sed -i 's/^{Arg("key")}=.*/{Arg("key")}={value}/' /etc/veyralab/inventory.conf");
+                    restart = true;
+                    break;
+                case OperationCatalog.ConfigAccess:
+                    if (Arg("owner") == "root" && Arg("group") == "root") lines.Add($"sudo chgrp {LabService.User} /etc/veyralab/inventory.conf");
+                    lines.Add("sudo chmod 640 /etc/veyralab/inventory.conf");
+                    restart |= Arg("mode") == "600";
+                    break;
+                case OperationCatalog.ProgramAccess:
+                    lines.Add("sudo chmod 644 /opt/veyralab/inventory/server.py");
+                    restart = true;
+                    break;
+                case OperationCatalog.HostsEntry:
+                    lines.Add($"sudo sed -i 's/^.*{LabService.DbHost}.*/127.0.0.1 {LabService.DbHost}/' /etc/hosts");
+                    break;
+                case OperationCatalog.ServiceState when web:
+                    enable = Arg("enabled") == "false";
+                    restart |= Arg("running") == "false";
+                    break;
+                case OperationCatalog.GroupMember: lines.Add($"sudo usermod -aG {TeamShare.Group} {Arg("user")}"); break;
+                case OperationCatalog.FolderAccess:
+                    if (Arg("group") != TeamShare.Group) lines.Add($"sudo chgrp {TeamShare.Group} {TeamShare.Folder}");
+                    lines.Add($"sudo chmod 2770 {TeamShare.Folder}");
+                    break;
+                case OperationCatalog.ReportMode: lines.Add($"sudo chmod 660 {TeamShare.Folder}/summary.txt"); break;
+                case OperationCatalog.BackupOwner: lines.Add($"sudo chown {BackupJob.User}:{BackupJob.User} {BackupJob.Destination}"); break;
+                case OperationCatalog.ScriptMode: lines.Add("sudo chmod 755 /opt/veyralab/backup/backup.sh"); break;
+                case OperationCatalog.ScriptSource: lines.Add("sudo sed -i 's/-old//' /opt/veyralab/backup/backup.sh"); break;
+                case OperationCatalog.BackupMode: lines.Add($"sudo chmod 750 {BackupJob.Destination}"); break;
+                case OperationCatalog.TimerSchedule:
+                    lines.Add("sudo sed -i 's/-01 02/-* 02/' /etc/systemd/system/veyra-backup.timer");
+                    lines.Add("sudo systemctl daemon-reload");
+                    lines.Add("sudo systemctl restart veyra-backup.timer");
+                    break;
+                case OperationCatalog.TimerState: lines.Add("sudo systemctl enable --now veyra-backup.timer"); break;
+            }
+        }
+        if (enable) lines.Add("sudo systemctl enable veyra-inventory");
+        if (restart) lines.Add("sudo systemctl restart veyra-inventory");
+        // A repaired backup is only proved by a run that succeeds and writes the current data.
+        if (operations.Any(o => o.Op is OperationCatalog.ScriptMode or OperationCatalog.BackupOwner or OperationCatalog.ScriptSource))
+            lines.Add("sudo systemctl start veyra-backup.service");
+        return [.. lines];
     }
 
     // The known repair of each family, used to prove that a composed exercise can be solved.

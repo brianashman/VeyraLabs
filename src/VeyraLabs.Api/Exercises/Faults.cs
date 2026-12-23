@@ -194,6 +194,7 @@ public static partial class FaultCatalog
             Hints = [.. hints],
             RootCause = string.Join(" ", faults.Select(f => f.Cause)),
             Takeaways = faults.Select(f => f.Takeaway).ToArray(),
+            Solution = RepairCommands([.. operations]),
         };
     }
 

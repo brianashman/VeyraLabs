@@ -1,7 +1,8 @@
 import { ChevronDown } from 'lucide-react'
 import { useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import type { NavSection } from '../lib/menus'
+import { offered, type NavSection } from '../lib/menus'
+import { usePrefs } from '../lib/prefs'
 import { cn } from './ui'
 
 /** A button that opens a small panel under itself. A native popover, so Escape and a click elsewhere close it. */
@@ -29,11 +30,12 @@ export const menuRow = 'block w-full border-l-[3px] py-1.5 pr-4 pl-3 text-left'
 /** The list of related places beside a tab. */
 export default function NavMenu({ section }: { section: NavSection }) {
   const here = useLocation()
+  const { system } = usePrefs().prefs
   return (
     <Menu name={section.label} className="mr-1.5 flex w-5 shrink-0 justify-center self-center py-1 text-muted hover:text-ink sm:mr-2.5">
       {(close) => (
         <ul className="py-1" aria-label={section.label}>
-          {section.items.map((item) => {
+          {section.items.filter((item) => offered(item.to, system)).map((item) => {
             const current = here.pathname + here.search + here.hash === item.to
             return (
               <li key={item.to}>

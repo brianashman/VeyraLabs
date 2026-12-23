@@ -1,0 +1,85 @@
+{
+  "id": "linux-account-changes",
+  "order": 20,
+  "title": "Who made this account?",
+  "skill": "incident-response",
+  "difficulty": 3,
+  "minutes": 10,
+  "summary": "Linux records new accounts, group changes, and sudo commands. Read them together to trace who made a change and from where.",
+  "after": [
+    "linux-signins"
+  ],
+  "parts": [
+    {
+      "title": "Account and group records",
+      "text": [
+        "`useradd` logs new accounts, and `usermod` logs changes such as adding a user to a group. On **Ubuntu**, administrative rights usually come from the `sudo` group. On **Rocky Linux**, they usually come from the `wheel` group.",
+        "These messages go to the journal and to `/var/log/auth.log` (Ubuntu) or `/var/log/secure` (Rocky Linux). Both `useradd` and `usermod` are run as root, often through `sudo`."
+      ]
+    },
+    {
+      "title": "Tracing back to a session",
+      "text": [
+        "The `useradd` line alone does not always name the person behind it. Look right before it in the same log for the `sudo` line showing which user ran the command, from which terminal (`TTY=`), and what command was run.",
+        "From there, match the user, terminal or session, and time back to the SSH `Accepted` line to find the source address."
+      ]
+    },
+    {
+      "title": "SSH keys left behind",
+      "text": [
+        "An intruder does not always make a new account. Adding a public key to an existing user's `~/.ssh/authorized_keys` gives persistent SSH access without a password.",
+        "Linux does not log edits to `authorized_keys` by default. Check file modification times, unexpected lines inside the file, and whether anyone ran an editor or redirection around that time. A dull username or key comment proves nothing on its own."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "group",
+      "prompt": "A `usermod` log line adds a user to the `wheel` group on Rocky Linux. What did that change do?",
+      "answer": "Gave the user administrative rights through `sudo`",
+      "wrong": [
+        "Locked the account",
+        "Removed the user's SSH keys",
+        "Changed the user's login shell"
+      ],
+      "why": "On Rocky Linux, `wheel` is the default admin group for `sudo`; on Ubuntu, it is `sudo`."
+    },
+    {
+      "id": "trace",
+      "prompt": "How do you find which person ran `useradd` when the `useradd` line itself only shows root?",
+      "answer": "Check the `sudo` line just before it, then match the user and time to an SSH sign-in",
+      "wrong": [
+        "Read the new account's username",
+        "Look at `/etc/shells`",
+        "Run `last reboot`"
+      ],
+      "why": "`sudo` records the calling user and command before `useradd` runs."
+    },
+    {
+      "id": "keys",
+      "prompt": "Why would an intruder add a line to `~/.ssh/authorized_keys` instead of making a new account?",
+      "answer": "To keep SSH access even if the password changes, without adding a visible user",
+      "wrong": [
+        "To clear the systemd journal",
+        "To bypass the firewall",
+        "To shorten the hostname"
+      ],
+      "why": "Any matching public key in `authorized_keys` lets that account sign in without a password."
+    },
+    {
+      "id": "judge",
+      "prompt": "Which fact best separates a planned account change from an intrusion?",
+      "answer": "Who ran the change, from which session and address, and whether it was requested",
+      "wrong": [
+        "Whether the username sounds like a service",
+        "Whether `useradd` was used instead of `adduser`",
+        "Whether the command ran on a weekday"
+      ],
+      "why": "Administrators and intruders run the same tools; the session and reason tell them apart."
+    }
+  ],
+  "practice": [],
+  "investigations": [
+    "linux-web-server-morning"
+  ]
+}

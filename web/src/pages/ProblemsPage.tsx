@@ -5,6 +5,7 @@ import AddProblem from '../components/AddProblem'
 import DeleteProblem from '../components/DeleteProblem'
 import { Fold, Hint } from '../components/disclosure'
 import ProblemSearch from '../components/ProblemSearch'
+import Networking from '../components/Networking'
 import Questions from '../components/Questions'
 import SectionTabs from '../components/SectionTabs'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
@@ -34,6 +35,7 @@ export default function ProblemsPage() {
   const [search, setSearch] = useSearchParams()
   const wanted = search.get('start')
   const asking = search.get('view') === 'questions'
+  const drilling = search.get('view') === 'networking' && system === 'linux'
   // Investigations moved to SOC, so an old link to them follows.
   const moved = useLocation().hash === '#investigations'
   useEffect(() => {
@@ -67,11 +69,15 @@ export default function ProblemsPage() {
     setApproved(false)
     setFailure('')
   }
-  const start = async () => {
+  const start = async (walk = false) => {
     setBusy(true)
     setFailure('')
     try {
       const attempt = await post<Attempt>('/api/attempts', { exerciseId: chosen!.id, labId: labId || null, confirmed: approved || !!boxed })
+      if (walk) {
+        await post(`/api/attempts/${attempt.id}/walk`)
+        localStorage.setItem(`veyralabs.took.${attempt.id}`, '')
+      }
       navigate(`/attempts/${attempt.id}`)
     } catch (e) {
       setFailure((e as Error).message)
@@ -112,12 +118,12 @@ export default function ProblemsPage() {
   const deleted = removed.data?.filter((r) => !r.id.startsWith('veyra.')) ?? []
 
   return (
-    <Page title="Problems" subtitle={asking ? 'Short questions on what you have practiced.' : 'Realistic tickets. Find the cause, fix it, explain it.'}
+    <Page title="Problems" subtitle={drilling ? 'Read Linux network output and work with IPv4.' : asking ? 'Short questions on what you have practiced.' : 'Realistic tickets. Find the cause, fix it, explain it.'}
       actions={
-        !asking && <AddProblem added={refresh} />
+        !asking && !drilling && <AddProblem added={refresh} />
       }>
       <SectionTabs set="Problems" />
-      {asking ? <Questions /> : <>
+      {drilling ? <Networking /> : asking ? <Questions /> : <>
       <div className="mb-7 space-y-3">
         <ProblemSearch found={setFound} />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-muted">
@@ -241,9 +247,15 @@ export default function ProblemsPage() {
           )}
           <Alert>{failure}</Alert>
           {lab && boxed === false && !approved && <p className="text-sm text-muted">Tick the approval box above to start.</p>}
-          <Button size="lg" className="w-full" onClick={start} disabled={busy || (!lab && !simulation) || (!!lab && !boxed && !approved)}>
+          <Button size="lg" className="w-full" onClick={() => start()} disabled={busy || (!lab && !simulation) || (!!lab && !boxed && !approved)}>
             {busy ? <><Loader2 size={18} className="animate-spin" /> Preparing the environment…</> : 'Start exercise'}
           </Button>
+          {!lab && simulation && (
+            <p className="text-center text-sm">
+              <button type="button" className="link cursor-pointer" disabled={busy} onClick={() => start(true)}>Walk me through it</button>
+              <span className="text-muted"> · the app plays the solution and explains it. Counts as practice.</span>
+            </p>
+          )}
         </div>
       </Modal>
     </Page>

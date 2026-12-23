@@ -5,7 +5,7 @@ export type ScoreCard = { resolved: boolean; score: number; xp: number; checks: 
 export type Debrief = { card: ScoreCard; rootCause: string; learningObjectives: string[]; skills: string[]; questions?: import('./investigation').QuestionResult[] | null; takeaways?: string[]; approaches?: { how: string; when: string }[] }
 export type Attempt = {
   id: string; exerciseId: string; title: string; difficulty: number; ticket: string; seed: number
-  environment: string; labId: string | null; status: 'preparing' | 'active' | 'paused' | 'completed' | 'abandoned' | 'failed'
+  environment: string; labId: string | null; status: 'preparing' | 'active' | 'paused' | 'completed' | 'abandoned' | 'failed' | 'walked'
   startedAt: string; endedAt: string | null; hypothesis: string; explanation: string
   hints: { level: number; text: string; requestedAt: string }[]; hintCount: number
   environmentAvailable: boolean; needsRestore: boolean; boxed: boolean; investigation: boolean; debrief: Debrief | null

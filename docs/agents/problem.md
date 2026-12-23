@@ -73,6 +73,18 @@ Checks (`type`): `service_active`, `service_enabled`, `http_health` (port), `ser
 `handbook_private`. A check that only guards against a
 side effect gets `"collateral": true`.
 
+## Ask for a lab
+
+A new problem can be asked for straight away: its subjects come from the words in its id and from its skills
+(`Ai/LabPicker.cs`). A test fails if it ends up with none. For a new composable fault, add it to `FaultTopics` there.
+
+## Walk me through it
+
+A new Linux problem can be walked through with nothing written for it (`Services/WalkPlan.cs`): the changes are its
+`solution`, split at `&&` and `;`, and the looks around them come from the command and the check types. A new check type
+can add a symptom look in `Symptom`. A composed fault needs its repair in `FaultCatalog.RepairCommands`. `WalkPlanTests`
+plays every problem. Commands never come from a model.
+
 ## Traps
 
 - The simulator knows a limited set of commands (`sed` takes `s/a/b/` and `/a/d`). It cannot tell you how Linux really

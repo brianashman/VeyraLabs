@@ -69,7 +69,7 @@ e UDP 123 is "ntp". DNS uses 53, DHCP 67 and 68, and SNMP 161.
 h The encrypted version has its own number, high in the hundreds.
 e 993 is "imaps". 143 is plain IMAP and 995 is POP3 over TLS.
 = iana-smb-port 2
-? Which port does Windows file sharing (SMB) use directly over TCP?
+? Which port does SMB file sharing use directly over TCP?
 + 445
 - 139
 - 389
@@ -160,5 +160,5 @@ e 6514 is "syslog-tls". 514 is unencrypted.
 - SSH
 - A MySQL database
 - VNC
-h It gives a full Windows desktop.
+h It gives a full graphical desktop.
 e 3389 is registered as "ms-wbt-server", used by Remote Desktop. It should not face the internet.

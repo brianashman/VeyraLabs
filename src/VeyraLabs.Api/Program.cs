@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using VeyraLabs.Api;
 using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Data;
+using VeyraLabs.Api.Drills;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Investigations;
 using VeyraLabs.Api.Learning;
@@ -35,6 +36,7 @@ builder.Services.AddSingleton<ISshConnector, SshConnector>();
 builder.Services.AddSingleton(p => new VmwareLabs(p.GetRequiredService<IVmrun>(), p.GetRequiredService<ISshConnector>(),
     p.GetRequiredService<Store>(), HostOnlyNetwork.Contains));
 builder.Services.AddSingleton<AttemptService>();
+builder.Services.AddSingleton<Walkthroughs>();
 builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<AiClient>();
 builder.Services.AddSingleton<Tutor>();
@@ -42,6 +44,8 @@ builder.Services.AddSingleton<Knowledge>();
 builder.Services.AddSingleton<Helper>();
 builder.Services.AddSingleton<Studio>();
 builder.Services.AddSingleton<ProjectWriter>();
+builder.Services.AddSingleton<LabDesk>();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, AskJson.Default));
 builder.Services.AddSingleton<ProblemSearch>();
 builder.Services.AddSingleton<QuestionService>();
 builder.Services.AddSingleton<LessonService>();
@@ -49,6 +53,7 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResol
 builder.Services.AddSingleton<SkillSummaries>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, SummaryJson.Default));
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, QuestionJson.Default));
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, DrillJson.Default));
 builder.Services.AddSingleton<LocalModels>();
 builder.Services.AddSingleton<JobLog>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, VmJson.Default));
@@ -132,12 +137,27 @@ app.UseStaticFiles();
 
 var api = app.MapGroup("/api");
 
+api.MapDrills();
 api.MapGet("/dashboard", (Store store, ExerciseLibrary library) => Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers(), store.LessonRuns()));
 api.MapGet("/systems", (ExerciseLibrary library) => new SystemChoice(library.Os,
     OperatingSystems.Ids.Where(library.HasContent).ToArray()));
 api.MapGet("/exercises", (AttemptService attempts) => attempts.Exercises());
 api.MapGet("/projects", (AttemptService attempts) => attempts.Projects());
 api.MapPost("/projects/write", (ProjectRequest r, ProjectWriter writer, CancellationToken cancel) => writer.WriteAsync(r, cancel));
+api.MapPost("/ask", async (AskRequest r, LabDesk desk, HttpContext context) =>
+{
+    // One JSON object to a line, each sent as it happens, so the page can show what is being done.
+    var cancel = context.RequestAborted;
+    async Task Say(AskEvent line)
+    {
+        if (!context.Response.HasStarted) context.Response.ContentType = "application/x-ndjson; charset=utf-8";
+        await context.Response.WriteAsync(JsonSerializer.Serialize(line, AskJson.Default.AskEvent) + "\n", cancel);
+        await context.Response.Body.FlushAsync(cancel);
+    }
+    try { await desk.AskAsync(r, Say, cancel); }
+    catch (LabException e) when (context.Response.HasStarted) { await Say(new("failed", e.Message)); }
+});
+api.MapPost("/ask/{id}/keep", (string id, LabDesk desk) => desk.Keep(id));
 api.MapGet("/problems", (ProblemSearch search) => search.All());
 api.MapPost("/problems/search", (ProblemSearchRequest r, ProblemSearch search, CancellationToken cancel) => search.SearchAsync(r, cancel));
 api.MapQuestions();
@@ -295,6 +315,12 @@ api.MapGet("/ai/status", async (Store store, AiClient ai, CancellationToken canc
     catch (LabException e) { return new AiStatus(false, e.Message); }
 });
 api.MapPost("/attempts/{id}/review", (string id, Tutor tutor, CancellationToken cancel) => tutor.ReviewAsync(id, cancel));
+api.MapGet("/attempts/{id}/walk", (string id, Walkthroughs walks) => walks.Get(id));
+api.MapPost("/attempts/{id}/walk", (string id, Walkthroughs walks) => walks.Start(id));
+api.MapPost("/attempts/{id}/walk/run", (string id, WalkRequest r, Walkthroughs walks, CancellationToken cancel) => walks.RunAsync(id, r.Step, cancel));
+api.MapPost("/attempts/{id}/walk/say", (string id, WalkRequest r, Walkthroughs walks, CancellationToken cancel) => walks.SayAsync(id, r.Step, r.After, cancel));
+api.MapPost("/attempts/{id}/walk/ask", (string id, WalkRequest r, Walkthroughs walks, HttpContext context) =>
+    StreamText(context, walks.AskAsync(id, r.Step, r.Text, context.RequestAborted)));
 api.MapPost("/attempts/{id}/chat", (string id, TextRequest r, Tutor tutor, HttpContext context) =>
     StreamText(context, tutor.ChatAsync(id, r.Text, context.RequestAborted)));
 api.MapGet("/helper/context", (string? attemptId, Helper helper) => helper.Context(attemptId));
@@ -457,6 +483,9 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(GuestAddress))]
     [JsonSerializable(typeof(AiStatus))]
     [JsonSerializable(typeof(DiscoveredVm[]))]
+    [JsonSerializable(typeof(WalkView))]
+    [JsonSerializable(typeof(WalkRequest))]
+    [JsonSerializable(typeof(WalkSay))]
     [JsonSerializable(typeof(AiSettings))]
     [JsonSerializable(typeof(AiRequest))]
     [JsonSerializable(typeof(AiView))]
