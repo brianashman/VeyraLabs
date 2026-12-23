@@ -37,7 +37,8 @@ if (-not (Get-LocalUser veyralab -ErrorAction SilentlyContinue)) {
 
 # OpenSSH reads administrators' keys from this file, and refuses it if others can write to it.
 $keys = "$env:ProgramData\ssh\administrators_authorized_keys"
-Set-Content $keys $Key -Encoding ascii
+# Added to the file, so that keys already there keep working.
+if (-not (Test-Path $keys) -or (Get-Content $keys) -notcontains $Key) { Add-Content $keys "`r`n$Key" -Encoding ascii }
 icacls $keys /inheritance:r /grant '*S-1-5-18:(F)' '*S-1-5-32-544:(F)' | Out-Null
 
 New-Item -ItemType Directory -Force "$env:ProgramData\VeyraLab" | Out-Null
