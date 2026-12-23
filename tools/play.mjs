@@ -11,7 +11,7 @@ import { openTerminal } from './lib/terminal.mjs'
 const { values: options } = parseArgs({
   options: {
     problem: { type: 'string', multiple: true }, // ids or parts of ids, comma-separated
-    os: { type: 'string' },                      // linux | rocky | windows-server
+    os: { type: 'string' },                      // linux | rocky | windows
     changed: { type: 'string' },                 // only what differs from this git revision (HEAD for uncommitted work)
     vm: { type: 'string' },                      // a name in .play/labs.json; without it the simulated server is used
     resume: { type: 'boolean' },                 // skip cases that already passed unchanged
@@ -152,7 +152,31 @@ async function connectVm() {
   if ((await app.call('/attempts')).some(a => a.needsRestore)) await app.call(`/labs/${lab.id}/restore`, { confirmed: true })
 }
 
+/** Windows says when it started, where Linux has a boot id. */
+async function rebootWindows(terminal, id) {
+  const started = async t => (await t.run('"boot=$((Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks)"', 60)).output.match(/boot=(\d{10,})/)?.[1]
+  const before = await started(terminal)
+  await terminal.send('Restart-Computer -Force\r')
+  await sleep(15000)
+  await terminal.close()
+  for (let i = 0; i < 60; i++) {
+    await sleep(5000)
+    let next
+    try {
+      next = await openTerminal(app.url, id, false)
+      const now = await started(next)
+      if (now && now !== before) {
+        await sleep(30000) // services that start late are still on their way
+        return next
+      }
+      await next.close()
+    } catch { await next?.close().catch(() => {}) }
+  }
+  throw new Error('The VM did not come back from the reboot.')
+}
+
 async function reboot(terminal, id) {
+  if (os === 'windows') return rebootWindows(terminal, id)
   const bootId = async t => (await t.run('cat /proc/sys/kernel/random/boot_id', 20)).output.match(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/)?.[0]
   const before = await bootId(terminal)
   await terminal.send('sudo systemctl reboot\r')

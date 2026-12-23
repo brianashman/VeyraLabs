@@ -70,7 +70,7 @@ function RoomView({ room }: { room: Room }) {
             <li key={`${task.kind}-${task.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
               <span className="w-6 text-muted tabular-nums">{task.done ? <><Check size={16} strokeWidth={3} className="text-good" aria-hidden /><span className="sr-only">Done</span></> : i + 1}</span>
               <span className="min-w-0 flex-1 basis-60">{verbs[task.kind]}: <Link to={taskLink(task)} className="link">{taskName(task)}</Link></span>
-              {i === next && <Button asChild><Link to={taskLink(task)}>Do this next</Link></Button>}
+              {i === next && <Button asChild className="max-sm:ml-9"><Link to={taskLink(task)}>Do this next</Link></Button>}
             </li>
           ))}
         </ol>

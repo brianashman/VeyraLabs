@@ -1,0 +1,12 @@
+{
+  "fix": [
+    {
+      "name": "both restored",
+      "run": [
+        "Enable-PSRemoting -SkipNetworkProfileCheck -Force",
+        "auditpol /set /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable",
+        "wevtutil sl Security /ms:134217728"
+      ]
+    }
+  ]
+}
