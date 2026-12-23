@@ -1,0 +1,60 @@
+{
+  "id": "windows-service-recovery",
+  "os": "windows",
+  "order": 122,
+  "title": "Services that come back by themselves",
+  "skill": "windows-services",
+  "difficulty": 2,
+  "minutes": 8,
+  "summary": "Start type and recovery actions answer two different questions.",
+  "after": [],
+  "parts": [
+    {
+      "title": "At boot",
+      "text": [
+        "The **startup type** decides what happens when the server starts. **Automatic** services are started, **Manual** ones wait to be asked, and **Disabled** ones cannot be started at all."
+      ]
+    },
+    {
+      "title": "After a failure",
+      "text": [
+        "The **Recovery** settings decide what Windows does when a running service ends unexpectedly: nothing, restart it, run a program or restart the computer. They are set on the Recovery tab of the service, or with `sc.exe failure`.",
+        "Stopping a service on purpose is not a failure, so recovery does not start it again."
+      ]
+    },
+    {
+      "title": "A restart is not a fix",
+      "text": [
+        "A service that keeps crashing and restarting looks up most of the time and still loses work. Read the System log to see how often it has stopped, then find out why."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "two",
+      "prompt": "A service is set to Automatic. It crashes at noon. What decides whether Windows starts it again?",
+      "answer": "Its recovery settings",
+      "wrong": [
+        "Its startup type",
+        "The firewall profile",
+        "The share permissions"
+      ],
+      "why": "The startup type is used when the computer starts."
+    },
+    {
+      "id": "stop",
+      "prompt": "An administrator stops a service on purpose. Will its recovery actions restart it?",
+      "answer": "No, a requested stop is not a failure",
+      "wrong": [
+        "Yes, after one minute",
+        "Yes, at once",
+        "Only if the service is Manual"
+      ],
+      "why": "Recovery is for unexpected ends."
+    }
+  ],
+  "practice": [
+    "win-service-maintenance",
+    "win-service-stopped"
+  ]
+}

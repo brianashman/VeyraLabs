@@ -154,3 +154,499 @@ e Clearing the log is rarely part of normal work.
 - It means the disk is full
 h Consider what a service gets to do.
 e A service often runs with high privilege and survives reboots.
+
+# windows-services
+
+= win-recovery 1
+? Where do you tell Windows to restart a service by itself after it crashes?
++ The service's Recovery settings
+- The service's startup type
+- The Run key in the registry
+- The firewall's inbound rules
+h Starting at boot and coming back after a failure are set in different places.
+e The Recovery tab of a service, or sc.exe failure, says what to do after each failure. The startup type only decides what happens at boot.
+
+= win-get-service 1
+? Which PowerShell command shows whether a service is running?
++ Get-Service
+- Get-Process
+- Get-ScheduledTask
+- Get-WindowsFeature
+h The verb is Get and the noun names the thing you asked about.
+e Get-Service lists services with their status. Get-Process lists processes, which does not tell you which service is meant to be running.
+
+= win-set-startup 1
+? Which command makes the spooler service start on its own at every boot?
++ Set-Service -Name spooler -StartupType Automatic
+- Start-Service -Name spooler
+- Restart-Service -Name spooler
+- Get-Service -Name spooler
+h One of these changes a setting. The others act once or only look.
+e Set-Service changes how the service is configured. Start-Service starts it now and changes nothing about the next boot.
+
+= win-disabled-start 1
+? Start-Service fails because the service is Disabled. What must happen first?
++ Its startup type is changed to Manual or Automatic
+- The server is restarted
+- The service is uninstalled and installed again
+- The firewall is turned off
+h The setting itself is what refuses the start.
+e A disabled service cannot be started by anyone until its startup type allows it.
+
+= win-logon-as-service 3
+? A service is changed to run as a user account and then fails with a logon failure. The password is right. What is a likely cause?
++ The account lacks the "Log on as a service" right
+- The account is not an administrator
+- The account has never signed in at the console
+- The service needs an inbound firewall rule
+h Being allowed to sign in at the keyboard is not the same as being allowed to be a service.
+e An account needs the Log on as a service user right. The Services console grants it when you enter the account there, but other ways of setting it may not.
+
+# windows-permissions
+
+= win-icacls-show 1
+? Which command shows who has access to the folder D:\Data?
++ icacls D:\Data
+- attrib D:\Data
+- dir D:\Data
+- whoami /priv
+h The tool's name ends in "acls".
+e icacls with only a path prints the access list. attrib shows file attributes and whoami /priv shows your own privileges.
+
+= win-deny-wins 2
+? A user is in a group that is allowed to read a folder and in another that is explicitly denied. Both entries are set on the folder itself. What happens?
++ Reading is refused
+- Reading is allowed
+- The newer group membership decides
+- The group listed first alphabetically decides
+h One of the two kinds of entry is checked first.
+e Among entries set on the same object, deny entries are evaluated before allow entries, so the deny wins.
+
+= win-inherit-flags 3
+? In icacls output, what does (OI)(CI) on a folder's entry mean?
++ Files and subfolders inside it get the entry
+- The entry denies access
+- The entry was inherited from the parent
+- Only the folder itself is affected
+h O and C stand for two kinds of thing that can live inside a folder.
+e Object inherit passes the entry to files and container inherit passes it to subfolders. An inherited entry is marked (I).
+
+= win-modify-vs-full 2
+? What can someone with Full control do on a file that someone with Modify cannot?
++ Change its permissions and take ownership
+- Delete it
+- Rename it
+- Write new content into it
+h Think about who decides who else gets in.
+e Modify covers reading, writing and deleting. Changing permissions and taking ownership come only with Full control.
+
+= win-takeown 2
+? An administrator cannot open or change the permissions of a folder left by a deleted account. Which tool takes ownership of it?
++ takeown
+- chkdsk
+- gpupdate
+- sfc
+h The command says what it does.
+e takeown gives ownership to you or to the Administrators group. An owner may then change the permissions.
+
+# windows-firewall
+
+= win-profiles 1
+? Which three profiles does Windows Defender Firewall have?
++ Domain, Private and Public
+- Home, Work and Office
+- Local, Site and Forest
+- Inbound, Outbound and Forwarded
+h They describe the kind of network the computer is on.
+e Each network connection is assigned one of these profiles, and a rule can apply to any of them.
+
+= win-rule-profile 2
+? A rule allows port 8080, but connections still time out. The rule is limited to the Domain profile. What should you check?
++ Which profile the network connection is using
+- Which account created the rule
+- The service's startup type
+- The NTFS permissions of the program folder
+h A rule only counts where it applies.
+e If the connection is classed as Public or Private, a Domain-only rule does nothing. Get-NetConnectionProfile shows the current one.
+
+= win-default-inbound 1
+? With the default settings, what happens to an inbound connection that no rule mentions?
++ It is blocked
+- It is allowed
+- The user of the server is asked to approve every packet
+- It is allowed only from the same subnet
+h Think of what a new service needs before others can reach it.
+e Windows Defender Firewall blocks unsolicited inbound traffic unless a rule allows it, and allows outbound traffic by default.
+
+= win-listen-check 2
+? Which PowerShell command shows the TCP ports this server is listening on?
++ Get-NetTCPConnection -State Listen
+- Get-NetFirewallRule
+- Test-NetConnection
+- Get-NetIPAddress
+h You are asking about connections and their state, not about rules.
+e Get-NetTCPConnection lists sockets. A firewall rule for a port says nothing about whether anything is listening there.
+
+= win-testnet 1
+? Which command checks whether TCP port 443 answers on web01 from your machine?
++ Test-NetConnection web01 -Port 443
+- ping web01
+- Get-NetTCPConnection -RemotePort 443
+- Resolve-DnsName web01
+h A plain echo request never touches a TCP port.
+e Test-NetConnection with -Port makes a TCP connection and reports TcpTestSucceeded. ping only tests ICMP.
+
+# windows-accounts
+
+= win-new-localuser 1
+? Which PowerShell command creates a local user account?
++ New-LocalUser
+- New-ADUser
+- Add-LocalGroupMember
+- Enable-LocalUser
+h Local accounts have their own set of commands, apart from the domain ones.
+e New-LocalUser creates an account on this computer. New-ADUser creates one in Active Directory.
+
+= win-group-add 1
+? Which command adds the local user kim to the Backup Operators group?
++ Add-LocalGroupMember -Group "Backup Operators" -Member kim
+- New-LocalGroup -Name "Backup Operators" -Description kim
+- Set-LocalUser -Name kim -Description "Backup Operators"
+- Enable-LocalUser -Name kim
+h The group already exists. Only its membership changes.
+e Add-LocalGroupMember adds a member to an existing group. New-LocalGroup would try to create another group.
+
+= win-disable-not-delete 2
+? Someone leaves the company. Why disable their account before deleting it?
++ It stops sign-ins but keeps the account and what refers to it
+- Disabling frees their disk space
+- A deleted account can still sign in for a day
+- Disabling changes their password to a random one
+h Think about what is lost when the account's identifier is gone.
+e A deleted account's security identifier is not reused, so permissions and ownership pointing to it cannot be restored by making a new account with the same name.
+
+= win-lockout-vs-disabled 2
+? Which statement about a locked-out account is right?
++ Too many wrong passwords locked it, and it can be unlocked
+- An administrator turned it off on purpose
+- Its password has been deleted
+- It can never be used again
+h Lockout is automatic, and it is a different setting from being turned off.
+e Lockout is applied by the account lockout policy after failed attempts. Disabling is a choice somebody makes.
+
+# windows-scheduling
+
+= win-task-exit-zero 2
+? A scheduled task's last result is 0x0. What does that tell you?
++ The last run ended reporting success
+- The task has never run
+- The task is disabled
+- The task is still running
+h Programs commonly use the same number to say all went well.
+e 0 is the usual success code. A task that has not yet run shows 0x41303, and one that is running shows 0x41301.
+
+= win-run-task-now 1
+? Which command runs an existing scheduled task immediately, to test it?
++ Start-ScheduledTask
+- Register-ScheduledTask
+- Get-ScheduledTask
+- Enable-ScheduledTask
+h Enabling a task only lets its triggers fire.
+e Start-ScheduledTask runs the task now with its own account and settings, which is a better test than running the script yourself.
+
+= win-missed-run 2
+? A nightly task did not run because the server was off at the time. Which setting runs it after the server is back?
++ Run task as soon as possible after a scheduled start is missed
+- Stop the task if it runs longer than a set time
+- Run only when the user is logged on
+- Do not start a new instance
+h Look for the setting that is about a time already gone by.
+e The task setting is called StartWhenAvailable in PowerShell. Without it a missed run is simply skipped.
+
+= win-password-stored 2
+? A task must reach a file share while nobody is signed in. Which choice stops it from doing so?
++ Run whether user is logged on or not, without storing the password
+- Run with a stored password of an account that can reach the share
+- Run as a group managed service account that can reach the share
+- Run as SYSTEM with the computer account allowed on the share
+h Without one of the proofs of identity, the network will not know who is asking.
+e A task registered with "do not store password" can only use local resources, because it has no credentials to show another machine.
+
+# log-analysis
+
+= win-get-winevent 2
+? Which command fetches only event 4625 from the Security log efficiently?
++ Get-WinEvent -FilterHashtable @{ LogName='Security'; Id=4625 }
+- Get-Content C:\Windows\System32\winevt\Logs\Security.evtx
+- Get-Service -Name 4625
+- Select-String 4625 C:\Windows\Logs
+h Ask the event log service to do the filtering, not your pipeline.
+e -FilterHashtable filters at the source. An .evtx file is a binary format, so reading it as text does not work.
+
+= win-event-levels 1
+? Where do you read about a program that crashed on a Windows server?
++ The Application log
+- The hosts file
+- The Run key
+- The local users list
+h One of the classic logs is for programs, next to System and Security.
+e Applications record their errors and crashes in the Application log. Drivers and services write to System.
+
+# authentication
+
+= win-logon-type-5 2
+? What does logon type 5 in a sign-in event indicate?
++ A service starting
+- A person at the keyboard
+- A remote desktop sign-in
+- A file share being opened
+h No person is involved in this kind.
+e Type 2 is interactive, 3 is network, 4 is a batch job, 5 is a service and 10 is remote interactive.
+
+= win-logon-type-2 1
+? What does logon type 2 in a sign-in event indicate?
++ An interactive sign-in at the machine
+- A scheduled task
+- A network file access
+- A cached domain sign-in over a slow link
+h Somebody is sitting in front of it, or at its console.
+e Logon type 2 is interactive. A virtual machine's console counts as the keyboard too.
+
+= win-explicit-cred 3
+? Which Security event records that someone used another account's credentials, as with runas?
++ 4648
+- 4624
+- 4634
+- 4720
+h Look for the event about credentials that were typed in explicitly.
+e 4648 means a logon was attempted using explicit credentials. It names both the account that was signed in and the one whose credentials were used.
+
+= win-kerberos-ntlm 2
+? Which protocol does a domain normally use first to authenticate a user?
++ Kerberos
+- Telnet
+- LDAP simple bind
+- MS-CHAP
+h It works with tickets.
+e Active Directory uses Kerberos by default and falls back to NTLM when Kerberos cannot be used, for example when connecting by IP address.
+
+# incident-response
+
+= win-special-priv 3
+? What does Security event 4672 tell you about a sign-in?
++ It was given sensitive administrator-level privileges
+- It failed because of a wrong password
+- It came from a disabled account
+- It ended
+h It appears next to the sign-ins of powerful accounts.
+e 4672, special privileges assigned to new logon, follows sign-ins of accounts that hold powerful privileges.
+
+= win-task-created 2
+? Which Security event records that a scheduled task was created, when that auditing is on?
++ 4698
+- 4624
+- 1102
+- 4740
+h It is in the same 46xx family as other object access events.
+e 4698 is written when a task is created, if Other Object Access Events auditing is enabled. The TaskScheduler operational log records registration as event 106.
+
+= win-autorun-check 2
+? You suspect something starts itself at every sign-in. Which tool from Sysinternals lists these startup places together?
++ Autoruns
+- PsPing
+- DiskView
+- Zoomit
+h Its name says what it looks for.
+e Autoruns lists Run keys, services, tasks, drivers and many other places where programs start automatically.
+
+# windows-shares
+
+= win-share-list 1
+? Which command lists the folders a Windows server shares?
++ Get-SmbShare
+- Get-Disk
+- Get-ChildItem C:\
+- Get-NetAdapter
+h Windows file sharing goes by the protocol name SMB.
+e Get-SmbShare lists shares with their paths, including the hidden administrative ones ending in $.
+
+= win-share-grant 2
+? Which command changes who may use a share over the network?
++ Grant-SmbShareAccess
+- icacls
+- Set-Acl
+- Add-LocalGroupMember
+h Share permissions are separate from the folder's own permissions.
+e Grant-SmbShareAccess changes share permissions. icacls and Set-Acl change NTFS permissions on the folder.
+
+= win-hidden-share 1
+? What does a $ at the end of a share name do?
++ Hides the share from ordinary browsing
+- Encrypts the share
+- Makes the share read only
+- Limits the share to one user
+h It affects what you see, not who is allowed in.
+e A hidden share is still reachable by anyone with permission who knows its name, so it is not a protection.
+
+= win-smb-open 2
+? Which command shows the files that people currently have open over the network?
++ Get-SmbOpenFile
+- Get-SmbShare
+- Get-Process
+- Get-ChildItem
+h You want files, not shares.
+e Get-SmbOpenFile lists open files with the user and computer holding them, which helps before restarting a file server.
+
+= win-share-port 1
+? Which TCP port does Windows file sharing use?
++ 445
+- 80
+- 3389
+- 53
+h It is not one of the web, remote desktop or name lookup ports.
+e SMB runs directly over TCP 445. 3389 is remote desktop and 53 is DNS.
+
+# windows-storage
+
+= win-free-space 1
+? Which command shows the free space on each volume?
++ Get-Volume
+- Get-Disk
+- Get-Partition
+- Get-SmbShare
+h Free space belongs to a file system, not to a physical drive.
+e Get-Volume shows each volume with its size and remaining space. Get-Disk describes the drives.
+
+= win-new-disk 2
+? A new empty disk is added to a server. What has to happen before a volume can be formatted on it?
++ Initialise it and create a partition
+- Share it over the network
+- Join the server to a domain
+- Install the Web Server role
+h A blank disk has no partition table yet.
+e The disk is initialised with a partition style such as GPT, then partitioned, and only then formatted.
+
+= win-extend 3
+? A partition has unallocated space directly after it. Which command makes the volume use it?
++ Resize-Partition
+- Format-Volume
+- Initialize-Disk
+- Clear-Disk
+h Three of these start over or prepare a blank disk.
+e Resize-Partition can grow a partition into adjacent free space and keeps the data. Format-Volume and Clear-Disk destroy it.
+
+= win-quota-fsrm 3
+? Which Windows Server role service can limit how much a single shared folder may hold?
++ File Server Resource Manager
+- DNS Server
+- Windows Server Backup
+- Network Policy Server
+h Its name is about managing resources on a file server.
+e FSRM offers quotas per folder. NTFS disk quotas work per user per volume instead.
+
+# windows-dns
+
+= win-resolve-dns 1
+? Which PowerShell command looks up a name in DNS?
++ Resolve-DnsName
+- Test-Path
+- Get-NetRoute
+- Get-DnsClientCache
+h The verb is about turning a name into an answer.
+e Resolve-DnsName queries DNS and shows the records. Get-DnsClientCache only shows what has already been remembered.
+
+= win-flush-cache 1
+? A record was corrected, but one server still gets the old address. Which command empties its local DNS cache?
++ Clear-DnsClientCache
+- Restart-Computer -Force
+- Set-DnsClientServerAddress
+- Remove-NetRoute
+h Old answers are remembered for a while.
+e Clear-DnsClientCache, or ipconfig /flushdns, drops cached answers so the next lookup asks again.
+
+= win-dns-record-add 2
+? Which record type maps a name to an IPv4 address?
++ An A record
+- A PTR record
+- A CNAME record
+- An MX record
+h It has the shortest name of them all.
+e An A record gives an IPv4 address. PTR goes the other way, CNAME is an alias and MX names a mail server.
+
+# windows-web
+
+= win-iis-pool 2
+? In IIS, what is an application pool for?
++ Running sites in their own worker process and identity
+- Storing the site's database
+- Holding the TLS certificates
+- Listing the allowed client addresses
+h It is about which process serves the requests.
+e An application pool isolates sites: each pool has its own worker process and account, so one failing site need not take down the rest.
+
+= win-iis-503 3
+? An IIS site answers 503 Service Unavailable. What is a good thing to check first?
++ Whether its application pool is stopped
+- Whether the client's browser is up to date
+- Whether the server has a printer
+- Whether the DNS record has a TTL
+h The web server is answering, but nothing is there to do the work.
+e A stopped application pool is a common cause of 503. The System log records why the pool was stopped.
+
+= win-iis-default-port 1
+? Which port does a new website normally use for plain HTTP?
++ 80
+- 443
+- 8530
+- 25
+h It is the default the browser assumes without s.
+e HTTP uses port 80 and HTTPS 443.
+
+# windows-remoting
+
+= win-remoting-enable 1
+? Which command turns on PowerShell remoting on a server?
++ Enable-PSRemoting
+- Enable-LocalUser
+- Set-ExecutionPolicy
+- Start-Transcript
+h The noun names remoting itself.
+e Enable-PSRemoting starts the WinRM service, creates a listener and adds a firewall rule.
+
+= win-winrm-port 2
+? Which port does WinRM use for HTTP by default?
++ 5985
+- 22
+- 3389
+- 1433
+h It is not SSH, remote desktop or SQL Server.
+e WinRM listens on 5985 for HTTP and 5986 for HTTPS.
+
+= win-invoke-command 1
+? Which command runs a script block on another computer through remoting?
++ Invoke-Command -ComputerName
+- Start-Process
+- Invoke-Expression
+- Start-Job
+h Three of these run only on this machine.
+e Invoke-Command with -ComputerName runs the block there and returns the results. Start-Job and Start-Process are local.
+
+# windows-logging
+
+= win-auditpol 2
+? Which command shows which audit categories are being recorded?
++ auditpol /get /category:*
+- gpupdate /force
+- wevtutil el
+- whoami /all
+h Audit policy has its own command line tool.
+e auditpol /get /category:* lists each subcategory with its setting. wevtutil el only lists the log names.
+
+= win-log-size 2
+? The Security log only reaches back two hours on a busy server. What is the direct fix?
++ Increase the log's maximum size or forward it elsewhere
+- Turn auditing off
+- Clear the log every hour
+- Restart the Event Log service
+h Old events are overwritten once the space is used.
+e A full log overwrites its oldest events by default. A larger limit or forwarding keeps the history.

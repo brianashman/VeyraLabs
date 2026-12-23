@@ -1,0 +1,60 @@
+{
+  "id": "windows-powershell-basics",
+  "os": "windows",
+  "order": 121,
+  "title": "Finding your way in PowerShell",
+  "skill": "windows-powershell",
+  "difficulty": 1,
+  "minutes": 9,
+  "summary": "Find the command you need and see what it gives back.",
+  "after": [],
+  "parts": [
+    {
+      "title": "Names that can be guessed",
+      "text": [
+        "PowerShell commands are named **Verb-Noun**: `Get-Service`, `Restart-Service`, `Get-ScheduledTask`. If you know what you are looking at, you can often guess the command.",
+        "`Get-Command -Noun Service` lists the commands for a noun, and `Get-Help Get-Service -Examples` shows how one is used."
+      ]
+    },
+    {
+      "title": "Objects, not text",
+      "text": [
+        "A command returns objects with named properties. `Get-Member` lists them, and you pick the ones you want with `Select-Object`.",
+        "A pipe passes those objects on: `Get-Service | Where-Object Status -eq Stopped` keeps the stopped services."
+      ]
+    },
+    {
+      "title": "Looking before changing",
+      "text": [
+        "Commands that start with `Get-` only read. Before a command that changes something, many accept **-WhatIf**, which says what would happen without doing it."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "verb",
+      "prompt": "Which of these only reads and changes nothing?",
+      "answer": "Get-Service",
+      "wrong": [
+        "Restart-Service",
+        "Set-Service",
+        "Stop-Service"
+      ],
+      "why": "Get is the verb for reading."
+    },
+    {
+      "id": "whatif",
+      "prompt": "What does -WhatIf do on a command that supports it?",
+      "answer": "Shows what would happen without doing it",
+      "wrong": [
+        "Asks for an administrator password",
+        "Runs the command twice",
+        "Writes the command to a log only after it runs"
+      ],
+      "why": "It is a safe way to check what a command would touch."
+    }
+  ],
+  "practice": [
+    "win-service-stopped"
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "id": "text-pipelines",
+  "order": 56,
+  "title": "Counting and filtering with pipes",
+  "skill": "shell",
+  "difficulty": 1,
+  "minutes": 9,
+  "summary": "Join small commands to answer a question about a file.",
+  "after": [
+    "logs"
+  ],
+  "parts": [
+    {
+      "title": "One step at a time",
+      "text": [
+        "A pipe `|` sends what one command prints into the next. `cut` takes columns, `sort` orders lines and `uniq -c` counts repeats that are next to each other."
+      ],
+      "walk": [
+        {
+          "command": "cut -d: -f7 /etc/passwd | sort | uniq -c | sort -rn",
+          "output": "     29 /usr/sbin/nologin\n      3 /bin/bash\n      1 /bin/sync\n      1 /bin/false",
+          "note": "How many accounts use each login shell, most common first."
+        }
+      ]
+    },
+    {
+      "title": "Why sort comes first",
+      "text": [
+        "`uniq` only compares a line with the one before it. Without sorting, the same value can be counted more than once."
+      ],
+      "walk": [
+        {
+          "command": "printf 'b\\na\\nb\\n' | uniq -c",
+          "output": "      1 b\n      1 a\n      1 b",
+          "note": "b appears twice and is counted twice."
+        }
+      ]
+    },
+    {
+      "title": "Picking by a condition",
+      "text": [
+        "`awk` can test a column and print others. Here `-F:` splits on colons and `$3` is the user id. Ordinary accounts start at 1000; **nobody** has a high id and is not a person."
+      ],
+      "walk": [
+        {
+          "command": "awk -F: '$3 >= 1000 {print $1, $3}' /etc/passwd",
+          "output": "nobody 65534\ndemo 1000\nveyralab 1001",
+          "note": "Name and id of each matching line."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "sort",
+      "prompt": "Why is sort usually placed before uniq -c?",
+      "answer": "uniq only joins lines that are next to each other",
+      "wrong": [
+        "uniq cannot read from a pipe",
+        "sort removes empty lines",
+        "uniq needs numbers"
+      ],
+      "why": "Sorting brings equal lines together."
+    },
+    {
+      "id": "pipe",
+      "prompt": "What does a | b do?",
+      "answer": "Sends what a prints into b",
+      "wrong": [
+        "Runs b only if a fails",
+        "Writes the output of a to a file named b",
+        "Runs a and b one after the other with no link"
+      ],
+      "why": "The output of one is the input of the next."
+    }
+  ],
+  "practice": [
+    "report-silent-failure"
+  ]
+}

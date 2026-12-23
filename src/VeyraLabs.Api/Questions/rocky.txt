@@ -397,6 +397,281 @@ e Lowercase -l counts extents and accepts percentages such as %FREE.
 h The limit is in the filesystem.
 e XFS can grow but not shrink. Back up, recreate it smaller and restore.
 
+# selinux
+
+= rocky-getsebool-one 1
+? Which command shows whether the single SELinux boolean httpd_can_network_connect is on?
++ getsebool httpd_can_network_connect
+- setsebool httpd_can_network_connect
+- getenforce httpd_can_network_connect
+- restorecon httpd_can_network_connect
+h You are only reading, not changing.
+e getsebool prints one boolean's state. setsebool changes it and needs a value.
+
+= rocky-httpd-connect 2
+? A web server acting as a reverse proxy gets "Permission denied" connecting to the application behind it. Which SELinux boolean usually applies?
++ httpd_can_network_connect
+- httpd_enable_homedirs
+- ftpd_full_access
+- virt_use_nfs
+h The problem is an outgoing connection made by the web server.
+e The boolean lets the web server's processes open network connections. It is off by default.
+
+= rocky-semanage-port 3
+? Which command allows a web server to listen on TCP port 7443 under SELinux, if that port has no type yet?
++ semanage port -a -t http_port_t -p tcp 7443
+- firewall-cmd --add-port=7443/tcp
+- chcon -t http_port_t 7443
+- setsebool -P httpd_port_7443 on
+h A port gets a type through the policy tool, not through a file label command.
+e semanage port adds a lasting type for the port. The firewall decides who can reach it, which is a separate matter.
+
+= rocky-content-type 2
+? Which SELinux type do web pages under /var/www/html normally have?
++ httpd_sys_content_t
+- user_home_t
+- tmp_t
+- etc_t
+h The type's name begins with the web server's domain.
+e Files of type httpd_sys_content_t can be read by the web server. Files moved from a home directory keep user_home_t and are refused.
+
+= rocky-mv-label 2
+? A page is moved with mv from a home directory into /var/www/html and the web server refuses it. Why?
++ A moved file keeps its old SELinux label
+- mv removes all read permissions
+- Moved files belong to nobody
+- The web server caches the old path for a day
+h Copying and moving differ in one thing.
+e mv keeps the file's label. A file created or copied there gets the directory's usual label. restorecon puts it right.
+
+= rocky-sealert 3
+? Which tool explains an SELinux denial in plain words and suggests fixes, when its package is installed?
++ sealert
+- semodule
+- seinfo
+- setfiles
+h Its name suggests a warning.
+e sealert, from setroubleshoot-server, analyses audit records. Judge its suggestion before applying it.
+
+= rocky-disable-bad 1
+? A service is being refused by SELinux. Which is the poorest way to deal with it?
++ Disable SELinux on the whole server
+- Read the denial in the audit log
+- Give the files the right type
+- Turn on the boolean meant for that use
+h One choice removes the protection for everything.
+e Disabling SELinux removes the protection from every service. A label, port type or boolean fixes only what is needed.
+
+= rocky-sestatus 1
+? Which command shows SELinux's status, mode and the policy that is loaded?
++ sestatus
+- uptime
+- rpm -qa
+- lsblk
+h It is a short name made from "SELinux status".
+e sestatus reports whether SELinux is enabled, the current and configured modes and the policy name.
+
+# firewalld
+
+= rocky-add-service 1
+? Which command opens web traffic on port 80 using the service name, so that it lasts?
++ firewall-cmd --permanent --add-service=http
+- firewall-cmd --add-service=http
+- firewall-cmd --permanent --query-service=http
+- firewall-cmd --get-services
+h Two things are needed: the lasting flag and a change.
+e --permanent writes the rule to the configuration. It takes effect after a reload. Without the flag the rule is lost at restart.
+
+= rocky-remove-port 2
+? Which option closes a port that was opened with --add-port?
++ --remove-port
+- --delete-port
+- --close-port
+- --drop-port
+h The counterpart of add.
+e firewall-cmd --remove-port=8081/tcp removes it, with --permanent for the saved configuration.
+
+= rocky-zone-source 3
+? How do you make traffic from 10.0.5.0/24 be handled by the zone "internal"?
++ firewall-cmd --permanent --zone=internal --add-source=10.0.5.0/24
+- firewall-cmd --permanent --add-port=10.0.5.0/24
+- firewall-cmd --set-default-zone=10.0.5.0/24
+- firewall-cmd --permanent --zone=internal --add-service=10.0.5.0/24
+h A zone can be chosen by where the packets come from.
+e A source binding sends packets from that range to the zone, ahead of the zone of the network card.
+
+= rocky-rich-rule 3
+? Which firewalld feature lets you allow a service only from one address?
++ A rich rule
+- A panic rule
+- A port range
+- A runtime timeout
+h You need conditions, which a plain service entry cannot hold.
+e Rich rules combine a source address with a service or port and an action.
+
+# dnf
+
+= rocky-dnf-install 1
+? Which command installs the package nginx?
++ sudo dnf install nginx
+- sudo dnf update-cache nginx
+- sudo rpm -q nginx
+- sudo dnf info nginx
+h The verb says what you want to happen.
+e dnf install fetches the package and what it needs. rpm -q only asks whether it is installed.
+
+= rocky-dnf-search 1
+? Which command searches package names and summaries for a word?
++ dnf search
+- dnf history
+- dnf clean
+- dnf repolist
+h You do not know the package name yet.
+e dnf search looks through names and descriptions of packages in the enabled repositories.
+
+= rocky-dnf-info 1
+? Which command shows a package's version, size and description before you install it?
++ dnf info
+- dnf remove
+- dnf makecache
+- dnf autoremove
+h You want to read about it.
+e dnf info prints the details of installed and available packages.
+
+= rocky-rpm-verify 3
+? Which command reports files of an installed package that have changed since it was installed?
++ rpm -V
+- rpm -qi
+- rpm -e
+- rpm -ivh
+h The letter stands for verify.
+e rpm -V compares the files with the package database: size, digest, mode and owner. No output means no differences.
+
+= rocky-dnf-clean 2
+? dnf keeps trying stale repository information. Which command removes the cached data?
++ dnf clean all
+- dnf erase repos
+- dnf history undo
+- dnf check
+h The cache needs sweeping out.
+e dnf clean all deletes cached metadata and packages. The next command downloads fresh information.
+
+= rocky-repo-enabled 2
+? Which setting in a .repo file switches that repository off?
++ enabled=0
+- active=false
+- gpgcheck=0
+- skip=1
+h One key says whether it is used. Another says whether signatures are checked.
+e enabled=0 makes dnf ignore the repository. gpgcheck=0 would instead stop verifying signatures, which is a risk.
+
+= rocky-gpgcheck 2
+? Why is gpgcheck=0 in a repository file a risk?
++ Packages are installed without checking their signatures
+- Updates are slower
+- dnf stops finding dependencies
+- Packages install to the wrong directory
+h Think about what proves where a package came from.
+e Signature checking is what shows a package comes from the publisher and was not altered.
+
+# lvm
+
+= rocky-vgs 1
+? Which command shows each volume group and its free space?
++ vgs
+- lvs
+- pvs
+- df
+h The first letter names the level you want.
+e vgs lists volume groups with size and free space. pvs lists physical volumes and lvs logical volumes.
+
+= rocky-pvs 1
+? Which command lists the disks or partitions that LVM is using as physical volumes?
++ pvs
+- lsmod
+- mount
+- swapon
+h The first letter stands for physical.
+e pvs shows each physical volume and the group it belongs to.
+
+= rocky-lvcreate 2
+? Which command creates a 10 GiB logical volume named data in the group vg0?
++ lvcreate -L 10G -n data vg0
+- vgcreate -L 10G data vg0
+- pvcreate 10G data
+- lvextend -L 10G vg0
+h The command name begins with the thing being made.
+e lvcreate takes a size with -L, a name with -n and the volume group.
+
+= rocky-mkfs-xfs 1
+? A new logical volume needs a filesystem of the type Rocky Linux uses by default. Which command makes it?
++ mkfs.xfs
+- mkfs.vfat
+- mkswap
+- fsck
+h It is the default on Red Hat style systems.
+e XFS is the default filesystem. fsck checks an existing one and mkswap prepares swap space.
+
+= rocky-fstab-uuid 2
+? Why do many /etc/fstab entries use UUID= instead of a name like /dev/sdb1?
++ Disk names can change between boots
+- UUIDs make the disk faster
+- Device names are not allowed in fstab
+- UUIDs encrypt the volume
+h Think about what happens when another disk is added.
+e The kernel names disks in the order it finds them. A UUID belongs to the filesystem.
+
+= rocky-nofail 3
+? Which fstab option lets the server finish booting even if that extra disk is missing?
++ nofail
+- noatime
+- ro
+- defaults
+h Its name says that a missing device should not count as an error.
+e With nofail a missing device does not stop the boot.
+
+# systemd
+
+= rocky-systemctl-enable-now 1
+? Which command starts a service now and also at every boot?
++ systemctl enable --now
+- systemctl start
+- systemctl reload
+- systemctl status
+h One command, two effects.
+e enable makes it start at boot, and --now starts it at once.
+
+= rocky-httpd-name 1
+? What is the Apache web server's service called on Rocky Linux?
++ httpd
+- apache2
+- www-server
+- nginx
+h Debian and Ubuntu use a different name for the same software.
+e On Red Hat style systems the package and service are httpd. On Ubuntu they are apache2.
+
+# users-groups
+
+= rocky-wheel 1
+? Which group's members may use sudo on a default Rocky Linux install?
++ wheel
+- sudo
+- admin
+- staff
+h The traditional name comes from an old expression for someone important.
+e The default sudoers file allows the wheel group. Ubuntu uses a group named sudo.
+
+# log-analysis
+
+= rocky-secure-log 2
+? Which file records sign-ins and sudo use on Rocky Linux?
++ /var/log/secure
+- /var/log/auth.log
+- /var/log/boot.log
+- /var/log/dnf.log
+h Ubuntu keeps the same information under another name.
+e Red Hat style systems write authentication messages to /var/log/secure.
+
 = rocky-lvm-extend 2
 ? Which option of lvextend also grows the file system on the volume?
 + -r

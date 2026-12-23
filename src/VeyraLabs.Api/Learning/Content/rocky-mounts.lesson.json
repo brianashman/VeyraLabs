@@ -1,0 +1,70 @@
+{
+  "id": "rocky-mounts",
+  "os": "rocky",
+  "order": 208,
+  "title": "Disks that are there after a reboot",
+  "skill": "lvm",
+  "difficulty": 2,
+  "minutes": 8,
+  "summary": "What mount does now and what /etc/fstab does at the next boot.",
+  "after": [
+    "rocky-lvm"
+  ],
+  "parts": [
+    {
+      "title": "Now and next time",
+      "text": [
+        "`mount` attaches a filesystem until the next reboot. `/etc/fstab` lists what is attached at every boot. A volume mounted only by hand is gone after a restart, and the data seems to have vanished although it is still on the volume."
+      ],
+      "walk": [
+        {
+          "command": "lsblk",
+          "output": "NAME                    MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS\nnvme0n1                 259:0    0   20G  0 disk \n├─nvme0n1p1             259:1    0  600M  0 part /boot/efi\n├─nvme0n1p2             259:2    0    2G  0 part /boot\n└─nvme0n1p3             259:3    0 17.4G  0 part \n  ├─rlm_rocky--lab-root 253:0    0 15.4G  0 lvm  /\n  └─rlm_rocky--lab-swap 253:1    0    2G  0 lvm  [SWAP]",
+          "note": "A disk, its partitions and the logical volumes inside the third one."
+        }
+      ]
+    },
+    {
+      "title": "Writing the line",
+      "text": [
+        "A line names the device, the mount point, the filesystem type, the options and two numbers. Devices are often named by **UUID**, which stays the same when disk names change. Rocky uses **xfs** by default.",
+        "Test a new line before you reboot: `findmnt --verify` checks the file, and `mount -a` mounts what is listed and not yet mounted. A mistake found at boot can stop the server from coming up."
+      ],
+      "walk": [
+        {
+          "command": "sudo findmnt --verify",
+          "output": "Success, no errors or warnings detected",
+          "note": "Run it with sudo so that it can read the devices."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "gone",
+      "prompt": "A volume was mounted by hand and everything worked. After a reboot the folder is empty. What is the likely cause?",
+      "answer": "There is no line for it in /etc/fstab",
+      "wrong": [
+        "The volume was deleted by the reboot",
+        "xfs forgets files at shutdown",
+        "The firewall blocked the disk"
+      ],
+      "why": "A hand mount lasts only until the next restart."
+    },
+    {
+      "id": "test",
+      "prompt": "How do you test a new fstab line before rebooting?",
+      "answer": "findmnt --verify and mount -a",
+      "wrong": [
+        "reboot and watch",
+        "lsblk -a",
+        "vgs"
+      ],
+      "why": "Both act on the file without restarting."
+    }
+  ],
+  "practice": [
+    "rocky-volume-boot",
+    "rocky-volume-full"
+  ]
+}

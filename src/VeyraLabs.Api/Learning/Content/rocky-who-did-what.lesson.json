@@ -1,0 +1,72 @@
+{
+  "id": "rocky-who-did-what",
+  "os": "rocky",
+  "order": 209,
+  "title": "Sign-ins and sudo on Rocky Linux",
+  "skill": "log-analysis",
+  "difficulty": 1,
+  "minutes": 7,
+  "summary": "Where the server records who came in and what they ran as root.",
+  "after": [],
+  "parts": [
+    {
+      "title": "The secure log",
+      "text": [
+        "Red Hat style systems write sign-ins and sudo use to **/var/log/secure**; Ubuntu calls the same kind of file auth.log. Reading it needs root."
+      ],
+      "walk": [
+        {
+          "command": "sudo grep 'Accepted publickey' /var/log/secure | tail -1",
+          "output": "Dec 23 15:53:28 rocky-lab sshd-session[2557]: Accepted publickey for veyralab from 192.168.69.1 port 57600 ssh2: ED25519 SHA256:du8WJcROdy1PKCF+pTR2nJ+CcHHm5XywkvHID8ezkiw",
+          "note": "Who, from where, and with which key."
+        }
+      ]
+    },
+    {
+      "title": "What was run",
+      "text": [
+        "Each sudo command is logged with the person, the directory they were in, the user they became and the command."
+      ],
+      "walk": [
+        {
+          "command": "sudo tail -1 /var/log/secure",
+          "output": "Dec 23 15:52:12 rocky-lab sudo[2267]: veyralab : PWD=/home/veyralab ; USER=root ; COMMAND=/sbin/blkid",
+          "note": "veyralab ran blkid as root."
+        }
+      ]
+    },
+    {
+      "title": "The same from the journal",
+      "text": [
+        "`journalctl -u sshd` shows the SSH service's messages, and `--since` narrows them to the time you care about."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "file",
+      "prompt": "Which file on Rocky Linux records sign-ins and sudo use?",
+      "answer": "/var/log/secure",
+      "wrong": [
+        "/var/log/auth.log",
+        "/var/log/boot.log",
+        "/etc/passwd"
+      ],
+      "why": "auth.log is the Ubuntu name."
+    },
+    {
+      "id": "sudo",
+      "prompt": "In a sudo log line, what does USER=root mean?",
+      "answer": "The command was run as root",
+      "wrong": [
+        "root typed the command",
+        "root approved the command",
+        "The command failed for root"
+      ],
+      "why": "The name before the colon is who typed it."
+    }
+  ],
+  "practice": [
+    "rocky-moved-page"
+  ]
+}
