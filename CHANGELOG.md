@@ -26,6 +26,12 @@ Starting the app
 A Release publish for Windows on the same PC, 2 warm starts: about 0.2 s until the first page of data, 45 MB working set
 when idle. Pages of data answer in under 10 ms.
 
+Lab partner
+- It is now handed the matching parts of the app's lessons, chosen from your question only. Tried once with five networking
+  questions on gemma-4-e4b: before, it suggested iptables for an nftables firewall and ping for a timeout; after, it
+  gave the lessons' answers in four, and in the fifth suggested nslookup where getent is the better check.
+- First words after about 2 s for the first question, about 0.1 s for the next ones.
+
 The app
 - Ctrl+K to search and jump.
 - A quiet moment when the server you were fixing turns healthy.

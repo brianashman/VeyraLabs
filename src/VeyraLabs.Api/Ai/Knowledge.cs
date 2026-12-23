@@ -48,6 +48,7 @@ public sealed partial class Knowledge(Store store, ExerciseLibrary library, JobL
             .Select(topic => (topic, score: topic.Words.Count(w => words.Contains(w))))
             .Where(t => t.score > 0).OrderByDescending(t => t.score).Take(GuideTopics)
             .Select(t => new Record($"Guide: {t.topic.Title}", t.topic.Text)).ToList();
+        records.AddRange(LessonFacts.For(question).Select(r => r with { Text = r.Text.Length > Longest ? r.Text[..Longest] : r.Text }));
         if (!personal) return [.. records];
 
         bool About(string list) => list.Split(' ').Any(words.Contains);
