@@ -46,6 +46,24 @@ public class DrillTests
     public void Subnet_mask_handles_edge_prefixes(int prefix, uint expected) =>
         Assert.Equal(expected, SubnetDrills.Mask(prefix));
 
+    // Without -S, tcpdump counts acknowledgements from the start of the stream, so a handshake always shows ack 1.
+    [Fact]
+    public void Handshake_captures_show_relative_acknowledgements()
+    {
+        var captures = 0;
+        foreach (var kind in Drills.All)
+            for (var seed = 1; seed <= 200; seed++)
+            {
+                var output = kind.Make(new Random(seed)).Output ?? "";
+                foreach (Match match in Regex.Matches(output, @"Flags \[(S\.|R\.)\].*?ack (\d+)"))
+                {
+                    captures++;
+                    Assert.True(match.Groups[2].Value == "1", $"{kind.Id} {seed}: {match.Value}");
+                }
+            }
+        Assert.True(captures > 0);
+    }
+
     private static uint ToUInt(string ip)
     {
         var bytes = IPAddress.Parse(ip).GetAddressBytes();
