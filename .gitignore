@@ -15,3 +15,4 @@ id_ed25519*
 artifacts/
 TestResults/
 publish/
+publish-single/

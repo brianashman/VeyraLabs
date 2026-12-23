@@ -213,6 +213,12 @@ Run it from inside that folder, where it finds the web pages:
 cd publish; .\VeyraLabs.Api.exe --urls=http://localhost:5180 --OpenBrowser=true
 ```
 
+For a single program file with everything inside (web app, scenarios and SQLite), build the web app first, then:
+
+```powershell
+dotnet publish src/VeyraLabs.Api -c Release -p:SingleFile=true -o publish-single
+```
+
 `start.ps1` and `dotnet run` still use the ordinary runtime, but reflection-based JSON is off there too: every type
 the API sends or receives has to be listed in a `JsonSerializerContext`. In the native build, connecting to a lab VM over SSH,
 its read-only checks, starting and shutting it down, lab terminals and problems in containers have been run. Automatic

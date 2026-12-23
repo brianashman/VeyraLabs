@@ -9,8 +9,11 @@ public sealed class VeyraAdapter : IInvestigationSource
 {
     public bool Available => true;
 
+    /// <summary>Where scenarios of our own are: beside the app, or unpacked from the one-file build.</summary>
+    public static string ScenarioFolder { get; set; } = Path.Combine(AppContext.BaseDirectory, "scenarios");
+
     // Scenarios of our own, copied beside the app by the build.
-    private static readonly Lazy<InvestigationPack> Added = new(() => InvestigationPack.Load(Path.Combine(AppContext.BaseDirectory, "scenarios")));
+    private static readonly Lazy<InvestigationPack> Added = new(() => InvestigationPack.Load(ScenarioFolder));
 
     public GeneratedCase Generate(InvestigationKind kind, int seed, CancellationToken cancel)
     {

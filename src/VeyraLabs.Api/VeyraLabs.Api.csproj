@@ -59,5 +59,35 @@
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- One file: dotnet publish -c Release -p:SingleFile=true (build the web app first). See SingleFile.cs. -->
+  <PropertyGroup Condition="'$(SingleFile)' == 'true'">
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(SingleFile)' == 'true'">
+    <Content Remove="wwwroot\**;**\*.json" />
+    <EmbeddedResource Include="wwwroot\**" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="web/LICENSE.txt" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" LogicalName="web/THIRD-PARTY-NOTICES.md" />
+    <None Update="..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md;..\..\deploy\Start Veyra Labs.cmd;Investigations\Scenarios\**\*.yaml" CopyToPublishDirectory="Never" />
+    <EmbeddedResource Include="Investigations\Scenarios\**\*.yaml" LogicalName="scenarios/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- SQLite is a native library; the build takes it from the package and keeps it inside the program. -->
+  <!-- Everything it needs is inside, so only the program itself is published. -->
+  <Target Name="OnlyTheProgram" Condition="'$(SingleFile)' == 'true'" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' Or '%(Filename)' == 'e_sqlite3'" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="EmbedSqlite" Condition="'$(SingleFile)' == 'true'" DependsOnTargets="ResolvePackageAssets" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <EmbeddedResource Include="@(NativeCopyLocalItems)" Condition="$([System.String]::new('%(Filename)').Contains('e_sqlite3'))" LogicalName="native/%(Filename)%(Extension)" />
+    </ItemGroup>
+  </Target>
+
 </Project>
 

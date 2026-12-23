@@ -17,6 +17,13 @@ var builder = WebApplication.CreateBuilder(args);
 var dataDirectory = builder.Configuration["VEYRALABS_DATA"]
                     ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VeyraLabs");
 var keyPath = Path.Combine(dataDirectory, "ssh", "veyralabs_ed25519");
+// The one-file build has no settings file beside it, and is started by opening it.
+if (SingleFile.Active)
+{
+    VeyraAdapter.ScenarioFolder = SingleFile.Unpack(dataDirectory);
+    if (builder.Configuration["Urls"] is null) builder.WebHost.UseUrls("http://localhost:5180");
+    builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+}
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJson.Default));
 builder.Services.AddSignalR(o => o.MaximumReceiveMessageSize = 128 * 1024)
@@ -109,6 +116,7 @@ app.Use((context, next) =>
     return next(context);
 });
 
+if (SingleFile.Active) app.Environment.WebRootFileProvider = SingleFile.WebFiles();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
@@ -355,7 +363,7 @@ VeyraLabs.Api.Mine.MyContent.Endpoints(api);
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapServerChecks();
 app.MapFallbackToFile("index.html");
-if (app.Configuration.GetValue<bool>("OpenBrowser"))
+if (app.Configuration.GetValue("OpenBrowser", SingleFile.Active))
     app.Lifetime.ApplicationStarted.Register(() =>
     {
         var url = app.Urls.FirstOrDefault() ?? "http://localhost:5180";
