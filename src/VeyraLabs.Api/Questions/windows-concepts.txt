@@ -34,15 +34,6 @@ e 4688 depends on audit policy. A missing record is not proof that nothing ran.
 h Think about which machine keeps the account and counts the bad tries.
 e The domain controller holds domain accounts and records their lockouts, with the computer the attempts came from.
 
-= win-log-4624 1
-? Which Security event ID records a successful sign-in?
-+ 4624
-- 4625
-- 4720
-- 1102
-h It is one below the failed one.
-e 4624 is a successful logon, 4625 a failed one.
-
 = win-log-1102 2
 ? Which Security event ID says the audit log was cleared?
 + 1102
@@ -289,20 +280,3 @@ e gpresult reports the applied policy. gpupdate fetches and applies it again.
 h The computer's location ends up deciding user settings.
 e Loopback applies user settings from the computer's policies, either merged with or replacing the user's own.
 
-= win-acc-lockout 2
-? Which Security event ID records that an account was locked out?
-+ 4740
-- 4625
-- 4720
-- 4732
-h It is in the 4700s.
-e 4740 is written when an account is locked out.
-
-= win-acc-created 1
-? Which Security event ID records that a user account was created?
-+ 4720
-- 4726
-- 4624
-- 4672
-h Account changes are numbered in the 4700s.
-e 4720 means a user account was created; 4726 that one was deleted.
