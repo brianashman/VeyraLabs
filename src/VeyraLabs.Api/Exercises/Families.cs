@@ -15,6 +15,13 @@ public static class Families
         WindowsCatalog.InstallService => ["windows-services", "log-analysis", "networking", "windows-permissions"],
         WindowsCatalog.InstallAccount => ["windows-accounts"],
         WindowsCatalog.InstallTask => ["windows-scheduling", "windows-permissions"],
+        RockyCatalog.PageMoved => ["selinux", "log-analysis"],
+        RockyCatalog.SiteOutside or RockyCatalog.Proxy => ["selinux", "web-server"],
+        RockyCatalog.WebPort => ["selinux", "systemd"],
+        RockyCatalog.Upload => ["selinux", "linux-permissions"],
+        RockyCatalog.WrongZone => ["firewalld", "networking"],
+        RockyCatalog.BrokenRepo => ["dnf"],
+        RockyCatalog.ReportsVolume => ["lvm", "disk-space"],
         _ => [],
     };
 
@@ -33,6 +40,11 @@ public static class Families
         WindowsCatalog.InstallService => ["Get-Service", "Get-WinEvent", "Get-Acl", "icacls", "sc.exe", "Get-NetFirewallRule", "Invoke-WebRequest", "notepad"],
         WindowsCatalog.InstallAccount => ["Get-LocalUser", "net user", "Get-LocalGroupMember", "Add-LocalGroupMember"],
         WindowsCatalog.InstallTask => ["Get-ScheduledTask", "Get-ScheduledTaskInfo", "schtasks", "Get-ChildItem", "icacls"],
+        RockyCatalog.PageMoved or RockyCatalog.SiteOutside or RockyCatalog.Upload => ["ls", "curl", "ausearch", "restorecon", "semanage"],
+        RockyCatalog.WebPort or RockyCatalog.Proxy => ["systemctl", "journalctl", "curl", "ausearch", "semanage", "setsebool"],
+        RockyCatalog.WrongZone => ["firewall-cmd", "curl", "ip"],
+        RockyCatalog.BrokenRepo => ["dnf", "cat", "nano"],
+        RockyCatalog.ReportsVolume => ["df", "lvs", "vgs", "lvextend", "findmnt", "nano"],
         _ => [],
     };
 }

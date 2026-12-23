@@ -18,6 +18,7 @@ public class RockyTests
             var exercise = ExerciseLibrary.Instantiate(definition, 1);
             Assert.True(exercise.WholeVm);
             Assert.NotEmpty(exercise.Solution);
+            Assert.NotEmpty(Families.Skills(definition));
             Assert.All(exercise.Operations, step => Assert.NotEmpty(catalog.ToScript(step)));
             Assert.All(exercise.Checks, check => Assert.NotEmpty(catalog.Probe(check.Condition).Command));
         });
