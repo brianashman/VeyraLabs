@@ -30,6 +30,8 @@ public sealed class FamilyTests
     [InlineData("inventory-port-taken", "sudo systemctl disable --now inventory-legacy && sudo systemctl restart veyra-inventory")]
     [InlineData("inventory-after-upgrade", "sudo sed -i 's/{program}/server.py/' /etc/systemd/system/veyra-inventory.service && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory")]
     [InlineData("inventory-override", "sudo rm /etc/systemd/system/veyra-inventory.service.d/override.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory")]
+    [InlineData("inventory-firewall-block", "sudo sed -i '/tcp dport {port} drop/d' /etc/nftables.conf && sudo systemctl restart nftables")]
+    [InlineData("inventory-firewall-allowlist", "sudo sed -i -E 's/dport [0-9]+ accept$/dport {port} accept/' /etc/nftables.conf && sudo systemctl restart nftables")]
     [InlineData("inventory-two-layers", "sudo rm /etc/systemd/system/veyra-inventory.service.d/override.conf && sudo systemctl daemon-reload && sudo sed -i 's/^.*db.veyra.internal.*/127.0.0.1 db.veyra.internal/' /etc/hosts && sudo systemctl restart veyra-inventory")]
     [InlineData("inventory-rival-boot", "sudo systemctl disable --now inventory-legacy && sudo systemctl enable veyra-inventory && sudo systemctl restart veyra-inventory")]
     public async Task Each_starts_broken_and_the_taught_fix_solves_it(string id, string fix)

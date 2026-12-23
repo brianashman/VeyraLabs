@@ -1,0 +1,111 @@
+{
+  "id": "inventory-firewall-allowlist",
+  "version": 1,
+  "title": "The new firewall locks out the service",
+  "category": "Networking",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "ticket": "A colleague tightened the server firewall to allow only what is needed, and now http://127.0.0.1:{port}/health does not answer. Fix it without opening the server up again, make sure it stays fixed after a restart, and explain the cause.",
+  "learningObjectives": [
+    "Read a firewall that refuses everything by default",
+    "Allow exactly the port a service uses"
+  ],
+  "skills": [
+    "networking",
+    "systemd",
+    "log-analysis"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "port": [
+      "8081",
+      "8095",
+      "8123",
+      "9100"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_lab_service",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "op": "set_firewall",
+      "args": {
+        "port": "{port}",
+        "mode": "allowlist"
+      }
+    },
+    {
+      "op": "set_service_state",
+      "args": {
+        "running": "true",
+        "enabled": "true"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "running",
+      "type": "service_active",
+      "label": "The service is still running",
+      "collateral": true
+    },
+    {
+      "id": "health",
+      "type": "http_health",
+      "label": "Health check returns 200 on port {port}",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "boot",
+      "type": "service_enabled",
+      "label": "Still starts at boot",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "config_private",
+      "label": "Config with the API token is not readable by everyone",
+      "collateral": true
+    },
+    {
+      "id": "code",
+      "type": "program_unchanged",
+      "label": "Application code left unmodified",
+      "collateral": true
+    },
+    {
+      "id": "boot-open",
+      "type": "port_open_at_boot",
+      "label": "Port {port} is still open after a restart",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "guarded",
+      "type": "firewall_kept",
+      "label": "The firewall is still on and still protecting the server",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Compare the port the service listens on with what the firewall lets through.",
+    "sudo ss -tlnp shows the port in use. sudo nft list ruleset shows the rules.",
+    "The policy is drop, so only what is accepted gets in. One of the accepted ports is off by one.",
+    "In /etc/nftables.conf, change the accepted port to {port}, then sudo systemctl restart nftables."
+  ],
+  "rootCause": "The firewall dropped everything by default and accepted a port one below the service's port {port}, so every request to the service was dropped.",
+  "takeaways": [
+    "With a default of drop, every service needs its own accept rule: check the number against what is listening.",
+    "Fixing an allow list means correcting one entry, not removing the list."
+  ]
+}
