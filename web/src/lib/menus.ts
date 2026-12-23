@@ -2,7 +2,7 @@ import { myPages } from '../mine/pages'
 
 /** The tabs inside a page, as [text, link]. A page shows them with <SectionTabs set="..." />. */
 export const tabs = {
-  Problems: [['Tickets', '/problems'], ['Questions', '/problems?view=questions'], ['Create', '/create']],
+  Problems: [['Tickets', '/problems'], ['Ask for a lab', '/ask'], ['Questions', '/problems?view=questions'], ['Create', '/create']],
   Progress: [['Skills', '/skills'], ['History', '/history']],
   SOC: [['Alert queue', '/soc'], ['Investigations', '/soc?view=investigations'], ['Rule tuning', '/soc?view=tuning'], ['Shift settings', '/soc?view=settings']],
 }
@@ -25,9 +25,10 @@ export const sections = [
     items: [{ to: '/learn', label: 'Lessons', note: 'Read, try, check, then fix one' }],
   },
   {
-    label: 'Problems', to: '/problems', paths: ['/problems', '/create'],
+    label: 'Problems', to: '/problems', paths: ['/problems', '/ask', '/create'],
     items: [
       { to: '/problems', label: 'Tickets', note: 'Fix a broken server' },
+      { to: '/ask', label: 'Ask for a lab', note: 'Say what you want to practice' },
       { to: '/problems?view=questions', label: 'Questions', note: 'Short checks on what you practiced' },
       { to: '/create', label: 'Create a problem', note: 'Draft one with your AI model' },
     ],

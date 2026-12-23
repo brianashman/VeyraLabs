@@ -42,6 +42,8 @@ builder.Services.AddSingleton<Knowledge>();
 builder.Services.AddSingleton<Helper>();
 builder.Services.AddSingleton<Studio>();
 builder.Services.AddSingleton<ProjectWriter>();
+builder.Services.AddSingleton<LabDesk>();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, AskJson.Default));
 builder.Services.AddSingleton<ProblemSearch>();
 builder.Services.AddSingleton<QuestionService>();
 builder.Services.AddSingleton<LessonService>();
@@ -138,6 +140,20 @@ api.MapGet("/systems", (ExerciseLibrary library) => new SystemChoice(library.Os,
 api.MapGet("/exercises", (AttemptService attempts) => attempts.Exercises());
 api.MapGet("/projects", (AttemptService attempts) => attempts.Projects());
 api.MapPost("/projects/write", (ProjectRequest r, ProjectWriter writer, CancellationToken cancel) => writer.WriteAsync(r, cancel));
+api.MapPost("/ask", async (AskRequest r, LabDesk desk, HttpContext context) =>
+{
+    // One JSON object to a line, each sent as it happens, so the page can show what is being done.
+    var cancel = context.RequestAborted;
+    async Task Say(AskEvent line)
+    {
+        if (!context.Response.HasStarted) context.Response.ContentType = "application/x-ndjson; charset=utf-8";
+        await context.Response.WriteAsync(JsonSerializer.Serialize(line, AskJson.Default.AskEvent) + "\n", cancel);
+        await context.Response.Body.FlushAsync(cancel);
+    }
+    try { await desk.AskAsync(r, Say, cancel); }
+    catch (LabException e) when (context.Response.HasStarted) { await Say(new("failed", e.Message)); }
+});
+api.MapPost("/ask/{id}/keep", (string id, LabDesk desk) => desk.Keep(id));
 api.MapGet("/problems", (ProblemSearch search) => search.All());
 api.MapPost("/problems/search", (ProblemSearchRequest r, ProblemSearch search, CancellationToken cancel) => search.SearchAsync(r, cancel));
 api.MapQuestions();

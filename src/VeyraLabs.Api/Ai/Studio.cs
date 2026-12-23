@@ -330,7 +330,7 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
     /// Has the model word the ticket. It is told only what users would notice, never the faults, so it can neither give
     /// them away nor describe symptoms this machine will not show.
     /// </summary>
-    private async Task<Draft> WriteTicketAsync(AiSettings settings, string model, Fault[] faults, string asked, bool think, CancellationToken cancel)
+    internal async Task<Draft> WriteTicketAsync(AiSettings settings, string model, Fault[] faults, string asked, bool think, CancellationToken cancel)
     {
         var subject = FaultCatalog.Subject(faults, asked, Guid.NewGuid().ToString("n"));
         var observed = FaultCatalog.Observed(faults, subject);
