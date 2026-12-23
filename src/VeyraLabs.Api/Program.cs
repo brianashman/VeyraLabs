@@ -80,6 +80,8 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResol
 builder.Services.AddSingleton(p => new StorageView(dataDirectory, p.GetRequiredService<Store>(), p.GetRequiredService<Provisioner>()));
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, StorageJson.Default));
 
+builder.Services.AddSingleton<Updates>();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, UpdateJson.Default));
 builder.Services.AddSingleton<ProgressTransfer>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, ProgressJson.Default));
 
@@ -297,6 +299,11 @@ api.MapPut("/preferences", (JsonElement preferences, Store store) =>
     store.SavePreferences(json);
     return Results.NoContent();
 });
+
+// The pages ask when they open. Only a person's yes makes that reach the internet.
+api.MapGet("/updates", (Updates updates, CancellationToken cancel) => updates.OpenAsync(cancel));
+api.MapPost("/updates/check", (Updates updates, CancellationToken cancel) => updates.CheckAsync(cancel));
+api.MapPut("/updates", (UpdateChoice r, Updates updates, CancellationToken cancel) => updates.ChooseAsync(r.Automatic, cancel));
 
 api.MapGet("/ai/settings", (Store store) => Show(store.AiSettings()));
 api.MapPut("/ai/settings", (AiRequest r, Store store) =>
