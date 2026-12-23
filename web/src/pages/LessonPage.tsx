@@ -86,7 +86,10 @@ function KnowledgeCheck({ lesson, again }: { lesson: LessonView; again: () => vo
           {!passed && <Button type="button" className="mt-3" onClick={again}>Try the check again</Button>}
         </div>
       ) : (
-        <Button type="submit" disabled={busy || choices.some((c) => !c)}>Check my answers</Button>
+        <>
+          <Button type="submit" disabled={busy || choices.some((c) => !c)}>Check my answers</Button>
+          {choices.some((c) => !c) && <p className="mt-2 text-sm text-muted">Answer every question to check them.</p>}
+        </>
       )}
     </form>
   )
