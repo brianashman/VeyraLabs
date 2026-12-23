@@ -283,8 +283,8 @@ export default function LabPartner() {
           <MessageCircleQuestion size={15} aria-hidden /> Ask about this
         </button>
       )}
-      {/* Shown until dismissed, and kept off the exercise screens so it never lies over the terminal. */}
-      {!isOpen && tip && first !== 'attempts' && first !== 'sandbox' && (
+      {/* Shown until dismissed, and only beside reading: elsewhere it covered buttons on a first visit. */}
+      {!isOpen && tip && first === 'learn' && window.innerWidth >= 640 && (
         <div className="partner-tip appear" role="note">
           <p><b>Tip:</b> {HIGHLIGHTING}</p>
           <Button size="sm" variant="secondary" className="mt-2" onClick={dismissTip}>Got it</Button>
