@@ -29,6 +29,7 @@ public sealed class FamilyTests
     [InlineData("inventory-exposed-token", "sudo chmod 640 /etc/veyralab/inventory.conf")]
     [InlineData("inventory-port-taken", "sudo systemctl disable --now inventory-legacy && sudo systemctl restart veyra-inventory")]
     [InlineData("inventory-after-upgrade", "sudo sed -i 's/{program}/server.py/' /etc/systemd/system/veyra-inventory.service && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory")]
+    [InlineData("inventory-hosts-ignored", "sudo sed -i 's/^hosts:.*/hosts: files dns/' /etc/nsswitch.conf")]
     [InlineData("inventory-override", "sudo rm /etc/systemd/system/veyra-inventory.service.d/override.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory")]
     [InlineData("inventory-firewall-block", "sudo sed -i '/tcp dport {port} drop/d' /etc/nftables.conf && sudo systemctl restart nftables")]
     [InlineData("inventory-firewall-allowlist", "sudo sed -i -E 's/dport [0-9]+ accept$/dport {port} accept/' /etc/nftables.conf && sudo systemctl restart nftables")]

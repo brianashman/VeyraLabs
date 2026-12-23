@@ -1,0 +1,101 @@
+{
+  "id": "inventory-hosts-ignored",
+  "version": 1,
+  "title": "The hosts file is right, and ignored",
+  "category": "Networking",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "ticket": "The inventory service is running but http://127.0.0.1:{port}/health reports a problem. A colleague checked /etc/hosts and says db.veyra.internal is listed correctly. Find out why that is not enough, fix it, and explain the cause.",
+  "learningObjectives": [
+    "Tell what a file says from what the system does with it",
+    "Read the order names are looked up in"
+  ],
+  "skills": [
+    "name-resolution",
+    "networking",
+    "log-analysis"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "port": [
+      "8081",
+      "8095",
+      "8123",
+      "9100"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_lab_service",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "op": "set_name_sources",
+      "args": {
+        "sources": "myhostname"
+      }
+    },
+    {
+      "op": "set_service_state",
+      "args": {
+        "running": "true",
+        "enabled": "true"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "running",
+      "type": "service_active",
+      "label": "The service is still running",
+      "collateral": true
+    },
+    {
+      "id": "name",
+      "type": "name_resolves_locally",
+      "label": "The database name resolves to this host"
+    },
+    {
+      "id": "health",
+      "type": "http_health",
+      "label": "Health check returns 200 on port {port}",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "boot",
+      "type": "service_enabled",
+      "label": "Still starts at boot",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "config_private",
+      "label": "Config with the API token is not readable by everyone",
+      "collateral": true
+    },
+    {
+      "id": "code",
+      "type": "program_unchanged",
+      "label": "Application code left unmodified",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Ask the system, not the file: getent hosts db.veyra.internal.",
+    "The entry is in /etc/hosts, yet the lookup fails. Something decides whether that file is read at all.",
+    "/etc/nsswitch.conf says where each kind of name is looked up. Read its hosts line.",
+    "Make the hosts line in /etc/nsswitch.conf read: hosts: files dns."
+  ],
+  "rootCause": "The hosts line in /etc/nsswitch.conf had been cut down to myhostname alone, so /etc/hosts was never consulted. The entry for db.veyra.internal was correct and had no effect.",
+  "takeaways": [
+    "getent shows what programs really get; reading a file only shows what it says.",
+    "/etc/nsswitch.conf decides which sources are asked, and in what order."
+  ]
+}

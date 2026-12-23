@@ -97,6 +97,7 @@
     }
   ],
   "practice": [
+    "inventory-hosts-ignored",
     "inventory-degraded",
     "inventory-wrong-database"
   ]

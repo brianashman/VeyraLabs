@@ -68,7 +68,7 @@ public static class QuestionBank
     {
         "access" => Access, "service" => Service, "hosts" => Hosts, "value" => Value, "program" => Program,
         "member" => Member, "folder" => Folder, "timer" => Timer, "script" => Script, "owner" => Owner,
-        "rival" => OperationCatalog.InstallRival, "dropin" => OperationCatalog.UnitDropIn, "unit" => OperationCatalog.UnitProgram, "firewall" => OperationCatalog.Firewall,
+        "rival" => OperationCatalog.InstallRival, "dropin" => OperationCatalog.UnitDropIn, "unit" => OperationCatalog.UnitProgram, "firewall" => OperationCatalog.Firewall, "sources" => OperationCatalog.NameSources,
         _ => throw new InvalidDataException($"Unknown fault in the question bank: {name}"),
     };
 
@@ -86,6 +86,7 @@ public static class QuestionBank
         new("program", "service", "The service user could not read the program it was meant to run"),
         new("rival", "service", "Another web server already held the port the service needed"),
         new("dropin", "service", "A drop-in file made the service run as the wrong user"),
+        new("sources", "service", "The system was not set to read /etc/hosts, so a correct entry had no effect"),
         new("unitprogram", "service", "The unit file ran a program that did not exist"),
         new("firewall", "service", "A firewall rule dropped the packets before they reached the service"),
         new("allowlist", "service", "The firewall refused everything except a list that had the wrong port on it"),
@@ -120,7 +121,8 @@ public static class QuestionBank
             case OperationCatalog.InstallRival: yield return "rival"; break;
             case OperationCatalog.UnitDropIn: yield return "dropin"; break;
             case OperationCatalog.UnitProgram: yield return "unitprogram"; break;
-            case OperationCatalog.Firewall: yield return Arg("mode") == "allowlist" ? "allowlist" : "firewall"; break;
+            case OperationCatalog.NameSources: yield return "sources"; break;
+                case OperationCatalog.Firewall: yield return Arg("mode") == "allowlist" ? "allowlist" : "firewall"; break;
             case Member when Arg("member") == "false": yield return "member"; break;
             case Folder: yield return Arg("group") != TeamShare.Group ? "foldergroup" : Arg("mode") == "770" ? "setgid" : Arg("mode") == "2777" ? "outsiders" : "closed"; break;
             case Timer when Arg("running") == "false" || Arg("enabled") == "false": yield return "timer"; break;

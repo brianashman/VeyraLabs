@@ -443,6 +443,14 @@ h Look for an identifier shared by both.
 e The logon ID follows a session through its events.
 
 # name-resolution
+= hosts-ignored 3 sources
+? /etc/hosts lists a name correctly, but getent cannot find it. Where do you look next?
++ The hosts line of the name service switch
+- /etc/services
+- /etc/fstab
+- The service log rotation settings
+h Something decides whether the hosts file is read at all.
+e The hosts line of /etc/nsswitch.conf lists the sources to ask. Without files, /etc/hosts is skipped.
 = hosts-order 1 hosts
 ? On most Linux servers, what is consulted before DNS for a host name?
 + /etc/hosts
