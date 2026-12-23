@@ -144,6 +144,8 @@ public sealed class InvestigationTests : IDisposable
     [InlineData("host", "RID-WS-0001.corp.ridgeway.internal", "rid-ws-0001", true)]
     [InlineData("text", "whoami /all", @"""C:\Windows\System32\whoami.exe""  /all", true)]
     [InlineData("text", "whoami /all", "whoami", false)]
+    [InlineData("text", @"C:\Windows\System32\cmd.exe /c copy C:\a\b.txt", @"cmd /c copy C:\a\b.txt", true)]
+    [InlineData("text", @"C:\Windows\powershell.exe -File .\jobs\sync.ps1", "sync.ps1", false)]
     [InlineData("singleChoice", "b", "a", false)]
     public void Answers_are_compared_by_their_meaning(string type, string answer, string given, bool correct) =>
         Assert.Equal(correct, Grading.Correct(new("q", "?", type, [], [], answer, "", []), given));

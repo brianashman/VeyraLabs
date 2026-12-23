@@ -68,6 +68,6 @@ public static partial class Grading
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
 
-    [GeneratedRegex(@"^(?:[a-z]:\\(?:[^\\]+\\)*)?([^\\\s]+?)(?:\.exe)?(?=\s|$)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:[a-z]:\\(?:(?:(?!\.exe\s)[^\\/:])+\\)*)?([^\\\s]+?)(?:\.exe)?(?=\s|$)", RegexOptions.IgnoreCase)]
     private static partial Regex Program();
 }
