@@ -29,13 +29,6 @@
       "title": "Seeing the result",
       "text": [
         "Do not guess from the console. Ask the machine which policies it applied."
-      ],
-      "walk": [
-        {
-          "command": "gpresult /r /scope computer",
-          "output": "    Applied Group Policy Objects\n    -----------------------------\n        Server Baseline\n        Default Domain Policy",
-          "note": "The report lists what applied to this computer."
-        }
       ]
     }
   ],

@@ -24,13 +24,6 @@
       "text": [
         "`...\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` exists under **HKLM**, for the machine, and **HKCU**, for one user. Entries run at every sign-in. **RunOnce** entries run one time and are then removed.",
         "Reading them is safe. Before removing one, note its name and command so you can explain it and put it back if it was wanted."
-      ],
-      "walk": [
-        {
-          "command": "Get-ItemProperty 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'",
-          "output": "SecurityHealth : C:\\Windows\\system32\\SecurityHealthSystray.exe\nUpdater        : C:\\Users\\Public\\upd.exe",
-          "note": "A program running from a public folder is worth asking about. It is a lead, not proof."
-        }
       ]
     }
   ],

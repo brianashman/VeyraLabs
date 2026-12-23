@@ -16,13 +16,6 @@
       "text": [
         "**LocalSystem** has very wide rights on the machine and uses the computer's account on the network. **NetworkService** has few local rights and also uses the computer's account on the network. **LocalService** has few local rights and reaches the network anonymously.",
         "A service that is taken over gives the attacker whatever its account can do. Pick the smallest one that works."
-      ],
-      "walk": [
-        {
-          "command": "Get-CimInstance Win32_Service -Filter \"Name='VeyraInventory'\" | Select-Object Name, StartName, State",
-          "output": "Name           StartName                  State\n----           ---------                  -----\nVeyraInventory NT SERVICE\\VeyraInventory  Running",
-          "note": "StartName is the account the service runs as."
-        }
       ]
     },
     {

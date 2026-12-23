@@ -16,13 +16,6 @@
       "text": [
         "Windows keeps separate logs. **Security** records sign-ins and account changes, **System** records the system and its services, **Application** records programs. Some components keep logs of their own.",
         "An event has a number, a source and a time. The number only means something together with the log and source it came from."
-      ],
-      "walk": [
-        {
-          "command": "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} -MaxEvents 3",
-          "output": "TimeCreated           Id Message\n-----------           -- -------\n3/4/2026 2:14:09 AM 4625 An account failed to log on...\n3/4/2026 2:14:07 AM 4625 An account failed to log on...\n3/4/2026 2:14:05 AM 4625 An account failed to log on...",
-          "note": "Filtering by log and number is far faster than reading everything."
-        }
       ]
     },
     {
