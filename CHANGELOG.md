@@ -15,6 +15,8 @@ More Linux problems
 - Five user-account problems (locked, expired, no shell, lost group, two at once), with a lesson. All passed on a lab VM.
 - A wrong ExecStart, a drop-in override, one fault hiding another, and a fix that must survive a restart.
 
+- Twelve more scenario questions on incident response, storage, processes and packages.
+
 Investigations and SOC
 - A service left behind by an intruder, a program calling home over DNS, and a harmless look-alike for each.
 - The whole break-in: one longer case, from a password spray to a program left calling home, in six stages.
@@ -45,5 +47,7 @@ Fixing it your way
 
 The app
 - Ctrl+K to search and jump.
+- The top bar stays on one line from 1024 pixels wide.
+- The Veyra command line suggests the command or scenario you probably meant.
 - A quiet moment when the server you were fixing turns healthy.
 - An optional one-file build for Windows and Linux.

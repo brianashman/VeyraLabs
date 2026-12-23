@@ -1221,6 +1221,33 @@ e Restoring without fixing the cause invites a repeat.
 h A reader must be able to check you.
 e Separate observation from interpretation.
 
+= sc-unknown-service 2
+? A server you look after has a new service nobody remembers installing. It is running now. What do you do first?
++ Record what it runs, who installed it and when, before changing anything
+- Delete the service and its program
+- Restart the server to see if it comes back
+- Reinstall the operating system
+h What would you lose by acting at once?
+e Deleting and reinstalling destroy the evidence of how it got there. A restart loses what is in memory and may trigger it. Writing down the program, account and time costs a minute and answers whether it is expected.
+
+= sc-steady-dns 2
+? One workstation asks for the same unfamiliar name every five minutes, day and night. Which finding would best settle whether it is harmful?
++ Which program on that workstation makes the requests, and when it was installed
+- How long the name is
+- Whether the name ends in .com
+- Whether the DNS server answered quickly
+h A rhythm only shows that something is on a timer.
+e Updaters and monitoring tools call home on a timer too. The name’s length and ending prove nothing, and the server’s speed says nothing about the sender. The program and its history do.
+
+= sc-contain-account 3
+? You are sure an attacker is using one person’s password on a remote desktop server right now. What is the best first containment step?
++ Disable that account and end its sessions
+- Delete the account and its files
+- Clear the security log
+- Email the person and wait for a reply
+h Stop the access while keeping the record.
+e Deleting the account removes evidence and the person’s work. Clearing the log destroys the trail. Waiting leaves the intruder inside. Disabling and ending sessions stops them and can be undone.
+
 # processes
 = ps-aux 1
 ? Which command lists all running processes with their users?
@@ -1319,6 +1346,24 @@ e The job runs while you carry on; jobs lists it.
 h One tool lists open files, and sockets count.
 e lsof -i filters to network connections; ss -ltnp also works.
 
+= sc-kill-returns 2
+? You kill a busy process and a new one with a different id appears within seconds. What explains it?
++ A service manager restarts it, so act on the service
+- The process id was reused by the same process
+- kill only pauses a process
+- The server is out of memory
+h Who started it the first time?
+e A unit with Restart= starts a fresh process each time. A new id means a new process, kill ends rather than pauses one, and low memory does not restart programs.
+
+= sc-high-load-idle-cpu 3
+? The load average is 8 on a 2-processor server, but the processors are mostly idle. What is the most likely cause?
++ Many processes are waiting for slow disk or network storage
+- The processors are too fast
+- Too many users are signed in but idle
+- The load average counts open files
+h Linux counts more than running processes in the load.
+e Processes in uninterruptible waits raise the load without using the processor; ps shows them in state D. Idle sign-ins add nothing, and open files are not counted.
+
 # storage
 = df 1
 ? Which command shows how full each filesystem is?
@@ -1400,6 +1445,24 @@ e A dangling link names a path that no longer exists. A hard link would keep the
 - du --over 100M
 h One command searches by what a file is like.
 e find tests type and size; the plus means larger than.
+
+= sc-full-no-files 3
+? `df` shows a filesystem 100% full, but `du` on it adds up to far less. A large log was deleted an hour ago. What is the likely reason?
++ A running program still holds the deleted file open
+- du only counts hidden files
+- The filesystem shrank
+- df reports memory, not disk
+h Deleting removes a name. When is the space freed?
+e Space returns only when the last program closes the file; find it with lsof +L1 and restart that service. du counts ordinary files too, filesystems do not shrink by themselves, and df reports filesystems.
+
+= sc-inodes 3
+? Creating a file fails with "No space left on device", yet `df -h` shows 40% free. What should you check next?
++ Whether the filesystem has run out of inodes, with df -i
+- Whether the file name is too long
+- Whether the clock is wrong
+- Whether swap is switched on
+h Each file needs something besides space for its contents.
+e Very many small files can use every inode while blocks remain. A long name gives a different error, and neither the clock nor swap affects creating files on disk.
 
 # shell
 = pipe 1
@@ -1564,3 +1627,21 @@ e If the upgrade fails you can return to a known state.
 - apt history <name>
 h It shows apt's decision about a package.
 e apt policy lists installed, candidate and where each comes from.
+
+= sc-held-back 2
+? An upgrade reports that a package is "kept back". What does that usually mean?
++ Upgrading it needs other packages installed or removed, which plain upgrade will not do
+- The package is broken on your disk
+- The package was removed from the system
+- Your user lacks a licence for it
+h Plain upgrade is cautious about changing the set of installed packages.
+e apt upgrade never removes packages and may hold back one whose new version needs changes. It does not mean damage, removal or licensing; read what a full upgrade would do before running it.
+
+= sc-who-owns 2
+? A file in /usr/bin looks unfamiliar. How do you find which package installed it on Ubuntu?
++ dpkg -S /usr/bin/name
+- apt update
+- dpkg -l /usr/bin/name
+- apt autoremove
+h You want to search packages by file.
+e dpkg -S searches installed packages for a path. apt update refreshes lists, dpkg -l lists packages by name, and autoremove deletes unused packages.
