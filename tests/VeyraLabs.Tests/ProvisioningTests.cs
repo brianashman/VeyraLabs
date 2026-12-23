@@ -229,6 +229,27 @@ public sealed class ProvisioningTests : IDisposable
         Assert.True(image.Ready);
     }
 
+    [Fact]
+    public void APartialDownloadLeftInAChosenFolderCanBeRemoved()
+    {
+        var chosen = Path.Combine(_root, "vms", "chosen"); // scanned by the storage page
+        var partial = Path.Combine(chosen, UbuntuImage.FileName + ".part");
+        var recorded = new List<string>();
+        var image = new UbuntuImage(new FakeMirror(), Path.Combine(_root, "none"), () => chosen, path =>
+        {
+            recorded.Add(path);
+            MadeFiles.Add(_root, path);
+        });
+        image.DownloadAsync(_ => { }, CancellationToken.None).GetAwaiter().GetResult();
+        Assert.Contains(partial, recorded);
+
+        File.WriteAllText(partial, "half"); // as left when the app is closed part way
+        var view = new StorageView(_root, _store, _provisioner);
+        Assert.True(view.Report().Items.Single(i => i.Id == partial).Removable);
+        view.Remove(partial, true);
+        Assert.False(File.Exists(partial));
+    }
+
     private sealed class FakeMirror : HttpMessageHandler
     {
         public bool Corrupt;

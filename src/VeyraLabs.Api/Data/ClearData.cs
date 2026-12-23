@@ -50,7 +50,8 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
     private IEnumerable<string> VmSettings => Existing("auto-vm.json");
     // Also the one in a folder the learner chose, when this app is what put it there.
     private IEnumerable<string> Image => Existing(Path.Combine("images", UbuntuImage.FileName), Path.Combine("images", UbuntuImage.FileName + ".part"))
-        .Concat(File.Exists(download.FilePath) && MadeFiles.Contains(folder, download.FilePath) ? [download.FilePath] : [])
+        .Concat(new[] { download.FilePath, Path.Combine(download.Folder, UbuntuImage.FileName + ".part") }
+            .Where(f => File.Exists(f) && MadeFiles.Contains(folder, f)))
         .Distinct(StringComparer.OrdinalIgnoreCase);
     private IEnumerable<string> Key => Existing(Path.Combine("ssh", "veyralabs_ed25519"), Path.Combine("ssh", "veyralabs_ed25519.pub"));
 

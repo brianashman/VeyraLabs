@@ -160,6 +160,8 @@ public sealed class UbuntuImage(HttpMessageHandler handler, string folder, Func<
             response.EnsureSuccessStatusCode();
             var length = response.Content.Headers.ContentLength ?? 0;
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            // Recorded first: if the app is closed part way, the storage page and "clear data" still know the file is ours.
+            made?.Invoke(partial);
             await using (var from = await response.Content.ReadAsStreamAsync(cancel))
             await using (var to = File.Create(partial))
             {
