@@ -18,9 +18,6 @@ in the YAML starts `veyra.core/<id>`, and `lab.json`'s `id` is the folder name.
   `identity.local-account`, `maintenance.log-clear`, `stale-mobile-credentials`, `helpdesk.account-unlock`.
   A new one is code in Veyra (`../Veyra/docs/agents/activity.md`).
 
-**Also change** `tests/VeyraLabs.Tests/InvestigationTests.cs`: add `[InlineData("veyra.<id>")]` to
-`Every_question_is_answerable_from_the_logs_and_correct_answers_score_full`.
-
 **Test**
 
 ```powershell

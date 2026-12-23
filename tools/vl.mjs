@@ -1,0 +1,219 @@
+// One tool for the everyday jobs, for people and agents. Run ".\vl" (or "node tools/vl.mjs") for the help page.
+import { spawnSync, execFileSync } from 'node:child_process'
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { basename, join, relative, resolve } from 'node:path'
+import { root, veyraRoot, work } from './lib/app.mjs'
+
+const help = `Veyra Labs tool
+
+  .\\vl check                 build and test only what your changes can break
+  .\\vl check --since <rev>   the same, for everything since a commit or branch
+  .\\vl check --all           everything
+  .\\vl new problem <id>      a new Linux problem, ready to edit
+  .\\vl new question <id> <skill>
+  .\\vl new lesson <id>
+  .\\vl new investigation <id>
+  .\\vl copy <name>           a separate working copy of both repositories, with its own port and data
+  .\\vl play [options]        play problems through the running app (--problem id, --vm ubuntu, --resume)
+  .\\vl ui                    the browser tests, headless
+
+More: docs/agents/testing.md`
+
+const [command, ...args] = process.argv.slice(2)
+const api = join(root, 'src/VeyraLabs.Api')
+const content = join(api, 'Exercises/Content')
+const lessons = join(api, 'Learning/Content')
+const scenarios = join(api, 'Investigations/Scenarios')
+const stop = message => { console.error(message); process.exit(1) }
+const shown = path => relative(root, path).replaceAll('\\', '/')
+const env = () => ({ ...process.env, VeyraRoot: veyraRoot() })
+
+// ---- new ----
+
+const template = id => ({
+  id, extends: 'inventory', version: 1, title: 'TODO: what the learner sees in the list', category: 'Networking', difficulty: 2,
+  ticket: 'TODO: what the person reporting it says. Keep {port} or another variable so another try reads differently.',
+  learningObjectives: ['TODO: one thing they will be able to do'], skills: ['networking', 'log-analysis'],
+  operations: [{ op: 'set_hosts_entry', args: { name: 'db.veyra.internal', address: '10.66.4.17' } }],
+  checks: [
+    { id: 'running', type: 'service_active', label: 'The service is still running', collateral: true },
+    { id: 'name', type: 'name_resolves_locally', label: 'The database name resolves to this host' },
+  ],
+  hints: ['TODO: a nudge', 'TODO: where to look', 'TODO: what it means', 'TODO: the exact fix'],
+  rootCause: 'TODO: what was wrong and why it showed this way.', takeaways: ['TODO: worth remembering next time'],
+  solution: ["sudo sed -i 's/^.*db.veyra.internal.*/127.0.0.1 db.veyra.internal/' /etc/hosts"],
+})
+
+function create(kind, id, skill) {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id ?? '')) stop('Give an id in lower case with dashes, such as dns-wrong-server.')
+  const made = path => console.log(`Made ${shown(path)}. Replace every TODO, then run .\\vl check`)
+  const free = path => existsSync(path) && stop(`${shown(path)} already exists.`)
+  if (kind === 'problem') {
+    const path = join(content, id + '.exercise.json')
+    free(path)
+    writeFileSync(path, JSON.stringify(template(id), null, 2) + '\n')
+    made(path)
+  } else if (kind === 'question') {
+    if (!skill) stop('Name the skill too, such as: .\\vl new question umask-default linux-permissions')
+    const path = join(api, 'Questions/bank.txt')
+    const text = readFileSync(path, 'utf8')
+    if (new RegExp(`^= ${id} `, 'm').test(text)) stop(`A question "${id}" already exists.`)
+    const before = text.split('\n').length
+    appendFileSync(path, `\n# ${skill}\n\n= ${id} 2\n? TODO the question\n+ TODO the right answer\n- TODO a wrong one\n- TODO another\n- TODO a third\nh TODO a hint that does not give it away\ne TODO why the answer is right\n`)
+    console.log(`Added to ${shown(path)} at line ${before + 1}. Replace every TODO, then run .\\vl check`)
+  } else if (kind === 'lesson') {
+    const path = join(lessons, id + '.lesson.json')
+    free(path)
+    const lesson = JSON.parse(readFileSync(join(lessons, 'addresses.lesson.json'), 'utf8'))
+    const order = Math.max(...readdirSync(lessons).map(f => JSON.parse(readFileSync(join(lessons, f), 'utf8')).order))
+    Object.assign(lesson, { id, title: 'TODO: title', order: order + 1, after: [] })
+    writeFileSync(path, JSON.stringify(lesson, null, 2) + '\n')
+    made(path)
+  } else if (kind === 'investigation') {
+    const folder = join(scenarios, id)
+    free(folder)
+    cpSync(join(scenarios, 'service-left-behind'), folder, { recursive: true })
+    for (const file of readdirSync(folder)) {
+      const path = join(folder, file)
+      let text = readFileSync(path, 'utf8').replaceAll('service-left-behind', id)
+      if (file === 'lab.json') text = text.replace(/("(title|teaser)"\s*:\s*")[^"]*"/g, '$1TODO"')
+      writeFileSync(path, text)
+    }
+    made(folder)
+  } else stop(help)
+}
+
+// ---- copy ----
+
+function copy(name) {
+  if (!/^[a-z0-9-]+$/.test(name ?? '')) stop('Give the copy a short name, such as soc-rules.')
+  const labs = resolve(root, '..', `VeyraLabs-${name}`), veyra = resolve(root, '..', `Veyra-${name}`)
+  for (const folder of [labs, veyra]) if (existsSync(folder)) stop(`${folder} already exists.`)
+  const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim()
+  for (const [from, to] of [[root, labs], [veyraRoot(), veyra]]) {
+    git('clone', '-q', from, to)
+    git('-C', to, 'checkout', '-q', '-b', name)
+  }
+  const taken = readdirSync(resolve(root, '..')).map(f => join(root, '..', f, '.play/env.json')).filter(existsSync)
+    .map(f => JSON.parse(readFileSync(f, 'utf8')).port)
+  const port = Math.max(5311, ...taken) + 1
+  mkdirSync(join(labs, '.play'), { recursive: true })
+  writeFileSync(join(labs, '.play/env.json'), JSON.stringify({ port }))
+  if (existsSync(join(work, 'labs.json'))) cpSync(join(work, 'labs.json'), join(labs, '.play/labs.json'))
+  const npm = spawnSync('npm', ['ci', '--silent'], { cwd: join(labs, 'web'), shell: true, encoding: 'utf8' })
+  console.log(`${labs}\n${veyra}\nbranch ${name}, test port ${port}, data in ${join(labs, '.play')}.${npm.status ? '\nnpm ci failed: run it in web.' : ''}
+Builds there find their Veyra by themselves. Only committed work was copied.`)
+}
+
+// ---- check ----
+
+function changedFiles(since) {
+  const lines = (folder, ...a) => execFileSync('git', ['-C', folder, ...a], { encoding: 'utf8' }).split('\n').filter(Boolean)
+  const of = folder => [...lines(folder, 'diff', '--name-only', since ?? 'HEAD'), ...lines(folder, 'ls-files', '--others', '--exclude-standard')]
+  const veyra = lines(veyraRoot(), 'status', '--porcelain').map(l => l.slice(3)).filter(f => !f.endsWith('packages.lock.json'))
+  return [...of(root), ...veyra.map(f => 'Veyra:' + f)]
+}
+
+/** Mistakes that can be named without building: unreadable JSON, a TODO left in, a plan naming no check. */
+function lint(files) {
+  const problems = []
+  for (const file of files) {
+    const path = join(root, file)
+    if (!/^src\/.*(Content|Scenarios|Questions)\//.test(file) || !existsSync(path) || statSync(path).isDirectory()) continue
+    const text = readFileSync(path, 'utf8')
+    text.split('\n').forEach((line, i) => { if (/\bTODO\b/.test(line)) problems.push(`${file} line ${i + 1}: replace the TODO.`) })
+    if (!file.endsWith('.json')) continue
+    try { JSON.parse(text.replace(/^\s*\/\/.*$/gm, '')) }
+    catch (e) {
+      const at = Number(e.message.match(/position (\d+)/)?.[1])
+      const line = e.message.match(/line (\d+)/)?.[1] ?? (Number.isNaN(at) ? '?' : text.slice(0, at).split('\n').length)
+      problems.push(`${file} line ${line}: not valid JSON. Look for a missing or extra comma or quote there or just above.`)
+      continue
+    }
+    if (!file.endsWith('.play.json')) continue
+    const exercise = path.replace('.play.json', '.exercise.json')
+    if (!existsSync(exercise)) { problems.push(`${file}: there is no problem of that name. Rename it to match its .exercise.json.`); continue }
+    const own = JSON.parse(readFileSync(exercise, 'utf8'))
+    const base = own.extends ? JSON.parse(readFileSync(join(api, 'Exercises/Bases', own.extends + '.json'), 'utf8')) : {}
+    const ids = new Set([...(own.checks ?? []), ...(base.checks ?? [])].map(c => c.id))
+    for (const c of JSON.parse(text).unsafe ?? [])
+      for (const id of c.fails ?? []) if (!ids.has(id)) problems.push(`${file}: "${c.name}" expects a check "${id}". The checks are: ${[...ids].join(', ')}.`)
+  }
+  return problems
+}
+
+/** Which tests can notice a change to a file. An empty name means all of them. */
+function testsFor(file) {
+  if (/^(docs|tools|web)\/|\.md$|\.play\.json$|\.png$/.test(file)) return []
+  if (/Exercises\/(Content|Bases)\//.test(file)) return ['FamilyTests', 'QuestionTests', 'SearchTests']
+  if (/Questions\/.*\.txt$/.test(file)) return ['QuestionTests', 'OperatingSystemTests']
+  if (/Learning\/Content\//.test(file)) return ['LessonTests', 'LessonFactsTests', 'OperatingSystemTests']
+  if (/Investigations\/Scenarios\//.test(file)) return ['InvestigationTests', 'CoherenceTests', 'SolvableTests', 'SocTests']
+  const own = file.match(/^tests\/.*\/(\w+Tests)\.cs$/)
+  return own ? [own[1]] : ['']
+}
+
+function check() {
+  const since = args.includes('--since') ? args[args.indexOf('--since') + 1] : undefined
+  const all = args.includes('--all')
+  const files = changedFiles(since)
+  if (!files.length && !all) return console.log('Nothing has changed. Use --since <rev> or --all.')
+  const log = join(work, 'check.log')
+  mkdirSync(work, { recursive: true })
+  writeFileSync(log, '')
+  let failed = false
+  const run = (name, program, programArgs, pick, options = {}) => {
+    const began = Date.now()
+    const done = spawnSync(program, programArgs, { cwd: root, env: env(), encoding: 'utf8', maxBuffer: 1 << 26, ...options })
+    const output = (done.stdout ?? '') + (done.stderr ?? '')
+    appendFileSync(log, `\n## ${name}\n${output}`)
+    const seconds = Math.round((Date.now() - began) / 1000)
+    console.log(`${done.status === 0 ? 'ok  ' : 'FAIL'} ${name} (${seconds}s)`)
+    if (done.status !== 0) {
+      failed = true
+      for (const line of pick(output.split(/\r?\n/)).slice(0, 12)) console.log('     ' + line.trim().slice(0, 240))
+    }
+  }
+
+  const wrong = lint(all ? execFileSync('git', ['-C', root, 'ls-files', 'src'], { encoding: 'utf8' }).split('\n') : files)
+  for (const line of wrong.slice(0, 12)) console.log('FAIL ' + line)
+  if (wrong.length) process.exit(1) // building would only say the same, later and less clearly
+
+  const tests = all ? new Set(['']) : new Set(files.flatMap(f => f.startsWith('Veyra:') ? ['']  : testsFor(f)))
+  if (tests.size) {
+    const filter = tests.has('') ? [] : ['--filter', [...tests].map(t => `FullyQualifiedName~${t}`).join('|')]
+    run(tests.has('') ? 'all .NET tests' : `.NET tests: ${[...tests].join(', ')}`, 'dotnet',
+      ['test', 'tests/VeyraLabs.Tests', '-nologo', ...filter],
+      lines => {
+        const found = lines.flatMap((l, i) => /^\s*(failed|Failed) \S|error [A-Z]+\d+|InvalidDataException/.test(l)
+          ? [l, ...lines.slice(i + 1, i + 4).filter(x => /Assert|Expected|Actual|line \d+|\.cs:/.test(x))] : [])
+        return [...new Set(found)]
+      })
+  }
+
+  const problems = files.flatMap(f => f.match(/Exercises\/Content\/(.+?)\.(exercise|play)\.json$/)?.[1] ?? [])
+  const simulator = all || files.some(f => /^Veyra:src\/Veyra\.Labs\/|^tools\/(play|lib\/(app|terminal))/.test(f))
+  if (simulator || problems.length) {
+    run('problems played through the app', 'node', ['tools/play.mjs', ...(simulator ? [] : ['--problem', [...new Set(problems)].join(',')])],
+      lines => lines.filter(l => /^FAIL|Error|No written fix/.test(l)))
+  }
+
+  if (all || files.some(f => f.startsWith('web/') && !f.startsWith('web/e2e/'))) {
+    run('web build and lint', 'npm run build --silent && npm run lint --silent', [], lines => lines.filter(l => /error|✖|×/i.test(l)),
+      { cwd: join(root, 'web'), shell: true })
+  }
+  if (!tests.size && !simulator && !problems.length && !files.some(f => f.startsWith('web/'))) console.log('Nothing to test for these changes.')
+  if (failed) console.log(`Full output: ${log}`)
+  process.exit(failed ? 1 : 0)
+}
+
+// ---- the rest ----
+
+const passOn = (program, programArgs, options) => process.exit(spawnSync(program, programArgs, { stdio: 'inherit', env: env(), ...options }).status ?? 1)
+
+if (command === 'check') check()
+else if (command === 'new') create(...args)
+else if (command === 'copy') copy(args[0])
+else if (command === 'play') passOn('node', [join(root, 'tools/play.mjs'), ...args], { cwd: root })
+else if (command === 'ui') passOn(`npx playwright test --reporter=../tools/lib/e2e-reporter.mjs --trace off ${args.join(' ')}`, [], { cwd: join(root, 'web'), shell: true })
+else console.log(help)

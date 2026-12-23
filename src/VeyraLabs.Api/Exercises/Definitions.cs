@@ -89,12 +89,30 @@ public sealed partial class ExerciseLibrary
     {
         foreach (var json in documents)
         {
-            var def = JsonSerializer.Deserialize(ExerciseBases.Expand(json), DefinitionJson.Default.ExerciseDefinition)
-                      ?? throw new InvalidDataException("Empty exercise definition.");
+            var def = Read(json);
             Validate(def);
             if (!_byId.TryAdd(def.Id, def)) throw new InvalidDataException($"Exercise '{def.Id}' is defined twice.");
         }
     }
+
+    private static ExerciseDefinition Read(string json)
+    {
+        var id = IdLine().Match(json) is { Success: true } found ? found.Groups[1].Value : "?";
+        try
+        {
+            return JsonSerializer.Deserialize(ExerciseBases.Expand(json), DefinitionJson.Default.ExerciseDefinition)
+                   ?? throw new InvalidDataException("Empty exercise definition.");
+        }
+        catch (JsonException e)
+        {
+            // A problem's file is named after its id. A line number counts in the file only without "extends".
+            var line = e.LineNumber is { } at && !json.Contains("\"extends\"") ? $" line {at + 1}" : "";
+            throw new InvalidDataException($"src/VeyraLabs.Api/Exercises/Content/{id}.exercise.json{line}: {e.Message}", e);
+        }
+    }
+
+    [GeneratedRegex("\"id\"\\s*:\\s*\"([^\"]+)\"")]
+    private static partial Regex IdLine();
 
     /// <summary>The system chosen in the app. Content of other systems stays, for history, but is not offered.</summary>
     public Func<string> Chosen { get; set; } = () => OperatingSystems.Linux;

@@ -1,0 +1,46 @@
+# Everyday commands
+
+One tool, from the repository's folder (without Windows: `node tools/vl.mjs`):
+
+```powershell
+.\vl check                  # build and test only what your changes can break
+.\vl new problem my-id      # also: question <id> <skill>, lesson <id>, investigation <id>
+.\vl copy my-task           # a second copy of both repositories, with its own branch, port and data
+.\vl play --problem sudo    # play problems through the running app
+.\vl ui                     # browser tests, headless
+```
+
+`check` looks at uncommitted and new files. After committing, use `--since <branch or commit>`. It prints one line per
+step and only the failures; the full output is in `.play/check.log`. It also names leftover `TODO`s and unreadable
+JSON by file and line.
+
+## Playing problems
+
+`play` starts its own copy of the app, never port 5180 or the owner's data. For each problem it starts it (the app
+refuses one that is not broken), types each unsafe shortcut and expects to be refused, then types each written fix and
+expects to pass. Options: `--problem a,b` (ids or parts), `--os linux|rocky`, `--changed HEAD`, `--only fix|unsafe`,
+`--resume` (after an interruption), `--list`.
+
+A problem's `solution` and `approaches` are played as they are. Add `<id>.play.json` beside it for the rest:
+
+```json
+{
+  "unsafe": [{ "name": "config readable by everyone", "fails": ["private"], "run": ["sudo chmod 644 /etc/x && ..."] }],
+  "fix":    [{ "name": "build", "run": ["sudo mkdir /srv/www", { "write": "/etc/a.conf", "text": "line\n" }] }]
+}
+```
+
+`fails` lists the check ids that must fail. `reboot: false` or `true` changes whether a whole-VM case restarts the VM
+before checking (fixes do, shortcuts do not). The simulator has no `*` patterns and only simple `sed`.
+
+## On a real VM
+
+Ask the owner first. Put the VM in `.play/labs.json` (not committed):
+
+```json
+{ "ubuntu": { "os": "linux", "vmx": "E:\\VMs\\lab\\lab.vmx", "host": "192.168.x.x", "key": "%LOCALAPPDATA%\\VeyraLabs\\ssh\\veyralabs_ed25519" } }
+```
+
+`.\vl play --vm ubuntu` starts the VM, restores it through the app when a problem used the whole VM, and shuts it
+down. It refuses a VM that is already on (`--running-ok` overrides). Allow about ten seconds a case in a container and
+a few minutes for a whole-VM one.

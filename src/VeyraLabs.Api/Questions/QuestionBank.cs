@@ -30,21 +30,25 @@ public static class QuestionBank
     {
         using var stream = typeof(QuestionBank).Assembly.GetManifestResourceStream(name)!;
         using var reader = new StreamReader(stream);
-        return Parse(reader.ReadToEnd());
+        return Parse(reader.ReadToEnd(), "src/VeyraLabs.Api/Questions/" + name["questions-".Length..]);
     }
 
     /// <summary>Reads the format described at the top of bank.txt. A mistake there stops the app, so tests read it.</summary>
-    public static Question[] Parse(string text)
+    public static Question[] Parse(string text, string file = "the question bank")
     {
+        var number = 0;
+        InvalidDataException Bad(string problem) => new($"{file} line {number}: {problem}");
         var questions = new List<Question>();
         var skill = "";
         string[]? head = null;
         string prompt = "", answer = "", hint = "";
         var wrong = new List<string>();
-        foreach (var line in text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        foreach (var raw in text.Split('\n'))
         {
-            if (line[0] == ';') continue;
-            if (line.Length < 3 || line[1] != ' ') throw new InvalidDataException($"Unreadable line in the question bank: {line}");
+            number++;
+            var line = raw.Trim();
+            if (line.Length == 0 || line[0] == ';') continue;
+            if (line.Length < 3 || line[1] != ' ') throw Bad($"each line starts with one of # = ? + - h e and a space, not \"{line}\".");
             var rest = line[2..].Trim();
             switch (line[0])
             {
@@ -57,13 +61,14 @@ public static class QuestionBank
                 // The explanation closes a question.
                 case 'e':
                     if (head is null || skill.Length == 0 || prompt.Length == 0 || answer.Length == 0 || hint.Length == 0 || wrong.Count != 3)
-                        throw new InvalidDataException($"A question before this explanation is incomplete: {rest}");
+                        throw Bad("the question ending here is incomplete. It needs a # skill above it, then = id level, ? + h and exactly three - lines before e.");
                     var faults = head.Skip(2).Where(h => h != "!").SelectMany(h => h.Split(',')).Select(Fault).ToArray();
-                    questions.Add(new("bank." + head[0], skill, int.Parse(head[1]), prompt, answer, [.. wrong], rest, faults,
+                    if (head.Length < 2 || !int.TryParse(head[1], out var level)) throw Bad("write = id level, such as = my-question 2.");
+                    questions.Add(new("bank." + head[0], skill, level, prompt, answer, [.. wrong], rest, faults,
                         head.Contains("!"), hint));
                     head = null;
                     break;
-                default: throw new InvalidDataException($"Unreadable line in the question bank: {line}");
+                default: throw Bad($"a line cannot start with \"{line[0]}\". Use # = ? + - h or e.");
             }
         }
         return [.. questions];

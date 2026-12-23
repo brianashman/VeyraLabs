@@ -16,6 +16,9 @@
   <!-- Veyra is a separate project, expected next to this one (or set the VeyraRoot property). Veyra.Labs is the
        practice server and the ways it breaks; Veyra.Application generates the investigation logs. -->
   <PropertyGroup>
+    <!-- A copy in VeyraLabs-x uses Veyra-x beside it when there is one (see "vl copy"). -->
+    <VeyraSibling>$([System.IO.Path]::GetFileName($([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../..'))).Replace('VeyraLabs', 'Veyra'))</VeyraSibling>
+    <VeyraRoot Condition="'$(VeyraRoot)' == '' and Exists('$(MSBuildThisFileDirectory)../../../$(VeyraSibling)/src/Veyra.Labs')">$(MSBuildThisFileDirectory)../../../$(VeyraSibling)</VeyraRoot>
     <VeyraRoot Condition="'$(VeyraRoot)' == ''">$(MSBuildThisFileDirectory)../../../Veyra</VeyraRoot>
   </PropertyGroup>
   <ItemGroup>

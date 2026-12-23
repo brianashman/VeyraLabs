@@ -1,0 +1,83 @@
+// The main paths a new learner takes, start to finish. app.spec.ts covers pages opening, lessons, questions, the
+// terminal's search and a SOC shift.
+import { expect, test, type Page } from '@playwright/test'
+
+let errors: string[] = []
+test.beforeEach(async ({ page, request }) => {
+  errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  // Never the real model server: nothing listens here.
+  await request.put('/api/ai/settings', {
+    data: { endpoint: 'http://127.0.0.1:9/v1', model: '', temperature: 0.2, maxTokens: 2000, timeoutSeconds: 30 },
+  })
+})
+test.afterEach(() => expect(errors).toEqual([]))
+
+async function type(page: Page, line: string) {
+  await page.locator('.xterm-helper-textarea').pressSequentially(line + '\n')
+}
+
+test('first start: Today offers a first problem', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: /Getting started/ })).toBeVisible()
+  await page.getByRole('link', { name: /Solve your first problem/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Problems' })).toBeVisible()
+})
+
+test('a problem: hypothesis, hint, fix in the terminal, check, and it counts', async ({ page }) => {
+  await page.goto('/problems?start=backup-not-running')
+  await page.getByRole('button', { name: 'Start exercise' }).click()
+  await page.waitForURL(/\/attempts\//)
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible()
+
+  const hint = page.getByRole('button', { name: 'Get a hint' })
+  await expect(hint).toBeDisabled()
+  await page.getByRole('textbox', { name: /hypothesis/i }).fill('I think the backup timer is stopped and not enabled.')
+  await page.getByRole('button', { name: 'Save hypothesis' }).click()
+  await hint.click()
+  await expect(page.getByText('Hint 1.')).toBeVisible()
+
+  await type(page, 'sudo systemctl enable --now veyra-backup.timer')
+  await page.locator('#explanation').fill('The timer was disabled and stopped; I enabled it and started it.')
+  await page.getByRole('button', { name: 'Check my work' }).click()
+  await expect(page.getByRole('heading', { name: 'Resolved', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'What was wrong' })).toBeVisible()
+
+  await page.goto('/skills')
+  await expect(page.getByText(/systemd/i).first()).toBeVisible()
+  await page.goto('/history')
+  await expect(page.getByText(/backup/i).first()).toBeVisible()
+})
+
+test('an investigation: hypothesis, a hint and a submitted answer', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.goto('/soc')
+  await page.getByRole('link', { name: /Investigations/ }).or(page.getByRole('tab', { name: /Investigations/ })).first().click()
+  await page.getByRole('button', { name: 'Investigate' }).first().click()
+  await page.waitForURL(/\/attempts\//)
+  await page.getByRole('textbox', { name: /hypothesis/i }).fill('Someone guessed a password and then signed in.')
+  await page.getByRole('button', { name: 'Save hypothesis' }).click()
+  await page.getByRole('button', { name: 'Hint', exact: true }).first().click()
+  await expect(page.getByRole('button', { name: /Another hint/ }).or(page.locator('p.note')).first()).toBeVisible()
+  await page.locator('#explanation').fill('I could not tell yet; this is an automated check of the page.')
+  await page.getByRole('button', { name: 'Submit my conclusions' }).click()
+  await expect(page.getByRole('button', { name: 'Submit my conclusions' })).toBeHidden({ timeout: 30_000 })
+})
+
+test('a project: start it and see what is left to build', async ({ page }) => {
+  await page.goto('/projects')
+  await page.getByRole('button', { name: 'Start project' }).first().click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Start project' }).click()
+  await page.waitForURL(/\/attempts\//)
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /check/i }).first().click()
+  await expect(page.getByText(/: failed/).first()).toBeAttached()
+})
+
+test('settings: a chosen theme survives a reload', async ({ page }) => {
+  await page.goto('/settings/appearance')
+  await page.getByRole('radio', { name: 'Large', exact: true }).check()
+  await page.waitForTimeout(800)
+  await page.reload()
+  await expect(page.getByRole('radio', { name: 'Large', exact: true })).toBeChecked()
+})

@@ -23,19 +23,10 @@ public sealed class InvestigationTests : IDisposable
         return (await response.Content.ReadFromJsonAsync<T>())!;
     }
 
+    public static TheoryData<string> Cases() => [.. InvestigationKind.All.Select(k => "veyra." + k.Id)];
+
     [Theory]
-    [InlineData("veyra.rdp-password-spray")]
-    [InlineData("veyra.stale-mobile-lockouts")]
-    [InlineData("veyra.admin-discovery-troubleshooting")]
-    [InlineData("veyra.after-hours-maintenance")]
-    [InlineData("veyra.intruder-stays")]
-    [InlineData("veyra.intrusion-among-admin-work")]
-    [InlineData("veyra.spray-that-failed")]
-    [InlineData("veyra.stolen-password")]
-    [InlineData("veyra.service-under-default-audit")]
-    [InlineData("veyra.commands-without-arguments")]
-    [InlineData("veyra.tickets-to-crack")]
-    [InlineData("veyra.new-domain-admin")]
+    [MemberData(nameof(Cases))]
     public async Task Every_question_is_answerable_from_the_logs_and_correct_answers_score_full(string id)
     {
         foreach (var seed in new[] { 7, 42, 1234 })
@@ -49,6 +40,7 @@ public sealed class InvestigationTests : IDisposable
             {
                 var needle = q.Type == "host" ? q.Answer.Split('.')[0] : q.Answer;
                 Assert.True(events.Any(e => e.Host.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                    || e.EventId.ToString() == needle
                     || e.Fields.Any(f => f.Value.Contains(needle, StringComparison.OrdinalIgnoreCase))), $"{id} seed {seed}: {q.Id} = {q.Answer} is not in the logs");
             }
             foreach (var q in file.Questions.Where(q => q.Type == "recordSelection"))

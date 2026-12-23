@@ -2,7 +2,7 @@
 // (5180) or data folder.
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, openSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -11,12 +11,16 @@ export const sleep = ms => new Promise(done => setTimeout(done, ms))
 
 /** The Veyra checkout to build against: VeyraRoot, else the folder beside this one. */
 export function veyraRoot() {
-  const found = [process.env.VeyraRoot, join(root, '../Veyra-tools'), join(root, '../Veyra')].find(p => p && existsSync(p))
+  // A copy named VeyraLabs-x has its Veyra in Veyra-x (see "vl copy"). The csproj does the same.
+  const found = [process.env.VeyraRoot, join(root, '..', basename(root).replace('VeyraLabs', 'Veyra')), join(root, '../Veyra')].find(p => p && existsSync(p))
   if (!found) throw new Error('No Veyra checkout found. Set VeyraRoot.')
   return resolve(found)
 }
 
-export async function startApp({ port = 5311, data = join(work, 'data'), build = true } = {}) {
+/** The test port of this copy: .play/env.json, written by "vl copy". */
+export const testPort = () => existsSync(join(work, 'env.json')) ? JSON.parse(readFileSync(join(work, 'env.json'), 'utf8')).port : 5311
+
+export async function startApp({ port = testPort(), data = join(work, 'data'), build = true } = {}) {
   if (port === 5180) throw new Error('Port 5180 belongs to the owner.')
   const url = `http://localhost:${port}`
   if (await fetch(url + '/api/systems').then(() => true, () => false))
@@ -24,21 +28,17 @@ export async function startApp({ port = 5311, data = join(work, 'data'), build =
   mkdirSync(data, { recursive: true })
   const env = { ...process.env, VeyraRoot: veyraRoot(), VEYRALABS_DATA: data }
   const project = join(root, 'src/VeyraLabs.Api')
+  // Its own output folder, so a running test never holds the files that another build or test needs to replace.
+  const folder = data + '-app' // one per data folder, so a VM run and a simulator run can go at once
   if (build) {
-    const built = spawnSync('dotnet', ['build', project, '-nologo', '-v', 'q'], { env, encoding: 'utf8' })
+    const built = spawnSync('dotnet', ['build', project, '-nologo', '-v', 'q', '-o', folder], { env, encoding: 'utf8' })
     if (built.status !== 0)
       throw new Error('The build failed:\n' + built.stdout.split('\n').filter(l => /error/i.test(l)).slice(0, 8).join('\n'))
   }
   const log = join(data, 'app.log')
   const out = openSync(log, 'w')
-  const app = spawn('dotnet', ['run', '--no-build', '--project', project, '--no-launch-profile', '--', `--urls=${url}`],
-    { env, stdio: ['ignore', out, out] })
-  // "dotnet run" starts the app as its own process, so the whole tree has to go.
-  const stop = () => {
-    if (app.exitCode !== null) return
-    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(app.pid), '/t', '/f'], { stdio: 'ignore' })
-    else app.kill()
-  }
+  const app = spawn('dotnet', [join(folder, 'VeyraLabs.Api.dll'), `--urls=${url}`], { env, cwd: project, stdio: ['ignore', out, out] })
+  const stop = () => { if (app.exitCode === null) app.kill() }
   process.on('exit', stop)
   process.on('SIGINT', () => process.exit(130))
   for (let i = 0; ; i++) {

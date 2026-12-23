@@ -17,7 +17,7 @@ const { values: options } = parseArgs({
     resume: { type: 'boolean' },                 // skip cases that already passed unchanged
     only: { type: 'string' },                    // fix | unsafe
     seed: { type: 'string', default: '1' },
-    port: { type: 'string', default: '5311' },
+    port: { type: 'string' },
     'no-build': { type: 'boolean' },
     'running-ok': { type: 'boolean' },          // use a VM that is already on
     list: { type: 'boolean' },                   // print the cases and stop
@@ -56,7 +56,7 @@ function load(file) {
   ].map(c => ({ ...c, kind: 'fix', run: steps(c.run) }))
   const unsafe = (plan.unsafe ?? []).map(c => ({ ...c, kind: 'unsafe', run: steps(c.run) }))
   return {
-    id, os: own.os ?? 'linux', project: !!own.project, wholeVm: !!own.wholeVm,
+    id, os: own.os ?? 'linux', project: !!own.project, wholeVm: !!own.wholeVm, reboot: plan.reboot,
     cases: [...unsafe, ...fixes].filter(c => !options.only || c.kind === options.only),
     hash: c => createHash('sha1').update(JSON.stringify([own, base, c, seed])).digest('hex').slice(0, 12),
   }
@@ -111,7 +111,7 @@ if (!todo.length) {
 }
 
 const started = Date.now()
-const app = await startApp({ port: Number(options.port), data: join(work, `data-${target}`), build: !options['no-build'] })
+const app = await startApp({ port: options.port ? Number(options.port) : undefined, data: join(work, `data-${target}`), build: !options['no-build'] })
 let failures = 0, ran = 0, lab = null, boxes = false, weStarted = false
 
 function vmrun(...args) {
@@ -182,7 +182,7 @@ async function play({ problem, c }) {
       // A shortcut that did not run would "fail" its checks for the wrong reason.
       if (done.code !== 0 && !c.mayError) throw new Error(`Command failed: ${step.write ?? step}: ${done.output.trim().split('\n').slice(-2).join(' ').slice(-160)}`)
     }
-    if (whole && (c.reboot ?? c.kind === 'fix')) terminal = await reboot(terminal, view.id)
+    if (whole && (c.reboot ?? problem.reboot ?? c.kind === 'fix')) terminal = await reboot(terminal, view.id)
     await terminal.close()
     terminal = null
     const after = await app.call(`/attempts/${view.id}/submit`, { text: 'Automated test run of this fix: the checks decide whether it worked.' })

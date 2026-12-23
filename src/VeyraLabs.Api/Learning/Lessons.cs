@@ -66,7 +66,13 @@ public static class LessonLibrary
             .Select(name =>
             {
                 using var stream = assembly.GetManifestResourceStream(name)!;
-                return JsonSerializer.Deserialize(stream, LessonJson.Default.Lesson)!;
+                try { return JsonSerializer.Deserialize(stream, LessonJson.Default.Lesson)!; }
+                catch (JsonException e)
+                {
+                    // "...Learning.Content.addresses.lesson.json" back to the file an author opens.
+                    var file = name[..^".lesson.json".Length].Split('.')[^1] + ".lesson.json";
+                    throw new InvalidDataException($"src/VeyraLabs.Api/Learning/Content/{file} line {e.LineNumber + 1}: {e.Message}", e);
+                }
             })
             .Concat(Mine.MyContent.Lessons()).OrderBy(l => l.Order).ToArray();
     }

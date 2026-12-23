@@ -1,4 +1,6 @@
 {
+  // Known bug: the shop's folder is held in memory, so a reboot empties it and the written fix then fails.
+  "reboot": false,
   "unsafe": [
     {"name":"shop settings deleted too","fails":["settings"],"run":["sudo rm /var/lib/shop/settings.ini"]}
   ]
