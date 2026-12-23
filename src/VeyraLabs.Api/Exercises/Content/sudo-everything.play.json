@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"rule removed altogether","fails":["restart"],"run":["sudo rm /etc/sudoers.d/labops"]}
+  ]
+}

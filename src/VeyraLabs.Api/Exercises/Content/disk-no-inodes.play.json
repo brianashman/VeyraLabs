@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"shop settings deleted too","fails":["settings"],"run":["sudo rm /var/lib/shop/settings.ini"]}
+  ]
+}

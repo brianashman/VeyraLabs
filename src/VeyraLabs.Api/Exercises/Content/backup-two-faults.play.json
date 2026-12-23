@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"backups writable by everyone","fails":["private"],"run":["sudo chmod 755 /opt/veyralab/backup/backup.sh","sudo chmod 777 /var/backups/veyra","sudo systemctl start veyra-backup.service"]}
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"firewall turned off","fails":["guarded"],"run":["sudo sed -i 's/^PORT=.*/PORT={port}/' /etc/veyralab/inventory.conf && sudo systemctl restart veyra-inventory","sudo systemctl disable --now nftables"]}
+  ]
+}

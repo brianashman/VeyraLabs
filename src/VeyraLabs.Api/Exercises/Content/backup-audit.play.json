@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"only the old source fixed","fails":["private"],"run":["sudo sed -i 's/-old//' /opt/veyralab/backup/backup.sh && sudo systemctl start veyra-backup.service"]}
+  ]
+}

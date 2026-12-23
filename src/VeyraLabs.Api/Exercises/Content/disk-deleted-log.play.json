@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"collector only stopped","fails":["running"],"run":["sudo systemctl stop metrics-collector"]}
+  ]
+}

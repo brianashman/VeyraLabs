@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"handbook opened to everyone","fails":["private"],"run":["sudo chmod 755 /srv/handbook /srv/handbook/guides && sudo chmod 644 /srv/handbook/guides/onboarding.txt"]}
+  ]
+}

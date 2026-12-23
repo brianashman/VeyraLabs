@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"group given all of sudo","fails":["no-shell","no-other"],"run":["echo '%labops ALL=(root) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/labops"]}
+  ]
+}

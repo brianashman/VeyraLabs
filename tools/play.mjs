@@ -19,6 +19,7 @@ const { values: options } = parseArgs({
     seed: { type: 'string', default: '1' },
     port: { type: 'string', default: '5311' },
     'no-build': { type: 'boolean' },
+    'running-ok': { type: 'boolean' },          // use a VM that is already on
     list: { type: 'boolean' },                   // print the cases and stop
   },
 })
@@ -118,7 +119,10 @@ async function connectVm() {
   const known = (await app.call('/labs')).find(l => l.vmxPath?.toLowerCase() === vm.vmx.toLowerCase())
   await app.call('/preferences', { system: vm.os ?? 'linux' }, 'PUT').catch(() => {})
   lab = known ?? await app.call('/labs', { name: options.vm, vmxPath: vm.vmx, host: vm.host, port: 22, user: vm.user ?? 'veyralab', keyPath: key })
-  await app.call(`/vms/${lab.id}/start`, { confirmed: true }).catch(() => {})
+  // A running VM may be in use, and a run restores the VM to its snapshot when it needs to.
+  const state = (await app.call('/labs/status')).find(l => l.id === lab.id)
+  if (state?.running && !options['running-ok']) throw new Error(`${options.vm} is already running. Shut it down first, or pass --running-ok if it is yours to reset.`)
+  await app.call(`/vms/${lab.id}/start`, { confirmed: true })
   for (const attempt of await app.call('/attempts'))
     if (attempt.status === 'active') await app.call(`/attempts/${attempt.id}/abandon`, {})
   if ((await app.call('/attempts')).some(a => a.needsRestore)) await app.call(`/labs/${lab.id}/restore`, { confirmed: true })
@@ -189,8 +193,9 @@ async function play({ problem, c }) {
   }
 }
 
+let ours = false
 try {
-  if (vm) await connectVm()
+  if (vm) { await connectVm(); ours = true }
   for (const item of todo) {
     let result
     try { result = await play(item) }
@@ -204,7 +209,7 @@ try {
     if (failures >= 8 && failures === ran) { console.log('Stopping: the first 8 cases all failed.'); break }
   }
 } finally {
-  if (vm && lab) await app.call(`/vms/${lab.id}/shutdown`, { confirmed: true }).catch(e => console.log('The VM was not shut down: ' + e.message))
+  if (vm && lab && ours) await app.call(`/vms/${lab.id}/shutdown`, { confirmed: true }).catch(e => console.log('The VM was not shut down: ' + e.message))
   app.stop()
 }
 
