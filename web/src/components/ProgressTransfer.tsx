@@ -25,7 +25,7 @@ export default function ProgressTransfer() {
       const r = body as Result
       setDone([
         r.attempts + r.questions + r.lessons === 0 ? 'Nothing new to add.' : `Added ${count(r.attempts, 'attempt')}, ${count(r.questions, 'question answer')} and ${count(r.lessons, 'lesson check')}.`,
-        r.alreadyHere > 0 ? `${count(r.alreadyHere, 'item')} were already here.` : '',
+        r.alreadyHere > 0 ? `${count(r.alreadyHere, 'item')} already here, left as ${r.alreadyHere === 1 ? 'it was' : 'they were'}.` : '',
         r.unknown > 0 ? `${count(r.unknown, 'attempt')} left out: the problem is not in this copy of Veyra Labs.` : '',
       ].filter(Boolean).join(' '))
     } catch (e) {
