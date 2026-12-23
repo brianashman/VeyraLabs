@@ -40,6 +40,11 @@ public static class DetectionRules
             "Find where the failed attempts come from: one device or many, inside the network or outside.",
             "Look at the timing. A saved password retries at steady intervals and only ever for its owner.",
         ],
+        ["new-service"] =
+        [
+            "Find who was signed in just before the service appeared, and from where.",
+            "Look at what it runs. Software from a vendor usually sits under Program Files and was installed on purpose.",
+        ],
         ["discovery-commands"] =
         [
             "Find the logon that started this session. Where did it come from, and when?",
@@ -87,6 +92,12 @@ public static class DetectionRules
             Raise("repeated-lockouts", "Account locked out repeatedly", "The same account locked out two or more times.", "Medium",
                 account.First(), $"{account.Key} was locked out {account.Count()} times.", new(4740, "TargetUserName=" + account.Key), account);
         }
+
+        // A new service: intruders leave one to get back in, and administrators install them every week.
+        foreach (var installed in events.Where(e => e.EventId == 7045 && e.Source == "windows.system"))
+            Raise("new-service", "New service installed", "A service was registered that starts with Windows.", "Medium", installed,
+                $"{Value(installed, "ServiceName")} was installed, running {Value(installed, "ImagePath")}.",
+                new(7045, "ServiceName=" + Value(installed, "ServiceName")), [installed]);
 
         // Several discovery commands from one user within ten minutes. Sysmon where it is deployed, else the Security log.
         var sysmon = events.Where(e => e.Source.Contains("sysmon", StringComparison.Ordinal) && e.EventId == 1).ToList();

@@ -6,6 +6,16 @@ namespace VeyraLabs.Tests;
 public class PersistenceTests
 {
     [Fact]
+    public void An_administrator_installing_a_service_is_not_marked_as_an_attack()
+    {
+        var kind = InvestigationKind.All.First(k => k.Id == "service-for-a-reason");
+        var made = new VeyraAdapter().Generate(kind, 7, CancellationToken.None);
+        var installed = Assert.Single(made.Events, e => e.EventId == 7045);
+        Assert.DoesNotContain(installed.Id, made.File.MaliciousRecords ?? []);
+        Assert.DoesNotContain(AttackPaths.Build(kind, made.File, made.Events).Steps, s => s.Title == "Left a way back in");
+    }
+
+    [Fact]
     public void A_service_left_behind_is_in_the_logs_and_on_the_attack_path()
     {
         var kind = InvestigationKind.All.First(k => k.Id == "service-left-behind");
