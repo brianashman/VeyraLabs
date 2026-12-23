@@ -40,6 +40,70 @@ e chcon changes the file only. semanage fcontext changes what the policy expects
 - The disk is full
 h Root passes file permissions, but not every check.
 e A confined service may listen only on ports labelled for it. semanage port -a adds the label.
+= rocky-se-getenforce 1
+? Which command prints only the current SELinux mode?
++ getenforce
+- setenforce
+- restorecon
+- setsebool
+h Its name asks rather than sets.
+e getenforce prints Enforcing, Permissive or Disabled.
+= rocky-se-setenforce 1
+? Which command switches a running enforcing system to permissive mode until the next reboot?
++ setenforce 0
+- setenforce 1
+- getenforce 0
+- setsebool 0
+h The number stands for whether enforcing is on.
+e setenforce 0 selects permissive and setenforce 1 enforcing. Neither changes the configuration file.
+= rocky-se-config 2
+? Which file sets the SELinux mode used after a reboot?
++ /etc/selinux/config
+- /etc/fstab
+- /etc/sysctl.conf
+- /etc/firewalld/firewalld.conf
+h Look in the directory named after SELinux.
+e The SELINUX= line in /etc/selinux/config sets the mode read at boot.
+= rocky-se-restorecon 1
+? Which command resets the files under a directory to the labels the policy expects?
++ restorecon -R
+- chmod -R
+- chown -R
+- setenforce 1
+h You want to restore a context.
+e restorecon -R walks the tree and applies the default contexts.
+= rocky-se-fcontext 2
+? Which command adds a lasting label rule for a path?
++ semanage fcontext -a
+- chcon -R
+- restorecon -v
+- setsebool -P
+h The policy is managed, not only the file.
+e semanage fcontext -a adds the rule. Run restorecon afterwards to apply it to existing files.
+= rocky-se-bool-p 2
+? What does the -P option of setsebool do?
++ Keeps the change after a reboot
+- Prints every boolean
+- Puts SELinux in permissive mode
+- Applies it to one process only
+h Think of the word persistent.
+e Without -P the boolean returns to its saved value at the next boot.
+= rocky-se-getsebool 1
+? Which command lists all SELinux booleans and whether each is on?
++ getsebool -a
+- getenforce
+- ls -Z
+- semanage port -l
+h Get, then all.
+e getsebool -a prints each boolean with on or off.
+= rocky-se-ps 2
+? Which command shows the SELinux context of running processes?
++ ps -eZ
+- ps -ef
+- top -H
+- ps aux
+h The same capital letter that labels files.
+e The Z option of ps adds the security context column.
 # firewalld
 = rocky-reload 1
 ? After firewall-cmd --permanent --add-port=8081/tcp, when does the port open?
@@ -57,6 +121,62 @@ e The saved rules become the running ones at a reload, a restart of firewalld or
 - ip route
 h One of these lists every zone, used or not.
 e --get-active-zones lists the zones that have interfaces or sources. --get-zones lists all that exist.
+= rocky-fw-state 1
+? Which command reports whether firewalld is running?
++ firewall-cmd --state
+- firewall-cmd --reload
+- firewall-cmd --list-ports
+- firewall-cmd --get-services
+h Ask for its condition.
+e --state reports whether the daemon is active.
+= rocky-fw-list-all 1
+? Which command shows everything enabled in the default zone?
++ firewall-cmd --list-all
+- firewall-cmd --get-zones
+- firewall-cmd --state
+- firewall-cmd --get-default-zone
+h You want a list, and all of it.
+e With no --zone, --list-all describes the default zone.
+= rocky-fw-default 2
+? Which command changes the zone used by connections that have none selected?
++ firewall-cmd --set-default-zone=ZONE
+- firewall-cmd --get-default-zone
+- firewall-cmd --new-zone=ZONE
+- firewall-cmd --info-zone=ZONE
+h You are setting, not reading or creating.
+e --set-default-zone changes both the runtime and the permanent configuration.
+= rocky-fw-save 2
+? You tested rules without --permanent. Which command saves them all?
++ firewall-cmd --runtime-to-permanent
+- firewall-cmd --reload
+- firewall-cmd --complete-reload
+- firewall-cmd --check-config
+h Reloading would throw them away.
+e --runtime-to-permanent overwrites the saved configuration with the running one.
+= rocky-fw-timeout 2
+? Which option makes an added rule remove itself after a while?
++ --timeout
+- --permanent
+- --zone
+- --query-port
+h It is about time running out.
+e For example --timeout=5m. It cannot be combined with --permanent.
+= rocky-fw-services 1
+? Which command lists the service names firewalld already knows?
++ firewall-cmd --get-services
+- firewall-cmd --list-services
+- systemctl list-units
+- firewall-cmd --get-zones
+h Known services, not only the ones enabled in a zone.
+e --get-services lists predefined services. --list-services shows those enabled in a zone.
+= rocky-fw-panic 3
+? What does firewall-cmd --panic-on do?
++ Drops all incoming and outgoing packets
+- Stops firewalld and allows everything
+- Restarts the kernel after a crash
+- Logs every packet and allows it
+h It is meant for an active attack.
+e Panic mode cuts all network traffic, including a remote session.
 # dnf
 = rocky-provides 2
 ? Which command finds the package that contains a command you are missing?
@@ -74,6 +194,70 @@ e dnf provides searches package file lists and capabilities.
 - rpm --import
 h q asks, f is for file.
 e rpm -qf followed by a path names the installed package that owns it.
+= rocky-dnf-undo 2
+? Which command reverses an earlier package transaction?
++ dnf history undo ID
+- dnf history list
+- dnf clean ID
+- dnf remove history
+h Past transactions are recorded with numbers.
+e dnf history list shows the ids, and undo reverses one.
+= rocky-dnf-check 2
+? Which command lists available updates without installing them?
++ dnf check-update
+- dnf upgrade -y
+- dnf autoremove
+- dnf makecache
+h You only want to check.
+e check-update exits with code 100 when updates are available.
+= rocky-dnf-autoremove 1
+? Which command removes dependencies that nothing needs any more?
++ dnf autoremove
+- dnf clean all
+- dnf distro-sync
+- dnf reinstall
+h The removal is automatic.
+e autoremove removes packages installed as dependencies and no longer required.
+= rocky-dnf-repolist 1
+? Which command lists the enabled repositories?
++ dnf repolist
+- dnf list installed
+- dnf history
+- dnf group list
+h A list of repos.
+e dnf repolist shows the enabled repositories by default.
+= rocky-dnf-repodir 1
+? Where are the repository definition files kept?
++ /etc/yum.repos.d/
+- /var/log/
+- /usr/share/doc/
+- /etc/systemd/system/
+h The directory still carries the name of the older tool.
+e Each .repo file there describes one or more repositories.
+= rocky-dnf-group 2
+? Which command installs a named set of related packages?
++ dnf group install
+- dnf reinstall
+- dnf repoquery
+- dnf mark install
+h The packages are grouped.
+e dnf group list shows the groups and group install installs one.
+= rocky-dnf-downgrade 2
+? A new package version broke a service. Which command goes back to an older version?
++ dnf downgrade
+- dnf upgrade
+- dnf reinstall
+- dnf makecache
+h The opposite of moving up.
+e downgrade moves to a lower version still available in a repository.
+= rocky-dnf-rpm-ql 2
+? Which command lists the files an installed package put on the system?
++ rpm -ql
+- rpm -qa
+- rpm -qi
+- rpm -V
+h q asks, l is for list.
+e rpm -ql followed by a name lists its files.
 # lvm
 = rocky-lv-order 1
 ? In LVM, what are logical volumes made from?
@@ -99,3 +283,59 @@ e xfs_growfs enlarges a mounted XFS filesystem. mkfs.xfs makes a new, empty one.
 - Delete the line
 h Something that reads fstab now, while you can still fix it.
 e mount -a mounts what fstab lists and reports errors. A broken line can stop a boot.
+= rocky-lv-pvcreate 1
+? Which command prepares a new disk for use by LVM?
++ pvcreate
+- lvcreate
+- vgextend
+- mkfs.xfs
+h Start at the lowest layer: physical.
+e pvcreate marks a disk or partition as a physical volume.
+= rocky-lv-vgextend 1
+? Which command adds a physical volume to an existing volume group?
++ vgextend
+- vgcreate
+- lvextend
+- pvresize
+h The group is what gets bigger.
+e vgextend followed by the group and the device adds the space.
+= rocky-lv-lvs 1
+? Which command gives a short list of logical volumes?
++ lvs
+- pvs
+- vgs
+- df
+h The first letters name the layer.
+e lvs lists logical volumes, vgs volume groups and pvs physical volumes.
+= rocky-lv-resizefs 2
+? Which lvextend option also grows the filesystem?
++ -r
+- -L
+- -n
+- -s
+h Think of resize.
+e -r or --resizefs resizes the filesystem along with the volume.
+= rocky-lv-plus 2
+? What does lvextend -L +5G do to a logical volume?
++ Adds 5 GiB to its current size
+- Sets its total size to 5 GiB
+- Leaves 5 GiB free in the group
+- Splits it into 5 GiB pieces
+h Notice the sign before the number.
+e With + the size is relative. Without it, -L gives the new total.
+= rocky-lv-free 2
+? Which lvextend argument gives a volume all the free space in its group?
++ -l +100%FREE
+- -L +100G
+- -n FREE
+- -r 100
+h Extents can be given as a percentage.
+e Lowercase -l counts extents and accepts percentages such as %FREE.
+= rocky-lv-shrink 3
+? Why can you not simply shrink a volume that holds XFS?
++ XFS cannot be made smaller
+- LVM volumes can only grow
+- XFS must be the root filesystem
+- The volume group would be deleted
+h The limit is in the filesystem.
+e XFS can grow but not shrink. Back up, recreate it smaller and restore.
