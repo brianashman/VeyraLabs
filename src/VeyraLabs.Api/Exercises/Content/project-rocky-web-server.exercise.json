@@ -1,0 +1,60 @@
+{
+  "id": "project-rocky-web-server",
+  "os": "rocky",
+  "version": 1,
+  "project": true,
+  "wholeVm": true,
+  "title": "Bring a new web server into service",
+  "category": "Linux administration",
+  "difficulty": 3,
+  "estimatedMinutes": 40,
+  "ticket": "This server takes over next week. The team site in /srv/veyra-site has to be served at http://localhost:{port}/site/ and be reachable from other machines on port {port}. It stays in /srv. The reports volume, veyradata/reports, has to be available at /srv/reports, also after a restart.",
+  "variables": {
+    "port": ["8081", "8088"]
+  },
+  "learningObjectives": [
+    "Label a new folder so that the web server may read it, permanently",
+    "Open a port in the zone that the network card is in",
+    "Mount a volume now and at every boot"
+  ],
+  "skills": ["selinux", "firewalld", "lvm"],
+  "prerequisites": ["Basic Linux commands", "sudo"],
+  "deliverables": [
+    "The team site served on the port in the ticket, also from other machines",
+    "A label that survives a relabel",
+    "The reports volume mounted at /srv/reports now and after a restart"
+  ],
+  "constraints": [
+    "Keep SELinux enforcing and firewalld running",
+    "Do not format the reports volume or lose what is on it",
+    "Nobody gains the right to write the site"
+  ],
+  "operations": [
+    { "op": "rocky_port_in_wrong_zone", "args": { "port": "{port}" } },
+    { "op": "rocky_site_outside_var_www" },
+    { "op": "rocky_reports_volume", "args": { "mounted": "false", "size": "320" } }
+  ],
+  "checks": [
+    { "id": "page", "type": "rocky_page", "label": "The team site is served", "args": { "port": "{port}", "url": "/site/index.html" } },
+    { "id": "labels", "type": "rocky_labels_permanent", "label": "A relabel of the filesystem would not break it", "args": { "path": "/srv/veyra-site" } },
+    { "id": "open", "type": "rocky_port_open", "label": "Other machines can reach the port, now and after a restart", "args": { "port": "{port}" } },
+    { "id": "mounted", "type": "rocky_volume_mounted", "label": "The reports volume is mounted at /srv/reports" },
+    { "id": "boot", "type": "rocky_volume_at_boot", "label": "It is mounted again after a restart" },
+    { "id": "intact", "type": "rocky_reports_intact", "label": "The reports are still there", "collateral": true },
+    { "id": "closed", "type": "rocky_not_world_writable", "label": "Nobody else gained the right to write the site", "args": { "path": "/srv/veyra-site" }, "collateral": true },
+    { "id": "selinux", "type": "rocky_selinux_enforcing", "label": "SELinux is still enforcing, for the web server too", "collateral": true },
+    { "id": "guarded", "type": "rocky_firewall_guards", "label": "The firewall still refuses what nobody asked for", "collateral": true },
+    { "id": "running", "type": "rocky_httpd_running", "label": "The web server is running and starts at boot", "collateral": true }
+  ],
+  "hints": [
+    "Three separate jobs: the page, the way in from outside and the reports. Check each before changing anything.",
+    "curl -i the address, ls -dZ the folder, firewall-cmd --get-active-zones, sudo lvs and findmnt /srv/reports.",
+    "The folder needs a label rule (semanage fcontext), the port belongs in the zone your network card is in, and the volume needs a line in /etc/fstab.",
+    "sudo semanage fcontext -a -t httpd_sys_content_t \"/srv/veyra-site(/.*)?\"; sudo restorecon -R /srv/veyra-site; sudo firewall-cmd --permanent --add-port={port}/tcp; sudo firewall-cmd --reload; add /dev/mapper/veyradata-reports /srv/reports xfs defaults 0 0 to /etc/fstab; sudo mount -a"
+  ],
+  "rootCause": "One way: give /srv/veyra-site the httpd_sys_content_t type with semanage fcontext and restorecon, open the port in the public zone and reload, and add the volume to /etc/fstab before mounting it.",
+  "takeaways": [
+    "A server is ready when it works from outside and still works after a restart.",
+    "Label rules, firewall rules and fstab each have a lasting form and a form that only lasts until reboot."
+  ]
+}

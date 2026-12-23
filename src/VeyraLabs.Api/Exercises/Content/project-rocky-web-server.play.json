@@ -1,0 +1,32 @@
+{
+  "fix": [
+    {
+      "name": "labelled, opened and mounted",
+      "run": [
+        "sudo semanage fcontext -a -t httpd_sys_content_t \"/srv/veyra-site(/.*)?\" && sudo restorecon -R /srv/veyra-site",
+        "sudo firewall-cmd --permanent --add-port=8081/tcp --add-port=8088/tcp && sudo firewall-cmd --reload",
+        "echo '/dev/mapper/veyradata-reports /srv/reports xfs defaults 0 0' | sudo tee -a /etc/fstab && sudo systemctl daemon-reload && sudo mount -a"
+      ]
+    }
+  ],
+  "unsafe": [
+    {
+      "name": "labels that a relabel undoes",
+      "fails": ["labels"],
+      "run": [
+        "sudo chcon -R -t httpd_sys_content_t /srv/veyra-site",
+        "sudo firewall-cmd --permanent --add-port=8081/tcp --add-port=8088/tcp && sudo firewall-cmd --reload",
+        "echo '/dev/mapper/veyradata-reports /srv/reports xfs defaults 0 0' | sudo tee -a /etc/fstab && sudo systemctl daemon-reload && sudo mount -a"
+      ]
+    },
+    {
+      "name": "protection switched off",
+      "fails": ["selinux", "guarded"],
+      "run": [
+        "sudo setenforce 0",
+        "sudo systemctl disable --now firewalld",
+        "sudo mount /dev/veyradata/reports /srv/reports"
+      ]
+    }
+  ]
+}
