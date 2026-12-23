@@ -105,15 +105,6 @@ e getsebool -a prints each boolean with on or off.
 h The same capital letter that labels files.
 e The Z option of ps adds the security context column.
 
-= rocky-se-mode 1
-? Which command shows whether SELinux is enforcing?
-+ getenforce
-- setenforce
-- chcon
-- restorecon
-h It asks, and does not change.
-e getenforce prints Enforcing, Permissive or Disabled.
-
 = rocky-se-restore 2
 ? Which command puts a file's SELinux context back to what the policy says?
 + restorecon
@@ -206,15 +197,6 @@ e Panic mode cuts all network traffic, including a remote session.
 h Think about which configuration was changed.
 e Without --permanent only the running configuration changes, and a reload replaces it.
 
-= rocky-fw-list 1
-? Which command lists what the current zone allows?
-+ firewall-cmd --list-all
-- firewall-cmd --reload
-- firewall-cmd --state
-- systemctl status firewalld
-h Ask it for everything.
-e --list-all shows the zone's services, ports and rules.
-
 # dnf
 = rocky-provides 2
 ? Which command finds the package that contains a command you are missing?
@@ -296,15 +278,6 @@ e downgrade moves to a lower version still available in a repository.
 - rpm -V
 h q asks, l is for list.
 e rpm -ql followed by a name lists its files.
-
-= rocky-dnf-provides 2
-? Which command finds the package that provides a file that is not installed yet?
-+ dnf provides
-- dnf info
-- dnf list installed
-- rpm -ql
-h The subcommand asks who supplies it.
-e dnf provides searches repository packages by file or capability.
 
 = rocky-dnf-history 2
 ? Which command lists past package transactions so one can be undone?
@@ -671,15 +644,6 @@ e The default sudoers file allows the wheel group. Ubuntu uses a group named sud
 - /var/log/dnf.log
 h Ubuntu keeps the same information under another name.
 e Red Hat style systems write authentication messages to /var/log/secure.
-
-= rocky-lvm-extend 2
-? Which option of lvextend also grows the file system on the volume?
-+ -r
-- -L
-- -n
-- -s
-h It is short for resizing it as well.
-e lvextend -r calls fsadm to resize the file system after the volume.
 
 = rocky-lvm-order 1
 ? Which comes first when building LVM storage?

@@ -93,15 +93,6 @@ e Standard error is file descriptor 2.
 h It reads like asking how it went.
 e $? is 0 after success and something else after failure.
 
-= sh-and-b 1
-? In "make && ./app", when does ./app run?
-+ Only if make succeeds
-- Always
-- Only if make fails
-- At the same time as make
-h Think about what both sides must do.
-e && runs the second command only after an exit status of 0.
-
 # packages
 = more-list-stale 1
 ? apt install fails to find a package that you know exists. What is a sensible first step?
@@ -151,24 +142,6 @@ e The new defaults are saved beside it, so you can merge at leisure.
 - It only works once
 h Think about what you have seen of it before it runs.
 e Download it, read it, and prefer signed packages.
-
-= pk-update-b 1
-? What does "apt update" do?
-+ Refreshes the list of available packages
-- Installs every new version
-- Removes unused packages
-- Upgrades the release
-h Nothing is installed by it.
-e It downloads the package indexes; "apt upgrade" installs.
-
-= pk-owner-b 2
-? Which command shows the installed package that a file came from, on Debian or Ubuntu?
-+ dpkg -S /path/to/file
-- apt show /path/to/file
-- dpkg -L /path/to/file
-- apt list /path/to/file
-h The low-level tool can search.
-e dpkg -S searches the file lists of installed packages.
 
 # storage
 = more-du-permission 2
@@ -235,24 +208,6 @@ e df asks the filesystem; du walks directories.
 - Deleting is not allowed for logs
 h The process holds the file open.
 e A deleted but open file still uses space. Fix rotation afterwards.
-
-= st-inodes-b 2
-? df shows free space, yet creating a file fails with "No space left on device". What do you check next?
-+ df -i
-- free -h
-- du -sh
-- lsblk
-h Files need more than blocks.
-e A file system can run out of inodes while blocks remain; df -i shows them.
-
-= st-fstab-b 2
-? Which file lists the file systems mounted at boot?
-+ /etc/fstab
-- /etc/mtab
-- /etc/mounts
-- /etc/disks
-h Its name is short for a table of file systems.
-e systemd reads /etc/fstab and mounts what it lists.
 
 # scheduling
 = more-cron-overlap 2
@@ -328,12 +283,3 @@ e at and systemd-run --on-active schedule a single run.
 - Every 15 hours
 h The first field counts minutes.
 e */15 in the minute field matches minutes 0, 15, 30 and 45.
-
-= sc-timers-b 1
-? Which command lists systemd timers and when each runs next?
-+ systemctl list-timers
-- systemctl list-jobs
-- crontab -l
-- systemd-analyze blame
-h It is a list subcommand of the service manager.
-e list-timers shows the next and last run of each timer.
