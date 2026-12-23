@@ -51,6 +51,7 @@ public static class Families
         OperationCatalog.InstallLabUser => ["id", "getent", "passwd", "chage", "usermod", "gpasswd"],
         OperationCatalog.InstallCollector => ["df", "du", "ps", "ls", "systemctl", "journalctl", "cat", "truncate"],
         OperationCatalog.InstallShop => ["df", "du", "ls", "find", "rm", "systemctl", "journalctl", "cat"],
+        OperationCatalog.InstallLabUser => ["id", "getent", "passwd", "chage", "usermod", "gpasswd", "sudo", "ls", "stat", "chmod", "cat", "nano"],
         WindowsCatalog.InstallService => ["Get-Service", "Get-WinEvent", "Get-Acl", "icacls", "sc.exe", "Get-NetFirewallRule", "Invoke-WebRequest", "notepad"],
         WindowsCatalog.InstallAccount => ["Get-LocalUser", "net user", "Get-LocalGroupMember", "Add-LocalGroupMember"],
         WindowsCatalog.InstallTask => ["Get-ScheduledTask", "Get-ScheduledTaskInfo", "schtasks", "Get-ChildItem", "icacls"],

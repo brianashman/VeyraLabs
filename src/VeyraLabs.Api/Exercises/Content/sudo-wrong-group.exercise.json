@@ -1,0 +1,65 @@
+{
+  "id": "sudo-wrong-group",
+  "extends": "account",
+  "title": "sudo refuses the restart",
+  "category": "Permissions",
+  "difficulty": 2,
+  "ticket": "{who} (account labuser, operations team) is supposed to be able to run sudo systemctl restart cron, but sudo refuses. Make that one command work again, and give nothing more than that.",
+  "learningObjectives": [
+    "Find out why a sudo rule does not apply to someone"
+  ],
+  "skills": [
+    "linux-permissions",
+    "users-groups"
+  ],
+  "operations": [
+    {
+      "op": "install_lab_user",
+      "args": {
+        "user": "labuser",
+        "group": "labops"
+      }
+    },
+    {
+      "op": "install_ops_sudo_rule",
+      "args": {
+        "rule": "misspelt"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "restart",
+      "type": "ops_can_restart",
+      "label": "labuser can restart the scheduler with sudo"
+    },
+    {
+      "id": "no-shell",
+      "type": "ops_no_root_shell",
+      "label": "labuser cannot start a root shell with sudo",
+      "collateral": true
+    },
+    {
+      "id": "no-other",
+      "type": "ops_no_other_service",
+      "label": "labuser cannot stop the scheduler with sudo",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "sudo -l -U labuser shows whether any rule reaches the account.",
+    "Compare the groups in id labuser with the name in the rule under /etc/sudoers.d.",
+    "The rule is for %labop. The group is labops, and sudo does not complain about a group that does not exist.",
+    "sudo sed -i 's/^%labop /%labops /' /etc/sudoers.d/labops"
+  ],
+  "rootCause": "The rule in /etc/sudoers.d/labops named the group labop instead of labops. It is valid syntax, so nothing reported it: it simply applied to nobody.",
+  "takeaways": [
+    "In a sudo rule a % name is a group. A misspelt one is silently ignored.",
+    "sudo -l -U NAME shows what the rules really give someone.",
+    "Adding the person to the sudo group would work, and would also hand them all of root."
+  ],
+  "cause": "A sudo rule named the wrong group",
+  "solution": [
+    "sudo sed -i 's/^%labop /%labops /' /etc/sudoers.d/labops"
+  ]
+}

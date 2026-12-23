@@ -1,0 +1,73 @@
+{
+  "id": "folder-no-entry",
+  "extends": "account",
+  "title": "The team cannot open its own handbook",
+  "category": "Permissions",
+  "difficulty": 2,
+  "ticket": "{who} (account labuser, operations team) gets \"Permission denied\" opening /srv/handbook/guides/onboarding.txt, although the file is shared with the team. Let the team read it again, and nobody outside the team.",
+  "learningObjectives": [
+    "Know what the execute bit means on a folder",
+    "Check every folder on the way to a file"
+  ],
+  "skills": [
+    "linux-permissions",
+    "users-groups"
+  ],
+  "operations": [
+    {
+      "op": "install_lab_user",
+      "args": {
+        "user": "labuser",
+        "group": "labops"
+      }
+    },
+    {
+      "op": "install_handbook",
+      "args": {
+        "mode": "640"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "read",
+      "type": "handbook_readable",
+      "label": "labuser can read the onboarding guide"
+    },
+    {
+      "id": "private",
+      "type": "handbook_private",
+      "label": "People outside the team cannot read it",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "The file's own permissions are only part of it. Look at the folders above it: ls -ld /srv/handbook /srv/handbook/guides.",
+    "On a folder, r lists the names and x lets you go through to what is inside.",
+    "Both folders are rw-r-----: the team has no x on either.",
+    "sudo chmod g+x /srv/handbook /srv/handbook/guides"
+  ],
+  "rootCause": "Both folders had mode 640, as if they were files. Without the execute bit nobody but root can pass through a folder, so the readable file inside could not be reached.",
+  "takeaways": [
+    "Folders need x to be entered. 750 is the usual folder partner of a 640 file.",
+    "A recursive chmod with a file mode breaks folders. chmod -R u=rwX,g=rX,o= gives x to folders only.",
+    "namei -l PATH shows the permissions of every step of a path."
+  ],
+  "cause": "A folder on the way to a file had lost its execute permission",
+  "solution": [
+    "sudo chmod g+x /srv/handbook /srv/handbook/guides"
+  ],
+  "approaches": [
+    {
+      "how": "chmod g+x on both folders.",
+      "when": "The smallest change, and it keeps what else was set."
+    },
+    {
+      "how": "chmod 750 on both folders.",
+      "when": "When you know exactly which mode they should have.",
+      "solution": [
+        "sudo chmod 750 /srv/handbook /srv/handbook/guides"
+      ]
+    }
+  ]
+}
