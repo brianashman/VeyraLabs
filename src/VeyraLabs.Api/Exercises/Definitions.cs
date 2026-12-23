@@ -130,7 +130,7 @@ public sealed partial class ExerciseLibrary
         else _hidden.TryRemove(id, out _);
     }
 
-    public ExerciseDefinition? Find(string id) => _byId.GetValueOrDefault(id);
+    public ExerciseDefinition? Find(string? id) => id is null ? null : _byId.GetValueOrDefault(id);
 
     /// <summary>Picks variable values from the seed and substitutes {name} everywhere the learner or lab sees it.</summary>
     public static ExerciseDefinition Instantiate(ExerciseDefinition def, int seed)

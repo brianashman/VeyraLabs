@@ -186,14 +186,14 @@ api.MapGet("/labs", (Store store) => store.Labs().ToArray());
 api.MapGet("/labs/progress", (VmwareLabs labs) => labs.Activity.Status);
 api.MapPost("/labs/inspect", async (InspectRequest r, VmwareLabs labs, IVmrun vmrun, CancellationToken cancel) =>
 {
-    var inspection = VmxInspector.Inspect(r.VmxPath.Trim().Trim('"'));
+    var inspection = VmxInspector.Inspect((r.VmxPath ?? "").Trim().Trim('"'));
     var snapshots = vmrun.Available && inspection.Findings.All(f => f.Id != "file") ? await labs.ListSnapshotsAsync(inspection.VmxPath, cancel) : [];
     return new InspectResponse(inspection.DisplayName, inspection.Safe, inspection.Findings, snapshots);
 });
 api.MapGet("/labs/discovered", (IConfiguration config) => VmInventory.Read(config["VmInventoryPath"] ?? VmInventory.DefaultPath));
 api.MapPost("/labs/detect-ip", async (InspectRequest r, IVmrun vmrun, CancellationToken cancel) =>
 {
-    var inspection = VmxInspector.Inspect(r.VmxPath.Trim().Trim('"'));
+    var inspection = VmxInspector.Inspect((r.VmxPath ?? "").Trim().Trim('"'));
     if (inspection.Findings.Any(f => f.Id == "file")) throw new LabException("Give the full path to an existing .vmx file.");
     var output = (await vmrun.RunAsync(cancel, "getGuestIPAddress", inspection.VmxPath)).Trim();
     return System.Net.IPAddress.TryParse(output, out var address)

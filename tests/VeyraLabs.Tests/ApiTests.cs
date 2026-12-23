@@ -40,6 +40,13 @@ public sealed class ApiTests : IDisposable
 
     private Task<AttemptView> Start(string exercise, int seed = 7) => Post<AttemptView>("/api/attempts", new { exerciseId = exercise, seed });
 
+    [Theory]
+    [InlineData("/api/attempts", 404)]
+    [InlineData("/api/labs/inspect", 200)]
+    [InlineData("/api/labs/detect-ip", 400)]
+    public async Task A_request_with_nothing_in_it_is_answered_not_crashed(string url, int status) =>
+        Assert.Equal(status, (int)(await _http.PostAsJsonAsync(url, new { })).StatusCode);
+
     /// <summary>Drives the real terminal hub, the same path the browser uses.</summary>
     private async Task<string> Type(string attemptId, params string[] lines)
     {
