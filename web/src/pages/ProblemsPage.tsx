@@ -240,6 +240,7 @@ export default function ProblemsPage() {
             </label>
           )}
           <Alert>{failure}</Alert>
+          {lab && boxed === false && !approved && <p className="text-sm text-muted">Tick the approval box above to start.</p>}
           <Button size="lg" className="w-full" onClick={start} disabled={busy || (!lab && !simulation) || (!!lab && !boxed && !approved)}>
             {busy ? <><Loader2 size={18} className="animate-spin" /> Preparing the environment…</> : 'Start exercise'}
           </Button>
