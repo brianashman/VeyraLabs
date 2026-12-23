@@ -64,7 +64,10 @@
     },
     {
       "how": "Keep it but cap it: sudo systemctl set-property search-indexer CPUQuota=20%.",
-      "when": "When it does real work that may take its time. The cap survives restarts."
+      "when": "When it does real work that may take its time. The cap survives restarts.",
+      "solution": [
+        "sudo systemctl set-property search-indexer CPUQuota=20%"
+      ]
     }
   ]
 }
