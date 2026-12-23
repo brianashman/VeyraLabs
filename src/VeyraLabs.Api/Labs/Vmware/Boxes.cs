@@ -32,7 +32,8 @@ public sealed partial class VmwareLabs
         await BoxAsync(connection, "up", box, cancel);
         Activity.Step("Setting up the exercise in its container.");
         // One trip into the container for all of them: each trip costs about a quarter of a second.
-        var all = string.Concat(scripts.Select(s => $"(\n{s}\n) </dev/null || exit $?\n"));
+        // Not "( ... ) || exit": bash ignores "set -e" inside anything followed by ||, and a failed step would pass unseen.
+        var all = string.Concat(scripts.Select(s => $"(\n{s}\n) </dev/null\nstatus=$?; [ $status = 0 ] || exit $status\n"));
         var result = await connection.RunAsync(InBox(box), cancel, all);
         if (result.ExitCode != 0) throw new LabException($"Preparation failed: {result.Error.Trim()}");
     }
