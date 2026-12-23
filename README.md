@@ -226,6 +226,9 @@ The same file can be built for Linux (x64), from Windows too. It is not compiled
 dotnet publish src/VeyraLabs.Api -c Release -r linux-x64 --self-contained -p:SingleFile=true -p:PublishAot=false -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish-single
 ```
 
+Publishing adds entries to the `packages.lock.json` files in the Veyra folder beside this one. Discard them with
+`git -C ../Veyra restore "*packages.lock.json"`.
+
 On Linux, `chmod +x VeyraLabs.Api`, run it and open http://localhost:5180. Under Ubuntu on WSL the pages load, and a
 simulated problem and an investigation start. Lab VMs, lab terminals and containers have not been tried from Linux.
 
