@@ -7,7 +7,7 @@ import { Fold, Hint } from '../components/disclosure'
 import NewProject from '../components/NewProject'
 import { difficultyName, post, request, skillName, useApi, type Attempt, type Lab } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
-import { simulationOf } from '../lib/systems'
+import { simulationOf, systemName } from '../lib/systems'
 
 type Project = {
   id: string; title: string; category: string; difficulty: number; estimatedMinutes: number; brief: string
@@ -16,11 +16,15 @@ type Project = {
 }
 
 export default function ProjectsPage() {
-  const simulation = simulationOf(usePrefs().prefs.system)
+  const system = usePrefs().prefs.system
+  const simulation = simulationOf(system)
   const { data, error, reload } = useApi<Project[]>('/api/projects')
-  const { data: labs } = useApi<Lab[]>('/api/labs')
+  const { data: allLabs } = useApi<Lab[]>('/api/labs')
+  const labs = allLabs?.filter((l) => l.os === system)
   const [chosen, setChosen] = useState<Project>()
-  const [labId, setLabId] = useState('')
+  const [picked, setLabId] = useState('')
+  // Without a simulation the only place to build is a VM, so the first one is chosen.
+  const labId = picked || (simulation ? '' : labs?.[0]?.id ?? '')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
   const navigate = useNavigate()
@@ -106,13 +110,18 @@ export default function ProjectsPage() {
           <label className="block font-semibold">
             Environment
             <select className="mt-1 font-normal" value={labId} onChange={(e) => setLabId(e.target.value)} disabled={busy}>
-              <option value="">Simulated server (no VM needed)</option>
+              {simulation ? <option value="">Simulated server (no VM needed)</option> : !labs?.length && <option value="">No {systemName(system)} VM registered yet</option>}
               {labs?.map((l) => <option key={l.id} value={l.id}>Real VM: {l.name} ({l.host})</option>)}
             </select>
           </label>
           {!lab && simulation && (
             <p className="text-sm text-muted">
               A built-in simulation of {simulation} with a limited command set. Scripts there cannot use variables.
+            </p>
+          )}
+          {!lab && !simulation && (
+            <p className="note appear text-sm [--note:var(--warn)]">
+              {systemName(system)} projects need your own {systemName(system)} VM. <Link to="/settings" className="link">Set one up in Settings</Link>.
             </p>
           )}
           {lab && !chosen?.wholeVm && boxed === undefined && <p className="delayed text-sm text-muted">Checking {lab.name}…</p>}
@@ -132,7 +141,7 @@ export default function ProjectsPage() {
             </p>
           )}
           <Alert>{failure}</Alert>
-          <Button size="lg" className="w-full" onClick={start} disabled={busy || (!!lab && !chosen?.wholeVm && !boxed)}>
+          <Button size="lg" className="w-full" onClick={start} disabled={busy || (!lab && !simulation) || (!!lab && !chosen?.wholeVm && !boxed)}>
             {busy ? <><Loader2 size={18} className="animate-spin" /> Preparing the environment…</> : 'Start project'}
           </Button>
         </div>
