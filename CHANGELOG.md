@@ -20,6 +20,9 @@
 - Export your progress to a file and import it on another computer, under Settings, Advanced.
 - Eight problems that showed no skills now show them.
 - The problem page says why hints are locked, and the lab partner tip no longer covers buttons.
+- Five new projects: close a leaver's access, harden a server behind a default-drop firewall, put a site online with
+  two nights of backups, recover an overwritten site and protect it, and have systemd bring a service back while a
+  health check keeps a record. Each is graded by what the server does, so any sound way of building it passes.
 
 ## 0.3.1 (2026-12-23, pre-release)
 

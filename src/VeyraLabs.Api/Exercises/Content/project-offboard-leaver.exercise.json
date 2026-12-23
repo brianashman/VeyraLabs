@@ -1,0 +1,51 @@
+{
+  "id": "project-offboard-leaver",
+  "version": 1,
+  "project": true,
+  "title": "Close a leaver's access and lock down the team folder",
+  "category": "Users and groups",
+  "difficulty": 2,
+  "estimatedMinutes": 25,
+  "ticket": "priya has left the company. Make sure her account can no longer be used to log in, by any method, and take her out of the reports group. While you are there: somebody opened the team folder /srv/reports to everyone on the server. Close it again, without getting in the way of maria and sam.",
+  "learningObjectives": [
+    "Disable an account without deleting it or its files",
+    "Remove group access from someone who has left",
+    "Close a shared folder to outsiders and keep it working for the team"
+  ],
+  "skills": ["users-groups", "linux-permissions"],
+  "prerequisites": ["Basic shell navigation", "Using sudo"],
+  "deliverables": [
+    "priya's account expired, and priya out of the reports group",
+    "/srv/reports closed to everyone outside the group"
+  ],
+  "constraints": [
+    "Do not delete priya's account: what she owned still has to be traceable",
+    "Locking the password alone is not enough: an SSH key would still get in",
+    "maria and sam keep working in the folder, and new files there keep the reports group"
+  ],
+  "operations": [
+    { "op": "install_shared_folder" },
+    { "op": "set_folder_access", "args": { "group": "reports", "mode": "2777" } }
+  ],
+  "checks": [
+    { "id": "expired", "type": "account_expired", "label": "priya's account is expired, so no login method works", "args": { "user": "priya" } },
+    { "id": "removed", "type": "left_share_group", "label": "priya is not in the reports group", "args": { "user": "priya" } },
+    { "id": "private", "type": "folder_private", "label": "Nobody outside the group can get into /srv/reports" },
+    { "id": "setgid", "type": "folder_setgid", "label": "New files in /srv/reports still take the reports group", "collateral": true },
+    { "id": "maria", "type": "account_not_expired", "label": "maria's account still works", "args": { "user": "maria" }, "collateral": true },
+    { "id": "sam", "type": "account_not_expired", "label": "sam's account still works", "args": { "user": "sam" }, "collateral": true },
+    { "id": "maria-write", "type": "user_can_write", "label": "maria can still add files to the folder", "args": { "user": "maria" }, "collateral": true },
+    { "id": "sam-edit", "type": "report_editable", "label": "sam can still edit the summary", "args": { "user": "sam" }, "collateral": true }
+  ],
+  "hints": [
+    "Look before you change: id priya, sudo chage -l priya and ls -ld /srv/reports.",
+    "chage -E sets the date an account stops working. gpasswd -d takes someone out of a group.",
+    "A four digit mode keeps the setgid bit in the first digit and everyone else's rights in the last.",
+    "sudo chage -E 0 priya; sudo gpasswd -d priya reports; sudo chmod 2770 /srv/reports"
+  ],
+  "rootCause": "One way: expire the account with chage -E 0, remove it from the group with gpasswd -d priya reports, and set the folder back to 2770. A locked password (passwd -l) stops password logins only, which is why the account is expired instead.",
+  "takeaways": [
+    "Offboarding is two jobs: stop the login, then take away what the login could reach.",
+    "Expire before you delete: the files keep a name, and it can be undone."
+  ]
+}

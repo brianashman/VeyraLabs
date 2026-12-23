@@ -1,0 +1,159 @@
+{
+  "id": "project-site-with-backups",
+  "version": 1,
+  "project": true,
+  "title": "Put a site online and keep backups of it",
+  "category": "Web services",
+  "difficulty": 4,
+  "estimatedMinutes": 50,
+  "ticket": "The {team} team left their page at /srv/incoming/index.html. Step 1: serve a copy of it from /srv/www on 127.0.0.1 port {port}, as a service named status-page under its own account. Step 2: every night, copy the live page to /var/backups/site/index.html, and keep the copy from the night before as /var/backups/site/index.previous.html.",
+  "learningObjectives": [
+    "Run a web server as a service with no more rights than it needs",
+    "Schedule a backup that does not overwrite the only good copy"
+  ],
+  "skills": [
+    "systemd",
+    "scheduling",
+    "linux-permissions"
+  ],
+  "prerequisites": [
+    "Editing a file with nano",
+    "Using sudo"
+  ],
+  "deliverables": [
+    "The page in /srv/www, served by status-page.service",
+    "nightly-backup.service and nightly-backup.timer",
+    "Two copies of the page in /var/backups/site"
+  ],
+  "constraints": [
+    "Python's built-in web server is enough: python3 -m http.server",
+    "Nothing you set up may run as root",
+    "The backup job is a service and a timer both named nightly-backup, and the service runs once and exits (Type=oneshot)",
+    "A script you write for it starts with a #! line and names the files in full"
+  ],
+  "variables": {
+    "team": [
+      "design",
+      "finance",
+      "support"
+    ],
+    "port": [
+      "8081",
+      "8088",
+      "8090"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_page_source",
+      "args": {
+        "team": "{team}"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "served",
+      "type": "page_published",
+      "label": "http://127.0.0.1:{port}/index.html shows the team's page",
+      "args": {
+        "team": "{team}",
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "active",
+      "type": "unit_active",
+      "label": "The status-page service is running",
+      "args": {
+        "unit": "status-page"
+      }
+    },
+    {
+      "id": "enabled",
+      "type": "unit_enabled",
+      "label": "The status-page service starts when the server starts",
+      "args": {
+        "unit": "status-page"
+      }
+    },
+    {
+      "id": "account",
+      "type": "unit_not_root",
+      "label": "The web server runs under an account that is not root",
+      "args": {
+        "unit": "status-page"
+      }
+    },
+    {
+      "id": "copies",
+      "type": "site_copy_runs",
+      "label": "Starting nightly-backup puts today's page in /var/backups/site/index.html (the check runs your service)",
+      "args": {
+        "unit": "nightly-backup"
+      }
+    },
+    {
+      "id": "previous",
+      "type": "site_copy_previous",
+      "label": "The copy from the run before is kept as /var/backups/site/index.previous.html (the check marks a copy, then runs your service)",
+      "args": {
+        "unit": "nightly-backup"
+      }
+    },
+    {
+      "id": "job-account",
+      "type": "unit_not_root",
+      "label": "The backup runs under an account that is not root",
+      "args": {
+        "unit": "nightly-backup"
+      }
+    },
+    {
+      "id": "daily",
+      "type": "timer_unit_daily",
+      "label": "The timer runs every day",
+      "args": {
+        "unit": "nightly-backup"
+      }
+    },
+    {
+      "id": "waiting",
+      "type": "timer_unit_active",
+      "label": "The timer is waiting for its next run",
+      "args": {
+        "unit": "nightly-backup"
+      }
+    },
+    {
+      "id": "at-boot",
+      "type": "timer_unit_enabled",
+      "label": "The timer starts when the server starts",
+      "args": {
+        "unit": "nightly-backup"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "page_source_kept",
+      "label": "The original page is still in /srv/incoming",
+      "args": {
+        "team": "{team}"
+      },
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Get the site answering first, and only then start on the backup.",
+    "ExecStart=/usr/bin/python3 -m http.server --bind 127.0.0.1 --directory /srv/www {port}",
+    "The account that runs the backup must be able to read /srv/www/index.html and write in /var/backups/site. It does not need to own the site.",
+    "A script of two cp lines is enough: first the current copy to index.previous.html, then the live page to index.html. On the very first run there is no copy yet, so do not stop the script (set -e) when the first line fails.",
+    "The service needs [Service] with Type=oneshot, User= and ExecStart=. The timer needs [Timer] with OnCalendar=daily and [Install] with WantedBy=timers.target. Then: sudo systemctl daemon-reload and sudo systemctl enable --now nightly-backup.timer"
+  ],
+  "rootCause": "One way: copy the page to /srv/www and write status-page.service with its own system account. For the backup, make a second account that owns /var/backups/site, a script that copies the current copy to index.previous.html and then the live page to index.html, a oneshot service that runs it and a daily timer.",
+  "takeaways": [
+    "The account that serves a site does not need to write its backups.",
+    "One copy that is overwritten every night also copies every mistake. Keeping the one before gives you a way back.",
+    "Run the job yourself once before trusting the timer."
+  ]
+}

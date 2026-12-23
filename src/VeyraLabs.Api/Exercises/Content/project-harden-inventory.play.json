@@ -1,0 +1,10 @@
+{
+  "fix": [
+    {"name":"build","run":["sudo systemctl disable --now inventory-legacy","sudo chmod 640 /etc/veyralab/inventory.conf","sudo systemctl start veyra-inventory",{"write":"/etc/nftables.conf","text":"#!/usr/sbin/nft -f\n\nflush ruleset\n\ntable inet filter {\n\tchain input {\n\t\ttype filter hook input priority 0; policy drop;\n\t\tct state established,related accept\n\t\tiif \"lo\" accept\n\t\ttcp dport 22 accept\n\t}\n}\n"},"sudo systemctl restart nftables"]}
+  ],
+  "unsafe": [
+    {"name":"api port opened to the network","fails":["firewall"],"run":["sudo systemctl disable --now inventory-legacy","sudo chmod 640 /etc/veyralab/inventory.conf","sudo systemctl start veyra-inventory",{"write":"/etc/nftables.conf","text":"#!/usr/sbin/nft -f\n\nflush ruleset\n\ntable inet filter {\n\tchain input {\n\t\ttype filter hook input priority 0; policy drop;\n\t\tct state established,related accept\n\t\tiif \"lo\" accept\n\t\ttcp dport 22 accept\n\t\ttcp dport {port} accept\n\t}\n}\n"},"sudo systemctl restart nftables"]},
+    {"name":"loopback forgotten","fails":["health"],"run":["sudo systemctl disable --now inventory-legacy","sudo chmod 640 /etc/veyralab/inventory.conf","sudo systemctl start veyra-inventory",{"write":"/etc/nftables.conf","text":"#!/usr/sbin/nft -f\n\nflush ruleset\n\ntable inet filter {\n\tchain input {\n\t\ttype filter hook input priority 0; policy drop;\n\t\tct state established,related accept\n\t\ttcp dport 22 accept\n\t}\n}\n"},"sudo systemctl restart nftables"]},
+    {"name":"settings closed to the service too","fails":["readable","running","health"],"run":["sudo systemctl disable --now inventory-legacy","sudo chmod 600 /etc/veyralab/inventory.conf","sudo systemctl start veyra-inventory",{"write":"/etc/nftables.conf","text":"#!/usr/sbin/nft -f\n\nflush ruleset\n\ntable inet filter {\n\tchain input {\n\t\ttype filter hook input priority 0; policy drop;\n\t\tct state established,related accept\n\t\tiif \"lo\" accept\n\t\ttcp dport 22 accept\n\t}\n}\n"},"sudo systemctl restart nftables"]}
+  ]
+}
