@@ -10,6 +10,8 @@ import VmLimitsSection from '../components/VmLimitsSection'
 import { useApi, type SystemStatus } from '../lib/api'
 import { defaults, usePrefs } from '../lib/prefs'
 
+declare const __VERSION__: string
+
 export default function AdvancedSettingsPage() {
   const { prefs, set } = usePrefs()
   const system = useApi<SystemStatus>('/api/system')
@@ -50,6 +52,13 @@ export default function AdvancedSettingsPage() {
           </p>
         ) : <p className="text-muted">{system.error || 'Loading…'}</p>}
         <ClearData />
+      </Section>
+
+      <Section id="about" title="About">
+        <p className="text-muted">
+          Veyra Labs {__VERSION__} is part of the{' '}
+          <a className="font-semibold underline" href="https://github.com/vylera" target="_blank" rel="noreferrer">V Suite by Vylera</a>.
+        </p>
       </Section>
     </Page>
   )

@@ -278,3 +278,7 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 /* A task whose length is unknown: the bar sweeps and never claims a percentage. */
 @keyframes sweep { from { translate: -100% } to { translate: 300% } }
 .lab-progress { animation: sweep 1.4s linear infinite; }
+
+/* The V mark has its own colours for dark pages. */
+:root:not([data-scheme='dark']) .mark-dark,
+:root[data-scheme='dark'] .mark-light { display: none; }

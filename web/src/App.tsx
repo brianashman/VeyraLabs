@@ -46,7 +46,8 @@ export default function App() {
       <a href="#main" className="sr-only z-50 bg-accent px-3 py-2 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
       <header id="masthead" className="flex min-h-(--masthead) flex-wrap items-stretch gap-x-6 border-b border-line bg-surface px-5 sm:px-8">
         <NavLink to="/" className="flex h-(--masthead) items-center gap-2.5" aria-label="Veyra Labs, today">
-          <img src="/favicon.svg" alt="" className="h-6 w-6" />
+          <img src="/mark.svg" alt="" className="mark-light h-6 w-6" />
+          <img src="/mark-dark.svg" alt="" className="mark-dark h-6 w-6" />
           <span className="hidden font-serif text-lg font-bold sm:inline">Veyra Labs</span>
         </NavLink>
         <SystemSwitch />
