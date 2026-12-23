@@ -16,6 +16,16 @@ Investigations and SOC
 - The attack path, shown after you submit.
 - Alerts for new services and for a name looked up at a steady pace.
 
+Faster on a real lab VM
+Median of 5 runs, one problem (inventory-wrong-port), Ubuntu Server VM in VMware Workstation on a Windows 11 PC.
+- Resetting a problem: 3.6 s to 2.9 s.
+- Submitting an answer: 1.8 s to 1.0 s.
+- Opening a problem: 3.3 s to 3.2 s.
+
+Starting the app
+A Release publish for Windows on the same PC, 2 warm starts: about 0.2 s until the first page of data, 45 MB working set
+when idle. Pages of data answer in under 10 ms.
+
 The app
 - Ctrl+K to search and jump.
 - A quiet moment when the server you were fixing turns healthy.

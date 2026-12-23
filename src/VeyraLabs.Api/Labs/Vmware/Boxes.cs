@@ -31,11 +31,10 @@ public sealed partial class VmwareLabs
         await BoxAsync(connection, "remove", box, cancel);
         await BoxAsync(connection, "up", box, cancel);
         Activity.Step("Setting up the exercise in its container.");
-        foreach (var script in scripts)
-        {
-            var result = await connection.RunAsync(InBox(box), cancel, script + "\n");
-            if (result.ExitCode != 0) throw new LabException($"Preparation failed: {result.Error.Trim()}");
-        }
+        // One trip into the container for all of them: each trip costs about a quarter of a second.
+        var all = string.Concat(scripts.Select(s => $"(\n{s}\n) </dev/null || exit $?\n"));
+        var result = await connection.RunAsync(InBox(box), cancel, all);
+        if (result.ExitCode != 0) throw new LabException($"Preparation failed: {result.Error.Trim()}");
     }
 
     public async Task RemoveBoxAsync(LabRecord lab, string box, CancellationToken cancel)
@@ -94,10 +93,7 @@ public sealed class BoxLab(VmwareLabs labs, LabRecord record, string box) : ILab
     public async Task<string[]> RunChecksAsync(IReadOnlyList<string> commands, CancellationToken cancel)
     {
         using var connection = await labs.ConnectBoxAsync(record, box, cancel);
-        var outputs = new string[commands.Count];
-        for (var i = 0; i < commands.Count; i++)
-            outputs[i] = (await connection.RunAsync(VmwareLabs.InBox(box), cancel, commands[i] + "\n")).Output;
-        return outputs;
+        return await BatchedChecks.RunAsync(connection, VmwareLabs.InBox(box), commands, cancel);
     }
 
     public async Task<ITerminalSession> OpenTerminalAsync(int columns, int rows, Action<string> output, Action closed, CancellationToken cancel)

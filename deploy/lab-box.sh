@@ -92,7 +92,9 @@ up() {
 
 down() {
   need_name
-  if running; then systemctl stop "veyralab-$name.service"; fi
+  # Also waits for one that is still stopping, which no longer counts as running.
+  systemctl stop "veyralab-$name.service" 2>/dev/null || true
+  if mountpoint -q "/run/systemd/nspawn/unix-export/$name"; then umount "/run/systemd/nspawn/unix-export/$name"; fi
   if mountpoint -q "$root/boxes/$name/root"; then umount "$root/boxes/$name/root"; fi
 }
 
@@ -100,6 +102,7 @@ case "$command" in
   base) build_base ;;
   up) up ;;
   down) down ;;
-  remove) down; rm -rf "${root:?}/boxes/$name" ;;
+  # The box is about to be deleted, so it is not given time to shut down politely.
+  remove) need_name; if running; then systemctl kill --signal=SIGKILL "veyralab-$name.service" || true; fi; down; rm -rf "${root:?}/boxes/$name" ;;
   *) fail "Use: base, up NAME, down NAME or remove NAME." ;;
 esac

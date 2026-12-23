@@ -144,7 +144,7 @@ public sealed class VmSafetyTests : IDisposable
         _ssh.Commands.Clear();
         await _labs.DeployBoxAsync(lab, "box-abc123", Exercise(), CancellationToken.None);
         Assert.Contains("sudo -n bash -s -- up box-abc123", _ssh.Commands);
-        Assert.Equal(3, _ssh.Commands.Count(c => c == VmwareLabs.InBox("box-abc123")));
+        Assert.Single(_ssh.Commands, c => c == VmwareLabs.InBox("box-abc123")); // every step goes in one trip
         Assert.DoesNotContain("sudo -n bash -s", _ssh.Commands); // nothing is run on the VM itself
 
         _ssh.MachineId = "other";
