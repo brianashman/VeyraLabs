@@ -118,6 +118,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
 
             <Step number={2} done={answered === data.questions.length} title="Answer from the evidence" help={`${answered} of ${data.questions.length} answered. Each hint takes 10 points off.`}>
               <Meter value={(answered / data.questions.length) * 100} label="Questions answered" className="mb-4" />
+              {!attempt.hypothesis && data.questions.some((q) => q.hintCount > 0) && <p className="mb-3 text-sm text-muted">To unlock hints, save a hypothesis in step 1.</p>}
               <ol className="space-y-4">
                 {data.questions.map((q, i) => (
                   <li key={q.id}>
