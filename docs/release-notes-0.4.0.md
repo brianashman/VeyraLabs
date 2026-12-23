@@ -22,7 +22,7 @@
 - Eight problems that showed no skills now show them.
 - The problem page says why hints are locked, and the lab partner tip no longer covers buttons.
 
-Built with Veyra 0494251.
+Built with Veyra 968ae4d.
 
 **Windows:** download the zip, unzip it and double-click `Start Veyra Labs.cmd`. **Linux (x64, less tested):** download the tar.gz.
 

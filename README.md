@@ -31,7 +31,7 @@ version of Veyra that Veyra Labs 0.4.0 was built and tested with:
 
 ```powershell
 git clone https://github.com/vylera/Veyra
-git -C Veyra checkout 0494251
+git -C Veyra checkout 968ae4d
 git clone https://github.com/vylera/veyra-labs
 cd veyra-labs
 .\start.ps1
