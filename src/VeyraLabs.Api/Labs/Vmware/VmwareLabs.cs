@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.RegularExpressions;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 
@@ -26,10 +25,11 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
     public async Task<bool> IsRunningAsync(string vmxPath, CancellationToken cancel) =>
         (await vmrun.RunAsync(cancel, "list")).Split('\n', StringSplitOptions.TrimEntries).Contains(vmxPath, StringComparer.OrdinalIgnoreCase);
 
-    public async Task<LabRecord> RegisterAsync(string name, string vmxPath, string host, int port, string user, string keyPath, CancellationToken cancel)
+    public async Task<LabRecord> RegisterAsync(string name, string vmxPath, string host, int port, string user, string keyPath, CancellationToken cancel, string os = OperatingSystems.Linux)
     {
+        var guest = Guest(os);
         if (name.Trim().Length is 0 or > 60) throw new LabException("Give the lab a name of up to 60 characters.");
-        if (!UserName().IsMatch(user)) throw new LabException("That is not a valid Linux user name.");
+        if (!guest.ValidUser(user)) throw new LabException($"That is not a valid {OperatingSystems.Get(os).Name} user name.");
         if (port is < 1 or > 65535) throw new LabException("Port must be between 1 and 65535.");
         var inspection = RequireSafe(vmxPath);
         var address = RequireHostOnly(host);
@@ -37,9 +37,9 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
             throw new LabException("This VM is already registered. To register it again, Forget it first.", 409);
 
         using var connection = await ssh.ConnectAsync(new SshTarget(address, port, user, keyPath, null), cancel);
-        var machineId = await ProveIdentityAsync(connection, inspection, cancel);
+        var machineId = await guest.ProveIdentityAsync(connection, inspection, cancel);
         var record = new LabRecord(Guid.NewGuid().ToString("n"), name.Trim(), vmxPath, address, port, user, keyPath,
-            connection.Fingerprint, machineId, inspection.BiosUuid, DateTimeOffset.UtcNow);
+            connection.Fingerprint, machineId, inspection.BiosUuid, DateTimeOffset.UtcNow) { Os = os };
         store.SaveLab(record);
         return record;
     }
@@ -52,7 +52,7 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         var connection = await ssh.ConnectAsync(new SshTarget(RequireHostOnly(lab.Host), lab.Port, lab.User, lab.KeyPath, lab.Fingerprint), cancel);
         try
         {
-            if (await ProveIdentityAsync(connection, inspection, cancel) != lab.MachineId)
+            if (await Guest(lab.Os).ProveIdentityAsync(connection, inspection, cancel) != lab.MachineId)
                 throw new LabException("The machine answering at this address is not the registered VM.");
             return connection;
         }
@@ -97,7 +97,7 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         using var task = Activity.Begin("Loading the saved problem.");
         await RevertAsync(lab, name, cancel);
         using var connection = await ConnectVerifiedAsync(lab, cancel);
-        await SetServiceAsync(connection, serviceRunning, cancel);
+        await Guest(lab.Os).SetServiceAsync(connection, serviceRunning, cancel);
     }
 
     public async Task DeleteSaveAsync(LabRecord lab, string name, bool confirmed, CancellationToken cancel)
@@ -127,9 +127,9 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         using (var connection = await ConnectVerifiedAsync(lab, cancel))
         {
             if (keepServiceState)
-                running = (await connection.RunAsync($"systemctl is-active {LabService.Unit}", cancel)).Output.Trim() == "active";
+                running = await Guest(lab.Os).ServiceRunningAsync(connection, cancel);
             Activity.Step("Shutting the VM down.");
-            try { await connection.RunAsync("sudo -n systemctl poweroff", cancel); }
+            try { await Guest(lab.Os).ShutDownAsync(connection, cancel); }
             catch (Exception e) when (e is not OperationCanceledException) { } // the connection often drops first
         }
         await WaitForPowerOffAsync(lab, cancel);
@@ -146,15 +146,11 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
             if (keepServiceState)
             {
                 using var connection = await ConnectVerifiedAsync(lab, cancel);
-                await SetServiceAsync(connection, running, cancel);
+                await Guest(lab.Os).SetServiceAsync(connection, running, cancel);
             }
         }
         return running;
     }
-
-    // Starting up can start or leave stopped the practice service, so put it back the way the learner had it.
-    private static async Task SetServiceAsync(ISshConnection connection, bool running, CancellationToken cancel) =>
-        await connection.RunAsync($"sudo -n systemctl {(running ? "start" : "stop")} {LabService.Unit}", cancel);
 
     private async Task RevertAsync(LabRecord lab, string name, CancellationToken cancel)
     {
@@ -200,7 +196,8 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
     {
         RequireConfirmation(confirmed);
         // Build every script before touching the VM, so an invalid definition changes nothing.
-        var scripts = exercise.Operations.Select(OperationCatalog.ToScript).ToArray();
+        var scripts = exercise.Operations.Select(OperatingSystems.Get(exercise.Os).Catalog.ToScript).ToArray();
+        var guest = Guest(lab.Os);
         using var task = Activity.Begin("Checking the VM and its snapshot.");
         if (!(await ListSnapshotsAsync(lab.VmxPath, cancel)).Contains(Snapshot))
             throw new LabException($"No '{Snapshot}' snapshot. Create a recovery snapshot before preparing an exercise.");
@@ -209,7 +206,7 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         Activity.Step("Setting up the exercise on the VM.");
         foreach (var script in scripts)
         {
-            var result = await connection.RunAsync("sudo -n bash -s", cancel, script + "\n");
+            var result = await guest.ApplyAsync(connection, script, cancel);
             if (result.ExitCode != 0) throw new LabException($"Preparation failed: {result.Error.Trim()} Restore the VM before trying again.");
         }
     }
@@ -242,23 +239,9 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         if (!confirmed) throw new LabException("Changing a real VM needs your explicit approval.");
     }
 
-    private static async Task<string> ProveIdentityAsync(ISshConnection connection, VmInspection vm, CancellationToken cancel)
-    {
-        async Task<SshResult> Run(string command) => await connection.RunAsync(command, cancel);
-
-        // Any distribution will do, but the exercises are built on systemd services, timers and the journal.
-        if ((await Run("test -d /run/systemd/system")).ExitCode != 0) throw new LabException("The guest must be Linux running systemd.");
-        var macs = (await Run("cat /sys/class/net/*/address")).Output.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        if (!macs.Any(m => vm.MacAddresses.Contains(m.ToLowerInvariant())))
-            throw new LabException("The machine at this address does not have the selected VM's network adapter. Check the IP address and .vmx file.");
-        if ((await Run($"test -f {Marker}")).ExitCode != 0)
-            throw new LabException($"The guest has not been marked as a lab ({Marker} is missing). Run the lab setup script inside the VM.");
-        if ((await Run("sudo -n true")).ExitCode != 0) throw new LabException("The lab user needs passwordless sudo. Run the lab setup script inside the VM.");
-        var id = (await Run("cat /etc/machine-id")).Output.Trim();
-        return id.Length > 0 ? id : throw new LabException("The guest has no machine id.");
-    }
-
-    [GeneratedRegex(@"\A[a-z_][a-z0-9_-]{0,31}\z")] private static partial Regex UserName();
+    /// <summary>The guest commands for a system, if the app can run it on a real VM.</summary>
+    public static IGuest Guest(string os) => OperatingSystems.Get(os).Guest
+        ?? throw new LabException($"{OperatingSystems.Get(os).Name} cannot run on a real VM yet.", 409);
 }
 
 /// <summary>An exercise running on a real VM. Checks go over a freshly verified connection.</summary>
@@ -270,7 +253,7 @@ public sealed class VmwareLab(VmwareLabs labs, LabRecord record) : ILab
         using var connection = await labs.ConnectVerifiedAsync(record, cancel);
         var outputs = new string[commands.Count];
         for (var i = 0; i < commands.Count; i++)
-            outputs[i] = (await connection.RunAsync("sudo -n " + commands[i], cancel)).Output;
+            outputs[i] = (await VmwareLabs.Guest(record.Os).CheckAsync(connection, commands[i], cancel)).Output;
         return outputs;
     }
 

@@ -204,9 +204,9 @@ api.MapPost("/labs/detect-ip", async (InspectRequest r, IVmrun vmrun, Cancellati
         ? new GuestAddress(address.ToString())
         : throw new LabException("VMware could not tell the address. Check the VM is on, or read it from 'ip -4 a' inside the VM.");
 });
-api.MapPost("/labs", (RegisterRequest r, VmwareLabs labs, CancellationToken cancel) =>
+api.MapPost("/labs", (RegisterRequest r, VmwareLabs labs, ExerciseLibrary library, CancellationToken cancel) =>
     labs.RegisterAsync(r.Name, r.VmxPath.Trim().Trim('"'), r.Host.Trim(), r.Port, r.User.Trim(),
-        string.IsNullOrWhiteSpace(r.KeyPath) ? keyPath : r.KeyPath.Trim(), cancel));
+        string.IsNullOrWhiteSpace(r.KeyPath) ? keyPath : r.KeyPath.Trim(), cancel, library.Os));
 // Read-only: proves isolation and identity again and looks for the snapshot.
 api.MapPost("/labs/{id}/check", async (string id, Store store, VmwareLabs labs, CancellationToken cancel) =>
 {

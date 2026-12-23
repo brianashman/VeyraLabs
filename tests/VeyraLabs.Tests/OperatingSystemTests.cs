@@ -1,4 +1,5 @@
 using VeyraLabs.Api;
+using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Learning;
 using VeyraLabs.Api.Questions;
@@ -38,5 +39,18 @@ public class OperatingSystemTests
         Assert.Empty(library.Projects);
         // The others are not offered, but history can still read them.
         Assert.NotNull(library.Find(new ExerciseLibrary().All.First().Id));
+    }
+
+    [Fact]
+    public void A_lab_keeps_its_system()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".db");
+        var store = new Store(path);
+        var lab = new LabRecord("lab1", "Test VM", @"C:\t.vmx", "192.168.69.2", 22, "veyralab", "k", "f", "m", "u", DateTimeOffset.UtcNow);
+        store.SaveLab(lab);
+        store.SaveLab(lab with { Id = "lab2", Os = "toy" });
+        Assert.Equal(["linux", "toy"], store.Labs().OrderBy(l => l.Id).Select(l => l.Os));
+        store.DeleteLab("lab2");
+        Assert.Equal("linux", Assert.Single(store.Labs()).Os);
     }
 }

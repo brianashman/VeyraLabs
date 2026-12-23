@@ -17,13 +17,13 @@ public sealed partial class VmwareLabs
     public async Task<bool> SupportsBoxesAsync(LabRecord lab, CancellationToken cancel)
     {
         using var connection = await ConnectVerifiedAsync(lab, cancel);
-        return (await connection.RunAsync("command -v systemd-nspawn && command -v rsync", cancel)).ExitCode == 0;
+        return await Guest(lab.Os).SupportsBoxesAsync(connection, cancel);
     }
 
     /// <summary>Creates a fresh box and sets the exercise up in it.</summary>
     public async Task DeployBoxAsync(LabRecord lab, string box, ExerciseDefinition exercise, CancellationToken cancel)
     {
-        var scripts = exercise.Operations.Select(OperationCatalog.ToScript).ToArray();
+        var scripts = exercise.Operations.Select(OperatingSystems.Get(exercise.Os).Catalog.ToScript).ToArray();
         await StartIfOffAsync(lab, cancel);
         using var task = Activity.Begin("Checking the VM.");
         using var connection = await ConnectVerifiedAsync(lab, cancel);

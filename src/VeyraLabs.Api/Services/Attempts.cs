@@ -144,6 +144,8 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
 
             var lab = FindLab(labId);
             if (!confirmed) throw new LabException("Changing a real VM needs your explicit approval.");
+            if (lab.Os != exercise.Os)
+                throw new LabException($"This problem is for {OperatingSystems.Get(exercise.Os).Name}, and {lab.Name} runs {OperatingSystems.Get(lab.Os).Name}.", 409);
             await vmware.StartIfOffAsync(lab, CancellationToken.None);
             if (!definition.WholeVm && await vmware.SupportsBoxesAsync(lab, CancellationToken.None))
                 return await StartBoxedAsync(attempt with { Box = VmwareLabs.BoxName(attempt.Id) }, lab, exercise);

@@ -1,4 +1,5 @@
 using Veyra.Labs.Environments;
+using VeyraLabs.Api.Labs.Vmware;
 
 namespace VeyraLabs.Api;
 
@@ -10,6 +11,8 @@ public sealed record OperatingSystemSupport(string Id, string Name, ILabCatalog 
 {
     /// <summary>Whether problems can run on the built-in simulated server. Otherwise they need a real VM.</summary>
     public bool Simulated { get; init; }
+    /// <summary>Its commands inside a lab VM. Without them its problems cannot run on a real VM.</summary>
+    public IGuest? Guest { get; init; }
 }
 
 public static class OperatingSystems
@@ -18,7 +21,7 @@ public static class OperatingSystems
     public const string Linux = "linux";
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, OperatingSystemSupport> All = new(
-        [KeyValuePair.Create(Linux, new OperatingSystemSupport(Linux, "Linux", LinuxCatalog.Instance) { Simulated = true })]);
+        [KeyValuePair.Create(Linux, new OperatingSystemSupport(Linux, "Linux", LinuxCatalog.Instance) { Simulated = true, Guest = LinuxGuest.Instance })]);
 
     public static void Add(OperatingSystemSupport system) => All[system.Id] = system;
 

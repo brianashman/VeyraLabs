@@ -8,7 +8,10 @@ using VeyraLabs.Api.Questions;
 namespace VeyraLabs.Api.Data;
 
 public sealed record LabRecord(string Id, string Name, string VmxPath, string Host, int Port, string User, string KeyPath,
-    string Fingerprint, string MachineId, string BiosUuid, DateTimeOffset RegisteredAt);
+    string Fingerprint, string MachineId, string BiosUuid, DateTimeOffset RegisteredAt)
+{
+    public string Os { get; init; } = OperatingSystems.Linux;
+}
 
 public sealed record AttemptRecord
 {
@@ -92,6 +95,8 @@ public sealed class Store
             CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, title TEXT NOT NULL, detail TEXT NOT NULL, step TEXT NOT NULL,
                 started_at TEXT NOT NULL, ended_at TEXT NOT NULL, error TEXT NOT NULL)
             """);
+        // Apart from the labs table, so an earlier version of the app can still save and read its labs.
+        Execute("CREATE TABLE IF NOT EXISTS lab_systems(lab_id TEXT PRIMARY KEY, os TEXT NOT NULL)");
         Execute("CREATE TABLE IF NOT EXISTS sim_states(attempt_id TEXT PRIMARY KEY, json TEXT NOT NULL)");
         Execute("""
             CREATE TABLE IF NOT EXISTS chat_sessions(id TEXT PRIMARY KEY, title TEXT NOT NULL, updated_at TEXT NOT NULL);
@@ -157,15 +162,19 @@ public sealed class Store
     public List<HintRecord> Hints(string attemptId) => Query("SELECT * FROM hints WHERE attempt_id=$a ORDER BY level",
         r => new HintRecord(r.GetString(0), r.GetInt32(1), Time(r.GetString(2))), ("$a", attemptId));
 
-    public void SaveLab(LabRecord l) => Execute("INSERT INTO labs VALUES($id,$name,$vmx,$host,$port,$user,$key,$fp,$mid,$uuid,$at)",
-        ("$id", l.Id), ("$name", l.Name), ("$vmx", l.VmxPath), ("$host", l.Host), ("$port", l.Port), ("$user", l.User),
-        ("$key", l.KeyPath), ("$fp", l.Fingerprint), ("$mid", l.MachineId), ("$uuid", l.BiosUuid), ("$at", Text(l.RegisteredAt)));
+    public void SaveLab(LabRecord l)
+    {
+        Execute("INSERT INTO labs VALUES($id,$name,$vmx,$host,$port,$user,$key,$fp,$mid,$uuid,$at)",
+            ("$id", l.Id), ("$name", l.Name), ("$vmx", l.VmxPath), ("$host", l.Host), ("$port", l.Port), ("$user", l.User),
+            ("$key", l.KeyPath), ("$fp", l.Fingerprint), ("$mid", l.MachineId), ("$uuid", l.BiosUuid), ("$at", Text(l.RegisteredAt)));
+        if (l.Os != OperatingSystems.Linux) Execute("INSERT OR REPLACE INTO lab_systems VALUES($id,$os)", ("$id", l.Id), ("$os", l.Os));
+    }
 
-    public void DeleteLab(string id) => Execute("DELETE FROM labs WHERE id=$id", ("$id", id));
+    public void DeleteLab(string id) => Execute("DELETE FROM labs WHERE id=$id; DELETE FROM lab_systems WHERE lab_id=$id", ("$id", id));
 
-    public List<LabRecord> Labs() => Query("SELECT * FROM labs ORDER BY registered_at", r => new LabRecord(
+    public List<LabRecord> Labs() => Query("SELECT labs.*, IFNULL(s.os, 'linux') FROM labs LEFT JOIN lab_systems s ON s.lab_id = labs.id ORDER BY registered_at", r => new LabRecord(
         r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt32(4), r.GetString(5), r.GetString(6),
-        r.GetString(7), r.GetString(8), r.GetString(9), Time(r.GetString(10))));
+        r.GetString(7), r.GetString(8), r.GetString(9), Time(r.GetString(10))) { Os = r.GetString(11) });
 
     public AiSettings AiSettings() => Query("SELECT value FROM settings WHERE key='ai'",
         r => JsonSerializer.Deserialize(r.GetString(0), AppJson.Default.AiSettings)!).FirstOrDefault() ?? new AiSettings();
