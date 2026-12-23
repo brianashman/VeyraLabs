@@ -10,6 +10,7 @@ Networking
 - Two security lessons, on Windows sign-ins and services and on programs that call home, linked to the investigations.
 
 More Linux problems
+- A runaway process to track back to its service, and a job whose errors are not in the journal, each with a lesson.
 - A full filesystem that stops the nightly copy, with a lesson on df and du.
 - Five user-account problems (locked, expired, no shell, lost group, two at once), with a lesson. All passed on a lab VM.
 - A wrong ExecStart, a drop-in override, one fault hiding another, and a fix that must survive a restart.

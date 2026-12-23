@@ -1,0 +1,87 @@
+{
+  "id": "quiet-failures",
+  "order": 19,
+  "title": "Failed, and the journal says nothing",
+  "skill": "log-analysis",
+  "difficulty": 3,
+  "minutes": 9,
+  "summary": "A service can send its errors somewhere other than the journal.",
+  "after": [
+    "logs"
+  ],
+  "parts": [
+    {
+      "title": "When the journal is not enough",
+      "text": [
+        "The journal may only say that a service exited with an error. The unit decides where the program’s own messages go, so read the unit."
+      ],
+      "walk": [
+        {
+          "command": "journalctl -u veyra-report -o cat | tail -3",
+          "output": "veyra-report.service: Main process exited, code=exited, status=1/FAILURE\nveyra-report.service: Failed with result 'exit-code'.\nFailed to start veyra-report.service - Nightly sales report.",
+          "note": "No reason given."
+        },
+        {
+          "command": "systemctl cat veyra-report",
+          "output": "[Service]\nType=oneshot\nUser=reportsvc\nExecStart=/opt/veyralab/report/report.sh\nStandardError=append:/var/log/veyra-report.log",
+          "note": "Errors are appended to a file."
+        }
+      ]
+    },
+    {
+      "title": "Read the real message",
+      "text": [
+        "The message names the file and the refusal. Then ask who the job runs as and who owns the folder. Give that account what it needs, and no one else."
+      ],
+      "walk": [
+        {
+          "command": "cat /var/log/veyra-report.log",
+          "output": "cp: cannot create regular file '/var/reports/sales.csv': Permission denied"
+        },
+        {
+          "command": "ls -ld /var/reports",
+          "output": "drwxr-xr-x 2 root root 4096 Dec 23 06:56 /var/reports",
+          "note": "Only root may write here."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "where",
+      "prompt": "Which unit setting sends error messages to a file?",
+      "answer": "`StandardError=`",
+      "wrong": [
+        "`ExecStart=`",
+        "`WantedBy=`",
+        "`Description=`"
+      ],
+      "why": "StandardError= chooses where error output goes."
+    },
+    {
+      "id": "cat",
+      "prompt": "How do you read a unit together with its drop-ins?",
+      "answer": "`systemctl cat NAME`",
+      "wrong": [
+        "`cat NAME`",
+        "`journalctl NAME`",
+        "`ps NAME`"
+      ],
+      "why": "systemctl cat prints what systemd loaded from disk."
+    },
+    {
+      "id": "fix",
+      "prompt": "A job running as `reportsvc` cannot write to a folder owned by root. What is the narrow fix?",
+      "answer": "Give that account or its group write access to that folder",
+      "wrong": [
+        "Make the folder writable by everyone",
+        "Run the job as root",
+        "Delete the folder"
+      ],
+      "why": "Only the account that needs it gets it."
+    }
+  ],
+  "practice": [
+    "report-silent-failure"
+  ]
+}

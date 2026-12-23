@@ -1,0 +1,84 @@
+{
+  "id": "report-silent-failure",
+  "version": 1,
+  "title": "Failed, and the journal will not say why",
+  "category": "Scheduled jobs",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "ticket": "{who} did not get the sales report this morning. The veyra-report service shows as failed, and its journal says nothing useful. Get the report written to /var/reports again, without giving the job more rights than it needs.",
+  "learningObjectives": [
+    "Find where a service sends its own errors",
+    "Fix a permission for one account, not for everyone"
+  ],
+  "skills": [
+    "log-analysis",
+    "linux-permissions",
+    "systemd"
+  ],
+  "prerequisites": [
+    "Using sudo"
+  ],
+  "variables": {
+    "who": [
+      "Priya",
+      "Sam",
+      "Maria",
+      "Jordan"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_report_job"
+    }
+  ],
+  "checks": [
+    {
+      "id": "written",
+      "type": "report_written",
+      "label": "The report is written to /var/reports"
+    },
+    {
+      "id": "account",
+      "type": "report_account",
+      "label": "The job still runs as reportsvc",
+      "collateral": true
+    },
+    {
+      "id": "folder",
+      "type": "report_folder_guarded",
+      "label": "/var/reports is not writable by everyone",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "The journal only says it failed. A service can send its errors somewhere else.",
+    "systemctl cat veyra-report shows the unit. Look at StandardError=.",
+    "/var/log/veyra-report.log has the real message. Who owns /var/reports, and who does the job run as?",
+    "sudo chown reportsvc /var/reports, then sudo systemctl start veyra-report"
+  ],
+  "rootCause": "The job runs as reportsvc, but /var/reports belonged to root, so the copy was refused. The unit sent error output to its own file, which is why the journal showed only that it failed.",
+  "takeaways": [
+    "When a journal is empty, read the unit: StandardOutput= and StandardError= can send output elsewhere.",
+    "Give the one account access to the one folder it needs."
+  ],
+  "cause": "The job could not write to its destination folder, and logged that to a separate file",
+  "solution": [
+    "sudo chown reportsvc /var/reports",
+    "sudo systemctl start veyra-report"
+  ],
+  "approaches": [
+    {
+      "how": "Make reportsvc the owner of /var/reports.",
+      "when": "Best when the folder is only for this job."
+    },
+    {
+      "how": "Give the reportsvc group write access: chgrp reportsvc and chmod 775.",
+      "when": "When root or others should stay the owner.",
+      "solution": [
+        "sudo chgrp reportsvc /var/reports",
+        "sudo chmod 775 /var/reports",
+        "sudo systemctl start veyra-report"
+      ]
+    }
+  ]
+}

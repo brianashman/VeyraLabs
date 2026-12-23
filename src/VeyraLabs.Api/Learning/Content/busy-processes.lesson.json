@@ -1,0 +1,90 @@
+{
+  "id": "busy-processes",
+  "order": 18,
+  "title": "What is making the server slow?",
+  "skill": "systemd",
+  "difficulty": 2,
+  "minutes": 9,
+  "summary": "Find the busy process, then find what starts it.",
+  "after": [
+    "services"
+  ],
+  "parts": [
+    {
+      "title": "Find the busy one",
+      "text": [
+        "`ps aux --sort=-%cpu` lists processes with the busiest first. `%CPU` near 100 means one whole processor."
+      ],
+      "walk": [
+        {
+          "command": "ps aux --sort=-%cpu | head -3",
+          "output": "USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND\nnobody       307 96.2  0.0   2888  1928 ?        Rs   06:55   0:00 /bin/sh -c while :; do :; done",
+          "note": "An endless loop that does nothing."
+        }
+      ]
+    },
+    {
+      "title": "Act on the service, not just the process",
+      "text": [
+        "A process often belongs to a service. `systemctl status PID` names it. If you only kill the process, the service can be started again at the next boot, or restarted at once.",
+        "When the work matters, you can limit it instead: `sudo systemctl set-property NAME CPUQuota=20%` caps the service at a fifth of one processor and keeps the limit after a restart."
+      ],
+      "walk": [
+        {
+          "command": "systemctl status 307",
+          "output": "● search-indexer.service - Search indexer\n     Loaded: loaded (/etc/systemd/system/search-indexer.service; enabled; preset: enabled)\n     Active: active (running)",
+          "note": "\"enabled\" means it starts at every boot."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "sort",
+      "prompt": "Which command lists the busiest processes first?",
+      "answer": "`ps aux --sort=-%cpu`",
+      "wrong": [
+        "`ls -S`",
+        "`df -h`",
+        "`systemctl list-unit-files`"
+      ],
+      "why": "--sort=-%cpu sorts by processor use, highest first."
+    },
+    {
+      "id": "unit",
+      "prompt": "You have a process id. How do you find which service it belongs to?",
+      "answer": "`systemctl status PID`",
+      "wrong": [
+        "`journalctl --disk-usage`",
+        "`id PID`",
+        "`which PID`"
+      ],
+      "why": "systemctl status accepts a process id."
+    },
+    {
+      "id": "kill",
+      "prompt": "You killed the process of an enabled service. What happens at the next restart of the server?",
+      "answer": "The service starts it again",
+      "wrong": [
+        "Nothing, it is gone for good",
+        "The server will not boot",
+        "The unit file is deleted"
+      ],
+      "why": "enabled means start at boot."
+    },
+    {
+      "id": "cap",
+      "prompt": "What does `CPUQuota=20%` do?",
+      "answer": "Limits the service to a fifth of one processor",
+      "wrong": [
+        "Stops it after 20 seconds",
+        "Gives it 20 percent of memory",
+        "Lowers the disk use"
+      ],
+      "why": "It is a ceiling on processor time."
+    }
+  ],
+  "practice": [
+    "process-runaway"
+  ]
+}

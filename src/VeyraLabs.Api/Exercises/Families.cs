@@ -24,6 +24,8 @@ public static class Families
         OperationCatalog.InstallShare => ["ls", "stat", "id", "groups", "usermod", "chmod", "chgrp"],
         OperationCatalog.InstallBackup => ["systemctl", "journalctl", "ls", "stat", "cat", "chmod", "chown", "nano", "df", "du"],
         OperationCatalog.InstallPage => ["systemctl", "journalctl", "curl", "ss", "cat", "nano"],
+        OperationCatalog.InstallRunaway => ["ps", "systemctl", "journalctl"],
+        OperationCatalog.InstallReport => ["systemctl", "journalctl", "cat", "ls", "stat", "chown", "chmod"],
         OperationCatalog.InstallLabUser => ["id", "getent", "passwd", "chage", "usermod", "gpasswd"],
         _ => [],
     };

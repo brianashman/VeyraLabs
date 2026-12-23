@@ -1,0 +1,70 @@
+{
+  "id": "process-runaway",
+  "version": 1,
+  "title": "The server that got slow",
+  "category": "Processes",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "ticket": "{who} says this server has been sluggish all morning, even for simple commands, and the fans are loud. Find out what is using it up, stop it in a way that lasts, and explain what it was.",
+  "learningObjectives": [
+    "Find the process using the processor",
+    "Trace a process back to the service that starts it"
+  ],
+  "skills": [
+    "systemd",
+    "log-analysis"
+  ],
+  "prerequisites": [
+    "Using sudo"
+  ],
+  "variables": {
+    "who": [
+      "Priya",
+      "Sam",
+      "Maria",
+      "Jordan"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_runaway_process"
+    }
+  ],
+  "checks": [
+    {
+      "id": "calm",
+      "type": "runaway_calm",
+      "label": "Nothing is holding a whole processor any more"
+    },
+    {
+      "id": "boot",
+      "type": "runaway_calm_at_boot",
+      "label": "It will not come back after a restart"
+    }
+  ],
+  "hints": [
+    "Ask the system which processes are running and how much processor each takes.",
+    "ps aux --sort=-%cpu puts the busiest first. Note its process id.",
+    "systemctl status PID tells you which service a process belongs to.",
+    "sudo systemctl disable --now search-indexer"
+  ],
+  "rootCause": "A service called search-indexer ran an endless empty loop. It held a whole processor, and because it was enabled it started again at every boot.",
+  "takeaways": [
+    "Killing a process that a service started only treats the symptom: act on the service.",
+    "systemctl status accepts a process id and names its unit."
+  ],
+  "cause": "A service stuck in an endless loop was holding a processor",
+  "solution": [
+    "sudo systemctl disable --now search-indexer"
+  ],
+  "approaches": [
+    {
+      "how": "Stop the service and stop it starting at boot (disable --now).",
+      "when": "When nobody needs what it does."
+    },
+    {
+      "how": "Keep it but cap it: sudo systemctl set-property search-indexer CPUQuota=20%.",
+      "when": "When it does real work that may take its time. The cap survives restarts."
+    }
+  ]
+}
