@@ -2,6 +2,8 @@
 
 ## 0.4.0 (not released)
 
+- Veyra Labs can tell you when a new version is out, and makes security fixes stand out. It asks on first start, asks
+  GitHub at most once a day, sends nothing about you and never installs anything. Settings has the choice and "Check now".
 - An investigation across two servers: a break-in that starts on a Linux web server and moves to a Windows one.
 - For Windows Server: five more lessons (auditing, full volumes, DNS, IIS and remoting) and a first project, on a real VM.
 - Ask the people behind a ticket: whoever uses the server, and their manager. Their answers are written with the

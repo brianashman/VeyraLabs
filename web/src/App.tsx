@@ -8,6 +8,7 @@ import ModelPicker from './components/ModelPicker'
 import NavMenu from './components/NavMenu'
 import RestartNotice from './components/RestartNotice'
 import SystemSwitch from './components/SystemSwitch'
+import UpdateNotice from './components/UpdateNotice'
 import VmSwitch from './components/VmSwitch'
 import LabPartner from './components/partner/LabPartner'
 import { cn, Loading } from './components/ui'
@@ -78,6 +79,7 @@ export default function App() {
         </div>
       </header>
       <RestartNotice />
+      <UpdateNotice />
       <div className="partner-room min-w-0 flex-1" key={page}>
         <Suspense fallback={<Loading />}>
         <Routes location={location}>
