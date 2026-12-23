@@ -1188,6 +1188,38 @@ e Scoping finds the other accounts and machines involved.
 - A password that was rejected
 h The alarm sounded.
 e A missed attack is a false negative.
+= new-account-event 1 !
+? Which Windows Security event records that a user account was created?
++ 4720
+- 4624
+- 4732
+- 1102
+h It is not the one for signing in.
+e 4720 is a new account, 4624 a successful sign-in, 4732 a member added to a local group and 1102 the audit log cleared.
+= local-admin-event 2 !
+? An account is added to the local Administrators group. Which Security event shows it?
++ 4732
+- 4720
+- 4625
+- 4634
+h Creating an account and giving it rights are recorded separately.
+e 4732 is a member added to a security-enabled local group. 4720 only says the account was created, 4625 is a failed sign-in and 4634 a sign-out.
+= new-admin-judge 2 !
+? A new local administrator appears on a server. What best tells routine work from an intruder?
++ Whether a change request and the person who made it account for it, and what the account did next
+- Whether the account name looks ordinary
+- Whether event 4720 was written
+- Whether it happened on a weekday
+h Both kinds of work write the same events.
+e The events are identical either way. An intruder can pick an ordinary name and a working hour, so check who did it, why, and how the account was then used.
+= cleared-before 3 !
+? A Security log was cleared at 02:10. Where can you still learn what happened before that?
++ In copies forwarded elsewhere and in other logs, such as Sysmon or network records
+- In the cleared log, after a restart
+- In event 1102, which lists the removed records
+- Nowhere, so the case is closed
+h Think about what clearing one log does not touch.
+e 1102 says who cleared the log but not what was in it. Other logs on the machine and records already sent elsewhere are not removed with it.
 = log-cleared 2 !
 ? Why is Windows event 1102 worth attention?
 + It records that the security audit log was cleared
