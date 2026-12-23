@@ -56,8 +56,11 @@
     {
       "id": "data",
       "type": "rocky_reports_intact",
-      "label": "The existing report is still there, unchanged",
-      "collateral": true
+      "label": "Nothing that was on the volume has been deleted",
+      "collateral": true,
+      "args": {
+        "archive": "true"
+      }
     },
     {
       "id": "selinux",

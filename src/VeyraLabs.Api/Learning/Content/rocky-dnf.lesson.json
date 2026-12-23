@@ -18,7 +18,7 @@
       "walk": [
         {
           "command": "cat /etc/yum.repos.d/veyra-internal.repo",
-          "output": "[veyra-internal]\nname=Internal packages\nbaseurl=file:///var/lib/veyralab/repo\nenabled=1\ngpgcheck=1",
+          "output": "[veyra-internal]\nname=Internal packages\nbaseurl=file:///var/lib/veyralab/repo\nenabled=1\ngpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-10",
           "note": "A repository can be a folder on the disk, with the index createrepo_c makes."
         }
       ]

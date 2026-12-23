@@ -18,7 +18,7 @@
       "walk": [
         {
           "command": "sudo vgs veyradata",
-          "output": "  VG        #PV #LV #SN Attr   VSize VFree\n  veyradata   1   1   0 wz--n- 1.17g 868.00m",
+          "output": "  VG        #PV #LV #SN Attr    VSize  VFree  \n  veyradata   1   1   0 wz--n-- <1.17g 876.00m",
           "note": "VFree is space not yet given to any volume."
         }
       ]

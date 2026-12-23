@@ -67,7 +67,7 @@
   ],
   "cause": "The repository was off and pointed at the wrong folder, and the package was excluded",
   "solution": [
-    "sudo sed -i -e \"s/^enabled=.*/enabled=1/\" -e \"s#/repos$#/repo#\" /etc/yum.repos.d/veyra-internal.repo",
+    "sudo sed -i -e \"s/^enabled=.*/enabled=1/\" -e 's#/repos$#/repo#' /etc/yum.repos.d/veyra-internal.repo",
     "sudo sed -i \"/^excludepkgs=/d\" /etc/dnf/dnf.conf",
     "sudo dnf install -y tree"
   ]

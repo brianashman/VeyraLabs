@@ -68,7 +68,7 @@
   ],
   "hints": [
     "The backend works when you ask it directly, so look at what stops the web server from asking.",
-    "sudo ausearch -m avc -ts recent shows a refused name_connect. sealert, if installed, suggests a switch.",
+    "sudo ausearch -m avc -ts recent shows a refused name_connect.",
     "SELinux has on/off switches called booleans. getsebool -a | grep httpd_can lists the ones about connecting.",
     "sudo setsebool -P httpd_can_network_connect on"
   ],
