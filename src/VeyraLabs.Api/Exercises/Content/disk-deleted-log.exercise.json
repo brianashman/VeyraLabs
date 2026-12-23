@@ -1,0 +1,83 @@
+{
+  "id": "disk-deleted-log",
+  "version": 1,
+  "title": "Full disk, nothing to find",
+  "category": "Storage",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "ticket": "{who} says the metrics export fails with \"No space left on device\". {who} already deleted the big debug log in /var/log/collector and switched debug logging off, but it still fails. Make the export work again, keep the collector running, and explain where the space went.",
+  "learningObjectives": [
+    "Tell why df and du can disagree",
+    "Find a deleted file that a process still has open"
+  ],
+  "skills": [
+    "log-analysis",
+    "systemd"
+  ],
+  "prerequisites": [
+    "Using sudo"
+  ],
+  "variables": {
+    "who": [
+      "Priya",
+      "Sam",
+      "Maria",
+      "Jordan"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_collector"
+    }
+  ],
+  "checks": [
+    {
+      "id": "export",
+      "type": "export_runs",
+      "label": "The metrics export succeeds"
+    },
+    {
+      "id": "space",
+      "type": "collector_space_freed",
+      "label": "The lost space has been given back"
+    },
+    {
+      "id": "running",
+      "type": "collector_running",
+      "label": "The collector is still running",
+      "collateral": true
+    },
+    {
+      "id": "boot",
+      "type": "collector_at_boot",
+      "label": "The collector still starts at boot",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Compare what df -h says is used with what du -sh says is in the folder.",
+    "A removed file keeps its space for as long as a process has it open. Which process was writing the log?",
+    "Find the collector's process id with ps or systemctl status, then sudo ls -l /proc/PID/fd. Look for \"(deleted)\".",
+    "sudo systemctl restart metrics-collector"
+  ],
+  "rootCause": "The debug log had been deleted while the collector still had it open. The name was gone, so du could not see it, but the file and its space stayed until the collector closed it.",
+  "takeaways": [
+    "rm removes a name. The space comes back when no process has the file open.",
+    "df counts what the filesystem has handed out; du adds up the files it can still find.",
+    "To empty a log that is in use, truncate it instead of deleting it."
+  ],
+  "cause": "A deleted log file was still held open by a running process",
+  "solution": [
+    "sudo systemctl restart metrics-collector"
+  ],
+  "approaches": [
+    {
+      "how": "Restart the collector, which closes the old file.",
+      "when": "The usual choice, when a short gap in collection does no harm."
+    },
+    {
+      "how": "Empty the open file without a restart: sudo truncate -s 0 /proc/PID/fd/1, with the collector's process id.",
+      "when": "When the process must not be interrupted. Check with ls -l that the descriptor really is the deleted log before you empty it."
+    }
+  ]
+}

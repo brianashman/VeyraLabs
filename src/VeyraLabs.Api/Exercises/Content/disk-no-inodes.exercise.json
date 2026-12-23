@@ -1,0 +1,80 @@
+{
+  "id": "disk-no-inodes",
+  "version": 1,
+  "title": "Space free, but no new files",
+  "category": "Storage",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "ticket": "{who} reports that checkout in the shop fails with \"No space left on device\", although monitoring shows the disk under /var/lib/shop as almost empty. Get checkout working again without losing the shop's settings, and explain what ran out.",
+  "learningObjectives": [
+    "Recognise a filesystem that has run out of inodes",
+    "Remove many small files safely"
+  ],
+  "skills": [
+    "log-analysis",
+    "systemd"
+  ],
+  "prerequisites": [
+    "Using sudo"
+  ],
+  "variables": {
+    "who": [
+      "Priya",
+      "Sam",
+      "Maria",
+      "Jordan"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_session_store"
+    }
+  ],
+  "checks": [
+    {
+      "id": "checkout",
+      "type": "shop_checkout_runs",
+      "label": "The checkout self-test succeeds"
+    },
+    {
+      "id": "inodes",
+      "type": "shop_has_inodes",
+      "label": "There is room for plenty of new files, not just one"
+    },
+    {
+      "id": "settings",
+      "type": "shop_settings_kept",
+      "label": "The shop's settings are unchanged",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "systemctl status shop-checkout and its journal show the exact error.",
+    "Every file also needs an inode. df -i shows how many are left.",
+    "ls /var/lib/shop/sessions shows what used them up: old session files, all empty.",
+    "sudo find /var/lib/shop/sessions -name 'sess_*' -delete"
+  ],
+  "rootCause": "Old session files had used every inode of the shop's filesystem. There was free space, but no new file could be created.",
+  "takeaways": [
+    "A filesystem can be full of files while nearly empty of data: check df -i as well as df -h.",
+    "Empty files still take an inode each.",
+    "Something should be expiring old sessions; without that it will fill again."
+  ],
+  "cause": "Thousands of small files had used up every inode, though space was free",
+  "solution": [
+    "sudo find /var/lib/shop/sessions -name 'sess_*' -delete"
+  ],
+  "approaches": [
+    {
+      "how": "Delete the old session files with find and a name pattern.",
+      "when": "Also works when there are too many names to fit on one command line."
+    },
+    {
+      "how": "sudo rm /var/lib/shop/sessions/sess_*",
+      "when": "Fine for a few thousand files; with very many the shell refuses with \"Argument list too long\".",
+      "solution": [
+        "sudo rm /var/lib/shop/sessions/sess_*"
+      ]
+    }
+  ]
+}
