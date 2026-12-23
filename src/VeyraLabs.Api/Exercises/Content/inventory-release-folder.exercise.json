@@ -1,0 +1,67 @@
+{
+  "id": "inventory-release-folder",
+  "extends": "inventory",
+  "title": "It cannot find Python, but Python is there",
+  "category": "Services",
+  "difficulty": 2,
+  "ticket": "The inventory service stopped starting after a release was tidied up. The journal complains that there is no such file while spawning /usr/bin/python3, yet python3 is installed. Get it answering on http://127.0.0.1:{port}/health and explain the cause.",
+  "learningObjectives": [
+    "Read a systemd step failure such as status=200/CHDIR",
+    "Find a setting that comes from a drop-in"
+  ],
+  "skills": [
+    "systemd",
+    "log-analysis"
+  ],
+  "hints": [
+    "Read every journal line for the service, not only the last one.",
+    "CHDIR means systemd could not change into the working directory. The program was never run.",
+    "systemctl cat veyra-inventory shows which file sets WorkingDirectory=.",
+    "sudo sed -i '/^WorkingDirectory=/d' /etc/systemd/system/veyra-inventory.service.d/10-release.conf, then sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory."
+  ],
+  "rootCause": "A drop-in, veyra-inventory.service.d/10-release.conf, set WorkingDirectory= to a release folder that no longer exists. systemd could not change into it, so it never ran the program, and the error names the program it was about to start.",
+  "takeaways": [
+    "status=200/CHDIR is about the working directory, not the program named beside it.",
+    "systemctl cat shows the unit file and every drop-in that changes it."
+  ],
+  "solution": [
+    "sudo sed -i '/^WorkingDirectory=/d' /etc/systemd/system/veyra-inventory.service.d/10-release.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory"
+  ],
+  "approaches": [
+    {
+      "how": "Delete the WorkingDirectory= line, or the whole drop-in.",
+      "when": "Best here: the program uses full paths and needs no working directory."
+    },
+    {
+      "how": "Point WorkingDirectory= at a folder that exists.",
+      "when": "When the program does read files relative to where it starts.",
+      "solution": [
+        "sudo sed -i 's|^WorkingDirectory=.*|WorkingDirectory=/opt/veyralab/inventory|' /etc/systemd/system/veyra-inventory.service.d/10-release.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory"
+      ]
+    },
+    {
+      "how": "Create the folder the setting names.",
+      "when": "A stopgap while whatever should have made the folder is fixed.",
+      "solution": [
+        "sudo mkdir -p /opt/veyralab/releases/2024-11 && sudo systemctl restart veyra-inventory"
+      ]
+    }
+  ],
+  "cause": "The unit's working directory did not exist, so systemd could not start the program",
+  "operations": [
+    {
+      "op": "add_unit_setting",
+      "args": {
+        "setting": "workdir"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "user",
+      "type": "service_user",
+      "label": "Runs as its own unprivileged user",
+      "collateral": true
+    }
+  ]
+}

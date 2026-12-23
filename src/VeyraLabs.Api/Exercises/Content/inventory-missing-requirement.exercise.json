@@ -1,0 +1,60 @@
+{
+  "id": "inventory-missing-requirement",
+  "extends": "inventory",
+  "title": "It will not even try to start",
+  "category": "Services",
+  "difficulty": 3,
+  "ticket": "The inventory service is stopped, and starting it is refused at once. The journal shows no crash. The database moved to a unit that was never installed on this server. Get the service answering on http://127.0.0.1:{port}/health, keeping it enabled at boot, and explain the cause.",
+  "learningObjectives": [
+    "Read the error systemctl itself prints",
+    "Know how Requires=, Wants= and After= differ"
+  ],
+  "skills": [
+    "systemd",
+    "log-analysis"
+  ],
+  "hints": [
+    "Start it yourself and read what systemctl says back.",
+    "The message names a unit. Something makes this service require it.",
+    "systemctl cat veyra-inventory shows which file has the Requires= line.",
+    "sudo sed -i '/^Requires=/d' /etc/systemd/system/veyra-inventory.service.d/30-database.conf, then sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory."
+  ],
+  "rootCause": "A drop-in, veyra-inventory.service.d/30-database.conf, declared Requires=veyra-db.service. No such unit is installed, so systemd refused the start before running anything, which is why the journal shows no crash.",
+  "takeaways": [
+    "A start refused outright is reported by systemctl, and may leave nothing in the service's journal.",
+    "Requires= makes another unit a condition of starting; Wants= only asks for it; After= only orders them."
+  ],
+  "solution": [
+    "sudo sed -i '/^Requires=/d' /etc/systemd/system/veyra-inventory.service.d/30-database.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory"
+  ],
+  "approaches": [
+    {
+      "how": "Delete the Requires= line, or the whole drop-in.",
+      "when": "Best when the service does not depend on that unit."
+    },
+    {
+      "how": "Change Requires= to Wants=.",
+      "when": "When the unit should be started where it exists, but the service can run without it.",
+      "solution": [
+        "sudo sed -i 's/^Requires=/Wants=/' /etc/systemd/system/veyra-inventory.service.d/30-database.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory"
+      ]
+    }
+  ],
+  "cause": "The unit required another unit that was not installed, so systemd refused to start it",
+  "operations": [
+    {
+      "op": "add_unit_setting",
+      "args": {
+        "setting": "requires"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "user",
+      "type": "service_user",
+      "label": "Runs as its own unprivileged user",
+      "collateral": true
+    }
+  ]
+}
