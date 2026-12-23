@@ -17,4 +17,12 @@ public class FirewallRuleTests
     [InlineData("tcp dport 22 accept", true)]
     public void A_default_drop_firewall_is_read_in_order(string rules, bool blocked) =>
         Assert.Equal(blocked, NetworkFaults.Blocks($"chain input {{\n        type filter hook input priority 0; policy drop;\n        {rules}\n}}", 8081));
+
+    [Theory]
+    [InlineData("policy drop;", true)]
+    [InlineData("tcp dport 23 drop", true)]
+    [InlineData("policy accept; # was: policy drop", false)]
+    [InlineData("# tcp dport 23 drop", false)]
+    public void Protection_that_is_only_in_a_comment_does_not_count(string line, bool guards) =>
+        Assert.Equal(guards, NetworkFaults.StillGuards($"chain input {{\n        {line}\n}}"));
 }
