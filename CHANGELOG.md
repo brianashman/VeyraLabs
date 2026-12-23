@@ -1,6 +1,6 @@
 # What's new
 
-## 0.3.0 (not released)
+## 0.3.0 (2026-12-23, pre-release)
 
 - A Storage page under Settings: the app's files, the VMs and the installer images, with sizes, folders and what is safe
   to remove.

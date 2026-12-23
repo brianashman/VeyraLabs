@@ -1,7 +1,7 @@
 # Veyra Labs
 
-**Practice Linux troubleshooting and security investigation on your own computer.** You get a ticket, investigate a
-broken server in a real terminal, fix it and explain it. Then the machine itself is checked, including for anything
+**Practice Linux and Windows Server troubleshooting and security investigation on your own computer.** You get a
+ticket, investigate a broken server in a real terminal, fix it and explain it. Then the machine itself is checked, including for anything
 you broke along the way. Your results build a skill profile that stays with you.
 
 Part of the V Suite by Vylera: Veyra Labs, [Veyra](https://github.com/vylera/Veyra), [Vyko SDK](https://github.com/vylera/vyko-sdk) and
@@ -9,15 +9,15 @@ Part of the V Suite by Vylera: Veyra Labs, [Veyra](https://github.com/vylera/Vey
 
 ![A broken service in the terminal, with the ticket beside it and the lab partner helping](docs/screenshots/lab-partner.png)
 
-**Latest release: [Veyra Labs 0.2.0](https://github.com/vylera/veyra-labs/releases/tag/v0.2.0)** (early pre-release).
+**Latest release: [Veyra Labs 0.3.0](https://github.com/vylera/veyra-labs/releases/tag/v0.3.0)** (early pre-release).
 
-- **Windows:** download `VeyraLabs-0.2.0-win-x64.zip`, unzip it and double-click `Start Veyra Labs.cmd`.
-- **Linux (x64, less tested):** download `VeyraLabs-0.2.0-linux-x64.tar.gz`, unpack it and run `./VeyraLabs.Api`, then
+- **Windows:** download `VeyraLabs-0.3.0-win-x64.zip`, unzip it and double-click `Start Veyra Labs.cmd`.
+- **Linux (x64, less tested):** download `VeyraLabs-0.3.0-linux-x64.tar.gz`, unpack it and run `./VeyraLabs.Api`, then
   open <http://localhost:5180>. It has only been run under WSL, with the simulated server.
 
-New in 0.2.0: networking problems, lessons and a project; user accounts, a full filesystem, a runaway process and a
-silently failing job; a longer break-in to investigate, with the attack path shown afterwards; other sound ways to fix a
-problem; and Ctrl+K search. [CHANGELOG.md](CHANGELOG.md) has the full list.
+New in 0.3.0: an evidence board on every investigation; Windows Server problems on your own VM; working days that look
+natural; six more investigations, three more Linux lessons and five for Windows; a Storage page; and folder settings for
+VMs. [CHANGELOG.md](CHANGELOG.md) has the full list.
 
 No VM, account or cloud service is needed to start. Veyra Labs comes with a simulated Ubuntu server, and can also use
 disposable VMware VMs and a local AI model in [LM Studio](https://lmstudio.ai).
@@ -27,11 +27,11 @@ disposable VMware VMs and a local AI model in [LM Studio](https://lmstudio.ai).
 You need Windows, [Git](https://git-scm.com), the [.NET 11 SDK](https://dotnet.microsoft.com/download) and
 [Node.js 22+](https://nodejs.org). Veyra Labs builds against [Veyra](https://github.com/vylera/Veyra), so clone
 the two side by side. The second command picks the
-version of Veyra that Veyra Labs 0.2.0 was built and tested with:
+version of Veyra that Veyra Labs 0.3.0 was built and tested with:
 
 ```powershell
 git clone https://github.com/vylera/Veyra
-git -C Veyra checkout 8df7801
+git -C Veyra checkout 12025a3
 git clone https://github.com/vylera/veyra-labs
 cd veyra-labs
 .\start.ps1
@@ -44,11 +44,11 @@ of commands; type `help` in its terminal.
 
 | | |
 | --- | --- |
-| **Problems** | 35 tickets about web services, networking, user accounts, shared folders, processes and backups |
-| **Questions** | 261 built-in review questions, scheduled to come back when you need them |
+| **Problems** | 35 Linux tickets about web services, networking, user accounts, shared folders, processes and backups, and 5 for Windows Server |
+| **Questions** | 265 built-in review questions for Linux and security, and 6 for Windows Server, scheduled to come back when you need them |
 | **Projects** | 4 build assignments: a team folder, a status page service, a nightly backup and a page behind a firewall |
-| **Learn** | 19 hand-written lessons with things to try and a knowledge check |
-| **SOC** | An alert queue and 13 investigations over simulated Windows and network logs |
+| **Learn** | 22 hand-written Linux and security lessons and 5 Windows Server lessons, each with a knowledge check |
+| **SOC** | An alert queue and 19 investigations over simulated Windows and network logs |
 | **Lab partner** | A local model that helps you think it through |
 
 ### Fix it, then have it checked
