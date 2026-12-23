@@ -29,6 +29,13 @@
       "title": "Seeing the result",
       "text": [
         "Do not guess from the console. Ask the machine which policies it applied."
+      ],
+      "walk": [
+        {
+          "command": "gpresult /r /scope computer",
+          "output": "OS Configuration:            Standalone Server\n\nApplied Group Policy Objects\n-----------------------------\n    N/A\n\nThe following GPOs were not applied because they were filtered out\n-------------------------------------------------------------------\n    Local Group Policy\n        Filtering:  Not Applied (Empty)",
+          "note": "Part of the report. On this server, which is in no domain, no policy applies."
+        }
       ]
     }
   ],

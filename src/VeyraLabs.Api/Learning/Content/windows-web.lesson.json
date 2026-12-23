@@ -23,6 +23,13 @@
       "text": [
         "An HTTPS binding points at one certificate in the computer's store. Clients check that it is in date, names the host they asked for, and chains to an authority they trust.",
         "Importing a renewed certificate is not enough on its own: check which certificate the binding uses. `Get-ChildItem Cert:\\LocalMachine\\My` lists what is in the store with its expiry dates."
+      ],
+      "walk": [
+        {
+          "command": "Get-ChildItem Cert:\\LocalMachine\\My | Format-List Subject,NotAfter",
+          "output": "Subject  : CN=intranet.veyra.internal\nNotAfter : 12/23/2027 12:33:06 PM",
+          "note": "The name the certificate is for, and the day it stops being accepted."
+        }
       ]
     }
   ],

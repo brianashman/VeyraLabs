@@ -104,7 +104,7 @@ export default function CommandPalette() {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger className="-m-1 flex cursor-pointer items-center gap-2 p-1 text-sm font-semibold text-muted hover:text-ink" aria-label="Find anything (Ctrl+K)">
         <Search size={16} aria-hidden />
-        <kbd className="hidden border border-line px-1.5 font-mono text-xs font-normal xl:inline">Ctrl K</kbd>
+        <kbd className="hidden border border-line px-1.5 font-mono text-xs font-normal 2xl:inline">Ctrl K</kbd>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay fixed inset-0 z-40 bg-black/45" />

@@ -16,6 +16,13 @@
       "text": [
         "**LocalSystem** has very wide rights on the machine and uses the computer's account on the network. **NetworkService** has few local rights and also uses the computer's account on the network. **LocalService** has few local rights and reaches the network anonymously.",
         "A service that is taken over gives the attacker whatever its account can do. Pick the smallest one that works."
+      ],
+      "walk": [
+        {
+          "command": "Get-CimInstance Win32_Service -Filter \"Name='W32Time'\" | Select-Object Name, StartName, State",
+          "output": "Name    StartName                 State\n----    ---------                 -----\nW32Time NT AUTHORITY\\LocalService Running",
+          "note": "The time service runs as Local Service, a built-in account with few rights."
+        }
       ]
     },
     {
@@ -61,5 +68,8 @@
       "why": "One account, usable by the authorised servers, with the password managed by the domain."
     }
   ],
-  "practice": ["win-service-access", "win-service-password"]
+  "practice": [
+    "win-service-access",
+    "win-service-password"
+  ]
 }

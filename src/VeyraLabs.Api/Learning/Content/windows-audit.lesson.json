@@ -16,6 +16,13 @@
       "text": [
         "The Security log fills only with what the **audit policy** asks for. The policy is split into subcategories, such as **Logon**, and each records successes, failures, both or nothing.",
         "`auditpol /get /category:*` shows what is on now. `auditpol /set` changes one subcategory. In a domain, Group Policy normally sets this, and overrides what you type locally at its next refresh."
+      ],
+      "walk": [
+        {
+          "command": "auditpol /get /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}'",
+          "output": "System audit policy\n\nCategory/Subcategory                      Setting\nLogon/Logoff\n  Logon                                   Success and Failure",
+          "note": "The number names the Logon subcategory, whatever language Windows is in."
+        }
       ]
     },
     {
@@ -23,6 +30,13 @@
       "text": [
         "Each log has a maximum size. By default the oldest events are overwritten when it is full, so a small log on a busy server may hold only hours.",
         "`wevtutil gl Security` shows the limit and `wevtutil sl Security /ms:` sets it in bytes. Turning auditing on records nothing about the past."
+      ],
+      "walk": [
+        {
+          "command": "Get-WinEvent -ListLog Security | Format-List LogName,MaximumSizeInBytes,RecordCount",
+          "output": "LogName            : Security\nMaximumSizeInBytes : 20971520\nRecordCount        : 792",
+          "note": "20971520 bytes is 20 MB. When the log is full, the oldest records go."
+        }
       ]
     }
   ],

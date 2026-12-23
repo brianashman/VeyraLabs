@@ -16,6 +16,13 @@
       "text": [
         "`Get-Volume` shows each volume, its size and the space left. Then find where the space went: `Get-ChildItem -Recurse -File` piped to `Sort-Object Length -Descending` lists the largest files.",
         "Size alone says nothing about whether a file is needed. Data, audit records and backups are often the largest and the ones to keep. Ask what writes a file and who reads it."
+      ],
+      "walk": [
+        {
+          "command": "Get-Volume | Format-Table DriveLetter,FileSystemLabel,SizeRemaining,Size",
+          "output": "DriveLetter FileSystemLabel SizeRemaining        Size\n----------- --------------- -------------        ----\n          C Windows           56898732032 63597178880\n                                154701824   824176640",
+          "note": "Sizes are in bytes. The row with no letter is a partition Windows keeps for itself."
+        }
       ]
     },
     {

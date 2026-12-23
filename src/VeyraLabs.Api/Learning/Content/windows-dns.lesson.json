@@ -21,6 +21,13 @@
       "text": [
         "Each record has a **time to live**. Until it runs out, a client or server may keep using the answer it already has. `Clear-DnsClientCache` empties a client's cache and `Clear-DnsServerCache` the server's.",
         "An entry in a machine's `hosts` file is used before DNS is asked. Editing one hosts file fixes one machine, and hides the real fault from everyone else."
+      ],
+      "walk": [
+        {
+          "command": "Resolve-DnsName localhost | Format-Table Name,Type,IPAddress",
+          "output": "Name      Type IPAddress\n----      ---- ---------\nlocalhost AAAA ::1\nlocalhost    A 127.0.0.1",
+          "note": "One name, two records: an AAAA for IPv6 and an A for IPv4."
+        }
       ]
     }
   ],

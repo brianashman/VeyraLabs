@@ -24,6 +24,13 @@
       "text": [
         "`...\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` exists under **HKLM**, for the machine, and **HKCU**, for one user. Entries run at every sign-in. **RunOnce** entries run one time and are then removed.",
         "Reading them is safe. Before removing one, note its name and command so you can explain it and put it back if it was wanted."
+      ],
+      "walk": [
+        {
+          "command": "Get-ItemProperty 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' | Format-List UpdateHelper",
+          "output": "UpdateHelper : C:\\ProgramData\\helper\\update.cmd",
+          "note": "A program set to run at every sign-in. A name like this one is worth checking."
+        }
       ]
     }
   ],

@@ -23,6 +23,13 @@
       "text": [
         "**4624** is a successful sign-in and **4625** a failed one. **4720** means a user account was created, **4732** that a member was added to a local group, **4740** that an account was locked out.",
         "**1102** in the Security log means that log was cleared. **7045** in the System log means a new service was installed."
+      ],
+      "walk": [
+        {
+          "command": "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} -MaxEvents 3 | Format-Table TimeCreated,Id,@{n='Account';e={$_.Properties[5].Value}}",
+          "output": "TimeCreated              Id Account\n-----------              -- -------\n12/23/2026 12:22:37 PM 4625 nobody",
+          "note": "4625 is a failed sign-in. This one tried an account called nobody."
+        }
       ]
     },
     {

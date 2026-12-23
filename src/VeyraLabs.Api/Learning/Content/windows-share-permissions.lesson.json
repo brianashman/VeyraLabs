@@ -16,6 +16,13 @@
       "text": [
         "**NTFS** permissions sit on the files and folders and apply however they are reached. **Share** permissions sit on the share and apply only to people coming in over the network.",
         "For a network user both are checked, and the more restrictive result wins. Changing one does not change the other."
+      ],
+      "walk": [
+        {
+          "command": "Get-SmbShareAccess -Name Reports | Format-Table Name,AccountName,AccessRight",
+          "output": "Name    AccountName   AccessRight\n----    -----------   -----------\nReports BUILTIN\\Users        Read",
+          "note": "The share list: over the network, users can read and no more."
+        }
       ]
     },
     {
@@ -23,6 +30,13 @@
       "text": [
         "Share **Read** with NTFS **Modify** gives read only over the network. Share **Full Control** with NTFS **Read** also gives read only.",
         "The same user signed in on the server itself is not limited by the share at all. A common arrangement is a generous share and careful NTFS entries, so there is one place to manage."
+      ],
+      "walk": [
+        {
+          "command": "icacls C:\\Reports",
+          "output": "C:\\Reports NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n           BUILTIN\\Administrators:(I)(OI)(CI)(F)\n           BUILTIN\\Users:(I)(OI)(CI)(RX)\n           BUILTIN\\Users:(I)(CI)(AD)\n           BUILTIN\\Users:(I)(CI)(WD)\n           CREATOR OWNER:(I)(OI)(CI)(IO)(F)",
+          "note": "The folder's own list lets users add files (AD and WD), but the share above still stops that over the network."
+        }
       ]
     }
   ],
@@ -61,5 +75,9 @@
       "why": "A share that allows only Read caps what NTFS would allow."
     }
   ],
-  "practice": ["win-service-access", "win-share-cannot-save", "win-share-open"]
+  "practice": [
+    "win-service-access",
+    "win-share-cannot-save",
+    "win-share-open"
+  ]
 }

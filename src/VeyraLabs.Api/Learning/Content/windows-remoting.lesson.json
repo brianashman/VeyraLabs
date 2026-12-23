@@ -16,6 +16,13 @@
       "text": [
         "PowerShell remoting uses the **WinRM** service. It needs to be running, set to start automatically, to have a **listener** (HTTP on port 5985, HTTPS on 5986) and a firewall rule that lets the right machines in.",
         "`Test-WSMan` from the other machine checks that the service answers. `Enable-PSRemoting` sets up the service, the listener and the rules."
+      ],
+      "walk": [
+        {
+          "command": "Get-Service WinRM",
+          "output": "Status   Name               DisplayName\n------   ----               -----------\nRunning  WinRM              Windows Remote Management (WS-Manag...",
+          "note": "Remoting needs this service running, and set to start with the server."
+        }
       ]
     },
     {
