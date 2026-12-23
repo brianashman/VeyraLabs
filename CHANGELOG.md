@@ -2,6 +2,9 @@
 
 ## 0.4.0 (not released)
 
+- Rooms, under Learn: one topic at a time, with its lessons, a problem for each and questions to finish. The room on
+  what you have been getting wrong is put first.
+- 20 more lessons, on the shell, processes, files, security and Windows Server, with more questions to go with them.
 - Today gives one next step, with the reason: a lesson, then a problem that uses it, for Linux and for Windows. A result
   leads straight to the step after it.
 - Export your progress to a file and import it on another computer, under Settings, Advanced.

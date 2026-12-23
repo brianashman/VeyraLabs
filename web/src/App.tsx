@@ -27,6 +27,7 @@ const AttemptPage = lazy(() => import('./pages/AttemptPage'))
 const CreatePage = lazy(() => import('./pages/CreatePage'))
 const LearnPage = lazy(() => import('./pages/LearnPage'))
 const LessonPage = lazy(() => import('./pages/LessonPage'))
+const RoomsPage = lazy(() => import('./pages/RoomsPage'))
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const StoragePage = lazy(() => import('./pages/StoragePage'))
@@ -83,6 +84,7 @@ export default function App() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/:id" element={<LessonPage />} />
+          <Route path="/rooms/:id?" element={<RoomsPage />} />
           <Route path="/problems" element={<ProblemsPage />} />
           <Route path="/ask" element={<AskPage />} />
           <Route path="/projects" element={<ProjectsPage />} />

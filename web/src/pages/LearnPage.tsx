@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import SectionTabs from '../components/SectionTabs'
 import { Button, Difficulty, Loading, Page, Section } from '../components/ui'
 import { skillName, useApi } from '../lib/api'
 import { askPartner } from '../lib/labContext'
@@ -24,6 +25,7 @@ export default function LearnPage() {
 
   return (
     <Page title="Learn" subtitle="Short lessons, each ending in a check and something to fix.">
+      <SectionTabs set="Learn" />
       {data.next && (
         <Section title="Start here">
           <p className="font-serif text-xl font-semibold"><Link to={`/learn/${data.next.id}`} className="hover:text-accent">{data.next.title}</Link></p>

@@ -18,7 +18,7 @@ test.afterEach(() => expect(errors).toEqual([]))
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
 
-for (const [path, title] of [['/', 'Today'], ['/learn', 'Learn'], ['/problems', 'Problems'], ['/problems?view=questions', 'Problems'], ['/projects', 'Projects'],
+for (const [path, title] of [['/', 'Today'], ['/learn', 'Learn'], ['/rooms', 'Rooms'], ['/problems', 'Problems'], ['/problems?view=questions', 'Problems'], ['/projects', 'Projects'],
   ['/skills', 'Skills'], ['/history', 'History'], ['/create', 'Create'], ['/sandbox', ''], ['/soc', 'SOC'], ['/settings', 'Settings'],
   ['/settings/appearance', ''], ['/settings/advanced', '']]) {
   test(`${path} opens`, async ({ page }) => {
@@ -121,4 +121,11 @@ test('a SOC shift: work an alert, build a timeline and hand over', async ({ page
   await queue.getByRole('textbox', { name: 'Hand over the shift' }).fill('One alert escalated, the others closed as harmless.')
   await queue.getByRole('button', { name: 'Submit the shift' }).click()
   await expect(queue.getByRole('heading', { name: 'Against the record' })).toBeVisible()
+})
+
+test('a room lists its tasks and leads to the first lesson', async ({ page }) => {
+  await page.goto('/rooms')
+  await page.getByRole('link', { name: 'Open the room' }).click()
+  await page.getByRole('link', { name: 'Do this next' }).click()
+  await expect(page).toHaveURL(/\/learn\//)
 })

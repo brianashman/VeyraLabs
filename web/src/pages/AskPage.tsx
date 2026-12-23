@@ -1,6 +1,6 @@
 import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import ModelPicker from '../components/ModelPicker'
 import SectionTabs from '../components/SectionTabs'
 import { Alert, Button, Difficulty, Page, Section } from '../components/ui'
@@ -33,7 +33,8 @@ export default function AskPage() {
   const { prefs, set } = usePrefs()
   const models = useModels()
   const navigate = useNavigate()
-  const [text, setText] = useState(kept.text)
+  const [search] = useSearchParams()
+  const [text, setText] = useState(search.get('wish') ?? kept.text)
   const [result, setResult] = useState(kept.result)
   const [steps, setSteps] = useState<AskEvent[]>()
   const [failure, setFailure] = useState('')

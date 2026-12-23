@@ -4,6 +4,7 @@ import { myPages } from '../mine/pages'
 export const tabs = {
   Problems: [['Tickets', '/problems'], ['Ask for a lab', '/ask'], ['Questions', '/problems?view=questions'], ['Networking', '/problems?view=networking'], ['Create', '/create']],
   Progress: [['Skills', '/skills'], ['History', '/history']],
+  Learn: [['Lessons', '/learn'], ['Rooms', '/rooms']],
   SOC: [['Alert queue', '/soc'], ['Investigations', '/soc?view=investigations'], ['Rule tuning', '/soc?view=tuning'], ['Shift settings', '/soc?view=settings']],
 }
 
@@ -24,8 +25,11 @@ export const sections = [
     ],
   },
   {
-    label: 'Learn', to: '/learn', paths: ['/learn'],
-    items: [{ to: '/learn', label: 'Lessons', note: 'Read, try, check, then fix one' }],
+    label: 'Learn', to: '/learn', paths: ['/learn', '/rooms'],
+    items: [
+      { to: '/learn', label: 'Lessons', note: 'Read, try, check, then fix one' },
+      { to: '/rooms', label: 'Rooms', note: 'One topic, worked through' },
+    ],
   },
   {
     label: 'Problems', to: '/problems', paths: ['/problems', '/ask', '/create'],
