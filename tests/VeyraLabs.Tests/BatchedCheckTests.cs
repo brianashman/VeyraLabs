@@ -1,3 +1,4 @@
+using VeyraLabs.Api;
 using VeyraLabs.Api.Labs.Vmware;
 using Xunit;
 
