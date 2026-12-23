@@ -1,7 +1,8 @@
 import { Check, Loader2, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { Celebration, Score, reveal } from '../components/visuals'
+import Recovered from '../components/Recovered'
+import { Score, reveal } from '../components/visuals'
 import SkillsLearned from '../components/SkillsLearned'
 import { Alert, Badge, Button, Difficulty, Loading, cn } from '../components/ui'
 import { post, useApi, when, type Attempt } from '../lib/api'
@@ -33,7 +34,6 @@ export default function AttemptPage() {
   const [explanation, setExplanation] = useState(() => localStorage.getItem(`veyralabs.draft.${id}`) ?? '')
   const [busy, setBusy] = useState('')
   const [failure, setFailure] = useState('')
-  const [celebrate, setCelebrate] = useState(false)
   // Set when the result on screen was earned just now, so it is brought into view.
   const [graded, setGraded] = useState(false)
   const navigate = useNavigate()
@@ -52,7 +52,6 @@ export default function AttemptPage() {
       setData(next)
       if (name === 'submit') {
         setGraded(true)
-        setCelebrate(!!next.debrief?.card.resolved)
       }
     } catch (e) {
       setFailure((e as Error).message)
@@ -78,7 +77,6 @@ export default function AttemptPage() {
 
   return (
     <main id="main" className="flex flex-col lg:h-[calc(100vh-var(--masthead)-1px)] lg:min-h-[600px] lg:flex-row">
-      {celebrate && <Celebration />}
       <section aria-label="Worksheet" className={cn('relative min-h-0 bg-surface px-5 py-6 sm:px-7 lg:shrink-0 lg:overflow-y-auto lg:border-line',
         worksheetWidths[prefs.worksheetWidth], prefs.worksheetSide === 'right' ? 'lg:order-last lg:border-l' : 'lg:border-r')}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -105,6 +103,7 @@ export default function AttemptPage() {
               </div>
               <Score value={card.score} fresh={graded} />
             </div>
+            {card.resolved && <Recovered checks={card.checks} fresh={graded} project={!!project} />}
 
             <h3 className="label mt-6 border-b border-line pb-1">Checked on the machine<Hint about="a side effect">Checks marked "side effect" confirm your fix did not break anything else.</Hint></h3>
             <ul>
