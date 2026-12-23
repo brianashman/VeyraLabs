@@ -1,0 +1,48 @@
+{
+  "id": "project-win-handover",
+  "os": "windows",
+  "version": 1,
+  "project": true,
+  "wholeVm": true,
+  "title": "Make a new Windows server ready to hand over",
+  "category": "Windows administration",
+  "difficulty": 2,
+  "estimatedMinutes": 30,
+  "ticket": "This server goes to the operations team on Monday. Before then they need to manage it from their own machine with PowerShell remoting, and Security wants failed and successful sign-ins recorded, with room for at least 64 MB of them.",
+  "learningObjectives": [
+    "Turn on PowerShell remoting without weakening it",
+    "Set what Windows audits and how much of it is kept"
+  ],
+  "skills": ["windows-remoting", "windows-logging"],
+  "prerequisites": ["Basic PowerShell", "Signing in as an administrator"],
+  "deliverables": ["PowerShell remoting that works after a restart", "Sign-in auditing and a Security log of at least 64 MB"],
+  "constraints": [
+    "Keep Windows Firewall on, and add no rule that lets in every port",
+    "No Basic or unencrypted sign-in, and no trusting every host",
+    "Do not clear the Security log"
+  ],
+  "operations": [{ "op": "win_audit_off" }, { "op": "win_remoting_off" }],
+  "checks": [
+    { "id": "answers", "type": "win_remoting_answers", "label": "The WinRM service answers" },
+    { "id": "reachable", "type": "win_remoting_reachable", "label": "The firewall lets TCP 5985 in" },
+    { "id": "boot", "type": "win_remoting_automatic", "label": "WinRM starts when the server does" },
+    { "id": "failures", "type": "win_audit_failures", "label": "A failed sign-in appears in the Security log" },
+    { "id": "successes", "type": "win_audit_successes", "label": "Successful sign-ins are audited too" },
+    { "id": "size", "type": "win_audit_size", "label": "The Security log holds at least 64 MB" },
+    { "id": "safe", "type": "win_remoting_safe", "label": "No Basic or unencrypted sign-in, and no trusting every host", "collateral": true },
+    { "id": "cleared", "type": "win_audit_not_cleared", "label": "The Security log was not cleared", "collateral": true },
+    { "id": "firewall", "type": "win_firewall_on", "label": "Windows Firewall is still on and blocking by default", "collateral": true },
+    { "id": "narrow", "type": "win_no_open_rule", "label": "No rule was added that lets in every port", "collateral": true }
+  ],
+  "hints": [
+    "Two separate jobs: remote management, and what gets written to the Security log. Check each before changing it.",
+    "Test-WSMan localhost, Get-Service WinRM, auditpol /get /category:* and Get-WinEvent -ListLog Security.",
+    "One command sets up remoting. Auditing needs the Logon subcategory and a larger log.",
+    "Enable-PSRemoting -SkipNetworkProfileCheck -Force; auditpol /set /subcategory:\"Logon\" /success:enable /failure:enable; wevtutil sl Security /ms:134217728"
+  ],
+  "rootCause": "One way: run Enable-PSRemoting, turn on success and failure auditing for the Logon subcategory with auditpol, and raise the Security log's size with wevtutil.",
+  "takeaways": [
+    "A server is not ready until someone can manage it and see what happened on it.",
+    "Both settings can be checked afterwards: Test-WSMan and auditpol /get."
+  ]
+}

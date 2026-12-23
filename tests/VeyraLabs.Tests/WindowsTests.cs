@@ -13,11 +13,12 @@ public class WindowsTests
         var library = new ExerciseLibrary { Chosen = () => "windows" };
         Assert.Equal(15, library.All.Count);
         var catalog = OperatingSystems.Get("windows").Catalog;
-        Assert.All(library.All, definition =>
+        Assert.NotEmpty(library.Projects);
+        Assert.All(library.All.Concat(library.Projects), definition =>
         {
             var exercise = ExerciseLibrary.Instantiate(definition, 1);
             Assert.True(exercise.WholeVm);
-            Assert.NotEmpty(exercise.Solution);
+            Assert.True(exercise.Project || exercise.Solution.Length > 0);
             Assert.All(exercise.Operations, step => Assert.NotEmpty(catalog.ToScript(step)));
             Assert.All(exercise.Checks, check => Assert.NotEmpty(catalog.Probe(check.Condition).Command));
         });

@@ -7,6 +7,9 @@ A project is a build assignment whose checks are the requirements, shown from th
 
 **Copy** `Exercises/Content/project-team-folder.exercise.json`.
 
+A Windows Server project is `win-` work too: see [windows-problem.md](windows-problem.md) for `os` and `wholeVm`. No
+simulator runs it, so it has no case in `ProjectTests`.
+
 **Also change** `tests/VeyraLabs.Tests/ProjectTests.cs`: add an `[InlineData("project-<id>")]` to
 `Each_project_starts_unmet_and_a_reference_build_meets_every_requirement`, and a `case` in `Build` that does what a
 learner would, using only simulator commands.
