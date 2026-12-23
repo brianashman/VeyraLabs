@@ -21,6 +21,18 @@
       "text": [
         "`icacls path /grant \"account:(R)\"` adds one entry and leaves the others. Grant the account that needs it, not `Users` or `Everyone`: those open the file to every person who signs in.",
         "When a service fails, its own messages in the event log usually name the file it could not read."
+      ],
+      "walk": [
+        {
+          "command": "Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='VeyraInventory'} -MaxEvents 1 | ForEach-Object Message",
+          "output": "Could not start: Access to the path 'C:\\ProgramData\\VeyraLab\\inventory.conf' is denied.",
+          "note": "The service says which file it could not read."
+        },
+        {
+          "command": "icacls C:\\ProgramData\\VeyraLab\\inventory.conf",
+          "output": "C:\\ProgramData\\VeyraLab\\inventory.conf BUILTIN\\Administrators:(F)\n                                       NT AUTHORITY\\SYSTEM:(F)",
+          "note": "No entry for the account the service runs as."
+        }
       ]
     }
   ],

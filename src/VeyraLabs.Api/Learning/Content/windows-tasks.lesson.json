@@ -14,6 +14,13 @@
       "text": [
         "A scheduled task has a **trigger** (when), an **action** (what to run) and a **principal** (as which account). `Get-ScheduledTask` shows all three.",
         "A disabled task never runs, whatever its trigger says."
+      ],
+      "walk": [
+        {
+          "command": "(Get-ScheduledTask 'Veyra Daily Report').Actions | Format-List Execute,Arguments",
+          "output": "Execute   : powershell.exe\nArguments : -NoProfile -File C:\\VeyraLab\\old\\report.ps1",
+          "note": "The task runs exactly this, whether or not the file is still there."
+        }
       ]
     },
     {

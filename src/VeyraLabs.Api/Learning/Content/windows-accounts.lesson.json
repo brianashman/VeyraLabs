@@ -14,6 +14,13 @@
       "text": [
         "A local account can be **disabled**, or past its **expiry** date. It can also be locked after too many wrong passwords, or have the wrong password. These are separate, and more than one can be true at once.",
         "`Get-LocalUser name | Format-List *` shows the account's settings."
+      ],
+      "walk": [
+        {
+          "command": "Get-LocalUser jmorgan | Format-List Name,Enabled,AccountExpires",
+          "output": "Name           : jmorgan\nEnabled        : False\nAccountExpires : 12/21/2026 4:16:16 AM",
+          "note": "Disabled, and also past its expiry date."
+        }
       ]
     },
     {

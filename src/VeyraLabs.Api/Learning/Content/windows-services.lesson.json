@@ -14,6 +14,13 @@
       "text": [
         "A **service** is a program Windows runs in the background without anyone signed in. `Get-Service name` shows whether it is running now.",
         "Its **start type** decides what happens at boot: **Automatic** starts it, **Manual** waits to be asked, and **Disabled** refuses even that. `Set-Service name -StartupType Automatic` changes it."
+      ],
+      "walk": [
+        {
+          "command": "Get-Service VeyraInventory",
+          "output": "Status  Name           DisplayName\n------  ----           -----------\nStopped VeyraInventory Veyra Inventory",
+          "note": "The first question is only whether it runs."
+        }
       ]
     },
     {

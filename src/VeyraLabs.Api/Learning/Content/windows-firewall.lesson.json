@@ -21,6 +21,13 @@
       "text": [
         "`Get-NetFirewallRule` lists rules, and `Get-NetFirewallPortFilter` shows which ports each one covers. Each rule also names the network **profiles** it applies to: Domain, Private and Public.",
         "A request from the server to itself does not show what other computers can reach."
+      ],
+      "walk": [
+        {
+          "command": "Get-NetFirewallPortFilter | Where-Object LocalPort -eq 8081 | Get-NetFirewallRule | Format-Table DisplayName,Enabled,Action",
+          "output": "DisplayName                Enabled Action\n-----------                ------- ------\nLegacy port cleanup           True  Block\nVeyra Inventory (TCP 8081)   False  Allow",
+          "note": "Two rules for one port: an enabled block, and an allow that is switched off."
+        }
       ]
     }
   ],
