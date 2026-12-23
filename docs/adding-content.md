@@ -29,7 +29,8 @@ One file: `src/VeyraLabs.Api/Exercises/Content/<id>.exercise.json`. It is found 
 
 `"extends": "inventory"` (see `Exercises/Bases/inventory.json`) installs the practice service, starts and enables it,
 and checks that it runs, answers, starts at boot, keeps its token private and its code unchanged. State only what
-differs. A check with the same `id` replaces the shared one; your own `set_service_state` replaces the final step.
+differs. The ticket needs at least one `{name}` filled from `variables` (the base may supply them), so that another
+try reads differently. A check with the same `id` replaces the shared one; your own `set_service_state` replaces the final step.
 
 `approaches` is optional, for a problem that really has more than one sound fix:
 `[{ "how": "...", "when": "...", "solution": ["..."] }]`. They are shown after submitting, and each `solution` in them
@@ -52,15 +53,21 @@ Run a new kind of fault once on a real lab VM as well: the simulator cannot tell
 | `add_unit_dropin` | `user`: `nobody` |
 | `set_unit_program` | `program`: `app.py`, `main.py` or `inventory.py` |
 | `install_status_site` | `team`; `port` 8080 to 8099; `bind`: `::1` (after `install_page_source`) |
+| `install_runaway_process` | none |
+| `install_report_job` | none |
+| `install_backup_job`, then `fill_backup_disk` | none |
+| `install_lab_user`, then `set_user_locked`, `set_user_expired`, `set_user_shell` or `set_lab_user_group` | see the account problems |
 
 Checks: `service_active`, `service_enabled`, `http_health` (port), `service_user`, `config_private`,
 `program_unchanged`, `rival_stopped`, `rival_not_at_boot`, `name_resolves_locally`, `port_open_at_boot` (port),
-`firewall_kept`. A check that only guards against side effects gets `"collateral": true`.
+`firewall_kept`, `user_unlocked`, `user_not_expired`, `user_shell_bash`, `lab_user_in_group`, `runaway_calm`,
+`runaway_calm_at_boot`, `report_written`, `report_account`, `report_folder_guarded`. A check that only guards against side effects gets `"collateral": true`.
 
 `"extends": "account"` does the same for user-account problems (`set_user_locked`, `set_user_expired`, `set_user_shell`,
-`set_lab_user_group`). Backup problems start with `install_backup_job`.
+`set_lab_user_group`). A new family of similar problems can have its own file in `Exercises/Bases`.
 
-A new operation or check is code in the Veyra repository (`src/Veyra.Labs`), not content.
+A new operation or check is code in the Veyra repository (`src/Veyra.Labs`: the real script and the simulator), and
+its commands go in the tool list in `Exercises/Families.cs`. Everything else here is content.
 
 ## A lesson
 
