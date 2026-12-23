@@ -41,6 +41,8 @@ Ask the owner first. Put the VM in `.play/labs.json` (not committed):
 { "ubuntu": { "os": "linux", "vmx": "E:\\VMs\\lab\\lab.vmx", "host": "192.168.x.x", "key": "%LOCALAPPDATA%\\VeyraLabs\\ssh\\veyralabs_ed25519" } }
 ```
 
+A Windows Server VM is the same with `"os": "windows"`; its problems are played on the whole VM.
+
 `.\vl play --vm ubuntu` starts the VM, restores it through the app when a problem used the whole VM, and shuts it
 down. It refuses a VM that is already on (`--running-ok` overrides). Allow about ten seconds a case in a container and
 a few minutes for a whole-VM one.

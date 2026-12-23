@@ -104,6 +104,25 @@ e getsebool -a prints each boolean with on or off.
 - ps aux
 h The same capital letter that labels files.
 e The Z option of ps adds the security context column.
+
+= rocky-se-mode 1
+? Which command shows whether SELinux is enforcing?
++ getenforce
+- setenforce
+- chcon
+- restorecon
+h It asks, and does not change.
+e getenforce prints Enforcing, Permissive or Disabled.
+
+= rocky-se-restore 2
+? Which command puts a file's SELinux context back to what the policy says?
++ restorecon
+- chcon
+- chmod
+- setsebool
+h Its name says it gives something back.
+e restorecon relabels files from the policy's file contexts.
+
 # firewalld
 = rocky-reload 1
 ? After firewall-cmd --permanent --add-port=8081/tcp, when does the port open?
@@ -177,6 +196,25 @@ e --get-services lists predefined services. --list-services shows those enabled 
 - Logs every packet and allows it
 h It is meant for an active attack.
 e Panic mode cuts all network traffic, including a remote session.
+
+= rocky-fw-perm 2
+? You ran firewall-cmd --add-service=http without --permanent. What happens at the next reload?
++ The rule is gone
+- The rule stays
+- The firewall stops
+- All ports open
+h Think about which configuration was changed.
+e Without --permanent only the running configuration changes, and a reload replaces it.
+
+= rocky-fw-list 1
+? Which command lists what the current zone allows?
++ firewall-cmd --list-all
+- firewall-cmd --reload
+- firewall-cmd --state
+- systemctl status firewalld
+h Ask it for everything.
+e --list-all shows the zone's services, ports and rules.
+
 # dnf
 = rocky-provides 2
 ? Which command finds the package that contains a command you are missing?
@@ -258,6 +296,25 @@ e downgrade moves to a lower version still available in a repository.
 - rpm -V
 h q asks, l is for list.
 e rpm -ql followed by a name lists its files.
+
+= rocky-dnf-provides 2
+? Which command finds the package that provides a file that is not installed yet?
++ dnf provides
+- dnf info
+- dnf list installed
+- rpm -ql
+h The subcommand asks who supplies it.
+e dnf provides searches repository packages by file or capability.
+
+= rocky-dnf-history 2
+? Which command lists past package transactions so one can be undone?
++ dnf history
+- dnf check-update
+- dnf repolist
+- dnf clean all
+h It is about the past.
+e dnf history lists transactions, and dnf history undo reverses one.
+
 # lvm
 = rocky-lv-order 1
 ? In LVM, what are logical volumes made from?
@@ -339,3 +396,21 @@ e Lowercase -l counts extents and accepts percentages such as %FREE.
 - The volume group would be deleted
 h The limit is in the filesystem.
 e XFS can grow but not shrink. Back up, recreate it smaller and restore.
+
+= rocky-lvm-extend 2
+? Which option of lvextend also grows the file system on the volume?
++ -r
+- -L
+- -n
+- -s
+h It is short for resizing it as well.
+e lvextend -r calls fsadm to resize the file system after the volume.
+
+= rocky-lvm-order 1
+? Which comes first when building LVM storage?
++ A physical volume
+- A logical volume
+- A volume group
+- A file system
+h Start from the disk.
+e pvcreate, then vgcreate, then lvcreate.
