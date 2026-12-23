@@ -77,6 +77,8 @@ public interface IInvestigationSource
     bool Available { get; }
     /// <summary>The same kind and seed give the same incident.</summary>
     GeneratedCase Generate(InvestigationKind kind, int seed, CancellationToken cancel);
+    /// <summary>Days of one signal for tuning a detection rule.</summary>
+    Soc.TuningDays GenerateDays(string signal, int seed);
 }
 
 /// <summary>

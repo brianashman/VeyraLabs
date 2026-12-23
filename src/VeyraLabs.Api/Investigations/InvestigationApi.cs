@@ -9,10 +9,13 @@ public static class InvestigationApi
         services.AddSingleton<InvestigationService>();
         services.AddSingleton<Soc.SocService>();
         services.AddSingleton<Soc.SocAssistant>();
+        services.AddSingleton(p => new Soc.TuningService(dataDirectory, p.GetRequiredService<IInvestigationSource>()));
     }
 
     public static void MapInvestigations(this RouteGroupBuilder api)
     {
+        api.MapGet("/soc/tuning", (Soc.TuningService s) => s.List());
+        api.MapPost("/soc/tuning/{id}/run", (string id, Soc.RunTuning r, Soc.TuningService s) => s.Run(id, r));
         api.MapGet("/attempts/{id}/attack-path", (string id, Data.Store store, CaseStore cases) => AttackPaths.For(store, cases, id));
         api.MapPost("/attempts/{id}/board", (string id, CheckBoard r, Data.Store store, CaseStore cases) => AttackPaths.Board(store, cases, id, r.Pins ?? []));
         api.MapGet("/investigations", (InvestigationService s) => s.List());

@@ -1,5 +1,6 @@
 // The only file that touches Veyra's telemetry generator, so keep its types in here:
 // swapping the project reference for a package or another source later means changing this file and the project file.
+using Veyra.Application.Detections;
 using Veyra.Application.Investigations;
 using Veyra.Core.Telemetry;
 
@@ -29,10 +30,18 @@ public sealed class VeyraAdapter : IInvestigationSource
             $"{made.Summary}\n\n{made.Background}", [.. made.Objectives], questions,
             made.MaliciousRecordIds.IsDefaultOrEmpty ? null : [.. made.MaliciousRecordIds]);
         // Records arrive already in one timeline across all sources.
-        var events = made.Records.Select(r => new LogEvent(r.Id, r.Time, r.Source, r.Host, r.EventId,
-            Summary(r), [.. r.Fields.Select(f => new LogField(f.Name, f.Value))])).ToArray();
-        return new GeneratedCase(file, events);
+        return new GeneratedCase(file, [.. made.Records.Select(Event)]);
     }
+
+    public Soc.TuningDays GenerateDays(string signal, int seed)
+    {
+        var made = DetectionDaysLibrary.Generate(signal, (ulong)seed);
+        return new(made.Organization, made.WindowStart, made.Days, [.. made.Records.Select(Event)],
+            [.. made.Episodes.Select(e => new Soc.TuningEpisode(e.Id, e.Day, e.Attack, e.Title, [.. e.RecordIds]))]);
+    }
+
+    private static LogEvent Event(InvestigationRecord r) => new(r.Id, r.Time, r.Source, r.Host, r.EventId,
+        Summary(r), [.. r.Fields.Select(f => new LogField(f.Name, f.Value))]);
 
     /// <summary>One line for the log list. Veyra gives the fields; how to say them is ours.</summary>
     private static string Summary(InvestigationRecord record)
