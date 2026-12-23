@@ -146,7 +146,8 @@ public static class Scoring
             while (asked.TryPeek(out var answer) && answer.At <= until)
             {
                 asked.Dequeue();
-                if (Originals.TryGetValue((answer.Skill, answer.Answer), out var id))
+                // Another system's question is in the history but not in the score of the one being shown.
+                if (Originals.TryGetValue((answer.Skill, answer.Answer), out var id) && content.ContainsKey(id))
                 {
                     // The latest answer counts: getting it wrong takes the point back. With a hint it is worth half.
                     if (!answer.Correct) earned.Remove(id);
@@ -186,7 +187,7 @@ public static class Scoring
         Answered(DateTimeOffset.MaxValue);
         Checked(DateTimeOffset.MaxValue);
 
-        return (values.Select(v =>
+        return (values.Where(v => content.Values.Any(i => i.Skills.Contains(v.Key))).Select(v =>
             {
                 var mine = content.Where(i => i.Value.Skills.Contains(v.Key)).Select(i => i.Key).ToArray();
                 var questions = mine.Count(id => id.StartsWith("bank.", StringComparison.Ordinal));

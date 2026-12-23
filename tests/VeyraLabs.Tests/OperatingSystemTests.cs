@@ -4,6 +4,7 @@ using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Labs.Vmware;
 using VeyraLabs.Api.Learning;
 using VeyraLabs.Api.Questions;
+using VeyraLabs.Api.Services;
 
 namespace VeyraLabs.Tests;
 
@@ -40,6 +41,18 @@ public class OperatingSystemTests
         Assert.Empty(library.Projects);
         // The others are not offered, but history can still read them.
         Assert.NotNull(library.Find(new ExerciseLibrary().All.First().Id));
+    }
+
+    [Fact]
+    public void Answers_about_one_system_do_not_break_the_score_while_another_is_chosen()
+    {
+        var library = new ExerciseLibrary { Chosen = () => "windows" };
+        var linux = QuestionBank.All.First(q => q.Os == "linux");
+        QuestionAnswer[] answers = [new(linux.Id, linux.Skill, 1, true, DateTimeOffset.UtcNow, linux.Prompt, linux.Answer, linux.Answer, "built in")];
+
+        var dashboard = Scoring.Dashboard([], library, DateTimeOffset.UtcNow, answers);
+
+        Assert.DoesNotContain(dashboard.Skills, s => s.Skill == linux.Skill);
     }
 
     // A made-up system with one operation and one check, to show that a second one needs no change to the Linux code.
