@@ -17,7 +17,8 @@ public sealed class VeyraAdapter : IInvestigationSource
 
     public GeneratedCase Generate(InvestigationKind kind, int seed, CancellationToken cancel)
     {
-        InvestigationRequest request = new(kind.Id, (ulong)seed, kind.Days, kind.Employees);
+        // People with habits of their own. A case is saved when it is made, so older ones read as they did.
+        InvestigationRequest request = new(kind.Id, (ulong)seed, kind.Days, kind.Employees) { NaturalDays = true };
         var made = InvestigationLibrary.ListScenarios().Any(s => s.Id == kind.Id)
             ? InvestigationLibrary.Generate(request, cancel)
             : Added.Value.Generate(request, cancel);
