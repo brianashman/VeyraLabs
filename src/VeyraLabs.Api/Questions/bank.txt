@@ -2,7 +2,7 @@
 ; "# skill" starts a topic. Each question is:
 ;   = id difficulty [faults it would give away, comma separated] [!investigation]
 ;   ? question   + right answer   - wrong answer (three)   h hint, which must not give the answer   e explanation
-; Faults: access service hosts value program member folder timer script owner.
+; Faults: access service hosts value program member folder timer script owner rival dropin unit.
 
 # linux-permissions
 = mode-640 1 access,program
@@ -151,6 +151,38 @@ h It reports the details the filesystem keeps about a file.
 e %a is the octal mode. %U and %G give the owner and group.
 
 # systemd
+= unit-effective 2 dropin,unit
+? Which command shows a unit together with every file that overrides it?
++ systemctl cat name.service
+- cat /etc/systemd/system/name.service
+- systemctl is-active name.service
+- journalctl -u name.service
+h One of these asks systemd rather than reading a single file.
+e systemctl cat prints the unit file and then each drop-in, in the order they apply.
+= unit-dropin 2 dropin
+? A unit file sets User=web, and a drop-in for it sets User=batch. Who does the service run as?
++ batch, because the drop-in is read after the unit file
+- web, because the unit file is the original
+- root, because the two disagree
+- Neither: the service refuses to load
+h Think about which of the two files systemd reads last.
+e For a setting that takes one value, the last one read wins, and drop-ins are read after the unit.
+= unit-reload 1 unit
+? You edited a unit file. What must happen before a restart uses the new settings?
++ sudo systemctl daemon-reload
+- sudo systemctl enable name
+- A reboot of the server
+- Nothing, a restart always reads the file again
+h systemd keeps its own copy of what it has read.
+e daemon-reload makes systemd read unit files again. Then restart the service.
+= port-busy 2 rival
+? A service fails with "Address already in use". What is the best first step?
++ Find which process is listening on the port
+- Give the service another port
+- Reboot the server
+- Run the service as root
+h The error says something about the port, not about your service.
+e sudo ss -tlnp shows who holds it. Then decide which of the two should have it.
 = enable-start 1 service,timer
 ? What does systemctl enable do to a service?
 + Sets it to start at boot, without starting it now

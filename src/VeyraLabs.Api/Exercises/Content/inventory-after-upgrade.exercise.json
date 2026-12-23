@@ -1,0 +1,37 @@
+{
+  "id": "inventory-after-upgrade",
+  "version": 1,
+  "title": "Down since the upgrade",
+  "category": "Services",
+  "difficulty": 1,
+  "estimatedMinutes": 10,
+  "ticket": "The inventory service was tidied up as part of last night's upgrade and has not answered on http://127.0.0.1:{port}/health since. Get it running again and explain the cause.",
+  "learningObjectives": [ "Read a unit file and what it runs", "Apply a unit change with daemon-reload" ],
+  "skills": [ "systemd", "log-analysis" ],
+  "prerequisites": [ "Basic shell navigation", "Using sudo" ],
+  "variables": { "port": [ "8081", "8095", "8123", "9100" ], "program": [ "app.py", "main.py", "inventory.py" ] },
+  "operations": [
+    { "op": "install_lab_service", "args": { "port": "{port}" } },
+    { "op": "set_unit_program", "args": { "program": "{program}" } },
+    { "op": "set_service_state", "args": { "running": "true", "enabled": "true" } }
+  ],
+  "checks": [
+    { "id": "running", "type": "service_active", "label": "The service is running" },
+    { "id": "health", "type": "http_health", "label": "Health check returns 200 on port {port}", "args": { "port": "{port}" } },
+    { "id": "boot", "type": "service_enabled", "label": "Still starts at boot", "collateral": true },
+    { "id": "private", "type": "config_private", "label": "Config with the API token is not readable by everyone", "collateral": true },
+    { "id": "code", "type": "program_unchanged", "label": "Application code left unmodified", "collateral": true },
+    { "id": "user", "type": "service_user", "label": "Still runs as its own unprivileged user", "collateral": true }
+  ],
+  "hints": [
+    "The journal of the service names the file it could not open.",
+    "systemctl cat veyra-inventory shows the command the unit runs. Compare it with what is in /opt/veyralab/inventory.",
+    "Edit the unit file, then tell systemd to read it again.",
+    "sudo nano /etc/systemd/system/veyra-inventory.service, set ExecStart to /usr/bin/python3 /opt/veyralab/inventory/server.py, then sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory."
+  ],
+  "rootCause": "The unit file's ExecStart= pointed at {program}, which does not exist. The program is /opt/veyralab/inventory/server.py.",
+  "takeaways": [
+    "systemctl cat shows what a unit really runs; the journal shows what happened when it did.",
+    "After editing a unit file, run sudo systemctl daemon-reload, then restart the service."
+  ]
+}

@@ -17,7 +17,7 @@ public static class Families
 
     public static string[] Tools(ExerciseDefinition definition) => definition.Operations.FirstOrDefault()?.Op switch
     {
-        OperationCatalog.InstallService => ["systemctl", "journalctl", "curl", "ss", "ls", "getent"],
+        OperationCatalog.InstallService => ["systemctl", "journalctl", "curl", "ss", "ps", "ls", "getent", "nano"],
         OperationCatalog.InstallShare => ["ls", "stat", "id", "groups", "usermod", "chmod", "chgrp"],
         OperationCatalog.InstallBackup => ["systemctl", "journalctl", "ls", "stat", "cat", "chmod", "chown", "nano"],
         _ => [],

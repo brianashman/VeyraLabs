@@ -27,6 +27,9 @@ public sealed class FamilyTests
     [InlineData("inventory-wrong-port", "sudo sed -i 's/^PORT=.*/PORT={port}/' /etc/veyralab/inventory.conf && sudo systemctl restart veyra-inventory")]
     [InlineData("inventory-wrong-database", "sudo sed -i 's/^DB_HOST=.*/DB_HOST=db.veyra.internal/' /etc/veyralab/inventory.conf && sudo systemctl restart veyra-inventory")]
     [InlineData("inventory-exposed-token", "sudo chmod 640 /etc/veyralab/inventory.conf")]
+    [InlineData("inventory-port-taken", "sudo systemctl disable --now inventory-legacy && sudo systemctl restart veyra-inventory")]
+    [InlineData("inventory-after-upgrade", "sudo sed -i 's/{program}/server.py/' /etc/systemd/system/veyra-inventory.service && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory")]
+    [InlineData("inventory-override", "sudo rm /etc/systemd/system/veyra-inventory.service.d/override.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory")]
     public async Task Each_starts_broken_and_the_taught_fix_solves_it(string id, string fix)
     {
         var definition = new ExerciseLibrary().Find(id)!;
@@ -44,7 +47,7 @@ public sealed class FamilyTests
             var user = exercise.Operations.Select(o => o.Args.GetValueOrDefault("user")).FirstOrDefault(u => u is not null)
                        ?? exercise.Checks.Select(c => c.Args.GetValueOrDefault("user")).FirstOrDefault(u => u is not null) ?? "";
             var port = exercise.Checks.Select(c => c.Args.GetValueOrDefault("port")).FirstOrDefault(p => p is not null) ?? "";
-            var result = new SimCommands(reloaded.Machine).Run(fix.Replace("{user}", user).Replace("{port}", port));
+            var result = new SimCommands(reloaded.Machine).Run(fix.Replace("{user}", user).Replace("{port}", port).Replace("{program}", exercise.Operations.Select(o => o.Args.GetValueOrDefault("program")).FirstOrDefault(p => p is not null) ?? ""));
             Assert.True(result.Code == 0, result.Error);
             var after = await Check(reloaded, exercise);
             Assert.All(exercise.Checks.Zip(after), c => Assert.True(c.Second, c.First.Id));

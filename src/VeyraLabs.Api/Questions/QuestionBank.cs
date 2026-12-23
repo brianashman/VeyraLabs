@@ -68,6 +68,7 @@ public static class QuestionBank
     {
         "access" => Access, "service" => Service, "hosts" => Hosts, "value" => Value, "program" => Program,
         "member" => Member, "folder" => Folder, "timer" => Timer, "script" => Script, "owner" => Owner,
+        "rival" => OperationCatalog.InstallRival, "dropin" => OperationCatalog.UnitDropIn, "unit" => OperationCatalog.UnitProgram,
         _ => throw new InvalidDataException($"Unknown fault in the question bank: {name}"),
     };
 
@@ -83,6 +84,9 @@ public static class QuestionBank
         new("port", "service", "The service listened on a different port from the one being checked"),
         new("dbhost", "service", "The settings named a database host that does not exist"),
         new("program", "service", "The service user could not read the program it was meant to run"),
+        new("rival", "service", "Another web server already held the port the service needed"),
+        new("dropin", "service", "A drop-in file made the service run as the wrong user"),
+        new("unitprogram", "service", "The unit file ran a program that did not exist"),
         new("member", "share", "A person was missing from the team's group"),
         new("foldergroup", "share", "The shared folder belonged to the wrong group"),
         new("setgid", "share", "New files did not take the shared folder's group"),
@@ -111,6 +115,9 @@ public static class QuestionBank
             case Hosts: yield return "hosts"; break;
             case Value: yield return Arg("key") == "PORT" ? "port" : "dbhost"; break;
             case Program: yield return "program"; break;
+            case OperationCatalog.InstallRival: yield return "rival"; break;
+            case OperationCatalog.UnitDropIn: yield return "dropin"; break;
+            case OperationCatalog.UnitProgram: yield return "unitprogram"; break;
             case Member when Arg("member") == "false": yield return "member"; break;
             case Folder: yield return Arg("group") != TeamShare.Group ? "foldergroup" : Arg("mode") == "770" ? "setgid" : Arg("mode") == "2777" ? "outsiders" : "closed"; break;
             case Timer when Arg("running") == "false" || Arg("enabled") == "false": yield return "timer"; break;
