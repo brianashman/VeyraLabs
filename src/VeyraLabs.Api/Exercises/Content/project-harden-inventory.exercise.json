@@ -24,7 +24,7 @@
     "Keep port 22 open, or you lose your way into the server",
     "Do not open port {port} to the network: the API is for this machine only",
     "The API keeps running as veyrasvc, not root",
-    "Keep the rules in /etc/nftables.conf",
+    "Keep the rules in /etc/nftables.conf, written as blocks (a table, its chains and their rules inside braces), not as add rule lines",
     "Cover IPv6 as well as IPv4: one table inet does both"
   ],
   "variables": { "port": ["8410", "8520", "9130"] },
