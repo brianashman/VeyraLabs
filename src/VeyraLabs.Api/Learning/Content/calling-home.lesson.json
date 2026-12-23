@@ -7,7 +7,7 @@
   "minutes": 12,
   "summary": "Software left behind often asks for the same name at a steady pace. So does ordinary software, so look further.",
   "after": [
-    "windows-signins",
+    "linux-signins",
     "name-resolution"
   ],
   "parts": [
@@ -80,8 +80,6 @@
   ],
   "practice": [],
   "investigations": [
-    "service-that-calls-home",
-    "calls-for-updates",
-    "the-whole-break-in"
+    "linux-file-server-night"
   ]
 }

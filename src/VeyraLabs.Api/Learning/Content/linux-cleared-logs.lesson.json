@@ -1,0 +1,83 @@
+{
+  "id": "linux-cleared-logs",
+  "order": 21,
+  "title": "When logs are emptied or missing",
+  "skill": "incident-response",
+  "difficulty": 2,
+  "minutes": 8,
+  "summary": "Linux does not write a single built-in \"log cleared\" event like Windows. Learn what tampering looks like, what survives, and how normal rotation differs.",
+  "after": [
+    "linux-signins"
+  ],
+  "parts": [
+    {
+      "title": "Signs of tampering",
+      "text": [
+        "In plain text logs such as `/var/log/auth.log` (Ubuntu) or `/var/log/secure` (Rocky Linux), emptying a file leaves it at zero bytes with no rotated copy next to it. Deleting it leaves it missing completely.",
+        "In the journal, watch for sudden time gaps or missing boots. If Forward Secure Sealing (FSS) was set up with `journalctl --setup-keys`, `journalctl --verify --verify-key=KEY` can check whether the journal file was altered. Without FSS, `journalctl --verify` checks only internal consistency, not whether entries are genuine."
+      ]
+    },
+    {
+      "title": "How normal rotation looks different",
+      "text": [
+        "`logrotate` routinely rotates logs on a schedule or by size. You will see numbered or dated files alongside the current log, such as `auth.log.1` and `auth.log.2.gz` on Ubuntu, or `secure-YYYYMMDD` on Rocky Linux.",
+        "A normal active log starts right after the last timestamp of the previous rotated file. Missing rotated files, a mid-day drop to zero bytes, or a broken timeline with no rotation job point to tampering."
+      ]
+    },
+    {
+      "title": "What survives",
+      "text": [
+        "Logs already forwarded to a remote **log collector** cannot be erased from the server that sent them. Compare what the server still holds with what the collector received before the gap.",
+        "Check `last` and `lastb` too: `/var/log/wtmp` and `/var/log/btmp` are separate files and may still hold records if only the text log was cleared."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "rotation",
+      "prompt": "Which observation looks like normal `logrotate` behaviour rather than tampering?",
+      "answer": "A small current log next to rotated files whose timestamps end right where the current log starts",
+      "wrong": [
+        "A zero-byte `auth.log` with no rotated copies",
+        "A deleted `secure` file in the middle of the day",
+        "A three-hour gap inside the same journal file"
+      ],
+      "why": "Normal rotation keeps previous files with continuous timestamps."
+    },
+    {
+      "id": "verify",
+      "prompt": "What does `journalctl --verify` check if Forward Secure Sealing (FSS) was never set up?",
+      "answer": "Only the internal consistency of the journal file",
+      "wrong": [
+        "Who deleted old entries",
+        "Whether remote collectors received every line",
+        "Cryptographic authenticity against tampering"
+      ],
+      "why": "Checking authenticity requires FSS keys created beforehand and passed with `--verify-key=`."
+    },
+    {
+      "id": "collector",
+      "prompt": "An intruder truncates `/var/log/auth.log` on a server that forwards logs. What can you still read?",
+      "answer": "The entries the remote log collector already received",
+      "wrong": [
+        "Nothing from before the truncation",
+        "Only failed password attempts",
+        "Only rotated files on the server"
+      ],
+      "why": "Copies on a separate collector are out of reach of the compromised server."
+    },
+    {
+      "id": "separate",
+      "prompt": "Why is `/var/log/wtmp` still worth checking when `/var/log/secure` is empty?",
+      "answer": "It is a separate file and may still hold login history",
+      "wrong": [
+        "`wtmp` automatically restores `secure`",
+        "`wtmp` records every shell command",
+        "`wtmp` stores remote collector copies"
+      ],
+      "why": "Clearing one log file does not clear the other log files on the system."
+    }
+  ],
+  "practice": [],
+  "investigations": []
+}

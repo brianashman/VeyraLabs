@@ -1,0 +1,85 @@
+{
+  "id": "linux-signins",
+  "order": 14,
+  "title": "Who signed in over SSH?",
+  "skill": "log-analysis",
+  "difficulty": 3,
+  "minutes": 15,
+  "summary": "Read SSH sign-ins across the journal, auth logs, and login history to see who got in, from where, and how.",
+  "after": [
+    "logs"
+  ],
+  "parts": [
+    {
+      "title": "Where SSH logs live",
+      "text": [
+        "OpenSSH records sign-ins in the systemd journal. On **Ubuntu**, the service is `ssh` (`journalctl -u ssh`) and `rsyslog` writes text copies to `/var/log/auth.log`. On **Rocky Linux**, the service is `sshd` (`journalctl -u sshd`) and `rsyslog` writes text copies to `/var/log/secure`.",
+        "On minimal systems without `rsyslog`, those text files may not exist, but the journal still has the messages."
+      ]
+    },
+    {
+      "title": "Accepted, failed, and spraying",
+      "text": [
+        "Look for `Accepted password` or `Accepted publickey` for successful sign-ins, and `Failed password` or `Invalid user` for failed ones. Each line names the account, the source address, and the port.",
+        "A key sign-in (`Accepted publickey`) is harder to guess than a password, so check which key was used if the login is unexpected. Many failed attempts from one address across many account names is **password spraying**: few tries per account avoids lockouts or per-user alerts."
+      ]
+    },
+    {
+      "title": "Using last and lastb",
+      "text": [
+        "`last` reads `/var/log/wtmp` and shows successful logins, logouts, and reboots from newest to oldest. `lastb` reads `/var/log/btmp` and lists failed login attempts. Reading `/var/log/btmp` usually needs `sudo` or root.",
+        "`last` and `lastb` give a quick summary, but the journal and auth log carry more detail, such as the authentication method."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "rocky-log",
+      "prompt": "Where does rsyslog write SSH sign-in messages on Rocky Linux?",
+      "answer": "`/var/log/secure`",
+      "wrong": [
+        "`/var/log/auth.log`",
+        "`/var/log/wtmp`",
+        "`/var/log/messages`"
+      ],
+      "why": "Rocky Linux writes `authpriv` messages to `/var/log/secure`; Ubuntu uses `/var/log/auth.log`."
+    },
+    {
+      "id": "lastb",
+      "prompt": "Which command lists failed login attempts from `/var/log/btmp`?",
+      "answer": "`lastb`",
+      "wrong": [
+        "`last`",
+        "`last reboot`",
+        "`journalctl -b`"
+      ],
+      "why": "`lastb` reads `/var/log/btmp` for failed logins; `last` reads `/var/log/wtmp` for successful ones."
+    },
+    {
+      "id": "spray",
+      "prompt": "One outside address fails to sign in to forty different usernames, once or twice each. What is this?",
+      "answer": "Password spraying",
+      "wrong": [
+        "One person who forgot a password",
+        "A key rotation",
+        "A normal reboot"
+      ],
+      "why": "Trying many accounts once or twice each avoids triggering lockouts on a single account."
+    },
+    {
+      "id": "method",
+      "prompt": "You see `Accepted publickey` for an account you expected to use only a password. What does that tell you?",
+      "answer": "The user signed in with an SSH key instead of a password",
+      "wrong": [
+        "The sign-in failed",
+        "The server rebooted",
+        "The password expired"
+      ],
+      "why": "`Accepted publickey` means OpenSSH accepted a key matching `authorized_keys`."
+    }
+  ],
+  "practice": [],
+  "investigations": [
+    "linux-build-server-failures"
+  ]
+}
