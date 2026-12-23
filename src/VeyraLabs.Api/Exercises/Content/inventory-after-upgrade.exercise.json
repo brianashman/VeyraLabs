@@ -33,5 +33,9 @@
   ],
   "checks": [
     { "id": "user", "type": "service_user", "label": "Still runs as its own unprivileged user", "collateral": true }
+  ],
+  "approaches": [
+    {"how":"Correct ExecStart in the unit file.","when":"The plain fix when the unit is yours."},
+    {"how":"Override it in a drop-in: an empty ExecStart= line, then the right one.","when":"Survives the next upgrade replacing the unit. The empty line is needed to clear the old command.","solution":["sudo mkdir -p /etc/systemd/system/veyra-inventory.service.d && printf '[Service]\\nExecStart=\\nExecStart=/usr/bin/python3 /opt/veyralab/inventory/server.py\\n' | sudo tee /etc/systemd/system/veyra-inventory.service.d/program.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory"]}
   ]
 }

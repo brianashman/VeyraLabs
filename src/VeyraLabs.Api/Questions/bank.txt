@@ -738,6 +738,24 @@ e It binds every IPv4 address the machine has.
 h Check the Local Address column of ss.
 e A loopback listener cannot be reached from outside.
 
+= listen-ipv6-loopback 3
+? ss shows a service on [::1]:8080. Which request reaches it?
++ curl http://[::1]:8080/
+- curl http://127.0.0.1:8080/
+- curl from another computer
+- curl to the network card address
+h [::1] is an IPv6 address.
+e Only requests to the IPv6 loopback arrive there.
+
+= curl-refused 1
+? curl reports "Connection refused" at once. What is the most direct thing to check?
++ Whether something listens on that address and port
+- Whether the DNS server is up
+- Whether the disk is full
+- Whether the user has sudo
+h The machine answered, and said no.
+e A refusal usually means nothing is listening there, or a rule rejects it.
+
 # users-groups
 = usermod-a 1 member
 ? How do you add sam to the group reports and keep sam's other groups?

@@ -46,7 +46,7 @@
     {
       "title": "Reading the failure",
       "text": [
-        "`Network is unreachable` comes from your own machine: it found no route. A timeout means a packet left and nothing came back. `Connection refused` means the other machine was reached and nothing listens on that port.",
+        "`Network is unreachable` means no route was found, usually by your own machine. A timeout means a packet left and nothing came back. `Connection refused` means the other machine was reached and nothing listens on that port, or a firewall rejects it.",
         "More specific routes win: an address is matched against the longest prefix that covers it."
       ]
     }

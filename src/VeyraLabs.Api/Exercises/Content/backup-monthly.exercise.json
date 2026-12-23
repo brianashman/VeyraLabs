@@ -45,5 +45,9 @@
   ],
   "solution": [
     "sudo sed -i 's/-01 02/-* 02/' /etc/systemd/system/veyra-backup.timer && sudo systemctl daemon-reload && sudo systemctl restart veyra-backup.timer"
+  ],
+  "approaches": [
+    {"how":"Edit the OnCalendar line in the timer.","when":"Fine for a unit you own and wrote."},
+    {"how":"Add a drop-in for the timer (systemctl edit veyra-backup.timer) with a nightly OnCalendar.","when":"Best when the unit came with a package, because an upgrade will not overwrite a drop-in.","solution":["sudo mkdir -p /etc/systemd/system/veyra-backup.timer.d && printf '[Timer]\\nOnCalendar=\\nOnCalendar=*-*-* 02:00:00\\n' | sudo tee /etc/systemd/system/veyra-backup.timer.d/nightly.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-backup.timer"]}
   ]
 }

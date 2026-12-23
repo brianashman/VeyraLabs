@@ -1,0 +1,45 @@
+{
+  "id": "web-wrong-address",
+  "version": 1,
+  "title": "Running, listening, and still refused",
+  "category": "Networking",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "ticket": "The {team} status page does not load. Their check asks for http://127.0.0.1:{port}/index.html and gets \"Connection refused\", although the status-page service says it is running.",
+  "learningObjectives": [
+    "Read which address a service listens on, not only which port",
+    "Tell the IPv4 loopback from the IPv6 one"
+  ],
+  "skills": ["networking", "systemd"],
+  "prerequisites": ["Using sudo"],
+  "variables": { "team": ["design", "finance", "support"], "port": ["8081", "8088", "8090"] },
+  "operations": [
+    { "op": "install_page_source", "args": { "team": "{team}" } },
+    { "op": "install_status_site", "args": { "team": "{team}", "port": "{port}", "bind": "::1" } }
+  ],
+  "checks": [
+    { "id": "served", "type": "page_published", "label": "http://127.0.0.1:{port}/index.html shows the team's page", "args": { "team": "{team}", "port": "{port}" } },
+    { "id": "active", "type": "unit_active", "label": "The status-page service is running", "args": { "unit": "status-page" }, "collateral": true },
+    { "id": "boot", "type": "unit_enabled", "label": "It still starts when the server starts", "args": { "unit": "status-page" }, "collateral": true },
+    { "id": "account", "type": "unit_not_root", "label": "It still runs under an account that is not root", "args": { "unit": "status-page" }, "collateral": true }
+  ],
+  "hints": [
+    "The service is running. Find out exactly where it is listening.",
+    "sudo ss -ltnp shows the address as well as the port.",
+    "[::1] is the IPv6 loopback. A request to 127.0.0.1 is IPv4 and never reaches it.",
+    "In /etc/systemd/system/status-page.service change --bind ::1 to --bind 127.0.0.1, then daemon-reload and restart status-page."
+  ],
+  "rootCause": "The status-page unit ran the web server with --bind ::1, so it listened only on the IPv6 loopback. Requests to 127.0.0.1 are IPv4, found nothing listening and were refused.",
+  "takeaways": [
+    "A port alone does not say who can connect: the address matters too.",
+    "127.0.0.1 and ::1 are both \"this machine\", but they are not the same socket."
+  ],
+  "solution": [
+    "sudo sed -i 's/--bind ::1/--bind 127.0.0.1/' /etc/systemd/system/status-page.service && sudo systemctl daemon-reload && sudo systemctl restart status-page"
+  ],
+  "cause": "The service listened only on the IPv6 loopback, so requests to 127.0.0.1 were refused",
+  "approaches": [
+    { "how": "Bind to 127.0.0.1.", "when": "Best when only this server should reach the page." },
+    { "how": "Take --bind out, so it listens on every IPv4 address.", "when": "Only when other computers should reach it too, and a firewall decides who.", "solution": ["sudo sed -i 's/--bind ::1 //' /etc/systemd/system/status-page.service && sudo systemctl daemon-reload && sudo systemctl restart status-page"] }
+  ]
+}

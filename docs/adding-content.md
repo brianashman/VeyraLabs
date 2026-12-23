@@ -51,6 +51,7 @@ Run a new kind of fault once on a real lab VM as well: the simulator cannot tell
 | `install_rival_service` | `port` |
 | `add_unit_dropin` | `user`: `nobody` |
 | `set_unit_program` | `program`: `app.py`, `main.py` or `inventory.py` |
+| `install_status_site` | `team`; `port` 8080 to 8099; `bind`: `::1` (after `install_page_source`) |
 
 Checks: `service_active`, `service_enabled`, `http_health` (port), `service_user`, `config_private`,
 `program_unchanged`, `rival_stopped`, `rival_not_at_boot`, `name_resolves_locally`, `port_open_at_boot` (port),

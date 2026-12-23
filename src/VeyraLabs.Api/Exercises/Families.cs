@@ -12,6 +12,7 @@ public static class Families
         OperationCatalog.InstallService => ["systemd", "log-analysis", "networking", "linux-permissions"],
         OperationCatalog.InstallShare => ["users-groups", "linux-permissions"],
         OperationCatalog.InstallBackup => ["scheduling", "systemd", "log-analysis"],
+        OperationCatalog.InstallPage => ["systemctl", "journalctl", "curl", "ss", "cat", "nano"],
         _ => [],
     };
 
@@ -23,6 +24,7 @@ public static class Families
         OperationCatalog.InstallService => ["systemctl", "journalctl", "curl", "ss", "ps", "ls", "getent", "nano"],
         OperationCatalog.InstallShare => ["ls", "stat", "id", "groups", "usermod", "chmod", "chgrp"],
         OperationCatalog.InstallBackup => ["systemctl", "journalctl", "ls", "stat", "cat", "chmod", "chown", "nano"],
+        OperationCatalog.InstallPage => ["systemctl", "journalctl", "curl", "ss", "cat", "nano"],
         _ => [],
     };
 }
