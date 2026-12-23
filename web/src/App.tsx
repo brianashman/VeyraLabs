@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect } from 'react'
+import { Fragment, Suspense, useEffect } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
@@ -17,27 +17,29 @@ import HistoryPage from './pages/HistoryPage'
 import ProblemsPage from './pages/ProblemsPage'
 import SkillsPage from './pages/SkillsPage'
 import { sections, within } from './lib/menus'
+import { preloadAll, preloaded } from './lib/preload'
 import { myPages } from './mine/pages'
 import { jumpToTop, useLinkedSection, useSmoothScrolling } from './lib/scroll'
 
-// The larger pages load when first opened, so the everyday ones start sooner.
-const AdvancedSettingsPage = lazy(() => import('./pages/AdvancedSettingsPage'))
-const AppearancePage = lazy(() => import('./pages/AppearancePage'))
-const AskPage = lazy(() => import('./pages/AskPage'))
-const AttemptPage = lazy(() => import('./pages/AttemptPage'))
-const CreatePage = lazy(() => import('./pages/CreatePage'))
-const LearnPage = lazy(() => import('./pages/LearnPage'))
-const LessonPage = lazy(() => import('./pages/LessonPage'))
-const RoomsPage = lazy(() => import('./pages/RoomsPage'))
-const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
-const SettingsPage = lazy(() => import('./pages/SettingsPage'))
-const StoragePage = lazy(() => import('./pages/StoragePage'))
-const SandboxPage = lazy(() => import('./pages/SandboxPage'))
-const SocPage = lazy(() => import('./pages/SocPage'))
+// The larger pages are fetched after the everyday ones, so those start sooner.
+const AdvancedSettingsPage = preloaded(() => import('./pages/AdvancedSettingsPage'))
+const AppearancePage = preloaded(() => import('./pages/AppearancePage'))
+const AskPage = preloaded(() => import('./pages/AskPage'))
+const AttemptPage = preloaded(() => import('./pages/AttemptPage'))
+const CreatePage = preloaded(() => import('./pages/CreatePage'))
+const LearnPage = preloaded(() => import('./pages/LearnPage'))
+const LessonPage = preloaded(() => import('./pages/LessonPage'))
+const RoomsPage = preloaded(() => import('./pages/RoomsPage'))
+const ProjectsPage = preloaded(() => import('./pages/ProjectsPage'))
+const SettingsPage = preloaded(() => import('./pages/SettingsPage'))
+const StoragePage = preloaded(() => import('./pages/StoragePage'))
+const SandboxPage = preloaded(() => import('./pages/SandboxPage'))
+const SocPage = preloaded(() => import('./pages/SocPage'))
 
 export default function App() {
   const location = useLocation()
   useSmoothScrolling()
+  useEffect(preloadAll, [])
   // Create keeps one page while moving between its sessions, so the list beside them does not blink.
   const page = location.pathname.startsWith('/create') ? '/create' : location.pathname
   useEffect(() => {

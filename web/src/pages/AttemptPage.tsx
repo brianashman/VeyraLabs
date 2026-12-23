@@ -1,5 +1,6 @@
+import { preloaded } from '../lib/preload'
 import { Check, Loader2, X } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Recovered from '../components/Recovered'
 import { Score, reveal } from '../components/visuals'
@@ -28,7 +29,7 @@ export const worksheetWidths = {
 }
 
 // Only exercises with a machine need the terminal, so investigations never download it.
-const Terminal = lazy(() => import('../components/Terminal'))
+const Terminal = preloaded(() => import('../components/Terminal'))
 
 export default function AttemptPage() {
   const { id } = useParams()

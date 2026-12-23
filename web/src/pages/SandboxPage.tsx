@@ -1,11 +1,12 @@
-import { lazy, Suspense, useState } from 'react'
+import { preloaded } from '../lib/preload'
+import { Suspense, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import ConfirmButton from '../components/ConfirmButton'
 import { Alert, Button, Loading } from '../components/ui'
 import { post, useApi } from '../lib/api'
 import type { Vm } from '../components/VmSwitch'
 
-const Terminal = lazy(() => import('../components/Terminal'))
+const Terminal = preloaded(() => import('../components/Terminal'))
 
 /** A terminal on a lab VM that belongs to no problem. */
 export default function SandboxPage() {

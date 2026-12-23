@@ -1,5 +1,6 @@
+import { preloaded } from '../../lib/preload'
 import { MessageCircleQuestion, PanelRight, PictureInPicture2, X } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { useLocation } from 'react-router'
 import { Hint } from '../disclosure'
 import { Button } from '../ui'
@@ -9,7 +10,7 @@ import { morph, rectFor, saveLayout, loadLayout, pageSpace, clampFloat, DOCK_LIM
 import './partner.css'
 
 // The chat and its library are downloaded the first time the partner is opened.
-const PartnerChat = lazy(() => import('./PartnerChat'))
+const PartnerChat = preloaded(() => import('./PartnerChat'))
 
 export type Explain = { id: number; text: string }
 
