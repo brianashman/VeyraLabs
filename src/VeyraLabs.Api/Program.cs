@@ -39,7 +39,7 @@ builder.Services.AddSingleton<AttemptService>();
 builder.Services.AddSingleton<Walkthroughs>();
 builder.Services.AddSingleton<People>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, PeopleJson.Default));
-builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler { AllowAutoRedirect = false, ConnectCallback = VeyraLabs.Api.Ai.LoopbackConnect.ConnectAsync });
 builder.Services.AddSingleton<AiClient>();
 builder.Services.AddSingleton<Tutor>();
 builder.Services.AddSingleton<Knowledge>();
