@@ -273,6 +273,8 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var attempt = Active(id);
             var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
             var outcomes = await Recording(id, "Checking the work failed", () => RunChecksAsync(Environment(attempt), exercise));
+            // A hint or hypothesis can be saved while the VM is busy, so the row is read again before it is written.
+            attempt = Find(id);
             var solvedBefore = store.Attempts().Any(a => a.ExerciseId == attempt.ExerciseId && a.Resolved);
             var card = Scoring.Score(exercise.Difficulty, outcomes, attempt.Hints, solvedBefore, exercise.Project);
             var debrief = new Debrief(card, exercise.RootCause, exercise.LearningObjectives, exercise.Skills) 
@@ -357,6 +359,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             }
             catch (Exception e)
             {
+                attempt = Find(id);
                 // The VM no longer holds this problem. A saved copy can still be resumed.
                 var saved = attempt.SaveName.Length > 0;
                 var reason = $"{e.Message} {(changed ? "The VM may be partly changed: restore it from History." : "The VM is at its clean baseline.")}";
@@ -367,6 +370,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
                 store.AddEvent(id, "Starting over failed", reason, failed: true);
                 throw new LabException(reason, 502);
             }
+            attempt = Find(id);
             store.SaveAttempt(attempt = attempt with { Status = "active", NeedsRestore = false });
             store.AddEvent(id, "Started over", $"{lab.Name} went back to its baseline and the fault was set up again.");
             return View(attempt);
@@ -460,6 +464,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var name = $"{VmwareLabs.SavePrefix}{id[..8]}-{DateTime.UtcNow:MMddHHmmss}";
             var running = await Recording(id, "Save failed",
                 () => vmware.SaveProblemAsync(FindLab(attempt.LabId), name, attempt.SaveName, confirmed, CancellationToken.None));
+            attempt = Find(id);
             store.SaveAttempt(attempt = attempt with { SaveName = name, SavedAt = DateTimeOffset.UtcNow, SavedRunning = running });
             store.AddEvent(id, "Saved progress", $"The disk was snapshotted with the VM off. The practice service was {(running ? "running" : "stopped")}.");
             return View(attempt);
@@ -483,8 +488,9 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
                 await vmware.ResumeProblemAsync(FindLab(attempt.LabId), attempt.SaveName, attempt.SavedRunning, confirmed, CancellationToken.None);
                 return true;
             });
+            attempt = Find(id);
             store.AddEvent(id, "Loaded the saved copy", "The VM went back to the last save.");
-            LeftTheVm(attempt.LabId, except: id);
+            LeftTheVm(attempt.LabId!, except: id);
             store.SaveAttempt(attempt = attempt with { Status = "active", NeedsRestore = false });
             return View(attempt);
         }
@@ -499,6 +505,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var attempt = Find(id);
             if (attempt.LabId is null || attempt.SaveName.Length == 0) throw new LabException("There is no saved copy to delete.", 409);
             await vmware.DeleteSaveAsync(FindLab(attempt.LabId), attempt.SaveName, confirmed, CancellationToken.None);
+            attempt = Find(id);
             var wasPaused = attempt.Status == "paused"; // the save was all there was of it
             store.AddEvent(id, "Deleted the saved copy", wasPaused ? "Nothing else held this problem, so it ended." : "Its disk space was freed.");
             store.SaveAttempt(attempt = attempt with
