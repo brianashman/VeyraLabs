@@ -1,0 +1,102 @@
+# Adding content
+
+Each item is data in one place. This page is enough to add one; you do not need to read the rest of the code.
+Check your work with `dotnet test tests/VeyraLabs.Tests`, which covers every problem, lesson and investigation.
+
+## A Linux problem
+
+One file: `src/VeyraLabs.Api/Exercises/Content/<id>.exercise.json`. It is found automatically.
+
+```json
+{
+  "id": "inventory-example",
+  "extends": "inventory",
+  "title": "What the learner sees in the list",
+  "category": "Networking",
+  "difficulty": 2,
+  "ticket": "What the person reporting it says. {port} is filled in.",
+  "learningObjectives": ["One thing they will be able to do"],
+  "skills": ["networking", "log-analysis"],
+  "operations": [{ "op": "set_hosts_entry", "args": { "name": "db.veyra.internal", "address": "10.66.4.17" } }],
+  "checks": [{ "id": "name", "type": "name_resolves_locally", "label": "The database name resolves to this host" }],
+  "hints": ["A nudge", "Where to look", "What it means", "The exact fix"],
+  "rootCause": "What was wrong and why it showed this way.",
+  "takeaways": ["Worth remembering next time"],
+  "solution": ["sudo sed -i 's/^.*db.veyra.internal.*/127.0.0.1 db.veyra.internal/' /etc/hosts"],
+  "cause": "Only for a new kind of fault: one sentence naming it, asked back later as a question."
+}
+```
+
+`"extends": "inventory"` (see `Exercises/Bases/inventory.json`) installs the practice service, starts and enables it,
+and checks that it runs, answers, starts at boot, keeps its token private and its code unchanged. State only what
+differs. A check with the same `id` replaces the shared one; your own `set_service_state` replaces the final step.
+
+`solution` is required. The test starts the problem on the simulated server, expects it broken, runs those lines and
+expects every check to pass. The simulator knows a limited set of commands (`sed` takes `s/a/b/` and `/a/d`).
+Run a new kind of fault once on a real lab VM as well: the simulator cannot tell you how Linux behaves.
+
+| Operation | Arguments |
+|---|---|
+| `set_service_state` | `running`, `enabled`: `true` or `false` |
+| `set_config_access` | `owner`, `group`: `root` or `veyrasvc`; `mode`: `600`, `640`, `644`, `400` |
+| `set_config_value` | `key`: `PORT` or `DB_HOST`; `value` |
+| `set_program_access` | `mode`: `600` or `644` |
+| `set_hosts_entry` | `name` ending `.veyra.internal`; `address` like `10.66.x.x` |
+| `set_name_sources` | `sources`: `myhostname` |
+| `set_firewall` | `port`; `mode`: `block` or `allowlist` |
+| `install_rival_service` | `port` |
+| `add_unit_dropin` | `user`: `nobody` |
+| `set_unit_program` | `program`: `app.py`, `main.py` or `inventory.py` |
+
+Checks: `service_active`, `service_enabled`, `http_health` (port), `service_user`, `config_private`,
+`program_unchanged`, `rival_stopped`, `rival_not_at_boot`, `name_resolves_locally`, `port_open_at_boot` (port),
+`firewall_kept`. A check that only guards against side effects gets `"collateral": true`.
+
+A new operation or check is code in the Veyra repository (`src/Veyra.Labs`), not content.
+
+## A lesson
+
+One file: `src/VeyraLabs.Api/Learning/Content/<id>.lesson.json`. Copy `addresses.lesson.json`.
+
+- `parts`: `title`, `text` (paragraphs), and optionally `walk`: a `command`, its real `output` and a `note`.
+  Run the command on a real server and paste what it prints.
+- `checks`: `prompt`, `answer`, three `wrong`, and `why`.
+- `after`: lessons to read first. `practice`: ids of problems or projects that use it.
+
+Say why as well as how.
+
+## A question
+
+Add to `src/VeyraLabs.Api/Questions/bank.txt` under its `# skill` heading:
+
+```
+= unique-id 2
+? The question
++ The right answer
+- A wrong one
+- Another
+- A third
+h A hint that does not give it away
+e Why the answer is right
+```
+
+The number is the difficulty, 1 to 4. No two questions of a skill may share an answer. A fault name after the number
+(`hosts`, `firewall`, ...) keeps the question back while a problem with that fault is open. Check facts against the
+man page.
+
+## An investigation
+
+One folder: `src/VeyraLabs.Api/Investigations/Scenarios/<id>/` with `lab.json`, `scenario.yaml`, `questions.yaml`
+and `answer-key.yaml`. Copy the folder closest to what you want; `service-left-behind` is an attack and
+`service-for-a-reason` a false alarm. Only attacks list `intruder` question ids in `lab.json`.
+
+What can happen in a timeline: `adversary.credential-spray.rdp-nla`, `adversary.remote-session.rdp`,
+`adversary.discovery.commands`, `adversary.persistence.service`, `adversary.command-and-control.dns-beacon`, and the
+harmless `benign.remote-session.rdp`, `benign.discovery.commands`, `benign.software.service-install`,
+`benign.software.update-check`, `benign.stale-mobile-credentials`, `benign.helpdesk.account-unlock`. A new activity is
+code in Veyra.
+
+## A project
+
+Like a problem, in a file named `project-<id>.exercise.json` with `"project": true` and `deliverables`. Its checks are
+shown from the start. Add its reference build to `tests/VeyraLabs.Tests/ProjectTests.cs`.
