@@ -1,5 +1,8 @@
 # Veyra Labs 0.4.0 (early pre-release)
 
+- Five guided Linux projects: closing a leaver's access, hardening a server, a site with backups, recovering a site, and
+  a service that restarts itself.
+- The simulated server knows many more commands, and prints output and errors the way Ubuntu does.
 - Rocky Linux, as its own system on your own VM: problems, lessons and questions on SELinux, firewalld, dnf and LVM.
 - Ask for a lab: say what you want to practice and your AI model picks a tested problem and writes its ticket.
 - "Walk me through it" on a problem, when you are stuck.
@@ -19,7 +22,7 @@
 - Eight problems that showed no skills now show them.
 - The problem page says why hints are locked, and the lab partner tip no longer covers buttons.
 
-Built with Veyra c26f04b.
+Built with Veyra 0494251.
 
 **Windows:** download the zip, unzip it and double-click `Start Veyra Labs.cmd`. **Linux (x64, less tested):** download the tar.gz.
 

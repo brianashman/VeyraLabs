@@ -31,7 +31,7 @@ version of Veyra that Veyra Labs 0.4.0 was built and tested with:
 
 ```powershell
 git clone https://github.com/vylera/Veyra
-git -C Veyra checkout c26f04b
+git -C Veyra checkout 0494251
 git clone https://github.com/vylera/veyra-labs
 cd veyra-labs
 .\start.ps1
@@ -45,9 +45,9 @@ of commands; type `help` in its terminal.
 | | |
 | --- | --- |
 | **Problems** | 49 Linux tickets about web services, networking, user accounts, shared folders, processes, backups and more, 15 for Windows Server and 9 for Rocky Linux |
-| **Questions** | Over 450 built-in review questions for Linux, security, Windows Server and Rocky Linux, scheduled to come back when you need them |
-| **Projects** | 4 Linux build assignments, such as a team folder and a nightly backup, and 1 for Windows Server |
-| **Learn** | 37 hand-written Linux and security lessons, 20 Windows Server lessons and 4 for Rocky Linux, each with a knowledge check, and rooms that work through one topic |
+| **Questions** | Over 500 built-in review questions for Linux, security, Windows Server and Rocky Linux, scheduled to come back when you need them |
+| **Projects** | 9 Linux build assignments, such as a nightly backup or a service that restarts itself, and 1 for Windows Server |
+| **Learn** | 40 hand-written Linux and security lessons, 22 Windows Server lessons and 9 for Rocky Linux, each with a knowledge check, and rooms that work through one topic |
 | **SOC** | An alert queue and 21 investigations over simulated logs |
 | **Lab partner** | A local model that helps you think it through |
 

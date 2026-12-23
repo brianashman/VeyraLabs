@@ -2,6 +2,9 @@
 
 ## 0.4.0 (2026-12-23, pre-release)
 
+- Five guided Linux projects: closing a leaver's access, hardening a server, a site with backups, recovering a site, and
+  a service that restarts itself.
+- The simulated server knows many more commands, and prints output and errors the way Ubuntu does.
 - Rocky Linux, as its own system on your own VM: problems, lessons and questions on SELinux, firewalld, dnf and LVM.
 - Ask for a lab: say what you want to practice and your AI model picks a tested problem and writes its ticket.
 - "Walk me through it" on a problem, when you are stuck.
