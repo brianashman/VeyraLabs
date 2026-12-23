@@ -8,7 +8,7 @@
     <!-- Published as native code. Every build then checks for code that would break there, and
          reflection-based JSON is off, so a type missing from the JSON contexts fails in development too. -->
     <PublishAot>true</PublishAot>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
 

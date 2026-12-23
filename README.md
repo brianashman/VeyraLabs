@@ -9,19 +9,29 @@ Part of the V Suite by Vylera: Veyra Labs, [Veyra](https://github.com/vylera/Vey
 
 ![A broken service in the terminal, with the ticket beside it and the lab partner helping](docs/screenshots/lab-partner.png)
 
+**Latest release: [Veyra Labs 0.2.0](https://github.com/vylera/veyra-labs/releases/tag/v0.2.0)** (early pre-release).
+
+- **Windows:** download `VeyraLabs-0.2.0-win-x64.zip`, unzip it and double-click `Start Veyra Labs.cmd`.
+- **Linux (x64, less tested):** download `VeyraLabs-0.2.0-linux-x64.tar.gz`, unpack it and run `./VeyraLabs.Api`, then
+  open <http://localhost:5180>. It has only been run under WSL, with the simulated server.
+
+New in 0.2.0: networking problems, lessons and a project; user accounts, a full filesystem, a runaway process and a
+silently failing job; a longer break-in to investigate, with the attack path shown afterwards; other sound ways to fix a
+problem; and Ctrl+K search. [CHANGELOG.md](CHANGELOG.md) has the full list.
+
 No VM, account or cloud service is needed to start. Veyra Labs comes with a simulated Ubuntu server, and can also use
 disposable VMware VMs and a local AI model in [LM Studio](https://lmstudio.ai).
 
-## Quick start
+## Run from source
 
 You need Windows, [Git](https://git-scm.com), the [.NET 11 SDK](https://dotnet.microsoft.com/download) and
 [Node.js 22+](https://nodejs.org). Veyra Labs builds against [Veyra](https://github.com/vylera/Veyra), so clone
 the two side by side. The second command picks the
-version of Veyra that Veyra Labs 0.1.0 was built and tested with:
+version of Veyra that Veyra Labs 0.2.0 was built and tested with:
 
 ```powershell
 git clone https://github.com/vylera/Veyra
-git -C Veyra checkout 62dcb3f
+git -C Veyra checkout 8df7801
 git clone https://github.com/vylera/veyra-labs
 cd veyra-labs
 .\start.ps1
@@ -34,11 +44,11 @@ of commands; type `help` in its terminal.
 
 | | |
 | --- | --- |
-| **Problems** | 18 tickets about a small web service, a team's shared folder and a nightly backup job |
-| **Questions** | Short review questions, scheduled to come back when you need them |
-| **Projects** | 3 build assignments: a team folder, a status page service and a nightly backup |
-| **Learn** | 9 hand-written Linux lessons with things to try and a knowledge check |
-| **SOC** | An alert queue and 8 investigations over simulated Windows and network logs |
+| **Problems** | 35 tickets about web services, networking, user accounts, shared folders, processes and backups |
+| **Questions** | 261 built-in review questions, scheduled to come back when you need them |
+| **Projects** | 4 build assignments: a team folder, a status page service, a nightly backup and a page behind a firewall |
+| **Learn** | 19 hand-written lessons with things to try and a knowledge check |
+| **SOC** | An alert queue and 13 investigations over simulated Windows and network logs |
 | **Lab partner** | A local model that helps you think it through |
 
 ### Fix it, then have it checked

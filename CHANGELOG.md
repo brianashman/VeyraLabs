@@ -1,6 +1,6 @@
 # What's new
 
-## 0.2.0 (not released)
+## 0.2.0 (2026-12-23, pre-release)
 
 Networking
 - Problems: a service listening only on the IPv6 loopback, a port already taken, a firewall that drops the service's port, an allow list with the wrong port, a hosts

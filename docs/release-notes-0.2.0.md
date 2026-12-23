@@ -1,4 +1,4 @@
-# Veyra Labs 0.2.0: networking (draft, not published)
+# Veyra Labs 0.2.0: networking
 
 Find out why a server cannot be reached, and fix it your own way.
 
@@ -25,11 +25,28 @@ other sound fixes and when to prefer each.
 
 The full list, with how each speed figure was measured, is in [CHANGELOG.md](../CHANGELOG.md).
 
-Needs the Veyra changes this version was built with.
+This is an early pre-release: 35 troubleshooting problems, 4 projects, 13 investigations, 19 lessons and 261 review
+questions.
 
-## Before publishing
+## Run it
 
-- Try a few of the new problems on your own lab VM.
-- Read the new lessons once.
-- Try the Linux one-file build on a real Linux machine; so far it has only run under WSL, with the simulated server.
-- Decide what the Veyra branch becomes, since this version needs it.
+**Windows:** download `VeyraLabs-0.2.0-win-x64.zip`, unzip it and double-click `Start Veyra Labs.cmd`. Your browser
+opens at http://localhost:5180. Closing the window stops it. You do not need .NET or Visual Studio.
+
+**Linux (x64):** unpack `VeyraLabs-0.2.0-linux-x64.tar.gz`, run `./VeyraLabs.Api` and open http://localhost:5180.
+
+## Know before you use it
+
+- The Linux build is experimental. It has only been run under Ubuntu on WSL, with the simulated server. Lab VMs, lab
+  terminals, containers and a Linux desktop without Windows are untested there.
+- Lab VMs need VMware Workstation and the Windows OpenSSH client. Only Ubuntu Server has been tested, and automatic VM
+  creation has not been tried in this build.
+- The programs are not signed, so Windows will warn about an unknown publisher. Choose **More info**, then **Run
+  anyway**, if you trust the download.
+- Lab VMs should be disposable: the lab user has passwordless sudo and the exercises break things on purpose.
+- Veyra Labs has no sign-in and is for one person on their own computer, so do not expose it to a network.
+
+SHA-256:
+
+- `VeyraLabs-0.2.0-win-x64.zip`: `2acbd026967b88d421796128368ad1fe0521e4389fc3a85ac2e97abbe2faf3e7`
+- `VeyraLabs-0.2.0-linux-x64.tar.gz`: `56dc5fdd2cb5dbab1cd248d5bf25042872f373f16fe8ecd88609d410bde8e443`
