@@ -42,7 +42,8 @@ public static class AttackPaths
         var bad = events.Where(e => marked.Contains(e.Id)).OrderBy(e => e.Time, StringComparer.Ordinal).ToArray();
         var stages = bad.Select(e => (Stage: StageOf(e), Event: e)).Where(s => s.Stage is not null)
             .GroupBy(s => s.Stage!, s => s.Event).ToDictionary(g => g.Key, g => g.ToArray());
-        var steps = stages.OrderBy(s => s.Value[0].Time, StringComparer.Ordinal).Select(s => Step(s.Key, s.Value)).ToList();
+        // Getting through from outside comes first by cause, even when the firewall wrote its line a moment after the sign-in.
+        var steps = stages.OrderBy(s => s.Key != "reach").ThenBy(s => s.Value[0].Time, StringComparer.Ordinal).Select(s => Step(s.Key, s.Value)).ToList();
         if (stages.ContainsKey("guess") && !stages.ContainsKey("signin"))
             steps.Add(new("Got no further", "No successful sign-in by the intruder is in the record. The path ends at the door.",
                 "", "", "", 0, []));
