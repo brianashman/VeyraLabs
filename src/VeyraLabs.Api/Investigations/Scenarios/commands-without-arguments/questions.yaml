@@ -1,0 +1,48 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/commands-without-arguments/questions
+  scenario: veyra.core/commands-without-arguments
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-account
+      prompt: Which account initiated the evening remote desktop session?
+      answer: { type: account, ref: administrator }
+    - id: q-source-host
+      prompt: Which internal workstation originated the connection?
+      answer: { type: host, ref: sourceHost }
+      hints:
+        - { level: 1, text: Check the remote interactive logon event on the remote desktop server for the source IP address. }
+    - id: q-net
+      prompt: "net.exe ran in the session. Which group's members were listed with it, if any?"
+      answer:
+        type: singleChoice
+        ref: group
+        options:
+          - { id: a, text: Domain Admins }
+          - { id: b, text: The local Administrators group }
+          - { id: c, text: "No group: it was only used to list users" }
+          - { id: d, text: These logs cannot determine it }
+      hints:
+        - { level: 1, text: "Open a 4688 record for net.exe and read its CommandLine field." }
+    - id: q-setting
+      prompt: Which setting would have recorded what net.exe was asked to do?
+      answer:
+        type: singleChoice
+        ref: setting
+        options:
+          - { id: a, text: Include command line in process creation events }
+          - { id: b, text: Audit Logon for success and failure }
+          - { id: c, text: Audit Process Creation for failures }
+          - { id: d, text: A larger maximum size for the Security log }
+    - id: q-verdict
+      prompt: What can you fairly conclude about this session?
+      answer:
+        type: singleChoice
+        ref: verdict
+        options:
+          - { id: a, text: "It was harmless: every command only read information" }
+          - { id: b, text: "It was an intrusion: account tools ran after hours" }
+          - { id: c, text: "It came from the administrator's own workstation; what the tools were asked to do is unknown, so confirm with them" }
+          - { id: d, text: "Nothing at all can be said without command lines" }

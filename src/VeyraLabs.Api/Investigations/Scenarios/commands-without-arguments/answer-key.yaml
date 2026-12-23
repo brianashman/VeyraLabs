@@ -1,0 +1,27 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/commands-without-arguments/answer-key
+  scenario: veyra.core/commands-without-arguments
+spec:
+  answers:
+    administrator: { account: "binding:admin" }
+    sourceHost: { value: "{{ bindings.source.name }}" }
+    group:
+      choice: d
+      evidence: { expectation: e-discovery-processes, select: first }
+      explanation: "Event 4688 names the program, but its command line is empty here. net.exe can list, add or remove, and the record looks the same for each."
+    setting:
+      choice: a
+      evidence: { expectation: e-discovery-processes, select: first }
+      explanation: "Process creation is already audited, which is why 4688 is here. The policy 'Include command line in process creation events' is separate and off by default."
+    verdict:
+      choice: c
+      evidence: { expectation: e-internal-logon, select: first }
+      explanation: "The session came from {{ bindings.source.name }}, the administrator's own workstation, which makes routine work likely. A program's name does not show what it did, so ask them."
+  timeline:
+    include: [session, discovery]
+    granularity: step
+  instructorNotes: >-
+    Even though after-hours timing raises suspicion, the session originates from an internal workstation owned by the
+    administrator with no preceding failed authentication burst.

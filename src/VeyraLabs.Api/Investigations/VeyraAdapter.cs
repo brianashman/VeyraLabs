@@ -18,7 +18,7 @@ public sealed class VeyraAdapter : IInvestigationSource
     public GeneratedCase Generate(InvestigationKind kind, int seed, CancellationToken cancel)
     {
         // People with habits of their own. A case is saved when it is made, so older ones read as they did.
-        InvestigationRequest request = new(kind.Id, (ulong)seed, kind.Days, kind.Employees) { NaturalDays = true };
+        InvestigationRequest request = new(kind.Id, (ulong)seed, kind.Days, kind.Employees) { NaturalDays = true, SensorPosture = kind.Posture };
         var made = InvestigationLibrary.ListScenarios().Any(s => s.Id == kind.Id)
             ? InvestigationLibrary.Generate(request, cancel)
             : Added.Value.Generate(request, cancel);
@@ -50,7 +50,7 @@ public sealed class VeyraAdapter : IInvestigationSource
             Value("TargetUserName") ?? Value("User"),
             Value("IpAddress") is { } ip ? "from " + ip : Value("Address") is { } address ? "from " + address : null,
             Value("LogonType") is { } type ? "logon type " + type : null,
-            Value("CommandLine") ?? Value("QueryName"),
+            Value("CommandLine") ?? Value("NewProcessName") ?? Value("QueryName"),
         ];
         var detail = string.Join(", ", parts.Where(p => p is not null));
         return detail.Length == 0 ? name : $"{name}: {detail}";

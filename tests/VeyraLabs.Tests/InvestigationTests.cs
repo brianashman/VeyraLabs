@@ -32,6 +32,8 @@ public sealed class InvestigationTests : IDisposable
     [InlineData("veyra.intrusion-among-admin-work")]
     [InlineData("veyra.spray-that-failed")]
     [InlineData("veyra.stolen-password")]
+    [InlineData("veyra.service-under-default-audit")]
+    [InlineData("veyra.commands-without-arguments")]
     public async Task Every_question_is_answerable_from_the_logs_and_correct_answers_score_full(string id)
     {
         foreach (var seed in new[] { 7, 42, 1234 })
@@ -71,6 +73,25 @@ public sealed class InvestigationTests : IDisposable
                 Assert.NotEmpty(path.Settled);
             }
         }
+    }
+
+    [Fact]
+    public async Task Weaker_audit_settings_leave_records_out()
+    {
+        async Task<LogEvent[]> Events(string id)
+        {
+            var attempt = await Post<AttemptView>("/api/investigations", new { id, seed = 42 });
+            return _app.Services.GetRequiredService<CaseStore>().Events(attempt.Id);
+        }
+
+        var defaults = await Events("veyra.service-under-default-audit");
+        Assert.DoesNotContain(defaults, e => e.EventId == 4688 || e.Source.Contains("sysmon"));
+        Assert.Contains(defaults, e => e.EventId == 7045);
+
+        var namesOnly = await Events("veyra.commands-without-arguments");
+        Assert.Contains(namesOnly, e => e.EventId == 4688 && e.Summary.Contains("net.exe"));
+        Assert.All(namesOnly, e => Assert.DoesNotContain(e.Fields, f => f.Name == "CommandLine" && f.Value.Length > 0));
+        Assert.DoesNotContain(namesOnly, e => e.Source.Contains("sysmon"));
     }
 
     [Fact]

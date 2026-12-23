@@ -1,0 +1,80 @@
+{
+  "id": "missing-evidence",
+  "order": 22,
+  "title": "What the logs cannot tell you",
+  "skill": "log-analysis",
+  "difficulty": 3,
+  "minutes": 10,
+  "summary": "A computer records only what it was told to. Knowing what is missing stops you from guessing.",
+  "after": [
+    "windows-signins"
+  ],
+  "parts": [
+    {
+      "title": "Recording is a setting",
+      "text": [
+        "Windows records sign-ins by default, so **4624** and **4625** are usually there. A new service is written to the System log as **7045**.",
+        "Program starts are not recorded by default. Turning on **Audit Process Creation** adds event **4688** to the Security log.",
+        "A 4688 event names the program, but its command line stays empty unless the policy **Include command line in process creation events** is on as well. Command lines can hold passwords, so limit who can read that log."
+      ]
+    },
+    {
+      "title": "No record is not no event",
+      "text": [
+        "If nothing was recording programs, finding no program in the log says nothing about whether one ran.",
+        "**\"These logs cannot determine it\"** is a real finding. Report what is proved, what is not, and which setting would have shown it. Changing a setting helps from that day on and recovers nothing from before."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "default",
+      "prompt": "A server has default audit settings and its log shows no 4688 events. What does that tell you about programs run there?",
+      "answer": "Nothing: program starts were not being recorded",
+      "wrong": [
+        "No programs were run",
+        "Someone deleted the events",
+        "Only Windows' own programs ran"
+      ],
+      "why": "Process creation auditing is off by default."
+    },
+    {
+      "id": "empty",
+      "prompt": "A 4688 event shows net.exe with an empty command line. What is known?",
+      "answer": "net.exe started, but not what it was asked to do",
+      "wrong": [
+        "net.exe did nothing",
+        "The person only listed users",
+        "The event is damaged"
+      ],
+      "why": "The command line is a separate policy."
+    },
+    {
+      "id": "cmdline",
+      "prompt": "What adds command lines to 4688 events?",
+      "answer": "The policy Include command line in process creation events",
+      "wrong": [
+        "A larger Security log",
+        "Audit Logon",
+        "Restarting the Event Log service"
+      ],
+      "why": "It applies only while process creation is audited."
+    },
+    {
+      "id": "later",
+      "prompt": "You turn the missing setting on after an incident. What do you get?",
+      "answer": "Records from now on, none from before",
+      "wrong": [
+        "The past events, filled in",
+        "The last day of events",
+        "Nothing until the logs are cleared"
+      ],
+      "why": "Events are written as things happen."
+    }
+  ],
+  "practice": [],
+  "investigations": [
+    "service-under-default-audit",
+    "commands-without-arguments"
+  ]
+}

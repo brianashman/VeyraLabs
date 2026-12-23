@@ -1,0 +1,18 @@
+{
+  "id": "service-under-default-audit",
+  "title": "Only the default records",
+  "teaser": "An unfamiliar service on a server that kept Windows' default audit settings. How much can still be shown?",
+  "difficulty": 3,
+  "minutes": 20,
+  "skills": [
+    "log-analysis",
+    "incident-response"
+  ],
+  "employees": 8,
+  "days": 3,
+  "posture": "windows-default",
+  "intruder": [
+    "q-compromised-account",
+    "q-operator-address"
+  ]
+}

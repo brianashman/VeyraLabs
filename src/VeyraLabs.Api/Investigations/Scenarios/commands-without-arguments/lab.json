@@ -1,0 +1,14 @@
+{
+  "id": "commands-without-arguments",
+  "title": "Names, but no arguments",
+  "teaser": "An alert fired on tools run on the remote desktop server, which logs programs but not what they were given. What can you say?",
+  "difficulty": 3,
+  "minutes": 15,
+  "skills": [
+    "log-analysis",
+    "incident-response"
+  ],
+  "employees": 8,
+  "days": 3,
+  "posture": "process-names-only"
+}

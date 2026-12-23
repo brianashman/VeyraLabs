@@ -105,6 +105,10 @@ One folder: `src/VeyraLabs.Api/Investigations/Scenarios/<id>/` with `lab.json`, 
 and `answer-key.yaml`. Copy the folder closest to what you want; `service-left-behind` is an attack and
 `service-for-a-reason` a false alarm. Only attacks list `intruder` question ids in `lab.json`.
 
+`"posture"` in `lab.json` sets what gets recorded: `windows-default` (no program starts), `process-names-only` (4688
+without command lines) or `verbose-lab`; leave it out for the recommended baseline. Where the records cannot answer a
+question, make "These logs cannot determine it" an option and the right one.
+
 What can happen in a timeline: `adversary.credential-spray.rdp-nla`, `adversary.remote-session.rdp`,
 `adversary.discovery.commands`, `adversary.persistence.service`, `adversary.command-and-control.dns-beacon`, and the
 harmless `benign.remote-session.rdp`, `benign.discovery.commands`, `benign.software.service-install`,

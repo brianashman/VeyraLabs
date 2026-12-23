@@ -4,6 +4,8 @@
 
 - Investigations about a new local administrator and about a cleared Security log, each as an attack and as ordinary
   administration, with lessons, attack path steps and a SOC alert for the cleared log.
+- Two investigations with missing evidence, under Windows default auditing and without command lines, and a lesson on
+  what logs cannot tell you.
 - Background activity follows natural working days, so quiet and busy hours no longer give an attack away.
 - Four more scenario questions on new accounts, new administrators and a cleared log.
 

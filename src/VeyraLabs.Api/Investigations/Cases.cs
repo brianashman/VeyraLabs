@@ -11,6 +11,9 @@ namespace VeyraLabs.Api.Investigations;
 public sealed record InvestigationKind(string Id, string Title, string Teaser, int Difficulty, int Minutes, string[] Skills,
     int Employees, int Days, string[]? Intruder = null)
 {
+    /// <summary>What the machines record, as a Veyra sensor posture. Null is the recommended baseline.</summary>
+    public string? Posture { get; init; }
+
     public const string Prefix = "veyra.";
     public const string ShiftPrefix = "soc.";
     public string ExerciseId => Id.StartsWith(ShiftPrefix, StringComparison.Ordinal) ? Id : Prefix + Id;

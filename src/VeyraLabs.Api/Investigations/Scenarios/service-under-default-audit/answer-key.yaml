@@ -1,0 +1,23 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/service-under-default-audit/answer-key
+  scenario: veyra.core/service-under-default-audit
+spec:
+  answers:
+    serviceName: { value: "{{ steps.persistence.outputs.serviceName }}" }
+    compromisedAccount: { account: "binding:victim" }
+    operatorAddress: { value: "{{ bindings.attacker.address }}" }
+    commands:
+      choice: d
+      evidence: { expectation: e-remote-logon, select: first }
+      explanation: "Nothing here records programs starting, so no record shows what was run. That is not evidence that nothing was run."
+    setting:
+      choice: b
+      evidence: { expectation: e-remote-logon, select: first }
+      explanation: "Audit Process Creation writes event 4688 and is off by Windows default. The command line is added only when the policy 'Include command line in process creation events' is also on. Both record only from the day they are turned on. The service still shows because event 7045 is written to the System log whatever the audit policy says."
+  timeline:
+    include: [initial-access, discovery, persistence]
+    granularity: step
+  instructorNotes: >-
+    Removing the service is not enough on its own: the password that let them in has to be changed and the port closed.

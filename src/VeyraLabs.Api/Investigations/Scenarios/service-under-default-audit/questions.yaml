@@ -1,0 +1,43 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/service-under-default-audit/questions
+  scenario: veyra.core/service-under-default-audit
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-service-name
+      prompt: What is the name of the service that was added?
+      answer: { type: text, ref: serviceName }
+      hints:
+        - { level: 1, text: The System log records every new service with event ID 7045. }
+    - id: q-compromised-account
+      prompt: Which account was signed in when the service was installed?
+      answer: { type: account, ref: compromisedAccount, accept: [samAccountName, downLevelLogonName, userPrincipalName] }
+    - id: q-operator-address
+      prompt: From which external IP address did that session come?
+      answer: { type: ipAddress, ref: operatorAddress }
+      hints:
+        - { level: 1, text: Look for the successful logon type 10 shortly before the service appeared. }
+    - id: q-commands
+      prompt: Which commands were run in that session before the service was installed?
+      answer:
+        type: singleChoice
+        ref: commands
+        options:
+          - { id: a, text: "Commands listing users and domain administrators" }
+          - { id: b, text: "None: the service was installed straight away" }
+          - { id: c, text: "Only the command that installed the service" }
+          - { id: d, text: These logs cannot determine it }
+      hints:
+        - { level: 1, text: "Look for any record of a program starting. If there is none at all, ask what that means." }
+    - id: q-setting
+      prompt: Which setting would have recorded the commands and what they were given?
+      answer:
+        type: singleChoice
+        ref: setting
+        options:
+          - { id: a, text: Audit Logon for success and failure }
+          - { id: b, text: "Audit Process Creation, with the command line included" }
+          - { id: c, text: A larger maximum size for the Security log }
+          - { id: d, text: Audit Security System Extension }
