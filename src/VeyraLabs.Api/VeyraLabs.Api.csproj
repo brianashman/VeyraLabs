@@ -79,7 +79,7 @@
   <!-- Everything it needs is inside, so only the program itself is published. -->
   <Target Name="OnlyTheProgram" Condition="'$(SingleFile)' == 'true'" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' Or '%(Filename)' == 'e_sqlite3'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' Or '%(Filename)' == 'e_sqlite3' Or '%(Filename)' == 'libe_sqlite3'" />
     </ItemGroup>
   </Target>
 

@@ -219,6 +219,16 @@ For a single program file with everything inside (web app, scenarios and SQLite)
 dotnet publish src/VeyraLabs.Api -c Release -p:SingleFile=true -o publish-single
 ```
 
+The same file can be built for Linux (x64), from Windows too. It is not compiled ahead of time, so it is larger (about
+60 MB):
+
+```powershell
+dotnet publish src/VeyraLabs.Api -c Release -r linux-x64 --self-contained -p:SingleFile=true -p:PublishAot=false -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish-single
+```
+
+On Linux, `chmod +x VeyraLabs.Api`, run it and open http://localhost:5180. Under Ubuntu on WSL the pages load, and a
+simulated problem and an investigation start. Lab VMs, lab terminals and containers have not been tried from Linux.
+
 `start.ps1` and `dotnet run` still use the ordinary runtime, but reflection-based JSON is off there too: every type
 the API sends or receives has to be listed in a `JsonSerializerContext`. In the native build, connecting to a lab VM over SSH,
 its read-only checks, starting and shutting it down, lab terminals and problems in containers have been run. Automatic
