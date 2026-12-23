@@ -1,0 +1,53 @@
+{
+  "id": "windows-tasks",
+  "os": "windows",
+  "order": 105,
+  "title": "Scheduled tasks",
+  "skill": "windows-scheduling",
+  "difficulty": 1,
+  "minutes": 8,
+  "summary": "What a task runs, when, and as whom.",
+  "after": [],
+  "parts": [
+    {
+      "title": "Trigger, action and principal",
+      "text": [
+        "A scheduled task has a **trigger** (when), an **action** (what to run) and a **principal** (as which account). `Get-ScheduledTask` shows all three.",
+        "A disabled task never runs, whatever its trigger says."
+      ]
+    },
+    {
+      "title": "Checking that it worked",
+      "text": [
+        "`Start-ScheduledTask` runs a task now. `Get-ScheduledTaskInfo` shows when it last ran and its last result, where 0 means success. Then look for what it should have produced."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "moved",
+      "prompt": "A task's script was moved. What happens to the task?",
+      "answer": "It still runs the old path and fails",
+      "wrong": [
+        "It follows the file",
+        "It is deleted",
+        "It asks for the new path"
+      ],
+      "why": "The action is stored text; nothing updates it."
+    },
+    {
+      "id": "result",
+      "prompt": "You fixed a nightly task. How do you know it works?",
+      "answer": "Run it now and check its output",
+      "wrong": [
+        "Wait until next week",
+        "Check that it is enabled and stop there",
+        "Restart the server"
+      ],
+      "why": "Running it and seeing the result is the proof."
+    }
+  ],
+  "practice": [
+    "win-report-task"
+  ]
+}

@@ -24,7 +24,7 @@ public sealed partial class VmwareLabs
         RequireConfirmation(confirmed);
         using var task = Activity.Begin("Starting the VM.");
         if (await IsRunningAsync(lab.VmxPath, cancel)) return;
-        RequireSafe(lab.VmxPath);
+        RequireSafe(lab.VmxPath, lab.Os);
         await vmrun.RunAsync(cancel, "start", lab.VmxPath, "nogui");
         await WaitForGuestAsync(lab, cancel);
     }

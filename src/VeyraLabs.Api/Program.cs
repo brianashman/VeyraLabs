@@ -188,9 +188,9 @@ api.MapPost("/system/ssh-key", async (CancellationToken cancel) =>
 
 api.MapGet("/labs", (Store store) => store.Labs().ToArray());
 api.MapGet("/labs/progress", (VmwareLabs labs) => labs.Activity.Status);
-api.MapPost("/labs/inspect", async (InspectRequest r, VmwareLabs labs, IVmrun vmrun, CancellationToken cancel) =>
+api.MapPost("/labs/inspect", async (InspectRequest r, VmwareLabs labs, IVmrun vmrun, ExerciseLibrary library, CancellationToken cancel) =>
 {
-    var inspection = VmxInspector.Inspect((r.VmxPath ?? "").Trim().Trim('"'));
+    var inspection = VmxInspector.Inspect((r.VmxPath ?? "").Trim().Trim('"'), library.Os);
     var snapshots = vmrun.Available && inspection.Findings.All(f => f.Id != "file") ? await labs.ListSnapshotsAsync(inspection.VmxPath, cancel) : [];
     return new InspectResponse(inspection.DisplayName, inspection.Safe, inspection.Findings, snapshots);
 });
@@ -202,7 +202,7 @@ api.MapPost("/labs/detect-ip", async (InspectRequest r, IVmrun vmrun, Cancellati
     var output = (await vmrun.RunAsync(cancel, "getGuestIPAddress", inspection.VmxPath)).Trim();
     return System.Net.IPAddress.TryParse(output, out var address)
         ? new GuestAddress(address.ToString())
-        : throw new LabException("VMware could not tell the address. Check the VM is on, or read it from 'ip -4 a' inside the VM.");
+        : throw new LabException("VMware could not tell the address. Check the VM is on, or read it inside the VM.");
 });
 api.MapPost("/labs", (RegisterRequest r, VmwareLabs labs, ExerciseLibrary library, CancellationToken cancel) =>
     labs.RegisterAsync(r.Name, r.VmxPath.Trim().Trim('"'), r.Host.Trim(), r.Port, r.User.Trim(),

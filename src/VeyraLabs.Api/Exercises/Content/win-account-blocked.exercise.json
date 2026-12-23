@@ -1,0 +1,82 @@
+{
+  "id": "win-account-blocked",
+  "os": "windows",
+  "version": 1,
+  "title": "J. Morgan cannot sign in",
+  "category": "Accounts",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-accounts"
+  ],
+  "ticket": "{manager} reports that J. Morgan (user jmorgan) is back from leave and cannot sign in, and needs to manage stock again as a member of Inventory Operators. Give the account back what the job needs and no more.",
+  "variables": {
+    "manager": [
+      "Priya",
+      "Marcus",
+      "Elena"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_install_account"
+    },
+    {
+      "op": "win_set_account",
+      "args": {
+        "member": "false",
+        "expired": "true",
+        "enabled": "false"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "enabled",
+      "type": "win_user_enabled",
+      "label": "The account is enabled"
+    },
+    {
+      "id": "expiry",
+      "type": "win_user_not_expired",
+      "label": "The account has not expired"
+    },
+    {
+      "id": "group",
+      "type": "win_user_in_group",
+      "label": "jmorgan is in Inventory Operators"
+    },
+    {
+      "id": "admin",
+      "type": "win_user_not_admin",
+      "label": "jmorgan was not made an administrator",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Read the settings that stop an account signing in",
+    "Change group membership"
+  ],
+  "hints": [
+    "Look at everything about the account, not only the first problem you find.",
+    "Get-LocalUser jmorgan | Format-List * shows whether it is enabled and when it expires.",
+    "Compare the members of Inventory Operators with what the ticket says.",
+    "Enable-LocalUser, Set-LocalUser -AccountNeverExpires and Add-LocalGroupMember each fix one part."
+  ],
+  "rootCause": "The account was disabled, had passed its expiry date and had been taken out of Inventory Operators.",
+  "takeaways": [
+    "Disabled and expired are separate settings, and each stops a sign-in on its own.",
+    "Give a person the group their job needs, not Administrators."
+  ],
+  "cause": "The account was disabled, expired and missing from its group",
+  "solution": [
+    "Enable-LocalUser jmorgan",
+    "Set-LocalUser jmorgan -AccountNeverExpires",
+    "Add-LocalGroupMember -Group 'Inventory Operators' -Member jmorgan"
+  ]
+}

@@ -14,14 +14,14 @@ public class OperatingSystemTests
     {
         var library = new ExerciseLibrary();
         Assert.All(library.All.Concat(library.Projects), e => Assert.Equal("linux", e.Os));
-        Assert.All(LessonLibrary.All, l => Assert.Equal("linux", l.Os));
-        Assert.All(QuestionBank.All, q => Assert.Equal("linux", q.Os));
+        Assert.All(LessonLibrary.All.Where(l => !l.Id.StartsWith("windows-", StringComparison.Ordinal) || l.Id == "windows-signins"), l => Assert.Equal("linux", l.Os));
+        Assert.All(QuestionBank.All.Where(q => !q.Id.StartsWith("bank.win-", StringComparison.Ordinal)), q => Assert.Equal("linux", q.Os));
     }
 
     [Fact]
     public void A_system_with_nothing_to_show_leaves_the_lists_as_they_are()
     {
-        var library = new ExerciseLibrary { Chosen = () => "windows" };
+        var library = new ExerciseLibrary { Chosen = () => "solaris" };
         Assert.Equal("linux", library.Os);
         Assert.NotEmpty(library.All);
     }

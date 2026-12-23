@@ -10,12 +10,14 @@ import SectionTabs from '../components/SectionTabs'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
 import { difficultyName, post, request, skillName, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
-import { simulationOf } from '../lib/systems'
+import { simulationOf, systemName } from '../lib/systems'
 
 export default function ProblemsPage() {
-  const simulation = simulationOf(usePrefs().prefs.system)
+  const system = usePrefs().prefs.system
+  const simulation = simulationOf(system)
   const { data, error, reload } = useApi<Exercise[]>('/api/exercises')
-  const { data: labs } = useApi<Lab[]>('/api/labs')
+  const { data: allLabs } = useApi<Lab[]>('/api/labs')
+  const labs = allLabs?.filter((l) => l.os === system)
   const removed = useApi<{ id: string; title: string }[]>('/api/exercises/removed')
   const [level, setLevel] = useState(0)
   const [minutes, setMinutes] = useState(0)
@@ -23,7 +25,7 @@ export default function ProblemsPage() {
   // Ids from a search, best first. Undefined while nothing has been searched for.
   const [found, setFound] = useState<string[]>()
   const [chosen, setChosen] = useState<Exercise>()
-  const [labId, setLabId] = useState('')
+  const [picked, setLabId] = useState('')
   const [approved, setApproved] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
@@ -45,6 +47,8 @@ export default function ProblemsPage() {
     setFailure('')
     setSearch({}, { replace: true })
   }, [data, wanted, setSearch])
+  // Without a simulator there is always a VM to work on, so the first one is chosen.
+  const labId = picked || (simulation ? '' : labs?.[0]?.id ?? '')
   // Whether the chosen VM gives each problem its own container. Unknown (undefined) while it is being asked.
   const [boxes, setBoxes] = useState<{ labId: string; on: boolean }>()
   useEffect(() => {
@@ -203,10 +207,16 @@ export default function ProblemsPage() {
           <label className="block font-semibold">
             Environment
             <select className="mt-1 font-normal" value={labId} onChange={(e) => { setLabId(e.target.value); setApproved(false) }} disabled={busy}>
-              <option value="">Simulated server (no VM needed)</option>
+              {simulation ? <option value="">Simulated server (no VM needed)</option> : !labs?.length && <option value="">No {systemName(system)} VM registered yet</option>}
               {labs?.map((l) => <option key={l.id} value={l.id}>Real VM: {l.name} ({l.host})</option>)}
             </select>
           </label>
+          {!lab && !simulation && (
+            <p className="note text-sm [--note:var(--warn)]">
+              {systemName(system)} problems need your own {systemName(system)} VM: the built-in simulator only imitates Linux.{' '}
+              <Link to="/settings" className="link">Set one up in Settings</Link>.
+            </p>
+          )}
           {!lab && simulation && (
             <p className="text-sm text-muted">
               A built-in simulation of {simulation} with a limited command set. To practice on a real machine,{' '}
@@ -230,7 +240,7 @@ export default function ProblemsPage() {
             </label>
           )}
           <Alert>{failure}</Alert>
-          <Button size="lg" className="w-full" onClick={start} disabled={busy || (!!lab && !boxed && !approved)}>
+          <Button size="lg" className="w-full" onClick={start} disabled={busy || (!lab && !simulation) || (!!lab && !boxed && !approved)}>
             {busy ? <><Loader2 size={18} className="animate-spin" /> Preparing the environment…</> : 'Start exercise'}
           </Button>
         </div>

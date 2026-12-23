@@ -1,0 +1,53 @@
+{
+  "id": "windows-accounts",
+  "os": "windows",
+  "order": 104,
+  "title": "Local accounts and groups",
+  "skill": "windows-accounts",
+  "difficulty": 1,
+  "minutes": 8,
+  "summary": "What stops an account signing in, and how access comes from groups.",
+  "after": [],
+  "parts": [
+    {
+      "title": "Reasons a sign-in fails",
+      "text": [
+        "A local account can be **disabled**, or past its **expiry** date. It can also be locked after too many wrong passwords, or have the wrong password. These are separate, and more than one can be true at once.",
+        "`Get-LocalUser name | Format-List *` shows the account's settings."
+      ]
+    },
+    {
+      "title": "Access through groups",
+      "text": [
+        "Rights are usually given to **groups**, and people join the groups their job needs. `Get-LocalGroupMember` lists a group and `Add-LocalGroupMember` adds to it."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "expired",
+      "prompt": "An account is enabled but past its expiry date. Can it sign in?",
+      "answer": "No",
+      "wrong": [
+        "Yes",
+        "Only the first time",
+        "Only if it is in a group"
+      ],
+      "why": "Expiry stops sign-in even while the account is enabled."
+    },
+    {
+      "id": "least",
+      "prompt": "Someone needs to manage stock, which a group grants. What do you do?",
+      "answer": "Add them to that group",
+      "wrong": [
+        "Add them to Administrators",
+        "Share your password",
+        "Create a second Administrator"
+      ],
+      "why": "Group membership gives what the job needs and no more."
+    }
+  ],
+  "practice": [
+    "win-account-blocked"
+  ]
+}

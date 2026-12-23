@@ -1,0 +1,96 @@
+{
+  "id": "win-firewall-blocked",
+  "os": "windows",
+  "version": 1,
+  "title": "Other computers cannot reach the inventory API",
+  "category": "Networking",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-firewall",
+    "networking"
+  ],
+  "ticket": "The inventory API answers on the server itself, but other computers cannot connect to TCP port {port}. Make it reachable again and leave the rest of the server's protection as it was.",
+  "variables": {
+    "port": [
+      "8081",
+      "8095",
+      "8123",
+      "9100"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_install_service",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "op": "win_set_firewall",
+      "args": {
+        "port": "{port}"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "open",
+      "type": "win_port_open",
+      "label": "The firewall lets TCP {port} in",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "running",
+      "type": "win_service_running",
+      "label": "The service is still running",
+      "collateral": true
+    },
+    {
+      "id": "firewall",
+      "type": "win_firewall_on",
+      "label": "Windows Firewall is still on and blocking by default",
+      "collateral": true
+    },
+    {
+      "id": "narrow",
+      "type": "win_no_open_rule",
+      "label": "No rule was added that lets in every port",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "win_config_private",
+      "label": "The settings file with the API token is still closed to ordinary users",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Find the firewall rules that concern a port",
+    "Know that a block rule wins over an allow rule"
+  ],
+  "hints": [
+    "The service is fine. Look at what stands between it and the network.",
+    "Get-NetFirewallPortFilter | Where-Object LocalPort -eq {port} | Get-NetFirewallRule lists the rules for that port.",
+    "There is more than one rule, and a block rule wins over an allow rule.",
+    "Remove the rule \"Legacy port cleanup\" and enable \"Veyra Inventory (TCP {port})\"."
+  ],
+  "rootCause": "A rule called \"Legacy port cleanup\" blocked inbound TCP {port}, and the rule that allowed it had been disabled.",
+  "takeaways": [
+    "An explicit block rule wins over an allow rule.",
+    "Turning the firewall off also works, and removes all the other protection with it.",
+    "Traffic from a server to itself does not show whether the firewall lets others in."
+  ],
+  "cause": "A firewall rule blocked the port and the rule allowing it was disabled",
+  "solution": [
+    "Remove-NetFirewallRule -DisplayName 'Legacy port cleanup'",
+    "Enable-NetFirewallRule -DisplayName 'Veyra Inventory (TCP {port})'"
+  ]
+}

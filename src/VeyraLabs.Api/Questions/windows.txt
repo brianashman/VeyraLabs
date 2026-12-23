@@ -1,0 +1,54 @@
+; Windows Server questions. Same format as bank.txt.
+# windows-services
+= win-start-type 1
+? Which start type starts a Windows service when the server boots?
++ Automatic
+- Manual
+- Disabled
+- Running
+h Running describes now, not boot.
+e Automatic services are started at boot. Manual ones wait to be asked and Disabled ones cannot start.
+= win-virtual-account 2
+? Why run a service as NT SERVICE\name instead of LocalSystem?
++ It has its own identity with very little access
+- It starts faster
+- It cannot be stopped
+- It needs no program file
+h Think about what an attacker gets if the service is taken over.
+e A virtual account belongs to one service and can be granted exactly what that service needs. LocalSystem can do nearly anything.
+# windows-permissions
+= win-icacls-grant 2
+? What does icacls file /grant "Sam:(R)" do?
++ Adds a read entry for Sam and keeps the others
+- Replaces the whole list with Sam
+- Removes Sam's access
+- Makes Sam the owner
+h /grant adds.
+e /grant adds or widens an entry. /grant:r replaces that account's entry, and /setowner changes the owner.
+# windows-firewall
+= win-block-wins 2
+? An inbound allow rule and an inbound block rule both match a connection. What happens?
++ It is blocked
+- It is allowed
+- The rule made first wins
+- Windows asks the user
+h One kind of rule takes precedence.
+e Explicit block rules take precedence over conflicting allow rules.
+# windows-accounts
+= win-disabled-expired 1
+? An account is enabled but its expiry date has passed. What happens at sign-in?
++ It is refused
+- It works as usual
+- The date is extended
+- It works with a warning only
+h Each setting stops a sign-in on its own.
+e An expired account cannot sign in, whether or not it is enabled.
+# windows-scheduling
+= win-task-result 2
+? Which command shows when a scheduled task last ran and with what result?
++ Get-ScheduledTaskInfo
+- Get-Service
+- Get-Process
+- Get-LocalUser
+h It is about information on a scheduled task.
+e Get-ScheduledTaskInfo reports LastRunTime, LastTaskResult and NextRunTime.

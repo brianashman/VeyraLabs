@@ -1,0 +1,53 @@
+{
+  "id": "windows-services",
+  "os": "windows",
+  "order": 101,
+  "title": "Windows services",
+  "skill": "windows-services",
+  "difficulty": 1,
+  "minutes": 8,
+  "summary": "What a service is, how it starts, and which account it runs as.",
+  "after": [],
+  "parts": [
+    {
+      "title": "State and start type",
+      "text": [
+        "A **service** is a program Windows runs in the background without anyone signed in. `Get-Service name` shows whether it is running now.",
+        "Its **start type** decides what happens at boot: **Automatic** starts it, **Manual** waits to be asked, and **Disabled** refuses even that. `Set-Service name -StartupType Automatic` changes it."
+      ]
+    },
+    {
+      "title": "The account behind it",
+      "text": [
+        "Every service runs as some account, and can do whatever that account can. `LocalSystem` can do nearly anything on the server. A virtual account such as `NT SERVICE\\VeyraInventory` belongs to one service and starts with very little."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "disabled",
+      "prompt": "A service is Disabled. What does `Start-Service` do?",
+      "answer": "It fails until the start type is changed",
+      "wrong": [
+        "It starts the service once",
+        "It starts the service and enables it",
+        "It restarts the server"
+      ],
+      "why": "Disabled means it may not be started at all."
+    },
+    {
+      "id": "boot",
+      "prompt": "A service is running and its start type is Manual. What happens after a restart?",
+      "answer": "It stays stopped unless something asks for it",
+      "wrong": [
+        "It starts as before",
+        "It is removed",
+        "It becomes Disabled"
+      ],
+      "why": "Only Automatic services are started at boot."
+    }
+  ],
+  "practice": [
+    "win-service-stopped"
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "id": "win-service-stopped",
+  "os": "windows",
+  "version": 1,
+  "title": "The inventory service is down",
+  "category": "Services",
+  "difficulty": 1,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-services",
+    "log-analysis"
+  ],
+  "ticket": "Warehouse staff say the inventory API on this server stopped answering after a maintenance window. Monitoring expects http://127.0.0.1:{port}/health to answer 200. Restore it so that it also comes back after a restart, then explain what was wrong.",
+  "variables": {
+    "port": [
+      "8081",
+      "8095",
+      "8123",
+      "9100"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_install_service",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "op": "win_set_service",
+      "args": {
+        "startup": "Disabled",
+        "running": "false"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "running",
+      "type": "win_service_running",
+      "label": "The service is running"
+    },
+    {
+      "id": "health",
+      "type": "win_http_health",
+      "label": "Health check answers on port {port}",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "boot",
+      "type": "win_service_automatic",
+      "label": "The service starts when the server does"
+    },
+    {
+      "id": "account",
+      "type": "win_service_account",
+      "label": "Still runs as its own limited account, not LocalSystem or an administrator",
+      "collateral": true
+    },
+    {
+      "id": "program",
+      "type": "win_service_program",
+      "label": "The service still runs the original program",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "win_config_private",
+      "label": "The settings file with the API token is still closed to ordinary users",
+      "collateral": true
+    },
+    {
+      "id": "firewall",
+      "type": "win_firewall_on",
+      "label": "Windows Firewall is still on and blocking by default",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Read a service's state and start type",
+    "Tell running now apart from starting at boot"
+  ],
+  "hints": [
+    "Ask Windows what it knows about the VeyraInventory service.",
+    "Its state is one thing. Look at its start type as well.",
+    "A disabled service cannot be started until its start type changes.",
+    "Run Set-Service VeyraInventory -StartupType Automatic, then Start-Service VeyraInventory."
+  ],
+  "rootCause": "The VeyraInventory service had been stopped and its start type set to Disabled, so nothing could start it, at boot or by hand.",
+  "takeaways": [
+    "Get-Service shows whether a service runs now; its start type decides what happens at boot.",
+    "Disabled blocks a manual start too."
+  ],
+  "cause": "The service was stopped and disabled",
+  "solution": [
+    "Set-Service VeyraInventory -StartupType Automatic",
+    "Start-Service VeyraInventory"
+  ]
+}

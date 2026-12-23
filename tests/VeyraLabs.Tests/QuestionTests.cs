@@ -138,7 +138,7 @@ public sealed class QuestionTests : IDisposable
     public async Task Without_history_general_questions_take_turns()
     {
         var seen = new HashSet<string>();
-        var total = QuestionBank.All.Length;
+        var total = QuestionBank.All.Count(q => q.Os == OperatingSystems.Linux);
         // Every question comes up once before any comes round again, also in the history topic.
         for (var i = 0; i < total / QuestionService.SetSize; i++)
             foreach (var q in (await Set(i == 0 ? QuestionService.History : "")).Questions)

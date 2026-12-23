@@ -9,8 +9,10 @@ import AiSettingsCard from '../components/AiSettingsCard'
 import ModelMemory from '../components/ModelMemory'
 import AutoVmSection from '../components/AutoVmSection'
 import { SettingsTabs } from '../components/settings'
+import { usePrefs } from '../lib/prefs'
 
 export default function SettingsPage() {
+  const windows = usePrefs().prefs.system === 'windows'
   const system = useApi<SystemStatus>('/api/system')
   const labs = useApi<Lab[]>('/api/labs')
   const [form, setForm] = useState({ vmxPath: '', name: '', host: '', port: 22, user: 'veyralab' })
@@ -48,8 +50,11 @@ export default function SettingsPage() {
       labs.reload()
     })
   }
-  const download = 'curl -fsSLO https://raw.githubusercontent.com/vylera/veyra-labs/main/deploy/lab-vm-setup.sh'
-  const command = `sudo bash lab-vm-setup.sh "${status.publicKey}"`
+  const script = windows ? 'lab-vm-setup.ps1' : 'lab-vm-setup.sh'
+  const download = `curl${windows ? '.exe' : ''} -fsSLO https://raw.githubusercontent.com/vylera/veyra-labs/main/deploy/${script}`
+  const command = windows
+    ? `powershell -ExecutionPolicy Bypass -File ${script} "${status.publicKey}"`
+    : `sudo bash ${script} "${status.publicKey}"`
 
   return (
     <Page title="Settings" subtitle="AI model and lab machines." actions={<SettingsTabs />}>
@@ -59,10 +64,10 @@ export default function SettingsPage() {
 
         <Section id="labs" title="Real lab VMs" aside={labs.data && `${labs.data.length} registered`}>
           <p className="max-w-[68ch]">
-            VMware Workstation with a Linux guest (any distribution that uses systemd) on a <b>Host-only</b><Hint about="Host-only">A VMware network that only this computer and the VM share. The VM cannot reach the internet or your home network.</Hint> network adapter. Use a VM you can afford to reset.
+            VMware Workstation with a {windows ? 'Windows Server guest' : 'Linux guest (any distribution that uses systemd)'} on a <b>Host-only</b><Hint about="Host-only">A VMware network that only this computer and the VM share. The VM cannot reach the internet or your home network.</Hint> network adapter. Use a VM you can afford to reset.
           </p>
           <ul className="note mt-3 list-disc space-y-1 pl-8 text-sm [--note:var(--warn)]" aria-label="Security notes">
-            <li>Use a disposable VM with no personal files or reused passwords. Its lab user can run anything as root without a password.</li>
+            <li>Use a disposable VM with no personal files or reused passwords. Its lab user is {windows ? 'an administrator' : 'able to run anything as root without a password'}.</li>
             <li>Prefer <b>NAT</b><Hint about="NAT">A VMware network that lets the VM reach the internet through this computer, without being visible on your home network.</Hint> while installing, and switch to <b>Host-only</b> before exercises. Avoid Bridged: it puts a deliberately broken machine on your home network.</li>
             <li>Host-only is not total isolation: the VM can still reach services on this computer that listen on that network.</li>
             <li>The lab SSH key has no passphrase. Use it for lab VMs only.</li>
@@ -117,10 +122,17 @@ export default function SettingsPage() {
             </li>
             <li>
               <h3 className="font-serif text-lg font-semibold">2. Prepare the guest</h3>
-              <p className="text-muted">
-                Keep the adapter on NAT for now, with OpenSSH server installed. From Windows, run <code>ssh yourname@VM-IP</code>{' '}
-                (<code>ip -4 a</code> in the VM shows the address) so you can paste these two commands:
-              </p>
+              {windows ? (
+                <p className="text-muted">
+                  Install your own copy of Windows Server (Microsoft offers a free 180-day evaluation; Server Core is enough).
+                  Keep the adapter on NAT for now, sign in as Administrator, and run these two commands in PowerShell inside the VM:
+                </p>
+              ) : (
+                <p className="text-muted">
+                  Keep the adapter on NAT for now, with OpenSSH server installed. From Windows, run <code>ssh yourname@VM-IP</code>{' '}
+                  (<code>ip -4 a</code> in the VM shows the address) so you can paste these two commands:
+                </p>
+              )}
               {status.keyExists
                 ? [download, command].map((line) => (
                   <div key={line} className="mt-2 flex items-start gap-2 border border-line bg-sunk p-3">
@@ -169,7 +181,7 @@ export default function SettingsPage() {
                   </ul>
                 )}
                 <label>Name<input required placeholder="practice-server" className="mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-                <label>IP address (run <code>ip -4 a</code> in the VM)
+                <label>IP address (run <code>{windows ? 'ipconfig' : 'ip -4 a'}</code> in the VM)
                   <span className="mt-1 flex gap-2">
                     <input required placeholder="192.168.56.128" value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} />
                     <Button type="button" variant="secondary" disabled={!form.vmxPath || !!busy}
@@ -193,7 +205,7 @@ export default function SettingsPage() {
           )}
         </Section>
 
-        <AutoVmSection onCreated={labs.reload} />
+        {!windows && <AutoVmSection onCreated={labs.reload} />}
 
       <Modal open={!!snapshotFor} onClose={() => setSnapshotFor(undefined)} title={`Snapshot ${snapshotFor?.name}?`}
         description={`Veyra Labs will shut the VM down, save it as "${status.snapshotName}", and start it again. This takes a minute or two. Restores return to exactly this point.`}>

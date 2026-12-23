@@ -31,7 +31,7 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         if (name.Trim().Length is 0 or > 60) throw new LabException("Give the lab a name of up to 60 characters.");
         if (!guest.ValidUser(user)) throw new LabException($"That is not a valid {OperatingSystems.Get(os).Name} user name.");
         if (port is < 1 or > 65535) throw new LabException("Port must be between 1 and 65535.");
-        var inspection = RequireSafe(vmxPath);
+        var inspection = RequireSafe(vmxPath, os);
         var address = RequireHostOnly(host);
         if (store.Labs().Any(l => l.VmxPath.Equals(vmxPath, StringComparison.OrdinalIgnoreCase)))
             throw new LabException("This VM is already registered. To register it again, Forget it first.", 409);
@@ -47,7 +47,7 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
     /// <summary>Re-checks isolation and identity, then returns a connection to exactly the registered VM.</summary>
     public async Task<ISshConnection> ConnectVerifiedAsync(LabRecord lab, CancellationToken cancel)
     {
-        var inspection = RequireSafe(lab.VmxPath);
+        var inspection = RequireSafe(lab.VmxPath, lab.Os);
         if (inspection.BiosUuid != lab.BiosUuid) throw new LabException("The .vmx file now describes a different virtual machine. Register it again.");
         var connection = await ssh.ConnectAsync(new SshTarget(RequireHostOnly(lab.Host), lab.Port, lab.User, lab.KeyPath, lab.Fingerprint), cancel);
         try
@@ -159,7 +159,7 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         Activity.Step("Reverting the VM to its snapshot.");
         await vmrun.RunAsync(cancel, "revertToSnapshot", lab.VmxPath, name);
         // The snapshot carries its own VM settings; check them before powering on.
-        RequireSafe(lab.VmxPath);
+        RequireSafe(lab.VmxPath, lab.Os);
         Activity.Step("Starting the VM.");
         await vmrun.RunAsync(cancel, "start", lab.VmxPath, "nogui");
         await WaitForGuestAsync(lab, cancel);
@@ -220,9 +220,9 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         await RevertAsync(lab, newer ? ContainerSnapshot : Snapshot, cancel);
     }
 
-    private static VmInspection RequireSafe(string vmxPath)
+    private static VmInspection RequireSafe(string vmxPath, string os)
     {
-        var inspection = VmxInspector.Inspect(vmxPath);
+        var inspection = VmxInspector.Inspect(vmxPath, os);
         var failed = inspection.Findings.Where(f => !f.Passed).Select(f => $"{f.Label}: {f.Detail}").ToArray();
         return failed.Length == 0 ? inspection : throw new LabException("Unsafe VM configuration. " + string.Join(" ", failed));
     }

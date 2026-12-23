@@ -1,0 +1,54 @@
+{
+  "id": "windows-permissions",
+  "os": "windows",
+  "order": 102,
+  "title": "NTFS permissions",
+  "skill": "windows-permissions",
+  "difficulty": 1,
+  "minutes": 8,
+  "summary": "Who may do what with a file, and how to grant just enough.",
+  "after": [],
+  "parts": [
+    {
+      "title": "Access lists",
+      "text": [
+        "Each file and folder has a list of entries naming an account or group and what it may do. `icacls path` shows them: **F** is full control, **M** modify, **RX** read and run, **R** read.",
+        "Entries can be **inherited** from the folder above, or set on the file itself."
+      ]
+    },
+    {
+      "title": "Just enough",
+      "text": [
+        "`icacls path /grant \"account:(R)\"` adds one entry and leaves the others. Grant the account that needs it, not `Users` or `Everyone`: those open the file to every person who signs in.",
+        "When a service fails, its own messages in the event log usually name the file it could not read."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "grant",
+      "prompt": "A service account needs to read one settings file. What is the best fix?",
+      "answer": "Grant that account read on the file",
+      "wrong": [
+        "Grant Everyone full control",
+        "Run the service as LocalSystem",
+        "Move the file to the desktop"
+      ],
+      "why": "It gives the access the job needs and nothing more."
+    },
+    {
+      "id": "icacls",
+      "prompt": "In `icacls` output, what does `(R)` mean?",
+      "answer": "Read",
+      "wrong": [
+        "Remove",
+        "Run as administrator",
+        "Recursive"
+      ],
+      "why": "R is read access; M is modify and F is full control."
+    }
+  ],
+  "practice": [
+    "win-service-access"
+  ]
+}

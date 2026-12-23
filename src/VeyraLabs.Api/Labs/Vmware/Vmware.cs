@@ -18,18 +18,23 @@ public static class VmxInspector
     private static readonly string[] LinuxGuests =
         ["ubuntu", "debian", "fedora", "rhel", "centos", "rocky", "alma", "opensuse", "suse", "sles", "vmware-photon", "asianux", "mandriva"];
 
-    private static bool IsLinux(string guest) => guest.Contains("linux", StringComparison.OrdinalIgnoreCase)
+    public static bool IsLinux(string guest) => guest.Contains("linux", StringComparison.OrdinalIgnoreCase)
         || LinuxGuests.Any(name => guest.StartsWith(name, StringComparison.OrdinalIgnoreCase));
 
-    public static VmInspection Inspect(string vmxPath)
+    // VMware calls Server editions "windows2019srv-64", "windows2022srvNext-64" and the like.
+    public static bool IsWindowsServer(string guest) => guest.StartsWith("win", StringComparison.OrdinalIgnoreCase)
+        && guest.Contains("srv", StringComparison.OrdinalIgnoreCase);
+
+    public static VmInspection Inspect(string vmxPath, string os = OperatingSystems.Linux)
     {
         if (!vmxPath.EndsWith(".vmx", StringComparison.OrdinalIgnoreCase) || !Path.IsPathFullyQualified(vmxPath) || !File.Exists(vmxPath))
             return new VmInspection(vmxPath, "", "", [], "", [new("file", "VM configuration file", false, "Give the full path to an existing .vmx file.")]);
-        return Parse(vmxPath, File.ReadAllLines(vmxPath));
+        return Parse(vmxPath, File.ReadAllLines(vmxPath), os);
     }
 
-    public static VmInspection Parse(string vmxPath, IEnumerable<string> lines)
+    public static VmInspection Parse(string vmxPath, IEnumerable<string> lines, string os = OperatingSystems.Linux)
     {
+        var system = OperatingSystems.Get(os);
         var settings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var line in lines)
         {
@@ -54,7 +59,7 @@ public static class VmxInspector
 
         return new VmInspection(vmxPath, Get("displayName"), Get("guestOS"), macs, Get("uuid.bios"),
         [
-            new("guest", "Linux guest", IsLinux(Get("guestOS")), $"guestOS is '{Get("guestOS")}'."),
+            new("guest", $"{system.Name} guest", system.IsGuest(Get("guestOS")), $"guestOS is '{Get("guestOS")}'."),
             new("network", "Host-only networking", adapters.Length > 0 && exposed.Length == 0,
                 adapters.Length == 0 ? "No network adapter." : exposed.Length == 0 ? "Every adapter is host-only." : string.Join("; ", exposed) + ". Set it to Host-only in VM settings."),
             new("mac", "Network adapter identity", macs.Length > 0, macs.Length > 0 ? string.Join(", ", macs) : "No MAC address yet. Power the VM on once."),

@@ -1,0 +1,54 @@
+{
+  "id": "windows-firewall",
+  "os": "windows",
+  "order": 103,
+  "title": "Windows Firewall",
+  "skill": "windows-firewall",
+  "difficulty": 1,
+  "minutes": 8,
+  "summary": "How inbound rules decide what reaches a server.",
+  "after": [],
+  "parts": [
+    {
+      "title": "Closed unless allowed",
+      "text": [
+        "By default Windows Firewall blocks inbound connections that no rule allows. An **allow rule** opens a port or a program.",
+        "A **block rule** wins over an allow rule for the same traffic, so one forgotten block can undo a correct allow."
+      ]
+    },
+    {
+      "title": "Finding and testing",
+      "text": [
+        "`Get-NetFirewallRule` lists rules, and `Get-NetFirewallPortFilter` shows which ports each one covers. Each rule also names the network **profiles** it applies to: Domain, Private and Public.",
+        "A request from the server to itself does not show what other computers can reach."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "wins",
+      "prompt": "A port has one enabled allow rule and one enabled block rule. What happens?",
+      "answer": "It is blocked",
+      "wrong": [
+        "It is allowed",
+        "The newer rule wins",
+        "The firewall turns off"
+      ],
+      "why": "Block rules take precedence over allow rules."
+    },
+    {
+      "id": "fix",
+      "prompt": "One application port is blocked. What is the best fix?",
+      "answer": "Fix the rules for that port and leave the firewall on",
+      "wrong": [
+        "Turn the firewall off",
+        "Allow every port",
+        "Restart the server"
+      ],
+      "why": "Change only what concerns that port."
+    }
+  ],
+  "practice": [
+    "win-firewall-blocked"
+  ]
+}

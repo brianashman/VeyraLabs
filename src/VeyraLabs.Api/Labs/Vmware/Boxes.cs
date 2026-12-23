@@ -75,7 +75,7 @@ public sealed partial class VmwareLabs
     public async Task StartIfOffAsync(LabRecord lab, CancellationToken cancel)
     {
         if (await IsRunningAsync(lab.VmxPath, cancel)) return;
-        RequireSafe(lab.VmxPath);
+        RequireSafe(lab.VmxPath, lab.Os);
         using var task = Activity.Begin("Starting the VM.");
         await vmrun.RunAsync(cancel, "start", lab.VmxPath, "nogui");
         await WaitForGuestAsync(lab, cancel);

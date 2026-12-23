@@ -1,0 +1,108 @@
+{
+  "id": "win-service-access",
+  "os": "windows",
+  "version": 1,
+  "title": "The inventory service will not start",
+  "category": "Permissions",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-permissions",
+    "windows-services",
+    "log-analysis"
+  ],
+  "ticket": "The inventory API has not answered on port {port} since someone tidied up file permissions. Starting the service fails. Get it working again without giving anything more access than it needs.",
+  "variables": {
+    "port": [
+      "8081",
+      "8095",
+      "8123",
+      "9100"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_install_service",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "op": "win_set_config_access",
+      "args": {
+        "serviceRead": "false"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "running",
+      "type": "win_service_running",
+      "label": "The service is running"
+    },
+    {
+      "id": "health",
+      "type": "win_http_health",
+      "label": "Health check answers on port {port}",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "boot",
+      "type": "win_service_automatic",
+      "label": "Still starts when the server does",
+      "collateral": true
+    },
+    {
+      "id": "account",
+      "type": "win_service_account",
+      "label": "Still runs as its own limited account, not LocalSystem or an administrator",
+      "collateral": true
+    },
+    {
+      "id": "program",
+      "type": "win_service_program",
+      "label": "The service still runs the original program",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "win_config_private",
+      "label": "The settings file with the API token is still closed to ordinary users",
+      "collateral": true
+    },
+    {
+      "id": "firewall",
+      "type": "win_firewall_on",
+      "label": "Windows Firewall is still on and blocking by default",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Find why a service failed in the event log",
+    "Read and change an NTFS access list",
+    "Grant one account only the access it needs"
+  ],
+  "hints": [
+    "The service writes to the Application event log when it cannot start.",
+    "Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='VeyraInventory'} -MaxEvents 5 shows what it said.",
+    "Find which account the service runs as, then compare it with the file's access list: icacls C:\\ProgramData\\VeyraLab\\inventory.conf",
+    "Grant NT SERVICE\\VeyraInventory read on that file, then start the service."
+  ],
+  "rootCause": "The settings file no longer had an entry for NT SERVICE\\VeyraInventory, the account the service runs as, so the service could not read its settings and failed to start.",
+  "takeaways": [
+    "A service's own virtual account, NT SERVICE\\name, can be granted access to exactly what it needs.",
+    "Granting Users or running as LocalSystem also starts it, and gives away far more than the job needs."
+  ],
+  "cause": "The service account had no permission to read its settings file",
+  "solution": [
+    "icacls C:\\ProgramData\\VeyraLab\\inventory.conf /grant 'NT SERVICE\\VeyraInventory:(R)'",
+    "Start-Service VeyraInventory"
+  ]
+}

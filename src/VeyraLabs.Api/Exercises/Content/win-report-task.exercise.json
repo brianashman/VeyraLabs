@@ -1,0 +1,83 @@
+{
+  "id": "win-report-task",
+  "os": "windows",
+  "version": 1,
+  "title": "The daily stock report stopped arriving",
+  "category": "Scheduled tasks",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-scheduling",
+    "log-analysis"
+  ],
+  "ticket": "{manager} has had no stock report since the scripts on this server were reorganised. It should appear at C:\\VeyraLab\\reports\\daily.txt, written by the scheduled task \"Veyra Daily Report\". Get today's report written and make sure it keeps arriving.",
+  "variables": {
+    "manager": [
+      "Priya",
+      "Marcus",
+      "Elena"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_install_report_task"
+    },
+    {
+      "op": "win_set_report_task",
+      "args": {
+        "enabled": "false",
+        "scriptMoved": "true"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "enabled",
+      "type": "win_task_enabled",
+      "label": "The task is enabled"
+    },
+    {
+      "id": "written",
+      "type": "win_report_written",
+      "label": "A new report has been written"
+    },
+    {
+      "id": "daily",
+      "type": "win_task_daily",
+      "label": "Still runs every day",
+      "collateral": true
+    },
+    {
+      "id": "account",
+      "type": "win_task_account",
+      "label": "Still runs as LOCAL SERVICE, not SYSTEM or an administrator",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Read what a scheduled task runs and as whom",
+    "Test a fix by running the task"
+  ],
+  "hints": [
+    "Ask Task Scheduler about the task: is it able to run at all?",
+    "Look at the task's action: (Get-ScheduledTask 'Veyra Daily Report').Actions",
+    "Does the file it runs exist where the task says? Look in C:\\VeyraLab.",
+    "Point the action at C:\\VeyraLab\\scripts\\report.ps1, enable the task and run it once."
+  ],
+  "rootCause": "The task was disabled, and it still pointed at the old location of its script.",
+  "takeaways": [
+    "A scheduled task keeps the path it was given; moving a script breaks it silently.",
+    "Run the task after fixing it, instead of waiting for tonight."
+  ],
+  "cause": "The scheduled task was disabled and pointed at a script that had moved",
+  "solution": [
+    "Set-ScheduledTask -TaskName 'Veyra Daily Report' -Action (New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -File C:\\VeyraLab\\scripts\\report.ps1')",
+    "Enable-ScheduledTask -TaskName 'Veyra Daily Report'",
+    "Start-ScheduledTask -TaskName 'Veyra Daily Report'; Start-Sleep 5"
+  ]
+}

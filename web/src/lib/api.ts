@@ -28,7 +28,7 @@ export type Dashboard = {
   overall: number
   next: { exerciseId: string; title: string; reason: string } | null
 }
-export type Lab = { id: string; name: string; vmxPath: string; host: string; port: number; user: string; fingerprint: string }
+export type Lab = { id: string; name: string; vmxPath: string; host: string; port: number; user: string; fingerprint: string; os: string }
 export type LabState = { id: string; name: string; running: boolean; baseline: boolean; problem: string }
 export type SystemStatus = { vmrunFound: boolean; keyExists: boolean; keyPath: string; publicKey: string; dataDirectory: string; snapshotName: string }
 export type Inspection = { displayName: string; safe: boolean; findings: { id: string; label: string; passed: boolean; detail: string }[]; snapshots: string[] }

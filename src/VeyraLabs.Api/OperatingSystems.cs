@@ -15,15 +15,19 @@ public sealed record OperatingSystemSupport(string Id, string Name, ILabCatalog 
     public bool Authoring { get; init; }
     /// <summary>Its commands inside a lab VM. Without them its problems cannot run on a real VM.</summary>
     public IGuest? Guest { get; init; }
+    /// <summary>Whether a VMware guestOS value names this system.</summary>
+    public Func<string, bool> IsGuest { get; init; } = _ => false;
 }
 
 public static class OperatingSystems
 {
     /// <summary>What content is for when it does not say, and what the app shows until another is chosen.</summary>
     public const string Linux = "linux";
+    public const string Windows = "windows";
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, OperatingSystemSupport> All = new(
-        [KeyValuePair.Create(Linux, new OperatingSystemSupport(Linux, "Linux", LinuxCatalog.Instance) { Simulated = true, Authoring = true, Guest = LinuxGuest.Instance })]);
+        [KeyValuePair.Create(Linux, new OperatingSystemSupport(Linux, "Linux", LinuxCatalog.Instance) { Simulated = true, Authoring = true, Guest = LinuxGuest.Instance, IsGuest = VmxInspector.IsLinux }),
+         KeyValuePair.Create(Windows, new OperatingSystemSupport(Windows, "Windows Server", WindowsCatalog.Instance) { Guest = WindowsGuest.Instance, IsGuest = VmxInspector.IsWindowsServer })]);
 
     /// <summary>Every supported system, Linux first.</summary>
     public static IEnumerable<string> Ids => All.Keys.OrderBy(id => id != Linux).ThenBy(id => id);

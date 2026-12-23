@@ -12,6 +12,9 @@ public static class Families
         OperationCatalog.InstallService => ["systemd", "log-analysis", "networking", "linux-permissions"],
         OperationCatalog.InstallShare => ["users-groups", "linux-permissions"],
         OperationCatalog.InstallBackup => ["scheduling", "systemd", "log-analysis"],
+        WindowsCatalog.InstallService => ["windows-services", "log-analysis", "networking", "windows-permissions"],
+        WindowsCatalog.InstallAccount => ["windows-accounts"],
+        WindowsCatalog.InstallTask => ["windows-scheduling", "windows-permissions"],
         _ => [],
     };
 
@@ -27,6 +30,9 @@ public static class Families
         OperationCatalog.InstallRunaway => ["ps", "systemctl", "journalctl"],
         OperationCatalog.InstallReport => ["systemctl", "journalctl", "cat", "ls", "stat", "chown", "chmod"],
         OperationCatalog.InstallLabUser => ["id", "getent", "passwd", "chage", "usermod", "gpasswd"],
+        WindowsCatalog.InstallService => ["Get-Service", "Get-WinEvent", "Get-Acl", "icacls", "sc.exe", "Get-NetFirewallRule", "Invoke-WebRequest", "notepad"],
+        WindowsCatalog.InstallAccount => ["Get-LocalUser", "net user", "Get-LocalGroupMember", "Add-LocalGroupMember"],
+        WindowsCatalog.InstallTask => ["Get-ScheduledTask", "Get-ScheduledTaskInfo", "schtasks", "Get-ChildItem", "icacls"],
         _ => [],
     };
 }
