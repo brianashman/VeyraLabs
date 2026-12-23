@@ -19,6 +19,7 @@ public sealed class VeyraAdapter : IInvestigationSource
 
     public GeneratedCase Generate(InvestigationKind kind, int seed, CancellationToken cancel)
     {
+        if (kind.Id == TwoServers.Id) return TwoServers.Generate(seed); // ours: Veyra has no case across two systems
         // People with habits of their own. A case is saved when it is made, so older ones read as they did.
         InvestigationRequest request = new(kind.Id, (ulong)seed, kind.Days, kind.Employees) { NaturalDays = true, SensorPosture = kind.Posture };
         var made = kind.Linux ? LinuxInvestigationLibrary.Generate(kind.Id, (ulong)seed) : InvestigationLibrary.ListScenarios().Any(s => s.Id == kind.Id)

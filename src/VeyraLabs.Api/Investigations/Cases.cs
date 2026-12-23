@@ -54,6 +54,10 @@ public sealed record InvestigationKind(string Id, string Title, string Teaser, i
         new("linux-build-server-failures", "A noisy night on the build server",
             "A late sudo session and a run of failed passwords. Does this need an incident response?",
             1, 20, ["log-analysis", "authentication"], 0, 3),
+        new(TwoServers.Id, "A service nobody installed",
+            "A file server has a new service, and the web server copies backups to it every night. Did anyone get in?",
+            3, 35, ["log-analysis", "authentication", "incident-response"], 0, 3,
+            ["q-attacker-address", "q-compromised-account", "q-new-account"]),
         .. Added(),
     ];
 

@@ -2,6 +2,7 @@
 
 ## 0.4.0 (not released)
 
+- An investigation across two servers: a break-in that starts on a Linux web server and moves to a Windows one.
 - For Windows Server: five more lessons (auditing, full volumes, DNS, IIS and remoting) and a first project, on a real VM.
 - Ask the people behind a ticket: whoever uses the server, and their manager. Their answers are written with the
   problem. With an AI model you can ask in your own words; the model only picks which answer you meant.

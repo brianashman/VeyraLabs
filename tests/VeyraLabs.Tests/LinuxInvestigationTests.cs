@@ -18,6 +18,7 @@ public sealed class LinuxInvestigationTests : IDisposable
     [InlineData("veyra.linux-web-server-morning", true)]
     [InlineData("veyra.linux-file-server-night", true)]
     [InlineData("veyra.linux-build-server-failures", false)]
+    [InlineData("veyra.linux-and-windows-breakin", true)]
     public async Task Right_answers_score_full_and_a_right_board_is_accepted(string id, bool attacked)
     {
         var started = await _http.PostAsJsonAsync("/api/investigations", new { id, seed = 42 });
