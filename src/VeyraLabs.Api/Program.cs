@@ -69,6 +69,8 @@ builder.Services.AddHostedService(p => p.GetRequiredService<IdleShutdown>());
 builder.Services.AddInvestigations(dataDirectory);
 builder.Services.AddSingleton(p => ActivatorUtilities.CreateInstance<DataCleaner>(p, dataDirectory));
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, DataJson.Default));
+builder.Services.AddSingleton(p => new StorageView(dataDirectory, p.GetRequiredService<Store>(), p.GetRequiredService<Provisioner>()));
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, StorageJson.Default));
 
 var app = builder.Build();
 app.Services.GetRequiredService<Studio>().LoadSaved(app.Logger);
@@ -171,6 +173,13 @@ api.MapGet("/labs/status", async (Store store, VmwareLabs labs, CancellationToke
 
 api.MapGet("/data", (DataCleaner data) => data.Summary());
 api.MapPost("/data/clear", (ClearRequest request, DataCleaner data) => data.ClearAsync(request));
+api.MapGet("/storage", (StorageView storage) => storage.Report());
+api.MapPost("/storage/open", (StorageRequest r, StorageView storage) =>
+{
+    storage.Open(r.Id);
+    return Results.NoContent();
+});
+api.MapPost("/storage/remove", (StorageRequest r, StorageView storage) => storage.Remove(r.Id, r.Confirmed));
 api.MapGet("/system", (IVmrun vmrun) => new SystemStatus(vmrun.Available, File.Exists(keyPath), keyPath,
     File.Exists(keyPath + ".pub") ? File.ReadAllText(keyPath + ".pub").Trim() : "", dataDirectory, VmwareLabs.Snapshot));
 

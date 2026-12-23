@@ -28,6 +28,7 @@ const LearnPage = lazy(() => import('./pages/LearnPage'))
 const LessonPage = lazy(() => import('./pages/LessonPage'))
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const StoragePage = lazy(() => import('./pages/StoragePage'))
 const SandboxPage = lazy(() => import('./pages/SandboxPage'))
 const SocPage = lazy(() => import('./pages/SocPage'))
 
@@ -93,6 +94,7 @@ export default function App() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/settings/appearance" element={<AppearancePage />} />
           <Route path="/settings/advanced" element={<AdvancedSettingsPage />} />
+          <Route path="/settings/storage" element={<StoragePage />} />
           {myPages.map(({ path, Page }) => <Route key={path} path={path} element={<Page />} />)}
           <Route path="*" element={<DashboardPage />} />
         </Routes>

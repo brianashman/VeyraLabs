@@ -6,7 +6,8 @@ using VeyraLabs.Api.Labs.Vmware;
 
 namespace VeyraLabs.Api.Labs.Provisioning;
 
-public sealed record AutoVmSettings(bool Enabled = false, string Folder = "", VmLimits? Limits = null);
+/// <summary>In a change, a value left null stays as it was. An empty folder means the default one.</summary>
+public sealed record AutoVmSettings(bool Enabled = false, string? Folder = null, VmLimits? Limits = null, string? ImageFolder = null);
 
 public sealed record CreatedVm(VmPlan Plan, string LabId, string LabName, string Warning);
 
@@ -23,7 +24,7 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
     public IVmHost Host => host;
     private string SettingsPath => Path.Combine(dataDirectory, "auto-vm.json");
 
-    public AutoVmSettings Settings()
+    private AutoVmSettings Saved()
     {
         AutoVmSettings? saved = null;
         try
@@ -32,19 +33,39 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
                 saved = JsonSerializer.Deserialize(File.ReadAllText(SettingsPath), ProvisionJson.Default.AutoVmSettings);
         }
         catch (Exception e) when (e is JsonException or IOException) { }
-        saved ??= new();
-        saved = saved with { Limits = saved.Limits ?? new() };
-        return saved.Folder is { Length: > 0 } ? saved : saved with { Folder = host.DefaultVmFolder };
+        return saved ?? new();
     }
 
+    /// <summary>The settings in effect. Without a choice of the learner's, VMs go where VMware puts its own.</summary>
+    public AutoVmSettings Settings()
+    {
+        var saved = Saved();
+        return saved with
+        {
+            Folder = saved.Folder is { Length: > 0 } folder ? folder : host.DefaultVmFolder,
+            Limits = saved.Limits ?? new(),
+            ImageFolder = saved.ImageFolder ?? "",
+        };
+    }
+
+    // Only changes where new things go: registered VMs keep their full paths, and nothing is moved.
     public AutoVmSettings Save(AutoVmSettings next)
     {
-        // Saving the switch or the folder leaves the limits as they were.
-        next = next with { Folder = (next.Folder ?? "").Trim().Trim('"'), Limits = (next.Limits ?? Settings().Limits!).Validated() };
-        if (next.Folder.Length > 0 && !Path.IsPathFullyQualified(next.Folder)) throw new LabException("Give the full path of a folder.");
+        var saved = Saved();
+        var folder = Full(next.Folder) ?? saved.Folder ?? "";
+        // VMware's own folder is not stored, so a later change in VMware is followed.
+        if (folder.Equals(host.DefaultVmFolder, StringComparison.OrdinalIgnoreCase)) folder = "";
+        next = next with { Folder = folder, ImageFolder = Full(next.ImageFolder) ?? saved.ImageFolder ?? "", Limits = (next.Limits ?? saved.Limits ?? new()).Validated() };
         Directory.CreateDirectory(dataDirectory);
         File.WriteAllText(SettingsPath, JsonSerializer.Serialize(next, ProvisionJson.Default.AutoVmSettings));
         return Settings();
+
+        static string? Full(string? path)
+        {
+            path = path?.Trim().Trim('"');
+            if (path is { Length: > 0 } && (!Path.IsPathFullyQualified(path) || File.Exists(path))) throw new LabException("Give the full path of a folder.");
+            return path;
+        }
     }
 
     /// <summary>Everything except the AI model and the overridable limits that stops a VM being created, or an empty string.</summary>
@@ -55,14 +76,15 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
         if (host.MissingTool is { } tool) return $"VMware's {tool} was not found. It comes with VMware Workstation.";
         if (!File.Exists(keyPath + ".pub")) return "Create the lab SSH key first (step 1 above).";
         if (!image.Ready) return "Download the Ubuntu image first.";
-        return VmPolicy.CannotFit(host.Memory(), host.Disk(Settings().Folder)) ?? "";
+        if (Settings().Folder!.Length == 0) return "VMware has no default VM folder set. Choose one under Settings, Advanced.";
+        return VmPolicy.CannotFit(host.Memory(), host.Disk(Settings().Folder!)) ?? "";
     }
 
     /// <summary>The limits a VM would break right now, which the learner may override. Empty when none.</summary>
     public string LimitWarning()
     {
         var settings = Settings();
-        return VmPolicy.LimitWarning(host.Memory(), host.Disk(settings.Folder), settings.Limits!) ?? "";
+        return VmPolicy.LimitWarning(host.Memory(), host.Disk(settings.Folder!), settings.Limits!) ?? "";
     }
 
     public async Task DownloadImageAsync(CancellationToken cancel)
@@ -83,13 +105,14 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
         using (labs.Activity.Begin("Asking the AI model what this VM needs."))
         {
             var settings = Settings();
-            var (folder, limits) = (settings.Folder, settings.Limits!);
+            var (folder, limits) = (settings.Folder!, settings.Limits!);
             var request = await planner.PlanAsync(description, host.Memory(), host.Disk(folder), host.Processors, limits, cancel);
             // Loading the model takes memory too, so what is free is measured again after it has answered.
             plan = VmPolicy.Apply(request, host.Memory(), host.Disk(folder), host.Processors, limits, overrideLimits);
             (plan, lab) = await BuildAsync(plan, cancel);
         }
 
+        MadeFiles.Add(dataDirectory, lab.VmxPath);
         var warning = "";
         try { await labs.CreateSnapshotAsync(lab, confirmed: true, cancel); }
         catch (LabException e) { warning = $"The VM is ready but its baseline snapshot failed. Create it from the list of labs. {e.Message}"; }
@@ -98,7 +121,7 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
 
     private async Task<(VmPlan, LabRecord)> BuildAsync(VmPlan plan, CancellationToken cancel)
     {
-        var root = Settings().Folder;
+        var root = Settings().Folder!;
         var name = plan.Name;
         for (var i = 2; Directory.Exists(Path.Combine(root, name)) || store.Labs().Any(l => l.Name == name); i++) name = $"{plan.Name}-{i}";
         plan = plan with { Name = name };
@@ -169,12 +192,13 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
     // The folder is about to go, and these say why VMware or Ubuntu failed.
     private void KeepLogs(string folder)
     {
+        Directory.CreateDirectory(Path.Combine(dataDirectory, "images"));
         foreach (var log in new[] { "vmware.log", "console.log" })
         {
             var from = Path.Combine(folder, log);
             try
             {
-                if (File.Exists(from)) File.Copy(from, Path.Combine(Path.GetDirectoryName(image.FilePath)!, "last-failed-" + log), overwrite: true);
+                if (File.Exists(from)) File.Copy(from, Path.Combine(dataDirectory, "images", "last-failed-" + log), overwrite: true);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // the failure being reported matters more
         }

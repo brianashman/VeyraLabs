@@ -29,7 +29,7 @@ public sealed partial class DataJson : JsonSerializerContext;
 /// never touched.
 /// </summary>
 public sealed partial class DataCleaner(string folder, Store store, ExerciseLibrary library, AttemptService attempts,
-    CaseStore cases, VmwareLabs labs, TerminalRegistry terminals, JobLog jobs)
+    CaseStore cases, VmwareLabs labs, TerminalRegistry terminals, JobLog jobs, UbuntuImage download)
 {
     public const string Phrase = "delete my data";
 
@@ -48,7 +48,10 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
         relative.Select(r => Path.Combine(folder, r)).Where(File.Exists);
 
     private IEnumerable<string> VmSettings => Existing("auto-vm.json");
-    private IEnumerable<string> Image => Existing(Path.Combine("images", UbuntuImage.FileName), Path.Combine("images", UbuntuImage.FileName + ".part"));
+    // Also the one in a folder the learner chose, when this app is what put it there.
+    private IEnumerable<string> Image => Existing(Path.Combine("images", UbuntuImage.FileName), Path.Combine("images", UbuntuImage.FileName + ".part"))
+        .Concat(File.Exists(download.FilePath) && MadeFiles.Contains(folder, download.FilePath) ? [download.FilePath] : [])
+        .Distinct(StringComparer.OrdinalIgnoreCase);
     private IEnumerable<string> Key => Existing(Path.Combine("ssh", "veyralabs_ed25519"), Path.Combine("ssh", "veyralabs_ed25519.pub"));
 
     private IEnumerable<string> CaseFiles

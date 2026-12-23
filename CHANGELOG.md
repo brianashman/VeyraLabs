@@ -2,6 +2,9 @@
 
 ## 0.3.0 (not released)
 
+- A Storage page under Settings: the app's files, the VMs and the installer images, with sizes, folders and what is safe
+  to remove.
+- VM and image folders can be changed under Advanced. The VM folder follows VMware's own setting unless you change it.
 - An evidence board on every investigation: pin log records, say what each one shows, and see after submitting which
   steps of the intrusion your records cover. It does not change the score.
 - Investigations about a new local administrator and about a cleared Security log, each as an attack and as ordinary

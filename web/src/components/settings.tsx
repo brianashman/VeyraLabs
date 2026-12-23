@@ -6,6 +6,7 @@ const tabs = [
   { to: '/settings', label: 'General' },
   { to: '/settings/appearance', label: 'Appearance' },
   { to: '/settings/advanced', label: 'Advanced' },
+  { to: '/settings/storage', label: 'Storage' },
 ]
 
 export function SettingsTabs() {

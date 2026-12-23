@@ -6,7 +6,8 @@ using VeyraLabs.Api.Labs.Vmware;
 namespace VeyraLabs.Api.Labs.Provisioning;
 
 public sealed record ProvisionStatus(bool Enabled, string Folder, bool ImageReady, int ImageMb, long FreeMb, long TotalMb,
-    int FreePercent, long DiskFreeMb, int DiskFreePercent, long MemoryKeepMb, long DiskKeepMb, VmLimits Limits, string Blocker, string LimitWarning);
+    int FreePercent, long DiskFreeMb, int DiskFreePercent, long MemoryKeepMb, long DiskKeepMb, VmLimits Limits, string Blocker, string LimitWarning,
+    string VmwareFolder, string ImageFolder);
 
 public sealed record ProvisionRequest(string Description, bool Confirmed = false, bool OverrideLimits = false);
 
@@ -24,7 +25,8 @@ public static class ProvisionApi
         services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, ProvisionJson.Default));
         services.AddSingleton<IVmHost, VmHost>();
         // Its own handler: unlike AI requests, the image download must follow Ubuntu's redirect.
-        services.AddSingleton(_ => new UbuntuImage(new SocketsHttpHandler(), Path.Combine(dataDirectory, "images")));
+        services.AddSingleton(p => new UbuntuImage(new SocketsHttpHandler(), Path.Combine(dataDirectory, "images"),
+            () => p.GetRequiredService<Provisioner>().Settings().ImageFolder, path => MadeFiles.Add(dataDirectory, path)));
         services.AddSingleton<VmPlanner>();
         services.AddSingleton(p => new Provisioner(p.GetRequiredService<VmwareLabs>(), p.GetRequiredService<IVmrun>(),
             p.GetRequiredService<IVmHost>(), p.GetRequiredService<UbuntuImage>(), p.GetRequiredService<VmPlanner>(),
@@ -54,7 +56,7 @@ public static class ProvisionApi
     {
         var settings = vms.Settings();
         var memory = vms.Host.Memory();
-        var disk = vms.Host.Disk(settings.Folder);
+        var disk = vms.Host.Disk(settings.Folder!);
         var blocker = vms.Blocker();
         if (blocker.Length == 0)
         {
@@ -64,7 +66,8 @@ public static class ProvisionApi
             }
             catch (LabException e) { blocker = $"Automatic VM creation needs the AI model. {e.Message}"; }
         }
-        return new(settings.Enabled, settings.Folder, vms.Image.Ready, UbuntuImage.ApproximateMb, memory.FreeMb, memory.TotalMb,
-            memory.FreePercent, disk.FreeMb, disk.FreePercent, settings.Limits!.MemoryKeepMb(memory), settings.Limits.DiskKeepMb(disk), settings.Limits, blocker, vms.LimitWarning());
+        return new(settings.Enabled, settings.Folder!, vms.Image.Ready, UbuntuImage.ApproximateMb, memory.FreeMb, memory.TotalMb,
+            memory.FreePercent, disk.FreeMb, disk.FreePercent, settings.Limits!.MemoryKeepMb(memory), settings.Limits.DiskKeepMb(disk), settings.Limits, blocker, vms.LimitWarning(),
+            vms.Host.DefaultVmFolder, vms.Image.Folder);
     }
 }

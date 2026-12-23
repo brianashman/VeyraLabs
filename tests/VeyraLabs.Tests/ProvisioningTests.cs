@@ -40,6 +40,54 @@ public sealed class ProvisioningTests : IDisposable
         packages, users = new[] { "deploy", "root", "bad name; rm -rf /" }, folders = new[] { "site", "../etc" },
     });
 
+    [Fact]
+    public void StorageRemovesOnlyWhatTheAppMadeAndOnlyFromItsList()
+    {
+        var images = Path.Combine(_root, "images");
+        var other = Path.Combine(_root, "vms", "mine");
+        Directory.CreateDirectory(images);
+        Directory.CreateDirectory(other);
+        var ubuntu = Path.Combine(images, UbuntuImage.FileName);
+        var theirs = Path.Combine(other, "windows.iso");
+        var vmx = Path.Combine(other, "mine.vmx");
+        var secret = Path.Combine(_root, "secret.txt");
+        foreach (var file in new[] { ubuntu, theirs, vmx, secret }) File.WriteAllText(file, "x");
+        File.WriteAllText(Path.ChangeExtension(vmx, ".vmsd"), "snapshot.numSnapshots = \"2\"");
+        var opened = new List<string>();
+        var view = new StorageView(_root, _store, _provisioner, opened.Add);
+
+        var items = view.Report().Items;
+        Assert.Contains("2 snapshots", items.Single(i => i.Id == vmx).Note);
+        Assert.False(items.Single(i => i.Id == theirs).Removable);
+        Assert.Equal(403, Assert.Throws<LabException>(() => view.Remove(theirs, true)).Status);
+        Assert.Equal(403, Assert.Throws<LabException>(() => view.Remove(vmx, true)).Status);
+        Assert.Equal(404, Assert.Throws<LabException>(() => view.Remove(secret, true)).Status);
+        Assert.Equal(404, Assert.Throws<LabException>(() => view.Remove(Path.Combine(images, "..", "secret.txt"), true)).Status);
+        Assert.Equal(404, Assert.Throws<LabException>(() => view.Open(_root + Path.DirectorySeparatorChar + "..")).Status);
+        Assert.Throws<LabException>(() => view.Remove(ubuntu, false));
+        view.Open(theirs);
+        Assert.Equal([other], opened);
+        view.Remove(ubuntu, true);
+        Assert.False(File.Exists(ubuntu));
+        Assert.True(File.Exists(theirs) && File.Exists(vmx) && File.Exists(secret));
+    }
+
+    [Fact]
+    public void ChangingAFolderMovesNothingAndVmwaresOwnIsNotStored()
+    {
+        var images = Path.Combine(_root, "images");
+        Directory.CreateDirectory(images);
+        File.WriteAllText(Path.Combine(images, UbuntuImage.FileName), "x");
+        var image = new UbuntuImage(new FakeMirror(), images, () => Path.Combine(_root, "elsewhere"));
+        Assert.Equal(Path.Combine(images, UbuntuImage.FileName), image.FilePath);
+
+        _provisioner.Save(new AutoVmSettings(true, _host.DefaultVmFolder));
+        Assert.DoesNotContain("\"folder\":\"" + Path.GetTempPath()[..2], File.ReadAllText(Path.Combine(_root, "auto-vm.json")));
+        _provisioner.Save(new AutoVmSettings(true, ImageFolder: images));
+        Assert.Equal(images, _provisioner.Save(new AutoVmSettings(false)).ImageFolder);
+        Assert.Throws<LabException>(() => _provisioner.Save(new AutoVmSettings(true, "relative")));
+    }
+
     private static VmRequest Greedy => new("x", "", 64000, 64, 4000, 9999, ["nginx", "nginx", "made-up-package"], [], []);
     private static readonly HostDisk RoomyDisk = new(1_000_000, 800_000);
     private static HostMemory Memory(int freePercent) => new(32768, 32768L * freePercent / 100);

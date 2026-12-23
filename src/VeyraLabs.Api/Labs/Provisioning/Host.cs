@@ -52,19 +52,25 @@ public sealed partial class VmHost(IConfiguration configuration) : IVmHost
         }
     }
 
-    public string DefaultVmFolder
+    public string DefaultVmFolder => VmwareDefaultFolder(OperatingSystem.IsWindows()
+        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VMware", "preferences.ini")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".vmware", "preferences"));
+
+    /// <summary>The folder VMware's own preferences name for new VMs, or empty when it is not set or cannot be read.</summary>
+    public static string VmwareDefaultFolder(string preferences)
     {
-        get
+        try
         {
-            var preferences = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VMware", "preferences.ini");
-            var line = File.Exists(preferences)
-                ? File.ReadLines(preferences).FirstOrDefault(l => l.StartsWith("prefvmx.defaultVMPath", StringComparison.OrdinalIgnoreCase))
-                : null;
-            var value = line?[(line.IndexOf('=') + 1)..].Trim().Trim('"');
-            return string.IsNullOrEmpty(value)
-                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Virtual Machines")
-                : value;
+            foreach (var line in File.ReadLines(preferences))
+            {
+                var at = line.IndexOf('=');
+                if (at < 0 || !line[..at].Trim().Equals("prefvmx.defaultVMPath", StringComparison.OrdinalIgnoreCase)) continue;
+                var value = line[(at + 1)..].Trim().Trim('"');
+                return Path.IsPathFullyQualified(value) ? value : "";
+            }
         }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return "";
     }
 
     private string? Find(string relative) => new[]
@@ -111,7 +117,7 @@ public sealed partial class VmHost(IConfiguration configuration) : IVmHost
 }
 
 /// <summary>Ubuntu's official cloud image, downloaded once and checked against Ubuntu's published checksum.</summary>
-public sealed class UbuntuImage(HttpMessageHandler handler, string folder)
+public sealed class UbuntuImage(HttpMessageHandler handler, string folder, Func<string?>? chosen = null, Action<string>? made = null)
 {
     public const string FileName = "ubuntu-26.04-server-cloudimg-amd64.ova";
     private const string Release = "https://cloud-images.ubuntu.com/releases/26.04/release/";
@@ -119,16 +125,22 @@ public sealed class UbuntuImage(HttpMessageHandler handler, string folder)
 
     private readonly HttpClient _http = new(handler) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
 
-    public string FilePath { get; } = Path.Combine(folder, FileName);
+    /// <summary>Where the next download goes: the learner's choice, or the data folder.</summary>
+    public string Folder => chosen?.Invoke() is { Length: > 0 } other ? other : folder;
+
+    // An image downloaded before the folder was changed is still used where it is.
+    public string FilePath => new[] { Path.Combine(Folder, FileName), Path.Combine(folder, FileName) }.FirstOrDefault(File.Exists)
+        ?? Path.Combine(Folder, FileName);
     public bool Ready => File.Exists(FilePath);
 
     public async Task DownloadAsync(Action<int> percent, CancellationToken cancel)
     {
         if (Ready) return;
-        Directory.CreateDirectory(folder);
-        var partial = FilePath + ".part";
+        var target = Path.Combine(Folder, FileName);
+        var partial = target + ".part";
         try
         {
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             var sums = await _http.GetStringAsync(Release + "SHA256SUMS", cancel);
             var expected = sums.Split('\n').Select(l => l.Split([' ', '*'], StringSplitOptions.RemoveEmptyEntries))
                 .FirstOrDefault(p => p.Length == 2 && p[1].Trim() == FileName)?[0]
@@ -155,9 +167,10 @@ public sealed class UbuntuImage(HttpMessageHandler handler, string folder)
             }
             if (!Convert.ToHexString(hash.GetHashAndReset()).Equals(expected, StringComparison.OrdinalIgnoreCase))
                 throw new LabException("The downloaded image does not match Ubuntu's checksum. It was deleted; try again.", 502);
-            File.Move(partial, FilePath);
+            File.Move(partial, target);
+            made?.Invoke(target);
         }
-        catch (Exception e) when (e is HttpRequestException or IOException)
+        catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException)
         {
             throw new LabException($"The Ubuntu image could not be downloaded: {e.Message}", 502);
         }

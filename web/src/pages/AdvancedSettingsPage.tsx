@@ -5,6 +5,7 @@ import CopyButton from '../components/CopyButton'
 import { WELCOME_KEY } from '../components/GettingStarted'
 import { Choice, SettingsTabs } from '../components/settings'
 import { Button, Page, Section } from '../components/ui'
+import VmFoldersSection from '../components/VmFoldersSection'
 import VmIdleSection from '../components/VmIdleSection'
 import VmLimitsSection from '../components/VmLimitsSection'
 import { useApi, type SystemStatus } from '../lib/api'
@@ -20,6 +21,8 @@ export default function AdvancedSettingsPage() {
   return (
     <Page title="Settings" subtitle="Things you will rarely need to change." actions={<SettingsTabs />}>
       <AiSettingsCard advanced />
+
+      <VmFoldersSection />
 
       <VmLimitsSection />
 

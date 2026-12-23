@@ -1,8 +1,8 @@
 import { Loader2 } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { post, request, useApi } from '../lib/api'
 import { Hint } from './disclosure'
-import CopyButton from './CopyButton'
 import ConfirmButton from './ConfirmButton'
 import { useAiReady } from '../lib/models'
 import { ModelNeeded } from './ModelPicker'
@@ -25,13 +25,11 @@ const gb = (mb: number) => `${(mb / 1024).toFixed(1)} GB`
 export default function AutoVmSection({ onCreated }: { onCreated: () => void }) {
   const status = useApi<Status>('/api/provision')
   const ai = useAiReady()
-  const [folder, setFolder] = useState('')
   const [description, setDescription] = useState('')
   const [created, setCreated] = useState<Created>()
   const [busy, setBusy] = useState('')
   const [failure, setFailure] = useState('')
   const [warning, setWarning] = useState('')
-  useEffect(() => setFolder(status.data?.folder ?? ''), [status.data?.folder])
   const data = status.data
   if (!data) return <Section title="Automatic VMs"><Alert>{status.error}</Alert></Section>
 
@@ -48,7 +46,7 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
     }
   }
   const save = (enabled: boolean) => run('save', async () => {
-    status.setData(await request<Status>('/api/provision', 'PUT', { enabled, folder }))
+    status.setData(await request<Status>('/api/provision', 'PUT', { enabled }))
   })
   const build = (overrideLimits: boolean) => {
     setWarning('')
@@ -83,13 +81,10 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
         help={`Describe a task and the AI sizes and sets up a small VMware VM for it. You are warned if one would leave less than ${gb(data.memoryKeepMb)} of memory or ${gb(data.diskKeepMb)} of disk free; change that under Advanced.`} />
       {data.enabled && (
         <div className="appear mt-4 space-y-4">
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="min-w-0 flex-1">Folder for new VMs
-              <input className="mt-1" placeholder="E:\\Virtual Machines" value={folder} onChange={(e) => setFolder(e.target.value)} />
-            </label>
-            {data.folder && <CopyButton text={data.folder} what="VM folder path" />}
-            <Button type="button" variant="secondary" disabled={!!busy || folder === data.folder} onClick={() => void save(true)}>Save folder</Button>
-          </div>
+          <p className="text-sm text-muted">
+            {data.folder ? <>New VMs go in <code className="break-all">{data.folder}</code>. </> : 'No folder for new VMs is set. '}
+            <Link className="font-semibold underline" to="/settings/advanced#folders">Change folders</Link>
+          </p>
           {!data.imageReady && (
             <div>
               <p className="text-muted">
