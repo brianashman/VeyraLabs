@@ -1,0 +1,94 @@
+{
+  "id": "share-cannot-add",
+  "version": 1,
+  "title": "The report saves, new files do not",
+  "category": "Users and groups",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "ticket": "{user} can still edit the team report in /srv/reports, but gets \"Permission denied\" when saving a new file next to it, and so does everyone else in the team. New files there used to belong to the team. Put that right without letting outsiders in.",
+  "learningObjectives": [
+    "Tell permission to change a file from permission to add one",
+    "Read what each mode digit allows on a folder"
+  ],
+  "skills": [
+    "linux-permissions",
+    "users-groups"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "user": [
+      "maria",
+      "sam",
+      "priya"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_shared_folder"
+    },
+    {
+      "op": "set_folder_access",
+      "args": {
+        "group": "reports",
+        "mode": "750"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "read",
+      "type": "user_can_read",
+      "label": "{user} can read the report",
+      "args": {
+        "user": "{user}"
+      },
+      "collateral": true
+    },
+    {
+      "id": "write",
+      "type": "user_can_write",
+      "label": "{user} can add files to the folder",
+      "args": {
+        "user": "{user}"
+      }
+    },
+    {
+      "id": "edit",
+      "type": "report_editable",
+      "label": "{user} can still save changes to the report",
+      "args": {
+        "user": "{user}"
+      },
+      "collateral": true
+    },
+    {
+      "id": "inherit",
+      "type": "folder_setgid",
+      "label": "New files belong to the team again"
+    },
+    {
+      "id": "private",
+      "type": "folder_private",
+      "label": "The folder is closed to everyone outside the team",
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "The report and the folder each have their own permissions.",
+    "Adding a file changes the folder, so look at the folder: ls -ld /srv/reports",
+    "The group may enter and list the folder but not write in it, and the bit that passes the group on is gone too.",
+    "sudo chmod 2770 /srv/reports"
+  ],
+  "rootCause": "/srv/reports had mode 750 instead of 2770. The reports group could enter it and edit the existing report, whose own mode allows that, but could not create files. The setgid bit was gone as well.",
+  "takeaways": [
+    "Creating, renaming and deleting files need write permission on the folder, not on the file.",
+    "The leading 2 in mode 2770 is setgid: new files take the folder's group."
+  ],
+  "solution": [
+    "sudo chmod 2770 /srv/reports"
+  ],
+  "cause": "The team folder had lost group write permission and its setgid bit"
+}

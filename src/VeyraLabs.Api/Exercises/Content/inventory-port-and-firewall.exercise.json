@@ -1,0 +1,85 @@
+{
+  "id": "inventory-port-and-firewall",
+  "extends": "inventory",
+  "title": "Right port, still silent",
+  "category": "Networking",
+  "difficulty": 4,
+  "estimatedMinutes": 25,
+  "ticket": "The inventory server was rebuilt from old notes, and monitoring gets nothing from http://127.0.0.1:{port}/health although the service reports that it is running. Get it answering on that port, keep it that way after a restart, leave the firewall on, and explain everything you found.",
+  "learningObjectives": [
+    "Check the result again after each fix",
+    "Tell a port nobody listens on from a port a firewall blocks"
+  ],
+  "skills": [
+    "networking",
+    "systemd",
+    "log-analysis"
+  ],
+  "hints": [
+    "Compare the port that monitoring asks for with what is really listening.",
+    "sudo ss -tlnp shows the listening port. The service reads it from a settings file.",
+    "If the right port is listening and requests still time out, something drops the packets: sudo nft list ruleset.",
+    "Set PORT={port} in /etc/veyralab/inventory.conf and restart the service. Then delete the line that drops port {port} from /etc/nftables.conf and restart nftables."
+  ],
+  "rootCause": "Two faults, one behind the other. The settings file held PORT={other}, so nothing listened on {port}. A firewall rule in /etc/nftables.conf also dropped port {port}, so the service stayed unreachable after it moved there.",
+  "takeaways": [
+    "Connection refused means nothing is listening. A timeout often means something drops the packets.",
+    "When the symptom changes, you have fixed one fault and met the next."
+  ],
+  "solution": [
+    "sudo sed -i 's/^PORT=.*/PORT={port}/' /etc/veyralab/inventory.conf && sudo systemctl restart veyra-inventory",
+    "sudo sed -i '/tcp dport {port} drop/d' /etc/nftables.conf && sudo systemctl restart nftables"
+  ],
+  "cause": "The service listened on the wrong port and the firewall dropped the right one",
+  "variables": {
+    "other": [
+      "8800",
+      "8900",
+      "9300"
+    ]
+  },
+  "operations": [
+    {
+      "op": "set_config_value",
+      "args": {
+        "key": "PORT",
+        "value": "{other}"
+      }
+    },
+    {
+      "op": "set_firewall",
+      "args": {
+        "port": "{port}",
+        "mode": "block"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "running",
+      "type": "service_active",
+      "label": "The service is still running",
+      "collateral": true
+    },
+    {
+      "id": "boot-open",
+      "type": "port_open_at_boot",
+      "label": "Port {port} is still open after a restart",
+      "args": {
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "guarded",
+      "type": "firewall_kept",
+      "label": "The firewall is still on and still protecting the server",
+      "collateral": true
+    },
+    {
+      "id": "user",
+      "type": "service_user",
+      "label": "Still runs as its own unprivileged user",
+      "collateral": true
+    }
+  ]
+}

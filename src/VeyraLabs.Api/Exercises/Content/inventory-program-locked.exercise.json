@@ -1,0 +1,61 @@
+{
+  "id": "inventory-program-locked",
+  "extends": "inventory",
+  "title": "The hardening script went one file too far",
+  "category": "Services",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "ticket": "A hardening script ran on this server overnight, and since then the inventory service will not stay up. Get http://127.0.0.1:{port}/health answering 200 again. The service must keep running as its own user, and its token must stay private.",
+  "learningObjectives": [
+    "Read a failure that happens before an application starts",
+    "Give a service account the read access it needs and no more"
+  ],
+  "skills": [
+    "linux-permissions",
+    "systemd",
+    "log-analysis"
+  ],
+  "hints": [
+    "Ask systemd how the service is doing, then read its journal.",
+    "The journal shows the interpreter failing to open a file. Which file, and why?",
+    "The service runs as veyrasvc. ls -l /opt/veyralab/inventory shows who may read the program.",
+    "sudo chmod 644 /opt/veyralab/inventory/server.py, then sudo systemctl restart veyra-inventory"
+  ],
+  "rootCause": "The hardening script left the program file with mode 600, owned by root. The service runs as veyrasvc, so Python could not open its own program and the service exited at once.",
+  "takeaways": [
+    "A service needs to read its program as well as its settings.",
+    "Tightening a file's mode is only safe once you know which account reads it."
+  ],
+  "solution": [
+    "sudo chmod 644 /opt/veyralab/inventory/server.py && sudo systemctl restart veyra-inventory"
+  ],
+  "approaches": [
+    {
+      "how": "chmod 644 the program.",
+      "when": "The usual mode for a program that holds no secret."
+    },
+    {
+      "how": "Give the file to the group veyrasvc with mode 640.",
+      "when": "When other accounts have no reason to read the code.",
+      "solution": [
+        "sudo chgrp veyrasvc /opt/veyralab/inventory/server.py && sudo chmod 640 /opt/veyralab/inventory/server.py && sudo systemctl restart veyra-inventory"
+      ]
+    }
+  ],
+  "operations": [
+    {
+      "op": "set_program_access",
+      "args": {
+        "mode": "600"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "user",
+      "type": "service_user",
+      "label": "Still runs as its own unprivileged user",
+      "collateral": true
+    }
+  ]
+}

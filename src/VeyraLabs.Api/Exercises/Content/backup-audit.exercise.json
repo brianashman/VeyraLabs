@@ -1,0 +1,111 @@
+{
+  "id": "backup-audit",
+  "version": 1,
+  "title": "Two findings from one restore test",
+  "category": "Scheduled jobs",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "ticket": "A quarterly restore test of the {data} export raised two findings: the saved copy does not match today's figures, and the auditor says accounts that have nothing to do with backups can change what is stored. The job itself reports success. Deal with both and explain each.",
+  "learningObjectives": [
+    "Verify what a backup holds, not only that it ran",
+    "Check who can change a backup folder"
+  ],
+  "skills": [
+    "scheduling",
+    "linux-permissions",
+    "log-analysis"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "data": [
+      "orders",
+      "invoices",
+      "customers"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_backup_job",
+      "args": {
+        "data": "{data}"
+      }
+    },
+    {
+      "op": "set_script_source",
+      "args": {
+        "data": "{data}",
+        "source": "old"
+      }
+    },
+    {
+      "op": "set_backup_mode",
+      "args": {
+        "mode": "777"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "runs",
+      "type": "backup_runs",
+      "label": "The backup job succeeds",
+      "collateral": true
+    },
+    {
+      "id": "current",
+      "type": "backup_current",
+      "label": "The copy matches the current export",
+      "args": {
+        "data": "{data}"
+      }
+    },
+    {
+      "id": "nightly",
+      "type": "timer_nightly",
+      "label": "The job is scheduled for every night",
+      "collateral": true
+    },
+    {
+      "id": "active",
+      "type": "timer_active",
+      "label": "The nightly timer is still waiting",
+      "collateral": true
+    },
+    {
+      "id": "boot",
+      "type": "timer_enabled",
+      "label": "The timer still starts at boot",
+      "collateral": true
+    },
+    {
+      "id": "user",
+      "type": "backup_user",
+      "label": "The job still runs as its own user",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "backup_not_writable_by_all",
+      "label": "Backups are not writable by everyone"
+    }
+  ],
+  "hints": [
+    "Treat the findings one at a time: what is saved, and who can touch it.",
+    "Compare the copy in /var/backups/veyra with the export in /srv/data, then read the script the job runs.",
+    "ls -ld /var/backups/veyra shows who may write there.",
+    "sudo sed -i 's/-old//' /opt/veyralab/backup/backup.sh, sudo systemctl start veyra-backup.service, then sudo chmod 750 /var/backups/veyra"
+  ],
+  "rootCause": "Two separate faults. backup.sh copied {data}-old.csv instead of {data}.csv, so each successful run saved old figures. /var/backups/veyra also had mode 777, so any account could replace or delete the copies.",
+  "takeaways": [
+    "A successful job proves it ran, not that it saved the right thing.",
+    "Anyone who can write to a folder can delete and replace the files in it, unless the sticky bit is set."
+  ],
+  "solution": [
+    "sudo sed -i 's/-old//' /opt/veyralab/backup/backup.sh && sudo systemctl start veyra-backup.service",
+    "sudo chmod 750 /var/backups/veyra"
+  ],
+  "cause": "The backup job copied an old export into a folder that anyone could change"
+}
