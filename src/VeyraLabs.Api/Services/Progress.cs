@@ -87,6 +87,8 @@ public static class Scoring
         var os = library.Os;
         foreach (var q in QuestionBank.All.Where(q => q.Os == os)) items[q.Id] = new([q.Skill], 1);
         foreach (var l in LessonLibrary.For(os)) items["lesson." + l.Id] = new([l.Skill], LessonPoints);
+        if (os == OperatingSystems.Linux)
+            foreach (var d in Drills.Drills.All) items["drill." + d.Id] = new(["networking"], 1);
         return items;
     }
 
@@ -147,7 +149,17 @@ public static class Scoring
             {
                 asked.Dequeue();
                 // Another system's question is in the history but not in the score of the one being shown.
-                if (Originals.TryGetValue((answer.Skill, answer.Answer), out var id) && content.ContainsKey(id))
+                if (answer.Source == "drill")
+                {
+                    var parts = answer.QuestionId.Split('.');
+                    var drillId = parts.Length >= 2 ? parts[0] + "." + parts[1] : "";
+                    if (content.ContainsKey(drillId))
+                    {
+                        if (!answer.Correct) earned.Remove(drillId);
+                        else earned[drillId] = Math.Max(earned.GetValueOrDefault(drillId), answer.Hinted ? 0.5 : 1);
+                    }
+                }
+                else if (Originals.TryGetValue((answer.Skill, answer.Answer), out var id) && content.ContainsKey(id))
                 {
                     // The latest answer counts: getting it wrong takes the point back. With a hint it is worth half.
                     if (!answer.Correct) earned.Remove(id);
@@ -190,8 +202,9 @@ public static class Scoring
         return (values.Where(v => content.Values.Any(i => i.Skills.Contains(v.Key))).Select(v =>
             {
                 var mine = content.Where(i => i.Value.Skills.Contains(v.Key)).Select(i => i.Key).ToArray();
-                var questions = mine.Count(id => id.StartsWith("bank.", StringComparison.Ordinal));
-                var known = mine.Count(id => id.StartsWith("bank.", StringComparison.Ordinal) && earned.ContainsKey(id));
+                bool IsQuestion(string id) => id.StartsWith("bank.", StringComparison.Ordinal) || id.StartsWith("drill.", StringComparison.Ordinal);
+                var questions = mine.Count(IsQuestion);
+                var known = mine.Count(id => IsQuestion(id) && earned.ContainsKey(id));
                 var read = mine.Count(id => id.StartsWith("lesson.", StringComparison.Ordinal));
                 var passed = mine.Count(id => id.StartsWith("lesson.", StringComparison.Ordinal) && earned.ContainsKey(id));
                 var solved = mine.Count(earned.ContainsKey) - known - passed;

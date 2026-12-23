@@ -2,10 +2,13 @@ import { myPages } from '../mine/pages'
 
 /** The tabs inside a page, as [text, link]. A page shows them with <SectionTabs set="..." />. */
 export const tabs = {
-  Problems: [['Tickets', '/problems'], ['Questions', '/problems?view=questions'], ['Create', '/create']],
+  Problems: [['Tickets', '/problems'], ['Questions', '/problems?view=questions'], ['Networking', '/problems?view=networking'], ['Create', '/create']],
   Progress: [['Skills', '/skills'], ['History', '/history']],
   SOC: [['Alert queue', '/soc'], ['Investigations', '/soc?view=investigations'], ['Rule tuning', '/soc?view=tuning'], ['Shift settings', '/soc?view=settings']],
 }
+
+/** Whether a link has content for this system. The networking drills are about Linux tools. */
+export const offered = (to: string, system: string) => system === 'linux' || to !== '/problems?view=networking'
 
 /**
  * The main tabs and what belongs with each, so related things are reached from one place. `paths` are the pages a tab
@@ -29,6 +32,7 @@ export const sections = [
     items: [
       { to: '/problems', label: 'Tickets', note: 'Fix a broken server' },
       { to: '/problems?view=questions', label: 'Questions', note: 'Short checks on what you practiced' },
+      { to: '/problems?view=networking', label: 'Networking', note: 'Drills on Linux tools and IPv4' },
       { to: '/create', label: 'Create a problem', note: 'Draft one with your AI model' },
     ],
   },
