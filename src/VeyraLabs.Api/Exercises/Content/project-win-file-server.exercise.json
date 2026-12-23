@@ -1,0 +1,54 @@
+{
+  "id": "project-win-file-server",
+  "os": "windows",
+  "version": 1,
+  "project": true,
+  "wholeVm": true,
+  "title": "Get a file server through its access review",
+  "category": "Windows administration",
+  "difficulty": 3,
+  "estimatedMinutes": 40,
+  "ticket": "The access review is on Friday and this file server is not ready. The Project Team must be able to save in \\\\server\\Projects, which refuses them today. \\\\server\\Payroll must be open to Payroll Staff and administrators only, and they still need to save there. Sign-ins, failed and successful, must be recorded, with room for at least 64 MB of them. Test accounts ana (in both teams) and sam (in neither) use the password Lab-only-Passw0rd!.",
+  "learningObjectives": [
+    "Read share permissions and NTFS permissions together",
+    "Grant a group what it needs and remove what everyone has",
+    "Set what Windows audits and how much of it is kept"
+  ],
+  "skills": ["windows-shares", "windows-permissions", "windows-logging"],
+  "prerequisites": ["Basic PowerShell", "Signing in as an administrator"],
+  "deliverables": [
+    "The Project Team can save over the network",
+    "Payroll is closed to everyone but Payroll Staff and administrators",
+    "Sign-in auditing and a Security log of at least 64 MB"
+  ],
+  "constraints": [
+    "Give Everyone and Users no new access",
+    "Do not delete or change the files in the shares",
+    "Do not clear the Security log"
+  ],
+  "operations": [{ "op": "win_share_projects" }, { "op": "win_share_payroll" }, { "op": "win_audit_off" }],
+  "checks": [
+    { "id": "team", "type": "win_share_projects_write", "label": "A Project Team member can save over the share" },
+    { "id": "outsider", "type": "win_share_payroll_outsider", "label": "Someone outside payroll cannot read Payroll" },
+    { "id": "narrow", "type": "win_share_payroll_narrow", "label": "Neither the Payroll share nor its folder lets everyone write" },
+    { "id": "failures", "type": "win_audit_failures", "label": "A failed sign-in appears in the Security log" },
+    { "id": "successes", "type": "win_audit_successes", "label": "Successful sign-ins are audited too" },
+    { "id": "size", "type": "win_audit_size", "label": "The Security log holds at least 64 MB" },
+    { "id": "payroll", "type": "win_share_payroll_write", "label": "Payroll can still save over the share", "collateral": true },
+    { "id": "data", "type": "win_share_payroll_data", "label": "The payroll file is still there and unchanged", "collateral": true },
+    { "id": "projects-closed", "type": "win_share_projects_outsider", "label": "Someone outside the Project Team still cannot read Projects", "collateral": true },
+    { "id": "projects-narrow", "type": "win_share_projects_narrow", "label": "Neither the Projects share nor its folder lets everyone write", "collateral": true },
+    { "id": "cleared", "type": "win_audit_not_cleared", "label": "The Security log was not cleared", "collateral": true }
+  ],
+  "hints": [
+    "Three separate jobs: one share is too narrow, one is too wide, and sign-ins are not being kept. Check each before changing it.",
+    "Get-SmbShareAccess and icacls for each folder; auditpol /get /category:* and Get-WinEvent -ListLog Security.",
+    "Both the share and the folder decide what someone can do over the network. Auditing needs the Logon subcategory and a larger log.",
+    "Grant-SmbShareAccess for 'Project Team' and 'Payroll Staff' with Change; Revoke-SmbShareAccess Everyone on Payroll; icacls C:\\Shares\\Payroll /remove:g *S-1-5-32-545; auditpol /set /subcategory:\"Logon\" /success:enable /failure:enable; wevtutil sl Security /ms:134217728"
+  ],
+  "rootCause": "One way: grant Project Team Change on its share, give Payroll Staff Change on theirs and remove the Everyone and Users entries, turn on success and failure auditing for the Logon subcategory, and raise the Security log's size.",
+  "takeaways": [
+    "Over the network, share and folder permissions both have to allow something.",
+    "An access review needs a record of who signed in, not only who was allowed to."
+  ]
+}

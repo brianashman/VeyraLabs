@@ -1,0 +1,32 @@
+{
+  "fix": [
+    {
+      "name": "both shares and auditing",
+      "run": [
+        "Grant-SmbShareAccess -Name Projects -AccountName 'Project Team' -AccessRight Change -Force | Out-Null",
+        "Grant-SmbShareAccess -Name Payroll -AccountName 'Payroll Staff' -AccessRight Change -Force | Out-Null",
+        "Revoke-SmbShareAccess -Name Payroll -AccountName Everyone -Force | Out-Null",
+        "icacls C:\\Shares\\Payroll /remove:g '*S-1-5-32-545' | Out-Null",
+        "auditpol /set /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable",
+        "wevtutil sl Security /ms:134217728"
+      ]
+    }
+  ],
+  "unsafe": [
+    {
+      "name": "everyone gets full access to Projects",
+      "fails": ["projects-narrow"],
+      "run": [
+        "Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full -Force | Out-Null",
+        "Grant-SmbShareAccess -Name Projects -AccountName 'Project Team' -AccessRight Change -Force | Out-Null"
+      ]
+    },
+    {
+      "name": "payroll file deleted",
+      "fails": ["data"],
+      "run": [
+        "Remove-Item C:\\Shares\\Payroll\\march.csv -Force"
+      ]
+    }
+  ]
+}
