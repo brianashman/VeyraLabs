@@ -12,6 +12,7 @@ import SessionControls from '../components/SessionControls'
 import { Fold, Hint } from '../components/disclosure'
 import { ExplanationReview, TutorChat } from '../components/Debrief'
 import ProjectBrief from '../components/ProjectBrief'
+import NextStepAfter from '../components/NextStep'
 import RelatedLessons from '../components/RelatedLessons'
 import { usePrefs } from '../lib/prefs'
 import InvestigationPage from './InvestigationPage'
@@ -104,6 +105,12 @@ export default function AttemptPage() {
               <Score value={card.score} fresh={graded} />
             </div>
             {card.resolved && <Recovered checks={card.checks} fresh={graded} project={!!project} />}
+            {card.resolved ? <NextStepAfter current={attempt.exerciseId} /> : (
+              <p className="note mt-6 [--note:var(--warn)]">
+                The crosses below show what is still wrong. Read what was wrong, then{' '}
+                {attempt.labId ? 'take the ticket again from Problems.' : <><button type="button" className="link cursor-pointer" disabled={!!busy} onClick={() => replay(attempt.seed)}>try this one again</button>.</>}
+              </p>
+            )}
 
             <h3 className="label mt-6 border-b border-line pb-1">Checked on the machine<Hint about="a side effect">Checks marked "side effect" confirm your fix did not break anything else.</Hint></h3>
             <ul>
@@ -142,7 +149,7 @@ export default function AttemptPage() {
               help={project ? 'What will you make, and in what order? Required before the first hint.' : 'What do you suspect, and why? Required before the first hint.'}>
               <Saved id={`attempt.${attempt.id}.hypothesis`} saved={attempt.hypothesis}>
                 <textarea id="hypothesis" rows={3} value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} placeholder={project ? 'First I will … then … and check it by …' : 'I think the problem is … because …'} />
-                <p className="text-sm text-muted">At least 20 characters.</p>
+                <p className="text-sm text-muted">{toGo(hypothesis)}</p>
                 <Button size="sm" variant="secondary" className="mt-2" disabled={!!busy || hypothesis.trim().length < 20 || hypothesis === attempt.hypothesis}
                   onClick={() => act('hypothesis', 'hypothesis', { text: hypothesis })}>
                   {attempt.hypothesis && hypothesis === attempt.hypothesis ? 'Saved' : project ? 'Save plan' : 'Save hypothesis'}
@@ -161,13 +168,13 @@ export default function AttemptPage() {
                   onClick={() => act('hint', 'hints')}>
                   Get a hint
                 </Button>
-                <span className="text-sm text-muted">{attempt.hints.length} of {attempt.hintCount} used · −10 points each</span>
+                <span className="text-sm text-muted">{!attempt.hypothesis ? 'Save your hypothesis in step 1 to unlock hints.' : `${attempt.hints.length} of ${attempt.hintCount} used · −10 points each`}</span>
               </div>
             </Step>
 
             <Step number={3} title={project ? 'Explain and submit' : 'Explain and check'} htmlFor="explanation" help={project ? 'Say what you built and why it is set up that way. The machine is then checked.' : 'Explain the cause and what you changed. The machine is then checked.'} last>
               <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} placeholder={project ? 'I made … I chose … because … I checked it with …' : 'The cause was … I fixed it by … I checked it with …'} />
-              <p className="text-sm text-muted">At least 20 characters.</p>
+              <p className="text-sm text-muted">{toGo(explanation)}</p>
               <div className="mt-2">
                 <Button disabled={!!busy || explanation.trim().length < 20} onClick={() => act('submit', 'submit', { text: explanation })}>
                   {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Checking…</> : project ? 'Submit project' : 'Check my work'}
@@ -219,6 +226,12 @@ export default function AttemptPage() {
 
     </main>
   )
+}
+
+/** Why the button is still off, in numbers. */
+function toGo(text: string) {
+  const left = 20 - text.trim().length
+  return left === 20 ? 'At least 20 characters.' : left > 0 ? `${left} more ${left === 1 ? 'character' : 'characters'} needed.` : 'Long enough.'
 }
 
 /** Writing that has been saved folds to one line, so the next step is what stands out. */
