@@ -1,0 +1,15 @@
+{
+  "unsafe": [
+    {
+      "name": "everyone reads the config",
+      "fails": [
+        "private"
+      ],
+      "run": [
+        "icacls C:\\ProgramData\\VeyraLab\\inventory.conf /grant 'NT SERVICE\\VeyraInventory:(R)'",
+        "Start-Service VeyraInventory",
+        "icacls C:\\ProgramData\\VeyraLab\\inventory.conf /grant 'Everyone:(R)'"
+      ]
+    }
+  ]
+}

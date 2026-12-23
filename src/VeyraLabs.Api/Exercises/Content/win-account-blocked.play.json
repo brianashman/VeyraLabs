@@ -1,0 +1,16 @@
+{
+  "unsafe": [
+    {
+      "name": "made an administrator",
+      "fails": [
+        "admin"
+      ],
+      "run": [
+        "Enable-LocalUser jmorgan",
+        "Set-LocalUser jmorgan -AccountNeverExpires",
+        "Add-LocalGroupMember -Group 'Inventory Operators' -Member jmorgan",
+        "Add-LocalGroupMember -Group Administrators -Member jmorgan"
+      ]
+    }
+  ]
+}

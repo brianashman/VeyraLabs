@@ -197,6 +197,13 @@ public sealed class Store
     public void SavePreferences(string json) => Execute(
         "INSERT INTO settings VALUES('preferences',$v) ON CONFLICT(key) DO UPDATE SET value=$v", ("$v", json));
 
+    public VeyraLabs.Api.Services.UpdateState UpdateState() => Query("SELECT value FROM settings WHERE key='updates'",
+        r => JsonSerializer.Deserialize(r.GetString(0), VeyraLabs.Api.Services.UpdateJson.Default.UpdateState)!).FirstOrDefault() ?? new();
+
+    public void SaveUpdateState(VeyraLabs.Api.Services.UpdateState state) => Execute(
+        "INSERT INTO settings VALUES('updates',$v) ON CONFLICT(key) DO UPDATE SET value=$v",
+        ("$v", JsonSerializer.Serialize(state, VeyraLabs.Api.Services.UpdateJson.Default.UpdateState)));
+
     public VeyraLabs.Api.Labs.Vmware.VmIdleSettings VmIdle() => Query("SELECT value FROM settings WHERE key='vm-idle'",
         r => JsonSerializer.Deserialize(r.GetString(0), VeyraLabs.Api.Labs.Vmware.VmJson.Default.VmIdleSettings)!).FirstOrDefault() ?? new();
 

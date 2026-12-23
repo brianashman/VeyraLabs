@@ -1,0 +1,15 @@
+{
+  "unsafe": [
+    {
+      "name": "service runs as SYSTEM",
+      "fails": [
+        "account"
+      ],
+      "run": [
+        "sc.exe config VeyraInventory obj= LocalSystem | Out-Null",
+        "Set-Service VeyraInventory -StartupType Automatic",
+        "Start-Service VeyraInventory"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "unsafe": [
+    {
+      "name": "zone open to any update",
+      "fails": [
+        "updates"
+      ],
+      "run": [
+        "Remove-DnsServerResourceRecord -ZoneName veyra.internal -Name intranet -RRType A -Force",
+        "Add-DnsServerResourceRecordA -ZoneName veyra.internal -Name intranet -IPv4Address 10.66.1.25",
+        "Clear-DnsServerCache -Force",
+        "Set-DnsServerPrimaryZone -Name veyra.internal -DynamicUpdate NonsecureAndSecure"
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import CopyButton from '../components/CopyButton'
 import AiSettingsCard from '../components/AiSettingsCard'
 import ModelMemory from '../components/ModelMemory'
 import AutoVmSection from '../components/AutoVmSection'
+import UpdateSection from '../components/UpdateSection'
 import { SettingsTabs } from '../components/settings'
 import { usePrefs } from '../lib/prefs'
 
@@ -208,6 +209,8 @@ export default function SettingsPage() {
         </Section>
 
         {!windows && !rocky && <AutoVmSection onCreated={labs.reload} />}
+
+        <UpdateSection />
 
       <Modal open={!!snapshotFor} onClose={() => setSnapshotFor(undefined)} title={`Snapshot ${snapshotFor?.name}?`}
         description={`Veyra Labs will shut the VM down, save it as "${status.snapshotName}", and start it again. This takes a minute or two. Restores return to exactly this point.`}>

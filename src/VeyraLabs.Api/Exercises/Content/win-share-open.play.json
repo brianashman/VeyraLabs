@@ -1,0 +1,16 @@
+{
+  "unsafe": [
+    {
+      "name": "payroll file deleted",
+      "fails": [
+        "data"
+      ],
+      "run": [
+        "Grant-SmbShareAccess -Name Payroll -AccountName 'Payroll Staff' -AccessRight Change -Force | Out-Null",
+        "Revoke-SmbShareAccess -Name Payroll -AccountName Everyone -Force | Out-Null",
+        "icacls C:\\Shares\\Payroll /remove:g '*S-1-5-32-545' | Out-Null",
+        "Remove-Item C:\\Shares\\Payroll\\march.csv -Force"
+      ]
+    }
+  ]
+}

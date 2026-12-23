@@ -34,6 +34,33 @@ e 4688 depends on audit policy. A missing record is not proof that nothing ran.
 h Think about which machine keeps the account and counts the bad tries.
 e The domain controller holds domain accounts and records their lockouts, with the computer the attempts came from.
 
+= win-log-4624 1
+? Which Security event ID records a successful sign-in?
++ 4624
+- 4625
+- 4720
+- 1102
+h It is one below the failed one.
+e 4624 is a successful logon, 4625 a failed one.
+
+= win-log-1102 2
+? Which Security event ID says the audit log was cleared?
++ 1102
+- 4624
+- 7045
+- 4740
+h It is a four-digit number starting with 1.
+e Event 1102 is written when the Security log is cleared.
+
+= win-log-7045 2
+? Which System log event records that a new service was installed?
++ 7045
+- 7036
+- 4720
+- 6005
+h It is in the 7000s with the Service Control Manager.
+e The Service Control Manager writes 7045 for a new service.
+
 # windows-permissions
 = win-c-share-ntfs 2
 ? Share permission is Change and NTFS permission is Read. What does a network user get?
@@ -67,6 +94,24 @@ e Network users must pass both lists, so careful NTFS entries still limit them. 
 - Replication
 h The child takes something from its parent.
 e Inheritable entries on a folder pass to the files and folders created inside it.
+
+= win-perm-inherit 1
+? What does (I) mean beside an entry in icacls output?
++ The permission is inherited from a parent folder
+- The permission is denied
+- Only files get it
+- It is an integrity label
+h The letter starts the word.
+e (I) marks an inherited entry.
+
+= win-perm-both 2
+? A share allows Read and the folder allows Modify. What can a user do over the network?
++ Read only
+- Modify
+- Nothing
+- Full control
+h Both lists apply.
+e Over the network the more restrictive of share and NTFS permissions applies.
 
 # windows-services
 = win-c-localsystem 2
@@ -109,6 +154,24 @@ e Granting NetworkService grants every service using it. A virtual account belon
 - A is removed
 h A needs what B provides before it can run.
 e A service's dependencies must start first, and a disabled one cannot.
+
+= win-svc-recover 2
+? Which sc.exe subcommand sets what happens when a service crashes?
++ sc.exe failure
+- sc.exe config
+- sc.exe query
+- sc.exe control
+h It is named after the event it handles.
+e sc.exe failure sets the recovery actions.
+
+= win-svc-type 1
+? Which startup type stops a service from being started at all?
++ Disabled
+- Manual
+- Automatic
+- Delayed
+h One type refuses even a manual start.
+e A disabled service cannot be started until its type changes.
 
 # windows-scheduling
 = win-c-task-startup 1
@@ -225,3 +288,21 @@ e gpresult reports the applied policy. gpupdate fetches and applies it again.
 - Link order
 h The computer's location ends up deciding user settings.
 e Loopback applies user settings from the computer's policies, either merged with or replacing the user's own.
+
+= win-acc-lockout 2
+? Which Security event ID records that an account was locked out?
++ 4740
+- 4625
+- 4720
+- 4732
+h It is in the 4700s.
+e 4740 is written when an account is locked out.
+
+= win-acc-created 1
+? Which Security event ID records that a user account was created?
++ 4720
+- 4726
+- 4624
+- 4672
+h Account changes are numbered in the 4700s.
+e 4720 means a user account was created; 4726 that one was deleted.

@@ -1,0 +1,15 @@
+{
+  "unsafe": [
+    {
+      "name": "pool runs as SYSTEM",
+      "fails": [
+        "pool"
+      ],
+      "run": [
+        "Import-Module WebAdministration",
+        "Set-ItemProperty IIS:\\AppPools\\Intranet -Name processModel.identityType -Value LocalSystem",
+        "Start-WebAppPool Intranet; Start-Sleep 3"
+      ]
+    }
+  ]
+}

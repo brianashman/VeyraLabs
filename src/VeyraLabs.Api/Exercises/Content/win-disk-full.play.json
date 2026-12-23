@@ -1,0 +1,13 @@
+{
+  "unsafe": [
+    {
+      "name": "every log deleted",
+      "fails": [
+        "today"
+      ],
+      "run": [
+        "Remove-Item V:\\Logs\\*.log -Force"
+      ]
+    }
+  ]
+}
