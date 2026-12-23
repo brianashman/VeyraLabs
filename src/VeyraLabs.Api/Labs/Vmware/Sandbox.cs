@@ -36,7 +36,7 @@ public sealed partial class VmwareLabs
         if (!await IsRunningAsync(lab.VmxPath, cancel)) return;
         using (var connection = await ConnectVerifiedAsync(lab, cancel))
         {
-            try { await connection.RunAsync("sudo -n systemctl poweroff", cancel); }
+            try { await Guest(lab.Os).ShutDownAsync(connection, cancel); }
             catch (Exception e) when (e is not OperationCanceledException) { } // the connection often drops first
         }
         await WaitForPowerOffAsync(lab, cancel);
