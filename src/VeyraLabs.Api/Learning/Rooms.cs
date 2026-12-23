@@ -36,10 +36,11 @@ public static class Rooms
         var solved = attempts.Where(a => a.Resolved).Select(a => a.ExerciseId).ToHashSet();
         var passed = runs.Where(r => r.Passed).Select(r => r.LessonId).ToHashSet();
         var latest = answers.GroupBy(a => a.QuestionId).Select(g => g.MaxBy(a => a.At)!).ToArray();
-        var bank = QuestionBank.All.Where(q => q.Os == library.Os).GroupBy(q => q.Skill).ToDictionary(g => g.Key, g => g.Count());
+        var os = library.Os; // read once: it comes from the database
+        var bank = QuestionBank.All.Where(q => q.Os == os).GroupBy(q => q.Skill).ToDictionary(g => g.Key, g => g.Count());
 
         var rooms = new List<Room>();
-        foreach (var skill in LessonLibrary.For(library.Os).OrderBy(l => l.Order).GroupBy(l => l.Skill))
+        foreach (var skill in LessonLibrary.For(os).OrderBy(l => l.Order).GroupBy(l => l.Skill))
         {
             var parts = skill.Chunk(LessonsPerRoom).ToArray();
             var used = new HashSet<string>(); // so one problem is not asked for twice in a topic

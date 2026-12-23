@@ -59,9 +59,12 @@ public static partial class Scoring
         return items;
     }
 
-    public static ContentTotals Totals(ExerciseLibrary library) =>
-        new(library.All.Count, library.Projects.Count, InvestigationKind.All.Length, QuestionBank.All.Count(q => q.Os == library.Os),
-            Content(library).Values.Sum(i => i.Points), LessonLibrary.For(library.Os).Length);
+    public static ContentTotals Totals(ExerciseLibrary library)
+    {
+        var os = library.Os; // read once: it comes from the database
+        return new(library.All.Count, library.Projects.Count, InvestigationKind.All.Length, QuestionBank.All.Count(q => q.Os == os),
+            Content(library).Values.Sum(i => i.Points), LessonLibrary.For(os).Length);
+    }
 
     /// <summary>Points as a score out of 100, to one decimal and rounded down, so 100 is only ever everything.</summary>
     private static double OutOf(double points, int total) => Math.Floor(1000 * points / total + 1e-9) / 10;
