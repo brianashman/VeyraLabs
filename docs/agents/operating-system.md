@@ -2,6 +2,9 @@
 
 A system appears once the app supports it and it has a problem or lesson. The Linux code does not change.
 
+Rocky Linux was added this way: copy `Labs/Vmware/RockyGuest.cs`, `Questions/rocky.txt`, the `rocky-*` problems and lessons,
+and `tests/VeyraLabs.Tests/RockyTests.cs`.
+
 1. Veyra: an `ILabCatalog`, the operations and checks its problems may name (`../Veyra/docs/agents/lab-catalog.md`).
 2. `src/VeyraLabs.Api/Labs/Vmware/<Name>Guest.cs`: an `IGuest`, the commands run inside its lab VM. Copy
    `WindowsGuest.cs`; for a system close to Linux, derive from or copy `LinuxGuest.cs`.

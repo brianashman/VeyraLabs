@@ -20,5 +20,6 @@ dotnet test tests/VeyraLabs.Tests --filter "FullyQualifiedName~NativeAotTests|Fu
 
 - Native AOT: no reflection, no anonymous types in responses, no `JsonSerializer` call without a context type.
 - Throw `LabException(message, status)` for anything the learner should read.
+- A new kind of finished work (a new table) also goes into the progress export: `Data/ProgressFile.cs`.
 - Changing state uses POST, PUT or DELETE; anything destructive takes a `Confirmed` flag from the browser.
 - A slow POST should show in the activity list: `Services/JobTracking.cs`.

@@ -20,3 +20,5 @@ dotnet test tests/VeyraLabs.Tests --filter "FullyQualifiedName~LessonTests|Fully
 - Command output must be real: run it on a real system, or ask the owner to. Never invent it.
 - A Windows lesson's id starts `windows-` and sets `"os"`.
 - Say why as well as how.
+- Today's "next step" is built from lessons and their `practice` lists (`Services/LearningPath.cs`): a problem in no
+  list comes late in the path.

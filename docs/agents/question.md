@@ -24,7 +24,7 @@ dotnet test tests/VeyraLabs.Tests --filter "FullyQualifiedName~QuestionTests|Ful
 
 - Difficulty is 1 to 3. Exactly three wrong answers. `e` comes last: it closes the question.
 - The hint must not contain the answer's words. No two questions of a skill share an answer.
-- A Windows question's id starts `win-`.
+- A Windows question's id starts `win-`, a Rocky Linux one (`rocky.txt`) `rocky-`.
 - A fault name after the number (`access`, `service`, `hosts`, `value`, `program`, `member`, `folder`, `timer`,
   `script`, `owner`, `rival`, `dropin`, `unit`, `firewall`, `sources`; several with commas) hides the question while a
   problem with that fault is open. A `!` after it does the same for investigations.

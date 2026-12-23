@@ -65,13 +65,19 @@ once before committing.
 | `install_runaway_process`, `install_report_job` | none |
 | `install_backup_job`, then `fill_backup_disk` | `data` for the job; none for the disk |
 | `install_lab_user`, then `set_user_locked`, `set_user_expired`, `set_user_shell`, `set_lab_user_group` | see an `account-*` problem |
+| `install_collector`, `install_session_store` (full disk, no inodes) | none |
+| `add_unit_setting` | `setting`: `workdir`, `envfile` or `requires` |
+| `install_ops_sudo_rule`, `install_handbook` (after `install_lab_user`) | see a `sudo-*` or `folder-*` problem |
 
 The exact arguments of every operation are the patterns in `../Veyra/src/Veyra.Labs/Environments/`.
 
 Checks (`type`): `service_active`, `service_enabled`, `http_health` (port), `service_user`, `config_private`,
 `program_unchanged`, `rival_stopped`, `rival_not_at_boot`, `name_resolves_locally`, `port_open_at_boot` (port),
 `firewall_kept`, `user_unlocked`, `user_not_expired`, `user_shell_bash`, `lab_user_in_group`, `runaway_calm`,
-`runaway_calm_at_boot`, `report_written`, `report_account`, `report_folder_guarded`. A check that only guards against a
+`runaway_calm_at_boot`, `report_written`, `report_account`, `report_folder_guarded`, `collector_running`,
+`collector_at_boot`, `collector_space_freed`, `export_runs`, `shop_has_inodes`, `shop_checkout_runs`,
+`shop_settings_kept`, `ops_can_restart`, `ops_no_root_shell`, `ops_no_other_service`, `handbook_readable`,
+`handbook_private`. A check that only guards against a
 side effect gets `"collateral": true`.
 
 ## Traps
@@ -81,4 +87,6 @@ side effect gets `"collateral": true`.
 - A check that already passes on the broken server must be `"collateral": true`. The base's `running` and `health`
   checks are not, so restate the one your fault leaves passing, as `running` is above.
 - A check must accept every sound fix, not only the one in `solution`.
-- A new operation or check is code in Veyra, and its commands go in the tool list in `Exercises/Families.cs`.
+- A new operation or check is code in Veyra. A new first operation also needs its skills and tools in
+  `Exercises/Families.cs`.
+- `SearchTests` counts the problems whose id starts `backup-`: raise it for another one.
