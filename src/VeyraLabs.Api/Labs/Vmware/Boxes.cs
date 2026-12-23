@@ -1,3 +1,4 @@
+using System.Text;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 
@@ -88,6 +89,75 @@ public sealed partial class VmwareLabs
     }
 }
 
+/// <summary>
+/// Keeps what is typed until the shell that should get it is there. Handing a VM's shell over to a container throws
+/// away anything already waiting, so keys pressed in that moment would be lost.
+/// </summary>
+public sealed class HeldInput(Action<string> output) : ITerminalSession
+{
+    public const string Ready = "\u001b]777;veyra-ready\u0007";
+    private readonly Lock _gate = new();
+    private readonly StringBuilder _waiting = new();
+    private ITerminalSession? _shell;
+    private string _tail = "";
+    private bool _ready, _done;
+
+    public void Attach(ITerminalSession shell, TimeSpan? patience = null)
+    {
+        lock (_gate) _shell = shell;
+        Release(onlyIfReady: true);
+        // A box that never answers must not swallow what the learner types for good.
+        _ = Task.Delay(patience ?? TimeSpan.FromSeconds(10)).ContinueWith(_ => Release(onlyIfReady: false), TaskScheduler.Default);
+    }
+
+    public void Output(string text)
+    {
+        output(text);
+        lock (_gate)
+        {
+            if (_ready) return;
+            var seen = _tail + text; // the sequence may arrive in two pieces
+            _ready = seen.Contains(Ready, StringComparison.Ordinal);
+            _tail = seen.Length > Ready.Length ? seen[^Ready.Length..] : seen;
+        }
+        Release(onlyIfReady: true);
+    }
+
+    private void Release(bool onlyIfReady)
+    {
+        lock (_gate)
+        {
+            if (_done || _shell is null || (onlyIfReady && !_ready)) return;
+            _ready = true;
+            if (_waiting.Length > 0) _shell.Write(_waiting.ToString());
+            _waiting.Clear();
+        }
+    }
+
+    public void Write(string data)
+    {
+        lock (_gate)
+        {
+            if (_ready && _shell is not null) _shell.Write(data);
+            else if (_waiting.Length < 65536) _waiting.Append(data);
+        }
+    }
+
+    public void Resize(int columns, int rows)
+    {
+        lock (_gate) _shell?.Resize(columns, rows);
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            _done = true;
+            _shell?.Dispose();
+        }
+    }
+}
+
 /// <summary>An exercise running in its own container on a real VM.</summary>
 public sealed class BoxLab(VmwareLabs labs, LabRecord record, string box) : ILab
 {
@@ -102,10 +172,13 @@ public sealed class BoxLab(VmwareLabs labs, LabRecord record, string box) : ILab
         var connection = await labs.ConnectBoxAsync(record, box, cancel);
         try
         {
-            var shell = connection.OpenShell(columns, rows, output, closed);
-            // Hands the VM's shell over to a login inside the box; leaving the box ends the session.
-            shell.Write($"clear; exec sudo -n machinectl --quiet shell veyralab@{box}\n");
-            return shell;
+            var held = new HeldInput(output);
+            var shell = connection.OpenShell(columns, rows, held.Output, closed);
+            // Hands the VM's shell over to a login inside the box; leaving the box ends the session. The box says when it
+            // is there, in a sequence a terminal does not show: the typed line holds only its backslashes.
+            shell.Write($"clear; exec sudo -n machinectl --quiet shell veyralab@{box} /bin/bash -c 'printf \"\\033]777;veyra-ready\\007\"; exec bash -l'\n");
+            held.Attach(shell);
+            return held;
         }
         catch { connection.Dispose(); throw; }
     }

@@ -112,7 +112,7 @@ if (!todo.length) {
 
 const started = Date.now()
 const app = await startApp({ port: options.port ? Number(options.port) : undefined, data: join(work, `data-${target}`), build: !options['no-build'] })
-let failures = 0, ran = 0, lab = null, boxes = false, weStarted = false
+let failures = 0, ran = 0, lab = null, weStarted = false
 
 function vmrun(...args) {
   const exe = [process.env['ProgramFiles'], process.env['ProgramFiles(x86)']]
@@ -139,10 +139,17 @@ async function connectVm() {
     }
   }
   await app.call(`/vms/${lab.id}/start`, { confirmed: true })
+  // "Running" is not the same as ready: wait until the app can reach it.
+  for (let i = 0; ; i++) {
+    try { await app.call(`/labs/${lab.id}/check`, {}); break }
+    catch (e) {
+      if (i > 30 || !/SSH connection/.test(e.message)) throw e
+      await sleep(5000)
+    }
+  }
   for (const attempt of await app.call('/attempts'))
     if (attempt.status === 'active') await app.call(`/attempts/${attempt.id}/abandon`, {})
   if ((await app.call('/attempts')).some(a => a.needsRestore)) await app.call(`/labs/${lab.id}/restore`, { confirmed: true })
-  boxes = await app.call(`/labs/${lab.id}/boxes`).then(b => b === true || b?.supported === true, () => false)
 }
 
 async function reboot(terminal, id) {
@@ -169,8 +176,7 @@ async function reboot(terminal, id) {
 
 async function play({ problem, c }) {
   const view = await app.call('/attempts', { exerciseId: problem.id, labId: lab?.id, seed, confirmed: !!lab })
-  const whole = lab && (problem.wholeVm || !boxes)
-  const notes = []
+    const notes = []
   let terminal
   try {
     // The simulated server can be set up again at no cost, so starting over is checked on the way.
@@ -182,7 +188,8 @@ async function play({ problem, c }) {
       // A shortcut that did not run would "fail" its checks for the wrong reason.
       if (done.code !== 0 && !c.mayError) throw new Error(`Command failed: ${step.write ?? step}: ${done.output.trim().split('\n').slice(-2).join(' ').slice(-160)}`)
     }
-    if (whole && (c.reboot ?? problem.reboot ?? c.kind === 'fix')) terminal = await reboot(terminal, view.id)
+    // A fix has to last: the VM, or the problem's container, is restarted before it is checked.
+    if (lab && (c.reboot ?? problem.reboot ?? c.kind === 'fix')) terminal = await reboot(terminal, view.id)
     await terminal.close()
     terminal = null
     const after = await app.call(`/attempts/${view.id}/submit`, { text: 'Automated test run of this fix: the checks decide whether it worked.' })

@@ -66,14 +66,6 @@ export async function openTerminal(url, attemptId, simulated) {
     return { output, code: /Error writing|nano: /.test(output) ? 1 : 0 }
   }
 
-  // A container's shell takes over from the VM's a moment after opening; typing before that is lost.
-  if (!simulated) {
-    for (let length = -1; length !== buffer.length || !plain(buffer).endsWith('$ '); ) {
-      length = buffer.length
-      await sleep(1500)
-      if (closed) throw new Error('The terminal closed.')
-    }
-  }
   if (!simulated) await run('export PAGER=cat SYSTEMD_PAGER=cat; stty cols 200')
   return { run, write, send: data => hub.invoke('Input', data), close: () => hub.stop() }
 }

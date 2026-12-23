@@ -1,10 +1,11 @@
 {
   "id": "disk-no-inodes",
-  "version": 1,
+  "version": 2,
   "title": "Space free, but no new files",
   "category": "Storage",
   "difficulty": 2,
   "estimatedMinutes": 15,
+  "wholeVm": true,
   "ticket": "{who} reports that checkout in the shop fails with \"No space left on device\", although monitoring shows the disk under /var/lib/shop as almost empty. Get checkout working again without losing the shop's settings, and explain what ran out.",
   "learningObjectives": [
     "Recognise a filesystem that has run out of inodes",

@@ -30,8 +30,8 @@ A problem's `solution` and `approaches` are played as they are. Add `<id>.play.j
 }
 ```
 
-`fails` lists the check ids that must fail. `reboot: false` or `true` changes whether a whole-VM case restarts the VM
-before checking (fixes do, shortcuts do not). The simulator has no `*` patterns and only simple `sed`.
+`fails` lists the check ids that must fail. `reboot: false` or `true` changes whether a case on a VM is restarted (the VM, or
+its container) before checking (fixes are, shortcuts are not). The simulator has no `*` patterns and only simple `sed`.
 
 ## On a real VM
 
