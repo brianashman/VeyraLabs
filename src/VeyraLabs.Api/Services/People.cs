@@ -147,7 +147,7 @@ public sealed class People(AttemptService attempts, Store store, AiClient ai)
             };
             using var json = await ai.CompleteJsonAsync(settings with { Temperature = 0, MaxTokens = 100, TimeoutSeconds = Math.Min(settings.TimeoutSeconds, 15) }, model,
                 [new("system", "Match what was asked to the one listed question that means the same, or \"none\". Answer as JSON with one field, topic.\n"
-                    + string.Join('\n', person.Questions.Select(q => $"{q.Id}: {q.Text}"))), new("user", text)],
+                    + string.Join('\n', person.Questions.Select(q => $"{q.Id}: {q.Text} (often worded with: {string.Join(", ", Words.First(w => w.Topic == q.Id).Words)})"))), new("user", text)],
                 "person_topic", schema, cancel, think: false);
             var topic = json.RootElement.TryGetProperty("topic", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
             return person.Questions.FirstOrDefault(q => q.Id == topic);
