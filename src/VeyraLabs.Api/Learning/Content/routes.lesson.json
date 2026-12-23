@@ -1,0 +1,103 @@
+{
+  "id": "routes",
+  "order": 13,
+  "title": "Where packets go: routes",
+  "skill": "networking",
+  "difficulty": 2,
+  "minutes": 12,
+  "summary": "Before a packet leaves, the machine decides where to send it. The route table is that decision.",
+  "after": [
+    "addresses"
+  ],
+  "parts": [
+    {
+      "title": "The route table",
+      "text": [
+        "Every machine keeps a list of **routes**: for these addresses, send through this interface.",
+        "A route like `192.168.69.0/24 dev ens33` means: any address starting `192.168.69.` is on the same network as the card `ens33`, so send it directly. `/24` says the first 24 bits, the first three numbers, name the network."
+      ],
+      "walk": [
+        {
+          "command": "ip route",
+          "output": "192.168.69.0/24 dev ens33 proto kernel scope link src 192.168.69.129 metric 100\n192.168.69.1 dev ens33 proto dhcp scope link src 192.168.69.129 metric 100",
+          "note": "From a lab VM on a host-only network. It knows its own network and nothing else."
+        }
+      ]
+    },
+    {
+      "title": "The default route",
+      "text": [
+        "A **default** route says where to send everything no other route covers, usually to a router: `default via 192.168.1.1 dev ens33`.",
+        "The machine above has none. That is why it cannot reach the internet, and why the failure is immediate: there is nowhere to send the packet."
+      ],
+      "walk": [
+        {
+          "command": "ip route get 192.168.69.1",
+          "output": "192.168.69.1 dev ens33 src 192.168.69.129 uid 1001\n    cache",
+          "note": "Ask which route one address would take."
+        },
+        {
+          "command": "ip route get 8.8.8.8",
+          "output": "RTNETLINK answers: Network is unreachable",
+          "note": "No route covers it."
+        }
+      ]
+    },
+    {
+      "title": "Reading the failure",
+      "text": [
+        "`Network is unreachable` comes from your own machine: it found no route. A timeout means a packet left and nothing came back. `Connection refused` means the other machine was reached and nothing listens on that port.",
+        "More specific routes win: an address is matched against the longest prefix that covers it."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "unreachable",
+      "prompt": "`ping` answers `Network is unreachable` at once. What does that mean?",
+      "answer": "This machine has no route to the address",
+      "wrong": [
+        "The other machine refused the connection",
+        "A firewall on the other side dropped it",
+        "The name could not be resolved"
+      ],
+      "why": "The message comes before anything is sent."
+    },
+    {
+      "id": "default",
+      "prompt": "What is the default route for?",
+      "answer": "Addresses that no other route covers",
+      "wrong": [
+        "The loopback address only",
+        "Addresses on the same network",
+        "Choosing the DNS server"
+      ],
+      "why": "It is the fallback, usually pointing at a router."
+    },
+    {
+      "id": "prefix",
+      "prompt": "In `10.1.0.0/16`, which part names the network?",
+      "answer": "`10.1`",
+      "wrong": [
+        "`10`",
+        "`10.1.0`",
+        "`0.0`"
+      ],
+      "why": "16 bits are the first two numbers."
+    },
+    {
+      "id": "ask",
+      "prompt": "Which command shows the route one address would take?",
+      "answer": "`ip route get ADDRESS`",
+      "wrong": [
+        "`ss -ltnp`",
+        "`getent hosts ADDRESS`",
+        "`ip -br address`"
+      ],
+      "why": "It asks the kernel for its decision."
+    }
+  ],
+  "practice": [
+    "inventory-degraded"
+  ]
+}

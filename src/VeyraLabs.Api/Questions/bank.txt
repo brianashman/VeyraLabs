@@ -702,6 +702,42 @@ e 0.0.0.0 means all local IPv4 addresses, so a firewall decides who gets through
 h The tool's name is short for uncomplicated firewall.
 e ufw status lists whether it is on and what it allows.
 
+= route-none 2
+? A command fails at once with "Network is unreachable". Where is the problem?
++ This machine has no route to that address
+- The remote service is stopped
+- A remote firewall is dropping packets
+- The DNS server gave a wrong answer
+h Did anything leave the machine?
+e The kernel found no route, so nothing was sent.
+
+= route-longest 3
+? Two routes cover an address: 10.0.0.0/8 and 10.1.2.0/24. Which is used?
++ The /24, because it is more specific
+- The /8, because it is larger
+- Whichever was added first
+- Both, in turn
+h Which one says more about the address?
+e The longest matching prefix wins.
+
+= listen-all 1
+? What does a service listening on 0.0.0.0 accept?
++ Connections to any of the machine's IPv4 addresses
+- Only connections from the machine itself
+- Only connections from the local network
+- No connections until a firewall rule exists
+h 0.0.0.0 is not one particular card.
+e It binds every IPv4 address the machine has.
+
+= listen-loopback 2
+? curl to 127.0.0.1:8080 works on a server, but another computer is refused. What is the likely cause?
++ The service listens only on the loopback address
+- The service is stopped
+- The disk is full
+- The other computer has no DNS
+h Check the Local Address column of ss.
+e A loopback listener cannot be reached from outside.
+
 # users-groups
 = usermod-a 1 member
 ? How do you add sam to the group reports and keep sam's other groups?

@@ -6,7 +6,7 @@ Networking
 - Problems: a port already taken, a firewall that drops the service's port, an allow list with the wrong port, a hosts
   entry the system never reads.
 - A guided project: publish a page on a server whose firewall refuses everything by default.
-- Lessons: firewalls, listening addresses, and finding where a request stops.
+- Lessons: firewalls, listening addresses, routes, and finding where a request stops, with four new questions.
 
 More Linux problems
 - A wrong ExecStart, a drop-in override, one fault hiding another, and a fix that must survive a restart.

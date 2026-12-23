@@ -19,13 +19,13 @@
       "walk": [
         {
           "command": "ip -br address",
-          "output": "lo    UNKNOWN  127.0.0.1/8\nens33 UP       192.168.1.20/24",
-          "note": "Two interfaces: the loopback one and the network card."
+          "output": "lo               UNKNOWN        127.0.0.1/8 ::1/128\nens33            UP             192.168.69.129/24",
+          "note": "Two interfaces: the loopback one and the network card. Link-local addresses left out."
         },
         {
           "command": "sudo ss -ltnp",
-          "output": "LISTEN 0 5   127.0.0.1:8081  users:((\"python3\",pid=812,fd=3))\nLISTEN 0 128  0.0.0.0:22     users:((\"sshd\",pid=640,fd=3))",
-          "note": "SSH answers on every address. The service on 8081 answers only this machine."
+          "output": "State  Recv-Q Send-Q Local Address:Port Process\nLISTEN 0      4096   127.0.0.53%lo:53   users:((\"systemd-resolve\",pid=733,fd=17))\nLISTEN 0      4096         0.0.0.0:22   users:((\"sshd\",pid=1460,fd=3),(\"systemd\",pid=1,fd=111))",
+          "note": "The name resolver answers only this machine. SSH answers on every IPv4 address."
         }
       ]
     },
