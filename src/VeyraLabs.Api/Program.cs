@@ -398,6 +398,8 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(CaseFile))]
     [JsonSerializable(typeof(LogEvent[]))]
     [JsonSerializable(typeof(AttackPath[]))]
+    [JsonSerializable(typeof(CheckBoard))]
+    [JsonSerializable(typeof(BoardCheck))]
     [JsonSerializable(typeof(InvestigationList))]
     [JsonSerializable(typeof(CaseView))]
     [JsonSerializable(typeof(LogPage))]

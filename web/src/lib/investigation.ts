@@ -4,7 +4,7 @@ export type Option = { id: string; text: string }
 export type Question = { id: string; prompt: string; type: string; options: Option[]; hints: string[]; hintCount: number }
 export type Case = {
   briefing: string; organization: string; domain: string; timeZone: string; windowStart: string; days: number
-  records: number; sources: string[]; hosts: string[]; questions: Question[]
+  records: number; sources: string[]; hosts: string[]; questions: Question[]; board: boolean
 }
 export type LogEvent = { id: string; time: string; source: string; host: string; eventId: number; summary: string; fields: { name: string; value: string }[] }
 export type LogPage = { total: number; events: LogEvent[]; fields: string[]; groups: { value: string; count: number }[]; distinct: number }

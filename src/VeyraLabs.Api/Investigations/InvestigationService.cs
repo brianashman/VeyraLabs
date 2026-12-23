@@ -12,7 +12,7 @@ public sealed record InvestigationList(bool Available, InvestigationSummary[] In
 
 public sealed record QuestionView(string Id, string Prompt, string Type, CaseOption[] Options, string[] Hints, int HintCount);
 public sealed record CaseView(string Briefing, string Organization, string Domain, string TimeZone, string WindowStart, int Days,
-    int Records, string[] Sources, string[] Hosts, QuestionView[] Questions);
+    int Records, string[] Sources, string[] Hosts, QuestionView[] Questions, bool Board = false);
 
 public sealed record LogQuery(string? Source, string? Host, int? EventId, string? Text, string? GroupBy, int Offset);
 public sealed record LogGroup(string Value, int Count);
@@ -66,14 +66,15 @@ public sealed partial class InvestigationService(Store store, CaseStore cases, I
 
     public CaseView Case(string attemptId)
     {
-        var (_, file) = Find(attemptId);
+        var (attempt, file) = Find(attemptId);
         var events = cases.Events(attemptId);
         var taken = store.Hints(attemptId).Select(h => h.Level).ToHashSet();
         return new CaseView(file.Briefing, file.Organization, file.Domain, file.TimeZone, file.WindowStart, file.Days, events.Length,
             events.Select(e => e.Source).Distinct().Order(StringComparer.Ordinal).ToArray(),
             events.Select(e => e.Host).Distinct().Order(StringComparer.Ordinal).ToArray(),
             file.Questions.Select((q, i) => new QuestionView(q.Id, q.Prompt, q.Type, q.Options,
-                q.Hints.Where((_, level) => taken.Contains(HintKey(i, level))).ToArray(), q.Hints.Length)).ToArray());
+                q.Hints.Where((_, level) => taken.Contains(HintKey(i, level))).ToArray(), q.Hints.Length)).ToArray(),
+            InvestigationKind.Find(attempt.ExerciseId) is { Board: true });
     }
 
     /// <summary>

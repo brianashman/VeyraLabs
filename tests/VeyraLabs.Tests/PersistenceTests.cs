@@ -93,3 +93,24 @@ public class NewAdministratorTests
         }
     }
 }
+
+public class EvidenceBoardTests
+{
+    [Fact]
+    public void Pins_are_judged_against_the_intrusion()
+    {
+        var kind = InvestigationKind.All.First(k => k.Id == "log-wiped");
+        Assert.True(kind.Board);
+        var made = new VeyraAdapter().Generate(kind, 7, CancellationToken.None);
+        var cleared = made.Events.Single(e => e.EventId == 1102);
+        var innocent = made.Events.First(e => !made.File.MaliciousRecords!.Contains(e.Id));
+
+        var check = AttackPaths.Board(made.File, made.Events, [new(cleared.Id, "cover"), new(innocent.Id, "signin"), new("nothing", "look")]);
+
+        Assert.Equal(["right", "notPart"], check.Pins.Select(p => p.Verdict));
+        Assert.DoesNotContain("Covered their tracks", check.Missed);
+        Assert.Contains("Signed in", check.Missed);
+        Assert.Equal(check.Steps - 1, check.Missed.Length);
+        Assert.Equal("other", AttackPaths.Board(made.File, made.Events, [new(cleared.Id, "signin")]).Pins[0].Verdict);
+    }
+}

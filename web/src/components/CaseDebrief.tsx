@@ -1,4 +1,5 @@
 import { Check, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { Attempt } from '../lib/api'
 import AttackPath from './AttackPath'
 import { stamp } from '../lib/investigation'
@@ -9,8 +10,8 @@ import { cn } from './ui'
 import { Score, reveal } from './visuals'
 
 /** The result of work on logs: the score, each answer against the record, and what really happened. */
-export default function CaseDebrief({ attempt, fresh, onChanged, reload }:
-  { attempt: Attempt; fresh: boolean; onChanged: (next: Attempt) => void; reload: () => void }) {
+export default function CaseDebrief({ attempt, fresh, onChanged, reload, board }:
+  { attempt: Attempt; fresh: boolean; onChanged: (next: Attempt) => void; reload: () => void; board?: ReactNode }) {
   const card = attempt.debrief?.card
   if (!attempt.debrief || !card) return null
   return (
@@ -48,6 +49,7 @@ export default function CaseDebrief({ attempt, fresh, onChanged, reload }:
         ))}
       </ol>
 
+      {board}
       <h3 className="mt-7 font-serif text-lg font-semibold">What happened</h3>
       <p className="reading mt-1 whitespace-pre-line">{attempt.debrief.rootCause}</p>
       <AttackPath attemptId={attempt.id} fresh={fresh} />

@@ -6,6 +6,12 @@ namespace VeyraLabs.Api.Investigations;
 
 public sealed record AttackStep(string Title, string Explanation, string Technique, string From, string To, int Records, LogEvent[] Examples);
 
+public sealed record BoardPin(string Record, string Stage);
+public sealed record CheckBoard(BoardPin[]? Pins);
+/// <summary>Verdict is "right", "other" (part of the intrusion, but not what the learner said) or "notPart".</summary>
+public sealed record PinResult(string Record, string Verdict, string Shows);
+public sealed record BoardCheck(PinResult[] Pins, string[] Missed, int Steps);
+
 /// <summary>One company's incident as a path. A false alarm has no steps, only the records that settle it.</summary>
 public sealed record AttackPath(string Organization, bool Attack, AttackStep[] Steps, LogEvent[] Settled);
 
@@ -28,6 +34,47 @@ public static class AttackPaths
         return [.. parts.Select(p => Build(p.Kind,
             cases.Find(p.Case) ?? throw new LabException("The files for this investigation are gone.", 410), cases.Events(p.Case)))];
     }
+
+    /// <summary>The evidence board against the intrusion. Like the attack path, only once the work is submitted.</summary>
+    public static BoardCheck Board(Store store, CaseStore cases, string attemptId, BoardPin[] pins)
+    {
+        var attempt = store.FindAttempt(attemptId);
+        if (attempt is null || InvestigationKind.Find(attempt.ExerciseId) is not { Board: true } kind) throw new LabException("This work has no evidence board.", 404);
+        if (attempt.Status != "completed") throw new LabException("The board is checked once you have submitted.", 409);
+        if (pins.Length > 100) throw new LabException("That is more records than a board holds.");
+        var file = cases.Find(attemptId) ?? throw new LabException("The files for this investigation are gone.", 410);
+        return Board(file, cases.Events(attemptId), pins);
+    }
+
+    public static BoardCheck Board(CaseFile file, LogEvent[] events, BoardPin[] pins)
+    {
+        var marked = (file.MaliciousRecords ?? []).ToHashSet();
+        var all = events.ToDictionary(e => e.Id);
+        var stages = events.Where(e => marked.Contains(e.Id)).Select(StageOf).OfType<string>().Distinct().ToArray();
+        var found = new HashSet<string>();
+        var results = new List<PinResult>();
+        foreach (var pin in pins.Where(p => p.Record is not null && all.ContainsKey(p.Record)))
+        {
+            var e = all[pin.Record];
+            var shows = marked.Contains(e.Id) ? StageOf(e) : null;
+            // Housekeeping inside the intrusion, such as a logoff, belongs to it without showing a step of its own.
+            var verdict = !marked.Contains(e.Id) ? "notPart" : shows is not null && shows == pin.Stage ? "right" : "other";
+            if (verdict == "right") found.Add(shows!);
+            results.Add(new(e.Id, verdict, shows is null ? "" : StageName(shows)));
+        }
+        return new([.. results], [.. stages.Where(s => !found.Contains(s)).Select(StageName)], stages.Length);
+    }
+
+    private static string StageName(string stage) => stage switch
+    {
+        "reach" => "Got through from outside",
+        "guess" => "Guessed passwords",
+        "signin" => "Signed in",
+        "look" => "Looked around",
+        "callhome" => "Called out",
+        "persist" => "Left a way back in",
+        _ => "Covered their tracks",
+    };
 
     public static AttackPath Build(InvestigationKind kind, CaseFile file, LogEvent[] events)
     {
