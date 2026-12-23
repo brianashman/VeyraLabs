@@ -79,6 +79,15 @@
         "sudo chmod 775 /var/reports",
         "sudo systemctl start veyra-report"
       ]
+    },
+    {
+      "how": "Create only the report file and make reportsvc its owner.",
+      "when": "The narrowest access, when the job always writes the same file.",
+      "solution": [
+        "sudo touch /var/reports/sales.csv",
+        "sudo chown reportsvc /var/reports/sales.csv",
+        "sudo systemctl start veyra-report"
+      ]
     }
   ]
 }
