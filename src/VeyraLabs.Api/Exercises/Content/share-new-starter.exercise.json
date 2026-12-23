@@ -18,48 +18,15 @@
     "Basic shell navigation",
     "Using sudo"
   ],
-  "variables": {
-    "user": [
-      "maria",
-      "sam",
-      "priya"
-    ]
-  },
+  "variables": { "user": [ "maria", "sam", "priya" ] },
   "operations": [
-    {
-      "op": "install_shared_folder"
-    },
-    {
-      "op": "set_group_member",
-      "args": {
-        "user": "{user}",
-        "member": "false"
-      }
-    }
+    { "op": "install_shared_folder" },
+    { "op": "set_group_member", "args": { "user": "{user}", "member": "false" } }
   ],
   "checks": [
-    {
-      "id": "read",
-      "type": "user_can_read",
-      "label": "{user} can read the report",
-      "args": {
-        "user": "{user}"
-      }
-    },
-    {
-      "id": "write",
-      "type": "user_can_write",
-      "label": "{user} can add files to the folder",
-      "args": {
-        "user": "{user}"
-      }
-    },
-    {
-      "id": "private",
-      "type": "folder_private",
-      "label": "The folder is closed to everyone outside the team",
-      "collateral": true
-    }
+    { "id": "read", "type": "user_can_read", "label": "{user} can read the report", "args": { "user": "{user}" } },
+    { "id": "write", "type": "user_can_write", "label": "{user} can add files to the folder", "args": { "user": "{user}" } },
+    { "id": "private", "type": "folder_private", "label": "The folder is closed to everyone outside the team", "collateral": true }
   ],
   "hints": [
     "Look at who may enter /srv/reports, then at what {user} is as far as the system knows.",
@@ -71,5 +38,8 @@
   "takeaways": [
     "id and groups show what an account belongs to.",
     "usermod -aG adds one group; without -a it replaces them all."
+  ],
+  "solution": [
+    "sudo usermod -aG reports {user}"
   ]
 }

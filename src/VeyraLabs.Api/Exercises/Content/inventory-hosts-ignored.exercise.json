@@ -1,6 +1,6 @@
 {
   "id": "inventory-hosts-ignored",
-  "version": 1,
+  "extends": "inventory",
   "title": "The hosts file is right, and ignored",
   "category": "Networking",
   "difficulty": 3,
@@ -15,78 +15,6 @@
     "networking",
     "log-analysis"
   ],
-  "prerequisites": [
-    "Basic shell navigation",
-    "Using sudo"
-  ],
-  "variables": {
-    "port": [
-      "8081",
-      "8095",
-      "8123",
-      "9100"
-    ]
-  },
-  "operations": [
-    {
-      "op": "install_lab_service",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "op": "set_name_sources",
-      "args": {
-        "sources": "myhostname"
-      }
-    },
-    {
-      "op": "set_service_state",
-      "args": {
-        "running": "true",
-        "enabled": "true"
-      }
-    }
-  ],
-  "checks": [
-    {
-      "id": "running",
-      "type": "service_active",
-      "label": "The service is still running",
-      "collateral": true
-    },
-    {
-      "id": "name",
-      "type": "name_resolves_locally",
-      "label": "The database name resolves to this host"
-    },
-    {
-      "id": "health",
-      "type": "http_health",
-      "label": "Health check returns 200 on port {port}",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "id": "boot",
-      "type": "service_enabled",
-      "label": "Still starts at boot",
-      "collateral": true
-    },
-    {
-      "id": "private",
-      "type": "config_private",
-      "label": "Config with the API token is not readable by everyone",
-      "collateral": true
-    },
-    {
-      "id": "code",
-      "type": "program_unchanged",
-      "label": "Application code left unmodified",
-      "collateral": true
-    }
-  ],
   "hints": [
     "Ask the system, not the file: getent hosts db.veyra.internal.",
     "The entry is in /etc/hosts, yet the lookup fails. Something decides whether that file is read at all.",
@@ -97,5 +25,15 @@
   "takeaways": [
     "getent shows what programs really get; reading a file only shows what it says.",
     "/etc/nsswitch.conf decides which sources are asked, and in what order."
+  ],
+  "solution": [
+    "sudo sed -i 's/^hosts:.*/hosts: files dns/' /etc/nsswitch.conf"
+  ],
+  "operations": [
+    { "op": "set_name_sources", "args": { "sources": "myhostname" } }
+  ],
+  "checks": [
+    { "id": "running", "type": "service_active", "label": "The service is still running", "collateral": true },
+    { "id": "name", "type": "name_resolves_locally", "label": "The database name resolves to this host" }
   ]
 }

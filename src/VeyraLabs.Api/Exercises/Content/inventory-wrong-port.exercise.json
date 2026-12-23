@@ -1,10 +1,8 @@
 {
   "id": "inventory-wrong-port",
-  "version": 1,
+  "extends": "inventory",
   "title": "Monitoring cannot reach inventory",
   "category": "Networking",
-  "difficulty": 2,
-  "estimatedMinutes": 15,
   "ticket": "Monitoring has had no answer from the inventory service on http://127.0.0.1:{port}/health since a change this morning, yet a colleague insists the service is up. Get it answering there and explain the cause.",
   "learningObjectives": [
     "Find which port a process really listens on",
@@ -14,85 +12,6 @@
     "networking",
     "log-analysis",
     "systemd"
-  ],
-  "prerequisites": [
-    "Basic shell navigation",
-    "Using sudo"
-  ],
-  "variables": {
-    "port": [
-      "8081",
-      "8095",
-      "8123",
-      "9100"
-    ],
-    "other": [
-      "8800",
-      "8900",
-      "9300"
-    ]
-  },
-  "operations": [
-    {
-      "op": "install_lab_service",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "op": "set_config_value",
-      "args": {
-        "key": "PORT",
-        "value": "{other}"
-      }
-    },
-    {
-      "op": "set_service_state",
-      "args": {
-        "running": "true",
-        "enabled": "true"
-      }
-    }
-  ],
-  "checks": [
-    {
-      "id": "running",
-      "type": "service_active",
-      "label": "The service is still running",
-      "collateral": true
-    },
-    {
-      "id": "health",
-      "type": "http_health",
-      "label": "Health check returns 200 on port {port}",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "id": "boot",
-      "type": "service_enabled",
-      "label": "Still starts at boot",
-      "collateral": true
-    },
-    {
-      "id": "private",
-      "type": "config_private",
-      "label": "Config with the API token is not readable by everyone",
-      "collateral": true
-    },
-    {
-      "id": "user",
-      "type": "service_user",
-      "label": "Still runs as its own unprivileged user",
-      "collateral": true
-    },
-    {
-      "id": "code",
-      "type": "program_unchanged",
-      "label": "Application code left unmodified",
-      "collateral": true
-    }
   ],
   "hints": [
     "Check whether the service is running, then whether anything answers on the expected port.",
@@ -104,5 +23,16 @@
   "takeaways": [
     "sudo ss -tlnp shows what is really listening, and on which port.",
     "A service reads its settings when it starts: restart it after changing them."
+  ],
+  "solution": [
+    "sudo sed -i 's/^PORT=.*/PORT={port}/' /etc/veyralab/inventory.conf && sudo systemctl restart veyra-inventory"
+  ],
+  "variables": { "other": [ "8800", "8900", "9300" ] },
+  "operations": [
+    { "op": "set_config_value", "args": { "key": "PORT", "value": "{other}" } }
+  ],
+  "checks": [
+    { "id": "running", "type": "service_active", "label": "The service is still running", "collateral": true },
+    { "id": "user", "type": "service_user", "label": "Still runs as its own unprivileged user", "collateral": true }
   ]
 }

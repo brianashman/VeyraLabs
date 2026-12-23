@@ -20,72 +20,19 @@
     "Basic shell navigation",
     "Using sudo"
   ],
-  "variables": {
-    "data": [
-      "orders",
-      "invoices",
-      "customers"
-    ]
-  },
+  "variables": { "data": [ "orders", "invoices", "customers" ] },
   "operations": [
-    {
-      "op": "install_backup_job",
-      "args": {
-        "data": "{data}"
-      }
-    },
-    {
-      "op": "set_backup_owner",
-      "args": {
-        "owner": "root"
-      }
-    },
-    {
-      "op": "set_timer_state",
-      "args": {
-        "running": "true",
-        "enabled": "false"
-      }
-    }
+    { "op": "install_backup_job", "args": { "data": "{data}" } },
+    { "op": "set_backup_owner", "args": { "owner": "root" } },
+    { "op": "set_timer_state", "args": { "running": "true", "enabled": "false" } }
   ],
   "checks": [
-    {
-      "id": "runs",
-      "type": "backup_runs",
-      "label": "The backup job succeeds"
-    },
-    {
-      "id": "boot",
-      "type": "timer_enabled",
-      "label": "The timer starts at boot"
-    },
-    {
-      "id": "active",
-      "type": "timer_active",
-      "label": "The nightly timer is waiting",
-      "collateral": true
-    },
-    {
-      "id": "user",
-      "type": "backup_user",
-      "label": "The job still runs as its own user",
-      "collateral": true
-    },
-    {
-      "id": "private",
-      "type": "backup_not_writable_by_all",
-      "label": "Backups are not writable by everyone",
-      "collateral": true
-    },
-    {
-      "id": "script",
-      "type": "backup_script_unchanged",
-      "label": "The script still does the same thing",
-      "args": {
-        "data": "{data}"
-      },
-      "collateral": true
-    }
+    { "id": "runs", "type": "backup_runs", "label": "The backup job succeeds" },
+    { "id": "boot", "type": "timer_enabled", "label": "The timer starts at boot" },
+    { "id": "active", "type": "timer_active", "label": "The nightly timer is waiting", "collateral": true },
+    { "id": "user", "type": "backup_user", "label": "The job still runs as its own user", "collateral": true },
+    { "id": "private", "type": "backup_not_writable_by_all", "label": "Backups are not writable by everyone", "collateral": true },
+    { "id": "script", "type": "backup_script_unchanged", "label": "The script still does the same thing", "args": { "data": "{data}" }, "collateral": true }
   ],
   "hints": [
     "Check both halves: does the job work when started by hand, and will it be started?",
@@ -97,5 +44,8 @@
   "takeaways": [
     "Check both halves of a scheduled job: does it work when started, and will it be started?",
     "Compare a service's User= with the owner of everything it writes."
+  ],
+  "solution": [
+    "sudo chown backupsvc:backupsvc /var/backups/veyra && sudo systemctl enable veyra-backup.timer"
   ]
 }

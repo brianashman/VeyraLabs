@@ -1,6 +1,6 @@
 {
   "id": "inventory-firewall-block",
-  "version": 1,
+  "extends": "inventory",
   "title": "Running, but nobody can reach it",
   "category": "Networking",
   "difficulty": 3,
@@ -15,88 +15,6 @@
     "systemd",
     "log-analysis"
   ],
-  "prerequisites": [
-    "Basic shell navigation",
-    "Using sudo"
-  ],
-  "variables": {
-    "port": [
-      "8081",
-      "8095",
-      "8123",
-      "9100"
-    ]
-  },
-  "operations": [
-    {
-      "op": "install_lab_service",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "op": "set_firewall",
-      "args": {
-        "port": "{port}",
-        "mode": "block"
-      }
-    },
-    {
-      "op": "set_service_state",
-      "args": {
-        "running": "true",
-        "enabled": "true"
-      }
-    }
-  ],
-  "checks": [
-    {
-      "id": "running",
-      "type": "service_active",
-      "label": "The service is still running",
-      "collateral": true
-    },
-    {
-      "id": "health",
-      "type": "http_health",
-      "label": "Health check returns 200 on port {port}",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "id": "boot",
-      "type": "service_enabled",
-      "label": "Still starts at boot",
-      "collateral": true
-    },
-    {
-      "id": "private",
-      "type": "config_private",
-      "label": "Config with the API token is not readable by everyone",
-      "collateral": true
-    },
-    {
-      "id": "code",
-      "type": "program_unchanged",
-      "label": "Application code left unmodified",
-      "collateral": true
-    },
-    {
-      "id": "boot-open",
-      "type": "port_open_at_boot",
-      "label": "Port {port} is still open after a restart",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "id": "guarded",
-      "type": "firewall_kept",
-      "label": "The firewall is still on and still protecting the server",
-      "collateral": true
-    }
-  ],
   "hints": [
     "The service is running and listening. What could stand between a client and a listening port?",
     "curl waits and then gives up. A refused connection fails at once; silence usually means a firewall is dropping the packets.",
@@ -107,5 +25,16 @@
   "takeaways": [
     "Connection refused means nothing is listening. A timeout often means something is dropping the packets.",
     "A rule removed only from the running firewall comes back at the next restart. Change the file too."
+  ],
+  "solution": [
+    "sudo sed -i '/tcp dport {port} drop/d' /etc/nftables.conf && sudo systemctl restart nftables"
+  ],
+  "operations": [
+    { "op": "set_firewall", "args": { "port": "{port}", "mode": "block" } }
+  ],
+  "checks": [
+    { "id": "running", "type": "service_active", "label": "The service is still running", "collateral": true },
+    { "id": "boot-open", "type": "port_open_at_boot", "label": "Port {port} is still open after a restart", "args": { "port": "{port}" } },
+    { "id": "guarded", "type": "firewall_kept", "label": "The firewall is still on and still protecting the server", "collateral": true }
   ]
 }

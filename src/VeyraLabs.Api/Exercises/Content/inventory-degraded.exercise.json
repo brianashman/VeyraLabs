@@ -1,10 +1,8 @@
 {
   "id": "inventory-degraded",
-  "version": 1,
+  "extends": "inventory",
   "title": "Inventory answers, but with errors",
   "category": "Networking",
-  "difficulty": 2,
-  "estimatedMinutes": 15,
   "ticket": "The inventory API is running, yet http://127.0.0.1:{port}/health has been failing since this morning and the dashboard shows the warehouse as unhealthy. The database team says their side is fine: the database is served locally on this host. Find out why the health check fails, fix it, and explain the cause.",
   "learningObjectives": [
     "Use service logs to find which dependency is failing",
@@ -16,85 +14,6 @@
     "networking",
     "log-analysis"
   ],
-  "prerequisites": [
-    "Basic shell navigation",
-    "Using sudo"
-  ],
-  "variables": {
-    "port": [
-      "8081",
-      "8095",
-      "8123",
-      "9100"
-    ],
-    "stale": [
-      "10.66.4.17",
-      "10.66.20.5",
-      "10.66.7.42",
-      "10.66.31.9"
-    ]
-  },
-  "operations": [
-    {
-      "op": "install_lab_service",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "op": "set_hosts_entry",
-      "args": {
-        "name": "db.veyra.internal",
-        "address": "{stale}"
-      }
-    },
-    {
-      "op": "set_service_state",
-      "args": {
-        "running": "true",
-        "enabled": "true"
-      }
-    }
-  ],
-  "checks": [
-    {
-      "id": "running",
-      "type": "service_active",
-      "label": "The service is still running",
-      "collateral": true
-    },
-    {
-      "id": "name",
-      "type": "name_resolves_locally",
-      "label": "The database name resolves to this host"
-    },
-    {
-      "id": "health",
-      "type": "http_health",
-      "label": "Health check returns 200 on port {port}",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "id": "boot",
-      "type": "service_enabled",
-      "label": "Still starts at boot",
-      "collateral": true
-    },
-    {
-      "id": "private",
-      "type": "config_private",
-      "label": "Config with the API token is not readable by everyone",
-      "collateral": true
-    },
-    {
-      "id": "code",
-      "type": "program_unchanged",
-      "label": "Application code left unmodified",
-      "collateral": true
-    }
-  ],
   "hints": [
     "A running process is not necessarily a healthy one. Call the health endpoint yourself and then read the service's journal.",
     "The journal names a host the service cannot reach. Find out what address that name turns into on this machine.",
@@ -105,5 +24,16 @@
   "takeaways": [
     "A running service can still be unhealthy: call its health check, then read what it logged.",
     "getent hosts NAME shows the address a program really gets; /etc/hosts wins over DNS."
+  ],
+  "solution": [
+    "sudo sed -i 's/^.*db.veyra.internal.*/127.0.0.1 db.veyra.internal/' /etc/hosts"
+  ],
+  "variables": { "stale": [ "10.66.4.17", "10.66.20.5", "10.66.7.42", "10.66.31.9" ] },
+  "operations": [
+    { "op": "set_hosts_entry", "args": { "name": "db.veyra.internal", "address": "{stale}" } }
+  ],
+  "checks": [
+    { "id": "running", "type": "service_active", "label": "The service is still running", "collateral": true },
+    { "id": "name", "type": "name_resolves_locally", "label": "The database name resolves to this host" }
   ]
 }

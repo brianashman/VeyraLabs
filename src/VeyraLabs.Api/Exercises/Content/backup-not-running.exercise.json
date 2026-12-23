@@ -18,66 +18,18 @@
     "Basic shell navigation",
     "Using sudo"
   ],
-  "variables": {
-    "data": [
-      "orders",
-      "invoices",
-      "customers"
-    ]
-  },
+  "variables": { "data": [ "orders", "invoices", "customers" ] },
   "operations": [
-    {
-      "op": "install_backup_job",
-      "args": {
-        "data": "{data}"
-      }
-    },
-    {
-      "op": "set_timer_state",
-      "args": {
-        "running": "false",
-        "enabled": "false"
-      }
-    }
+    { "op": "install_backup_job", "args": { "data": "{data}" } },
+    { "op": "set_timer_state", "args": { "running": "false", "enabled": "false" } }
   ],
   "checks": [
-    {
-      "id": "active",
-      "type": "timer_active",
-      "label": "The nightly timer is waiting to run"
-    },
-    {
-      "id": "boot",
-      "type": "timer_enabled",
-      "label": "The timer starts at boot"
-    },
-    {
-      "id": "runs",
-      "type": "backup_runs",
-      "label": "The backup job succeeds",
-      "collateral": true
-    },
-    {
-      "id": "user",
-      "type": "backup_user",
-      "label": "The job still runs as its own user",
-      "collateral": true
-    },
-    {
-      "id": "private",
-      "type": "backup_not_writable_by_all",
-      "label": "Backups are not writable by everyone",
-      "collateral": true
-    },
-    {
-      "id": "script",
-      "type": "backup_script_unchanged",
-      "label": "The script still does the same thing",
-      "args": {
-        "data": "{data}"
-      },
-      "collateral": true
-    }
+    { "id": "active", "type": "timer_active", "label": "The nightly timer is waiting to run" },
+    { "id": "boot", "type": "timer_enabled", "label": "The timer starts at boot" },
+    { "id": "runs", "type": "backup_runs", "label": "The backup job succeeds", "collateral": true },
+    { "id": "user", "type": "backup_user", "label": "The job still runs as its own user", "collateral": true },
+    { "id": "private", "type": "backup_not_writable_by_all", "label": "Backups are not writable by everyone", "collateral": true },
+    { "id": "script", "type": "backup_script_unchanged", "label": "The script still does the same thing", "args": { "data": "{data}" }, "collateral": true }
   ],
   "hints": [
     "A scheduled job in systemd has two units: what runs, and what decides when.",
@@ -89,5 +41,8 @@
   "takeaways": [
     "A timer decides when and a service does the work; enable the timer, not the service.",
     "systemctl list-timers shows what will run next."
+  ],
+  "solution": [
+    "sudo systemctl enable --now veyra-backup.timer"
   ]
 }

@@ -18,72 +18,19 @@
     "Basic shell navigation",
     "Using sudo"
   ],
-  "variables": {
-    "data": [
-      "orders",
-      "invoices",
-      "customers"
-    ]
-  },
+  "variables": { "data": [ "orders", "invoices", "customers" ] },
   "operations": [
-    {
-      "op": "install_backup_job",
-      "args": {
-        "data": "{data}"
-      }
-    },
-    {
-      "op": "set_timer_schedule",
-      "args": {
-        "when": "monthly"
-      }
-    }
+    { "op": "install_backup_job", "args": { "data": "{data}" } },
+    { "op": "set_timer_schedule", "args": { "when": "monthly" } }
   ],
   "checks": [
-    {
-      "id": "runs",
-      "type": "backup_runs",
-      "label": "The backup job succeeds",
-      "collateral": true
-    },
-    {
-      "id": "nightly",
-      "type": "timer_nightly",
-      "label": "The job is scheduled for every night"
-    },
-    {
-      "id": "active",
-      "type": "timer_active",
-      "label": "The nightly timer is still waiting",
-      "collateral": true
-    },
-    {
-      "id": "boot",
-      "type": "timer_enabled",
-      "label": "The timer still starts at boot",
-      "collateral": true
-    },
-    {
-      "id": "user",
-      "type": "backup_user",
-      "label": "The job still runs as its own user",
-      "collateral": true
-    },
-    {
-      "id": "private",
-      "type": "backup_not_writable_by_all",
-      "label": "Backups are not writable by everyone",
-      "collateral": true
-    },
-    {
-      "id": "script",
-      "type": "backup_script_unchanged",
-      "label": "The script still does the same thing",
-      "args": {
-        "data": "{data}"
-      },
-      "collateral": true
-    }
+    { "id": "runs", "type": "backup_runs", "label": "The backup job succeeds", "collateral": true },
+    { "id": "nightly", "type": "timer_nightly", "label": "The job is scheduled for every night" },
+    { "id": "active", "type": "timer_active", "label": "The nightly timer is still waiting", "collateral": true },
+    { "id": "boot", "type": "timer_enabled", "label": "The timer still starts at boot", "collateral": true },
+    { "id": "user", "type": "backup_user", "label": "The job still runs as its own user", "collateral": true },
+    { "id": "private", "type": "backup_not_writable_by_all", "label": "Backups are not writable by everyone", "collateral": true },
+    { "id": "script", "type": "backup_script_unchanged", "label": "The script still does the same thing", "args": { "data": "{data}" }, "collateral": true }
   ],
   "hints": [
     "Find out when the job is due to run next.",
@@ -95,5 +42,8 @@
   "takeaways": [
     "systemctl list-timers is the quickest way to check a schedule.",
     "After editing a unit file, run systemctl daemon-reload and restart the unit."
+  ],
+  "solution": [
+    "sudo sed -i 's/-01 02/-* 02/' /etc/systemd/system/veyra-backup.timer && sudo systemctl daemon-reload && sudo systemctl restart veyra-backup.timer"
   ]
 }

@@ -11,33 +11,15 @@ public sealed class FamilyTests
         return probes.Select((p, i) => p.Passes(outputs[i])).ToArray();
     }
 
+    public static TheoryData<string> Problems() => [.. new ExerciseLibrary().All.Select(d => d.Id)];
+
+    /// <summary>Every built-in problem, with no code to add for a new one: its file carries its own solution.</summary>
     [Theory]
-    [InlineData("share-new-starter", "sudo usermod -aG reports {user}")]
-    [InlineData("share-after-cleanup", "sudo chgrp reports /srv/reports && sudo chmod 2770 /srv/reports")]
-    [InlineData("share-new-files", "sudo chmod g+s /srv/reports")]
-    [InlineData("backup-not-running", "sudo systemctl enable --now veyra-backup.timer")]
-    [InlineData("backup-failing", "sudo chmod +x /opt/veyralab/backup/backup.sh")]
-    [InlineData("backup-after-move", "sudo chown backupsvc:backupsvc /var/backups/veyra && sudo systemctl enable veyra-backup.timer")]
-    [InlineData("share-open-to-all", "sudo chmod 2770 /srv/reports")]
-    [InlineData("share-report-read-only", "sudo chmod 660 /srv/reports/summary.txt")]
-    [InlineData("share-handover", "sudo usermod -aG reports {user} && sudo chmod g+s /srv/reports")]
-    [InlineData("backup-monthly", "sudo sed -i 's/-01 02/-* 02/' /etc/systemd/system/veyra-backup.timer && sudo systemctl daemon-reload && sudo systemctl restart veyra-backup.timer")]
-    [InlineData("backup-stale", "sudo sed -i 's/-old//' /opt/veyralab/backup/backup.sh && sudo systemctl start veyra-backup.service")]
-    [InlineData("backup-open", "sudo chmod 750 /var/backups/veyra")]
-    [InlineData("inventory-wrong-port", "sudo sed -i 's/^PORT=.*/PORT={port}/' /etc/veyralab/inventory.conf && sudo systemctl restart veyra-inventory")]
-    [InlineData("inventory-wrong-database", "sudo sed -i 's/^DB_HOST=.*/DB_HOST=db.veyra.internal/' /etc/veyralab/inventory.conf && sudo systemctl restart veyra-inventory")]
-    [InlineData("inventory-exposed-token", "sudo chmod 640 /etc/veyralab/inventory.conf")]
-    [InlineData("inventory-port-taken", "sudo systemctl disable --now inventory-legacy && sudo systemctl restart veyra-inventory")]
-    [InlineData("inventory-after-upgrade", "sudo sed -i 's/{program}/server.py/' /etc/systemd/system/veyra-inventory.service && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory")]
-    [InlineData("inventory-hosts-ignored", "sudo sed -i 's/^hosts:.*/hosts: files dns/' /etc/nsswitch.conf")]
-    [InlineData("inventory-override", "sudo rm /etc/systemd/system/veyra-inventory.service.d/override.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory")]
-    [InlineData("inventory-firewall-block", "sudo sed -i '/tcp dport {port} drop/d' /etc/nftables.conf && sudo systemctl restart nftables")]
-    [InlineData("inventory-firewall-allowlist", "sudo sed -i -E 's/dport [0-9]+ accept$/dport {port} accept/' /etc/nftables.conf && sudo systemctl restart nftables")]
-    [InlineData("inventory-two-layers", "sudo rm /etc/systemd/system/veyra-inventory.service.d/override.conf && sudo systemctl daemon-reload && sudo sed -i 's/^.*db.veyra.internal.*/127.0.0.1 db.veyra.internal/' /etc/hosts && sudo systemctl restart veyra-inventory")]
-    [InlineData("inventory-rival-boot", "sudo systemctl disable --now inventory-legacy && sudo systemctl enable veyra-inventory && sudo systemctl restart veyra-inventory")]
-    public async Task Each_starts_broken_and_the_taught_fix_solves_it(string id, string fix)
+    [MemberData(nameof(Problems))]
+    public async Task Each_starts_broken_and_its_solution_solves_it(string id)
     {
         var definition = new ExerciseLibrary().Find(id)!;
+        Assert.NotEmpty(definition.Solution);
         for (var seed = 1; seed <= 6; seed++)
         {
             var exercise = ExerciseLibrary.Instantiate(definition, seed);
@@ -49,11 +31,12 @@ public sealed class FamilyTests
             // A saved and reloaded machine behaves the same.
             var reloaded = new SimulatedLab();
             reloaded.Machine.Import(lab.Machine.Export());
-            var user = exercise.Operations.Select(o => o.Args.GetValueOrDefault("user")).FirstOrDefault(u => u is not null)
-                       ?? exercise.Checks.Select(c => c.Args.GetValueOrDefault("user")).FirstOrDefault(u => u is not null) ?? "";
-            var port = exercise.Checks.Select(c => c.Args.GetValueOrDefault("port")).FirstOrDefault(p => p is not null) ?? "";
-            var result = new SimCommands(reloaded.Machine).Run(fix.Replace("{user}", user).Replace("{port}", port).Replace("{program}", exercise.Operations.Select(o => o.Args.GetValueOrDefault("program")).FirstOrDefault(p => p is not null) ?? ""));
-            Assert.True(result.Code == 0, result.Error);
+            var shell = new SimCommands(reloaded.Machine);
+            foreach (var line in exercise.Solution)
+            {
+                var result = shell.Run(line);
+                Assert.True(result.Code == 0, line + ": " + result.Error);
+            }
             var after = await Check(reloaded, exercise);
             Assert.All(exercise.Checks.Zip(after), c => Assert.True(c.Second, c.First.Id));
         }

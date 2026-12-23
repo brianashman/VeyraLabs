@@ -18,64 +18,17 @@
     "Basic shell navigation",
     "Using sudo"
   ],
-  "variables": {
-    "user": [
-      "maria",
-      "sam",
-      "priya"
-    ]
-  },
+  "variables": { "user": [ "maria", "sam", "priya" ] },
   "operations": [
-    {
-      "op": "install_shared_folder"
-    },
-    {
-      "op": "set_folder_access",
-      "args": {
-        "group": "reports",
-        "mode": "2777"
-      }
-    }
+    { "op": "install_shared_folder" },
+    { "op": "set_folder_access", "args": { "group": "reports", "mode": "2777" } }
   ],
   "checks": [
-    {
-      "id": "read",
-      "type": "user_can_read",
-      "label": "The account {user} can read the report",
-      "args": {
-        "user": "{user}"
-      },
-      "collateral": true
-    },
-    {
-      "id": "write",
-      "type": "user_can_write",
-      "label": "The account {user} can add files to the folder",
-      "args": {
-        "user": "{user}"
-      },
-      "collateral": true
-    },
-    {
-      "id": "edit",
-      "type": "report_editable",
-      "label": "The account {user} can save changes to the report",
-      "args": {
-        "user": "{user}"
-      },
-      "collateral": true
-    },
-    {
-      "id": "inherit",
-      "type": "folder_setgid",
-      "label": "New files belong to the team",
-      "collateral": true
-    },
-    {
-      "id": "private",
-      "type": "folder_private",
-      "label": "The folder is closed to everyone outside the team"
-    }
+    { "id": "read", "type": "user_can_read", "label": "The account {user} can read the report", "args": { "user": "{user}" }, "collateral": true },
+    { "id": "write", "type": "user_can_write", "label": "The account {user} can add files to the folder", "args": { "user": "{user}" }, "collateral": true },
+    { "id": "edit", "type": "report_editable", "label": "The account {user} can save changes to the report", "args": { "user": "{user}" }, "collateral": true },
+    { "id": "inherit", "type": "folder_setgid", "label": "New files belong to the team", "collateral": true },
+    { "id": "private", "type": "folder_private", "label": "The folder is closed to everyone outside the team" }
   ],
   "hints": [
     "Look at the mode of /srv/reports itself.",
@@ -87,5 +40,8 @@
   "takeaways": [
     "The last digit of a mode applies to every account that is neither the owner nor in the group.",
     "ls -ld shows the folder itself rather than what is in it."
+  ],
+  "solution": [
+    "sudo chmod 2770 /srv/reports"
   ]
 }

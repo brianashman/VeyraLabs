@@ -1,6 +1,6 @@
 {
   "id": "inventory-rival-boot",
-  "version": 1,
+  "extends": "inventory",
   "title": "Gone again after every restart",
   "category": "Processes and ports",
   "difficulty": 3,
@@ -15,81 +15,6 @@
     "systemd",
     "log-analysis"
   ],
-  "prerequisites": [
-    "Basic shell navigation",
-    "Using sudo"
-  ],
-  "variables": {
-    "port": [
-      "8081",
-      "8095",
-      "8123",
-      "9100"
-    ]
-  },
-  "operations": [
-    {
-      "op": "install_lab_service",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "op": "install_rival_service",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "op": "set_service_state",
-      "args": {
-        "running": "true",
-        "enabled": "false"
-      }
-    }
-  ],
-  "checks": [
-    {
-      "id": "running",
-      "type": "service_active",
-      "label": "The service is running"
-    },
-    {
-      "id": "health",
-      "type": "http_health",
-      "label": "Health check returns 200 on port {port}",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "id": "boot",
-      "type": "service_enabled",
-      "label": "Starts at boot"
-    },
-    {
-      "id": "private",
-      "type": "config_private",
-      "label": "Config with the API token is not readable by everyone",
-      "collateral": true
-    },
-    {
-      "id": "code",
-      "type": "program_unchanged",
-      "label": "Application code left unmodified",
-      "collateral": true
-    },
-    {
-      "id": "old-stopped",
-      "type": "rival_stopped",
-      "label": "The old web server is no longer running"
-    },
-    {
-      "id": "old-boot",
-      "type": "rival_not_at_boot",
-      "label": "The old web server will not start at boot"
-    }
-  ],
   "hints": [
     "Two questions: why does it not run now, and what happens at the next boot?",
     "Address already in use means something else has the port. sudo ss -tlnp shows what.",
@@ -100,5 +25,17 @@
   "takeaways": [
     "is-active is about now, is-enabled is about the next boot. Check both.",
     "Stopping a process is not enough if a unit starts it again at boot."
+  ],
+  "solution": [
+    "sudo systemctl disable --now inventory-legacy && sudo systemctl enable veyra-inventory && sudo systemctl restart veyra-inventory"
+  ],
+  "operations": [
+    { "op": "install_rival_service", "args": { "port": "{port}" } },
+    { "op": "set_service_state", "args": { "running": "true", "enabled": "false" } }
+  ],
+  "checks": [
+    { "id": "boot", "type": "service_enabled", "label": "Starts at boot" },
+    { "id": "old-stopped", "type": "rival_stopped", "label": "The old web server is no longer running" },
+    { "id": "old-boot", "type": "rival_not_at_boot", "label": "The old web server will not start at boot" }
   ]
 }

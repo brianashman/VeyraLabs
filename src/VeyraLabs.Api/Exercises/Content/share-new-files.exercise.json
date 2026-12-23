@@ -18,46 +18,15 @@
     "Basic shell navigation",
     "Using sudo"
   ],
-  "variables": {
-    "user": [
-      "maria",
-      "sam",
-      "priya"
-    ]
-  },
+  "variables": { "user": [ "maria", "sam", "priya" ] },
   "operations": [
-    {
-      "op": "install_shared_folder"
-    },
-    {
-      "op": "set_folder_access",
-      "args": {
-        "group": "reports",
-        "mode": "770"
-      }
-    }
+    { "op": "install_shared_folder" },
+    { "op": "set_folder_access", "args": { "group": "reports", "mode": "770" } }
   ],
   "checks": [
-    {
-      "id": "inherit",
-      "type": "folder_setgid",
-      "label": "New files take the folder's group"
-    },
-    {
-      "id": "write",
-      "type": "user_can_write",
-      "label": "{user} can still add files",
-      "args": {
-        "user": "{user}"
-      },
-      "collateral": true
-    },
-    {
-      "id": "private",
-      "type": "folder_private",
-      "label": "The folder is closed to everyone outside the team",
-      "collateral": true
-    }
+    { "id": "inherit", "type": "folder_setgid", "label": "New files take the folder's group" },
+    { "id": "write", "type": "user_can_write", "label": "{user} can still add files", "args": { "user": "{user}" }, "collateral": true },
+    { "id": "private", "type": "folder_private", "label": "The folder is closed to everyone outside the team", "collateral": true }
   ],
   "hints": [
     "Make a file as that user (sudo -u {user} touch ...) and look at its group.",
@@ -69,5 +38,8 @@
   "takeaways": [
     "A new file takes its creator's primary group unless the folder has the setgid bit.",
     "Test as the affected person: sudo -u NAME command."
+  ],
+  "solution": [
+    "sudo chmod g+s /srv/reports"
   ]
 }

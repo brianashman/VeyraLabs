@@ -137,7 +137,8 @@ public static class QuestionBank
 
     /// <summary>The ops of a problem that are faults, which is what a question about it could give away.</summary>
     public static string[] FaultOps(ExerciseDefinition exercise) =>
-        exercise.Operations.Where(o => Broken(o).Any()).Select(o => o.Op).Distinct().ToArray();
+        exercise.Operations.Where(o => Broken(o).Any() || exercise.Cause.Length > 0 && o.Op is not (OperationCatalog.InstallService or Service))
+            .Select(o => o.Op).Distinct().ToArray();
 
     /// <summary>
     /// "What was behind it?" for a problem the learner has submitted, built from the steps that broke it. The wrong
@@ -146,8 +147,9 @@ public static class QuestionBank
     public static Question? Recall(string attemptId, ExerciseDefinition exercise, Random random)
     {
         var broken = exercise.Operations.SelectMany(Broken).Distinct().ToArray();
-        if (broken.Length == 0) return null;
-        var answer = Causes.First(c => c.Key == broken[0]);
+        if (broken.Length == 0 && exercise.Cause.Length == 0) return null;
+        // A problem that states its own cause needs nothing in the table above.
+        var answer = exercise.Cause.Length > 0 ? new Cause("", "service", exercise.Cause) : Causes.First(c => c.Key == broken[0]);
         var wrong = Causes.Where(c => !broken.Contains(c.Key)).OrderBy(c => c.Family == answer.Family ? 0 : 1)
             .ThenBy(_ => random.Next()).Take(3).Select(c => c.Text).ToArray();
         return new Question("recall." + attemptId, exercise.Skills[0], exercise.Difficulty,

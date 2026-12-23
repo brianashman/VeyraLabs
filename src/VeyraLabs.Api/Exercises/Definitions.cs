@@ -35,6 +35,12 @@ public sealed record ExerciseDefinition
     public required string RootCause { get; init; }
     /// <summary>What is worth remembering, shown only after submission.</summary>
     public string[] Takeaways { get; init; } = [];
+    /// <summary>A file in Exercises/Bases that supplies what problems of a kind share. See ExerciseBases.</summary>
+    public string? Extends { get; init; }
+    /// <summary>Commands that solve it, so one test can prove every problem starts broken and can be fixed.</summary>
+    public string[] Solution { get; init; } = [];
+    /// <summary>One sentence naming what was wrong, asked back later. Needed only for a fault the question bank does not know.</summary>
+    public string Cause { get; init; } = "";
 }
 
 public sealed record CheckSpec
@@ -74,7 +80,7 @@ public sealed partial class ExerciseLibrary
     {
         foreach (var json in documents)
         {
-            var def = JsonSerializer.Deserialize(json, DefinitionJson.Default.ExerciseDefinition)
+            var def = JsonSerializer.Deserialize(ExerciseBases.Expand(json), DefinitionJson.Default.ExerciseDefinition)
                       ?? throw new InvalidDataException("Empty exercise definition.");
             Validate(def);
             if (!_byId.TryAdd(def.Id, def)) throw new InvalidDataException($"Exercise '{def.Id}' is defined twice.");
@@ -141,6 +147,7 @@ public sealed partial class ExerciseLibrary
             Ticket = Fill(def.Ticket),
             RootCause = Fill(def.RootCause),
             Hints = def.Hints.Select(Fill).ToArray(),
+            Solution = def.Solution.Select(Fill).ToArray(),
             Deliverables = def.Deliverables.Select(Fill).ToArray(),
             Constraints = def.Constraints.Select(Fill).ToArray(),
             Operations = def.Operations.Select(o => o with { Args = FillArgs(o.Args) }).ToArray(),

@@ -1,6 +1,6 @@
 {
   "id": "inventory-exposed-token",
-  "version": 1,
+  "extends": "inventory",
   "title": "A security review finds a readable secret",
   "category": "Permissions",
   "difficulty": 1,
@@ -14,81 +14,6 @@
     "linux-permissions",
     "systemd"
   ],
-  "prerequisites": [
-    "Basic shell navigation",
-    "Using sudo"
-  ],
-  "variables": {
-    "port": [
-      "8081",
-      "8095",
-      "8123",
-      "9100"
-    ]
-  },
-  "operations": [
-    {
-      "op": "install_lab_service",
-      "args": {
-        "port": "{port}"
-      }
-    },
-    {
-      "op": "set_config_access",
-      "args": {
-        "owner": "root",
-        "group": "veyrasvc",
-        "mode": "644"
-      }
-    },
-    {
-      "op": "set_service_state",
-      "args": {
-        "running": "true",
-        "enabled": "true"
-      }
-    }
-  ],
-  "checks": [
-    {
-      "id": "running",
-      "type": "service_active",
-      "label": "The service is still running",
-      "collateral": true
-    },
-    {
-      "id": "health",
-      "type": "http_health",
-      "label": "Health check returns 200 on port {port}",
-      "args": {
-        "port": "{port}"
-      },
-      "collateral": true
-    },
-    {
-      "id": "boot",
-      "type": "service_enabled",
-      "label": "Still starts at boot",
-      "collateral": true
-    },
-    {
-      "id": "private",
-      "type": "config_private",
-      "label": "Config with the API token is not readable by everyone"
-    },
-    {
-      "id": "user",
-      "type": "service_user",
-      "label": "Still runs as its own unprivileged user",
-      "collateral": true
-    },
-    {
-      "id": "code",
-      "type": "program_unchanged",
-      "label": "Application code left unmodified",
-      "collateral": true
-    }
-  ],
   "hints": [
     "Find the file that holds the token and see who may read it.",
     "ls -l shows owner, group and mode. The last digit is everyone else.",
@@ -99,5 +24,17 @@
   "takeaways": [
     "ls -l shows who can read a secret. Nothing has to be broken for it to be a problem.",
     "640 means the owner writes, the group reads and nobody else gets anything."
+  ],
+  "solution": [
+    "sudo chmod 640 /etc/veyralab/inventory.conf"
+  ],
+  "operations": [
+    { "op": "set_config_access", "args": { "owner": "root", "group": "veyrasvc", "mode": "644" } }
+  ],
+  "checks": [
+    { "id": "running", "type": "service_active", "label": "The service is still running", "collateral": true },
+    { "id": "health", "type": "http_health", "label": "Health check returns 200 on port {port}", "args": { "port": "{port}" }, "collateral": true },
+    { "id": "private", "type": "config_private", "label": "Config with the API token is not readable by everyone" },
+    { "id": "user", "type": "service_user", "label": "Still runs as its own unprivileged user", "collateral": true }
   ]
 }

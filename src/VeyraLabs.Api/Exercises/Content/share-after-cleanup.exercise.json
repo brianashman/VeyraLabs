@@ -18,53 +18,16 @@
     "Basic shell navigation",
     "Using sudo"
   ],
-  "variables": {
-    "user": [
-      "maria",
-      "sam",
-      "priya"
-    ]
-  },
+  "variables": { "user": [ "maria", "sam", "priya" ] },
   "operations": [
-    {
-      "op": "install_shared_folder"
-    },
-    {
-      "op": "set_folder_access",
-      "args": {
-        "group": "root",
-        "mode": "750"
-      }
-    }
+    { "op": "install_shared_folder" },
+    { "op": "set_folder_access", "args": { "group": "root", "mode": "750" } }
   ],
   "checks": [
-    {
-      "id": "read",
-      "type": "user_can_read",
-      "label": "{user} can read the report",
-      "args": {
-        "user": "{user}"
-      }
-    },
-    {
-      "id": "write",
-      "type": "user_can_write",
-      "label": "{user} can add files to the folder",
-      "args": {
-        "user": "{user}"
-      }
-    },
-    {
-      "id": "inherit",
-      "type": "folder_setgid",
-      "label": "New files belong to the team again"
-    },
-    {
-      "id": "private",
-      "type": "folder_private",
-      "label": "The folder is closed to everyone outside the team",
-      "collateral": true
-    }
+    { "id": "read", "type": "user_can_read", "label": "{user} can read the report", "args": { "user": "{user}" } },
+    { "id": "write", "type": "user_can_write", "label": "{user} can add files to the folder", "args": { "user": "{user}" } },
+    { "id": "inherit", "type": "folder_setgid", "label": "New files belong to the team again" },
+    { "id": "private", "type": "folder_private", "label": "The folder is closed to everyone outside the team", "collateral": true }
   ],
   "hints": [
     "ls -ld shows a folder itself rather than what is in it.",
@@ -76,5 +39,8 @@
   "takeaways": [
     "ls -ld shows a folder's own owner, group and mode.",
     "The leading 2 in mode 2770 is setgid: new files take the folder's group."
+  ],
+  "solution": [
+    "sudo chgrp reports /srv/reports && sudo chmod 2770 /srv/reports"
   ]
 }
