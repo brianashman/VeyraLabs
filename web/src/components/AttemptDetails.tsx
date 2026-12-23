@@ -1,3 +1,4 @@
+import { KeepOptions } from './ui'
 import { Check, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Fold } from './disclosure'
@@ -67,7 +68,7 @@ export default function AttemptDetails({ attempt: a }: { attempt: Attempt }) {
                 </ul>
               </Part>
             )}
-            <Part title={a.investigation ? 'What happened' : 'What was wrong'}><p>{a.debrief!.rootCause}</p></Part>
+            <Part title={a.investigation ? 'What happened' : 'What was wrong'}><p><KeepOptions text={a.debrief!.rootCause} /></p></Part>
             {!!a.debrief!.approaches?.length && (
               <Part title="Ways to fix it"><ul className="list-disc pl-5">{a.debrief!.approaches.map((w) => <li key={w.how}>{w.how} <span className="text-muted">{w.when}</span></li>)}</ul></Part>
             )}

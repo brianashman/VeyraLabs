@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import Recovered from '../components/Recovered'
 import { Score, reveal } from '../components/visuals'
 import SkillsLearned from '../components/SkillsLearned'
-import { Alert, Badge, Button, Difficulty, Loading, cn } from '../components/ui'
+import { Alert, Badge, Button, Difficulty, Loading, cn, KeepOptions } from '../components/ui'
 import { post, useApi, when, type Attempt } from '../lib/api'
 import RestoreButton from '../components/RestoreButton'
 import SaveControls from '../components/SaveControls'
@@ -152,7 +152,7 @@ export default function AttemptPage() {
             )}
 
             <h3 className="mt-7 font-serif text-lg font-semibold">{project ? 'One way to build it' : 'What was wrong'}</h3>
-            <p className="reading mt-1">{attempt.debrief.rootCause}</p>
+            <p className="reading mt-1"><KeepOptions text={attempt.debrief.rootCause} /></p>
             <RelatedLessons exerciseId={attempt.exerciseId} />
             {attempt.explanation && (
               <>

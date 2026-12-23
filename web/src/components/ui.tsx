@@ -162,6 +162,12 @@ function Folding({ id, shell, columns, heading, fold, children }: {
   )
 }
 
+/** Prose that names commands: an option such as --now is never broken across two lines. */
+export function KeepOptions({ text }: { text: string }) {
+  // Odd pieces are the options.
+  return <>{text.split(/(?<=\s)(--?[A-Za-z][\w-]*)/).map((piece, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{piece}</span> : piece))}</>
+}
+
 export function Alert({ children }: { children: ReactNode }) {
   return children ? <p role="alert" className="note appear text-bad [--note:var(--bad)]">{children}</p> : null
 }
