@@ -60,3 +60,21 @@ public class PersistenceTests
         }
     }
 }
+
+public class NewAdministratorTests
+{
+    [Theory]
+    [InlineData("account-left-behind", true)]
+    [InlineData("account-for-a-reason", false)]
+    public void Only_the_intruders_account_is_on_the_attack_path(string id, bool attack)
+    {
+        var kind = InvestigationKind.All.First(k => k.Id == id);
+        foreach (var seed in new[] { 1, 7, 42 })
+        {
+            var made = new VeyraAdapter().Generate(kind, seed, CancellationToken.None);
+            Assert.Single(made.Events, e => e.EventId == 4720);
+            var steps = AttackPaths.Build(kind, made.File, made.Events).Steps;
+            Assert.Equal(attack, steps.Any(s => s.Title == "Made an account of their own"));
+        }
+    }
+}

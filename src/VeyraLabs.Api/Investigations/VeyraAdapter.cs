@@ -63,6 +63,8 @@ public sealed class VeyraAdapter : IInvestigationSource
         (SourceIds.WindowsSecurity, 4648) => "Logon with explicit credentials",
         (SourceIds.WindowsSecurity, 4672) => "Special privileges assigned",
         (SourceIds.WindowsSecurity, 4688) => "Process created",
+        (SourceIds.WindowsSecurity, 4720) => "Account created",
+        (SourceIds.WindowsSecurity, 4732) => "Added to a local group",
         (SourceIds.WindowsSecurity, 4740) => "Account locked out",
         (SourceIds.WindowsSecurity, 4767) => "Account unlocked",
         (SourceIds.WindowsSecurity, 4768) => "Kerberos ticket requested",
