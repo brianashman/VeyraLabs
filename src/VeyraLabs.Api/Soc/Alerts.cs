@@ -40,6 +40,11 @@ public static class DetectionRules
             "Find where the failed attempts come from: one device or many, inside the network or outside.",
             "Look at the timing. A saved password retries at steady intervals and only ever for its owner.",
         ],
+        ["regular-lookups"] =
+        [
+            "Look for what changed on that computer shortly before the first lookup.",
+            "Updaters also call on a timer. Who installed the program, and from where, says more than the name does.",
+        ],
         ["new-service"] =
         [
             "Find who was signed in just before the service appeared, and from where.",
@@ -54,6 +59,13 @@ public static class DetectionRules
 
     private const int SprayAccounts = 10;
     private const int DiscoveryTools = 3;
+    private const int RegularLookups = 6;
+    // Windows and the browser ask for these all day.
+    private static readonly string[] Everyday = [".microsoft.com", ".windows.com", ".windowsupdate.com", ".office.com", ".office365.com", ".google.com", ".gstatic.com", ".googleapis.com"];
+
+    private static bool IsEveryday(string name) => Everyday.Any(end => name.EndsWith(end, StringComparison.OrdinalIgnoreCase));
+
+    private static string Pace(double seconds) => seconds < 5400 ? $"{Math.Round(seconds / 60)} minutes" : $"{Math.Round(seconds / 3600)} hours";
     private static readonly string[] Discovery = ["whoami", "net", "net1", "nltest", "nltestrk", "quser", "ipconfig", "systeminfo", "sysinfo"];
 
     public static List<SocAlert> Run(string caseId, IReadOnlyList<LogEvent> events)
@@ -91,6 +103,21 @@ public static class DetectionRules
             if (account.Count() < 2) continue;
             Raise("repeated-lockouts", "Account locked out repeatedly", "The same account locked out two or more times.", "Medium",
                 account.First(), $"{account.Key} was locked out {account.Count()} times.", new(4740, "TargetUserName=" + account.Key), account);
+        }
+
+        // One name asked for again and again at an even pace: a program on a timer, which may be harmless.
+        foreach (var asked in events.Where(e => e.Source == "dns.zeek" && Value(e, "qtype_name") == "A" && !IsExternal(Value(e, "id.resp_h")) && Value(e, "query") is { } name && !IsEveryday(name))
+                     .GroupBy(e => (From: Value(e, "id.orig_h"), Name: Value(e, "query")!)))
+        {
+            var times = asked.Select(At).Order().ToList();
+            if (times.Count < RegularLookups) continue;
+            var gaps = times.Zip(times.Skip(1), (a, b) => (b - a).TotalSeconds).Order().ToList();
+            var usual = gaps[gaps.Count / 2];
+            if (usual < 60 || gaps.Count(g => Math.Abs(g - usual) <= usual / 4) * 10 < gaps.Count * 9) continue;
+            var first = asked.First();
+            Raise("regular-lookups", "One name looked up at a steady pace", "One computer asking for the same outside name at even intervals.",
+                "Low", first, $"{asked.Key.From} asked for {asked.Key.Name} {times.Count} times, about every {Pace(usual)}.",
+                new(null, asked.Key.Name), asked);
         }
 
         // A new service: intruders leave one to get back in, and administrators install them every week.

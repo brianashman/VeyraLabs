@@ -1,10 +1,24 @@
 using VeyraLabs.Api.Investigations;
+using VeyraLabs.Api.Soc;
 using Xunit;
 
 namespace VeyraLabs.Tests;
 
 public class PersistenceTests
 {
+    [Fact]
+    public void Steady_lookups_raise_an_alert_and_everyday_traffic_does_not()
+    {
+        foreach (var kind in InvestigationKind.All)
+        {
+            var made = new VeyraAdapter().Generate(kind, 42, CancellationToken.None);
+            var steady = DetectionRules.Run("x", made.Events).Where(a => a.Rule == "regular-lookups").ToList();
+            if (kind.Id is "service-that-calls-home") Assert.Contains("winhealth-status", Assert.Single(steady).Summary);
+            else if (kind.Id is "calls-for-updates") Assert.Contains("backupagent", Assert.Single(steady).Summary);
+            else Assert.True(steady.Count == 0, kind.Id + ": " + steady.FirstOrDefault()?.Summary);
+        }
+    }
+
     [Fact]
     public void A_beacon_shows_in_the_dns_records_and_on_the_attack_path()
     {
