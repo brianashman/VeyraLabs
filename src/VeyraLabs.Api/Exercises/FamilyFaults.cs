@@ -211,7 +211,69 @@ public static partial class FaultCatalog
             Hints = [first, .. faults.Select(f => Named(f.Hint)), Named(string.Join(' ', faults.Select(f => f.FixHint)))],
             RootCause = Named(string.Join(" ", faults.Select(f => f.Cause))),
             Takeaways = faults.Select(f => f.Takeaway).ToArray(),
+            Solution = RepairCommands([.. operations]),
         };
+    }
+
+    /// <summary>
+    /// The commands that undo what a composed exercise's setup broke, read from its operations, so that one saved before
+    /// composed exercises carried a solution has one too.
+    /// </summary>
+    public static string[] RepairCommands(StepSpec[] operations)
+    {
+        var lines = new List<string>();
+        var web = operations.FirstOrDefault()?.Op == OperationCatalog.InstallService;
+        var (restart, enable) = (false, false);
+        foreach (var step in operations.Skip(1))
+        {
+            string Arg(string name) => step.Args.GetValueOrDefault(name, "");
+            switch (step.Op)
+            {
+                case OperationCatalog.ConfigValue:
+                    var value = Arg("key") == "PORT" ? operations[0].Args["port"] : LabService.DbHost;
+                    lines.Add($"sudo sed -i 's/^{Arg("key")}=.*/{Arg("key")}={value}/' /etc/veyralab/inventory.conf");
+                    restart = true;
+                    break;
+                case OperationCatalog.ConfigAccess:
+                    if (Arg("owner") == "root" && Arg("group") == "root") lines.Add($"sudo chgrp {LabService.User} /etc/veyralab/inventory.conf");
+                    lines.Add("sudo chmod 640 /etc/veyralab/inventory.conf");
+                    restart |= Arg("mode") == "600";
+                    break;
+                case OperationCatalog.ProgramAccess:
+                    lines.Add("sudo chmod 644 /opt/veyralab/inventory/server.py");
+                    restart = true;
+                    break;
+                case OperationCatalog.HostsEntry:
+                    lines.Add($"sudo sed -i 's/^.*{LabService.DbHost}.*/127.0.0.1 {LabService.DbHost}/' /etc/hosts");
+                    break;
+                case OperationCatalog.ServiceState when web:
+                    enable = Arg("enabled") == "false";
+                    restart |= Arg("running") == "false";
+                    break;
+                case OperationCatalog.GroupMember: lines.Add($"sudo usermod -aG {TeamShare.Group} {Arg("user")}"); break;
+                case OperationCatalog.FolderAccess:
+                    if (Arg("group") != TeamShare.Group) lines.Add($"sudo chgrp {TeamShare.Group} {TeamShare.Folder}");
+                    lines.Add($"sudo chmod 2770 {TeamShare.Folder}");
+                    break;
+                case OperationCatalog.ReportMode: lines.Add($"sudo chmod 660 {TeamShare.Folder}/summary.txt"); break;
+                case OperationCatalog.BackupOwner: lines.Add($"sudo chown {BackupJob.User}:{BackupJob.User} {BackupJob.Destination}"); break;
+                case OperationCatalog.ScriptMode: lines.Add("sudo chmod 755 /opt/veyralab/backup/backup.sh"); break;
+                case OperationCatalog.ScriptSource: lines.Add("sudo sed -i 's/-old//' /opt/veyralab/backup/backup.sh"); break;
+                case OperationCatalog.BackupMode: lines.Add($"sudo chmod 750 {BackupJob.Destination}"); break;
+                case OperationCatalog.TimerSchedule:
+                    lines.Add("sudo sed -i 's/-01 02/-* 02/' /etc/systemd/system/veyra-backup.timer");
+                    lines.Add("sudo systemctl daemon-reload");
+                    lines.Add("sudo systemctl restart veyra-backup.timer");
+                    break;
+                case OperationCatalog.TimerState: lines.Add("sudo systemctl enable --now veyra-backup.timer"); break;
+            }
+        }
+        if (enable) lines.Add("sudo systemctl enable veyra-inventory");
+        if (restart) lines.Add("sudo systemctl restart veyra-inventory");
+        // A repaired backup is only proved by a run that succeeds and writes the current data.
+        if (operations.Any(o => o.Op is OperationCatalog.ScriptMode or OperationCatalog.BackupOwner or OperationCatalog.ScriptSource))
+            lines.Add("sudo systemctl start veyra-backup.service");
+        return [.. lines];
     }
 
     // The known repair of each family, used to prove that a composed exercise can be solved.

@@ -225,6 +225,9 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         return exercise.Checks.Select((check, i) => new CheckOutcome(check.Id, check.Label, probes[i].Passes(outputs[i]), check.Collateral)).ToArray();
     }
 
+    /// <summary>Whether the app played this attempt's solution for the learner, in part or in full.</summary>
+    public bool Walked(string id) => store.Events(id).Any(e => e.Action == Walkthroughs.Started);
+
     public AttemptView Get(string id)
     {
         var view = View(Find(id));
@@ -265,7 +268,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     public async Task<AttemptView> SubmitAsync(string id, string explanation)
     {
         var text = (explanation ?? "").Trim();
-        if (text.Length is < MinimumExplanation or > 8000)
+        if (text.Length > 8000 || (text.Length < MinimumExplanation && !Walked(id)))
             throw new LabException($"Explain the cause and your fix in at least {MinimumExplanation} characters.");
         await _gate.WaitAsync();
         try
@@ -277,17 +280,20 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             attempt = Find(id);
             var solvedBefore = store.Attempts().Any(a => a.ExerciseId == attempt.ExerciseId && a.Resolved);
             var card = Scoring.Score(exercise.Difficulty, outcomes, attempt.Hints, solvedBefore, exercise.Project);
+            // Work the app played is practice: the machine is still checked, but nothing is earned or lost.
+            var walked = Walked(id);
+            if (walked) card = card with { Xp = 0 };
             var debrief = new Debrief(card, exercise.RootCause, exercise.LearningObjectives, exercise.Skills) 
             { Takeaways = exercise.Takeaways, Approaches = exercise.Approaches };
             store.SaveAttempt(attempt = attempt with
             {
-                Status = "completed", EndedAt = DateTimeOffset.UtcNow, Explanation = text, Score = card.Score, Resolved = card.Resolved,
-                Xp = card.Xp, NeedsRestore = attempt.LabId is not null && attempt.Box.Length == 0,
+                Status = walked ? "walked" : "completed", EndedAt = DateTimeOffset.UtcNow, Explanation = text,
+                Score = walked ? null : card.Score, Resolved = !walked && card.Resolved, Xp = card.Xp, NeedsRestore = attempt.LabId is not null && attempt.Box.Length == 0,
                 ResultJson = JsonSerializer.Serialize(debrief, AppJson.Default.Debrief),
             });
             var required = card.Checks.Where(c => !c.Collateral).ToArray();
-            store.AddEvent(id, "Submitted for checking",
-                $"{required.Count(c => c.Passed)} of {required.Length} conditions met. Score {card.Score}, {card.Xp} XP.");
+            store.AddEvent(id, "Submitted for checking", $"{required.Count(c => c.Passed)} of {required.Length} conditions met. " +
+                (walked ? "Walked through, so it counts as practice." : $"Score {card.Score}, {card.Xp} XP."));
             if (attempt.Box.Length > 0) await DiscardBoxAsync(attempt);
             return Get(id);
         }
@@ -550,10 +556,10 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     }
 
     private bool Available(AttemptRecord a) => a.LabId is null
-        ? a.Status is "active" or "completed" && (_simulated.ContainsKey(a.Id) || store.FindSim(a.Id) is not null)
+        ? a.Status is "active" or "completed" or "walked" && (_simulated.ContainsKey(a.Id) || store.FindSim(a.Id) is not null)
         : a.Status == "active" || (a.Status == "completed" && a.NeedsRestore);
 
-    private AttemptRecord Find(string id) => store.FindAttempt(id) ?? throw new LabException("Unknown attempt.", 404);
+    public AttemptRecord Find(string id) => store.FindAttempt(id) ?? throw new LabException("Unknown attempt.", 404);
 
     private AttemptRecord Active(string id)
     {
@@ -561,7 +567,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         return attempt.Status == "active" ? attempt : throw new LabException("This attempt is no longer active.", 409);
     }
 
-    private ExerciseDefinition Exercise(AttemptRecord a) => library.Find(a.ExerciseId)
+    public ExerciseDefinition Exercise(AttemptRecord a) => library.Find(a.ExerciseId)
         ?? throw new LabException("This attempt has no server to work on.", 409);
 
     private LabRecord FindLab(string id) => store.Labs().FirstOrDefault(l => l.Id == id) ?? throw new LabException("That lab VM is no longer registered.", 404);

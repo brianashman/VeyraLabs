@@ -10,14 +10,15 @@ import { Button, Loading, Mastery, Meter, Page, cn } from '../components/ui'
 import { post, skillName, useApi, when, type Attempt, type Dashboard, type Exercise, type LabState } from '../lib/api'
 
 const outcome = (a: Attempt) =>
-  a.debrief ? `${a.debrief.card.resolved ? 'Resolved' : 'Unresolved'} · ${a.debrief.card.score}`
+  a.status === 'walked' ? 'Walked through'
+    : a.debrief ? `${a.debrief.card.resolved ? 'Resolved' : 'Unresolved'} · ${a.debrief.card.score}`
     : { preparing: 'Setting up', active: 'In progress', paused: 'Saved', completed: 'Checked', abandoned: 'Given up', failed: 'Setup failed' }[a.status]
 
 /** Solved problems worth another go: after 3 days if hints were needed, otherwise after a week. */
 function dueForReview(attempts: Attempt[]) {
   const latest = new Map<string, Attempt>()
   // The list is newest first, so the first resolved attempt seen for a problem is its latest.
-  for (const a of attempts) if (a.debrief?.card.resolved && !latest.has(a.exerciseId)) latest.set(a.exerciseId, a)
+  for (const a of attempts) if (a.status === 'completed' && a.debrief?.card.resolved && !latest.has(a.exerciseId)) latest.set(a.exerciseId, a)
   return [...latest.values()].filter((a) => Date.now() - Date.parse(a.endedAt!) > (a.hints.length ? 3 : 7) * 86_400_000)
 }
 

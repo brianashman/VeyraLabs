@@ -133,6 +133,7 @@ public sealed partial class Knowledge(Store store, ExerciseLibrary library, JobL
             var state = a.Status switch
             {
                 "completed" => a.Debrief?.Card.Resolved == true ? "solved" : "submitted, not solved",
+                "walked" => "walked through by the app, so practice only",
                 "active" or "paused" or "preparing" => "open now",
                 _ => "ended without a score",
             };
@@ -143,7 +144,7 @@ public sealed partial class Knowledge(Store store, ExerciseLibrary library, JobL
                 text.AppendLine("This problem is open again, so what was found before is not shown.");
                 continue;
             }
-            if (a.Debrief is { } d) text.AppendLine($"Score {d.Card.Score}, {a.Hints.Length} hints. What was wrong: {Short(d.RootCause)}");
+            if (a.Debrief is { } d) text.AppendLine($"{(a.Status == "walked" ? "No score" : $"Score {d.Card.Score}")}, {a.Hints.Length} hints. What was wrong: {Short(d.RootCause)}");
             if (a.Explanation.Length > 0) text.AppendLine($"Their explanation: {Short(a.Explanation)}");
         }
         return text.ToString();

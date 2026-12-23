@@ -35,6 +35,7 @@ builder.Services.AddSingleton<ISshConnector, SshConnector>();
 builder.Services.AddSingleton(p => new VmwareLabs(p.GetRequiredService<IVmrun>(), p.GetRequiredService<ISshConnector>(),
     p.GetRequiredService<Store>(), HostOnlyNetwork.Contains));
 builder.Services.AddSingleton<AttemptService>();
+builder.Services.AddSingleton<Walkthroughs>();
 builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<AiClient>();
 builder.Services.AddSingleton<Tutor>();
@@ -311,6 +312,12 @@ api.MapGet("/ai/status", async (Store store, AiClient ai, CancellationToken canc
     catch (LabException e) { return new AiStatus(false, e.Message); }
 });
 api.MapPost("/attempts/{id}/review", (string id, Tutor tutor, CancellationToken cancel) => tutor.ReviewAsync(id, cancel));
+api.MapGet("/attempts/{id}/walk", (string id, Walkthroughs walks) => walks.Get(id));
+api.MapPost("/attempts/{id}/walk", (string id, Walkthroughs walks) => walks.Start(id));
+api.MapPost("/attempts/{id}/walk/run", (string id, WalkRequest r, Walkthroughs walks, CancellationToken cancel) => walks.RunAsync(id, r.Step, cancel));
+api.MapPost("/attempts/{id}/walk/say", (string id, WalkRequest r, Walkthroughs walks, CancellationToken cancel) => walks.SayAsync(id, r.Step, r.After, cancel));
+api.MapPost("/attempts/{id}/walk/ask", (string id, WalkRequest r, Walkthroughs walks, HttpContext context) =>
+    StreamText(context, walks.AskAsync(id, r.Step, r.Text, context.RequestAborted)));
 api.MapPost("/attempts/{id}/chat", (string id, TextRequest r, Tutor tutor, HttpContext context) =>
     StreamText(context, tutor.ChatAsync(id, r.Text, context.RequestAborted)));
 api.MapGet("/helper/context", (string? attemptId, Helper helper) => helper.Context(attemptId));
@@ -473,6 +480,9 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(GuestAddress))]
     [JsonSerializable(typeof(AiStatus))]
     [JsonSerializable(typeof(DiscoveredVm[]))]
+    [JsonSerializable(typeof(WalkView))]
+    [JsonSerializable(typeof(WalkRequest))]
+    [JsonSerializable(typeof(WalkSay))]
     [JsonSerializable(typeof(AiSettings))]
     [JsonSerializable(typeof(AiRequest))]
     [JsonSerializable(typeof(AiView))]
