@@ -1,0 +1,76 @@
+{
+  "id": "win-share-open",
+  "os": "windows",
+  "version": 1,
+  "title": "Anyone can change the payroll folder",
+  "category": "Security hardening",
+  "difficulty": 2,
+  "estimatedMinutes": 20,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-shares",
+    "windows-permissions"
+  ],
+  "ticket": "An audit found that any account on this server can open and change \\\\server\\Payroll. Only the Payroll Staff group (and administrators) should be able to, and they still need to save files. {person} in payroll is working in it today. Test accounts ana (payroll) and sam (not payroll) use the password Lab-only-Passw0rd!.",
+  "variables": {
+    "person": [
+      "Priya",
+      "Marcus",
+      "Elena"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_share_payroll"
+    }
+  ],
+  "checks": [
+    {
+      "id": "outsider",
+      "type": "win_share_payroll_outsider",
+      "label": "Someone outside payroll cannot read it"
+    },
+    {
+      "id": "narrow",
+      "type": "win_share_payroll_narrow",
+      "label": "Neither the share nor the folder lets everyone write"
+    },
+    {
+      "id": "write",
+      "type": "win_share_payroll_write",
+      "label": "Payroll can still save files over the share",
+      "collateral": true
+    },
+    {
+      "id": "data",
+      "type": "win_share_payroll_data",
+      "label": "The payroll file is still there and unchanged",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Audit who can reach a shared folder",
+    "Close both the share and the folder without locking out the people who use it"
+  ],
+  "hints": [
+    "Look for names that mean \"everybody\", in both lists.",
+    "Get-SmbShareAccess -Name Payroll and icacls C:\\Shares\\Payroll.",
+    "The share grants Everyone full control and the folder lets all Users modify. Payroll Staff has its own entry on the folder, so the wide ones can go.",
+    "Grant the group Change on the share, revoke Everyone from it, and remove Users from the folder: icacls C:\\Shares\\Payroll /remove:g *S-1-5-32-545"
+  ],
+  "rootCause": "The share gave Everyone full control and the folder let every user modify, so any account could read and change payroll.",
+  "takeaways": [
+    "Grant access to the group that needs it, then remove the wide entries.",
+    "Fixing only one of the two lists leaves the other door open to people signed in on the server itself."
+  ],
+  "cause": "The share and the folder both gave everyone write access to private data",
+  "solution": [
+    "Grant-SmbShareAccess -Name Payroll -AccountName 'Payroll Staff' -AccessRight Change -Force | Out-Null",
+    "Revoke-SmbShareAccess -Name Payroll -AccountName Everyone -Force | Out-Null",
+    "icacls C:\\Shares\\Payroll /remove:g '*S-1-5-32-545' | Out-Null"
+  ]
+}

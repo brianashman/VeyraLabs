@@ -110,9 +110,10 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
     } catch (e) {
       if (!abort.signal.aborted) setFailure((e as Error).message)
     } finally {
-      // A partial answer stays; with no answer at all, the question goes back to the box.
-      update(thread, (list) => answer ? list.map((m) => (m.id === reply ? { ...m, running: false } : m)) : list.slice(0, -2))
-      if (!answer && !abort.signal.aborted && mode === 'ask') runtime.thread.composer.setText(question)
+      // A partial answer stays; with no answer at all, the conversation is as it was, so answering again never loses
+      // the earlier answer. A new question goes back to the box.
+      update(thread, (list) => answer ? list.map((m) => (m.id === reply ? { ...m, running: false } : m)) : messages)
+      if (!answer && !abort.signal.aborted && mode === 'ask' && earlier === messages) runtime.thread.composer.setText(question)
       controller.current = null
       setRunning('')
       refresh()

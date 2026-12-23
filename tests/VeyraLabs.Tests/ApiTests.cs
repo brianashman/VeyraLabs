@@ -42,6 +42,7 @@ public sealed class ApiTests : IDisposable
 
     [Theory]
     [InlineData("/api/attempts", 404)]
+    [InlineData("/api/labs", 400)]
     [InlineData("/api/labs/inspect", 200)]
     [InlineData("/api/labs/detect-ip", 400)]
     public async Task A_request_with_nothing_in_it_is_answered_not_crashed(string url, int status) =>
@@ -176,6 +177,14 @@ public sealed class ApiTests : IDisposable
         request.Headers.Host = host;
         if (origin is not null) request.Headers.Add("Origin", origin);
         Assert.Equal(HttpStatusCode.Forbidden, (await _http.SendAsync(request)).StatusCode);
+    }
+
+    [Fact]
+    public async Task No_other_page_may_frame_the_app()
+    {
+        var response = await _http.GetAsync("/api/exercises");
+        Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
+        Assert.Equal("frame-ancestors 'none'", Assert.Single(response.Headers.GetValues("Content-Security-Policy")));
     }
 
     [Fact]

@@ -107,7 +107,7 @@ public static class AttackPaths
         };
         static string With(string before, string names) => names.Length == 0 ? "" : before + names;
 
-        var (title, explanation, technique) = stage switch
+        var (title, explanation, technique) = events[0].Source.StartsWith("linux.", StringComparison.Ordinal) ? Linux(stage, events) : stage switch
         {
             "reach" => ("Reached the server from outside",
                 $"The firewall let connections{With(" from ", List(Of("sourceAddress")))} through to the server. A remote desktop port open to the internet is the way in.", "T1133"),
@@ -121,12 +121,35 @@ public static class AttackPaths
                 "Ran commands to learn who they were, who else is on the network and what they could reach next.", "T1087"),
             "callhome" => ("Called home",
                 $"The server kept asking for {List([.. Of("query").Union(Of("QueryName"), StringComparer.OrdinalIgnoreCase)])} at a steady interval, with nobody at the keyboard.", "T1071.004"),
+            "tickets" => ("Collected tickets to crack",
+                $"Asked the domain controller for RC4 tickets to {List(Of("ServiceName"))}. Each can be guessed at offline, where nothing is logged.", "T1558.003"),
+            "persist" when events.Any(e => e.EventId == 4728) => ("Made a domain administrator",
+                $"Added {List(Of("MemberName"))} to Domain Admins, which gives control of every computer in the domain.", "T1098.007"),
             "persist" when events.Any(e => e.EventId == 4720) => ("Made an account of their own",
                 $"Created a local administrator{With(" called ", List([.. events.Where(e => e.EventId == 4720).Select(e => DetectionRules.Value(e, "TargetUserName")).OfType<string>()]))}, which still works after the stolen password is changed.", "T1136.001"),
             "persist" => ("Left a way back in",
                 $"Installed a service{With(" called ", List(Of("ServiceName")))} that starts with Windows, so their program runs again after every restart.", "T1543.003"),
             _ => ("Tried to cover their tracks", "Cleared an event log, so there would be less to find afterwards.", "T1070.001"),
         };
+        static (string, string, string) Linux(string stage, LogEvent[] events)
+        {
+            string[] Of(string field) => [.. events.Select(e => DetectionRules.Value(e, field)).OfType<string>().Distinct(StringComparer.Ordinal)];
+            var users = string.Join(", ", Of("User").Take(3));
+            var from = string.Join(", ", Of("IpAddress").Take(3));
+            return stage switch
+            {
+                "guess" => ("Guessed passwords over SSH", $"sshd recorded failed passwords from {from}, one after another.", "T1110.001"),
+                "signin" => ("Signed in", $"SSH accepted {users} from {from}. From here the intruder looks like that account.", "T1078.003"),
+                "look" => ("Looked around", "Used sudo to read what is on the server and what it is connected to.", "T1083"),
+                "persist" when Of("Unit").Length > 0 => ("Left a way back in",
+                    $"Added {string.Join(", ", Of("Unit"))} under systemd, so their program runs again after every restart.", "T1543.002"),
+                "persist" => ("Made an account of their own",
+                    "Created an account, gave it sudo rights and an SSH key. It still works after the guessed password is changed.", "T1136.001"),
+                "callhome" => ("Called out",
+                    $"The server connected to {string.Join(", ", Of("DestinationAddress").Take(3))} at a steady interval, with nobody signed in.", "T1071.001"),
+                _ => ("Tried to cover their tracks", "Removed log files, so there would be less to find afterwards.", "T1070.002"),
+            };
+        }
         // One of each command, or the records where each step began.
         var examples = stage is "look" or "cover" or "persist"
             ? events.DistinctBy(e => Stages.Command(e) ?? e.Id, StringComparer.OrdinalIgnoreCase).Take(Examples + 2)

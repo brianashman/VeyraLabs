@@ -217,17 +217,52 @@ public sealed class ProvisioningTests : IDisposable
         Assert.Empty(Directory.GetFiles(Path.Combine(_root, "other")));
     }
 
+    [Fact]
+    public async Task ASecondDownloadDoesNotSpoilTheFirst()
+    {
+        var mirror = new FakeMirror { Hold = new TaskCompletionSource() };
+        var image = new UbuntuImage(mirror, Path.Combine(_root, "twice"));
+        var first = image.DownloadAsync(_ => { }, CancellationToken.None);
+        var second = image.DownloadAsync(_ => { }, CancellationToken.None);
+        mirror.Hold.SetResult();
+        await Task.WhenAll(first, second);
+        Assert.True(image.Ready);
+    }
+
+    [Fact]
+    public void APartialDownloadLeftInAChosenFolderCanBeRemoved()
+    {
+        var chosen = Path.Combine(_root, "vms", "chosen"); // scanned by the storage page
+        var partial = Path.Combine(chosen, UbuntuImage.FileName + ".part");
+        var recorded = new List<string>();
+        var image = new UbuntuImage(new FakeMirror(), Path.Combine(_root, "none"), () => chosen, path =>
+        {
+            recorded.Add(path);
+            MadeFiles.Add(_root, path);
+        });
+        image.DownloadAsync(_ => { }, CancellationToken.None).GetAwaiter().GetResult();
+        Assert.Contains(partial, recorded);
+
+        File.WriteAllText(partial, "half"); // as left when the app is closed part way
+        var view = new StorageView(_root, _store, _provisioner);
+        Assert.True(view.Report().Items.Single(i => i.Id == partial).Removable);
+        view.Remove(partial, true);
+        Assert.False(File.Exists(partial));
+    }
+
     private sealed class FakeMirror : HttpMessageHandler
     {
         public bool Corrupt;
+        public TaskCompletionSource? Hold;
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
         {
+            if (Hold is not null) await Hold.Task;
             var image = Encoding.UTF8.GetBytes("an ova");
             var text = request.RequestUri!.AbsolutePath.EndsWith("SHA256SUMS")
                 ? $"{Convert.ToHexStringLower(SHA256.HashData(image))} *{UbuntuImage.FileName}\n"
                 : Corrupt ? "not the ova" : "an ova";
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(text) });
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(text) };
         }
     }
 

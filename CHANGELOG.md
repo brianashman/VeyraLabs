@@ -1,5 +1,27 @@
 # What's new
 
+## 0.4.0 (not released)
+
+- Today gives one next step, with the reason: a lesson, then a problem that uses it, for Linux and for Windows. A result
+  leads straight to the step after it.
+- Export your progress to a file and import it on another computer, under Settings, Advanced.
+- Eight problems that showed no skills now show them.
+- The problem page says why hints are locked, and the lab partner tip no longer covers buttons.
+
+## 0.3.1 (2026-12-23, pre-release)
+
+Security and bug fixes only.
+
+- Security: other web pages can no longer show the app in a frame, where a disguised click could restore a VM or clear
+  data.
+- Hints and a hypothesis saved while the VM was busy are no longer lost, so a hint taken during a check now counts.
+- Shutting down a Windows Server lab VM now sends a Windows command.
+- A second image download no longer spoils the one already running, and a partly downloaded image can be found and
+  removed on the Storage page.
+- A typed command is no longer graded wrongly when one of its arguments holds a path.
+- "Answer again" in the lab partner keeps the earlier answer if the new one fails.
+- An incomplete lab registration shows a message instead of failing with a server error.
+
 ## 0.3.0 (2026-12-23, pre-release)
 
 - A Storage page under Settings: the app's files, the VMs and the installer images, with sizes, folders and what is safe

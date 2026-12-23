@@ -1,0 +1,67 @@
+{
+  "id": "inventory-environment-file",
+  "extends": "inventory",
+  "title": "It fails before writing a single line",
+  "category": "Services",
+  "difficulty": 2,
+  "ticket": "The inventory service does not start after a clean-up of /etc/veyralab. It writes no Python error at all. Get it answering on http://127.0.0.1:{port}/health and explain the cause.",
+  "learningObjectives": [
+    "Tell a program's failure from a failure to launch it",
+    "Make a unit setting optional"
+  ],
+  "skills": [
+    "systemd",
+    "log-analysis"
+  ],
+  "hints": [
+    "Ask the journal about the unit: journalctl -u veyra-inventory.",
+    "\"Failed to load environment files\" comes from systemd, before the program starts.",
+    "systemctl cat veyra-inventory shows which file asks for an EnvironmentFile=.",
+    "sudo sed -i '/^EnvironmentFile=/d' /etc/systemd/system/veyra-inventory.service.d/20-environment.conf, then sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory."
+  ],
+  "rootCause": "A drop-in, veyra-inventory.service.d/20-environment.conf, named /etc/veyralab/inventory.env as an EnvironmentFile=. The file was gone, and without a leading '-' systemd refuses to start a service whose environment file is missing.",
+  "takeaways": [
+    "When a service fails with result 'resources', look at what systemd had to prepare, not at the program.",
+    "EnvironmentFile=-/path lets the service start when the file is absent."
+  ],
+  "solution": [
+    "sudo sed -i '/^EnvironmentFile=/d' /etc/systemd/system/veyra-inventory.service.d/20-environment.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory"
+  ],
+  "approaches": [
+    {
+      "how": "Delete the EnvironmentFile= line, or the whole drop-in.",
+      "when": "Best when nothing needs the variables any more."
+    },
+    {
+      "how": "Put '-' in front of the path to make the file optional.",
+      "when": "When some servers have the file and others do not.",
+      "solution": [
+        "sudo sed -i 's|^EnvironmentFile=|EnvironmentFile=-|' /etc/systemd/system/veyra-inventory.service.d/20-environment.conf && sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory"
+      ]
+    },
+    {
+      "how": "Create the file, even empty.",
+      "when": "When the variables are wanted and will be filled in.",
+      "solution": [
+        "sudo touch /etc/veyralab/inventory.env && sudo systemctl restart veyra-inventory"
+      ]
+    }
+  ],
+  "cause": "The unit named an environment file that did not exist, so systemd would not start it",
+  "operations": [
+    {
+      "op": "add_unit_setting",
+      "args": {
+        "setting": "envfile"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "user",
+      "type": "service_user",
+      "label": "Runs as its own unprivileged user",
+      "collateral": true
+    }
+  ]
+}

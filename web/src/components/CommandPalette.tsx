@@ -100,7 +100,7 @@ export default function CommandPalette() {
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-muted hover:text-ink" aria-label="Find anything (Ctrl+K)">
+      <Dialog.Trigger className="-m-1 flex cursor-pointer items-center gap-2 p-1 text-sm font-semibold text-muted hover:text-ink" aria-label="Find anything (Ctrl+K)">
         <Search size={16} aria-hidden />
         <kbd className="hidden border border-line px-1.5 font-mono text-xs font-normal xl:inline">Ctrl K</kbd>
       </Dialog.Trigger>
@@ -126,7 +126,9 @@ export default function CommandPalette() {
               </li>
             ))}
           </ul>
-          {found.length === 0 && <p className="px-3 py-3 text-muted" role="status">Nothing matches.</p>}
+          {found.length === 0 && <p className="px-3 py-3 text-muted" aria-hidden>Nothing matches.</p>}
+          {/* Always in the dialog, so that a screen reader hears it change. */}
+          <p className="sr-only" role="status">{found.length === 0 ? 'Nothing matches.' : query.trim() ? `${found.length} result${found.length === 1 ? '' : 's'}` : ''}</p>
           <p className="border-t border-line px-3 py-1.5 text-xs text-muted">
             {query.trim() ? 'Arrows to move, Enter to open, Esc to close.' : 'Type to search everything. Arrows to move, Enter to open.'}
           </p>

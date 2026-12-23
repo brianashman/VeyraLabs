@@ -1,0 +1,82 @@
+{
+  "id": "win-dns-stale",
+  "os": "windows",
+  "version": 1,
+  "title": "The intranet name leads to the old server",
+  "category": "Networking",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-dns",
+    "networking"
+  ],
+  "ticket": "The intranet moved to 10.66.1.25 yesterday, but {person} and everyone else who opens intranet.veyra.internal still reaches the old machine. This server is the DNS server for veyra.internal. Fix the answer it gives, for every client.",
+  "variables": {
+    "person": [
+      "Priya",
+      "Marcus",
+      "Elena"
+    ]
+  },
+  "operations": [
+    {
+      "op": "win_dns_stale"
+    }
+  ],
+  "checks": [
+    {
+      "id": "intranet",
+      "type": "win_dns_intranet",
+      "label": "intranet.veyra.internal resolves to 10.66.1.25 only"
+    },
+    {
+      "id": "alias",
+      "type": "win_dns_alias",
+      "label": "wiki.veyra.internal follows it to the new address"
+    },
+    {
+      "id": "others",
+      "type": "win_dns_others",
+      "label": "The other records are unchanged",
+      "collateral": true
+    },
+    {
+      "id": "hosts",
+      "type": "win_dns_hosts",
+      "label": "The server's hosts file was not used as a workaround",
+      "collateral": true
+    },
+    {
+      "id": "updates",
+      "type": "win_dns_no_open_updates",
+      "label": "The zone does not accept changes from just anyone",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Ask a particular DNS server and read its answer",
+    "Change a record, and know why caches and TTL matter"
+  ],
+  "hints": [
+    "Ask the server itself: Resolve-DnsName intranet.veyra.internal -Server 127.0.0.1",
+    "Get-DnsServerResourceRecord -ZoneName veyra.internal lists what the zone holds.",
+    "The A record still has the old address. An extra record with the new one would make clients take turns.",
+    "Remove the old A record for intranet and add one for 10.66.1.25. wiki is an alias and follows."
+  ],
+  "rootCause": "The A record for intranet was not changed when the site moved. wiki is a CNAME to intranet, so it was wrong too.",
+  "takeaways": [
+    "Clients may keep an old answer until its TTL runs out; lower the TTL before a move.",
+    "A hosts entry fixes one machine and hides the real fault."
+  ],
+  "cause": "The DNS record still pointed at the old server",
+  "solution": [
+    "Remove-DnsServerResourceRecord -ZoneName veyra.internal -Name intranet -RRType A -Force",
+    "Add-DnsServerResourceRecordA -ZoneName veyra.internal -Name intranet -IPv4Address 10.66.1.25",
+    "Clear-DnsServerCache -Force"
+  ]
+}

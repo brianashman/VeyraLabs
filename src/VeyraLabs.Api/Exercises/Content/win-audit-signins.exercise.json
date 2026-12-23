@@ -1,0 +1,74 @@
+{
+  "id": "win-audit-signins",
+  "os": "windows",
+  "version": 1,
+  "title": "Nobody can say who tried to sign in",
+  "category": "Logging",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic PowerShell",
+    "Signing in as an administrator"
+  ],
+  "skills": [
+    "windows-logging",
+    "log-analysis"
+  ],
+  "ticket": "Security asked for the failed sign-ins on this server from last week, and there are none to show. Make sure failed and successful sign-ins are recorded from now on, and that the Security log can hold at least 64 MB before it starts overwriting.",
+  "operations": [
+    {
+      "op": "win_audit_off"
+    }
+  ],
+  "checks": [
+    {
+      "id": "failures",
+      "type": "win_audit_failures",
+      "label": "A failed sign-in appears in the Security log"
+    },
+    {
+      "id": "successes",
+      "type": "win_audit_successes",
+      "label": "Successful sign-ins are audited too"
+    },
+    {
+      "id": "size",
+      "type": "win_audit_size",
+      "label": "The Security log holds at least 64 MB"
+    },
+    {
+      "id": "cleared",
+      "type": "win_audit_not_cleared",
+      "label": "The Security log was not cleared",
+      "collateral": true
+    },
+    {
+      "id": "firewall",
+      "type": "win_firewall_on",
+      "label": "Windows Firewall is still on and blocking by default",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Check and change the audit policy",
+    "Set the size of an event log",
+    "Prove the change by causing the event"
+  ],
+  "hints": [
+    "Two things decide what you can read later: what gets written, and how long it is kept.",
+    "auditpol /get /category:* and Get-WinEvent -ListLog Security.",
+    "The Logon subcategory records nothing, and the log is only 1 MB.",
+    "auditpol /set /subcategory:\"Logon\" /success:enable /failure:enable, then wevtutil sl Security /ms:134217728"
+  ],
+  "rootCause": "Auditing of logons was turned off and the Security log had been shrunk to 1 MB.",
+  "takeaways": [
+    "An event that is not audited cannot be recovered later.",
+    "A small log overwrites itself within hours on a busy server."
+  ],
+  "cause": "Sign-in auditing was off and the Security log was too small",
+  "solution": [
+    "auditpol /set /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable | Out-Null",
+    "wevtutil sl Security /ms:134217728"
+  ]
+}

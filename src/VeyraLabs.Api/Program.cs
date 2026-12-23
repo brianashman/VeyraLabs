@@ -72,6 +72,9 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResol
 builder.Services.AddSingleton(p => new StorageView(dataDirectory, p.GetRequiredService<Store>(), p.GetRequiredService<Provisioner>()));
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, StorageJson.Default));
 
+builder.Services.AddSingleton<ProgressTransfer>();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, ProgressJson.Default));
+
 var app = builder.Build();
 app.Services.GetRequiredService<Studio>().LoadSaved(app.Logger);
 var settings = app.Services.GetRequiredService<Store>();
@@ -82,6 +85,9 @@ app.Services.GetRequiredService<AttemptService>().CloseOrphans();
 app.Use(async (context, next) =>
 {
     var request = context.Request;
+    // No page may frame the app: a click inside a frame would arrive as the app's own request.
+    context.Response.Headers.XFrameOptions = "DENY";
+    context.Response.Headers.ContentSecurityPolicy = "frame-ancestors 'none'";
     var local = request.Host.Host is "localhost" or "127.0.0.1" or "[::1]";
     var origin = request.Headers.Origin.ToString();
     if (!local || (origin.Length > 0 && !origin.Equals($"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase)))
@@ -171,6 +177,9 @@ api.MapGet("/labs/status", async (Store store, VmwareLabs labs, CancellationToke
     return states.ToArray();
 });
 
+api.MapGet("/progress/export", (ProgressTransfer progress) =>
+    Results.File(progress.Export(), "application/json", $"veyralabs-progress-{DateTime.Now:yyyy-MM-dd}.json"));
+api.MapPost("/progress/import", (HttpRequest request, ProgressTransfer progress) => progress.ImportAsync(request.Body, request.HttpContext.RequestAborted));
 api.MapGet("/data", (DataCleaner data) => data.Summary());
 api.MapPost("/data/clear", (ClearRequest request, DataCleaner data) => data.ClearAsync(request));
 api.MapGet("/storage", (StorageView storage) => storage.Report());
@@ -214,7 +223,7 @@ api.MapPost("/labs/detect-ip", async (InspectRequest r, IVmrun vmrun, Cancellati
         : throw new LabException("VMware could not tell the address. Check the VM is on, or read it inside the VM.");
 });
 api.MapPost("/labs", (RegisterRequest r, VmwareLabs labs, ExerciseLibrary library, CancellationToken cancel) =>
-    labs.RegisterAsync(r.Name, r.VmxPath.Trim().Trim('"'), r.Host.Trim(), r.Port, r.User.Trim(),
+    labs.RegisterAsync(r.Name ?? "", (r.VmxPath ?? "").Trim().Trim('"'), (r.Host ?? "").Trim(), r.Port, (r.User ?? "").Trim(),
         string.IsNullOrWhiteSpace(r.KeyPath) ? keyPath : r.KeyPath.Trim(), cancel, library.Os));
 // Read-only: proves isolation and identity again and looks for the snapshot.
 api.MapPost("/labs/{id}/check", async (string id, Store store, VmwareLabs labs, CancellationToken cancel) =>
@@ -486,6 +495,10 @@ namespace VeyraLabs.Api
 [JsonSerializable(typeof(PlanShift))]
 [JsonSerializable(typeof(ShiftPlan))]
 [JsonSerializable(typeof(SocOverview))]
+[JsonSerializable(typeof(TuningList))]
+[JsonSerializable(typeof(RunTuning))]
+[JsonSerializable(typeof(TuningResult))]
+[JsonSerializable(typeof(Dictionary<string, string[]>))]
     [JsonSerializable(typeof(string))]
     [JsonSerializable(typeof(int))]
     [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]

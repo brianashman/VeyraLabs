@@ -1,0 +1,65 @@
+{
+  "id": "sudo-everything",
+  "extends": "account",
+  "title": "The team can run anything as root",
+  "category": "Permissions",
+  "difficulty": 3,
+  "ticket": "Security review: {who} and the rest of the operations team (account labuser) only ever need to restart the scheduler (systemctl restart cron). Check what sudo lets them do, and cut it down to that without taking the restart away.",
+  "learningObjectives": [
+    "Read what a user may run with sudo",
+    "Write a sudo rule that allows one command"
+  ],
+  "skills": [
+    "linux-permissions",
+    "users-groups"
+  ],
+  "operations": [
+    {
+      "op": "install_lab_user",
+      "args": {
+        "user": "labuser",
+        "group": "labops"
+      }
+    },
+    {
+      "op": "install_ops_sudo_rule",
+      "args": {
+        "rule": "everything"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "restart",
+      "type": "ops_can_restart",
+      "label": "labuser can restart the scheduler with sudo",
+      "collateral": true
+    },
+    {
+      "id": "no-shell",
+      "type": "ops_no_root_shell",
+      "label": "labuser cannot start a root shell with sudo"
+    },
+    {
+      "id": "no-other",
+      "type": "ops_no_other_service",
+      "label": "labuser cannot stop the scheduler with sudo"
+    }
+  ],
+  "hints": [
+    "sudo -l -U labuser lists what that account may run.",
+    "The team's rules are in a file under /etc/sudoers.d. Read it with sudo.",
+    "The rule ends in ALL: every command. It should name the one command, with its full path and arguments.",
+    "sudo sed -i 's|NOPASSWD: ALL|NOPASSWD: /usr/bin/systemctl restart cron|' /etc/sudoers.d/labops"
+  ],
+  "rootCause": "/etc/sudoers.d/labops allowed the group labops to run every command as any user without a password, which is the same as giving them root. A rule can name one command with its arguments, and then sudo allows exactly that.",
+  "takeaways": [
+    "NOPASSWD: ALL is full root, whatever the team is called.",
+    "Name commands with their full path. Arguments written in the rule limit what is allowed.",
+    "Edit sudo rules with visudo (sudo visudo -f FILE): a syntax error in them can lock everyone out of sudo."
+  ],
+  "cause": "A sudo rule let the team run every command as root",
+  "solution": [
+    "sudo sed -i 's|NOPASSWD: ALL|NOPASSWD: /usr/bin/systemctl restart cron|' /etc/sudoers.d/labops"
+  ]
+}

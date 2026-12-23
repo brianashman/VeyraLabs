@@ -183,6 +183,29 @@ public sealed class VmSafetyTests : IDisposable
         await Assert.ThrowsAsync<LabException>(() => _labs.ConnectVerifiedAsync(lab, CancellationToken.None));
     }
 
+    [Fact]
+    public async Task A_hint_taken_while_the_work_is_checked_still_counts()
+    {
+        var lab = await Register();
+        var store = new Store(Path.Combine(_directory, "db.sqlite"));
+        var attempts = new Api.Services.AttemptService(store, new ExerciseLibrary(), _labs);
+        store.SaveAttempt(new AttemptRecord
+        {
+            Id = "one", ExerciseId = "inventory-offline", ExerciseVersion = 1, Seed = 3, LabId = lab.Id,
+            Status = "active", StartedAt = DateTimeOffset.UtcNow,
+        });
+        attempts.SetHypothesis("one", "The service is probably stopped.");
+        _ssh.OnRun = () =>
+        {
+            _ssh.OnRun = null;
+            attempts.RequestHint("one");
+        };
+
+        await attempts.SubmitAsync("one", "I started the service again and checked it.");
+
+        Assert.Equal(1, store.FindAttempt("one")!.Hints);
+    }
+
     private sealed class FakeVmrun : IVmrun
     {
         public List<string> Calls { get; } = [];
@@ -204,6 +227,7 @@ public sealed class VmSafetyTests : IDisposable
         public int Connections;
         public bool Systemd = true;
         public List<string> Commands { get; } = [];
+        public Action? OnRun;
         public string Fingerprint => "SHA256:fake";
 
         public Task<ISshConnection> ConnectAsync(SshTarget target, CancellationToken cancel)
@@ -215,6 +239,7 @@ public sealed class VmSafetyTests : IDisposable
         public Task<SshResult> RunAsync(string command, CancellationToken cancel, string? input = null)
         {
             Commands.Add(command);
+            OnRun?.Invoke();
             var output = command switch
             {
                 "cat /sys/class/net/*/address" => $"{Mac}\n00:00:00:00:00:00\n",

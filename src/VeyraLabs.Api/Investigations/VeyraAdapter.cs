@@ -1,6 +1,8 @@
 // The only file that touches Veyra's telemetry generator, so keep its types in here:
 // swapping the project reference for a package or another source later means changing this file and the project file.
+using Veyra.Application.Detections;
 using Veyra.Application.Investigations;
+using Veyra.Application.Linux;
 using Veyra.Core.Telemetry;
 
 namespace VeyraLabs.Api.Investigations;
@@ -19,7 +21,7 @@ public sealed class VeyraAdapter : IInvestigationSource
     {
         // People with habits of their own. A case is saved when it is made, so older ones read as they did.
         InvestigationRequest request = new(kind.Id, (ulong)seed, kind.Days, kind.Employees) { NaturalDays = true, SensorPosture = kind.Posture };
-        var made = InvestigationLibrary.ListScenarios().Any(s => s.Id == kind.Id)
+        var made = kind.Linux ? LinuxInvestigationLibrary.Generate(kind.Id, (ulong)seed) : InvestigationLibrary.ListScenarios().Any(s => s.Id == kind.Id)
             ? InvestigationLibrary.Generate(request, cancel)
             : Added.Value.Generate(request, cancel);
 
@@ -29,15 +31,25 @@ public sealed class VeyraAdapter : IInvestigationSource
             $"{made.Summary}\n\n{made.Background}", [.. made.Objectives], questions,
             made.MaliciousRecordIds.IsDefaultOrEmpty ? null : [.. made.MaliciousRecordIds]);
         // Records arrive already in one timeline across all sources.
-        var events = made.Records.Select(r => new LogEvent(r.Id, r.Time, r.Source, r.Host, r.EventId,
-            Summary(r), [.. r.Fields.Select(f => new LogField(f.Name, f.Value))])).ToArray();
-        return new GeneratedCase(file, events);
+        return new GeneratedCase(file, [.. made.Records.Select(Event)]);
     }
+
+    public Soc.TuningDays GenerateDays(string signal, int seed)
+    {
+        var made = DetectionDaysLibrary.Generate(signal, (ulong)seed);
+        return new(made.Organization, made.WindowStart, made.Days, [.. made.Records.Select(Event)],
+            [.. made.Episodes.Select(e => new Soc.TuningEpisode(e.Id, e.Day, e.Attack, e.Title, [.. e.RecordIds]))]);
+    }
+
+    private static LogEvent Event(InvestigationRecord r) => new(r.Id, r.Time, r.Source, r.Host, r.EventId,
+        Summary(r), [.. r.Fields.Select(f => new LogField(f.Name, f.Value))]);
 
     /// <summary>One line for the log list. Veyra gives the fields; how to say them is ours.</summary>
     private static string Summary(InvestigationRecord record)
     {
         string Field(string name) => record.Fields.FirstOrDefault(f => f.Name == name)?.Value ?? "";
+        if (record.Source.StartsWith("linux.", StringComparison.Ordinal))
+            return $"{Field("Program")}: {Field("Message").Trim()}";
         if (record.Source == SourceIds.DnsZeek)
             return $"{Field("id.orig_h")} asked for {Field("query")} ({Field("qtype_name")}) {Field("rcode_name")}";
         if (record.Source == SourceIds.FirewallPfSense)
@@ -51,6 +63,7 @@ public sealed class VeyraAdapter : IInvestigationSource
             Value("IpAddress") is { } ip ? "from " + ip : Value("Address") is { } address ? "from " + address : null,
             Value("LogonType") is { } type ? "logon type " + type : null,
             Value("CommandLine") ?? Value("NewProcessName") ?? Value("QueryName"),
+            record.EventId == 4769 ? "for " + Value("ServiceName") : record.EventId == 4728 ? Value("MemberName") : null,
         ];
         var detail = string.Join(", ", parts.Where(p => p is not null));
         return detail.Length == 0 ? name : $"{name}: {detail}";
@@ -66,6 +79,7 @@ public sealed class VeyraAdapter : IInvestigationSource
         (SourceIds.WindowsSecurity, 4688) => "Process created",
         (SourceIds.WindowsSecurity, 1102) => "Security log cleared",
         (SourceIds.WindowsSecurity, 4720) => "Account created",
+        (SourceIds.WindowsSecurity, 4728) => "Added to a domain group",
         (SourceIds.WindowsSecurity, 4732) => "Added to a local group",
         (SourceIds.WindowsSecurity, 4740) => "Account locked out",
         (SourceIds.WindowsSecurity, 4767) => "Account unlocked",

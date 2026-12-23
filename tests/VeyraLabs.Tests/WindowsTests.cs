@@ -11,7 +11,7 @@ public class WindowsTests
     public void Windows_problems_are_listed_only_for_Windows_and_build_their_scripts()
     {
         var library = new ExerciseLibrary { Chosen = () => "windows" };
-        Assert.Equal(5, library.All.Count);
+        Assert.Equal(15, library.All.Count);
         var catalog = OperatingSystems.Get("windows").Catalog;
         Assert.All(library.All, definition =>
         {

@@ -5,7 +5,7 @@ few edits in one or two files, **medium** is one focused piece of work, **large*
 Paths starting `Veyra/` are in the Veyra repository; the rest are under `src/VeyraLabs.Api/` or `web/src/`.
 
 **Since this was written:** both "Do first" rows are done, and the VM commands, catalog and AI prompts take the system
-from the content. See "Another operating system" in [adding-content.md](adding-content.md). The other rows still hold.
+from the content. See [agents/operating-system.md](agents/operating-system.md). The other rows still hold.
 
 ## Do first (everything else hangs on these)
 

@@ -1,0 +1,121 @@
+{
+  "id": "backup-two-faults",
+  "version": 1,
+  "title": "The second error after the first",
+  "category": "Scheduled jobs",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "ticket": "The veyra-backup job for the {data} export has failed every night since the server was restored from an archive. A colleague fixed \"something with the script\" and says it still fails. Get it to succeed without changing what it does or who it runs as, and explain everything that was wrong.",
+  "learningObjectives": [
+    "Run a job again after each fix and read the new error",
+    "Separate starting a script from what the script is allowed to do"
+  ],
+  "skills": [
+    "scheduling",
+    "log-analysis",
+    "linux-permissions"
+  ],
+  "prerequisites": [
+    "Basic shell navigation",
+    "Using sudo"
+  ],
+  "variables": {
+    "data": [
+      "orders",
+      "invoices",
+      "customers"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_backup_job",
+      "args": {
+        "data": "{data}"
+      }
+    },
+    {
+      "op": "set_backup_owner",
+      "args": {
+        "owner": "root"
+      }
+    },
+    {
+      "op": "set_script_mode",
+      "args": {
+        "mode": "644"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "runs",
+      "type": "backup_runs",
+      "label": "The backup job succeeds"
+    },
+    {
+      "id": "current",
+      "type": "backup_current",
+      "label": "The copy matches the current export",
+      "args": {
+        "data": "{data}"
+      },
+      "collateral": true
+    },
+    {
+      "id": "nightly",
+      "type": "timer_nightly",
+      "label": "The job is scheduled for every night",
+      "collateral": true
+    },
+    {
+      "id": "active",
+      "type": "timer_active",
+      "label": "The nightly timer is still waiting",
+      "collateral": true
+    },
+    {
+      "id": "boot",
+      "type": "timer_enabled",
+      "label": "The timer still starts at boot",
+      "collateral": true
+    },
+    {
+      "id": "user",
+      "type": "backup_user",
+      "label": "The job still runs as its own user",
+      "collateral": true
+    },
+    {
+      "id": "private",
+      "type": "backup_not_writable_by_all",
+      "label": "Backups are not writable by everyone",
+      "collateral": true
+    },
+    {
+      "id": "script",
+      "type": "backup_script_unchanged",
+      "label": "The script still does the same thing",
+      "args": {
+        "data": "{data}"
+      },
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Run it by hand: sudo systemctl start veyra-backup.service, then read journalctl -u veyra-backup.",
+    "First systemd has to be able to run the script. Then run the job again.",
+    "The job runs as backupsvc. Who owns the folder it writes to, and what is its mode?",
+    "sudo chmod 755 /opt/veyralab/backup/backup.sh, then sudo chown backupsvc:backupsvc /var/backups/veyra"
+  ],
+  "rootCause": "backup.sh had lost its execute permission, and /var/backups/veyra belonged to root with no access for backupsvc. The first fault stopped the script from starting, which hid the second.",
+  "takeaways": [
+    "Read the journal again after every change: the error may be a new one.",
+    "Restored files can come back with different owners and modes."
+  ],
+  "solution": [
+    "sudo chmod 755 /opt/veyralab/backup/backup.sh",
+    "sudo chown backupsvc:backupsvc /var/backups/veyra",
+    "sudo systemctl start veyra-backup.service"
+  ],
+  "cause": "The backup script was not executable and its destination belonged to root"
+}

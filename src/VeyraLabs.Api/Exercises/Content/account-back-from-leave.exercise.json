@@ -1,0 +1,56 @@
+{
+  "id": "account-back-from-leave",
+  "extends": "account",
+  "title": "Back from leave",
+  "difficulty": 2,
+  "ticket": "{who} is back from long leave and needs the labuser account as it was before: signing in with its password, and with the team's permissions. It was \"put on hold\" while they were away, and nobody wrote down what that meant.",
+  "learningObjectives": [
+    "Find what was changed on an account before changing anything",
+    "Restore group access without dropping other groups"
+  ],
+  "operations": [
+    {
+      "op": "set_user_locked",
+      "args": {
+        "user": "labuser",
+        "locked": "true"
+      }
+    },
+    {
+      "op": "set_lab_user_group",
+      "args": {
+        "user": "labuser",
+        "group": "labops",
+        "member": "false"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "unlocked",
+      "type": "user_unlocked",
+      "label": "labuser's password is not locked"
+    },
+    {
+      "id": "group",
+      "type": "lab_user_in_group",
+      "label": "labuser is in the labops group"
+    }
+  ],
+  "hints": [
+    "Check each part of the account: password, expiry date, shell and groups.",
+    "sudo passwd -S labuser shows the password state; id labuser shows the groups.",
+    "An L after the name means the password is locked. The team's group is labops.",
+    "sudo passwd -u labuser, then sudo usermod -aG labops labuser"
+  ],
+  "rootCause": "The account's password had been locked and it had been taken out of the labops group.",
+  "takeaways": [
+    "Locking a password does not by itself block other ways in, such as SSH keys.",
+    "usermod -aG adds one group; without -a it replaces them all."
+  ],
+  "cause": "The password was locked and the account had been removed from its team group",
+  "solution": [
+    "sudo passwd -u labuser",
+    "sudo usermod -aG labops labuser"
+  ]
+}

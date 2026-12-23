@@ -35,7 +35,7 @@ export default function CopyButton({ text, what = 'command' }: { text: string; w
       {state === 'copied' ? <><Check size={14} strokeWidth={3} aria-hidden className="pop text-good" /><span className="text-good">Copied</span></>
         : state === 'failed' ? <span className="text-bad">Could not copy</span>
         : <Copy size={14} aria-hidden />}
-      <span role="status" className="sr-only">{state === 'copied' ? 'Copied' : ''}</span>
+      <span role="status" className="sr-only">{state === 'copied' ? 'Copied' : state === 'failed' ? 'Could not copy' : ''}</span>
     </Button>
   )
 }

@@ -25,7 +25,7 @@ export default function InvestigationPage({ attempt, onChanged, reload }: { atte
       <main id="main" className="mx-auto max-w-3xl p-8">
         <h1 className="font-serif text-2xl font-semibold">{attempt.title}</h1>
         <p className="mt-2 text-muted">You stopped this investigation, and its logs were deleted.</p>
-        <Button asChild className="mt-4"><Link to="/problems">Back to problems</Link></Button>
+        <Button asChild className="mt-4"><Link to="/soc?view=investigations">Back to investigations</Link></Button>
       </main>
     )
   }
@@ -118,6 +118,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
 
             <Step number={2} done={answered === data.questions.length} title="Answer from the evidence" help={`${answered} of ${data.questions.length} answered. Each hint takes 10 points off.`}>
               <Meter value={(answered / data.questions.length) * 100} label="Questions answered" className="mb-4" />
+              {!attempt.hypothesis && data.questions.some((q) => q.hintCount > 0) && <p className="mb-3 text-sm text-muted">To unlock hints, save a hypothesis in step 1.</p>}
               <ol className="space-y-4">
                 {data.questions.map((q, i) => (
                   <li key={q.id}>
@@ -170,7 +171,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
             {!active && (
               <>
                 <Button disabled={!!busy} onClick={again}>New variation</Button>
-                <Button asChild variant="ghost"><Link to="/problems">Back to problems</Link></Button>
+                <Button asChild variant="ghost"><Link to="/soc?view=investigations">Back to investigations</Link></Button>
               </>
             )}
           </div>

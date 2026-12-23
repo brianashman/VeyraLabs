@@ -43,6 +43,7 @@ export default function SandboxPage() {
         </div>
       </header>
       <Alert>{blocker}</Alert>
+      {blocker && <p className="text-sm">After fixing that, open this page again. Your VM is listed in <Link to="/settings" className="link">Settings</Link>.</p>}
       {!blocker && !ready && (
         <div className="note [--note:var(--warn)]">
           <p>Anything you do here changes the VM. Problems set up later would start from the changed machine until you restore it.</p>

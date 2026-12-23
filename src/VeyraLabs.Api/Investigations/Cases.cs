@@ -14,6 +14,10 @@ public sealed record InvestigationKind(string Id, string Title, string Teaser, i
     /// <summary>What the machines record, as a Veyra sensor posture. Null is the recommended baseline.</summary>
     public string? Posture { get; init; }
 
+    /// <summary>A Linux server's logs. Alert shifts and their rules read Windows records only.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Linux => Id.StartsWith("linux-", StringComparison.Ordinal);
+
     public const string Prefix = "veyra.";
     public const string ShiftPrefix = "soc.";
     public string ExerciseId => Id.StartsWith(ShiftPrefix, StringComparison.Ordinal) ? Id : Prefix + Id;
@@ -39,6 +43,17 @@ public sealed record InvestigationKind(string Id, string Title, string Teaser, i
         new("admin-discovery-troubleshooting", "An alert on the server",
             "A detection rule fired on commands run on the remote desktop server. Does this need an incident response?",
             1, 15, ["log-analysis", "incident-response"], 8, 3),
+        new("linux-web-server-morning", "A name nobody recognises",
+            "A Linux web server has an account nobody remembers asking for. Did anything happen to it?",
+            2, 25, ["log-analysis", "authentication", "incident-response"], 0, 3,
+            ["q-attacker-address", "q-compromised-account", "q-new-account"]),
+        new("linux-file-server-night", "Traffic nobody can explain",
+            "A Linux file server has started making connections to the internet. Find out what changed.",
+            3, 30, ["log-analysis", "authentication", "incident-response"], 0, 3,
+            ["q-attacker-address", "q-compromised-account", "q-service", "q-destination"]),
+        new("linux-build-server-failures", "A noisy night on the build server",
+            "A late sudo session and a run of failed passwords. Does this need an incident response?",
+            1, 20, ["log-analysis", "authentication"], 0, 3),
         .. Added(),
     ];
 
@@ -77,6 +92,8 @@ public interface IInvestigationSource
     bool Available { get; }
     /// <summary>The same kind and seed give the same incident.</summary>
     GeneratedCase Generate(InvestigationKind kind, int seed, CancellationToken cancel);
+    /// <summary>Days of one signal for tuning a detection rule.</summary>
+    Soc.TuningDays GenerateDays(string signal, int seed);
 }
 
 /// <summary>

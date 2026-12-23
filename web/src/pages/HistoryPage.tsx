@@ -68,7 +68,7 @@ export default function HistoryPage() {
                 {a.status === 'failed' && (
                   <p className="text-sm sm:col-span-2 sm:col-start-2">
                     <b>Veyra Labs could not set up this exercise.</b> {a.failure || 'The reason was not recorded.'}{' '}
-                    <span className="text-muted">This does not count against your skills or XP.</span>
+                    <span className="text-muted">This does not count against your skills or XP. If it names a VM, check that VM in <Link to="/settings" className="link">Settings</Link>, then start the exercise again.</span>
                   </p>
                 )}
                 <AttemptDetails attempt={a} />
