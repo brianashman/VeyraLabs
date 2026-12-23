@@ -60,6 +60,7 @@ public sealed class VeyraAdapter : IInvestigationSource
             Value("IpAddress") is { } ip ? "from " + ip : Value("Address") is { } address ? "from " + address : null,
             Value("LogonType") is { } type ? "logon type " + type : null,
             Value("CommandLine") ?? Value("NewProcessName") ?? Value("QueryName"),
+            record.EventId == 4769 ? "for " + Value("ServiceName") : record.EventId == 4728 ? Value("MemberName") : null,
         ];
         var detail = string.Join(", ", parts.Where(p => p is not null));
         return detail.Length == 0 ? name : $"{name}: {detail}";
@@ -75,6 +76,7 @@ public sealed class VeyraAdapter : IInvestigationSource
         (SourceIds.WindowsSecurity, 4688) => "Process created",
         (SourceIds.WindowsSecurity, 1102) => "Security log cleared",
         (SourceIds.WindowsSecurity, 4720) => "Account created",
+        (SourceIds.WindowsSecurity, 4728) => "Added to a domain group",
         (SourceIds.WindowsSecurity, 4732) => "Added to a local group",
         (SourceIds.WindowsSecurity, 4740) => "Account locked out",
         (SourceIds.WindowsSecurity, 4767) => "Account unlocked",

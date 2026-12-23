@@ -34,6 +34,8 @@ public sealed class InvestigationTests : IDisposable
     [InlineData("veyra.stolen-password")]
     [InlineData("veyra.service-under-default-audit")]
     [InlineData("veyra.commands-without-arguments")]
+    [InlineData("veyra.tickets-to-crack")]
+    [InlineData("veyra.new-domain-admin")]
     public async Task Every_question_is_answerable_from_the_logs_and_correct_answers_score_full(string id)
     {
         foreach (var seed in new[] { 7, 42, 1234 })

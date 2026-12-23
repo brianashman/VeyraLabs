@@ -1,0 +1,18 @@
+{
+  "id": "new-domain-admin",
+  "title": "A new name among the administrators",
+  "teaser": "There is a domain administrator nobody remembers appointing. How did it happen?",
+  "difficulty": 3,
+  "minutes": 25,
+  "skills": [
+    "log-analysis",
+    "active-directory",
+    "incident-response"
+  ],
+  "employees": 8,
+  "days": 3,
+  "intruder": [
+    "q-compromised-account",
+    "q-operator-address"
+  ]
+}

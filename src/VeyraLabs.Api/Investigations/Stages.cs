@@ -15,6 +15,7 @@ public static class Stages
         new("guess", "Guessed passwords"),
         new("signin", "Signed in"),
         new("look", "Looked around"),
+        new("tickets", "Asked for tickets to crack"),
         new("callhome", "Called out"),
         new("persist", "Left a way back in"),
         new("cover", "Covered their tracks"),
@@ -27,7 +28,7 @@ public static class Stages
     {
         if (e.Source.StartsWith("firewall", StringComparison.Ordinal)) return "reach";
         if (e.EventId == 7045 && e.Source == "windows.system") return "persist";
-        if (e.EventId is 4720 or 4732 && e.Source == "windows.security") return "persist";
+        if (e.EventId is 4720 or 4728 or 4732 && e.Source == "windows.security") return "persist";
         if (e.EventId == 1102 && e.Source == "windows.security") return "cover";
         if (e.Source.StartsWith("dns", StringComparison.Ordinal) || e.EventId == 22 && e.Source.Contains("sysmon", StringComparison.Ordinal)) return "callhome";
         var command = Command(e);
@@ -44,6 +45,8 @@ public static class Stages
         return e.EventId switch
         {
             4625 or 4771 => "guess",
+            // RC4 (0x17) where AES is the norm: the sign of tickets collected to crack offline.
+            4769 when DetectionRules.Value(e, "TicketEncryptionType") == "0x17" => "tickets",
             4624 or 1149 => "signin",
             _ => null,
         };
