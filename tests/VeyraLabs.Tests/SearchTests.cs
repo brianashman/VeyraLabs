@@ -34,8 +34,8 @@ public sealed class SearchTests : IDisposable
     public async Task Words_find_problems_and_a_deleted_one_is_not_found()
     {
         var found = await Search("show me the backup problems");
-        // At least these: a count of exactly would need raising for every new backup problem.
-        Assert.True(found.Ids.Count(id => id.StartsWith("backup-")) >= 8);
+        Assert.Equal(new VeyraLabs.Api.Exercises.ExerciseLibrary().All.Count(d => d.Id.StartsWith("backup-")),
+            found.Ids.Count(id => id.StartsWith("backup-")));
         Assert.False(found.Ai);
 
         await _http.DeleteAsync("/api/exercises/backup-failing");

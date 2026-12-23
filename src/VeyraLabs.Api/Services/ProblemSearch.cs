@@ -74,7 +74,8 @@ public sealed partial class ProblemSearch(AiClient ai, Store store, ExerciseLibr
         var words = Word().Matches(query.ToLowerInvariant()).Select(m => m.Value).Where(w => !Filler.Contains(w)).Distinct().ToArray();
         return problems.Select(p =>
             {
-                var head = $"{p.Title} {p.Category} {string.Join(' ', p.Tools)}".ToLowerInvariant();
+                // The id names what kind of problem it is, such as "backup-audit", when its title does not.
+                var head = $"{p.Title} {p.Category} {p.Id} {string.Join(' ', p.Tools)}".ToLowerInvariant();
                 var rest = $"{p.Ticket} {Levels.ElementAtOrDefault(p.Difficulty)} {OtherWords.ElementAtOrDefault(p.Difficulty)} {(p.Solved ? "solved" : "unsolved")} {(p.Attempts > 0 ? "tried" : "new untried")} {(p.Custom ? "made by me" : "")}".ToLowerInvariant();
                 // A word counts from its start, so "service" finds "services" but "solved" does not find "unsolved".
                 bool Has(string text, string word) => Regex.IsMatch(text, $@"\b{Regex.Escape(word)}");
