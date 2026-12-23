@@ -541,6 +541,30 @@ h It runs the usual lookup backwards.
 e PTR records map addresses back to names.
 
 # networking
+= firewall-silence 2 firewall
+? A service is running and listening, but every request to it times out. What should you look at next?
++ The firewall rules
+- The disk space
+- The list of users
+- The timer schedule
+h Nothing answers at all, not even to refuse.
+e A dropped packet gets no reply, so the client waits. sudo nft list ruleset shows the rules.
+= firewall-boot 2 firewall
+? Where must a firewall change be written so that it survives a restart on this server?
++ /etc/nftables.conf
+- /etc/hosts
+- /etc/services
+- The unit file of the blocked service
+h nft itself changes only what is in force now.
+e The nftables service loads /etc/nftables.conf at boot.
+= firewall-default 3 firewall
+? With a chain policy of drop, what does a new service need before anyone can reach it?
++ An accept rule for its port
+- A drop rule for other ports
+- A reboot
+- A name in /etc/hosts
+h Think about what happens to traffic no rule mentions.
+e With policy drop, only what a rule accepts gets in.
 = listening 1 value
 ? Which command lists the ports this server is listening on?
 + ss -ltnp

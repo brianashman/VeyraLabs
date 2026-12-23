@@ -1,0 +1,96 @@
+{
+  "id": "firewalls",
+  "order": 10,
+  "title": "When a firewall is in the way",
+  "skill": "networking",
+  "difficulty": 2,
+  "minutes": 12,
+  "summary": "Why a running, listening service can still be unreachable, and how to open exactly one door.",
+  "after": [
+    "ports"
+  ],
+  "parts": [
+    {
+      "title": "Refused or silent",
+      "text": [
+        "A request to a port where nothing listens is **refused** at once: the machine answers no. A firewall that **drops** packets sends nothing back, so the client waits and gives up with a timeout.",
+        "So when the service is running and `ss` shows it listening, but `curl` hangs, look at what stands in between."
+      ],
+      "walk": [
+        {
+          "command": "curl -sS --max-time 5 http://127.0.0.1:8081/health",
+          "output": "curl: (28) Failed to connect to 127.0.0.1 port 8081: Connection timed out",
+          "note": "Silence, not a refusal. Something is swallowing the packets."
+        },
+        {
+          "command": "sudo nft list ruleset",
+          "output": "table inet filter {\n  chain input {\n    type filter hook input priority filter; policy accept;\n    tcp dport 8081 drop\n  }\n}",
+          "note": "`input` is traffic arriving at this machine. This rule drops everything sent to TCP port 8081."
+        }
+      ]
+    },
+    {
+      "title": "The default decides",
+      "text": [
+        "A chain has a **policy**: what happens to a packet no rule mentions. With `policy accept` you list what to block. With `policy drop` you list what to allow, and every service needs its own `accept` rule with the right port."
+      ]
+    },
+    {
+      "title": "Now and after a restart",
+      "text": [
+        "`nft` changes only the rules in force now. At boot they are read again from `/etc/nftables.conf`.",
+        "Put the change in that file, then load it with `sudo systemctl restart nftables`. Turning the firewall off would also make the request work, and would remove every other protection with it."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "silent",
+      "prompt": "`ss` shows a service listening, but requests to it time out. What is the likeliest cause?",
+      "answer": "A firewall is dropping the packets",
+      "wrong": [
+        "The service is not running",
+        "Another program holds the port",
+        "The URL path is wrong"
+      ],
+      "why": "Nothing listening would refuse at once; a silent drop makes the client wait."
+    },
+    {
+      "id": "policy",
+      "prompt": "A chain says `policy drop`. What happens to a packet that no rule mentions?",
+      "answer": "It is dropped",
+      "wrong": [
+        "It is accepted",
+        "It is logged and accepted",
+        "It is sent to the next machine"
+      ],
+      "why": "The policy is what applies when no rule decides."
+    },
+    {
+      "id": "boot",
+      "prompt": "You remove a rule with `nft` and everything works. What happens at the next restart?",
+      "answer": "The rule comes back if it is still in the configuration file",
+      "wrong": [
+        "The rule stays removed",
+        "The firewall stays off",
+        "The service is disabled"
+      ],
+      "why": "The rules are loaded from `/etc/nftables.conf` at boot."
+    },
+    {
+      "id": "fix",
+      "prompt": "One service is blocked. What is the best fix?",
+      "answer": "Change the one rule and keep the firewall on",
+      "wrong": [
+        "Run `nft flush ruleset`",
+        "Disable nftables",
+        "Move the service to port 22"
+      ],
+      "why": "Give the narrowest access that does the job."
+    }
+  ],
+  "practice": [
+    "inventory-firewall-block",
+    "inventory-firewall-allowlist"
+  ]
+}
