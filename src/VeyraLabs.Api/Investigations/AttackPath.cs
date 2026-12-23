@@ -55,6 +55,7 @@ public static class AttackPaths
     {
         if (e.Source.StartsWith("firewall", StringComparison.Ordinal)) return "reach";
         if (e.EventId == 7045 && e.Source == "windows.system") return "persist";
+        if (e.Source.StartsWith("dns", StringComparison.Ordinal) || e.EventId == 22 && e.Source.Contains("sysmon", StringComparison.Ordinal)) return "callhome";
         var command = Command(e);
         if (command is not null)
         {
@@ -98,6 +99,8 @@ public static class AttackPaths
                 $"A password worked{With(" for ", List(Of("TargetUserName")))}{With(" from ", List(Of("IpAddress")))}. From here the intruder looks like that user.", "T1078"),
             "look" => ("Looked around",
                 "Ran commands to learn who they were, who else is on the network and what they could reach next.", "T1087"),
+            "callhome" => ("Called home",
+                $"The server kept asking for {List([.. Of("query").Union(Of("QueryName"), StringComparer.OrdinalIgnoreCase)])} at a steady interval, with nobody at the keyboard.", "T1071.004"),
             "persist" => ("Left a way back in",
                 $"Installed a service{With(" called ", List(Of("ServiceName")))} that starts with Windows, so their program runs again after every restart.", "T1543.003"),
             _ => ("Tried to cover their tracks", "Cleared an event log, so there would be less to find afterwards.", "T1070.001"),

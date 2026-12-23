@@ -6,6 +6,19 @@ namespace VeyraLabs.Tests;
 public class PersistenceTests
 {
     [Fact]
+    public void A_beacon_shows_in_the_dns_records_and_on_the_attack_path()
+    {
+        var kind = InvestigationKind.All.First(k => k.Id == "service-that-calls-home");
+        foreach (var seed in new[] { 1, 42 })
+        {
+            var made = new VeyraAdapter().Generate(kind, seed, CancellationToken.None);
+            var step = Assert.Single(AttackPaths.Build(kind, made.File, made.Events).Steps, s => s.Title == "Called home");
+            Assert.Contains("updates.winhealth-status.example", step.Explanation);
+            Assert.True(step.Records >= 18);
+        }
+    }
+
+    [Fact]
     public void An_administrator_installing_a_service_is_not_marked_as_an_attack()
     {
         var kind = InvestigationKind.All.First(k => k.Id == "service-for-a-reason");

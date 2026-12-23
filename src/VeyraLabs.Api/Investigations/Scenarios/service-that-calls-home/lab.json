@@ -1,0 +1,18 @@
+{
+  "id": "service-that-calls-home",
+  "title": "The server that keeps calling out",
+  "teaser": "The same unfamiliar name keeps appearing in the DNS records, day and night. What is asking for it?",
+  "difficulty": 4,
+  "minutes": 30,
+  "skills": [
+    "log-analysis",
+    "networking",
+    "incident-response"
+  ],
+  "employees": 8,
+  "days": 3,
+  "intruder": [
+    "q-compromised-account",
+    "q-operator-address"
+  ]
+}
