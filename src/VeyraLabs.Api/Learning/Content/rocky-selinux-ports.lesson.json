@@ -1,0 +1,76 @@
+{
+  "id": "rocky-selinux-ports",
+  "os": "rocky",
+  "order": 205,
+  "title": "SELinux ports and booleans",
+  "skill": "selinux",
+  "difficulty": 2,
+  "minutes": 9,
+  "summary": "Two ways SELinux stops a service whose files and firewall are in order.",
+  "after": [
+    "rocky-selinux"
+  ],
+  "parts": [
+    {
+      "title": "Ports have types too",
+      "text": [
+        "SELinux labels network ports as well as files. A confined web server may only listen on ports of certain types, such as **http_port_t**. If you move it to a port outside that list, the start fails with \"Permission denied\", even though it starts as root."
+      ],
+      "walk": [
+        {
+          "command": "sudo semanage port -l | grep '^http_port_t'",
+          "output": "http_port_t                    tcp      80, 81, 443, 488, 8008, 8009, 8443, 9000\nhttp_port_t                    udp      80, 443",
+          "note": "The ports a web server may use."
+        }
+      ]
+    },
+    {
+      "title": "Adding a port",
+      "text": [
+        "`semanage port -a -t http_port_t -p tcp 7443` adds port 7443 to the type, and the change stays after a reboot. The firewall is a separate matter: SELinux decides what the program may listen on, firewalld decides who can reach it."
+      ]
+    },
+    {
+      "title": "Booleans",
+      "text": [
+        "Some behaviour is allowed or refused by a **boolean**, an on/off switch in the policy. A web server may not open connections to other services until **httpd_can_network_connect** is on, which matters when it passes requests to an application behind it.",
+        "`setsebool` changes it until the next reboot. `setsebool -P` makes the change lasting."
+      ],
+      "walk": [
+        {
+          "command": "getsebool httpd_can_network_connect",
+          "output": "httpd_can_network_connect --> off",
+          "note": "Off unless somebody turned it on."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "moved",
+      "prompt": "A web server will not start on its new port and reports Permission denied, although it starts as root. What should you check?",
+      "answer": "Whether SELinux allows that port for web servers",
+      "wrong": [
+        "Whether the page files are readable",
+        "Whether the DNS name resolves",
+        "Whether the disk is full"
+      ],
+      "why": "A confined service may only listen on ports of the types its policy lists."
+    },
+    {
+      "id": "lasting",
+      "prompt": "Which command turns a boolean on so that it stays on after a reboot?",
+      "answer": "setsebool -P name on",
+      "wrong": [
+        "setsebool name on",
+        "getsebool name",
+        "setenforce 0"
+      ],
+      "why": "-P writes the change to the policy store."
+    }
+  ],
+  "practice": [
+    "rocky-web-port",
+    "rocky-proxy"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "id": "environment-and-path",
+  "order": 55,
+  "title": "Environment variables and PATH",
+  "skill": "shell",
+  "difficulty": 1,
+  "minutes": 9,
+  "summary": "Why a command works in your terminal and fails in a service or a scheduled job.",
+  "after": [
+    "services"
+  ],
+  "parts": [
+    {
+      "title": "PATH",
+      "text": [
+        "When you type a command name, the shell looks through the folders in **PATH**, in order, and runs the first match. Some commands, such as `cd`, are built into the shell and are not files at all."
+      ],
+      "walk": [
+        {
+          "command": "echo \"$PATH\"",
+          "output": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+          "note": "The folders searched, separated by colons."
+        },
+        {
+          "command": "type cd ls grep",
+          "output": "cd is a shell builtin\nls is /usr/bin/ls\ngrep is /usr/bin/grep",
+          "note": "What each name really is."
+        }
+      ]
+    },
+    {
+      "title": "A variable is not passed on by itself",
+      "text": [
+        "A variable you set belongs to your shell. Programs you start see it only after `export`."
+      ],
+      "walk": [
+        {
+          "command": "greeting=hi; bash -c 'echo \"[$greeting]\"'",
+          "output": "[]",
+          "note": "The new shell knows nothing about it."
+        },
+        {
+          "command": "export greeting; bash -c 'echo \"[$greeting]\"'",
+          "output": "[hi]",
+          "note": "Exported, so it is passed on."
+        }
+      ]
+    },
+    {
+      "title": "Services and scheduled jobs",
+      "text": [
+        "A service or a timer does not read your shell's start-up files, so what you exported there is not set for it. A unit gets its variables from `Environment=` and `EnvironmentFile=`.",
+        "In a script that runs unattended, write the full path of a program if it is not in one of the standard folders."
+      ],
+      "walk": [
+        {
+          "command": "systemctl show ssh -p Environment -p EnvironmentFiles",
+          "output": "Environment=\nEnvironmentFiles=/etc/default/ssh (ignore_errors=yes)",
+          "note": "What this service is given."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "export",
+      "prompt": "You set COLOR=red and then start a script that reads COLOR. It finds it empty. Why?",
+      "answer": "The variable was not exported",
+      "wrong": [
+        "Scripts cannot read variables",
+        "The name must be lowercase",
+        "The script has the wrong mode"
+      ],
+      "why": "Only exported variables are copied to programs you start."
+    },
+    {
+      "id": "service",
+      "prompt": "A program runs by hand but its service says command not found. What is a likely reason?",
+      "answer": "The service does not have your shell's PATH",
+      "wrong": [
+        "The service runs too fast",
+        "systemd cannot run programs outside /etc",
+        "The program needs a terminal to exist"
+      ],
+      "why": "Your start-up files are not read for a service."
+    }
+  ],
+  "practice": [
+    "inventory-release-folder",
+    "inventory-environment-file"
+  ]
+}

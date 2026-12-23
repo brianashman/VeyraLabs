@@ -1,0 +1,63 @@
+{
+  "id": "sudo-rules",
+  "order": 57,
+  "title": "Who may run what with sudo",
+  "skill": "users-groups",
+  "difficulty": 2,
+  "minutes": 9,
+  "summary": "Read a sudo rule, give only what is needed and edit it safely.",
+  "after": [
+    "users-and-groups"
+  ],
+  "parts": [
+    {
+      "title": "Reading a rule",
+      "text": [
+        "A rule says who, on which hosts, as which user, may run which commands. In `%wheel ALL=(ALL:ALL) ALL`, the `%` means a group, and the last ALL means every command.",
+        "`sudo -l` shows what you may run. On Ubuntu the group that gets full rights is **sudo**."
+      ]
+    },
+    {
+      "title": "Only what is needed",
+      "text": [
+        "To let a team restart one service, name the exact command with its full path, for example `%ops ALL=(root) /usr/bin/systemctl restart inventory`.",
+        "Be careful with programs that can start a shell or edit any file, such as editors and pagers. Allowing one as root is close to allowing everything."
+      ]
+    },
+    {
+      "title": "Editing safely",
+      "text": [
+        "Put rules in a file under `/etc/sudoers.d/` and edit it with `visudo -f`. It checks the syntax before saving, so a typing mistake cannot lock everybody out of sudo.",
+        "Group membership is read at sign-in. Someone just added to a group has to sign in again."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "visudo",
+      "prompt": "Why edit sudo rules with visudo?",
+      "answer": "It checks the syntax before saving",
+      "wrong": [
+        "It is the only editor root can use",
+        "It encrypts the rules",
+        "It reloads the SSH service"
+      ],
+      "why": "A broken sudoers file can stop sudo from working at all."
+    },
+    {
+      "id": "narrow",
+      "prompt": "A team must restart one service and nothing else. Which rule fits?",
+      "answer": "One that names that exact command",
+      "wrong": [
+        "ALL commands as root",
+        "Membership of the sudo group",
+        "A shared root password"
+      ],
+      "why": "Grant the smallest thing that does the job."
+    }
+  ],
+  "practice": [
+    "sudo-everything",
+    "sudo-wrong-group"
+  ]
+}

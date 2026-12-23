@@ -361,11 +361,11 @@ h The problem is an outgoing connection made by the web server.
 e The boolean lets the web server's processes open network connections. It is off by default.
 
 = rocky-semanage-port 3
-? Which command allows a web server to listen on TCP port 8443 under SELinux, if that port has no type yet?
-+ semanage port -a -t http_port_t -p tcp 8443
-- firewall-cmd --add-port=8443/tcp
-- chcon -t http_port_t 8443
-- setsebool -P httpd_port_8443 on
+? Which command allows a web server to listen on TCP port 7443 under SELinux, if that port has no type yet?
++ semanage port -a -t http_port_t -p tcp 7443
+- firewall-cmd --add-port=7443/tcp
+- chcon -t http_port_t 7443
+- setsebool -P httpd_port_7443 on
 h A port gets a type through the policy tool, not through a file label command.
 e semanage port adds a lasting type for the port. The firewall decides who can reach it, which is a separate matter.
 

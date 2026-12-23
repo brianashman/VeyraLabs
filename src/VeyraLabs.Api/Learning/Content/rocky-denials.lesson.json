@@ -1,0 +1,82 @@
+{
+  "id": "rocky-denials",
+  "os": "rocky",
+  "order": 206,
+  "title": "Reading an SELinux refusal",
+  "skill": "log-analysis",
+  "difficulty": 2,
+  "minutes": 9,
+  "summary": "Follow one refused page from the browser to the cause and fix it without switching protection off.",
+  "after": [
+    "rocky-selinux"
+  ],
+  "parts": [
+    {
+      "title": "What the web server says",
+      "text": [
+        "Here a page was written in root's home directory and then moved with `mv` into the web folder. The server answers **403**. Its own error log says only that permission was denied, and guesses at directory permissions."
+      ],
+      "walk": [
+        {
+          "command": "sudo tail -1 /var/log/httpd/error_log",
+          "output": "(13)Permission denied: [client ::1:49738] AH00035: access to /demo.html denied (filesystem path '/var/www/html/demo.html') because search permissions are missing on a component of the path",
+          "note": "Shortened. The file modes may look perfectly fine."
+        }
+      ]
+    },
+    {
+      "title": "What SELinux says",
+      "text": [
+        "The audit log records the refusal. Read **comm** (the program), **path** (what it wanted), **scontext** (who asked) and **tcontext** (the label of the thing). A web page labelled **admin_home_t** kept the label of the place it came from."
+      ],
+      "walk": [
+        {
+          "command": "sudo ausearch -m avc -ts recent",
+          "output": "type=AVC msg=audit(1798059208.814:331): avc:  denied  { getattr } for  pid=2351 comm=\"httpd\" path=\"/var/www/html/demo.html\" dev=\"dm-0\" ino=8414976 scontext=system_u:system_r:httpd_t:s0 tcontext=unconfined_u:object_r:admin_home_t:s0 tclass=file permissive=0",
+          "note": "permissive=0 means it was really refused."
+        }
+      ]
+    },
+    {
+      "title": "Putting the label right",
+      "text": [
+        "`restorecon` gives a file the label the policy expects for where it now is. That fixes this one without changing any permission. A folder the policy does not know about needs a lasting rule with `semanage fcontext` first."
+      ],
+      "walk": [
+        {
+          "command": "sudo restorecon -v /var/www/html/demo.html",
+          "output": "Relabeled /var/www/html/demo.html from unconfined_u:object_r:admin_home_t:s0 to unconfined_u:object_r:httpd_sys_content_t:s0",
+          "note": "The page is served again."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "where",
+      "prompt": "A file has mode 644 and the web server still gets Permission denied on Rocky Linux. Where do you look next?",
+      "answer": "The audit log for SELinux refusals",
+      "wrong": [
+        "The DNS settings",
+        "The package history",
+        "The list of swap devices"
+      ],
+      "why": "SELinux checks happen on top of the file modes."
+    },
+    {
+      "id": "why",
+      "prompt": "Why can a file moved with mv be refused when a copied one is not?",
+      "answer": "mv keeps the old label and cp gets the new folder's",
+      "wrong": [
+        "mv removes the read permission",
+        "mv changes the owner to nobody",
+        "cp turns SELinux off for the file"
+      ],
+      "why": "A new file takes its label from the folder it is created in."
+    }
+  ],
+  "practice": [
+    "rocky-moved-page",
+    "rocky-team-site"
+  ]
+}

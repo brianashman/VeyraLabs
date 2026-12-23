@@ -1,0 +1,82 @@
+{
+  "id": "rocky-rpm",
+  "os": "rocky",
+  "order": 207,
+  "title": "Asking the package database",
+  "skill": "dnf",
+  "difficulty": 1,
+  "minutes": 8,
+  "summary": "Find which package owns a file, what a package installed and what has changed since.",
+  "after": [
+    "rocky-dnf"
+  ],
+  "parts": [
+    {
+      "title": "Who owns this file?",
+      "text": [
+        "`rpm` keeps a record of every installed file. `rpm -qf` names the package a file came from, and `rpm -ql` lists a package's files."
+      ],
+      "walk": [
+        {
+          "command": "rpm -qf /usr/sbin/httpd",
+          "output": "httpd-core-2.4.63-20.el10_3.1.x86_64",
+          "note": "The program is in httpd-core, not in the package named httpd."
+        }
+      ]
+    },
+    {
+      "title": "Has it been changed?",
+      "text": [
+        "`rpm -V` compares installed files with what the package recorded. No output means no difference. A letter **c** marks a configuration file, which is expected to be edited.",
+        "A `?` means that the check could not read the file, and \"missing (Permission denied)\" means the same for a whole file: run it with sudo before believing either."
+      ],
+      "walk": [
+        {
+          "command": "rpm -V openssh-server",
+          "output": "..?......  c /etc/ssh/sshd_config\nmissing   c /etc/ssh/sshd_config.d/40-redhat-crypto-policies.conf (Permission denied)\nmissing   c /etc/ssh/sshd_config.d/50-redhat.conf (Permission denied)\n..?......  c /etc/sysconfig/sshd",
+          "note": "Run without sudo: these are files it may not read, not damage."
+        }
+      ]
+    },
+    {
+      "title": "Where packages come from",
+      "text": [
+        "dnf installs from repositories described in files under `/etc/yum.repos.d/`. `dnf repolist` shows the enabled ones, and `dnf history` shows what was done and by which command."
+      ],
+      "walk": [
+        {
+          "command": "dnf repolist",
+          "output": "repo id                         repo name\nappstream                       Rocky Linux 10 - AppStream\nbaseos                          Rocky Linux 10 - BaseOS\nextras                          Rocky Linux 10 - Extras",
+          "note": "The three enabled on a new Rocky Linux 10 server."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "owner",
+      "prompt": "Which command names the package that installed /usr/sbin/httpd?",
+      "answer": "rpm -qf /usr/sbin/httpd",
+      "wrong": [
+        "rpm -ql /usr/sbin/httpd",
+        "dnf search /usr/sbin/httpd",
+        "rpm -e /usr/sbin/httpd"
+      ],
+      "why": "-qf asks which package owns a file."
+    },
+    {
+      "id": "denied",
+      "prompt": "rpm -V run as an ordinary user reports files as missing (Permission denied). What should you do first?",
+      "answer": "Run it again with sudo",
+      "wrong": [
+        "Reinstall the operating system",
+        "Delete the files listed",
+        "Disable the repository"
+      ],
+      "why": "The check could not look, which is not the same as the file being gone."
+    }
+  ],
+  "practice": [
+    "rocky-repo"
+  ]
+}
