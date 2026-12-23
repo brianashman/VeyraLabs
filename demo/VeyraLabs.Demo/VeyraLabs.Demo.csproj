@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!-- The browser demo: Veyra's simulated server and Veyra Labs' own problems, checks and scoring, compiled to
+       WebAssembly. Build and copy it to the website with build.ps1. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Small download: no culture data, no debugger, no exception texts, unused code trimmed away. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <DebuggerSupport>false</DebuggerSupport>
+    <EventSourceSupport>false</EventSourceSupport>
+    <StackTraceSupport>false</StackTraceSupport>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <WasmEmitSymbolMap>false</WasmEmitSymbolMap>
+    <WasmFingerprintAssets>true</WasmFingerprintAssets>
+    <CompressionEnabled>true</CompressionEnabled>
+    <VeyraRoot Condition="'$(VeyraRoot)' == ''">$(MSBuildThisFileDirectory)../../../Veyra</VeyraRoot>
+    <Api>../../src/VeyraLabs.Api</Api>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(VeyraRoot)/src/Veyra.Labs/Veyra.Labs.csproj" />
+    <Using Include="Veyra.Labs" />
+    <Using Include="Veyra.Labs.Environments" />
+    <Using Include="Veyra.Labs.Simulated" />
+  </ItemGroup>
+
+  <!-- The app's own code and content, not copies of it. -->
+  <ItemGroup>
+    <Compile Include="$(Api)/Exercises/Definitions.cs" Link="App/Definitions.cs" />
+    <Compile Include="$(Api)/Exercises/ExerciseBases.cs" Link="App/ExerciseBases.cs" />
+    <Compile Include="$(Api)/Services/Checking.cs" Link="App/Checking.cs" />
+    <EmbeddedResource Include="$(Api)/Exercises/Content/share-new-starter.exercise.json" LogicalName="share-new-starter.exercise.json" />
+    <EmbeddedResource Include="$(Api)/Exercises/Content/inventory-offline.exercise.json" LogicalName="inventory-offline.exercise.json" />
+    <EmbeddedResource Include="$(Api)/Exercises/Content/report-silent-failure.exercise.json" LogicalName="report-silent-failure.exercise.json" />
+    <EmbeddedResource Include="$(Api)/Exercises/Bases/inventory.json" LogicalName="base/inventory.json" />
+  </ItemGroup>
+
+</Project>

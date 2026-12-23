@@ -217,13 +217,8 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             throw new LabException("The fault did not take effect, so there is nothing to solve.");
     }
 
-    private static async Task<CheckOutcome[]> RunChecksAsync(ILab lab, ExerciseDefinition exercise)
-    {
-        var catalog = OperatingSystems.Get(exercise.Os).Catalog;
-        var probes = exercise.Checks.Select(c => catalog.Probe(c.Condition)).ToArray();
-        var outputs = await lab.RunChecksAsync(probes.Select(p => p.Command).ToArray(), CancellationToken.None);
-        return exercise.Checks.Select((check, i) => new CheckOutcome(check.Id, check.Label, probes[i].Passes(outputs[i]), check.Collateral)).ToArray();
-    }
+    private static Task<CheckOutcome[]> RunChecksAsync(ILab lab, ExerciseDefinition exercise) =>
+        LabChecks.RunAsync(lab, OperatingSystems.Get(exercise.Os).Catalog, exercise);
 
     /// <summary>Whether the app played this attempt's solution for the learner, in part or in full.</summary>
     public bool Walked(string id) => store.Events(id).Any(e => e.Action == Walkthroughs.Started);

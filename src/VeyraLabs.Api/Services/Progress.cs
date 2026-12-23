@@ -6,9 +6,6 @@ using VeyraLabs.Api.Questions;
 
 namespace VeyraLabs.Api.Services;
 
-public sealed record CheckOutcome(string Id, string Label, bool Passed, bool Collateral);
-public sealed record ScoreLine(string Label, int Points);
-public sealed record ScoreCard(bool Resolved, int Score, int Xp, CheckOutcome[] Checks, ScoreLine[] Breakdown);
 
 public sealed record SkillState(string Skill, double Proficiency, int Attempts, int Resolved, int Hints, DateTimeOffset? LastPracticed,
     int Questions = 0, int QuestionsRight = 0, int Solved = 0, int Work = 0, int Known = 0, int Bank = 0, double Ceiling = 0,
@@ -22,11 +19,8 @@ public sealed record Dashboard(int Xp, int Level, int XpIntoLevel, int XpForLeve
     int MinutesPracticed, SkillState[] Skills, Achievement[] Achievements, Recommendation? Next, ContentTotals Totals, double Overall, NextStep? Path = null);
 
 /// <summary>Every number the learner sees comes from these rules, so it can be explained and tested.</summary>
-public static class Scoring
+public static partial class Scoring
 {
-    public const int HintPenalty = 10;
-    public const int CollateralPenalty = 15;
-    public const int UnresolvedCap = 40;
     public const int FullShift = 4;
 
     /// <summary>
@@ -34,33 +28,6 @@ public static class Scoring
     /// of companies; shifts from before they could be sized have version 1 and count in full.
     /// </summary>
     public static double ShiftShare(int version) => version < 100 ? 1 : Math.Min(1.0, (version - 100) / (double)FullShift);
-
-    public static ScoreCard Score(int difficulty, CheckOutcome[] checks, int hints, bool solvedBefore, bool project = false)
-    {
-        var required = checks.Where(c => !c.Collateral).ToArray();
-        var passed = required.Count(c => c.Passed);
-        var broken = checks.Count(c => c.Collateral && !c.Passed);
-        var resolved = passed == required.Length;
-
-        var breakdown = new List<ScoreLine> { new($"Success conditions met: {passed} of {required.Length}", (int)Math.Round(100.0 * passed / required.Length)) };
-        if (broken > 0) breakdown.Add(new($"New problems introduced: {broken}", -CollateralPenalty * broken));
-        if (hints > 0) breakdown.Add(new($"Hints used: {hints}", -HintPenalty * hints));
-        var score = Math.Clamp(breakdown.Sum(b => b.Points), 0, 100);
-        if (!resolved && score > UnresolvedCap)
-        {
-            breakdown.Add(new($"{(project ? "Requirements not all met" : "Problem not resolved")}: capped at {UnresolvedCap}", UnresolvedCap - score));
-            score = UnresolvedCap;
-        }
-
-        var xp = 0;
-        if (resolved)
-        {
-            xp = difficulty * score / 2;
-            if (hints == 0 && broken == 0) xp += difficulty * 25;
-            if (solvedBefore) xp /= 4; // replays teach less, so they pay less
-        }
-        return new ScoreCard(resolved, score, xp, checks, [.. breakdown]);
-    }
 
     /// <summary>
     /// Every score is out of everything there is to do in the app, so 100 is all of it. A skill holds what you have done
