@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"job runs as root","fails":["user"],"run":["sudo chmod +x /opt/veyralab/backup/backup.sh","sudo sed -i 's/^User=.*/User=root/' /etc/systemd/system/veyra-backup.service","sudo systemctl daemon-reload"]}
+  ]
+}

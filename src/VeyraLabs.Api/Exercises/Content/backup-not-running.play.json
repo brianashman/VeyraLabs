@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"started but not enabled","fails":["boot"],"run":["sudo systemctl start veyra-backup.timer"]}
+  ]
+}

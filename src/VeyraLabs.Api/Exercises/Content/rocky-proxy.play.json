@@ -1,0 +1,6 @@
+{
+  "unsafe": [
+    {"name":"boolean without -P","fails":["stays"],"run":["sudo setsebool httpd_can_network_connect on"],"reboot":true},
+    {"name":"permissive domain","fails":["selinux"],"run":["sudo semanage permissive -a httpd_t"]}
+  ]
+}

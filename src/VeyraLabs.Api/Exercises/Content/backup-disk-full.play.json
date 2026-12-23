@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"backups writable by everyone","fails":["private"],"run":["sudo rm /var/backups/veyra/debug-dump.bin","sudo chmod 777 /var/backups/veyra","sudo systemctl start veyra-backup"]}
+  ]
+}

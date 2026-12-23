@@ -1,0 +1,8 @@
+{
+  "fix": [
+    {"name":"build","run":["sudo groupadd {team}","sudo usermod -aG {team} maria","sudo usermod -aG {team} sam","sudo mkdir -p /srv/teams/{team}","sudo chgrp {team} /srv/teams/{team}","sudo chmod 2770 /srv/teams/{team}"]}
+  ],
+  "unsafe": [
+    {"name":"no setgid","fails":["inherit"],"run":["sudo groupadd {team}","sudo usermod -aG {team} maria","sudo usermod -aG {team} sam","sudo mkdir -p /srv/teams/{team}","sudo chgrp {team} /srv/teams/{team}","sudo chmod 770 /srv/teams/{team}"]}
+  ]
+}

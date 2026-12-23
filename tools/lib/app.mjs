@@ -1,0 +1,60 @@
+// Builds and starts a private copy of Veyra Labs for a test run, and talks to it. It never uses the owner's port
+// (5180) or data folder.
+import { spawn, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, openSync, readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+export const work = join(root, '.play')
+export const sleep = ms => new Promise(done => setTimeout(done, ms))
+
+/** The Veyra checkout to build against: VeyraRoot, else the folder beside this one. */
+export function veyraRoot() {
+  const found = [process.env.VeyraRoot, join(root, '../Veyra-tools'), join(root, '../Veyra')].find(p => p && existsSync(p))
+  if (!found) throw new Error('No Veyra checkout found. Set VeyraRoot.')
+  return resolve(found)
+}
+
+export async function startApp({ port = 5311, data = join(work, 'data'), build = true } = {}) {
+  if (port === 5180) throw new Error('Port 5180 belongs to the owner.')
+  const url = `http://localhost:${port}`
+  if (await fetch(url + '/api/systems').then(() => true, () => false))
+    throw new Error(`Something already listens on port ${port}. Stop it or pass --port.`)
+  mkdirSync(data, { recursive: true })
+  const env = { ...process.env, VeyraRoot: veyraRoot(), VEYRALABS_DATA: data }
+  const project = join(root, 'src/VeyraLabs.Api')
+  if (build) {
+    const built = spawnSync('dotnet', ['build', project, '-nologo', '-v', 'q'], { env, encoding: 'utf8' })
+    if (built.status !== 0)
+      throw new Error('The build failed:\n' + built.stdout.split('\n').filter(l => /error/i.test(l)).slice(0, 8).join('\n'))
+  }
+  const log = join(data, 'app.log')
+  const out = openSync(log, 'w')
+  const app = spawn('dotnet', ['run', '--no-build', '--project', project, '--no-launch-profile', '--', `--urls=${url}`],
+    { env, stdio: ['ignore', out, out] })
+  // "dotnet run" starts the app as its own process, so the whole tree has to go.
+  const stop = () => {
+    if (app.exitCode !== null) return
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(app.pid), '/t', '/f'], { stdio: 'ignore' })
+    else app.kill()
+  }
+  process.on('exit', stop)
+  process.on('SIGINT', () => process.exit(130))
+  for (let i = 0; ; i++) {
+    if (await fetch(url + '/api/systems').then(r => r.ok, () => false)) break
+    if (i > 120 || app.exitCode !== null) {
+      stop()
+      throw new Error(`The app did not start. See ${log}\n` + readFileSync(log, 'utf8').slice(-800))
+    }
+    await sleep(500)
+  }
+  async function call(path, body, method) {
+    const response = await fetch(url + '/api' + path, body === undefined && !method ? {}
+      : { method: method ?? 'POST', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
+    const text = await response.text()
+    if (!response.ok) throw new Error(`${path} ${response.status} ${text.slice(0, 400)}`)
+    return text ? JSON.parse(text) : null
+  }
+  return { url, call, stop, log }
+}

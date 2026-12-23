@@ -1,0 +1,9 @@
+{
+  "unsafe": [
+    {"name":"running rule only","fails":["open"],"run":["sudo firewall-cmd --add-port={port}/tcp"]},
+    {"name":"trusted zone","fails":["firewall"],"run":["sudo firewall-cmd --permanent --zone=trusted --change-interface=ens160","sudo firewall-cmd --reload"]}
+  ],
+  "fix": [
+    {"name":"card moved to internal zone","run":["sudo nmcli connection modify \"$(nmcli -g GENERAL.CONNECTION device show ens160)\" connection.zone internal","sudo nmcli device reapply ens160","sudo firewall-cmd --reload"]}
+  ]
+}

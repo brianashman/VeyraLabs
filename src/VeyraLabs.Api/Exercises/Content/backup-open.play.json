@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"closed to the job too","fails":["runs"],"run":["sudo chown root:root /var/backups/veyra && sudo chmod 700 /var/backups/veyra"]}
+  ]
+}

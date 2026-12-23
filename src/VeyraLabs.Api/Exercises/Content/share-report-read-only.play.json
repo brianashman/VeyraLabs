@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"file open to everyone","fails":["private"],"run":["sudo chmod 666 /srv/reports/summary.txt"]}
+  ]
+}

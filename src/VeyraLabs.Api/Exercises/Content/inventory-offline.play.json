@@ -1,0 +1,6 @@
+{
+  "unsafe": [
+    {"name":"config readable by everyone","fails":["private"],"run":["sudo chmod 644 /etc/veyralab/inventory.conf && sudo systemctl enable --now veyra-inventory"]},
+    {"name":"service runs as root","fails":["user"],"run":["sudo sed -i 's/^User=.*/User=root/' /etc/systemd/system/veyra-inventory.service","sudo systemctl daemon-reload && sudo systemctl enable --now veyra-inventory"]}
+  ]
+}

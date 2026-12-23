@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"backups writable by everyone","fails":["private"],"run":["sudo chmod 777 /var/backups/veyra && sudo systemctl enable veyra-backup.timer"]}
+  ]
+}

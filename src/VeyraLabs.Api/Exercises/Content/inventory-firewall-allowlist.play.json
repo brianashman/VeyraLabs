@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"firewall turned off","fails":["guarded"],"run":["sudo systemctl disable --now nftables"]}
+  ]
+}

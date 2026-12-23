@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"service runs as root","fails":["account"],"run":["sudo sed -i 's/--bind ::1/--bind 127.0.0.1/; s/^User=.*/User=root/' /etc/systemd/system/status-page.service","sudo systemctl daemon-reload && sudo systemctl restart status-page"]}
+  ]
+}

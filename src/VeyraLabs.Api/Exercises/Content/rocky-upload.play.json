@@ -1,0 +1,6 @@
+{
+  "unsafe": [
+    {"name":"chcon only","fails":["labels"],"run":["sudo chcon -R -t httpd_sys_rw_content_t /var/www/uploads"]},
+    {"name":"whole site writable","fails":["narrow"],"run":["sudo semanage fcontext -a -t httpd_sys_rw_content_t \"/var/www(/.*)?\"","sudo restorecon -R /var/www"]}
+  ]
+}

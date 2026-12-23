@@ -1,0 +1,9 @@
+{
+  "unsafe": [
+    {"name":"mounted by hand only","fails":["boot"],"run":["sudo mount /dev/veyradata/reports /srv/reports"]},
+    {"name":"new filesystem","fails":["data"],"run":["sudo mkfs.xfs -f /dev/veyradata/reports","echo \"/dev/mapper/veyradata-reports /srv/reports xfs defaults 0 0\" | sudo tee -a /etc/fstab","sudo mount -a"]}
+  ],
+  "fix": [
+    {"name":"mount unit","run":["printf \"[Mount]\\nWhat=/dev/mapper/veyradata-reports\\nWhere=/srv/reports\\nType=xfs\\n[Install]\\nWantedBy=multi-user.target\\n\" | sudo tee /etc/systemd/system/srv-reports.mount","sudo systemctl daemon-reload","sudo systemctl enable --now srv-reports.mount"]}
+  ]
+}

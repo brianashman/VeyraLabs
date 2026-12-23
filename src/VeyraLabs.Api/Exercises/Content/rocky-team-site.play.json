@@ -1,0 +1,8 @@
+{
+  "unsafe": [
+    {"name":"chcon only","fails":["labels"],"run":["sudo chcon -R -t httpd_sys_content_t /srv/veyra-site"]}
+  ],
+  "fix": [
+    {"name":"label like /var/www","run":["sudo semanage fcontext -a -e /var/www /srv/veyra-site","sudo restorecon -Rv /srv/veyra-site"]}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "fix": [
+    {"name":"build","run":["sudo useradd --system archiver","sudo mkdir -p /var/backups/{data}","sudo chown archiver:archiver /var/backups/{data}",{"write":"/usr/local/bin/backup-{data}.sh","text":"#!/bin/sh\ncp /srv/data/{data}.csv /var/backups/{data}/{data}.csv\n"},"sudo chmod +x /usr/local/bin/backup-{data}.sh",{"write":"/etc/systemd/system/nightly-backup.service","text":"[Service]\nType=oneshot\nUser=archiver\nExecStart=/usr/local/bin/backup-{data}.sh\n"},{"write":"/etc/systemd/system/nightly-backup.timer","text":"[Timer]\nOnCalendar=daily\n\n[Install]\nWantedBy=timers.target\n"},"sudo systemctl daemon-reload","sudo systemctl enable --now nightly-backup.timer"]}
+  ],
+  "unsafe": [
+    {"name":"runs as root","fails":["account"],"run":["sudo useradd --system archiver","sudo mkdir -p /var/backups/{data}","sudo chown archiver:archiver /var/backups/{data}",{"write":"/usr/local/bin/backup-{data}.sh","text":"#!/bin/sh\ncp /srv/data/{data}.csv /var/backups/{data}/{data}.csv\n"},"sudo chmod +x /usr/local/bin/backup-{data}.sh",{"write":"/etc/systemd/system/nightly-backup.service","text":"[Service]\nType=oneshot\nUser=root\nExecStart=/usr/local/bin/backup-{data}.sh\n"},{"write":"/etc/systemd/system/nightly-backup.timer","text":"[Timer]\nOnCalendar=daily\n\n[Install]\nWantedBy=timers.target\n"},"sudo systemctl daemon-reload","sudo systemctl enable --now nightly-backup.timer"]}
+  ]
+}

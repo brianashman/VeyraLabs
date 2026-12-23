@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"limit that ends at reboot","fails":["boot"],"run":["sudo systemctl stop search-indexer && sudo systemctl set-property --runtime search-indexer CPUQuota=20%"]}
+  ]
+}

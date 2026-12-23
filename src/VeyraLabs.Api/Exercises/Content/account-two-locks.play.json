@@ -1,0 +1,6 @@
+{
+  "unsafe": [
+    {"name":"only the shell fixed","fails":["current"],"run":["sudo usermod -s /bin/bash labuser"]},
+    {"name":"only the date fixed","fails":["shell"],"run":["sudo chage -E -1 labuser"]}
+  ]
+}

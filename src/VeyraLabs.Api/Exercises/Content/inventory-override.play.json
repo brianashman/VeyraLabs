@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"override changed to root","fails":["user"],"run":["sudo sed -i 's/^User=.*/User=root/' /etc/systemd/system/veyra-inventory.service.d/override.conf","sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory"]}
+  ]
+}

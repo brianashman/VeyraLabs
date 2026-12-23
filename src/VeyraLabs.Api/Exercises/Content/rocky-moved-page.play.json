@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"SELinux off","fails":["selinux"],"run":["sudo setenforce 0"]}
+  ]
+}

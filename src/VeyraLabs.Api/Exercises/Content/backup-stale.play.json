@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"ran once by hand","fails":["current"],"run":["sudo systemctl start veyra-backup"]}
+  ]
+}

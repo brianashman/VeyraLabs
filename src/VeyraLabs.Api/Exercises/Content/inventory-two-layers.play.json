@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"only the override removed","fails":["name"],"run":["sudo rm /etc/systemd/system/veyra-inventory.service.d/override.conf","sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory"]}
+  ]
+}

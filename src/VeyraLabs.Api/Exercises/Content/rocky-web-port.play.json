@@ -1,0 +1,6 @@
+{
+  "unsafe": [
+    {"name":"SELinux off","fails":["selinux"],"run":["sudo setenforce 0","sudo systemctl restart httpd"]},
+    {"name":"firewall stopped","fails":["firewall"],"run":["sudo semanage port -a -t http_port_t -p tcp {port} || sudo semanage port -m -t http_port_t -p tcp {port}","sudo systemctl restart httpd","sudo systemctl disable --now firewalld"]}
+  ]
+}

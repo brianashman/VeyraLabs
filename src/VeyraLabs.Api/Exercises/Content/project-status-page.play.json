@@ -1,0 +1,8 @@
+{
+  "fix": [
+    {"name":"build","run":["sudo useradd --system --no-create-home webpage","sudo mkdir /srv/www","sudo cp /srv/incoming/index.html /srv/www/",{"write":"/etc/systemd/system/status-page.service","text":"[Service]\nUser=webpage\nExecStart=/usr/bin/python3 -m http.server --bind 127.0.0.1 --directory /srv/www {port}\n\n[Install]\nWantedBy=multi-user.target\n"},"sudo systemctl daemon-reload","sudo systemctl enable --now status-page"]}
+  ],
+  "unsafe": [
+    {"name":"runs as root","fails":["account"],"run":["sudo useradd --system --no-create-home webpage","sudo mkdir /srv/www","sudo cp /srv/incoming/index.html /srv/www/",{"write":"/etc/systemd/system/status-page.service","text":"[Service]\nUser=root\nExecStart=/usr/bin/python3 -m http.server --bind 127.0.0.1 --directory /srv/www {port}\n\n[Install]\nWantedBy=multi-user.target\n"},"sudo systemctl daemon-reload","sudo systemctl enable --now status-page"]}
+  ]
+}

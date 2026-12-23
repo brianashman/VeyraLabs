@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"folder writable by everyone","fails":["folder"],"run":["sudo chmod 777 /var/reports","sudo systemctl start veyra-report"]}
+  ]
+}

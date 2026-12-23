@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"old service only stopped","fails":["old-boot"],"run":["sudo systemctl stop inventory-legacy && sudo systemctl restart veyra-inventory"]}
+  ]
+}

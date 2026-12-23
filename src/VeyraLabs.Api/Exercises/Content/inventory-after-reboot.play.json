@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"started but not enabled","fails":["boot"],"run":["sudo sed -i 's/^.*db.veyra.internal.*/127.0.0.1 db.veyra.internal/' /etc/hosts && sudo systemctl start veyra-inventory"]}
+  ]
+}

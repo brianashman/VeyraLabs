@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"closed to the team too","fails":["read","write"],"run":["sudo chmod 700 /srv/reports"]}
+  ]
+}

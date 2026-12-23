@@ -16,3 +16,6 @@ artifacts/
 TestResults/
 publish/
 publish-single/
+
+# Test runs
+.play/

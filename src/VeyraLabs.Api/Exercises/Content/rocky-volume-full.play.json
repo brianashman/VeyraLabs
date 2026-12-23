@@ -1,0 +1,8 @@
+{
+  "unsafe": [
+    {"name":"deleted the archive","fails":["data"],"run":["sudo rm /srv/reports/archive.bin","sudo lvextend -r -L 900M /dev/veyradata/reports"]}
+  ],
+  "fix": [
+    {"name":"two steps","run":["sudo lvextend -L 900M /dev/veyradata/reports","sudo xfs_growfs /srv/reports"]}
+  ]
+}

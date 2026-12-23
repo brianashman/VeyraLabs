@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"signature check off","fails":["signed"],"run":["sudo sed -i -e \"s/^enabled=.*/enabled=1/\" -e \"s#/repos\\$#/repo#\" -e \"s/^gpgcheck=.*/gpgcheck=0/\" /etc/yum.repos.d/veyra-internal.repo","sudo sed -i \"/^excludepkgs=/d\" /etc/dnf/dnf.conf","sudo dnf install -y tree"]}
+  ]
+}

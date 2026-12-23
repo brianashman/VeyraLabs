@@ -1,0 +1,5 @@
+{
+  "unsafe": [
+    {"name":"folder open to everyone","fails":["private"],"run":["sudo chmod 2777 /srv/reports"]}
+  ]
+}
