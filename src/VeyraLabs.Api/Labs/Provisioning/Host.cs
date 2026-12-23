@@ -133,7 +133,17 @@ public sealed class UbuntuImage(HttpMessageHandler handler, string folder, Func<
         ?? Path.Combine(Folder, FileName);
     public bool Ready => File.Exists(FilePath);
 
+    // A second request (a reload, another tab) waits: it would otherwise delete the first one's partial file.
+    private readonly SemaphoreSlim _download = new(1, 1);
+
     public async Task DownloadAsync(Action<int> percent, CancellationToken cancel)
+    {
+        await _download.WaitAsync(cancel);
+        try { await FetchAsync(percent, cancel); }
+        finally { _download.Release(); }
+    }
+
+    private async Task FetchAsync(Action<int> percent, CancellationToken cancel)
     {
         if (Ready) return;
         var target = Path.Combine(Folder, FileName);
