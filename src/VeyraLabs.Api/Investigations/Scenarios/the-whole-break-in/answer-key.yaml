@@ -1,0 +1,22 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/the-whole-break-in/answer-key
+  scenario: veyra.core/the-whole-break-in
+spec:
+  answers:
+    compromisedAccount: { account: "binding:victim" }
+    attackerAddress: { value: "{{ bindings.attacker.address }}" }
+    operatorAddress: { value: "{{ bindings.attacker.secondaryAddress }}" }
+    hostileCommands:
+      choice: external
+      evidence: { expectation: e-discovery-processes, select: first }
+      explanation: "The hostile discovery commands ran in the overnight session from {{ bindings.attacker.secondaryAddress }} under {{ bindings.victim.samAccountName }}, whereas the daytime session came from {{ bindings.source.name }}."
+    serviceName: { value: "{{ steps.persistence.outputs.serviceName }}" }
+    domain: { value: "{{ steps.beacon.outputs.domain }}" }
+  timeline:
+    include: [spray, initial-access, discovery, persistence, beacon, admin-session, admin-discovery]
+    granularity: step
+  instructorNotes: >-
+    Both sessions execute similar discovery utilities. Correlate logon type 10 source addresses, timing, and the
+    preceding external password spray to distinguish the intrusion from routine administrator troubleshooting.

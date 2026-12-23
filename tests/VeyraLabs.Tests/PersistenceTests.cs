@@ -13,7 +13,7 @@ public class PersistenceTests
         {
             var made = new VeyraAdapter().Generate(kind, 42, CancellationToken.None);
             var steady = DetectionRules.Run("x", made.Events).Where(a => a.Rule == "regular-lookups").ToList();
-            if (kind.Id is "service-that-calls-home") Assert.Contains("winhealth-status", Assert.Single(steady).Summary);
+            if (kind.Id is "service-that-calls-home" or "the-whole-break-in") Assert.Contains("winhealth-status", Assert.Single(steady).Summary);
             else if (kind.Id is "calls-for-updates") Assert.Contains("backupagent", Assert.Single(steady).Summary);
             else Assert.True(steady.Count == 0, kind.Id + ": " + steady.FirstOrDefault()?.Summary);
         }

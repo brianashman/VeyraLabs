@@ -1,0 +1,20 @@
+{
+  "id": "the-whole-break-in",
+  "title": "The whole break-in",
+  "teaser": "One strange name in the DNS records. Trace it all the way back to how someone got in.",
+  "difficulty": 4,
+  "minutes": 50,
+  "skills": [
+    "log-analysis",
+    "authentication",
+    "networking",
+    "incident-response"
+  ],
+  "employees": 12,
+  "days": 7,
+  "intruder": [
+    "q-compromised-account",
+    "q-attacker-address",
+    "q-operator-address"
+  ]
+}

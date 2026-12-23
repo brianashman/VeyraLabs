@@ -14,6 +14,7 @@ More Linux problems
 
 Investigations and SOC
 - A service left behind by an intruder, a program calling home over DNS, and a harmless look-alike for each.
+- The whole break-in: one longer case, from a password spray to a program left calling home, in six stages.
 - The attack path, shown after you submit.
 - Alerts for new services and for a name looked up at a steady pace.
 
