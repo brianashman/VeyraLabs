@@ -3,7 +3,7 @@
 Practice troubleshooting and security investigation: an ASP.NET app (.NET 11, Native AOT) with a React front end.
 To add something, read this page and **one** recipe. Do not survey the code first.
 
-Before opening source files, list them with `E:\Projects\tools\bin\outline.exe <folder>` (also `--find NAME`, and `<file> --body NAME`), where that tool exists.
+Before opening source files, use `outline` (`E:\Projects\tools\bin\outline.exe`, where it exists): `outline . --map` for an overview, `<folder>` to list types and members, `--find NAME`, `--refs NAME`, `--changed [git ref]`, and `<file> --body NAME --with-calls`.
 
 ## Where things are
 
