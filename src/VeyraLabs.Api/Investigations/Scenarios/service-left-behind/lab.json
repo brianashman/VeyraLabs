@@ -1,0 +1,11 @@
+{
+  "id": "service-left-behind",
+  "title": "A service nobody installed",
+  "teaser": "A review found an unfamiliar service on the remote desktop server. When did it appear, and who put it there?",
+  "difficulty": 3,
+  "minutes": 25,
+  "skills": ["log-analysis", "authentication", "incident-response"],
+  "employees": 8,
+  "days": 3,
+  "intruder": ["q-compromised-account", "q-operator-address"]
+}

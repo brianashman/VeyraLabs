@@ -1,0 +1,25 @@
+using VeyraLabs.Api.Investigations;
+using Xunit;
+
+namespace VeyraLabs.Tests;
+
+public class PersistenceTests
+{
+    [Fact]
+    public void A_service_left_behind_is_in_the_logs_and_on_the_attack_path()
+    {
+        var kind = InvestigationKind.All.First(k => k.Id == "service-left-behind");
+        foreach (var seed in new[] { 1, 7, 42, 1234 })
+        {
+            var made = new VeyraAdapter().Generate(kind, seed, CancellationToken.None);
+            var installed = Assert.Single(made.Events, e => e.EventId == 7045);
+            Assert.Contains(installed.Id, made.File.MaliciousRecords!);
+            Assert.Contains(installed.Fields, f => f.Name == "ServiceName" && f.Value == "WinHealthSvc");
+
+            var path = AttackPaths.Build(kind, made.File, made.Events);
+            var step = Assert.Single(path.Steps, s => s.Title == "Left a way back in");
+            Assert.Contains("WinHealthSvc", step.Explanation);
+            Assert.Equal("Left a way back in", path.Steps[^1].Title);
+        }
+    }
+}

@@ -54,11 +54,13 @@ public static class AttackPaths
     private static string? StageOf(LogEvent e)
     {
         if (e.Source.StartsWith("firewall", StringComparison.Ordinal)) return "reach";
+        if (e.EventId == 7045 && e.Source == "windows.system") return "persist";
         var command = Command(e);
         if (command is not null)
         {
             // Windows starts these itself at every sign-in.
             if (command.Contains("userinit.exe", StringComparison.OrdinalIgnoreCase) || command.EndsWith("explorer.exe", StringComparison.OrdinalIgnoreCase)) return null;
+            if (command.Contains("sc create ", StringComparison.OrdinalIgnoreCase) || command.Contains("sc.exe create ", StringComparison.OrdinalIgnoreCase)) return "persist";
             return command.Contains("wevtutil cl", StringComparison.OrdinalIgnoreCase) || command.Contains("Clear-EventLog", StringComparison.OrdinalIgnoreCase)
                 ? "cover" : "look";
         }
@@ -96,11 +98,13 @@ public static class AttackPaths
                 $"A password worked{With(" for ", List(Of("TargetUserName")))}{With(" from ", List(Of("IpAddress")))}. From here the intruder looks like that user.", "T1078"),
             "look" => ("Looked around",
                 "Ran commands to learn who they were, who else is on the network and what they could reach next.", "T1087"),
+            "persist" => ("Left a way back in",
+                $"Installed a service{With(" called ", List(Of("ServiceName")))} that starts with Windows, so their program runs again after every restart.", "T1543.003"),
             _ => ("Tried to cover their tracks", "Cleared an event log, so there would be less to find afterwards.", "T1070.001"),
         };
         // One of each command, or the records where each step began.
-        var examples = stage is "look" or "cover"
-            ? events.DistinctBy(e => Command(e), StringComparer.OrdinalIgnoreCase).Take(Examples + 2)
+        var examples = stage is "look" or "cover" or "persist"
+            ? events.DistinctBy(e => Command(e) ?? e.Id, StringComparer.OrdinalIgnoreCase).Take(Examples + 2)
             : events.DistinctBy(e => (e.EventId, DetectionRules.Value(e, "TargetUserName"), DetectionRules.Value(e, "IpAddress"))).Take(Examples);
         return new(title, explanation, technique, events[0].Time, events[^1].Time, events.Length, [.. examples]);
     }
