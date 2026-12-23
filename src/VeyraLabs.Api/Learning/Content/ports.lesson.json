@@ -95,6 +95,8 @@
   ],
   "practice": [
     "inventory-wrong-port",
-    "project-status-page"
+    "project-status-page",
+    "inventory-port-taken",
+    "inventory-rival-boot"
   ]
 }

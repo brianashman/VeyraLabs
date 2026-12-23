@@ -94,6 +94,7 @@
   ],
   "practice": [
     "share-new-starter",
-    "share-after-cleanup"
+    "share-after-cleanup",
+    "account-group"
   ]
 }
