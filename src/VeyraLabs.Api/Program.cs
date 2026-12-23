@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using VeyraLabs.Api;
 using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Data;
+using VeyraLabs.Api.Drills;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Investigations;
 using VeyraLabs.Api.Learning;
@@ -49,6 +50,7 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResol
 builder.Services.AddSingleton<SkillSummaries>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, SummaryJson.Default));
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, QuestionJson.Default));
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, DrillJson.Default));
 builder.Services.AddSingleton<LocalModels>();
 builder.Services.AddSingleton<JobLog>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, VmJson.Default));
@@ -126,6 +128,7 @@ app.UseStaticFiles();
 
 var api = app.MapGroup("/api");
 
+api.MapDrills();
 api.MapGet("/dashboard", (Store store, ExerciseLibrary library) => Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers(), store.LessonRuns()));
 api.MapGet("/systems", (ExerciseLibrary library) => new SystemChoice(library.Os,
     OperatingSystems.Ids.Where(library.HasContent).ToArray()));

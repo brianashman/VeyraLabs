@@ -5,6 +5,7 @@ import AddProblem from '../components/AddProblem'
 import DeleteProblem from '../components/DeleteProblem'
 import { Fold, Hint } from '../components/disclosure'
 import ProblemSearch from '../components/ProblemSearch'
+import Networking from '../components/Networking'
 import Questions from '../components/Questions'
 import SectionTabs from '../components/SectionTabs'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
@@ -34,6 +35,7 @@ export default function ProblemsPage() {
   const [search, setSearch] = useSearchParams()
   const wanted = search.get('start')
   const asking = search.get('view') === 'questions'
+  const drilling = search.get('view') === 'networking' && system === 'linux'
   // Investigations moved to SOC, so an old link to them follows.
   const moved = useLocation().hash === '#investigations'
   useEffect(() => {
@@ -112,12 +114,12 @@ export default function ProblemsPage() {
   const deleted = removed.data?.filter((r) => !r.id.startsWith('veyra.')) ?? []
 
   return (
-    <Page title="Problems" subtitle={asking ? 'Short questions on what you have practiced.' : 'Realistic tickets. Find the cause, fix it, explain it.'}
+    <Page title="Problems" subtitle={drilling ? 'Read Linux network output and work with IPv4.' : asking ? 'Short questions on what you have practiced.' : 'Realistic tickets. Find the cause, fix it, explain it.'}
       actions={
-        !asking && <AddProblem added={refresh} />
+        !asking && !drilling && <AddProblem added={refresh} />
       }>
       <SectionTabs set="Problems" />
-      {asking ? <Questions /> : <>
+      {drilling ? <Networking /> : asking ? <Questions /> : <>
       <div className="mb-7 space-y-3">
         <ProblemSearch found={setFound} />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-muted">
