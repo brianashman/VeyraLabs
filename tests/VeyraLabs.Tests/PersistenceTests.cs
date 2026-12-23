@@ -100,17 +100,36 @@ public class EvidenceBoardTests
     public void Pins_are_judged_against_the_intrusion()
     {
         var kind = InvestigationKind.All.First(k => k.Id == "log-wiped");
-        Assert.True(kind.Board);
         var made = new VeyraAdapter().Generate(kind, 7, CancellationToken.None);
         var cleared = made.Events.Single(e => e.EventId == 1102);
         var innocent = made.Events.First(e => !made.File.MaliciousRecords!.Contains(e.Id));
 
-        var check = AttackPaths.Board(made.File, made.Events, [new(cleared.Id, "cover"), new(innocent.Id, "signin"), new("nothing", "look")]);
+        var check = AttackPaths.Board(kind, made.File, made.Events, [new(cleared.Id, "cover"), new(innocent.Id, "signin"), new("nothing", "look")]);
 
         Assert.Equal(["right", "notPart"], check.Pins.Select(p => p.Verdict));
-        Assert.DoesNotContain("Covered their tracks", check.Missed);
+        Assert.Equal(["cover"], check.Found);
         Assert.Contains("Signed in", check.Missed);
         Assert.Equal(check.Steps - 1, check.Missed.Length);
-        Assert.Equal("other", AttackPaths.Board(made.File, made.Events, [new(cleared.Id, "signin")]).Pins[0].Verdict);
+        Assert.Equal("other", AttackPaths.Board(kind, made.File, made.Events, [new(cleared.Id, "signin")]).Pins[0].Verdict);
+    }
+
+    [Fact]
+    public void Every_investigation_has_a_board_that_can_be_completed()
+    {
+        foreach (var kind in InvestigationKind.All)
+        {
+            var made = new VeyraAdapter().Generate(kind, 3, CancellationToken.None);
+            var path = AttackPaths.Build(kind, made.File, made.Events);
+            var marked = (made.File.MaliciousRecords ?? []).ToHashSet();
+            // One record of each stage, labelled as what it shows.
+            var pins = made.Events.Where(e => marked.Contains(e.Id) && Stages.Of(e) is not null)
+                .GroupBy(e => Stages.Of(e)!).Select(g => new BoardPin(g.First().Id, g.Key)).ToArray();
+
+            var check = AttackPaths.Board(kind, made.File, made.Events, pins);
+
+            Assert.True(check.Missed.Length == 0, kind.Id);
+            Assert.True(path.Steps.Count(s => s.Stage.Length > 0) == check.Steps, kind.Id);
+            Assert.True(path.Attack == check.Steps > 0, kind.Id);
+        }
     }
 }

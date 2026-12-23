@@ -2,6 +2,8 @@
 
 ## 0.3.0 (not released)
 
+- An evidence board on every investigation: pin log records, say what each one shows, and see after submitting which
+  steps of the intrusion your records cover. It does not change the score.
 - Investigations about a new local administrator and about a cleared Security log, each as an attack and as ordinary
   administration, with lessons, attack path steps and a SOC alert for the cleared log.
 - Two investigations with missing evidence, under Windows default auditing and without command lines, and a lesson on

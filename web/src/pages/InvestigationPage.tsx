@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import CaseDebrief from '../components/CaseDebrief'
-import { BoardEditor, BoardResult, useBoard } from '../components/EvidenceBoard'
+import { BoardEditor, useBoard } from '../components/EvidenceBoard'
 import LogExplorer from '../components/LogExplorer'
 import SessionControls from '../components/SessionControls'
 import { Celebration } from '../components/visuals'
@@ -100,8 +100,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
           </p>
         </div>
 
-        <CaseDebrief attempt={attempt} fresh={graded} onChanged={onChanged} reload={reload}
-          board={data.board && <BoardResult attemptId={attempt.id} board={board} />} />
+        <CaseDebrief attempt={attempt} fresh={graded} onChanged={onChanged} reload={reload} board={{ pins: board.pins, stages: data.stages }} />
 
         {active && (
           <ol className="mt-6">
@@ -148,14 +147,12 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
               </ol>
             </Step>
 
-            {data.board && (
-              <Step number={3} done={board.pins.length > 0 && board.pins.every((p) => p.stage)} title="Put the story together"
-                help="Pin the records that tell what happened and say what each shows. It is checked after you submit and does not change your score.">
-                <BoardEditor board={board} />
-              </Step>
-            )}
+            <Step number={3} done={board.pins.length > 0 && board.pins.every((p) => p.stage)} title="Pin your evidence"
+              help="Pin what an intruder did and say what each record shows. If you find no intruder, leave it empty. Checked after you submit; your score stays the same.">
+              <BoardEditor board={board} stages={data.stages} />
+            </Step>
 
-            <Step number={data.board ? 4 : 3} title="Explain and submit" htmlFor="explanation" help="What happened, and which records show it?" last>
+            <Step number={4} title="Explain and submit" htmlFor="explanation" help="What happened, and which records show it?" last>
               <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} placeholder="What happened, in what order, and which records show it" />
               <p className="text-sm text-muted">At least 20 characters.</p>
               <Button className="mt-2" disabled={!!busy || explanation.trim().length < 20} onClick={submit}>
@@ -183,8 +180,8 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
       <section aria-label="Logs" className="h-[36rem] min-w-0 bg-surface lg:h-auto lg:flex-1">
         <LogExplorer explain={{ attemptId: attempt.id }} url={`/api/investigations/${attempt.id}/logs`} sources={data.sources} hosts={data.hosts}
           actions={(event) => <>
-            {data.board && active && (
-              <Button size="sm" variant="secondary" className="mt-2 mr-2" onClick={() => board.has(event.id) ? board.remove(event.id) : board.pin(event)}>
+            {active && (
+              <Button size="sm" variant="secondary" className="mt-2 mr-2" disabled={board.full && !board.has(event.id)} onClick={() => board.has(event.id) ? board.remove(event.id) : board.pin(event)}>
                 {board.has(event.id) ? 'Remove from board' : 'Add to board'}
               </Button>
             )}

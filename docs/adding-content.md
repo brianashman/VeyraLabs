@@ -115,6 +115,9 @@ harmless `benign.remote-session.rdp`, `benign.discovery.commands`, `benign.softw
 `benign.software.update-check`, `benign.stale-mobile-credentials`, `benign.helpdesk.account-unlock`. A new activity is
 code in Veyra.
 
+The evidence board comes with every investigation; there is nothing to add. What a record can show (the stages, and how
+one is read from a record) is in `Investigations/Stages.cs`, shared with the attack path.
+
 ## A project
 
 Like a problem, in a file named `project-<id>.exercise.json` with `"project": true` and `deliverables`. Its checks are

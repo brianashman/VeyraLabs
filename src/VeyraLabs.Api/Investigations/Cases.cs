@@ -9,7 +9,7 @@ namespace VeyraLabs.Api.Investigations;
 /// answer, and they are known without Veyra so that history and skills always read.
 /// </summary>
 public sealed record InvestigationKind(string Id, string Title, string Teaser, int Difficulty, int Minutes, string[] Skills,
-    int Employees, int Days, string[]? Intruder = null, bool Board = false)
+    int Employees, int Days, string[]? Intruder = null)
 {
     /// <summary>What the machines record, as a Veyra sensor posture. Null is the recommended baseline.</summary>
     public string? Posture { get; init; }

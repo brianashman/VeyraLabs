@@ -1,17 +1,14 @@
 import { Check, Minus, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { post } from '../lib/api'
-import { stamp, type LogEvent } from '../lib/investigation'
-import { Alert, Button, cn } from './ui'
+import { stamp, type LogEvent, type Option } from '../lib/investigation'
+import { Button, cn } from './ui'
 
 export interface Pin { record: string; time: string; host: string; summary: string; stage: string }
-interface BoardCheck { pins: { record: string; verdict: 'right' | 'other' | 'notPart'; shows: string }[]; missed: string[]; steps: number }
+export interface BoardCheck { pins: { record: string; verdict: 'right' | 'other' | 'notPart'; shows: string }[]; found: string[]; missed: string[]; steps: number }
 
-// Every case offers every stage, so the list says nothing about what happened in this one.
-const stages = [
-  ['reach', 'Got through from outside'], ['guess', 'Guessed passwords'], ['signin', 'Signed in'], ['look', 'Looked around'],
-  ['callhome', 'Called out'], ['persist', 'Left a way back in'], ['cover', 'Covered their tracks'],
-] as const
+// The same limit as the server.
+const maxPins = 100
 
 /** The records a learner has pinned, kept in this browser like their unsent answers. */
 export function useBoard(attemptId: string) {
@@ -26,6 +23,7 @@ export function useBoard(attemptId: string) {
   })
   return {
     pins,
+    full: pins.length >= maxPins,
     has: (id: string) => pins.some((p) => p.record === id),
     pin: (e: LogEvent) => change((current) => [...current, { record: e.id, time: e.time, host: e.host, summary: e.summary, stage: '' }]
       .sort((a, b) => a.time.localeCompare(b.time))),
@@ -37,22 +35,31 @@ export function useBoard(attemptId: string) {
 type Board = ReturnType<typeof useBoard>
 
 /** The pinned records as a timeline, each with what the learner says it shows. */
-export function BoardEditor({ board }: { board: Board }) {
+export function BoardEditor({ board, stages }: { board: Board; stages: Option[] }) {
+  const list = useRef<HTMLOListElement>(null)
+  // Removing takes the focused button away, so focus moves to the record that takes its place.
+  const remove = (record: string, at: number) => {
+    board.remove(record)
+    requestAnimationFrame(() => {
+      const rest = list.current?.querySelectorAll('select')
+      rest?.[Math.min(at, rest.length - 1)]?.focus()
+    })
+  }
   if (board.pins.length === 0)
     return <p className="font-serif text-muted italic">Nothing pinned yet. Open a record in the logs and choose “Add to board”.</p>
   return (
-    <ol className="border-l-2 border-line">
+    <ol ref={list} className="border-l-2 border-line">
       {board.pins.map((p, i) => (
         <li key={p.record} className="appear relative mb-3 pl-4">
           <span aria-hidden className="absolute top-1.5 -left-[5px] size-2 bg-accent" />
           <p className="font-mono text-xs text-muted">{stamp(p.time)} · {p.host}</p>
           <p className="break-words">{p.summary}</p>
-          <div className="mt-1 flex items-center gap-2">
-            <select aria-label={`What record ${i + 1} shows`} className="min-w-0 flex-1" value={p.stage} onChange={(e) => board.label(p.record, e.target.value)}>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2">
+            <select aria-label={`What record ${i + 1} shows`} className="min-w-40 flex-1" value={p.stage} onChange={(e) => board.label(p.record, e.target.value)}>
               <option value="">This shows…</option>
-              {stages.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+              {stages.map(({ id, text }) => <option key={id} value={id}>{text}</option>)}
             </select>
-            <Button size="sm" variant="ghost" className="px-1" aria-label={`Remove record ${i + 1}`} onClick={() => board.remove(p.record)}>Remove</Button>
+            <Button size="sm" variant="ghost" className="px-1" aria-label={`Remove record ${i + 1}`} onClick={() => remove(p.record, i)}>Remove</Button>
           </div>
         </li>
       ))}
@@ -62,29 +69,36 @@ export function BoardEditor({ board }: { board: Board }) {
 
 const marks = {
   right: { Icon: Check, tone: 'text-good', name: 'Matches' },
-  other: { Icon: Minus, tone: 'text-warn', name: 'Part of it, shows something else' },
-  notPart: { Icon: X, tone: 'text-bad', name: 'Not part of the intrusion' },
+  other: { Icon: Minus, tone: 'text-warn', name: 'Part of the intrusion' },
+  notPart: { Icon: X, tone: 'text-bad', name: 'Not part of an intrusion' },
 }
 
-/** After submitting: each pin against the record of what happened, and the steps the board leaves out. */
-export function BoardResult({ attemptId, board }: { attemptId: string; board: Board }) {
+/** The check of a submitted board. Nothing is asked for when no records were pinned. */
+export function useBoardCheck(attemptId: string, pins: Pin[] | undefined) {
   const [check, setCheck] = useState<BoardCheck>()
   const [error, setError] = useState('')
+  const count = pins?.length ?? 0
   useEffect(() => {
-    post<BoardCheck>(`/api/attempts/${attemptId}/board`, { pins: board.pins.map((p) => ({ record: p.record, stage: p.stage })) })
+    if (!count) return
+    post<BoardCheck>(`/api/attempts/${attemptId}/board`, { pins: pins!.map((p) => ({ record: p.record, stage: p.stage })) })
       .then(setCheck, (e: Error) => setError(e.message))
     // The board is fixed once the work is submitted.
-  }, [attemptId]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!check) return <Alert>{error}</Alert>
+  }, [attemptId, count]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { check, error }
+}
+
+/** Each pin against the record of what happened, and the steps the board leaves out. */
+export function BoardResult({ check, pins, stages }: { check: BoardCheck; pins: Pin[]; stages: Option[] }) {
   return (
     <section aria-label="Your evidence board" className="appear mt-7">
       <h3 className="font-serif text-lg font-semibold">Your evidence board</h3>
       <p className="text-muted">
-        {board.pins.length === 0 ? 'You pinned no records. ' : ''}
-        Your board shows {check.steps - check.missed.length} of {check.steps} steps of the intrusion. It does not change your score.
+        {check.steps === 0 ? 'There was no intrusion here, so none of these records belongs on a board. '
+          : `Your board shows ${check.steps - check.missed.length} of ${check.steps} steps of the intrusion. `}
+        It does not change your score.
       </p>
       <ol className="mt-2">
-        {board.pins.map((p) => {
+        {pins.map((p) => {
           const found = check.pins.find((c) => c.record === p.record)
           if (!found) return null
           const { Icon, tone, name } = marks[found.verdict]
@@ -94,7 +108,7 @@ export function BoardResult({ attemptId, board }: { attemptId: string; board: Bo
               <div className="min-w-0 break-words">
                 <p className="font-mono text-xs text-muted">{stamp(p.time)} · {p.host}</p>
                 <p>{p.summary}</p>
-                <p className="text-sm text-muted">You: {stages.find(([id]) => id === p.stage)?.[1] ?? 'no label'}</p>
+                <p className="text-sm text-muted">You: {stages.find((s) => s.id === p.stage)?.text ?? 'no label'}</p>
                 {found.verdict !== 'right' && <p className="text-sm">{found.shows ? <>It shows: <b>{found.shows}</b></> : name}</p>}
               </div>
             </li>

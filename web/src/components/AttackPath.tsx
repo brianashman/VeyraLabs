@@ -3,7 +3,7 @@ import { stamp, type LogEvent } from '../lib/investigation'
 import { Fold } from './disclosure'
 import { Alert, cn } from './ui'
 
-type Step = { title: string; explanation: string; technique: string; from: string; to: string; records: number; examples: LogEvent[] }
+type Step = { stage: string; title: string; explanation: string; technique: string; from: string; to: string; records: number; examples: LogEvent[] }
 type Path = { organization: string; attack: boolean; steps: Step[]; settled: LogEvent[] }
 
 const Records = ({ events }: { events: LogEvent[] }) => (
@@ -11,7 +11,11 @@ const Records = ({ events }: { events: LogEvent[] }) => (
 )
 
 /** The finished incident as a path, one joined step after another. Only asked for once the work has been submitted. */
-export default function AttackPath({ attemptId, fresh }: { attemptId: string; fresh: boolean }) {
+export default function AttackPath({ attemptId, fresh, found }: {
+  attemptId: string; fresh: boolean
+  /** The stages the learner's evidence board got right. */
+  found?: string[]
+}) {
   const { data, error } = useApi<Path[]>(`/api/attempts/${attemptId}/attack-path`)
   if (!data) return error ? <div className="mt-6"><Alert>{error}</Alert></div> : null
   const several = data.length > 1
@@ -43,7 +47,10 @@ export default function AttackPath({ attemptId, fresh }: { attemptId: string; fr
                   {i < path.steps.length - 1 && <span className="w-0.5 flex-1 bg-accent" />}
                 </div>
                 <div className="min-w-0 pb-5">
-                  <p className="font-serif leading-8 font-semibold">{step.title}</p>
+                  <p className="font-serif leading-8 font-semibold">
+                    {step.title}
+                    {found?.includes(step.stage) && <span className="ml-2 font-sans text-sm font-normal text-good">On your board</span>}
+                  </p>
                   {step.records > 0 && (
                     <p className="text-sm text-muted">
                       {stamp(step.from)}{step.to !== step.from && ` to ${stamp(step.to)}`} UTC · {step.records.toLocaleString()} {step.records === 1 ? 'record' : 'records'}

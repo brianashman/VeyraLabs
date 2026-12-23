@@ -1,17 +1,18 @@
 import { Check, X } from 'lucide-react'
-import type { ReactNode } from 'react'
 import type { Attempt } from '../lib/api'
 import AttackPath from './AttackPath'
-import { stamp } from '../lib/investigation'
+import { BoardResult, useBoardCheck, type Pin } from './EvidenceBoard'
+import { stamp, type Option } from '../lib/investigation'
 import { ExplanationReview, TutorChat } from './Debrief'
 import { Fold } from './disclosure'
 import SkillsLearned from './SkillsLearned'
-import { cn } from './ui'
+import { Alert, cn } from './ui'
 import { Score, reveal } from './visuals'
 
 /** The result of work on logs: the score, each answer against the record, and what really happened. */
 export default function CaseDebrief({ attempt, fresh, onChanged, reload, board }:
-  { attempt: Attempt; fresh: boolean; onChanged: (next: Attempt) => void; reload: () => void; board?: ReactNode }) {
+  { attempt: Attempt; fresh: boolean; onChanged: (next: Attempt) => void; reload: () => void; board?: { pins: Pin[]; stages: Option[] } }) {
+  const { check, error } = useBoardCheck(attempt.id, attempt.debrief ? board?.pins : undefined)
   const card = attempt.debrief?.card
   if (!attempt.debrief || !card) return null
   return (
@@ -49,10 +50,11 @@ export default function CaseDebrief({ attempt, fresh, onChanged, reload, board }
         ))}
       </ol>
 
-      {board}
+      {error && <Alert>{error}</Alert>}
+      {board && check && <BoardResult check={check} {...board} />}
       <h3 className="mt-7 font-serif text-lg font-semibold">What happened</h3>
       <p className="reading mt-1 whitespace-pre-line">{attempt.debrief.rootCause}</p>
-      <AttackPath attemptId={attempt.id} fresh={fresh} />
+      <AttackPath attemptId={attempt.id} fresh={fresh} found={check?.found} />
       <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
       <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
       <SkillsLearned attempt={attempt} />
