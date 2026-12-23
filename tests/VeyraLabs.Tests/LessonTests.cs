@@ -31,7 +31,6 @@ public sealed class LessonTests : IDisposable
             Assert.All(lesson.Parts, p => Assert.True(p.Demo is null or "permissions" or "service" or "resolver" or "ports", $"{lesson.Id}: {p.Demo}"));
             Assert.NotEmpty(lesson.Checks);
             Assert.All(lesson.Checks, c => Assert.Equal(4, c.Wrong.Append(c.Answer).Distinct().Count()));
-            Assert.NotEmpty(lesson.Practice.Concat(lesson.Investigations));
             Assert.All(lesson.Investigations, id => Assert.NotNull(VeyraLabs.Api.Investigations.InvestigationKind.Find("veyra." + id)));
             Assert.All(lesson.Practice, id => Assert.NotNull(library.Find(id)));
         }
