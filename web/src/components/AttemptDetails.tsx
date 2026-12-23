@@ -6,6 +6,7 @@ import { skillName, when, type Attempt } from '../lib/api'
 /** One sentence on why the attempt stands where it does, from what was recorded and nothing else. */
 function why(a: Attempt) {
   const card = a.debrief?.card
+  if (a.status === 'walked') return 'Walked through: the app played the solution, so this counts as practice and earns nothing.'
   if (card) {
     const missed = card.checks.filter((c) => !c.passed && !c.collateral).map((c) => c.label)
     if (a.investigation) return missed.length === 0 ? 'Every answer matched the record.' : `These did not match the record: ${missed.join('; ')}`
@@ -47,13 +48,13 @@ export default function AttemptDetails({ attempt: a }: { attempt: Attempt }) {
                 ))}
               </ul>
             </Part>
-            <Part title={`Score ${card.score} and ${card.xp} XP`}>
+            {a.status !== 'walked' && <Part title={`Score ${card.score} and ${card.xp} XP`}>
               <dl>
                 {card.breakdown.map((b) => (
                   <div key={b.label} className="flex justify-between gap-3"><dt>{b.label}</dt><dd className="tabular-nums">{b.points > 0 ? '+' : ''}{b.points}</dd></div>
                 ))}
               </dl>
-            </Part>
+            </Part>}
             {a.skillChanges.length > 0 && (
               <Part title="Effect on your skills">
                 <ul>
@@ -73,7 +74,7 @@ export default function AttemptDetails({ attempt: a }: { attempt: Attempt }) {
             {!!a.debrief!.takeaways?.length && (
               <Part title="Worth remembering"><ul className="list-disc pl-5">{a.debrief!.takeaways.map((t) => <li key={t}>{t}</li>)}</ul></Part>
             )}
-            <Part title="Your explanation"><p className="whitespace-pre-wrap">{a.explanation}</p></Part>
+            {a.explanation && <Part title="Your explanation"><p className="whitespace-pre-wrap">{a.explanation}</p></Part>}
           </>
         )}
 

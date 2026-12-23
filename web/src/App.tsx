@@ -22,6 +22,7 @@ import { jumpToTop, useLinkedSection, useSmoothScrolling } from './lib/scroll'
 // The larger pages load when first opened, so the everyday ones start sooner.
 const AdvancedSettingsPage = lazy(() => import('./pages/AdvancedSettingsPage'))
 const AppearancePage = lazy(() => import('./pages/AppearancePage'))
+const AskPage = lazy(() => import('./pages/AskPage'))
 const AttemptPage = lazy(() => import('./pages/AttemptPage'))
 const CreatePage = lazy(() => import('./pages/CreatePage'))
 const LearnPage = lazy(() => import('./pages/LearnPage'))
@@ -83,6 +84,7 @@ export default function App() {
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/:id" element={<LessonPage />} />
           <Route path="/problems" element={<ProblemsPage />} />
+          <Route path="/ask" element={<AskPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/create" element={<CreatePage />} />
           <Route path="/soc" element={<SocPage />} />

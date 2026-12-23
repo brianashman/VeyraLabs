@@ -9,7 +9,7 @@ using VeyraLabs.Api.Services;
 namespace VeyraLabs.Api.Ai;
 
 /// <summary>What the model chose for one turn. Stored so that an exercise can be rebuilt and published later.</summary>
-public sealed record Draft(string Title, string Story, string[] Faults, string ExerciseId = "");
+public sealed record Draft(string Title, string Story, string[] Faults, string ExerciseId = "", bool Plain = false);
 
 /// <summary>A turn as the model wrote it, sent back to it so that "make it harder" has something to change.</summary>
 public sealed record ModelTurn(string Reply, string[] Faults, string Title, string Ticket);
@@ -330,7 +330,7 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
     /// Has the model word the ticket. It is told only what users would notice, never the faults, so it can neither give
     /// them away nor describe symptoms this machine will not show.
     /// </summary>
-    private async Task<Draft> WriteTicketAsync(AiSettings settings, string model, Fault[] faults, string asked, bool think, CancellationToken cancel)
+    internal async Task<Draft> WriteTicketAsync(AiSettings settings, string model, Fault[] faults, string asked, bool think, CancellationToken cancel)
     {
         var subject = FaultCatalog.Subject(faults, asked, Guid.NewGuid().ToString("n"));
         var observed = FaultCatalog.Observed(faults, subject);
@@ -351,15 +351,20 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
         try
         {
             var lively = settings with { Temperature = Math.Max(settings.Temperature, 0.8) };
-            using var json = await ai.CompleteJsonAsync(lively, model, messages, "ticket", TicketSchema, cancel, think);
-            title = Text(json.RootElement, "title", MaximumTitle);
-            // The application states the address and the success condition itself, so the model's versions are dropped.
-            story = string.Join(' ', Sentences().Split(Text(json.RootElement, "ticket", MaximumStory)).Where(s => s.Length > 0 && !Address().IsMatch(s)));
+            // A ticket that names a cause is thrown away, so the model gets a second go before the plain wording is used.
+            for (var go = 0; go < 2 && (story.Length == 0 || FaultCatalog.GivesAway(story, faults)); go++)
+            {
+                using var json = await ai.CompleteJsonAsync(lively, model, messages, "ticket", TicketSchema, cancel, think);
+                title = Text(json.RootElement, "title", MaximumTitle);
+                // The application states the address and the success condition itself, so the model's versions are dropped.
+                story = string.Join(' ', Sentences().Split(Text(json.RootElement, "ticket", MaximumStory)).Where(s => s.Length > 0 && !Address().IsMatch(s)));
+            }
         }
         catch (LabException) { /* the draft still stands, in the application's words */ }
         if (title.Length == 0 || FaultCatalog.GivesAway(title, faults)) title = FaultCatalog.FallbackTitle(faults);
-        if (story.Length == 0 || FaultCatalog.GivesAway(story, faults)) story = string.Join(' ', observed);
-        return new Draft(title, story, faults.Select(f => f.Id).ToArray());
+        var plain = story.Length == 0 || FaultCatalog.GivesAway(story, faults);
+        if (plain) story = string.Join(' ', observed);
+        return new Draft(title, story, faults.Select(f => f.Id).ToArray(), Plain: plain);
     }
 
     private static string Text(JsonElement root, string name, int limit)

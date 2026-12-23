@@ -54,7 +54,7 @@ public sealed partial class ProgressTransfer(Store store, ExerciseLibrary librar
     public byte[] Export() => JsonSerializer.SerializeToUtf8Bytes(Snapshot(), ProgressJson.Default.Progress);
 
     private Progress Snapshot() => new(Format, 1, DateTimeOffset.UtcNow,
-        [.. store.Attempts().Where(a => a.Status is "completed" or "abandoned" && a.EndedAt is not null).Select(a => new SavedAttempt(
+        [.. store.Attempts().Where(a => a.Status is "completed" or "walked" or "abandoned" && a.EndedAt is not null).Select(a => new SavedAttempt(
             a.Id, a.ExerciseId, a.ExerciseVersion, a.Seed, a.LabId is not null, a.Status, a.StartedAt, a.EndedAt!.Value, a.Hypothesis,
             a.Explanation, a.Hints, a.Score, a.Resolved, a.Xp,
             a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief),
@@ -107,7 +107,7 @@ public sealed partial class ProgressTransfer(Store store, ExerciseLibrary librar
         Require(file.Attempts.DistinctBy(a => a.Id).Count() == file.Attempts.Length, "the same attempt twice");
         foreach (var a in file.Attempts)
         {
-            Require(a.Status is "completed" or "abandoned", "an attempt that was not finished");
+            Require(a.Status is "completed" or "walked" or "abandoned", "an attempt that was not finished");
             Require(Time(a.StartedAt) && Time(a.EndedAt) && a.EndedAt >= a.StartedAt.AddMinutes(-1), "an attempt with impossible dates");
             Require(Text(a.Hypothesis) && Text(a.Explanation), "text that is too long");
             Require(a.Hints is >= 0 and <= 200 && a.Score is null or >= 0 and <= 100 && a.Xp is >= 0 and <= 2000, "a score, XP or hint count out of range");

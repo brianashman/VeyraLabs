@@ -14,6 +14,8 @@ import { ExplanationReview, TutorChat } from '../components/Debrief'
 import ProjectBrief from '../components/ProjectBrief'
 import NextStepAfter from '../components/NextStep'
 import RelatedLessons from '../components/RelatedLessons'
+import Walkthrough, { WalkNext } from '../components/Walkthrough'
+import ConfirmButton from '../components/ConfirmButton'
 import { usePrefs } from '../lib/prefs'
 import InvestigationPage from './InvestigationPage'
 import ShiftPage from './ShiftPage'
@@ -39,6 +41,9 @@ export default function AttemptPage() {
   const [graded, setGraded] = useState(false)
   const navigate = useNavigate()
   const { prefs } = usePrefs()
+  // Which attempt the learner has taken over from the walkthrough, remembered in this browser.
+  const [took, setTook] = useState(() => localStorage.getItem(`veyralabs.took.${id}`) === 'yes')
+  const takeOver = (on: boolean) => { setTook(on); localStorage.setItem(`veyralabs.took.${id}`, on ? 'yes' : '') }
 
   useEffect(() => setHypothesis(attempt?.hypothesis ?? ''), [attempt?.hypothesis])
   if (!attempt) return <Loading error={error} />
@@ -75,6 +80,13 @@ export default function AttemptPage() {
   }
   const card = attempt.debrief?.card
   const project = attempt.project
+  const walked = attempt.events.some((e) => e.action === 'Walkthrough started')
+  const walking = active && walked && !took
+  const walk = async () => {
+    await post(`/api/attempts/${attempt.id}/walk`)
+    takeOver(false)
+    reload()
+  }
 
   return (
     <main id="main" className="flex flex-col lg:h-[calc(100vh-var(--masthead)-1px)] lg:min-h-[600px] lg:flex-row">
@@ -97,6 +109,13 @@ export default function AttemptPage() {
 
         {attempt.debrief && card && (
           <div ref={graded ? reveal : undefined} className="fade-in">
+            {attempt.status === 'walked' ? (
+              <>
+                <h2 className="mt-6 font-serif text-xl font-semibold">Walked through</h2>
+                <p className="text-muted">{card.resolved ? 'The machine passes every check.' : 'The crosses below show what is still wrong.'} This counts as practice, not as solved.</p>
+                <WalkNext attempt={attempt} />
+              </>
+            ) : <>
             <div className="mt-6 flex items-end justify-between gap-4">
               <div>
                 <h2 className={cn('font-serif text-xl font-semibold', card.resolved ? 'text-good' : 'text-warn')}>{project ? card.resolved ? 'Completed' : 'Not complete yet' : card.resolved ? 'Resolved' : 'Not resolved yet'}</h2>
@@ -111,6 +130,7 @@ export default function AttemptPage() {
                 {attempt.labId ? 'take the ticket again from Problems.' : <><button type="button" className="link cursor-pointer" disabled={!!busy} onClick={() => replay(attempt.seed)}>try this one again</button>.</>}
               </p>
             )}
+            </>}
 
             <h3 className="label mt-6 border-b border-line pb-1">Checked on the machine<Hint about="a side effect">Checks marked "side effect" confirm your fix did not break anything else.</Hint></h3>
             <ul>
@@ -121,29 +141,50 @@ export default function AttemptPage() {
                 </li>
               ))}
             </ul>
-            <dl className="mt-3 text-sm">
-              {card.breakdown.map((b) => (
-                <div key={b.label} className="flex justify-between gap-3 py-0.5"><dt className="text-muted">{b.label}</dt><dd className="tabular-nums">{b.points > 0 ? '+' : ''}{b.points}</dd></div>
-              ))}
-            </dl>
+            {attempt.status !== 'walked' && (
+              <dl className="mt-3 text-sm">
+                {card.breakdown.map((b) => (
+                  <div key={b.label} className="flex justify-between gap-3 py-0.5"><dt className="text-muted">{b.label}</dt><dd className="tabular-nums">{b.points > 0 ? '+' : ''}{b.points}</dd></div>
+                ))}
+              </dl>
+            )}
 
             <h3 className="mt-7 font-serif text-lg font-semibold">{project ? 'One way to build it' : 'What was wrong'}</h3>
             <p className="reading mt-1">{attempt.debrief.rootCause}</p>
             <RelatedLessons exerciseId={attempt.exerciseId} />
-            <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
-            <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
-            <SkillsLearned attempt={attempt} />
+            {attempt.explanation && (
+              <>
+                <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
+                <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
+              </>
+            )}
+            {attempt.status !== 'walked' && <SkillsLearned attempt={attempt} />}
           </div>
         )}
 
         {attempt.debrief && (
           <>
-            <ExplanationReview attempt={attempt} onReviewed={(review) => setData({ ...attempt, review })} />
+            {attempt.explanation && <ExplanationReview attempt={attempt} onReviewed={(review) => setData({ ...attempt, review })} />}
             <TutorChat attempt={attempt} onAnswered={reload} />
           </>
         )}
 
-        {active && (
+        {walking && (
+          <Walkthrough key={attempt.events.filter((e) => e.action === 'Started over').length} attempt={attempt}
+            onRan={reload} onTakeOver={() => takeOver(true)} onFinished={(next) => { setData(next); setGraded(true) }} />
+        )}
+
+        {active && !walking && !project && !attempt.labId && (
+          <p className="mt-4 text-sm">
+            {walked ? <><button type="button" className="link cursor-pointer" onClick={() => takeOver(false)}>Back to the walkthrough</button><span className="text-muted"> · this attempt counts as practice</span></>
+              : <ConfirmButton size="sm" variant="ghost" title="Walk through this problem?" confirm="Walk me through it" action={walk}
+                  description="The app plays the tested solution on your simulated server, one step at a time, and says why. This attempt then counts as practice, not as solved.">
+                  Walk me through it
+                </ConfirmButton>}
+          </p>
+        )}
+
+        {active && !walking && (
           <ol className="mt-6">
             <Step number={1} done={!!attempt.hypothesis} title={project ? 'Plan it' : 'Form a hypothesis'} htmlFor="hypothesis"
               help={project ? 'What will you make, and in what order? Required before the first hint.' : 'What do you suspect, and why? Required before the first hint.'}>
@@ -174,9 +215,9 @@ export default function AttemptPage() {
 
             <Step number={3} title={project ? 'Explain and submit' : 'Explain and check'} htmlFor="explanation" help={project ? 'Say what you built and why it is set up that way. The machine is then checked.' : 'Explain the cause and what you changed. The machine is then checked.'} last>
               <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} placeholder={project ? 'I made … I chose … because … I checked it with …' : 'The cause was … I fixed it by … I checked it with …'} />
-              <p className="text-sm text-muted">{toGo(explanation)}</p>
+              <p className="text-sm text-muted">{walked ? 'Optional after a walkthrough.' : toGo(explanation)}</p>
               <div className="mt-2">
-                <Button disabled={!!busy || explanation.trim().length < 20} onClick={() => act('submit', 'submit', { text: explanation })}>
+                <Button disabled={!!busy || (!walked && explanation.trim().length < 20)} onClick={() => act('submit', 'submit', { text: explanation })}>
                   {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Checking…</> : project ? 'Submit project' : 'Check my work'}
                 </Button>
               </div>

@@ -69,11 +69,15 @@ export default function ProblemsPage() {
     setApproved(false)
     setFailure('')
   }
-  const start = async () => {
+  const start = async (walk = false) => {
     setBusy(true)
     setFailure('')
     try {
       const attempt = await post<Attempt>('/api/attempts', { exerciseId: chosen!.id, labId: labId || null, confirmed: approved || !!boxed })
+      if (walk) {
+        await post(`/api/attempts/${attempt.id}/walk`)
+        localStorage.setItem(`veyralabs.took.${attempt.id}`, '')
+      }
       navigate(`/attempts/${attempt.id}`)
     } catch (e) {
       setFailure((e as Error).message)
@@ -243,9 +247,15 @@ export default function ProblemsPage() {
           )}
           <Alert>{failure}</Alert>
           {lab && boxed === false && !approved && <p className="text-sm text-muted">Tick the approval box above to start.</p>}
-          <Button size="lg" className="w-full" onClick={start} disabled={busy || (!lab && !simulation) || (!!lab && !boxed && !approved)}>
+          <Button size="lg" className="w-full" onClick={() => start()} disabled={busy || (!lab && !simulation) || (!!lab && !boxed && !approved)}>
             {busy ? <><Loader2 size={18} className="animate-spin" /> Preparing the environment…</> : 'Start exercise'}
           </Button>
+          {!lab && simulation && (
+            <p className="text-center text-sm">
+              <button type="button" className="link cursor-pointer" disabled={busy} onClick={() => start(true)}>Walk me through it</button>
+              <span className="text-muted"> · the app plays the solution and explains it. Counts as practice.</span>
+            </p>
+          )}
         </div>
       </Modal>
     </Page>

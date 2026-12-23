@@ -110,6 +110,10 @@ public sealed partial class ExerciseLibrary
 
     public IReadOnlyCollection<ExerciseDefinition> Projects => Listed(project: true);
 
+    /// <summary>Every problem that came with the app and is still offered, for every system.</summary>
+    public ExerciseDefinition[] BuiltIn => _byId.Values.Where(d => !d.Project && !_hidden.ContainsKey(d.Id) && !_custom.ContainsKey(d.Id))
+        .OrderBy(d => d.Id, StringComparer.Ordinal).ToArray();
+
     private ExerciseDefinition[] Listed(bool project)
     {
         var os = Os;

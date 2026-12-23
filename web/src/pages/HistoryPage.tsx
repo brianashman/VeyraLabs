@@ -10,7 +10,7 @@ import { Button, Difficulty, Loading, Page, Section, cn } from '../components/ui
 import { useApi, type Attempt } from '../lib/api'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
-const statusLabel = { preparing: 'Setting up', active: 'In progress', paused: 'Saved', completed: 'Checked', abandoned: 'Given up', failed: 'Setup failed' }
+const statusLabel = { preparing: 'Setting up', active: 'In progress', paused: 'Saved', completed: 'Checked', abandoned: 'Given up', failed: 'Setup failed', walked: 'Walked through' }
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { timeStyle: 'short' })
 
 /** Midnight at the start of the day this many days before today, so "7 days" means whole days. */
@@ -56,7 +56,7 @@ export default function HistoryPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-start gap-3 sm:justify-end">
-                  {a.debrief ? (
+                  {a.debrief && a.status !== 'walked' ? (
                     <span className={cn('font-semibold whitespace-nowrap', a.debrief.card.resolved ? 'text-good' : 'text-warn')}>
                       {a.debrief.card.resolved ? 'Resolved' : 'Unresolved'} · <span className="tabular-nums">{a.debrief.card.score}</span>
                     </span>
