@@ -42,6 +42,7 @@ public sealed class ApiTests : IDisposable
 
     [Theory]
     [InlineData("/api/attempts", 404)]
+    [InlineData("/api/labs", 400)]
     [InlineData("/api/labs/inspect", 200)]
     [InlineData("/api/labs/detect-ip", 400)]
     public async Task A_request_with_nothing_in_it_is_answered_not_crashed(string url, int status) =>
