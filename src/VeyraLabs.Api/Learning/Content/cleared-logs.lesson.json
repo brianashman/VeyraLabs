@@ -1,6 +1,7 @@
 {
   "id": "cleared-logs",
-  "order": 21,
+  "os": "windows",
+  "order": 108,
   "title": "When the log is emptied",
   "skill": "incident-response",
   "difficulty": 2,
