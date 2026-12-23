@@ -1,0 +1,13 @@
+{
+  "id": "log-cleared-for-space",
+  "title": "A cleared log and an alarm",
+  "teaser": "A rule reports a cleared Security log. Is someone covering their tracks, or is this housekeeping?",
+  "difficulty": 2,
+  "minutes": 12,
+  "skills": [
+    "log-analysis",
+    "incident-response"
+  ],
+  "employees": 8,
+  "days": 3
+}

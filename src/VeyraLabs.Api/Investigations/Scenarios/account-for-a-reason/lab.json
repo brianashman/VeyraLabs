@@ -1,0 +1,13 @@
+{
+  "id": "account-for-a-reason",
+  "title": "An account that was not on the list",
+  "teaser": "A review found an administrator account nobody had written down. Is this a way back in, or ordinary work?",
+  "difficulty": 2,
+  "minutes": 15,
+  "skills": [
+    "log-analysis",
+    "incident-response"
+  ],
+  "employees": 8,
+  "days": 3
+}

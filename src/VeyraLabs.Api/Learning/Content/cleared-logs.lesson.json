@@ -1,0 +1,79 @@
+{
+  "id": "cleared-logs",
+  "order": 21,
+  "title": "When the log is emptied",
+  "skill": "incident-response",
+  "difficulty": 2,
+  "minutes": 8,
+  "summary": "Clearing the Security log leaves one record behind. Know what it says and where the older entries went.",
+  "after": [
+    "windows-signins"
+  ],
+  "parts": [
+    {
+      "title": "Event 1102",
+      "text": [
+        "Emptying the Security log writes **1102** into the new, empty log, whatever the audit settings. It names the account and its **logon id**, which leads back to the sign-in (4624) with the same id.",
+        "The command line is often `wevtutil cl Security`, visible in process records (4688, or Sysmon 1)."
+      ]
+    },
+    {
+      "title": "What survives",
+      "text": [
+        "Records already sent to a **log collector** cannot be removed from the server that made them. That is why organisations forward logs, and why the time of a 1102 is where to start reading, not where the evidence ends.",
+        "Administrators clear logs too. Ask who, from which address, at what hour, and whether it was planned."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "event",
+      "prompt": "Which event records that the Security log was cleared?",
+      "answer": "1102",
+      "wrong": [
+        "4720",
+        "7045",
+        "4625"
+      ],
+      "why": "1102 is the log cleared event."
+    },
+    {
+      "id": "after",
+      "prompt": "An intruder clears the log on a server that forwards its logs. What can you still read?",
+      "answer": "The entries the collector already received",
+      "wrong": [
+        "Nothing from before the clearing",
+        "Only failed sign-ins",
+        "Only DNS records"
+      ],
+      "why": "Copies on the collector are out of reach of the cleared server."
+    },
+    {
+      "id": "who",
+      "prompt": "How do you find how the person who cleared it had signed in?",
+      "answer": "Match its logon id to a 4624",
+      "wrong": [
+        "Count the 1102 events",
+        "Read the computer name",
+        "Look at the event level"
+      ],
+      "why": "The logon id ties the action to one sign-in."
+    },
+    {
+      "id": "judge",
+      "prompt": "Is a 1102 on its own proof of an intrusion?",
+      "answer": "No, check who did it, from where and why",
+      "wrong": [
+        "Yes, always",
+        "Yes, if it happens on a server",
+        "No, it never matters"
+      ],
+      "why": "The same event is written for planned maintenance."
+    }
+  ],
+  "practice": [],
+  "investigations": [
+    "log-wiped",
+    "log-cleared-for-space"
+  ]
+}

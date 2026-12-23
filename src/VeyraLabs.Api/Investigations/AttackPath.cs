@@ -55,13 +55,17 @@ public static class AttackPaths
     {
         if (e.Source.StartsWith("firewall", StringComparison.Ordinal)) return "reach";
         if (e.EventId == 7045 && e.Source == "windows.system") return "persist";
+        if (e.EventId is 4720 or 4732 && e.Source == "windows.security") return "persist";
+        if (e.EventId == 1102 && e.Source == "windows.security") return "cover";
         if (e.Source.StartsWith("dns", StringComparison.Ordinal) || e.EventId == 22 && e.Source.Contains("sysmon", StringComparison.Ordinal)) return "callhome";
         var command = Command(e);
         if (command is not null)
         {
             // Windows starts these itself at every sign-in.
             if (command.Contains("userinit.exe", StringComparison.OrdinalIgnoreCase) || command.EndsWith("explorer.exe", StringComparison.OrdinalIgnoreCase)) return null;
-            if (command.Contains("sc create ", StringComparison.OrdinalIgnoreCase) || command.Contains("sc.exe create ", StringComparison.OrdinalIgnoreCase)) return "persist";
+            if (command.Contains("sc create ", StringComparison.OrdinalIgnoreCase) || command.Contains("sc.exe create ", StringComparison.OrdinalIgnoreCase)
+                // "net user NAME * /add" and "net localgroup Administrators NAME /add", as net or as the net1 it starts.
+                || command.StartsWith("net", StringComparison.OrdinalIgnoreCase) && command.EndsWith("/add", StringComparison.OrdinalIgnoreCase)) return "persist";
             return command.Contains("wevtutil cl", StringComparison.OrdinalIgnoreCase) || command.Contains("Clear-EventLog", StringComparison.OrdinalIgnoreCase)
                 ? "cover" : "look";
         }
@@ -101,6 +105,8 @@ public static class AttackPaths
                 "Ran commands to learn who they were, who else is on the network and what they could reach next.", "T1087"),
             "callhome" => ("Called home",
                 $"The server kept asking for {List([.. Of("query").Union(Of("QueryName"), StringComparer.OrdinalIgnoreCase)])} at a steady interval, with nobody at the keyboard.", "T1071.004"),
+            "persist" when events.Any(e => e.EventId == 4720) => ("Made an account of their own",
+                $"Created a local administrator{With(" called ", List([.. events.Where(e => e.EventId == 4720).Select(e => DetectionRules.Value(e, "TargetUserName")).OfType<string>()]))}, which still works after the stolen password is changed.", "T1136.001"),
             "persist" => ("Left a way back in",
                 $"Installed a service{With(" called ", List(Of("ServiceName")))} that starts with Windows, so their program runs again after every restart.", "T1543.003"),
             _ => ("Tried to cover their tracks", "Cleared an event log, so there would be less to find afterwards.", "T1070.001"),

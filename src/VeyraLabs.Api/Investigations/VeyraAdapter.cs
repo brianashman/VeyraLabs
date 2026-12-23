@@ -17,7 +17,8 @@ public sealed class VeyraAdapter : IInvestigationSource
 
     public GeneratedCase Generate(InvestigationKind kind, int seed, CancellationToken cancel)
     {
-        InvestigationRequest request = new(kind.Id, (ulong)seed, kind.Days, kind.Employees);
+        // People with habits of their own. A case is saved when it is made, so older ones read as they did.
+        InvestigationRequest request = new(kind.Id, (ulong)seed, kind.Days, kind.Employees) { NaturalDays = true };
         var made = InvestigationLibrary.ListScenarios().Any(s => s.Id == kind.Id)
             ? InvestigationLibrary.Generate(request, cancel)
             : Added.Value.Generate(request, cancel);
@@ -63,6 +64,9 @@ public sealed class VeyraAdapter : IInvestigationSource
         (SourceIds.WindowsSecurity, 4648) => "Logon with explicit credentials",
         (SourceIds.WindowsSecurity, 4672) => "Special privileges assigned",
         (SourceIds.WindowsSecurity, 4688) => "Process created",
+        (SourceIds.WindowsSecurity, 1102) => "Security log cleared",
+        (SourceIds.WindowsSecurity, 4720) => "Account created",
+        (SourceIds.WindowsSecurity, 4732) => "Added to a local group",
         (SourceIds.WindowsSecurity, 4740) => "Account locked out",
         (SourceIds.WindowsSecurity, 4767) => "Account unlocked",
         (SourceIds.WindowsSecurity, 4768) => "Kerberos ticket requested",

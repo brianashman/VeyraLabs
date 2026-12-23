@@ -1,0 +1,80 @@
+{
+  "id": "account-changes",
+  "order": 20,
+  "title": "Who made this account?",
+  "skill": "incident-response",
+  "difficulty": 3,
+  "minutes": 10,
+  "summary": "Windows records when an account is created and when it joins a group. Read the two together, then ask who and from where.",
+  "after": [
+    "windows-signins"
+  ],
+  "parts": [
+    {
+      "title": "Two events",
+      "text": [
+        "**4720** says a user account was created. **4732** says a member was added to a local group; adding to **Administrators** gives full control of that computer.",
+        "Both name the **Subject**, the account that did it, and its logon id. That id leads back to the sign-in (4624) with the same id, which says how and from where.",
+        "4732 often names the new member only by its **SID**, so match `MemberSid` with `TargetSid` of the 4720."
+      ]
+    },
+    {
+      "title": "Attack or ordinary work",
+      "text": [
+        "An intruder makes an account so that changing the stolen password does not lock them out. An administrator makes accounts too, for a new starter or a supplier.",
+        "Ask: which session made it, from which address, at what hour, and does anyone expect this account to exist? The name alone proves nothing: intruders choose dull names such as `svc_backup`."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "created",
+      "prompt": "Which event says an account was created?",
+      "answer": "4720",
+      "wrong": [
+        "4732",
+        "4624",
+        "7045"
+      ],
+      "why": "4720 is account creation; 4732 is a group change."
+    },
+    {
+      "id": "join",
+      "prompt": "A 4732 names the group Administrators. What happened?",
+      "answer": "An account gained full control of that computer",
+      "wrong": [
+        "An account was locked out",
+        "A service was installed",
+        "Someone signed out"
+      ],
+      "why": "4732 adds a member to a local group."
+    },
+    {
+      "id": "trace",
+      "prompt": "How do you find how the person who created it had signed in?",
+      "answer": "Match the logon id in the event to a 4624",
+      "wrong": [
+        "Read the new account’s name",
+        "Count the 4720 events",
+        "Look for a DNS query"
+      ],
+      "why": "The subject logon id ties actions to one sign-in."
+    },
+    {
+      "id": "judge",
+      "prompt": "Which fact best separates an intrusion from ordinary work here?",
+      "answer": "Where the session that made the account came from",
+      "wrong": [
+        "How long the account name is",
+        "That the account is an administrator",
+        "That net.exe was used"
+      ],
+      "why": "Both kinds use the same commands and rights; the session tells them apart."
+    }
+  ],
+  "practice": [],
+  "investigations": [
+    "account-left-behind",
+    "account-for-a-reason"
+  ]
+}
