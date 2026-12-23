@@ -1,4 +1,4 @@
-# What the lab partner knows about using VeyraLabs. One "##" topic each; the "Words:" line says when it applies.
+# What the lab partner knows about using Veyra Labs. One "##" topic each; the "Words:" line says when it applies.
 # Keep it true to the interface: the partner repeats it to the learner.
 
 ## The pages
@@ -54,7 +54,7 @@ Save progress, which shuts the VM down to snapshot it, and Resume or Back to las
 Words: restore revert clean broken baseline snapshot vm recover undo
 Press Restore VM on the finished or open problem (also in History), or Settings, General, Real lab VMs, then Restore
 beside the VM. The VM reverts to its baseline snapshot and everything changed since is lost, so it asks first.
-Create baseline snapshot, in the same list, takes that baseline. VeyraLabs deletes only its own saved-problem copies.
+Create baseline snapshot, in the same list, takes that baseline. Veyra Labs deletes only its own saved-problem copies.
 
 ## Setting up a real lab VM
 Words: setup set register add new vm lab vmware ubuntu ssh key host-only nat network install

@@ -69,11 +69,11 @@ function relief(models: Model[], { ram, gpus }: Machine, keepMb: number, chosen:
   const short = [fullCard && 'Graphics memory is nearly full.', lowRam && `Only ${gb(ram!.freeMb)} of system memory is free.`].filter(Boolean).join(' ')
   const loaded = models.filter((m) => m.instances.length)
   if (!loaded.length) return { short, model: undefined, advice: 'No model is loaded, so other programs are using it. Closing some would help.' }
-  // Give up what VeyraLabs does not use first.
+  // Give up what Veyra Labs does not use first.
   const spare = loaded.find((m) => m.embedding) ?? loaded.find((m) => chosen && m.key !== chosen)
   const model = spare ?? [...loaded].sort((a, b) => b.sizeMb - a.sizeMb)[0]
-  const why = model.embedding ? 'VeyraLabs does not use it.'
-    : spare ? 'VeyraLabs is set to use a different model.' : 'Do this when you are not using the AI features.'
+  const why = model.embedding ? 'Veyra Labs does not use it.'
+    : spare ? 'Veyra Labs is set to use a different model.' : 'Do this when you are not using the AI features.'
   return { short, model, advice: `Unload ${model.name} to free about ${gb(needs(model))}. ${why}` }
 }
 
@@ -145,7 +145,7 @@ export default function ModelMemory() {
         {best && (
           <p className="note text-sm [--note:var(--accent)]">
             <b>{best.model.instances.length ? 'Keep using' : 'Recommended:'} {best.model.name}.</b> {best.reason}
-            {chosen !== best.model.key && ' To have VeyraLabs use it, choose it under AI model above.'}
+            {chosen !== best.model.key && ' To have Veyra Labs use it, choose it under AI model above.'}
           </p>
         )}
         <Alert>{machine.error}</Alert>
@@ -167,7 +167,7 @@ export default function ModelMemory() {
                   <div className="min-w-0 flex-1 basis-64">
                     <p className="font-semibold">{m.name} {loaded && <span className="ml-1 text-sm text-good">Loaded</span>}</p>
                     <p className="text-sm text-muted">
-                      {gb(m.sizeMb)} on disk{m.embedding && <> · embedding model<Hint about="an embedding model">It turns text into numbers for searching. It cannot answer questions, and VeyraLabs does not use it.</Hint></>}{loaded && m.loadedContext > 0 && ` · ${m.loadedContext.toLocaleString()} token context`}
+                      {gb(m.sizeMb)} on disk{m.embedding && <> · embedding model<Hint about="an embedding model">It turns text into numbers for searching. It cannot answer questions, and Veyra Labs does not use it.</Hint></>}{loaded && m.loadedContext > 0 && ` · ${m.loadedContext.toLocaleString()} token context`}
                     </p>
                     {check && <p className={cn('text-sm', check.level === 'bad' ? 'text-bad' : check.level === 'warn' ? 'text-warn' : 'text-muted')}>{check.text}</p>}
                   </div>

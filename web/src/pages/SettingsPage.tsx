@@ -196,7 +196,7 @@ export default function SettingsPage() {
         <AutoVmSection onCreated={labs.reload} />
 
       <Modal open={!!snapshotFor} onClose={() => setSnapshotFor(undefined)} title={`Snapshot ${snapshotFor?.name}?`}
-        description={`VeyraLabs will shut the VM down, save it as "${status.snapshotName}", and start it again. This takes a minute or two. Restores return to exactly this point.`}>
+        description={`Veyra Labs will shut the VM down, save it as "${status.snapshotName}", and start it again. This takes a minute or two. Restores return to exactly this point.`}>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setSnapshotFor(undefined)}>Cancel</Button>
           <Button onClick={() => {

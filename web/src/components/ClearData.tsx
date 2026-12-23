@@ -24,7 +24,7 @@ const browserBytes = (part: string) => [localStorage, sessionStorage]
   .flatMap((s) => browserKeys(part, s).map((k) => (k.length + (s.getItem(k)?.length ?? 0)) * 2))
   .reduce((a, b) => a + b, 0)
 
-/** Lists what VeyraLabs keeps with its size, and deletes only what is ticked, after a typed confirmation. */
+/** Lists what Veyra Labs keeps with its size, and deletes only what is ticked, after a typed confirmation. */
 export default function ClearData() {
   const [data, setData] = useState<Summary>()
   const [chosen, setChosen] = useState<Set<string>>(new Set())

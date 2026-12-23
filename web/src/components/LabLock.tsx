@@ -39,7 +39,7 @@ export default function LabLock() {
           onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
           <Dialog.Title className="font-serif text-xl font-semibold">Working on your VM</Dialog.Title>
           <Dialog.Description className="mt-1 text-muted">
-            This can take several minutes. Leave VeyraLabs running and don't change the VM in VMware.
+            This can take several minutes. Leave Veyra Labs running and don't change the VM in VMware.
           </Dialog.Description>
           {detail && <p className="mt-3 text-sm break-words">{detail}</p>}
           <div role="progressbar" aria-label="VM task in progress" className="mt-5 h-1.5 overflow-hidden bg-line">

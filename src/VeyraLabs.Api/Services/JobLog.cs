@@ -44,7 +44,7 @@ public sealed class JobLog
         }
         catch
         {
-            (error, worthKeeping) = ("Something unexpected went wrong. The VeyraLabs window has the details.", true);
+            (error, worthKeeping) = ("Something unexpected went wrong. The Veyra Labs window has the details.", true);
             throw;
         }
         finally

@@ -219,7 +219,7 @@ export default function ProblemsPage() {
             <label className="note appear flex gap-3 text-sm [--note:var(--warn)]">
               <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} disabled={busy} />
               <span>
-                I approve changing <b>{lab.name}</b>. VeyraLabs will install a practice service and deliberately break it.
+                I approve changing <b>{lab.name}</b>. Veyra Labs will install a practice service and deliberately break it.
                 Restoring later reverts the whole VM to its baseline snapshot.<Hint about="a baseline snapshot">A saved copy of the VM in its clean state, made from Settings. Restoring returns to it.</Hint>
               </span>
             </label>

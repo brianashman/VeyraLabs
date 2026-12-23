@@ -1,7 +1,7 @@
 ; Port and protocol questions, in the same format as bank.txt. Ids start with "iana-".
 ; Port numbers and service names are from the IANA Service Name and Transport Protocol Port Number Registry,
 ; https://www.iana.org/assignments/service-names-port-numbers (CC0 1.0, https://www.iana.org/help/licensing-terms).
-; The questions, wrong answers, hints and explanations are VeyraLabs's own.
+; The questions, wrong answers, hints and explanations are Veyra Labs's own.
 
 # networking
 = iana-dns-port 1

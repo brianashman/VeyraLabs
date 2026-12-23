@@ -33,7 +33,7 @@ export type LabState = { id: string; name: string; running: boolean; baseline: b
 export type SystemStatus = { vmrunFound: boolean; keyExists: boolean; keyPath: string; publicKey: string; dataDirectory: string; snapshotName: string }
 export type Inspection = { displayName: string; safe: boolean; findings: { id: string; label: string; passed: boolean; detail: string }[]; snapshots: string[] }
 
-export const restartNeeded = 'VeyraLabs was updated since it started. Restart it: press Ctrl+C in its window, then run .\\start.ps1.'
+export const restartNeeded = 'Veyra Labs was updated since it started. Restart it: press Ctrl+C in its window, then run .\\start.ps1.'
 
 export async function request<T>(url: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, {
@@ -42,7 +42,7 @@ export async function request<T>(url: string, method = 'GET', body?: unknown, si
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(() => {
-    throw new Error('The VeyraLabs server is not reachable. Is it running?')
+    throw new Error('The Veyra Labs server is not reachable. Is it running?')
   })
   if (!response.ok) {
     const problem = await response.json().catch(() => null)

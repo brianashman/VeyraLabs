@@ -117,7 +117,7 @@ export default function ActivityCenter() {
         Activity{running.length > 0 && ` · ${running.length} running`}
       </button>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Activity" description="What VeyraLabs is doing in the background, and what it has done.">
+      <Modal open={open} onClose={() => setOpen(false)} title="Activity" description="What Veyra Labs is doing in the background, and what it has done.">
         <div className="max-h-[min(55vh,calc(90vh-20rem))] overflow-y-auto">
           <h3 className="label">Running now</h3>
           {running.length ? <ul className="divide-y divide-line">{running.map(row)}</ul> : <p className="py-2 text-muted">Nothing is running.</p>}
@@ -131,7 +131,7 @@ export default function ActivityCenter() {
               <span>
                 <span className="block font-semibold">Notify me when slow work ends</span>
                 <span className="block text-sm text-muted">
-                  A desktop notification while this tab is in the background. It needs VeyraLabs to stay open in the browser.
+                  A desktop notification while this tab is in the background. It needs Veyra Labs to stay open in the browser.
                   {Notification.permission === 'denied' && ' Your browser is blocking notifications for this page.'}
                 </span>
               </span>

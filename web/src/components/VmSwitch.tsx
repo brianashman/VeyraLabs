@@ -28,7 +28,7 @@ export default function VmSwitch() {
   const closingIds = closing.map((v) => v.id).join()
   useEffect(() => {
     if (closingIds && document.hidden && wantsNotice())
-      new Notification('An idle VM is about to shut down', { body: 'Open VeyraLabs to keep it on.', tag: 'veyralabs.idle' })
+      new Notification('An idle VM is about to shut down', { body: 'Open Veyra Labs to keep it on.', tag: 'veyralabs.idle' })
   }, [closingIds])
 
   if (!vms.length) return null

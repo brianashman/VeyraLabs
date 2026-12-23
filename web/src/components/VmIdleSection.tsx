@@ -30,14 +30,14 @@ export default function VmIdleSection() {
     <Section title="Idle VMs">
       <form onSubmit={save} className="space-y-3">
         <Toggle label="Shut down VMs that are not being used" checked={form.enabled} onChange={(enabled) => setForm({ ...form, enabled })}
-          help="Only VMs registered in VeyraLabs. You are warned 2 minutes before, and the VM is shut down properly, not switched off." />
+          help="Only VMs registered in Veyra Labs. You are warned 2 minutes before, and the VM is shut down properly, not switched off." />
         <label className="block max-w-48">Minutes without use
           <input type="number" required className="mt-1" min={5} max={1440} disabled={!form.enabled} value={form.minutes}
             onChange={(e) => setForm({ ...form, minutes: Number(e.target.value) })} />
         </label>
         <p className="max-w-[68ch] text-sm text-muted">
           An open terminal or a running task counts as use. Work done directly in VMware or your own SSH window cannot be seen.
-          VeyraLabs has to be running.
+          Veyra Labs has to be running.
         </p>
         <Button type="submit">Save</Button>
       </form>

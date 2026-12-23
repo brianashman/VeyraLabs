@@ -11,7 +11,7 @@ public sealed record VmIdleSettings(bool Enabled = false, int Minutes = 60)
 
 /// <summary>
 /// Shuts down registered VMs that have not been used for the chosen time. Off unless the learner turns it on.
-/// A VM is in use while it has an open terminal or VeyraLabs is working on a VM; use outside VeyraLabs cannot be
+/// A VM is in use while it has an open terminal or Veyra Labs is working on a VM; use outside Veyra Labs cannot be
 /// seen. Every shutdown is announced first and is a clean one.
 /// </summary>
 public sealed class IdleShutdown(Store store, Func<LabRecord, CancellationToken, Task<bool>> isRunning, Func<bool> busy,

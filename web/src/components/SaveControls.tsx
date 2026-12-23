@@ -10,7 +10,7 @@ export default function SaveControls({ attempt, onChanged, size = 'md' }: { atte
     <>
       {attempt.status === 'active' && (
         <ConfirmButton size={size} title="Save this problem?" confirm="Save"
-          description={`VeyraLabs shuts ${attempt.environment} down, snapshots its disk and starts it again. Files and the practice service are kept; anything else still running in the VM stops.${attempt.savedAt ? ' The earlier save of this problem is replaced.' : ''}`}
+          description={`Veyra Labs shuts ${attempt.environment} down, snapshots its disk and starts it again. Files and the practice service are kept; anything else still running in the VM stops.${attempt.savedAt ? ' The earlier save of this problem is replaced.' : ''}`}
           action={call('save')}>
           Save progress
         </ConfirmButton>

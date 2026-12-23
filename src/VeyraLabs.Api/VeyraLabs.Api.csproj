@@ -25,13 +25,13 @@
   </ItemGroup>
   <Target Name="RequireVeyra" BeforeTargets="ResolveProjectReferences">
     <Error Condition="!Exists('$(VeyraRoot)/src/Veyra.Labs/Veyra.Labs.csproj')"
-           Text="VeyraLabs needs a Veyra checkout with src/Veyra.Labs at '$(VeyraRoot)'. Get https://github.com/vylera/Veyra (see README.md for the version) or set the VeyraRoot property." />
+           Text="Veyra Labs needs a Veyra checkout with src/Veyra.Labs at '$(VeyraRoot)'. Get https://github.com/vylera/Veyra (see README.md for the version) or set the VeyraRoot property." />
   </Target>
 
   <!-- The license and the notices its terms require go wherever a build goes. -->
   <ItemGroup>
     <None Include="..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="..\..\deploy\Start VeyraLabs.cmd" Link="Start VeyraLabs.cmd" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\deploy\Start Veyra Labs.cmd" Link="Start Veyra Labs.cmd" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

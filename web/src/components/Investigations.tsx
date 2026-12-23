@@ -34,8 +34,8 @@ export default function Investigations({ deleted, remove, shown }:
     <Section id="investigations" title="Investigations" aside="Read the logs, work out what happened. No VM needed.">
       {!data.available && (
         <p className="note mb-4 text-sm [--note:var(--warn)]">
-          Investigations need Veyra, which this copy of VeyraLabs was built without. Put a Veyra checkout in a folder named
-          <code> Veyra</code> next to the VeyraLabs folder, then restart with <code>start.ps1</code>.
+          Investigations need Veyra, which this copy of Veyra Labs was built without. Put a Veyra checkout in a folder named
+          <code> Veyra</code> next to the Veyra Labs folder, then restart with <code>start.ps1</code>.
         </p>
       )}
       <Alert>{failure}</Alert>

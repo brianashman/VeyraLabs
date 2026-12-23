@@ -9,7 +9,7 @@ using VeyraLabs.Api.Services;
 namespace VeyraLabs.Api.Data;
 
 /// <summary>
-/// One kind of thing VeyraLabs keeps, which can be deleted on its own. <c>Items</c> says what is in it,
+/// One kind of thing Veyra Labs keeps, which can be deleted on its own. <c>Items</c> says what is in it,
 /// <c>Note</c> what deleting it does, and <c>Warning</c> what the learner should read before choosing it.
 /// </summary>
 public sealed record DataPart(string Id, string Group, string Label, string Items, string Note, long Bytes, bool Empty, string Warning = "");
@@ -24,7 +24,7 @@ public sealed record ClearRequest(string Phrase, string[] Parts);
 public sealed partial class DataJson : JsonSerializerContext;
 
 /// <summary>
-/// Sizes and deletes VeyraLabs' own data, a part at a time. Only files the app is known to write are touched,
+/// Sizes and deletes Veyra Labs' own data, a part at a time. Only files the app is known to write are touched,
 /// because the data folder can be any folder. VMs, snapshots and AI models belong to other programs and are
 /// never touched.
 /// </summary>
@@ -81,7 +81,7 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
         var warning = onVm.Length == 0 ? ""
             : $"{Count(onVm.Length, "one is", "are")} open or saved on a VM " +
               $"({string.Join(", ", onVm.Select(a => library.Find(a.ExerciseId)?.Title ?? a.ExerciseId).Distinct())}). " +
-              "It stays on the VM and VeyraLabs forgets it. Restore the VM from its snapshot to clean it.";
+              "It stays on the VM and Veyra Labs forgets it. Restore the VM from its snapshot to clean it.";
         var bytes = Bytes(mine.Select(a => a.Id).ToHashSet()) + extra;
         return new(id, Work, label, Count(mine.Length, one, many), note, bytes, mine.Length == 0 && extra == 0, warning);
     }
@@ -116,11 +116,11 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
                 restored > 0 ? $"Back to defaults, and {Count(restored, "deleted built-in problem")} come back." : "Back to defaults.",
                 store.Measure("settings", "key", preferences).Bytes + Size(VmSettings), preferences.Count == 0 && restored == 0 && Size(VmSettings) == 0),
             new("ai", Setup, "AI settings and API key", ai.Rows == 0 ? "Not set" : "Server, model and key", "The models themselves are not touched.", ai.Bytes, ai.Rows == 0),
-            new("labs", Setup, "Lab VM registrations", Count(registered, "VM"), "VeyraLabs forgets the VMs. The VMs and their snapshots are not deleted.", store.Measure("labs").Bytes, registered == 0),
+            new("labs", Setup, "Lab VM registrations", Count(registered, "VM"), "Veyra Labs forgets the VMs. The VMs and their snapshots are not deleted.", store.Measure("labs").Bytes, registered == 0),
             Tabled("activity", Setup, "Activity log", Count(logged, "entry", "entries"), "The list of what ran in the background.", logged, "jobs"),
             new("image", Files, "Downloaded Ubuntu image", Image.Any() ? "Downloaded" : "Not downloaded", "Creating a VM automatically downloads it again.", Size(Image), !Image.Any()),
             new("key", Files, "Lab SSH key", Key.Any() ? "Present" : "Not made", "", Size(Key), !Key.Any(),
-                Key.Any() ? "Without the key VeyraLabs cannot sign in to VMs set up with it. Their setup would have to be run again." : ""),
+                Key.Any() ? "Without the key Veyra Labs cannot sign in to VMs set up with it. Their setup would have to be run again." : ""),
         ];
 
         return new(folder, parts, Blocker(all), Phrase);

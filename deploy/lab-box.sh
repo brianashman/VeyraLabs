@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs inside the lab VM, as root. VeyraLabs sends it over SSH; you do not need to install it.
+# Runs inside the lab VM, as root. Veyra Labs sends it over SSH; you do not need to install it.
 # Each problem gets a "box": a copy of the VM's Linux in a systemd-nspawn container. All boxes share one
 # base copy of the VM's own system, and each stores only what was changed in it.
 #

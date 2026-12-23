@@ -1,6 +1,6 @@
 # Third-party notices
 
-VeyraLabs is under the MIT License (see LICENSE). What is listed here keeps its own terms. A build ships this file, and
+Veyra Labs is under the MIT License (see LICENSE). What is listed here keeps its own terms. A build ships this file, and
 `third-party-licenses.md` beside its web pages lists the JavaScript packages bundled into them, with their license texts.
 
 ## Content
@@ -72,7 +72,7 @@ SOFTWARE.
 
 ## Veyra (MIT)
 
-VeyraLabs is built with [Veyra](https://github.com/vylera/Veyra).
+Veyra Labs is built with [Veyra](https://github.com/vylera/Veyra).
 
 ```text
 MIT License

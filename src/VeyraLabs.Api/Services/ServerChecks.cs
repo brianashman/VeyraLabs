@@ -11,7 +11,7 @@ public static class ServerChecks
         var started = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         app.MapGet("/api/server", () => Results.Content($$"""{"startedAt":{{started}}}""", "application/json"));
         app.MapFallback("/api/{**path}", () => Results.Content(
-            """{"error":"This VeyraLabs server does not have that. If VeyraLabs was just updated, restart it: press Ctrl+C in its window, then run .\\start.ps1."}""",
+            """{"error":"This Veyra Labs server does not have that. If Veyra Labs was just updated, restart it: press Ctrl+C in its window, then run .\\start.ps1."}""",
             "application/json", statusCode: StatusCodes.Status404NotFound));
     }
 }

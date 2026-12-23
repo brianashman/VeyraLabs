@@ -1,23 +1,23 @@
-# VeyraLabs
+# Veyra Labs
 
 **Practice Linux troubleshooting and security investigation on your own computer.** You get a ticket, investigate a
 broken server in a real terminal, fix it and explain it. Then the machine itself is checked, including for anything
 you broke along the way. Your results build a skill profile that stays with you.
 
-Part of the V Suite by Vylera: VeyraLabs, [Veyra](https://github.com/vylera/Veyra), [Vyko SDK](https://github.com/vylera/vyko-sdk) and
+Part of the V Suite by Vylera: Veyra Labs, [Veyra](https://github.com/vylera/Veyra), [Vyko SDK](https://github.com/vylera/vyko-sdk) and
 [Vyko Lang](https://github.com/vylera/vyko-lang).
 
 ![A broken service in the terminal, with the ticket beside it and the lab partner helping](docs/screenshots/lab-partner.png)
 
-No VM, account or cloud service is needed to start. VeyraLabs comes with a simulated Ubuntu server, and can also use
+No VM, account or cloud service is needed to start. Veyra Labs comes with a simulated Ubuntu server, and can also use
 disposable VMware VMs and a local AI model in [LM Studio](https://lmstudio.ai).
 
 ## Quick start
 
 You need Windows, [Git](https://git-scm.com), the [.NET 11 SDK](https://dotnet.microsoft.com/download) and
-[Node.js 22+](https://nodejs.org). VeyraLabs builds against [Veyra](https://github.com/vylera/Veyra), so clone
+[Node.js 22+](https://nodejs.org). Veyra Labs builds against [Veyra](https://github.com/vylera/Veyra), so clone
 the two side by side. The second command picks the
-version of Veyra that VeyraLabs 0.1.0 was built and tested with:
+version of Veyra that Veyra Labs 0.1.0 was built and tested with:
 
 ```powershell
 git clone https://github.com/vylera/Veyra
@@ -71,7 +71,7 @@ There are several light and dark themes under **Settings, Appearance**.
 
 ## Status
 
-VeyraLabs is an early build. On real VMs, only Ubuntu Server has been run. [PROGRESS.md](PROGRESS.md) records what is
+Veyra Labs is an early build. On real VMs, only Ubuntu Server has been run. [PROGRESS.md](PROGRESS.md) records what is
 verified and what is not.
 
 ## Local AI (optional)
@@ -119,7 +119,7 @@ make and undo, writes the ticket, and you refine it in the same session. The app
 and answer key itself, and proves on the simulated server that the draft breaks and can be fixed. Add it to
 **Problems** to play it, simulated or on a real VM.
 
-With LM Studio, VeyraLabs asks what the chosen model can do. Attaching a picture and switching thinking off are only
+With LM Studio, Veyra Labs asks what the chosen model can do. Attaching a picture and switching thinking off are only
 offered when the model reports them.
 
 ## Add your own
@@ -138,7 +138,7 @@ Everything about security work is under **SOC**. It runs on simulated Windows an
 
 A **shift** puts alerts from several simulated companies in one queue. Some are intrusions and some only look like one.
 You search each company's logs, close or escalate each alert, build a timeline and write a short incident report.
-VeyraLabs raises the alerts with its own rules over Veyra's records; whether each one is real, and what the report has
+Veyra Labs raises the alerts with its own rules over Veyra's records; whether each one is real, and what the report has
 to say, comes from Veyra's facts about the incident.
 
 **Shift settings** choose how many companies, how many of them are under attack, how hard the cases are, the longest
@@ -172,7 +172,7 @@ Server has been run on a real VM. The simulated server imitates Ubuntu, and auto
    The script (`deploy/lab-vm-setup.sh`) creates a `veyralab` user with passwordless sudo, so use a disposable VM only.
 3. Power off, set the VM's network adapter to **Host-only**, turn shared folders off, and power on.
 4. In Settings, pick the VM from the list (or give its `.vmx` path), check safety, **Detect** or type its IP address, and register.
-5. Create the baseline snapshot. VeyraLabs shuts the VM down for it and starts it again, because saving a running VM's memory can take many minutes.
+5. Create the baseline snapshot. Veyra Labs shuts the VM down for it and starts it again, because saving a running VM's memory can take many minutes.
 
 **Containers.** With `systemd-nspawn` in the VM (the `systemd-container` package on most distributions), each problem runs in its own
 `systemd-nspawn` container (`deploy/lab-box.sh`): its own files, services and loopback network on a
@@ -181,10 +181,10 @@ is not changed, so no restore is needed. The setup script installs the package. 
 uses the whole VM. Containers share the VM's kernel, so they are not a security boundary. Restoring the
 VM removes any open containers.
 
-VeyraLabs refuses bridged or NAT adapters and shared folders. Before every change it confirms the
+Veyra Labs refuses bridged or NAT adapters and shared folders. Before every change it confirms the
 machine is the registered VM (SSH host key, network adapter address, machine id and a marker file),
 and it asks for your approval before preparing or restoring. Restore uses VMware snapshots, so it
-works even when the guest is badly broken. VeyraLabs never deletes snapshots.
+works even when the guest is badly broken. Veyra Labs never deletes snapshots.
 
 ## Let the AI create a VM
 
@@ -199,7 +199,7 @@ small unless plenty is free, packages come from a fixed list, and the model writ
 
 ## Native build (optional)
 
-VeyraLabs compiles with .NET Native AOT into a native program that needs no .NET runtime to run. Building it needs
+Veyra Labs compiles with .NET Native AOT into a native program that needs no .NET runtime to run. Building it needs
 the C++ build tools (Visual Studio's "Desktop development with C++" workload).
 
 ```powershell
@@ -220,7 +220,7 @@ VM creation has not.
 
 ## License and credits
 
-VeyraLabs is under the [MIT License](LICENSE), except `src/VeyraLabs.Api/Questions/commands.txt`, which adapts
+Veyra Labs is under the [MIT License](LICENSE), except `src/VeyraLabs.Api/Questions/commands.txt`, which adapts
 [tldr-pages](https://github.com/tldr-pages/tldr) and stays under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Port questions use the IANA port registry, review scheduling
 follows py-fsrs, and investigations use MITRE ATT&CK technique names, (c) The MITRE Corporation.
@@ -228,7 +228,7 @@ follows py-fsrs, and investigations use MITRE ATT&CK technique names, (c) The MI
 
 ## Security
 
-VeyraLabs is a single-user tool for your own computer.
+Veyra Labs is a single-user tool for your own computer.
 
 - It listens on `localhost` only and has no sign-in. Do not expose it with port forwarding or a reverse proxy.
 - Lab VMs should be disposable: the lab user has passwordless sudo, and exercises deliberately break things.
@@ -258,7 +258,7 @@ npm --prefix web run dev
 ```
 
 The interface tests start their own server on port 5182 with an empty data folder, and use Edge on Windows.
-They do not touch a copy of VeyraLabs that is running.
+They do not touch a copy of Veyra Labs that is running.
 
 ```powershell
 npm --prefix web run e2e

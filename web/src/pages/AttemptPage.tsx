@@ -85,7 +85,7 @@ export default function AttemptPage() {
           <Difficulty level={attempt.difficulty} />
           <span className="inline-flex items-center">
             <Badge className={attempt.labId ? 'border-good/60 text-good' : 'border-warn/60 text-warn'}>{attempt.environment}</Badge>
-            {!attempt.labId && <Hint about="a simulated server">A practice machine built into VeyraLabs. It supports a limited set of commands; type help in the terminal.</Hint>}
+            {!attempt.labId && <Hint about="a simulated server">A practice machine built into Veyra Labs. It supports a limited set of commands; type help in the terminal.</Hint>}
           </span>
           {active ? prefs.showTimer && <Timer since={attempt.startedAt} /> : <Badge className="ml-auto capitalize">{attempt.status}</Badge>}
         </div>
@@ -181,7 +181,7 @@ export default function AttemptPage() {
         <div className="mt-6 space-y-3 empty:hidden">
           <Alert>{failure}</Alert>
           {attempt.status === 'failed' && (
-            <Alert>VeyraLabs could not set up this exercise. {attempt.failure || 'The reason was not recorded.'} This does not count against your skills or XP.</Alert>
+            <Alert>Veyra Labs could not set up this exercise. {attempt.failure || 'The reason was not recorded.'} This does not count against your skills or XP.</Alert>
           )}
           {attempt.status === 'paused' && (
             <p className="note [--note:var(--accent)]">Saved and waiting. Resume it to load it back onto the VM.</p>

@@ -31,7 +31,7 @@ you can check. A mistake in a problem stops the app at startup, and the message 
 
 ## Change the interface
 
-1. Keep VeyraLabs running (F5 or `start.ps1`).
+1. Keep Veyra Labs running (F5 or `start.ps1`).
 2. In a second PowerShell, run `npm --prefix web run dev`.
 3. Open <http://localhost:5173>. Saved changes under `web/src` show at once.
 4. Run `.\start.ps1` again to put them in the normal app on port 5180.

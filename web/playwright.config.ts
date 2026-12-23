@@ -20,7 +20,7 @@ export default defineConfig({
     channel: process.platform === 'win32' ? 'msedge' : undefined,
   },
   webServer: {
-    // The pages are built to their own folder, so a copy of VeyraLabs that is running keeps the ones it has.
+    // The pages are built to their own folder, so a copy of Veyra Labs that is running keeps the ones it has.
     command: `npx vite build --outDir .e2e/wwwroot --emptyOutDir --logLevel warn && dotnet run --project ../src/VeyraLabs.Api --no-launch-profile -- --urls=http://localhost:${port} --webroot=${resolve(import.meta.dirname, '.e2e/wwwroot')}`,
     url: `http://localhost:${port}/api/exercises`,
     env: { VEYRALABS_DATA: process.env.E2E_DATA },

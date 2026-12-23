@@ -67,7 +67,7 @@ export default function HistoryPage() {
                 </div>
                 {a.status === 'failed' && (
                   <p className="text-sm sm:col-span-2 sm:col-start-2">
-                    <b>VeyraLabs could not set up this exercise.</b> {a.failure || 'The reason was not recorded.'}{' '}
+                    <b>Veyra Labs could not set up this exercise.</b> {a.failure || 'The reason was not recorded.'}{' '}
                     <span className="text-muted">This does not count against your skills or XP.</span>
                   </p>
                 )}

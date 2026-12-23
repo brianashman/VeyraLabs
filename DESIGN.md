@@ -1,10 +1,10 @@
 # Design
 
-How VeyraLabs looks and behaves, and why. Read this before adding or changing a screen.
+How Veyra Labs looks and behaves, and why. Read this before adding or changing a screen.
 
 ## Direction: a lab manual
 
-VeyraLabs is a place to study for long stretches, so it reads like a well set technical manual: paper and ink,
+Veyra Labs is a place to study for long stretches, so it reads like a well set technical manual: paper and ink,
 ruled lines, headings in the margin and text set for reading. The learning content is the centrepiece, and the
 interface around it stays quiet.
 

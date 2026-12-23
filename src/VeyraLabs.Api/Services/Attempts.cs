@@ -59,13 +59,13 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             if (attempt.LabId is null && attempt.Status is "active" or "preparing")
                 {
                 store.SaveAttempt(attempt with { Status = "abandoned", EndedAt = DateTimeOffset.UtcNow });
-                store.AddEvent(attempt.Id, "Closed", "VeyraLabs restarted and this simulated server could not be kept.");
+                store.AddEvent(attempt.Id, "Closed", "Veyra Labs restarted and this simulated server could not be kept.");
             }
             else if (attempt.Status == "preparing")
                 store.SaveAttempt(attempt with { Status = "failed", EndedAt = DateTimeOffset.UtcNow,
                     NeedsRestore = attempt.Box.Length == 0,
-                    Failure = attempt.Box.Length == 0 ? "VeyraLabs closed while it was setting up the exercise. Restore the VM before using it."
-                        : "VeyraLabs closed while it was setting up the exercise. The VM itself was not changed." });
+                    Failure = attempt.Box.Length == 0 ? "Veyra Labs closed while it was setting up the exercise. Restore the VM before using it."
+                        : "Veyra Labs closed while it was setting up the exercise. The VM itself was not changed." });
         }
     }
 

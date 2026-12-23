@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run once, inside the Linux VM you want to use as a VeyraLabs lab:
+# Run once, inside the Linux VM you want to use as a Veyra Labs lab:
 #   sudo bash lab-vm-setup.sh "ssh-ed25519 AAAA... veyralabs-lab-key"
 # It creates a "veyralab" user that can log in with your lab key and use sudo without a password,
 # and marks the machine as an authorized lab. Use a disposable VM only.
@@ -12,7 +12,7 @@ if [ "$(id -u)" -ne 0 ]; then echo "Run this with sudo." >&2; exit 1; fi
 key="${1:-}"
 case "$key" in
   ssh-ed25519\ *|ssh-rsa\ *) ;;
-  *) echo "Pass the public key shown in VeyraLabs Settings, in quotes." >&2; exit 1 ;;
+  *) echo "Pass the public key shown in Veyra Labs Settings, in quotes." >&2; exit 1 ;;
 esac
 . /etc/os-release
 name=${PRETTY_NAME:-$ID}
@@ -43,7 +43,7 @@ need nano nano
 # These two let each problem run in its own container instead of taking over the whole VM.
 need systemd-nspawn systemd-container
 need rsync rsync
-# VeyraLabs asks VMware for the VM's address, which only works with VMware's guest tools.
+# Veyra Labs asks VMware for the VM's address, which only works with VMware's guest tools.
 if [ "$(systemd-detect-virt 2>/dev/null || true)" = "vmware" ]; then need vmtoolsd open-vm-tools; fi
 
 if [ "${#missing[@]}" -gt 0 ]; then

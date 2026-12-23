@@ -2,7 +2,7 @@
 ; The tasks and the right answers are adapted from tldr-pages (https://github.com/tldr-pages/tldr),
 ; (c) 2014 onwards the tldr-pages team and contributors, used under CC BY 4.0
 ; (https://creativecommons.org/licenses/by/4.0/). The wording was changed, placeholders were filled in,
-; and the wrong answers, hints and explanations were added by VeyraLabs. Check every change by hand.
+; and the wrong answers, hints and explanations were added by Veyra Labs. Check every change by hand.
 
 # linux-permissions
 = tldr-chmod-owner-exec 1 script

@@ -25,7 +25,7 @@ export default function AppearancePage() {
   )
 
   return (
-    <Page title="Settings" subtitle="Changes apply at once and are saved with your VeyraLabs data." actions={<SettingsTabs />}>
+    <Page title="Settings" subtitle="Changes apply at once and are saved with your Veyra Labs data." actions={<SettingsTabs />}>
       <Section title="Colour">
         <div className="space-y-4">
           {group('light')}
@@ -35,7 +35,7 @@ export default function AppearancePage() {
           <Choice legend="Accent" value={prefs.accent} onChange={(accent) => set({ accent })} options={[...accents]} />
           <Toggle label="Higher contrast" help="Darker secondary text and stronger rules." checked={prefs.highContrast} onChange={(highContrast) => set({ highContrast })} />
           <Choice legend="Mouse pointer" value={prefs.pointer} onChange={(pointer) => set({ pointer })}
-            options={[{ value: 'lab', label: 'VeyraLabs' }, { value: 'system', label: 'System' }]} />
+            options={[{ value: 'lab', label: 'Veyra Labs' }, { value: 'system', label: 'System' }]} />
         </div>
       </Section>
 

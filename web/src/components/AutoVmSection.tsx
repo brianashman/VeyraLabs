@@ -100,7 +100,7 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
                   <p role="status" className="flex items-center gap-2 text-sm"><Loader2 size={14} className="animate-spin" /> Downloading.</p>
                 ) : (
                   <ConfirmButton size="sm" title="Download Ubuntu's image?" confirm={`Download ${data.imageMb} MB`}
-                    description={`About ${data.imageMb} MB from cloud-images.ubuntu.com. It is saved once, in the images folder inside VeyraLabs' data folder.`}
+                    description={`About ${data.imageMb} MB from cloud-images.ubuntu.com. It is saved once, in the images folder inside Veyra Labs' data folder.`}
                     action={async () => { void run('image', async () => { await post('/api/provision/image') }) }}>
                     Download the image
                   </ConfirmButton>
