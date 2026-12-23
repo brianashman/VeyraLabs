@@ -200,7 +200,7 @@ e A disabled service cannot be started by anyone until its startup type allows i
 - The account has never signed in at the console
 - The service needs an inbound firewall rule
 h Being allowed to sign in at the keyboard is not the same as being allowed to be a service.
-e An account needs the Log on as a service user right. The Services console grants it when you enter the account there, but other ways of setting it may not.
+e An account needs the Log on as a service user right to run a service. It is set under User Rights Assignment, and Group Policy can take it away again.
 
 # windows-permissions
 
@@ -448,7 +448,7 @@ e 4672, special privileges assigned to new logon, follows sign-ins of accounts t
 - 1102
 - 4740
 h It is in the same 46xx family as other object access events.
-e 4698 is written when a task is created, if Other Object Access Events auditing is enabled. The TaskScheduler operational log records registration as event 106.
+e 4698 is written when a task is created, if Other Object Access Events auditing is enabled.
 
 = win-autorun-check 2
 ? You suspect something starts itself at every sign-in. Which tool from Sysinternals lists these startup places together?
@@ -591,7 +591,7 @@ e An application pool isolates sites: each pool has its own worker process and a
 - Whether the server has a printer
 - Whether the DNS record has a TTL
 h The web server is answering, but nothing is there to do the work.
-e A stopped application pool is a common cause of 503. The System log records why the pool was stopped.
+e A stopped application pool is a common cause of 503. The Windows event logs usually record why the pool stopped.
 
 = win-iis-default-port 1
 ? Which port does a new website normally use for plain HTTP?

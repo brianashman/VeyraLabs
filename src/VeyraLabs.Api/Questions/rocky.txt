@@ -415,7 +415,7 @@ e getsebool prints one boolean's state. setsebool changes it and needs a value.
 - ftpd_full_access
 - virt_use_nfs
 h The problem is an outgoing connection made by the web server.
-e The boolean lets the web server's processes open network connections. It is off by default.
+e The boolean lets the web server open network connections and is off by default. httpd_can_network_relay is a narrower one for proxying.
 
 = rocky-semanage-port 3
 ? Which command allows a web server to listen on TCP port 7443 under SELinux, if that port has no type yet?
