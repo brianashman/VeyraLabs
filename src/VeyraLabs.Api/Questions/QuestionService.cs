@@ -91,24 +91,31 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
 
         var weak = Scoring.Skills(attempts, library, answers, store.LessonRuns()).Where(s => s.QuestionsRight * 2 < s.Questions || s.Resolved * 2 < s.Attempts).Select(s => s.Skill).ToHashSet();
         // The latest finished attempt of each problem, and which faults it was about.
-        var worked = attempts.Where(a => a.Status == "completed" && Definition(a) is not null)
+        // Only the one that is kept is filled in, so a long history costs no more than a short one.
+        var worked = attempts.Where(a => a.Status == "completed" && library.Find(a.ExerciseId) is not null)
             .GroupBy(a => a.ExerciseId).Select(g => g.Last()).Select(a => (Attempt: a, Exercise: Definition(a)!)).ToArray();
         var memories = ReviewSchedule.From(answers);
         var now = DateTimeOffset.UtcNow;
 
+        // What each fault calls for, worked out once: asking every finished problem for every question grew with both.
+        var byFault = new Dictionary<string, (double Weight, int Order, string Reason)>();
+        for (var order = 0; order < worked.Length; order++)
+        {
+            var (attempt, exercise) = worked[order];
+            var (weight, reason) = !attempt.Resolved ? (6.0, $"You have not resolved \"{exercise.Title}\" yet")
+                : BrokeSomething(attempt) ? (5.0, $"Your fix on \"{exercise.Title}\" broke something else")
+                : attempt.Hints > 0 ? (4.0, $"You used hints on \"{exercise.Title}\"")
+                : (2.0, $"From your work on \"{exercise.Title}\"");
+            foreach (var op in QuestionBank.FaultOps(exercise))
+                if (!byFault.TryGetValue(op, out var had) || weight > had.Weight) byFault[op] = (weight, order, reason);
+        }
+
         (double, string, bool) Related(string[] ops)
         {
-            var best = (Weight: 0.0, Reason: "", Found: false);
-            foreach (var (attempt, exercise) in worked)
-            {
-                if (!QuestionBank.FaultOps(exercise).Intersect(ops).Any()) continue;
-                var (weight, reason) = !attempt.Resolved ? (6.0, $"You have not resolved \"{exercise.Title}\" yet")
-                    : BrokeSomething(attempt) ? (5.0, $"Your fix on \"{exercise.Title}\" broke something else")
-                    : attempt.Hints > 0 ? (4.0, $"You used hints on \"{exercise.Title}\"")
-                    : (2.0, $"From your work on \"{exercise.Title}\"");
-                if (weight > best.Weight) best = (weight, reason, true);
-            }
-            return best;
+            (double Weight, int Order, string Reason) best = (0, int.MaxValue, "");
+            foreach (var op in ops)
+                if (byFault.TryGetValue(op, out var found) && (found.Weight > best.Weight || found.Weight == best.Weight && found.Order < best.Order)) best = found;
+            return (best.Weight, best.Reason, best.Weight > 0);
         }
 
         var all = new List<Candidate>();

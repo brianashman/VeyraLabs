@@ -211,6 +211,23 @@ public sealed class Store
         "INSERT INTO settings VALUES('vm-idle',$v) ON CONFLICT(key) DO UPDATE SET value=$v",
         ("$v", JsonSerializer.Serialize(settings, VeyraLabs.Api.Labs.Vmware.VmJson.Default.VmIdleSettings)));
 
+    // For a list of attempts: each table read once, not once per row.
+    public ILookup<string, HintRecord> AllHints() => Query("SELECT * FROM hints ORDER BY level",
+        r => new HintRecord(r.GetString(0), r.GetInt32(1), Time(r.GetString(2)))).ToLookup(h => h.AttemptId);
+
+    public ILookup<string, AttemptEvent> AllEvents() => Query("SELECT attempt_id, at, action, result, failed FROM events ORDER BY seq",
+        r => (Id: r.GetString(0), Event: new AttemptEvent(Time(r.GetString(1)), r.GetString(2), r.GetString(3), r.GetBoolean(4))))
+        .ToLookup(e => e.Id, e => e.Event);
+
+    public ILookup<string, TutorMessage> AllTutorMessages() => Query("SELECT attempt_id, role, content, at FROM tutor_messages ORDER BY seq",
+        r => (Id: r.GetString(0), Message: new TutorMessage(r.GetString(1), r.GetString(2), Time(r.GetString(3)))))
+        .ToLookup(m => m.Id, m => m.Message);
+
+    public Dictionary<string, Review?> AllReviews() => Query("SELECT attempt_id, json FROM reviews",
+        r => (Id: r.GetString(0), Review: JsonSerializer.Deserialize(r.GetString(1), AppJson.Default.Review))).ToDictionary(r => r.Id, r => r.Review);
+
+    public HashSet<string> SimIds() => [.. Query("SELECT attempt_id FROM sim_states", r => r.GetString(0))];
+
     public Review? FindReview(string attemptId) => Query("SELECT json FROM reviews WHERE attempt_id=$a",
         r => JsonSerializer.Deserialize(r.GetString(0), AppJson.Default.Review), ("$a", attemptId)).FirstOrDefault();
 

@@ -168,6 +168,16 @@ export function KeepOptions({ text }: { text: string }) {
   return <>{text.split(/(?<=\s)(--?[A-Za-z][\w-]*)/).map((piece, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{piece}</span> : piece))}</>
 }
 
+/** Under a long list that draws only its first entries. */
+export function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
+  if (shown >= total) return null
+  return (
+    <p className="py-3 text-sm text-muted">
+      {shown} of {total} shown. <Button variant="ghost" size="sm" onClick={onMore}>Show more</Button>
+    </p>
+  )
+}
+
 export function Alert({ children }: { children: ReactNode }) {
   return children ? <p role="alert" className="note appear text-bad [--note:var(--bad)]">{children}</p> : null
 }

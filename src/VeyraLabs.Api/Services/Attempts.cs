@@ -49,13 +49,15 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     /// <summary>Simulated machines live in memory, so their open attempts cannot survive a restart.</summary>
     public void CloseOrphans()
     {
+        // Writing once for every finished attempt made a long history slow to start.
+        var saved = store.SimIds();
         foreach (var attempt in store.Attempts())
         {
             // A simulated problem with a saved machine carries on; finished machines are dropped.
             // Investigations are files on disk, so they survive a restart.
             if (InvestigationKind.Find(attempt.ExerciseId) is not null) continue;
             if (attempt.LabId is null && attempt.Status == "active" && store.FindSim(attempt.Id) is not null) continue;
-            if (attempt.LabId is null) store.DeleteSim(attempt.Id);
+            if (attempt.LabId is null && saved.Contains(attempt.Id)) store.DeleteSim(attempt.Id);
 
             if (attempt.LabId is null && attempt.Status is "active" or "preparing")
                 {
@@ -234,7 +236,21 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     {
         var attempts = store.Attempts();
         var changes = Scoring.SkillChanges(attempts, library, store.QuestionAnswers(), store.LessonRuns());
-        return attempts.AsEnumerable().Reverse().Select(a => View(a) with { SkillChanges = changes.GetValueOrDefault(a.Id) ?? [] }).ToArray();
+        var rows = AllRows();
+        return attempts.AsEnumerable().Reverse().Select(a => View(a, rows) with { SkillChanges = changes.GetValueOrDefault(a.Id) ?? [] }).ToArray();
+    }
+
+    /// <summary>What a view of an attempt reads besides the attempt itself: for one attempt, or loaded once for all of them.</summary>
+    private sealed record Rows(Func<string, IEnumerable<HintRecord>> Hints, Func<string, Review?> Review,
+        Func<string, TutorMessage[]> Tutor, Func<string, AttemptEvent[]> Events, Func<string, bool> HasSim, Func<IReadOnlyList<LabRecord>> Labs);
+
+    private Rows OneRow() => new(store.Hints, store.FindReview, store.TutorMessages, store.Events, id => store.FindSim(id) is not null, () => store.Labs());
+
+    private Rows AllRows()
+    {
+        var (hints, events, tutor, reviews, sims) = (store.AllHints(), store.AllEvents(), store.AllTutorMessages(), store.AllReviews(), store.SimIds());
+        var labs = store.Labs().ToArray();
+        return new(id => hints[id], id => reviews.GetValueOrDefault(id), id => [.. tutor[id]], id => [.. events[id]], sims.Contains, () => labs);
     }
 
     public AttemptView SetHypothesis(string id, string text)
@@ -550,8 +566,8 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         return Available(attempt) ? Environment(attempt) : throw new LabException("This attempt has no open environment.", 409);
     }
 
-    private bool Available(AttemptRecord a) => a.LabId is null
-        ? a.Status is "active" or "completed" or "walked" && (_simulated.ContainsKey(a.Id) || store.FindSim(a.Id) is not null)
+    private bool Available(AttemptRecord a, Rows? rows = null) => a.LabId is null
+        ? a.Status is "active" or "completed" or "walked" && (_simulated.ContainsKey(a.Id) || (rows?.HasSim(a.Id) ?? store.FindSim(a.Id) is not null))
         : a.Status == "active" || (a.Status == "completed" && a.NeedsRestore);
 
     public AttemptRecord Find(string id) => store.FindAttempt(id) ?? throw new LabException("Unknown attempt.", 404);
@@ -568,12 +584,12 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     private LabRecord FindLab(string id) => store.Labs().FirstOrDefault(l => l.Id == id) ?? throw new LabException("That lab VM is no longer registered.", 404);
 
     // An investigation has logs instead of a server, so it has no environment, ticket ladder or VM state.
-    private AttemptView InvestigationView(AttemptRecord a, InvestigationKind kind)
+    private AttemptView InvestigationView(AttemptRecord a, InvestigationKind kind, Rows rows)
     {
         var file = cases?.Find(a.Id);
         // A shift has its hints on alerts rather than on questions.
         var shift = kind == InvestigationKind.Shift ? cases?.FindShift(a.Id) : null;
-        var hints = store.Hints(a.Id).OrderBy(h => h.RequestedAt).Select((h, i) =>
+        var hints = rows.Hints(a.Id).OrderBy(h => h.RequestedAt).Select((h, i) =>
         {
             var question = h.Level / 10 - 1;
             var rule = shift?.Alerts.ElementAtOrDefault(question)?.Rule;
@@ -583,21 +599,22 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         }).ToArray();
         return new AttemptView(a.Id, a.ExerciseId, kind.Title, kind.Difficulty, file?.Briefing ?? kind.Teaser, a.Seed, "Investigation", null,
             a.Status, a.StartedAt, a.EndedAt, a.Hypothesis, a.Explanation, hints, file?.Questions.Sum(q => q.Hints.Length) ?? 0, false, false,
-            a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief), store.FindReview(a.Id),
-            store.TutorMessages(a.Id), a.Failure, null, store.Events(a.Id), [], false, true);
+            a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief), rows.Review(a.Id),
+            rows.Tutor(a.Id), a.Failure, null, rows.Events(a.Id), [], false, true);
     }
 
-    private AttemptView View(AttemptRecord a)
+    private AttemptView View(AttemptRecord a, Rows? rows = null)
     {
-        if (InvestigationKind.Find(a.ExerciseId) is { } kind) return InvestigationView(a, kind);
+        rows ??= OneRow();
+        if (InvestigationKind.Find(a.ExerciseId) is { } kind) return InvestigationView(a, kind, rows);
         var definition = library.Find(a.ExerciseId);
         var exercise = definition is null ? null : ExerciseLibrary.Instantiate(definition, a.Seed);
-        var hints = store.Hints(a.Id).Select(h => new HintView(h.Level, exercise?.Hints.ElementAtOrDefault(h.Level - 1) ?? "", h.RequestedAt)).ToArray();
-        var lab = a.LabId is null ? null : store.Labs().FirstOrDefault(l => l.Id == a.LabId);
+        var hints = rows.Hints(a.Id).Select(h => new HintView(h.Level, exercise?.Hints.ElementAtOrDefault(h.Level - 1) ?? "", h.RequestedAt)).ToArray();
+        var lab = a.LabId is null ? null : rows.Labs().FirstOrDefault(l => l.Id == a.LabId);
         return new AttemptView(a.Id, a.ExerciseId, exercise?.Title ?? a.ExerciseId, exercise?.Difficulty ?? 1, exercise?.Ticket ?? "", a.Seed,
             a.LabId is null ? "Simulated" : lab?.Name ?? "Removed VM", a.LabId, a.Status, a.StartedAt, a.EndedAt, a.Hypothesis, a.Explanation,
-            hints, exercise?.Hints.Length ?? 0, Available(a), a.NeedsRestore,
-            a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief), store.FindReview(a.Id), store.TutorMessages(a.Id), a.Failure, a.SaveName.Length > 0 ? a.SavedAt : null, store.Events(a.Id), [], a.Box.Length > 0)
+            hints, exercise?.Hints.Length ?? 0, Available(a, rows), a.NeedsRestore,
+            a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief), rows.Review(a.Id), rows.Tutor(a.Id), a.Failure, a.SaveName.Length > 0 ? a.SavedAt : null, rows.Events(a.Id), [], a.Box.Length > 0)
         {
             Project = exercise is { Project: true }
                 ? new(exercise.Deliverables, exercise.Constraints, exercise.Checks.Select(c => c.Label).ToArray()) : null,

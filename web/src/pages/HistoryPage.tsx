@@ -6,7 +6,7 @@ import RestoreButton from '../components/RestoreButton'
 import SaveControls from '../components/SaveControls'
 import SectionTabs from '../components/SectionTabs'
 import SessionControls from '../components/SessionControls'
-import { Button, Difficulty, Loading, Page, Section, cn } from '../components/ui'
+import { Button, Difficulty, Loading, Page, Section, cn, ShowMore } from '../components/ui'
 import { useApi, type Attempt } from '../lib/api'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
@@ -20,10 +20,15 @@ const ranges = [{ value: '', label: 'Any time' }, { value: '0', label: 'Today' }
 export default function HistoryPage() {
   const { data: all, error, reload } = useApi<Attempt[]>('/api/attempts')
   const [range, setRange] = useState('')
+  // A long history is drawn a page at a time: thousands of entries at once took the browser over a minute.
+  const [limit, setLimit] = useState(100)
   if (!all) return <Loading error={error} />
   const data = range ? all.filter((a) => new Date(a.startedAt).getTime() >= since(Number(range))) : all
   // A logbook: entries stay in the order the server sends them, gathered under their day.
-  const days = [...new Set(data.map((a) => day(a.startedAt)))]
+  const byDay = new Map<string, Attempt[]>()
+  for (const a of data) { const d = day(a.startedAt); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d)!.push(a) }
+  const days = [...new Set(data.slice(0, limit).map((a) => day(a.startedAt)))]
+  const drawn = new Set(data.slice(0, limit))
   return (
     <Page title="History" subtitle="Every attempt, kept on this computer."
       actions={all.length > 0 && (
@@ -43,10 +48,10 @@ export default function HistoryPage() {
       {days.map((date) => (
         <Section key={date} title={date} fold={{
           id: `history.${date}`, defaultOpen: date === days[0],
-          summary: `${data.filter((a) => day(a.startedAt) === date).length} attempts: ${[...new Set(data.filter((a) => day(a.startedAt) === date).map((a) => a.title))].join(', ')}`,
+          summary: `${byDay.get(date)!.length} attempts: ${[...new Set(byDay.get(date)!.map((a) => a.title))].slice(0, 8).join(', ')}`,
         }}>
           <ul className="divide-y divide-line">
-            {data.filter((a) => day(a.startedAt) === date).map((a) => (
+            {byDay.get(date)!.filter((a) => drawn.has(a)).map((a) => (
               <li key={a.id} style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 64px' }} className="grid gap-x-4 gap-y-1 py-3 first:pt-0 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]">
                 <time dateTime={a.startedAt} className="font-mono text-sm leading-6 text-muted">{time(a.startedAt)}</time>
                 <div className="min-w-0">
@@ -77,6 +82,7 @@ export default function HistoryPage() {
           </ul>
         </Section>
       ))}
+      <ShowMore shown={drawn.size} total={data.length} onMore={() => setLimit(limit + 200)} />
       <AnsweredQuestions after={range ? since(Number(range)) : 0} />
       </div>
     </Page>

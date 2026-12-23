@@ -88,7 +88,22 @@ public static partial class Scoring
         var earned = new Dictionary<string, double>(); // by item, so nothing counts twice
         var changes = new Dictionary<string, SkillChange[]>();
         var values = new Dictionary<string, (int Attempts, int Resolved, int Hints, DateTimeOffset? Last)>();
-        double Score(string skill) => OutOf(earned.Where(e => content[e.Key].Skills.Contains(skill)).Sum(e => e.Value), everything);
+        // Each skill's points are kept as a running total: adding them up for every attempt grew with the history twice over.
+        var points = new Dictionary<string, double>();
+        double Score(string skill) => OutOf(points.GetValueOrDefault(skill), everything);
+        void Count(string id, double change)
+        {
+            foreach (var skill in content[id].Skills.Distinct()) points[skill] = points.GetValueOrDefault(skill) + change;
+        }
+        void Earn(string id, double value)
+        {
+            Count(id, value - earned.GetValueOrDefault(id));
+            earned[id] = value;
+        }
+        void Lose(string id)
+        {
+            if (earned.Remove(id, out var had)) Count(id, -had);
+        }
 
         // Questions and problems are replayed in the order they happened.
         var asked = new Queue<QuestionAnswer>((answers ?? []).OrderBy(a => a.At));
@@ -104,7 +119,7 @@ public static partial class Scoring
                 if (!content.TryGetValue(id, out var lesson)) continue;
                 // Only the first go can earn everything, as the check shows its answers afterwards.
                 var first = tried.Add(id);
-                if (run.Passed) earned[id] = Math.Max(earned.GetValueOrDefault(id), first ? LessonPoints : LessonPoints / 2.0);
+                if (run.Passed) Earn(id, Math.Max(earned.GetValueOrDefault(id), first ? LessonPoints : LessonPoints / 2.0));
                 foreach (var skill in lesson.Skills)
                 {
                     var v = values.GetValueOrDefault(skill);
@@ -125,8 +140,8 @@ public static partial class Scoring
                     var drillId = parts.Length >= 2 ? parts[0] + "." + parts[1] : "";
                     if (content.ContainsKey(drillId))
                     {
-                        if (!answer.Correct) earned.Remove(drillId);
-                        else earned[drillId] = Math.Max(earned.GetValueOrDefault(drillId), answer.Hinted ? 0.5 : 1);
+                        if (!answer.Correct) Lose(drillId);
+                        else Earn(drillId, Math.Max(earned.GetValueOrDefault(drillId), answer.Hinted ? 0.5 : 1));
                     }
                 }
                 // A question that counts in its own right earns under its own id, even if another has the same answer.
@@ -134,8 +149,8 @@ public static partial class Scoring
                     && content.ContainsKey(id))
                 {
                     // The latest answer counts: getting it wrong takes the point back. With a hint it is worth half.
-                    if (!answer.Correct) earned.Remove(id);
-                    else earned[id] = Math.Max(earned.GetValueOrDefault(id), answer.Hinted ? 0.5 : 1);
+                    if (!answer.Correct) Lose(id);
+                    else Earn(id, Math.Max(earned.GetValueOrDefault(id), answer.Hinted ? 0.5 : 1));
                 }
                 var v = values.GetValueOrDefault(answer.Skill);
                 v.Last = v.Last > answer.At ? v.Last : answer.At;
@@ -156,8 +171,8 @@ public static partial class Scoring
                 var had = earned.GetValueOrDefault(attempt.ExerciseId);
                 // The best score stands; failing it later halves what it is worth until it is solved again.
                 var share = attempt.ExerciseId == InvestigationKind.Shift.ExerciseId ? ShiftShare(attempt.ExerciseVersion) : 1;
-                if (attempt.Resolved) earned[attempt.ExerciseId] = Math.Max(had, item.Points * share * (attempt.Score ?? 0) / 100.0);
-                else if (had > 0) earned[attempt.ExerciseId] = had / 2;
+                if (attempt.Resolved) Earn(attempt.ExerciseId, Math.Max(had, item.Points * share * (attempt.Score ?? 0) / 100.0));
+                else if (had > 0) Earn(attempt.ExerciseId, had / 2);
             }
             var changed = new List<SkillChange>();
             foreach (var (skill, was) in skills.Zip(before))
@@ -229,8 +244,9 @@ public static partial class Scoring
         else if (resolved.OrderBy(a => a.EndedAt).FirstOrDefault(a => library.Offered(a.ExerciseId) is { Project: false }) is { } oldest && library.Offered(oldest.ExerciseId) is { } review)
             next = new(review.Id, review.Title, "Everything is solved. This is the one you practiced longest ago.");
 
+        var replay = Replay(attempts, library, answers, lessons);
         return new Dashboard(xp, level, xp - floor, 100 * level * level - floor, solvedIds.Count, completed.Count, streak, minutes,
-            Skills(attempts, library, answers, lessons), achievements, next, Totals(library),
-            Overall(attempts, library, answers, lessons), LearningPath.Next(attempts, library, lessons ?? []));
+            replay.Skills, achievements, next, Totals(library),
+            replay.Overall, LearningPath.Next(attempts, library, lessons ?? []));
     }
 }
