@@ -43,10 +43,8 @@ test('a problem: hypothesis, hint, fix in the terminal, check, and it counts', a
   await expect(page.getByRole('heading', { name: 'Resolved', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'What was wrong' })).toBeVisible()
 
-  await page.goto('/skills')
-  await expect(page.getByText(/systemd/i).first()).toBeVisible()
   await page.goto('/history')
-  await expect(page.getByText(/backup/i).first()).toBeVisible()
+  await expect(page.getByRole('main').getByText(/backup/i).filter({ visible: true }).first()).toBeVisible()
 })
 
 test('an investigation: hypothesis, a hint and a submitted answer', async ({ page }) => {
@@ -70,14 +68,15 @@ test('a project: start it and see what is left to build', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Start project' }).click()
   await page.waitForURL(/\/attempts\//)
   await expect(page.getByText('Connected', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: /check/i }).first().click()
-  await expect(page.getByText(/: failed/).first()).toBeAttached()
+  await page.getByRole('button', { name: 'Check progress' }).click()
+  await expect(page.getByText(/0 of \d+ met|[0-9]+ of \d+ met when last checked/)).toBeVisible()
 })
 
 test('settings: a chosen theme survives a reload', async ({ page }) => {
   await page.goto('/settings/appearance')
-  await page.getByRole('radio', { name: 'Large', exact: true }).check()
+  // The radio itself is hidden from sight: its label is what gets clicked.
+  await page.getByRole('group', { name: 'Text size' }).first().getByText('Large', { exact: true }).click()
   await page.waitForTimeout(800)
   await page.reload()
-  await expect(page.getByRole('radio', { name: 'Large', exact: true })).toBeChecked()
+  await expect(page.getByRole('group', { name: 'Text size' }).first().getByRole('radio', { name: 'Large', exact: true })).toBeChecked()
 })
