@@ -179,6 +179,14 @@ public sealed class ApiTests : IDisposable
     }
 
     [Fact]
+    public async Task No_other_page_may_frame_the_app()
+    {
+        var response = await _http.GetAsync("/api/exercises");
+        Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
+        Assert.Equal("frame-ancestors 'none'", Assert.Single(response.Headers.GetValues("Content-Security-Policy")));
+    }
+
+    [Fact]
     public async Task Exercise_list_does_not_reveal_causes()
     {
         var json = await _http.GetStringAsync("/api/exercises");

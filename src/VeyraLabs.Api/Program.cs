@@ -82,6 +82,9 @@ app.Services.GetRequiredService<AttemptService>().CloseOrphans();
 app.Use(async (context, next) =>
 {
     var request = context.Request;
+    // No page may frame the app: a click inside a frame would arrive as the app's own request.
+    context.Response.Headers.XFrameOptions = "DENY";
+    context.Response.Headers.ContentSecurityPolicy = "frame-ancestors 'none'";
     var local = request.Host.Host is "localhost" or "127.0.0.1" or "[::1]";
     var origin = request.Headers.Origin.ToString();
     if (!local || (origin.Length > 0 && !origin.Equals($"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase)))
