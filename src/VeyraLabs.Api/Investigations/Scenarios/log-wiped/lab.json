@@ -1,0 +1,18 @@
+{
+  "id": "log-wiped",
+  "title": "The log that was wiped",
+  "teaser": "The Security log on the remote desktop server was emptied overnight. What was someone hiding, and who were they?",
+  "difficulty": 3,
+  "minutes": 20,
+  "skills": [
+    "log-analysis",
+    "authentication",
+    "incident-response"
+  ],
+  "employees": 8,
+  "days": 3,
+  "intruder": [
+    "q-compromised-account",
+    "q-operator-address"
+  ]
+}

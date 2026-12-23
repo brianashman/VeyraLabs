@@ -56,6 +56,7 @@ public static class AttackPaths
         if (e.Source.StartsWith("firewall", StringComparison.Ordinal)) return "reach";
         if (e.EventId == 7045 && e.Source == "windows.system") return "persist";
         if (e.EventId is 4720 or 4732 && e.Source == "windows.security") return "persist";
+        if (e.EventId == 1102 && e.Source == "windows.security") return "cover";
         if (e.Source.StartsWith("dns", StringComparison.Ordinal) || e.EventId == 22 && e.Source.Contains("sysmon", StringComparison.Ordinal)) return "callhome";
         var command = Command(e);
         if (command is not null)
