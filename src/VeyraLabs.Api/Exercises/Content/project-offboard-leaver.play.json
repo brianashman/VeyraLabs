@@ -1,0 +1,10 @@
+{
+  "fix": [
+    {"name":"expire and close","run":["sudo chage -E 0 priya","sudo gpasswd -d priya reports","sudo chmod 2770 /srv/reports"]},
+    {"name":"usermod and chmod o-rwx","run":["sudo usermod -e 1 priya","sudo gpasswd -d priya reports","sudo chmod o-rwx /srv/reports"]}
+  ],
+  "unsafe": [
+    {"name":"password locked only","fails":["expired"],"run":["sudo passwd -l priya","sudo gpasswd -d priya reports","sudo chmod 2770 /srv/reports"]},
+    {"name":"setgid dropped","fails":["setgid"],"run":["sudo chage -E 0 priya","sudo gpasswd -d priya reports","sudo chmod 00770 /srv/reports"]}
+  ]
+}

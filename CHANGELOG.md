@@ -2,6 +2,9 @@
 
 ## 0.4.0 (2026-12-23, pre-release)
 
+- Five guided Linux projects: closing a leaver's access, hardening a server, a site with backups, recovering a site, and
+  a service that restarts itself.
+- The simulated server knows many more commands, and prints output and errors the way Ubuntu does.
 - Rocky Linux, as its own system on your own VM: problems, lessons and questions on SELinux, firewalld, dnf and LVM.
 - Ask for a lab: say what you want to practice and your AI model picks a tested problem and writes its ticket.
 - "Walk me through it" on a problem, when you are stuck.
@@ -14,12 +17,15 @@
   problem. With an AI model you can ask in your own words; the model only picks which answer you meant.
 - Rooms, under Learn: one topic at a time, with its lessons, a problem for each and questions to finish. The room on
   what you have been getting wrong is put first.
-- 20 more lessons, on the shell, processes, files, security and Windows Server, with more questions to go with them.
+- 30 more lessons, on the shell, processes, files, security, Windows Server and Rocky Linux, with many more questions to go with them.
 - Today gives one next step, with the reason: a lesson, then a problem that uses it, for Linux and for Windows. A result
   leads straight to the step after it.
 - Export your progress to a file and import it on another computer, under Settings, Advanced.
 - Eight problems that showed no skills now show them.
 - The problem page says why hints are locked, and the lab partner tip no longer covers buttons.
+- Five new projects: close a leaver's access, harden a server behind a default-drop firewall, put a site online with
+  two nights of backups, recover an overwritten site and protect it, and have systemd bring a service back while a
+  health check keeps a record. Each is graded by what the server does, so any sound way of building it passes.
 
 ## 0.3.1 (2026-12-23, pre-release)
 

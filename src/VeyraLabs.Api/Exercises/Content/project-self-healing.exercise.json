@@ -1,0 +1,57 @@
+{
+  "id": "project-self-healing",
+  "version": 1,
+  "project": true,
+  "title": "Monitor a service and bring it back",
+  "category": "Logs and monitoring",
+  "difficulty": 3,
+  "estimatedMinutes": 40,
+  "ticket": "The {team} status page runs as the service status-page at http://127.0.0.1:{port}/index.html. When its process dies it stays down, and nobody notices. Make systemd restart it. Then have a service and timer, both named health-check, ask for the page every few minutes and write the HTTP status code to /var/log/health/status-page.log. Everything is on this one server: no logs are sent to another machine.",
+  "learningObjectives": [
+    "Have systemd restart a service that dies",
+    "Check a service from outside and keep a record",
+    "Run a job every few minutes with a systemd timer"
+  ],
+  "skills": ["systemd", "scheduling", "linux-permissions"],
+  "prerequisites": ["Editing a file with nano", "Using sudo"],
+  "deliverables": [
+    "status-page restarts after its process dies",
+    "health-check.service and health-check.timer in /etc/systemd/system",
+    "A record of status codes in /var/log/health/status-page.log"
+  ],
+  "constraints": [
+    "The health check must not run as root",
+    "The log line holds the status code that came back, such as 200",
+    "A page that does not answer is recorded too, not as 200",
+    "The timer fires at least every five minutes",
+    "A restarted page is back within five seconds"
+  ],
+  "variables": {
+    "team": ["design", "finance", "support"],
+    "port": ["8081", "8088", "8090"]
+  },
+  "operations": [{ "op": "install_status_site", "args": { "team": "{team}", "port": "{port}", "bind": "127.0.0.1" } }],
+  "checks": [
+    { "id": "recovers", "type": "site_recovers", "args": { "unit": "status-page" }, "label": "status-page comes back by itself (the check kills its process, then waits)" },
+    { "id": "records", "type": "health_records_ok", "args": { "unit": "health-check" }, "label": "Starting health-check records 200 (the check empties the log, then runs your service)" },
+    { "id": "honest", "type": "health_records_failure", "args": { "unit": "health-check" }, "label": "With the page stopped, health-check records something other than 200 (the check stops and restarts the page)" },
+    { "id": "account", "type": "unit_not_root", "args": { "unit": "health-check" }, "label": "The health check runs under an account that is not root" },
+    { "id": "often", "type": "timer_unit_often", "args": { "unit": "health-check" }, "label": "The timer fires at least every five minutes" },
+    { "id": "active", "type": "timer_unit_active", "args": { "unit": "health-check" }, "label": "The timer is waiting for its next run" },
+    { "id": "enabled", "type": "timer_unit_enabled", "args": { "unit": "health-check" }, "label": "The timer starts when the server starts" },
+    { "id": "served", "type": "page_published", "label": "http://127.0.0.1:{port}/index.html still shows the team's page", "args": { "team": "{team}", "port": "{port}" }, "collateral": true }
+  ],
+  "hints": [
+    "Do it in three parts: the restart, then a check you can run by hand, then the timer. After each change to a unit file run sudo systemctl daemon-reload.",
+    "Restart=on-failure goes under [Service] in /etc/systemd/system/status-page.service. Then restart the service.",
+    "The script needs one line: curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:{port}/index.html >> /var/log/health/status-page.log",
+    "Make an account with useradd --system, and give it /var/log/health. The service is Type=oneshot with User= and ExecStart=.",
+    "The timer needs [Timer] with OnCalendar=minutely and [Install] with WantedBy=timers.target. Then: sudo systemctl enable --now health-check.timer"
+  ],
+  "rootCause": "One way: add Restart=on-failure to status-page.service and restart it. Create a system account that owns /var/log/health, write an executable script that appends curl's status code to the log, run it from a oneshot health-check.service under that account, and enable health-check.timer with OnCalendar=minutely.",
+  "takeaways": [
+    "Restart= covers a process that dies. It does not notice one that runs but no longer answers, which is why you also check from outside.",
+    "A health check that cannot report a failure is worse than none.",
+    "A log that only grows will fill the disk one day; on a real server logrotate handles that."
+  ]
+}

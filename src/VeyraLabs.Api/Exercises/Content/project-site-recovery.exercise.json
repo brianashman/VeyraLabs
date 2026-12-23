@@ -1,0 +1,172 @@
+{
+  "id": "project-site-recovery",
+  "version": 1,
+  "project": true,
+  "title": "Recover an overwritten site, then protect it",
+  "category": "Web services",
+  "difficulty": 4,
+  "estimatedMinutes": 45,
+  "ticket": "The {team} team's page on port {port} is gone: the server does not answer at http://127.0.0.1:{port}/index.html, and somebody copied another team's page over /srv/www/index.html. The last good copy is /srv/incoming/index.html. Step 1: get the {team} page back on 127.0.0.1 with the status-page service. Step 2: make sure there is a recent copy next time: every night, copy the live page to /var/backups/site/index.html, and keep the copy from the night before as /var/backups/site/index.previous.html.",
+  "learningObjectives": [
+    "Restore a site from a copy without damaging the copy",
+    "Find why a running service cannot be reached",
+    "Set up a backup so that the next accident can be undone"
+  ],
+  "skills": [
+    "systemd",
+    "scheduling",
+    "linux-permissions"
+  ],
+  "prerequisites": [
+    "Editing a file with nano",
+    "Using sudo"
+  ],
+  "deliverables": [
+    "The team's page served again by status-page.service",
+    "nightly-backup.service and nightly-backup.timer",
+    "Two copies of the page in /var/backups/site"
+  ],
+  "constraints": [
+    "Restore from the copy and leave the copy where it is",
+    "Listen on 127.0.0.1 only",
+    "Nothing you set up may run as root",
+    "The backup job is a service and a timer both named nightly-backup, and the service runs once and exits (Type=oneshot)",
+    "A script you write for it starts with a #! line and names the files in full"
+  ],
+  "variables": {
+    "team": [
+      "design",
+      "finance"
+    ],
+    "port": [
+      "8081",
+      "8088",
+      "8090"
+    ]
+  },
+  "operations": [
+    {
+      "op": "install_status_site",
+      "args": {
+        "team": "support",
+        "port": "{port}",
+        "bind": "::1"
+      }
+    },
+    {
+      "op": "install_page_source",
+      "args": {
+        "team": "{team}"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "served",
+      "type": "page_published",
+      "label": "http://127.0.0.1:{port}/index.html shows the {team} team's page again",
+      "args": {
+        "team": "{team}",
+        "port": "{port}"
+      }
+    },
+    {
+      "id": "copies",
+      "type": "site_copy_runs",
+      "label": "Starting nightly-backup puts today's page in /var/backups/site/index.html (the check runs your service)",
+      "args": {
+        "unit": "nightly-backup"
+      }
+    },
+    {
+      "id": "previous",
+      "type": "site_copy_previous",
+      "label": "The copy from the run before is kept as /var/backups/site/index.previous.html (the check marks a copy, then runs your service)",
+      "args": {
+        "unit": "nightly-backup"
+      }
+    },
+    {
+      "id": "job-account",
+      "type": "unit_not_root",
+      "label": "The backup runs under an account that is not root",
+      "args": {
+        "unit": "nightly-backup"
+      }
+    },
+    {
+      "id": "daily",
+      "type": "timer_unit_daily",
+      "label": "The timer runs every day",
+      "args": {
+        "unit": "nightly-backup"
+      }
+    },
+    {
+      "id": "waiting",
+      "type": "timer_unit_active",
+      "label": "The timer is waiting for its next run",
+      "args": {
+        "unit": "nightly-backup"
+      }
+    },
+    {
+      "id": "at-boot",
+      "type": "timer_unit_enabled",
+      "label": "The timer starts when the server starts",
+      "args": {
+        "unit": "nightly-backup"
+      }
+    },
+    {
+      "id": "active",
+      "type": "unit_active",
+      "label": "The status-page service is running",
+      "args": {
+        "unit": "status-page"
+      },
+      "collateral": true
+    },
+    {
+      "id": "enabled",
+      "type": "unit_enabled",
+      "label": "The status-page service starts when the server starts",
+      "args": {
+        "unit": "status-page"
+      },
+      "collateral": true
+    },
+    {
+      "id": "account",
+      "type": "unit_not_root",
+      "label": "The web server still runs under an account that is not root",
+      "args": {
+        "unit": "status-page"
+      },
+      "collateral": true
+    },
+    {
+      "id": "kept",
+      "type": "page_source_kept",
+      "label": "The good copy is still in /srv/incoming",
+      "args": {
+        "team": "{team}"
+      },
+      "collateral": true
+    }
+  ],
+  "hints": [
+    "Two things are wrong: what the page says, and where the service listens. Compare sudo ss -ltnp with the address in the ticket.",
+    "Read the unit with systemctl cat status-page. After editing it: sudo systemctl daemon-reload, then sudo systemctl restart status-page",
+    "::1 is the IPv6 loopback address. 127.0.0.1 is the IPv4 one.",
+    "The account that runs the backup must be able to read /srv/www/index.html and write in /var/backups/site. It does not need to own the site.",
+    "A script of two cp lines is enough: first the current copy to index.previous.html, then the live page to index.html. On the very first run there is no copy yet, so do not stop the script (set -e) when the first line fails.",
+    "The service needs [Service] with Type=oneshot, User= and ExecStart=. The timer needs [Timer] with OnCalendar=daily and [Install] with WantedBy=timers.target. Then: sudo systemctl daemon-reload and sudo systemctl enable --now nightly-backup.timer"
+  ],
+  "rootCause": "The page had been overwritten and the service listened only on ::1. One way: copy /srv/incoming/index.html over /srv/www/index.html, change --bind to 127.0.0.1, daemon-reload and restart. Then add a oneshot service and daily timer that rotate the copy to index.previous.html before copying the live page.",
+  "takeaways": [
+    "A service can be running and still not answer at the address people use.",
+    "Restore by copying, so the backup survives a restore that goes wrong.",
+    "Take the backup after the site is right again, or you keep a copy of the damage."
+  ]
+}
