@@ -132,6 +132,14 @@ public sealed partial class InvestigationService(Store store, CaseStore cases, I
 
     public CaseView RequestHint(string attemptId, string questionId)
     {
+        // Held with submitting: a hint saved afterwards would write the finished attempt back as open.
+        _gate.Wait();
+        try { return TakeHint(attemptId, questionId); }
+        finally { _gate.Release(); }
+    }
+
+    private CaseView TakeHint(string attemptId, string questionId)
+    {
         var (attempt, file) = Active(attemptId);
         if (attempt.Hypothesis.Length == 0) throw new LabException("Write down your hypothesis before asking for a hint.", 409);
         var index = Array.FindIndex(file.Questions, q => q.Id == questionId);

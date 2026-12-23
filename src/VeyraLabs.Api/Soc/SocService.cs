@@ -193,12 +193,12 @@ public sealed class SocService(Store store, CaseStore cases, IInvestigationSourc
             var (attempt, shift) = Active(attemptId);
             static string Trim(string? text, int most) => (text ?? "").Trim() is var t && t.Length > most ? t[..most] : (text ?? "").Trim();
 
-            var decisions = (work.Decisions ?? []).Where(d => shift.Alerts.Any(a => a.Id == d.Key))
+            var decisions = (work.Decisions ?? []).Where(d => d.Value is not null && shift.Alerts.Any(a => a.Id == d.Key))
                 .ToDictionary(d => d.Key, d => new AlertDecision(
                     d.Value.Verdict is ShiftGrading.Escalate or ShiftGrading.Close ? d.Value.Verdict : "", Trim(d.Value.Note, 500)));
-            var sheets = (work.Work ?? []).Where(w => shift.Cases.Any(c => c.Id == w.Key))
+            var sheets = (work.Work ?? []).Where(w => w.Value is not null && shift.Cases.Any(c => c.Id == w.Key))
                 .ToDictionary(w => w.Key, w => new CaseWork(
-                    [.. (w.Value.Timeline ?? []).DistinctBy(p => p.Record).Take(MostPins).Select(p => new Pin(Trim(p.Record, 100), Trim(p.Note, 300)))],
+                    [.. (w.Value.Timeline ?? []).Where(p => p is not null).DistinctBy(p => p.Record).Take(MostPins).Select(p => new Pin(Trim(p.Record, 100), Trim(p.Note, 300)))],
                     Trim(w.Value.Address, 100), Trim(w.Value.Account, 100), Trim(w.Value.Host, 100)));
             cases.SaveShift(attempt.Id, shift with { Decisions = decisions, Work = sheets });
             return View(attemptId);

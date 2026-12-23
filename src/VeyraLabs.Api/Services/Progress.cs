@@ -126,7 +126,9 @@ public static partial class Scoring
                         else earned[drillId] = Math.Max(earned.GetValueOrDefault(drillId), answer.Hinted ? 0.5 : 1);
                     }
                 }
-                else if (Originals.TryGetValue((answer.Skill, answer.Answer), out var id) && content.ContainsKey(id))
+                // A question that counts in its own right earns under its own id, even if another has the same answer.
+                else if ((content.ContainsKey(answer.QuestionId) ? answer.QuestionId : Originals.GetValueOrDefault((answer.Skill, answer.Answer))) is { } id
+                    && content.ContainsKey(id))
                 {
                     // The latest answer counts: getting it wrong takes the point back. With a hint it is worth half.
                     if (!answer.Correct) earned.Remove(id);

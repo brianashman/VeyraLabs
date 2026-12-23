@@ -41,7 +41,7 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    [GeneratedRegex(@"^[0-9a-f]{32}(\.json|\.logs\.json\.gz|\.shift\.json|\.shift\.json\.tmp)$")]
+    [GeneratedRegex(@"^[0-9a-f]{32}(\.json|\.logs\.json\.gz|\.shift\.json)(\.tmp)?$")]
     private static partial Regex CaseFileName();
 
     private IEnumerable<string> Existing(params string[] relative) =>
@@ -154,6 +154,10 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
             var chosen = (request.Parts ?? []).ToHashSet();
             if (chosen.Count == 0 || chosen.Except(summary.Parts.Select(p => p.Id)).Any()) throw new LabException("Choose what to delete.");
             if (summary.Blocker.Length > 0) throw new LabException(summary.Blocker, 409);
+            // Forgetting a VM while its problem is kept would leave work that can never be finished.
+            if (chosen.Contains("labs") && store.Attempts().Any(a => a.LabId is not null && !chosen.Contains(Kind(a))
+                    && (a.Status is "active" or "paused" || a.NeedsRestore)))
+                throw new LabException("A VM still has a problem open or saved on it. Restore it and finish or give up first, or delete that history too.", 409);
 
             var failed = new List<string>();
             var files = new List<string>();

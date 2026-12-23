@@ -108,7 +108,9 @@ public sealed class CaseStore(string directory)
 {
     private readonly ConcurrentDictionary<string, CaseFile> _files = new();
     // Logs are large, so only the last one looked at stays in memory.
-    private (string Id, LogEvent[] Events)? _events;
+    // A record class, so requests reading it at the same time see a whole one.
+    private Cached? _events;
+    private sealed record Cached(string Id, LogEvent[] Events);
 
     private string FilePath(string id) => Path.Combine(directory, id + ".json");
     private string LogPath(string id) => Path.Combine(directory, id + ".logs.json.gz");
@@ -116,10 +118,13 @@ public sealed class CaseStore(string directory)
     public void Save(string id, GeneratedCase generated)
     {
         Directory.CreateDirectory(directory);
-        System.IO.File.WriteAllBytes(FilePath(id), JsonSerializer.SerializeToUtf8Bytes(generated.File, AppJson.Default.CaseFile));
-        using var file = System.IO.File.Create(LogPath(id));
-        using var zip = new GZipStream(file, CompressionLevel.Fastest);
-        JsonSerializer.Serialize(zip, generated.Events, AppJson.Default.LogEventArray);
+        // Written aside first, so a stop part way cannot leave half a case. The case file goes last: Find looks for it.
+        using (var file = System.IO.File.Create(LogPath(id) + ".tmp"))
+        using (var zip = new GZipStream(file, CompressionLevel.Fastest))
+            JsonSerializer.Serialize(zip, generated.Events, AppJson.Default.LogEventArray);
+        System.IO.File.Move(LogPath(id) + ".tmp", LogPath(id), true);
+        System.IO.File.WriteAllBytes(FilePath(id) + ".tmp", JsonSerializer.SerializeToUtf8Bytes(generated.File, AppJson.Default.CaseFile));
+        System.IO.File.Move(FilePath(id) + ".tmp", FilePath(id), true);
         _files[id] = generated.File;
     }
 
@@ -151,7 +156,7 @@ public sealed class CaseStore(string directory)
         using var file = System.IO.File.OpenRead(LogPath(id));
         using var zip = new GZipStream(file, CompressionMode.Decompress);
         var events = JsonSerializer.Deserialize(zip, AppJson.Default.LogEventArray)!;
-        _events = (id, events);
+        _events = new(id, events);
         return events;
     }
 
