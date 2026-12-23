@@ -13,7 +13,7 @@ public static class SubnetDrills
         new("subnet-split", "Subnetting", "Split a block into equal subnets", Split),
     ];
 
-    private static uint Mask(int prefix) => uint.MaxValue << (32 - prefix); // prefix 1..30 here
+    public static uint Mask(int prefix) => prefix == 0 ? 0u : uint.MaxValue << (32 - prefix);
 
     private static uint Size(int prefix) => 1u << (32 - prefix);
 

@@ -46,6 +46,7 @@ public static class NameDrills
             $";; Query time: {r.Next(1, 60)} msec",
             $";; SERVER: {server}#53({server}) (UDP)",
             $";; WHEN: Wed Dec 23 {r.Next(8, 18):00}:{r.Next(60):00}:{r.Next(60):00} UTC 2026",
+            $";; MSG SIZE  rcvd: {r.Next(45, 160)}",
         ]);
         return string.Join('\n', lines);
     }
