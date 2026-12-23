@@ -1,0 +1,249 @@
+; More questions on the shell, packages, storage and scheduling. Same format as bank.txt.
+
+# shell
+= more-stderr-pipe 1
+? A command's error message still appears on screen although you piped it into grep. Why?
++ The pipe carries standard output only
+- grep cannot read errors
+- Errors are printed by the kernel
+- The pipe was closed early
+h Think about how many outputs a command has.
+e Add 2>&1 before the pipe to include errors.
+= more-glob-none 2
+? In bash with default settings, nothing matches *.bak. What does ls *.bak receive?
++ The text *.bak unchanged
+- An empty argument list
+- Every file in the directory
+- A list of hidden files
+h The shell only replaces a pattern when it has something to put there.
+e An unmatched pattern is passed on as it is, so ls reports that no such file exists.
+= more-unquoted-var 2
+? A variable holds "my file.txt". What does rm $name try to delete?
++ Two files, my and file.txt
+- One file named my file.txt
+- Nothing at all
+- Every txt file
+h Consider what the shell does to an unquoted value that has a space.
+e Unquoted values are split into words. Write "$name".
+= more-path-order 2
+? Two programs named backup are in different PATH directories. Which one runs when you type backup?
++ The one in the directory listed first
+- The newest one
+- The larger one
+- Both, one after another
+h The search has an order.
+e The shell takes the first match, unless an alias or function has that name.
+= more-current-dir 1
+? A script sits in the current directory, yet typing its name says command not found. Why?
++ The current directory is not searched by default
+- Scripts cannot be typed by name
+- The file system is read only
+- The script is too short
+h Think about which places the shell looks in.
+e Run it as ./name.
+= more-cd-script 3
+? A script runs cd /tmp. After it finishes, where is your shell?
++ Where it was before
+- In /tmp
+- In your home directory
+- In the root directory
+h Ask which process changed directory.
+e The script runs in its own process, which cannot change its parent's directory.
+= more-export 2
+? You set API_URL=x in your shell, and a script you start cannot see it. What was missing?
++ export, so that child processes inherit it
+- sudo before the assignment
+- A reboot
+- Quotes around the name
+h A new process gets only part of what your shell knows.
+e Only exported variables are passed on.
+= more-xargs-spaces 3
+? Why use find -print0 with xargs -0?
++ Names with spaces or newlines stay whole
+- It runs faster as root
+- It skips directories
+- It sorts the results
+h Think about what separates one name from the next.
+e A null byte cannot be part of a file name, so it is a safe separator.
+
+# packages
+= more-list-stale 1
+? apt install fails to find a package that you know exists. What is a sensible first step?
++ Refresh the package lists with apt update
+- Delete /var/lib/dpkg
+- Reinstall the system
+- Run apt autoremove
+h apt only knows what it last downloaded.
+e Lists that are old or empty do not name newer packages.
+= more-autoremove 2
+? What does apt autoremove offer to remove?
++ Dependencies that nothing needs any more
+- Every package not used this week
+- All configuration files
+- Packages you installed by name
+h It looks at why each package was installed.
+e It removes packages brought in only for others that are now gone.
+= more-hold 2
+? A new version of one package breaks your service. How do you keep the current one during upgrades?
++ apt-mark hold on the package
+- apt purge on the package
+- Delete the package lists
+- chmod 000 on its files
+h There is a marking tool for packages.
+e A held package is not upgraded until unheld. Plan to lift the hold, since it also blocks security fixes.
+= more-restart-after 2
+? A library with a security flaw has been upgraded. Why may a running service still be exposed?
++ It keeps the old library in memory until restarted
+- apt upgrades only documentation
+- The fix applies next month
+- Services never use libraries
+h Consider what a process loaded when it started.
+e Restart the services that use it, or reboot.
+= more-config-keep 3
+? During an upgrade apt asks about a configuration file you edited. What is the careful choice if unsure?
++ Keep yours and compare the new one afterwards
+- Always take the new one
+- Delete both files
+- Cancel by powering off
+h Your edits are why the service behaves as it does.
+e The new defaults are saved beside it, so you can merge at leisure.
+= more-script-trust 2
+? Why is piping a downloaded script straight into sudo bash risky?
++ It runs unread code with full power
+- bash cannot run downloads
+- It breaks the package lists
+- It only works once
+h Think about what you have seen of it before it runs.
+e Download it, read it, and prefer signed packages.
+
+# storage
+= more-du-permission 2
+? You run du as a normal user and the total seems too small. What is one likely reason?
++ It could not read some directories
+- du rounds everything down to zero
+- du ignores large files
+- The disk is compressed
+h Look for messages among the output.
+e Unreadable directories are skipped with an error. Use sudo to count them.
+= more-sparse 2
+? A file shows as 10 GB in ls -l but du reports 1 MB. What explains it?
++ It is sparse: empty regions take no blocks
+- ls is broken
+- The file is on two disks
+- du cannot count over 1 MB
+h One number is the length, the other the space used.
+e ls shows the file's length; du shows blocks actually allocated.
+= more-hardlink 2
+? A file has two hard links and you delete one name. What happens to the data?
++ It stays, reachable by the other name
+- It is erased at once
+- The other name becomes empty
+- It moves to the trash
+h Names and data are separate things.
+e The space is freed when the last link goes and no process holds it open.
+= more-reserved 3
+? On ext4, why can ordinary users be refused space while df shows a little still unused?
++ Some blocks are reserved for root
+- df always lies
+- Users have no inodes
+- The journal was deleted
+h The filesystem keeps something back for emergencies.
+e Reserved blocks let system services keep working on a full disk.
+= more-mount-hide 2
+? Files written to /mnt/backup yesterday are missing, and findmnt shows nothing mounted there now. Where should you look first?
++ Whether the backup disk failed to mount
+- The shell history file
+- The DNS settings
+- The user's umask
+h Think about what that directory is when no disk is attached.
+e Without the mount, the path is an ordinary directory on another filesystem.
+= more-raid-backup 2
+? Why is a mirrored disk not a backup?
++ A deletion is copied to both disks at once
+- Mirrors cannot hold files
+- Both disks are read only
+- It halves the speed
+h Ask what a mirror does when you make a mistake.
+e Mirroring covers a failed disk, not a mistake or an attack.
+= more-df-du 1
+? Which question does df answer that du does not?
++ How much room each filesystem has left
+- Which files a user owns
+- How fast the disk is
+- Who deleted a file
+h One looks at filesystems, the other adds up files.
+e df asks the filesystem; du walks directories.
+= more-truncate 3
+? A running service's huge log must be emptied safely. Why truncate it instead of deleting it?
++ The service keeps writing to the same file and the space is freed
+- Deleting needs a reboot first
+- Truncating keeps a copy
+- Deleting is not allowed for logs
+h The process holds the file open.
+e A deleted but open file still uses space. Fix rotation afterwards.
+
+# scheduling
+= more-cron-overlap 2
+? A job runs every minute but sometimes takes three. What can happen with plain cron?
++ Several copies run at the same time
+- Cron waits for the first to end
+- The later runs are saved for tomorrow
+- The crontab is deleted
+h Cron watches the clock, not the job.
+e Use a lock, such as flock, when runs must not overlap.
+= more-cron-silent 2
+? A cron job fails every night and nobody notices. What helps most?
++ Log its output and check that the result is fresh
+- Run it every minute
+- Give it mode 777
+- Remove its comments
+h A schedule firing is not the same as a job working.
+e Watch the result, such as the age of the newest backup.
+= more-cron-user 2
+? A line works in root's crontab but not in an ordinary user's. What differs?
++ What that user may read, write and run
+- The meaning of the time fields
+- The clock
+- The shell's colours
+h The command is the same; who runs it is not.
+e Each user's jobs run with that user's permissions.
+= more-system-crontab 3
+? What does a line in /etc/crontab have that a line from crontab -e lacks?
++ A field naming the user to run as
+- A seconds field
+- A year field
+- A priority number
+h One file serves the whole system.
+e System crontabs name the user before the command.
+= more-timezone 2
+? A job set for 02:30 local time runs on a server in UTC at an unexpected hour. Why?
++ The schedule follows the server's clock, not yours
+- Cron adds a random delay
+- The minute field is ignored
+- UTC has no 02:30
+h Whose clock is the scheduler reading?
+e Check the machine's time zone before choosing times.
+= more-transient 3
+? A timer's service is still running when the timer fires again. What does systemd do?
++ Leaves it running and starts no second copy
+- Starts a second copy beside it
+- Kills it and starts over
+- Disables the timer
+h A unit is either active or not.
+e Starting an already active unit does nothing.
+= more-timer-enable 2
+? A timer was started but not enabled. What happens after a reboot?
++ It is not active until started again
+- It runs twice
+- It becomes a cron job
+- The service is deleted
+h Starting affects now; the other word affects boot.
+e Enable makes it start at boot.
+= more-one-off 2
+? What fits a command that must run once, later today?
++ The at command or systemd-run with a delay
+- A daily crontab line
+- Editing fstab
+- A service that restarts always
+h You do not want it to repeat.
+e at and systemd-run --on-active schedule a single run.

@@ -1,0 +1,108 @@
+{
+  "id": "process-birth",
+  "order": 40,
+  "title": "How a process starts and ends",
+  "skill": "processes",
+  "difficulty": 2,
+  "minutes": 10,
+  "summary": "Every program is started by another process, and leaves a number behind when it ends.",
+  "after": [
+    "busy-processes"
+  ],
+  "parts": [
+    {
+      "title": "Fork, then exec",
+      "text": [
+        "A process makes a new one by **forking**: the child begins as a copy of its parent, with its own process ID. Memory is not copied up front. Both share the same pages until one of them writes (copy-on-write).",
+        "The child then usually calls **exec**, which replaces the program inside the process. The process ID stays the same. This is how your shell runs a command."
+      ],
+      "walk": [
+        {
+          "command": "sh -c 'echo parent=$$; sh -c \"echo child=\\$\\$ of \\$PPID\"; true'",
+          "output": "parent=930\nchild=931 of 930",
+          "note": "The child has a new ID and knows its parent's."
+        },
+        {
+          "command": "bash -c 'exec echo replaced; echo never'",
+          "output": "replaced",
+          "note": "exec replaced the shell, so nothing was left to run the second command."
+        }
+      ]
+    },
+    {
+      "title": "The exit status",
+      "text": [
+        "A process ends with a status from 0 to 255. **0** means success and anything else means failure. The shell keeps the last one in `$?`.",
+        "The shell uses `127` for a command it cannot find, `126` for one it found but cannot run, and `128 + N` when signal number N ended it."
+      ],
+      "walk": [
+        {
+          "command": "nosuchcmd; echo $?",
+          "output": "bash: nosuchcmd: command not found\n127",
+          "note": "Not found."
+        },
+        {
+          "command": "./notes.txt; echo $?",
+          "output": "bash: ./notes.txt: Permission denied\n126",
+          "note": "Found, but there is no execute permission."
+        }
+      ]
+    },
+    {
+      "title": "Zombies",
+      "text": [
+        "When a child exits, the kernel keeps its status until the parent collects it with a **wait** call. Until then it is a **zombie**, shown with state `Z`. It runs nothing and holds no memory of its own, only an entry in the process table.",
+        "If the parent exits first, the child is adopted by process 1 (or a nearer process that has asked to do this job), which waits for it."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "after-exec",
+      "prompt": "A shell forks, and the child calls exec to run `ls`. What is true of the child afterwards?",
+      "answer": "Same process ID, different program",
+      "wrong": [
+        "New process ID, same program",
+        "It shares the shell's variables and can change them",
+        "It is a thread inside the shell"
+      ],
+      "why": "exec replaces the program and keeps the process."
+    },
+    {
+      "id": "126",
+      "prompt": "A script ends with status 126 as soon as you run it. What is the likely reason?",
+      "answer": "It was found but could not be executed",
+      "wrong": [
+        "It was not found",
+        "It was killed by signal 126",
+        "It ran and succeeded"
+      ],
+      "why": "126 is the shell's status for a command it cannot run."
+    },
+    {
+      "id": "subshell",
+      "prompt": "`x=1; (x=2); echo $x` prints what, and why?",
+      "answer": "1, because the parentheses run in a child with its own copy",
+      "wrong": [
+        "2, because they share memory",
+        "2, because the last assignment wins",
+        "Nothing, because x is unset after the parentheses"
+      ],
+      "why": "A child's changes to its variables never reach the parent."
+    },
+    {
+      "id": "zombie-fix",
+      "prompt": "Many zombies all have the same parent. What actually needs attention?",
+      "answer": "The parent, which is not collecting its children",
+      "wrong": [
+        "The zombies, with kill -9",
+        "The disk, which they are filling",
+        "The memory, which they are holding"
+      ],
+      "why": "A zombie has already ended. Only a wait by its parent, or its new parent, removes it."
+    }
+  ],
+  "practice": [
+    "process-runaway"
+  ]
+}

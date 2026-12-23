@@ -1,0 +1,249 @@
+; Security fundamentals. Same format as bank.txt.
+
+# linux-permissions
+= sec-blast-radius 2
+? A web service is taken over by an attacker. What mostly decides how much damage follows?
++ What the service's account is allowed to reach
+- How long the service has been running
+- The number of its process
+- The language it is written in
+h The attacker now acts as something.
+e Code run through the service has the service account's access, so limiting that account limits the damage.
+= sec-write-own-code 3
+? Why should a service account not be able to write to its own program files?
++ A taken-over service could change what runs next time
+- The program would start more slowly
+- Updates would become impossible
+- The logs would stop
+h Think about surviving a restart.
+e If the service can rewrite its program, an attacker can make the change permanent. The files can belong to root and be only readable to the service.
+= sec-temporary-access 1
+? Someone needs extra access for one task. What is the safest way to give it?
++ Grant just that access and remove it when the task ends
+- Share the administrator password
+- Make them an administrator permanently
+- Open the files to everyone for the day
+h Consider what is left behind afterwards.
+e Narrow access with an end date does not pile up.
+= sec-depth 2
+? Which pair is the better example of defense in depth?
++ A firewall rule and a sign-in on the service behind it
+- Two copies of the same password
+- A long file name and a hidden directory
+- The same firewall rule written twice
+h The two should not fail for the same reason.
+e Independent controls cover for each other. Copies of one control fail together.
+= sec-obscurity 2
+? A service is moved to an unusual port and nothing else changes. What has that achieved?
++ Less noise from simple scans, but no real access control
+- Only authorised users can now connect
+- The traffic is now encrypted
+- The service can no longer be found
+h Ask what a full port scan would see.
+e Anyone who finds the port gets the same service. Access control still has to come from sign-in and filtering.
+= sec-world-secret 2
+? A token file was readable by every user for a week. You have fixed its mode. What else is needed?
++ Replace the token, since it may have been copied
+- Nothing, the mode is correct now
+- Rename the file
+- Restart the whole network
+h A mode change does not take back a copy.
+e Fixing permissions stops new reads. A secret that was exposed should be rotated.
+
+# authentication
+= sec-encrypt-vs-hash 2
+? Why is a password hash preferred over an encrypted password?
++ There is no key that turns a hash back into the password
+- A hash is shorter to type
+- Encryption cannot handle text
+- A hash never needs protecting
+h Think about what a thief finds next to the database.
+e Encrypted passwords fall all at once if the key is taken. Hashes have to be guessed.
+= sec-salt-secret 2
+? An attacker reads both the salts and the hashes. What do the salts still do?
++ Force each password to be guessed separately
+- Make the hashes impossible to guess
+- Encrypt the hashes
+- Nothing at all
+h A salt was never meant to be hidden.
+e Salts stop shared work and precomputed tables. A weak password can still be guessed.
+= sec-fast-hash 2
+? Why is a single SHA-256 a poor way to store passwords?
++ It is so fast that guesses are very cheap
+- Its output can be decrypted
+- It gives a different result each time
+- It only accepts short input
+h Count how many guesses per second an attacker gets.
+e Password schemes such as Argon2id are deliberately expensive.
+= sec-argon 2
+? Which of these is designed for storing passwords?
++ Argon2id
+- Base64
+- CRC32
+- AES
+h One is an encoding, one a checksum, one a cipher.
+e Argon2id is a password hashing scheme with adjustable time and memory cost. Base64 is only an encoding.
+= sec-base64 1
+? A settings file holds a password written in Base64. How protected is it?
++ Not at all, anyone can decode it
+- As well as if it were hashed
+- Only root can decode it
+- Only with the matching salt
+h Does decoding need a key?
+e Base64 is a way to write bytes as text. It uses no key.
+= sec-pepper 3
+? What is a pepper in password storage?
++ A secret kept apart from the database and used in hashing
+- A salt printed next to each hash
+- The user's second password
+- A rule about symbols
+h It helps when only the database is stolen.
+e Without the pepper, the stolen hashes cannot be tested.
+= sec-length 2
+? Which change does current NIST guidance favour?
++ Longer passwords checked against breached lists
+- A symbol in every password
+- A new password every month
+- A maximum of 12 characters
+h Composition rules lead to predictable patterns.
+e SP 800-63B asks for length and a blocklist, and rules out composition rules.
+= sec-reuse 1
+? A password leaks from one website. Why are the person's other accounts at risk?
++ Attackers try the same password elsewhere
+- Websites share one password database
+- The leak changes their other passwords
+- Hashes are the same on every site
+h People remember only so much.
+e Trying leaked pairs on other services is called credential stuffing. Unique passwords and a second factor stop it.
+= sec-rate-limit 2
+? What do limits on failed sign-ins protect against that slow hashing does not?
++ Guessing through the sign-in page itself
+- Guessing against a stolen database
+- A password written on paper
+- A stolen session cookie
+h One attack goes through the front door.
+e Limits slow online guessing. Offline guessing against stolen hashes never touches them.
+= sec-phishing 3
+? Why can a six-digit code from an app still be phished?
++ The user can be tricked into typing it on a fake page
+- The code never changes
+- Six digits can be decrypted
+- It is sent together with the salt
+h Who receives what is typed?
+e A fake page can pass the code on at once. Passkeys and security keys are tied to the real site's name.
+= sec-ssh-proof 2
+? What does your machine send to prove it holds an SSH private key?
++ A signature made with it
+- The private key itself
+- The passphrase
+- A copy of authorized_keys
+h The secret stays at home.
+e The server checks the signature with the public key.
+= sec-ssh-passphrase 2
+? Where is an SSH key's passphrase checked?
++ On your own machine, to unlock the key file
+- On the server, against its password list
+- By the certificate authority
+- In known_hosts
+h The server never learns it.
+e The passphrase decrypts the local file. The server only sees the key being used.
+= sec-ssh-writable 3
+? A public key is in authorized_keys but sshd ignores it, and the home directory is writable by everyone. Why?
++ StrictModes refuses files that others could tamper with
+- Public keys expire daily
+- The home directory must be writable by everyone
+- Key sign-in needs a password too
+h Someone other than the owner could change what is there.
+e sshd checks ownership and modes before trusting the file.
+= sec-password-off 2
+? What does turning SSH password sign-in off mainly prevent?
++ Guessing passwords over the network
+- Theft of a private key file
+- A server being switched off
+- Changes to file permissions
+h It removes one way in.
+e With keys only there is no password to guess. Keyboard-interactive sign-in has its own setting and should be checked too.
+
+# networking
+= sec-tls-gives 2
+? What does a properly verified HTTPS connection give you?
++ An encrypted link to the holder of that name's key
+- A guarantee the site is honest
+- A guarantee the server cannot be hacked
+- Anonymity from your network
+h It protects the path, and identifies one end.
+e A scam site can have a valid certificate for its own name.
+= sec-tls-expired 1
+? A certificate's end date passed yesterday. What happens in a client that verifies it?
++ The connection is refused
+- It works for another year
+- It continues without encryption
+- The certificate renews itself
+h Validity has two ends.
+e Expired certificates fail verification. Automating renewal avoids it.
+= sec-tls-clock 3
+? A new certificate is reported as not yet valid on one machine only. What should you check first?
++ That machine's clock
+- The server's disk space
+- The DNS cache on the server
+- The CA's password
+h Only one machine disagrees about when it is.
+e Validity is judged against the client's own time.
+= sec-tls-san 2
+? Where does a client look for the names a certificate is valid for?
++ The subject alternative name
+- The file name
+- The issuer
+- The serial number
+h It is an extension listing DNS names.
+e Modern clients match the requested name against the subject alternative name entries.
+= sec-tls-self 3
+? Why does a self-signed certificate fail verification on other machines?
++ No authority they already trust has signed it
+- It cannot encrypt
+- It has no public key
+- It is always expired
+h Trust has to start somewhere.
+e It vouches only for itself. Install it, or the CA that signed it, as trusted where that is intended.
+= sec-tls-k 2
+? A script uses curl -k to get past a certificate error. What risk remains?
++ Another machine could pose as the server unnoticed
+- The data is sent as plain text
+- curl stops sending requests
+- The server deletes its certificate
+h What was the failed check for?
+e Skipping verification removes authentication, so an interceptor's certificate is accepted.
+= sec-sym 1
+? What is true of symmetric encryption?
++ The same key encrypts and decrypts
+- It uses a public and a private key
+- It cannot be reversed
+- It needs a certificate authority
+h The name suggests two sides alike.
+e Both sides must share the key, which is why TLS first agrees on one.
+
+# incident-response
+= sec-shared-account 2
+? Why are shared administrator accounts a problem during an investigation?
++ The logs cannot say which person acted
+- They make logs larger
+- They cannot be given a password
+- They stop events being recorded
+h Think about what a log entry names.
+e Individual accounts with elevation when needed keep actions attributable.
+= sec-patching 1
+? A fix for a serious flaw in an exposed service is available. What reduces the risk most?
++ Test it and apply it soon
+- Wait a year for it to mature
+- Rename the service
+- Turn off logging
+h Published flaws get attention quickly.
+e Once a flaw is public, attackers look for unpatched systems.
+= sec-off-host-logs 2
+? Why send logs to a second machine as well?
++ Someone who controls the first cannot quietly erase them
+- It makes the first machine faster
+- It encrypts the first machine's disk
+- It removes the need for accurate clocks
+h Consider what an intruder deletes.
+e A copy elsewhere survives tampering on the source.

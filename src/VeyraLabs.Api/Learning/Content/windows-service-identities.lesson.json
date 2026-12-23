@@ -1,0 +1,74 @@
+{
+  "id": "windows-service-identities",
+  "os": "windows",
+  "order": 112,
+  "title": "Who a service runs as",
+  "skill": "windows-services",
+  "difficulty": 2,
+  "minutes": 10,
+  "summary": "The account behind a service decides what it can reach, on the machine and across the network.",
+  "after": [
+    "windows-services"
+  ],
+  "parts": [
+    {
+      "title": "Built-in accounts",
+      "text": [
+        "**LocalSystem** has very wide rights on the machine and uses the computer's account on the network. **NetworkService** has few local rights and also uses the computer's account on the network. **LocalService** has few local rights and reaches the network anonymously.",
+        "A service that is taken over gives the attacker whatever its account can do. Pick the smallest one that works."
+      ],
+      "walk": [
+        {
+          "command": "Get-CimInstance Win32_Service -Filter \"Name='VeyraInventory'\" | Select-Object Name, StartName, State",
+          "output": "Name           StartName                  State\n----           ---------                  -----\nVeyraInventory NT SERVICE\\VeyraInventory  Running",
+          "note": "StartName is the account the service runs as."
+        }
+      ]
+    },
+    {
+      "title": "Accounts made for one service",
+      "text": [
+        "A **virtual account**, `NT SERVICE\\name`, belongs to one service and needs no password. File permissions can name it, so only that service gets the access. On the network it appears as the computer.",
+        "In a domain, a **group managed service account** is one domain account that several servers can use. Its password is created and rotated by the domain, so nobody has to know it."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "system",
+      "prompt": "A web service needs to read one folder. Why not run it as LocalSystem?",
+      "answer": "A flaw in it would hand over nearly the whole machine",
+      "wrong": [
+        "LocalSystem cannot read folders",
+        "LocalSystem services cannot start at boot",
+        "It needs a password that expires"
+      ],
+      "why": "The account's rights become the attacker's rights."
+    },
+    {
+      "id": "virtual",
+      "prompt": "A service running as `NT SERVICE\\app` reads a file share on another server in the domain. Which identity does that server see?",
+      "answer": "The computer account",
+      "wrong": [
+        "An anonymous user",
+        "The person signed in",
+        "A local account called app"
+      ],
+      "why": "Virtual accounts use the computer's credentials on the network."
+    },
+    {
+      "id": "gmsa",
+      "prompt": "The same service runs on three servers and needs one domain identity. What fits?",
+      "answer": "A group managed service account",
+      "wrong": [
+        "A shared administrator password",
+        "LocalService",
+        "Three virtual accounts"
+      ],
+      "why": "One account, usable by the authorised servers, with the password managed by the domain."
+    }
+  ],
+  "practice": [
+    "win-service-access"
+  ]
+}

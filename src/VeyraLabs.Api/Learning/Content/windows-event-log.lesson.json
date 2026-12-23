@@ -1,0 +1,83 @@
+{
+  "id": "windows-event-log",
+  "os": "windows",
+  "order": 110,
+  "title": "Reading the event logs",
+  "skill": "log-analysis",
+  "difficulty": 2,
+  "minutes": 10,
+  "summary": "Which log holds what, and what a few event numbers tell you.",
+  "after": [
+    "windows-signins"
+  ],
+  "parts": [
+    {
+      "title": "Several logs, not one",
+      "text": [
+        "Windows keeps separate logs. **Security** records sign-ins and account changes, **System** records the system and its services, **Application** records programs. Some components keep logs of their own.",
+        "An event has a number, a source and a time. The number only means something together with the log and source it came from."
+      ],
+      "walk": [
+        {
+          "command": "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} -MaxEvents 3",
+          "output": "TimeCreated           Id Message\n-----------           -- -------\n3/4/2026 2:14:09 AM 4625 An account failed to log on...\n3/4/2026 2:14:07 AM 4625 An account failed to log on...\n3/4/2026 2:14:05 AM 4625 An account failed to log on...",
+          "note": "Filtering by log and number is far faster than reading everything."
+        }
+      ]
+    },
+    {
+      "title": "Numbers worth knowing",
+      "text": [
+        "**4624** is a successful sign-in and **4625** a failed one. **4720** means a user account was created, **4732** that a member was added to a local group, **4740** that an account was locked out.",
+        "**1102** in the Security log means that log was cleared. **7045** in the System log means a new service was installed."
+      ]
+    },
+    {
+      "title": "What is not there",
+      "text": [
+        "An event is only written if auditing for it is on. **4688**, a new process, needs process creation auditing, and the command line is only included if a separate policy turns that on.",
+        "So a missing event can mean it did not happen, was not audited, or was removed. Say which of these you have ruled out."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "cleared",
+      "prompt": "The Security log starts with event 1102. What does that tell you?",
+      "answer": "The log was cleared, so earlier records are gone from it",
+      "wrong": [
+        "The machine was restarted",
+        "Auditing was switched on for the first time",
+        "A user signed out"
+      ],
+      "why": "1102 records that the audit log was cleared, along with who did it."
+    },
+    {
+      "id": "command",
+      "prompt": "Event 4688 shows a program started, but no command line. Why is that possible?",
+      "answer": "Command line capture is a separate setting that may be off",
+      "wrong": [
+        "The program had no file",
+        "Only failed starts record it",
+        "The System log holds command lines"
+      ],
+      "why": "Process creation auditing and command line capture are turned on separately."
+    },
+    {
+      "id": "service",
+      "prompt": "You want to know when a new service appeared. Where do you look first?",
+      "answer": "Event 7045 in the System log",
+      "wrong": [
+        "Event 4625 in the Security log",
+        "Event 4740 in the Security log",
+        "The Application log only"
+      ],
+      "why": "The Service Control Manager records a newly installed service there."
+    }
+  ],
+  "practice": [],
+  "investigations": [
+    "stolen-password",
+    "service-left-behind"
+  ]
+}

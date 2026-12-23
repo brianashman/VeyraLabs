@@ -1,0 +1,90 @@
+{
+  "id": "mounts",
+  "order": 53,
+  "title": "Filesystems and where they are mounted",
+  "skill": "log-analysis",
+  "difficulty": 2,
+  "minutes": 11,
+  "summary": "One tree of directories can span several filesystems. Each has its own space, options and ways to fail.",
+  "after": [
+    "disk-space"
+  ],
+  "parts": [
+    {
+      "title": "One tree, several filesystems",
+      "text": [
+        "A filesystem is attached at a directory, its **mount point**. Files under it live on that filesystem, so one can be full while another is empty.",
+        "Mounting over a directory that has files hides them until it is unmounted."
+      ],
+      "walk": [
+        {
+          "command": "findmnt /",
+          "output": "TARGET SOURCE   FSTYPE OPTIONS\n/      /dev/vda ext4   rw,relatime",
+          "note": "The device, filesystem type and options behind a directory. `rw` means writable, `ro` read only."
+        }
+      ]
+    },
+    {
+      "title": "Mounting at boot",
+      "text": [
+        "`/etc/fstab` lists what to mount at boot: device, mount point, type, options and two numbers for dump and fsck order. Name devices by `UUID=`, because names like `/dev/sdb` can change.",
+        "A wrong line can stop the machine booting into normal mode. Run `sudo findmnt --verify` after editing. `nofail` lets boot continue when a device is absent."
+      ]
+    },
+    {
+      "title": "Read only all of a sudden",
+      "text": [
+        "ext4 can be set to remount itself read only (`errors=remount-ro`, common on Ubuntu for `/`) when it finds errors, so that damage does not spread. Look in `journalctl -k` for the reason before remounting."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "separate",
+      "prompt": "`/var` is full but `/` has plenty free. How is that possible?",
+      "answer": "`/var` is a separate filesystem",
+      "wrong": [
+        "Directories have fixed sizes",
+        "Root cannot use `/var`",
+        "df counts `/var` twice"
+      ],
+      "why": "Each filesystem has its own space."
+    },
+    {
+      "id": "hidden",
+      "prompt": "You mount a new disk on `/srv/data` and the old files there vanish. What happened?",
+      "answer": "They are hidden beneath the mount",
+      "wrong": [
+        "They were deleted",
+        "They moved to the new disk",
+        "The new disk was formatted"
+      ],
+      "why": "Unmounting shows them again."
+    },
+    {
+      "id": "uuid",
+      "prompt": "Why use `UUID=` in fstab?",
+      "answer": "Device names can differ between boots",
+      "wrong": [
+        "It mounts faster",
+        "It encrypts the disk",
+        "It skips permissions"
+      ],
+      "why": "The UUID belongs to the filesystem."
+    },
+    {
+      "id": "verify",
+      "prompt": "You edited fstab. What do you do before rebooting?",
+      "answer": "Run `findmnt --verify`",
+      "wrong": [
+        "Delete the old kernel",
+        "Remount `/` read only",
+        "Run `apt update`"
+      ],
+      "why": "It catches mistakes while you can still fix them."
+    }
+  ],
+  "practice": [
+    "backup-disk-full"
+  ]
+}

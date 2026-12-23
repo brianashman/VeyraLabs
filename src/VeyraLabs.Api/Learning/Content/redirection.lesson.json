@@ -1,0 +1,102 @@
+{
+  "id": "redirection",
+  "order": 50,
+  "title": "Where output goes",
+  "skill": "shell",
+  "difficulty": 1,
+  "minutes": 10,
+  "summary": "A command has one input and two outputs. The shell can point each of them somewhere else.",
+  "after": [
+    "file-permissions"
+  ],
+  "parts": [
+    {
+      "title": "Two outputs",
+      "text": [
+        "A command writes results to **standard output** and complaints to **standard error**. Both show on your screen, which makes them look like one.",
+        "`>` sends standard output to a file and replaces what was there. `>>` adds to the end. `2>` does the same for errors."
+      ],
+      "walk": [
+        {
+          "command": "ls names.txt missing.txt > out.txt",
+          "output": "ls: cannot access 'missing.txt': No such file or directory",
+          "note": "The error still reaches the screen. Only standard output went to the file."
+        },
+        {
+          "command": "ls names.txt missing.txt > all.txt 2>&1\ncat all.txt",
+          "output": "ls: cannot access 'missing.txt': No such file or directory\nnames.txt",
+          "note": "`2>&1` sends errors to wherever standard output points at that moment, so it comes after the file."
+        }
+      ]
+    },
+    {
+      "title": "Pipes",
+      "text": [
+        "`a | b` gives the standard output of `a` to `b` as its input. Errors from `a` are not part of it.",
+        "Small tools become useful in a chain: `uniq` only compares neighbouring lines, so sort first."
+      ],
+      "walk": [
+        {
+          "command": "sort names.txt | uniq -c",
+          "output": "      2 alpha\n      1 beta",
+          "note": "Count how often each line appears."
+        }
+      ]
+    },
+    {
+      "title": "Redirection and sudo",
+      "text": [
+        "Your shell opens the file **before** the command starts, as you. So `sudo echo x > /etc/file` runs `echo` as root but writes as you, and is refused. `echo x | sudo tee /etc/file` lets `tee` open it as root."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "errors",
+      "prompt": "You run `find /etc -name \"*.conf\" > list.txt` and still see `Permission denied` lines. Why?",
+      "answer": "Errors go to standard error, which was not redirected",
+      "wrong": [
+        "The file list.txt is full",
+        "`>` only takes the first line",
+        "find ignores redirection"
+      ],
+      "why": "`>` moves standard output only."
+    },
+    {
+      "id": "order",
+      "prompt": "Which saves both output and errors in `run.log`?",
+      "answer": "`./job.sh > run.log 2>&1`",
+      "wrong": [
+        "`./job.sh 2>&1 > run.log`",
+        "`./job.sh > run.log`",
+        "`./job.sh | run.log`"
+      ],
+      "why": "Redirections apply left to right, so point output at the file first."
+    },
+    {
+      "id": "append",
+      "prompt": "A script should add one line to a log each run, keeping the old lines. Which operator?",
+      "answer": "`>>`",
+      "wrong": [
+        "`>`",
+        "`|`",
+        "`<`"
+      ],
+      "why": "`>` would empty the log every time."
+    },
+    {
+      "id": "tee",
+      "prompt": "Why does `... | sudo tee /etc/demo.conf` work where `sudo ... > /etc/demo.conf` fails?",
+      "answer": "`tee` itself runs as root and opens the file",
+      "wrong": [
+        "A pipe turns off permissions",
+        "`tee` ignores ownership",
+        "sudo only works after a pipe"
+      ],
+      "why": "Whoever opens the file needs the permission."
+    }
+  ],
+  "practice": [
+    "backup-failing"
+  ]
+}

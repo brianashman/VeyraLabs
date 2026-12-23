@@ -1,0 +1,95 @@
+{
+  "id": "descriptors-and-pipes",
+  "order": 42,
+  "title": "File descriptors and pipes",
+  "skill": "shell",
+  "difficulty": 2,
+  "minutes": 10,
+  "summary": "Programs read and write through numbered descriptors. Redirection and pipes change where the numbers lead.",
+  "after": [
+    "process-birth"
+  ],
+  "parts": [
+    {
+      "title": "Three numbers to start with",
+      "text": [
+        "An open file, pipe or socket is referred to by a small number, a **file descriptor**. By convention 0 is standard input, 1 standard output and 2 standard error. A child inherits its parent's descriptors, and they normally stay open across exec."
+      ],
+      "walk": [
+        {
+          "command": "ls -l /proc/self/fd < /dev/null | cat",
+          "output": "total 0\nlr-x------ 1 sam sam 64 Dec 23 15:52 0 -> /dev/null\nl-wx------ 1 sam sam 64 Dec 23 15:52 1 -> pipe:[3406]\nlrwx------ 1 sam sam 64 Dec 23 15:52 2 -> /dev/pts/0\nlr-x------ 1 sam sam 64 Dec 23 15:52 3 -> /proc/952/fd",
+          "note": "Input was redirected, output is a pipe, errors still go to the terminal. 3 is the folder ls is reading."
+        }
+      ]
+    },
+    {
+      "title": "Redirection is set up before the program runs",
+      "text": [
+        "The shell changes the descriptors, then runs the program, which does not need to know. Redirections apply left to right: `>out 2>&1` sends both streams to `out`, but `2>&1 >out` points errors at where output went **before** the file was opened."
+      ]
+    },
+    {
+      "title": "Pipes",
+      "text": [
+        "A pipe connects one program's output to the next one's input. It holds a limited amount, so a fast writer waits for a slow reader. When every writer has closed, the reader sees end of file. When every reader has closed, the writer gets `SIGPIPE`."
+      ],
+      "walk": [
+        {
+          "command": "yes | head -1; echo ${PIPESTATUS[*]}",
+          "output": "y\n141 0",
+          "note": "head left after one line, and yes was ended by SIGPIPE (128 + 13)."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "errors",
+      "prompt": "`cmd | grep failed` still shows error messages that do not contain `failed`. Why?",
+      "answer": "A pipe carries standard output only, so errors go straight to the terminal",
+      "wrong": [
+        "grep prints every line that came from an error",
+        "Errors are written after the pipe closes",
+        "The pipe is too small for them"
+      ],
+      "why": "Add 2>&1 before the pipe to send errors through it."
+    },
+    {
+      "id": "order",
+      "prompt": "Where do error messages go after `cmd 2>&1 >out.log`?",
+      "answer": "Where output was going before, such as the terminal",
+      "wrong": [
+        "Into out.log",
+        "Nowhere",
+        "Into a file named 1"
+      ],
+      "why": "2 copies what 1 pointed at then, before 1 moved to the file."
+    },
+    {
+      "id": "full",
+      "prompt": "A program writing to a pipe seems frozen and uses no processor. What is a likely cause?",
+      "answer": "The reader is not reading and the pipe is full",
+      "wrong": [
+        "The disk under the pipe is full",
+        "The writer received SIGPIPE",
+        "The reader has exited"
+      ],
+      "why": "A write to a full pipe waits. If the reader had exited, the writer would be signalled instead."
+    },
+    {
+      "id": "eof",
+      "prompt": "When does the program reading a pipe see end of file?",
+      "answer": "When every write end of the pipe is closed",
+      "wrong": [
+        "After one second without data",
+        "When the first line has been read",
+        "When the pipe is full"
+      ],
+      "why": "Any process still holding the write end keeps the reader waiting."
+    }
+  ],
+  "practice": [
+    "report-silent-failure"
+  ]
+}

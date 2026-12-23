@@ -1,0 +1,106 @@
+{
+  "id": "ssh-keys",
+  "order": 33,
+  "title": "Signing in with SSH keys",
+  "skill": "authentication",
+  "difficulty": 2,
+  "minutes": 12,
+  "summary": "A key pair lets you sign in without sending a secret to the server, if both halves are looked after.",
+  "after": [
+    "file-permissions",
+    "users-and-groups"
+  ],
+  "parts": [
+    {
+      "title": "The pair",
+      "text": [
+        "`ssh-keygen` makes two files. The **private key** stays on your own machine. The **public key** goes into `~/.ssh/authorized_keys` on each server that should let you in.",
+        "At sign-in your machine proves it holds the private key by signing. The key itself is never sent."
+      ],
+      "walk": [
+        {
+          "command": "ssh-keygen -lf ~/.ssh/id_ed25519.pub",
+          "output": "256 SHA256:PpD/vFoPJRB1K9pLBka8WgDRX8lgC1jCYHvAs2dTDjQ sam@laptop (ED25519)",
+          "note": "The fingerprint: a short way to compare keys."
+        }
+      ]
+    },
+    {
+      "title": "Protecting the private half",
+      "text": [
+        "A **passphrase** encrypts the private key file, so a copied file is not enough on its own. `ssh-agent` can hold the unlocked key so you type it once per session.",
+        "SSH refuses a private key that others can read."
+      ],
+      "walk": [
+        {
+          "command": "ssh-keygen -y -f ~/.ssh/id_ed25519",
+          "output": "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nPermissions 0644 for '/home/sam/.ssh/id_ed25519' are too open.\nIt is required that your private key files are NOT accessible by others.\nThis private key will be ignored.\nLoad key \"/home/sam/.ssh/id_ed25519\": bad permissions",
+          "note": "`chmod 600` fixes it. If someone may already have copied it, replace the key."
+        }
+      ]
+    },
+    {
+      "title": "On the server",
+      "text": [
+        "With `StrictModes`, on by default, `sshd` also ignores keys when the user's files or home directory can be written by others, because someone else could add a key.",
+        "`PasswordAuthentication no` stops password sign-ins, which ends password guessing over SSH. Keyboard-interactive sign-in is a separate setting. Keep your current session open and test a new one before you close it."
+      ]
+    },
+    {
+      "title": "Which server is this?",
+      "text": [
+        "The server has its own key pair. On first contact you are asked to accept its fingerprint, which is then kept in `known_hosts`. A later change means a reinstall, another machine at that address, or someone in between. Find out which before accepting it."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "where",
+      "prompt": "What is copied to the server?",
+      "answer": "The public key",
+      "wrong": [
+        "The private key",
+        "The passphrase",
+        "The agent"
+      ],
+      "why": "The private key never leaves your machine."
+    },
+    {
+      "id": "phrase",
+      "prompt": "What does a passphrase on a private key protect against?",
+      "answer": "Someone who copies the key file",
+      "wrong": [
+        "A changed host key",
+        "Another user's authorized_keys",
+        "A closed firewall port"
+      ],
+      "why": "It encrypts the file."
+    },
+    {
+      "id": "strict",
+      "prompt": "Why does sshd distrust an authorized_keys file that others can write?",
+      "answer": "They could add their own key",
+      "wrong": [
+        "It would be too large",
+        "The server could not read it",
+        "The passphrase would be shown"
+      ],
+      "why": "Writing the file grants sign-in."
+    },
+    {
+      "id": "test",
+      "prompt": "You are about to turn password sign-in off. What protects you from locking yourself out?",
+      "answer": "Keeping one session open while testing a new one",
+      "wrong": [
+        "Deleting your public key first",
+        "Rebooting immediately",
+        "Turning off known_hosts"
+      ],
+      "why": "The open session can undo the change."
+    }
+  ],
+  "practice": [
+    "account-shell",
+    "account-two-locks"
+  ]
+}

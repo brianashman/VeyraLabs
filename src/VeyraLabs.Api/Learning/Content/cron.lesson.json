@@ -1,0 +1,92 @@
+{
+  "id": "cron",
+  "order": 54,
+  "title": "Cron and its bare environment",
+  "skill": "scheduling",
+  "difficulty": 2,
+  "minutes": 10,
+  "summary": "Cron runs a command at set times, with far less of the setup your own shell has.",
+  "after": [
+    "timers",
+    "redirection"
+  ],
+  "parts": [
+    {
+      "title": "The five fields",
+      "text": [
+        "A crontab line is minute, hour, day of month, month, day of week, then the command. `*/15` in the first field means every 15 minutes.",
+        "If both day of month and day of week are restricted, the job runs when **either** matches."
+      ],
+      "walk": [
+        {
+          "command": "crontab -l",
+          "output": "# m h dom mon dow command\n30 2 * * * /usr/local/bin/backup.sh >> /var/log/backup.log 2>&1",
+          "note": "Every day at 02:30, keeping output and errors."
+        }
+      ]
+    },
+    {
+      "title": "What differs from your shell",
+      "text": [
+        "Cron starts commands with `/bin/sh` and a very small environment. Your aliases, profile and much of your `PATH` are missing, so use full paths.",
+        "In the command, an unescaped `%` means a new line and what follows becomes the command's input. Write `\\%`, for instance in `date +\\%F`."
+      ]
+    },
+    {
+      "title": "Finding out what happened",
+      "text": [
+        "Redirect output to a file, otherwise cron tries to mail it and it may go nowhere. To test a job, run it as the same user with the same bare environment, not from your own login."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "either",
+      "prompt": "When does `0 6 1 * 1` run?",
+      "answer": "At 06:00 on the 1st and on every Monday",
+      "wrong": [
+        "Only when the 1st is a Monday",
+        "Every minute on Mondays",
+        "At 06:00 every day in January"
+      ],
+      "why": "Restricted day fields are joined with \"or\"."
+    },
+    {
+      "id": "path",
+      "prompt": "A job works when typed, but cron logs `command not found`. What is the usual cause?",
+      "answer": "Cron has a shorter `PATH`",
+      "wrong": [
+        "Cron cannot run programs",
+        "The disk is read only",
+        "The job needs a reboot"
+      ],
+      "why": "Use the full path."
+    },
+    {
+      "id": "percent",
+      "prompt": "Why does `date +%F` misbehave inside a crontab command?",
+      "answer": "An unescaped `%` is treated as a new line",
+      "wrong": [
+        "cron has no date command",
+        "`%` starts a comment",
+        "Only root may use it"
+      ],
+      "why": "Escape it as `\\%`."
+    },
+    {
+      "id": "quarter",
+      "prompt": "What does `*/15 * * * *` mean?",
+      "answer": "Every 15 minutes",
+      "wrong": [
+        "At 15:00 each day",
+        "On the 15th of the month",
+        "Once, after 15 minutes"
+      ],
+      "why": "The step applies to the minute field."
+    }
+  ],
+  "practice": [
+    "backup-monthly",
+    "project-nightly-backup"
+  ]
+}

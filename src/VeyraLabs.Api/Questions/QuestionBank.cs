@@ -31,7 +31,9 @@ public static class QuestionBank
         id.StartsWith("bank.", StringComparison.Ordinal) && MovedToWindows.Contains(id[5..]) ? "bank.win-" + id[5..] : id;
 
     public static readonly Question[] All = [.. Load("questions-bank.txt"), .. Load("questions-commands.txt"), .. Load("questions-ports.txt"),
+        .. Load("questions-security.txt"), .. Load("questions-internals.txt"), .. Load("questions-more.txt"),
         .. Load("questions-windows.txt").Select(q => q with { Os = OperatingSystems.Windows }),
+        .. Load("questions-windows-concepts.txt").Select(q => q with { Os = OperatingSystems.Windows }),
         .. Load("questions-rocky.txt").Select(q => q with { Os = OperatingSystems.Rocky }), .. Mine.MyContent.Questions()];
 
     private static Question[] Load(string name)

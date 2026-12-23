@@ -1,0 +1,77 @@
+{
+  "id": "windows-startup-places",
+  "os": "windows",
+  "order": 113,
+  "title": "What starts by itself",
+  "skill": "log-analysis",
+  "difficulty": 2,
+  "minutes": 10,
+  "summary": "Services, scheduled tasks and registry Run keys: the places to check for something that keeps coming back.",
+  "after": [
+    "windows-services",
+    "windows-tasks"
+  ],
+  "parts": [
+    {
+      "title": "Three usual places",
+      "text": [
+        "**Services** start with the machine, before anyone signs in. **Scheduled tasks** start on a trigger, such as boot, sign-in or a time. **Run** keys in the registry start programs when a user signs in.",
+        "A service's settings are under `HKLM\\SYSTEM\\CurrentControlSet\\Services`. Its `Start` value is 2 for automatic, 3 for manual and 4 for disabled."
+      ]
+    },
+    {
+      "title": "Run and RunOnce",
+      "text": [
+        "`...\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` exists under **HKLM**, for the machine, and **HKCU**, for one user. Entries run at every sign-in. **RunOnce** entries run one time and are then removed.",
+        "Reading them is safe. Before removing one, note its name and command so you can explain it and put it back if it was wanted."
+      ],
+      "walk": [
+        {
+          "command": "Get-ItemProperty 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'",
+          "output": "SecurityHealth : C:\\Windows\\system32\\SecurityHealthSystray.exe\nUpdater        : C:\\Users\\Public\\upd.exe",
+          "note": "A program running from a public folder is worth asking about. It is a lead, not proof."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "run",
+      "prompt": "When does a program listed in a Run key start?",
+      "answer": "When a user signs in",
+      "wrong": [
+        "When the machine boots, before any sign-in",
+        "Only when an administrator runs it",
+        "Every minute"
+      ],
+      "why": "Run keys are processed at sign-in."
+    },
+    {
+      "id": "boot",
+      "prompt": "Something must run after a restart with nobody signed in. Which could not do it?",
+      "answer": "A Run key",
+      "wrong": [
+        "An automatic service",
+        "A task with an at-startup trigger",
+        "Any service whose Start value is 2"
+      ],
+      "why": "Run keys wait for a sign-in."
+    },
+    {
+      "id": "lead",
+      "prompt": "A Run entry points to `C:\\Users\\Public`. What is the right reading?",
+      "answer": "Worth checking where it came from before deciding",
+      "wrong": [
+        "Certainly malware",
+        "Certainly harmless",
+        "It cannot run from there"
+      ],
+      "why": "An unusual location is a reason to look, not a verdict."
+    }
+  ],
+  "practice": [],
+  "investigations": [
+    "service-left-behind",
+    "service-for-a-reason"
+  ]
+}

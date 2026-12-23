@@ -1,0 +1,79 @@
+{
+  "id": "windows-share-permissions",
+  "os": "windows",
+  "order": 111,
+  "title": "Shares and NTFS together",
+  "skill": "windows-permissions",
+  "difficulty": 2,
+  "minutes": 8,
+  "summary": "A shared folder has two sets of permissions, and a network user has to pass both.",
+  "after": [
+    "windows-permissions"
+  ],
+  "parts": [
+    {
+      "title": "Two lists",
+      "text": [
+        "**NTFS** permissions sit on the files and folders and apply however they are reached. **Share** permissions sit on the share and apply only to people coming in over the network.",
+        "For a network user both are checked, and the more restrictive result wins. Changing one does not change the other."
+      ]
+    },
+    {
+      "title": "Working it out",
+      "text": [
+        "Share **Read** with NTFS **Modify** gives read only over the network. Share **Full Control** with NTFS **Read** also gives read only.",
+        "The same user signed in on the server itself is not limited by the share at all. A common arrangement is a generous share and careful NTFS entries, so there is one place to manage."
+      ],
+      "walk": [
+        {
+          "command": "Get-SmbShareAccess -Name Reports",
+          "output": "Name    ScopeName AccountName AccessControlType AccessRight\n----    --------- ----------- ----------------- -----------\nReports *         Everyone    Allow             Read",
+          "note": "The share allows reading only."
+        },
+        {
+          "command": "icacls D:\\Reports",
+          "output": "D:\\Reports CORP\\Finance:(OI)(CI)(M)\n           BUILTIN\\Administrators:(OI)(CI)(F)",
+          "note": "NTFS would let Finance change files, but not through this share."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "both",
+      "prompt": "Share permission is Read and NTFS permission is Full Control. What can the user do over the network?",
+      "answer": "Read only",
+      "wrong": [
+        "Everything",
+        "Nothing",
+        "Change but not delete"
+      ],
+      "why": "The more restrictive of the two applies."
+    },
+    {
+      "id": "local",
+      "prompt": "The same user signs in on the server and opens the folder directly. Which permissions apply?",
+      "answer": "NTFS only",
+      "wrong": [
+        "Share only",
+        "Both, as before",
+        "Neither"
+      ],
+      "why": "Share permissions apply only to access over the network."
+    },
+    {
+      "id": "edit",
+      "prompt": "Finance has NTFS Modify but cannot save through the share. What do you check?",
+      "answer": "The share permissions",
+      "wrong": [
+        "The folder name",
+        "The DNS record of the client",
+        "The service start type"
+      ],
+      "why": "A share that allows only Read caps what NTFS would allow."
+    }
+  ],
+  "practice": [
+    "win-service-access"
+  ]
+}

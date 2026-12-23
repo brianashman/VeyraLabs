@@ -1,0 +1,77 @@
+{
+  "id": "windows-active-directory",
+  "os": "windows",
+  "order": 114,
+  "title": "Active Directory: domains, units and groups",
+  "skill": "windows-accounts",
+  "difficulty": 2,
+  "minutes": 12,
+  "summary": "One directory of accounts for many machines, and the difference between organizing and granting access.",
+  "after": [
+    "windows-accounts"
+  ],
+  "parts": [
+    {
+      "title": "A domain",
+      "text": [
+        "**Active Directory Domain Services** keeps users, computers and groups in one directory, held by **domain controllers**. A domain account can sign in on the domain's machines, so it is managed in one place.",
+        "A **local** account exists on one machine only. A computer that joins the domain gets an account of its own."
+      ]
+    },
+    {
+      "title": "Units and groups",
+      "text": [
+        "An **organizational unit** (OU) is a container for organizing objects, delegating administration and linking Group Policy. It does not grant access to files.",
+        "A **security group** is what permissions name. A **distribution group** is for mail and cannot be used in permissions. Moving a user to another OU does not change their group memberships."
+      ]
+    },
+    {
+      "title": "Group scopes",
+      "text": [
+        "A **global** group gathers accounts from its own domain, such as everyone in Finance. A **domain local** group is what you grant access to a resource with, and it can take members from across the forest. A **universal** group does both across domains.",
+        "The usual pattern: accounts into a global group, the global group into a domain local group, and the permission on the domain local group."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "ou",
+      "prompt": "You move a user into the Finance OU. Do they now have access to the Finance share?",
+      "answer": "Not from that alone; access comes from group membership",
+      "wrong": [
+        "Yes, at once",
+        "Yes, after a restart",
+        "Only if the OU name matches the share name"
+      ],
+      "why": "Permissions name accounts and security groups, not OUs."
+    },
+    {
+      "id": "distribution",
+      "prompt": "A group is on a folder's permissions list. Which type must it be?",
+      "answer": "A security group",
+      "wrong": [
+        "A distribution group",
+        "An organizational unit",
+        "A mail list"
+      ],
+      "why": "Only security groups can be used in access lists."
+    },
+    {
+      "id": "local",
+      "prompt": "A local account on one server tries to sign in to another server. What happens?",
+      "answer": "The other server does not know that account",
+      "wrong": [
+        "It works in the whole domain",
+        "The domain controller copies it over",
+        "It works with fewer rights"
+      ],
+      "why": "A local account exists on its own machine."
+    }
+  ],
+  "practice": [
+    "win-account-blocked"
+  ],
+  "investigations": [
+    "stolen-password"
+  ]
+}

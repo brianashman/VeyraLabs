@@ -1,0 +1,227 @@
+; Windows Server concepts. Same format as bank.txt.
+
+# log-analysis
+= win-c-log-which 1
+? A service fails to start. Which log usually holds the Service Control Manager's record of it?
++ System
+- Security
+- Setup
+- Forwarded Events
+h Think about what the record concerns: a service of Windows itself, not who signed in.
+e The Service Control Manager writes to the System log. Security holds sign-ins and account changes.
+= win-c-4625-burst 2
+? One source fails with 4625 against forty different user names, once each. What does that pattern suggest?
++ One password being tried across many accounts
+- One person mistyping their own password
+- A service with an expired certificate
+- A disk running out of space
+h Ask what stays the same and what changes between the attempts.
+e Many accounts with few tries each looks like password spraying, which can stay under per-account lockout limits.
+= win-c-absence 2
+? There is no 4688 event for a program you know ran. What is the soundest explanation to check first?
++ Process creation auditing was not on
+- The program left no trace because it was signed
+- 4688 is only written for failures
+- The System log replaced it
+h An event is only written if something was told to record it.
+e 4688 depends on audit policy. A missing record is not proof that nothing ran.
+= win-c-lockout-where 3
+? A domain user's account locks out. Where is the lockout event 4740 normally found?
++ On a domain controller
+- Only on the user's workstation
+- In the Application log of a file server
+- On the DNS server's zone file
+h Think about which machine keeps the account and counts the bad tries.
+e The domain controller holds domain accounts and records their lockouts, with the computer the attempts came from.
+
+# windows-permissions
+= win-c-share-ntfs 2
+? Share permission is Change and NTFS permission is Read. What does a network user get?
++ Read only
+- Change
+- Full Control
+- No access at all
+h Both checks must pass.
+e The more restrictive of the share and NTFS permissions applies.
+= win-c-share-local 2
+? A share gives Everyone only Read. An administrator saves a file there from the server's own desktop. Why does that work?
++ Share permissions do not apply to local access
+- Administrators are not part of Everyone
+- Read includes writing on a server
+- NTFS is ignored on the server itself
+h Consider the route taken to the file.
+e Share permissions only control access over the network. Locally, NTFS alone decides.
+= win-c-share-open 3
+? A share grants Everyone Full Control. What must still limit which network users can change files?
++ The NTFS permissions on the folder
+- A dollar sign at the end of the share name
+- The order the shares were created in
+- The folder's read-only attribute
+h Something with its own access list sits underneath the share.
+e Network users must pass both lists, so careful NTFS entries still limit them. Hiding a share is not access control.
+= win-c-inherit 2
+? A new file in a folder gets the folder's permissions without anyone setting them. What is this called?
++ Inheritance
+- Impersonation
+- Delegation
+- Replication
+h The child takes something from its parent.
+e Inheritable entries on a folder pass to the files and folders created inside it.
+
+# windows-services
+= win-c-localsystem 2
+? Why is a flaw in a service running as LocalSystem especially serious?
++ The attacker gets very wide control of the machine
+- The service can never be restarted
+- Its logs are not written
+- It is exposed to the internet by default
+h The attacker inherits something from the service.
+e Code running in the service has its account's rights, and LocalSystem's are very broad.
+= win-c-localservice-net 3
+? Which built-in account presents no credentials when its service reaches another machine?
++ LocalService
+- NetworkService
+- LocalSystem
+- A group managed service account
+h It is the one meant for services that need nothing from the network.
+e LocalService connects anonymously. NetworkService and LocalSystem use the computer account.
+= win-c-gmsa 2
+? What is the main advantage of a group managed service account over a normal user account for a service?
++ The domain creates and rotates its password
+- It has administrator rights everywhere
+- It works without a domain
+- It never appears in logs
+h Think about the chore people forget, which leaves old secrets in place.
+e The password is managed automatically, and authorised servers retrieve it without anyone knowing it.
+= win-c-virtual-file 2
+? Why can a virtual account be a better choice than NetworkService for reading a private file?
++ A permission can name that one service alone
+- It can read any file
+- It does not need file permissions
+- It is faster at reading
+h NetworkService is shared by many services.
+e Granting NetworkService grants every service using it. A virtual account belongs to one service.
+= win-c-service-dependency 2
+? Service A depends on service B, and B is disabled. What happens when you start A?
++ A fails to start
+- A starts and ignores B
+- Windows enables B permanently
+- A is removed
+h A needs what B provides before it can run.
+e A service's dependencies must start first, and a disabled one cannot.
+
+# windows-scheduling
+= win-c-task-startup 1
+? A script must run after every restart, even if nobody signs in. Which fits?
++ A scheduled task triggered at startup
+- A Run key in the registry
+- A shortcut on the desktop
+- A logon script for one user
+h Most of the options wait for a person.
+e An at-startup trigger runs without a sign-in. Run keys and logon scripts wait for one.
+= win-c-task-principal 2
+? A task works when run by hand but fails on schedule. What is a likely place to look?
++ The account it runs as and that account's access
+- The screen resolution
+- The order of files in the folder
+- The machine's host name
+h Running by hand and running on a schedule may not be the same identity.
+e A script you run yourself uses your rights. A task runs as its principal, which may lack them.
+= win-c-run-once 2
+? How does a RunOnce entry differ from a Run entry?
++ It runs one time and is then removed
+- It runs before the machine boots
+- It runs once per minute
+- It runs only for services
+h The name is a fair clue about how often.
+e RunOnce values are deleted after use; Run values stay and run at every sign-in.
+= win-c-run-hive 2
+? A Run entry is under HKCU rather than HKLM. Who does it affect?
++ That one user
+- Every user of the machine
+- Only services
+- Every machine in the domain
+h HKCU stands for a particular hive tied to who is signed in.
+e HKCU holds the current user's settings. HKLM holds the machine's.
+
+# windows-accounts
+= win-c-ou-access 2
+? What is an organizational unit mainly for?
++ Organizing objects, delegating control and linking policy
+- Granting permissions on files
+- Storing passwords
+- Sending mail to a department
+h It is a container, not something you put on an access list.
+e OUs hold objects for administration and Group Policy. Access is granted to accounts and security groups.
+= win-c-group-type 1
+? Which group type can be given permissions on a folder?
++ Security
+- Distribution
+- Organizational
+- Mailing
+h One type exists for mail only.
+e Security groups can appear in access lists. Distribution groups cannot.
+= win-c-group-nesting 3
+? In the usual pattern, where do you put the permission on a shared resource?
++ On a domain local group that contains global groups
+- On each user account directly
+- On the organizational unit
+- On a distribution group
+h Separate who people are from what a resource allows.
+e Users go into global groups, those into a domain local group, and the permission goes on that. Staff changes then touch one membership.
+= win-c-token 2
+? A user is added to a group but still cannot open the folder it grants. What is the likely reason?
++ Their current sign-in predates the membership
+- Groups take effect only for administrators
+- The folder must be recreated
+- The domain must be restarted
+h Think about when Windows works out which groups a person is in.
+e Group membership goes into the access token at sign-in, so they need to sign out and in again.
+= win-c-domain-account 2
+? What does a domain account give you that a local account does not?
++ One account usable across the domain's machines
+- A password that never expires
+- Administrator rights
+- A way to sign in that skips auditing
+h Think about managing fifty servers.
+e A domain account is kept centrally. A local account exists only on its own machine.
+= win-c-gpo-order 2
+? In which order does Group Policy apply?
++ Local, site, domain, organizational unit
+- Organizational unit, domain, site, local
+- Domain, local, site, organizational unit
+- Site, organizational unit, local, domain
+h It starts on the machine itself, then widens, then closes in on the object's own container.
+e Later ones win, so an OU setting normally overrides a domain one.
+= win-c-gpo-link-order 3
+? Two policies linked to the same OU disagree. Neither is enforced. Which wins?
++ The one with link order 1
+- The one with the highest link order number
+- The one with the longer name
+- Neither is applied
+h In this list, a low number means high precedence.
+e Link order 1 has the highest precedence within a container.
+= win-c-gpo-block 3
+? What does Block Inheritance on an OU not stop?
++ An enforced policy from higher up
+- A normal domain policy
+- A normal site policy
+- A parent OU's normal policy
+h One link setting is stronger than the block.
+e Enforced links apply despite a block.
+= win-c-gpresult 2
+? You want to know which policies a server actually applied. What do you use?
++ gpresult
+- gpupdate
+- ipconfig
+- tasklist
+h One command reports and another refreshes.
+e gpresult reports the applied policy. gpupdate fetches and applies it again.
+= win-c-loopback 3
+? Users on a kiosk server must get settings chosen by that server rather than by their own OU. Which policy feature does this?
++ Loopback processing
+- Block inheritance
+- Enforced links
+- Link order
+h The computer's location ends up deciding user settings.
+e Loopback applies user settings from the computer's policies, either merged with or replacing the user's own.

@@ -52,7 +52,11 @@
     <EmbeddedResource Include="Questions\commands.txt" LogicalName="questions-commands.txt" />
     <EmbeddedResource Include="Questions\ports.txt" LogicalName="questions-ports.txt" />
     <EmbeddedResource Include="Questions\windows.txt" LogicalName="questions-windows.txt" />
+    <EmbeddedResource Include="Questions\windows-concepts.txt" LogicalName="questions-windows-concepts.txt" />
     <EmbeddedResource Include="Questions\rocky.txt" LogicalName="questions-rocky.txt" />
+    <EmbeddedResource Include="Questions\security.txt" LogicalName="questions-security.txt" />
+    <EmbeddedResource Include="Questions\internals.txt" LogicalName="questions-internals.txt" />
+    <EmbeddedResource Include="Questions\more.txt" LogicalName="questions-more.txt" />
     <EmbeddedResource Include="Ai\Guide.md" LogicalName="VeyraLabs.Api.Ai.Guide.md" />
     <EmbeddedResource Include="..\..\deploy\lab-box.sh" LogicalName="lab-box.sh" />
   </ItemGroup>

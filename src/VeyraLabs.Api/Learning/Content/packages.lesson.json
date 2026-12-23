@@ -1,0 +1,94 @@
+{
+  "id": "packages",
+  "order": 52,
+  "title": "Installed software and updates",
+  "skill": "packages",
+  "difficulty": 1,
+  "minutes": 10,
+  "summary": "The package manager knows what was installed, from where and which files belong to it.",
+  "after": [
+    "file-permissions"
+  ],
+  "parts": [
+    {
+      "title": "Lists, then upgrades",
+      "text": [
+        "`apt update` fetches the lists of what is available. It installs nothing. `apt upgrade` then installs newer versions, and never removes a package to do it. `apt full-upgrade` may remove packages when that is needed. (These commands are for Ubuntu and Debian; Rocky Linux uses `dnf` and `rpm`.)",
+        "`apt remove` leaves configuration files behind. `apt purge` deletes those too, but not files in home directories."
+      ]
+    },
+    {
+      "title": "Asking what is there",
+      "text": [
+        "`dpkg -S` names the package that owns a file. `dpkg -L` lists the files of a package. A file no package owns was put there some other way, which is worth knowing."
+      ],
+      "walk": [
+        {
+          "command": "dpkg -S /usr/bin/ls",
+          "output": "coreutils: /usr/bin/ls",
+          "note": "This file came from the coreutils package."
+        },
+        {
+          "command": "apt-cache policy bash",
+          "output": "bash:\n  Installed: 5.2.21-2ubuntu4\n  Candidate: 5.2.21-2ubuntu4",
+          "note": "Installed is what you have. Candidate is what an install or upgrade would give you."
+        }
+      ]
+    },
+    {
+      "title": "Updating a server with care",
+      "text": [
+        "Security fixes matter, and an upgrade can also restart services or replace defaults. Read what apt proposes before agreeing, have a way back, and check the service afterwards."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "update",
+      "prompt": "You run `sudo apt update` to fix a flaw. Is the machine fixed?",
+      "answer": "No, it only refreshed the package lists",
+      "wrong": [
+        "Yes, all fixes are installed",
+        "Only after a reboot",
+        "Only the kernel is fixed"
+      ],
+      "why": "`upgrade` installs the new versions."
+    },
+    {
+      "id": "purge",
+      "prompt": "What does `apt purge` do that `apt remove` does not?",
+      "answer": "Deletes the package's configuration files",
+      "wrong": [
+        "Deletes home directories",
+        "Removes the package lists",
+        "Blocks future installs"
+      ],
+      "why": "remove keeps configuration for a later reinstall."
+    },
+    {
+      "id": "owner",
+      "prompt": "`dpkg -S` finds no package for a program in `/usr/bin`. What does that tell you?",
+      "answer": "It was not installed by the package manager",
+      "wrong": [
+        "It is certainly malware",
+        "It is part of the kernel",
+        "The package lists are empty"
+      ],
+      "why": "It needs explaining, but is not proof of anything bad."
+    },
+    {
+      "id": "full",
+      "prompt": "Which upgrade may remove installed packages?",
+      "answer": "`apt full-upgrade`",
+      "wrong": [
+        "`apt upgrade`",
+        "`apt update`",
+        "`apt-cache policy`"
+      ],
+      "why": "upgrade never removes."
+    }
+  ],
+  "practice": [
+    "inventory-after-upgrade"
+  ]
+}

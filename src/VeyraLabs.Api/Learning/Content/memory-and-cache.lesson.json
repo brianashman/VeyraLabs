@@ -1,0 +1,95 @@
+{
+  "id": "memory-and-cache",
+  "order": 44,
+  "title": "Memory and the page cache",
+  "skill": "processes",
+  "difficulty": 3,
+  "minutes": 9,
+  "summary": "Linux uses spare memory to cache files, so \"free\" is not the number that matters.",
+  "after": [
+    "busy-processes"
+  ],
+  "parts": [
+    {
+      "title": "The page cache",
+      "text": [
+        "Data read from files is kept in memory, in the **page cache**, so the next read need not go to disk. The kernel can take much of it back when programs need the memory."
+      ],
+      "walk": [
+        {
+          "command": "free -h",
+          "output": "               total        used        free      shared  buff/cache   available\nMem:            15Gi       9.1Gi       310Mi        16Mi       6.4Gi       6.0Gi\nSwap:             0B          0B          0B",
+          "note": "Little is free, but about 6 GiB is available to new programs. This is healthy."
+        }
+      ]
+    },
+    {
+      "title": "Free and available",
+      "text": [
+        "`free` counts memory holding nothing at all. `available` is the kernel's estimate of how much could be given to new applications without swapping, counting cache it can drop. Judge memory pressure by `available`."
+      ]
+    },
+    {
+      "title": "Writes are cached too",
+      "text": [
+        "A write normally lands in memory first and reaches the disk later. Memory waiting to be written is **dirty**. `sync` asks for it to be written out, and programs that must not lose data call `fsync`. Losing power before then can lose data that a program appeared to have saved."
+      ],
+      "walk": [
+        {
+          "command": "grep -E 'Dirty|Writeback:' /proc/meminfo",
+          "output": "Dirty:               184 kB\nWriteback:             0 kB",
+          "note": "A little data is waiting to be written."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "available",
+      "prompt": "A server shows 200 MiB free and 9 GiB available. What does that tell you?",
+      "answer": "It has plenty of memory to give out",
+      "wrong": [
+        "It is about to run out of memory",
+        "A program is leaking memory",
+        "The disk is full"
+      ],
+      "why": "Cache counts as used, but much of it can be reclaimed."
+    },
+    {
+      "id": "second-read",
+      "prompt": "Why is reading a large file often much faster the second time?",
+      "answer": "Its data is still in the page cache",
+      "wrong": [
+        "The file system moved it to faster blocks",
+        "The program was compiled again",
+        "The disk defragmented it"
+      ],
+      "why": "The second read can be served from memory."
+    },
+    {
+      "id": "powerloss",
+      "prompt": "A program's write call succeeded, then the power failed at once. Why might the data be missing?",
+      "answer": "It may only have reached memory, not the disk",
+      "wrong": [
+        "Write calls are only simulated",
+        "The page cache is stored on the disk",
+        "The kernel deletes new files at boot"
+      ],
+      "why": "A successful write is not a promise that the data is on disk."
+    },
+    {
+      "id": "swap",
+      "prompt": "What is swap used for?",
+      "answer": "Holding pages of memory on disk when RAM is short",
+      "wrong": [
+        "Caching files to make them faster",
+        "Backing up the file system",
+        "Holding the kernel's program"
+      ],
+      "why": "It trades speed for room."
+    }
+  ],
+  "practice": [
+    "process-runaway"
+  ]
+}

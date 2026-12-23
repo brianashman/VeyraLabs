@@ -1,0 +1,95 @@
+{
+  "id": "inodes-and-links",
+  "order": 43,
+  "title": "Names, inodes and links",
+  "skill": "log-analysis",
+  "difficulty": 2,
+  "minutes": 9,
+  "summary": "A file name is only an entry pointing at the file itself. That explains hard links, symbolic links and deleting.",
+  "after": [
+    "disk-space"
+  ],
+  "parts": [
+    {
+      "title": "A name points at an inode",
+      "text": [
+        "The file system records each file as an **inode**: its owner, permissions, size and where the data is. The name is not in there. A directory is a list of names, each pointing at an inode number."
+      ]
+    },
+    {
+      "title": "Hard and symbolic links",
+      "text": [
+        "A **hard link** is a second name for the same inode. Neither name is the original. A **symbolic link** is a small file of its own that holds a path, which is followed when the link is used.",
+        "A hard link cannot cross file systems, and ordinary hard links to directories are not allowed. A symbolic link can do both, and can point at something that does not exist."
+      ],
+      "walk": [
+        {
+          "command": "echo a > o; ln o hard; ln -s o soft; ls -li",
+          "output": "712746 -rw-r--r-- 2 sam sam 2 Dec 23 15:52 hard\n712746 -rw-r--r-- 2 sam sam 2 Dec 23 15:52 o\n712747 lrwxrwxrwx 1 sam sam 1 Dec 23 15:52 soft -> o",
+          "note": "Same inode number and a link count of 2. The symbolic link has its own inode."
+        },
+        {
+          "command": "rm o; cat hard; cat soft",
+          "output": "a\ncat: soft: No such file or directory",
+          "note": "The data is still reachable by its other name. The symbolic link now points at nothing."
+        }
+      ]
+    },
+    {
+      "title": "What deleting does",
+      "text": [
+        "`rm` removes a name. The data is freed when no names are left **and** no process has the file open. That is why deleting a large log may free nothing until the program writing it closes the file or restarts.",
+        "Deleting a name needs write and search permission on the directory, not write permission on the file."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "hard-rm",
+      "prompt": "`a` and `b` are hard links to one file. You delete `a`. What happens to `b`?",
+      "answer": "It still opens the same data",
+      "wrong": [
+        "It becomes a broken link",
+        "It is deleted too",
+        "It opens an empty file"
+      ],
+      "why": "The inode stays while any name points at it."
+    },
+    {
+      "id": "broken",
+      "prompt": "A symbolic link stopped working after its target was renamed. Why?",
+      "answer": "It stores a path, and nothing is at that path now",
+      "wrong": [
+        "It stores the inode number, which changed",
+        "Renaming removes the data",
+        "Symbolic links expire"
+      ],
+      "why": "A symbolic link does not follow the file when it moves."
+    },
+    {
+      "id": "open",
+      "prompt": "You deleted a 5 GB log and `df` shows the same free space. What is the likely reason?",
+      "answer": "A process still has the file open",
+      "wrong": [
+        "df only updates after a restart",
+        "The log was a symbolic link to nothing",
+        "rm moves files to a bin"
+      ],
+      "why": "The space is returned when the last open descriptor is closed."
+    },
+    {
+      "id": "perm",
+      "prompt": "What do you need in order to delete a file, in a directory without the sticky bit?",
+      "answer": "Write and search permission on the directory",
+      "wrong": [
+        "Write permission on the file",
+        "Ownership of the file",
+        "Read permission on the file"
+      ],
+      "why": "Deleting changes the directory, not the file."
+    }
+  ],
+  "practice": [
+    "backup-disk-full"
+  ]
+}

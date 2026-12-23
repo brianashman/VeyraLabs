@@ -1,0 +1,104 @@
+{
+  "id": "script-failures",
+  "order": 51,
+  "title": "Did it actually work?",
+  "skill": "shell",
+  "difficulty": 2,
+  "minutes": 11,
+  "summary": "Every command leaves an exit status. Scripts that ignore it carry on after a failure and report success.",
+  "after": [
+    "redirection",
+    "logs"
+  ],
+  "parts": [
+    {
+      "title": "Exit status",
+      "text": [
+        "A command ends with a number: `0` for success, anything else for failure. `$?` holds the last one.",
+        "`a && b` runs `b` only if `a` succeeded. `a || b` runs `b` only if it failed."
+      ],
+      "walk": [
+        {
+          "command": "false\necho $?",
+          "output": "1",
+          "note": "`false` does nothing and fails."
+        }
+      ]
+    },
+    {
+      "title": "The status of a pipe",
+      "text": [
+        "A pipeline reports the status of its **last** command. A failure earlier in the chain is lost unless `set -o pipefail` is on."
+      ],
+      "walk": [
+        {
+          "command": "false | true\necho $?",
+          "output": "0",
+          "note": "The first command failed, the pipeline did not."
+        },
+        {
+          "command": "set -o pipefail\nfalse | true\necho $?",
+          "output": "1",
+          "note": "Now any failing part makes the whole pipeline fail."
+        }
+      ]
+    },
+    {
+      "title": "Stopping on failure",
+      "text": [
+        "`set -e` ends a script when a command fails, with exceptions: commands tested by `if`, `while` or `until`, negated with `!`, on the left side of `&&` or `||`, or earlier in a pipeline (without `pipefail`) do not end it.",
+        "A script's own status is that of the last command it ran. A final `echo done` can hide everything before it. systemd and cron only see that final number."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "pipe",
+      "prompt": "`dump-data | gzip > copy.gz` reports success although `dump-data` failed. Why?",
+      "answer": "A pipeline returns the last command's status",
+      "wrong": [
+        "gzip repairs the data",
+        "The redirection decides the status",
+        "Exit status is not set in scripts"
+      ],
+      "why": "`set -o pipefail` changes this."
+    },
+    {
+      "id": "last",
+      "prompt": "A script runs `cp a b` which fails, then `echo finished`. What status does it end with, without `set -e`?",
+      "answer": "0",
+      "wrong": [
+        "1",
+        "2",
+        "127"
+      ],
+      "why": "The last command, `echo`, succeeded."
+    },
+    {
+      "id": "and",
+      "prompt": "When does `make-backup && rm old-backup` delete the old one?",
+      "answer": "Only when make-backup succeeds",
+      "wrong": [
+        "Always",
+        "Only when make-backup fails",
+        "After any error message"
+      ],
+      "why": "`&&` needs status 0."
+    },
+    {
+      "id": "quote",
+      "prompt": "What does `echo '$HOME'` print?",
+      "answer": "The text `$HOME`",
+      "wrong": [
+        "Your home directory",
+        "An empty line",
+        "An error"
+      ],
+      "why": "Single quotes stop the shell expanding anything."
+    }
+  ],
+  "practice": [
+    "report-silent-failure",
+    "backup-failing"
+  ]
+}

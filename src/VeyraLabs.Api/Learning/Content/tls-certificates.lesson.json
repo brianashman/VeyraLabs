@@ -1,0 +1,118 @@
+{
+  "id": "tls-certificates",
+  "order": 32,
+  "title": "Encryption and certificates",
+  "skill": "networking",
+  "difficulty": 3,
+  "minutes": 14,
+  "summary": "Encrypting a connection is only half of it. A certificate is how you know who is at the other end.",
+  "after": [
+    "ports"
+  ],
+  "parts": [
+    {
+      "title": "Two kinds of keys",
+      "text": [
+        "**Symmetric** encryption uses one key to lock and unlock. It is fast, but both sides have to share the key. **Public-key** cryptography uses a pair: the private half stays with its owner, the public half can be given to anyone.",
+        "TLS, the protocol under HTTPS, uses public-key methods to prove who the server is and to agree on fresh shared keys, then symmetric encryption for the data."
+      ]
+    },
+    {
+      "title": "What a certificate says",
+      "text": [
+        "A **certificate** binds a public key to names, for a limited time, and is signed by a certificate authority (CA). The names a client checks are in the **subject alternative name**."
+      ],
+      "walk": [
+        {
+          "command": "openssl x509 -in server.crt -noout -subject -issuer -dates",
+          "output": "subject=CN = inventory.lab\nissuer=CN = Lab Root\nnotBefore=Dec 23 15:52:43 2026 GMT\nnotAfter=Mar 23 15:52:43 2027 GMT",
+          "note": "Who it is for, who signed it, and when it is valid."
+        },
+        {
+          "command": "openssl x509 -in server.crt -noout -ext subjectAltName",
+          "output": "X509v3 Subject Alternative Name: \n    DNS:inventory.lab",
+          "note": "The names this certificate is good for."
+        }
+      ]
+    },
+    {
+      "title": "What the client checks",
+      "text": [
+        "Three questions: does a chain of signatures lead to a CA I already trust, is today inside the validity dates, and is the name I asked for on the certificate? One `no` is enough to refuse."
+      ],
+      "walk": [
+        {
+          "command": "openssl verify server.crt",
+          "output": "CN = inventory.lab\nerror 20 at 0 depth lookup: unable to get local issuer certificate\nerror server.crt: verification failed",
+          "note": "This machine does not know the lab's CA."
+        },
+        {
+          "command": "openssl verify -CAfile ca.crt server.crt",
+          "output": "server.crt: OK",
+          "note": "Told which CA to trust, the chain is complete."
+        },
+        {
+          "command": "openssl verify -CAfile ca.crt -verify_hostname shop.lab server.crt",
+          "output": "CN = inventory.lab\nerror 62 at 0 depth lookup: hostname mismatch\nerror server.crt: verification failed",
+          "note": "A genuine certificate, for another name."
+        }
+      ]
+    },
+    {
+      "title": "Fix the cause, keep the check",
+      "text": [
+        "Switching verification off (`curl -k`) keeps the encryption but removes the proof of who you are talking to, so someone in the middle can answer instead. Renew the certificate, issue it for the right name, or install the CA that should be trusted.",
+        "Encryption also says nothing about whether the service itself is honest or safe."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "signed",
+      "prompt": "What does a certificate authority's signature vouch for?",
+      "answer": "That this public key belongs to these names",
+      "wrong": [
+        "That the website is safe to use",
+        "That the server has no vulnerabilities",
+        "That the private key was published"
+      ],
+      "why": "It binds a key to names."
+    },
+    {
+      "id": "checks",
+      "prompt": "A certificate is unexpired and signed by a trusted CA, but for another name. What should a client do?",
+      "answer": "Refuse it",
+      "wrong": [
+        "Accept it, since the CA is trusted",
+        "Accept it without encryption",
+        "Change its own clock"
+      ],
+      "why": "All checks must pass."
+    },
+    {
+      "id": "k",
+      "prompt": "What is lost with `curl -k`?",
+      "answer": "Proof of who is at the other end",
+      "wrong": [
+        "All encryption",
+        "The ability to send data",
+        "The server's private key"
+      ],
+      "why": "Traffic is still encrypted, to whoever answered."
+    },
+    {
+      "id": "private",
+      "prompt": "Which part must stay on the server only?",
+      "answer": "The private key",
+      "wrong": [
+        "The certificate",
+        "The CA's certificate",
+        "The server's name"
+      ],
+      "why": "The certificate is sent to every client."
+    }
+  ],
+  "practice": [
+    "inventory-exposed-token"
+  ]
+}

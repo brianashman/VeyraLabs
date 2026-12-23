@@ -1,0 +1,95 @@
+{
+  "id": "least-privilege",
+  "order": 30,
+  "title": "Least privilege and layers",
+  "skill": "linux-permissions",
+  "difficulty": 2,
+  "minutes": 12,
+  "summary": "Give each account only what its job needs, and do not let one control be the only thing in the way.",
+  "after": [
+    "file-permissions",
+    "users-and-groups"
+  ],
+  "parts": [
+    {
+      "title": "Only what the job needs",
+      "text": [
+        "**Least privilege** means an account or program gets the access its task requires and nothing more. The point is not distrust of the program. It is that whoever takes over the program gets exactly the program's access.",
+        "Start from the job: which files must it read, which must it write, which port must it open? A service that only reads its settings does not need to own them."
+      ],
+      "walk": [
+        {
+          "command": "ls -l secrets.env",
+          "output": "-rw-r----- 1 root inventory 64 Dec 23 09:12 secrets.env",
+          "note": "root can change it, the group inventory can read it, everyone else gets nothing."
+        }
+      ]
+    },
+    {
+      "title": "Layers",
+      "text": [
+        "**Defense in depth** means several independent controls, so that one mistake is not enough. A firewall limits who can connect, the service checks who is asking, file permissions limit what a taken-over service can reach, and logs show what happened.",
+        "Layers only help if they fail separately. Two checks that both trust the same stolen password are closer to one check."
+      ]
+    },
+    {
+      "title": "Removing what is left over",
+      "text": [
+        "Access tends to pile up: a group membership for one urgent task, a test account, a port opened while debugging. Review it, and remove what no longer has a reason.",
+        "Before removing, find out what depends on it. Then test that the job still works."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "meaning",
+      "prompt": "What does least privilege ask for?",
+      "answer": "Only the access the task needs",
+      "wrong": [
+        "The same access for every service",
+        "No access for any service account",
+        "Administrator access, removed once a year"
+      ],
+      "why": "The job decides the access."
+    },
+    {
+      "id": "owner",
+      "prompt": "A service only reads its settings file. What should it not have?",
+      "answer": "Write access to that file",
+      "wrong": [
+        "Read access to that file",
+        "An account of its own",
+        "A group of its own"
+      ],
+      "why": "A taken-over service could rewrite its own settings."
+    },
+    {
+      "id": "layers",
+      "prompt": "Why keep a password on a database that is already behind a firewall?",
+      "answer": "One control can fail or be wrong",
+      "wrong": [
+        "A firewall needs a password to work",
+        "It makes queries faster",
+        "It replaces the need for logs"
+      ],
+      "why": "Each layer covers for a mistake in another."
+    },
+    {
+      "id": "remove",
+      "prompt": "An old account has no known purpose. What comes first?",
+      "answer": "Find out whether anything still depends on it",
+      "wrong": [
+        "Give it a longer password",
+        "Add it to the administrators",
+        "Leave it, since removing is risky"
+      ],
+      "why": "Check, disable or remove, then test."
+    }
+  ],
+  "practice": [
+    "inventory-exposed-token",
+    "share-open-to-all",
+    "backup-open"
+  ],
+  "investigations": []
+}

@@ -1,0 +1,80 @@
+{
+  "id": "windows-group-policy",
+  "os": "windows",
+  "order": 115,
+  "title": "Group Policy: who wins",
+  "skill": "windows-accounts",
+  "difficulty": 3,
+  "minutes": 10,
+  "summary": "Settings come from several levels. The order they apply in decides the result.",
+  "after": [
+    "windows-active-directory"
+  ],
+  "parts": [
+    {
+      "title": "The order",
+      "text": [
+        "Policy objects apply in this order: the **local** one, then those linked to the **site**, the **domain**, and the **OUs**, parent before child. When two set the same thing differently, the later one wins, so the OU nearest the object usually does.",
+        "Among several linked to one container, **link order 1** has the highest precedence."
+      ]
+    },
+    {
+      "title": "The exceptions",
+      "text": [
+        "**Block inheritance** on an OU or domain stops policies from above. An **enforced** link cannot be overridden lower down and gets through a block.",
+        "Policies refresh in the background about every 90 minutes, with a random extra delay. `gpupdate` asks for it now."
+      ]
+    },
+    {
+      "title": "Seeing the result",
+      "text": [
+        "Do not guess from the console. Ask the machine which policies it applied."
+      ],
+      "walk": [
+        {
+          "command": "gpresult /r /scope computer",
+          "output": "    Applied Group Policy Objects\n    -----------------------------\n        Server Baseline\n        Default Domain Policy",
+          "note": "The report lists what applied to this computer."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "nearest",
+      "prompt": "A domain policy and an OU policy set the same value differently. Neither is enforced. Which applies to a computer in that OU?",
+      "answer": "The OU policy",
+      "wrong": [
+        "The domain policy",
+        "Neither",
+        "Whichever was created first"
+      ],
+      "why": "The OU is processed after the domain."
+    },
+    {
+      "id": "enforced",
+      "prompt": "The domain policy link is enforced and the OU blocks inheritance. Does the domain setting apply?",
+      "answer": "Yes, enforced gets through the block",
+      "wrong": [
+        "No, the block wins",
+        "Only after a restart",
+        "Only to users"
+      ],
+      "why": "Block inheritance does not affect enforced links."
+    },
+    {
+      "id": "now",
+      "prompt": "You changed a policy and want a server to take it without waiting. What do you run on it?",
+      "answer": "`gpupdate`",
+      "wrong": [
+        "`gpresult /r`",
+        "`Restart-Service Spooler`",
+        "`ipconfig /flushdns`"
+      ],
+      "why": "gpupdate refreshes policy; gpresult only reports it."
+    }
+  ],
+  "practice": [
+    "win-account-blocked"
+  ]
+}

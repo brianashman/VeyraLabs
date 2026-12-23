@@ -1,0 +1,101 @@
+{
+  "id": "signals",
+  "order": 41,
+  "title": "Signals: asking a process to stop",
+  "skill": "processes",
+  "difficulty": 2,
+  "minutes": 9,
+  "summary": "A signal is a short message to a process. Some can be handled, two cannot.",
+  "after": [
+    "process-birth"
+  ],
+  "parts": [
+    {
+      "title": "What a signal does",
+      "text": [
+        "The kernel delivers a **signal** to a process. For each signal the process keeps the default action, ignores it, or runs its own handler.",
+        "`kill PID` sends `SIGTERM` unless you name another. A service can handle it: finish the current request, close files, then exit."
+      ],
+      "walk": [
+        {
+          "command": "sleep 30 & kill $!; wait $!; echo $?",
+          "output": "[1] 935\n[1]+  Terminated              sleep 30\n143",
+          "note": "143 is 128 + 15, the number of SIGTERM."
+        },
+        {
+          "command": "bash -c 'trap \"echo caught\" TERM; kill -TERM $$; echo still here'",
+          "output": "caught\nstill here",
+          "note": "With a handler, TERM does not end the process."
+        }
+      ]
+    },
+    {
+      "title": "The two that cannot be refused",
+      "text": [
+        "`SIGKILL` and `SIGSTOP` cannot be caught, blocked or ignored. `SIGKILL` ends the process with no chance to clean up, so files may be left half written. `SIGSTOP` freezes it until `SIGCONT`."
+      ],
+      "walk": [
+        {
+          "command": "sleep 30 & kill -9 $!; wait $!; echo $?",
+          "output": "[1] 938\n[1]+  Killed                  sleep 30\n137",
+          "note": "128 + 9."
+        }
+      ]
+    },
+    {
+      "title": "Signals you meet by accident",
+      "text": [
+        "Ctrl+C sends `SIGINT` to the foreground programs and Ctrl+Z sends `SIGTSTP`. Closing a terminal sends `SIGHUP`, which many services also use to mean \"read your settings again\". Writing to a pipe that no one reads raises `SIGPIPE`."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "default",
+      "prompt": "What does `kill 1234` send when no signal is named?",
+      "answer": "SIGTERM",
+      "wrong": [
+        "SIGKILL",
+        "SIGHUP",
+        "SIGSTOP"
+      ],
+      "why": "TERM is the default, a request the process can handle."
+    },
+    {
+      "id": "first",
+      "prompt": "Why try SIGTERM before SIGKILL on a database?",
+      "answer": "It lets the database finish writing and close properly",
+      "wrong": [
+        "It is the only one root may send",
+        "SIGKILL is ignored by databases",
+        "It frees more memory"
+      ],
+      "why": "SIGKILL gives the process no chance to run any code."
+    },
+    {
+      "id": "uncatchable",
+      "prompt": "Which pair can a process never catch or ignore?",
+      "answer": "SIGKILL and SIGSTOP",
+      "wrong": [
+        "SIGTERM and SIGINT",
+        "SIGHUP and SIGPIPE",
+        "SIGINT and SIGTSTP"
+      ],
+      "why": "The kernel acts on these two itself."
+    },
+    {
+      "id": "status",
+      "prompt": "A command's status is 137. What happened?",
+      "answer": "It was ended by signal 9",
+      "wrong": [
+        "It exited because of error 137 in its settings",
+        "It was ended by signal 15",
+        "It was not found"
+      ],
+      "why": "The shell reports 128 plus the signal number."
+    }
+  ],
+  "practice": [
+    "process-runaway"
+  ]
+}

@@ -1,0 +1,251 @@
+; Linux internals. Same format as bank.txt.
+
+# processes
+= int-fork-memory 2
+? A process using 2 GB forks. Why does this not need another 2 GB at once?
++ Parent and child share pages until one writes to them
+- The child starts with no memory
+- The parent is moved to swap
+- The child's copy is kept compressed
+h Think about what really has to differ right after the fork.
+e Linux uses copy-on-write, so a page is copied only when it is changed.
+= int-cd-builtin 2
+? Why must cd be built into the shell instead of being a separate program?
++ A child process cannot change its parent's working directory
+- Programs may not read directories
+- It would be too slow to start
+- Only root can change directory
+h Ask which process needs to end up somewhere else.
+e Each process has its own working directory, so a child changing its own leaves the shell where it was.
+= int-env-child 2
+? A script runs export MODE=test and ends. The shell that started it has no MODE. Why?
++ The script ran in a child, and its environment does not flow back
+- export only lasts one second
+- Environment variables must be in capitals
+- The shell deletes variables after each command
+h Consider which process the script ran in.
+e A child gets a copy of its parent's environment. Changes to the copy are never returned.
+= int-source 2
+? What is different about running . ./vars.sh instead of ./vars.sh?
++ The lines run in the current shell, so its variables can change
+- It runs as root
+- It runs in the background
+- It ignores errors
+h The leading dot is the same as the source command.
+e Sourcing reads the file in the current shell without starting another process for it.
+= int-exec-wrapper 2
+? A service's start script ends with exec /usr/bin/app. What does exec achieve?
++ The app replaces the shell and keeps its process ID
+- The app starts twice for safety
+- The app runs with more privilege
+- The script waits and then restarts the app
+h Think about which process the service manager is watching.
+e No shell is left in between, so signals sent to that process ID reach the app.
+= int-status-zero 1
+? A command ends with exit status 0. What does that mean?
++ It reported success
+- It printed nothing
+- It was killed
+- It used no processor time
+h Programs report this number to whoever started them.
+e By convention 0 is success and any other value is a kind of failure.
+= int-status-127 1
+? A script fails with status 127 on one line. What should you check first?
++ That the command named there exists on the PATH
+- That the disk has free space
+- That the script has a comment
+- That the network is up
+h This status comes from the shell before anything is run.
+e The shell uses 127 for a command it could not find.
+= int-andand 1
+? In make && make install, when does make install run?
++ Only if make exits with status 0
+- Always
+- Only if make fails
+- At the same time as make
+h The second command depends on how the first ended.
+e && runs the next command only after success, and || only after failure.
+= int-zombie-state 2
+? ps shows a process in state Z. What is it?
++ An ended process whose parent has not collected its status
+- A process stuck waiting for the disk
+- A process frozen by SIGSTOP
+- A process using all of one processor
+h It is no longer running any code.
+e The kernel keeps a small entry until a wait call reads the exit status.
+= int-orphan 2
+? A parent process exits while its child is still running. What happens to the child?
++ It keeps running and is adopted by process 1 or a subreaper
+- It is killed at once
+- It becomes a zombie immediately
+- It takes over the parent's process ID
+h Every process needs someone to collect its status later.
+e Orphans are re-parented so that they can be waited for when they end.
+= int-nohup 2
+? A long job stops when you close the SSH session. Which signal is the usual cause?
++ SIGHUP
+- SIGSTOP
+- SIGPIPE
+- SIGCHLD
+h Its name comes from a telephone line being cut.
+e The terminal going away sends a hangup. nohup starts a command that ignores it.
+= int-term-ignored 2
+? kill PID did nothing and the process is still there. What is a valid reason?
++ The process catches or ignores SIGTERM
+- kill only works on your own shell
+- SIGTERM cannot be delivered to services
+- The process has no open files
+h The default signal is only a request.
+e A process may handle TERM however it likes. SIGKILL cannot be handled, but skips any cleanup.
+= int-stop-cont 2
+? You want to pause a busy process to look at it, then let it carry on. Which pair of signals?
++ SIGSTOP, then SIGCONT
+- SIGKILL, then SIGHUP
+- SIGTERM, then SIGINT
+- SIGPIPE, then SIGCHLD
+h One freezes and one resumes.
+e SIGSTOP suspends the process without ending it, and SIGCONT resumes it.
+= int-d-state 3
+? A process stays in state D and kill -9 has no visible effect. What is it most likely doing?
++ Waiting inside the kernel for input or output
+- Waiting for its parent to collect it
+- Ignoring SIGKILL with a handler
+- Running a loop at full speed
+h No program can write a handler for this signal, so look elsewhere.
+e D is uninterruptible sleep, usually on a disk or network file system. The signal takes effect when the wait ends.
+= int-load-wait 3
+? Load average is high but the processors are mostly idle. What can explain it?
++ Many tasks are waiting in uninterruptible sleep, often on a slow disk
+- Many zombies are using processor time
+- The page cache is large
+- Too many files have hard links
+h On Linux the figure counts more than tasks wanting a processor.
+e Linux includes tasks in uninterruptible sleep in the load average.
+= int-cache-full 2
+? free shows very little free memory but a large buff/cache. What should you conclude?
++ Check available, since much of the cache can be reclaimed
+- Restart the server now
+- Add swap before doing anything else
+- Delete files to shrink the cache
+h Unused memory does no work.
+e Linux fills spare memory with cached file data and gives it back when programs need it.
+= int-oom 2
+? A service vanished and the kernel log mentions the OOM killer. What happened?
++ Memory ran out, so the kernel killed a process to recover
+- The disk ran out of inodes
+- The service exited normally
+- A user sent SIGTERM
+h Read the letters as out of something.
+e When memory cannot be freed any other way the kernel picks a process and kills it with SIGKILL.
+
+# shell
+= int-both-streams 2
+? Which sends both normal output and errors of cmd into all.log?
++ cmd >all.log 2>&1
+- cmd 2>&1 >all.log
+- cmd >all.log
+- cmd | all.log
+h Redirections are applied from left to right.
+e Output is pointed at the file first, and then errors are pointed at the same place.
+= int-devnull 1
+? What does 2>/dev/null do?
++ Throws away error messages
+- Saves errors to a file for later
+- Stops the command from failing
+- Hides normal output
+h Look at which descriptor number is redirected.
+e Descriptor 2 is standard error, and anything written to /dev/null is discarded. The exit status is unchanged.
+= int-pipe-status 2
+? cmd-that-fails | sort ends with status 0. Why?
++ A pipeline reports the status of its last command
+- sort corrects the earlier error
+- Pipes hide every failure permanently
+- The first command was never run
+h Ask which of the two commands the shell listens to by default.
+e Without set -o pipefail, only the last command's status is reported.
+= int-sigpipe 3
+? yes | head -1 finishes at once although yes writes forever. Why?
++ yes gets SIGPIPE once head has exited
+- head stops yes with SIGKILL
+- The pipe fills and yes exits cleanly
+- The shell runs yes only once
+h Consider what happens to a writer when nobody is left to read.
+e Writing to a pipe with no reader raises SIGPIPE, which ends the writer by default.
+= int-redirect-truncate 3
+? Why can sort data.txt > data.txt leave an empty file?
++ The shell empties the file before sort reads it
+- sort deletes its input when done
+- Sorting removes duplicate lines
+- The pipe buffer is too small
+h The shell prepares redirections before the program starts.
+e > truncates the target first. sort -o data.txt data.txt is safe.
+
+# storage
+= int-where-name 2
+? Where is a file's name stored?
++ In the directory that lists it
+- In the file's inode
+- In the first block of its data
+- In the partition table
+h Think about how one file can have two names.
+e A directory maps names to inode numbers, and the inode itself holds no name.
+= int-same-inode 2
+? Two names show the same inode number on one file system. What are they?
++ Hard links to the same file
+- Two copies with equal contents
+- A symbolic link and its target
+- A file and its backup
+h The number identifies the file itself.
+e Names sharing an inode are one file, so a change through either is seen through both.
+= int-cross-fs 2
+? ln fails with Invalid cross-device link. What will work between the two file systems?
++ A symbolic link
+- A hard link made as root
+- A second ln with -f
+- Renaming the file first
+h One kind of link stores a path instead of a number.
+e Inode numbers only mean something inside one file system, while a path can lead anywhere.
+= int-mv-same 2
+? Why is moving a 50 GB file within one file system almost instant?
++ Only directory entries change, not the data
+- The data is moved in the background
+- The file is compressed first
+- mv copies it into the page cache
+h Consider what actually has to differ afterwards.
+e The rename points a new name at the same inode.
+= int-replace-atomic 3
+? Why do programs often save by writing a new file and renaming it over the old one?
++ Readers see either the old file or the new one, never half of each
+- It uses no extra disk space
+- It keeps the same inode number
+- It skips the page cache
+h Think about someone opening the file in the middle of a save.
+e On one file system, rename replaces the name in a single step.
+
+# storage
+= int-unlink-running 2
+? An update deletes and replaces a program file while the old program is running. What happens to the running one?
++ It carries on using the old file until it exits
+- It crashes at once
+- It switches to the new code straight away
+- It blocks the update from finishing
+h Think about when a file's data is really freed.
+e The old inode lasts while something is using it. A restart is needed to run the new file.
+
+# processes
+= int-fd-inherit 3
+? A service was stopped, yet its port stays in use by a helper it had started. What is a likely reason?
++ The child inherited the listening socket and still has it open
+- Ports stay reserved until a restart
+- The kernel gives stopped services a day's grace
+- The helper copied the port number into a variable
+h Consider what a child receives from its parent.
+e Open descriptors, sockets included, are inherited by children and close only when every holder closes them.
+= int-handler-exec 3
+? A program with its own SIGTERM handler calls exec. What happens to that handler?
++ It is reset to the default, since the old code is gone
+- It stays and runs inside the new program
+- The new program starts with SIGTERM blocked forever
+- exec fails until the handler is removed
+h A handler is a function, so ask where that function lives.
+e exec replaces the program's memory, so caught signals go back to their default action. Ignored ones stay ignored.
