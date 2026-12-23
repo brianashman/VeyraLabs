@@ -112,16 +112,32 @@ if (!todo.length) {
 
 const started = Date.now()
 const app = await startApp({ port: Number(options.port), data: join(work, `data-${target}`), build: !options['no-build'] })
-let failures = 0, ran = 0, lab = null, boxes = false
+let failures = 0, ran = 0, lab = null, boxes = false, weStarted = false
+
+function vmrun(...args) {
+  const exe = [process.env['ProgramFiles'], process.env['ProgramFiles(x86)']]
+    .map(folder => join(folder ?? '', 'VMware/VMware Workstation/vmrun.exe')).find(existsSync) ?? 'vmrun'
+  return execFileSync(exe, args, { encoding: 'utf8' })
+}
 
 async function connectVm() {
-  const key = vm.key.replace(/%(\w+)%/g, (_, name) => process.env[name])
-  const known = (await app.call('/labs')).find(l => l.vmxPath?.toLowerCase() === vm.vmx.toLowerCase())
-  await app.call('/preferences', { system: vm.os ?? 'linux' }, 'PUT').catch(() => {})
-  lab = known ?? await app.call('/labs', { name: options.vm, vmxPath: vm.vmx, host: vm.host, port: 22, user: vm.user ?? 'veyralab', keyPath: key })
   // A running VM may be in use, and a run restores the VM to its snapshot when it needs to.
-  const state = (await app.call('/labs/status')).find(l => l.id === lab.id)
-  if (state?.running && !options['running-ok']) throw new Error(`${options.vm} is already running. Shut it down first, or pass --running-ok if it is yours to reset.`)
+  const running = vmrun('list').toLowerCase().includes(vm.vmx.toLowerCase())
+  if (running && !options['running-ok'])
+    throw new Error(`${options.vm} is already running. Shut it down first, or pass --running-ok if it is yours to reset.`)
+  const key = vm.key.replace(/%(\w+)%/g, (_, name) => process.env[name])
+  await app.call('/preferences', { system: vm.os ?? 'linux' }, 'PUT')
+  if (!running) vmrun('start', vm.vmx, 'nogui')
+  weStarted = !running
+  lab = (await app.call('/labs')).find(l => l.vmxPath?.toLowerCase() === vm.vmx.toLowerCase())
+  // Registering connects over SSH, which a VM that is still starting refuses.
+  for (let i = 0; !lab; i++) {
+    try { lab = await app.call('/labs', { name: options.vm, vmxPath: vm.vmx, host: vm.host, port: 22, user: vm.user ?? 'veyralab', keyPath: key }) }
+    catch (e) {
+      if (i > 30 || !/SSH connection/.test(e.message)) throw e
+      await sleep(5000)
+    }
+  }
   await app.call(`/vms/${lab.id}/start`, { confirmed: true })
   for (const attempt of await app.call('/attempts'))
     if (attempt.status === 'active') await app.call(`/attempts/${attempt.id}/abandon`, {})
@@ -193,9 +209,8 @@ async function play({ problem, c }) {
   }
 }
 
-let ours = false
 try {
-  if (vm) { await connectVm(); ours = true }
+  if (vm) await connectVm()
   for (const item of todo) {
     let result
     try { result = await play(item) }
@@ -209,7 +224,8 @@ try {
     if (failures >= 8 && failures === ran) { console.log('Stopping: the first 8 cases all failed.'); break }
   }
 } finally {
-  if (vm && lab && ours) await app.call(`/vms/${lab.id}/shutdown`, { confirmed: true }).catch(e => console.log('The VM was not shut down: ' + e.message))
+  if (vm && weStarted) await (lab ? app.call(`/vms/${lab.id}/shutdown`, { confirmed: true }) : Promise.resolve(vmrun('stop', vm.vmx, 'soft')))
+    .catch(e => console.log('The VM was not shut down: ' + e.message))
   app.stop()
 }
 

@@ -9,7 +9,8 @@ const signalR = () => {
   try { return require('@microsoft/signalr') }
   catch { throw new Error('Run "npm --prefix web ci" once: the terminal needs @microsoft/signalr.') }
 }
-const plain = text => text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
+// Colours and cursor moves, and the window titles and shell marks newer systems print.
+const plain = text => text.replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b\[[0-9;?]*[A-Za-z]/g, '')
 /** Words in the output that mean a command never did what the plan meant it to. */
 const broken = /command not found|not supported|[Uu]sage:|[Ii]nvalid option|unrecognized option|syntax error|unterminated|cannot (access|remove|stat)/
 
@@ -44,8 +45,9 @@ export async function openTerminal(url, attemptId, simulated) {
       return { output, code: broken.test(output) ? 1 : 0 }
     }
     const n = ++count
-    // Split in the typed line, so only the printed line matches.
-    await hub.invoke('Input', `${command}\recho __vl""done_${n}_$?\r`)
+    // One typed line: sudo on newer systems swallows anything typed ahead. The marker is split so that only the
+    // printed line matches.
+    await hub.invoke('Input', `${command.replace(/;\s*$/, '')}; echo __vl""done_${n}_$?\r`)
     const found = await until(text => text.match(new RegExp(`__vldone_${n}_(\\d+|True|False)`)), seconds)
     return { output: plain(buffer), code: found[1] === '0' || found[1] === 'True' ? 0 : 1 }
   }
@@ -64,6 +66,14 @@ export async function openTerminal(url, attemptId, simulated) {
     return { output, code: /Error writing|nano: /.test(output) ? 1 : 0 }
   }
 
+  // A container's shell takes over from the VM's a moment after opening; typing before that is lost.
+  if (!simulated) {
+    for (let length = -1; length !== buffer.length || !plain(buffer).endsWith('$ '); ) {
+      length = buffer.length
+      await sleep(1500)
+      if (closed) throw new Error('The terminal closed.')
+    }
+  }
   if (!simulated) await run('export PAGER=cat SYSTEMD_PAGER=cat; stty cols 200')
   return { run, write, send: data => hub.invoke('Input', data), close: () => hub.stop() }
 }
