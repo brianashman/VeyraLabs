@@ -2,6 +2,7 @@
 // swapping the project reference for a package or another source later means changing this file and the project file.
 using Veyra.Application.Detections;
 using Veyra.Application.Investigations;
+using Veyra.Application.Linux;
 using Veyra.Core.Telemetry;
 
 namespace VeyraLabs.Api.Investigations;
@@ -20,7 +21,7 @@ public sealed class VeyraAdapter : IInvestigationSource
     {
         // People with habits of their own. A case is saved when it is made, so older ones read as they did.
         InvestigationRequest request = new(kind.Id, (ulong)seed, kind.Days, kind.Employees) { NaturalDays = true, SensorPosture = kind.Posture };
-        var made = InvestigationLibrary.ListScenarios().Any(s => s.Id == kind.Id)
+        var made = kind.Linux ? LinuxInvestigationLibrary.Generate(kind.Id, (ulong)seed) : InvestigationLibrary.ListScenarios().Any(s => s.Id == kind.Id)
             ? InvestigationLibrary.Generate(request, cancel)
             : Added.Value.Generate(request, cancel);
 
@@ -47,6 +48,8 @@ public sealed class VeyraAdapter : IInvestigationSource
     private static string Summary(InvestigationRecord record)
     {
         string Field(string name) => record.Fields.FirstOrDefault(f => f.Name == name)?.Value ?? "";
+        if (record.Source.StartsWith("linux.", StringComparison.Ordinal))
+            return $"{Field("Program")}: {Field("Message").Trim()}";
         if (record.Source == SourceIds.DnsZeek)
             return $"{Field("id.orig_h")} asked for {Field("query")} ({Field("qtype_name")}) {Field("rcode_name")}";
         if (record.Source == SourceIds.FirewallPfSense)

@@ -60,7 +60,7 @@ public sealed class SocService(Store store, CaseStore cases, IInvestigationSourc
     private (Shift, int Records) Build(int seed, ShiftOptions options)
     {
         var random = new Random(seed);
-        var allowed = InvestigationKind.All.Where(k => !options.Skip!.Contains(k.ExerciseId)).ToArray();
+        var allowed = InvestigationKind.All.Where(k => !k.Linux && !options.Skip!.Contains(k.ExerciseId)).ToArray();
         if (allowed.Length == 0) throw new LabException("Leave at least one case ticked.");
         var easy = allowed.Where(k => k.Difficulty <= options.Hardest).ToArray();
 

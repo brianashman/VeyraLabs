@@ -26,6 +26,7 @@ public static class Stages
     /// <summary>The stage an intruder's record shows, or null for the housekeeping around it.</summary>
     public static string? Of(LogEvent e)
     {
+        if (e.Source.StartsWith("linux.", StringComparison.Ordinal)) return OfLinux(e);
         if (e.Source.StartsWith("firewall", StringComparison.Ordinal)) return "reach";
         if (e.EventId == 7045 && e.Source == "windows.system") return "persist";
         if (e.EventId is 4720 or 4728 or 4732 && e.Source == "windows.security") return "persist";
@@ -50,6 +51,24 @@ public static class Stages
             4624 or 1149 => "signin",
             _ => null,
         };
+    }
+
+    private static string? OfLinux(LogEvent e)
+    {
+        var program = DetectionRules.Value(e, "Program");
+        var message = DetectionRules.Value(e, "Message") ?? "";
+        if (program == "sudo")
+        {
+            var command = DetectionRules.Value(e, "CommandLine") ?? "";
+            bool Has(string part) => command.Contains(part, StringComparison.Ordinal);
+            if (Has("/useradd ") || Has("/usermod ") || Has("authorized_keys") || Has("/etc/systemd/") || Has("systemctl daemon-reload") || Has("systemctl enable")) return "persist";
+            return Has("truncate ") && Has("/var/log") || Has("rm ") && Has("/var/log") ? "cover" : "look";
+        }
+        if (program is "useradd" or "usermod") return "persist";
+        if (program == "systemd") return message.StartsWith("Started ", StringComparison.Ordinal) || message == "Reloading..." ? "persist" : null;
+        if (program == "kernel") return message.Contains(" OUT=e", StringComparison.Ordinal) ? "callhome" : null;
+        if (message.StartsWith("Failed password", StringComparison.Ordinal) || message.StartsWith("Invalid user", StringComparison.Ordinal)) return "guess";
+        return message.StartsWith("Accepted ", StringComparison.Ordinal) ? "signin" : null;
     }
 
     /// <summary>The command line a record carries, if it is the start of a process.</summary>
