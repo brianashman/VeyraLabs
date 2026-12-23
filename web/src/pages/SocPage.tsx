@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import Investigations from '../components/Investigations'
 import { ModelNeeded } from '../components/ModelPicker'
 import SectionTabs from '../components/SectionTabs'
+import Tuning from '../components/Tuning'
 import { Alert, Button, Difficulty, Loading, Page, Section, cn } from '../components/ui'
 import { post, request, skillName, useApi, when, type Attempt } from '../lib/api'
 import type { InvestigationList } from '../lib/investigation'
@@ -91,6 +92,7 @@ export default function SocPage() {
       )}
 
       {view === 'investigations' && <SingleCases />}
+      {view === 'tuning' && <Tuning />}
     </Page>
   )
 }

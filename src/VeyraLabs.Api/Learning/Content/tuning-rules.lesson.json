@@ -1,0 +1,78 @@
+{
+  "id": "tuning-rules",
+  "order": 40,
+  "title": "Tuning a detection rule",
+  "skill": "log-analysis",
+  "difficulty": 2,
+  "minutes": 8,
+  "summary": "A rule that catches everything also flags everyone. Learn what a threshold, a window and a condition cost.",
+  "after": [],
+  "parts": [
+    {
+      "title": "Two ways to be wrong",
+      "text": [
+        "A detection rule raises an **alert** when records match it. It can be wrong by staying quiet during an attack (a **miss**), or by firing on ordinary work (a **false alarm**).",
+        "Loosening a rule removes misses and adds false alarms. Tightening it does the opposite. Too many false alarms and people stop reading them, which turns into misses again."
+      ]
+    },
+    {
+      "title": "Threshold, window, conditions",
+      "text": [
+        "A **threshold** is how much it takes: 10 failed logons. A **window** is how close together they must be: within 5 minutes. An attacker who goes slowly stays under a short window.",
+        "What you **count** matters too. Many different account names from one address points to a password spray. Many failures for one account may be a phone with an old password.",
+        "A **condition** or exception removes noise, and also hides anything that fits it. An attacker who steals an administrator's password benefits from every rule that ignores administrators."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "lower",
+      "prompt": "You lower a failed-logon threshold from 20 to 5. What is the likely effect?",
+      "answer": "Fewer misses and more false alarms",
+      "wrong": [
+        "Fewer misses and fewer false alarms",
+        "More misses and more false alarms",
+        "No change to either"
+      ],
+      "why": "A looser rule matches more of both kinds of activity."
+    },
+    {
+      "id": "slow",
+      "prompt": "An attacker tries one password every four minutes. Which rule is most likely to miss it?",
+      "answer": "10 failures within 5 minutes",
+      "wrong": [
+        "10 failures within 1 hour",
+        "10 account names within 1 hour",
+        "5 failures within 30 minutes"
+      ],
+      "why": "Only two tries fit in any 5 minutes."
+    },
+    {
+      "id": "spray",
+      "prompt": "Which count separates a password spray from a phone with an old password?",
+      "answer": "Different account names from one address",
+      "wrong": [
+        "Failed logons in one day",
+        "Failed logons for one account",
+        "The hour of the first failure"
+      ],
+      "why": "A phone only ever tries its owner's account."
+    },
+    {
+      "id": "except",
+      "prompt": "A rule is changed to ignore administrator accounts. What is the risk?",
+      "answer": "An attacker using a stolen administrator password is not seen",
+      "wrong": [
+        "Ordinary users raise more alerts",
+        "The logs stop recording administrators",
+        "The rule runs more slowly"
+      ],
+      "why": "An exception applies to whoever is using the account."
+    }
+  ],
+  "practice": [],
+  "investigations": [
+    "spray-that-failed",
+    "calls-for-updates"
+  ]
+}
