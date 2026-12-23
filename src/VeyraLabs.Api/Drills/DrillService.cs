@@ -1,4 +1,7 @@
 using System.Text.Json.Serialization;
+using VeyraLabs.Api.Data;
+using VeyraLabs.Api.Exercises;
+using VeyraLabs.Api.Services;
 
 namespace VeyraLabs.Api.Drills;
 
@@ -7,7 +10,8 @@ public sealed record DrillFieldView(string Label, string Kind, string[]? Choices
 public sealed record DrillView(string Id, int Seed, string Topic, string Title, string Prompt, string Output, DrillFieldView[] Fields);
 public sealed record DrillAnswerRequest(string Id, int Seed, string[] Answers);
 public sealed record DrillFieldResult(bool Correct, string Answer);
-public sealed record DrillResult(bool Correct, DrillFieldResult[] Fields, string Explanation);
+public sealed record DrillResult(bool Correct, DrillFieldResult[] Fields, string Explanation,
+    string Skill = "", double Before = 0, double After = 0);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(DrillInfo[]))]
@@ -39,6 +43,23 @@ public static class Drills
         return new(fields.All(f => f.Correct), fields, drill.Explanation);
     }
 
+    public static DrillResult Grade(DrillAnswerRequest request, Store store, ExerciseLibrary library)
+    {
+        var (kind, drill) = Make(request.Id, request.Seed);
+        var graded = Grade(request);
+        const string skill = "networking";
+        double Proficiency() => Scoring.Skills(store.Attempts(), library, store.QuestionAnswers(), store.LessonRuns())
+            .FirstOrDefault(s => s.Skill == skill)?.Proficiency ?? 0;
+        var before = Proficiency();
+        store.AddQuestionAnswer(new(
+            $"drill.{kind.Id}.{request.Seed}", skill, 2, graded.Correct, DateTimeOffset.UtcNow,
+            drill.Prompt,
+            string.Join(", ", request.Answers.Select(a => (a ?? "").Trim())),
+            string.Join(", ", drill.Fields.Select(f => f.Answer)),
+            "drill"));
+        return graded with { Skill = skill, Before = before, After = Proficiency() };
+    }
+
     /// <summary>Exact, apart from what does not change the value: spaces, letter case, a final dot, a leading slash.</summary>
     public static bool Matches(DrillField field, string given)
     {
@@ -66,6 +87,6 @@ public static class Drills
     {
         api.MapGet("/drills", () => All.Select(k => new DrillInfo(k.Id, k.Topic, k.Title)).ToArray());
         api.MapGet("/drills/{id}", (string id, int? seed) => View(id, seed ?? Random.Shared.Next(1, int.MaxValue)));
-        api.MapPost("/drills/answer", (DrillAnswerRequest r) => Grade(r));
+        api.MapPost("/drills/answer", (DrillAnswerRequest r, Store store, ExerciseLibrary library) => Grade(r, store, library));
     }
 }
