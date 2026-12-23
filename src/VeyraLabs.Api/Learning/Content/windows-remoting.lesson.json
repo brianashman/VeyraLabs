@@ -1,0 +1,78 @@
+{
+  "id": "windows-remoting",
+  "os": "windows",
+  "order": 120,
+  "title": "Managing a server from elsewhere",
+  "skill": "windows-remoting",
+  "difficulty": 2,
+  "minutes": 8,
+  "summary": "PowerShell remoting needs a running service, a listener and a firewall rule.",
+  "after": [
+    "windows-firewall"
+  ],
+  "parts": [
+    {
+      "title": "What has to be in place",
+      "text": [
+        "PowerShell remoting uses the **WinRM** service. It needs to be running, set to start automatically, to have a **listener** (HTTP on port 5985, HTTPS on 5986) and a firewall rule that lets the right machines in.",
+        "`Test-WSMan` from the other machine checks that the service answers. `Enable-PSRemoting` sets up the service, the listener and the rules."
+      ]
+    },
+    {
+      "title": "Keep the defaults that protect you",
+      "text": [
+        "In a domain, Kerberos proves who both sides are and encrypts what is sent, even over port 5985.",
+        "Allowing unencrypted traffic, Basic sign-in or every host as trusted can make a connection work by removing the protection. Look for the real cause instead."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "port",
+      "prompt": "Which port does PowerShell remoting use over HTTP by default?",
+      "answer": "5985",
+      "wrong": [
+        "3389",
+        "22",
+        "445"
+      ],
+      "why": "5986 is used for HTTPS."
+    },
+    {
+      "id": "test",
+      "prompt": "Which command checks from another machine that the WinRM service answers?",
+      "answer": "Test-WSMan",
+      "wrong": [
+        "Get-Volume",
+        "gpresult",
+        "auditpol"
+      ],
+      "why": "It asks the service to identify itself."
+    },
+    {
+      "id": "boot",
+      "prompt": "Remoting works until the server restarts. What do you check?",
+      "answer": "That the WinRM service starts automatically",
+      "wrong": [
+        "The wallpaper policy",
+        "The page file size",
+        "The DNS alias of the printer"
+      ],
+      "why": "A service started by hand does not come back."
+    },
+    {
+      "id": "unsafe",
+      "prompt": "Which is the poor way to fix a remoting failure?",
+      "answer": "Allow unencrypted traffic and Basic sign-in",
+      "wrong": [
+        "Start the WinRM service",
+        "Restore the firewall rule for the admin machine",
+        "Set the service to start automatically"
+      ],
+      "why": "It works by removing protection."
+    }
+  ],
+  "practice": [
+    "win-remoting"
+  ]
+}

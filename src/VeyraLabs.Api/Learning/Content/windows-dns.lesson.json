@@ -1,0 +1,76 @@
+{
+  "id": "windows-dns",
+  "os": "windows",
+  "order": 118,
+  "title": "How a name becomes an address",
+  "skill": "windows-dns",
+  "difficulty": 2,
+  "minutes": 9,
+  "summary": "A DNS server holds the records; clients and servers remember answers for a while.",
+  "after": [],
+  "parts": [
+    {
+      "title": "Records in zones",
+      "text": [
+        "A DNS **zone** holds the records for a domain. An **A** record gives a name an IPv4 address. A **CNAME** makes a name an alias for another name.",
+        "On a Windows DNS server, `Get-DnsServerResourceRecord -ZoneName` lists them. `Resolve-DnsName` asks the question a client would ask, and `-Server` chooses whom to ask."
+      ]
+    },
+    {
+      "title": "Old answers linger",
+      "text": [
+        "Each record has a **time to live**. Until it runs out, a client or server may keep using the answer it already has. `Clear-DnsClientCache` empties a client's cache and `Clear-DnsServerCache` the server's.",
+        "An entry in a machine's `hosts` file is used before DNS is asked. Editing one hosts file fixes one machine, and hides the real fault from everyone else."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "a",
+      "prompt": "Which record gives a name an IPv4 address?",
+      "answer": "A",
+      "wrong": [
+        "CNAME",
+        "MX",
+        "PTR"
+      ],
+      "why": "AAAA does the same for IPv6."
+    },
+    {
+      "id": "ttl",
+      "prompt": "You corrected a record and one client still gets the old address. What is a likely reason?",
+      "answer": "It is still holding the old answer until the time to live runs out",
+      "wrong": [
+        "DNS changes need a reboot of the whole domain",
+        "A records cannot be changed",
+        "The client ignores DNS servers"
+      ],
+      "why": "Clearing its cache makes it ask again."
+    },
+    {
+      "id": "hosts",
+      "prompt": "Why is adding a hosts file entry a poor fix for a wrong record?",
+      "answer": "It changes the answer on that one machine only",
+      "wrong": [
+        "Hosts files are read after DNS",
+        "It breaks the DNS server",
+        "It is only for IPv6"
+      ],
+      "why": "Everyone else still gets the wrong answer."
+    },
+    {
+      "id": "ask",
+      "prompt": "How do you ask one particular DNS server for a name?",
+      "answer": "Resolve-DnsName with -Server",
+      "wrong": [
+        "Get-Service with -Name",
+        "ping with -t",
+        "Get-NetAdapter"
+      ],
+      "why": "It shows what that server answers, apart from your own cache."
+    }
+  ],
+  "practice": [
+    "win-dns-stale"
+  ]
+}

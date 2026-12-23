@@ -1,0 +1,79 @@
+{
+  "id": "windows-web",
+  "os": "windows",
+  "order": 119,
+  "title": "A website on IIS",
+  "skill": "windows-web",
+  "difficulty": 2,
+  "minutes": 10,
+  "summary": "A site needs a binding, a running application pool and, for HTTPS, a certificate that clients accept.",
+  "after": [
+    "windows-service-identities"
+  ],
+  "parts": [
+    {
+      "title": "Sites, bindings and pools",
+      "text": [
+        "A **site** has one or more **bindings**: the protocol, port and name it answers on. Its requests are handled by an **application pool**, a worker process with its own identity.",
+        "By default the identity is **ApplicationPoolIdentity**, a virtual account named `IIS AppPool\\` followed by the pool name. If a pool cannot start, for instance because a stored password is out of date, the site answers **503 Service Unavailable**. The System log usually says why."
+      ]
+    },
+    {
+      "title": "Certificates",
+      "text": [
+        "An HTTPS binding points at one certificate in the computer's store. Clients check that it is in date, names the host they asked for, and chains to an authority they trust.",
+        "Importing a renewed certificate is not enough on its own: check which certificate the binding uses. `Get-ChildItem Cert:\\LocalMachine\\My` lists what is in the store with its expiry dates."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "503",
+      "prompt": "Every page of a site returns 503. What do you check first?",
+      "answer": "Whether its application pool is running",
+      "wrong": [
+        "The DNS server's zones",
+        "The browser's history",
+        "The size of the page files"
+      ],
+      "why": "A stopped pool has nothing to hand requests to."
+    },
+    {
+      "id": "identity",
+      "prompt": "Why is ApplicationPoolIdentity usually preferred to a named user account?",
+      "answer": "It needs no password and can be given access on its own",
+      "wrong": [
+        "It has administrator rights",
+        "It works without NTFS permissions",
+        "It makes the site faster"
+      ],
+      "why": "No password means none to expire or leak."
+    },
+    {
+      "id": "renew",
+      "prompt": "A renewed certificate is in the store but browsers still see the old one. Why?",
+      "answer": "The binding still points at the old certificate",
+      "wrong": [
+        "Certificates take a week to start",
+        "IIS cannot use renewed certificates",
+        "The site needs a new port"
+      ],
+      "why": "The binding chooses the certificate."
+    },
+    {
+      "id": "name",
+      "prompt": "What must a certificate match for a browser to accept it, besides being trusted and in date?",
+      "answer": "The host name the browser asked for",
+      "wrong": [
+        "The server's serial number",
+        "The name of the application pool",
+        "The folder of the site"
+      ],
+      "why": "The subject alternative name lists the valid names."
+    }
+  ],
+  "practice": [
+    "win-web-pool",
+    "win-web-certificate"
+  ]
+}

@@ -61,7 +61,5 @@
       "why": "One account, usable by the authorised servers, with the password managed by the domain."
     }
   ],
-  "practice": [
-    "win-service-access"
-  ]
+  "practice": ["win-service-access", "win-service-password"]
 }

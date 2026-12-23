@@ -61,7 +61,5 @@
       "why": "A share that allows only Read caps what NTFS would allow."
     }
   ],
-  "practice": [
-    "win-service-access"
-  ]
+  "practice": ["win-service-access", "win-share-cannot-save", "win-share-open"]
 }

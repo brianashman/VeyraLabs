@@ -1,0 +1,79 @@
+{
+  "id": "windows-disk",
+  "os": "windows",
+  "order": 117,
+  "title": "When a volume fills up",
+  "skill": "windows-storage",
+  "difficulty": 2,
+  "minutes": 9,
+  "summary": "Find out what grew before deleting anything, and why the usual clean-up did not run.",
+  "after": [
+    "windows-tasks"
+  ],
+  "parts": [
+    {
+      "title": "Look before you delete",
+      "text": [
+        "`Get-Volume` shows each volume, its size and the space left. Then find where the space went: `Get-ChildItem -Recurse -File` piped to `Sort-Object Length -Descending` lists the largest files.",
+        "Size alone says nothing about whether a file is needed. Data, audit records and backups are often the largest and the ones to keep. Ask what writes a file and who reads it."
+      ]
+    },
+    {
+      "title": "Why it filled",
+      "text": [
+        "Logs that grow need something that trims them, often a scheduled task. If the disk filled, check whether that task is enabled, when it last ran and with what result: `Get-ScheduledTask` and `Get-ScheduledTaskInfo`.",
+        "Deleting by hand buys time. Making the clean-up run again is what stops it coming back. A clean-up script deserves reading too: check what it stops, moves or deletes."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "first",
+      "prompt": "A data volume is full. What do you do first?",
+      "answer": "Find which files and folders are using the space, and what writes them",
+      "wrong": [
+        "Format the volume",
+        "Delete the largest file",
+        "Restart the server"
+      ],
+      "why": "The largest file may be the one that matters most."
+    },
+    {
+      "id": "again",
+      "prompt": "You cleared old logs and the disk filled again a week later. What was missed?",
+      "answer": "Why nothing was trimming them",
+      "wrong": [
+        "A second restart",
+        "A larger page file",
+        "Renaming the log folder"
+      ],
+      "why": "Fix the cause as well as the symptom."
+    },
+    {
+      "id": "info",
+      "prompt": "Which command shows when a scheduled task last ran and its result?",
+      "answer": "Get-ScheduledTaskInfo",
+      "wrong": [
+        "Get-Volume",
+        "Get-EventLog -List",
+        "Get-Process"
+      ],
+      "why": "It reports LastRunTime, LastTaskResult and NextRunTime."
+    },
+    {
+      "id": "script",
+      "prompt": "A nightly maintenance task runs a script and a service is down every morning. What is worth doing?",
+      "answer": "Read the script to see what it does to the service",
+      "wrong": [
+        "Delete the task without looking",
+        "Start the service by hand each day",
+        "Give the service more rights"
+      ],
+      "why": "A scheduled script can stop services as part of its work."
+    }
+  ],
+  "practice": [
+    "win-disk-full",
+    "win-service-maintenance"
+  ]
+}

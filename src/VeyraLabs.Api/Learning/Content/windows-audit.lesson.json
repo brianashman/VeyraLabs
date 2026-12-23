@@ -1,0 +1,78 @@
+{
+  "id": "windows-audit",
+  "os": "windows",
+  "order": 116,
+  "title": "What Windows records, and what it does not",
+  "skill": "windows-logging",
+  "difficulty": 2,
+  "minutes": 9,
+  "summary": "The Security log only holds what auditing was told to record, and only as much as its size allows.",
+  "after": [
+    "windows-event-log"
+  ],
+  "parts": [
+    {
+      "title": "Auditing is a setting",
+      "text": [
+        "The Security log fills only with what the **audit policy** asks for. The policy is split into subcategories, such as **Logon**, and each records successes, failures, both or nothing.",
+        "`auditpol /get /category:*` shows what is on now. `auditpol /set` changes one subcategory. In a domain, Group Policy normally sets this, and overrides what you type locally at its next refresh."
+      ]
+    },
+    {
+      "title": "Size decides how far back you can look",
+      "text": [
+        "Each log has a maximum size. By default the oldest events are overwritten when it is full, so a small log on a busy server may hold only hours.",
+        "`wevtutil gl Security` shows the limit and `wevtutil sl Security /ms:` sets it in bytes. Turning auditing on records nothing about the past."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "past",
+      "prompt": "Auditing of failed sign-ins is turned on today. What can it tell you about last week?",
+      "answer": "Nothing: events that were never recorded cannot be recovered",
+      "wrong": [
+        "Everything, once the log is refreshed",
+        "Only failures from administrators",
+        "Only the number of attempts"
+      ],
+      "why": "An audit setting applies from the moment it is made."
+    },
+    {
+      "id": "show",
+      "prompt": "Which command shows what is being audited now?",
+      "answer": "auditpol /get /category:*",
+      "wrong": [
+        "wevtutil cl Security",
+        "gpupdate /force",
+        "Get-Service EventLog"
+      ],
+      "why": "auditpol reads and sets the audit policy."
+    },
+    {
+      "id": "full",
+      "prompt": "By default, what happens when the Security log reaches its maximum size?",
+      "answer": "The oldest events are overwritten",
+      "wrong": [
+        "Windows shuts down",
+        "New events are dropped silently for ever",
+        "The log doubles in size"
+      ],
+      "why": "Retention is therefore set by size and by how busy the server is."
+    },
+    {
+      "id": "domain",
+      "prompt": "A local audit setting keeps turning itself off on a domain server. What is the likely reason?",
+      "answer": "A Group Policy sets it again at each refresh",
+      "wrong": [
+        "auditpol only lasts one minute",
+        "The log is too large",
+        "The server clock is wrong"
+      ],
+      "why": "Domain policy overrides local settings."
+    }
+  ],
+  "practice": [
+    "win-audit-signins"
+  ]
+}
