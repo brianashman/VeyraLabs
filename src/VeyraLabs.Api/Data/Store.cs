@@ -138,9 +138,9 @@ public sealed class Store
     /// <summary>Oldest first, which is the order proficiency is computed in.</summary>
     public List<AttemptRecord> Attempts() => Query("SELECT * FROM attempts ORDER BY started_at", ReadAttempt);
 
-    public void AddEvent(string attemptId, string action, string result, bool failed = false) => Execute(
+    public void AddEvent(string attemptId, string action, string result, bool failed = false, DateTimeOffset? at = null) => Execute(
         "INSERT INTO events(attempt_id, at, action, result, failed) VALUES($a,$t,$n,$r,$f)",
-        ("$a", attemptId), ("$t", Text(DateTimeOffset.UtcNow)), ("$n", action), ("$r", result), ("$f", failed));
+        ("$a", attemptId), ("$t", Text(at ?? DateTimeOffset.UtcNow)), ("$n", action), ("$r", result), ("$f", failed));
 
     public AttemptEvent[] Events(string attemptId) => Query("SELECT at, action, result, failed FROM events WHERE attempt_id=$a ORDER BY seq",
         r => new AttemptEvent(Time(r.GetString(0)), r.GetString(1), r.GetString(2), r.GetBoolean(3)), ("$a", attemptId)).ToArray();
