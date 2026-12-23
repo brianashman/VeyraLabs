@@ -77,8 +77,8 @@ export default function ModelPicker({ placement = 'below', header }: { placement
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} title="Choose the AI model"
         className={cn('flex cursor-pointer items-center gap-2 text-sm font-semibold hover:text-ink', data.ready ? 'text-muted' : 'text-warn')}>
         <Cpu size={16} aria-hidden className={cn(data.current && !data.loading && 'text-good')} />
-        <span className={cn('max-w-44 truncate', header && 'hidden lg:inline')}>{label}</span>
-        {header && <span className="sr-only lg:hidden">{label}</span>}
+        <span className={cn('max-w-44 truncate', header && 'hidden xl:inline')}>{label}</span>
+        {header && <span className="sr-only xl:hidden">{label}</span>}
         <ChevronDown size={14} aria-hidden />
       </button>
       {data.loading && <div className="absolute inset-x-0 bottom-0"><LoadingBar /></div>}
