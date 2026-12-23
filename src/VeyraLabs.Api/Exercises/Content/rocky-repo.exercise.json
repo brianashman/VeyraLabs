@@ -1,0 +1,74 @@
+{
+  "id": "rocky-repo",
+  "os": "rocky",
+  "version": 1,
+  "title": "A package cannot be installed",
+  "category": "Packages",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic Linux commands",
+    "sudo"
+  ],
+  "skills": [
+    "dnf"
+  ],
+  "ticket": "This server has no internet and installs from a repository on its own disk, in /var/lib/veyralab/repo. I need the {package} package, and dnf says it cannot find it. Updates should keep coming from that repository.",
+  "variables": {
+    "package": [
+      "tree"
+    ]
+  },
+  "operations": [
+    {
+      "op": "rocky_break_internal_repo"
+    }
+  ],
+  "checks": [
+    {
+      "id": "installed",
+      "type": "rocky_package_installed",
+      "label": "The package is installed"
+    },
+    {
+      "id": "offers",
+      "type": "rocky_repo_offers",
+      "label": "dnf finds the package without extra options"
+    },
+    {
+      "id": "signed",
+      "type": "rocky_signatures_checked",
+      "label": "Package signatures are still checked",
+      "collateral": true
+    },
+    {
+      "id": "selinux",
+      "type": "rocky_selinux_enforcing",
+      "label": "SELinux is still enforcing, for the web server too",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Read a .repo file",
+    "Find out why dnf does not see a package"
+  ],
+  "hints": [
+    "dnf repolist --all shows which repositories dnf knows and which are on.",
+    "Look in /etc/yum.repos.d/veyra-internal.repo, and compare baseurl with the folder that exists.",
+    "There is more than one problem: the repository, and a line in /etc/dnf/dnf.conf.",
+    "Set enabled=1 and the right baseurl in the repo file, delete the excludepkgs line in /etc/dnf/dnf.conf, then sudo dnf install tree"
+  ],
+  "rootCause": "The internal repository was switched off and pointed at a folder that does not exist, and dnf.conf excluded the package.",
+  "takeaways": [
+    "dnf repolist --all is the quickest view of what dnf can use.",
+    "An exclude line hides a package even when its repository is fine.",
+    "Keep gpgcheck on: it is what proves a package is the one that was published."
+  ],
+  "cause": "The repository was off and pointed at the wrong folder, and the package was excluded",
+  "solution": [
+    "sudo sed -i -e \"s/^enabled=.*/enabled=1/\" -e \"s#/repos$#/repo#\" /etc/yum.repos.d/veyra-internal.repo",
+    "sudo sed -i \"/^excludepkgs=/d\" /etc/dnf/dnf.conf",
+    "sudo dnf install -y tree"
+  ]
+}

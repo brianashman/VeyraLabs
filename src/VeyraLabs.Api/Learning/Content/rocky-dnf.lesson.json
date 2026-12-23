@@ -1,0 +1,61 @@
+{
+  "id": "rocky-dnf",
+  "os": "rocky",
+  "order": 203,
+  "title": "dnf and repositories",
+  "skill": "dnf",
+  "difficulty": 1,
+  "minutes": 8,
+  "summary": "Where packages come from, and why dnf may not see one.",
+  "after": [],
+  "parts": [
+    {
+      "title": "Repositories",
+      "text": [
+        "`dnf` installs packages from **repositories**. Each is described in a `.repo` file in `/etc/yum.repos.d`: an id in brackets, a `baseurl` or mirror list, `enabled`, and `gpgcheck`.",
+        "`gpgcheck=1` makes dnf verify that a package was signed by a key you trust. Leave it on."
+      ],
+      "walk": [
+        {
+          "command": "cat /etc/yum.repos.d/veyra-internal.repo",
+          "output": "[veyra-internal]\nname=Internal packages\nbaseurl=file:///var/lib/veyralab/repo\nenabled=1\ngpgcheck=1",
+          "note": "A repository can be a folder on the disk, with the index createrepo_c makes."
+        }
+      ]
+    },
+    {
+      "title": "When a package is missing",
+      "text": [
+        "`dnf repolist --all` shows every repository and whether it is on. An `excludepkgs` line in `/etc/dnf/dnf.conf` hides packages even when their repository is fine.",
+        "`dnf history` lists what was installed or removed, and can undo a step."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "list",
+      "prompt": "Which command shows repositories that are switched off too?",
+      "answer": "dnf repolist --all",
+      "wrong": [
+        "dnf list installed",
+        "dnf update",
+        "rpm -qa"
+      ],
+      "why": "repolist alone shows only the enabled ones."
+    },
+    {
+      "id": "gpg",
+      "prompt": "What does gpgcheck=1 protect against?",
+      "answer": "Installing a package that was not signed by a trusted key",
+      "wrong": [
+        "A full disk",
+        "A slow mirror",
+        "Removing a needed package"
+      ],
+      "why": "The signature shows who published it and that it was not changed."
+    }
+  ],
+  "practice": [
+    "rocky-repo"
+  ]
+}

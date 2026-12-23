@@ -1,0 +1,69 @@
+{
+  "id": "rocky-lvm",
+  "os": "rocky",
+  "order": 204,
+  "title": "LVM and XFS",
+  "skill": "lvm",
+  "difficulty": 2,
+  "minutes": 10,
+  "summary": "How space is shared out, grown and mounted at boot.",
+  "after": [],
+  "parts": [
+    {
+      "title": "Three layers",
+      "text": [
+        "A **physical volume** is a disk or partition given to LVM. Physical volumes are pooled into a **volume group**, and **logical volumes** are cut from the pool. A filesystem sits on a logical volume.",
+        "So a filesystem can be full while its volume group still has room."
+      ],
+      "walk": [
+        {
+          "command": "sudo vgs veyradata",
+          "output": "  VG        #PV #LV #SN Attr   VSize VFree\n  veyradata   1   1   0 wz--n- 1.17g 868.00m",
+          "note": "VFree is space not yet given to any volume."
+        }
+      ]
+    },
+    {
+      "title": "Growing",
+      "text": [
+        "`lvextend -r -L 900M /dev/veyradata/reports` grows the volume and then the filesystem on it, while it stays mounted. Without `-r`, grow an XFS filesystem afterwards with `xfs_growfs` and its mount point.",
+        "XFS can grow but cannot shrink."
+      ]
+    },
+    {
+      "title": "Mounting at boot",
+      "text": [
+        "`/etc/fstab` lists what to mount at boot: device, folder, type, options and two numbers, both 0 for XFS.",
+        "After editing it, run `sudo systemctl daemon-reload` and `sudo mount -a`, so a mistake shows now and not at the next boot."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "full",
+      "prompt": "A filesystem on a logical volume is full and the volume group has free space. What now?",
+      "answer": "Extend the logical volume and grow the filesystem",
+      "wrong": [
+        "Format the volume again",
+        "Add a repository",
+        "Delete the volume group"
+      ],
+      "why": "The free space can be given to the volume without touching the files."
+    },
+    {
+      "id": "shrink",
+      "prompt": "Which of these can XFS not do?",
+      "answer": "Shrink",
+      "wrong": [
+        "Grow while mounted",
+        "Hold large files",
+        "Be listed in fstab"
+      ],
+      "why": "To make it smaller you copy the data to a new filesystem."
+    }
+  ],
+  "practice": [
+    "rocky-volume-full",
+    "rocky-volume-boot"
+  ]
+}

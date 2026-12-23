@@ -48,6 +48,7 @@
     <EmbeddedResource Include="Questions\commands.txt" LogicalName="questions-commands.txt" />
     <EmbeddedResource Include="Questions\ports.txt" LogicalName="questions-ports.txt" />
     <EmbeddedResource Include="Questions\windows.txt" LogicalName="questions-windows.txt" />
+    <EmbeddedResource Include="Questions\rocky.txt" LogicalName="questions-rocky.txt" />
     <EmbeddedResource Include="Ai\Guide.md" LogicalName="VeyraLabs.Api.Ai.Guide.md" />
     <EmbeddedResource Include="..\..\deploy\lab-box.sh" LogicalName="lab-box.sh" />
   </ItemGroup>

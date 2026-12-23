@@ -1,0 +1,84 @@
+{
+  "id": "rocky-proxy",
+  "os": "rocky",
+  "version": 1,
+  "title": "The inventory page answers 503",
+  "category": "SELinux",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic Linux commands",
+    "sudo"
+  ],
+  "skills": [
+    "selinux",
+    "web-server"
+  ],
+  "ticket": "The web server forwards /inventory/ to our inventory service on port {port}. The service answers on the server, but http://localhost/inventory/health gives 503.",
+  "variables": {
+    "port": [
+      "8081",
+      "8095",
+      "8123",
+      "9100"
+    ]
+  },
+  "operations": [
+    {
+      "op": "rocky_proxy_to_inventory",
+      "args": {
+        "port": "{port}"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "proxy",
+      "type": "rocky_proxy_answers",
+      "label": "The web server reaches the inventory service"
+    },
+    {
+      "id": "stays",
+      "type": "rocky_boolean_permanent",
+      "label": "It will still be allowed after a reboot"
+    },
+    {
+      "id": "selinux",
+      "type": "rocky_selinux_enforcing",
+      "label": "SELinux is still enforcing, for the web server too",
+      "collateral": true
+    },
+    {
+      "id": "running",
+      "type": "rocky_httpd_running",
+      "label": "The web server is running and starts at boot",
+      "collateral": true
+    },
+    {
+      "id": "firewall",
+      "type": "rocky_firewall_guards",
+      "label": "The firewall is still on and has not been opened wide",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Find the SELinux boolean behind a refusal",
+    "Make a boolean permanent"
+  ],
+  "hints": [
+    "The backend works when you ask it directly, so look at what stops the web server from asking.",
+    "sudo ausearch -m avc -ts recent shows a refused name_connect. sealert, if installed, suggests a switch.",
+    "SELinux has on/off switches called booleans. getsebool -a | grep httpd_can lists the ones about connecting.",
+    "sudo setsebool -P httpd_can_network_connect on"
+  ],
+  "rootCause": "By default SELinux does not let the web server open network connections of its own, so it could not forward the request.",
+  "takeaways": [
+    "A boolean is a supported switch for a common need. Look for one before writing policy.",
+    "Without -P, setsebool lasts only until the reboot."
+  ],
+  "cause": "SELinux did not allow the web server to open the connection to the service behind it",
+  "solution": [
+    "sudo setsebool -P httpd_can_network_connect on"
+  ]
+}

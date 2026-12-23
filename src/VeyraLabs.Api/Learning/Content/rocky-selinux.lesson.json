@@ -1,0 +1,102 @@
+{
+  "id": "rocky-selinux",
+  "os": "rocky",
+  "order": 201,
+  "title": "SELinux: labels, booleans and ports",
+  "skill": "selinux",
+  "difficulty": 2,
+  "minutes": 12,
+  "summary": "A second lock behind the file permissions, and how to fix a refusal without switching it off.",
+  "after": [],
+  "parts": [
+    {
+      "title": "A second lock",
+      "text": [
+        "File permissions say which **users** may open a file. SELinux also says which **programs** may, using a **label** on every file, process and port. Both must agree.",
+        "Red Hat systems run it in **enforcing** mode: what the policy does not allow is refused and logged. **Permissive** mode only logs. Leave it enforcing and fix the label or setting instead."
+      ],
+      "walk": [
+        {
+          "command": "getenforce",
+          "output": "Enforcing",
+          "note": "The mode right now."
+        },
+        {
+          "command": "ls -dZ /var/www/html",
+          "output": "system_u:object_r:httpd_sys_content_t:s0 /var/www/html",
+          "note": "The third field is the type. `httpd_sys_content_t` is web content the web server may read."
+        }
+      ]
+    },
+    {
+      "title": "File labels",
+      "text": [
+        "A new file takes the label its folder calls for. A **moved** file keeps the label it had.",
+        "`restorecon` puts back what the policy expects for a path. For a folder the policy knows nothing about, first add a rule with `semanage fcontext`. `chcon` changes a label too, but the next relabel undoes it.",
+        "For web content the server must also write, the type is `httpd_sys_rw_content_t`."
+      ]
+    },
+    {
+      "title": "Booleans and ports",
+      "text": [
+        "**Booleans** are switches for common needs, such as letting the web server open network connections. `setsebool -P` keeps the change after a reboot.",
+        "Ports have labels too. A service may listen only on ports labelled for it, so moving one to a new port means `semanage port -a`."
+      ],
+      "walk": [
+        {
+          "command": "getsebool httpd_can_network_connect",
+          "output": "httpd_can_network_connect --> off",
+          "note": "Off unless you turn it on."
+        }
+      ]
+    },
+    {
+      "title": "Finding the refusal",
+      "text": [
+        "A refusal is written to the audit log. `sudo ausearch -m avc -ts recent` shows the latest ones: the program, what it tried, and the labels involved."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "moved",
+      "prompt": "A file moved from your home folder into the web folder gives 403. What is the fix?",
+      "answer": "Run restorecon on it",
+      "wrong": [
+        "chmod 777 on it",
+        "Set SELinux to permissive",
+        "Restart the web server"
+      ],
+      "why": "The label came along with the file. restorecon sets the right one."
+    },
+    {
+      "id": "last",
+      "prompt": "Which keeps a new label rule for a folder through a relabel?",
+      "answer": "semanage fcontext, then restorecon",
+      "wrong": [
+        "chcon",
+        "chmod",
+        "setenforce 0"
+      ],
+      "why": "Only the recorded rule is used when the system relabels."
+    },
+    {
+      "id": "bool",
+      "prompt": "What does -P add to setsebool?",
+      "answer": "The setting survives a reboot",
+      "wrong": [
+        "It applies to one process",
+        "It makes SELinux permissive",
+        "It prints the change"
+      ],
+      "why": "Without it the value is lost at the next boot."
+    }
+  ],
+  "practice": [
+    "rocky-moved-page",
+    "rocky-team-site",
+    "rocky-web-port",
+    "rocky-proxy",
+    "rocky-upload"
+  ]
+}

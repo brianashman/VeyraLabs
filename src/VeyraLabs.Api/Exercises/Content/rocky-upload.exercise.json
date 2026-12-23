@@ -1,0 +1,91 @@
+{
+  "id": "rocky-upload",
+  "os": "rocky",
+  "version": 1,
+  "title": "Uploads cannot be saved",
+  "category": "SELinux",
+  "difficulty": 3,
+  "estimatedMinutes": 20,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic Linux commands",
+    "sudo"
+  ],
+  "skills": [
+    "selinux",
+    "permissions"
+  ],
+  "ticket": "A small upload script at http://localhost/cgi-bin/upload should add a line to a file in /var/www/uploads. It says the upload could not be saved, although apache owns that folder. Send it a {method} request to try it.",
+  "variables": {
+    "method": [
+      "POST"
+    ]
+  },
+  "operations": [
+    {
+      "op": "rocky_upload_form"
+    }
+  ],
+  "checks": [
+    {
+      "id": "saves",
+      "type": "rocky_upload_saves",
+      "label": "The upload is saved"
+    },
+    {
+      "id": "labels",
+      "type": "rocky_labels_permanent",
+      "label": "A relabel of the filesystem would not break it again",
+      "args": {
+        "path": "/var/www/uploads"
+      }
+    },
+    {
+      "id": "narrow",
+      "type": "rocky_upload_stays_narrow",
+      "label": "Scripts were not given write access to the whole website",
+      "collateral": true
+    },
+    {
+      "id": "closed",
+      "type": "rocky_not_world_writable",
+      "label": "The folder was not opened to every user",
+      "args": {
+        "path": "/var/www/uploads"
+      },
+      "collateral": true
+    },
+    {
+      "id": "selinux",
+      "type": "rocky_selinux_enforcing",
+      "label": "SELinux is still enforcing, for the web server too",
+      "collateral": true
+    },
+    {
+      "id": "running",
+      "type": "rocky_httpd_running",
+      "label": "The web server is running and starts at boot",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Tell read-only web content from content the server may change",
+    "Grant write access to one folder only"
+  ],
+  "hints": [
+    "Ownership and permissions already allow the write.",
+    "ls -dZ /var/www/uploads: the label says what the web server may do with it.",
+    "Ordinary web content is read-only to the web server. There is a label for content it may change.",
+    "sudo semanage fcontext -a -t httpd_sys_rw_content_t \"/var/www/uploads(/.*)?\" && sudo restorecon -Rv /var/www/uploads"
+  ],
+  "rootCause": "The folder had the label for read-only web content, so SELinux refused the write whatever the file permissions said.",
+  "takeaways": [
+    "httpd_sys_content_t is for reading, httpd_sys_rw_content_t for reading and writing.",
+    "Label only the folder that must change, not the whole site."
+  ],
+  "cause": "The upload folder had a read-only label for the web server",
+  "solution": [
+    "sudo semanage fcontext -a -t httpd_sys_rw_content_t \"/var/www/uploads(/.*)?\"",
+    "sudo restorecon -Rv /var/www/uploads"
+  ]
+}

@@ -43,6 +43,17 @@ need nano nano
 # These two let each problem run in its own container instead of taking over the whole VM.
 need systemd-nspawn systemd-container
 need rsync rsync
+# The Rocky Linux problems use a web server, SELinux's tools, a firewall and LVM.
+family=" $ID ${ID_LIKE:-} "
+if [[ $family == *" rhel "* ]]; then
+  need httpd httpd
+  need semanage policycoreutils-python-utils
+  need matchpathcon libselinux-utils
+  need firewall-cmd firewalld
+  need lvcreate lvm2
+  need mkfs.xfs xfsprogs
+  need createrepo_c createrepo_c
+fi
 # Veyra Labs asks VMware for the VM's address, which only works with VMware's guest tools.
 if [ "$(systemd-detect-virt 2>/dev/null || true)" = "vmware" ]; then need vmtoolsd open-vm-tools; fi
 
@@ -58,6 +69,17 @@ if [ "${#missing[@]}" -gt 0 ]; then
   esac
 fi
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 7))' || { echo "The exercises need Python 3.7 or newer as python3." >&2; exit 1; }
+
+# One problem installs a package from a repository on the VM itself, since the lab has no internet afterwards.
+if [[ $family == *" rhel "* ]]; then
+  systemctl enable --now firewalld
+  if [ ! -d /var/lib/veyralab/repo/repodata ]; then
+    dnf install -y 'dnf-command(download)'
+    install -d -m 755 /var/lib/veyralab /var/lib/veyralab/repo
+    dnf download --destdir /var/lib/veyralab/repo tree
+    createrepo_c --quiet /var/lib/veyralab/repo
+  fi
+fi
 
 # The service is "ssh" on Debian and Ubuntu and "sshd" elsewhere.
 systemctl enable --now ssh 2>/dev/null || systemctl enable --now sshd

@@ -5,6 +5,7 @@
 export const systems = [
   { id: 'linux', name: 'Linux', note: 'Simulated, or on your own VM with systemd', simulation: 'an Ubuntu server' },
   { id: 'windows', name: 'Windows Server', note: 'Needs your own Windows Server VM' },
+  { id: 'rocky', name: 'Rocky Linux', note: 'Needs your own Rocky, AlmaLinux or RHEL VM' },
 ] as const
 
 /** What the built-in simulator imitates for a system, if it has one. */

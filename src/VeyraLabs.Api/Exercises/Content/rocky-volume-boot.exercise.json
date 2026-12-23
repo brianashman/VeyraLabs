@@ -1,0 +1,79 @@
+{
+  "id": "rocky-volume-boot",
+  "os": "rocky",
+  "version": 1,
+  "title": "The reports are gone after the reboot",
+  "category": "Storage",
+  "difficulty": 2,
+  "estimatedMinutes": 15,
+  "wholeVm": true,
+  "prerequisites": [
+    "Basic Linux commands",
+    "sudo"
+  ],
+  "skills": [
+    "lvm",
+    "filesystems"
+  ],
+  "ticket": "Since the server restarted, /srv/reports is empty. The reports were on a logical volume. Get them back, and make sure the next {event} does not do this again.",
+  "variables": {
+    "event": [
+      "reboot",
+      "restart"
+    ]
+  },
+  "operations": [
+    {
+      "op": "rocky_reports_volume",
+      "args": {
+        "mounted": "false",
+        "size": "400"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "mounted",
+      "type": "rocky_volume_mounted",
+      "label": "The reports volume is mounted on /srv/reports"
+    },
+    {
+      "id": "boot",
+      "type": "rocky_volume_at_boot",
+      "label": "/etc/fstab mounts it at boot"
+    },
+    {
+      "id": "data",
+      "type": "rocky_reports_intact",
+      "label": "The existing report is still there, unchanged",
+      "collateral": true
+    },
+    {
+      "id": "selinux",
+      "type": "rocky_selinux_enforcing",
+      "label": "SELinux is still enforcing, for the web server too",
+      "collateral": true
+    }
+  ],
+  "learningObjectives": [
+    "Find a filesystem that is not mounted",
+    "Write a safe fstab line"
+  ],
+  "hints": [
+    "The files are not deleted if the volume they are on still exists. sudo lvs",
+    "Nothing tells the system to mount it at boot. Look at /etc/fstab.",
+    "Add a line with the device, the folder, the type xfs and the options, then test it with mount -a before rebooting.",
+    "echo \"/dev/mapper/veyradata-reports /srv/reports xfs defaults 0 0\" | sudo tee -a /etc/fstab && sudo systemctl daemon-reload && sudo mount -a"
+  ],
+  "rootCause": "The volume had been mounted by hand and was never listed in /etc/fstab.",
+  "takeaways": [
+    "A mount made by hand is gone after a reboot.",
+    "Run findmnt --verify or mount -a after editing fstab, while you can still fix a mistake."
+  ],
+  "cause": "The volume was not listed in /etc/fstab, so it was not mounted after the reboot",
+  "solution": [
+    "echo \"/dev/mapper/veyradata-reports /srv/reports xfs defaults 0 0\" | sudo tee -a /etc/fstab",
+    "sudo systemctl daemon-reload",
+    "sudo mount -a"
+  ]
+}

@@ -1,0 +1,101 @@
+; Rocky Linux and Red Hat family questions. Same format as bank.txt.
+# selinux
+= rocky-mode 1
+? What does SELinux do in permissive mode?
++ Logs what it would refuse, and allows it
+- Refuses and logs
+- Stops logging
+- Removes all labels
+h Think about the difference from enforcing.
+e Permissive mode records denials without acting on them. It helps find a problem, and leaves the system unprotected.
+= rocky-ls-label 1
+? Which command shows the SELinux label of a file?
++ ls -Z
+- ls -l
+- stat -c %a
+- getenforce
+h It is a capital letter added to a common command.
+e ls -Z prints the label. ls -l shows permissions, and getenforce shows the mode.
+= rocky-avc 2
+? Where do you look for what SELinux recently refused?
++ ausearch -m avc -ts recent
+- cat /etc/fstab
+- firewall-cmd --list-all
+- dnf history
+h Refusals are called AVC messages.
+e SELinux denials are AVC records in the audit log, and ausearch reads it.
+= rocky-relabel 2
+? Why is a label set with chcon not a lasting fix?
++ A relabel puts back what the policy says
+- It is lost when the file is read
+- It only works for root
+- It turns enforcing off
+h Think about restorecon.
+e chcon changes the file only. semanage fcontext changes what the policy expects, so relabelling keeps it.
+= rocky-port-label 2
+? A service moved to a new port gets "Permission denied" at start, even as root. What is a likely cause?
++ SELinux has no label for that port and service
+- The port is above 1024
+- The firewall is off
+- The disk is full
+h Root passes file permissions, but not every check.
+e A confined service may listen only on ports labelled for it. semanage port -a adds the label.
+# firewalld
+= rocky-reload 1
+? After firewall-cmd --permanent --add-port=8081/tcp, when does the port open?
++ After firewall-cmd --reload or a restart
+- At once
+- Only after the next package update
+- Never
+h --permanent writes to the saved configuration only.
+e The saved rules become the running ones at a reload, a restart of firewalld or a reboot.
+= rocky-active-zones 2
+? Which command shows the zones that network cards are in?
++ firewall-cmd --get-active-zones
+- firewall-cmd --get-zones
+- firewall-cmd --reload
+- ip route
+h One of these lists every zone, used or not.
+e --get-active-zones lists the zones that have interfaces or sources. --get-zones lists all that exist.
+# dnf
+= rocky-provides 2
+? Which command finds the package that contains a command you are missing?
++ dnf provides
+- dnf history
+- dnf clean all
+- dnf repolist
+h Ask which package provides it.
+e dnf provides searches package file lists and capabilities.
+= rocky-rpm-owner 2
+? Which command says which installed package a file belongs to?
++ rpm -qf
+- rpm -i
+- dnf repolist
+- rpm --import
+h q asks, f is for file.
+e rpm -qf followed by a path names the installed package that owns it.
+# lvm
+= rocky-lv-order 1
+? In LVM, what are logical volumes made from?
++ Space in a volume group
+- Files in /etc
+- A repository
+- Firewall zones
+h Physical volumes are pooled first.
+e Physical volumes form a volume group, and logical volumes are allocated from it.
+= rocky-xfs-grow 2
+? Which command grows a mounted XFS filesystem to fill its volume?
++ xfs_growfs
+- mkfs.xfs
+- vgcreate
+- fsck
+h One of these would erase it.
+e xfs_growfs enlarges a mounted XFS filesystem. mkfs.xfs makes a new, empty one.
+= rocky-fstab-test 2
+? How do you test a new /etc/fstab line before rebooting?
++ Run mount -a, or findmnt --verify
+- Run dnf update
+- Reboot and see
+- Delete the line
+h Something that reads fstab now, while you can still fix it.
+e mount -a mounts what fstab lists and reports errors. A broken line can stop a boot.
