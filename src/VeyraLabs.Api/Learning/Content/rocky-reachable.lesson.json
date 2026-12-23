@@ -1,0 +1,69 @@
+{
+  "id": "rocky-reachable",
+  "os": "rocky",
+  "order": 211,
+  "title": "It works here but not from outside",
+  "skill": "firewalld",
+  "difficulty": 2,
+  "minutes": 9,
+  "summary": "Check the program, the address it listens on and the zone, in that order.",
+  "after": [
+    "rocky-firewalld"
+  ],
+  "parts": [
+    {
+      "title": "Start at the program",
+      "text": [
+        "A request from the server to itself does not pass the firewall's zone rules in the way a request from another machine does. So a page that loads with `curl http://localhost/` can still be unreachable for everyone else.",
+        "First check that the program answers locally. Then check with `ss -tln` that it listens on an address others can use: `127.0.0.1` means only this machine."
+      ]
+    },
+    {
+      "title": "Which zone applies",
+      "text": [
+        "A rule helps only if it is in the zone that the traffic is sorted into. Ask which zones are in use before you add anything."
+      ],
+      "walk": [
+        {
+          "command": "sudo firewall-cmd --get-active-zones",
+          "output": "public (default)\n  interfaces: ens160",
+          "note": "The network card is in public, so public's rules decide."
+        }
+      ]
+    },
+    {
+      "title": "Now and after a restart",
+      "text": [
+        "Add the rule with `--permanent`, then `--reload`. A port opened in another zone, or only in the running firewall, is the usual reason a fix does not work or does not last."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "local",
+      "prompt": "curl to localhost works on the server, but other machines cannot connect. What do you check next?",
+      "answer": "What it listens on and which zone the firewall uses",
+      "wrong": [
+        "Whether the page has the right title",
+        "Whether dnf has updates",
+        "Whether the disk has a label"
+      ],
+      "why": "The local test skips the part that differs for others."
+    },
+    {
+      "id": "zone",
+      "prompt": "A port is opened in a zone that no card or source is in. What is the effect on connections?",
+      "answer": "None",
+      "wrong": [
+        "It opens the port for all",
+        "It blocks every port",
+        "It opens it until reboot"
+      ],
+      "why": "Only the zone the traffic is sorted into applies."
+    }
+  ],
+  "practice": [
+    "rocky-zone",
+    "project-rocky-web-server"
+  ]
+}

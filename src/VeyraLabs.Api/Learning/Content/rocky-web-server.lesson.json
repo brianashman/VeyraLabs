@@ -1,0 +1,82 @@
+{
+  "id": "rocky-web-server",
+  "os": "rocky",
+  "order": 210,
+  "title": "The web server on Rocky Linux",
+  "skill": "web-server",
+  "difficulty": 1,
+  "minutes": 9,
+  "summary": "Where Apache keeps its settings, how to test them and how to see what it listens on.",
+  "after": [
+    "rocky-selinux"
+  ],
+  "parts": [
+    {
+      "title": "Names and places",
+      "text": [
+        "On Rocky Linux the Apache web server is called **httpd**: the package, the service and the program. Its main settings are in `/etc/httpd/conf/httpd.conf`, and every `.conf` file in `/etc/httpd/conf.d/` is read as well."
+      ],
+      "walk": [
+        {
+          "command": "sudo grep -n '^Listen\\|^DocumentRoot\\|^ErrorLog' /etc/httpd/conf/httpd.conf",
+          "output": "47:Listen 80\n124:DocumentRoot \"/var/www/html\"\n187:ErrorLog \"logs/error_log\"",
+          "note": "The port, the folder of pages and the error log, which is under /etc/httpd/logs and so in /var/log/httpd."
+        }
+      ]
+    },
+    {
+      "title": "Test before you restart",
+      "text": [
+        "`httpd -t` reads the settings and reports mistakes without touching the running server. A warning about the server name is not an error: the last line is what counts."
+      ],
+      "walk": [
+        {
+          "command": "sudo httpd -t",
+          "output": "Syntax OK",
+          "note": "Safe to restart."
+        }
+      ]
+    },
+    {
+      "title": "Running, enabled and listening",
+      "text": [
+        "Three separate questions. Is it running now, will it start at boot, and on which port is it listening? `systemctl enable --now httpd` answers the first two."
+      ],
+      "walk": [
+        {
+          "command": "sudo ss -tlnp | grep httpd",
+          "output": "LISTEN 0      511                *:80              *:*    users:((\"httpd\",pid=2351,fd=4),(\"httpd\",pid=2350,fd=4),(\"httpd\",pid=2349,fd=4),(\"httpd\",pid=2343,fd=4))",
+          "note": "Listening on port 80 on every address."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "test",
+      "prompt": "Which command checks the web server's settings without restarting it?",
+      "answer": "httpd -t",
+      "wrong": [
+        "systemctl reload httpd",
+        "rpm -V httpd",
+        "ss -tlnp"
+      ],
+      "why": "-t only reads the settings and reports."
+    },
+    {
+      "id": "name",
+      "prompt": "What is the Apache service called on Rocky Linux?",
+      "answer": "httpd",
+      "wrong": [
+        "apache2",
+        "apache",
+        "www"
+      ],
+      "why": "apache2 is the Ubuntu name."
+    }
+  ],
+  "practice": [
+    "rocky-web-port",
+    "rocky-team-site"
+  ]
+}
