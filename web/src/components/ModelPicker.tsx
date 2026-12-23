@@ -46,7 +46,12 @@ export default function ModelPicker({ placement = 'below', header }: { placement
       const target = e.target as Element
       if (!root.current?.contains(target) && !target.closest('.dialog-panel, .dialog-overlay')) setOpen(false)
     }
-    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    // Escape closes the list and puts the keyboard back on its button. A dialog opened from the list takes it first.
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || (e.target as Element).closest('.dialog-panel')) return
+      if (root.current?.contains(document.activeElement)) root.current.querySelector('button')?.focus()
+      setOpen(false)
+    }
     document.addEventListener('pointerdown', away)
     document.addEventListener('keydown', escape)
     return () => {
@@ -77,6 +82,7 @@ export default function ModelPicker({ placement = 'below', header }: { placement
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} title="Choose the AI model"
         className={cn('flex cursor-pointer items-center gap-2 text-sm font-semibold hover:text-ink', data.ready ? 'text-muted' : 'text-warn')}>
         <Cpu size={16} aria-hidden className={cn(data.current && !data.loading && 'text-good')} />
+        <span className="sr-only">AI model: </span>
         <span className={cn('max-w-44 truncate', header && 'hidden xl:inline')}>{label}</span>
         {header && <span className="sr-only xl:hidden">{label}</span>}
         <ChevronDown size={14} aria-hidden />
