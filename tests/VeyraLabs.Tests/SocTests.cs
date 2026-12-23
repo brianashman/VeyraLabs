@@ -71,6 +71,11 @@ public sealed class SocTests : IDisposable
         Assert.True(done.Debrief.Card.Resolved);
         Assert.Equal(100, done.Debrief.Card.Score);
 
+        // One path for each company, attacked ones with steps.
+        var paths = (await _http.GetFromJsonAsync<AttackPath[]>($"/api/attempts/{attempt.Id}/attack-path"))!;
+        Assert.Equal(4, paths.Length);
+        Assert.All(paths, p => Assert.Equal(p.Attack, p.Steps.Length > 0));
+
         var dashboard = (await _http.GetFromJsonAsync<Dashboard>("/api/dashboard"))!;
         Assert.Contains(dashboard.Skills, s => s.Skill == "incident-response" && s.Proficiency > 0);
     }

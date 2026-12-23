@@ -13,6 +13,7 @@ public static class InvestigationApi
 
     public static void MapInvestigations(this RouteGroupBuilder api)
     {
+        api.MapGet("/attempts/{id}/attack-path", (string id, Data.Store store, CaseStore cases) => AttackPaths.For(store, cases, id));
         api.MapGet("/investigations", (InvestigationService s) => s.List());
         api.MapPost("/investigations", (StartInvestigation r, InvestigationService s) => s.StartAsync(r.Id, r.Seed));
         api.MapGet("/investigations/{id}", (string id, InvestigationService s) => s.Case(id));

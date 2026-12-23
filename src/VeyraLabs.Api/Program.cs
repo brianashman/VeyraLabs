@@ -389,6 +389,7 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(bool))]
     [JsonSerializable(typeof(CaseFile))]
     [JsonSerializable(typeof(LogEvent[]))]
+    [JsonSerializable(typeof(AttackPath[]))]
     [JsonSerializable(typeof(InvestigationList))]
     [JsonSerializable(typeof(CaseView))]
     [JsonSerializable(typeof(LogPage))]

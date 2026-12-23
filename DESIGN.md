@@ -76,6 +76,15 @@ opened or closed is remembered in the browser.
 A small **?** beside a term explains it. It never holds anything needed to carry on. Text boxes show an example of
 what to write; the example must not give away an exercise's answer.
 
+## After the work
+
+A passed machine check is marked quietly: one line in which the server turns from failing to healthy. A finished
+investigation or shift shows the attack as a path of joined, numbered steps, and a false alarm says there is none.
+Neither is shown before the work is submitted.
+
+Ctrl+K finds any page, problem, question, lesson, project or investigation. New content must be listed by its own
+API so it appears there without being added by hand. The terminal keeps Ctrl+K for the shell.
+
 ## Motion
 
 All motion is CSS (and one short count-up for a new score). There is no animation library.

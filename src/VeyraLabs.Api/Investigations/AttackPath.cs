@@ -1,0 +1,106 @@
+using VeyraLabs.Api.Data;
+using VeyraLabs.Api.Services;
+using VeyraLabs.Api.Soc;
+
+namespace VeyraLabs.Api.Investigations;
+
+public sealed record AttackStep(string Title, string Explanation, string Technique, string From, string To, int Records, LogEvent[] Examples);
+
+/// <summary>One company's incident as a path. A false alarm has no steps, only the records that settle it.</summary>
+public sealed record AttackPath(string Organization, bool Attack, AttackStep[] Steps, LogEvent[] Settled);
+
+/// <summary>
+/// Joins the records of a finished incident into what the intruder did, in order. Which records are the intruder's comes
+/// from Veyra; the grouping and wording are ours. Nothing here is served while the work is still open.
+/// </summary>
+public static class AttackPaths
+{
+    private const int Examples = 4;
+
+    public static AttackPath[] For(Store store, CaseStore cases, string attemptId)
+    {
+        var attempt = store.FindAttempt(attemptId);
+        if (attempt is null || InvestigationKind.Find(attempt.ExerciseId) is not { } kind) throw new LabException("Unknown investigation.", 404);
+        if (attempt.Status != "completed") throw new LabException("The attack path is shown once you have submitted.", 409);
+        (string Case, InvestigationKind Kind)[] parts = kind != InvestigationKind.Shift ? [(attemptId, kind)]
+            : [.. (cases.FindShift(attemptId) ?? throw new LabException("The files for this shift are gone.", 410))
+                .Cases.Select(c => (c.Id, InvestigationKind.Find(c.ExerciseId) ?? throw new LabException("This shift used a case that is no longer installed.", 410)))];
+        return [.. parts.Select(p => Build(p.Kind,
+            cases.Find(p.Case) ?? throw new LabException("The files for this investigation are gone.", 410), cases.Events(p.Case)))];
+    }
+
+    public static AttackPath Build(InvestigationKind kind, CaseFile file, LogEvent[] events)
+    {
+        var evidence = file.Questions.SelectMany(q => q.Evidence).ToHashSet();
+        var marked = file.MaliciousRecords is { Length: > 0 } ids ? ids.ToHashSet() : null;
+        // Cases made before records were marked still have the evidence behind the questions about the intruder.
+        if (marked is null && kind.Intruder is not null)
+            marked = file.Questions.Where(q => kind.Intruder.Contains(q.Id)).SelectMany(q => q.Evidence).ToHashSet();
+        if (marked is null)
+            return new(file.Organization, false, [], [.. events.Where(e => evidence.Contains(e.Id)).Take(Examples + 2)]);
+
+        var bad = events.Where(e => marked.Contains(e.Id)).OrderBy(e => e.Time, StringComparer.Ordinal).ToArray();
+        var stages = bad.Select(e => (Stage: StageOf(e), Event: e)).Where(s => s.Stage is not null)
+            .GroupBy(s => s.Stage!, s => s.Event).ToDictionary(g => g.Key, g => g.ToArray());
+        var steps = stages.OrderBy(s => s.Value[0].Time, StringComparer.Ordinal).Select(s => Step(s.Key, s.Value)).ToList();
+        if (stages.ContainsKey("guess") && !stages.ContainsKey("signin"))
+            steps.Add(new("Got no further", "No successful sign-in by the intruder is in the record. The path ends at the door.",
+                "", "", "", 0, []));
+        return new(file.Organization, true, [.. steps], []);
+    }
+
+    /// <summary>Which part of an intrusion a record shows, or null for the housekeeping around it.</summary>
+    private static string? StageOf(LogEvent e)
+    {
+        if (e.Source.StartsWith("firewall", StringComparison.Ordinal)) return "reach";
+        var command = Command(e);
+        if (command is not null)
+        {
+            // Windows starts these itself at every sign-in.
+            if (command.Contains("userinit.exe", StringComparison.OrdinalIgnoreCase) || command.EndsWith("explorer.exe", StringComparison.OrdinalIgnoreCase)) return null;
+            return command.Contains("wevtutil cl", StringComparison.OrdinalIgnoreCase) || command.Contains("Clear-EventLog", StringComparison.OrdinalIgnoreCase)
+                ? "cover" : "look";
+        }
+        return e.EventId switch
+        {
+            4625 or 4771 => "guess",
+            4624 or 1149 => "signin",
+            _ => null,
+        };
+    }
+
+    private static string? Command(LogEvent e) =>
+        e.EventId is 4688 || e.EventId == 1 && e.Source.Contains("sysmon", StringComparison.Ordinal) ? DetectionRules.Value(e, "CommandLine") : null;
+
+    private static AttackStep Step(string stage, LogEvent[] events)
+    {
+        string[] Of(string field) => [.. events.Select(e => DetectionRules.Value(e, field)).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
+        static string List(string[] names) => names.Length switch
+        {
+            0 => "",
+            <= 3 => string.Join(", ", names),
+            _ => $"{string.Join(", ", names.Take(3))} and {names.Length - 3} more",
+        };
+        static string With(string before, string names) => names.Length == 0 ? "" : before + names;
+
+        var (title, explanation, technique) = stage switch
+        {
+            "reach" => ("Reached the server from outside",
+                $"The firewall let connections{With(" from ", List(Of("sourceAddress")))} through to the server. A remote desktop port open to the internet is the way in.", "T1133"),
+            "guess" when Of("TargetUserName").Length > 3 => ("Tried passwords on many accounts",
+                $"Failed sign-ins against {Of("TargetUserName").Length} account names{With(" from ", List(Of("IpAddress")))}. A few tries on each name keeps under the lockout limit.", "T1110.003"),
+            "guess" => ("Tried passwords",
+                $"Failed sign-ins for {List(Of("TargetUserName"))}{With(" from ", List(Of("IpAddress")))}, one after another.", "T1110"),
+            "signin" => ("Signed in",
+                $"A password worked{With(" for ", List(Of("TargetUserName")))}{With(" from ", List(Of("IpAddress")))}. From here the intruder looks like that user.", "T1078"),
+            "look" => ("Looked around",
+                "Ran commands to learn who they were, who else is on the network and what they could reach next.", "T1087"),
+            _ => ("Tried to cover their tracks", "Cleared an event log, so there would be less to find afterwards.", "T1070.001"),
+        };
+        // One of each command, or the records where each step began.
+        var examples = stage is "look" or "cover"
+            ? events.DistinctBy(e => Command(e), StringComparer.OrdinalIgnoreCase).Take(Examples + 2)
+            : events.DistinctBy(e => (e.EventId, DetectionRules.Value(e, "TargetUserName"), DetectionRules.Value(e, "IpAddress"))).Take(Examples);
+        return new(title, explanation, technique, events[0].Time, events[^1].Time, events.Length, [.. examples]);
+    }
+}

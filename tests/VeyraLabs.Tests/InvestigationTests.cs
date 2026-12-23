@@ -28,6 +28,10 @@ public sealed class InvestigationTests : IDisposable
     [InlineData("veyra.stale-mobile-lockouts")]
     [InlineData("veyra.admin-discovery-troubleshooting")]
     [InlineData("veyra.after-hours-maintenance")]
+    [InlineData("veyra.intruder-stays")]
+    [InlineData("veyra.intrusion-among-admin-work")]
+    [InlineData("veyra.spray-that-failed")]
+    [InlineData("veyra.stolen-password")]
     public async Task Every_question_is_answerable_from_the_logs_and_correct_answers_score_full(string id)
     {
         foreach (var seed in new[] { 7, 42, 1234 })
@@ -48,11 +52,24 @@ public sealed class InvestigationTests : IDisposable
             foreach (var q in file.Questions.Where(q => q.Options.Length > 0))
                 Assert.Contains(q.Options, o => o.Id == q.Answer);
 
+            // Nothing about the path is served while the work is open.
+            Assert.Equal(HttpStatusCode.Conflict, (await _http.GetAsync($"/api/attempts/{attempt.Id}/attack-path")).StatusCode);
+
             var done = await Post<AttemptView>($"/api/investigations/{attempt.Id}/submit",
                 new { answers = file.Questions.ToDictionary(q => q.Id, q => q.Answer), explanation = "The evidence in the logs shows what happened here." });
             Assert.Equal("completed", done.Status);
             Assert.All(done.Debrief!.Questions!, r => Assert.True(r.Correct, r.Prompt));
             Assert.True(done.Debrief.Card.Resolved);
+
+            var path = Assert.Single((await _http.GetFromJsonAsync<AttackPath[]>($"/api/attempts/{attempt.Id}/attack-path"))!);
+            var attacked = InvestigationKind.Find(id)!.Intruder is not null;
+            Assert.Equal(attacked, path.Attack);
+            if (attacked) Assert.Contains(path.Steps, s => s.Title == "Signed in" || s.Title == "Got no further");
+            else
+            {
+                Assert.Empty(path.Steps);
+                Assert.NotEmpty(path.Settled);
+            }
         }
     }
 
