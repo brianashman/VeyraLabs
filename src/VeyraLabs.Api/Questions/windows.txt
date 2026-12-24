@@ -10,10 +10,10 @@ h Running describes now, not boot.
 e Automatic services are started at boot. Manual ones wait to be asked and Disabled ones cannot start.
 = win-virtual-account 2
 ? Why run a service as NT SERVICE\name instead of LocalSystem?
-+ It has its own identity with very little access
-- It starts faster
-- It cannot be stopped
-- It needs no program file
++ It has its own account with very little access
+- It makes the service start faster at boot
+- It stops anyone from stopping the service
+- It lets the service run without a program file
 h Think about what an attacker gets if the service is taken over.
 e A virtual account belongs to one service and can be granted exactly what that service needs. LocalSystem can do nearly anything.
 # windows-permissions
@@ -124,34 +124,34 @@ h Creating an account and giving it rights are recorded separately.
 e 4732 is a member added to a security-enabled local group. 4720 only says the account was created, 4625 is a failed sign-in and 4634 a sign-out.
 = win-new-admin-judge 2 !
 ? A new local administrator appears on a server. What best tells routine work from an intruder?
-+ Whether a change request and the person who made it account for it, and what the account did next
-- Whether the account name looks ordinary
-- Whether event 4720 was written
-- Whether it happened on a weekday
++ Whether an approved change explains it, and what it did next
+- Whether the name of the account looks like an ordinary one
+- Whether Windows wrote event 4720 when the account was made
+- Whether the account was made on a weekday in office hours
 h Both kinds of work write the same events.
 e The events are identical either way. An intruder can pick an ordinary name and a working hour, so check who did it, why, and how the account was then used.
 = win-cleared-before 3 !
 ? A Security log was cleared at 02:10. Where can you still learn what happened before that?
-+ In copies forwarded elsewhere and in other logs, such as Sysmon or network records
-- In the cleared log, after a restart
-- In event 1102, which lists the removed records
-- Nowhere, so the case is closed
++ In forwarded copies and other logs, such as Sysmon
+- In the cleared log, once the server is restarted
+- In event 1102, which lists every removed record
+- Nowhere, because clearing removes every record
 h Think about what clearing one log does not touch.
 e 1102 says who cleared the log but not what was in it. Other logs on the machine and records already sent elsewhere are not removed with it.
 = win-log-cleared 2 !
 ? Why is Windows event 1102 worth attention?
 + It records that the security audit log was cleared
-- It records a normal sign-in
-- It records a printer error
-- It records a time change
+- It records an ordinary user signing in
+- It records an error from the printer
+- It records a change to the system time
 h Think about what someone hiding their tracks might do.
 e Clearing the log is rarely part of normal work.
 = win-new-service 2 !
 ? Why is an unexpected new service (event 7045) suspicious?
-+ Services are a common way to run code and to stay on a machine
-- Services cannot be removed
-- Windows never adds services
-- It means the disk is full
++ Services are a common way to run code and stay
+- A service can never be removed once it is added
+- Windows never adds a service of its own
+- It is written only when the disk is full
 h Consider what a service gets to do.
 e A service often runs with high privilege and survives reboots.
 
@@ -234,9 +234,9 @@ e Object inherit passes the entry to files and container inherit passes it to su
 = win-modify-vs-full 2
 ? What can someone with Full control do on a file that someone with Modify cannot?
 + Change its permissions and take ownership
-- Delete it
-- Rename it
-- Write new content into it
+- Delete the file and put a new one there
+- Rename the file or move it elsewhere
+- Write new content into the file
 h Think about who decides who else gets in.
 e Modify covers reading, writing and deleting. Changing permissions and taking ownership come only with Full control.
 
@@ -542,7 +542,7 @@ e Resize-Partition can grow a partition into adjacent free space and keeps the d
 - Windows Server Backup
 - Network Policy Server
 h Its name is about managing resources on a file server.
-e FSRM offers quotas per folder. NTFS disk quotas work per user per volume instead.
+e File Server Resource Manager (FSRM) can limit the size of a folder. NTFS disk quotas limit each user on a volume instead.
 
 # windows-dns
 
@@ -644,9 +644,9 @@ e auditpol /get /category:* lists each subcategory with its setting. wevtutil el
 
 = win-log-size 2
 ? The Security log only reaches back two hours on a busy server. What is the direct fix?
-+ Increase the log's maximum size or forward it elsewhere
-- Turn auditing off
-- Clear the log every hour
-- Restart the Event Log service
++ Make the log bigger or forward it elsewhere
+- Turn auditing off so the log fills slowly
+- Clear the log every hour with a scheduled task
+- Restart the Windows Event Log service
 h Old events are overwritten once the space is used.
 e A full log overwrites its oldest events by default. A larger limit or forwarding keeps the history.

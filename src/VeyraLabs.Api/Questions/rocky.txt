@@ -2,10 +2,10 @@
 # selinux
 = rocky-mode 1
 ? What does SELinux do in permissive mode?
-+ Logs what it would refuse, and allows it
-- Refuses and logs
-- Stops logging
-- Removes all labels
++ Allows it, but logs that it would refuse
+- Refuses it and writes a line to the log
+- Allows it and stops writing to the log
+- Removes the labels from every file
 h Think about the difference from enforcing.
 e Permissive mode records denials without acting on them. It helps find a problem, and leaves the system unprotected.
 = rocky-ls-label 1
@@ -22,7 +22,7 @@ e ls -Z prints the label. ls -l shows permissions, and getenforce shows the mode
 - cat /etc/fstab
 - firewall-cmd --list-all
 - dnf history
-h Refusals are called AVC messages.
+h Search for messages of type AVC, the name SELinux uses for a refusal.
 e SELinux denials are AVC records in the audit log, and ausearch reads it.
 = rocky-relabel 2
 ? Why is a label set with chcon not a lasting fix?
@@ -35,11 +35,11 @@ e chcon changes the file only. semanage fcontext changes what the policy expects
 = rocky-port-label 2
 ? A service moved to a new port gets "Permission denied" at start, even as root. What is a likely cause?
 + SELinux has no label for that port and service
-- The port is above 1024
-- The firewall is off
-- The disk is full
+- Ports above 1024 cannot be used by services
+- The firewall is switched off on that server
+- The disk that holds the logs is full
 h Root passes file permissions, but not every check.
-e A confined service may listen only on ports labelled for it. semanage port -a adds the label.
+e SELinux lets a restricted service listen only on ports labelled for it. semanage port -a adds the label.
 = rocky-se-getenforce 1
 ? Which command prints only the current SELinux mode?
 + getenforce

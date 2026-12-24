@@ -51,18 +51,18 @@ h Ask which process changed directory.
 e The script runs in its own process, which cannot change its parent's directory.
 = more-export 2
 ? You set API_URL=x in your shell, and a script you start cannot see it. What was missing?
-+ export, so that child processes inherit it
-- sudo before the assignment
-- A reboot
-- Quotes around the name
++ export, so that child processes get it
+- sudo in front of the line that sets it
+- A restart of the machine after setting it
+- Quotation marks around the variable's name
 h A new process gets only part of what your shell knows.
 e Only exported variables are passed on.
 = more-xargs-spaces 3
 ? Why use find -print0 with xargs -0?
 + Names with spaces or newlines stay whole
-- It runs faster as root
-- It skips directories
-- It sorts the results
+- It runs faster when used as root
+- It leaves out all the directories
+- It sorts the names into order
 h Think about what separates one name from the next.
 e A null byte cannot be part of a file name, so it is a safe separator.
 
@@ -97,9 +97,9 @@ e $? is 0 after success and something else after failure.
 = more-list-stale 1
 ? apt install fails to find a package that you know exists. What is a sensible first step?
 + Refresh the package lists with apt update
-- Delete /var/lib/dpkg
-- Reinstall the system
-- Run apt autoremove
+- Delete the folder /var/lib/dpkg
+- Reinstall the operating system
+- Run apt autoremove to tidy up
 h apt only knows what it last downloaded.
 e Lists that are old or empty do not name newer packages.
 = more-autoremove 2
@@ -120,18 +120,18 @@ h There is a marking tool for packages.
 e A held package is not upgraded until unheld. Plan to lift the hold, since it also blocks security fixes.
 = more-restart-after 2
 ? A library with a security flaw has been upgraded. Why may a running service still be exposed?
-+ It keeps the old library in memory until restarted
-- apt upgrades only documentation
-- The fix applies next month
-- Services never use libraries
++ It still has the old library in memory
+- apt only upgrades a library's documents
+- The fix only starts to work next month
+- Running services never load libraries
 h Consider what a process loaded when it started.
 e Restart the services that use it, or reboot.
 = more-config-keep 3
 ? During an upgrade apt asks about a configuration file you edited. What is the careful choice if unsure?
 + Keep yours and compare the new one afterwards
-- Always take the new one
-- Delete both files
-- Cancel by powering off
+- Always take the new file straight away
+- Delete both files and write a new one
+- Cancel by turning the machine off
 h Your edits are why the service behaves as it does.
 e The new defaults are saved beside it, so you can merge at leisure.
 = more-script-trust 2
@@ -154,10 +154,10 @@ h Look for messages among the output.
 e Unreadable directories are skipped with an error. Use sudo to count them.
 = more-sparse 2
 ? A file shows as 10 GB in ls -l but du reports 1 MB. What explains it?
-+ It is sparse: empty regions take no blocks
-- ls is broken
-- The file is on two disks
-- du cannot count over 1 MB
++ It is sparse: empty parts use no blocks
+- The ls command is showing a wrong number
+- The file is split across two separate disks
+- The du command cannot count past 1 MB
 h One number is the length, the other the space used.
 e ls shows the file's length; du shows blocks actually allocated.
 = more-hardlink 2
@@ -187,9 +187,9 @@ e Without the mount, the path is an ordinary directory on another filesystem.
 = more-raid-backup 2
 ? Why is a mirrored disk not a backup?
 + A deletion is copied to both disks at once
-- Mirrors cannot hold files
-- Both disks are read only
-- It halves the speed
+- A mirror cannot hold ordinary files
+- Both disks in a mirror are read only
+- A mirror makes writing half as fast
 h Ask what a mirror does when you make a mistake.
 e Mirroring covers a failed disk, not a mistake or an attack.
 = more-df-du 1
@@ -202,10 +202,10 @@ h One looks at filesystems, the other adds up files.
 e df asks the filesystem; du walks directories.
 = more-truncate 3
 ? A running service's huge log must be emptied safely. Why truncate it instead of deleting it?
-+ The service keeps writing to the same file and the space is freed
-- Deleting needs a reboot first
-- Truncating keeps a copy
-- Deleting is not allowed for logs
++ The service keeps its file and the space is freed
+- Deleting a log needs the server to restart first
+- Truncating keeps a copy of everything that was there
+- The system does not allow any log file to be deleted
 h The process holds the file open.
 e A deleted but open file still uses space. Fix rotation afterwards.
 
@@ -220,10 +220,10 @@ h Cron watches the clock, not the job.
 e Use a lock, such as flock, when runs must not overlap.
 = more-cron-silent 2
 ? A cron job fails every night and nobody notices. What helps most?
-+ Log its output and check that the result is fresh
-- Run it every minute
-- Give it mode 777
-- Remove its comments
++ Log its output and check the result is new
+- Run the job every minute until it succeeds
+- Give the script mode 777 so anything can run it
+- Remove the comment lines from the crontab
 h A schedule firing is not the same as a job working.
 e Watch the result, such as the age of the newest backup.
 = more-cron-user 2
@@ -244,10 +244,10 @@ h One file serves the whole system.
 e System crontabs name the user before the command.
 = more-timezone 2
 ? A job set for 02:30 local time runs on a server in UTC at an unexpected hour. Why?
-+ The schedule follows the server's clock, not yours
-- Cron adds a random delay
-- The minute field is ignored
-- UTC has no 02:30
++ Cron uses the server's time, not yours
+- Cron adds a random delay to every job
+- Cron ignores the minute field of a job
+- The time 02:30 does not exist in UTC
 h Whose clock is the scheduler reading?
 e Check the machine's time zone before choosing times.
 = more-transient 3

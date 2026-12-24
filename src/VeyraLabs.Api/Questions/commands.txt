@@ -86,7 +86,7 @@ e blame orders units by start-up time. critical-chain shows the chain the boot w
 - systemd-analyze verify
 - journalctl --verify
 h The tool that examines boot time examines other things about units too.
-e systemd-analyze security rates how well each service is confined. verify checks unit files for mistakes.
+e systemd-analyze security rates how well each service is locked down. verify checks unit files for mistakes.
 
 # log-analysis
 = tldr-journal-follow-last 1
@@ -154,7 +154,7 @@ e getent follows the system's lookup order. dig sends a DNS query and does not r
 - dig +trace 10.0.0.53
 - dig @10.0.0.53
 h One option turns the question round, from address to name.
-e -x does a reverse lookup of the PTR record. @ only chooses which server to ask.
+e -x looks up the PTR record, which holds the name for an address. @ only chooses which server to ask.
 = tldr-curl-resolve 3 hosts
 ? Which command requests http://shop.test from 127.0.0.1 without editing /etc/hosts?
 + curl --resolve shop.test:80:127.0.0.1 http://shop.test
