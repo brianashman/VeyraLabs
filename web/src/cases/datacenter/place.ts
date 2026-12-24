@@ -11,10 +11,12 @@ import * as props from '../dataprops'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
 import * as small from '../smallprops'
 import { chair } from './lowpoly'
+import * as hardware from './hardware'
+import { FAILED, progress, type Hall } from '../../site/hall'
 
 export const start = { x: 0.2, z: 8.2, yaw: 0 }
 
-export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & ({ kind: 'job'; id: string } | { kind: 'desk' })
+export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & ({ kind: 'job'; id: string } | { kind: 'desk' } | { kind: 'thing'; thing: hardware.Thing })
 
 /** Where access control and cameras plug in: the door to the server floor, and the view down the main aisle. */
 export const security = { door: { x: 0.2, z: 3.2, width: 1.5 }, camera: { x: 0.2, y: 2.75, z: -4.6 } }
@@ -56,7 +58,14 @@ export function build(scene: THREE.Scene) {
     kit.box(x, 0, z, w, 0.14, d, 0x56646f, { surface: 'satin' })
     kit.box(x, 0.14, z, w - 0.002, 3.46, d - 0.002, white)
   }
-  run(0.5, -5, 15, 0.14); run(0.5, 9, 15, 0.14); run(-7, 2, 0.14, 14); run(8, 2, 0.14, 14)
+  run(0.5, -5, 15, 0.14); run(0.5, 9, 15, 0.14); run(-7, 2, 0.14, 14)
+  // The east wall has a doorway to the parts store.
+  const gap = hardware.STORE
+  run(8, (-5 + gap.door - gap.width / 2) / 2, 0.14, gap.door - gap.width / 2 + 5)
+  run(8, (gap.door + gap.width / 2 + 9) / 2, 0.14, 9 - gap.door - gap.width / 2)
+  kit.box(8, 2.45, gap.door, 0.14, 1.15, gap.width, white)
+  hardware.storeWalls(kit, run)
+  stops.push([hardware.RACK.x, hardware.RACK.z, 0.9, 0.62], [11.3, -0.05, 0.46, 1.9], [9, -1.66, 1.2, 0.55], [10.6, 2.6, 0.55, 0.4])
   kit.box(0.5, 3.6, 2, 15.2, 0.1, 14.2, 0xb9c2ca)
 
   // The glass wall to the server floor, with its sliding door drawn back.
@@ -100,7 +109,7 @@ export function build(scene: THREE.Scene) {
     }
   }
   ROWS.forEach((row, r) => {
-    SLOTS.forEach((z, i) => rack(row.x, z, row.face, jobs.some((j) => HOME[j.id][0] === r && HOME[j.id][1] === i)))
+    SLOTS.forEach((z, i) => (row.x === hardware.RACK.x && Math.abs(z - hardware.RACK.z) < 0.1) || rack(row.x, z, row.face, jobs.some((j) => HOME[j.id][0] === r && HOME[j.id][1] === i)))
     // A tidy tray over each row, with its cables in straight coloured runs.
     for (const s of [-0.17, 0.17]) kit.box(row.x + s, 2.72, -1.2, 0.025, 0.06, 5.4, frame, { surface: 'metal' })
     for (let z = -3.8; z < 1.4; z += 0.3) kit.box(row.x, 2.72, z, 0.34, 0.015, 0.03, frame, { surface: 'metal' })
@@ -192,6 +201,8 @@ export function build(scene: THREE.Scene) {
   })
   scene.add(ledMesh)
 
+  const parts = hardware.add(scene)
+  let site: Hall | undefined, painted2 = ''
   let shown: Record<string, Shown> = {}, last = 0
   const changing = fronts.map(({ job, at, turn }) => ({ job, ...jobFront(scene, job, at, turn) }))
 
@@ -210,6 +221,10 @@ export function build(scene: THREE.Scene) {
       g.fillText(job.server, 36, 140 + i * 110)
       g.fillText(STATE[look], 360, 140 + i * 110)
     })
+    const state = parts.health(Date.now())
+    g.fillStyle = state === 'healthy' ? '#35c97a' : state === 'lost' ? '#ff6b5f' : '#efb85f'
+    g.fillText(FAILED.server, 36, 140 + jobs.length * 110)
+    g.fillText(state === 'rebuilding' && site ? `rebuild ${progress(site, Date.now())}%` : state === 'healthy' ? 'Healthy' : state === 'lost' ? 'Data lost' : `bay ${FAILED.bay + 1} failed`, 360, 140 + jobs.length * 110)
   })
   const plan = painted(860, 500, (g) => {
     g.fillStyle = '#0f1f2b'
@@ -275,10 +290,16 @@ export function build(scene: THREE.Scene) {
   const spots: Spot[] = [
     ...changing.map(({ job, spot }): Spot => ({ kind: 'job', id: job.id, name: `${job.server}: ${job.title}`, ...spot() })),
     { kind: 'desk', name: 'Control desk', at: [6.3, 1.2, 4.14], box: [2.1, 0.56, 0.14] },
+    ...parts.spots.map(({ thing, ...s }): Spot => ({ kind: 'thing', thing, ...s })),
   ]
 
   return {
     spots,
+    active: (spot: Spot) => spot.kind !== 'thing' || parts.active(spot.thing),
+    hardware(next: Hall) {
+      site = next
+      parts.set(next)
+    },
     set(next: Record<string, Shown>) {
       shown = next
       board.paint()
@@ -293,6 +314,9 @@ export function build(scene: THREE.Scene) {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       for (const move of moving) move(dt)
+      parts.tick(dt)
+      const state = `${parts.health(Date.now())} ${site ? progress(site, Date.now()) : 0}`
+      if (state !== painted2) { painted2 = state; board.paint() }
     },
   }
 }
