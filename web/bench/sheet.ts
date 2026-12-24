@@ -10,6 +10,7 @@ import { createFinish, type Mood } from '../src/places/finish'
 import { cast, createPerson, type Person, type Pose, type Spec } from '../src/places/people'
 import { clinic } from '../src/cases/clinic'
 import { makeRoom } from '../src/secops/room'
+import { arms } from './clips'
 
 type Factory = (...args: unknown[]) => unknown
 const modules = import.meta.glob<Record<string, unknown>>(
@@ -106,6 +107,7 @@ function check(asset: Asset) {
     }
   })
   if (asset.spec && glowing.size) faults.push('a person has a material that glows')
+  if (asset.spec) faults.push(...arms(asset.spec))
   const triangles = all.reduce((sum, p) => sum + p.triangles, 0), draws = new Set(all.map((p) => p.mesh)).size
   return { name: asset.name, width: cm(size.x), height: cm(size.y), depth: cm(size.z), triangles, draws, glowing: glowing.size, ms: Math.round(asset.built), faults }
 }

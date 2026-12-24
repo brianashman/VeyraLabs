@@ -1,6 +1,7 @@
 /** Finds arms and hands that are inside the body, the desk or the chair, from the drawn shape itself. */
 import * as THREE from 'three'
 import { ringAt, SQUARE, type Ring } from '../src/places/body'
+import { createPerson, type Pose, type Spec } from '../src/places/people'
 
 type Trunk = { rings: Ring[]; waist: number; hips: THREE.Object3D; torso: THREE.Object3D; arms: { arm: THREE.Object3D; elbow: THREE.Object3D; wrist: THREE.Object3D }[] }
 const DEEP = 0.012
@@ -42,4 +43,25 @@ export function clips(person: THREE.Object3D, solids: { name: string; mesh: THRE
     }
   }
   return found
+}
+
+/**
+ * A quick look at anybody's arms, talked to from eight sides in the poses that bring arms close to the body. The whole
+ * check, with moods and a desk, is tools/people-check.mjs.
+ */
+export function arms(spec: Spec) {
+  const worst = new Map<string, number>()
+  for (const pose of ['stand', 'armsCrossed', 'phone', 'sit'] as Pose[]) {
+    const person = createPerson(spec, { pose })
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2, eye = new THREE.Vector3(Math.sin(angle) * 1.3, 1.5, Math.cos(angle) * 1.3)
+      person.address(eye)
+      for (let k = 0; k < 24; k++) {
+        person.update(1 / 20)
+        if (k === 7 || k === 23) for (const deep of Object.values(clips(person.group, []))) worst.set(pose, Math.max(worst.get(pose) ?? 0, deep))
+      }
+      person.address(undefined)
+    }
+  }
+  return [...worst].map(([pose, deep]) => `an arm goes ${Math.round(deep * 1000)} mm into the body (${pose})`)
 }
