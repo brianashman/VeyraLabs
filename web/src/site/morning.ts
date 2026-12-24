@@ -286,7 +286,7 @@ export function ask(was: Morning, net: Site, id: string): { morning: Morning; an
 /** What a move of a lead means to the people watching. `known` is whether it had been traced first. */
 export function moved(m: Morning, before: Site, device: string, known: boolean): Morning {
   const worked = device === 'router' || device === 'camera' ? false : device === 'guest' ? vlanOf(before, 'guest') === 20 : reaches(before, device, 'server')
-  let next = { ...m, moves: (m.moves ?? 0) + 1, guessed: m.guessed + (known ? 0 : 1) }
+  let next: Morning = { ...m, moves: (m.moves ?? 0) + 1, guessed: m.guessed + (known ? 0 : 1) }
   if (worked) next = note(trusts({ ...next, wrongPulls: next.wrongPulls + 1 }, 'priya', -3), `You pulled a lead that was doing its job (${before.devices[device].name}).`, true)
   return next
 }

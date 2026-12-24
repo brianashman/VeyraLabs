@@ -127,7 +127,6 @@ export default function Incident() {
     gear.set(world.site)
     room.setSite(world.site)
     room.setAlarm(alarm && (world.at % 2 ? 26 : 9))
-    room.setFeed(world.site.events.slice(-8).map((e) => [`${when(e.time)}  ${raw(e)}`.slice(0, 80), !['outbound', 'log-cleared', 'task-created', 'account-created', 'service-install'].includes(e.kind)]))
     const session = world.site.devices.rds.sessions ?? []
     room.setLive({ night: false, rows: [
       [`3389: ${forward === 'any' ? 'open to anyone' : forward === 'off' ? 'closed' : forward.join(', ')}`, forward !== 'any'],

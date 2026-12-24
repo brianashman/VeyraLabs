@@ -97,8 +97,6 @@ export default function AccessJob() {
   useEffect(() => {
     room.setSite(world.site)
     room.setAlarm(alarm && (world.at % 2 ? 26 : 9))
-    room.setFeed(world.site.events.slice(-8).map((e) => [
-      `${clock(e.time)}  ${e.computer.padEnd(9)} ${e.kind.padEnd(12)} ${e.source ?? ''} ${e.user ?? ''}`, !['failed', 'outbound', 'log-cleared', 'account-locked'].includes(e.kind)]))
     const signedIn = world.site.devices.rds.sessions ?? []
     room.setLive({ night: false, rows: [
       [`3389: ${forward === 'any' ? 'open to anyone' : forward === 'off' ? 'closed' : forward.join(', ')}`, forward !== 'any'],
