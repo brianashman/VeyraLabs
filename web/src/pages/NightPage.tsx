@@ -36,6 +36,7 @@ export default function NightPage() {
   const toScene = () => { set({ nightView: 'scene' }); setAnyway(true) }
   const [open, setOpen] = useState<Open>()
   const [large, setLarge] = useState(false)
+  const [restarts, setRestarts] = useState(0)
   // The list of real servers never changes, so these hooks run in the same order every time.
   // oxlint-disable-next-line react-hooks/rules-of-hooks
   const servers = realMachines.map((machine) => useServer(machine, open?.server === machine.name))
@@ -106,7 +107,7 @@ export default function NightPage() {
     view = <Flat servers={servers} open={!!open} large={large} still={still} drawer={screen} onRack={openRack} onThing={openThing}
       slow={!able} onScene={toScene} onPlain={() => set({ nightView: 'plain' })} />
   } else {
-    view = <Office servers={servers} open={!!open} focus={open?.server} large={large} onRack={openRack} onThing={openThing}
+    view = <Office key={restarts} onRestart={() => setRestarts((n) => n + 1)} servers={servers} open={!!open} focus={open?.server} large={large} onRack={openRack} onThing={openThing}
     onFlat={() => set({ nightView: 'flat' })} onPlain={() => set({ nightView: 'plain' })} still={still} drawer={screen}
     quality={prefs.nightQuality} fps={prefs.nightFps} onQuality={(nightQuality) => set({ nightQuality })} onFps={(nightFps) => set({ nightFps })} />
   }
@@ -208,11 +209,14 @@ function headline(servers: Server[], weather: string) {
   return `${down.length} alerts: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(down.map((s) => s.name))}.`
 }
 
-function Office({ servers, open, focus, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onFlat, onPlain }: {
+function Office({ servers, open, focus, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onFlat, onPlain, onRestart }: {
   servers: Server[]; open: boolean; focus: string | undefined; large: boolean; still: boolean; drawer: React.ReactNode
   onRack: (name: string) => void; onThing: (id: string) => void; onFlat: () => void; onPlain: () => void
-  quality: Quality; fps: boolean; onQuality: (quality: Quality) => void; onFps: (show: boolean) => void
+  quality: Quality; fps: boolean; onQuality: (quality: Quality) => void; onFps: (show: boolean) => void; onRestart: () => void
 }) {
+  const [look, setLook] = useState<'free' | 'locked' | 'refused'>('free')
+  const [lost, setLost] = useState(false)
+  const mouse = useState(() => matchMedia('(pointer: fine)').matches)[0]
   const [stats, setStats] = useState<{ fps: number; level: string }>()
   const [struggling, setStruggling] = useState(false)
   const host = useRef<HTMLDivElement>(null)
@@ -268,7 +272,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
     if (!walking) go('start')
     host.current?.focus()
     // Refused for a moment just after Escape; a click in the view still captures it.
-    void Promise.resolve(host.current?.querySelector('canvas')?.requestPointerLock?.()).catch(() => {})
+    void scene.current?.lock()
   }
   const tagless = locked || ticket
   useEffect(() => {
@@ -291,6 +295,8 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
         quality: latest.current.quality,
         onStats: (fps, level) => setStats({ fps, level }),
         onStruggle: () => setStruggling(true),
+        onLook: setLook,
+        onLost: () => setLost(true),
         onSelect: (name) => latest.current.onRack(name),
         onOpen: (id) => (id === 'printout' ? setPrinted(true) : latest.current.onThing(id)),
         // Told every frame while something is aimed at; only a change is worth drawing again.
@@ -338,6 +344,13 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
     scene.current?.cover(open && wide && !large ? side.current?.offsetWidth ?? 0 : 0)
   }, [open, large, ready])
 
+  // Closing a terminal or a screen hands the keys back to the walker.
+  const wasOpen = useRef(open)
+  useEffect(() => {
+    if (wasOpen.current && !open) host.current?.focus({ preventScroll: true })
+    wasOpen.current = open
+  }, [open])
+
   const main = useFill()
 
   return (
@@ -345,10 +358,24 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
       <div ref={host} tabIndex={0} aria-label="The office at night, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
         className="absolute inset-0 outline-offset-[-3px]" />
       {!ready && !failure && <p className="delayed absolute inset-0 grid place-items-center font-serif text-[#aab3bf] italic">Switching the lights on…</p>}
+      {lost && (
+        <div className="absolute inset-0 z-10 grid place-items-center bg-[#0a0f19]/90 p-5">
+          <div role="alert" className="max-w-md border border-warn bg-surface p-4">
+            <p className="font-semibold">The 3D office stopped.</p>
+            <p className="mt-1 text-sm text-muted">Your work on the servers is kept, and so is where you were standing.</p>
+            <p className="mt-3 flex gap-2"><Button size="sm" onClick={onRestart}>Restart the 3D office</Button><Button size="sm" variant="secondary" onClick={onFlat}>Open the 2D office</Button></p>
+          </div>
+        </div>
+      )}
+      {ready && mouse && look !== 'locked' && at !== 'overview' && !open && !printed && !lost && (
+        <p role="status" className="pointer-events-none absolute top-[58%] left-1/2 -translate-x-1/2 border border-line bg-surface/90 px-3 py-1.5 text-center text-sm font-semibold whitespace-nowrap">
+          {look === 'refused' ? 'The browser did not give up the mouse. Click again, or drag to look.' : 'Click to look around'}
+        </p>
+      )}
       {failure && <div className="absolute inset-x-5 top-5"><Alert>{failure}</Alert><Button size="sm" variant="secondary" className="mt-2" onClick={onPlain}>Use the plain view</Button></div>}
 
       {servers.map((s) => (
-        <button key={s.name} ref={(tag) => { labels.current[s.name] = tag }} type="button" onClick={() => { onRack(s.name); go(s.name) }}
+        <button key={s.name} ref={(tag) => { labels.current[s.name] = tag }} type="button" onClick={() => { onRack(s.name); if (at === 'overview') go(s.name) }}
           className={cn('invisible absolute top-0 left-0 cursor-pointer border bg-surface/90 px-2.5 py-1 text-left text-sm whitespace-nowrap', s.healthy ? 'border-good/70' : 'border-warn', open && 'md:hidden', tagless && 'hidden')}>
           <span className="flex items-center gap-1.5 font-semibold">
             {s.healthy ? <Check size={14} strokeWidth={3} aria-hidden className="text-good" /> : <TriangleAlert size={14} aria-hidden className="text-warn" />}
