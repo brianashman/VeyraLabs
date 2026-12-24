@@ -21,7 +21,7 @@ import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import type { Gear, SiteEvent } from '../site/model'
 import { beaconCalls } from '../world/beaconCalls'
-import { aftermath, answer, arrived, book, carrying, ending, ring, failed, finish, goals, judge, papers, report, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
+import { aftermath, answer, arrived, book, carrying, ending, ring, failed, finish, goals, judge, papers, report, restoreStep, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
 import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { keep, leftBehind } from '../world/legacy'
@@ -55,7 +55,7 @@ const hints = [
   "Keep the proof before cleaning. On the server type: wevtutil epl Security evidence.evtx   Then copy the disk with the blank disk on the trolley and put that copy in the evidence locker.",
   "Close the way in. At the firewall type: forward 3389 only <Ibrahim’s home address>   The account on Saturday’s strange sign-in is the one that was used. At the domain controller type: Set-ADAccountPassword <name> -Reset   (or Disable-ADAccount <name> if nobody needs it). Type Get-ADUser -Filter * and also disable any account made this week.",
   "Look for what was left behind. On the server type: Get-Service, Get-Process and Get-ScheduledTask. Remove what nobody here installed with sc.exe delete <name>, Stop-Process -Name <name> and Unregister-ScheduledTask <name>.",
-  "Restore from a clean backup. Put a backup disk into the server and type: Test-Backup   Type Restore-Backup only if the test finds nothing. Try the other disk if it does.",
+  "Restore from a clean backup. Put a backup disk into the server and type: Test-Backup   If it finds nothing, cut the server off and type: Restore-Backup   If it finds something, try the other disk.",
   "Finish: at the firewall type: restore STO-RDS01   Then, for each thing you tell the partners, pin a log record that proves it. The report is on the round table.",
 ]
 /** What the hands just did, as the report will tell it. */
@@ -63,6 +63,15 @@ const did = (item: Spot, before: Gear, after: Gear) =>
   item.id === 'lead' ? (after.lead === 'out' ? 'pulled the server’s network lead' : 'plugged the server’s network lead back in')
     : item.id === 'locker' ? 'sealed the disk copy in the evidence locker'
       : carrying(before) && !carrying(after) ? `put ${names[carrying(before)!]} ${item.id === 'bay' ? 'into the server' : 'back on the trolley'}` : `took ${item.name}`
+/** The next step while the disk copy is being made, by where the blank disk is. */
+const evidenceStep = {
+  shelf: 'Keep evidence before you change the server: copy its disk with the blank disk on the trolley.',
+  hand: 'Put the blank disk in STO-RDS01’s front drive socket, in the rack room.',
+  server: 'Wait while the disk copies, about a minute.',
+  copied: 'The copy is done. Take the disk out of STO-RDS01.',
+  full: 'Put your disk copy in the evidence locker.',
+  locker: '',
+}
 const names = { imager: 'the blank disk', friday: 'the Friday backup', sunday: 'the Sunday backup' }
 /** The things that could be said, under the question each one answers. */
 const questions = [
@@ -214,6 +223,8 @@ export default function Incident() {
 
   const handled = tool === 'hand' || tool === 'talk' || tool === 'phone'
   useEffect(() => { scene.current?.pause(!!open && !handled || over) }, [open, handled, over])
+  // Reading the log is looking into it, so the next step moves on.
+  useEffect(() => { if (tool === 'console' && picked && !world.tally.looked) change((w) => ({ ...w, tally: { ...w.tally, looked: 1 } })) }, [tool, picked])
   useEffect(() => { if (open !== 'talk' && !(typeof open === 'object' && open.tool === 'talk')) { room.converse(); scene.current?.attend() } }, [open])
   const reading = !!spot && !spot.tool
   useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
@@ -278,10 +289,13 @@ export default function Incident() {
     next: !picked ? 'Answer the ringing phone (P).'
       : !world.tally.looked ? 'Find the internet domain STO-RDS01 keeps contacting. Read the video wall and the analyst console.'
         : !pins.length ? 'Find out how somebody got in. Pin the log lines that show it.'
-          : !now[6].ok ? 'Keep evidence before you change the server: copy its disk with the blank disk on the trolley.'
-            : !now[0].ok || !now[1].ok || !now[2].ok ? 'Cut the intruder off completely and remove what they left.'
-              : !now[3].ok ? 'Check a backup, then restore the server from it.'
-                : !now[4].ok || !now[5].ok ? 'Put the server back in service, so Ibrahim can work from home.'
+          : !now[6].ok ? evidenceStep[world.site.gear!.imager as keyof typeof evidenceStep]
+            : !now[0].ok ? 'Cut the intruder off. Somebody from outside is on the server now.'
+              : !now[1].ok ? 'Remove what the intruder left on STO-RDS01.'
+              : !now[2].ok ? `Shut the way in. ${now[2].detail}`
+              : !now[3].ok ? restoreStep(world.site)
+                : !now[4].ok ? (world.site.gear!.lead === 'out' ? 'Plug STO-RDS01’s network lead back in.' : 'Put STO-RDS01 back on the network. At the firewall, type: restore STO-RDS01')
+                : !now[5].ok ? 'Let Ibrahim in from home. Check the port forward with: show rules'
                   : 'Brief the partners at the round table.',
     happened: 'Since Saturday, STO-RDS01 (the remote desktop server) has kept contacting an internet domain nobody here recognizes. About every ten minutes it makes a DNS lookup (asking for the address behind a domain name). This is called beaconing: a hidden program calling its owner.',
     careful: 'Staff are using the server, so find out what is wrong before you isolate it (cut it off from the network). If you close only one way in, the intruder notices and acts.',
@@ -427,7 +441,7 @@ export default function Incident() {
       {tool === 'report' && !over && (
         <Sheet label="Report to the partners" size="wide">
           <h2 className="font-serif text-xl font-semibold">What will you tell the partners?</h2>
-          <p className="text-sm">Choose three. Each has to be true, and you have to be able to show it, with a paper and a record in the log: {pins.length} records pinned, {papers.filter((x) => found.includes(x.id)).length} papers read. The job now: {holding} of {now.length} hold.</p>
+          <p className="text-sm">Choose three. Each has to be true, and you have to be able to show it, with a paper and a record in the log: records pinned: {pins.length}, papers read: {papers.filter((x) => found.includes(x.id)).length}. The job now: {holding} of {now.length} hold.</p>
           <div role="group" aria-label="Questions" className="flex flex-wrap gap-2">
             {questions.map((q, i) => {
               const chosen = q.ids.filter((id) => said.includes(id)).length

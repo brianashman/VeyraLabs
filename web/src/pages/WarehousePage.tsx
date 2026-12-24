@@ -301,10 +301,11 @@ export default function WarehousePage() {
         goal: brief,
         next: morning?.gone ? `The lorry has gone. ${checked && done === results.length ? 'Sign off' : 'Finish the repair, or sign off,'} in the notebook (Tab).`
           : checked && done === results.length ? (morning ? 'Everything passes. In the notebook (Tab) you can wait for the lorry and end the morning.' : 'Everything passes. The job is done.')
-            : checked ? 'Some tests still fail. Read them in the notebook (Tab) and find out why.'
-              : found.length === 0 && (morning ? !morning.moves : net.events.length === 0) ? 'Find out what is not working. Start at the network cabinet and the benches.'
-                : 'Fix the fault, then test the network from the notebook (Tab).',
-        careful: 'People are working on this network. Change only what the fault needs.',
+            : checked ? results.some((r) => !r.ok && /lost power|before its power/.test(r.name)) ? 'Something running lost power, and that cannot be undone. Repair the rest, or start this job again in the notebook (Tab).'
+              : 'Some tests still fail. Read them in the notebook (Tab) and find out why.'
+              : found.length === 0 && (morning ? !morning.moves : net.events.length === 0) ? job === 'bench' ? 'Read the work order and the address plan at the network cabinet.' : 'Find out what is not working. Start at the network cabinet and the benches.'
+                : job === 'bench' ? 'Cable, address and secure the new devices, then test the network from the notebook (Tab).' : 'Fix the fault, then test the network from the notebook (Tab).',
+        careful: `People are working on this network. Change only what ${job === 'bench' ? 'bench 2' : 'the fault'} needs.`,
         items: checked ? results : undefined,
         missed: morning?.missed?.map((id) => ({ from: PEOPLE[call(id).person].name, why: call(id).text, back: () => { setMorning(callBack(morning, id)); setOpen({ sheet: 'call' }) } })),
       }} notices={morning && open?.sheet !== 'brief' && !morning.ended && <MorningBar m={morning} answerPhone={() => setOpen({ sheet: 'call' })} read={(message) => setOpen({ sheet: 'call', message })} />} sound={(next) => scene.current?.sound(next)} title={JOBS[job].title} locked={locked} open={!!open} prompt={prompt || undefined} notebook={() => setOpen({ sheet: 'job' })}
