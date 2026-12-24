@@ -16,6 +16,9 @@ import { Timer, worksheetWidths } from './AttemptPage'
 const said: Record<Verdict, string> = { '': 'Open', escalate: 'Escalated', close: 'Closed' }
 
 /** A shift on the alert queue: the queue and the learner's notes beside the logs of the alert being worked. */
+/** The most records one company's timeline keeps, as the server does. */
+const MOST_PINS = 40
+
 export default function ShiftPage({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (next: Attempt) => void; reload: () => void }) {
   // A stopped shift's files are deleted, so there is nothing to ask for.
   if (attempt.status === 'abandoned') {
@@ -229,7 +232,9 @@ function Open({ shift: loaded, attempt, onChanged, reload }:
             initial={alert.search ? { eventId: alert.search.eventId ? String(alert.search.eventId) : '', text: alert.search.text } : undefined}
             actions={active ? (event) => sheet.timeline.some((p) => p.pin.record === event.id)
               ? <Button size="sm" variant="secondary" className="mt-2" onClick={() => unpin(event.id)}>Remove from the timeline</Button>
-              : <Button size="sm" variant="secondary" className="mt-2" onClick={() => pin(event)}>Add to the timeline</Button>
+              : sheet.timeline.length >= MOST_PINS
+                ? <p className="mt-2 text-sm text-muted">This timeline is full at {MOST_PINS} records. Remove one to add another.</p>
+                : <Button size="sm" variant="secondary" className="mt-2" onClick={() => pin(event)}>Add to the timeline</Button>
               : undefined} />
         </div>
       </section>
