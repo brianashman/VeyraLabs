@@ -38,6 +38,15 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
     private static readonly string[] AttemptTables = ["hints", "reviews", "tutor_messages", "sim_states", "events", "writing_optional"];
     private static readonly string[] QuestionTables = ["question_answers", "shown_questions", "model_questions"];
     private static readonly string[] LessonTables = ["lesson_runs"];
+    private static readonly string[] ChatTables = ["chat_sessions", "chat_messages"];
+    private static readonly string[] LabTables = ["labs", "lab_systems"];
+    private static readonly string[] ActivityTables = ["jobs"];
+    // What happened to the servers in the office. The rest of the 3D places is kept by the browser.
+    private static readonly string[] PlaceTables = ["night_racks"];
+
+    /// <summary>Every table a part here deletes from. A test fails when the database has one that is not listed.</summary>
+    public static readonly string[] Tables = ["attempts", .. AttemptTables, .. QuestionTables, .. LessonTables,
+        .. ChatTables, .. LabTables, .. ActivityTables, .. PlaceTables, "settings", "custom_exercises", "removed_exercises"];
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -55,6 +64,8 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
         .Concat(new[] { download.FilePath, Path.Combine(download.Folder, UbuntuImage.FileName + ".part") }
             .Where(f => File.Exists(f) && MadeFiles.Contains(folder, f)))
         .Distinct(StringComparer.OrdinalIgnoreCase);
+    private IEnumerable<string> FailedBuilds =>
+        Existing(Path.Combine("images", "last-failed-vmware.log"), Path.Combine("images", "last-failed-console.log"));
     private IEnumerable<string> Key => Existing(Path.Combine("ssh", "veyralabs_ed25519"), Path.Combine("ssh", "veyralabs_ed25519.pub"));
 
     private IEnumerable<string> CaseFiles
@@ -114,16 +125,21 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
             Attempted("problems", "Problem history", "attempt", "attempts", "Scores, XP, hints, tutor chats and saved simulated servers.", all),
             Attempted("projects", "Project history", "attempt", "attempts", "Your scores and progress on projects.", all),
             Attempted("investigations", "Investigations and SOC shifts", "attempt", "attempts", "Answers, scores and the generated logs.", all, caseBytes + Size(Tuning)),
+            new("places", Work, "3D places and office", "Saved rooms and reports",
+                "Your progress on every job, the rooms as you left them, saved reports and what people remember. Attempts started in a room are under problem history or investigations.",
+                PlaceTables.Sum(t => store.Measure(t).Bytes), PlaceTables.Sum(t => store.Measure(t).Rows) == 0),
             Tabled("questions", Work, "Questions", Count(answers, "answer"), "Answers, the review schedule and questions your model wrote.", answers, QuestionTables),
             Tabled("lessons", Work, "Lessons", Count(lessons, "knowledge check"), "Your results on lesson checks.", lessons, LessonTables),
-            Tabled("create", Work, "Create chats", Count(chats, "session"), "The conversations and attached pictures. Problems you added from them stay.", chats, "chat_sessions", "chat_messages"),
+            Tabled("create", Work, "Create chats", Count(chats, "session"), "The conversations and attached pictures. Problems you added from them stay.", chats, ChatTables),
             Tabled("made", Work, "Problems and projects you made", Count(made, "item"), "Ones you keep history for are only hidden, so History still reads.", made, "custom_exercises"),
-            new("preferences", Setup, "Appearance and preferences", "Theme, layout, VM options",
-                restored > 0 ? $"Back to defaults, and {Count(restored, "deleted built-in problem")} come back." : "Back to defaults.",
+            new("preferences", Setup, "Appearance and preferences", "Theme, layout, 3D and VM options",
+                restored > 0 ? $"Back to defaults, including 3D keys, sound and picture, and {Count(restored, "deleted built-in problem")} come back."
+                    : "Back to defaults, including 3D keys, sound and picture.",
                 store.Measure("settings", "key", preferences).Bytes + Size(VmSettings), preferences.Count == 0 && restored == 0 && Size(VmSettings) == 0),
             new("ai", Setup, "AI settings and API key", ai.Rows == 0 ? "Not set" : "Server, model and key", "The models themselves are not touched.", ai.Bytes, ai.Rows == 0),
             new("labs", Setup, "Lab VM registrations", Count(registered, "VM"), "Veyra Labs forgets the VMs. The VMs and their snapshots are not deleted.", store.Measure("labs").Bytes, registered == 0),
-            Tabled("activity", Setup, "Activity log", Count(logged, "entry", "entries"), "The list of what ran in the background.", logged, "jobs"),
+            new("activity", Setup, "Activity log", Count(logged, "entry", "entries"), "The list of what ran in the background, and logs of a VM that failed to build.",
+                ActivityTables.Sum(t => store.Measure(t).Bytes) + Size(FailedBuilds), logged == 0 && !FailedBuilds.Any()),
             new("image", Files, "Downloaded Ubuntu image", Image.Any() ? "Downloaded" : "Not downloaded", "Creating a VM automatically downloads it again.", Size(Image), !Image.Any()),
             new("key", Files, "Lab SSH key", Key.Any() ? "Present" : "Not made", "", Size(Key), !Key.Any(),
                 Key.Any() ? "Without the key Veyra Labs cannot sign in to VMs set up with it. Their setup would have to be run again." : ""),
@@ -165,6 +181,7 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
             if (chosen.Contains("preferences")) files.AddRange(VmSettings);
             if (chosen.Contains("image")) files.AddRange(Image);
             if (chosen.Contains("key")) files.AddRange(Key);
+            if (chosen.Contains("activity")) files.AddRange(FailedBuilds);
             foreach (var file in files)
             {
                 try { File.Delete(file); }
@@ -199,10 +216,11 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
             store.DeleteRows("removed_exercises");
         }
         if (chosen.Contains("ai")) store.DeleteRows("settings", "key", ["ai"]);
-        if (chosen.Contains("labs")) { store.DeleteRows("labs"); store.DeleteRows("lab_systems"); }
-        if (chosen.Contains("activity")) store.DeleteRows("jobs");
+        if (chosen.Contains("labs")) foreach (var table in LabTables) store.DeleteRows(table);
+        if (chosen.Contains("activity")) foreach (var table in ActivityTables) store.DeleteRows(table);
+        if (chosen.Contains("places")) foreach (var table in PlaceTables) store.DeleteRows(table);
         // It describes the history, so it goes whenever any of the history does.
-        if (chosen.Overlaps(["problems", "projects", "investigations", "questions", "lessons"]))
+        if (chosen.Overlaps(["problems", "projects", "investigations", "places", "questions", "lessons"]))
             store.DeleteRows("settings", "key", ["skill-summary"]);
         store.Compact();
     }

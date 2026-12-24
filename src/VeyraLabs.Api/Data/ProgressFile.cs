@@ -1,10 +1,12 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using VeyraLabs.Api.Ai;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Investigations;
 using VeyraLabs.Api.Learning;
+using VeyraLabs.Api.Preferences;
 using VeyraLabs.Api.Questions;
 using VeyraLabs.Api.Services;
 
@@ -17,13 +19,17 @@ public sealed record SavedAttempt(string Id, string ExerciseId, int ExerciseVers
     int Xp, Debrief? Result, SavedHint[] HintTimes, AttemptEvent[] Events, Review? Review);
 
 /// <summary>
-/// Finished work, as one file to back up or move to another computer. It holds no settings, keys, API keys, VMs or
-/// anything you made in Create.
+/// Finished work, as one file to back up or move to another computer. <c>Places</c> is what the browser kept for the 3D
+/// places, and <c>Settings</c> their settings. It holds no other settings, keys, API keys, VMs or anything you made in
+/// Create. Version 1 files have neither.
 /// </summary>
 public sealed record Progress(string Format, int Version, DateTimeOffset Exported, SavedAttempt[] Attempts,
-    QuestionAnswer[] Questions, LessonRun[] Lessons);
+    QuestionAnswer[] Questions, LessonRun[] Lessons, Dictionary<string, string>? Places = null,
+    Dictionary<string, JsonElement>? Settings = null);
 
-public sealed record ImportResult(int Attempts, int Questions, int Lessons, int AlreadyHere, int Unknown);
+/// <summary><c>Places</c> is handed back for the browser to keep; <c>Settings</c> counts the ones taken from the file.</summary>
+public sealed record ImportResult(int Attempts, int Questions, int Lessons, int AlreadyHere, int Unknown,
+    Dictionary<string, string>? Places = null, int Settings = 0);
 
 /// <summary>Strict: a property that is not expected, is missing, repeated or null where it may not be refuses the file.</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = false,
@@ -31,6 +37,7 @@ public sealed record ImportResult(int Attempts, int Questions, int Lessons, int 
     RespectRequiredConstructorParameters = true, AllowDuplicateProperties = false)]
 [JsonSerializable(typeof(Progress))]
 [JsonSerializable(typeof(ImportResult))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
 public sealed partial class ProgressJson : JsonSerializerContext;
 
 /// <summary>
@@ -51,15 +58,58 @@ public sealed partial class ProgressTransfer(Store store, ExerciseLibrary librar
     [GeneratedRegex(@"^[A-Za-z0-9._:-]{1,120}$")]
     private static partial Regex Name();
 
-    public byte[] Export() => JsonSerializer.SerializeToUtf8Bytes(Snapshot(), ProgressJson.Default.Progress);
+    [GeneratedRegex(@"^veyralabs\.[A-Za-z0-9._:-]{1,160}$")]
+    private static partial Regex StoredKey();
 
-    private Progress Snapshot() => new(Format, 1, DateTimeOffset.UtcNow,
+    /// <summary>The settings groups that belong to the 3D places.</summary>
+    private static readonly string[] PlaceSettings = ["3D places and office", "Night office"];
+
+    public byte[] Export(Dictionary<string, string>? places = null) =>
+        JsonSerializer.SerializeToUtf8Bytes(Snapshot(places), ProgressJson.Default.Progress);
+
+    private Progress Snapshot(Dictionary<string, string>? places) => new(Format, 2, DateTimeOffset.UtcNow,
         [.. store.Attempts().Where(a => a.Status is "completed" or "walked" or "abandoned" && a.EndedAt is not null).Select(a => new SavedAttempt(
             a.Id, a.ExerciseId, a.ExerciseVersion, a.Seed, a.LabId is not null, a.Status, a.StartedAt, a.EndedAt!.Value, a.Hypothesis,
             a.Explanation, a.Hints, a.Score, a.Resolved, a.Xp,
             a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief),
             [.. store.Hints(a.Id).Select(h => new SavedHint(h.Level, h.RequestedAt))], store.Events(a.Id), store.FindReview(a.Id)))],
-        [.. store.QuestionAnswers()], [.. store.LessonRuns()]);
+        [.. store.QuestionAnswers()], [.. store.LessonRuns()], places ?? [], ChangedPlaceSettings());
+
+    private JsonObject SavedSettings() => JsonNode.Parse(store.Preferences()) as JsonObject ?? [];
+
+    private static JsonElement Element(JsonNode node)
+    {
+        using var document = JsonDocument.Parse(node.ToJsonString());
+        return document.RootElement.Clone();
+    }
+
+    private Dictionary<string, JsonElement> ChangedPlaceSettings()
+    {
+        var saved = SavedSettings();
+        return SettingsRegistry.All
+            .Where(s => PlaceSettings.Contains(s.Group) && saved[s.Id] is { } node && !SettingsRegistry.Same(Element(node), s.Default))
+            .ToDictionary(s => s.Id, s => Element(saved[s.Id]!));
+    }
+
+    // Only a setting still at its default is taken from the file, so nothing chosen here is changed.
+    private int AddSettings(Dictionary<string, JsonElement> from)
+    {
+        var saved = SavedSettings();
+        var added = 0;
+        foreach (var (id, value) in from)
+        {
+            if (SettingsRegistry.Find(id) is not { } setting || !PlaceSettings.Contains(setting.Group)) continue;
+            if (saved[id] is { } node && !SettingsRegistry.Same(Element(node), setting.Default)) continue;
+            JsonElement checkedValue;
+            try { checkedValue = setting.Check(value); }
+            catch (LabException) { continue; }
+            if (SettingsRegistry.Same(checkedValue, setting.Default)) continue;
+            saved[id] = JsonNode.Parse(checkedValue.GetRawText());
+            added++;
+        }
+        if (added > 0) store.SavePreferences(saved.ToJsonString());
+        return added;
+    }
 
     public async Task<ImportResult> ImportAsync(Stream body, CancellationToken cancel)
     {
@@ -86,7 +136,7 @@ public sealed partial class ProgressTransfer(Store store, ExerciseLibrary librar
             throw new LabException($"That is not a Veyra Labs progress file, or it has been changed or cut short (near line {e.LineNumber + 1}). Export it again and import that file.");
         }
         if (file is null || file.Format != Format) throw new LabException("That is not a Veyra Labs progress file. Choose a file made with Export progress.");
-        if (file.Version != 1) throw new LabException($"That file is version {file.Version}, which this Veyra Labs cannot read. Update Veyra Labs, then import it.");
+        if (file.Version is not (1 or 2)) throw new LabException($"That file is version {file.Version}, which this Veyra Labs cannot read. Update Veyra Labs, then import it.");
         Validate(file);
         return file;
     }
@@ -103,6 +153,9 @@ public sealed partial class ProgressTransfer(Store store, ExerciseLibrary librar
         static bool Named(string? s) => s is not null && Name().IsMatch(s);
         static bool All<T>(T[] items, int max, Func<T, bool> ok) => items.Length <= max && items.All(i => i is not null && ok(i));
 
+        Require(file.Places is null || (file.Places.Count <= 1000 && file.Places.All(p => StoredKey().IsMatch(p.Key) && Text(p.Value, 5_000_000))),
+            "something from the 3D places that cannot be read");
+        Require(file.Settings is null || file.Settings.Count <= 200, "too many settings");
         Require(All(file.Attempts, 20_000, a => AttemptId().IsMatch(a.Id) && Named(a.ExerciseId)), "an attempt that cannot be read");
         Require(file.Attempts.DistinctBy(a => a.Id).Count() == file.Attempts.Length, "the same attempt twice");
         foreach (var a in file.Attempts)
@@ -169,6 +222,7 @@ public sealed partial class ProgressTransfer(Store store, ExerciseLibrary librar
             store.AddLessonRun(l);
             lessons++;
         }
-        return new(added, questions, lessons, already, unknown);
+        var settings = AddSettings(file.Settings ?? []);
+        return new(added, questions, lessons, already, unknown, file.Places is { Count: > 0 } places ? places : null, settings);
     }
 }

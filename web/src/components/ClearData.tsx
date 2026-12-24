@@ -1,6 +1,7 @@
 import { Loader2, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { post, request } from '../lib/api'
+import { keptAs } from '../lib/kept'
 import { Alert, Button, Modal, cn } from './ui'
 
 type Part = { id: string; group: string; label: string; items: string; note: string; bytes: number; empty: boolean; warning: string }
@@ -11,14 +12,21 @@ export const size = (bytes: number) =>
     : bytes >= 1024 ** 2 ? `${(bytes / 1024 ** 2).toFixed(1)} MB`
       : bytes > 0 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : '0 KB'
 
-const history = ['problems', 'projects', 'investigations', 'questions', 'lessons']
+const history = ['problems', 'projects', 'investigations', 'places', 'questions', 'lessons']
+// Parts that are made of attempts. What the browser keeps about an attempt goes when the attempt does.
+const attemptParts = ['problems', 'projects', 'investigations']
 
-// What this browser keeps for each part. Preferences take everything else the app stored here.
+// What this browser keeps for each part, as lib/kept.json lists it. A key it does not know goes with the preferences.
 const browserKeys = (part: string, storage: Storage) => Object.keys(storage).filter((key) =>
-  part === 'problems' ? key === 'veyralabs.partner.threads'
-    : part === 'investigations' ? key.startsWith('veyralabs.investigation.')
-      : part === 'preferences' ? key.startsWith('veyralabs') && key !== 'veyralabs.partner.threads' && !key.startsWith('veyralabs.investigation.')
-        : false)
+  key.startsWith('veyralabs') && (keptAs(key)?.part ?? 'preferences') === part)
+
+/** Drops what the browser kept about attempts that are gone. */
+async function forgetAttempts() {
+  const left = (await request<{ id: string }[]>('/api/attempts')).map((a) => a.id)
+  for (const storage of [localStorage, sessionStorage])
+    for (const key of Object.keys(storage))
+      if (keptAs(key)?.part === 'attempt' && !left.some((id) => key.includes(id))) storage.removeItem(key)
+}
 
 const browserBytes = (part: string) => [localStorage, sessionStorage]
   .flatMap((s) => browserKeys(part, s).map((k) => (k.length + (s.getItem(k)?.length ?? 0)) * 2))
@@ -71,6 +79,7 @@ export default function ClearData() {
       await post('/api/data/clear', { phrase: data.phrase, parts: ids })
       for (const storage of [localStorage, sessionStorage])
         ids.forEach((id) => browserKeys(id, storage).forEach((k) => storage.removeItem(k)))
+      if (ids.some((id) => attemptParts.includes(id))) await forgetAttempts()
       // A fresh start, so nothing on screen still shows what was deleted.
       window.location.reload()
     } catch (e) {
@@ -89,6 +98,11 @@ export default function ClearData() {
         <Button size="sm" variant="secondary" onClick={() => pick(data.parts.map((p) => p.id).filter((id) => id !== 'key'))}>Everything</Button>
         <Button size="sm" variant="ghost" disabled={!chosen.size} onClick={() => setChosen(new Set())}>Nothing</Button>
       </div>
+      {usable.some((p) => p.id === 'key') && (
+        <p className="mt-1 text-sm text-muted">
+          Everything keeps the lab SSH key, because without it your lab VMs cannot be reached. To delete it too, tick Lab SSH key at the bottom.
+        </p>
+      )}
 
       {groups.map((group) => {
         const ids = usable.filter((p) => p.group === group).map((p) => p.id)
@@ -138,6 +152,7 @@ export default function ClearData() {
             {selected.map((p) => (
               <li key={p.id} className="py-1.5">
                 <span className="flex justify-between gap-3"><span className="font-semibold">{p.label}</span><span className="shrink-0 tabular-nums">{size(sizeOf(p))}</span></span>
+                {p.note && <span className="block text-muted">{p.note}</span>}
                 {p.warning && <span className="block text-warn">{p.warning}</span>}
               </li>
             ))}

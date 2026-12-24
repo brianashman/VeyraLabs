@@ -58,7 +58,7 @@ public sealed class ProgressTransferTests : IDisposable
 
     [Theory]
     [InlineData("\"format\":\"veyralabs-progress\"", "\"format\":\"something\"")]
-    [InlineData("\"version\":1", "\"version\":2")]
+    [InlineData("\"version\":2", "\"version\":3")]
     [InlineData("\"score\":100", "\"score\":101")]
     [InlineData("\"xp\":75", "\"xp\":999999")]
     [InlineData("\"status\":\"completed\"", "\"status\":\"active\"")]
