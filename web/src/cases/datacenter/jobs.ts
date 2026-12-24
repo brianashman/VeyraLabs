@@ -15,7 +15,7 @@ export type Job = {
 export const jobs: Job[] = [
   { id: 'disk-deleted-log', server: 'db-01', title: 'Full disk, nothing to find', look: 'Its drive lights are amber.' },
   { id: 'web-wrong-address', server: 'web-01', title: 'Running, listening, and still refused', look: 'Its status screen says the page is not answering.' },
-  { id: 'process-runaway', server: 'app-01', title: 'The server that got slow', look: 'Something on it will not rest.' },
+  { id: 'process-runaway', server: 'app-01', title: 'The server that got slow', look: 'It answers very slowly.' },
 ]
 
 /** The basement's jobs. They run on a real Rocky Linux VM; the firewall one can also be simulated. */
