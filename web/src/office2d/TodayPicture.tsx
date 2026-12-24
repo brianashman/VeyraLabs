@@ -36,7 +36,7 @@ export default function TodayPicture({ attempts }: { attempts: Attempt[] }) {
         <span ref={host} aria-hidden="true" className="absolute inset-0" />
       </Link>
       <p id="today-office-description" className="sr-only">A drawn office at night: rain falls over a lit city outside, a clock shows the current time, and a cat rests by the server racks. The five racks show whether their matching problems are open. Select an open rack to resume its problem, or select elsewhere to visit places and jobs.</p>
-      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 z-10 border-l-3 border-accent bg-surface/90 px-4 py-2 font-serif text-lg font-semibold">The office at night</span>
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 z-10 border-l-3 border-accent bg-surface/90 px-4 py-2 font-serif text-lg font-semibold max-sm:px-2 max-sm:py-0.5 max-sm:text-sm">The office at night</span>
       {fit && racks.map(({ machine, attempt }) => {
         if (!attempt) return null
         const spot = spots(servers).find((candidate) => candidate.id === machine.name)!
