@@ -44,7 +44,19 @@ export function read(id: ReadId, c: Site): Reading {
 
 
 /** Where to look, what to look for, then what to do: for somebody who is stuck. */
-export const HINTS: Record<'outage' | 'bench' | 'power', string[]> = {
+export const HINTS: Record<'outage' | 'double' | 'uplink' | 'bench' | 'power', string[]> = {
+  double: [
+    'Where to look: the switch console, the cable colour poster and the change log. The map on the cabinet door is old.',
+    'At the switch console type: show interfaces status   and: show mac address-table   Find each device that sits on the wrong network or a shut port.',
+    'Stock equipment belongs on ports 1 to 5, guest Wi-Fi on 7 or 8, cameras on 9 or 10. Three leads are in the wrong place: the guest Wi-Fi, the scanner access point and the label printer.',
+    'When everything works, keep it through a power cut. At the switch type: write memory',
+  ],
+  uplink: [
+    'Where to look: the network cabinet. Is every lead plugged in?',
+    'At the switch console type: show interfaces status   Port 11 is the uplink to the router, and nothing is connected to it.',
+    'The router’s yellow lead goes in port 11. Then check the others: the label printer belongs on a STOCK port (1 to 5) and the guest Wi-Fi on 7 or 8.',
+    'When everything works, keep it through a power cut. At the switch type: write memory',
+  ],
   outage: [
     'Where to look: the change log, the colour poster and the electrician’s work order. The map on the cabinet door is old.',
     'At the switch console type: show interfaces status   Look for a port that is “disabled”, and for a device on a port whose VLAN is wrong for it.',
