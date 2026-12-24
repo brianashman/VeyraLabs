@@ -25,8 +25,8 @@ const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
  * The work phone: the one thing to remember is Tab. While it is up the mouse is free, and H, C, 1 to 5, N and the
  * volume keys work; while walking only Tab and M are heard here, so a stray key does nothing.
  */
-export default function HudPhone({ up, setUp, locked, still, servers, current, onPick, sounds, map, settings }: {
-  up: boolean; setUp: (up: boolean) => void; locked: boolean; still: boolean; servers: Server[]; current: Server
+export default function HudPhone({ up, setUp, still, servers, current, onPick, sounds, map, settings }: {
+  up: boolean; setUp: (up: boolean) => void; still: boolean; servers: Server[]; current: Server
   onPick: (name: string) => void; sounds: Sounds; map: ReactNode; settings: ReactNode
 }) {
   const [app, setApp] = useState(0)
@@ -74,7 +74,8 @@ export default function HudPhone({ up, setUp, locked, still, servers, current, o
     const key = e.key.toLowerCase()
     const walking = !!document.pointerLockElement || !!(e.target instanceof Element && e.target.closest('[aria-label^="The office at night, on foot"]'))
     if (keyOf(e) === 'p' && (up || walking)) { e.preventDefault(); return setUp(!up) }
-    if (key === 'm' && (up || locked)) {
+    // Asked of the page itself: `locked` is a render behind the capture, and an M in that gap went unanswered.
+    if (key === 'm' && (up || !!document.pointerLockElement)) {
       choose({ ...choice, music: !on })
       return setSaid(on ? 'Music off' : 'Music on')
     }
