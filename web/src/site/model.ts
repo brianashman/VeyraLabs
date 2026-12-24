@@ -307,7 +307,18 @@ export const removeFile = (site: Site, id: string, path: string) => setDevice(si
 export function setAccount(site: Site, name: string, change: Partial<Account>): Site {
   const account = site.accounts[name]
   if (!account) return site
-  return record({ ...site, accounts: { ...site.accounts, [name]: { ...account, ...change } } }, { computer: 'directory', kind: 'account-changed', user: name })
+  return record({ ...site, accounts: { ...site.accounts, [name]: { ...account, ...change } } }, { computer: 'directory', kind: 'account-changed', user: name, fields: difference(account, change) })
+}
+
+/** What about an account a change makes different, for the event log. */
+function difference(before: Account, change: Partial<Account>): Record<string, string> {
+  const fields: Record<string, string> = {}
+  if (change.enabled !== undefined && change.enabled !== before.enabled) fields.enabled = String(change.enabled)
+  const added = change.groups?.filter((g) => !before.groups.includes(g)) ?? [], removed = change.groups ? before.groups.filter((g) => !change.groups!.includes(g)) : []
+  if (added.length) fields.added = added.join(', ')
+  if (removed.length) fields.removed = removed.join(', ')
+  if (change.passwordReset || (change.password !== undefined && change.password !== before.password)) fields.password = 'set'
+  return fields
 }
 
 export const addAccount = (site: Site, account: Account) =>

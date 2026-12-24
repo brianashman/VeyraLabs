@@ -2,7 +2,7 @@
  * The clinic's equipment and accounts on the shared site model (../site). Every job starts from this one clinic with a
  * few things changed, and is graded on the state it is left in, so any way of getting there passes.
  */
-import { access, addAccount, byId, emptySite, expired, reaches, setAccount, setShare, type Device, type Site } from '../site/model'
+import { access, addAccount, byId, emptySite, expired, reaches, record, setAccount, setShare, type Device, type Site } from '../site/model'
 import type { Scenario, Task } from '../site/scenario'
 import { strong } from './powershell'
 
@@ -62,7 +62,9 @@ export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
   account: {
     site: () => {
       const site = clinicSite()
-      return setAccount(site, 'jmorgan', { enabled: false, expires: site.clock - 1, groups: ['Users'] })
+      const left = setAccount(site, 'jmorgan', { enabled: false, expires: site.clock - 1, groups: ['Users'] })
+      // This morning's try at the sign-in screen, as the Security log has it.
+      return record(left, { computer: 'server', kind: 'logon-failed', user: 'jmorgan', fields: { reason: 'Account currently disabled.' } })
     },
     tasks: [
       task('The account is enabled', (s) => !!s.accounts.jmorgan?.enabled, 'A disabled account cannot sign in.'),
