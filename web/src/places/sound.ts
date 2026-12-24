@@ -55,6 +55,9 @@ export function createPlaceSound(scape: Scape) {
   let walked: Point | undefined, stride = 0, ear: Point = [0, 1.6, 0]
   const decoded = new Map<string, AudioBuffer>()
   const timers: number[] = []
+  // Each running noise, so that a part of a place can fall silent when its power goes.
+  const running: { at: Point; gain: GainNode }[] = []
+  let stopped: (at: Point) => boolean = () => false
   const loud = (n: number) => (choice.muted ? 0 : n * n * 2)
 
   let player: HTMLAudioElement | undefined, track = 0, gestured = false
@@ -179,7 +182,9 @@ export function createPlaceSound(scape: Scape) {
     const samples = noise.getChannelData(0)
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
     for (const bed of scape.beds) {
-      const out = from(bed.at, ambience)
+      const out = new GainNode(context, { gain: stopped(bed.at) ? 0 : 1 })
+      out.connect(from(bed.at, ambience))
+      running.push({ at: bed.at, gain: out })
       const source = new AudioBufferSourceNode(context, { buffer: noise, loop: true })
       const gain = new GainNode(context, { gain: bed.level })
       source.connect(new BiquadFilterNode(context, { type: 'lowpass', frequency: bed.kind === 'fan' ? 420 : 520 })).connect(gain).connect(out)
@@ -268,6 +273,11 @@ export function createPlaceSound(scape: Scape) {
       window.setTimeout(() => place.disconnect(), 1200)
     },
     choose,
+    /** Which of the place's noises have stopped. They wind down and up over a few seconds. */
+    silence(which: (at: Point) => boolean) {
+      stopped = which
+      for (const bed of running) bed.gain.gain.setTargetAtTime(which(bed.at) ? 0 : 1, ctx!.currentTime, 1.4)
+    },
     dispose() {
       for (const t of timers) window.clearTimeout(t)
       window.removeEventListener('pointerdown', start)

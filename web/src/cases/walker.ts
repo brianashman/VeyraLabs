@@ -156,6 +156,9 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       if (yes && locked()) document.exitPointerLock()
     },
     sound: (next: Levels) => sound?.choose(next),
+    /** Parts of the place can lose their noise, and things nobody touched can be heard. */
+    silence: (which: (at: [number, number, number] | readonly [number, number, number]) => boolean) => sound?.silence(which),
+    heard: (deed: Deed, at: [number, number, number]) => sound?.did(deed, at),
     /** For the playthrough: stand somewhere walkable and look at a spot. Returns how far the floor there is from where asked. */
     visit: (index: number, x: number, z: number) => {
       const [wx, wz] = plan.nearest(x, z, [start.x, start.z])

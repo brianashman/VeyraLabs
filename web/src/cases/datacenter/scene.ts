@@ -23,5 +23,5 @@ export function createDataCenter(name: PlaceName, host: HTMLElement, on: { aim: 
     return { spots: place.spots, start: places[name].start, tick: place.tick, active: extra?.active, bounds: extra?.bounds, shut: extra?.shut, sound: places[name].sound,
       noise: (s) => s.kind === 'hand' ? undefined : 'computer' }
   }, on)
-  return { ...walk, sound: walk.sound, set: (next: Record<string, Shown>) => set(next), shift: (next: Shift) => shift(next), use: (id: string) => use(id) }
+  return { ...walk, sound: walk.sound, silence: walk.silence, heard: walk.heard, set: (next: Record<string, Shown>) => set(next), shift: (next: Shift) => shift(next), use: (id: string) => use(id) }
 }

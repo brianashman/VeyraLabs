@@ -132,6 +132,7 @@ export function did(s: State, drive: Hall, power: Feed): State {
   if (power.supply !== s.feed.supply && power.supply === 'new') night = note(night, `You fitted the spare supply to ${FAULTY}.`, true)
   if (power.rig !== s.feed.rig) night = note(night, `You ${power.rig ? 'plugged the test rig back in' : 'unplugged the test rig'}.`, true)
   if (power.supply === 'odd' && s.feed.supply !== 'odd') night = note(night, `You fitted the PS-550B supply to ${FAULTY}. Its lamp stays dark.`, true)
+  if (dark(s.feed) && !dark(power)) night = note(night, 'Power is back to cage 2 and the file servers.')
   if (drive.bin.length > s.drive.bin.length) night = note(night, 'You put a drive in the returns bin.', true)
   if (drive.rebuilding !== null && s.drive.rebuilding === null) night = note(night, 'You put a new drive in. The mirror is rebuilding.', true)
   if (drive.pulled > s.drive.pulled) night = note(night, drive.lost ? 'You pulled the only good drive of a mirror.' : 'You pulled a working drive.', true)

@@ -119,10 +119,21 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const ended = !!night && night.state.night.ended !== 'no'
   useEffect(() => { if (ended) setOpen('report') }, [ended])
   // While a shift runs, the room shows the shift's drives and power.
-  const room = night ? { drive: night.state.drive, feed: night.state.feed, now: night.state.night.t * 1000,
+  const room = night ? { drive: night.state.drive, feed: night.state.feed, now: night.state.night.t * 1000, dark: shift.dark(night.state.feed),
     screen: { time: shift.clock(night.state.night.t), trace: night.state.night.trace, ringing: !!night.state.night.ringing,
       lines: night.state.night.log.filter((l) => !l.you).slice(-4).map((l) => `${shift.clock(l.t)}  ${l.text}`) } } : null
   const held = room ?? { drive: site, feed }
+  // Losing the cage is heard: the breaker, an alarm, and the fans there winding down.
+  const cut = !!room?.dark, wasCut = useRef(cut)
+  useEffect(() => {
+    const room3d = scene.current
+    room3d?.silence((at) => cut && at[0] > 2)
+    if (cut !== wasCut.current) {
+      room3d?.heard('thud', [3.7, 1.6, -7.4])
+      if (cut) room3d?.heard('refused', [3.7, 2.4, -7.4])
+      wasCut.current = cut
+    }
+  }, [cut])
   const inRoom = useRef(room)
   useEffect(() => { inRoom.current = room })
   useEffect(() => {

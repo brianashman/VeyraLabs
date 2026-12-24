@@ -21,6 +21,7 @@ import { inHand, items, type Shift } from './items'
 import { FAILED, progress, type Hall } from '../../site/hall'
 
 export const start = { x: 0.2, z: 8.2, yaw: 0 }
+const STRIP = 0xf4f9ff
 
 // Loud, cool fans: the cooling units along the back and the two aisles.
 export const sound: Scape = {
@@ -175,13 +176,31 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   for (const x of [-6.45, -4.75]) kit.box(x, 0, 8.45, 0.08, 0.42, 0.44, frame, { surface: 'metal' })
 
   // Light: long cool strips, evenly spaced.
+  const lamps: { light: THREE.PointLight; strip: THREE.MeshBasicMaterial; power: number; cut: boolean }[] = []
   for (const [x, z, power] of [[-3.45, -1, 20], [0.2, -2.4, 22], [0.2, 1.4, 22], [3.85, -1, 20], [-3.6, 6.2, 22], [0.2, 6.2, 20], [5.6, 5.6, 18], [0.2, -6.4, 22], [0.2, -10.6, 22], [0.2, -15.5, 14], [0.2, -19.6, 24], [-8.2, -9.4, 9], [-10.4, -17, 24]]) {
-    kit.box(x, 3.56, z, 0.22, 0.04, 2.2, 0xffffff, { surface: 'glow', power: 1.4 })
+    const strip = new THREE.MeshBasicMaterial({ color: STRIP })
+    const tube = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 2.2), strip)
+    tube.position.set(x, 3.56, z)
+    scene.add(tube)
     const light = new THREE.PointLight(0xe4f2ff, power, 11, 1.6)
     light.position.set(x, 3.1, z)
     scene.add(light)
+    lamps.push({ light, strip, power, cut: x > 0 && z < 2 && z > -12 })
   }
-  scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x8b939b, 1.15))
+  const sky = new THREE.HemisphereLight(0xf2f8ff, 0x8b939b, 1.15)
+  scene.add(sky)
+  // Comes on when the cage loses power: red, slowly pulsing, over the cage and the file servers.
+  const emergency = [[floor.CAGE.x, floor.CAGE.z - 1.2], [4.6, -2]].map(([x, z]) => {
+    const light = new THREE.PointLight(0xff3424, 0, 8, 1.6)
+    light.position.set(x, 2.9, z)
+    const lens = new THREE.MeshBasicMaterial({ color: 0x3a1512 })
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.1), lens)
+    lamp.position.set(x, 3.54, z)
+    scene.add(light, lamp)
+    return { light, lens }
+  })
+  let cut = false, dim = 0
+  const hue = new THREE.Color(), unlit = new THREE.Color(0x11161c)
 
   // Each job's rack front: a screen, a beacon on top, a strip of drive lights and one of fan lights.
   const fronts = jobs.map((job) => {
@@ -260,7 +279,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       g.textBaseline = 'top'
       g.fillStyle = night.ringing ? '#efb85f' : '#eef3f6'
       g.font = '700 40px ' + FONT
-      g.fillText(night.ringing ? `${night.time}   PHONE RINGING` : `${night.time}   CAGE 2 LOAD`, 30, 20)
+      g.fillText(night.ringing ? `${night.time}   PHONE RINGING` : night.trace.at(-1)![0] + night.trace.at(-1)![1] === 0 ? `${night.time}   CAGE 2: NO POWER` : `${night.time}   CAGE 2 LOAD`, 30, 20)
       g.strokeStyle = '#ff6b5f'
       g.lineWidth = 2
       g.strokeRect(30, 120, 800, 1)
@@ -349,6 +368,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     shift(next: Shift) {
       site = next.drive
       night = next.screen
+      cut = !!next.dark
       const now = JSON.stringify(night ?? null)
       if (now !== shownNight) { shownNight = now; plan.paint() }
       clock = next.now
@@ -364,7 +384,23 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     },
     tick(now: number) {
       const t = now / 1000
-      for (let i = 0; i < leds.length; i++) ledMesh.setColorAt(i, tint.set(Math.sin(t * 4 + leds[i].phase) > -0.5 ? leds[i].color : off))
+      // Over about three seconds the hall there goes dark, rack lights dying from the top row down.
+      dim = Math.max(0, Math.min(1, dim + (cut ? 1 : -1) * Math.min(0.05, (now - last) / 1000) / 3))
+      for (let i = 0; i < leds.length; i++) {
+        const l = leds[i], dead = l.x > 2 && l.z < 0 && dim > 0.05 + (2.2 - l.y) / 2.4
+        ledMesh.setColorAt(i, tint.set(!dead && Math.sin(t * 4 + l.phase) > -0.5 ? l.color : off))
+      }
+      for (const l of lamps) {
+        const left = 1 - dim * (l.cut ? 1 : 0.65)
+        l.light.intensity = l.power * left
+        l.strip.color.copy(unlit).lerp(hue.set(STRIP), left)
+      }
+      sky.intensity = 1.15 - dim * 0.95
+      const beat = dim * (0.65 + 0.35 * Math.sin(t * 3))
+      for (const e of emergency) {
+        e.light.intensity = 14 * beat
+        e.lens.color.set(0x3a1512).lerp(hue.set(0xff5a45), beat)
+      }
       if (ledMesh.instanceColor) ledMesh.instanceColor.needsUpdate = true
       for (const c of changing) c.tick(t)
       const dt = Math.min(0.05, (now - last) / 1000)
