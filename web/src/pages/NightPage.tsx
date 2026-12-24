@@ -143,7 +143,7 @@ function headline(servers: Server[], weather: string) {
   const down = servers.filter((s) => !s.healthy)
   if (down.length === 0) return `Everything is answering. ${weather}`
   if (down.length === 1) return `One alert: ${down[0].real.thing} on ${down[0].name}.`
-  return `${down.length} alerts: ${down.map((s) => s.name).join(' and ')}.`
+  return `${down.length} alerts: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(down.map((s) => s.name))}.`
 }
 
 function Office({ servers, open, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onFlat, onPlain }: {
