@@ -1,5 +1,5 @@
 /** Kestrel Freight's warehouse as it should be, and the checks its jobs share. */
-import { addressFault, addressOf, byId, emptySite, linked, portUp, reaches, unsaved, vlanName, vlanOf, type Config, type Device, type Port, type Site } from './model'
+import { addressFault, addressOf, byId, emptySite, linked, portUp, reaches, storm, unsaved, vlanName, vlanOf, type Config, type Device, type Port, type Site } from './model'
 import type { Result, Task } from './scenario'
 
 const fixed = (id: string, name: string, kind: Device['kind'], panel: number, lead: NonNullable<Device['lead']>, mac: string): Device =>
@@ -34,10 +34,11 @@ export function warehouse(): Site {
 }
 
 /** For the report of a job that fell short: what was wrong, how it works, and the ways that would have done. */
-export function lessons(failed: string[]) {
+export function lessons(failed: string[], loop = false) {
   const about = (words: string) => failed.some((name) => name.includes(words))
   const where = 'On this switch, ports 1 to 5 are STOCK (VLAN 10), 7 and 8 are GUEST (VLAN 20), 9 and 10 are CAMERAS (VLAN 30), and 11 is the uplink to the router.'
   return [
+    loop && 'A lead with both ends in the same switch makes a loop: each broadcast goes round for ever and doubles until nothing else gets through. Pull one end, or shut one of the two ports. Spanning tree (“spanning-tree vlan 1-4094”) blocks one side by itself, and should never have been off.',
     about('reaches the stock server') && `A device reaches the stock server when it has a link and is on the STOCK network. ${where} Move its lead to a working STOCK port, or keep the port and fix it: “switchport access vlan 10” changes its network and “no shutdown” turns it on.`,
     about('camera') && `The camera belongs on CAMERAS. Move its lead to port 9 or 10, or set its port with “switchport access vlan 30”.`,
     about('Visitors') && 'Visitors are kept apart by their VLAN. The guest Wi-Fi goes on port 7 or 8, or any port set with “switchport access vlan 20”.',
@@ -54,6 +55,7 @@ export function lessons(failed: string[]) {
 export function why(site: Site, id: string): string {
   if (site.power && !site.power.switchOn) return 'the switch has no power'
   if (id === 'server' && site.power?.server === 'off') return 'the server is off'
+  if (storm(site) !== undefined && linked(site, id)) return `ports ${site.spare!.join(' and ')} are joined by the spare lead, and the loop is flooding the switch`
   const n = site.cables[id]
   if (!n) return 'no lead plugged in'
   if (site.switch!.tripped.includes(n)) return `port ${n} shut by port security`

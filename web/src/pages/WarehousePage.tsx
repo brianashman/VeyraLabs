@@ -16,7 +16,7 @@ import { createWarehouse } from '../cases/warehouse/scene'
 import { read, type ReadId } from '../cases/warehouse/story'
 import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
-import { addressFault, addressOf, cable, inPort, linked, reaches, setAddress, vlanName, vlanOf, type Site, type Static } from '../site/model'
+import { addressFault, addressOf, cable, inPort, linked, reaches, setAddress, storm, vlanName, vlanOf, type Site, type Static } from '../site/model'
 import { grade } from '../site/scenario'
 import Computer from '../places/Computer'
 import { Desktop } from '../screens/Desktop'
@@ -25,7 +25,7 @@ import { Hud, Sheet, useRoomKeys } from '../places/ui'
 
 /** The cable tracer: in the hand or on the bench, and the socket its sender is clipped to. */
 type Tool = { inHand: boolean; sender?: DeviceId }
-type Saved = { site: Site; held?: DeviceId; found: ReadId[]; traced: DeviceId[]; tool: Tool; morning?: Morning }
+type Saved = { site: Site; held?: DeviceId; found: ReadId[]; traced: DeviceId[]; tool: Tool; morning?: Morning; spare?: boolean }
 const keyOf = (job: Job) => `veyralabs.case.warehouse.v4.${job}`
 const fresh = (job: Job, variation: Variation = 'original'): Saved => ({
   site: job === 'outage' ? morningSite(variation) : JOBS[job].site(), found: [], traced: [], tool: { inHand: false },
@@ -121,6 +121,13 @@ export default function WarehousePage() {
       setState((s) => ({ ...s, tool: { inHand: true, sender: back ? undefined : d.id } }))
       scene.current?.made('createNetworkPlugIn', spot.at)
       setSaid(back ? 'You unclip the sender.' : `The sender is clipped on the ${d.name.toLowerCase()} socket, warbling into the wall. Now find it at the patch panel.`)
+    } else if (spot.kind === 'spare') {
+      const ends = net.spare ?? []
+      if (state.spare) change({ ...net, spare: undefined }, { spare: false })
+      else if (ends.length) return setSaid('The spare lead is plugged into the switch. Unplug an end at its port first.')
+      else if (held) return setSaid(`Put down ${lead(held)} first.`)
+      else change(net, { spare: true })
+      setSaid(state.spare ? 'You hang the spare lead back up.' : 'You take the spare lead. It has a plug at each end, and nothing on it says where it should go.')
     } else if (spot.kind === 'panel') {
       const d = devices.find((v) => v.panel === spot.n && v.id in net.devices)
       const id = d?.id as DeviceId | undefined
@@ -135,7 +142,22 @@ export default function WarehousePage() {
         setSaid(`Loud and steady. The ${device(to).name.toLowerCase()} socket comes out at A${spot.n}.`)
       } else if (held) setSaid(`Put down ${lead(held)} first.`)
       else if (id) setSaid(`The lead from A${spot.n} is already in port ${net.cables[id]}.`)
+    } else if (net.spare?.includes(spot.port) && !held) {
+      // Pulling one end leaves it in your hand, with the other still in.
+      const rest = net.spare.filter((n) => n !== spot.port)
+      change({ ...net, spare: rest.length ? rest : undefined }, { spare: true })
+      click()
+      setSaid(`You pull the spare lead out of port ${spot.port}.`)
+    } else if (state.spare) {
+      if (inPort(net, spot.port)) return setSaid(`Port ${spot.port} already has a lead in it.`)
+      const ends = [...(net.spare ?? []), spot.port]
+      const next = { ...net, spare: ends }
+      change(next, { spare: ends.length < 2 })
+      click()
+      setSaid(ends.length < 2 ? `One end is in port ${spot.port}. The other is still in your hand.`
+        : storm(next) !== undefined ? 'Every light on the switch starts flickering at once.' : `Both ends are in: ports ${ends[0]} and ${ends[1]}.`)
     } else if (held) {
+      if (net.spare?.includes(spot.port)) return setSaid(`Port ${spot.port} already has a lead in it.`)
       const there = inPort(net, spot.port)
       if (there && there.id !== held) setSaid(`Port ${spot.port} already has a lead in it.`)
       else {
@@ -159,7 +181,7 @@ export default function WarehousePage() {
     return () => { scene.current?.dispose(); scene.current = undefined }
   }, [])
   useEffect(() => {
-    scene.current?.refresh(net, traced, held)
+    scene.current?.refresh(net, traced, held, state.spare)
     localStorage.setItem(keyOf(job), JSON.stringify(state))
   }, [state, net, traced, held, found, job])
   const over = !!morning?.ended
@@ -257,6 +279,9 @@ export default function WarehousePage() {
     : aim.kind === 'person' ? (morning ? `Talk to ${PEOPLE[aim.who].name}` : 'Busy')
     : aim.kind === 'tracer' ? (tool.inHand ? 'Put the tracer down' : 'Take the cable tracer')
     : aim.kind === 'panel' ? (tool.inHand ? `Probe socket A${aim.n}${near === 0 ? ': loud warble' : near === 1 ? ': faint warble' : ''}` : `Patch panel socket A${aim.n}`)
+    : aim.kind === 'spare' ? (state.spare ? 'Hang the spare lead back up' : net.spare?.length ? 'The spare lead’s hook' : 'Take the spare lead')
+    : net.spare?.includes(aim.port) && !held ? `Unplug the spare lead from port ${aim.port}`
+    : state.spare ? (inPort(net, aim.port) ? `Port ${aim.port} is taken` : `Plug the spare lead into port ${aim.port}`)
     : held ? (inPort(net, aim.port) ? `Port ${aim.port} is taken` : `Plug ${lead(held)} into port ${aim.port}`)
     : inPort(net, aim.port) ? `Unplug the lead in port ${aim.port}` : `Port ${aim.port}: empty`
 
@@ -282,7 +307,7 @@ export default function WarehousePage() {
         items: checked ? results : undefined,
         missed: morning?.missed?.map((id) => ({ from: PEOPLE[call(id).person].name, why: call(id).text, back: () => { setMorning(callBack(morning, id)); setOpen({ sheet: 'call' }) } })),
       }} notices={morning && open?.sheet !== 'brief' && !morning.ended && <MorningBar m={morning} answerPhone={() => setOpen({ sheet: 'call' })} read={(message) => setOpen({ sheet: 'call', message })} />} sound={(next) => scene.current?.sound(next)} title={JOBS[job].title} locked={locked} open={!!open} prompt={prompt || undefined} notebook={() => setOpen({ sheet: 'job' })}
-        sub={<>Simulated network · {net.power && !net.power.switchOn ? 'switch has no power' : net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}{held && <p className="font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}{tool.inHand && <p className="font-semibold text-warn">Cable tracer{tool.sender ? `: sender on the ${device(tool.sender).name.toLowerCase()} socket` : ''}</p>}{inHand(net) && <p className="font-semibold text-warn">In your hand: {inHand(net)!.name}</p>}</>} />
+        sub={<>Simulated network · {net.power && !net.power.switchOn ? 'switch has no power' : storm(net) !== undefined ? 'every port light is flickering' : net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}{held && <p className="font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}{state.spare && <p className="font-semibold text-warn">In your hand: the spare lead</p>}{tool.inHand && <p className="font-semibold text-warn">Cable tracer{tool.sender ? `: sender on the ${device(tool.sender).name.toLowerCase()} socket` : ''}</p>}{inHand(net) && <p className="font-semibold text-warn">In your hand: {inHand(net)!.name}</p>}</>} />
       {open?.sheet === 'brief' && (
         <Sheet label="Choose a job" title="Kestrel Freight">
           <p className="text-sm text-muted">The mornings run on a clock: fifty minutes of the bay pass in about twelve of yours, and the lorry leaves whether you are done or not.</p>

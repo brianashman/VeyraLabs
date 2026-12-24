@@ -75,7 +75,7 @@ export function JobEnd({ job, net, back, again, other }: { job: Scenario; net: S
   const title = full ? 'Job done' : 'Left unfinished'
   const sentence = full ? 'Every check passes.' : `${failed.length} of ${results.length} checks fail. The report says why, and what would have done it.`
   const report = {
-    title: `${job.title}: ${title.toLowerCase()}`, job: 'Kestrel Freight', results, commands: [], stopped: lessons(failed.map((r) => r.name)), summary: [sentence],
+    title: `${job.title}: ${title.toLowerCase()}`, job: 'Kestrel Freight', results, commands: [], stopped: lessons(failed.map((r) => r.name), !!net.spare), summary: [sentence],
     timeline: net.events.flatMap((e) => told(e, net) ?? []).map((text, i) => ({ at: i, stamp: `${i + 1}.`, text })),
   }
   const kept = useKept(report)
@@ -101,7 +101,7 @@ export function MorningEnd({ m, net, again, other }: { m: Morning; net: Site; ag
     : !full ? 'Next time, get the label printer and the scanners working before the rest.' : ''
   const told = {
     title: r.ending.title, job: 'Kestrel Freight', results: r.lines, said: r.people.map((p) => `${p.name}: ${p.says}`), commands: [],
-    stopped: [...lessons(r.lines.filter((l) => !l.ok).map((l) => l.name)), ...r.after],
+    stopped: [...lessons(r.lines.filter((l) => !l.ok).map((l) => l.name), !!net.spare), ...r.after],
     summary: [m.moves ? `You moved ${m.moves} lead${m.moves > 1 ? 's' : ''}${m.guessed ? `, ${m.guessed} of them on a guess` : ''}.` : 'You moved no leads.', lorry, `It started like this: ${r.log[0].text}`, next].filter(Boolean),
     timeline: r.log.map((e) => ({ at: e.t, stamp: clock(e.t), text: e.text, tone: e.you ? 'you' as const : undefined })),
   }

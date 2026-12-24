@@ -6,7 +6,7 @@
 import texts from './morning-texts.json' with { type: 'json' }
 import { grade } from './scenario'
 import { outage } from './scenarios/warehouse-outage'
-import { cable, linked, reaches, unsaved, vlanOf, type Site } from './model'
+import { cable, linked, reaches, storm, unsaved, vlanOf, type Site } from './model'
 
 export type Who = 'priya' | 'dana' | 'rui' | 'efua' | 'vic'
 export const PEOPLE = Object.fromEntries(texts.people.map((p) => [p.id, p])) as Record<Who, (typeof texts.people)[number]>
@@ -157,6 +157,11 @@ export function tick(was: Morning, net: Site, seconds = RATE): Morning {
     const aboard = Math.floor(m.loaded)
     m.gone = { loaded: aboard, at: m.t, ok: aboard >= PARCELS }
     m = note(m, aboard >= PARCELS ? `The lorry left at ${clock(m.t)} with all ${PARCELS} parcels.` : aboard ? `The lorry left at ${clock(m.t)} with ${aboard} of ${PARCELS} parcels.` : `The lorry left at ${clock(m.t)}, empty.`)
+  }
+
+  const flooded = storm(net) !== undefined
+  if (flooded !== !!m.got.storm) {
+    m = note({ ...m, got: { ...m.got, storm: flooded } }, flooded ? 'Every light on the switch is flickering at once. Two of its ports are joined by one lead.' : 'The lights on the switch settle down.')
   }
 
   // The office PC going dark is noticed at once.

@@ -12,7 +12,7 @@ import type { Deed } from '../../places/sound'
 import { inHand, upsItems } from './upsItems'
 import { cast, createPerson, type Pose } from '../../places/people'
 import { interfaceTable } from './cli'
-import { inPort, linked, portUp, reaches, vlanOf, type Site } from '../../site/model'
+import { inPort, linked, looped, storm, portUp, reaches, vlanOf, type Site } from '../../site/model'
 import { bench, devices, isBench, type DeviceId, type Wired } from './site'
 import { read, readable, type ReadId } from './story'
 import { createPacker, type Errand } from './packer'
@@ -43,7 +43,7 @@ export const sound: Scape = {
 }
 
 export type Spot = { name: string; at: [number, number, number]; box: [number, number, number]; moves?: boolean } & (
-  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'panel'; n: number } | { kind: 'person'; who: Who } | { kind: 'tracer' } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' } | { kind: 'hand'; id: string })
+  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'panel'; n: number } | { kind: 'person'; who: Who } | { kind: 'tracer' } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' } | { kind: 'spare' } | { kind: 'hand'; id: string })
 
 /** The people at work, and the ground each takes up. */
 /** Priya at the dispatch desk: chair, keyboard and hands from the desk's south edge. */
@@ -59,6 +59,8 @@ const staff: { who: keyof typeof cast; id: Who; at: [number, number]; turn: numb
 /** The switch and the patch panel: port n of the switch and socket n of the panel, on the cabinet's face. */
 const CAB = { x: 0.75, z: -4.78, pitch: 0.11, panelY: 1.86, switchY: 1.34 }
 const portX = (n: number) => CAB.x + (n - 6.5) * CAB.pitch
+/** Where the spare lead hangs, beside the cabinet. */
+const SPARE = CAB.x - CAB.pitch * 6 - 0.06
 
 /** Where each thing that can be read lies, and the sheet drawn on it. */
 const sheets: Record<ReadId, { at: [number, number, number]; w: number; h: number; turn?: number; flat?: boolean; lean?: number; size: number; box?: [number, number, number] }> = {
@@ -177,7 +179,7 @@ function secondBench(kit: Kit) {
   kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
 }
 
-export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId) => void; mood: Mood; finish: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void }
+export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId, spareInHand?: boolean) => void; mood: Mood; finish: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void }
 
 export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }): Built {
   const kit = new Kit()
@@ -486,6 +488,26 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     }
   }
 
+  // A spare lead: coiled on its hook beside the cabinet, or with its ends wherever somebody has put them.
+  const green_ = new THREE.MeshStandardMaterial({ color: 0x3f9a5c, roughness: 0.55 })
+  const coil = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.014, 8, 28), green_)
+  coil.position.set(SPARE, CAB.switchY + 0.1, CAB.z - 0.04)
+  const loose = new THREE.Group()
+  scene.add(coil, loose)
+  const drawSpare = (ends: number[], inHand: boolean) => {
+    for (const child of [...loose.children] as THREE.Mesh[]) { child.geometry.dispose(); loose.remove(child) }
+    coil.visible = !ends.length && !inHand
+    if (!ends.length) return
+    const at = (n: number) => new THREE.Vector3(portX(n), CAB.switchY, CAB.z - 0.01)
+    const from = at(ends[0]), to = ends[1] ? at(ends[1]) : new THREE.Vector3(SPARE, CAB.switchY - 0.35, CAB.z + 0.05)
+    loose.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CubicBezierCurve3(from, from.clone().add(new THREE.Vector3(0, -0.34, 0.16)), to.clone().add(new THREE.Vector3(0, -0.34, 0.16)), to), 30, 0.01, 7), green_))
+    for (const end of [from, to]) {
+      const plug = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.038, 0.035), green_)
+      plug.position.copy(end)
+      loose.add(plug)
+    }
+  }
+
   // The machines, which show what the site says.
   const stand = <T extends { group: THREE.Group }>(made: T, x: number, y: number, z: number, turn = 0) => {
     made.group.position.set(x, y, z)
@@ -551,10 +573,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     ...bench.map((id): Spot => ({ kind: 'setup', device: id, name: '', at: newBench[id]!, box: [0.3, 0.3, 0.3] })),
     ...PORTS.map((n): Spot => ({ kind: 'port', port: n, name: `Switch port ${n}`, at: [portX(n), CAB.switchY, CAB.z], box: [CAB.pitch - 0.004, 0.13, 0.1] })),
     { kind: 'console', name: 'Laptop on the switch console', at: [2.45, 1.18, -4.6], box: [0.66, 0.44, 0.1] },
+    { kind: 'spare', name: 'The spare lead on its hook', at: [SPARE, CAB.switchY + 0.1, CAB.z - 0.02], box: [0.16, 0.3, 0.1] },
   ]
 
   const spot = spots.find((s) => s.kind === 'person' && s.who === 'dana')!
   spot.moves = true
+
+  const flood: boolean[] = []
 
   // A panel socket takes a lead when one is out, and the tracer’s probe whenever it is in the hand.
   let morning = false, probing = false, out: DeviceId | undefined
@@ -614,9 +639,15 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       warning.color.set(left ? 0xff3b2e : 0xffa21f)
       warning.intensity = (lastCall || (left && since < 12)) && since % 1.2 < 0.7 ? 14 : 0
       bay.tick(dt)
+      // In a storm every light on the switch flickers together, far faster than traffic ever does.
+      if (flood.some(Boolean)) {
+        const lit = Math.floor(now / 70) % 2
+        portLamps.forEach((m, i) => { if (flood[i]) m.color.set(lit ? 0xffd23c : 0x3a2c08) })
+      }
       hands.tick(dt)
     },
-    refresh: (next, found, held) => {
+    refresh: (next, found, held, spareInHand = false) => {
+      drawSpare(next.spare ?? [], spareInHand)
       net = next
       out = held
       traced = found
@@ -635,7 +666,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       rockerLamp.material.color.set(on ? 0x5dd68a : 0x20262b)
       for (const n of PORTS) {
         const d = inPort(next, n)
-        portLamps[n - 1].color.set(!on || !d || d.id === held ? 0x20262b : next.switch!.tripped.includes(n) ? 0xe0453a : portUp(next, n) && (next.switch!.running.ports[n - 1].mode === 'trunk' || next.switch!.running.vlans[next.switch!.running.ports[n - 1].vlan]) ? 0x5dd68a : 0xe09a30)
+        const spare = next.spare?.length === 2 && next.spare.includes(n)
+        const blocked = next.switch!.running.stp && looped(next) && n === Math.max(...next.spare!)
+        flood[n - 1] = storm(next) !== undefined && on && portUp(next, n) && !!(d || spare)
+        portLamps[n - 1].color.set(!on || !(d || spare) || d && d.id === held ? 0x20262b : blocked ? 0xe09a30 : next.switch!.tripped.includes(n) ? 0xe0453a : portUp(next, n) && (next.switch!.running.ports[n - 1].mode === 'trunk' || next.switch!.running.vlans[next.switch!.running.ports[n - 1].vlan]) ? 0x5dd68a : 0xe09a30)
       }
       for (const [id, material] of traceLamps) material.color.set(found.includes(id) ? 0x59c2ff : 0x20262b)
       apLamp.color.set(linked(next, 'scanners') && held !== 'scanners' ? 0x5dd68a : 0x223028)
