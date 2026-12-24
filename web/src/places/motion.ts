@@ -111,7 +111,11 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
    * Seated, the hands are on something: the keys, the desk beside them while listening, or the thighs. Each arm is two
    * bones to a point: the elbow opens to the distance, then the shoulder turns the whole arm onto it.
    */
+  const placed = new THREE.Vector3()
   const reach = (ease: number) => {
+    // Put somewhere else at once, the hands are there at once too.
+    if (placed.distanceTo(group.position) > 0.3) handsSet = false
+    placed.copy(group.position)
     const lower = fore
     group.updateMatrixWorld(true)
     // Typing comes in runs, with a rest between them.
@@ -123,7 +127,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
         reachTo.set(...keys[i])
         reachTo.add(aside.set(s * lerp(0.07, 0, worked) + Math.sin(time * (2.3 + i * 0.7)) * 0.022 * worked * run, lerp(0.006, 0, worked), 0).applyQuaternion(group.quaternion))
         // Fingers lift and fall a little, never below the keys.
-        reachTo.y += Math.max(0, Math.sin(time * (12 + i) + i * 2)) * 0.016 * worked * run
+        reachTo.y += Math.max(0, Math.sin(time * (12 + i) + i * 2)) * 0.011 * worked * run
         if (away > 0.001) {
           // Off the desk: up and back first, and down to the lap only once the chair has turned clear of it.
           group.worldToLocal(reachTo)
@@ -349,6 +353,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     },
     sitIn: (it) => { chair = it },
     typist: () => {
+      if (keys && placed.distanceTo(group.position) > 0.3) apply(1, 0)
       group.updateMatrixWorld(true)
       return { eyes: focus, pose, tips: arms.map(({ wrist }) => wrist.localToWorld(new THREE.Vector3(0, -palm * 0.92, 0)).setY(wrist.localToWorld(new THREE.Vector3(0, -palm * 0.92, 0)).y - CURL).toArray()) }
     },

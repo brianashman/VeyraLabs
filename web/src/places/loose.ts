@@ -48,8 +48,8 @@ export function loose(scene: THREE.Object3D, gap = 0.01): Loose[] {
     // A machine's travelling arm is wherever it happens to be when looked at, and is held by its own rail.
     for (let up: THREE.Object3D | null = mesh; up; up = up.parent) if (up.userData.travels) return
     for (let up: THREE.Object3D | null = mesh; up; up = up.parent) if (up.userData.door) return
-    // A typist's forearms reach over the desk. Where their hands are is checked against the keyboard instead.
-    for (let up: THREE.Object3D | null = mesh; up; up = up.parent) if (up.userData.typist?.().pose === 'type') return
+    // People bend, so their drawn shape is not where its corners are kept. Their feet and arms have a check of their own (vl asset).
+    for (let up: THREE.Object3D | null = mesh; up; up = up.parent) if (up.userData.person) return
     const own = pieces(mesh.geometry)
     if (mesh.isInstancedMesh) {
       const many = o as THREE.InstancedMesh
