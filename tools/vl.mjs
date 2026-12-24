@@ -19,6 +19,7 @@ const help = `Veyra Labs tool
   .\\vl copy <name>           a separate working copy of both repositories, with its own port and data
   .\\vl play [options]        play problems through the running app (--problem id, --vm ubuntu, --resume)
   .\\vl ui [names]            browser tests, headless: all of them, or those named (walk, app). One whole run at a time
+  .\\vl asset <names...>     one person or object on its own, from fixed cameras, with its checks (--help)
   .\\vl shots <views...>      pictures of the 3D places from named spots (--help)
   .\\vl drive <steps...>      play the app headless in a kept-open browser: go, click, key, text, shot (--help)
   .\\vl due [--list]          content not checked against the newest system version
@@ -277,6 +278,7 @@ else if (command === 'checked') checked(args)
 else if (command === 'new') create(...args)
 else if (command === 'copy') copy(args[0])
 else if (command === 'play') passOn('node', [join(root, 'tools/play.mjs'), ...args], { cwd: root })
+else if (command === 'asset') passOn('node', [join(root, 'tools/asset.mjs'), ...args], { cwd: root })
 else if (command === 'shots') passOn('node', [join(root, 'tools/shots.mjs'), ...args], { cwd: root })
 else if (command === 'drive') passOn('node', [join(root, 'tools/drive.mjs'), ...args], { cwd: root })
 else if (command === 'ui') ui()
