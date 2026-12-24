@@ -1,6 +1,6 @@
 import * as THREE from 'three'
+import { bakeLights } from './bake'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
@@ -101,7 +101,6 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   kit.build(scene)
 
   // ---- light ----
-  RectAreaLightUniformsLib.init()
   scene.add(new THREE.HemisphereLight(0x7890c4, 0x3d2c20, 1.25))
   const moon = new THREE.DirectionalLight(0x93afe8, 2.3)
   moon.position.set(-8, 10, -13)
@@ -129,6 +128,11 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     scene.add(light, light.target)
     return light
   }
+  /** A lamp that never changes: worked out once, then free to draw. */
+  const baked = <T extends THREE.Light>(light: T) => {
+    light.userData.bake = true
+    return light
+  }
   const point = (color: number, power: number, x: number, y: number, z: number, reach: number) => {
     const light = new THREE.PointLight(color, power, reach, 1.7)
     light.position.set(x, y, z)
@@ -143,23 +147,23 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   floor.shadow.bias = -0.004
   floor.shadow.normalBias = 0.03
   floor.shadow.radius = 4
-  point(0xffb877, 2.2, -FLOOR.x + 0.55, 1.62, -0.3, 2.6)
+  baked(point(0xffb877, 2.2, -FLOOR.x + 0.55, 1.62, -0.3, 2.6))
   // A pendant's worth of warmth over the meeting table.
-  spot(0xffc58a, 12, new THREE.Vector3(-1.45, 3.1, 2.55), new THREE.Vector3(-1.45, 0, 2.55), 0.75, 5, false)
+  baked(spot(0xffc58a, 12, new THREE.Vector3(-1.45, 3.1, 2.55), new THREE.Vector3(-1.45, 0, 2.55), 0.75, 5, false))
   spot(0xbcd6ff, 38, new THREE.Vector3(4.4, 3.2, 1.3), new THREE.Vector3(4.5, 0.2, -1), 1.05, 10)
-  point(0xa9c8ff, 5, 2.6, 2.9, 1.8, 6)
+  baked(point(0xa9c8ff, 5, 2.6, 2.9, 1.8, 6))
   // Moonlit air in the middle of the office, and warmth by the meeting table.
-  point(0x8ea6dc, 5, -2.8, 2.9, -1.2, 7)
-  point(0xa9c8ff, 7, 4.5, 2.5, 0.9, 5)
-  point(0xa9c8ff, 3, 6.6, 2.9, 2.6, 6)
-  point(0x3f9fb0, 3.5, 4.5, 1.6, -2.75, 4)
+  baked(point(0x8ea6dc, 5, -2.8, 2.9, -1.2, 7))
+  baked(point(0xa9c8ff, 7, 4.5, 2.5, 0.9, 5))
+  baked(point(0xa9c8ff, 3, 6.6, 2.9, 2.6, 6))
+  baked(point(0x3f9fb0, 3.5, 4.5, 1.6, -2.75, 4))
   // The front rooms: warm in reception, cool in the network closet.
   const ceilingLights = [point(0xffc58a, 9, -3.6, 2.9, 7.4, 9), point(0xa9c8ff, 7, 4, 2.9, 7.6, 7)]
   const screenGlow = (x: number, y: number, z: number, turn: number, power: number) => {
     const light = new THREE.RectAreaLight(0x8fd2c4, power, 1.3, 0.5)
     light.position.set(x, y, z)
     light.rotation.y = turn + Math.PI
-    scene.add(light)
+    scene.add(baked(light))
   }
   screenGlow(-4.7, 1.15, -3.8, 0, 2.6)
   screenGlow(-4.4, 1.15, 0.35, -Math.PI / 2, 2)
@@ -169,6 +173,9 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   lid.position.set(0, FLOOR.height + 0.16, (FLOOR.back + FLOOR.front) / 2)
   lid.castShadow = true
   scene.add(lid)
+
+  // Everything that stands in for those lamps, over the whole building.
+  const unbake = bakeLights(scene, new THREE.Box3(new THREE.Vector3(-FLOOR.x, -0.25, FLOOR.back), new THREE.Vector3(FLOOR.x, FLOOR.height + 0.25, FLOOR.front)))
 
   // ---- steam ----
   const dot = softDot()
@@ -434,7 +441,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (next === 'low') ratio = l.ratio
     for (const lamp of lamps) lamp.light.visible = lamp.tier <= l.tier
     // What the missing lamps gave is put back as plain light.
-    flat = next === 'low' ? 0.8 : 0
+    flat = next === 'low' ? 0.5 : 0
     localStorage.setItem('veyralabs.night.level', next)
     resize()
   }, () => options.onStruggle())
@@ -637,6 +644,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
         }
         if (o instanceof THREE.Light) o.dispose()
       })
+      unbake()
       environment.dispose()
       pmrem.dispose()
       for (const pass of composer.passes) pass.dispose()
