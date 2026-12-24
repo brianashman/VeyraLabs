@@ -431,7 +431,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
       <HudKeyList ready={ready} shown={keys} setShown={setKeys} />
 
       {!locked && !phone && (
-        <nav aria-label="Places to look" className="night-hud absolute bottom-4 left-32 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg bg-surface/94 px-4 py-2.5 shadow-[0_8px_40px_rgb(0_0_0/0.55)]" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 9rem)' : 'calc(100% - 19rem)' }}>
+        <nav aria-label="Places to look" className="night-hud absolute bottom-4 left-32 flex flex-wrap items-center gap-x-5 gap-y-2 rounded bg-surface/94 px-4 py-2.5 shadow-[0_8px_40px_rgb(0_0_0/0.55)]" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 9rem)' : 'calc(100% - 19rem)' }}>
           <Button size="sm" onClick={resume}>{walking ? 'Resume' : 'Walk'}</Button>
           <label className="flex items-center gap-2 whitespace-nowrap text-muted">
             Go to
@@ -446,7 +446,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
           <button type="button" aria-pressed={keys} onClick={() => setKeys(!keys)} className="flex items-center gap-1.5 cursor-pointer whitespace-nowrap text-muted hover:text-ink">Keys <kbd>?</kbd></button>
           <details className="relative">
             <summary className="cursor-pointer whitespace-nowrap text-muted hover:text-ink">Settings</summary>
-            <div className="absolute bottom-full left-0 mb-4 flex w-64 flex-col items-start gap-3 rounded-lg bg-surface px-4 py-3 shadow-[0_8px_40px_rgb(0_0_0/0.55)]">
+            <div className="absolute bottom-full left-0 mb-4 flex w-64 flex-col items-start gap-3 rounded bg-surface px-4 py-3 shadow-[0_8px_40px_rgb(0_0_0/0.55)]">
               <label className="flex items-center gap-2 text-muted">
                 Quality
                 <select value={quality} onChange={(e) => onQuality(e.target.value as Quality)} className="rounded border-0 bg-sunk px-2 py-1 text-ink">

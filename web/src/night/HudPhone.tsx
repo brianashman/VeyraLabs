@@ -135,8 +135,9 @@ export default function HudPhone({ up, setUp, locked, still, servers, current, o
         <h2 className="hud-title">Servers</h2>
         {servers.map((s, i) => (
           <button key={s.name} type="button" aria-pressed={s.name === name} onClick={() => { onPick(s.name); setApp(0) }} className="phone-button">
-            <span className="flex items-center gap-2">{mark(s)} <span className="font-mono">{s.name}</span></span>
-            <span key={String(s.healthy)} className="phone-changed hud-small ml-auto truncate text-muted">{s.off ? 'switched off' : s.healthy ? s.real.well : s.real.trouble}</span>
+            {mark(s)}
+            <span className="flex min-w-0 flex-col"><span className="font-mono">{s.name}</span>
+              <span key={String(s.healthy)} className="phone-changed hud-small text-muted">{s.off ? 'switched off' : s.healthy ? s.real.well : s.real.trouble}</span></span>
             <kbd>{i + 1}</kbd>
           </button>
         ))}
@@ -191,9 +192,9 @@ export default function HudPhone({ up, setUp, locked, still, servers, current, o
           <p role="status" className={said ? 'hud-veil hud-small' : 'sr-only'}>{said}</p>
         </div>
       )}
-      <section aria-label="Work phone" inert={!up} className={cn('night-hud phone', up && 'phone-up', still && 'phone-still')}>
+      <section aria-label="Work phone" inert={!up} className={cn('night-hud phone', up && 'phone-up', messages.length > 0 && 'phone-alert', still && 'phone-still')}>
         <div className="phone-glass">
-          <header className="hud-small flex items-center justify-between px-5 pt-3 pb-2 text-muted">
+          <header className="hud-small flex items-center justify-between px-3.5 pt-2.5 pb-1.5 whitespace-nowrap text-muted">
             <span className="font-semibold text-accent">On call</span>
             <button type="button" onClick={() => setUp(false)} className="flex cursor-pointer items-center gap-1.5 hover:text-ink">Put away <kbd>Tab</kbd></button>
           </header>
@@ -213,7 +214,7 @@ export default function HudPhone({ up, setUp, locked, still, servers, current, o
               </button>
             ))}
           </nav>
-          {!learned && <p aria-hidden className="pb-2 text-center text-[0.6875rem] text-muted">← → apps · ↑ ↓ move · Enter choose</p>}
+          {!learned && <p aria-hidden className="pb-2 text-center text-[0.6875rem] text-muted">← → apps · ↑ ↓ move</p>}
         </div>
       </section>
     </>
