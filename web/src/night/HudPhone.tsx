@@ -1,6 +1,7 @@
 import { Check, MessageSquare, Music, Server as ServerIcon, SkipForward, Smartphone, Ticket, TriangleAlert, Volume1, Volume2, Map as MapIcon, Settings } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../components/ui'
+import { tracks } from './playlist'
 import type { SoundChoice } from './sound'
 import HudReading from './HudReading'
 import type { Server } from './useServer'
@@ -158,7 +159,7 @@ export default function HudPhone({ up, setUp, locked, still, servers, current, o
           {Array.from({ length: 36 }, (_, i) => <span key={i} data-played={on && i / 36 < done} style={{ animationDelay: `${-((i * 7) % 11) * 0.13}s`, height: `${30 + ((i * 37) % 70)}%` }} />)}
         </div>
         <div role="progressbar" aria-label="Track progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(done * 100)} className="phone-progress"><span style={{ width: `${on ? done * 100 : 0}%` }} /></div>
-        <p key={track} className="phone-changed text-center"><span className="block font-semibold">{on ? `Track ${track + 1} of 4` : 'Music is off'}</span><span className="hud-small text-muted">Music: Stable Audio</span></p>
+        <p key={track} className="phone-changed text-center"><span className="block font-semibold">{on ? `Track ${track + 1} of ${tracks.length}` : 'Music is off'}</span><span className="hud-small text-muted">Music: Stable Audio</span></p>
         <button type="button" aria-pressed={on} onClick={() => choose({ ...choice, music: !on })} className="phone-button phone-primary">{on ? 'Turn music off' : 'Turn music on'} <kbd>M</kbd></button>
         <button type="button" disabled={!on} onClick={skip} className="phone-button"><SkipForward size={16} aria-hidden /> Next track <kbd className="ml-auto">N</kbd></button>
         <label className="flex items-center gap-2 text-muted">

@@ -6,6 +6,7 @@
  * An alert here only ever repeats what the rack's tag and the headline already show.
  */
 import { rackX } from './rackList'
+import { createMusic } from './playlist'
 import { things } from './things'
 
 type Point = readonly [number, number, number]
@@ -73,9 +74,6 @@ const steps: Record<Floor, Burst[]> = {
 /** The floor under a point of the plan in floor.ts. */
 export const floorAt = (x: number, z: number): Floor => (z > 5.5 ? 'tile' : x > 1.35 ? 'metal' : 'wood')
 
-/** One is fetched only when it is its turn to play. */
-const tracks = [3, 1, 2, 4].map((n) => `/night/music/track-${n}.ogg`)
-
 /** The middle of each window, from room.ts. */
 const windows: Point[] = [[-5.9, 1.8, -5.5], [-0.55, 1.8, -5.5], [-8, 1.8, -2.55], [-8, 1.8, 2], [-3.4, 1.6, 9.5]]
 
@@ -93,24 +91,9 @@ export function createOfficeSound(onTrack: (index: number) => void = () => {}) {
   const decoded = new Map<string, AudioBuffer>()
   const well = new Map<string, boolean>()
 
-  let player: HTMLAudioElement | undefined, track = 0, gestured = false
-  const advance = () => {
-    onTrack((track = (track + 1) % tracks.length))
-    if (player) player.src = tracks[track]
-  }
-  const music = () => {
-    if (!choice.music || !gestured || document.hidden) return player?.pause()
-    if (!player) {
-      player = new Audio(tracks[track])
-      player.onended = () => {
-        advance()
-        void player!.play().catch(() => {})
-      }
-    }
-    player.volume = choice.musicVolume
-    // Refused without a gesture; the next one tries again.
-    if (player.paused) void player.play().catch(() => {})
-  }
+  const player = createMusic(onTrack)
+  let gestured = false
+  const music = () => player.set(choice.music && gestured && !document.hidden, choice.musicVolume)
 
   const loudness = () => (choice.muted ? 0 : choice.volume * choice.volume * 2)
 
@@ -289,14 +272,13 @@ export function createOfficeSound(onTrack: (index: number) => void = () => {}) {
     },
     /** How far through the track, from 0 to 1. */
     progress() {
-      return player?.duration ? player.currentTime / player.duration : 0
+      return player.progress()
     },
     /** The next music track, if music is on. */
     skip() {
       if (!choice.music) return
       gestured = true
-      advance()
-      music()
+      player.skip()
     },
     choose(next: SoundChoice) {
       choice = next
@@ -310,8 +292,7 @@ export function createOfficeSound(onTrack: (index: number) => void = () => {}) {
       window.removeEventListener('keydown', typed, true)
       document.removeEventListener('visibilitychange', hidden)
       void ctx?.close()
-      player?.pause()
-      player = undefined
+      player.dispose()
       ctx = undefined
     },
   }
