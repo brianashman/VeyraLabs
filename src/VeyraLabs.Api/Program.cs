@@ -299,14 +299,29 @@ api.MapDelete("/labs/{id}", (string id, Store store) =>
     return Results.NoContent();
 });
 
-// The API key is write-only: it is never sent back to the browser, or to a different server than it was saved for.
+// An API key is write-only: it is never sent back to the browser, or to a different server than it was saved for.
+// Each choice of server keeps its own address and key, so switching back and forth loses nothing.
 static AiSettings Merge(AiRequest r, AiSettings saved)
 {
     var next = new AiSettings(r.Endpoint, r.Model, r.Temperature, r.MaxTokens, r.TimeoutSeconds, r.ApiKey ?? "").Validated();
-    var sameServer = new Uri(next.Endpoint).GetLeftPart(UriPartial.Authority) == new Uri(saved.Endpoint).GetLeftPart(UriPartial.Authority);
-    return r.ApiKey is null && sameServer ? next with { ApiKey = saved.ApiKey } : next;
+    var server = r.Server is "lmstudio" or "unsloth" or "other" ? r.Server : ChoiceOf(saved);
+    var kept = Choices(saved);
+    var at = Authority(next.Endpoint);
+    if (r.ApiKey is null)
+        next = next with { ApiKey = kept.OrderBy(k => k.Server == server ? 0 : 1).FirstOrDefault(k => k.ApiKey.Length > 0 && Authority(k.Endpoint) == at)?.ApiKey ?? "" };
+    // An empty key, sent on purpose, forgets the one for this address.
+    else if (r.ApiKey.Length == 0)
+        kept = [.. kept.Select(k => Authority(k.Endpoint) == at ? k with { ApiKey = "" } : k)];
+    return next with { Server = server, Saved = [.. kept.Where(k => k.Server != server), new SavedServer(server, next.Endpoint, next.ApiKey)] };
 }
-static AiView Show(AiSettings s) => new(s.Endpoint, s.Model, s.Temperature, s.MaxTokens, s.TimeoutSeconds, s.ApiKey.Length > 0);
+static string Authority(string endpoint) => new Uri(endpoint).GetLeftPart(UriPartial.Authority);
+// Someone who saved an address before there was a choice gets the one that fits it.
+static string ChoiceOf(AiSettings s) => s.Server.Length > 0 ? s.Server
+    : new Uri(s.Endpoint) is { IsLoopback: true, Port: var port } ? port switch { 1234 => "lmstudio", 8888 or 8000 => "unsloth", _ => "other" } : "other";
+static SavedServer[] Choices(AiSettings s) =>
+    [.. (s.Saved ?? []).Where(k => k.Server != ChoiceOf(s)), new SavedServer(ChoiceOf(s), s.Endpoint, s.ApiKey)];
+static AiView Show(AiSettings s) => new(s.Endpoint, s.Model, s.Temperature, s.MaxTokens, s.TimeoutSeconds, s.ApiKey.Length > 0, ChoiceOf(s),
+    [.. Choices(s).Select(k => new AiChoice(k.Server, k.Endpoint, k.ApiKey.Length > 0))]);
 
 // Appearance choices live with the app's data, so they survive a cleared or different browser.
 api.MapGet("/preferences", (Store store) => Results.Content(store.Preferences(), "application/json"));
@@ -465,8 +480,9 @@ namespace VeyraLabs.Api
     public sealed record LabState(string Id, string Name, bool Running, bool Baseline, string Problem);
     public sealed record GuestAddress(string Address);
     public sealed record AiStatus(bool Connected, string Message);
-    public sealed record AiRequest(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, string? ApiKey = null);
-    public sealed record AiView(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, bool HasApiKey);
+    public sealed record AiRequest(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, string? ApiKey = null, string? Server = null);
+    public sealed record AiView(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, bool HasApiKey, string Server, AiChoice[] Servers);
+    public sealed record AiChoice(string Server, string Endpoint, bool HasApiKey);
     public sealed record RegisterRequest(string Name, string VmxPath, string Host, int Port, string User, string? KeyPath = null);
     /// <summary>The system being shown, and those with content to choose from.</summary>
     public sealed record SystemChoice(string Current, string[] Ready);

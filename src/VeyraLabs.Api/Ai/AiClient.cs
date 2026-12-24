@@ -7,8 +7,14 @@ using System.Text.Json.Nodes;
 namespace VeyraLabs.Api.Ai;
 
 /// <summary>Where and how to reach a model. Any OpenAI-compatible server works; LM Studio is the default.</summary>
+/// <summary>The address and key last saved for one of the choices: "lmstudio", "unsloth" or "other".</summary>
+public sealed record SavedServer(string Server, string Endpoint, string ApiKey)
+{
+    public override string ToString() => $"SavedServer {{ Server = {Server}, Endpoint = {Endpoint} }}";
+}
+
 public sealed record AiSettings(string Endpoint = "http://localhost:1234/v1", string Model = "", double Temperature = 0.2,
-    int MaxTokens = 2000, int TimeoutSeconds = 180, string ApiKey = "")
+    int MaxTokens = 2000, int TimeoutSeconds = 180, string ApiKey = "", string Server = "", SavedServer[]? Saved = null)
 {
     public AiSettings Validated()
     {
