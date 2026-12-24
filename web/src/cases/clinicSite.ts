@@ -99,3 +99,10 @@ export function load(job: JobId, saved: string | null): Site {
   } catch { /* Nothing saved yet. */ }
   return jobs[job].site()
 }
+
+/** The titles of the two computers' main windows. */
+export const titles = {
+  share: { server: 'Projects Properties (C:\\Shares\\Projects)', user: 'Ana’s laptop: referral.docx' },
+  account: { server: 'jmorgan Properties (Local Users and Groups)', user: 'Sign in: jmorgan' },
+  starter: { server: 'Local Users and Groups', user: 'Set up this laptop' },
+}

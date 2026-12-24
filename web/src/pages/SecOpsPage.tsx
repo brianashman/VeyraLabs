@@ -15,6 +15,7 @@ import { consoles } from '../secops/sim'
 import { baySpots, investigation, seed, spots, unknownName, type Spot } from '../secops/story'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys } from '../places/ui'
+import { Desktop } from '../screens/Desktop'
 import { CameraReplay, RuleEditor, SiteLog, Terminal, weekOf } from '../secops/Tools'
 import type { Site, SiteEvent } from '../site/model'
 import { swipe } from '../site/physical'
@@ -211,11 +212,8 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
         </Sheet>
       )}
       {opened && (
-        <Sheet label={consoles[opened].title} size="broad">
-          <h2 className="font-serif text-xl font-semibold">{consoles[opened].title}</h2>
-          <Terminal key={opened} device={opened} site={site} onSite={setSite} lines={logs[opened] ?? []} onLines={(lines) => setLogs((all) => ({ ...all, [opened]: lines }))} />
-          {close}
-        </Sheet>
+        <Desktop name={consoles[opened].title} note="Simulated" close={() => setOpen(undefined)} programs={[{ id: 'work', title: consoles[opened].title, dark: true,
+          body: <Terminal key={opened} device={opened} site={site} onSite={setSite} lines={logs[opened] ?? []} onLines={(lines) => setLogs((all) => ({ ...all, [opened]: lines }))} /> }]} />
       )}
       {tool === 'cameras' && (
         <Sheet label="Camera recordings" size="broad">

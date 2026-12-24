@@ -1,24 +1,13 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { createStarter, groups, jobs, passwords, principals, verdict, GUEST, STAFF, type JobId } from '../cases/clinicSite'
 import { cn } from '../components/ui'
 import { access, expired, reaches, removeAccount, setAccount, setDevice, setShare, type Right, type Site } from '../site/model'
 
 type Props = { site: Site; change: (next: Site) => void }
 
-// A plain grey window with a blue title bar, so it reads as the server's own screen and not as part of the app.
-const frame = 'flex flex-col border border-[#3c6ea5] bg-[#f0f0f0] text-sm text-[#111] shadow-lg [color-scheme:light]'
-// Marked important: the app styles every field for its own dark pages.
+// What goes inside the windows of the two computers, drawn in the grey of a Windows dialog.
 const field = '!w-auto !border-[#8a8a8a] !bg-white !px-2 !py-1 !text-sm !text-[#111]'
 const push = 'cursor-pointer border border-[#8a8a8a] bg-[#e1e1e1] px-3 py-1 text-[#111] hover:border-[#0067c0] hover:bg-[#e5f1fb] disabled:cursor-default disabled:opacity-50'
-
-function Window({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className={frame}>
-      <p className="flex justify-between bg-[#3c6ea5] px-3 py-1 font-semibold text-white"><span>{title}</span><span className="text-xs font-normal">Simulated server</span></p>
-      <div className="flex flex-col gap-3 p-3">{children}</div>
-    </div>
-  )
-}
 
 const rights: [Right, string][] = [['read', 'Read'], ['change', 'Change'], ['full', 'Full control']]
 
@@ -54,7 +43,7 @@ function Share({ site, change }: Props) {
   const [tab, setTab] = useState<'share' | 'folder'>('share')
   const share = site.shares.Projects
   return (
-    <Window title="Projects Properties (C:\Shares\Projects)">
+    <>
       <div role="tablist" className="flex border-b border-[#8a8a8a]">
         {([['share', 'Share Permissions'], ['folder', 'Security (NTFS)']] as const).map(([id, name]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn('cursor-pointer border border-b-0 border-[#8a8a8a] px-3 py-1', tab === id ? 'bg-white font-semibold' : 'bg-[#e1e1e1]')}>{name}</button>
@@ -63,7 +52,7 @@ function Share({ site, change }: Props) {
       {tab === 'share'
         ? <Entries key="share" label="Share permissions" acl={share.access} change={(access) => change(setShare(site, 'Projects', { access }))} />
         : <Entries key="folder" label="Folder permissions" acl={share.folder ?? {}} change={(folder) => change(setShare(site, 'Projects', { folder }))} />}
-    </Window>
+    </>
   )
 }
 
@@ -96,7 +85,7 @@ function Account({ site, change }: Props) {
   const user = site.accounts.jmorgan
   const expiry = user.expires === undefined ? 'never' : expired(site, 'jmorgan') ? 'passed' : 'future'
   return (
-    <Window title="jmorgan Properties (Local Users and Groups)">
+    <>
       <fieldset className="flex flex-col gap-2 border border-[#bbb] px-3 pb-3">
         <legend className="px-1 font-semibold">General</legend>
         <label className="flex items-center gap-2"><input type="checkbox" checked={!user.enabled} onChange={(e) => change(setAccount(site, 'jmorgan', { enabled: !e.target.checked }))} /> Account is disabled</label>
@@ -107,7 +96,7 @@ function Account({ site, change }: Props) {
         </label>
       </fieldset>
       <Groups site={site} change={change} user="jmorgan" />
-    </Window>
+    </>
   )
 }
 
@@ -116,7 +105,7 @@ function NewUser({ site, change }: Props) {
   // The account made here: any that the clinic did not already have.
   const user = Object.values(site.accounts).find((a) => !['ana', 'sam', 'jmorgan'].includes(a.name))
   if (!user) return (
-    <Window title="New User (Local Users and Groups)">
+    <>
       <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const name = draft.name.trim().toLowerCase(); if (!site.accounts[name]) change(createStarter(site, name, draft.password, draft.mustChange)) }}>
         <label className="flex items-center justify-between gap-2">User name <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={field} autoComplete="off" /></label>
         <label className="flex items-center justify-between gap-2">Temporary password
@@ -125,14 +114,14 @@ function NewUser({ site, change }: Props) {
         <label className="flex items-center gap-2"><input type="checkbox" checked={draft.mustChange} onChange={(e) => setDraft({ ...draft, mustChange: e.target.checked })} /> User must change password at next logon</label>
         <p className="text-right"><button type="submit" className={push} disabled={!draft.name.trim()}>Create</button></p>
       </form>
-    </Window>
+    </>
   )
   return (
-    <Window title={`${user.name} Properties (Local Users and Groups)`}>
+    <>
       <p>Temporary password set{user.mustChange ? ', to be changed at next logon' : ''}.</p>
       <Groups site={site} change={change} user={user.name} />
       <p className="text-right"><button type="button" className={push} onClick={() => change(removeAccount(site, user.name))}>Delete account</button></p>
-    </Window>
+    </>
   )
 }
 
@@ -177,7 +166,7 @@ function NewLaptop({ site, change }: Props) {
   const print = () => !reaches(site, 'priya', 'server') ? say('The printer is offline.', false)
     : laptop.printer && reaches(site, laptop.printer, 'server') ? say('A test page comes out at the front desk.', true) : say('The job sits in the queue. Nothing comes out.', false)
   return (
-    <Window title="Priya’s new laptop">
+    <>
       <label className="flex items-center justify-between gap-2">Network
         <select value={laptop.vlan ?? ''} onChange={(e) => change(setDevice(site, 'priya', { vlan: Number(e.target.value) || undefined, drives: Number(e.target.value) === STAFF ? laptop.drives : [] }))} className={field}>
           <option value="">Not connected</option><option value={GUEST}>Wi-Fi: Clinic-Guest</option><option value={STAFF}>Wi-Fi: Clinic-Staff</option>
@@ -196,7 +185,7 @@ function NewLaptop({ site, change }: Props) {
         <button type="button" className={push} disabled={!laptop.printer} onClick={print}>Print a test page</button>
       </p>
       {answer}
-    </Window>
+    </>
   )
 }
 
@@ -206,7 +195,7 @@ function Try({ job, site }: { job: 'share' | 'account'; site: Site }) {
   const user = site.accounts.jmorgan
   const no = !user.enabled ? 'Your account has been disabled. Please see your system administrator.' : expired(site, 'jmorgan') ? 'The user’s account has expired.' : undefined
   return (
-    <Window title={job === 'share' ? 'Ana’s laptop: referral.docx' : 'Sign in: jmorgan'}>
+    <>
       <p className="flex flex-wrap gap-2">
         {job === 'share' ? (
           <>
@@ -221,7 +210,7 @@ function Try({ job, site }: { job: 'share' | 'account'; site: Site }) {
         )}
       </p>
       {answer}
-    </Window>
+    </>
   )
 }
 

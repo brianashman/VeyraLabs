@@ -19,6 +19,10 @@ Each case can be fixed by hand. `cases/clinicSite.ts` is the clinic on the share
 `clinicSite.ts`, its two windows, and a case in `problems.ts` with an `id` and no exercise. Next could be the printer or
 a restore from backup. A records-room door with a badge reader and a camera spot waits for the shared door system.
 
+## Shared screens
+`web/src/screens/Desktop.tsx`: give it a name, a note, the windows (`programs`) and `close`. It grows out of the middle
+of the view and shrinks back, has draggable windows, a taskbar and text size. Esc is handled by the page that opens it.
+
 ## Traps in the night office (for the data center)
 - Never real pointer lock in browser tests: headless Edge grabs the owner's mouse. Replace it, as `e2e/walk.spec.ts` does.
 - Hiding or adding a light at run time rebuilds every shader, which stutters (`night/cells.ts`). Keep lights in place.

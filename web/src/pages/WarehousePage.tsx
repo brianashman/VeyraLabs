@@ -10,6 +10,7 @@ import { useFill } from '../lib/useFill'
 import { addressFault, addressOf, cable, inPort, linked, reaches, setAddress, vlanName, vlanOf, type Site, type Static } from '../site/model'
 import { grade } from '../site/scenario'
 import Computer from '../places/Computer'
+import { Desktop } from '../screens/Desktop'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys } from '../places/ui'
 
@@ -124,7 +125,6 @@ export default function WarehousePage() {
     : inPort(net, aim.port) ? `Unplug the lead in port ${aim.port}` : `Port ${aim.port}: empty`
 
   const reading = open?.sheet === 'reading' ? read(open.id, net) : undefined
-  const sheet = 'absolute top-1/2 left-1/2 flex max-h-[85%] w-[min(36rem,92%)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto border border-line bg-surface p-5'
   const done = results.filter((r) => r.ok).length
   useEffect(() => {
     if (found.length || net.events.length) reached(JOBS[job].id, checked && done === results.length ? 'done' : 'started')
@@ -138,8 +138,7 @@ export default function WarehousePage() {
       <Hud title={JOBS[job].title} locked={locked} open={!!open} prompt={prompt || undefined} notebook={() => setOpen({ sheet: 'job' })}
         sub={<>Simulated network · {net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}{held && <p className="font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}</>} />
       {open?.sheet === 'brief' && (
-        <section aria-label="Choose a job" className={sheet}>
-          <h2 className="font-serif text-xl font-semibold">Kestrel Freight: two jobs</h2>
+        <Sheet label="Choose a job" title="Kestrel Freight: two jobs">
           {(Object.keys(JOBS) as Job[]).map((j) => (
             <div key={j} className="flex flex-col gap-2 border-t border-line pt-3">
               <p><strong>{JOBS[j].title}.</strong> {JOBS[j].brief}</p>
@@ -147,14 +146,13 @@ export default function WarehousePage() {
             </div>
           ))}
           <p className="text-sm text-muted">You move patch leads at the cabinet and configure the switch on the laptop beside it. The network and switch are simulated.</p>
-        </section>
+        </Sheet>
       )}
       {reading && (
-        <section aria-label={reading.title} className={sheet}>
-          <h2 className="font-serif text-xl font-semibold">{reading.title}</h2>
+        <Sheet label={reading.title} title={reading.title}>
           {reading.text.map((line) => <p key={line}>{line}</p>)}
           <Button onClick={() => setOpen(undefined)}>Back <kbd>E</kbd></Button>
-        </section>
+        </Sheet>
       )}
       {open?.sheet === 'console' && <Console net={net} terminal={terminal} close={() => setOpen(undefined)} send={(line) => {
         const out = run(net, terminal.mode, line)
@@ -163,8 +161,7 @@ export default function WarehousePage() {
       }} />}
       {open?.sheet === 'setup' && <Setup key={open.id} net={net} id={open.id} close={() => setOpen(undefined)} apply={(a) => change(setAddress(net, open.id, a))} />}
       {open?.sheet === 'job' && (
-        <section aria-label="Notebook" className={sheet}>
-          <h2 className="font-serif text-xl font-semibold">{JOBS[job].title}</h2>
+        <Sheet label="Notebook" title={JOBS[job].title}>
           <p>{JOBS[job].brief}</p>
           {!checked
             ? <Button onClick={() => setChecked(true)}>Test the network</Button>
@@ -182,7 +179,7 @@ export default function WarehousePage() {
             <Button variant="secondary" onClick={() => setOpen({ sheet: 'brief' })}>Other job</Button>
             <Button variant="secondary" onClick={() => choose(job, true)}>Start this job again</Button>
           </div>
-        </section>
+        </Sheet>
       )}
     </main>
   )
@@ -216,10 +213,9 @@ function Setup({ net, id, apply, close }: { net: Site; id: DeviceId; apply: (a: 
 }
 
 function Console({ net, terminal, send, close }: { net: Site; terminal: Terminal; send: (line: string) => void; close: () => void }) {
+  const side = ['Ports now', ...interfaceTable(net).map((l) => l.slice(0, 30))].join('\n')
   return (
-    <Sheet label="Switch console" title="sw-bay · switch" size="broad">
-      <Computer prompt={promptOf(terminal.mode)} lines={terminal.lines} send={send} side={['Ports now', ...interfaceTable(net).map((l) => l.slice(0, 30))].join('\n')} />
-      <Button size="sm" variant="secondary" onClick={close}>Step back <kbd>Esc</kbd></Button>
-    </Sheet>
+    <Desktop name="Switch console" note="Simulated switch" close={close}
+      programs={[{ id: 'work', title: 'sw-bay', dark: true, body: <Computer prompt={promptOf(terminal.mode)} lines={terminal.lines} send={send} side={side} /> }]} />
   )
 }
