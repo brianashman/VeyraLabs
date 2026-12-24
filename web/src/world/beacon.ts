@@ -10,7 +10,7 @@ import { calls, endings, papers, statements as texts, talk, type Phase, type Tal
 import { people } from './dialogue'
 import type { Said } from './callsOutText'
 import { begin, chain, failed, roll, run, step, type Book, type Change, type Entry, type Harm, type Rule, type World } from './engine'
-import { reply, ringing, trustIn } from './people'
+import { arrange, reply, ringing, trustIn } from './people'
 
 export const server = 'rds'
 export const domain = 'updates.winhealth-status.example'
@@ -188,7 +188,7 @@ export const book: Book = {
 }
 
 export const start = (seed: number) => begin(site(seed), seed, book, 'The DNS watch shows STO-RDS01 asking for a name nobody knows.')
-export const tick = (w: World) => ringOut(promises(step(w, book)))
+export const tick = (w: World) => ringOut(arrange(promises(step(w, book)), callRules))
 
 const note = (w: World, from: string, text: string): World => ({ ...w, record: [...w.record, { id: w.record.length + 1, at: w.at, kind: 'people', from, text, cause: [] }] })
 const moved = (w: World, who: string, by: number) => Math.max(0, Math.min(100, trustIn(w, who) + by))
@@ -212,8 +212,8 @@ export function ring(w: World, who: 'elena' | 'ibrahim'): World {
 /** What happens when a call is left ringing: the thing the person does instead. */
 export function ringOut(w: World): World {
   let next = w
-  for (const { call, since } of ringing(w)) {
-    if (w.at - since < 60) continue
+  for (const { call } of ringing(w).slice(0, 1)) {
+    if (w.at - (w.tally[`rang:${call.id}`] ?? w.at) < 60) continue
     const extra = calls.find((c) => c.id === call.id)
     next = { ...next, tally: { ...next.tally, [`answered:${call.id}`]: 1, [`missed:${call.id}`]: 1, [`trust:${call.who}`]: moved(next, call.who, -5) } }
     next = note(next, person(call.who), extra ? extra.ifIgnored : 'I could not reach you. I will remember that.')

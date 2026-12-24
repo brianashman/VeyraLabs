@@ -175,3 +175,15 @@ test('let every call ring out: each stays readable, can be returned, and the job
     expect(missedCalls(w)).toHaveLength(0)
   }
 })
+
+test('the phone never stacks up: one call rings, one waits, and no caller is in the queue twice', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    let w = start(seed)
+    for (let i = 0; i < 400; i++) {
+      w = tick(w)
+      const callers = ringing(w).filter((c) => c.call.id !== 'b_start').map((c) => c.call.who)
+      expect(new Set(callers).size, `seed ${seed}`).toBe(callers.length)
+      expect(Object.keys(w.tally).filter((k) => k.startsWith('rang:') && !w.tally[`answered:${k.slice(5)}`]).length).toBeLessThanOrEqual(1)
+    }
+  }
+})

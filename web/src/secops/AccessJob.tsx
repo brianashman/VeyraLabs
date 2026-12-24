@@ -205,6 +205,7 @@ export default function AccessJob() {
               <strong className="block">{latest.from ?? 'Alert'}</strong>{latest.text}
             </button>
           )}
+              {picked && !open && waitingCalls[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[waitingCalls[1].call.who].name} is waiting on the line. {waitingCalls.length > 2 ? 'More are in your messages.' : ''}</p>}
               {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
         </>}
         title="Home by remote desktop" locked={locked} open={!!open || over} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}

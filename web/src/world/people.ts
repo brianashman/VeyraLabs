@@ -62,11 +62,38 @@ export function reply(w: World, who: string, said: Reply): World {
 
 export const answerCall = (w: World, id: string, said: Reply) => note(reply(w, allCalls.find((c) => c.id === id)!.who, said), { [`answered:${id}`]: 1, [`missed:${id}`]: 0 })
 
-/** Calls still waiting for an answer. */
+/** Calls about something going wrong now. They ring before the rest. */
+const urgent = ['workStopped', 'serverIsolated', 'strangeSignIn', 'filesMissing', 'promiseDue', 'incidentStarted', 'remoteStaffLockedOut',
+  'accountLocked', 'serviceDown', 'serverExposed', 'serviceSlow', 'accountDisabled', 'passwordChanged']
+const rank = (c: { id: string; when: string }) => c.id === 'b_start' ? 0 : urgent.includes(c.when) ? 1 : 2
+
+/**
+ * Calls still waiting for an answer, the most urgent first and then the longest waiting. Only the first rings and the
+ * second waits on the line; the rest are messages that can be answered when there is time.
+ */
 export const ringing = (w: World) => w.record.flatMap((e) => {
   const call = allCalls.find((c) => c.id === e.rule)
   return call && !w.tally[`answered:${call.id}`] ? [{ call, since: e.at }] : []
-})
+}).sort((a, b) => rank(a.call) - rank(b.call) || a.since - b.since)
+
+/**
+ * Keeps the phone quiet: a call about something that is no longer so stops ringing, and of two from one person only
+ * the more pressing, or else the newer, stays. What was said can still be read. Then it notes since when the first rings.
+ */
+export function arrange(w: World, rules: { id: string; when: string[] }[]): World {
+  const tally = { ...w.tally }, heard = new Set<string>()
+  const over = (id: string) => rules.find((r) => r.id === id)?.when.some((f) => f.startsWith('!') ? w.holds[f.slice(1)] : !w.holds[f])
+  const newestFirst = ringing(w).sort((a, b) => rank(a.call) - rank(b.call) || b.since - a.since)
+  for (const { call } of newestFirst) {
+    if (over(call.id) || heard.has(call.who)) tally[`answered:${call.id}`] = 1
+    // The first call of all is the job itself, and stands in for nothing else.
+    else if (call.id !== 'b_start') heard.add(call.who)
+  }
+  const [head, ...rest] = ringing({ ...w, tally })
+  for (const { call } of rest) delete tally[`rang:${call.id}`]
+  if (head) tally[`rang:${head.call.id}`] ??= w.at
+  return { ...w, tally }
+}
 
 /** Calls that rang out, which can still be returned. */
 export const missedCalls = (w: World) => allCalls.filter((c) => w.tally[`missed:${c.id}`])
@@ -74,8 +101,8 @@ export const missedCalls = (w: World) => allCalls.filter((c) => w.tally[`missed:
 /** A call left ringing too long is noticed. */
 export function ignored(w: World): World {
   let next = w
-  for (const { call, since } of ringing(w)) {
-    if (w.at - since < 60) continue
+  for (const { call } of ringing(w).slice(0, 1)) {
+    if (w.at - (w.tally[`rang:${call.id}`] ?? w.at) < 60) continue
     const who = people[call.who], said = fitting(w, call.who, 'playerIgnoredMe')[0]
     next = note(next, { [`answered:${call.id}`]: 1, [`missed:${call.id}`]: 1, [`trust:${call.who}`]: Math.max(0, trustIn(next, call.who) - 5) })
     if (said) next = { ...next, record: [...next.record, { id: next.record.length + 1, at: next.at, kind: 'people', from: who.name, text: said.text, cause: [] }] }

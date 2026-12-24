@@ -6,7 +6,7 @@
 import { block, byId, connections, emptySite, fromOutside, record, type Site } from '../site/model'
 import { calls, people } from './dialogue'
 import { begin, chain, failed, roll, run, step, type Book, type Change, type Entry, type Rule, type World } from './engine'
-import { ignored } from './people'
+import { arrange, ignored } from './people'
 
 export const home = '192.0.2.61'
 export const server = 'rds'
@@ -174,7 +174,7 @@ export const book: Book = {
 export const start = (seed: number) => begin(site(), seed, book, 'You took the job with remote desktop closed to everyone outside.')
 
 /** One second of the job as it is played: the world, and people noticing that they were not answered. */
-export const tick = (w: World) => ignored(step(w, book))
+export const tick = (w: World) => ignored(arrange(step(w, book), callRules))
 
 export const killSessions = (s: Site, source: string) => block(s, source)
 
