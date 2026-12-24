@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { feel, walking } from '../places/feel'
+import { feel, keyOf } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints } from '../places/look'
@@ -137,12 +137,12 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const up = () => { dragging = false }
   const key = (e: KeyboardEvent) => {
     if (paused || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
-    const name = e.key.toLowerCase()
+    const name = keyOf(e)
     if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); take(aimed) }
-    else if (walking().includes(name) || ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
+    else if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
     else if (!e.repeat && stage.key(name, camera)) e.preventDefault()
   }
-  const release = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
+  const release = (e: KeyboardEvent) => held.delete(keyOf(e))
   const changed = () => on.locked(locked())
   renderer.domElement.addEventListener('pointerdown', down)
   window.addEventListener('pointermove', move)
@@ -245,9 +245,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     const delta = Math.min(0.05, (now - last) / 1000)
     last = now
     if (!paused) {
-      const [ahead_, back, left, right] = walking()
-      const forward = Number(held.has(ahead_) || held.has('arrowup')) - Number(held.has(back) || held.has('arrowdown'))
-      const side = Number(held.has(right)) - Number(held.has(left))
+      const forward = Number(held.has('w') || held.has('arrowup')) - Number(held.has('s') || held.has('arrowdown'))
+      const side = Number(held.has('d')) - Number(held.has('a'))
       yaw += (Number(held.has('arrowleft')) - Number(held.has('arrowright'))) * delta * 2
       if (forward || side) {
         const speed = (2.6 * feel.nightWalk * delta) / Math.hypot(forward, side)

@@ -25,6 +25,8 @@ public sealed record Setting(string Id, string Group, string Name, string Descri
                 var steps = (number - Min) / Step;
                 if (number >= Min && number <= Max && Math.Abs(steps - Math.Round(steps)) < 1e-6) return value;
                 break;
+            case "key" when value.ValueKind == JsonValueKind.String && value.GetString() is [>= 'a' and <= 'z']:
+                return value;
             case "choice":
                 foreach (var option in Options)
                     if (SettingsRegistry.Same(option.Value, value)) return option.Value;
@@ -36,6 +38,7 @@ public sealed record Setting(string Id, string Group, string Name, string Descri
     public string Allowed() => Type switch
     {
         "toggle" => "choose on or off",
+        "key" => "give one letter from a to z",
         "number" => string.Create(CultureInfo.InvariantCulture, $"choose {Min} to {Max} in steps of {Step}"),
         _ => $"choose one of {string.Join(", ", Options.Select(o => o.Label))}",
     };
@@ -44,6 +47,7 @@ public sealed record Setting(string Id, string Group, string Name, string Descri
     public string Text(JsonElement value) => Type switch
     {
         "toggle" => value.ValueKind == JsonValueKind.True ? "On" : "Off",
+        "key" => value.GetString()!.ToUpperInvariant(),
         "choice" => Options.FirstOrDefault(o => SettingsRegistry.Same(o.Value, value))?.Label ?? value.ToString(),
         _ => Unit.Length == 0 ? value.ToString() : Unit is "%" or "×" ? $"{value}{Unit}" : $"{value} {Unit}",
     };

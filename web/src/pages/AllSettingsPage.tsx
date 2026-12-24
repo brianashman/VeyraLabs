@@ -172,6 +172,10 @@ function Control({ setting: s, value, change }: { setting: Setting; value: Value
     <input id={id} type="checkbox" aria-describedby={described} checked={value === true} onChange={(e) => change(e.target.checked)} />
     <span className="text-sm text-muted" aria-hidden>{value ? 'On' : 'Off'}</span>
   </>
+  if (s.type === 'key') return (
+    <input id={id} aria-describedby={described} className="w-12 text-center uppercase" value={String(value)} onFocus={(e) => e.target.select()}
+      onChange={(e) => { const letter = e.target.value.slice(-1).toLowerCase(); if (/^[a-z]$/.test(letter)) change(letter) }} />
+  )
   if (s.type === 'choice') return (
     <select id={id} aria-describedby={described} value={String(value)}
       onChange={(e) => change(s.options!.find((o) => String(o.value) === e.target.value)!.value)}>

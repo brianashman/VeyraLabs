@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../components/ui'
 import { usePrefs, type Prefs } from '../lib/prefs'
 import { inUse } from './quality'
+import { actions, feel } from './feel'
+import { settings } from '../lib/settings'
 import { levels, type Levels } from './sound'
 
 /** The volumes of a 3D place and its music. */
@@ -43,10 +45,10 @@ export function ViewControls() {
       <input type="range" min={min} max={max} step={step} value={prefs[key]} onChange={(e) => set({ [key]: Number(e.target.value) })} />
     </label>
   )
-  const tick = (key: 'invertLook' | 'crosshair' | 'aimOutline' | 'placeHints' | 'pauseHidden', name: string) => (
+  const tick = (key: 'invertLook' | 'crosshair' | 'aimOutline' | 'placeHints' | 'pauseHidden' | 'placeShadows', name: string) => (
     <label className="flex items-center justify-between gap-3 text-sm">{name}<input type="checkbox" checked={prefs[key]} onChange={(e) => set({ [key]: e.target.checked })} /></label>
   )
-  const choice = <K extends 'nightQuality' | 'walkKeys' | 'incidentPace'>(key: K, name: string, options: [Prefs[K], string][]) => (
+  const choice = <K extends 'nightQuality' | 'incidentPace'>(key: K, name: string, options: [Prefs[K], string][]) => (
     <label className="flex items-center justify-between gap-3 text-sm">
       {name}
       <select className="border border-line bg-surface px-1 py-0.5" value={prefs[key]} onChange={(e) => set({ [key]: e.target.value })}>
@@ -63,14 +65,60 @@ export function ViewControls() {
       {slider('nightLook', 'Mouse speed', 0.25, 3, 0.25)}
       {tick('invertLook', 'Invert up and down')}
       {slider('nightWalk', 'Walking speed', 0.5, 2, 0.25)}
-      {choice('walkKeys', 'Walking keys', [['wasd', 'W A S D'], ['zqsd', 'Z Q S D']])}
+      {tick('placeShadows', 'Shadows')}
       {tick('crosshair', 'Dot in the middle')}
       {tick('aimOutline', 'Outline usable things')}
       {choice('incidentPace', 'Incident speed', [['calm', 'Half'], ['normal', 'Normal'], ['fast', 'Double']])}
       {tick('pauseHidden', 'Pause when hidden')}
       {tick('placeHints', 'Hints on the phone')}
+      <KeyControls />
       <Link to="/settings/all?q=3d" className="link text-sm">All settings</Link>
     </div>
+  )
+}
+
+/** The keys, each changed by pressing the new one. A letter can only do one thing. */
+function KeyControls() {
+  const { prefs, set } = usePrefs()
+  const [waiting, setWaiting] = useState<(typeof actions)[number]['id']>()
+  const [refused, setRefused] = useState('')
+  useEffect(() => {
+    if (!waiting) return
+    // Keeps the key being chosen from also doing what it does now.
+    feel.binding = true
+    const press = (e: KeyboardEvent) => {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      const letter = e.key.toLowerCase()
+      if (letter === 'escape') return setWaiting(undefined)
+      if (!/^[a-z]$/.test(letter)) return setRefused('Only letters can be chosen. Escape cancels.')
+      const other = actions.find((a) => a.id !== waiting && prefs[a.id] === letter)
+      if (other) return setRefused(`${letter.toUpperCase()} is already used for “${other.name}”. Change that one first, or press another letter.`)
+      set({ [waiting]: letter })
+      setWaiting(undefined)
+    }
+    window.addEventListener('keydown', press, true)
+    return () => {
+      feel.binding = false
+      window.removeEventListener('keydown', press, true)
+    }
+  }, [waiting, prefs, set])
+  // The All settings page and the AI can give one letter to two actions, so that is said here too.
+  const twice = actions.filter((a) => actions.some((b) => b !== a && prefs[b.id] === prefs[a.id]))
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="text-sm font-semibold">Keys</legend>
+      {actions.map((a) => (
+        <div key={a.id} className="flex items-center justify-between gap-3 text-sm">
+          {a.name}
+          <button type="button" aria-label={`${a.name}: ${prefs[a.id].toUpperCase()}. Change`} onClick={() => { setRefused(''); setWaiting(a.id) }} className="min-w-8 cursor-pointer border border-line px-2 py-0.5 uppercase">{waiting === a.id ? 'Press a letter' : prefs[a.id]}</button>
+        </div>
+      ))}
+      {waiting && refused && <p role="alert" className="text-xs text-warn">{refused}</p>}
+      {twice.length > 0 && <p role="alert" className="text-xs text-warn">One letter has two uses: {twice.map((a) => a.name).join(' and ')}. Only the first works.</p>}
+      <p className="text-xs text-muted">The arrows also walk. Tab opens the notebook and ? shows the keys.</p>
+      <button type="button" className="link cursor-pointer self-start text-sm" onClick={() => set(Object.fromEntries(actions.map((a) => [a.id, settings.find((s) => s.id === a.id)!.default as string])))}>Reset the keys</button>
+    </fieldset>
   )
 }
 

@@ -3,6 +3,7 @@
  * built, `settle` places them from that description, draws them, and hands the moving ones to the physics.
  * See docs/placement.md.
  */
+import { keyName } from '../places/feel'
 import * as THREE from 'three'
 import { Kit, type Surface } from '../night/kit'
 import { pieces } from '../places/loose'
@@ -483,7 +484,7 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
       aimed = busy || physics.holding() ? undefined : look(camera)
       const name = aimed && (aimed.spec.name ?? aimed.spec.id)
       label.hidden = busy || (!name && !physics.holding())
-      const text = physics.holding() ? 'F · put down' : name ? `F · pick up ${name}` : ''
+      const text = physics.holding() ? `${keyName('f')} · put down` : name ? `${keyName('f')} · pick up ${name}` : ''
       if (label.textContent !== text) label.textContent = text
     },
     /** A key the place did not use for itself. */

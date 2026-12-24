@@ -41,4 +41,12 @@ test('a 3D place has its settings at hand, and they act at once and are kept', a
   await expect.poll(async () => (await (await page.request.get('/api/preferences')).json()).callVolume).toBe(30)
   await page.getByRole('checkbox', { name: 'Dot in the middle' }).check()
   await fov.fill('72')
+  // A letter in use is refused with a reason; a free one is kept; reset puts them back.
+  await page.getByRole('button', { name: 'Read or use: E. Change' }).click()
+  await page.keyboard.press('w')
+  await expect(page.getByRole('alert')).toContainText('W is already used for “Walk forward”')
+  await page.keyboard.press('g')
+  await expect.poll(async () => (await (await page.request.get('/api/preferences')).json()).keyUse).toBe('g')
+  await page.getByRole('button', { name: 'Reset the keys' }).click()
+  await expect(page.getByRole('button', { name: 'Read or use: E. Change' })).toBeVisible()
 })

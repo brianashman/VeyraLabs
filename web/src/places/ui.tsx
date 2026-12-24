@@ -1,4 +1,4 @@
-import { walkNames } from './feel'
+import { keyName, keyOf, walkNames } from './feel'
 import { SoundLevels } from './SoundLevels'
 import type { Levels } from './sound'
 /**
@@ -23,9 +23,9 @@ export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound
       {!open && (
         <>
           <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {prompt && <p className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> {prompt}</p>}
+          {prompt && <p className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>{keyName('e')}</kbd> {prompt}</p>}
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
-            {locked ? walkNames() + ' walk · E use · Tab notebook · Esc free the mouse' : 'Click to look around · Tab opens the notebook'}
+            {locked ? walkNames() + ' walk' + ' · ' + keyName('e') + ' use · Tab notebook · Esc free the mouse' : 'Click to look around · Tab opens the notebook'}
           </p>
           <div className="absolute top-4 right-4 flex max-w-[48%] flex-wrap justify-end gap-2">
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
@@ -57,7 +57,7 @@ export function TaskCard({ task }: { task: Task }) {
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
-      if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && e.key.toLowerCase() === 'j') setFull((was) => !was)
+      if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && keyOf(e) === 'j') setFull((was) => !was)
     }
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
@@ -74,7 +74,7 @@ export function TaskCard({ task }: { task: Task }) {
           {task.items && <ul aria-label="Done and left">{task.items.map((i) => <li key={i.name} className={i.ok ? 'text-good' : ''}>{i.ok ? '✓' : '○'} {i.name}</li>)}</ul>}
         </>
       )}
-      <button type="button" aria-expanded={full} onClick={() => setFull(!full)} className="link cursor-pointer self-start">{full ? 'Show less' : 'Full task'} <kbd>J</kbd></button>
+      <button type="button" aria-expanded={full} onClick={() => setFull(!full)} className="link cursor-pointer self-start">{full ? 'Show less' : 'Full task'} <kbd>{keyName('j')}</kbd></button>
     </section>
   )
 }
@@ -109,7 +109,7 @@ export function useRoomKeys(open: boolean, reading: boolean, close: () => void, 
       const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
       if (e.key === 'Escape') close()
       else if (e.key === 'Tab' && !open) { e.preventDefault(); notebook() }
-      else if (e.key.toLowerCase() === 'e' && reading && !typing) { e.stopImmediatePropagation(); close() }
+      else if (keyOf(e) === 'e' && reading && !typing) { e.stopImmediatePropagation(); close() }
     }
     window.addEventListener('keydown', press, true)
     return () => window.removeEventListener('keydown', press, true)

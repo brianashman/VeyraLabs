@@ -3,14 +3,14 @@
  * AI included, is felt at once without building the room again.
  */
 export type Feel = {
-  nightLook: number; nightWalk: number; invertLook: boolean; fieldOfView: number; walkKeys: 'wasd' | 'zqsd'
+  nightLook: number; nightWalk: number; invertLook: boolean; fieldOfView: number; keyForward: string; keyBack: string; keyLeft: string; keyRight: string; keyUse: string; keyThrow: string; keyPhone: string; keyHint: string; keyCheck: string; keyTask: string; keyMusic: string; placeShadows: boolean; /** Set while a new key is being chosen. */ binding: boolean
   brightness: number; crosshair: boolean; aimOutline: boolean; nightQuality: 'auto' | 'high' | 'medium' | 'low'
   nightSound: boolean; nightVolume: number; roomVolume: number; callVolume: number; nightMusic: boolean; nightMusicVolume: number
   incidentPace: 'calm' | 'normal' | 'fast'; pauseHidden: boolean
 }
 
 export const feel: Feel = {
-  nightLook: 1, nightWalk: 1, invertLook: false, fieldOfView: 72, walkKeys: 'wasd', brightness: 100, crosshair: true, aimOutline: true,
+  nightLook: 1, nightWalk: 1, invertLook: false, fieldOfView: 72, keyForward: 'w', keyBack: 's', keyLeft: 'a', keyRight: 'd', keyUse: 'e', keyThrow: 'f', keyPhone: 'p', keyHint: 'h', keyCheck: 'c', keyTask: 'j', keyMusic: 'm', placeShadows: true, binding: false, brightness: 100, crosshair: true, aimOutline: true,
   nightQuality: 'auto', nightSound: true, nightVolume: 50, roomVolume: 60, callVolume: 80, nightMusic: true, nightMusicVolume: 20,
   incidentPace: 'normal', pauseHidden: true,
 }
@@ -42,10 +42,35 @@ export function choose(patch: Partial<Feel>) {
   asked.forEach((keep) => keep(patch))
 }
 
-/** The key that walks each way, as the keyboard sends it. The arrows always work. */
-export const walking = () => ({ wasd: ['w', 's', 'a', 'd'], zqsd: ['z', 's', 'q', 'd'] })[feel.walkKeys]
-/** The walking keys as written in help. */
-export const walkNames = () => feel.walkKeys.toUpperCase().split('').join(' ')
+/** What has a key of its own, each known to the rest of the code by the letter it starts with. */
+export const actions = [
+  { id: 'keyForward', name: 'Walk forward', letter: 'w' },
+  { id: 'keyBack', name: 'Walk back', letter: 's' },
+  { id: 'keyLeft', name: 'Walk left', letter: 'a' },
+  { id: 'keyRight', name: 'Walk right', letter: 'd' },
+  { id: 'keyUse', name: 'Read or use', letter: 'e' },
+  { id: 'keyThrow', name: 'Pick up or put down', letter: 'f' },
+  { id: 'keyPhone', name: 'Work phone', letter: 'p' },
+  { id: 'keyHint', name: 'Ask for a hint', letter: 'h' },
+  { id: 'keyCheck', name: 'Check your fix, or take a call', letter: 'c' },
+  { id: 'keyTask', name: 'Show the task', letter: 'j' },
+  { id: 'keyMusic', name: 'Music on or off', letter: 'm' },
+] as const
+
+/**
+ * A pressed key as the code knows it: the usual letter of whatever it is bound to now. A letter that was moved away
+ * does nothing, and every other key, such as Tab or an arrow, is itself.
+ */
+export function keyOf(e: KeyboardEvent) {
+  if (feel.binding) return ''
+  const pressed = e.key.toLowerCase()
+  const bound = actions.find((a) => feel[a.id] === pressed)
+  return bound ? bound.letter : actions.some((a) => a.letter === pressed) ? '' : pressed
+}
+
+/** The key to show for an action, given its usual letter. */
+export const keyName = (letter: string) => feel[actions.find((a) => a.letter === letter)!.id].toUpperCase()
+export const walkNames = () => ['w', 'a', 's', 'd'].map(keyName).join(' ')
 
 /** A second of an incident's clock, over and over, at the chosen pace. Returns how to stop. */
 export function everyBeat(run: () => void) {

@@ -1,3 +1,4 @@
+import { keyName } from '../../places/feel'
 import { useState } from 'react'
 import { answer, ask, call, clock, departs, PARCELS, PEOPLE, reply, report, report_in, requests, says, type Morning, type Who } from '../../site/morning'
 import type { Site } from '../../site/model'
@@ -13,7 +14,7 @@ export function MorningBar({ m, answerPhone }: { m: Morning; answerPhone: () => 
       <p className="border border-line bg-surface/90 px-3 py-1.5 font-mono text-sm">
         <strong>{clock(m.t)}</strong> · {m.gone ? 'lorry gone' : `lorry leaves ${clock(departs(m))}`} · labelled {Math.floor(m.labelled)}/{PARCELS} · aboard {Math.floor(m.gone?.loaded ?? m.loaded)}/{PARCELS}
       </p>
-      {m.ringing && <Button size="sm" onClick={answerPhone}>{PEOPLE[call(m.ringing).person].name} is calling <kbd>C</kbd></Button>}
+      {m.ringing && <Button size="sm" onClick={answerPhone}>{PEOPLE[call(m.ringing).person].name} is calling <kbd>{keyName('c')}</kbd></Button>}
     </div>
   )
 }

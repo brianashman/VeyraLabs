@@ -24,7 +24,7 @@ const slow = 22, quick = 18.2
 export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, host: HTMLElement) {
   let at = 0, total = 0, count = 0, settling = 2, bad = 0, good = 0, need = 3, since = 100, applied = ''
   const apply = () => {
-    const step = steps[at], ratio = Math.min(window.devicePixelRatio, step.sharp), key = `${at} ${ratio}`
+    const step = steps[at], ratio = Math.min(window.devicePixelRatio, step.sharp), key = `${at} ${ratio} ${feel.placeShadows}`
     if (key === applied) return
     applied = key
     inUse.name = step.name
@@ -38,7 +38,7 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
       if (o instanceof THREE.HemisphereLight) o.intensity = (o.userData.base ??= o.intensity) * (step.window ? 1 : 1.5)
       if (o instanceof THREE.Light && !(o instanceof THREE.RectAreaLight) && (o.castShadow || o.userData.shadow)) {
         o.userData.shadow = true
-        o.castShadow = step.shadows
+        o.castShadow = step.shadows && feel.placeShadows
       }
     })
     renderer.shadowMap.needsUpdate = true

@@ -1,3 +1,4 @@
+import { keyName } from '../places/feel'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -201,7 +202,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
           )}
           {open.text.map((line) => <p key={line}>{line}</p>)}
           <p className="text-sm text-muted">Added to your notebook.</p>
-          <Button onClick={() => setOpen(undefined)}>Put it back <kbd>E</kbd></Button>
+          <Button onClick={() => setOpen(undefined)}>Put it back <kbd>{keyName('e')}</kbd></Button>
         </Sheet>
       )}
       {open === 'notebook' && (

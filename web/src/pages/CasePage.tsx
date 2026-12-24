@@ -1,4 +1,4 @@
-import { walkNames } from '../places/feel'
+import { keyName, keyOf, walkNames } from '../places/feel'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
@@ -120,9 +120,9 @@ function Room({ story }: { story: Case }) {
       if (e.key !== 'Escape' && (e.target instanceof HTMLSelectElement || (e.target instanceof HTMLInputElement && e.target.type === 'text'))) return
       if (e.key === 'Escape') setOpen(undefined)
       else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen('notebook') }
-      else if (e.key.toLowerCase() === 'p' && !open) { e.stopImmediatePropagation(); setOpen('phone') }
+      else if (keyOf(e) === 'p' && !open) { e.stopImmediatePropagation(); setOpen('phone') }
       else if (e.key === '?' && !open) setOpen('keys')
-      else if (e.key.toLowerCase() === 'e' && sheetOpen && !computer) { e.stopImmediatePropagation(); setOpen(undefined) }
+      else if (keyOf(e) === 'e' && sheetOpen && !computer) { e.stopImmediatePropagation(); setOpen(undefined) }
     }
     window.addEventListener('keydown', press, true)
     return () => window.removeEventListener('keydown', press, true)
@@ -146,7 +146,7 @@ function Room({ story }: { story: Case }) {
           : story.questions.length ? (found.length < story.enough ? 'Find out what is wrong. Read what outlines, and talk to people.' : 'Give your theory in the notebook (Tab).')
             : 'Find the fault, fix it, then check your work on the phone (P).',
         careful: 'People are working here. Change only what the fault needs.',
-      }} />}{!open && messages.length > seen && <button type="button" onClick={() => setOpen('phone')} className="cursor-pointer border-l-3 border-accent bg-surface px-3 py-2 text-left text-sm"><strong>New message from {messages[messages.length - 1].from}</strong> <kbd>P</kbd></button>}</>}>
+      }} />}{!open && messages.length > seen && <button type="button" onClick={() => setOpen('phone')} className="cursor-pointer border-l-3 border-accent bg-surface px-3 py-2 text-left text-sm"><strong>New message from {messages[messages.length - 1].from}</strong> <kbd>{keyName('p')}</kbd></button>}</>}>
         <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
         {done
           ? <p className="text-sm font-semibold text-good">Job done, and nothing opened up.</p>
@@ -155,10 +155,10 @@ function Room({ story }: { story: Case }) {
       {!open && (
         <>
           <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {aim && <p className="pointer-events-none absolute top-[calc(50%+11rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> {'deed' in aim || 'who' in aim ? aim.name : `Read: ${aim.name}`}</p>}
+          {aim && <p className="pointer-events-none absolute top-[calc(50%+11rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>{keyName('e')}</kbd> {'deed' in aim || 'who' in aim ? aim.name : `Read: ${aim.name}`}</p>}
           {said && <p role="status" className="pointer-events-none absolute top-[calc(50%+8rem)] left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
-            {locked ? walkNames() + ' walk · E use · P phone · Tab notebook · ? keys' : 'Click to look around · P phone · ? keys'}
+            {locked ? walkNames() + ' walk' + ' · ' + keyName('e') + ' use · ' + keyName('p') + ' phone · Tab notebook · ? keys' : 'Click to look around · ' + keyName('p') + ' phone · ? keys'}
           </p>
           <div className="absolute top-4 right-4 flex max-w-[48%] flex-wrap justify-end gap-2">
             <Button size="sm" variant="secondary" className="bg-surface" onClick={() => navigate('/building')}>Leave the clinic</Button>
@@ -206,7 +206,7 @@ function Room({ story }: { story: Case }) {
           <h2 className="font-serif text-xl font-semibold">{sheetOpen.title}</h2>
           {sheetOpen.text.map((line) => <p key={line} className={line.includes('\\') && line.length < 60 ? 'font-mono text-sm' : ''}>{line}</p>)}
           <p className="text-sm text-muted">Added to your notebook.</p>
-          <Button onClick={() => setOpen(undefined)}>Put it back <kbd>E</kbd></Button>
+          <Button onClick={() => setOpen(undefined)}>Put it back <kbd>{keyName('e')}</kbd></Button>
         </section>
       )}
       {open === 'notebook' && (

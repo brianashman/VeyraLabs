@@ -4,7 +4,7 @@ import { request } from './api'
 export type Value = string | number | boolean
 /** One entry of settings.json, which the server reads too. Adding a setting is adding an entry there. */
 export type Setting = {
-  id: string; group: string; name: string; description: string; type: 'toggle' | 'number' | 'choice'; default: Value
+  id: string; group: string; name: string; description: string; type: 'toggle' | 'number' | 'choice' | 'key'; default: Value
   options?: { value: Value; label: string }[]; min?: number; max?: number; step?: number; unit?: string
   /** Kept by the server rather than with the preferences. */
   store?: string

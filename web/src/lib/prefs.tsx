@@ -81,7 +81,18 @@ export type Prefs = {
   /** The rest of what the 3D places read, described in settings.json. */
   invertLook: boolean
   fieldOfView: number
-  walkKeys: 'wasd' | 'zqsd'
+  keyForward: string
+  keyBack: string
+  keyLeft: string
+  keyRight: string
+  keyUse: string
+  keyThrow: string
+  keyPhone: string
+  keyHint: string
+  keyCheck: string
+  keyTask: string
+  keyMusic: string
+  placeShadows: boolean
   brightness: number
   crosshair: boolean
   aimOutline: boolean

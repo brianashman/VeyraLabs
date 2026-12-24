@@ -2,7 +2,7 @@
  * "The server that calls out": the security room with somebody already inside. The rules are in world/beacon.ts; this
  * shows them and passes on what is typed, handled, pinned and said.
  */
-import { everyBeat } from '../places/feel'
+import { keyName, keyOf, everyBeat } from '../places/feel'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -196,7 +196,7 @@ export default function Incident() {
   useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
-      if (!open && !e.ctrlKey && !e.metaKey && !e.repeat && e.key.toLowerCase() === 'p') answering.current()
+      if (!open && !e.ctrlKey && !e.metaKey && !e.repeat && keyOf(e) === 'p') answering.current()
     }
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
@@ -265,13 +265,13 @@ export default function Incident() {
       <div ref={host} className="absolute inset-0" />
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
       <Hud task={over ? undefined : task} notices={<>
-          {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>P</kbd> to answer it.</p>}
-              {picked && call && open !== 'call' && !over && <p role="status" className="max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>P</kbd> to answer.</p>}
+          {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
+              {picked && call && open !== 'call' && !over && <p role="status" className="max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer.</p>}
         </>}
         title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={aim && aim.id !== (atDoor ? 'elena' : 'elena_door') ? `${aim.tool === 'hand' ? '' : aim.tool ? 'Use: ' : 'Read: '}${aim.name}` : undefined}
         notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}{rds.isolated ? ' · server cut off' : ''}{s.gear!.imager === 'server' ? ' · copying the disk' : ''}</>}
-        actions={<Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>P</kbd></Button>} />
+        actions={<Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>{keyName('p')}</kbd></Button>} />
       {refused && <p role="alert" className="absolute bottom-24 left-1/2 -translate-x-1/2 border border-warn bg-surface/95 px-3 py-1.5 text-sm">{refused}</p>}
       {open === 'call' && call && !over && (
         <Speech name={people[call.who].name} note="on the duty phone" text={call.text}>
@@ -286,7 +286,7 @@ export default function Incident() {
         <Sheet label={spot.title} size="broad">
           <h2 className="font-serif text-xl font-semibold">{spot.title}</h2>
           <ul className="flex flex-col gap-2">{papersAt(spot.id).map((x) => <li key={x.id} className="border border-line bg-[#f4f1e8] px-4 py-2 text-[#1c211f]"><span className="block text-xs font-semibold uppercase opacity-70">{x.kind} · {x.place}</span>{x.text}</li>)}</ul>
-          <Button onClick={() => setOpen(undefined)}>Put them back <kbd>E</kbd></Button>
+          <Button onClick={() => setOpen(undefined)}>Put them back <kbd>{keyName('e')}</kbd></Button>
         </Sheet>
       )}
       {spot && !spot.tool && spot.id !== 'locker' && !spot.id.startsWith('p_') && (
@@ -294,7 +294,7 @@ export default function Incident() {
           <h2 className="font-serif text-xl font-semibold">{spot.title}</h2>
           {spot.lines.length > 0 && <div className="border border-line bg-[#f4f1e8] px-4 py-3 font-mono text-base leading-relaxed whitespace-pre-wrap text-[#1c211f]">{spot.lines.join('\n')}</div>}
           {spot.text.map((line) => <p key={line}>{line}</p>)}
-          <Button onClick={() => setOpen(undefined)}>Put it back <kbd>E</kbd></Button>
+          <Button onClick={() => setOpen(undefined)}>Put it back <kbd>{keyName('e')}</kbd></Button>
         </Sheet>
       )}
       {spot?.id === 'locker' && world.site.gear!.imager !== 'full' && (
@@ -302,7 +302,7 @@ export default function Incident() {
           <h2 className="font-serif text-xl font-semibold">{spot.title}</h2>
           {spot.text.map((line) => <p key={line}>{line}</p>)}
           <p>{world.site.gear!.imager === 'locker' ? 'One sealed disk: the copy of STO-RDS01.' : 'It is empty.'}</p>
-          <Button onClick={() => setOpen(undefined)}>Close it <kbd>E</kbd></Button>
+          <Button onClick={() => setOpen(undefined)}>Close it <kbd>{keyName('e')}</kbd></Button>
         </Sheet>
       )}
       {open === 'notebook' && (

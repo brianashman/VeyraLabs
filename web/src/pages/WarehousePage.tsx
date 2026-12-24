@@ -1,4 +1,4 @@
-import { everyBeat } from '../places/feel'
+import { keyName, keyOf as pressed, everyBeat } from '../places/feel'
 import * as THREE from 'three'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
@@ -212,7 +212,7 @@ export default function WarehousePage() {
   useRoomKeys(!!open, open?.sheet === 'reading', () => setOpen(undefined), () => setOpen({ sheet: 'job' }))
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
-      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && e.key.toLowerCase() === 'c' && !open && morning?.ringing) setOpen({ sheet: 'call' })
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && pressed(e) === 'c' && !open && morning?.ringing) setOpen({ sheet: 'call' })
     }
     window.addEventListener('keydown', press, true)
     return () => window.removeEventListener('keydown', press, true)
@@ -286,7 +286,7 @@ export default function WarehousePage() {
           {morning && open?.sheet === 'reading' && open.id === 'sticky' && !morning.restarted && !morning.ended && (
             <Button variant="secondary" onClick={() => { setMorning(restart(morning)); setSaid(morning.got.serverSafe ? 'Priya has told everyone to leave it alone.' : 'You restart the server and wait. Six minutes. Nothing has changed.') }}>Do what it says: restart the server</Button>
           )}
-          <Button onClick={() => setOpen(undefined)}>Back <kbd>E</kbd></Button>
+          <Button onClick={() => setOpen(undefined)}>Back <kbd>{keyName('e')}</kbd></Button>
         </Sheet>
       )}
       {open?.sheet === 'console' && <Console net={net} terminal={terminal} close={() => setOpen(undefined)} send={(line) => {

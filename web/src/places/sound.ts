@@ -4,8 +4,8 @@
  * office makes its own; footsteps and keys are the Kenney CC0 recordings it already carries (public/night/sfx).
  * Nothing starts until the first click or key press.
  */
+import { keyOf, choose as remember, feel, onFeel } from './feel'
 import MadeSounds, { type MadeSound } from './madeSounds'
-import { choose as remember, feel, onFeel } from './feel'
 
 type Point = readonly [number, number, number]
 export type Floor = 'wood' | 'tile' | 'metal'
@@ -240,7 +240,7 @@ export function createPlaceSound(scape: Scape) {
   }
   const key = (e: KeyboardEvent) => {
     const writing = e.target instanceof Element && !!e.target.closest('input, textarea, select')
-    if (e.key.toLowerCase() === 'm' && !writing && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) choose({ ...choice, music: !choice.music })
+    if (keyOf(e) === 'm' && !writing && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) choose({ ...choice, music: !choice.music })
   }
 
   const typed = (e: KeyboardEvent) => {
