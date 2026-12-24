@@ -20,11 +20,11 @@ export function createWarehouse(host: HTMLElement, on: { aim: (spot?: Spot) => v
   const boxes = place.spots.map((spot) => ({ spot, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...spot.at), new THREE.Vector3(...spot.box)) }))
 
   // An amber mark over what can be read; it dims once it has been. The frame marks the port or socket aimed at.
-  const dots = new Map(boxes.filter(({ spot }) => spot.kind === 'read' || spot.kind === 'console').map(({ spot }) => {
+  const dots = new Map(boxes.filter(({ spot }) => spot.kind === 'read' || spot.kind === 'console' || spot.kind === 'setup').map(({ spot }) => {
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), new THREE.MeshBasicMaterial({ color: 0xefb85f }))
     dot.position.set(spot.at[0], spot.at[1] + spot.box[1] / 2 + 0.07, spot.at[2])
     scene.add(dot)
-    return [spot.kind === 'read' ? spot.id : 'console', dot]
+    return [spot.kind === 'read' ? spot.id : spot.kind === 'setup' ? spot.device : 'console', Object.assign(dot, { userData: { spot } })]
   }))
   const frame = new THREE.Box3Helper(new THREE.Box3(), 0xffd27a)
   frame.visible = false
@@ -88,7 +88,7 @@ export function createWarehouse(host: HTMLElement, on: { aim: (spot?: Spot) => v
     ray.setFromCamera(ahead, camera)
     let best: (typeof boxes)[number] | undefined, far = 2.7
     for (const entry of boxes) {
-      if (!ray.ray.intersectBox(entry.box, hit)) continue
+      if (!place.active(entry.spot) || !ray.ray.intersectBox(entry.box, hit)) continue
       const d = hit.distanceTo(camera.position)
       if (d >= far) continue
       const inFront = ray.intersectObjects(solid, false)[0]
@@ -96,14 +96,20 @@ export function createWarehouse(host: HTMLElement, on: { aim: (spot?: Spot) => v
       far = d
       best = entry
     }
-    frame.visible = !!best && (best.spot.kind === 'port' || best.spot.kind === 'jack')
+    frame.visible = !!best && (best.spot.kind === 'port' || best.spot.kind === 'jack' || best.spot.kind === 'socket')
     if (best) frame.box.copy(best.box)
     if (best?.spot !== aimed) { aimed = best?.spot; on.aim(aimed) }
     renderer.render(scene, camera)
   })
 
   return {
-    refresh: place.refresh,
+    refresh: (...args: Parameters<typeof place.refresh>) => {
+      place.refresh(...args)
+      for (const dot of dots.values()) {
+        dot.visible = place.active(dot.userData.spot as Spot)
+        ;(dot.material as THREE.MeshBasicMaterial).color.set(0xefb85f)
+      }
+    },
     /** While something is being read the walker stands still and the mouse is free. */
     pause: (yes: boolean) => {
       paused = yes

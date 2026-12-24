@@ -1,13 +1,19 @@
-import { address, linked, portOf, reaches, vlanName, type Cabling, type DeviceId } from './net'
+import { addressOf, linked, reaches, vlanName, vlanOf, type Job, type Net } from './net'
 
-/** Everything in the warehouse that can be read. What some of them say follows the cabling. */
+/** Everything in the warehouse that can be read. What some of them say follows the network. */
 export type ReadId = 'sticky' | 'system' | 'order' | 'changes' | 'portmap' | 'colours' | 'reel' | 'label' | 'accesspoint' | 'phone' | 'driver' | 'handheld'
 
 /** `lines` is what shows on the thing in the room, `note` what goes in the notebook. */
 export type Reading = { name: string; title: string; lines: string[]; text: string[]; note: string; paper?: string }
 
-export function read(id: ReadId, c: Cabling): Reading {
+/** What stays blank while the second job is done: it belongs to the outage. */
+export const outageOnly: ReadId[] = ['sticky', 'changes', 'colours', 'reel', 'driver']
+export const readable = (id: ReadId, job: Job) => job === 'outage' || !outageOnly.includes(id)
+
+export function read(id: ReadId, c: Net): Reading {
   const print = reaches(c, 'printer', 'server'), scan = reaches(c, 'scanners', 'server')
+  if (c.job === 'bench' && id === 'order') return { name: 'Work order in the tray', title: 'Work order: packing bench 2', lines: ['BENCH 2', 'A8 printer: STOCK', 'A9 access point: STOCK', 'A10 camera: CAMERAS', 'Secure, shut spares, save.'], text: ['Cable bench 2 from panel sockets A8 (printer), A9 (access point) and A10 (camera).', 'Printer and access point on STOCK, camera on CAMERAS. Give each a static address.', 'Port security on the three new ports. Shut every unused port. Visitors stay apart. Save the configuration.'], note: 'Bench 2: A8 printer and A9 access point on STOCK, A10 camera on CAMERAS, static addresses, port security, spares shut, saved.' }
+  if (c.job === 'bench' && id === 'portmap') return { name: 'Address plan on the cabinet door', title: 'Address plan', lines: ['ADDRESS PLAN', 'STOCK    192.168.10.0/24', 'CAMERAS  192.168.30.0/24', 'Gateway .1', 'Static .20 to .99'], text: ['STOCK is 192.168.10.0/24 and CAMERAS is 192.168.30.0/24. The gateway is .1.', 'Fixed addresses go in .20 to .99. DHCP hands out .100 to .199.', 'Taken: server .11, office PC .21, scanner AP .31, printer .41, bay camera .61.'], note: 'Static range .20 to .99, gateway .1, mask /24. Taken: .11 .21 .31 .41 (stock), .61 (cameras).' }
   switch (id) {
     case 'sticky': return { name: 'Sticky note on the monitor', title: 'Priya’s note', paper: '#f2df7a', lines: ['Server’s down', 'AGAIN.', 'Restart it?'], text: ['“Server’s down AGAIN. No labels, no scanners. Restart it? — P”'], note: 'Priya thinks the stock server crashed.' }
     case 'system': return { name: 'Stock system screen', title: 'Stock system', paper: '#dfe8ea', lines: ['STOCK SYSTEM   up', `Office PC      online`, `PACK-01 printer ${print ? 'online' : 'UNREACHABLE'}`, `Bay scanners    ${scan ? 'online' : 'OFFLINE'}`],
@@ -18,8 +24,8 @@ export function read(id: ReadId, c: Cabling): Reading {
     case 'colours': return { name: 'Cable colour poster', title: 'Cable colours', paper: '#e9edf2', lines: ['LEAD COLOURS', 'BLUE    stock', 'YELLOW  guest', 'RED     cameras'], text: ['Blue leads: stock. Yellow leads: guest. Red leads: cameras.'], note: 'House rule: blue for stock, yellow for guest, red for cameras.' }
     case 'reel': return { name: 'Note on the empty cable box', title: 'The yellow cable box', paper: '#f2df7a', lines: ['No yellow left.', 'Used BLUE for', 'guest Wi-Fi!'], text: ['An empty box of yellow leads. A note: “No yellow left. Used blue for the guest Wi-Fi.”'], note: 'The guest Wi-Fi lead is blue, so colour does not tell it apart.' }
     case 'label': {
-      const ip = address(c, 'printer')
-      return { name: 'Label printer: print a test label', title: 'Test label', lines: ['PACK-01 TEST', `IP ${ip.split(' ')[0]}`, linked(c, 'printer') ? `network ${vlanName[portOf(c, 'printer')!.vlan]}` : 'NO LINK', print ? 'server: OK' : 'server: no answer'], text: ['The printer’s own test label:', `Address: ${ip}`, `Stock server: ${print ? 'answers' : 'no answer'}`], note: `The label printer has address ${ip.split(' ')[0]}${print ? ' and reaches the server.' : '; stock addresses start 192.168.10.'}` }
+      const ip = addressOf(c, 'printer')
+      return { name: 'Label printer: print a test label', title: 'Test label', lines: ['PACK-01 TEST', `IP ${ip}`, linked(c, 'printer') ? `network ${vlanName(c, vlanOf(c, 'printer'))}` : 'NO LINK', print ? 'server: OK' : 'server: no answer'], text: ['The printer’s own test label:', `Address: ${ip}`, `Stock server: ${print ? 'answers' : 'no answer'}`], note: `The label printer has address ${ip}${print ? ' and reaches the server.' : '; stock addresses start 192.168.10.'}` }
     }
     case 'accesspoint': {
       const on = linked(c, 'scanners')
@@ -28,20 +34,9 @@ export function read(id: ReadId, c: Cabling): Reading {
     case 'handheld': return { name: 'Handheld scanner', title: 'Handheld scanner', paper: '#dfe8ea', lines: scan ? ['READY', 'synced'] : linked(c, 'scanners') ? ['Wi-Fi ok', 'no server'] : ['NO NETWORK'], text: [scan ? 'Ready. Stock list synced.' : linked(c, 'scanners') ? 'Wi-Fi connects, but the server does not answer.' : '“No network.” There is no Wi-Fi to join.'], note: scan ? 'The handhelds sync.' : 'The handhelds cannot reach anything.' }
     case 'phone': {
       const bad = reaches(c, 'guest', 'server')
-      return { name: 'Driver’s phone on the counter', title: 'The driver’s phone', paper: '#e9edf2', lines: bad ? ['KESTREL-GUEST', `IP ${address(c, 'guest')}`, 'Kestrel Stock', '[ Staff sign in ]'] : ['KESTREL-GUEST', `IP ${address(c, 'guest').split(' ')[0]}`, 'Internet only'], text: bad ? ['Connected to KESTREL-GUEST, the visitors’ Wi-Fi.', `Address: ${address(c, 'guest')}`, 'The browser is showing “Kestrel Stock: staff sign in”.'] : ['Connected to KESTREL-GUEST. The stock page does not load.', `Address: ${address(c, 'guest')}`], note: bad ? 'Visitors on the guest Wi-Fi can open the stock system. Nobody has reported it.' : 'The guest Wi-Fi no longer reaches the stock system.' }
+      return { name: 'Driver’s phone on the counter', title: 'The driver’s phone', paper: '#e9edf2', lines: bad ? ['KESTREL-GUEST', `IP ${addressOf(c, 'guest')}`, 'Kestrel Stock', '[ Staff sign in ]'] : ['KESTREL-GUEST', `IP ${addressOf(c, 'guest')}`, 'Internet only'], text: bad ? ['Connected to KESTREL-GUEST, the visitors’ Wi-Fi.', `Address: ${addressOf(c, 'guest')}`, 'The browser is showing “Kestrel Stock: staff sign in”.'] : ['Connected to KESTREL-GUEST. The stock page does not load.', `Address: ${addressOf(c, 'guest')}`], note: bad ? 'Visitors on the guest Wi-Fi can open the stock system. Nobody has reported it.' : 'The guest Wi-Fi no longer reaches the stock system.' }
     }
     case 'driver': return { name: 'Visitor book', title: 'Visitor book', lines: ['07:25  Sam, haulier', '"Wi-Fi opens your', 'stock page? Is that', 'meant to happen?"'], text: ['07:25, a haulier has written beside their name: “Your Wi-Fi opens some stock page. Is that meant to happen?”'], note: 'A visitor saw the stock page from the guest Wi-Fi at 07:25.' }
   }
 }
 
-export const what = {
-  ask: 'What happened?',
-  choices: [
-    { text: 'The stock server crashed overnight', why: 'The office PC has been talking to it all along.' },
-    { text: 'The electrician put moved leads back in the wrong ports, going by colour and an old map', right: true, why: 'Port 6 had been shut since November, the guest lead was blue, and only the office PC was tested.' },
-    { text: 'Someone broke in through the guest Wi-Fi and changed the switch', why: 'The switch needs a password to change, and every fault is a lead in the wrong port.' },
-    { text: 'The new camera is faulty and floods the network', why: 'The camera works. It is simply in the scanners’ port.' },
-  ],
-}
-
-export const jackName = (id: DeviceId) => ({ server: 'server', office: 'office PC', scanners: 'scanner access point', printer: 'label printer', guest: 'guest Wi-Fi', camera: 'bay camera', router: 'internet router' })[id]

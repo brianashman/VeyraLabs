@@ -2,9 +2,11 @@ import * as THREE from 'three'
 import { Kit, panel } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
 import { accessPoint, barcodeScanner, cableTester, coatStand, filingCabinet, floorLamp, labelPrinter, noticeBoard, officeChair, openRack, palletShelving, receptionDesk, wallClock } from '../props'
-import { devices, inPort, ports, type Cabling, type DeviceId } from './net'
-import { read, type ReadId } from './story'
+import { interfaceTable } from './cli'
+import { bench, devices, devicesOf, inPort, linked, portUp, type DeviceId, type Net } from './net'
+import { read, readable, type ReadId } from './story'
 
+const PORTS = Array.from({ length: 12 }, (_, i) => i + 1)
 const MONO = '"JetBrains Mono Variable", ui-monospace, monospace'
 const green = 0x3f7a72, concrete = 0x8b8c86, wall = 0xc9c6bb, blue = 0x2f5f8a, orange = 0xc9691f, steel = 0x8b9197, dark = 0x4a5259, wood = 0xa07c52, card = 0xa47c50
 const leadColor = { blue: 0x2a6fd6, yellow: 0xd9b21f, red: 0xc23b32 }
@@ -12,7 +14,7 @@ const leadColor = { blue: 0x2a6fd6, yellow: 0xd9b21f, red: 0xc23b32 }
 export const start = { x: 0.8, z: 8.2, yaw: 0.12 }
 
 export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & (
-  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' })
+  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'socket'; device: DeviceId } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' })
 
 /** The switch and the patch panel: port n of the switch and socket n of the panel, on the cabinet's face. */
 const CAB = { x: 0.75, z: -4.78, pitch: 0.11, panelY: 1.86, switchY: 1.34 }
@@ -35,7 +37,7 @@ const sheets: Record<ReadId, { at: [number, number, number]; w: number; h: numbe
 }
 
 /** The wall socket each device's fixed cable ends in, where the tracer can be clipped on. */
-const jacks: Record<DeviceId, { at: [number, number, number]; turn: number }> = {
+const jacks: Partial<Record<DeviceId, { at: [number, number, number]; turn: number }>> = {
   server: { at: [-1.93, 0.75, -4.2], turn: Math.PI / 2 },
   router: { at: [-1.93, 1.45, -4.2], turn: Math.PI / 2 },
   office: { at: [-6.93, 0.95, -3.4], turn: Math.PI / 2 },
@@ -116,7 +118,20 @@ function dress(kit: Kit) {
   kit.box(1.75, 0.5, -0.36, 0.16, 0.5, 0.14, 0xc23b32, { surface: 'satin' })
 }
 
-export type Built = { spots: Spot[]; refresh: (cabling: Cabling, traced: DeviceId[], held?: DeviceId) => void }
+/** The second packing bench: where its three new devices stand, for the job that wires them in. */
+const newBench: Partial<Record<DeviceId, [number, number, number]>> = { bprinter: [5.75, 1.08, 1.2], bscan: [6.4, 1.12, 1.15], bcam: [7.05, 1.1, 1.2] }
+
+function secondBench(kit: Kit) {
+  table(kit, 6.4, 1.2, 1.9, 0.7, 1, 0x8b6b45)
+  labelPrinter(kit.at(5.75, 1, 1.2))
+  accessPoint(kit.at(6.4, 1, 1.15), 'off')
+  kit.box(7.05, 1, 1.2, 0.14, 0.02, 0.14, dark, { surface: 'satin' })
+  kit.box(7.05, 1.02, 1.2, 0.03, 0.08, 0.03, steel, { surface: 'metal' })
+  kit.box(7.05, 1.1, 1.2, 0.18, 0.11, 0.13, 0xe4e6e8, { surface: 'satin' })
+  kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
+}
+
+export type Built = { spots: Spot[]; active: (spot: Spot) => boolean; refresh: (net: Net, traced: DeviceId[], held?: DeviceId) => void }
 
 export function build(scene: THREE.Scene): Built {
   const kit = new Kit()
@@ -224,6 +239,7 @@ export function build(scene: THREE.Scene): Built {
   }
 
   dress(kit)
+  secondBench(kit)
 
   // Ceiling with beams, and strip lights.
   kit.box(1, 3.6, 2, 16.2, 0.1, 14.2, 0x8d918f)
@@ -240,8 +256,9 @@ export function build(scene: THREE.Scene): Built {
   scene.add(new THREE.HemisphereLight(0xe8eef5, 0x55504a, 0.8))
 
   // The sockets the tracer clips to.
-  for (const d of devices) {
-    const j = kit.at(...jacks[d.id].at, jacks[d.id].turn)
+  const wired = devices.filter((d) => jacks[d.id])
+  for (const d of wired) {
+    const j = kit.at(...jacks[d.id]!.at, jacks[d.id]!.turn)
     j.box(0, -0.06, 0, 0.11, 0.12, 0.025, 0xf1f0ea, { surface: 'satin' })
     j.box(0, -0.02, 0.014, 0.045, 0.035, 0.006, 0x08090a)
   }
@@ -262,14 +279,16 @@ export function build(scene: THREE.Scene): Built {
     place(notices[i].w * 0.95, notices[i].h * 0.4, screenMaterial(sign(text, i === 1 ? '#e6d29a' : '#dfdacd', '#1b2430', 384, 162, 44), 0.8), notices[i].at.toArray())
   }
 
-  // Sheets and screens that say something, repainted when the cabling changes.
-  let cabling: Cabling | undefined
+  place(1.3, 0.26, screenMaterial(sign('PACKING BENCH 2', '#2f5f8a', '#f4f1e8', 640, 128, 62), 0.9), [8.91, 1.75, 1.2], -Math.PI / 2)
+
+  // Sheets and screens that say something, repainted when the network changes.
+  let net: Net | undefined
   const redraws = (Object.keys(sheets) as ReadId[]).map((id) => {
     const s = sheets[id]
     const width = 512, height = Math.round((width * s.h) / s.w)
     const drawn = painted(width, height, (g) => {
-      if (!cabling) return
-      const r = read(id, cabling)
+      if (!net || !readable(id, net.job)) return void (g.fillStyle = '#d8d6cc', g.fillRect(0, 0, width, height))
+      const r = read(id, net)
       g.fillStyle = r.paper ?? '#eeece0'
       g.fillRect(0, 0, width, height)
       g.fillStyle = '#1c211f'
@@ -306,7 +325,7 @@ export function build(scene: THREE.Scene): Built {
   const faded = new Set([3, 4, 5, 6])
   const switchNumbers = strip(CAB.switchY - 0.085, (g, n, x) => { g.fillStyle = '#eef2f4'; g.font = `700 38px ${MONO}`; g.fillText(String(n), x, 30) })
   const panelNumbers = strip(CAB.panelY + 0.065, (g, n, x) => {
-    const d = devices.find((v) => v.panel === n)
+    const d = net && devicesOf(net.job).find((v) => v.panel === n)
     if (!d) return
     const known = !faded.has(n) || traced.includes(d.id)
     g.fillStyle = traced.includes(d.id) ? '#7fd0ff' : known ? '#eef2f4' : '#6d747a'
@@ -321,7 +340,7 @@ export function build(scene: THREE.Scene): Built {
     g.fillStyle = '#0c1210'
     g.fillRect(0, 0, w, h)
     g.font = `20px ${MONO}`
-    ;['sw-bay# show interfaces status', ...(cabling ? ports.map((p) => `Gi0/${p.n}`.padEnd(8) + (!p.up ? 'disabled' : inPort(cabling!, p.n) ? 'connected' : 'notconnect').padEnd(12) + p.vlan) : [])]
+    ;['sw-bay# show interfaces status', ...(net ? interfaceTable(net).slice(1) : [])]
       .forEach((line, i) => { g.fillStyle = i ? '#8fd4a5' : '#cfe0d3'; g.fillText(line, 16, 30 + i * 23) })
   })
   place(0.62, 0.4, screenMaterial(laptop.texture, 1), [2.45, 1.18, -4.607])
@@ -334,7 +353,7 @@ export function build(scene: THREE.Scene): Built {
     scene.add(mesh)
     return material
   }
-  const portLamps = ports.map((p) => lamp(0.018, 0.012, [portX(p.n), CAB.switchY + 0.05, CAB.z - 0.005]))
+  const portLamps = PORTS.map((n) => lamp(0.018, 0.012, [portX(n), CAB.switchY + 0.05, CAB.z - 0.005]))
   const traceLamps = new Map(devices.map((d) => [d.id, lamp(0.03, 0.014, [portX(d.panel), CAB.panelY - 0.055, CAB.z - 0.005])]))
   const apLamp = lamp(0.025, 0.025, [0.13, 2.14, 3.735])
 
@@ -343,11 +362,12 @@ export function build(scene: THREE.Scene): Built {
   scene.add(leads)
   const drawLeads = (held?: DeviceId) => {
     for (const child of [...leads.children] as THREE.Mesh[]) { child.geometry.dispose(); (child.material as THREE.Material).dispose(); leads.remove(child) }
-    for (const d of devices) {
-      const out = d.id === held || !cabling![d.id]
+    for (const d of devicesOf(net!.job)) {
+      // A new device's lead stays in its panel socket until it is first taken.
+      const out = d.id === held || !net!.cabling[d.id]
       const from = new THREE.Vector3(portX(d.panel), CAB.panelY, CAB.z - 0.01)
       // A lead that is out hangs from its panel socket.
-      const to = out ? new THREE.Vector3(portX(d.panel), 1.56, CAB.z + 0.05) : new THREE.Vector3(portX(cabling![d.id]), CAB.switchY, CAB.z - 0.01)
+      const to = out ? new THREE.Vector3(portX(d.panel), 1.56, CAB.z + 0.05) : new THREE.Vector3(portX(net!.cabling[d.id]), CAB.switchY, CAB.z - 0.01)
       const bow = 0.07 + d.panel * 0.014
       const curve = new THREE.CubicBezierCurve3(from, from.clone().add(new THREE.Vector3(0, -0.12, bow)), to.clone().add(new THREE.Vector3(0, out ? 0.05 : 0.14, bow)), to)
       const material = new THREE.MeshStandardMaterial({ color: leadColor[d.lead], roughness: 0.55 })
@@ -367,27 +387,30 @@ export function build(scene: THREE.Scene): Built {
       const box: [number, number, number] = s.box ?? (s.flat ? [s.w + 0.04, 0.09, s.h + 0.04] : side ? [0.08, s.h + 0.04, s.w + 0.04] : [s.w + 0.02, s.h + 0.02, 0.08])
       return { kind: 'read', id, name: '', at: s.at, box }
     }),
-    ...devices.map((d): Spot => ({ kind: 'jack', device: d.id, name: '', at: jacks[d.id].at, box: [0.16, 0.18, 0.16] })),
-    ...ports.map((p): Spot => ({ kind: 'port', port: p.n, name: `Switch port ${p.n}`, at: [portX(p.n), CAB.switchY, CAB.z], box: [CAB.pitch - 0.004, 0.13, 0.1] })),
+    ...wired.map((d): Spot => ({ kind: 'jack', device: d.id, name: '', at: jacks[d.id]!.at, box: [0.16, 0.18, 0.16] })),
+    ...bench.map((id): Spot => ({ kind: 'socket', device: id, name: '', at: [portX(devices.find((d) => d.id === id)!.panel), CAB.panelY, CAB.z], box: [CAB.pitch - 0.004, 0.13, 0.1] })),
+    ...bench.map((id): Spot => ({ kind: 'setup', device: id, name: '', at: newBench[id]!, box: [0.3, 0.3, 0.3] })),
+    ...PORTS.map((n): Spot => ({ kind: 'port', port: n, name: `Switch port ${n}`, at: [portX(n), CAB.switchY, CAB.z], box: [CAB.pitch - 0.004, 0.13, 0.1] })),
     { kind: 'console', name: 'Laptop on the switch console', at: [2.45, 1.18, -4.6], box: [0.66, 0.44, 0.1] },
   ]
 
   return {
     spots,
+    active: (spot) => !net ? false : spot.kind === 'read' ? readable(spot.id, net.job) : spot.kind === 'socket' || spot.kind === 'setup' ? net.job === 'bench' : true,
     refresh: (next, found, held) => {
-      cabling = next
+      net = next
       traced = found
       for (const paint of redraws) paint()
       laptop.paint()
       switchNumbers()
       panelNumbers()
       drawLeads(held)
-      for (const p of ports) {
-        const d = inPort(next, p.n)
-        portLamps[p.n - 1].color.set(d && d.id !== held ? (p.up ? 0x5dd68a : 0xe09a30) : 0x20262b)
+      for (const n of PORTS) {
+        const d = inPort(next, n)
+        portLamps[n - 1].color.set(!d || d.id === held ? 0x20262b : next.tripped.includes(n) ? 0xe0453a : portUp(next, n) ? 0x5dd68a : 0xe09a30)
       }
       for (const [id, material] of traceLamps) material.color.set(found.includes(id) ? 0x59c2ff : 0x20262b)
-      apLamp.color.set(ports[next.scanners - 1]?.up && held !== 'scanners' ? 0x5dd68a : 0x223028)
+      apLamp.color.set(linked(next, 'scanners') && held !== 'scanners' ? 0x5dd68a : 0x223028)
     },
   }
 }

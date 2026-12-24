@@ -1,55 +1,39 @@
-# Kestrel Freight: the bay that went quiet
+# Kestrel Freight warehouse: two networking jobs
 
-A small warehouse, Tuesday 07:40. Labels will not print, the loading-bay scanners are offline, and the first lorry
-is due at 08:30. You have the run of the building.
+The player does the technical work: moves patch leads at the cabinet, configures the switch from the laptop beside it,
+addresses devices and tests the result. The notes in the building are reference, not the game.
 
-## Who works there
-- **Priya Nair**, shift manager. Sure the server has crashed.
-- **Vic Doyle**, electrician. Fitted a camera on Monday at 17:30 and went home.
-- **Dana Cole**, packer. Prints the parcel labels.
-- **A visiting driver**, waiting at reception on the guest Wi-Fi.
+## Job 1: Morning outage
+Tuesday 07:40. Labels will not print and the loading-bay scanners are dead. An electrician fitted a camera the evening
+before and put the leads back "by colour" and from an out-of-date port map.
 
-## What really happened
-Vic needed a switch port for the new camera. He pulled several patch leads, then put them back "by colour" and from
-the old port map on the cabinet door. Guest Wi-Fi had a blue lead like the stock devices, because the yellow ones had
-run out. So:
-
-| Lead | Should be on | Vic left it on | Effect |
+| Lead | Left on | Effect | A fix |
 |---|---|---|---|
-| Scanner access point | port 3 (stock) | port 6 (shut down) | No power, no scanners |
-| New camera | port 9 or 10 (cameras) | port 3 (stock) | A camera on the stock network |
-| Label printer | port 4 or 5 (stock) | port 7 (guest) | No labels |
-| Guest Wi-Fi | port 7 or 8 (guest) | port 4 (stock) | **Visitors can reach the stock server** |
+| Scanner access point | port 6 (shut down) | No scanners | `no shutdown` on port 6, or move it to a stock port |
+| New camera | port 3 (stock) | Camera on the stock network | Port 9 or 10 |
+| Label printer | port 7 (guest) | No labels | Port 4 or 5 |
+| Guest Wi-Fi | port 4 (stock) | Visitors can reach the stock server | Port 7 or 8 |
 
-He tested only that the office PC was online.
+The configuration must be saved.
 
-## Evidence
-| Clue | Where | What it says | Why it matters |
-|---|---|---|---|
-| Sticky note | Priya's monitor, dispatch office | "Server's down AGAIN. Restart it?" | **Wrong theory** |
-| Stock system screen | Dispatch office | Server up, office PC connected, printer and scanners unreachable | The server is not the problem |
-| Work order | Dispatch office tray | Camera fitted 17:30, "moved a few leads, put back by colour" | What changed, and when |
-| Change log | Comms room wall | In November scanners moved from port 6 to 3, port 6 shut down | **Disagrees** with the port map |
-| Port map | Cabinet door | Scanners on port 6 (dated March) | **Out of date**, and why Vic used 6 |
-| Cable colour poster | Comms room | Blue stock, yellow guest, red cameras | Why "by colour" went wrong |
-| Note on the yellow reel | Comms room shelf | "None left, used blue for guest" | The colour of the guest lead lies |
-| Switch console | Laptop by the cabinet | Port status, VLANs, what each port sees | **The truth**, live |
-| Printer's test label | Press the button, packing bench | Its address is 192.168.20.x | It is on the guest network |
-| Access point | Column in the bay | Light off | No power from its port |
-| Driver's phone | Reception | Guest Wi-Fi shows the stock sign-in page | The security hole nobody reported |
-| Visitor book | Reception | A haulier saw the stock page at 07:25 | A second witness to the hole |
-| Handheld scanner | Charging table | No network | What the bay staff see |
+## Job 2: Build packing bench 2
+A new printer, scanner access point and camera, from panel sockets A8 to A10.
 
-## Tools
-- **Cable tracer.** Some patch panel labels have faded. Clip the tracer on a device's wall socket and its panel
-  port lights up.
-- **Patch leads.** Pull one out of the switch, carry it, push it into another port.
-- **Morning check.** Run it from the notebook. It tests what can reach what, so any arrangement that works passes.
+- Cable each to a switch port.
+- Ports: access mode, printer and access point on VLAN 10 (STOCK), camera on VLAN 30 (CAMERAS), up.
+- Static addresses in .20 to .99, mask 255.255.255.0, gateway .1, with no duplicates.
+- Port security on the three new ports, every unused port shut, guest Wi-Fi kept apart, configuration saved.
 
-## Solving it
-The check must show: printer, scanners and office PC reach the stock server, the camera is on the camera network,
-visitors cannot reach stock, and the internet link is up. Then say what happened.
+## The switch console
+A small part of an IOS-like command line: `enable`, `configure terminal`, `interface` and `interface range`, `vlan`,
+`name`, `switchport mode`, `switchport access vlan`, `switchport port-security` (and sticky), `shutdown`,
+`description`, `show` (interfaces status, vlan brief, mac address-table, port-security, running-config,
+startup-config), `write memory`, `reload`. `?` lists what each mode takes. Short forms work.
+
+Port security remembers the first device on a port and shuts the port if a different one appears. `shutdown` then
+`no shutdown` clears it. `reload` drops whatever was not saved.
 
 ## What is simulated
-Veyra has no engine for switches, so the network is a model in the browser (`net.ts`). Grading reads that model, not
-your clicks. No real machine is involved.
+Everything on the network. Veyra has no engine for switches, so the switch, its commands and the devices are a model in
+the browser (`net.ts`, `cli.ts`). Grading reads the state of that model, so any arrangement that works passes. No real
+machine is involved.
