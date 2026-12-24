@@ -353,8 +353,8 @@ export function build(scene: THREE.Scene) {
   lamp(-5, 2, 2.9, 0x7f97c8, 1.6, 4)
   for (const x of [-3.6, -0.6]) lamp(x, 0.7, 0.2, 0x4fd185, 0.35, 2)
   // What spills down the aisles onto the fronts of the cabinets.
-  for (const [x, z] of [[-4.6, -0.7], [-2.6, -0.7], [-0.8, -0.7], [-3.6, 1], [-1.4, 1], [0.6, 1], [5.6, -2.5], [7, -2.5]]) lamp(x, 1.9, z, 0xffd2a0, 1.8, 2.6)
-  scene.add(new THREE.HemisphereLight(0xaab6d4, 0x3a2e22, 1.3))
+  for (const [x, z] of [[-4.6, -0.7], [-2.6, -0.7], [-0.8, -0.7], [-3.6, 1], [-1.4, 1], [0.6, 1], [5.6, -2.5], [7, -2.5], [-5.7, -1.2], [-5.7, 1.2]]) lamp(x, 1.9, z, 0xffd2a0, 2.6, 2.8)
+  scene.add(new THREE.HemisphereLight(0xaab6d4, 0x453829, 1.75))
 
   kit.build(scene, false)
   // There is no sky down here for bare metal to reflect, so it has to take some light of its own.
