@@ -38,28 +38,41 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
 }
 
 async function violations(page: Page, name: string) {
-  // Some pages never go quiet once the other tests have left work open, so this wait is a short one.
+  // Lets the page's own data arrive. A page that keeps asking for something is checked after three seconds.
   await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {})
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   return result.violations.flatMap((v) => v.nodes.slice(0, 4)
     .map((n) => `${name}: ${v.id} (${v.nodes.length}) ${n.target.join(' ')} ${n.any[0]?.message ?? n.all[0]?.message ?? ''}`))
 }
 
-for (const [scheme, width] of [['light', 1280], ['dark', 1280], ['light', 390]] as const)
-  test(`no accessibility violations, ${scheme} at ${width}px`, async ({ page }) => {
-    test.setTimeout(120_000)
+// The three looks are checked side by side, since each is mostly waiting for pages. What needs something done first is
+// done one look at a time, so two never start the same work at once.
+test('no accessibility violations, light and dark at 1280px and light at 390px', async ({ browser, baseURL, request }) => {
+  test.setTimeout(240_000)
+  // Every page asks which models there are. With none listening that takes two seconds or more and requests queue
+  // behind each other, so the page never went quiet. Ask once and give every page that same answer.
+  const models = await (await request.get('/api/ai/models')).text()
+  const looks = await Promise.all(([['light', 1280], ['dark', 1280], ['light', 390]] as const).map(async ([scheme, width]) => {
+    const context = await browser.newContext({ baseURL, viewport: { width, height: 800 }, colorScheme: scheme, reducedMotion: 'reduce' })
+    const page = await context.newPage()
     page.setDefaultTimeout(20_000)
-    await page.setViewportSize({ width, height: 800 })
-    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
-    const found: string[] = []
+    await page.route('**/api/ai/models', (route) => route.fulfill({ contentType: 'application/json', body: models }))
+    return { page, label: `${scheme} ${width}px` }
+  }))
+  const found: string[] = []
+  await Promise.all(looks.map(async ({ page, label }) => {
     for (const path of pages) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
-      found.push(...await violations(page, path))
+      found.push(...await violations(page, `${label} ${path}`))
     }
+  }))
+  for (const { page, label } of looks) {
     for (const [name, open] of Object.entries(screens)) {
       await open(page)
-      found.push(...await violations(page, name))
+      found.push(...await violations(page, `${label} ${name}`))
     }
-    expect(found).toEqual([])
-  })
+    await page.context().close()
+  }
+  expect(found.sort()).toEqual([])
+})
