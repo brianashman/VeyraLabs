@@ -19,8 +19,8 @@ export const places: PlaceEntry[] = [
   {
     id: 'warehouse', name: 'The warehouse', note: 'Networking: patch leads and a switch console. Simulated.',
     jobs: [
-      { id: 'warehouse-outage', title: 'Nothing will print', brief: 'Labels and scanners are dead after an electrician’s visit.', to: '/case/warehouse?job=outage' },
-      { id: 'warehouse-bench', title: 'A second packing bench', brief: 'Cable, address and secure a new bench.', to: '/case/warehouse?job=bench' },
+      { id: 'warehouse-outage', title: 'Morning outage', brief: 'Labels and scanners are dead after an electrician’s visit.', to: '/case/warehouse?job=outage' },
+      { id: 'warehouse-bench', title: 'Build packing bench 2', brief: 'Cable, address and secure a new bench.', to: '/case/warehouse?job=bench' },
     ],
   },
   {
@@ -35,7 +35,7 @@ export const places: PlaceEntry[] = [
     jobs: jobs.map((j) => ({ id: j.id, title: j.title, brief: j.look, to: `/datacenter?job=${j.id}` })),
   },
   {
-    id: 'basement', name: 'The basement', note: 'Rocky Linux. These jobs need your own Rocky virtual machine; walking round does not.', system: 'rocky',
+    id: 'basement', name: 'The basement', note: 'Rocky Linux. The firewall job can be simulated; the other two need your own Rocky virtual machine.', system: 'rocky',
     jobs: rockyJobs.map((j) => ({ id: j.id, title: j.title, brief: j.look, to: `/basement?job=${j.id}` })),
   },
 ]
