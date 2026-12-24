@@ -1,8 +1,7 @@
-import { Check, MoreHorizontal } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import { difficultyName, skillName, useApi, type Dashboard, type Exercise } from '../lib/api'
-import DeleteProblem from './DeleteProblem'
-import { Menu } from './NavMenu'
+import MoreDelete from './MoreDelete'
 import { Button, Difficulty, cn } from './ui'
 
 const wide = '(min-width: 1024px)'
@@ -19,7 +18,7 @@ function suggestions(all: Exercise[], dashboard?: Dashboard) {
   const next = dashboard?.next
   const picks = [
     ...step?.kind === 'problem' ? [{ id: step.id, why: step.why }] : [],
-    ...instead?.kind === 'problem' ? [{ id: instead.id, why: 'It uses what the lesson suggested on Today teaches.' }] : [],
+    ...instead?.kind === 'problem' ? [{ id: instead.id, why: step?.kind === 'lesson' ? `It practises "${step.title}", the lesson Today suggests next.` : 'It practises the lesson Today suggests next.' }] : [],
     ...next ? [{ id: next.exerciseId, why: next.reason }] : [],
     ...all.filter((e) => !e.solved).map((e) => ({ id: e.id, why: e.attempts ? 'You tried it and have not solved it yet.' : 'The easiest one you have not tried.' })),
   ]
@@ -133,10 +132,7 @@ function Ticket({ exercise, take, remove, heading }: { exercise: Exercise; take:
       </dl>
       <div className="mt-4 flex items-center justify-between gap-3">
         <Button onClick={() => take(exercise)}>{exercise.attempts ? 'Try again' : 'Take this ticket'}</Button>
-        <Menu name={`More for ${exercise.title}`} label={<MoreHorizontal size={18} aria-label="More" />} arrow={false}
-          className="p-2 text-muted hover:text-ink">
-          {(close) => <div className="p-1" onClick={close}><DeleteProblem title={exercise.title} action={() => remove(exercise.id)} /></div>}
-        </Menu>
+        <MoreDelete title={exercise.title} action={() => remove(exercise.id)} />
       </div>
     </article>
   )
