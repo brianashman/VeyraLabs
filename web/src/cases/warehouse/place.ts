@@ -1,0 +1,417 @@
+import * as THREE from 'three'
+import { Kit, panel } from '../../night/kit'
+import { painted, screenMaterial, sign } from '../../night/textures'
+import { accessPoint, barcodeScanner, cableTester, coatStand, filingCabinet, floorLamp, labelPrinter, noticeBoard, officeChair, openRack, palletShelving, receptionDesk, wallClock } from '../props'
+import { interfaceTable } from './cli'
+import { inPort, linked, portUp, type Site } from '../../site/model'
+import { bench, device, devices, isBench, type DeviceId, type Wired } from './site'
+import { read, readable, type ReadId } from './story'
+
+const PORTS = Array.from({ length: 12 }, (_, i) => i + 1)
+const MONO = '"JetBrains Mono Variable", ui-monospace, monospace'
+const green = 0x3f7a72, concrete = 0x8b8c86, wall = 0xc9c6bb, blue = 0x2f5f8a, orange = 0xc9691f, steel = 0x8b9197, dark = 0x4a5259, wood = 0xa07c52, card = 0xa47c50
+const leadColor = { blue: 0x2a6fd6, yellow: 0xd9b21f, red: 0xc23b32 }
+
+export const start = { x: 0.8, z: 8.2, yaw: 0.12 }
+
+export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & (
+  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'socket'; device: DeviceId } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' })
+
+/** The switch and the patch panel: port n of the switch and socket n of the panel, on the cabinet's face. */
+const CAB = { x: 0.75, z: -4.78, pitch: 0.11, panelY: 1.86, switchY: 1.34 }
+const portX = (n: number) => CAB.x + (n - 6.5) * CAB.pitch
+
+/** Where each thing that can be read lies, and the sheet drawn on it. */
+const sheets: Record<ReadId, { at: [number, number, number]; w: number; h: number; turn?: number; flat?: boolean; lean?: number; size: number; box?: [number, number, number] }> = {
+  sticky: { at: [-4.58, 1.04, -3.71], w: 0.23, h: 0.2, size: 68 },
+  system: { at: [-5.05, 1.2, -3.762], w: 0.62, h: 0.36, size: 33 },
+  order: { at: [-4.15, 0.806, -3.45], w: 0.3, h: 0.22, flat: true, size: 34 },
+  changes: { at: [3.42, 1.55, -2.6], w: 0.8, h: 0.6, turn: -Math.PI / 2, size: 36 },
+  portmap: { at: [-0.42, 1.6, -4.9], w: 0.58, h: 0.46, size: 40 },
+  colours: { at: [-1.92, 1.55, -2.7], w: 0.6, h: 0.46, turn: Math.PI / 2, size: 52 },
+  reel: { at: [-1.62, 1.14, -1.2], w: 0.26, h: 0.18, turn: Math.PI / 2, size: 52 },
+  label: { at: [6.05, 1.012, 3.79], w: 0.36, h: 0.27, flat: true, size: 56, box: [0.55, 0.4, 0.6] },
+  accesspoint: { at: [-0.04, 2.18, 3.732], w: 0.28, h: 0.13, size: 130, box: [0.46, 0.3, 0.24] },
+  handheld: { at: [-5.6, 1.11, 0.22], w: 0.3, h: 0.21, lean: -0.5, size: 68, box: [0.36, 0.26, 0.24] },
+  phone: { at: [5.55, 1.235, -2.2], w: 0.14, h: 0.26, lean: -0.35, size: 62, box: [0.2, 0.3, 0.14] },
+  driver: { at: [6.6, 1.215, -2.2], w: 0.36, h: 0.27, lean: -0.5, size: 44 },
+}
+
+/** The wall socket each device's fixed cable ends in, where the tracer can be clipped on. */
+const jacks: Partial<Record<DeviceId, { at: [number, number, number]; turn: number }>> = {
+  server: { at: [-1.93, 0.75, -4.2], turn: Math.PI / 2 },
+  router: { at: [-1.93, 1.45, -4.2], turn: Math.PI / 2 },
+  office: { at: [-6.93, 0.95, -3.4], turn: Math.PI / 2 },
+  scanners: { at: [0, 1.25, 3.72], turn: 0 },
+  printer: { at: [6.9, 0.72, 4.02], turn: 0 },
+  camera: { at: [-6.93, 1.3, 4.25], turn: Math.PI / 2 },
+  guest: { at: [8.93, 1.1, -2.5], turn: -Math.PI / 2 },
+}
+
+/** A wall along x or z. */
+function run(kit: Kit, x1: number, z1: number, x2: number, z2: number, h = 3.6) {
+  const x = (x1 + x2) / 2, z = (z1 + z2) / 2, w = Math.abs(x2 - x1) || 0.14, d = Math.abs(z2 - z1) || 0.14
+  kit.box(x, 0, z, w + 0.001, 1.1, d + 0.001, 0x4d6470, { surface: 'satin' })
+  kit.box(x, 1.1, z, w, h - 1.1, d, wall)
+}
+
+function table(kit: Kit, x: number, z: number, w: number, d: number, h: number, top = wood) {
+  kit.box(x, h - 0.05, z, w, 0.05, d, top, { surface: 'satin', jitter: 0.05 })
+  for (const u of [-w / 2 + 0.05, w / 2 - 0.05]) for (const v of [-d / 2 + 0.05, d / 2 - 0.05]) kit.box(x + u, 0, z + v, 0.06, h - 0.05, 0.06, dark, { surface: 'satin' })
+}
+
+/** A run of pallet racking along x, loaded with cartons. */
+function racking(kit: Kit, x1: number, x2: number, z: number) {
+  for (let x = x1; x <= x2 + 0.01; x += (x2 - x1) / 2) for (const v of [-0.4, 0.4]) kit.box(x, 0, z + v, 0.09, 2.9, 0.09, blue, { surface: 'metal' })
+  for (const y of [0.12, 1.15, 2.18]) {
+    for (const v of [-0.4, 0.4]) kit.box((x1 + x2) / 2, y, z + v, x2 - x1, 0.1, 0.06, orange, { surface: 'satin' })
+    kit.box((x1 + x2) / 2, y + 0.08, z, x2 - x1, 0.03, 0.82, 0x6f747a, { surface: 'metal' })
+    for (let i = 0, x = x1 + 0.4; x < x2 - 0.2; i++, x += 0.68) {
+      const h = 0.45 + ((i * 7 + Math.round(y * 3) + Math.round(z)) % 4) * 0.12
+      kit.box(x, y + 0.11, z, 0.56, h, 0.66, card, { jitter: 0.22 })
+      kit.box(x, y + 0.11 + h, z, 0.1, 0.004, 0.665, 0xc2a878)
+      kit.box(x + 0.1, y + 0.2, z + 0.334, 0.2, 0.12, 0.004, 0xe6e2d4)
+    }
+  }
+}
+
+/** What makes each room a place somebody works in. Everything on the floor stands against a wall. */
+function dress(kit: Kit) {
+  // Dispatch office: a week planner, box files on shelves, a bin and a mug.
+  kit.box(-4.6, 1.35, -4.9, 1.7, 0.95, 0.03, 0xf2f1ea, { surface: 'satin' })
+  for (let i = 1; i < 6; i++) kit.box(-5.45 + i * 0.283, 1.35, -4.88, 0.012, 0.95, 0.004, steel)
+  for (let i = 1; i < 4; i++) kit.box(-4.6, 1.35 + i * 0.237, -4.88, 1.7, 0.012, 0.004, steel)
+  for (let i = 0; i < 11; i++) kit.box(-5.3 + (i % 5) * 0.283 + (i % 3) * 0.04, 1.45 + Math.floor(i / 4) * 0.237, -4.875, 0.17, 0.09, 0.006, [0xd9b21f, 0x2a6fd6, 0xc23b32, 0x4f8a52][(i * 3) % 4], { surface: 'satin' })
+  for (const y of [1.45, 1.95]) {
+    kit.box(-2.25, y, -2.3, 0.3, 0.035, 1.7, wood, { surface: 'satin' })
+    for (let i = 0; i < 9; i++) kit.box(-2.25, y + 0.035, -3 + i * 0.16, 0.26, 0.3 + (i % 3) * 0.02, 0.11, [blue, 0x8e3b30, green, dark][(i + Math.round(y)) % 4], { jitter: 0.2, roll: i === 8 ? 0.2 : 0 })
+  }
+  kit.box(-3.6, 0, -4.6, 0.3, 0.38, 0.3, 0x4a5258, { surface: 'metal' })
+  kit.box(-4.45, 0.8, -3.75, 0.08, 0.1, 0.08, 0xc23b32, { surface: 'satin' })
+
+  // Comms room: a cable tray from the cabinet to the walls, conduit down to the sockets, a battery backup.
+  kit.box(0.75, 2.55, -4.87, 5.3, 0.07, 0.16, steel, { surface: 'metal' })
+  kit.box(0.75, 2.14, -4.9, 0.14, 0.41, 0.07, steel, { surface: 'metal' })
+  for (let i = 0; i < 4; i++) kit.box(0.75, 2.62 + i * 0.012, -4.84 - i * 0.025, 5.2, 0.018, 0.018, [0x2a6fd6, 0x30353a, 0x2a6fd6, 0xd9b21f][i])
+  for (const y of [0.75, 1.45]) kit.box(-1.945, y + 0.06, -4.2, 0.02, 2.6 - y - 0.06, 0.04, 0xd8d6cc, { surface: 'satin' })
+  kit.box(0.4, 0, -4.65, 0.55, 0.45, 0.45, 0x4f5860, { surface: 'satin' })
+  kit.box(0.4, 0.32, -4.42, 0.16, 0.05, 0.008, 0x5dd68a, { surface: 'glow' })
+
+  // Reception: a water cooler, a plant, a rack of leaflets and a doormat.
+  kit.box(8.55, 0, -4.55, 0.36, 1, 0.36, 0xe4e6e8, { surface: 'satin' })
+  kit.box(8.55, 1, -4.55, 0.26, 0.4, 0.26, 0x8fc3e0, { surface: 'satin' })
+  kit.box(3.85, 0, -1.1, 0.36, 0.4, 0.36, 0x8a5a3a)
+  for (let i = 0; i < 30; i++) kit.box(3.85 + Math.cos(i * 2.4) * 0.17, 0.42 + i * 0.032, -1.1 + Math.sin(i * 2.4) * 0.17, 0.24, 0.015, 0.09, 0x4f8a52, { turn: -i * 2.4, roll: 0.3, jitter: 0.25 })
+  for (let i = 0; i < 9; i++) kit.box(3.6, 1.2 + Math.floor(i / 3) * 0.3, -3.1 + (i % 3) * 0.24, 0.03, 0.26, 0.19, [blue, orange, green][i % 3], { jitter: 0.2 })
+  kit.box(6, 0.002, -0.95, 1.1, 0.008, 0.6, 0x3b332c)
+
+  // The floor: wrapped pallets, a pallet truck, a roll cage, bollards by the doors and an extinguisher.
+  for (const [x, z, high] of [[8.3, 7.9, 3], [6.9, 8.2, 2], [8.3, 6.4, 2], [-4.2, 8.3, 2], [-2.9, 8.35, 3]]) {
+    for (const v of [-0.4, 0, 0.4]) kit.box(x, 0, z + v, 1, 0.12, 0.14, 0x9c7a4c, { jitter: 0.2 })
+    for (let i = 0; i < high; i++) for (const u of [-0.25, 0.25]) kit.box(x + u, 0.12 + i * 0.4, z, 0.48, 0.38, 0.92, card, { jitter: 0.25 })
+  }
+  kit.box(5.2, 0.05, 8.4, 1, 0.1, 0.5, 0xc23b32, { surface: 'satin' })
+  kit.box(4.65, 0.05, 8.4, 0.08, 1.05, 0.08, 0xc23b32, { surface: 'satin', roll: 0.25 })
+  for (const u of [-0.35, 0.35]) for (const v of [-0.4, 0.4]) kit.box(8.45 + u, 0, 0.6 + v, 0.04, 1.6, 0.04, steel, { surface: 'metal' })
+  for (const y of [0.15, 0.6, 1.05, 1.55]) kit.box(8.45, y, 0.6, 0.74, 0.03, 0.84, steel, { surface: 'metal' })
+  for (let i = 0; i < 6; i++) kit.box(8.45 + (i % 2) * 0.2 - 0.1, 0.18 + Math.floor(i / 2) * 0.45, 0.6 + (i % 3) * 0.12 - 0.12, 0.34, 0.28, 0.4, card, { jitter: 0.3, turn: i * 0.1 })
+  for (const z of [0.8, 3.9, 4.6, 7.7]) kit.box(-6.3, 0, z, 0.12, 0.8, 0.12, 0xd9b21f, { surface: 'satin' })
+  kit.box(1.75, 0.5, -0.36, 0.16, 0.5, 0.14, 0xc23b32, { surface: 'satin' })
+}
+
+/** The second packing bench: where its three new devices stand, for the job that wires them in. */
+const newBench: Partial<Record<DeviceId, [number, number, number]>> = { bprinter: [5.75, 1.08, 1.2], bscan: [6.4, 1.12, 1.15], bcam: [7.05, 1.1, 1.2] }
+
+function secondBench(kit: Kit) {
+  table(kit, 6.4, 1.2, 1.9, 0.7, 1, 0x8b6b45)
+  labelPrinter(kit.at(5.75, 1, 1.2))
+  accessPoint(kit.at(6.4, 1, 1.15), 'off')
+  kit.box(7.05, 1, 1.2, 0.14, 0.02, 0.14, dark, { surface: 'satin' })
+  kit.box(7.05, 1.02, 1.2, 0.03, 0.08, 0.03, steel, { surface: 'metal' })
+  kit.box(7.05, 1.1, 1.2, 0.18, 0.11, 0.13, 0xe4e6e8, { surface: 'satin' })
+  kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
+}
+
+export type Built = { spots: Spot[]; active: (spot: Spot) => boolean; refresh: (net: Site, traced: DeviceId[], held?: DeviceId) => void }
+
+export function build(scene: THREE.Scene): Built {
+  const kit = new Kit()
+  // Concrete floor in big slabs, with painted walkway lines and a hatched bay.
+  for (let x = -6; x < 9; x += 2) for (let z = -4; z < 9; z += 2) kit.box(x, -0.05, z, 1.985, 0.05, 1.985, concrete, { jitter: 0.07 })
+  for (const x of [-0.9, 3.6]) kit.box(x, 0.001, 4.3, 0.09, 0.004, 9, 0xd9b21f, { surface: 'satin' })
+  for (let i = 0; i < 9; i++) kit.box(-6.2, 0.002, 0.9 + i * 0.8, 1.1, 0.004, 0.14, 0xd9b21f, { turn: 0.6 })
+
+  run(kit, -7, -5, 9, -5); run(kit, -7, 9, 9, 9); run(kit, -7, -5, -7, 9); run(kit, 9, -5, 9, 9)
+  // Three rooms along the back: dispatch office, comms room, reception. Doors 1.4 wide, headed at 2.3.
+  run(kit, -7, -0.5, -5.2, -0.5); run(kit, -3.8, -0.5, 0.05, -0.5); run(kit, 1.45, -0.5, 5.3, -0.5); run(kit, 6.7, -0.5, 9, -0.5)
+  for (const x of [-4.5, 0.75, 6]) kit.box(x, 2.3, -0.5, 1.4, 1.3, 0.14, wall)
+  run(kit, -2, -5, -2, -0.5); run(kit, 3.5, -5, 3.5, -0.5)
+
+  // Loading doors: two half open, with daylight under the shutter.
+  for (const z of [2.3, 6.2]) {
+    kit.box(-6.92, 0, z, 0.02, 1.15, 2.3, 0xdcecf7, { surface: 'glow', power: 0.85 })
+    for (let i = 0; i < 11; i++) kit.box(-6.89, 1.15 + i * 0.16, z, 0.05, 0.15, 2.3, 0x9aa2a8, { surface: 'metal', jitter: 0.08 })
+    for (const s of [-1.2, 1.2]) kit.box(-6.88, 0, z + s, 0.1, 2.95, 0.1, orange, { surface: 'satin' })
+  }
+  racking(kit, -4.8, -2, 2.6); racking(kit, -4.8, -2, 5.6)
+
+  // A forklift parked by the front wall.
+  const lift = kit.at(3, 0, 7.6, -0.5)
+  lift.box(0, 0.25, 0, 0.9, 0.65, 1.4, 0xd99a1f, { surface: 'satin' })
+  for (const u of [-0.48, 0.48]) for (const v of [-0.45, 0.45]) lift.box(u, 0, v, 0.16, 0.44, 0.44, 0x14161a)
+  for (const u of [-0.4, 0.4]) for (const v of [-0.1, 0.55]) lift.box(u, 0.9, v, 0.05, 1.15, 0.05, dark, { surface: 'metal' })
+  lift.box(0, 2.05, 0.22, 0.95, 0.05, 0.75, dark, { surface: 'metal' })
+  for (const u of [-0.28, 0.28]) { lift.box(u, 0, -0.78, 0.07, 1.9, 0.07, steel, { surface: 'metal' }); lift.box(u, 0.08, -1.25, 0.12, 0.05, 0.9, steel, { surface: 'metal' }) }
+  lift.box(0, 0.9, 0.35, 0.42, 0.1, 0.4, 0x2d3236)
+
+  // The pillar with the scanners' access point, and the camera between the doors.
+  kit.box(0, 0, 3.5, 0.34, 3.6, 0.34, 0x9b9e99)
+  for (let i = 0; i < 4; i++) kit.box(0, 0.05 + i * 0.22, 3.5, 0.36, 0.11, 0.36, i % 2 ? dark : 0xd9b21f, { surface: 'satin' })
+  kit.box(0, 2.08, 3.7, 0.4, 0.2, 0.05, 0xe4e6e8, { surface: 'satin' })
+  for (const u of [-0.17, 0.17]) kit.box(u, 2.28, 3.7, 0.025, 0.2, 0.025, 0x1b1e21)
+  kit.box(-6.82, 2.55, 4.25, 0.22, 0.14, 0.18, 0xe4e6e8, { surface: 'satin' })
+  kit.box(-6.7, 2.57, 4.25, 0.04, 0.1, 0.1, 0x0b0d10, { surface: 'metal' })
+
+  // Charging table for the handhelds by the first door.
+  table(kit, -5.6, 0.25, 0.9, 0.55, 1)
+  kit.box(-5.6, 0.98, 0.2, 0.24, 0.028, 0.18, 0x1d2126, { surface: 'metal' })
+  for (const u of [-0.32, 0.32]) barcodeScanner(kit.at(-5.6 + u, 1, 0.25))
+
+  // Packing bench: the label printer, a scale, a tape gun and parcels waiting for labels.
+  table(kit, 6.6, 3.6, 1.9, 0.85, 1, 0x8b6b45)
+  labelPrinter(kit.at(6.05, 1, 3.45))
+  kit.box(7.1, 1, 3.5, 0.4, 0.07, 0.34, steel, { surface: 'metal' })
+  kit.box(6.55, 1, 3.75, 0.2, 0.09, 0.07, 0xc23b32, { surface: 'satin', turn: 0.4 })
+  for (let i = 0; i < 9; i++) kit.box(8.2 + (i % 2) * 0.42 - 0.1, Math.floor(i / 4) * 0.36, 2 + (i % 4) * 0.5, 0.4, 0.34, 0.44, card, { jitter: 0.2, turn: (i % 3) * 0.08 })
+  for (let i = 0; i < 5; i++) kit.box(7.3, 1.07 + i * 0.001, 3.5, 0.3, 0.2 - i * 0.02, 0.26, card, { jitter: 0.2 })
+
+  // Dispatch office: a desk with the stock screen, the work order in a tray, a PC underneath.
+  table(kit, -4.8, -3.6, 1.9, 0.8, 0.8)
+  kit.box(-5.05, 0.8, -3.84, 0.2, 0.02, 0.16, dark, { surface: 'metal' })
+  kit.box(-5.05, 0.82, -3.86, 0.05, 0.18, 0.03, dark, { surface: 'metal' })
+  kit.box(-5.05, 0.99, -3.785, 0.68, 0.42, 0.03, 0x121416, { surface: 'satin' })
+  kit.box(-5.05, 0.8, -3.45, 0.42, 0.02, 0.15, 0x1b1e21, { surface: 'satin' })
+  kit.box(-4.15, 0.8, -3.45, 0.36, 0.004, 0.28, 0x3a3f44, { surface: 'metal' })
+  kit.box(-5.55, 0, -3.7, 0.22, 0.45, 0.45, 0x4f5860, { surface: 'satin' })
+  for (let i = 0; i < 3; i++) filingCabinet(kit.at(-6.62, 0, -1.3 - i * 0.55, Math.PI / 2))
+  const seat = (x: number, z: number, color: number) => { kit.box(x, 0, z, 0.07, 0.45, 0.07, steel, { surface: 'metal' }); kit.box(x, 0.45, z, 0.46, 0.08, 0.46, color, { surface: 'satin' }); kit.box(x, 0.53, z + 0.22, 0.46, 0.5, 0.05, color, { surface: 'satin' }) }
+  officeChair(kit.at(-4.9, 0, -2.75, Math.PI))
+  coatStand(kit.at(-2.45, 0, -0.95, Math.PI))
+
+  // Comms room: the open wall cabinet, the server and router, the console laptop, shelves.
+  const half = CAB.pitch * 6 + 0.12
+  kit.box(CAB.x, 1.1, -4.9, half * 2, 1, 0.07, 0x1b1f23, { surface: 'satin' })
+  for (const y of [1.08, 2.1]) kit.box(CAB.x, y, -4.83, half * 2 + 0.06, 0.04, 0.22, 0x3a4046, { surface: 'metal' })
+  for (const s of [-half, half]) kit.box(CAB.x + s, 1.08, -4.83, 0.04, 1.06, 0.22, 0x3a4046, { surface: 'metal' })
+  for (const y of [CAB.panelY, CAB.switchY]) kit.box(CAB.x, y - 0.075, -4.84, CAB.pitch * 12 + 0.08, 0.15, 0.06, y === CAB.panelY ? 0x2a2f34 : 0x50575e, { surface: 'metal' })
+  for (let n = 1; n <= 12; n++) {
+    kit.box(portX(n), CAB.switchY - 0.025, CAB.z - 0.025, 0.066, 0.05, 0.01, 0x08090a)
+    kit.box(portX(n), CAB.panelY - 0.025, CAB.z - 0.025, 0.066, 0.05, 0.01, 0x08090a)
+  }
+  kit.box(-0.42, 1.32, -4.93, 0.68, 0.56, 0.02, 0x3a4046, { surface: 'metal' })
+  kit.box(-1.55, 0, -4.4, 0.5, 0.7, 0.75, 0x59636d, { surface: 'satin' })
+  for (let i = 0; i < 4; i++) kit.box(-1.29, 0.2 + i * 0.1, -4.4, 0.008, 0.05, 0.5, 0x39424a, { surface: 'metal' })
+  kit.box(-1.295, 0.62, -4.15, 0.006, 0.02, 0.02, 0x5dd68a, { surface: 'glow', power: 2 })
+  kit.box(-1.7, 1.2, -4.4, 0.45, 0.04, 0.6, steel, { surface: 'metal' })
+  kit.box(-1.65, 1.24, -4.4, 0.24, 0.07, 0.36, 0x14161a, { surface: 'satin' })
+  for (let i = 0; i < 4; i++) kit.box(-1.525, 1.27, -4.5 + i * 0.06, 0.006, 0.012, 0.012, 0x5dd68a, { surface: 'glow', power: 2 })
+  table(kit, 2.55, -4.45, 1.1, 0.65, 0.95)
+  kit.box(2.45, 0.95, -4.4, 0.62, 0.025, 0.4, 0x6d7378, { surface: 'metal' })
+  kit.box(2.45, 0.96, -4.62, 0.66, 0.44, 0.02, 0x6d7378, { surface: 'metal' })
+  for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) kit.box(2.21 + key * 0.044, 0.975, -4.46 + row * 0.045, 0.034, 0.006, 0.033, 0x23262a)
+  for (const y of [0.45, 1.05]) kit.box(-1.72, y, -1.2, 0.4, 0.04, 1, steel, { surface: 'metal' })
+  for (const z of [-1.68, -0.72]) kit.box(-1.55, 0, z, 0.04, 1.5, 0.04, dark, { surface: 'metal' })
+  kit.box(-1.75, 1.09, -1.2, 0.24, 0.22, 0.36, card, { jitter: 0.1 })
+  for (let i = 0; i < 3; i++) kit.box(-1.75, 0.49, -1.55 + i * 0.35, 0.28, 0.2, 0.28, [0x2a6fd6, 0xc23b32, 0x2a6fd6][i], { surface: 'satin' })
+
+  // Reception: a counter, the driver's things on it, a bench, the guest access point, windows.
+  receptionDesk(kit.at(6.1, 0, -2.4), 2)
+  for (let i = 0; i < 3; i++) seat(4.2 + i * 0.75, -4.4, 0x3f7a72)
+  accessPoint(kit.at(8.9, 1.8, -2.5, -Math.PI / 2))
+  floorLamp(kit.at(8.55, 0, -1.15))
+  openRack(kit.at(3.1, 0, -1.3, -Math.PI / 2))
+  cableTester(kit.at(3.0, 0.95, -4.35, -0.35))
+  palletShelving(kit.at(8.45, 0, 5, -Math.PI / 2))
+  wallClock(kit.at(-1.2, 1.9, -0.41), 7, 40)
+  const notices = noticeBoard(kit.at(3.15, 1.2, -0.414))
+  for (const x of [5, 7.4]) {
+    kit.box(x, 1.3, -4.92, 1.5, 1.1, 0.02, 0xcfe6f7, { surface: 'glow', power: 0.8 })
+    for (const u of [-0.77, 0, 0.77]) kit.box(x + u, 1.27, -4.9, 0.05, 1.16, 0.04, 0xf4f1e8, { surface: 'satin' })
+  }
+
+  dress(kit)
+  secondBench(kit)
+
+  // Ceiling with beams, and strip lights.
+  kit.box(1, 3.6, 2, 16.2, 0.1, 14.2, 0x8d918f)
+  for (const z of [1.2, 4.6, 7.6]) kit.box(1, 3.42, z, 16, 0.18, 0.16, 0x50575e, { surface: 'metal' })
+  for (const [x, z, color, power] of [[-3.4, 4.1, 0xeaf2ff, 26], [2.4, 2.2, 0xfff0d8, 22], [6.4, 5.4, 0xfff0d8, 22], [0, 7.6, 0xeaf2ff, 18],
+    [-4.5, -2.6, 0xffe3bd, 14], [0.7, -2.4, 0xdde9ff, 11], [6.2, -2.6, 0xffe3bd, 14]]) {
+    const y = z < -0.5 ? 3.3 : 3.35
+    kit.box(x, y, z, 1.3, 0.06, 0.24, 0xf7fbff, { surface: 'glow', power: 1.3 })
+    kit.box(x, y + 0.06, z, 0.05, 3.6 - y - 0.06, 0.05, dark)
+    const light = new THREE.PointLight(color, power, 10, 1.6)
+    light.position.set(x, y - 0.25, z)
+    scene.add(light)
+  }
+  scene.add(new THREE.HemisphereLight(0xe8eef5, 0x55504a, 0.8))
+
+  // The sockets the tracer clips to.
+  const wired = devices.filter((d) => jacks[d.id])
+  for (const d of wired) {
+    const j = kit.at(...jacks[d.id]!.at, jacks[d.id]!.turn)
+    j.box(0, -0.06, 0, 0.11, 0.12, 0.025, 0xf1f0ea, { surface: 'satin' })
+    j.box(0, -0.02, 0.014, 0.045, 0.035, 0.006, 0x08090a)
+  }
+  kit.build(scene, false)
+
+  const place = (w: number, h: number, material: THREE.Material, at: [number, number, number], turn = 0) => panel(scene, w, h, material, new THREE.Vector3(...at), turn)
+  for (const [text, x, width] of [['DISPATCH OFFICE', -4.5, 1.3], ['COMMS', 0.75, 0.8], ['RECEPTION', 6, 1]] as const) {
+    place(width, 0.22, screenMaterial(sign(text, '#26363f', '#f4f1e8', 640, 130, 66), 0.9), [x, 2.5, -0.42])
+  }
+  place(3, 0.44, screenMaterial(sign('KESTREL FREIGHT · LOADING BAY', '#26363f', '#f4f1e8', 1360, 200, 82), 0.9), [3.2, 3.02, -0.42])
+  place(1.5, 0.32, screenMaterial(sign('VISITOR Wi-Fi: KESTREL-GUEST', '#e9e6da', '#26363f', 768, 160, 52), 0.85), [3.58, 2.25, -2.6], Math.PI / 2)
+  place(1.6, 0.3, screenMaterial(sign('PLEASE SIGN THE VISITOR BOOK', '#e9e6da', '#26363f', 768, 144, 46), 0.85), [6.2, 2.7, -4.91])
+  place(1.7, 0.2, screenMaterial(sign('DISPATCH: WEEK 52', '#26363f', '#f4f1e8', 640, 76, 46), 0.9), [-4.6, 2.45, -4.91])
+  place(1.6, 0.24, screenMaterial(sign('NOTHING ON THE FLOOR', '#d9b21f', '#1b1f23', 768, 116, 56), 0.85), [8.91, 2.2, 0.8], -Math.PI / 2)
+  place(1.2, 0.3, screenMaterial(sign('PACKING', '#c9691f', '#fff7ea', 512, 128, 74), 0.9), [8.91, 2.2, 3.6], -Math.PI / 2)
+
+  for (const [i, text] of ['EARLY SHIFT 06:00', 'FIRE POINT: DOOR 2', 'TEA FUND: PAY UP'].entries()) {
+    place(notices[i].w * 0.95, notices[i].h * 0.4, screenMaterial(sign(text, i === 1 ? '#e6d29a' : '#dfdacd', '#1b2430', 384, 162, 44), 0.8), notices[i].at.toArray())
+  }
+
+  place(1.3, 0.26, screenMaterial(sign('PACKING BENCH 2', '#2f5f8a', '#f4f1e8', 640, 128, 62), 0.9), [8.91, 1.75, 1.2], -Math.PI / 2)
+
+  // Sheets and screens that say something, repainted when the network changes.
+  let net: Site | undefined
+  const redraws = (Object.keys(sheets) as ReadId[]).map((id) => {
+    const s = sheets[id]
+    const width = 512, height = Math.round((width * s.h) / s.w)
+    const drawn = painted(width, height, (g) => {
+      if (!net || !readable(id, net)) return void (g.fillStyle = '#d8d6cc', g.fillRect(0, 0, width, height))
+      const r = read(id, net)
+      g.fillStyle = r.paper ?? '#eeece0'
+      g.fillRect(0, 0, width, height)
+      g.fillStyle = '#1c211f'
+      g.textBaseline = 'top'
+      r.lines.forEach((line, i) => {
+        g.font = `${i ? 500 : 700} ${s.size}px "Source Sans 3 Variable", sans-serif`
+        g.fillText(line, 20, 16 + i * s.size * 1.3, width - 36)
+      })
+    })
+    const mesh = place(s.w, s.h, screenMaterial(drawn.texture, 0.82), s.at, s.turn)
+    if (s.flat) mesh.rotation.set(-Math.PI / 2, 0, 0)
+    if (s.lean) mesh.rotation.x = s.lean
+    // The two hand-held things have a body round their screen.
+    if (id === 'phone' || id === 'handheld') {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(s.w + (id === 'phone' ? 0.016 : 0.035), s.h + (id === 'phone' ? 0.04 : 0.07), 0.014), new THREE.MeshStandardMaterial({ color: id === 'phone' ? 0x1b1e22 : 0xd9a52e, roughness: 0.5 }))
+      body.rotation.x = mesh.rotation.x
+      body.position.copy(mesh.position).add(new THREE.Vector3(0, 0, -0.011).applyEuler(body.rotation))
+      scene.add(body)
+    }
+    return drawn.paint
+  })
+
+  // Numbers on the cabinet: switch ports below, panel sockets above with some labels faded.
+  let traced: DeviceId[] = []
+  const strip = (y: number, draw: (g: CanvasRenderingContext2D, n: number, x: number) => void) => {
+    const drawn = painted(1056, 56, (g) => {
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      for (let n = 1; n <= 12; n++) draw(g, n, (n - 0.5) * 88)
+    })
+    place(CAB.pitch * 12, 0.07, new THREE.MeshBasicMaterial({ map: drawn.texture, transparent: true }), [CAB.x, y, CAB.z - 0.008])
+    return drawn.paint
+  }
+  const faded = new Set([3, 4, 5, 6])
+  const switchNumbers = strip(CAB.switchY - 0.085, (g, n, x) => { g.fillStyle = '#eef2f4'; g.font = `700 38px ${MONO}`; g.fillText(String(n), x, 30) })
+  const panelNumbers = strip(CAB.panelY + 0.065, (g, n, x) => {
+    const d = net && (Object.values(net.devices) as Wired[]).find((v) => v.panel === n)
+    if (!d) return
+    const known = !faded.has(n) || traced.includes(d.id)
+    g.fillStyle = traced.includes(d.id) ? '#7fd0ff' : known ? '#eef2f4' : '#6d747a'
+    g.font = `700 34px ${MONO}`
+    g.fillText(known ? `A${n}` : '??', x, 30)
+  })
+  for (const [text, y] of [['PATCH PANEL', 2.03], ['SWITCH', 1.17]] as const) place(0.34, 0.07, screenMaterial(sign(text, '#1b1f23', '#aab4bc', 320, 64, 40), 1), [CAB.x, y, CAB.z - 0.07])
+  place(0.16, 0.05, screenMaterial(sign('spare yellow', '#e9e6da', '#333', 256, 80, 38), 0.8), [-1.62, 1.33, -1.2], Math.PI / 2)
+
+  // The console laptop's screen.
+  const laptop = painted(512, 340, (g, w, h) => {
+    g.fillStyle = '#0c1210'
+    g.fillRect(0, 0, w, h)
+    g.font = `20px ${MONO}`
+    ;['sw-bay# show interfaces status', ...(net ? interfaceTable(net).slice(1) : [])]
+      .forEach((line, i) => { g.fillStyle = i ? '#8fd4a5' : '#cfe0d3'; g.fillText(line, 16, 30 + i * 23) })
+  })
+  place(0.62, 0.4, screenMaterial(laptop.texture, 1), [2.45, 1.18, -4.607])
+
+  // The bay camera's and access points' lights, port lights, tracer lights.
+  const lamp = (w: number, h: number, at: [number, number, number]) => {
+    const material = new THREE.MeshBasicMaterial({ color: 0x223028, fog: false })
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.012), material)
+    mesh.position.set(...at)
+    scene.add(mesh)
+    return material
+  }
+  const portLamps = PORTS.map((n) => lamp(0.018, 0.012, [portX(n), CAB.switchY + 0.05, CAB.z - 0.005]))
+  const traceLamps = new Map(devices.map((d) => [d.id, lamp(0.03, 0.014, [portX(d.panel), CAB.panelY - 0.055, CAB.z - 0.005])]))
+  const apLamp = lamp(0.025, 0.025, [0.13, 2.14, 3.735])
+
+  // Patch leads: a plug at each end and a hanging curve between.
+  const leads = new THREE.Group()
+  scene.add(leads)
+  const drawLeads = (held?: DeviceId) => {
+    for (const child of [...leads.children] as THREE.Mesh[]) { child.geometry.dispose(); (child.material as THREE.Material).dispose(); leads.remove(child) }
+    for (const d of Object.values(net!.devices) as Wired[]) {
+      // A new device's lead stays in its panel socket until it is first taken.
+      const out = d.id === held || !net!.cables[d.id]
+      const from = new THREE.Vector3(portX(d.panel), CAB.panelY, CAB.z - 0.01)
+      // A lead that is out hangs from its panel socket.
+      const to = out ? new THREE.Vector3(portX(d.panel), 1.56, CAB.z + 0.05) : new THREE.Vector3(portX(net!.cables[d.id]), CAB.switchY, CAB.z - 0.01)
+      const bow = 0.07 + d.panel * 0.014
+      const curve = new THREE.CubicBezierCurve3(from, from.clone().add(new THREE.Vector3(0, -0.12, bow)), to.clone().add(new THREE.Vector3(0, out ? 0.05 : 0.14, bow)), to)
+      const material = new THREE.MeshStandardMaterial({ color: leadColor[d.lead], roughness: 0.55 })
+      leads.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 30, 0.009, 7), material))
+      for (const end of [from, to]) {
+        const plug = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.038, 0.035), material.clone())
+        plug.position.copy(end)
+        leads.add(plug)
+      }
+    }
+  }
+
+  const spots: Spot[] = [
+    ...(Object.keys(sheets) as ReadId[]).map((id): Spot => {
+      const s = sheets[id]
+      const side = s.turn && Math.abs(Math.abs(s.turn) - Math.PI / 2) < 0.01
+      const box: [number, number, number] = s.box ?? (s.flat ? [s.w + 0.04, 0.09, s.h + 0.04] : side ? [0.08, s.h + 0.04, s.w + 0.04] : [s.w + 0.02, s.h + 0.02, 0.08])
+      return { kind: 'read', id, name: '', at: s.at, box }
+    }),
+    ...wired.map((d): Spot => ({ kind: 'jack', device: d.id, name: '', at: jacks[d.id]!.at, box: [0.16, 0.18, 0.16] })),
+    ...bench.map((id): Spot => ({ kind: 'socket', device: id, name: '', at: [portX(device(id).panel!), CAB.panelY, CAB.z], box: [CAB.pitch - 0.004, 0.13, 0.1] })),
+    ...bench.map((id): Spot => ({ kind: 'setup', device: id, name: '', at: newBench[id]!, box: [0.3, 0.3, 0.3] })),
+    ...PORTS.map((n): Spot => ({ kind: 'port', port: n, name: `Switch port ${n}`, at: [portX(n), CAB.switchY, CAB.z], box: [CAB.pitch - 0.004, 0.13, 0.1] })),
+    { kind: 'console', name: 'Laptop on the switch console', at: [2.45, 1.18, -4.6], box: [0.66, 0.44, 0.1] },
+  ]
+
+  return {
+    spots,
+    active: (spot) => !net ? false : spot.kind === 'read' ? readable(spot.id, net) : spot.kind === 'socket' || spot.kind === 'setup' ? isBench(net) : true,
+    refresh: (next, found, held) => {
+      net = next
+      traced = found
+      for (const paint of redraws) paint()
+      laptop.paint()
+      switchNumbers()
+      panelNumbers()
+      drawLeads(held)
+      for (const n of PORTS) {
+        const d = inPort(next, n)
+        portLamps[n - 1].color.set(!d || d.id === held ? 0x20262b : next.switch!.tripped.includes(n) ? 0xe0453a : portUp(next, n) ? 0x5dd68a : 0xe09a30)
+      }
+      for (const [id, material] of traceLamps) material.color.set(found.includes(id) ? 0x59c2ff : 0x20262b)
+      apLamp.color.set(linked(next, 'scanners') && held !== 'scanners' ? 0x5dd68a : 0x223028)
+    },
+  }
+}
