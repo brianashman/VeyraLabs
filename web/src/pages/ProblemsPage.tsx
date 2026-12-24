@@ -19,7 +19,6 @@ export default function ProblemsPage() {
   const { prefs, set } = usePrefs()
   const system = prefs.system
   const [where, setWhere] = useState(() => localStorage.getItem('veyralabs.problem.where') ?? 'page')
-  const simulation = simulationOf(system)
   const { data, error, reload } = useApi<Exercise[]>('/api/exercises')
   const { data: allLabs } = useApi<Lab[]>('/api/labs')
   const labs = allLabs?.filter((l) => l.os === system)
@@ -30,6 +29,8 @@ export default function ProblemsPage() {
   // Ids from a search, best first. Undefined while nothing has been searched for.
   const [found, setFound] = useState<string[]>()
   const [chosen, setChosen] = useState<Exercise>()
+  // A few problems of the other systems have a simulation of their own.
+  const simulation = simulationOf(system) ?? (chosen?.simulated ? systemName(system) : undefined)
   const [picked, setLabId] = useState('')
   const [approved, setApproved] = useState(false)
   const [busy, setBusy] = useState(false)

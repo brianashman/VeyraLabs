@@ -21,8 +21,8 @@ const about = {
     note: 'Each job is a server with something wrong. Walk to its rack, or open it here. The building is scenery, and the servers are the app’s simulated Ubuntu ones.',
   },
   basement: {
-    jobs: rockyJobs, real: true, title: 'The basement', line: 'Rocky Linux · needs your own Rocky VM',
-    note: 'Each job is a server with something wrong. Walk to its cabinet, or open it here. These jobs run on your own Rocky Linux virtual machine; without one you can still look around.',
+    jobs: rockyJobs, real: true, title: 'The basement', line: 'Rocky Linux · one job needs no VM',
+    note: 'Each job is a server with something wrong. Walk to its cabinet, or open it here. These jobs run on your own Rocky Linux virtual machine. The firewall job on edge-01 also runs on a simulated server, so you can do that one without a VM.',
   },
 }
 
@@ -51,7 +51,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
 
   /** The attempt a job's server shows: the one being worked on, or else the last one finished well. */
   const attemptOf = useCallback((job: Job) => {
-    const mine = attempts.filter((a) => a.exerciseId === job.id && !!a.labId === real)
+    const mine = attempts.filter((a) => a.exerciseId === job.id && (!!a.labId === real || !!job.simulated && !a.labId))
     return mine.find((a) => a.status === 'active') ?? mine.find((a) => a.status === 'completed' && a.debrief?.card.resolved)
   }, [attempts, real])
 
@@ -70,8 +70,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
 
   // The simulated servers are asked how they are doing. A real VM is only known to be fixed once it is marked.
   useEffect(() => {
-    if (real) return
-    const watched = jobs.flatMap((j) => attemptOf(j) ?? [])
+    const watched = jobs.flatMap((j) => attemptOf(j) ?? []).filter((a) => !a.labId)
     if (!watched.length) return
     let gone = false, timer = 0
     const ask = async () => {
@@ -82,7 +81,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     }
     void ask()
     return () => { gone = true; clearTimeout(timer) }
-  }, [attemptOf, jobs, real])
+  }, [attemptOf, jobs])
 
   const stateOf = useCallback((job: Job): Shown => {
     const attempt = attemptOf(job)
@@ -115,11 +114,11 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     return () => window.removeEventListener('keydown', press, true)
   }, [open])
 
-  const startJob = async (job: Job) => {
+  const startJob = async (job: Job, onVm: boolean) => {
     setStarting(true)
     setTrouble('')
     try {
-      await post<Attempt>('/api/attempts', real ? { exerciseId: job.id, labId: lab!.id, confirmed: approved || !!boxed } : { exerciseId: job.id })
+      await post<Attempt>('/api/attempts', onVm ? { exerciseId: job.id, labId: lab!.id, confirmed: approved || !!boxed } : { exerciseId: job.id })
       setApproved(false)
       await reload()
     } catch (e) {
@@ -156,7 +155,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         </section>
       )}
       {job && attempt && (
-        <Desktop key={attempt.id} name={job.server} note={`${real ? attempt.environment : 'Simulated Ubuntu server'} · ${words[stateOf(job).look]}`} close={() => setOpen(undefined)} programs={[
+        <Desktop key={attempt.id} name={job.server} note={`${attempt.labId ? attempt.environment : `Simulated ${real ? 'Rocky' : 'Ubuntu'} server`} · ${words[stateOf(job).look]}`} close={() => setOpen(undefined)} programs={[
           { id: 'terminal', title: 'Terminal', dark: true, wide: true, body: (
             <div className="h-[19rem]">
               <Suspense fallback={<p className="p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal attemptId={attempt.id} /></Suspense>
@@ -167,7 +166,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
               <p className="text-sm font-semibold">{job.title}</p>
               <p className="text-sm">{attempt.ticket}</p>
               <Link className="text-sm font-semibold text-[#14508c] underline" to={`/attempts/${attempt.id}`}>{attempt.status === 'completed' ? 'See how it was marked' : 'Explain the cause and get it marked'}</Link>
-              {real && <div className="flex gap-2" style={{ colorScheme: 'dark' }}><SessionControls size="sm" attempt={attempt} onChanged={() => void reload()} /></div>}
+              {attempt.labId && <div className="flex gap-2" style={{ colorScheme: 'dark' }}><SessionControls size="sm" attempt={attempt} onChanged={() => void reload()} /></div>}
             </>
           ) },
         ]} />
@@ -177,14 +176,14 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           <header className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-serif text-xl font-semibold"><span className="font-mono">{job.server}</span> · {job.title}</h2>
-              <p className="text-sm text-muted">{real ? 'Real Rocky Linux VM' : 'Simulated Ubuntu server'} · {words[stateOf(job).look]}</p>
+              <p className="text-sm text-muted">{!real ? 'Simulated Ubuntu server' : job.simulated ? 'Simulated server, or your Rocky Linux VM' : 'Real Rocky Linux VM'} · {words[stateOf(job).look]}</p>
             </div>
             <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
           </header>
           <p className="text-sm">{job.look}</p>
           {trouble && <p role="alert" className="text-sm text-warn">{trouble}</p>}
-          {!real && <Button disabled={starting} onClick={() => void startJob(job)}>{starting ? 'Starting…' : 'Start this job'}</Button>}
-          {real && rocky && !rocky.length && (
+          {(!real || job.simulated) && <Button disabled={starting} onClick={() => void startJob(job, false)}>{starting ? 'Starting…' : real ? 'Start on a simulated server' : 'Start this job'}</Button>}
+          {real && !job.simulated && rocky && !rocky.length && (
             <p className="note text-sm [--note:var(--warn)]">This job needs your own Rocky Linux virtual machine. <Link to="/settings" className="link">Set one up in Settings</Link>.</p>
           )}
           {real && lab && (
@@ -204,7 +203,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
                   <span>I approve changing <b>{lab.name}</b>. Veyra Labs will install a practice service and deliberately break it. Restoring later reverts the whole VM to its baseline snapshot.</span>
                 </label>
               )}
-              <Button disabled={starting || (!boxed && !approved)} onClick={() => void startJob(job)}>{starting ? 'Preparing the VM…' : 'Start this job'}</Button>
+              <Button disabled={starting || (!boxed && !approved)} onClick={() => void startJob(job, true)}>{starting ? 'Preparing the VM…' : job.simulated ? 'Start on your VM' : 'Start this job'}</Button>
             </>
           )}
         </section>

@@ -26,7 +26,7 @@ public sealed record Debrief(ScoreCard Card, string RootCause, string[] Learning
 public sealed record ProjectBrief(string[] Deliverables, string[] Constraints, string[] Requirements);
 
 public sealed record ProjectSummary(string Id, string Title, string Category, int Difficulty, int EstimatedMinutes, string Brief,
-    string[] Prerequisites, int Requirements, string[] Skills, int Attempts, bool Completed, int? BestScore, string? OpenAttemptId, bool Custom, bool WholeVm);
+    string[] Prerequisites, int Requirements, string[] Skills, int Attempts, bool Completed, int? BestScore, string? OpenAttemptId, bool Custom, bool WholeVm, bool Simulated);
 
 public sealed record AttemptView(string Id, string ExerciseId, string Title, int Difficulty, string Ticket, int Seed,
     string Environment, string? LabId, string Status, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, string Hypothesis,
@@ -101,7 +101,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var done = attempts[d.Id].Where(a => a.Status == "completed").ToArray();
             return new ProjectSummary(d.Id, d.Title, d.Category, d.Difficulty, d.EstimatedMinutes, d.Ticket, d.Prerequisites,
                 d.Checks.Length, d.Skills, done.Length, done.Any(a => a.Resolved), done.Max(a => a.Score),
-                attempts[d.Id].LastOrDefault(a => a.Status == "active")?.Id, library.IsCustom(d.Id), d.WholeVm);
+                attempts[d.Id].LastOrDefault(a => a.Status == "active")?.Id, library.IsCustom(d.Id), d.WholeVm, d.Simulated);
         }).ToArray();
     }
 
@@ -303,7 +303,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         {
             if (labId is null)
             {
-                if (!OperatingSystems.Get(exercise.Os).Simulated)
+                if (!OperatingSystems.Get(exercise.Os).Simulated && !definition.Simulated)
                     throw new LabException($"{OperatingSystems.Get(exercise.Os).Name} problems need a real VM.", 409);
                 var sim = new SimulatedLab();
                 foreach (var step in exercise.Operations) sim.Machine.Apply(step);

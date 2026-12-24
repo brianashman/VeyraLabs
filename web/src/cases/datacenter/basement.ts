@@ -81,10 +81,10 @@ export function build(scene: THREE.Scene) {
     g.textBaseline = 'top'
     g.fillStyle = '#8a3b1c'
     g.font = '700 62px ' + FONT
-    ;['YOU NEED A', 'ROCKY LINUX VM'].forEach((t, i) => g.fillText(t, 40, 40 + i * 70))
+    ;['ONE JOB NEEDS', 'NO ROCKY VM'].forEach((t, i) => g.fillText(t, 40, 40 + i * 70))
     g.fillStyle = '#2a2723'
     g.font = '500 40px ' + FONT
-    ;['The servers in this room are', 'real: each job runs on your', 'own virtual machine.', '', 'No VM yet? Look around,', 'then set one up under', 'Settings, Real lab VMs.'].forEach((t, i) => g.fillText(t, 40, 220 + i * 52))
+    ;['edge-01, the firewall job,', 'also runs on a simulated', 'server. Start there.', '', 'The other jobs need your', 'own Rocky VM. Set it up', 'in Settings, Real lab VMs.'].forEach((t, i) => g.fillText(t, 40, 220 + i * 52))
   })
   flat(0.82, 0.87, screenMaterial(notice.texture, 0.85), door.x + 0.09, 1.5, door.z - 1.25, Math.PI / 2)
 

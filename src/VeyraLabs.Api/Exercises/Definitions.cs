@@ -27,6 +27,8 @@ public sealed record ExerciseDefinition
     public int EstimatedMinutes { get; init; } = 15;
     /// <summary>For faults a container cannot hold (boot, kernel, disks): the whole VM is used instead.</summary>
     public bool WholeVm { get; init; }
+    /// <summary>Also runs on the built-in simulated server, though its operating system mostly does not.</summary>
+    public bool Simulated { get; init; }
     /// <summary>A project: the learner builds something, and its checks are the requirements, shown from the start.</summary>
     public bool Project { get; init; }
     public string[] Deliverables { get; init; } = [];
