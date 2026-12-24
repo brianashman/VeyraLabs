@@ -186,19 +186,21 @@ export default function AccessJob() {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <Hud title="Home by remote desktop" locked={locked} open={!!open || over} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}
+      <Hud notices={<>
+          {latest && open !== 'phone' && !over && (
+            <button type="button" role="status" onClick={() => setOpen('phone')} className="max-w-80 cursor-pointer border-l-3 border-warn bg-surface/95 px-3 py-2 text-left text-sm">
+              <strong className="block">{latest.from ?? 'Alert'}</strong>{latest.text}
+            </button>
+          )}
+              {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>P</kbd> to answer it.</p>}
+        </>}
+        title="Home by remote desktop" locked={locked} open={!!open || over} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}
         notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}</>}
         actions={<>
           <Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>P</kbd></Button>
           <Button size="sm" onClick={() => { setEnded(overnight(world)); setOpen('end') }}>End the shift</Button>
         </>} />
-      {latest && open !== 'phone' && !over && (
-        <button type="button" role="status" onClick={() => setOpen('phone')} className="absolute top-20 right-4 max-w-80 cursor-pointer border-l-3 border-warn bg-surface/95 px-3 py-2 text-left text-sm">
-          <strong className="block">{latest.from ?? 'Alert'}</strong>{latest.text}
-        </button>
-      )}
-      {!picked && !open && <p role="status" className="absolute top-20 right-4 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>P</kbd> to answer it.</p>}
       {open === 'brief' && !over && (
         <Speech name="Ibrahim Lindqvist" note="on the duty phone" text="I need remote desktop to STO-RDS01 from home tonight. Just me, nobody else. My address is on the form on Elena’s desk.">
           <Button size="sm" onClick={() => { setPicked(true); setOpen(undefined) }}>I am on it</Button>

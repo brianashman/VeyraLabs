@@ -9,15 +9,16 @@ import { useEffect, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Button, cn } from '../components/ui'
 
-export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound }:
-  { title: string; sub: ReactNode; prompt?: string; locked: boolean; open: boolean; notebook: () => void; actions?: ReactNode; sound?: (next: Levels) => void }) {
+export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound, notices }:
+  { title: string; sub: ReactNode; prompt?: string; locked: boolean; open: boolean; notebook: () => void; actions?: ReactNode; sound?: (next: Levels) => void; notices?: ReactNode }) {
   const navigate = useNavigate()
   return (
     <>
-      <header className="pointer-events-none absolute top-4 left-4 border-l-3 border-warn bg-surface/85 py-2 pr-4 pl-3">
+      {/* Notices stack under the title, on the side that has no controls, so they never cover one. */}
+      <Corner notices={notices}>
         <h1 className="font-serif text-lg font-semibold">{title}</h1>
         <div className="text-sm text-muted">{sub}</div>
-      </header>
+      </Corner>
       {!open && (
         <>
           <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
@@ -25,7 +26,7 @@ export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
             {locked ? 'W A S D walk · E use · Tab notebook · Esc free the mouse' : 'Click to look around · Tab opens the notebook'}
           </p>
-          <div className="absolute top-4 right-4 flex gap-2">
+          <div className="absolute top-4 right-4 flex max-w-[48%] flex-wrap justify-end gap-2">
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
             <Button size="sm" variant="secondary" onClick={notebook}>Notebook</Button>
             {actions}
@@ -34,6 +35,16 @@ export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound
         </>
       )}
     </>
+  )
+}
+
+/** The top left corner: the title, and whatever wants attention under it. */
+export function Corner({ children, notices }: { children: ReactNode; notices?: ReactNode }) {
+  return (
+    <div className="pointer-events-none absolute top-4 left-4 flex max-w-[min(22rem,48%)] flex-col items-start gap-2 [&_button]:pointer-events-auto">
+      <header className="border-l-3 border-warn bg-surface/85 py-2 pr-4 pl-3">{children}</header>
+      {notices}
+    </div>
   )
 }
 

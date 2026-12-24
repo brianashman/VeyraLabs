@@ -36,7 +36,7 @@ export function SoundLevels({ change }: { change: (next: Levels) => void }) {
   return (
     <div className="relative">
       <Button size="sm" variant="secondary" className="bg-surface" aria-expanded={open} onClick={() => setOpen(!open)}>Sound</Button>
-      {open && <div className="absolute right-0 top-full mt-2 w-64 border border-line bg-surface p-3"><SoundControls change={change} /></div>}
+      {open && <div className="absolute right-0 top-full z-20 mt-2 w-64 border border-line bg-surface p-3"><SoundControls change={change} /></div>}
     </div>
   )
 }

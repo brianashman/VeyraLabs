@@ -9,8 +9,8 @@ const mood = (trust: number) => trust >= 70 ? 'has time for you' : trust >= 50 ?
 /** The clock, the lorry and the parcels, and the phone when it rings. */
 export function MorningBar({ m, answerPhone }: { m: Morning; answerPhone: () => void }) {
   return (
-    <div className="absolute top-4 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
-      <p className="border border-line bg-surface/90 px-3 py-1.5 font-mono text-sm whitespace-nowrap">
+    <div className="flex flex-col items-start gap-2">
+      <p className="border border-line bg-surface/90 px-3 py-1.5 font-mono text-sm">
         <strong>{clock(m.t)}</strong> · {m.gone ? 'lorry gone' : `lorry leaves ${clock(departs(m))}`} · labelled {Math.floor(m.labelled)}/{PARCELS} · aboard {Math.floor(m.gone?.loaded ?? m.loaded)}/{PARCELS}
       </p>
       {m.ringing && <Button size="sm" onClick={answerPhone}>{PEOPLE[call(m.ringing).person].name} is calling <kbd>C</kbd></Button>}
