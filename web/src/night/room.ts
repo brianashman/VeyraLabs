@@ -11,7 +11,7 @@ export type Walls = Record<Side | 'ceiling', THREE.Group>
 
 type Opening = { at: number; width: number; sill: number; head: number }
 
-const windows: Record<Side, Opening[]> = {
+export const windows: Record<Side, Opening[]> = {
   back: [{ at: -5.9, width: 2.5, sill: 0.95, head: 2.75 }, { at: -0.55, width: 2.3, sill: 0.95, head: 2.75 }],
   left: [{ at: -2.55, width: 2.4, sill: 0.95, head: 2.75 }, { at: 2.0, width: 2.4, sill: 0.95, head: 2.75 }],
   right: [],

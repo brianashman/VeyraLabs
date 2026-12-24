@@ -62,7 +62,8 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   }
 
   const chair = (x: number, z: number, turn: number, color = 0x2b3234, jacket = false) => {
-    const c = kit.at(x, 0, z, turn)
+    const place = kit.at(x, 0, z, turn)
+  const seat = (c: Kit) => {
     for (let i = 0; i < 5; i++) {
       const leg = c.at(0, 0, 0, (i / 5) * Math.PI * 2)
       leg.box(0, 0.05, 0.17, 0.055, 0.04, 0.34, 0x1b1e21, { surface: 'metal' })
@@ -82,6 +83,9 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
       c.box(0.31, 0.66, 0.29, 0.09, 0.45, 0.11, 0x533a29)
       c.box(0, 1.25, 0.29, 0.3, 0.07, 0.15, 0x4c3525)
     }
+  }
+    if (place.uses) place.uses.add(place, 'Chair', 'Give it a spin', [0, 0.68, 0.05, 0.62, 1.1, 0.62], { motion: { spin: true }, parts: seat })
+    else seat(place)
   }
 
   /** A desk lamp, on. */
@@ -149,8 +153,14 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   bar.box(0, 0, 0, 1.9, 0.86, 0.6, 0x2c3a34, { surface: 'satin' })
   bar.box(0, 0.86, 0.02, 2.0, 0.06, 0.68, 0x8d8577, { surface: 'satin', jitter: 0.03 })
   for (const u of [-0.48, 0.48]) {
-    bar.box(u, 0.08, 0.305, 0.9, 0.72, 0.015, 0x354740, { surface: 'satin' })
-    bar.box(u - Math.sign(u) * 0.34, 0.55, 0.32, 0.03, 0.18, 0.025, 0xa7a49a, { surface: 'metal' })
+    const door = (leaf: Kit) => {
+      leaf.box(u, 0.08, 0.31, 0.9, 0.72, 0.02, 0x354740, { surface: 'satin' })
+      leaf.box(u - Math.sign(u) * 0.34, 0.55, 0.33, 0.03, 0.18, 0.025, 0xa7a49a, { surface: 'metal' })
+    }
+    bar.box(u, 0.1, 0.3, 0.86, 0.68, 0.002, 0x0e1210)
+    for (let i = 0; i < 6; i++) bar.box(u - 0.32 + i * 0.13, 0.12, 0.303, 0.1, 0.1 + (i % 3) * 0.05, 0.002, [0xc9c5b8, 0x3b6478, 0x6c5a45][i % 3])
+    if (bar.uses) bar.uses.add(bar, 'Cupboard', 'Open it', [u, 0.44, 0.32, 0.9, 0.72, 0.08], { motion: { swing: [u + Math.sign(u) * 0.45, 0.31, Math.sign(u) * 1.8] }, parts: door, sound: 'bin' })
+    else door(bar)
   }
   // Coffee machine, on and waiting.
   bar.box(-0.55, 0.92, -0.08, 0.4, 0.46, 0.34, 0x17191c, { surface: 'satin' })

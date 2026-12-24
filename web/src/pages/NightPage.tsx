@@ -178,7 +178,8 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
   const choose = (next: SoundChoice) => { setVolume(next); sound.current?.choose(next) }
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState('')
-  const [over, setOver] = useState<{ id: string; x: number; y: number }>()
+  const [over, setOver] = useState<{ id: string; x: number; y: number; label?: { name: string; tip: string } }>()
+  const [printed, setPrinted] = useState(false)
   const [wing, setWing] = useState<{ id: string; name: string }[]>([])
   const [weather, setWeather] = useState('')
   const [at, setAt] = useState<ViewName>('start')
@@ -191,7 +192,12 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
   const down = servers.filter((s) => !s.healthy)
   const views: [ViewName, string][] = [['overview', 'Whole building'], ...[...rooms, ...wing].map((r): [ViewName, string] => [r.id, r.name]),
     ...realMachines.map((m): [ViewName, string] => [m.name, m.name]), ['desk', 'On-call desk'], ['window', 'Window']]
-  const thing = things.find((t) => t.id === over?.id)
+  const thing = over?.label
+  useEffect(() => {
+    if (!printed) return
+    const away = setTimeout(() => setPrinted(false), 12000)
+    return () => clearTimeout(away)
+  }, [printed])
 
   useEffect(() => {
     let gone = false
@@ -206,8 +212,8 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
         onStats: (fps, level) => setStats({ fps, level }),
         onStruggle: () => setStruggling(true),
         onSelect: (name) => latest.current.onRack(name),
-        onOpen: (id) => latest.current.onThing(id),
-        onHover: (id, x, y) => setOver(id ? { id, x, y } : undefined),
+        onOpen: (id) => (id === 'printout' ? setPrinted(true) : latest.current.onThing(id)),
+        onHover: (id, x, y, label) => setOver(id ? { id, x, y, label } : undefined),
         onLabel: (name, x, y, visible) => {
           const tag = labels.current[name]
           if (!tag) return
@@ -284,6 +290,17 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
           <p className="pointer-events-none absolute top-4 right-4 border border-line bg-surface/85 px-3 py-1.5 text-sm text-muted max-lg:hidden">WASD to walk · click to look around · E to use · Esc frees the mouse</p>
         </>
       )}
+      {printed && !open && (
+        <section aria-label="Printout" className="absolute top-16 right-4 w-72 border border-[#b9b7ac] bg-[#e8e6da] p-4 text-sm text-[#1b1e1b]">
+          <h2 className="font-serif text-base font-semibold">Open tickets</h2>
+          <ul className="mt-2 flex flex-col gap-2">
+            {down.map((s) => <li key={s.name} className="border-t border-[#b9b7ac] pt-2"><strong>{s.name}</strong> is {s.real.trouble}: {s.real.thing}.</li>)}
+            {down.length === 0 && <li>Nothing open. Every server is answering.</li>}
+          </ul>
+          <button type="button" onClick={() => setPrinted(false)} className="mt-3 cursor-pointer font-semibold underline">Put it down</button>
+        </section>
+      )}
+
       {thing && over && (
         <p className="pointer-events-none absolute border border-line bg-surface/95 px-2.5 py-1 text-sm whitespace-nowrap" style={{ left: over.x + 14, top: over.y + 16 }}>
           <span className="block font-semibold">{thing.name}</span>

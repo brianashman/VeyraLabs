@@ -148,6 +148,7 @@ export function monitor(d: Draw, at: Kit, x: number, y: number, z: number, yaw =
   stand.box(0, 0.11, 0, w + 0.03, h + 0.03, 0.03, 0x121416, { surface: 'satin' })
   const material = d.rng() < 0.22 ? new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.18, metalness: 0.4 }) : screenMaterial(screenTexture(d.rng), 1.2)
   picture(d, stand, 0, 0.125 + h / 2, 0.017, w, h, material)
+  stand.uses?.add(stand, 'Screen', 'Switch it off', [0, 0.125 + h / 2, 0.02, w, h, 0.05], { motion: { show: true }, sound: 'desk-lamp', parts: (off) => off.box(0, 0.125, 0.019, w, h, 0.004, 0x07090b, { surface: 'satin' }) })
 }
 
 export function laptop(d: Draw, at: Kit, x: number, y: number, z: number, yaw = 0, open = true) {
@@ -157,6 +158,7 @@ export function laptop(d: Draw, at: Kit, x: number, y: number, z: number, yaw = 
   for (let row = 0; row < 4; row++) l.box(0, 0.018, -0.07 + row * 0.033, 0.3, 0.004, 0.024, 0x23262a)
   l.box(0, 0.016, -0.14, 0.36, 0.24, 0.012, 0x6d7378, { surface: 'metal', tilt: -0.24 })
   picture(d, l, 0, 0.135, -0.1385, 0.32, 0.2, screenMaterial(screenTexture(d.rng), 1), 0, -0.24)
+  l.uses?.add(l, 'Laptop', 'Read the tickets and alerts', [0, 0.13, -0.08, 0.38, 0.28, 0.3], { opens: 'laptop' })
 }
 
 export function keyboard(at: Kit, x: number, y: number, z: number, yaw = 0) {
@@ -240,6 +242,11 @@ export function lamp(d: Draw, at: Kit, x: number, y: number, z: number, on: bool
 }
 
 export function chair(d: Draw, at: Kit, color = d.company.fabric) {
+  if (at.uses) at.uses.add(at, 'Chair', 'Give it a spin', [0, 0.65, 0.05, 0.56, 1.05, 0.56], { motion: { spin: true }, parts: (seat) => seatOf(d, seat, color) })
+  else seatOf(d, at, color)
+}
+
+function seatOf(d: Draw, at: Kit, color: number) {
   for (let i = 0; i < 5; i++) {
     const leg = at.at(0, 0, 0, (i / 5) * Math.PI * 2)
     leg.box(0, 0.05, 0.16, 0.05, 0.035, 0.32, 0x1b1e21, { surface: 'metal' })
@@ -261,6 +268,11 @@ export function chair(d: Draw, at: Kit, color = d.company.fabric) {
 }
 
 export function stool(at: Kit, color = 0x23262a) {
+  if (at.uses) at.uses.add(at, 'Stool', 'Give it a spin', [0, 0.35, 0, 0.4, 0.7, 0.4], { motion: { spin: true }, parts: (seat) => stoolOf(seat, color) })
+  else stoolOf(at, color)
+}
+
+function stoolOf(at: Kit, color: number) {
   at.box(0, 0.5, 0, 0.34, 0.06, 0.34, color, { surface: 'satin' })
   for (const x of [-0.12, 0.12]) for (const z of [-0.12, 0.12]) at.box(x, 0, z, 0.035, 0.5, 0.035, 0x8b9197, { surface: 'metal' })
   at.box(0, 0.18, 0.12, 0.27, 0.025, 0.025, 0x8b9197, { surface: 'metal' })
@@ -303,6 +315,7 @@ export function table(d: Draw, at: Kit, w: number, depth: number, h = 0.73, roun
 const spines = [0x6a3b32, 0x32506b, 0x43604a, 0x8a7a52, 0x4a4458, 0x9b9689, 0xb5651f, 0x274b4a]
 
 export function bookshelf(d: Draw, at: Kit, w = 1.3, levels = 5) {
+  at.uses?.add(at, 'Bookshelf', 'Pull out a book', [0.1, 1.0, 0.16, 0.3, 0.34, 0.12], { motion: { slide: [0, 0, 0.16] }, seconds: 6, sound: 'bookshelf', parts: (book) => book.box(0.1, 0.87, 0.03, 0.06, 0.3, 0.27, 0xa8442f, { surface: 'satin' }) })
   const h = levels * 0.42 + 0.08
   for (const x of [-w / 2, w / 2]) at.box(x, 0, 0, 0.045, h, 0.36, d.company.woodDark)
   at.box(0, 0, -0.17, w, h, 0.022, d.company.woodDark, { jitter: 0.02 })
@@ -334,6 +347,7 @@ export function bookshelf(d: Draw, at: Kit, w = 1.3, levels = 5) {
 
 /** Open metal shelving loaded with boxes and spares. */
 export function shelving(d: Draw, at: Kit, w = 1.4, h = 2) {
+  let pulled = false
   for (const x of [-w / 2, w / 2]) for (const z of [-0.24, 0.24]) at.box(x, 0, z, 0.04, h, 0.04, 0x6b7173, { surface: 'metal' })
   for (let y = 0.15; y < h; y += 0.6) {
     at.box(0, y, 0, w, 0.03, 0.52, 0x777d82, { surface: 'metal' })
@@ -345,8 +359,16 @@ export function shelving(d: Draw, at: Kit, w = 1.4, h = 2) {
       const mid = x + fit / 2
       if (roll < 0.4) {
         const bh = 0.16 + d.rng() * 0.22
-        at.box(mid, y + 0.03, 0, fit, bh, 0.42, 0x8a6a45, { jitter: 0.18, turn: (d.rng() - 0.5) * 0.12 })
-        at.box(mid, y + 0.03 + bh * 0.4, 0.215, fit * 0.4, bh * 0.25, 0.004, 0xc9c5b8)
+        const turn = (d.rng() - 0.5) * 0.12
+        const carton = (k: Kit) => {
+          k.box(mid, y + 0.03, 0, fit, bh, 0.42, 0x8a6a45, { jitter: 0.18, turn })
+          k.box(mid, y + 0.03 + bh * 0.4, 0.215, fit * 0.4, bh * 0.25, 0.004, 0xc9c5b8)
+        }
+        // One at hand height comes out.
+        if (at.uses && !pulled && y > 0.5 && y < 1.4) {
+          pulled = true
+          at.uses.add(at, 'Box of spares', 'Pull it out', [mid, y + 0.03 + bh / 2, 0.2, fit, bh, 0.12], { motion: { slide: [0, 0, 0.3] }, parts: carton, sound: 'bookshelf' })
+        } else carton(at)
       } else if (roll < 0.58) {
         for (let i = 0; i < 1 + d.rng() * 3; i++) at.box(mid, y + 0.03 + i * 0.075, 0, fit, 0.068, 0.4, 0x3a3f44, { surface: 'metal', jitter: 0.25 })
         led(d, at, mid - fit * 0.3, y + 0.065, 0.202, 'power', 0xe6b04a)
@@ -364,16 +386,36 @@ export function cabinet(d: Draw, at: Kit, w = 0.9, h = 1.2, color = 0x6b7173) {
   at.box(0, 0, 0, w, h, 0.5, color, { surface: 'satin' })
   const doors = Math.max(1, Math.round(w / 0.45))
   for (let i = 0; i < doors; i++) {
-    const x = -w / 2 + (i + 0.5) * (w / doors)
-    at.box(x, 0.05, 0.254, w / doors - 0.025, h - 0.1, 0.012, color, { surface: 'metal', jitter: 0.08 })
-    at.box(x + w / doors / 2 - 0.08, h * 0.55, 0.268, 0.025, 0.12, 0.018, 0xaeb2b5, { surface: 'metal' })
+    const x = -w / 2 + (i + 0.5) * (w / doors), wide = w / doors - 0.025
+    const door = (leaf: Kit) => {
+      leaf.box(x, 0.05, 0.262, wide, h - 0.1, 0.018, color, { surface: 'metal', jitter: 0.08 })
+      leaf.box(x + w / doors / 2 - 0.08, h * 0.55, 0.278, 0.025, 0.12, 0.018, 0xaeb2b5, { surface: 'metal' })
+    }
+    if (i || !at.uses) { door(at); continue }
+    at.box(x, 0.06, 0.2505, wide - 0.02, h - 0.12, 0.002, 0x0e1012)
+    for (let y = 0.28; y < h - 0.2; y += 0.3) at.box(x, y, 0.253, wide - 0.05, 0.02, 0.002, 0x6b7173)
+    at.uses.add(at, 'Cabinet', 'Open it', [x, h / 2, 0.27, wide, h - 0.1, 0.08], { motion: { swing: [x - wide / 2, 0.265, -1.8] }, parts: door, sound: 'bin' })
   }
   if (d.rng() < 0.5) clutter(d, at, 0, h, 0, w)
 }
 
 export function drawers(at: Kit, w = 0.45, count = 4, color = 0x8d9290) {
   at.box(0, 0, 0, w, count * 0.3 + 0.06, 0.55, color, { surface: 'satin' })
-  for (let i = 0; i < count; i++) {
+  const top = (count - 1) * 0.3 + 0.05
+  if (at.uses) {
+    at.box(0, top + 0.01, 0.276, w - 0.07, 0.25, 0.006, 0x101214)
+    at.uses.add(at, 'Drawer', 'Open it', [0, top + 0.14, 0.27, w, 0.3, 0.1], {
+      motion: { slide: [0, 0, 0.32] }, sound: 'bin',
+      parts: (tray) => {
+        tray.box(0, top, 0.284, w - 0.05, 0.27, 0.016, color, { surface: 'metal' })
+        tray.box(0, top + 0.17, 0.3, 0.14, 0.022, 0.018, 0xaeb2b5, { surface: 'metal' })
+        tray.box(0, top + 0.02, 0.12, w - 0.09, 0.012, 0.31, 0x2a2e33)
+        for (const x of [-w / 2 + 0.05, w / 2 - 0.05]) tray.box(x, top + 0.02, 0.12, 0.012, 0.18, 0.31, color, { surface: 'metal' })
+        for (let i = 0; i < 6; i++) tray.box(-w / 2 + 0.1 + i * 0.045, top + 0.035, 0.12, 0.03, 0.13, 0.22, i % 2 ? 0xc9b98a : 0xb9b8ae)
+      },
+    })
+  }
+  for (let i = 0; i < count - (at.uses ? 1 : 0); i++) {
     at.box(0, 0.05 + i * 0.3, 0.278, w - 0.05, 0.27, 0.012, color, { surface: 'metal', jitter: 0.06 })
     at.box(0, 0.22 + i * 0.3, 0.292, 0.14, 0.022, 0.014, 0x23262a, { surface: 'metal' })
   }
@@ -464,13 +506,32 @@ export function coffeeBar(d: Draw, at: Kit, w = 1.8) {
 
 export function fridge(d: Draw, at: Kit) {
   const color = pick(d.rng, [0xbfc1ba, 0x4b5158, d.company.accent])
-  at.box(0, 0, 0, 0.68, 1.75, 0.66, color, { surface: 'satin' })
-  at.box(0, 1.12, 0.334, 0.66, 0.012, 0.006, 0x14171a)
-  for (const y of [0.75, 1.3]) at.box(-0.26, y, 0.35, 0.03, 0.26, 0.04, 0xaeb2b5, { surface: 'metal' })
-  for (let i = 0; i < 6; i++) at.box(-0.1 + d.rng() * 0.35, 1.2 + d.rng() * 0.45, 0.335, 0.08, 0.09, 0.006, pick(d.rng, [0xd9b94a, 0xc9c7bc, 0x9cc47a]), { roll: (d.rng() - 0.5) * 0.3 })
+  at.box(0, 0, -0.02, 0.68, 1.75, 0.62, color, { surface: 'satin' })
+  at.box(0, 1.12, 0.296, 0.66, 0.63, 0.02, color, { surface: 'satin' })
+  at.box(-0.26, 1.3, 0.33, 0.03, 0.26, 0.04, 0xaeb2b5, { surface: 'metal' })
+  for (let i = 0; i < 6; i++) at.box(-0.1 + d.rng() * 0.35, 1.2 + d.rng() * 0.45, 0.31, 0.08, 0.09, 0.006, pick(d.rng, [0xd9b94a, 0xc9c7bc, 0x9cc47a]), { roll: (d.rng() - 0.5) * 0.3 })
+  const door = (leaf: Kit) => {
+    leaf.box(0, 0.06, 0.318, 0.66, 1.04, 0.05, color, { surface: 'satin' })
+    leaf.box(-0.26, 0.75, 0.36, 0.03, 0.26, 0.04, 0xaeb2b5, { surface: 'metal' })
+  }
+  if (!at.uses) return door(at)
+  // Lit inside: a few shelves of somebody else's food.
+  at.box(0, 0.08, 0.292, 0.6, 1.0, 0.002, 0xdfeaf0, { surface: 'glow', power: 0.45 })
+  for (const y of [0.35, 0.62, 0.89]) {
+    at.box(0, y, 0.296, 0.6, 0.015, 0.006, 0x6b7378)
+    for (let i = 0; i < 4; i++) at.box(-0.2 + i * 0.13, y + 0.015, 0.296, 0.07, 0.09 + (i % 2) * 0.06, 0.004, [0x9b2f23, 0x2f5c8a, 0x8fa13a, 0xc9791f][(i + Math.round(y * 10)) % 4])
+  }
+  at.uses.add(at, 'Fridge', 'Open it', [0, 0.6, 0.32, 0.66, 1.05, 0.1], { motion: { swing: [0.33, 0.33, 1.9] }, parts: door, sound: 'bin' })
 }
 
 export function vending(d: Draw, at: Kit) {
+  at.uses?.add(at, 'Vending machine', 'Get a can', [0, 0.95, 0.36, 0.95, 1.8, 0.1], {
+    motion: { show: true }, seconds: 6, sound: 'vending',
+    parts: (can) => {
+      can.box(-0.13, 0.22, 0.41, 0.13, 0.07, 0.07, 0xc9791f, { surface: 'metal' })
+      can.box(-0.13, 0.19, 0.39, 0.5, 0.025, 0.09, 0x0b0d0f)
+    },
+  })
   const body = pick(d.rng, [0x23262a, 0x6b3430, 0x25405c])
   at.box(0, 0, 0, 0.95, 1.85, 0.72, body, { surface: 'satin' })
   at.box(-0.13, 0.5, 0.362, 0.6, 1.2, 0.008, 0x9fd0e0, { surface: 'glow', power: 0.16 })
@@ -485,6 +546,10 @@ export function vending(d: Draw, at: Kit) {
 }
 
 export function cooler(at: Kit) {
+  at.uses?.add(at, 'Water cooler', 'Pour a cup', [0, 0.75, 0, 0.45, 1.45, 0.45], {
+    motion: { show: true }, seconds: 8, sound: 'cooler',
+    parts: (cup) => cup.box(0, 0.62, 0.24, 0.07, 0.1, 0.07, 0xe4e2d8),
+  })
   at.box(0, 0, 0, 0.36, 0.95, 0.34, 0xbfc1ba, { surface: 'satin' })
   at.box(0, 0.95, 0, 0.26, 0.42, 0.26, 0x5f93b5, { surface: 'metal' })
   at.box(0, 1.37, 0, 0.14, 0.05, 0.14, 0x3d6f8f, { surface: 'satin' })
@@ -498,6 +563,7 @@ export function printer(d: Draw, at: Kit) {
   at.box(0, 0.9, -0.04, 0.62, 0.05, 0.42, 0x3a3f44, { surface: 'satin' })
   at.box(0, 0.72, 0.29, 0.42, 0.012, 0.18, 0xd5d3c8)
   led(d, at, 0.22, 0.87, 0.254, 'power', 0x6fbf8a, 0.11, 0.035)
+  at.uses?.add(at, 'Printer', 'Print the open tickets', [0, 0.75, 0.1, 0.7, 0.4, 0.55], { motion: { slide: [0, 0, 0.17] }, seconds: 8, opens: 'printout', sound: 'printer', parts: (page) => page.box(0, 0.735, 0.17, 0.3, 0.006, 0.22, 0xe4e2d8) })
 }
 
 export function bin(d: Draw, at: Kit) {
@@ -506,6 +572,7 @@ export function bin(d: Draw, at: Kit) {
 }
 
 export function floorLamp(d: Draw, at: Kit) {
+  at.uses?.add(at, 'Floor lamp', 'Switch it', [0, 1.5, 0, 0.45, 0.45, 0.45], { motion: { show: true }, sound: 'floor-lamp', parts: (dark) => dark.box(0, 1.33, 0, 0.4, 0.34, 0.4, 0x3a3428) })
   at.box(0, 0, 0, 0.38, 0.05, 0.38, 0x8a7448, { surface: 'metal' })
   at.box(0, 0.05, 0, 0.065, 1.5, 0.065, 0x8a7448, { surface: 'metal' })
   at.box(0, 1.5, 0, 0.32, 0.025, 0.035, 0x8a7448, { surface: 'metal' })
@@ -583,6 +650,7 @@ export function artwork(d: Draw, at: Kit, x: number, y: number, z: number, w = 0
 }
 
 export function whiteboard(d: Draw, at: Kit, x: number, y: number, z: number, w = 1.7, h = 1) {
+  at.uses?.add(at, 'Whiteboard', 'Wipe it', [x, y, z + 0.05, w, h, 0.08], { motion: { roll: y + h / 2 }, sound: 'whiteboard', parts: (clean) => clean.box(x, y - h / 2 + 0.02, z + 0.035, w - 0.04, h - 0.04, 0.004, 0xc9ccc4, { surface: 'satin' }) })
   const n = Math.floor(d.rng() * 4)
   const texture = once(`board:${n}`, () => painted(512, 300, (g, cw, ch) => {
     g.fillStyle = '#c9ccc4'

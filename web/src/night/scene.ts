@@ -18,7 +18,9 @@ import type { OfficeSound } from './sound'
 import { buildOutside, SKY } from './outside'
 import { governor, levels, type Level, type Quality } from './quality'
 import { rackX, realMachines } from './rackList'
-import { buildRoom, type Side } from './room'
+import { blind } from './blind'
+import { buildRoom, windows, type Side } from './room'
+import { Uses, type Use } from './use'
 import { buildServers, RACK, type Led } from './servers'
 import { softDot } from './textures'
 import { varied } from './variants'
@@ -60,7 +62,7 @@ type Options = {
   /** A thing with a screen was clicked. */
   onOpen: (thing: string) => void
   /** The rack or thing under the pointer, and where the pointer is in the view. */
-  onHover: (name: string | undefined, x: number, y: number) => void
+  onHover: (name: string | undefined, x: number, y: number, label?: { name: string; tip: string }) => void
   /** Where the top of each real rack is on screen, every frame. */
   onLabel: (name: string, x: number, y: number, visible: boolean) => void
   sound?: OfficeSound
@@ -107,17 +109,26 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
 
   const time = { value: 3 }
   const kit = new Kit()
+  // Everything usable that furniture declares as it is drawn, in every part of the building.
+  const usable: Use[] = []
+  const mine = kit.uses = new Uses(usable)
   const vary = varied(seed, scene, kit)
   const walls = buildRoom(scene, kit, time, vary.floor)
   // When each real server last came right; never, while it is broken.
   const healed = new Map(realMachines.map((m) => [m.name, options.healthy[m.name] ? -100 : Infinity]))
   const office = buildOffice(scene, kit, walls, (name) => healed.get(name) !== Infinity, vary)
   const wings = buildWings(scene, kit, walls)
-  const annex = buildAnnex(scene, kit, walls, seed, time)
+  const annex = buildAnnex(scene, kit, walls, seed, time, usable)
   const allRooms = [...rooms, ...annex.rooms]
   const servers = buildServers(scene, kit, walls, [...wings.leds, ...annex.leds], vary)
   glow(scene, vary.draw.lights)
   const tv = buildTv(walls.front)
+  for (const [side, openings] of Object.entries(windows)) for (const o of openings) {
+    const along = side === 'back' || side === 'front'
+    const line = side === 'back' ? FLOOR.back + 0.09 : side === 'front' ? FLOOR.front - 0.09 : -FLOOR.x + 0.09
+    blind(mine, kit.at(along ? o.at : line, 0, along ? line : o.at, side === 'back' ? 0 : side === 'front' ? Math.PI : Math.PI / 2), o.width, o.sill, o.head)
+  }
+  mine.build(scene)
   const outside = buildOutside(scene, time, night)
   // Each room's things go in a group of their own, so rooms out of sight are not drawn.
   const culling = roomCulling(scene, kit, [...cells, ...annex.cells], [...through, ...annex.through], FLOOR.height)
@@ -345,14 +356,24 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       name, x, light: point(0xffa01e, 4, x, 1.35, RACK.z + 1.05, 4.2), beacon: servers.beacons.get(name)!,
     }
   })
-  const answers = [...racks, ...things.filter((t) => vary.has[t.id] ?? true).map((t) => answering(t.id, t.at, t.size))]
+  const answers = [...racks, ...things.filter((t) => vary.has[t.id] ?? true).map((t) => answering(t.id, t.at, t.size)), ...usable.map((u) => answering(u.id, u.at, u.size))]
+  host.dataset.usable = String(answers.length)
+  const named = new Map<string, { name: string; tip: string }>([...things, ...usable].map((t) => [t.id, t]))
+  const byUse = new Map(usable.map((u) => [u.id, u]))
+  for (const u of usable) if (u.run) effects[u.id] = { run: u.run, tick: u.tick }
+  // Printing is the one old thing that also shows something.
+  const printing = effects.printer.run
+  effects.printer.run = () => { printing(); options.onOpen('printout') }
   const act = (id: string) => {
+    const use = byUse.get(id), opens = use?.opens ?? things.find((t) => t.id === id)?.opens
+    const server = use?.server ?? (racks.some((r) => r.name === id) ? id : undefined)
     // A screen needs the mouse; the walker stays where they stand.
-    if (racks.some((r) => r.name === id) || things.find((t) => t.id === id)?.opens) document.exitPointerLock?.()
-    if (racks.some((r) => r.name === id)) return options.onSelect(id)
+    if (server || opens || id === 'printer') document.exitPointerLock?.()
     effects[id]?.run()
-    options.sound?.did(id)
-    if (things.find((t) => t.id === id)?.opens) options.onOpen(id)
+    options.sound?.did(use?.sound ?? id, use?.at)
+    if (server) options.onSelect(server)
+    else if (use?.opens) options.onOpen(use.opens)
+    else if (opens) options.onOpen(id)
   }
 
   // ---- camera ----
@@ -483,7 +504,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       renderer.domElement.style.cursor = over ? 'pointer' : ''
       for (const a of answers) a.outline.visible = a.id === over
     } else if (!over) return
-    options.onHover(over, x, y)
+    options.onHover(over, x, y, named.get(over ?? ""))
   }
   const move = (e: PointerEvent) => {
     if (walking) {
