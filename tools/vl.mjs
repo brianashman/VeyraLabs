@@ -4,7 +4,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSyn
 import { basename, join, relative, resolve } from 'node:path'
 import { root, veyraRoot, work } from './lib/app.mjs'
 import { items, mark, record, why } from './lib/checked.mjs'
-import { assetsChanged, placeWith, turn, passedAlready, remember, specsFor, uiEnv } from './lib/suite.mjs'
+import { assetsChanged, wordsChanged, placeWith, turn, passedAlready, remember, specsFor, uiEnv } from './lib/suite.mjs'
 
 const help = `Veyra Labs tool
 
@@ -258,7 +258,12 @@ async function check() {
       console.log(`     Look at them: .play/asset/ and .play/drive/changed-object.png. Before handing a copy over, run .\\vl ui.`)
     }
   }
-  const specs = args.includes('--changed') && !all ? specsFor(narrow ? files.filter(f => !narrow.files.includes(f)) : files) : []
+  // Rewording a sentence can only break a test that quotes it.
+  const words = args.includes('--changed') && !all ? wordsChanged(files.filter(f => !narrow?.files.includes(f)), since) : null
+  const covered = [...narrow?.files ?? [], ...words?.files ?? []]
+  let specs = args.includes('--changed') && !all ? specsFor(files.filter(f => !covered.includes(f))) : []
+  if (specs && words?.specs.length) specs = [...new Set([...specs, ...words.specs])]
+  if (words?.files.length) console.log(`     Only wording changed in ${words.files.join(', ')}. See it with .\\vl drive; run .\\vl ui before handing a copy over.`)
   if (!specs || specs.length) {
     await turn(!specs)
     run(`browser tests: ${specs?.join(', ') ?? 'all'}`, `npx playwright test ${(specs ?? []).map(s => s + '.spec').join(' ')} --reporter=../tools/lib/e2e-reporter.mjs --trace off`, [],

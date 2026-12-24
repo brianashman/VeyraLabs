@@ -65,6 +65,32 @@ export function placeWith(names) {
   }
 }
 
+const literal = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g
+
+/**
+ * The files whose only change is the wording of sentences (quoted text with a space in it, so not ids or keys), and
+ * the specs that quote the old wording; a change of anything else in a file leaves the file out.
+ */
+export function wordsChanged(files, since) {
+  const held = [], old = []
+  for (const file of files.filter(f => /^web\/src\/.*\.tsx?$/.test(f))) {
+    const lines = execFileSync('git', ['-C', root, 'diff', '-U0', since ?? 'HEAD', '--', file], { encoding: 'utf8' }).split(/\r?\n/)
+    const side = mark => lines.filter(l => l.startsWith(mark) && !l.startsWith(mark.repeat(3))).map(l => l.slice(1))
+    const before = side('-'), after = side('+'), bare = l => l.replace(literal, s => (s.includes(' ') ? '"…"' : s))
+    if (!before.length || before.length !== after.length || before.some((l, i) => bare(l) !== bare(after[i]))) continue
+    held.push(file)
+    before.forEach((l, i) => {
+      const now = after[i].match(literal) ?? []
+      ;(l.match(literal) ?? []).forEach((s, j) => { if (s !== now[j]) old.push(s.slice(1, -1)) })
+    })
+  }
+  const specs = [...new Set(old.flatMap(text => {
+    const found = spawnSync('git', ['-C', root, 'grep', '-lF', '-e', text, '--', 'web/e2e/*.spec.ts'], { encoding: 'utf8' }).stdout
+    return [...found.matchAll(/(\w+)\.spec\.ts/g)].map(m => m[1])
+  }))]
+  return { files: held, specs }
+}
+
 const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
 
 /** Waits for this run's turn. One run at a time in a copy, since they share its port; and for the whole suite, one at

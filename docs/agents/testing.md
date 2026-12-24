@@ -33,7 +33,8 @@ node --test tests-stage/*.test.ts    # layout and physics (in web/); vl check ru
 ```
 
 `vl check --changed` picks among these by the files that changed. A change kept inside objects runs those objects' checks
-and takes one picture of a place; the browser tests still run once (`.\vl ui`) before a copy is handed over.
+and takes one picture of a place; a change to the wording of sentences runs only the browser tests that quote the old
+wording; the browser tests still run once (`.\vl ui`) before a copy is handed over.
 
 ## Looking and playing by hand
 
