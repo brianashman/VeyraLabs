@@ -126,7 +126,7 @@ export function build(scene: THREE.Scene) {
   cableTray(hung, kit.at(-1.7, 0, 2.2), 6.8, 2.34)
   for (const [z, from, to] of [[-1.85, -5.1, -0.7], [2.15, -4.7, 1.3]]) for (let x = from; x < to; x += 0.55) {
     const c = [0x2f5f8a, 0x8a7a3a, 0x23262a, 0x6b3a30][Math.floor(rng() * 4)]
-    for (let i = 0; i < 2 + Math.floor(rng() * 2); i++) kit.box(x + i * 0.025, 2.02, z + i * 0.02, 0.016, 0.36, 0.016, c, { roll: (rng() - 0.5) * 0.25 })
+    for (let i = 0; i < 2 + Math.floor(rng() * 2); i++) kit.box(x + i * 0.025, 2.02, z + i * 0.02, 0.016, 0.36, 0.016, c, { shape: 'round', roll: (rng() - 0.5) * 0.25 })
   }
 
   // The way up to the street: two steps to a landing against the east wall, and the fire door off it. Poured
@@ -212,9 +212,9 @@ export function build(scene: THREE.Scene) {
     at.box(-w / 2 + 0.16, h - 0.045, 0.454, 0.18, 0.035, 0.004, 0xd8d2bc)
     if (rng() < 0.5) {
       const c = [0x2f6fb0, 0xc9a227, 0x9c3f2c][Math.floor(rng() * 3)], side = w / 2 - 0.035, top = Math.min(h - 0.3, 1.5)
-      at.box(side, top - 0.7, 0.475, 0.012, 0.7, 0.012, c)
-      at.box(side - 0.07, top - 0.71, 0.475, 0.15, 0.012, 0.012, c)
-      at.box(side - 0.07, top, 0.462, 0.15, 0.012, 0.012, c)
+      at.box(side, top - 0.7, 0.475, 0.012, 0.71, 0.012, c, { shape: 'round' })
+      at.box(side - 0.07, top - 0.779, 0.475, 0.012, 0.15, 0.012, c, { shape: 'round', roll: Math.PI / 2 })
+      at.box(side - 0.07, top - 0.069, 0.466, 0.012, 0.15, 0.012, c, { shape: 'round', roll: Math.PI / 2 })
     }
     return at
   }

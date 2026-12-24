@@ -5,6 +5,8 @@ import { Kit, panel, random } from '../night/kit'
 import { cableTray, fill, posts, sides, type Unit } from '../night/racktypes'
 import type { Draw } from '../night/parts'
 import { corners } from '../cases/dressing'
+import { cable } from '../cases/dataprops'
+import { flatten } from '../night/flatten'
 import { stageOf } from '../stage/stage'
 import * as loose from './loose'
 import { painted, screenMaterial, sign } from '../night/textures'
@@ -96,13 +98,16 @@ function column(z: number, seed: number) {
  * the units stop short of.
  */
 function rack(into: Kit, z: number, seed: number, mix: Unit[], shelves: [number, number][] = []) {
+  // Where the name goes there is a blank plate, and no lead is drawn across it.
+  const named: [number, number] = [1.552, 1.692]
   const { kit, r, d, lights } = column(z, seed)
   posts(r, 0.74, 0.8, 2.05, 0x3a444f)
   sides(r, 0.74, 0.8, 2.05, 0x1f262e)
   let from = 0.13
-  for (const [under, above] of shelves) {
+  for (const [under, above] of [...shelves, named].sort((a, b) => a[0] - b[0])) {
     fill(d, r, from, under, 0.63, 0.41, 0.42, mix)
-    r.box(0, under, 0.2, 0.66, 0.012, 0.42, steel, { surface: 'metal' })
+    if (under === named[0]) r.box(0, under, 0.385, 0.66, above - under, 0.022, 0x23292f, { surface: 'metal' })
+    else r.box(0, under, 0.2, 0.66, 0.012, 0.42, steel, { surface: 'metal' })
     from = above
   }
   fill(d, r, from, 2.0, 0.63, 0.41, 0.42, mix)
@@ -111,25 +116,35 @@ function rack(into: Kit, z: number, seed: number, mix: Unit[], shelves: [number,
   return kit
 }
 
-/** The narrow frame between two racks: patch strips, and the slack of every lead tied off in loops. */
+/** The narrow frame between two racks: patch strips, and the slack of every lead hung in loops. */
 function cableManager(z: number, seed: number) {
   const { kit, r } = column(z, seed), rng = random(seed)
-  const hues = [0x2f6fb0, 0xc8903d, 0x8b9197, 0x2f6fb0, 0x23262a, 0x9c3f2c]
+  const hues = [0x1f3f5e, 0x6e5626, 0x4a4f55, 0x1f3f5e, 0x15181b, 0x55261f]
+  const loops = new THREE.Group()
   posts(r, 0.56, 0.8, 2.05, 0x3a444f)
   r.box(0, 0.1, -0.2, 0.5, 1.95, 0.02, 0x15181b, { surface: 'metal' })
   for (const y of [0.62, 1.28, 1.9]) {
     r.box(0, y, 0.34, 0.52, 0.09, 0.08, 0x23292f, { surface: 'metal' })
     for (let i = 0; i < 10; i++) r.box(-0.2 + i * 0.044, y + 0.03, 0.383, 0.026, 0.028, 0.008, 0x0a0d10)
     for (let i = 0; i < 7; i++) {
-      const x = -0.19 + i * 0.062 + (rng() - 0.5) * 0.02, drop = 0.2 + rng() * 0.3, hue = hues[Math.floor(rng() * hues.length)]
-      r.box(x, y + 0.038, 0.392, 0.018, 0.018, 0.016, 0x9aa0a6)
-      r.box(x, y + 0.045 - drop, 0.403, 0.008, drop, 0.008, hue)
-      r.box(x + 0.02, y + 0.045 - drop, 0.403, 0.05, 0.01, 0.01, hue)
-      r.box(x + 0.04, y + 0.045 - drop, 0.403, 0.008, drop * 0.7, 0.008, hue)
+      if (rng() < 0.25) continue
+      const x = -0.19 + i * 0.058 + (rng() - 0.5) * 0.02, drop = 0.1 + rng() * rng() * 0.42, side = 0.02 + rng() * 0.05
+      const top = y + 0.045, out = 0.4 + rng() * 0.02, lean = (rng() - 0.5) * 0.04
+      r.box(x, top - 0.007, 0.392, 0.018, 0.018, 0.016, 0x6b7178)
+      const points = ([[x, top, 0.39], [x, top - 0.03, out], [x + lean, top - drop * 0.75, out + 0.012], [x + side / 2 + lean, top - drop, out + 0.014], [x + side + lean, top - drop * 0.7, out + 0.01], [x + side, top - 0.06, out - 0.01], [x + side, top - 0.03, 0.385]] as const)
+        .map((p) => r.point(p[0], p[1], p[2]).toArray() as [number, number, number])
+      cable(loops, points, lead_(hues[Math.floor(rng() * hues.length)]), 0.0042)
     }
     r.box(0, y - 0.2, 0.39, 0.52, 0.025, 0.04, steel, { surface: 'metal' })
   }
-  return kit
+  return { kit, loops }
+}
+
+const leadPaints = new Map<number, THREE.MeshStandardMaterial>()
+function lead_(color: number) {
+  let made = leadPaints.get(color)
+  if (!made) leadPaints.set(color, (made = new THREE.MeshStandardMaterial({ color, roughness: 0.55 })))
+  return made
 }
 
 function card(scene: THREE.Scene, text: string, w: number, x: number, y: number, z: number, turn: number) {
@@ -160,8 +175,8 @@ function lived(kit: Kit, scene: THREE.Scene) {
   const stage = stageOf(scene)
   // IT desk: a lamp, a spare laptop part-way through a repair, loose cables.
   loose.deskLamp(stage, { on: 'IT desk', at: [-0.84, -0.26] })
-  for (let i = 0; i < 18; i++) kit.box(-6.76 - (i / 17) * 0.15, 0, -1.48 + i * 0.075, 0.025, 0.02, 0.1, 0x2f6fb0)
-  kit.box(-6.915, 0, -0.205, 0.02, 0.26, 0.02, 0x2f6fb0)
+  lead(scene, { at: [-6.905, 0.285, -0.205], out: [1, 0, 0] }, { at: [-6.76, 0.012, -1.5], out: [0, 0, 1] }, 0x2f6fb0, [[-6.85, 0.1, -0.25], [-6.82, 0.007, -0.42], [-6.86, 0.007, -0.8], [-6.79, 0.007, -1.15]], 0.004)
+  kit.box(-6.76, 0, -1.535, 0.07, 0.03, 0.05, 0x23262a, { surface: 'satin' })
   kit.box(-6.92, 0.24, -0.205, 0.025, 0.09, 0.09, 0xd9dde0, { surface: 'satin' })
   ;(scene.userData.cables ??= []).push({ min: [-6.93, 0, -1.53], max: [-6.745, 0.26, -0.19], ends: [[-6.76, 0.01, -1.5], [-6.915, 0.25, -0.205]] })
   poster(scene, -6.925, 1.7, -0.3, Math.PI / 2, 1.2, 0.85, 'OFFICE NETWORK', ['internet → fw-edge-01', 'servers  10.20.1.x', 'STO-DC01 · STO-RDS01', 'staff  10.20.10.x'], '#2c4a57')
@@ -469,8 +484,10 @@ export function makeRoom(bay: boolean) {
       // The firewall's box and the switch each sit on a shelf.
       rack(kit, -2.0, 12, ['switch', 'patch', 'switch', 'blank', 'vent', 'server'], [[1.088, 1.25], [1.808, 1.94]]),
       rack(kit, -0.6, 13, ['server', 'storage', 'server', 'switch', 'vent', 'patch']),
-      cableManager(-2.7, 31), cableManager(-1.3, 32),
     ]
+    const frames = [cableManager(-2.7, 31), cableManager(-1.3, 32)]
+    row.push(...frames.map((f) => f.kit))
+    flatten(scene, frames.map((f) => f.loops))
     for (const part of row) {
       const made = new THREE.Group()
       part.build(made)
@@ -504,8 +521,8 @@ export function makeRoom(bay: boolean) {
     networkSwitch(kit.at(6.0, 1.82, -2.0, -Math.PI / 2))
     // Two patch leads from the switch, each led down a post of the rack: to the firewall, and to the server beside it.
     const faces: [number, number, number] = [-1, 0, 0]
-    lead(scene, { at: [5.876, 1.8315, -1.955], out: faces }, { at: [5.95, 1.17, -1.82], out: faces }, 0x2f6fb0, [[5.81, 1.62, -1.68], [5.84, 1.34, -1.66]])
-    lead(scene, { at: [5.876, 1.8315, -2.027], out: faces }, { at: [6.045, 0.99, -0.86], out: faces }, 0xc8903d, [[5.8, 1.72, -1.9], [5.93, 1.55, -1.64], [5.97, 1.15, -1.6], [5.96, 0.94, -1.25]])
+    lead(scene, { at: [5.876, 1.8315, -1.955], out: faces }, { at: [5.95, 1.17, -1.82], out: faces }, 0x2f6fb0, [[5.82, 1.76, -1.72], [5.81, 1.62, -1.68], [5.84, 1.34, -1.66]])
+    lead(scene, { at: [5.876, 1.8315, -2.027], out: faces }, { at: [6.045, 0.99, -0.86], out: faces }, 0xc8903d, [[5.82, 1.75, -1.87], [5.84, 1.73, -1.69], [5.93, 1.55, -1.64], [5.97, 1.15, -1.6], [5.96, 0.94, -1.25]])
     filingCabinet(kit.at(6.6, 0, 0.9, -Math.PI / 2))
     wallClock(kit.at(-3.9, 2.35, -4.42), 8, 40)
     coatStand(kit.at(1.0, 0, 7.55, Math.PI))

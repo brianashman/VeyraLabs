@@ -59,8 +59,8 @@ function unit(d: Draw, at: Kit, kind: Unit, y: number, inner: number, front: num
       if (d.rng() < 0.45) continue
       const from = (-0.2 + i * 0.09) * s, drop = 0.03 + i * 0.012 + d.rng() * 0.02
       at.box(from, y + 0.022, front + 0.002, 0.016, 0.016, 0.034, 0x9aa0a6)
-      at.box(from, y + 0.03 - drop, front + 0.016, 0.007, drop, 0.007, hue)
-      at.box((from + 0.26 * s) / 2, y + 0.028 - drop, front + 0.016, 0.26 * s - from, 0.007, 0.007, hue)
+      at.box(from, y + 0.03 - drop, front + 0.016, 0.007, drop, 0.007, hue, { shape: 'round' })
+      at.box((from + 0.26 * s) / 2, y + 0.0315 - drop - (0.26 * s - from) / 2, front + 0.016, 0.007, 0.26 * s - from, 0.007, hue, { shape: 'round', roll: Math.PI / 2 })
     }
   } else if (kind === 'patch') {
     plate(0x1b1e21, 0.1)

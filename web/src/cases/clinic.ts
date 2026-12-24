@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { panel, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
 import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair, wallClock } from './props'
+import { cable } from './dataprops'
 import { daylight, lamp } from '../places/look'
 import { bell, bin, coffee, cooler, duck, fishTank, handset, lights, oldServer } from '../places/things'
 import { cast, createPerson, type Spec } from '../places/people'
@@ -123,7 +124,7 @@ function furnish(kit: Kit, scene: THREE.Scene) {
     k.box(0, 0, 0, 0.22, 1.5, 0.02, 0xf4f1e8, { surface: 'satin' })
     for (let i = 0; i < 29; i++) k.box(0.04 - (i % 5 ? 0 : 0.02), 0.05 + i * 0.05, 0.012, i % 5 ? 0.05 : 0.09, 0.008, 0.004, dark)
   })
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; kit.box(-2.02 + Math.cos(a) * 0.09, 0.775, -3.62 + Math.sin(a) * 0.12, 0.04, 0.016, 0.018, 0x23262a, { turn: -a + 1.57 }) }
+  cable(scene, Array.from({ length: 17 }, (_, i): [number, number, number] => { const a = (i / 16) * Math.PI * 2; return [-2.02 + Math.cos(a) * 0.09, 0.783, -3.62 + Math.sin(a) * 0.12] }), new THREE.MeshStandardMaterial({ color: 0x23262a, roughness: 0.5 }), 0.008)
   kit.box(-2.02, 0.775, -3.46, 0.06, 0.03, 0.06, steel, { surface: 'metal' })
   stage.thing('blood pressure cuff', { rel: { rest: [-1.0, 0.77, -3.75] }, mass: 0.4, name: 'the cuff' }, (k) => k.box(0, 0, 0, 0.2, 0.06, 0.14, 0x2f5c8a, { surface: 'satin' }))
   stage.thing('doctor’s cup', { rel: { rest: [-0.87, 0.77, -4.0] }, mass: 0.3, name: 'the cup' }, (k) => k.box(0, 0, 0, 0.09, 0.11, 0.09, 0xf4f1e8, { surface: 'satin' }))
