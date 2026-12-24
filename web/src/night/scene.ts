@@ -587,7 +587,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       let y = Math.max(56, (-top.y * 0.5 + 0.5) * height)
       for (const other of placed) if (Math.abs(other.x - x) < 230 && Math.abs(other.y - y) < 36) y = other.y + (other.y > 92 ? -36 : 36)
       placed.push({ x, y })
-      options.onLabel(r.name, x, y, top.z < 1 && Math.abs(top.x) < 1 && top.y > -1)
+      options.onLabel(r.name, x, y, !current.startsWith('wing-') && top.z < 1 && Math.abs(top.x) < 1 && top.y > -1)
     }
   }
 
