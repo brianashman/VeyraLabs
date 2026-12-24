@@ -1887,7 +1887,7 @@
   {
    "id": "r_02",
    "title": "Backup First, Zero Panic",
-   "text": "You captured a clean offsite copy before touching the array, even while A4 ran warm. Once the safety net existed, restoring B4 and rebuilding files-02 went smoothly. Backing up first stressed bay 4 slightly longer, but guaranteed Northport could never lose its night."
+   "text": "You captured a clean offsite copy before touching the array, even while A4 ran warm. Once the safety net existed, restoring B4 and rebuilding files-02 went smoothly. It cost the surviving drive a little extra reading, but it guaranteed Northport could never lose its night."
   },
   {
    "id": "r_03",
