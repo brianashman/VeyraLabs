@@ -215,7 +215,7 @@ export default function AccessJob() {
           <Button size="sm" onClick={() => { setEnded(overnight(world)); setOpen('end') }}>End the shift</Button>
         </>} />
       {open === 'brief' && !over && (
-        <Speech name="Ibrahim Lindqvist" note="on the duty phone" text="I need to use remote desktop from home tonight, to the server STO-RDS01. Please let in my home connection and nobody else. My home address is on the form on Elena’s desk.">
+        <Speech name="Ibrahim Lindqvist" note="on the duty phone" text="I need to use remote desktop from home tonight, to the server STO-RDS01. Please let in my home connection and nobody else. My home address is on the form on Elena’s desk. Start with that form, then use the firewall laptop in the rack room.">
           <Button size="sm" onClick={() => { setPicked(true); setOpen(undefined) }}>I am on it</Button>
           <p className="basis-full text-sm text-muted">Start at the firewall console, in the rack room behind the glass wall. The clock starts when you hang up.</p>
         </Speech>

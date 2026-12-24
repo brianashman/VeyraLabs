@@ -80,7 +80,7 @@ test('rebuilding from the backup that already has the program in it does not cle
   w = gear(w, { drives: { friday: 'shelf', sunday: 'server' } })
   w = type(w, 'rds', 'Restore-Backup')
   expect(missed(w)).toContain('The program is gone and cannot come back')
-  expect(missed(w)).toContain('The server is rebuilt from a backup you checked')
+  expect(missed(w)).toContain('The server is restored from a backup you checked')
 })
 
 const of = (how: Way) => seeds.find((x) => way(x) === how)!

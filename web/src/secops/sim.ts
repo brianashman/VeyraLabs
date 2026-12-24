@@ -129,7 +129,7 @@ export function run(at: Console, line: string, site: Site): { out: string[]; sit
       if (!gear || !drive) return same(['No backup drive is plugged into this server.'])
       const bad = gear.infected.includes(drive)
       if (words[0] === 'test-backup') return to({ ...site, gear: { ...gear, tested: [...new Set([...gear.tested, drive])] } }, [`Looking through the ${drive} backup…`, bad ? 'FOUND  C:\\ProgramData\\winhealth\\winhealth.exe   This backup already has the program in it.' : 'Nothing that should not be there.'])
-      if (!device.isolated) return same(['Refused: cut the server off before rebuilding it, or they watch you do it.'])
+      if (!device.isolated) return same(['Refused: cut the server off before restoring it, or they watch you do it.'])
       const clean = { ...device, services: bad ? device.services : {}, processes: bad ? device.processes : [], files: bad ? device.files : [], tasks: bad ? device.tasks : [], sessions: [] }
       return to(record({ ...site, devices: { ...site.devices, [at]: clean }, gear: { ...gear, restored: drive } }, { computer: at, kind: 'restored', fields: { from: drive } }),
         [`Rebuilt from the ${drive} backup.`, ...(gear.tested.includes(drive) ? [] : ['You did not look through it first.'])])
