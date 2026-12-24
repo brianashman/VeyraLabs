@@ -49,11 +49,11 @@ Take `Exercises/Content/inventory-wrong-port.exercise.json`.
 1. **Load.** At startup `ExerciseLibrary` in [Definitions.cs](../src/VeyraLabs.Api/Exercises/Definitions.cs) reads every
    problem file. `"extends": "inventory"` fills in the parts in `Exercises/Bases/inventory.json`.
 2. **List.** The Problems screen ([ProblemsPage.tsx](../web/src/pages/ProblemsPage.tsx)) asks for `/api/exercises`.
-3. **Start.** `StartAsync` in [Attempts.cs](../src/VeyraLabs.Api/Services/Attempts.cs) makes a practice server, applies
+3. **Start.** `StartAsync` in [AttemptStart.cs](../src/VeyraLabs.Api/Services/AttemptStart.cs) makes a practice server, applies
    the problem's `operations` to break it, and confirms that it really is broken.
 4. **Work.** [AttemptPage.tsx](../web/src/pages/AttemptPage.tsx) shows a terminal. What you type goes through
    [TerminalHub.cs](../src/VeyraLabs.Api/TerminalHub.cs) to the server from step 3.
-5. **Check.** `SubmitAsync` in `Attempts.cs` runs the problem's `checks`. A check looks at the machine, never at the
+5. **Check.** `SubmitAsync` in [AttemptSubmit.cs](../src/VeyraLabs.Api/Services/AttemptSubmit.cs) runs the problem's `checks`. A check looks at the machine, never at the
    commands you typed.
 6. **Score.** `Scoring.Score` in [Checking.cs](../src/VeyraLabs.Api/Services/Checking.cs) turns the results into a score.
 
@@ -62,7 +62,7 @@ Take `Exercises/Content/inventory-wrong-port.exercise.json`.
 1. [Mine/MyContent.cs](../src/VeyraLabs.Api/Mine/MyContent.cs): a whole problem, question and lesson, short enough to
    read in a few minutes. [CONTRIBUTING.md](../CONTRIBUTING.md) walks you through adding one.
 2. [Checking.cs](../src/VeyraLabs.Api/Services/Checking.cs): how a score is worked out, in plain C#.
-3. [Attempts.cs](../src/VeyraLabs.Api/Services/Attempts.cs): read only `StartAsync` and `SubmitAsync`. They are the
+3. [AttemptStart.cs](../src/VeyraLabs.Api/Services/AttemptStart.cs) and [AttemptSubmit.cs](../src/VeyraLabs.Api/Services/AttemptSubmit.cs): they are the
    heart of the app.
 
 A first change that needs no TypeScript: add a question or a problem in `Mine`, then run `.\vl check`.
