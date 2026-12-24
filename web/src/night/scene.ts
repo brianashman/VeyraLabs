@@ -21,6 +21,7 @@ import { buildServers, RACK, type Led } from './servers'
 import { softDot } from './textures'
 import { varied } from './variants'
 import { things } from './things'
+import { EYE, floorPlan } from './walk'
 import { buildWings, loose, timed, type Effect } from './wings'
 
 /** A room's id, one of the other places, or the name of a real server. */
@@ -333,6 +334,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   })
   const answers = [...racks, ...things.filter((t) => vary.has[t.id] ?? true).map((t) => answering(t.id, t.at, t.size))]
   const act = (id: string) => {
+    // A screen needs the mouse; the walker stays where they stand.
+    if (racks.some((r) => r.name === id) || things.find((t) => t.id === id)?.opens) document.exitPointerLock?.()
     if (racks.some((r) => r.name === id)) return options.onSelect(id)
     effects[id]?.run()
     if (things.find((t) => t.id === id)?.opens) options.onOpen(id)
@@ -353,6 +356,31 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   controls.screenSpacePanning = false
   controls.zoomToCursor = true
 
+  // ---- walking ----
+  const plan = floorPlan(scene)
+  const start: [number, number] = [-0.6, 0.4]
+  const me = new THREE.Vector3(start[0], EYE, start[1])
+  let walking = true, yaw = 0, pitch = 0, aimed: string | undefined
+  /** Where to stand, and what to look at from there, for each place that can be travelled to. */
+  const spots: Record<string, [number, number, number, number, number]> = {
+    start: [-0.6, 0.4, 3.2, 1.2, -1.4], office: [-1, 1.6, -4.4, 1, -3.2], servers: [4.6, 2.4, 4.3, 1.2, -2], reception: [-1.4, 7.4, -6, 1.1, 7.6],
+    closet: [3.4, 7.4, 1.6, 1.3, 7.7], desk: [-4.2, -2.2, -4.7, 1.05, -3.9], window: [-4.8, -3.2, -5.9, 1.7, -5.5],
+  }
+  const travel = (name: ViewName) => {
+    const v = viewOf(name, allRooms)
+    const rack = realMachines.some((m) => m.name === name)
+    const [x, z, lx, ly, lz] = spots[name] ?? (rack ? [rackX(name), RACK.z + 1.7, rackX(name), 1.2, RACK.z] : [
+      v.target[0] + Math.sin(v.around) * v.distance * 0.7, v.target[2] + Math.cos(v.around) * v.distance * 0.7, ...v.target])
+    const [sx, sz] = plan.nearest(x, z, start)
+    me.set(sx, EYE, sz)
+    yaw = Math.atan2(sx - lx, sz - lz)
+    pitch = THREE.MathUtils.clamp(Math.atan2(ly - EYE, Math.hypot(lx - sx, lz - sz)), -0.6, 0.5)
+  }
+  const turn = (dx: number, dy: number) => {
+    yaw -= dx
+    pitch = THREE.MathUtils.clamp(pitch - dy, -1.25, 1.25)
+  }
+
   let width = 1, height = 1, covered = 0, shift = 0, still = options.still
   const isRoom = (name: ViewName) => allRooms.some((r) => r.id === name)
   const open = () => Math.max(0.3, (width - covered) / height)
@@ -367,6 +395,17 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   }
   const view = (name: ViewName, length = 1.5) => {
     current = name
+    walking = name !== 'overview'
+    controls.enabled = !walking
+    camera.near = walking ? 0.06 : 0.2
+    if (walking) {
+      flight = undefined
+      travel(name)
+      camera.clearViewOffset()
+      lens(THREE.MathUtils.clamp(64 * Math.max(1, 1.2 / open()), 64, 82))
+      return
+    }
+    document.exitPointerLock?.()
     const v = viewOf(name, allRooms)
     const to = new THREE.Spherical(distanceOf(v, name), v.down, v.around)
     const toTarget = new THREE.Vector3(...v.target)
@@ -388,11 +427,16 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   controls.addEventListener('start', stopFlight)
 
   const held = new Set<string>()
-  const keys = ['w', 'a', 's', 'd', 'q', 'e', '+', '-', '=', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']
+  const keys = ['w', 'a', 's', 'd', 'q', 'e', '+', '-', '=', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'pageup', 'pagedown', 'shift']
   const down = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const key = e.key.toLowerCase()
-    if (key === 'enter' || key === ' ') {
+    if (walking && (key === 'e' || key === 'enter' || key === ' ')) {
+      e.preventDefault()
+      if (aimed && !e.repeat) act(aimed)
+    } else if (walking && key === 'escape') {
+      // The browser gives the mouse back by itself.
+    } else if (key === 'enter' || key === ' ') {
       e.preventDefault()
       options.onSelect((racks.find((r) => healed.get(r.name) === Infinity) ?? racks[0]).name)
     }
@@ -418,20 +462,33 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     const id: string | undefined = ray.intersectObjects(answers.map((a) => a.target))[0]?.object.userData.id
     return { id, x: e.clientX - box.left, y: e.clientY - box.top }
   }
-  const move = (e: PointerEvent) => {
-    const now = e.buttons ? { id: undefined, x: 0, y: 0 } : under(e)
-    if (now.id !== over) {
-      over = now.id
+  const locked = () => document.pointerLockElement === renderer.domElement
+  const hover = (id: string | undefined, x: number, y: number) => {
+    if (id !== over) {
+      over = id
       renderer.domElement.style.cursor = over ? 'pointer' : ''
       for (const a of answers) a.outline.visible = a.id === over
     } else if (!over) return
-    options.onHover(over, now.x, now.y)
+    options.onHover(over, x, y)
+  }
+  const move = (e: PointerEvent) => {
+    if (walking) {
+      // With the mouse captured it looks around; otherwise a drag does.
+      if (locked()) turn(e.movementX * 0.0022, e.movementY * 0.0022)
+      else if (pressed && e.buttons) turn((e.movementX / height) * -1.6, (e.movementY / height) * -1.6)
+      return
+    }
+    const now = e.buttons ? { id: undefined, x: 0, y: 0 } : under(e)
+    hover(now.id, now.x, now.y)
   }
   const press = (e: PointerEvent) => { pressed = { x: e.clientX, y: e.clientY }; host.focus({ preventScroll: true }) }
   const click = (e: PointerEvent) => {
-    const id = e.button === 0 && pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 6 ? under(e).id : undefined
-    if (id) act(id)
+    const still = e.button === 0 && pressed && (locked() || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 6)
     pressed = undefined
+    if (!still) return
+    const id = walking && locked() ? aimed : under(e).id
+    if (id) act(id)
+    else if (walking && !locked() && e.pointerType === 'mouse') void Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(() => {})
   }
   renderer.domElement.addEventListener('pointermove', move)
   renderer.domElement.addEventListener('pointerdown', press)
@@ -524,12 +581,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const remembered = () => (Object.keys(levels) as Level[]).find((l) => l === localStorage.getItem('veyralabs.night.level'))
   speed.choose(options.quality, remembered())
 
-  // Arrive from a little further out.
-  view('overview', 0)
-  if (!still) {
-    camera.position.setFromSpherical(new THREE.Spherical(distanceOf(places.overview, 'overview') * 1.35, 0.72, 0.95)).add(controls.target)
-    view('overview', 3.2)
-  }
+  // Begin on your feet, inside.
+  view('start', 0)
 
   // ---- every frame ----
   const rng = random(12)
@@ -566,6 +619,24 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     }
   }
 
+  const walk = (delta: number) => {
+    const down = (...names: string[]) => names.some((n) => held.has(n))
+    turn(((down('arrowright') ? 1 : 0) - (down('arrowleft', 'q') ? 1 : 0)) * delta * 1.9, ((down('pagedown') ? 1 : 0) - (down('pageup') ? 1 : 0)) * delta * 1.2)
+    const ahead = (down('w', 'arrowup') ? 1 : 0) - (down('s', 'arrowdown') ? 1 : 0), side = (down('d') ? 1 : 0) - (down('a') ? 1 : 0)
+    if (ahead || side) {
+      const pace = (delta * (down('shift') ? 3.6 : 2.2)) / Math.hypot(ahead, side)
+      plan.step(me, (-Math.sin(yaw) * ahead + Math.cos(yaw) * side) * pace, (-Math.cos(yaw) * ahead - Math.sin(yaw) * side) * pace)
+    }
+    camera.position.copy(me)
+    host.dataset.at = `${me.x.toFixed(2)},${me.z.toFixed(2)}`
+    camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    // What is in the middle of the view, within an arm or two.
+    ray.setFromCamera(pointer.set(0, 0), camera)
+    const hit = ray.intersectObjects(answers.map((a) => a.target))[0]
+    aimed = hit && hit.distance < 3.4 ? hit.object.userData.id : undefined
+    hover(aimed, width / 2, height / 2)
+  }
+
   const timer = new THREE.Timer()
   timer.connect(document)
   let elapsed = 3
@@ -574,7 +645,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     const t = elapsed
     if (!still) time.value = t
 
-    if (flight) {
+    if (walking) walk(delta)
+    else if (flight) {
       flight.t = Math.min(1, flight.t + delta / flight.length)
       const k = flight.t < 0.5 ? 4 * flight.t ** 3 : 1 - (-2 * flight.t + 2) ** 3 / 2
       const at = new THREE.Spherical(THREE.MathUtils.lerp(flight.from.radius, flight.to.radius, k),
@@ -584,7 +656,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       lens(THREE.MathUtils.lerp(flight.fromLens, flight.toLens, k))
       if (flight.t === 1) flight = undefined
     }
-    if (held.size) {
+    if (!walking && held.size) {
       const offset = camera.position.clone().sub(controls.target)
       const around = new THREE.Spherical().setFromVector3(offset)
       const step = delta * around.radius * 0.45
@@ -600,6 +672,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       around.radius = THREE.MathUtils.clamp(around.radius * (1 + ((held.has('-') ? 1 : 0) - (held.has('+') || held.has('=') ? 1 : 0)) * delta), 1.2, 52)
       camera.position.setFromSpherical(around).add(controls.target)
     }
+    if (!walking) {
     if (!flight) controls.update(delta)
     else camera.lookAt(controls.target)
     // The camera cannot wander off the floor.
@@ -607,12 +680,13 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     camera.position.add(kept.clone().sub(controls.target))
     controls.target.copy(kept)
     camera.position.y = Math.max(camera.position.y, 0.35)
+    }
 
     // A wall between the camera and the room steps out of the way; inside, there is a ceiling overhead.
     const at = camera.position
-    const behind: Record<Side, boolean> = { back: at.z < FLOOR.back, front: at.z > FLOOR.front, left: at.x < -FLOOR.x, right: at.x > FLOOR.east }
+    const behind: Record<Side, boolean> = { back: !walking && at.z < FLOOR.back, front: !walking && at.z > FLOOR.front, left: !walking && at.x < -FLOOR.x, right: !walking && at.x > FLOOR.east }
     for (const side of Object.keys(behind) as Side[]) walls[side].visible = !behind[side]
-    const indoors = !Object.values(behind).some(Boolean) && at.y < FLOOR.height
+    const indoors = walking || (!Object.values(behind).some(Boolean) && at.y < FLOOR.height)
     walls.ceiling.visible = indoors
     // The wall between the floor and the wing stands while the camera is inside or west of it.
     walls.right.visible = indoors || at.x <= FLOOR.x
@@ -622,10 +696,10 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     renderer.toneMappingExposure += ((indoors ? 1.55 : 1.25) - (dark ? 0.15 : 0) - renderer.toneMappingExposure) * (still ? 1 : Math.min(1, delta * 2.5))
 
     shift += (covered / 2 - shift) * (still ? 1 : Math.min(1, delta * 4))
-    if (Math.abs(shift) > 0.5) camera.setViewOffset(width, height, shift, 0, width, height)
+    if (!walking && Math.abs(shift) > 0.5) camera.setViewOffset(width, height, shift, 0, width, height)
     else camera.clearViewOffset()
 
-    grade.uniforms.blur.value = THREE.MathUtils.smoothstep(camera.position.distanceTo(controls.target), 6, 16)
+    grade.uniforms.blur.value = walking ? 0 : THREE.MathUtils.smoothstep(camera.position.distanceTo(controls.target), 6, 16)
     grade.uniforms.time.value = still ? 0 : t
 
     lightLeds(t)
@@ -660,7 +734,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       let y = Math.max(56, (-top.y * 0.5 + 0.5) * height)
       for (const other of placed) if (Math.abs(other.x - x) < 230 && Math.abs(other.y - y) < 36) y = other.y + (other.y > 92 ? -36 : 36)
       placed.push({ x, y })
-      options.onLabel(r.name, x, y, !current.startsWith('wing-') && top.z < 1 && Math.abs(top.x) < 1 && top.y > -1)
+      options.onLabel(r.name, x, y, (walking ? me.z < FLOOR.wing && me.x < FLOOR.x && Math.hypot(me.x - r.x, me.z - RACK.z) < 7 : !current.startsWith('wing-')) && top.z < 1 && Math.abs(top.x) < 1 && top.y > -1)
     }
   }
 
@@ -711,6 +785,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     dispose: () => {
       renderer.setAnimationLoop(null)
       observer.disconnect()
+      document.exitPointerLock?.()
       timer.dispose()
       controls.dispose()
       host.removeEventListener('keydown', down)

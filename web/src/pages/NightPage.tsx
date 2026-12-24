@@ -177,7 +177,7 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
   const [over, setOver] = useState<{ id: string; x: number; y: number }>()
   const [wing, setWing] = useState<{ id: string; name: string }[]>([])
   const [weather, setWeather] = useState('')
-  const [at, setAt] = useState<ViewName>('overview')
+  const [at, setAt] = useState<ViewName>('start')
   const healthy = Object.fromEntries(servers.map((s) => [s.name, s.healthy]))
   const allWell = servers.every((s) => s.healthy)
   // The scene is built once and calls whatever these are now.
@@ -198,7 +198,7 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
         quality: latest.current.quality,
         onStats: (fps, level) => setStats({ fps, level }),
         onStruggle: () => setStruggling(true),
-        onSelect: (name) => { latest.current.onRack(name); setAt(name); scene.current?.view(name) },
+        onSelect: (name) => latest.current.onRack(name),
         onOpen: (id) => latest.current.onThing(id),
         onHover: (id, x, y) => setOver(id ? { id, x, y } : undefined),
         onLabel: (name, x, y, visible) => {
@@ -240,7 +240,7 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
 
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0a0f19]">
-      <div ref={host} tabIndex={0} aria-label="The office at night. Arrow keys move, Q and E turn, plus and minus zoom, Enter opens a server that needs you, Escape shows the whole building."
+      <div ref={host} tabIndex={0} aria-label="The office at night, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
         className="absolute inset-0 outline-offset-[-3px]" />
       {!ready && !failure && <p className="delayed absolute inset-0 grid place-items-center font-serif text-[#aab3bf] italic">Switching the lights on…</p>}
       {failure && <div className="absolute inset-x-5 top-5"><Alert>{failure}</Alert><Button size="sm" variant="secondary" className="mt-2" onClick={onPlain}>Use the plain view</Button></div>}
@@ -256,10 +256,16 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
         </button>
       ))}
 
+      {at !== 'overview' && !open && (
+        <>
+          <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 border border-black/60 bg-white/80" />
+          <p className="pointer-events-none absolute top-4 right-4 border border-line bg-surface/85 px-3 py-1.5 text-sm text-muted max-lg:hidden">WASD to walk · click to look around · E to use · Esc frees the mouse</p>
+        </>
+      )}
       {thing && over && (
         <p className="pointer-events-none absolute border border-line bg-surface/95 px-2.5 py-1 text-sm whitespace-nowrap" style={{ left: over.x + 14, top: over.y + 16 }}>
           <span className="block font-semibold">{thing.name}</span>
-          <span className="block text-muted">{thing.tip}</span>
+          <span className="block text-muted">{at !== 'overview' && 'E or click · '}{thing.tip}</span>
         </p>
       )}
 
@@ -270,13 +276,15 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
       </header>
 
       <nav aria-label="Places to look" className="absolute bottom-4 left-4 flex flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 2rem)' : 'calc(100% - 13rem)' }}>
-        <button type="button" aria-pressed={at === 'overview'} onClick={() => go('overview')}
-          className={cn('cursor-pointer border-b-2 px-2.5 py-1.5 text-sm font-semibold', at === 'overview' ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
-          Whole building
-        </button>
+        {([['start', 'Walk'], ['overview', 'Map']] as const).map(([name, text]) => (
+          <button key={name} type="button" aria-pressed={(at === 'overview') === (name === 'overview')} onClick={() => { go(name); host.current?.focus() }}
+            className={cn('cursor-pointer border-b-2 px-2.5 py-1.5 text-sm font-semibold', (at === 'overview') === (name === 'overview') ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
+            {text}
+          </button>
+        ))}
         <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
           Go to
-          <select value={at === 'overview' ? '' : at} onChange={(e) => go(e.target.value as ViewName)} className="max-w-40 border border-line bg-surface px-1 text-ink">
+          <select value={at === 'overview' || at === 'start' ? '' : at} onChange={(e) => { go(e.target.value as ViewName); host.current?.focus() }} className="max-w-40 border border-line bg-surface px-1 text-ink">
             <option value="" disabled>a room or server</option>
             {views.slice(1).map(([name, text]) => <option key={name} value={name}>{text}</option>)}
           </select>

@@ -1,0 +1,85 @@
+import * as THREE from 'three'
+import { FLOOR } from './floor'
+
+/**
+ * Walking the building in first person. What blocks the way is read from the boxes that were drawn, so a new room or
+ * piece of furniture is solid without saying so: anything between shin and head height stops a person.
+ */
+const CELL = 0.1, RADIUS = 0.24, FROM = 0.3, TO = 1.7
+export const EYE = 1.62
+
+const nx = Math.ceil((FLOOR.east + FLOOR.x) / CELL), nz = Math.ceil((FLOOR.front - FLOOR.back) / CELL)
+
+export function floorPlan(scene: THREE.Scene) {
+  const solid = new Uint8Array(nx * nz)
+  const box = new THREE.Box3(), matrix = new THREE.Matrix4(), unit = new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5))
+  scene.updateMatrixWorld(true)
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.InstancedMesh) || o.geometry.type !== 'BoxGeometry') return
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, matrix)
+      box.copy(unit).applyMatrix4(matrix.premultiply(o.matrixWorld))
+      if (box.max.y < FROM || box.min.y > TO) continue
+      // Grown by a person's width, so the walker itself can be a point.
+      const i0 = Math.max(0, Math.floor((box.min.x - RADIUS + FLOOR.x) / CELL)), i1 = Math.min(nx - 1, Math.floor((box.max.x + RADIUS + FLOOR.x) / CELL))
+      const j0 = Math.max(0, Math.floor((box.min.z - RADIUS - FLOOR.back) / CELL)), j1 = Math.min(nz - 1, Math.floor((box.max.z + RADIUS - FLOOR.back) / CELL))
+      for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) solid[a + b * nx] = 1
+    }
+  })
+  const cell = (x: number, z: number) => {
+    const a = Math.floor((x + FLOOR.x) / CELL), b = Math.floor((z - FLOOR.back) / CELL)
+    return a < 0 || b < 0 || a >= nx || b >= nz ? -1 : a + b * nx
+  }
+  const free = (x: number, z: number) => {
+    const at = cell(x, z)
+    return at >= 0 && !solid[at]
+  }
+  const middle = (at: number): [number, number] => [-FLOOR.x + ((at % nx) + 0.5) * CELL, FLOOR.back + (Math.floor(at / nx) + 0.5) * CELL]
+
+  /** Every cell that can be walked to from a place. */
+  const reach = (x: number, z: number) => {
+    const seen = new Uint8Array(nx * nz)
+    const queue = [cell(x, z)]
+    seen[queue[0]] = 1
+    for (let head = 0; head < queue.length; head++) {
+      const at = queue[head]
+      for (const next of [at - 1, at + 1, at - nx, at + nx]) {
+        if (next < 0 || next >= nx * nz || seen[next] || solid[next]) continue
+        seen[next] = 1
+        queue.push(next)
+      }
+    }
+    return queue
+  }
+  let walkable: number[] | undefined
+  /** The nearest place to this one that a person at the start could have walked to. */
+  const nearest = (x: number, z: number, start: [number, number]): [number, number] => {
+    // The start itself may have had furniture put on it: walk from the nearest clear floor.
+    for (let r = 0.1; !free(...start) && r < 3; r += 0.1) {
+      const clear = [[r, 0], [-r, 0], [0, r], [0, -r]].find(([a, b]) => free(start[0] + a, start[1] + b))
+      if (clear) start = [start[0] + clear[0], start[1] + clear[1]]
+    }
+    walkable ??= reach(...start)
+    let best = start, far = Infinity
+    for (const at of walkable) {
+      const [a, b] = middle(at)
+      const d = (a - x) ** 2 + (b - z) ** 2
+      if (d < far) { far = d; best = [a, b] }
+    }
+    return best
+  }
+  /** Moves a place by a step, sliding along whatever is in the way. */
+  const step = (at: THREE.Vector3, dx: number, dz: number) => {
+    // In short stretches, so a long frame cannot jump a wall.
+    const parts = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (CELL / 2)))
+    for (let i = 0; i < parts; i++) {
+      // Whoever is standing inside something, after a new night was drawn, may walk out of it.
+      const stuck = !free(at.x, at.z)
+      if (stuck || free(at.x + dx / parts, at.z)) at.x += dx / parts
+      if (stuck || free(at.x, at.z + dz / parts)) at.z += dz / parts
+    }
+    at.x = THREE.MathUtils.clamp(at.x, -FLOOR.x + 0.2, FLOOR.east - 0.2)
+    at.z = THREE.MathUtils.clamp(at.z, FLOOR.back + 0.2, FLOOR.front - 0.2)
+  }
+  return { free, nearest, step }
+}

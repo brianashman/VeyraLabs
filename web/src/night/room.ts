@@ -88,11 +88,11 @@ export function buildRoom(scene: THREE.Scene, kit: Kit, time: { value: number },
     glazing.userData.glass = true
   }
   // Door, slid behind the next bay, and its track.
-  kit.box(P, 2.55, 1.2, 0.08, 0.07, 3.2, frame, { surface: 'metal' })
-  for (const z of [1.75, 3.1]) kit.box(P + 0.11, 0.02, z, 0.05, 2.42, 0.07, frame, { surface: 'metal' })
-  kit.box(P + 0.11, 0.02, 2.42, 0.05, 0.08, 1.35, frame, { surface: 'metal' })
-  kit.box(P + 0.11, 2.38, 2.42, 0.05, 0.07, 1.35, frame, { surface: 'metal' })
-  panel(scene, 1.3, 2.3, pane, new THREE.Vector3(P + 0.11, 1.23, 2.42), Math.PI / 2).userData.glass = true
+  kit.box(P, 2.55, 1.9, 0.08, 0.07, 3.6, frame, { surface: 'metal' })
+  for (const z of [2.45, 3.75]) kit.box(P + 0.11, 0.02, z, 0.05, 2.42, 0.07, frame, { surface: 'metal' })
+  kit.box(P + 0.11, 0.02, 3.1, 0.05, 0.08, 1.35, frame, { surface: 'metal' })
+  kit.box(P + 0.11, 2.38, 3.1, 0.05, 0.07, 1.35, frame, { surface: 'metal' })
+  panel(scene, 1.3, 2.3, pane, new THREE.Vector3(P + 0.11, 1.23, 3.1), Math.PI / 2).userData.glass = true
 
   /** A run of glazing along x or z, on thin posts, for the walls inside the building. */
   const glazed = (along: 'x' | 'z', at: number, from: number, to: number) => {
@@ -113,7 +113,7 @@ export function buildRoom(scene: THREE.Scene, kit: Kit, time: { value: number },
   glazed('x', W, P, 2.35)
   glazed('x', W, 3.85, X - 0.02)
   glazed('z', P, W, F - 0.02)
-  kit.box(P + 0.16, 0.95, 1.86, 0.03, 0.34, 0.035, 0x9aa0a4, { surface: 'metal' })
+  kit.box(P + 0.16, 0.95, 2.56, 0.03, 0.34, 0.035, 0x9aa0a4, { surface: 'metal' })
   // Card reader by the door.
   kit.box(P - 0.06, 1.15, 0.66, 0.05, 0.2, 0.11, 0x15181a, { surface: 'satin' })
   kit.box(P - 0.089, 1.3, 0.66, 0.006, 0.014, 0.03, 0x5dd68a, { surface: 'glow', power: 2.5 })
@@ -131,6 +131,9 @@ function ceiling() {
   for (let x = -6; x <= 6; x += 3) for (const z of [-3, 1, 7.4]) {
     kit.box(x + 0.5, H + 0.05, z, 1.1, 0.045, 0.32, 0x3a4044, { surface: 'metal' })
   }
+  // The walls carry on above the glass and the doorways, so each room is closed.
+  kit.box(P, 2.5, (B + F) / 2, 0.14, H - 2.5, F - B, 0x3b433f)
+  kit.box(0, 2.5, W, X * 2, H - 2.5, 0.14, 0x3b433f)
   const group = new THREE.Group()
   kit.build(group, false)
   group.visible = false
