@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using VeyraLabs.Api;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Labs.Vmware;
@@ -20,8 +21,8 @@ public sealed class NightOfficeTests : IDisposable
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "VeyraLabs.slnx"))) root = root.Parent;
         var list = File.ReadAllText(Path.Combine(root!.FullName, "web", "src", "night", "rackList.ts"));
-        var faults = Regex.Matches(list, @"faults: \[([^\]]*)\]").SelectMany(m => Regex.Matches(m.Groups[1].Value, "'([^']+)'")).Select(m => m.Groups[1].Value);
-        return [.. faults];
+        var suits = Regex.Matches(list, "suits: '([^']+)'").Select(m => new Regex(m.Groups[1].Value)).ToArray();
+        return [.. new ExerciseLibrary().All.Where(e => e.Os == OperatingSystems.Linux && !e.Project && suits.Any(s => s.IsMatch(e.Id))).Select(e => e.Id)];
     }
 
     [Theory]

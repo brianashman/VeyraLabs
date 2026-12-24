@@ -3,7 +3,7 @@ import { preloaded } from '../lib/preload'
 import { Check, Loader2, X } from 'lucide-react'
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { realMachines } from '../night/rackList'
+import { realMachines, suits } from '../night/rackList'
 import Recovered from '../components/Recovered'
 import { Score, reveal } from '../components/visuals'
 import SkillsLearned from '../components/SkillsLearned'
@@ -102,7 +102,7 @@ export default function AttemptPage() {
           <span className="inline-flex items-center">
             <Badge className={attempt.labId ? 'border-good/60 text-good' : 'border-warn/60 text-warn'}>{attempt.environment}</Badge>
             {!attempt.labId && <Hint about="a simulated server">A practice machine built into Veyra Labs. It supports a limited set of commands; type help in the terminal.</Hint>}
-            {!attempt.labId && realMachines.some((m) => m.real.faults.includes(attempt.exerciseId)) && <Link to="/night" className="link text-sm">See it in the office</Link>}
+            {!attempt.labId && realMachines.some((m) => suits(m, attempt.exerciseId)) && <Link to="/night" className="link text-sm" onClick={() => localStorage.setItem(`veyralabs.night.${realMachines.find((m) => suits(m, attempt.exerciseId))!.name}`, attempt.id)}>See it in the office</Link>}
           </span>
           {active ? prefs.showTimer && <Timer since={attempt.startedAt} /> : <Badge className="ml-auto capitalize">{attempt.status}</Badge>}
         </div>

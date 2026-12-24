@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { post, request, type Attempt } from '../lib/api'
-import type { Real } from './rackList'
+import { post, request, type Attempt, type Exercise } from '../lib/api'
+import { suits, type Real } from './rackList'
 
 /**
  * The attempt behind a real server, and whether it works right now. It is an ordinary attempt at an ordinary problem:
  * one already open from the problem list is picked up here, and one started here can be finished on its own page.
  */
-export function useServer({ name, job, real }: Real, watching: boolean) {
+export function useServer(machine: Real, watching: boolean) {
+  const { name, job, real } = machine
   const stored = `veyralabs.night.${name}`
   const [attempt, setAttempt] = useState<Attempt>()
   const [healthy, setHealthy] = useState(false)
@@ -18,7 +19,7 @@ export function useServer({ name, job, real }: Real, watching: boolean) {
     const id = localStorage.getItem(stored)
     void request<Attempt[]>('/api/attempts').then((all) => {
       if (gone) return
-      const simulated = all.filter((a) => !a.labId && real.faults.includes(a.exerciseId))
+      const simulated = all.filter((a) => !a.labId && suits(machine, a.exerciseId))
       // Only one that can still be worked on, or was just finished here, is worth keeping.
       const found = simulated.find((a) => a.id === id && (a.status === 'active' || (a.status === 'completed' && a.debrief?.card.resolved)))
       const open = found?.status === 'active' ? found : simulated.find((a) => a.status === 'active') ?? found
@@ -28,7 +29,7 @@ export function useServer({ name, job, real }: Real, watching: boolean) {
       } else localStorage.removeItem(stored)
     }).catch((e: Error) => setFailure(e.message)).finally(() => { if (!gone) setLoaded(true) })
     return () => { gone = true }
-  }, [stored, real])
+  }, [stored, machine])
 
   const id = attempt?.id
   useEffect(() => {
@@ -52,8 +53,7 @@ export function useServer({ name, job, real }: Real, watching: boolean) {
     starting.current = true
     setFailure('')
     try {
-      const others = real.faults.filter((f) => f !== previous)
-      const next = await post<Attempt>('/api/attempts', { exerciseId: others[Math.floor(Math.random() * others.length)] })
+      const next = await post<Attempt>('/api/attempts', { exerciseId: await choose(machine, previous) })
       localStorage.setItem(stored, next.id)
       setHealthy(false)
       setAttempt(next)
@@ -62,7 +62,7 @@ export function useServer({ name, job, real }: Real, watching: boolean) {
     } finally {
       starting.current = false
     }
-  }, [stored, real])
+  }, [stored, machine])
 
   const again = async () => {
     if (attempt?.status === 'active') await post(`/api/attempts/${attempt.id}/abandon`)
@@ -73,3 +73,19 @@ export function useServer({ name, job, real }: Real, watching: boolean) {
 }
 
 export type Server = ReturnType<typeof useServer>
+
+/**
+ * A problem from the app's own list that suits this rack: one not solved yet where there is one, as near as can be to
+ * the difficulty reached on this rack (one step up for every two solved).
+ */
+async function choose(machine: Real, previous?: string) {
+  const all = (await request<Exercise[]>('/api/exercises')).filter((e) => suits(machine, e.id))
+  const level = 1 + Math.floor(all.filter((e) => e.solved).length / 2)
+  const others = all.filter((e) => e.id !== previous)
+  const fresh = others.filter((e) => !e.solved)
+  const from = fresh.length ? fresh : others
+  const nearest = Math.min(...from.map((e) => Math.abs(e.difficulty - level)))
+  const best = from.filter((e) => Math.abs(e.difficulty - level) === nearest)
+  if (!best.length) throw new Error(`There is no problem for ${machine.name}.`)
+  return best[Math.floor(Math.random() * best.length)].id
+}

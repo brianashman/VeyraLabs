@@ -8,8 +8,8 @@ first: it stays muted, and only what needs attention is bright.
 `web/src/night/rackList.ts` is the only file. Racks stand left to right in list order, and there is room for six.
 
 - **Scenery:** add `{ name, job, check }`.
-- **A real server:** add `real` with `faults` (ids of existing simulated Linux problems, never ones written only for
-  the office), `unit`, `thing`, `trouble` and `well`. Its lights, label, camera view, panel and plain view follow from that.
+- **A real server:** add `real` with `suits` (a pattern over problem ids: any simulated problem it matches can appear
+  there, chosen by what is unsolved and how hard), `unit`, `thing`, `trouble` and `well`. Its lights, label, camera view, panel and plain view follow from that.
 
 Choose faults whose checks can fail and then pass on the simulated server, and whose ticket suits the rack's job.
 `NightOfficeTests` reads the list, so `.\vl check` proves each fault without editing the test. The monitoring screen
