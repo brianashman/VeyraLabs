@@ -833,7 +833,7 @@
    "when": "wrongCablePulled",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "My screen just froze with a sad little spinning wheel. Everything okay in the cupboard?",
+   "text": "My screen just froze and shows a loading circle. Is everything all right at the network cabinet?",
    "playerReplies": [
     {
      "text": "Yes—just pulled the wrong lead for a second, plugging it back.",
@@ -873,7 +873,7 @@
    "when": "wrongCablePulled",
    "minTrust": 0,
    "maxTrust": 45,
-   "text": "Please tell me you're using the tracer and not playing lucky dip with the cabinet.",
+   "text": "Please tell me you are using the cable tracer and not pulling leads at random.",
    "playerReplies": [
     {
      "text": "Grabbing the tracer properly now.",
@@ -1238,7 +1238,7 @@
    "when": "cameraOnStock",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Wait, the new camera shouldn't be sitting with the stock machines, should it? Vic said cameras have their own lane.",
+   "text": "Wait, should the new camera be on the same network as the stock computers? Vic said cameras have their own network (a VLAN).",
    "playerReplies": [
     {
      "text": "Right—I'm moving it to a camera port.",
@@ -2350,7 +2350,7 @@
    "id": "call_014",
    "person": "dana",
    "when": "08:26",
-   "text": "If labels aren't back in four minutes, do you want me digging out the thick black marker?",
+   "text": "If labels do not print within four minutes, shall I start writing them by hand with a marker?",
    "playerReplies": [
     {
      "text": "Hold off a couple minutes—I'd rather fix the printer.",
@@ -2369,7 +2369,7 @@
    "id": "call_015",
    "person": "vic",
    "when": "08:28",
-   "text": "Quick thought—when I plugged the new camera in, it took port 3? Looked empty when I started, well, mostly.",
+   "text": "One more thing: I plugged the new camera into port 3. I thought that port was empty, but I am not certain.",
    "playerReplies": [
     {
      "text": "Wait, port 3 was occupied in November—thanks for confirming.",
