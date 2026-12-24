@@ -46,7 +46,7 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
   for (const p of statics) if (boundsOf(p).max[1] > 0.03) world.createCollider(shaped(p).setFriction(0.7))
 
   const moving = new Map(bodies.map((body) => {
-    const desc = R.RigidBodyDesc.dynamic().setTranslation(...body.pos).setRotation(quat(body.q)).setCanSleep(true).setSleeping(true).setLinearDamping(0.1).setAngularDamping(0.4)
+    const desc = R.RigidBodyDesc.dynamic().setTranslation(...body.pos).setRotation(quat(body.q)).setCanSleep(true).setSleeping(true).setLinearDamping(0.1).setAngularDamping(0.15)
     const rigid = world.createRigidBody(desc)
     const parts = shapes(body.parts)
     const volume = parts.reduce((sum, p) => sum + p.h[0] * p.h[1] * p.h[2], 0)
@@ -55,6 +55,8 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
   }))
 
   let owed = 0, held: { id: string; at: V3 } | undefined
+  /** Things being stood up again, and how far through it each is. */
+  const rising = new Map<string, { from: Pose; done: number }>()
   const pose = (id: string): Pose => {
     const r = moving.get(id)!.rigid, p = r.translation(), q = r.rotation()
     return { pos: [p.x, p.y, p.z], q: [q.x, q.y, q.z, q.w] }
@@ -73,7 +75,8 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
     pose,
     /** Advances in fixed steps. Returns what moved and has to be drawn again. */
     step(seconds: number): string[] {
-      owed = Math.min(owed + seconds, STEP * 5)
+      // Up to a quarter of a second is caught up, so a slow computer drops things as fast as a quick one.
+      owed = Math.min(owed + seconds, STEP * 15)
       let stepped = false
       while (owed >= STEP - 1e-9) {
         owed -= STEP
@@ -82,7 +85,21 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
           const r = moving.get(held.id)!.rigid, p = r.translation()
           r.setLinvel({ x: (held.at[0] - p.x) * 14, y: (held.at[1] - p.y) * 14, z: (held.at[2] - p.z) * 14 }, true)
           r.setAngvel({ x: 0, y: 0, z: 0 }, true)
-        } else if ([...moving.values()].every((m) => m.rigid.isSleeping())) continue
+        } else if (!rising.size && [...moving.values()].every((m) => m.rigid.isSleeping())) continue
+        for (const [id, up] of rising) {
+          const { rigid, body } = moving.get(id)!
+          up.done = Math.min(1, up.done + STEP / 0.45)
+          const t = up.done * up.done * (3 - 2 * up.done), from = up.from
+          // The shorter way round, lifted a little so that nothing drags on the floor.
+          const sign = from.q.reduce((sum, v, i) => sum + v * body.q[i], 0) < 0 ? -1 : 1
+          const q = from.q.map((v, i) => v * (1 - t) + sign * body.q[i] * t) as Q
+          const long = Math.hypot(...q)
+          rigid.setRotation(quat(q.map((v) => v / long) as Q), true)
+          rigid.setTranslation({ x: from.pos[0], y: from.pos[1] + (body.pos[1] - from.pos[1]) * t + Math.sin(Math.PI * t) * 0.15, z: from.pos[2] }, true)
+          rigid.setLinvel({ x: 0, y: 0, z: 0 }, true)
+          rigid.setAngvel({ x: 0, y: 0, z: 0 }, true)
+          if (up.done === 1) rising.delete(id)
+        }
         world.step()
         stepped = true
       }
@@ -97,6 +114,18 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
     },
     /** True while anything is still moving. */
     busy: () => !!held || [...moving.values()].some((m) => !m.rigid.isSleeping()),
+    /** True when a thing lies well over from how it was stood. */
+    tipped(id: string) {
+      const { rigid, body } = moving.get(id)!, q = rigid.rotation()
+      const up = ([x, y, z, w]: Q): V3 => [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)]
+      const a = up([q.x, q.y, q.z, q.w]), b = up(body.q)
+      return !rising.has(id) && a[0] * b[0] + a[1] * b[1] + a[2] * b[2] < 0.82
+    },
+    /** Stands a fallen thing up where it lies, facing as it first did. */
+    right(id: string) {
+      rising.set(id, { from: pose(id), done: 0 })
+      moving.get(id)!.rigid.wakeUp()
+    },
     wake: () => { for (const { rigid } of moving.values()) rigid.wakeUp() },
     grab(id: string, at: V3) {
       held = { id, at }
@@ -125,6 +154,7 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
     /** Puts everything back where the layout stood it. */
     reset() {
       held = undefined
+      rising.clear()
       owed = 0
       for (const id of moving.keys()) put(id)
     },

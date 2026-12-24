@@ -125,6 +125,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     drawing.frame(now - last)
     asSet()
     const delta = Math.min(0.05, (now - last) / 1000)
+    // What falls is given the time that really passed.
+    const real = Math.min(0.25, (now - last) / 1000)
     last = now
     if (!paused) {
       const forward = Number(held.has('w') || held.has('arrowup')) - Number(held.has('s') || held.has('arrowdown'))
@@ -142,7 +144,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     }
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.getWorldDirection(facing)
-    stage.update(delta, camera, renderer, paused)
+    stage.update(real, camera, renderer, paused)
     sound?.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
     // The nearest thing under the middle of the view, within an arm and a step.
     ray.setFromCamera(ahead, camera)

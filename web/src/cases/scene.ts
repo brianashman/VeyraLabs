@@ -255,6 +255,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       camera.updateProjectionMatrix()
     }
     const delta = Math.min(0.05, (now - last) / 1000)
+    // What falls is given the time that really passed.
+    const real = Math.min(0.25, (now - last) / 1000)
     last = now
     if (!paused) {
       const forward = Number(held.has('w') || held.has('arrowup')) - Number(held.has('s') || held.has('arrowdown'))
@@ -286,7 +288,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     if (speaker) attend(speaker, delta)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.getWorldDirection(facing)
-    stage.update(delta, camera, renderer, paused)
+    stage.update(real, camera, renderer, paused)
     sound.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
     for (const thing of things) thing.update?.(delta)
     tick?.(delta, camera.position)
