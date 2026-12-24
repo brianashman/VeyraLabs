@@ -158,18 +158,27 @@ export function tick(was: Morning, net: Site, seconds = RATE): Morning {
   if (m.ringing && m.t - m.since > PATIENCE) {
     const c = call(m.ringing)
     m = note(trusts(m, c.person, -4), `A call from ${PEOPLE[c.person].name} rang out. They wanted to say: “${c.text}”`)
-    m.missed = [...(m.missed ?? []), c.id]
+    m = missedToo(m, c.id)
     m = { ...m, ringing: m.waiting[0] ?? null, waiting: m.waiting.slice(1), since: m.t }
   }
   for (const c of texts.calls) {
     if (m.rang.includes(c.id) || m.t < due(c.when) || !CALLS[c.id](m, f, net)) continue
     // Too late to be worth saying.
     if (m.t > due(c.when) + 8 * 60) continue
-    m = m.ringing ? { ...m, rang: [...m.rang, c.id], waiting: [...m.waiting, c.id] } : { ...m, rang: [...m.rang, c.id], ringing: c.id, since: m.t }
+    m = { ...m, rang: [...m.rang, c.id] }
+    if (!m.ringing) m = { ...m, ringing: c.id, since: m.t }
+    else if (!m.waiting.length) m = { ...m, waiting: [c.id] }
+    // The line is full: the rest leave a message.
+    else m = missedToo(note(m, `${PEOPLE[call(c.id).person].name} left a message: “${c.text}”`), c.id)
   }
+  // A call about something that is no longer so is let go.
+  if (m.missed?.some((id) => !CALLS[id](m, f, net))) m = { ...m, missed: m.missed.filter((id) => CALLS[id](m, f, net)) }
   if (m.t >= LAST) m.ended = true
   return m
 }
+
+/** One missed call for each caller, the newest. */
+const missedToo = (m: Morning, id: string): Morning => ({ ...m, missed: [...(m.missed ?? []).filter((x) => call(x).person !== call(id).person), id] })
 
 export const callBack = (m: Morning, id: string): Morning =>
   m.ringing ? m : { ...m, ringing: id, since: m.t, missed: m.missed?.filter((x) => x !== id) }

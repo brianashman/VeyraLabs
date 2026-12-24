@@ -336,7 +336,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
               goal: 'Keep the servers and their data safe until the morning shift arrives.',
               next: night.state.night.ringing ? 'Answer the phone (P).' : 'Check the alerts at the control desk, then deal with the most urgent one.',
               careful: 'The shop depends on these servers. Read before you change anything.',
-              missed: night.state.night.missed?.map((id) => ({ from: CALLS[id].from, back: () => { keep((was) => shift.callBack(was, id)); setOpen('phone') } })),
+              missed: night.state.night.missed?.map((id) => ({ from: CALLS[id].from, why: CALLS[id].says, back: () => { keep((was) => shift.callBack(was, id)); setOpen('phone') } })),
             }} />
             </div>
           )}

@@ -257,7 +257,7 @@ export default function Incident() {
     happened: 'Since Saturday, STO-RDS01 (the remote desktop server) has kept contacting an internet domain nobody here recognizes. About every ten minutes it makes a DNS lookup (asking for the address behind a domain name). This is called beaconing: a hidden program calling its owner.',
     careful: 'Staff are using the server, so find out what is wrong before you isolate it (cut it off from the network). If you close only one way in, the intruder notices and acts.',
     items: now,
-    missed: missed.map((c) => ({ from: people[c.who].name, back: () => { setHeard(c.id); setOpen('call') } })),
+    missed: missed.map((c) => ({ from: people[c.who].name, why: c.text, back: () => { setHeard(c.id); setOpen('call') } })),
   }
   const last = over ? report(after) : undefined
   const judged = over ? judge(after, ended?.said ?? [], { pins, found }) : []

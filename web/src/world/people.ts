@@ -89,6 +89,12 @@ export function arrange(w: World, rules: { id: string; when: string[] }[]): Worl
     // The first call of all is the job itself, and stands in for nothing else.
     else if (call.id !== 'b_start') heard.add(call.who)
   }
+  // A missed call about something that is over, or followed by a newer one from the same person, is let go.
+  const callers = new Set<string>()
+  for (const call of missedCalls({ ...w, tally }).reverse()) {
+    if (over(call.id) || callers.has(call.who)) tally[`missed:${call.id}`] = 0
+    callers.add(call.who)
+  }
   const [head, ...rest] = ringing({ ...w, tally })
   for (const { call } of rest) delete tally[`rang:${call.id}`]
   if (head) tally[`rang:${head.call.id}`] ??= w.at
@@ -96,7 +102,7 @@ export function arrange(w: World, rules: { id: string; when: string[] }[]): Worl
 }
 
 /** Calls that rang out, which can still be returned. */
-export const missedCalls = (w: World) => allCalls.filter((c) => w.tally[`missed:${c.id}`])
+export const missedCalls = (w: World) => w.record.flatMap((e) => w.tally[`missed:${e.rule}`] ? allCalls.filter((c) => c.id === e.rule) : [])
 
 /** A call left ringing too long is noticed. */
 export function ignored(w: World): World {

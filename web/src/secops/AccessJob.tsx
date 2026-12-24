@@ -188,7 +188,7 @@ export default function AccessJob() {
     happened: 'Ibrahim needs remote desktop (port 3389, the door remote desktop uses) to STO-RDS01 from home tonight. The firewall lets nobody in from outside now.',
     careful: 'Do not open it to everyone: strangers would guess passwords until one works. Keep the server in service.',
     items: now,
-    missed: missed.map((c) => ({ from: people[c.who].name, back: () => setOpen('phone') })),
+    missed: missed.map((c) => ({ from: people[c.who].name, why: c.text, back: () => setOpen('phone') })),
   }
   const messages = world.record.filter((e) => e.from).map((e) => {
     const call = waitingCalls.find((c) => c.call.id === e.rule)?.call ?? missed.find((c) => c.id === e.rule)

@@ -27,7 +27,7 @@ export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
             {locked ? walkNames() + ' walk' + ' · ' + keyName('e') + ' use · Tab notebook · Esc free the mouse' : 'Click to look around · Tab opens the notebook'}
           </p>
-          <div className="absolute top-4 right-4 flex max-w-[48%] flex-wrap justify-end gap-2">
+          <div className="absolute top-4 right-4 flex max-w-[48%] flex-wrap justify-end gap-2 [&>button.border-rule]:bg-surface [&>button.border-rule:hover]:bg-sunk">
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
             <Button size="sm" variant="secondary" onClick={notebook}>Notebook</Button>
             {actions}
@@ -47,8 +47,8 @@ export type Task = {
   happened?: string
   careful?: string
   items?: { name: string; ok: boolean }[]
-  /** Calls that rang out, each with a way to ring back. */
-  missed?: { from: string; back: () => void }[]
+  /** Calls that rang out, oldest first: who rang, about what, and a way to ring back. */
+  missed?: { from: string; why: string; back: () => void }[]
 }
 
 /** The goal and the next step, always on screen. J shows the rest. */
@@ -66,7 +66,7 @@ export function TaskCard({ task }: { task: Task }) {
     <section aria-label="Your task" className="pointer-events-auto flex max-h-[55vh] flex-col gap-1 overflow-y-auto border border-line bg-surface/92 px-3 py-2 text-sm" data-lenis-prevent>
       <p className={full ? '' : 'line-clamp-2'}><b>Goal:</b> {task.goal}</p>
       <p><b className="text-accent">Next:</b> {task.next}</p>
-      {task.missed?.map((m, i) => <button key={i} type="button" onClick={m.back} className="cursor-pointer border border-warn px-2 py-1 text-left">Missed call from {m.from}. <b>Call back</b></button>)}
+      {!!task.missed?.length && <MissedCalls missed={task.missed} />}
       {full && (
         <>
           {task.happened && <p><b>What happened:</b> {task.happened}</p>}
@@ -76,6 +76,24 @@ export function TaskCard({ task }: { task: Task }) {
       )}
       <button type="button" aria-expanded={full} onClick={() => setFull(!full)} className="link cursor-pointer self-start">{full ? 'Show less' : 'Full task'} <kbd>{keyName('j')}</kbd></button>
     </section>
+  )
+}
+
+/** One line however many calls were missed. It opens one entry for each caller, with their newest reason. */
+function MissedCalls({ missed }: { missed: NonNullable<Task['missed']> }) {
+  const [open, setOpen] = useState(false)
+  const callers = [...new Map(missed.map((m) => [m.from, m])).values()]
+  return (
+    <>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="cursor-pointer border border-warn px-2 py-1 text-left">
+        {callers.length === 1 ? '1 missed call' : `${callers.length} missed calls`} <b>{open ? 'Hide' : 'Show'}</b>
+      </button>
+      {open && <ul aria-label="Missed calls" className="flex flex-col gap-1">{callers.map((m) => (
+        <li key={m.from}><button type="button" onClick={() => { setOpen(false); m.back() }} className="w-full cursor-pointer border border-line px-2 py-1 text-left">
+          <b>{m.from}.</b> <span className="line-clamp-2 text-muted">{m.why}</span><b className="text-accent">Call back</b>
+        </button></li>
+      ))}</ul>}
+    </>
   )
 }
 

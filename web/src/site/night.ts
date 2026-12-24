@@ -87,8 +87,12 @@ export const clock = (t: number) => {
 const note = (night: Night, text: string, you = false): Night => ({ ...night, log: [...night.log, { t: night.t, text, you }] })
 /** A call rings once a night. While another is ringing it waits its turn. */
 const ring = (night: Night, id: string): Night => night.rung.includes(id) ? night
-  : night.ringing ? { ...night, rung: [...night.rung, id], waiting: [...night.waiting, id] }
-  : { ...night, rung: [...night.rung, id], ringing: id, since: night.t }
+  : !night.ringing ? { ...night, rung: [...night.rung, id], ringing: id, since: night.t }
+  : !night.waiting.length ? { ...night, rung: [...night.rung, id], waiting: [id] }
+  // The line is full: the rest leave a message.
+  : missedToo(note({ ...night, rung: [...night.rung, id] }, `${CALLS[id].from} left a message: “${CALLS[id].says}”`), id)
+/** One missed call for each caller, the newest. */
+const missedToo = (night: Night, id: string): Night => ({ ...night, missed: [...(night.missed ?? []).filter((x) => CALLS[x].from !== CALLS[id].from), id] })
 const hungUp = (night: Night): Night => ({ ...night, ringing: night.waiting[0] ?? null, waiting: night.waiting.slice(1), since: night.t })
 const trusts = (night: Night, who: Who, change: number): Night => ({ ...night, trust: { ...night.trust, [who]: night.trust[who] + change } })
 
@@ -180,7 +184,7 @@ export function tick(s: State): State {
   if (night.ringing && t - night.since > PATIENCE) {
     const was = night.ringing
     night = hungUp(note(trusts(night, CALLS[night.ringing].who, -5), `A call from ${CALLS[night.ringing].from} rang out unanswered. They wanted to say: “${CALLS[night.ringing].says}”`))
-      night.missed = [...(night.missed ?? []), was]
+    night = missedToo(night, was)
   }
   if (night.guard && t >= night.guard.back) {
     const { errand } = night.guard
