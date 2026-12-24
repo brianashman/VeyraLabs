@@ -25,3 +25,20 @@ git -C ../Veyra restore "*packages.lock.json"
 8. After publishing, the website (`vylera.github.io`) names the version in its Veyra Labs components.
 
 Screenshots: from a copy with its own port and `VEYRALABS_DATA`, simulated server only, no names, paths or addresses.
+
+## Size
+
+These keep the download small. They apply to every publish, so a release needs no extra switch. Sizes are for the
+Windows exe, measured when each was added.
+
+| Setting | Why | Saved |
+| --- | --- | --- |
+| `OptimizationPreference` Size (csproj) | Native code made for size. Start, API, terminal and investigation times were unchanged. | 8.6 MB |
+| `EventSourceSupport` false (csproj) | Only external profilers and counter tools read these events. Turn it on to profile. | 1.6 MB |
+| `CreateSlimBuilder` (Program.cs) | The app listens on http on this computer. No HTTPS, HTTP/3, IIS or Windows event log: add them back if that changes. | 2.4 MB |
+| Brotli copies (vite.config.ts, csproj, SingleFile.cs) | The program carries web files compressed and sends them as they are. | 5.3 MB |
+| Physics WebAssembly as a file (vite.config.ts) | The package also holds it as text in its script, which is larger. The build stops if the package changes shape. | 0.3 MB |
+
+Stack traces and exception messages are kept on purpose (`StackTraceSupport`, `UseSystemResourceKeys`): error
+reports need them.
+
