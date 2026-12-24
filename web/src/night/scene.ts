@@ -12,6 +12,8 @@ import { buildAnnex, glow } from './annex'
 import { FLOOR, places, rooms, type Room, type View, cells, through, type Through } from './floor'
 import { Kit, random } from './kit'
 import { nightOf, seedOf } from './nights'
+import { recall, remember } from './place'
+import { sightOf } from './sight'
 import { buildOffice } from './office'
 import { disposeScreens } from './parts'
 import type { OfficeSound } from './sound'
@@ -59,6 +61,10 @@ type Options = {
   onStats: (fps: number, level: Level) => void
   /** Even the lowest level is too slow here. */
   onStruggle: () => void
+  /** Whether the mouse is held for looking around. */
+  onLook: (look: 'free' | 'locked' | 'refused') => void
+  /** The picture stopped for good; a new scene is needed. */
+  onLost: () => void
   onSelect: (name: string) => void
   /** A thing with a screen was clicked. */
   onOpen: (thing: string) => void
@@ -87,7 +93,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   host.appendChild(renderer.domElement)
 
   const scene = new THREE.Scene()
-  const seed = seedOf(location.search)
+  const before = recall()
+  const seed = seedOf(location.search, before?.seed)
   const night = nightOf(seed)
   scene.background = new THREE.Color(SKY)
   scene.fog = new THREE.Fog(night.fog, 34, 92)
@@ -491,11 +498,18 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const ray = new THREE.Raycaster()
   const pointer = new THREE.Vector2()
   let over: string | undefined, pressed: { x: number; y: number } | undefined
+  const sight = sightOf(scene)
+  /** The first thing along the ray that can be seen; on foot, only within an arm or two. */
+  const picked = (): string | undefined => {
+    const hit = ray.intersectObjects(answers.map((a) => a.target))[0]
+    if (!hit || (walking && (hit.distance >= 3.4 || !sight(ray.ray, hit.distance)))) return
+    return hit.object.userData.id
+  }
   const under = (e: PointerEvent) => {
     const box = renderer.domElement.getBoundingClientRect()
     pointer.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1)
     ray.setFromCamera(pointer, camera)
-    const id: string | undefined = ray.intersectObjects(answers.map((a) => a.target))[0]?.object.userData.id
+    const id = picked()
     return { id, x: e.clientX - box.left, y: e.clientY - box.top }
   }
   const locked = () => document.pointerLockElement === renderer.domElement
@@ -504,13 +518,14 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       over = id
       renderer.domElement.style.cursor = over ? 'pointer' : ''
       for (const a of answers) a.outline.visible = a.id === over
-    } else if (!over) return
+    } else if (!over || walking) return
     options.onHover(over, x, y, labelled.get(over ?? ""))
   }
   const move = (e: PointerEvent) => {
     if (walking) {
       // With the mouse captured it looks around; otherwise a drag does.
-      if (locked()) turn(e.movementX * 0.0022, e.movementY * 0.0022)
+      // Some browsers send one huge jump now and then.
+      if (locked()) { if (Math.abs(e.movementX) < 300 && Math.abs(e.movementY) < 300) turn(e.movementX * 0.0022, e.movementY * 0.0022) }
       else if (pressed && e.buttons) turn((e.movementX / height) * -1.6, (e.movementY / height) * -1.6)
       return
     }
@@ -522,10 +537,30 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     const still = e.button === 0 && pressed && (locked() || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 6)
     pressed = undefined
     if (!still) return
+    // With a mouse, the first click only takes hold of it; if the browser will not give it, clicks use things.
+    if (walking && !locked() && e.pointerType === 'mouse' && refused < 2) return void lock()
     const id = walking && locked() ? aimed : under(e).id
     if (id) act(id)
-    else if (walking && !locked() && e.pointerType === 'mouse') void Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(() => {})
   }
+  let refused = 0
+  const lock = async () => {
+    const canvas = renderer.domElement
+    try {
+      // Raw movement is steadier; not every browser or mouse has it.
+      try { await canvas.requestPointerLock({ unadjustedMovement: true }) } catch (e) {
+        if ((e as Error).name !== 'NotSupportedError') throw e
+        await canvas.requestPointerLock()
+      }
+    } catch {
+      refused++
+      options.onLook('refused')
+    }
+  }
+  const looking = () => {
+    if (locked()) refused = 0
+    options.onLook(locked() ? 'locked' : 'free')
+  }
+  document.addEventListener('pointerlockchange', looking)
   renderer.domElement.addEventListener('pointermove', move)
   renderer.domElement.addEventListener('pointerdown', press)
   renderer.domElement.addEventListener('pointerup', click)
@@ -621,6 +656,14 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
 
   // Begin on your feet, inside.
   view('start', 0)
+  if (before?.seed === seed) {
+    const [x, z] = plan.free(before.x, before.z) ? [before.x, before.z] : plan.nearest(before.x, before.z, start)
+    me.set(x, EYE, z)
+    yaw = before.yaw
+    pitch = before.pitch
+  }
+  const keep = () => { if (walking) remember({ seed, x: me.x, z: me.z, yaw, pitch }) }
+  window.addEventListener('pagehide', keep)
 
   // ---- every frame ----
   const rng = random(12)
@@ -680,8 +723,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     // What is in the middle of the view, within an arm or two.
     ray.setFromCamera(pointer.set(0, 0), camera)
-    const hit = ray.intersectObjects(answers.map((a) => a.target))[0]
-    aimed = hit && hit.distance < 3.4 ? hit.object.userData.id : undefined
+    aimed = picked()
     hover(aimed, width / 2, height / 2)
   }
 
@@ -806,7 +848,17 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   })
   lid.visible = false
 
-  renderer.setAnimationLoop((stamp) => {
+  let lost = false
+  const fail = () => {
+    if (lost) return
+    lost = true
+    renderer.setAnimationLoop(null)
+    document.exitPointerLock?.()
+    options.onLost()
+  }
+  renderer.domElement.addEventListener('webglcontextlost', fail)
+
+  const frame = (stamp: number) => {
     timer.update(stamp)
     const real = timer.getDelta()
     update(Math.min(real, 0.05))
@@ -826,6 +878,12 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       frames = shown = 0
     }
     host.dataset.ready = 'true'
+  }
+  renderer.setAnimationLoop((stamp) => {
+    try { frame(stamp) } catch (e) {
+      console.error(e)
+      fail()
+    }
   })
 
   // Text painted before the fonts arrived is painted again.
@@ -845,7 +903,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     weather: night.weather,
     cover: (pixels) => {
       covered = pixels
-      view(current, 1.1)
+      // On foot the walker stays put; a panel only lies over the picture.
+      if (!walking) view(current, 1.1)
     },
     health: (name, next) => {
       if (next === (healed.get(name) !== Infinity)) return
@@ -855,6 +914,10 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     quality: (next) => speed.choose(next, start3d),
     still: (next) => { still = next; if (next) { outside.flash.value = 0; moon.intensity = night.moonPower } },
     dispose: () => {
+      keep()
+      window.removeEventListener('pagehide', keep)
+      document.removeEventListener('pointerlockchange', looking)
+      renderer.domElement.removeEventListener('webglcontextlost', fail)
       renderer.setAnimationLoop(null)
       observer.disconnect()
       document.exitPointerLock?.()

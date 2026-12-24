@@ -27,7 +27,8 @@ export function loose(scene: THREE.Object3D, at: [number, number, number], draw:
 export function timed(seconds: number) {
   let left = 0
   return {
-    start: () => { left = seconds },
+    // A click while it plays does nothing: nothing jumps back to its start.
+    start: () => { if (left <= 0) left = seconds },
     step: (delta: number) => { left = Math.max(0, left - delta); return left / seconds },
   }
 }
@@ -91,12 +92,14 @@ export function buildWings(scene: THREE.Scene, kit: Kit, walls: Walls) {
     door.box(0.022, 0.1, -side * 0.34, 0.006, 2.1, 0.012, 0x2a2e33, { surface: 'metal' })
   }))
   panel(walls.left, 0.42, 0.16, screenMaterial(sign('▲ 5', '#10161a', '#ffb765', 256, 96, 60), 1.1), new THREE.Vector3(-X + 0.02, 2.62, liftAt), Math.PI / 2)
-  const lift = timed(6)
+  // The doors turn round wherever they are, and close by themselves.
+  let shut = 0, goal = 0, wait = 0
   effects.lift = {
-    run: lift.start,
+    run: () => { goal = goal ? 0 : 1; wait = goal ? 6 : 0 },
     tick: (delta) => {
-      const k = lift.step(delta)
-      const open = THREE.MathUtils.smoothstep(Math.min(k, 1 - k), 0, 0.2)
+      if (wait > 0 && (wait -= delta) <= 0) goal = 0
+      shut = goal > shut ? Math.min(goal, shut + delta * 0.9) : Math.max(goal, shut - delta * 0.9)
+      const open = THREE.MathUtils.smoothstep(shut, 0, 1)
       doors.forEach((door, i) => (door.position.z = liftAt + (i ? 1 : -1) * (0.37 + open * 0.6)))
     },
   }

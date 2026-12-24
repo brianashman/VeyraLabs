@@ -95,7 +95,8 @@ export class Uses {
     const turns = 'spin' in motion
     let now = 0, goal = 0, left = 0
     use.run = () => {
-      if (turns) goal += 1
+      // A spin finishes before it takes another push; anything else turns round where it is.
+      if (turns) goal += now === goal ? 1 : 0
       else goal = goal ? 0 : 1
       left = goal && seconds ? seconds : 0
     }
@@ -137,6 +138,7 @@ export class Uses {
         mesh.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(piece.pose(0), matrix))
       })
       mesh.castShadow = mesh.receiveShadow = surface !== 'glow'
+      mesh.userData.moves = true
       into.add(mesh)
     }
     this.pieces = []

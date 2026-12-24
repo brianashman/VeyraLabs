@@ -30,9 +30,9 @@ export const nights: Night[] = [
   { id: 'dry-storm', weather: 'Lightning, but no rain yet.', moon: 0x9a92c8, moonPower: 1.8, skyLight: 0x74689c, ground: 0x362a2a, fog: 0x110e1a, fall: { amount: 0, speed: 0, length: 0, colour: [1, 1, 1] }, lightning: true },
 ]
 
-export function seedOf(search: string) {
+export function seedOf(search: string, before?: number) {
   const given = Number(new URLSearchParams(search).get('seed'))
-  return Number.isInteger(given) && given > 0 ? given : 1 + Math.floor(Math.random() * 999999)
+  return Number.isInteger(given) && given > 0 ? given : before ?? 1 + Math.floor(Math.random() * 999999)
 }
 
 export const nightOf = (seed: number) => nights[Math.floor(random(seed ^ 0x51f3)() * nights.length)]
