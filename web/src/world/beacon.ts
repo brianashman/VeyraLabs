@@ -10,7 +10,7 @@ import { calls, endings, papers, statements as texts, talk, type Phase, type Tal
 import { people } from './dialogue'
 import type { Said } from './callsOutText'
 import { begin, chain, failed, roll, run, step, type Book, type Change, type Entry, type Harm, type Rule, type World } from './engine'
-import { ignored, reply, trustIn } from './people'
+import { reply, ringing, trustIn } from './people'
 
 export const server = 'rds'
 export const domain = 'updates.winhealth-status.example'
@@ -88,8 +88,11 @@ const triggers: Record<string, string[]> = {
   workStopped: ['cutOff', '!noticed'], serverIsolated: ['cutOff', 'noticed'], accountDisabled: ['disabled'], passwordChanged: ['reset'],
   strangeSignIn: ['inside'], filesMissing: ['copied'], playerAccusedMarcus: ['blamed'], playerDefendedMarcus: ['stoodBy'], promiseDue: ['promised'], allClear: ['contained', 'looked'],
 }
-const ring: [string, string[], [number, number]][] = [
+const rings: [string, string[], [number, number]][] = [
   ['b_start', [], [4, 6]],
+  ['b_ibrahim', [], [150, 210]],
+  ['b_kept', ['keptElena'], [8, 14]],
+  ['b_broke', ['brokeElena'], [4, 8]],
   ['b_blame', ['looked'], [260, 360]],
   // One after another, so two do not ring at once.
   ...calls.map((c): [string, string[], [number, number]] => {
@@ -97,8 +100,8 @@ const ring: [string, string[], [number, number]][] = [
     return [c.id, triggers[c.trigger], [wait, wait + 10]]
   }),
 ]
-const callRules: Rule[] = ring.map(([id, when, after]) => ({ id, when, after, times: 1, then: id }))
-const callEffects = Object.fromEntries(beaconCalls.map((c) => [c.id, (): Change => ({ kind: 'people', from: person(c.who), text: c.text })]))
+const callRules: Rule[] = rings.map(([id, when, after]) => ({ id, when, after, times: 1, then: id }))
+const callEffects = Object.fromEntries(beaconCalls.map((c) => [c.id, (): Change => ({ kind: 'people', from: person(c.who), text: c.text, tally: c.id === 'b_kept' ? { 'knows:f_elena_temp_exception': 1 } : c.id === 'b_broke' ? { atDoor: 1 } : undefined })]))
 
 const startProgram = (s: Site) => record(setDevice(s, server, { processes: [...new Set([...(rds(s).processes ?? []), 'winhealth'])] }), { computer: server, kind: 'process', fields: { name: 'winhealth.exe' } })
 
@@ -111,6 +114,8 @@ export const book: Book = {
     disabled: (w) => Object.values(w.site.accounts).some((a) => !a.enabled),
     reset: (w) => Object.values(w.site.accounts).some((a) => a.passwordReset),
     promised: (w) => !!w.tally.promised,
+    keptElena: (w) => w.tally.pElena === 2,
+    brokeElena: (w) => w.tally.pElena === 3,
     blocked: (w) => w.site.firewall.blocked.includes(theirs(w)),
     inside: (w) => intruder(w.site),
     everyone: (w) => forward(w.site) === 'any' && !rds(w.site).isolated,
@@ -183,7 +188,42 @@ export const book: Book = {
 }
 
 export const start = (seed: number) => begin(site(seed), seed, book, 'The DNS watch shows STO-RDS01 asking for a name nobody knows.')
-export const tick = (w: World) => ignored(step(w, book))
+export const tick = (w: World) => missedCalls(promises(step(w, book)))
+
+const note = (w: World, from: string, text: string): World => ({ ...w, record: [...w.record, { id: w.record.length + 1, at: w.at, kind: 'people', from, text, cause: [] }] })
+const moved = (w: World, who: string, by: number) => Math.max(0, Math.min(100, trustIn(w, who) + by))
+
+/** A promise to give warning is kept or broken the moment the server is cut off. */
+export function promises(w: World): World {
+  if (w.tally.pElena !== 1 || !rds(w.site).isolated) return w
+  const kept = !!w.tally.warned
+  return { ...w, tally: { ...w.tally, pElena: kept ? 2 : 3, 'trust:elena': moved(w, 'elena', kept ? 15 : -20) } }
+}
+
+/** Ringing Elena before cutting the server off, or Ibrahim once it is safe. */
+export function ring(w: World, who: 'elena' | 'ibrahim'): World {
+  if (who === 'elena') return note({ ...w, tally: { ...w.tally, warned: 1 } }, person('elena'), 'Thank you for the warning. Give me two minutes and they will have saved.')
+  const safe = goals(w).slice(0, 3).every((g) => g.ok) && homeWorks(w.site)
+  if (!safe) return note({ ...w, tally: { ...w.tally, 'trust:ibrahim': moved(w, 'ibrahim', -8) } }, person('ibrahim'), 'I tried it and I am not convinced it is safe yet. Please ring me when it really is.')
+  const kept = w.tally.pIbrahim === 1
+  return note({ ...w, tally: { ...w.tally, pIbrahim: 2, 'trust:ibrahim': moved(w, 'ibrahim', kept ? 15 : 5) } }, person('ibrahim'), 'Signed in from home, and it is just me. Thank you for ringing.')
+}
+
+/** What happens when a call is left ringing: the thing the person does instead. */
+export function missedCalls(w: World): World {
+  let next = w
+  for (const { call, since } of ringing(w)) {
+    if (w.at - since < 60) continue
+    const extra = calls.find((c) => c.id === call.id)
+    next = { ...next, tally: { ...next.tally, [`answered:${call.id}`]: 1, [`trust:${call.who}`]: moved(next, call.who, -5) } }
+    next = note(next, person(call.who), extra ? extra.ifIgnored : 'I could not reach you. I will remember that.')
+    // Some of what they do instead changes the job.
+    if (call.id === 'call_01' || call.id === 'call_03') next = { ...next, tally: { ...next.tally, atDoor: 1 } }
+    if (call.id === 'call_06') next = { ...next, site: setDevice(next.site, server, { logsSaved: next.site.clock }) }
+    if (call.id === 'call_17') next = { ...next, tally: { ...next.tally, 'trust:marcus': moved(next, 'marcus', -10) } }
+  }
+  return next
+}
 
 export const goals = (w: World) => {
   const s = w.site, gear = s.gear!
@@ -269,6 +309,17 @@ export function talkLine(w: World, who: string): Talking {
   return list[(w.tally[`met:${who}`] ?? 0) % list.length]
 }
 
+/** What came of what was promised and said. */
+export function aftermath(w: World) {
+  const out: string[] = []
+  if (w.tally.pElena === 2) out.push('You warned Elena before cutting the server off, as you said you would. She told the partners so.')
+  if (w.tally.pElena === 3) out.push('You told Elena you would warn her and did not. She told the partners that too.')
+  if (w.tally.pIbrahim === 2) out.push('Ibrahim worked from home that night, on your word.')
+  if (w.tally.pIbrahim === 1) out.push('You told Ibrahim you would ring. Nobody did, and Ibrahim drove in through the sleet.')
+  if (w.tally.toldMaintenance && w.tally.copied) out.push('Callers were told it was maintenance. Now clients must be told their files left, and J. Morgan has to take those calls.')
+  return out
+}
+
 /** The weak spots this game did not use, which somebody still ought to hear about. */
 export function stillWeak(w: World) {
   const how = way(w.seed), out: string[] = []
@@ -337,6 +388,8 @@ export function say(w: World, who: string, said: Said): World {
   let next = reply(w, who, said)
   const tally = { ...next.tally }
   if (/I(\x27|\u2019| wi)ll/.test(said.text)) tally.promised ??= 1
+  if (who === 'elena' && /warn you|hear from me before/i.test(said.text)) tally.pElena ??= 1
+  if (who === 'ibrahim' && /I(\x27|\u2019| wi)ll (ring|tell|ping)/i.test(said.text)) tally.pIbrahim ??= 1
   if (said.blames === 'marcus') { tally.blame = 2; tally['trust:marcus'] = Math.max(0, trustIn(next, 'marcus') - 30) }
   return { ...next, tally }
 }
@@ -345,6 +398,10 @@ export function answer(w: World, id: string, index: number): World {
   const call = beaconCalls.find((c) => c.id === id)!
   let next = say(w, call.who, call.replies[index])
   next = { ...next, tally: { ...next.tally, [`answered:${id}`]: 1 } }
+  // Clients told it was only maintenance, and a copy put back onto a server that may not be clean.
+  if (id === 'call_05' && index === 0) next = { ...next, tally: { ...next.tally, toldMaintenance: 1 } }
+  if (id === 'call_14' && index === 1 && present(next.site)) next = note({ ...next, tally: { ...next.tally, copied: Math.min(99, (next.tally.copied ?? 0) + 14) } }, person('ibrahim'), 'I have put my copy back on the server. It is sending something.')
+  if (id === 'call_17' && index === 1) next = { ...next, tally: { ...next.tally, 'trust:marcus': 0 } }
   if (id !== 'b_blame') return next
   const trust = Math.max(0, Math.min(100, trustIn(w, 'marcus') + [10, -30, 25][index]))
   return { ...next, tally: { ...next.tally, blame: index + 1, 'trust:marcus': trust } }

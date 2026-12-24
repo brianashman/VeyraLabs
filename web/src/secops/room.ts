@@ -170,6 +170,7 @@ export function makeRoom(bay: boolean) {
   let site: Site | undefined
   // Where the incident goes on by itself: the wall shows its feed, and a red lamp answers to it.
   let feed: [string, boolean][] | undefined, alarm: THREE.PointLight | undefined
+  let manager: ReturnType<typeof createPerson> | undefined
   let bell: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial> | undefined
   // The rack room's door: it opens for a badge that may pass. Without badges in the incident it opens for you.
   let reader: ReturnType<typeof badgeReader> | undefined, doorRead: ((open: boolean) => void) | undefined
@@ -478,6 +479,7 @@ export function makeRoom(bay: boolean) {
       return one
     }
     const people = [seated(cast.manager, -4.8, 6.75, 'type'), seated(cast.morgan, 3.2, 5.75, 'sit')]
+    manager = people[0]
 
     // Ceiling strips and light: cool over the consoles and racks, warm where people sit.
     for (const [x, z, color, power] of [[0, -2.6, 0x9cc4ff, 16], [5, -1.6, 0xbfd8ff, 14], [-4.6, -1.8, 0xffd9a8, 14], [-4.2, 3.6, 0xffe2bd, 18], [3.2, 4.6, 0xffe2bd, 18]]) {
@@ -537,6 +539,13 @@ export function makeRoom(bay: boolean) {
       },
       look: { background: 0x0d121b, exposure: 0.95, sky: 0xaec2e0, ground: 0x4a433a, fill: 1.35, reflect: 0.16, floor: { area: [-7, -4.5, 7, 8] as [number, number, number, number], y: 0.004, dark: 0.5 } }, build },
     setFeed: (next: [string, boolean][]) => { feed = next; dns.paint() },
+    /** Moves the manager from the desk to the rack room door, and back. */
+    setManager: (atDoor: boolean) => {
+      if (!manager) return
+      manager.group.position.set(atDoor ? 2.95 : -4.8, 0, atDoor ? 0.8 : 6.75)
+      manager.group.rotation.y = atDoor ? Math.PI / 2 : Math.PI
+      manager.setPose(atDoor ? 'armsCrossed' : 'type')
+    },
     /** The lamp on the duty phone. */
     setRinging: (lit: boolean) => { bell?.material.color.set(lit ? 0x66ff9a : 0x3a2a20) },
     /** 0 is quiet; more is brighter. */

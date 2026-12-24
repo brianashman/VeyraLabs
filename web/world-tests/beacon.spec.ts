@@ -1,7 +1,7 @@
 /** "The server that calls out" played over many seeds, with no drawing. */
 import { expect, test } from '@playwright/test'
 import { run as typed, type Console } from '../src/secops/sim'
-import { answer, book, ending, finish, goals, handle, judge, report, shadow, start, stillWeak, surprise, talkLine, tick, used, way, ways, type Thing } from '../src/world/beacon'
+import { aftermath, answer, book, ring, ending, finish, goals, handle, judge, report, shadow, start, stillWeak, surprise, talkLine, tick, used, way, ways, type Thing } from '../src/world/beacon'
 import type { Way } from '../src/world/callsOutText'
 import { leftBehind, remember } from '../src/world/legacy'
 import { trustIn } from '../src/world/people'
@@ -170,4 +170,28 @@ test('blaming Marcus loses Marcus, and standing by the evidence wins him', () =>
     const left = leftBehind('beacon', blamed, 'safe', ['port open'])
   expect(left.trust.marcus).toBeLessThan(before)
   expect(remember([left], leftBehind('beacon', stood, 'safe', []))).toHaveLength(1)
+})
+
+test('a promise to warn is kept by ringing first, and broken by not', () => {
+  const made = answer(wait(start(9), 20), 'b_start', 0)
+  const cut = (w: World) => { let next = lead(w, false); for (let i = 0; i < 40; i++) next = tick(next); return next }
+  const kept = cut(ring(made, 'elena')), broke = cut(made)
+  expect(trustIn(kept, 'elena')).toBeGreaterThan(trustIn(broke, 'elena'))
+  expect(kept.record.some((e) => e.rule === 'b_kept')).toBe(true)
+  expect(broke.record.some((e) => e.rule === 'b_broke')).toBe(true)
+  expect(broke.tally.atDoor).toBe(1)
+  expect(aftermath(broke).join(' ')).toContain('did not')
+})
+
+test('ringing Ibrahim only counts once it is safe', () => {
+  let w = answer(start(9), 'b_ibrahim', 0)
+  expect(ring(w, 'ibrahim').tally.pIbrahim).toBe(1)
+  w = ring(careful(w), 'ibrahim')
+  expect(w.tally.pIbrahim).toBe(2)
+})
+
+test('a call left ringing has its result', () => {
+  let w = lead(wait(start(9), 20), false)
+  for (let i = 0; i < 200; i++) w = tick(w)
+  expect(w.record.some((e) => e.text.includes('glares through the doorway'))).toBe(true)
 })

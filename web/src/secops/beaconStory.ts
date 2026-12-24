@@ -23,7 +23,7 @@ const all = (id: string, change?: Partial<Spot>) => from(spots, id, change)
 const other = (id: string, change?: Partial<Spot>) => from(accessSpots, id, change)
 
 export const beaconSpots: Spot[] = [
-  other('phone'), other('elena'), other('morgan'),
+  other('phone'), other('elena'), other('elena', { id: 'elena_door', at: [2.95, 1.35, 0.8], box: [0.5, 0.9, 0.6] }), other('morgan'),
   all('wall', { text: ['STO-RDS01 (10.20.1.15) keeps asking for updates.winhealth-status.example. It began on Saturday 7 March at about 09:04 UTC.', 'Nobody at the firm knows the name. Something on the server is calling out: find how it got there, and shut them out.'] }),
   all('fw'), all('dc'), all('rds'), all('console'), all('report', { name: 'Report to the partners', title: 'Report to the partners', tool: 'report' }),
   all('locker', { text: ['Anything taken as evidence goes in here, sealed, with where it was found and who took it.'] }), all('keys'),

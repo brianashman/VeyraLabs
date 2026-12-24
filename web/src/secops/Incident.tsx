@@ -15,7 +15,7 @@ import { Hud, Sheet, useRoomKeys } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import type { Gear, SiteEvent } from '../site/model'
 import { beaconCalls } from '../world/beaconCalls'
-import { answer, book, carrying, ending, failed, finish, goals, judge, papers, report, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
+import { aftermath, answer, book, carrying, ending, ring, failed, finish, goals, judge, papers, report, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
 import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { keep, leftBehind } from '../world/legacy'
@@ -133,8 +133,10 @@ export default function Incident() {
   const answering = useRef(answerPhone)
   useEffect(() => { answering.current = answerPhone })
 
+  const atDoor = !!world.tally.atDoor
+  useEffect(() => { room.setManager(atDoor) }, [room, atDoor])
   const talkTo = (who: string) => {
-    scene.current?.attend(faces[who])
+    scene.current?.attend(who === 'elena' && atDoor ? [2.97, 1.55, 0.8] : faces[who])
     const line = talkLine(world, who)
     setTalking({ who, words: line.text, replies: line.replies })
     change((w) => met(w, who))
@@ -147,7 +149,9 @@ export default function Incident() {
   const used = useRef<(item: Spot) => void>(undefined)
   useEffect(() => {
     used.current = (item) => {
-      if (item.tool === 'talk') talkTo(item.id)
+      // Elena is at the desk or at the door, never both.
+      if (item.id === (atDoor ? 'elena' : 'elena_door')) setOpen(undefined)
+      else if (item.tool === 'talk') talkTo(item.id === 'elena_door' ? 'elena' : item.id)
       else if (item.tool === 'phone') { setOpen(undefined); answering.current() }
       else if (item.tool === 'hand' || item.id === 'locker' && world.site.gear!.imager === 'full') {
         setOpen(undefined)
@@ -206,7 +210,7 @@ export default function Incident() {
     setEnded({ world: done, said })
     setOpen('end')
     const open = goals(done).filter((g) => !g.ok).map((g) => `${g.name}: ${g.detail}`)
-    keep('stonebridge', leftBehind('calls-out', done, report(done).outcome, [...open, ...stillWeak(done)], done.tally.promised ? ['Promised to give warning before changing things'] : []))
+    keep('stonebridge', leftBehind('calls-out', done, report(done).outcome, [...open, ...stillWeak(done)], aftermath(done)))
   }
   const restart = (from: Saved) => {
     setSaved(from)
@@ -227,7 +231,7 @@ export default function Incident() {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <Hud title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={aim && `${aim.tool === 'hand' ? '' : aim.tool ? 'Use: ' : 'Read: '}${aim.name}`}
+      <Hud title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={aim && aim.id !== (atDoor ? 'elena' : 'elena_door') ? `${aim.tool === 'hand' ? '' : aim.tool ? 'Use: ' : 'Read: '}${aim.name}` : undefined}
         notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}{rds.isolated ? ' · server cut off' : ''}{s.gear!.imager === 'server' ? ' · copying the disk' : ''}</>}
         actions={<Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>P</kbd></Button>} />
@@ -283,7 +287,10 @@ export default function Incident() {
       {open === 'phone' && !over && (
         <Phone title="The server that calls out" task="Find how they got in, shut them out, get the server back, and be able to show what happened." hints={hints} messages={messages}
           first={messages.length ? 'messages' : 'job'} close={() => setOpen(undefined)}
-          people={<ul className="flex flex-col gap-2">{byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
+          people={<ul className="flex flex-col gap-2">
+            <li><Button size="sm" variant="secondary" onClick={() => change((w) => ring(w, 'elena'))}>Warn Elena you are about to cut it off</Button></li>
+            <li><Button size="sm" variant="secondary" onClick={() => change((w) => ring(w, 'ibrahim'))}>Tell Ibrahim it is safe to sign in</Button></li>
+            {byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />
       )}
       {open === 'talk' && talking && !over && (
@@ -351,6 +358,12 @@ export default function Incident() {
               </>
             )}
             <p className="text-sm">{trustIn(after, 'marcus') >= 55 ? 'Marcus offers to write down every other shortcut in the building.' : trustIn(after, 'marcus') < 25 ? 'Marcus has stopped answering your calls. Whatever else Marcus knows stays unsaid.' : 'Marcus is wary of you, and says no more than asked.'}</p>
+            {aftermath(after).length > 0 && (
+              <>
+                <h3 className="font-serif font-semibold">What came of your word</h3>
+                <ul className="list-disc pl-5 text-sm">{aftermath(after).map((x) => <li key={x}>{x}</li>)}</ul>
+              </>
+            )}
             {stillWeak(after).length > 0 && (
               <>
                 <h3 className="font-serif font-semibold">Old weak spots still lying around</h3>
