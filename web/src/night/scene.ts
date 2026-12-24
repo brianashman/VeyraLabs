@@ -22,6 +22,7 @@ import { buildServers, RACK, type Led } from './servers'
 import { softDot } from './textures'
 import { varied } from './variants'
 import { things } from './things'
+import { buildTv } from './tv'
 import { EYE, floorPlan } from './walk'
 import { buildWings, loose, timed, type Effect } from './wings'
 
@@ -113,6 +114,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const allRooms = [...rooms, ...annex.rooms]
   const servers = buildServers(scene, kit, walls, [...wings.leds, ...annex.leds], vary)
   glow(scene, vary.draw.lights)
+  const tv = buildTv(walls.front)
   const outside = buildOutside(scene, time, night)
   kit.build(scene)
 
@@ -709,6 +711,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     grade.uniforms.time.value = still ? 0 : t
 
     lightLeds(t)
+    tv.watch(walking && me.z > FLOOR.wing - 1.5 && me.x < FLOOR.x, !still)
     for (const effect of Object.values(effects)) effect.tick?.(delta, t)
     for (const puff of puffs) {
       const age = still ? puff.offset % 1 : (t * 0.22 + puff.offset) % 1
@@ -814,6 +817,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       })
       unbake()
       disposeScreens()
+      tv.dispose()
       environment.dispose()
       pmrem.dispose()
       for (const pass of composer.passes) pass.dispose()
