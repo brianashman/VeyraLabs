@@ -1,0 +1,2993 @@
+{
+ "people": [
+  {
+   "id": "priya",
+   "name": "Priya Nair",
+   "role": "Shift manager",
+   "personality": "Sharp under pressure, fiercely loyal to the floor crew, impatient with vague reassurance. Runs on tea and checklists.",
+   "speakingStyle": "Crisp, brisk sentences with dry humour. Checks the clock mid-thought.",
+   "wants": "The first lorry loaded and rolling by 08:30 with clean paperwork.",
+   "worriesAbout": "Missing the slot, getting blamed by head office, and a quiet bay costing everyone overtime.",
+   "startingTrust": 45
+  },
+  {
+   "id": "vic",
+   "name": "Vic Doyle",
+   "role": "Electrician (by phone only)",
+   "personality": "Good-natured, rushed, proud of tidy trunking, defensive when someone questions Monday's work.",
+   "speakingStyle": "Chatty, practical, slightly distracted by a van or a kettle in the background.",
+   "wants": "To finish the next job without driving back across town.",
+   "worriesAbout": "Getting dragged back in unpaid and being blamed for a morning outage.",
+   "startingTrust": 50
+  },
+  {
+   "id": "dana",
+   "name": "Dana Cole",
+   "role": "Packer",
+   "personality": "Observant, patient, quietly funny. Notices tiny changes on the packing bench nobody else sees.",
+   "speakingStyle": "Warm, grounded, practical. Uses plain everyday metaphors.",
+   "wants": "Labels coming out fast enough to clear the pallet stack before the lorry doors close.",
+   "worriesAbout": "Hand-writing a hundred postcodes and sending the wrong parcel to the wrong depot.",
+   "startingTrust": 60
+  },
+  {
+   "id": "rui",
+   "name": "Rui Novak",
+   "role": "Visiting driver",
+   "personality": "Polite, slightly bored, fair-minded. Has seen ten warehouses this week and notices when one feels off.",
+   "speakingStyle": "Calm, courteous, a touch wry. Doesn't push, just states what's on the screen or in the yard.",
+   "wants": "A working Wi-Fi signal while waiting, a hot drink, and a clear time for loading.",
+   "worriesAbout": "Blowing a tight delivery window further up the road.",
+   "startingTrust": 55
+  },
+  {
+   "id": "efua",
+   "name": "Efua Osei",
+   "role": "Forklift driver",
+   "personality": "Steady, observant, dry-witted. Knows every pallet, column, and dead spot in the bay.",
+   "speakingStyle": "Unflustered, concrete, short remarks punctuated by yard noises.",
+   "wants": "Green lights on the bay scanners so pallets move once, not twice.",
+   "worriesAbout": "Stacking cages in the wrong lane and having to redo the entire bay at 08:25.",
+   "startingTrust": 55
+  }
+ ],
+ "talk": [
+  {
+   "id": "talk_001",
+   "person": "priya",
+   "when": "arrival",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Morning. It's 07:40, nothing prints, scanners are dead, and the lorry arrives at 08:30. Have a look around before I lose my voice.",
+   "playerReplies": [
+    {
+     "text": "On it. What stopped first?",
+     "trustChange": 5,
+     "followUp": "Dana flagged labels at 07:15, and the bay scanners were dark before I even unlocked."
+    },
+    {
+     "text": "Don't worry, I'll restart the server.",
+     "trustChange": -10,
+     "followUp": "Hold off on touching the server until you know why the office PC is still happily online."
+    },
+    {
+     "text": "Give me five minutes to read the room.",
+     "trustChange": 3,
+     "followUp": "Take five, just don't make it fifteen."
+    }
+   ]
+  },
+  {
+   "id": "talk_002",
+   "person": "dana",
+   "when": "arrival",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Glad someone's here. My label printer has power, blinks politely, and spits out zero stickers. Kettle's warm if you need fuel.",
+   "playerReplies": [
+    {
+     "text": "Power light on, no jobs coming out?",
+     "trustChange": 4,
+     "followUp": "Exactly—it acts alive, just ignoring everything the packing screen sends."
+    },
+    {
+     "text": "Thanks for the coffee tip.",
+     "trustChange": 2,
+     "followUp": "Mug's by the tray, just dodge the sticky one."
+    },
+    {
+     "text": "I'll just swap your printer.",
+     "trustChange": -6,
+     "followUp": "No need to haul another box out before checking the one right here."
+    }
+   ]
+  },
+  {
+   "id": "talk_003",
+   "person": "efua",
+   "when": "arrival",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Bay's quiet as a library. My handheld says no network, so I'm staring at forty pallets waiting for someone to wake the place up.",
+   "playerReplies": [
+    {
+     "text": "Are all the handhelds showing the same?",
+     "trustChange": 5,
+     "followUp": "Every single one on the charging table is sulking."
+    },
+    {
+     "text": "Hang tight while I check the comms room.",
+     "trustChange": 3,
+     "followUp": "I'll be right here polishing the forks."
+    },
+    {
+     "text": "Just load by eye for now.",
+     "trustChange": -8,
+     "followUp": "Load by eye and we'll be unpacking three counties worth of mistakes by noon."
+    }
+   ]
+  },
+  {
+   "id": "talk_004",
+   "person": "rui",
+   "when": "arrival",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Morning. I'm waiting in reception for the 08:30 load. Weird thing—my phone joined guest Wi-Fi and popped up your stock sign-in page.",
+   "playerReplies": [
+    {
+     "text": "Thank you for saying—please don't log in.",
+     "trustChange": 8,
+     "followUp": "Wouldn't dream of it, I just closed the tab and grabbed a seat."
+    },
+    {
+     "text": "Probably just a cached page.",
+     "trustChange": -6,
+     "followUp": "Fresh phone, first visit here—definitely wasn't cached."
+    },
+    {
+     "text": "Can I glance at the URL on your screen?",
+     "trustChange": 5,
+     "followUp": "Sure, just don't judge my cracked glass."
+    }
+   ]
+  },
+  {
+   "id": "talk_005",
+   "person": "priya",
+   "when": "arrival",
+   "minTrust": 0,
+   "maxTrust": 60,
+   "text": "Vic was in late yesterday fitting a camera. If you're blaming the building's ghosts, start with the tray in dispatch instead.",
+   "playerReplies": [
+    {
+     "text": "Good tip, I'll check the dispatch tray.",
+     "trustChange": 5,
+     "followUp": "Right next to my mug, under the stack of delivery notes."
+    },
+    {
+     "text": "I don't jump to blaming people.",
+     "trustChange": 4,
+     "followUp": "Fair enough—just bring me facts before 08:30."
+    },
+    {
+     "text": "I'll call Vic straight away.",
+     "trustChange": 0,
+     "followUp": "Good luck getting a straight answer before their second tea."
+    }
+   ]
+  },
+  {
+   "id": "talk_006",
+   "person": "dana",
+   "when": "arrival",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "If you find the button that makes forty-two parcel labels appear out of thin air, press it twice.",
+   "playerReplies": [
+    {
+     "text": "First press gets you labels, second gets coffee.",
+     "trustChange": 4,
+     "followUp": "Now you're speaking warehouse."
+    },
+    {
+     "text": "Working on it—keep the bench clear.",
+     "trustChange": 2,
+     "followUp": "Bench is clear, patience is wearing thin."
+    }
+   ]
+  },
+  {
+   "id": "talk_007",
+   "person": "priya",
+   "when": "idle",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "I can hear the clock ticking from across dispatch. Anything worth telling me, or are you still hunting?",
+   "playerReplies": [
+    {
+     "text": "Still checking live readings—nearly got the picture.",
+     "trustChange": 4,
+     "followUp": "Keep digging, just yell if you need a hand."
+    },
+    {
+     "text": "Nothing yet.",
+     "trustChange": -3,
+     "followUp": "Right, well, shout when nothing turns into something."
+    }
+   ]
+  },
+  {
+   "id": "talk_008",
+   "person": "dana",
+   "when": "idle",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "I've tidied the tape guns three times. That's usually a sign I'm officially bored.",
+   "playerReplies": [
+    {
+     "text": "Won't be long, I promise.",
+     "trustChange": 2,
+     "followUp": "I'll hold you to that—lightly."
+    },
+    {
+     "text": "Have you pressed the printer's test button?",
+     "trustChange": 4,
+     "followUp": "Not since yesterday; give it a go if you want a slip of paper."
+    }
+   ]
+  },
+  {
+   "id": "talk_009",
+   "person": "efua",
+   "when": "idle",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "I could stack these pallets in alphabetical order, except they're all cardboard.",
+   "playerReplies": [
+    {
+     "text": "Save the creative sorting for lunch.",
+     "trustChange": 3,
+     "followUp": "Fair call—I'll stick to watching the bay column."
+    },
+    {
+     "text": "Anything look dark up on the columns?",
+     "trustChange": 5,
+     "followUp": "That white box above lane two hasn't got a single blink on it."
+    }
+   ]
+  },
+  {
+   "id": "talk_010",
+   "person": "rui",
+   "when": "idle",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Your reception radiator makes a noise like a polite goat. Still warmer than the cab, though.",
+   "playerReplies": [
+    {
+     "text": "Appreciate your patience, Rui.",
+     "trustChange": 4,
+     "followUp": "No rush—well, a small rush after 08:30."
+    },
+    {
+     "text": "Still seeing the stock page on guest Wi-Fi?",
+     "trustChange": 3,
+     "followUp": "Haven't refreshed it, didn't want to poke anything."
+    }
+   ]
+  },
+  {
+   "id": "talk_011",
+   "person": "priya",
+   "when": "idle",
+   "minTrust": 0,
+   "maxTrust": 40,
+   "text": "Walking back and forth isn't a diagnostic plan. Tell me what you've actually ruled out.",
+   "playerReplies": [
+    {
+     "text": "The office PC is online, so the server isn't dead.",
+     "trustChange": 8,
+     "followUp": "Okay, that's actually useful—keep going like that."
+    },
+    {
+     "text": "I'm doing my best here.",
+     "trustChange": -5,
+     "followUp": "Your best needs a bit more speed this morning."
+    }
+   ]
+  },
+  {
+   "id": "talk_012",
+   "person": "dana",
+   "when": "idle",
+   "minTrust": 60,
+   "maxTrust": 100,
+   "text": "You move like you've fixed bad mornings before. Just shout if you want me to watch a light on the bench.",
+   "playerReplies": [
+    {
+     "text": "Might take you up on that in a minute.",
+     "trustChange": 4,
+     "followUp": "Eyes are ready."
+    },
+    {
+     "text": "I'll spare you the suspense once it's sorted.",
+     "trustChange": 3,
+     "followUp": "Suspense is overrated at 8am."
+    }
+   ]
+  },
+  {
+   "id": "talk_013",
+   "person": "dana",
+   "when": "labelsStillDown",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Still nothing out of the label printer. I sent a test job and it vanished into thin air.",
+   "playerReplies": [
+    {
+     "text": "Hold off sending more—I'm tracing the line.",
+     "trustChange": 4,
+     "followUp": "Stopping the button-mashing now."
+    },
+    {
+     "text": "Press the feed button for a test slip.",
+     "trustChange": 3,
+     "followUp": "Done—there's a little strip of numbers sitting in the mouth of it."
+    },
+    {
+     "text": "Have you tried turning it off and on?",
+     "trustChange": -5,
+     "followUp": "Twice, before you even parked."
+    }
+   ]
+  },
+  {
+   "id": "talk_014",
+   "person": "priya",
+   "when": "labelsStillDown",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Dana's bench is piling up with unlabelled boxes. Without labels, nothing gets past the bay door.",
+   "playerReplies": [
+    {
+     "text": "Labels are next on my list.",
+     "trustChange": 3,
+     "followUp": "Make them first if you can."
+    },
+    {
+     "text": "Could Dana start hand-writing emergency labels?",
+     "trustChange": 1,
+     "followUp": "Only if we're truly stuck—it's slow and error-prone."
+    }
+   ]
+  },
+  {
+   "id": "talk_015",
+   "person": "efua",
+   "when": "labelsStillDown",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "I can bring the cages forward, just can't put mystery cardboard on a lorry without Dana's stickers.",
+   "playerReplies": [
+    {
+     "text": "Good call, keep them staged safely.",
+     "trustChange": 3,
+     "followUp": "Staged and waiting."
+    },
+    {
+     "text": "Give me a couple more minutes.",
+     "trustChange": 2,
+     "followUp": "Clock's yours—well, mostly Priya's."
+    }
+   ]
+  },
+  {
+   "id": "talk_016",
+   "person": "dana",
+   "when": "labelsStillDown",
+   "minTrust": 0,
+   "maxTrust": 55,
+   "text": "I'm not saying the printer hates me, I'm saying it worked fine at 17:00 yesterday.",
+   "playerReplies": [
+    {
+     "text": "Nothing's broken inside it, I think it's elsewhere.",
+     "trustChange": 5,
+     "followUp": "That'd be a relief—I'm fond of this old clunker."
+    },
+    {
+     "text": "Maybe it just got tired overnight.",
+     "trustChange": -3,
+     "followUp": "Wish I could blame sleep too."
+    }
+   ]
+  },
+  {
+   "id": "talk_017",
+   "person": "priya",
+   "when": "labelsStillDown",
+   "minTrust": 50,
+   "maxTrust": 100,
+   "text": "If the label printer's still silent by 08:15, I have to warn dispatch we might miss the first drop.",
+   "playerReplies": [
+    {
+     "text": "I hear you. I won't let it drag past that.",
+     "trustChange": 5,
+     "followUp": "Thank you—honest deadlines keep me sane."
+    },
+    {
+     "text": "Give me until 08:20 before calling anyone.",
+     "trustChange": 0,
+     "followUp": "Five extra minutes, not a second more."
+    }
+   ]
+  },
+  {
+   "id": "talk_018",
+   "person": "dana",
+   "when": "labelsStillDown",
+   "minTrust": 50,
+   "maxTrust": 100,
+   "text": "Notice the test label printed an address starting 192.168.20? Usually it's something else, though don't ask me what.",
+   "playerReplies": [
+    {
+     "text": "That's a huge clue—thanks for keeping it.",
+     "trustChange": 8,
+     "followUp": "Glad I didn't bin it with the backing strips."
+    },
+    {
+     "text": "I'll verify that in the comms room.",
+     "trustChange": 4,
+     "followUp": "Take the slip with you if it helps."
+    }
+   ]
+  },
+  {
+   "id": "talk_019",
+   "person": "dana",
+   "when": "labelsWork",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Music to my ears! Stickers are flying out of the printer like confetti.",
+   "playerReplies": [
+    {
+     "text": "Good to hear—shout if it drops again.",
+     "trustChange": 5,
+     "followUp": "Will do, I'm clearing the backlog now."
+    },
+    {
+     "text": "Are the right job numbers printing?",
+     "trustChange": 4,
+     "followUp": "Spot on—first six match the manifest."
+    }
+   ]
+  },
+  {
+   "id": "talk_020",
+   "person": "priya",
+   "when": "labelsWork",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "I can hear Dana's printer singing from dispatch. That's half my morning saved.",
+   "playerReplies": [
+    {
+     "text": "Still checking scanners and the rest of the cabinet.",
+     "trustChange": 5,
+     "followUp": "Keep going—don't stop at halfway."
+    },
+    {
+     "text": "Feels good to get a win on the board.",
+     "trustChange": 3,
+     "followUp": "Take two seconds to enjoy it, then fix the bay."
+    }
+   ]
+  },
+  {
+   "id": "talk_021",
+   "person": "efua",
+   "when": "labelsWork",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Freshly labelled cages are rolling out of packing. Just waiting on my scanners now.",
+   "playerReplies": [
+    {
+     "text": "Scanners are up next.",
+     "trustChange": 4,
+     "followUp": "I'll keep the pallet jack ready."
+    },
+    {
+     "text": "Nice—no wasted motion.",
+     "trustChange": 2,
+     "followUp": "That's the dream."
+    }
+   ]
+  },
+  {
+   "id": "talk_022",
+   "person": "dana",
+   "when": "labelsWork",
+   "minTrust": 60,
+   "maxTrust": 100,
+   "text": "You deserve a fresh mug of tea for that. Printer hasn't hiccupped once.",
+   "playerReplies": [
+    {
+     "text": "Save it until the whole check passes.",
+     "trustChange": 5,
+     "followUp": "Sensible—kettle stays ready."
+    },
+    {
+     "text": "Milk, no sugar, thanks.",
+     "trustChange": 3,
+     "followUp": "Noted on the back of a spare label."
+    }
+   ]
+  },
+  {
+   "id": "talk_023",
+   "person": "priya",
+   "when": "labelsWork",
+   "minTrust": 0,
+   "maxTrust": 50,
+   "text": "Labels are back, good. Still doesn't explain why the server didn't need restarting.",
+   "playerReplies": [
+    {
+     "text": "The server was fine all along—just a wiring mix-up.",
+     "trustChange": 6,
+     "followUp": "Right, I'll take that sticky note off my monitor later."
+    },
+    {
+     "text": "Happy accidents.",
+     "trustChange": -6,
+     "followUp": "I don't pay IT for happy accidents."
+    }
+   ]
+  },
+  {
+   "id": "talk_024",
+   "person": "rui",
+   "when": "labelsWork",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "I hear a steady zip-zip from the warehouse side. Sounds like things are moving?",
+   "playerReplies": [
+    {
+     "text": "Labels are back—still working on the loading bay.",
+     "trustChange": 4,
+     "followUp": "Progress is progress."
+    },
+    {
+     "text": "Should have a firm time for you shortly.",
+     "trustChange": 3,
+     "followUp": "Good to know, thanks."
+    }
+   ]
+  },
+  {
+   "id": "talk_025",
+   "person": "efua",
+   "when": "scannersDown",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Handhelds are still dead to the world. Even standing right under the white box on column two.",
+   "playerReplies": [
+    {
+     "text": "Is any light glowing on that box?",
+     "trustChange": 5,
+     "followUp": "Not a single blink—completely dark."
+    },
+    {
+     "text": "Hold off wandering around—it's not a signal spot.",
+     "trustChange": 4,
+     "followUp": "Figures, usually it covers the whole bay."
+    }
+   ]
+  },
+  {
+   "id": "talk_026",
+   "person": "priya",
+   "when": "scannersDown",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "No scanners means no proof what went on the lorry. We can't guess our way through a manifest.",
+   "playerReplies": [
+    {
+     "text": "Agreed—I'll get the bay box powered properly.",
+     "trustChange": 5,
+     "followUp": "Good, I'd rather be right than fast."
+    },
+    {
+     "text": "Could we tick them off on paper?",
+     "trustChange": 1,
+     "followUp": "Only as a last resort—takes twice as long."
+    }
+   ]
+  },
+  {
+   "id": "talk_027",
+   "person": "efua",
+   "when": "scannersDown",
+   "minTrust": 0,
+   "maxTrust": 50,
+   "text": "Look, I've restarted two handhelds already. Not doing all six just for exercise.",
+   "playerReplies": [
+    {
+     "text": "Fair—save your thumbs, the problem's upstream.",
+     "trustChange": 6,
+     "followUp": "Glad someone finally said it."
+    },
+    {
+     "text": "Try one more time just in case.",
+     "trustChange": -7,
+     "followUp": "Already did it twice—still nothing."
+    }
+   ]
+  },
+  {
+   "id": "talk_028",
+   "person": "dana",
+   "when": "scannersDown",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Efua's pacing the yellow line like a caged cat. Those scanners really matter, huh?",
+   "playerReplies": [
+    {
+     "text": "They're how we confirm every pallet.",
+     "trustChange": 3,
+     "followUp": "I'll keep the cages neat until they wake up."
+    },
+    {
+     "text": "Check the cabinet soon—that's where the lights are.",
+     "trustChange": 4,
+     "followUp": "Good luck in there, it's like a bowl of spaghetti."
+    }
+   ]
+  },
+  {
+   "id": "talk_029",
+   "person": "priya",
+   "when": "scannersDown",
+   "minTrust": 50,
+   "maxTrust": 100,
+   "text": "That bay box didn't die of old age overnight. It was humming along fine when we locked up yesterday.",
+   "playerReplies": [
+    {
+     "text": "Checking the change log next to the cabinet.",
+     "trustChange": 6,
+     "followUp": "Good—trust ink over memory."
+    },
+    {
+     "text": "Did Vic touch the bay column?",
+     "trustChange": 2,
+     "followUp": "Only by the doors for the new camera, as far as I saw."
+    }
+   ]
+  },
+  {
+   "id": "talk_030",
+   "person": "efua",
+   "when": "scannersDown",
+   "minTrust": 50,
+   "maxTrust": 100,
+   "text": "Shout when you want me to look up at the column. I can see the light from the forklift seat.",
+   "playerReplies": [
+    {
+     "text": "Thanks—I'll definitely use that extra pair of eyes.",
+     "trustChange": 5,
+     "followUp": "Just whistle or wave."
+    },
+    {
+     "text": "Keep safe on the aisle, I'll check from down here too.",
+     "trustChange": 3,
+     "followUp": "Will do."
+    }
+   ]
+  },
+  {
+   "id": "talk_031",
+   "person": "efua",
+   "when": "scannersWork",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Beep! First pallet scanned cleanly and the little green light on column two is grinning back at me.",
+   "playerReplies": [
+    {
+     "text": "Brilliant—start clearing the staged lane.",
+     "trustChange": 5,
+     "followUp": "Already rolling."
+    },
+    {
+     "text": "Let me know if any dead spots pop up.",
+     "trustChange": 4,
+     "followUp": "Will keep an eye out."
+    }
+   ]
+  },
+  {
+   "id": "talk_032",
+   "person": "priya",
+   "when": "scannersWork",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Bay scanners are alive! First time all morning the warehouse sounds like a warehouse.",
+   "playerReplies": [
+    {
+     "text": "Still finishing the full check before we celebrate.",
+     "trustChange": 6,
+     "followUp": "Smart—I hate celebrating too early."
+    },
+    {
+     "text": "Ready for the lorry?",
+     "trustChange": 3,
+     "followUp": "Nearly—just keep checking the rest."
+    }
+   ]
+  },
+  {
+   "id": "talk_033",
+   "person": "dana",
+   "when": "scannersWork",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "I can hear the beeps from packing. Best tune on the radio today.",
+   "playerReplies": [
+    {
+     "text": "Beats silence.",
+     "trustChange": 3,
+     "followUp": "By a mile."
+    },
+    {
+     "text": "Keep feeding Efua labels and we'll be golden.",
+     "trustChange": 4,
+     "followUp": "Stacks are ready."
+    }
+   ]
+  },
+  {
+   "id": "talk_034",
+   "person": "efua",
+   "when": "scannersWork",
+   "minTrust": 60,
+   "maxTrust": 100,
+   "text": "That was smooth. All six handhelds picked up the network inside ten seconds.",
+   "playerReplies": [
+    {
+     "text": "Appreciate the clear reporting earlier.",
+     "trustChange": 5,
+     "followUp": "Easy to report when someone listens."
+    },
+    {
+     "text": "Stay sharp until the morning check passes.",
+     "trustChange": 3,
+     "followUp": "Eyes open."
+    }
+   ]
+  },
+  {
+   "id": "talk_035",
+   "person": "priya",
+   "when": "scannersWork",
+   "minTrust": 0,
+   "maxTrust": 60,
+   "text": "Okay, credit where it's due—the bay is humming again. Don't forget the security side.",
+   "playerReplies": [
+    {
+     "text": "Definitely checking guest Wi-Fi and the camera.",
+     "trustChange": 6,
+     "followUp": "Good—last thing we need is head office calling next."
+    },
+    {
+     "text": "Everything looks fine to me.",
+     "trustChange": -8,
+     "followUp": "Rui literally saw our stock sign-in page, so no, check again."
+    }
+   ]
+  },
+  {
+   "id": "talk_036",
+   "person": "rui",
+   "when": "scannersWork",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Heard a forklift reverse and a scanner beep. Good signs for my schedule?",
+   "playerReplies": [
+    {
+     "text": "Good signs indeed—bay is moving again.",
+     "trustChange": 4,
+     "followUp": "Lovely, I'll stop counting ceiling tiles."
+    },
+    {
+     "text": "Still wrapping up one more check before I confirm.",
+     "trustChange": 3,
+     "followUp": "Fair enough, I'll stay put."
+    }
+   ]
+  },
+  {
+   "id": "talk_037",
+   "person": "priya",
+   "when": "wrongCablePulled",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Whoa—something just blinked out in dispatch. Did you just unplug something in that cabinet?",
+   "playerReplies": [
+    {
+     "text": "Sorry—putting it back right now.",
+     "trustChange": 2,
+     "followUp": "Please do, before my screen loses the manifest."
+    },
+    {
+     "text": "Tracing which lead goes where.",
+     "trustChange": 4,
+     "followUp": "Fair, just warn me before pulling live ones."
+    },
+    {
+     "text": "Wasn't me.",
+     "trustChange": -12,
+     "followUp": "Only one person's standing in the comms room right now."
+    }
+   ]
+  },
+  {
+   "id": "talk_038",
+   "person": "dana",
+   "when": "wrongCablePulled",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "My screen just froze with a sad little spinning wheel. Everything okay in the cupboard?",
+   "playerReplies": [
+    {
+     "text": "Yes—just pulled the wrong lead for a second, plugging it back.",
+     "trustChange": 3,
+     "followUp": "Appreciate the honesty, I'll wait a tick."
+    },
+    {
+     "text": "Checking the console now.",
+     "trustChange": 2,
+     "followUp": "Right, I'll leave the mouse alone."
+    }
+   ]
+  },
+  {
+   "id": "talk_039",
+   "person": "efua",
+   "when": "wrongCablePulled",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Something went quiet on the radio side. You testing the kill switch in there?",
+   "playerReplies": [
+    {
+     "text": "Oops, wrong lead—restoring it.",
+     "trustChange": 3,
+     "followUp": "All good, rather you test than guess."
+    },
+    {
+     "text": "Just moving leads one at a time.",
+     "trustChange": 2,
+     "followUp": "Shout when it's safe to retry."
+    }
+   ]
+  },
+  {
+   "id": "talk_040",
+   "person": "priya",
+   "when": "wrongCablePulled",
+   "minTrust": 0,
+   "maxTrust": 45,
+   "text": "Please tell me you're using the tracer and not playing lucky dip with the cabinet.",
+   "playerReplies": [
+    {
+     "text": "Grabbing the tracer properly now.",
+     "trustChange": 5,
+     "followUp": "Thank goodness—one surprise at a time, please."
+    },
+    {
+     "text": "I know what I'm doing.",
+     "trustChange": -8,
+     "followUp": "Then stop knocking things offline."
+    }
+   ]
+  },
+  {
+   "id": "talk_041",
+   "person": "dana",
+   "when": "wrongCablePulled",
+   "minTrust": 50,
+   "maxTrust": 100,
+   "text": "Haha, we've all grabbed the wrong plug before. Just tell me before I lose a half-typed batch.",
+   "playerReplies": [
+    {
+     "text": "Will give a heads-up from now on.",
+     "trustChange": 5,
+     "followUp": "Deal—my nerves thank you."
+    },
+    {
+     "text": "Back up in ten seconds.",
+     "trustChange": 2,
+     "followUp": "Holding my breath."
+    }
+   ]
+  },
+  {
+   "id": "talk_042",
+   "person": "rui",
+   "when": "wrongCablePulled",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Reception Wi-Fi just flickered completely off. Did someone trip over a cord?",
+   "playerReplies": [
+    {
+     "text": "I'm reorganising the switch cabinet—brief blip.",
+     "trustChange": 3,
+     "followUp": "Good to know, thought it was my phone."
+    },
+    {
+     "text": "Hold on a moment, checking reception's line.",
+     "trustChange": 4,
+     "followUp": "No problem, I've got mobile data for now."
+    }
+   ]
+  },
+  {
+   "id": "talk_043",
+   "person": "priya",
+   "when": "officeWentOffline",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "My office PC just lost the stock system completely! That was the ONE thing working!",
+   "playerReplies": [
+    {
+     "text": "Restoring the office PC lead immediately.",
+     "trustChange": 2,
+     "followUp": "Good—make it fast, I need the manifest screen."
+    },
+    {
+     "text": "Don't reboot the server—it's just the lead I touched.",
+     "trustChange": 4,
+     "followUp": "Okay, hands off the server, waiting on you."
+    },
+    {
+     "text": "Maybe the server finally crashed.",
+     "trustChange": -12,
+     "followUp": "No, it dropped the exact second you touched the cabinet."
+    }
+   ]
+  },
+  {
+   "id": "talk_044",
+   "person": "dana",
+   "when": "officeWentOffline",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Priya just yelled something impressive from dispatch. Guessing the office PC went dark?",
+   "playerReplies": [
+    {
+     "text": "Yeah, brief fumble—fixing it now.",
+     "trustChange": 3,
+     "followUp": "I'll keep my head down until the storm passes."
+    },
+    {
+     "text": "Checking the patch panel right now.",
+     "trustChange": 2,
+     "followUp": "Good luck—bring a shield."
+    }
+   ]
+  },
+  {
+   "id": "talk_045",
+   "person": "priya",
+   "when": "officeWentOffline",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "I can't print manifests, can't see the lorry booking, can't see anything. Fix dispatch first!",
+   "playerReplies": [
+    {
+     "text": "Putting dispatch back on its right port now.",
+     "trustChange": 4,
+     "followUp": "Thank you—shout the second it blinks green."
+    },
+    {
+     "text": "Give me thirty seconds.",
+     "trustChange": 1,
+     "followUp": "Counting."
+    }
+   ]
+  },
+  {
+   "id": "talk_046",
+   "person": "efua",
+   "when": "officeWentOffline",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Priya's walking past the bay window looking like a thundercloud. Did dispatch drop out?",
+   "playerReplies": [
+    {
+     "text": "Yep, my mistake—getting it back now.",
+     "trustChange": 4,
+     "followUp": "Good on you for owning it."
+    },
+    {
+     "text": "Temporary blip.",
+     "trustChange": 0,
+     "followUp": "Priya doesn't look temporary."
+    }
+   ]
+  },
+  {
+   "id": "talk_047",
+   "person": "priya",
+   "when": "officeWentOffline",
+   "minTrust": 50,
+   "maxTrust": 100,
+   "text": "I know you're fixing a mess someone else left, just please put the office PC back on the right line.",
+   "playerReplies": [
+    {
+     "text": "Done in a moment—sorry for the scare.",
+     "trustChange": 5,
+     "followUp": "Fair enough, I'll breathe again once it reloads."
+    },
+    {
+     "text": "Always verify before unplugging—lesson learned.",
+     "trustChange": 6,
+     "followUp": "That's what I like to hear."
+    }
+   ]
+  },
+  {
+   "id": "talk_048",
+   "person": "rui",
+   "when": "guestSeesStock",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Just to repeat—I joined your guest Wi-Fi and it's still handing me the Kestrel stock sign-in page.",
+   "playerReplies": [
+    {
+     "text": "Thanks for flagging it again—I'm moving that lead.",
+     "trustChange": 7,
+     "followUp": "Glad you're taking it seriously."
+    },
+    {
+     "text": "Please don't share that with anyone.",
+     "trustChange": -4,
+     "followUp": "I'm a driver, not a gossip—still, you should lock it down."
+    }
+   ]
+  },
+  {
+   "id": "talk_049",
+   "person": "priya",
+   "when": "guestSeesStock",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Visitors seeing our stock login on guest Wi-Fi? If head office audits that, we're finished.",
+   "playerReplies": [
+    {
+     "text": "I'm isolating guest Wi-Fi on its own port.",
+     "trustChange": 8,
+     "followUp": "Do not let that slip even if the bay starts working."
+    },
+    {
+     "text": "Nobody's logged in, it's probably fine.",
+     "trustChange": -12,
+     "followUp": "Not fine—another driver wrote it in the visitor book at 07:25."
+    }
+   ]
+  },
+  {
+   "id": "talk_050",
+   "person": "dana",
+   "when": "guestSeesStock",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Wait—anyone in reception can see our stock page? Doesn't guest Wi-Fi use a yellow cable?",
+   "playerReplies": [
+    {
+     "text": "Usually, yes—good eye. I'm checking the shelf and the switch.",
+     "trustChange": 7,
+     "followUp": "Someone must've run out again."
+    },
+    {
+     "text": "Don't worry about the cables, I'll sort it.",
+     "trustChange": 2,
+     "followUp": "Alright, just feels weird knowing strangers see our login."
+    }
+   ]
+  },
+  {
+   "id": "talk_051",
+   "person": "rui",
+   "when": "guestSeesStock",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "For what it's worth, the visitor book has a note from an earlier driver saying the same thing at 07:25.",
+   "playerReplies": [
+    {
+     "text": "That's really helpful—two witnesses.",
+     "trustChange": 6,
+     "followUp": "Makes it clear it wasn't just my phone acting up."
+    },
+    {
+     "text": "I'll check the book right away.",
+     "trustChange": 4,
+     "followUp": "Right by the pen on the counter."
+    }
+   ]
+  },
+  {
+   "id": "talk_052",
+   "person": "efua",
+   "when": "guestSeesStock",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Strangers sitting in reception looking at our stock login doesn't sound like a great Tuesday.",
+   "playerReplies": [
+    {
+     "text": "Agreed—fixing it before we wrap up.",
+     "trustChange": 5,
+     "followUp": "Good, keep the yard secure."
+    },
+    {
+     "text": "Stay focused on loading for now.",
+     "trustChange": 1,
+     "followUp": "Will do."
+    }
+   ]
+  },
+  {
+   "id": "talk_053",
+   "person": "rui",
+   "when": "guestFixed",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Refreshed guest Wi-Fi—normal welcome page now, no sign of your stock system. Nicely done.",
+   "playerReplies": [
+    {
+     "text": "Thanks for testing that for me, Rui.",
+     "trustChange": 6,
+     "followUp": "Anytime—feels much tidier now."
+    },
+    {
+     "text": "Enjoy the Wi-Fi while we load.",
+     "trustChange": 3,
+     "followUp": "Cheers, I'll catch up on my route notes."
+    }
+   ]
+  },
+  {
+   "id": "talk_054",
+   "person": "priya",
+   "when": "guestFixed",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Rui says reception Wi-Fi is back to normal and can't see stock. Huge relief.",
+   "playerReplies": [
+    {
+     "text": "One less thing for head office to worry about.",
+     "trustChange": 5,
+     "followUp": "Exactly—my blood pressure thanks you."
+    },
+    {
+     "text": "Checking the camera port next.",
+     "trustChange": 5,
+     "followUp": "Good, keep it thorough."
+    }
+   ]
+  },
+  {
+   "id": "talk_055",
+   "person": "dana",
+   "when": "guestFixed",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Reception's safe again? Glad we caught that before a chatty supplier rolled in.",
+   "playerReplies": [
+    {
+     "text": "Me too—guest network is properly fenced off.",
+     "trustChange": 5,
+     "followUp": "Like a tidy yard."
+    },
+    {
+     "text": "Still got to double-check the morning check.",
+     "trustChange": 3,
+     "followUp": "Always sensible."
+    }
+   ]
+  },
+  {
+   "id": "talk_056",
+   "person": "rui",
+   "when": "guestFixed",
+   "minTrust": 60,
+   "maxTrust": 100,
+   "text": "If every depot fixed holes that quickly, my week would be half as stressful.",
+   "playerReplies": [
+    {
+     "text": "Credit goes to you for speaking up early.",
+     "trustChange": 5,
+     "followUp": "Happy to help a friendly desk."
+    },
+    {
+     "text": "We try our best at Kestrel.",
+     "trustChange": 3,
+     "followUp": "Shows."
+    }
+   ]
+  },
+  {
+   "id": "talk_057",
+   "person": "priya",
+   "when": "guestFixed",
+   "minTrust": 50,
+   "maxTrust": 100,
+   "text": "Good—no more strangers peering at our stock login. I'll mention that in my shift note.",
+   "playerReplies": [
+    {
+     "text": "Please note the yellow reel was empty too.",
+     "trustChange": 6,
+     "followUp": "Will do—we're ordering spare yellow leads today."
+    },
+    {
+     "text": "Just glad it's sorted.",
+     "trustChange": 3,
+     "followUp": "Same here."
+    }
+   ]
+  },
+  {
+   "id": "talk_058",
+   "person": "priya",
+   "when": "cameraOnStock",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Wait, the new camera shouldn't be sitting with the stock machines, should it? Vic said cameras have their own lane.",
+   "playerReplies": [
+    {
+     "text": "Right—I'm moving it to a camera port.",
+     "trustChange": 6,
+     "followUp": "Good, keep the red cables where they belong."
+    },
+    {
+     "text": "If it records, does it matter?",
+     "trustChange": -10,
+     "followUp": "Yes—we separate cameras from stock for a reason."
+    }
+   ]
+  },
+  {
+   "id": "talk_059",
+   "person": "efua",
+   "when": "cameraOnStock",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "New camera above the door has a blinking light, though the switch console is where you'd know if it's happy.",
+   "playerReplies": [
+    {
+     "text": "Good catch—I'm checking its port on the console.",
+     "trustChange": 5,
+     "followUp": "Thought it looked eager."
+    },
+    {
+     "text": "Keep loading clear of the doorway.",
+     "trustChange": 2,
+     "followUp": "Always do."
+    }
+   ]
+  },
+  {
+   "id": "talk_060",
+   "person": "dana",
+   "when": "cameraOnStock",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Vic spent half of Monday afternoon wrestling red cable into that ceiling corner.",
+   "playerReplies": [
+    {
+     "text": "Red means cameras—helps narrow things down.",
+     "trustChange": 5,
+     "followUp": "Unless someone ran out of red too, hope not."
+    },
+    {
+     "text": "Thanks, I'll check the cabinet labels.",
+     "trustChange": 3,
+     "followUp": "Good luck reading the faded ones."
+    }
+   ]
+  },
+  {
+   "id": "talk_061",
+   "person": "priya",
+   "when": "cameraOnStock",
+   "minTrust": 50,
+   "maxTrust": 100,
+   "text": "The camera colour poster is right on the comms wall if you need a sanity check.",
+   "playerReplies": [
+    {
+     "text": "Checking it—and checking what's actually plugged in.",
+     "trustChange": 6,
+     "followUp": "Trust the live console over the stickers."
+    },
+    {
+     "text": "Got it, thanks Priya.",
+     "trustChange": 3,
+     "followUp": "Anytime."
+    }
+   ]
+  },
+  {
+   "id": "talk_062",
+   "person": "efua",
+   "when": "cameraOnStock",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "That new camera points straight at my forklift turning circle. Hope it's not judging my parking.",
+   "playerReplies": [
+    {
+     "text": "Only if you clip the pallet rack.",
+     "trustChange": 4,
+     "followUp": "No promises before coffee."
+    },
+    {
+     "text": "It'll live on its own quiet network shortly.",
+     "trustChange": 3,
+     "followUp": "Good, keeps things tidy."
+    }
+   ]
+  },
+  {
+   "id": "talk_063",
+   "person": "priya",
+   "when": "lorryArrived",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "The 08:30 lorry just pulled onto the apron. It's showtime—tell me we're ready or tell me the truth.",
+   "playerReplies": [
+    {
+     "text": "Tell you the truth: almost there, need a moment.",
+     "trustChange": 6,
+     "followUp": "Thank you for not bluffing me."
+    },
+    {
+     "text": "We're completely fine.",
+     "trustChange": -5,
+     "followUp": "Don't say fine if the bay check isn't green."
+    }
+   ]
+  },
+  {
+   "id": "talk_064",
+   "person": "rui",
+   "when": "lorryArrived",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Lorry's backing in now. That's my mate driving the rig—won't be happy if the bay door stays shut.",
+   "playerReplies": [
+    {
+     "text": "We're pushing hard to get it moving.",
+     "trustChange": 3,
+     "followUp": "I'll give them a wave so they don't panic."
+    },
+    {
+     "text": "Appreciate you staying calm.",
+     "trustChange": 4,
+     "followUp": "No point getting loud in reception."
+    }
+   ]
+  },
+  {
+   "id": "talk_065",
+   "person": "efua",
+   "when": "lorryArrived",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Lorry's on the apron. Just give me the green light and I'll have those pallets aboard.",
+   "playerReplies": [
+    {
+     "text": "Nearly—finish one last check.",
+     "trustChange": 3,
+     "followUp": "Standing by."
+    },
+    {
+     "text": "Go slowly if anything isn't scanning.",
+     "trustChange": 4,
+     "followUp": "Won't force a bad load."
+    }
+   ]
+  },
+  {
+   "id": "talk_066",
+   "person": "dana",
+   "when": "lorryArrived",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Saw the headlights hit the roller door. Heart's beating a little faster now!",
+   "playerReplies": [
+    {
+     "text": "Steady hands—we've got this.",
+     "trustChange": 4,
+     "followUp": "Breathing in, breathing out."
+    },
+    {
+     "text": "Keep the final labels stacked in order.",
+     "trustChange": 3,
+     "followUp": "Ready and waiting."
+    }
+   ]
+  },
+  {
+   "id": "talk_067",
+   "person": "priya",
+   "when": "lorryArrived",
+   "minTrust": 0,
+   "maxTrust": 50,
+   "text": "Engine's idling outside and my phone's already buzzing. Make your next move count.",
+   "playerReplies": [
+    {
+     "text": "On the switch console right now.",
+     "trustChange": 5,
+     "followUp": "Good—no distractions."
+    },
+    {
+     "text": "Working as fast as I can.",
+     "trustChange": 0,
+     "followUp": "Make it smart, not just fast."
+    }
+   ]
+  },
+  {
+   "id": "talk_068",
+   "person": "priya",
+   "when": "lorryWaiting",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Lorry's been sitting ten minutes on the yard. Driver's starting to tap the steering wheel.",
+   "playerReplies": [
+    {
+     "text": "Give them an honest ETA—I'm almost done.",
+     "trustChange": 5,
+     "followUp": "Honest buys us ten minutes more than excuses."
+    },
+    {
+     "text": "Tell them to wait another twenty.",
+     "trustChange": -6,
+     "followUp": "I can't just say twenty without a reason."
+    }
+   ]
+  },
+  {
+   "id": "talk_069",
+   "person": "efua",
+   "when": "lorryWaiting",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "I can hear the air brakes hissing through the shutter. Still waiting on your say-so.",
+   "playerReplies": [
+    {
+     "text": "Nearly clear—hold tight.",
+     "trustChange": 3,
+     "followUp": "Holding."
+    },
+    {
+     "text": "Start staging the front two pallets safely.",
+     "trustChange": 2,
+     "followUp": "Moving them to the yellow box."
+    }
+   ]
+  },
+  {
+   "id": "talk_070",
+   "person": "dana",
+   "when": "lorryWaiting",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Should I run a mug of tea out to the lorry driver? Might buy us goodwill.",
+   "playerReplies": [
+    {
+     "text": "Yes, tea always buys five minutes.",
+     "trustChange": 5,
+     "followUp": "On it—two sugars?"
+    },
+    {
+     "text": "Stay at the bench for now, we're close.",
+     "trustChange": 2,
+     "followUp": "Okay, staying put."
+    }
+   ]
+  },
+  {
+   "id": "talk_071",
+   "person": "rui",
+   "when": "lorryWaiting",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Lorry's still idling. Every warehouse has one morning like this—hope yours wraps soon.",
+   "playerReplies": [
+    {
+     "text": "Thanks for the patience, Rui.",
+     "trustChange": 4,
+     "followUp": "No problem, I've got a podcast."
+    },
+    {
+     "text": "Almost ready to open the bay.",
+     "trustChange": 3,
+     "followUp": "Good to hear."
+    }
+   ]
+  },
+  {
+   "id": "talk_072",
+   "person": "priya",
+   "when": "lorryWaiting",
+   "minTrust": 50,
+   "maxTrust": 100,
+   "text": "I'm stalling them at the gate as gracefully as I can. Just keep working clean.",
+   "playerReplies": [
+    {
+     "text": "Appreciated—I'll verify before I call done.",
+     "trustChange": 6,
+     "followUp": "Do that. No half-fixes."
+    },
+    {
+     "text": "Nearly through the check.",
+     "trustChange": 3,
+     "followUp": "Go, go, go."
+    }
+   ]
+  },
+  {
+   "id": "talk_073",
+   "person": "priya",
+   "when": "lorryLeftFull",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Shutter's down, lorry left full, manifest matches. That's a massive weight off my shoulders.",
+   "playerReplies": [
+    {
+     "text": "Glad we hit it—don't forget to double-check security.",
+     "trustChange": 6,
+     "followUp": "Right, make sure the morning check is completely clean."
+    },
+    {
+     "text": "Team effort.",
+     "trustChange": 4,
+     "followUp": "Especially Dana's sprint with the stickers."
+    }
+   ]
+  },
+  {
+   "id": "talk_074",
+   "person": "efua",
+   "when": "lorryLeftFull",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Full load rolled out neat as a pin. Bay's actually tidy for once.",
+   "playerReplies": [
+    {
+     "text": "Nice driving, Efua.",
+     "trustChange": 5,
+     "followUp": "Easy when the scanners actually talk back."
+    },
+    {
+     "text": "Next one should be a breeze.",
+     "trustChange": 3,
+     "followUp": "Hope so."
+    }
+   ]
+  },
+  {
+   "id": "talk_075",
+   "person": "dana",
+   "when": "lorryLeftFull",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Every last box labelled and on board. I can finally feel my fingers again.",
+   "playerReplies": [
+    {
+     "text": "Great work keeping up with the backlog.",
+     "trustChange": 5,
+     "followUp": "Tea's officially earned."
+    },
+    {
+     "text": "Let's make sure nothing else is hiding.",
+     "trustChange": 4,
+     "followUp": "Agreed."
+    }
+   ]
+  },
+  {
+   "id": "talk_076",
+   "person": "rui",
+   "when": "lorryLeftFull",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Saw the rig pull out full. Nice recovery from a quiet morning.",
+   "playerReplies": [
+    {
+     "text": "Safe trip out, Rui.",
+     "trustChange": 4,
+     "followUp": "Take care, Kestrel crew."
+    },
+    {
+     "text": "Thanks for flagging reception Wi-Fi earlier.",
+     "trustChange": 5,
+     "followUp": "Glad it helped."
+    }
+   ]
+  },
+  {
+   "id": "talk_077",
+   "person": "priya",
+   "when": "lorryLeftEmpty",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "It just pulled out empty. Couldn't wait any longer. I have to call head office and explain why.",
+   "playerReplies": [
+    {
+     "text": "I'm sorry—I'll make sure the cabinet is right for the next run.",
+     "trustChange": 4,
+     "followUp": "Do that. We can't miss two in a row."
+    },
+    {
+     "text": "Not my fault Vic wired it wrong.",
+     "trustChange": -10,
+     "followUp": "I'm not looking for excuses, I'm looking for a working bay."
+    }
+   ]
+  },
+  {
+   "id": "talk_078",
+   "person": "efua",
+   "when": "lorryLeftEmpty",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Forty pallets still sitting on the floor and the tail-lights are gone. Rough morning.",
+   "playerReplies": [
+    {
+     "text": "Let's get everything solid before the next slot.",
+     "trustChange": 4,
+     "followUp": "Right, better late and right than rushing blind."
+    },
+    {
+     "text": "Still got work to finish inside.",
+     "trustChange": 2,
+     "followUp": "I'll park the forklift and grab a breather."
+    }
+   ]
+  },
+  {
+   "id": "talk_079",
+   "person": "dana",
+   "when": "lorryLeftEmpty",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Gutting to watch it go empty. Still, we shouldn't stop until we know the whole setup is fixed.",
+   "playerReplies": [
+    {
+     "text": "Agreed—we'll catch the next lorry.",
+     "trustChange": 4,
+     "followUp": "I'll keep the bench ready."
+    },
+    {
+     "text": "Sorry, Dana.",
+     "trustChange": 3,
+     "followUp": "Hey, you didn't wire the cabinet yesterday."
+    }
+   ]
+  },
+  {
+   "id": "talk_080",
+   "person": "rui",
+   "when": "lorryLeftEmpty",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Shame it had to leave empty. Tight schedules on the motorway don't leave much wiggle room.",
+   "playerReplies": [
+    {
+     "text": "We'll be ready for the next run.",
+     "trustChange": 3,
+     "followUp": "I'll pass that along to the yard."
+    },
+    {
+     "text": "Safe driving, Rui.",
+     "trustChange": 3,
+     "followUp": "Cheers, hope your afternoon's calmer."
+    }
+   ]
+  },
+  {
+   "id": "talk_081",
+   "person": "priya",
+   "when": "playerPromised",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Okay, I'm putting that promise on my whiteboard. Don't make me wipe it off.",
+   "playerReplies": [
+    {
+     "text": "Fair—I'll stick to it.",
+     "trustChange": 4,
+     "followUp": "Good."
+    },
+    {
+     "text": "I'll update you early if anything shifts.",
+     "trustChange": 5,
+     "followUp": "That's all I ask."
+    }
+   ]
+  },
+  {
+   "id": "talk_082",
+   "person": "dana",
+   "when": "playerPromised",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Holding you to it! I've got the next stack of boxes lined up ready.",
+   "playerReplies": [
+    {
+     "text": "Won't let you down.",
+     "trustChange": 4,
+     "followUp": "Music to my ears."
+    },
+    {
+     "text": "I'll shout the second I test it.",
+     "trustChange": 3,
+     "followUp": "Listening."
+    }
+   ]
+  },
+  {
+   "id": "talk_083",
+   "person": "efua",
+   "when": "playerPromised",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Alright, I'm counting on that. Staging lane stays clear until you say go.",
+   "playerReplies": [
+    {
+     "text": "Thanks for the patience.",
+     "trustChange": 3,
+     "followUp": "Anytime."
+    },
+    {
+     "text": "Appreciate the clear aisle.",
+     "trustChange": 4,
+     "followUp": "Safe bay, fast bay."
+    }
+   ]
+  },
+  {
+   "id": "talk_084",
+   "person": "rui",
+   "when": "playerPromised",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Good to have a clear word. I'll stay in reception and wait for your shout.",
+   "playerReplies": [
+    {
+     "text": "Will update you shortly.",
+     "trustChange": 3,
+     "followUp": "Cheers."
+    },
+    {
+     "text": "Enjoy the quiet.",
+     "trustChange": 2,
+     "followUp": "The radiator keeps me company."
+    }
+   ]
+  },
+  {
+   "id": "talk_085",
+   "person": "priya",
+   "when": "promiseKept",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "You did what you said, when you said. That's rare enough I'm putting a gold star by your name.",
+   "playerReplies": [
+    {
+     "text": "Just glad it worked out cleanly.",
+     "trustChange": 5,
+     "followUp": "Next time you're the first person I call."
+    },
+    {
+     "text": "On to the next check.",
+     "trustChange": 4,
+     "followUp": "Keep that energy."
+    }
+   ]
+  },
+  {
+   "id": "talk_086",
+   "person": "dana",
+   "when": "promiseKept",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Bang on time! You officially beat the kettle.",
+   "playerReplies": [
+    {
+     "text": "Best trophy I've won all week.",
+     "trustChange": 4,
+     "followUp": "Wait until you try the biscuit tin."
+    },
+    {
+     "text": "Let's keep the pace steady.",
+     "trustChange": 3,
+     "followUp": "On it."
+    }
+   ]
+  },
+  {
+   "id": "talk_087",
+   "person": "efua",
+   "when": "promiseKept",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Solid. When you say a minute, it actually means a minute.",
+   "playerReplies": [
+    {
+     "text": "Respect goes both ways.",
+     "trustChange": 5,
+     "followUp": "Amen to that."
+    },
+    {
+     "text": "Back to moving freight.",
+     "trustChange": 3,
+     "followUp": "Rolling."
+    }
+   ]
+  },
+  {
+   "id": "talk_088",
+   "person": "rui",
+   "when": "promiseKept",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Right on your word. Wish half my stops kept time like that.",
+   "playerReplies": [
+    {
+     "text": "Happy to keep you moving.",
+     "trustChange": 4,
+     "followUp": "Much appreciated."
+    },
+    {
+     "text": "Shout if anything else crops up.",
+     "trustChange": 3,
+     "followUp": "Will do."
+    }
+   ]
+  },
+  {
+   "id": "talk_089",
+   "person": "priya",
+   "when": "promiseBroken",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "You missed what you promised. I don't mind a hard truth, I mind a broken timeline.",
+   "playerReplies": [
+    {
+     "text": "You're right—no more guesses, only verified times.",
+     "trustChange": 4,
+     "followUp": "Good. Rebuild that trust with results."
+    },
+    {
+     "text": "Things got complicated.",
+     "trustChange": -6,
+     "followUp": "Then tell me when it gets complicated, not after."
+    }
+   ]
+  },
+  {
+   "id": "talk_090",
+   "person": "dana",
+   "when": "promiseBroken",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Oh, still waiting? I'll stop holding my breath and go back to tidying tape guns.",
+   "playerReplies": [
+    {
+     "text": "Sorry Dana, I underestimated the snag.",
+     "trustChange": 3,
+     "followUp": "Fair enough, just let me know straight next time."
+    },
+    {
+     "text": "I'll be faster now.",
+     "trustChange": -2,
+     "followUp": "Faster and honest, please."
+    }
+   ]
+  },
+  {
+   "id": "talk_091",
+   "person": "efua",
+   "when": "promiseBroken",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Missed your window. Next time just tell me to park the forks.",
+   "playerReplies": [
+    {
+     "text": "Fair point—I'll call it earlier next time.",
+     "trustChange": 4,
+     "followUp": "Appreciated."
+    },
+    {
+     "text": "Almost there now.",
+     "trustChange": -2,
+     "followUp": "I'll believe the beep when I hear it."
+    }
+   ]
+  },
+  {
+   "id": "talk_092",
+   "person": "rui",
+   "when": "promiseBroken",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Clock slid past what you said. I can still wait a bit, just keep me in the loop.",
+   "playerReplies": [
+    {
+     "text": "My mistake—will give you real updates.",
+     "trustChange": 4,
+     "followUp": "Cheers, that helps."
+    },
+    {
+     "text": "Sorry for the wait.",
+     "trustChange": 2,
+     "followUp": "Part of the job, I suppose."
+    }
+   ]
+  },
+  {
+   "id": "talk_093",
+   "person": "priya",
+   "when": "allFixed",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Morning check's all green: labels, scanners, office, camera separated, guest locked out, internet up. That's proper work.",
+   "playerReplies": [
+    {
+     "text": "And let's update that old port map on the cabinet door.",
+     "trustChange": 8,
+     "followUp": "Putting it on today's list before Vic forgets again."
+    },
+    {
+     "text": "Happy to help, Priya.",
+     "trustChange": 4,
+     "followUp": "You saved the morning."
+    }
+   ]
+  },
+  {
+   "id": "talk_094",
+   "person": "dana",
+   "when": "allFixed",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Everything's humming! Printer's happy, scanners are beeping, and Priya actually smiled.",
+   "playerReplies": [
+    {
+     "text": "Rare sighting—someone take a photo.",
+     "trustChange": 5,
+     "followUp": "Quick, before the next lorry arrives."
+    },
+    {
+     "text": "Thanks for your sharp eyes with the test slip.",
+     "trustChange": 6,
+     "followUp": "Anytime—team win."
+    }
+   ]
+  },
+  {
+   "id": "talk_095",
+   "person": "efua",
+   "when": "allFixed",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Green lights across the whole bay. Best recovery I've seen since the pallet rack collapsed in snow.",
+   "playerReplies": [
+    {
+     "text": "Hopefully fewer snowdrifts next time.",
+     "trustChange": 4,
+     "followUp": "And fewer colour-coded surprises."
+    },
+    {
+     "text": "Take care out there, Efua.",
+     "trustChange": 3,
+     "followUp": "See you on the next run."
+    }
+   ]
+  },
+  {
+   "id": "talk_096",
+   "person": "rui",
+   "when": "allFixed",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Normal guest Wi-Fi, humming warehouse, smiling shift manager. Think I'll keep Kestrel on my favourite stops list.",
+   "playerReplies": [
+    {
+     "text": "Always welcome—and thanks for speaking up.",
+     "trustChange": 6,
+     "followUp": "Anytime, safe morning to you all."
+    },
+    {
+     "text": "Grab a cuppa before you head off.",
+     "trustChange": 4,
+     "followUp": "Don't mind if I do."
+    }
+   ]
+  },
+  {
+   "id": "talk_097",
+   "person": "priya",
+   "when": "allFixed",
+   "minTrust": 60,
+   "maxTrust": 100,
+   "text": "I'm throwing away that sticky note about restarting the server. Want to do the honours?",
+   "playerReplies": [
+    {
+     "text": "With pleasure—bin it for good.",
+     "trustChange": 6,
+     "followUp": "Gone. Good riddance."
+    },
+    {
+     "text": "Frame it as a reminder.",
+     "trustChange": 4,
+     "followUp": "Ha—maybe on the comms room wall."
+    }
+   ]
+  },
+  {
+   "id": "talk_098",
+   "person": "dana",
+   "when": "allFixed",
+   "minTrust": 50,
+   "maxTrust": 100,
+   "text": "I'm ordering a fresh reel of yellow patch leads right after this shift. Never again.",
+   "playerReplies": [
+    {
+     "text": "Best idea of the morning.",
+     "trustChange": 5,
+     "followUp": "And a permanent marker for the faded labels."
+    },
+    {
+     "text": "Make it two reels.",
+     "trustChange": 4,
+     "followUp": "Done."
+    }
+   ]
+  },
+  {
+   "id": "talk_099",
+   "person": "efua",
+   "when": "allFixed",
+   "minTrust": 50,
+   "maxTrust": 100,
+   "text": "Say, you ever want a forklift lesson, trade me for a crash course in blinking cupboard lights.",
+   "playerReplies": [
+    {
+     "text": "Deal—just keep the forks clear of the cabinet.",
+     "trustChange": 5,
+     "followUp": "No promises."
+    },
+    {
+     "text": "I'll bring the tea.",
+     "trustChange": 3,
+     "followUp": "Sold."
+    }
+   ]
+  },
+  {
+   "id": "talk_100",
+   "person": "priya",
+   "when": "allFixed",
+   "minTrust": 0,
+   "maxTrust": 100,
+   "text": "Ready to write up what happened for the morning report? Short, honest, no jargon.",
+   "playerReplies": [
+    {
+     "text": "Let's put it plainly so it doesn't happen again.",
+     "trustChange": 6,
+     "followUp": "Perfect—clear notes save the next shift."
+    },
+    {
+     "text": "Just glad it's behind us.",
+     "trustChange": 2,
+     "followUp": "Write it down anyway—future us will thank us."
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "id": "call_001",
+   "person": "vic",
+   "when": "07:45",
+   "text": "Morning! Priya texted—something about the bay? I fitted that camera at 17:30 yesterday, tested the office PC, all green. Everything looked tidy.",
+   "playerReplies": [
+    {
+     "text": "Did you unplug anything else while fitting the camera?",
+     "trustChange": 5,
+     "followUp": "Just a couple of blue leads to make room—put them back by colour and the door map."
+    },
+    {
+     "text": "You left the place broken.",
+     "trustChange": -10,
+     "followUp": "Hold on, I only touched what was in front of me and the office worked fine."
+    },
+    {
+     "text": "Any chance you used a blue lead on something unusual?",
+     "trustChange": 7,
+     "followUp": "Oh—yeah, yellow reel was empty so I grabbed blue for guest Wi-Fi, didn't think twice."
+    }
+   ],
+   "ifIgnored": "Vic texts: 'Assume you're sorted if you're not answering. Shout if you still need me.'"
+  },
+  {
+   "id": "call_002",
+   "person": "vic",
+   "when": "07:55",
+   "text": "Just remembered, I followed the port map taped inside the cabinet door. Put the bay box back right where the March sheet said.",
+   "playerReplies": [
+    {
+     "text": "Thanks Vic—did you check the change log on the wall?",
+     "trustChange": 6,
+     "followUp": "Didn't even see a wall log, honestly—was rushing to beat traffic."
+    },
+    {
+     "text": "No wonder nothing matches.",
+     "trustChange": -6,
+     "followUp": "I worked from the official map on the door, mate, not my fault it's old."
+    }
+   ],
+   "ifIgnored": "Vic leaves a voicemail mentioning the cabinet door map and hangs up."
+  },
+  {
+   "id": "call_003",
+   "person": "priya",
+   "when": "07:58",
+   "text": "Quick text from dispatch: head office just asked if we're clear for the 08:30 drop. What do I tell them?",
+   "playerReplies": [
+    {
+     "text": "Tell them we're troubleshooting a wiring issue, update at 08:15.",
+     "trustChange": 6,
+     "followUp": "Honest and calm—I can send that."
+    },
+    {
+     "text": "Tell them we're fine.",
+     "trustChange": -8,
+     "followUp": "If we miss 08:30 after saying fine, that's on both of us."
+    }
+   ],
+   "ifIgnored": "Priya replies 'Holding off sending anything yet, find me ASAP.'"
+  },
+  {
+   "id": "call_004",
+   "person": "dana",
+   "when": "08:02",
+   "text": "Heads up—just pressed the feed button on the label printer. Spat out a little slip with '192.168.20.x' on it. Left it on the bench.",
+   "playerReplies": [
+    {
+     "text": "Leave that slip right there, gold dust.",
+     "trustChange": 6,
+     "followUp": "Weighed down with a tape roll so it doesn't fly off."
+    },
+    {
+     "text": "Just bin it.",
+     "trustChange": -5,
+     "followUp": "Keeping it anyway just in case you change your mind."
+    }
+   ],
+   "ifIgnored": "The test label stays sitting on the packing bench for you to spot."
+  },
+  {
+   "id": "call_005",
+   "person": "efua",
+   "when": "08:05",
+   "text": "Radio check from bay two: every handheld still shows no network. The box on column two has zero lights.",
+   "playerReplies": [
+    {
+     "text": "Thanks Efua—keep an eye on that light for me.",
+     "trustChange": 5,
+     "followUp": "Eyes peeled."
+    },
+    {
+     "text": "Stop calling unless it turns green.",
+     "trustChange": -6,
+     "followUp": "Fair enough, going quiet."
+    }
+   ],
+   "ifIgnored": "Efua shrugs and waits silently by the charging table."
+  },
+  {
+   "id": "call_006",
+   "person": "rui",
+   "when": "08:08",
+   "text": "Text from reception: the visitor book has an entry from 07:25—another haulier saw the stock page on guest Wi-Fi too.",
+   "playerReplies": [
+    {
+     "text": "Appreciate the heads-up, checking it shortly.",
+     "trustChange": 6,
+     "followUp": "Still sitting right here if you need me."
+    },
+    {
+     "text": "Thanks, I'll look later.",
+     "trustChange": 1,
+     "followUp": "No rush from my chair."
+    }
+   ],
+   "ifIgnored": "Rui leaves the visitor book open to today's page on the counter."
+  },
+  {
+   "id": "call_007",
+   "person": "vic",
+   "when": "08:10",
+   "text": "Checking in—I'm ten minutes out of town. Are you actually stuck, or just tidying up?",
+   "playerReplies": [
+    {
+     "text": "I've got the tools here, just stay by the phone.",
+     "trustChange": 5,
+     "followUp": "Right you are—ping if you want another memory jog."
+    },
+    {
+     "text": "Come back right now.",
+     "trustChange": -4,
+     "followUp": "I can't turn the van round without Priya signing off an extra call-out."
+    }
+   ],
+   "ifIgnored": "Vic switches focus to the next job; answering later takes longer."
+  },
+  {
+   "id": "call_008",
+   "person": "priya",
+   "when": "08:12",
+   "text": "It's 08:12. The server's light is solid green in dispatch—starting to think my sticky note might be wrong.",
+   "playerReplies": [
+    {
+     "text": "Good eye—definitely don't reboot the server.",
+     "trustChange": 6,
+     "followUp": "Hands off the power button, promise."
+    },
+    {
+     "text": "Still couldn't hurt to reboot it.",
+     "trustChange": -10,
+     "followUp": "Yes it could, don't touch it."
+    }
+   ],
+   "ifIgnored": "Priya leaves the sticky note on the monitor but stays clear of the server."
+  },
+  {
+   "id": "call_009",
+   "person": "dana",
+   "when": "08:15",
+   "text": "Quick message: first lorry driver just pinged dispatch saying they're fifteen minutes out.",
+   "playerReplies": [
+    {
+     "text": "Good warning, staying focused.",
+     "trustChange": 4,
+     "followUp": "Rooting for you from packing."
+    },
+    {
+     "text": "Yikes.",
+     "trustChange": 1,
+     "followUp": "My feelings exactly."
+    }
+   ],
+   "ifIgnored": "Fifteen-minute warning passes without an extra reply."
+  },
+  {
+   "id": "call_010",
+   "person": "vic",
+   "when": "08:18",
+   "text": "Oh! One thing I forgot—those patch panel labels on the right are rubbed half off. Might need your tracer on the sockets.",
+   "playerReplies": [
+    {
+     "text": "Good tip, tracer's already out.",
+     "trustChange": 5,
+     "followUp": "Smart—wish I'd borrowed one yesterday."
+    },
+    {
+     "text": "A bit late to mention that!",
+     "trustChange": -4,
+     "followUp": "Only just remembered when I stopped at the lights."
+    }
+   ],
+   "ifIgnored": "Vic sends a quick text: 'Sockets match the panel if you clip the tracer.'"
+  },
+  {
+   "id": "call_011",
+   "person": "efua",
+   "when": "08:20",
+   "text": "Bay two check: the white box light hasn't flickered yet. Any chance of scanners before 08:30?",
+   "playerReplies": [
+    {
+     "text": "Working right on it—give me five minutes.",
+     "trustChange": 4,
+     "followUp": "Five minutes it is."
+    },
+    {
+     "text": "Hard to promise right now.",
+     "trustChange": 5,
+     "followUp": "Appreciate the honesty."
+    }
+   ],
+   "ifIgnored": "Efua keeps waiting by the bay door."
+  },
+  {
+   "id": "call_012",
+   "person": "priya",
+   "when": "08:22",
+   "text": "Eight minutes to lorry. Where are we on labels, scanners, and reception Wi-Fi?",
+   "playerReplies": [
+    {
+     "text": "Check the morning check status soon—closing in.",
+     "trustChange": 5,
+     "followUp": "Show me green when you have it."
+    },
+    {
+     "text": "Almost done, trust me.",
+     "trustChange": -3,
+     "followUp": "I'll trust the console readout."
+    }
+   ],
+   "ifIgnored": "Priya starts walking toward the comms room to check in person."
+  },
+  {
+   "id": "call_013",
+   "person": "rui",
+   "when": "08:24",
+   "text": "Reception update: coffee's cold, radiator's still clicking, stock page is still lurking if I refresh.",
+   "playerReplies": [
+    {
+     "text": "Appreciate the patience—won't leave that open.",
+     "trustChange": 6,
+     "followUp": "Glad to hear it."
+    },
+    {
+     "text": "Almost cleared up.",
+     "trustChange": 2,
+     "followUp": "Counting on you."
+    }
+   ],
+   "ifIgnored": "Rui closes the phone browser and waits quietly."
+  },
+  {
+   "id": "call_014",
+   "person": "dana",
+   "when": "08:26",
+   "text": "If labels aren't back in four minutes, do you want me digging out the thick black marker?",
+   "playerReplies": [
+    {
+     "text": "Hold off a couple minutes—I'd rather fix the printer.",
+     "trustChange": 4,
+     "followUp": "Marker stays in the drawer for now."
+    },
+    {
+     "text": "Yes, start prepping a few just in case.",
+     "trustChange": 2,
+     "followUp": "Getting the blank stickers ready."
+    }
+   ],
+   "ifIgnored": "Dana keeps the marker ready on the edge of the bench."
+  },
+  {
+   "id": "call_015",
+   "person": "vic",
+   "when": "08:28",
+   "text": "Quick thought—when I plugged the new camera in, it took port 3? Looked empty when I started, well, mostly.",
+   "playerReplies": [
+    {
+     "text": "Wait, port 3 was occupied in November—thanks for confirming.",
+     "trustChange": 7,
+     "followUp": "Blimey, I'm buying a marker for that cabinet door."
+    },
+    {
+     "text": "Never mind, I'll read the live switch.",
+     "trustChange": 4,
+     "followUp": "Fair—always better than my memory."
+    }
+   ],
+   "ifIgnored": "Vic texts: 'Actually I think the camera went into 3. Hope that helps.'"
+  },
+  {
+   "id": "call_016",
+   "person": "priya",
+   "when": "08:30",
+   "text": "It's 08:30! Lorry's pulling up to the gate. Status right now?",
+   "playerReplies": [
+    {
+     "text": "Still finishing—hold them briefly if you can.",
+     "trustChange": 4,
+     "followUp": "Going out to meet the driver honestly."
+    },
+    {
+     "text": "Give them the green light.",
+     "trustChange": 0,
+     "followUp": "Only opening the bay if scanners and labels are actually up."
+    }
+   ],
+   "ifIgnored": "Priya walks straight to the bay door to greet the lorry."
+  },
+  {
+   "id": "call_017",
+   "person": "efua",
+   "when": "08:33",
+   "text": "Lorry driver just leaned out the window asking if we're loading or admiring the paint.",
+   "playerReplies": [
+    {
+     "text": "Tell them we'll give a proper update shortly.",
+     "trustChange": 4,
+     "followUp": "Passing it on calmly."
+    },
+    {
+     "text": "Ignore them.",
+     "trustChange": -7,
+     "followUp": "Not how a loading bay works."
+    }
+   ],
+   "ifIgnored": "Efua gives the driver a polite shrug."
+  },
+  {
+   "id": "call_018",
+   "person": "dana",
+   "when": "08:36",
+   "text": "Dispatch sent a reminder about the afternoon manifest too—good thing whatever we fix now stays fixed.",
+   "playerReplies": [
+    {
+     "text": "We'll fix it properly, not just a patch.",
+     "trustChange": 5,
+     "followUp": "That's the spirit."
+    },
+    {
+     "text": "One lorry at a time.",
+     "trustChange": 3,
+     "followUp": "Fair enough."
+    }
+   ],
+   "ifIgnored": "Dana pins the afternoon manifest beside the bench."
+  },
+  {
+   "id": "call_019",
+   "person": "vic",
+   "when": "08:40",
+   "text": "Got a spare minute at the lights—did you actually find what I swapped? I'll buy the biscuits next time.",
+   "playerReplies": [
+    {
+     "text": "Nearly wrapped—definitely grabbing a fresh yellow reel.",
+     "trustChange": 6,
+     "followUp": "Chocolate digestives are on me."
+    },
+    {
+     "text": "I'll explain in the morning report.",
+     "trustChange": 4,
+     "followUp": "Fair enough, I earned that."
+    }
+   ],
+   "ifIgnored": "Vic texts a thumbs-up and promises to check the wall log next visit."
+  },
+  {
+   "id": "call_020",
+   "person": "priya",
+   "when": "08:45",
+   "text": "Last call from dispatch: make sure guest Wi-Fi and the camera check out before you sign off the morning.",
+   "playerReplies": [
+    {
+     "text": "Checking every single item on the morning check.",
+     "trustChange": 6,
+     "followUp": "That's why I wanted you here."
+    },
+    {
+     "text": "Sure thing.",
+     "trustChange": 2,
+     "followUp": "Show me when it's all green."
+    }
+   ],
+   "ifIgnored": "Priya keeps the sign-off clipboard waiting in dispatch."
+  }
+ ],
+ "requests": [
+  {
+   "id": "req_001",
+   "person": "priya",
+   "ask": "Hold the lorry at the gate for ten extra minutes.",
+   "minTrust": 50,
+   "answerYes": "Fine, I'll buy you ten minutes and face the driver myself.",
+   "answerNo": "Not happening—tell me what's actually fixed before I stall a lorry.",
+   "helps": "Adds 10 minutes before the lorry leaves empty.",
+   "costs": "Priya's patience drops slightly and head office logs a minor delay."
+  },
+  {
+   "id": "req_002",
+   "person": "dana",
+   "ask": "Write emergency parcel labels by hand for the first batch.",
+   "minTrust": 40,
+   "answerYes": "Alright, digging out the marker—hope my handwriting behaves.",
+   "answerNo": "Not until Priya says so—hand-writing invites mis-routed parcels.",
+   "helps": "Lets a partial batch move even while the label printer is down.",
+   "costs": "Slows packing down and introduces a small risk of a mislabelled box."
+  },
+  {
+   "id": "req_003",
+   "person": "efua",
+   "ask": "Watch the light on bay column two while I move a cable.",
+   "minTrust": 35,
+   "answerYes": "Eyes glued to the white box. Yell when you pull.",
+   "answerNo": "Can't leave the forklift idling right now—check after I park.",
+   "helps": "Confirms instantly whether the scanner access point receives power.",
+   "costs": "Pauses pallet staging for 2 minutes."
+  },
+  {
+   "id": "req_004",
+   "person": "rui",
+   "ask": "Refresh guest Wi-Fi and tell me if the stock page disappears.",
+   "minTrust": 40,
+   "answerYes": "Sure, refreshing now—will sing out if it turns normal.",
+   "answerNo": "I've refreshed it twice already; give it a real fix first.",
+   "helps": "Provides live confirmation that guest isolation is working.",
+   "costs": "Rui spends 2 minutes watching reception instead of preparing to leave."
+  },
+  {
+   "id": "req_005",
+   "person": "priya",
+   "ask": "Leave the server alone and tell everyone not to reboot it.",
+   "minTrust": 45,
+   "answerYes": "Alright, pulling the sticky note down so nobody touches it.",
+   "answerNo": "Convince me first—office PC online isn't enough? Fine, wait, show me the console.",
+   "helps": "Prevents a pointless server restart that would waste time.",
+   "costs": "Takes 2 minutes of Priya's attention away from the manifest desk."
+  },
+  {
+   "id": "req_006",
+   "person": "dana",
+   "ask": "Press the label printer test button and read me the address.",
+   "minTrust": 30,
+   "answerYes": "Pressing now—says 192.168.20 something on the slip.",
+   "answerNo": "Busy sorting the tape guns, give me a minute.",
+   "helps": "Confirms immediately that the printer is on the guest network.",
+   "costs": "Uses a test label and pauses packing for 1 minute."
+  },
+  {
+   "id": "req_007",
+   "person": "vic",
+   "ask": "Walk me through every lead you unplugged yesterday.",
+   "minTrust": 45,
+   "answerYes": "Okay, pulled the scanner lead, camera lead, printer lead, and guest lead—put back by colour and the door map.",
+   "answerNo": "I'm driving, can't play twenty questions right now.",
+   "helps": "Narrows down which four leads were swapped at 17:30.",
+   "costs": "Uses 3 minutes on the phone while the clock keeps running."
+  },
+  {
+   "id": "req_008",
+   "person": "efua",
+   "ask": "Temporarily turn off the bay scanners and check pallets on paper.",
+   "minTrust": 55,
+   "answerYes": "Slow and painful, but I can tick them off by hand if we're desperate.",
+   "answerNo": "Nope—last time we did paper counts, two pallets ended up in the wrong town.",
+   "helps": "Keeps loading moving slightly while scanners remain offline.",
+   "costs": "Double the loading time and higher chance of a manifest discrepancy."
+  },
+  {
+   "id": "req_009",
+   "person": "rui",
+   "ask": "Show me the visitor book entry from 07:25.",
+   "minTrust": 30,
+   "answerYes": "Right here—another driver wrote 'guest Wi-Fi goes to stock login'.",
+   "answerNo": "Can't touch reception's book while someone's watching the desk.",
+   "helps": "Confirms the security exposure existed before Rui arrived.",
+   "costs": "Takes 1 minute walking back and forth to reception."
+  },
+  {
+   "id": "req_010",
+   "person": "priya",
+   "ask": "Pause the camera check until the lorry is loaded.",
+   "minTrust": 50,
+   "answerYes": "Fine, get freight moving first—just promise you'll isolate the camera right after.",
+   "answerNo": "No shortcuts on the switch while I'm watching.",
+   "helps": "Lets you focus on labels and scanners under time pressure.",
+   "costs": "Leaves the camera sitting on the stock network temporarily."
+  },
+  {
+   "id": "req_011",
+   "person": "dana",
+   "ask": "Watch the label printer light while I re-patch its cable.",
+   "minTrust": 35,
+   "answerYes": "Watching the green blinkers—tell me when you click it in.",
+   "answerNo": "Wait until I clear this pallet edge first.",
+   "helps": "Gives instant visual feedback when the printer lands on a stock port.",
+   "costs": "Pauses parcel taping for 2 minutes."
+  },
+  {
+   "id": "req_012",
+   "person": "vic",
+   "ask": "Confirm which colour lead you used for guest Wi-Fi.",
+   "minTrust": 35,
+   "answerYes": "Blue—yellow reel ran dry, so I grabbed blue from the shelf.",
+   "answerNo": "Can't remember off the top of my head, check the shelf.",
+   "helps": "Exposes why cable colour alone cannot be trusted.",
+   "costs": "Uses 2 minutes on the phone."
+  },
+  {
+   "id": "req_013",
+   "person": "efua",
+   "ask": "Clear the aisle beside the comms room door.",
+   "minTrust": 30,
+   "answerYes": "Shifting the pallet out of your way—wide open now.",
+   "answerNo": "Give me a tick, forks are mid-lift.",
+   "helps": "Speeds up moving between the bay and the cabinet.",
+   "costs": "Delays staging two pallets by 2 minutes."
+  },
+  {
+   "id": "req_014",
+   "person": "rui",
+   "ask": "Offer to update the lorry driver at the gate with an honest ETA.",
+   "minTrust": 55,
+   "answerYes": "Happy to pop my head out—drivers listen better to other drivers.",
+   "answerNo": "I'd rather stay in here out of the drizzle.",
+   "helps": "Buys goodwill and 5 extra minutes from the arriving lorry.",
+   "costs": "Rui temporarily stops watching reception Wi-Fi."
+  },
+  {
+   "id": "req_015",
+   "person": "priya",
+   "ask": "Sign off on writing a fresh port map right after this.",
+   "minTrust": 40,
+   "answerYes": "Absolutely—lamination machine's warming up in my head already.",
+   "answerNo": "Fix the morning first, stationery later.",
+   "helps": "Boosts Priya's confidence and prevents repeat mistakes.",
+   "costs": "Uses 2 minutes discussing follow-up documentation."
+  },
+  {
+   "id": "req_016",
+   "person": "dana",
+   "ask": "Borrow a fresh roll of labels and set the printer tray.",
+   "minTrust": 30,
+   "answerYes": "Loaded and ready to fly the second the network wakes up.",
+   "answerNo": "Tray's already fine—look at the plugs, not the paper.",
+   "helps": "Ensures no paper jam slows the restart once labels return.",
+   "costs": "Uses 1 minute at the packing bench."
+  }
+ ],
+ "papers": [
+  {
+   "id": "paper_001",
+   "place": "Priya's monitor, dispatch office",
+   "kind": "Sticky note",
+   "text": "Server's down AGAIN. Restart it?",
+   "reliable": false,
+   "howToCheck": "Look at the stock system screen in dispatch—the server is up and the office PC is connected."
+  },
+  {
+   "id": "paper_002",
+   "place": "Dispatch office",
+   "kind": "Stock system screen",
+   "text": "Server status: UP. Office PC: connected. Label printer: unreachable. Bay scanners: unreachable.",
+   "reliable": true
+  },
+  {
+   "id": "paper_003",
+   "place": "Dispatch office tray",
+   "kind": "Work order",
+   "text": "Mon 17:30 — Fit new loading-bay camera. Electrician: V. Doyle. Note: moved a few patch leads, put back by colour.",
+   "reliable": true
+  },
+  {
+   "id": "paper_004",
+   "place": "Comms room wall",
+   "kind": "Change log",
+   "text": "Nov 14 — Moved bay scanner AP from port 6 to port 3 (stock). Shut down port 6.",
+   "reliable": true
+  },
+  {
+   "id": "paper_005",
+   "place": "Cabinet door",
+   "kind": "Port map",
+   "text": "Cabinet Port Map (dated March). Port 3: spare. Port 4–5: label printer. Port 6: scanner AP. Port 7–8: guest Wi-Fi. Port 9–10: cameras.",
+   "reliable": false,
+   "howToCheck": "Compare with the November change log on the wall and check live status on the switch console."
+  },
+  {
+   "id": "paper_006",
+   "place": "Comms room wall",
+   "kind": "Cable colour poster",
+   "text": "Patch lead guide: Blue = stock network. Yellow = guest Wi-Fi. Red = cameras.",
+   "reliable": false,
+   "howToCheck": "Check the empty yellow reel on the shelf and trace where each lead actually goes."
+  },
+  {
+   "id": "paper_007",
+   "place": "Comms room shelf",
+   "kind": "Handwritten note on yellow reel",
+   "text": "Yellow patch leads: NONE LEFT. Used a blue lead for guest Wi-Fi. Order more!",
+   "reliable": true
+  },
+  {
+   "id": "paper_008",
+   "place": "Laptop by the cabinet",
+   "kind": "Switch console",
+   "text": "Live readout: port 3 has camera (stock VLAN), port 4 has guest Wi-Fi (stock VLAN), port 6 is shut down (scanner AP), port 7 has printer (guest VLAN).",
+   "reliable": true
+  },
+  {
+   "id": "paper_009",
+   "place": "Packing bench",
+   "kind": "Printer test label",
+   "text": "KESTREL LABEL PRINTER — Self-Test. Address: 192.168.20.x. Gateway reachable. Stock server: unreachable.",
+   "reliable": true
+  },
+  {
+   "id": "paper_010",
+   "place": "Column two, loading bay",
+   "kind": "Access point label",
+   "text": "Bay Scanner AP-02. Powered by switch port. Status light: OFF.",
+   "reliable": true
+  },
+  {
+   "id": "paper_011",
+   "place": "Reception counter",
+   "kind": "Visitor book",
+   "text": "07:25 — Visiting haulier. Comment: Joined guest Wi-Fi and got your stock sign-in page. Might want to look at that.",
+   "reliable": true
+  },
+  {
+   "id": "paper_012",
+   "place": "Reception",
+   "kind": "Driver's phone screen",
+   "text": "Network: Kestrel-Guest. Browser opens internal Kestrel Stock sign-in page.",
+   "reliable": true
+  },
+  {
+   "id": "paper_013",
+   "place": "Charging table, loading bay",
+   "kind": "Handheld scanner screen",
+   "text": "Scanner 04 — No network. Last sync: Monday 17:12.",
+   "reliable": true
+  },
+  {
+   "id": "paper_014",
+   "place": "Dispatch office noticeboard",
+   "kind": "Shift handover sheet",
+   "text": "Mon 17:00 — All parcels printed cleanly. Scanners 100%. No IT faults reported before contractor arrived.",
+   "reliable": true
+  },
+  {
+   "id": "paper_015",
+   "place": "Comms room rack",
+   "kind": "Patch panel strip",
+   "text": "Hand-written labels: some crisp, ports 3 to 7 partially rubbed off and unreadable.",
+   "reliable": false,
+   "howToCheck": "Clip the cable tracer onto each wall socket to light up its exact patch panel port."
+  },
+  {
+   "id": "paper_016",
+   "place": "Packing bench shelf",
+   "kind": "Printer quick card",
+   "text": "Press FEED once for self-test slip. Blue blinking = waiting. Solid = ready. Stock subnet is NOT 192.168.20.x.",
+   "reliable": true
+  },
+  {
+   "id": "paper_017",
+   "place": "Dispatch desk",
+   "kind": "Delivery manifest",
+   "text": "First lorry due 08:30. 42 parcels staged. Requires scanner check-out and parcel labels before departure.",
+   "reliable": true
+  },
+  {
+   "id": "paper_018",
+   "place": "Comms room door",
+   "kind": "Contractor sign-in slip",
+   "text": "V. Doyle — In 17:20, Out 18:05. Job: new door camera. Note: office PC confirmed online before leaving.",
+   "reliable": true
+  },
+  {
+   "id": "paper_019",
+   "place": "Reception wall",
+   "kind": "Guest Wi-Fi tent card",
+   "text": "Welcome to Kestrel Freight! Join Kestrel-Guest for internet only. Please report any issues to reception.",
+   "reliable": true
+  },
+  {
+   "id": "paper_020",
+   "place": "Loading bay pillar",
+   "kind": "Safety & comms reminder",
+   "text": "Never force a pallet onto a lorry without a green scanner confirmation.",
+   "reliable": true
+  },
+  {
+   "id": "paper_021",
+   "place": "Switch cabinet shelf",
+   "kind": "Dusty quick guide",
+   "text": "Red leads go to ports 9–10. Guest Wi-Fi always uses yellow. Stock uses ports 1–5.",
+   "reliable": false,
+   "howToCheck": "Check the empty yellow reel note and verify live VLAN assignments in the switch console."
+  },
+  {
+   "id": "paper_022",
+   "place": "Packing bench drawer",
+   "kind": "Marker note",
+   "text": "Backup blank labels inside. Use only if Priya approves manual dispatch.",
+   "reliable": true
+  },
+  {
+   "id": "paper_023",
+   "place": "Comms room laptop",
+   "kind": "Morning check instructions",
+   "text": "Pass criteria: printer, scanners and office PC reach stock; camera on camera VLAN; guest cannot reach stock; internet up.",
+   "reliable": true
+  },
+  {
+   "id": "paper_024",
+   "place": "Tea station fridge",
+   "kind": "Doodle note",
+   "text": "Whoever replaced the yellow leads with blue owes the morning shift biscuits.",
+   "reliable": true
+  }
+ ],
+ "variations": [
+  {
+   "id": "var_001",
+   "title": "The Borrowed Spare Port",
+   "cause": "A rushed temp borrowed the printer's wall socket for a laptop charger hub and re-plugged the printer into a spare camera port.",
+   "whichLeadsOrSettingsAreWrong": "Label printer plugged into port 9 (camera VLAN); spare camera port left unlabelled.",
+   "whatStaffNotice": "Labels vanish while scanners and office PC remain completely fine.",
+   "threeClues": [
+    "Printer self-test slip shows a camera-subnet address.",
+    "Temp's note by the packing bench mentions moving a 'spare lead'.",
+    "Switch console lists port 9 traffic matching the printer's address."
+   ],
+   "whyObviousGuessIsWrong": "Dana assumes the printer ran out of memory or broke overnight because everything else on the stock bench works."
+  },
+  {
+   "id": "var_002",
+   "title": "The Shut-Down Bay",
+   "cause": "A colleague cleaned behind the cabinet and bumped a loose scanner lead, then pushed it into port 6 instead of port 3.",
+   "whichLeadsOrSettingsAreWrong": "Scanner AP lead sits in port 6 (administratively shut down).",
+   "whatStaffNotice": "All bay handhelds lose network while labels and office PC keep working.",
+   "threeClues": [
+    "Bay AP light on column two is completely off.",
+    "November change log notes port 6 was shut down.",
+    "Switch console shows port 6 disabled with no link."
+   ],
+   "whyObviousGuessIsWrong": "Staff suspect a flat battery or wireless interference because the office PC and printer still work."
+  },
+  {
+   "id": "var_003",
+   "title": "The Reception Swap",
+   "cause": "Someone tidying the comms shelf mixed up two identical blue leads during a tea spill cleanup.",
+   "whichLeadsOrSettingsAreWrong": "Guest Wi-Fi plugged into port 4 (stock VLAN) and printer plugged into port 7 (guest VLAN).",
+   "whatStaffNotice": "Labels won't print and a visiting driver sees the stock sign-in page.",
+   "threeClues": [
+    "Empty yellow reel note explains why guest Wi-Fi uses blue.",
+    "Visitor book notes stock sign-in page on guest Wi-Fi.",
+    "Printer test slip prints a 192.168.20.x guest address."
+   ],
+   "whyObviousGuessIsWrong": "Priya blames a server crash even though reception Wi-Fi is serving the stock login page."
+  },
+  {
+   "id": "var_004",
+   "title": "The Wrong Wall Socket",
+   "cause": "After moving the packing desk slightly, staff plugged the printer into an adjacent guest wall socket.",
+   "whichLeadsOrSettingsAreWrong": "Label printer patched via the guest wall jack onto port 8 (guest VLAN).",
+   "whatStaffNotice": "Printer powers on cleanly but receives zero jobs from dispatch.",
+   "threeClues": [
+    "Cable tracer from the packing socket lights up panel port 8.",
+    "Switch console shows port 8 assigned to the guest VLAN.",
+    "Printer test slip displays a guest network address."
+   ],
+   "whyObviousGuessIsWrong": "Everyone assumes the cable at the cabinet moved, not the socket behind the desk."
+  },
+  {
+   "id": "var_005",
+   "title": "The Quiet Camera VLAN",
+   "cause": "An installer put the new camera on a stock port and left the red lead coiled behind port 4.",
+   "whichLeadsOrSettingsAreWrong": "New camera plugged into port 3 (stock VLAN); scanner AP bumped onto port 6 (shut down).",
+   "whatStaffNotice": "Scanners are dark while the new camera appears active.",
+   "threeClues": [
+    "Work order notes the camera was fitted at 17:30.",
+    "Switch console shows camera traffic on a stock VLAN port.",
+    "Scanner AP light on column two is off."
+   ],
+   "whyObviousGuessIsWrong": "Because the camera itself works, nobody questions which network it joined."
+  },
+  {
+   "id": "var_006",
+   "title": "The Forgotten Patch Strip",
+   "cause": "A previous electrician re-labelled ports 1–4 with faded masking tape that shifted one slot to the left.",
+   "whichLeadsOrSettingsAreWrong": "Office PC and printer cables shifted one port right relative to their real VLANs.",
+   "whatStaffNotice": "Office PC loses stock briefly while the printer lands on the wrong port.",
+   "threeClues": [
+    "Masking tape label strip peels and misaligns with port numbers.",
+    "Cable tracer lights a different port than the sticker claims.",
+    "Switch console live MAC table contradicts the door map."
+   ],
+   "whyObviousGuessIsWrong": "Trusting the masking tape makes every port move look like the wrong cable died."
+  },
+  {
+   "id": "var_007",
+   "title": "The Overnight Double Swap",
+   "cause": "Two different shifts each fixed 'one unplugged lead' in the dark without checking the change log.",
+   "whichLeadsOrSettingsAreWrong": "Guest Wi-Fi on port 3 (stock), scanner AP on port 8 (guest), printer on port 6 (shut down).",
+   "whatStaffNotice": "Every device seems to have a different weird symptom at once.",
+   "threeClues": [
+    "Two overlapping notes sit on the comms shelf from different times.",
+    "Scanner connects to Wi-Fi but cannot reach the stock server.",
+    "Printer link light is completely dark."
+   ],
+   "whyObviousGuessIsWrong": "Three separate symptoms look like a total switch failure rather than three wrong ports."
+  },
+  {
+   "id": "var_008",
+   "title": "The Unplugged Uplink Scare",
+   "cause": "A mop handle knocked the switch's internet uplink slightly loose while someone also swapped the printer and guest leads.",
+   "whichLeadsOrSettingsAreWrong": "Internet uplink unseated; printer on port 7 (guest); guest Wi-Fi on port 4 (stock).",
+   "whatStaffNotice": "Dispatch can reach local stock but external bookings and parcel labels fail.",
+   "threeClues": [
+    "Switch console shows the uplink port down.",
+    "Printer self-test slip reports a guest subnet.",
+    "Visiting driver reports no internet on guest Wi-Fi, only the stock login page."
+   ],
+   "whyObviousGuessIsWrong": "Staff assume the ISP went down outside and stop checking the local cabinet."
+  }
+ ],
+ "endings": [
+  {
+   "id": "end_001",
+   "title": "Textbook Morning",
+   "text": "The 08:30 lorry left full and on time, every morning check turned green, and Priya binned the server sticky note. You traced cables before pulling them, isolated guest Wi-Fi, moved the camera off stock, and earned high trust. A faster guess would have risked an outage."
+  },
+  {
+   "id": "end_002",
+   "title": "Full Load, Open Door",
+   "text": "The lorry left full before 08:30, but visitors on guest Wi-Fi can still reach the stock sign-in page. Labels and scanners worked because you moved them to stock ports, yet you left the guest lead on port 4. Checking reception or the console would have closed the hole."
+  },
+  {
+   "id": "end_003",
+   "title": "Clean Fix, Tight Margin",
+   "text": "Every check passed and the lorry departed full, just minutes past 08:30 after Priya held the gate. The cabinet ended up spotless with the camera separated and guest Wi-Fi locked down. Starting with the change log and tracer earlier would have saved the extra waiting."
+  },
+  {
+   "id": "end_004",
+   "title": "Clean Fix, Missed Lorry",
+   "text": "The network is spotless—labels, scanners, office PC, camera, guest Wi-Fi, and internet all pass—but the first lorry left empty while you worked. Taking time prevented mistakes, and the next run will fly. Calling Priya with an honest ETA earlier might have held the gate."
+  },
+  {
+   "id": "end_005",
+   "title": "Labels Up, Camera Stray",
+   "text": "Freight moved and guest Wi-Fi was fixed, yet the new camera remained on the stock network. The bay survived the morning, though the audit list still flags port 3. One quick look at the camera colour poster and switch console would have finished the job."
+  },
+  {
+   "id": "end_006",
+   "title": "Hand-Written Survival",
+   "text": "The lorry left partially full using Dana's hand-written labels and Efua's paper tally, while the label printer stayed down. You bought time, yet risked mis-routed parcels and exhausted the crew. Tracing the printer lead to a stock port would have spared everyone the marker."
+  },
+  {
+   "id": "end_007",
+   "title": "Office Blink",
+   "text": "You solved the bay eventually, but pulling unverified leads knocked Priya's office PC offline mid-morning and damaged trust. The lorry waited longer than needed. Using the cable tracer before unplugging live leads would have kept dispatch calm and online."
+  },
+  {
+   "id": "end_008",
+   "title": "Server Reboot Detour",
+   "text": "Following Priya's sticky note, the server was restarted even though it was healthy. That burned precious minutes and left the lorry leaving empty while the same swapped leads remained. Checking the stock screen and switch console first would have ruled the server out immediately."
+  },
+  {
+   "id": "end_009",
+   "title": "Broken Promises",
+   "text": "The morning limped across the finish line with some devices working, but missed deadlines left Priya, Dana, and Efua frustrated. The technical mess was solvable all along; keeping people updated with honest ETAs instead of optimistic guesses would have held the team together."
+  },
+  {
+   "id": "end_010",
+   "title": "The Bay Stayed Quiet",
+   "text": "The 08:30 lorry left empty, scanners remained dark, labels never printed, and visitors kept seeing the stock sign-in page. Without reading the change log, empty yellow reel note, or switch console, every fix stayed guesswork. Next shift starts with tracing the real cables."
+  },
+  {
+   "id": "end_011",
+   "title": "Half a Load",
+   "text": "The lorry left with some of the freight and not the rest. Head office will ask about the difference, and the bay will spend the afternoon catching up."
+  },
+  {
+   "id": "end_012",
+   "title": "Full Load, Lucky Hands",
+   "text": "The lorry left full and every check passed. You moved leads without tracing where they ran, and this morning it happened to be fine."
+  },
+  {
+   "id": "end_013",
+   "title": "Full Lorry, Loose Ends",
+   "text": "Every parcel left on time, but the morning check is not green. Whatever is still wrong will be somebody’s afternoon."
+  }
+ ]
+}

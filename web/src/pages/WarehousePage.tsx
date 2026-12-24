@@ -6,6 +6,8 @@ import { device, devices, JOBS, type DeviceId, type Job } from '../cases/warehou
 import type { Spot } from '../cases/warehouse/place'
 import { prompt as handPrompt } from '../places/hands'
 import { inHand, upsItems } from '../cases/warehouse/upsItems'
+import { CallSheet, MorningBar, PersonSheet, ReportSheet } from '../cases/warehouse/MorningSheets'
+import { keepBehind, moved, PEOPLE, RATE, report_in, restart, signOff, site as morningSite, start, tick, type Morning, type Variation, type Who } from '../site/morning'
 import { createWarehouse } from '../cases/warehouse/scene'
 import { read, type ReadId } from '../cases/warehouse/story'
 import { Button } from '../components/ui'
@@ -17,18 +19,30 @@ import { Desktop } from '../screens/Desktop'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys } from '../places/ui'
 
-type Saved = { site: Site; held?: DeviceId; found: ReadId[]; traced: DeviceId[] }
-const keyOf = (job: Job) => `veyralabs.case.warehouse.v3.${job}`
-const fresh = (job: Job): Saved => ({ site: JOBS[job].site(), found: [], traced: [] })
+/** The cable tracer: in the hand or on the bench, and the socket its sender is clipped to. */
+type Tool = { inHand: boolean; sender?: DeviceId }
+type Saved = { site: Site; held?: DeviceId; found: ReadId[]; traced: DeviceId[]; tool: Tool; morning?: Morning }
+const keyOf = (job: Job) => `veyralabs.case.warehouse.v4.${job}`
+const fresh = (job: Job, variation: Variation = 'original'): Saved => ({
+  site: job === 'outage' ? morningSite(variation) : JOBS[job].site(), found: [], traced: [], tool: { inHand: false },
+  morning: job === 'outage' ? start(variation) : undefined,
+})
+/** The panel sockets whose labels have worn off. */
+const FADED = [3, 4, 5, 6]
+const MORNINGS: [Variation, string, string][] = [
+  ['original', 'The morning after the electrician', JOBS.outage.brief],
+  ['double', 'The overnight double swap', 'Two shifts each put back one loose lead in the dark. Three things are now wrong in three different ways. The lorry is still 08:30.'],
+  ['uplink', 'The loose uplink', 'The mop has been round the cabinet. Parcel labels fail, bookings will not load and everyone is blaming the internet provider. The lorry is still 08:30.'],
+]
 function stored(job: Job): Saved {
   try {
     const saved = JSON.parse(localStorage.getItem(keyOf(job)) ?? 'null') as Saved | null
     const ids = Object.keys(JOBS[job].site().devices)
-    return saved?.site?.switch?.running.ports.length === 12 && !!saved.site.power === (job === 'power') && ids.every((id) => id in saved.site.devices && typeof saved.site.cables[id] === 'number') ? saved : fresh(job)
+    return saved?.site?.switch?.running.ports.length === 12 && !!saved.tool && !!saved.morning === (job === 'outage') && !!saved.site.power === (job === 'power') && ids.every((id) => id in saved.site.devices && typeof saved.site.cables[id] === 'number') ? saved : fresh(job)
   } catch { return fresh(job) }
 }
 
-type Open = { sheet: 'brief' | 'job' | 'console' } | { sheet: 'reading'; id: ReadId } | { sheet: 'setup'; id: DeviceId } | { sheet: 'ups' }
+type Open = { sheet: 'brief' | 'job' | 'console' | 'call' } | { sheet: 'person'; who: Who } | { sheet: 'reading'; id: ReadId } | { sheet: 'setup'; id: DeviceId } | { sheet: 'ups' }
 type Terminal = { mode: Mode; lines: string[] }
 const newTerminal: Terminal = { mode: { at: 'exec' }, lines: ['sw-bay, a simulated switch. Type ? for the commands.'] }
 
@@ -50,7 +64,8 @@ export default function WarehousePage() {
   const [failed, setFailed] = useState(false)
   const [said, setSaid] = useState('')
   const [checked, setChecked] = useState(false)
-  const { site: net, held, found, traced } = state
+  const { site: net, held, found, traced, tool, morning } = state
+  const setMorning = (next: Morning) => setState((s) => ({ ...s, morning: next }))
 
   /** Every change to the site goes through here, so old results are dropped. Says which ports security has just shut. */
   const change = (next: Site, more: Partial<Saved> = {}) => {
@@ -58,7 +73,13 @@ export default function WarehousePage() {
     setChecked(false)
     return next.switch!.tripped.filter((n) => !net.switch!.tripped.includes(n))
   }
-  const take = (id: DeviceId, how: string) => { change(cable(net, id, 0), { held: id }); setSaid(how) }
+  const take = (id: DeviceId, how: string, pulled = false) => {
+    const known = traced.includes(id) || !FADED.includes(device(id).panel!)
+    change(cable(net, id, 0), { held: id, ...(morning && pulled ? { morning: moved(morning, net, id, known) } : {}) })
+    scene.current?.made('createNetworkPlugOut', scene.current.jack('server').at)
+    setSaid(how)
+  }
+  const click = () => scene.current?.made('createNetworkPlugIn', scene.current.jack('server').at)
   const lead = (id: DeviceId) => `lead A${device(id).panel}`
 
   // The scene is made once, so what a use does is read from the newest render.
@@ -68,6 +89,16 @@ export default function WarehousePage() {
       setState((s) => ({ ...s, found: s.found.includes(spot.id) ? s.found : [...s.found, spot.id] }))
       setOpen({ sheet: 'reading', id: spot.id })
     } else if (spot.kind === 'console') setOpen({ sheet: 'console' })
+    else if (spot.kind === 'person') {
+      if (!morning) return setSaid('Busy with the day’s work.')
+      setMorning(report_in(morning, spot.who))
+      setOpen({ sheet: 'person', who: spot.who })
+    } else if (spot.kind === 'tracer') {
+      if (tool.inHand && tool.sender) return setSaid('The sender is still clipped on a socket. Take it back first.')
+      setState((s) => ({ ...s, tool: { inHand: !tool.inHand } }))
+      scene.current?.heard('thud', spot.at)
+      setSaid(tool.inHand ? 'You put the tracer back.' : 'The cable tracer. Clip the sender on a wall socket, then touch the probe to the panel sockets.')
+    }
     else if (spot.kind === 'hand') {
       if (spot.id === 'ups-screen') return setOpen({ sheet: 'ups' })
       const { next, why } = scene.current!.use(spot.id)
@@ -77,25 +108,37 @@ export default function WarehousePage() {
     else if (spot.kind === 'setup') setOpen({ sheet: 'setup', id: spot.device })
     else if (spot.kind === 'jack') {
       const d = device(spot.device)
-      setState((s) => ({ ...s, traced: s.traced.includes(d.id) ? s.traced : [...s.traced, d.id] }))
-      setSaid(`Beep. The ${d.name.toLowerCase()} comes out at panel socket A${d.panel}, lit blue in the comms room.`)
-    } else if (spot.kind === 'socket') {
-      const d = device(spot.device)
-      if (held === d.id) { setState((s) => ({ ...s, held: undefined })); setSaid(`You leave ${lead(d.id)} hanging.`) }
-      else if (held) setSaid(`Put down ${lead(held)} first.`)
-      else if (net.cables[d.id]) setSaid(`${lead(spot.device)} is already in port ${net.cables[d.id]}.`)
-      else take(spot.device, `You take the lead from socket A${d.panel} (${d.name.toLowerCase()}).`)
+      if (!tool.inHand) return setSaid('A wall socket. To find where it comes out you need the cable tracer, on the table by the laptop.')
+      const back = tool.sender === d.id
+      setState((s) => ({ ...s, tool: { inHand: true, sender: back ? undefined : d.id } }))
+      scene.current?.made('createNetworkPlugIn', spot.at)
+      setSaid(back ? 'You unclip the sender.' : `The sender is clipped on the ${d.name.toLowerCase()} socket, warbling into the wall. Now find it at the patch panel.`)
+    } else if (spot.kind === 'panel') {
+      const d = devices.find((v) => v.panel === spot.n && v.id in net.devices)
+      const id = d?.id as DeviceId | undefined
+      if (id && held === id) { setState((s) => ({ ...s, held: undefined })); setSaid(`You leave ${lead(id)} hanging.`) }
+      else if (id && !held && !net.cables[id]) take(id, `You take the lead from socket A${spot.n}.`)
+      else if (tool.inHand) {
+        if (!tool.sender) return setSaid('Silence. The sender is not clipped on anything.')
+        const off = Math.abs(spot.n - device(tool.sender).panel!)
+        if (off) return setSaid(off === 1 ? `A${spot.n}: a faint warble. Close.` : `A${spot.n}: nothing but hiss.`)
+        const to = tool.sender
+        setState((s) => ({ ...s, traced: s.traced.includes(to) ? s.traced : [...s.traced, to] }))
+        setSaid(`Loud and steady. The ${device(to).name.toLowerCase()} socket comes out at A${spot.n}.`)
+      } else if (held) setSaid(`Put down ${lead(held)} first.`)
+      else if (id) setSaid(`The lead from A${spot.n} is already in port ${net.cables[id]}.`)
     } else if (held) {
       const there = inPort(net, spot.port)
       if (there && there.id !== held) setSaid(`Port ${spot.port} already has a lead in it.`)
       else {
         const shut = change(cable(net, held, spot.port), { held: undefined })
+        click()
         setSaid(shut.length ? `Click. Port security saw a different device and shut port ${spot.port}.` : `Click. Lead A${device(held).panel} is in port ${spot.port}.`)
       }
     } else {
       const there = inPort(net, spot.port)
       if (!there) setSaid(`Port ${spot.port} is empty.`)
-      else take(there.id as DeviceId, `You pull ${lead(there.id as DeviceId)} out of port ${spot.port}.`)
+      else take(there.id as DeviceId, `You pull ${lead(there.id as DeviceId)} out of port ${spot.port}.`, true)
     }
   } })
 
@@ -112,16 +155,74 @@ export default function WarehousePage() {
     localStorage.setItem(keyOf(job), JSON.stringify(state))
   }, [state, net, traced, held, found, job])
   useEffect(() => { scene.current?.pause(!!open) }, [open])
+  // The morning goes on while you read, talk and type. It waits only before you begin and once it is over.
+  const running = !!morning && !morning.ended && open?.sheet !== 'brief'
+  useEffect(() => {
+    if (!running) return
+    const beat = setInterval(() => { if (!document.hidden) setState((s) => s.morning ? { ...s, morning: tick(s.morning, s.site, RATE) } : s) }, 1000)
+    return () => clearInterval(beat)
+  }, [running])
+  // For the headless playthrough only: lets minutes of the morning go by.
+  useEffect(() => {
+    if (import.meta.env.DEV) (window as unknown as { __skip?: (s: number) => void }).__skip = (seconds) => setState((s) => { let m = s.morning; for (let i = 0; m && i < seconds; i += RATE) m = tick(m, s.site, RATE); return { ...s, morning: m } })
+  }, [])
+  const before = useRef<Morning>(undefined)
+  const arrived = !!morning && !morning.gone && morning.t >= 40 * 60
+  const left = !!morning?.gone
+  const loading = arrived && morning.labelled - morning.loaded >= 0.5 && reaches(net, 'scanners', 'server')
+  useEffect(() => {
+    const view = scene.current
+    if (!view) return
+    view.bay({ morning: !!morning, labelled: morning?.labelled ?? 0, loaded: morning?.gone?.loaded ?? morning?.loaded ?? 0, arrived: arrived || left, left, loading })
+    const was = before.current
+    before.current = morning
+    const powered = !net.power || net.power.switchOn
+    view.loop('belt', 'createConveyorBelt', [-5.6, 0.9, 6.6], powered && (!morning || loading))
+    view.loop('lift', 'createForkliftDriving', [0.8, 0.8, 7.6], !!morning && !left && morning.labelled - morning.loaded >= 1)
+    view.loop('lorry', 'createLorryIdle', [-6.8, 1, 6.2], running && arrived)
+    if (!morning || !was || was === morning) return
+    const passed = (a: number, b: number) => Math.floor(b / 6) > Math.floor(a / 6)
+    if (passed(was.labelled, morning.labelled)) view.made('createLabelPrinter', [6.05, 1.1, 3.45])
+    if (passed(was.loaded, morning.loaded)) view.made('createBarcodeAccepted', [-4.8, 1.1, 6.6])
+    if (morning.ringing && morning.ringing !== was.ringing) view.made('createDeskPhoneRing', [-4.05, 0.9, -3.75], 1.5)
+    if (was.t < 40 * 60 && morning.t >= 40 * 60) { view.made('createLorryArrive', [-6.8, 1, 6.2], 1.5); view.made('createRollerDoorOpen', [-6.7, 1.5, 6.2]) }
+    if (!was.gone && morning.gone) { view.made('createRollerDoorClose', [-6.7, 1.5, 6.2]); view.made('createLorryLeave', [-6.8, 1, 6.2], 1.5) }
+  }, [morning, net, arrived, left, loading, running])
+  useEffect(() => { if (morning?.ended) keepBehind(morning, net) }, [morning, net])
+  // The probe warbles as it comes near the socket the sender is on.
+  const near = tool.inHand && tool.sender && aim?.kind === 'panel' ? Math.abs(aim.n - device(tool.sender).panel!) : 9
+  useEffect(() => {
+    const view = scene.current
+    if (!view) return
+    const jack = tool.sender ? view.jack(tool.sender) : undefined
+    view.trace({ inHand: tool.inHand, sender: jack?.at, turn: jack?.turn, signal: near === 0 ? 2 : near === 1 ? 1 : 0 })
+  }, [tool, near])
+  useEffect(() => {
+    if (near > 1 || aim?.kind !== 'panel') return
+    const at = aim.at, sound = near ? 'createMouseClick' : 'createBarcodeAccepted'
+    scene.current?.made(sound, at)
+    const beat = setInterval(() => scene.current?.made(sound, at), near ? 700 : 300)
+    return () => clearInterval(beat)
+  }, [near, aim])
   useEffect(() => {
     if (!said) return
     const gone = setTimeout(() => setSaid(''), 5000)
     return () => clearTimeout(gone)
   }, [said])
   useRoomKeys(!!open, open?.sheet === 'reading', () => setOpen(undefined), () => setOpen({ sheet: 'job' }))
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && e.key.toLowerCase() === 'c' && !open && morning?.ringing) setOpen({ sheet: 'call' })
+    }
+    window.addEventListener('keydown', press, true)
+    return () => window.removeEventListener('keydown', press, true)
+  }, [open, morning?.ringing])
 
-  const choose = (next: Job, restart = false) => {
+  const choose = (next: Job, again = false, variation: Variation = 'original') => {
+    const kept = stored(next)
     setJob(next)
-    setState(restart ? fresh(next) : stored(next))
+    before.current = undefined
+    setState(again || (kept.morning && kept.morning.variation !== variation) ? fresh(next, variation) : kept)
     setTerminal(newTerminal)
     setChecked(false)
     setSaid('')
@@ -131,8 +232,10 @@ export default function WarehousePage() {
   const prompt = !aim ? '' : aim.kind === 'read' ? `Look: ${read(aim.id, net).name}` : aim.kind === 'console' ? 'Use the switch console'
     : aim.kind === 'hand' ? (net.power ? handPrompt(items.find((i) => i.id === aim.id)!, net) : '')
     : aim.kind === 'setup' ? `Set up and test the ${device(aim.device).name.toLowerCase()}`
-    : aim.kind === 'jack' ? `Clip the cable tracer on the ${device(aim.device).name.toLowerCase()} socket`
-    : aim.kind === 'socket' ? (held === aim.device ? `Put ${lead(aim.device)} down` : `Socket A${device(aim.device).panel}: take the ${device(aim.device).name.toLowerCase()} lead`)
+    : aim.kind === 'jack' ? (!tool.inHand ? `The ${device(aim.device).name.toLowerCase()} wall socket` : tool.sender === aim.device ? 'Take the sender back' : `Clip the sender on the ${device(aim.device).name.toLowerCase()} socket`)
+    : aim.kind === 'person' ? (morning ? `Talk to ${PEOPLE[aim.who].name}` : 'Busy')
+    : aim.kind === 'tracer' ? (tool.inHand ? 'Put the tracer down' : 'Take the cable tracer')
+    : aim.kind === 'panel' ? (tool.inHand ? `Probe socket A${aim.n}${near === 0 ? ': loud warble' : near === 1 ? ': faint warble' : ''}` : `Patch panel socket A${aim.n}`)
     : held ? (inPort(net, aim.port) ? `Port ${aim.port} is taken` : `Plug ${lead(held)} into port ${aim.port}`)
     : inPort(net, aim.port) ? `Unplug the lead in port ${aim.port}` : `Port ${aim.port}: empty`
 
@@ -146,12 +249,20 @@ export default function WarehousePage() {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D warehouse.</p>}
+      {morning && open?.sheet !== 'brief' && !morning.ended && <MorningBar m={morning} answerPhone={() => setOpen({ sheet: 'call' })} />}
       {said && <p role="status" className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
       <Hud sound={(next) => scene.current?.sound(next)} title={JOBS[job].title} locked={locked} open={!!open} prompt={prompt || undefined} notebook={() => setOpen({ sheet: 'job' })}
-        sub={<>Simulated network · {net.power && !net.power.switchOn ? 'switch has no power' : net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}{held && <p className="font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}{inHand(net) && <p className="font-semibold text-warn">In your hand: {inHand(net)!.name}</p>}</>} />
+        sub={<>Simulated network · {net.power && !net.power.switchOn ? 'switch has no power' : net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}{held && <p className="font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}{tool.inHand && <p className="font-semibold text-warn">Cable tracer{tool.sender ? `: sender on the ${device(tool.sender).name.toLowerCase()} socket` : ''}</p>}{inHand(net) && <p className="font-semibold text-warn">In your hand: {inHand(net)!.name}</p>}</>} />
       {open?.sheet === 'brief' && (
-        <Sheet label="Choose a job" title="Kestrel Freight: three jobs">
-          {(Object.keys(JOBS) as Job[]).map((j) => (
+        <Sheet label="Choose a job" title="Kestrel Freight">
+          <p className="text-sm text-muted">The mornings run on a clock: fifty minutes of the bay pass in about twelve of yours, and the lorry leaves whether you are done or not.</p>
+          {MORNINGS.map(([v, title, brief]) => (
+            <div key={v} className="flex flex-col gap-2 border-t border-line pt-3">
+              <p><strong>{title}.</strong> {brief}</p>
+              <Button onClick={() => choose('outage', false, v)}>{title}</Button>
+            </div>
+          ))}
+          {(Object.keys(JOBS) as Job[]).filter((j) => j !== 'outage').map((j) => (
             <div key={j} className="flex flex-col gap-2 border-t border-line pt-3">
               <p><strong>{JOBS[j].title}.</strong> {JOBS[j].brief}</p>
               <Button onClick={() => choose(j)}>{JOBS[j].title}</Button>
@@ -163,6 +274,9 @@ export default function WarehousePage() {
       {reading && (
         <Sheet label={reading.title} title={reading.title}>
           {reading.text.map((line) => <p key={line}>{line}</p>)}
+          {morning && open?.sheet === 'reading' && open.id === 'sticky' && !morning.restarted && !morning.ended && (
+            <Button variant="secondary" onClick={() => { setMorning(restart(morning)); setSaid(morning.got.serverSafe ? 'Priya has told everyone to leave it alone.' : 'You restart the server and wait. Six minutes. Nothing has changed.') }}>Do what it says: restart the server</Button>
+          )}
           <Button onClick={() => setOpen(undefined)}>Back <kbd>E</kbd></Button>
         </Sheet>
       )}
@@ -171,6 +285,9 @@ export default function WarehousePage() {
         change(out.site)
         setTerminal({ mode: out.mode, lines: [...terminal.lines, `${promptOf(terminal.mode)} ${line}`, ...out.out].slice(-300) })
       }} />}
+      {open?.sheet === 'person' && morning && <PersonSheet key={open.who} who={open.who} m={morning} net={net} set={setMorning} close={() => setOpen(undefined)} />}
+      {open?.sheet === 'call' && morning && <CallSheet m={morning} set={setMorning} close={() => setOpen(undefined)} />}
+      {morning?.ended && open?.sheet !== 'brief' && <ReportSheet m={morning} net={net} again={() => choose('outage', true, morning.variation)} other={() => setOpen({ sheet: 'brief' })} />}
       {open?.sheet === 'setup' && <Setup key={open.id} net={net} id={open.id} close={() => setOpen(undefined)} apply={(a) => change(setAddress(net, open.id, a))} />}
       {open?.sheet === 'ups' && net.power && <UpsSheet net={net} close={() => setOpen(undefined)} />}
       {open?.sheet === 'job' && (
@@ -189,8 +306,9 @@ export default function WarehousePage() {
           {traced.length > 0 && <p className="text-sm text-muted">Traced: {devices.filter((d) => traced.includes(d.id as DeviceId)).map((d) => `A${d.panel} ${d.name.toLowerCase()}`).join(', ')}.</p>}
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => setOpen(undefined)}>Close</Button>
+            {morning?.gone && !morning.ended && <Button onClick={() => { setMorning(signOff(morning)); setOpen(undefined) }}>Sign off the morning</Button>}
             <Button variant="secondary" onClick={() => setOpen({ sheet: 'brief' })}>Other job</Button>
-            <Button variant="secondary" onClick={() => choose(job, true)}>Start this job again</Button>
+            <Button variant="secondary" onClick={() => choose(job, true, morning?.variation)}>Start this job again</Button>
           </div>
         </Sheet>
       )}

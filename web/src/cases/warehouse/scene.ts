@@ -6,14 +6,17 @@ import type { Levels } from '../../places/sound'
 export function createWarehouse(host: HTMLElement, on: { aim: (spot?: Spot) => void; use: (spot: Spot) => void; locked: (yes: boolean) => void }) {
   let refresh: ReturnType<typeof build>['refresh'] = () => {}
   let use: ReturnType<typeof build>['use'] = () => ({})
+  let made: ReturnType<typeof build> | undefined
   const walk = createWalk<Spot>(host, (scene, body) => {
-    const place = build(scene, body)
+    const place = (made = build(scene, body))
     refresh = place.refresh
     use = place.use
     return {
       ...place, start, sound,
-      noise: (s) => s.kind === 'read' ? 'paper' : s.kind === 'jack' || s.kind === 'socket' || s.kind === 'port' ? 'plug' : s.kind === 'hand' ? undefined : 'computer',
+      noise: (s) => s.kind === 'read' ? 'paper' : s.kind === 'console' || s.kind === 'setup' ? 'computer' : undefined,
     }
   }, on)
-  return { ...walk, sound: (next: Levels) => walk.sound(next), refresh: (...args: Parameters<typeof refresh>) => { refresh(...args) }, use: (id: string) => use(id) }
+  return { ...walk, sound: (next: Levels) => walk.sound(next), refresh: (...args: Parameters<typeof refresh>) => { refresh(...args) }, use: (id: string) => use(id),
+    bay: (...args: Parameters<ReturnType<typeof build>['bay']>) => made?.bay(...args), trace: (...args: Parameters<ReturnType<typeof build>['trace']>) => made?.trace(...args),
+    spots: () => made!.spots, lift: () => made!.lift(), jack: (id: Parameters<ReturnType<typeof build>['jack']>[0]) => made!.jack(id) }
 }
