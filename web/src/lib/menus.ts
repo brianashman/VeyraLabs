@@ -28,8 +28,8 @@ export const sections = [
     ],
   },
   {
-    label: 'Office', to: '/night', paths: ['/night', '/building', '/places', '/case', '/secops', '/datacenter', '/basement'],
-    items: [{ to: '/building', label: 'The building', note: 'Everything at once, floor by floor' }, { to: '/night?view=3d', label: 'Office in 3D', note: 'Walk round and fix what is broken' }, { to: '/places', label: 'Places and jobs', note: 'Clinic, warehouse, security room and two server rooms' }],
+    label: 'Places', to: '/places', paths: ['/night', '/building', '/places', '/case', '/secops', '/datacenter', '/basement'],
+    items: [{ to: '/places', label: 'Places and jobs', note: 'Choose a place, then a job' }, { to: '/places#office', label: 'The Linux office', note: 'The night shift on Ubuntu servers' }, { to: '/places#clinic', label: 'The clinic', note: 'Windows Server' }, { to: '/places#warehouse', label: 'The warehouse', note: 'Networking' }, { to: '/places#security', label: 'The security room', note: 'Logs, firewall and accounts' }, { to: '/places#hall', label: 'The hosting hall', note: 'Ubuntu servers' }, { to: '/places#basement', label: 'The basement', note: 'Rocky Linux' }, { to: '/building', label: 'The building', note: 'Everything at once, floor by floor' }],
   },
   {
     label: 'Learn', to: '/learn', paths: ['/learn', '/rooms'],

@@ -8,7 +8,7 @@ proficiency estimates), History (every attempt) and Settings. Activity, at the t
 
 ## The office at night
 Words: office night server room rack web-01 3d scene plain view raining
-Problems has "The office at night": the Office tab (also a picture on Today): a 3D building at night with an office, server room, reception and
+Problems has "The office at night": the Places tab, then The Linux office and Start (also a picture on Today): a 3D building at night with an office, server room, reception and
 network closet. Some things can be clicked: the on-call laptop, monitoring screens, server console and network switch
 open screens with alerts, tickets, status, logs and terminals. The same problems can be solved from Problems; a
 problem already open there shows in the office. The racks web-01 (inventory service) and backup-01 (nightly
