@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { jointsNow } from '../places/people'
 import { feel, keyOf } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { Kit, panel } from '../night/kit'
@@ -79,7 +80,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
   const kit = new Kit()
-  const { people = [], things = [] } = place.build(kit, scene) ?? {}
+  const { people = [], things = [], tick } = place.build(kit, scene) ?? {}
   kit.build(scene)
   const moves = people.map((who) => mover(who))
   // How far each has walked since their last footfall, and where they were.
@@ -228,7 +229,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }
   const where = () => [camera.position.x, camera.position.z, yaw, pitch]
   const spotAt = (id: string) => boxes.find((b) => b.item.id === id)?.item.at
-  Object.assign(host, { see, stand, where, spotAt, free: plan.free, bench, stage, unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
+  Object.assign(host, { people: () => jointsNow(scene), see, stand, where, spotAt, free: plan.free, bench, stage, unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
   // The first frames build the shaders.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bench(2)
@@ -267,6 +268,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     stage.update(delta, camera, renderer, paused)
     sound.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
     for (const thing of things) thing.update?.(delta)
+    tick?.(delta, camera.position)
     people.forEach((who, i) => {
       const { group } = who.person
       const heard = startled.get(who.id)

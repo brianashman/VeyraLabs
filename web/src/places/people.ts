@@ -267,7 +267,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     arms.forEach(({ arm, elbow }, i) => {
       const at = keys![i]
       // Fingers lift and fall a little, never below the keys.
-      torso.worldToLocal(reachTo.set(at[0], at[1] + Math.max(0, Math.sin(time * 11 + i * Math.PI)) * 0.012, at[2])).sub(arm.position)
+      // The hands drift along the keys as they type.
+      torso.worldToLocal(reachTo.set(at[0] + Math.sin(time * (2.3 + i * 0.7)) * 0.025, at[1] + Math.max(0, Math.sin(time * 11 + i * Math.PI)) * 0.022, at[2])).sub(arm.position)
       const far = THREE.MathUtils.clamp(reachTo.length(), Math.abs(upper - lower) + 0.001, upper + lower - 0.001)
       const bend = Math.PI - Math.acos(THREE.MathUtils.clamp((upper * upper + lower * lower - far * far) / (2 * upper * lower), -1, 1))
       end.set(0, -upper - lower * Math.cos(bend), lower * Math.sin(bend)).normalize()
@@ -278,7 +279,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const apply = (ease: number) => {
     const p = poses[pose], walking = pose === 'walk', step = Math.sin(time * rate)
     const seated = pose === 'sit' || pose === 'type'
-    set(torso, p.torso, ease, Math.sin(time * 2.1) * 0.012)
+    set(torso, p.torso, ease, Math.sin(time * 2.1) * 0.018)
     set(head, p.head, ease, nod, yaw)
     arms.forEach(({ arm, elbow }, i) => {
       set(arm, p.arm[i], ease, walking ? (i ? 1 : -1) * step * 0.36 : 0)
@@ -320,6 +321,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     update: (seconds) => {
       time += seconds * (pose === 'walk' ? brisk : 1)
       let turn = 0, tip = 0
+      // Nobody stands like a post: now and then the head turns and comes back.
+      if (!target && pose !== 'walk') turn = 0.45 * Math.sin(time * 0.9) * Math.max(0, Math.sin(time * 0.31))
       if (target) {
         const local = group.worldToLocal(eye.copy(target))
         const angle = Math.atan2(local.x, local.z)
@@ -335,6 +338,18 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
       apply(1 - Math.exp(-seconds * 9))
     },
   }
+}
+
+/** Every person in a scene as the turns of their joints, so a test can see that they move. */
+export function jointsNow(scene: THREE.Scene) {
+  const found: number[][] = []
+  scene.traverse((o) => {
+    if (!o.userData.person) return
+    const joints: number[] = [...o.position.toArray()]
+    o.traverse((j) => { if (j !== o && j.type === 'Group') joints.push(j.quaternion.x, j.quaternion.y, j.quaternion.z) })
+    found.push(joints)
+  })
+  return found
 }
 
 /** The story's twelve: the warehouse's, the clinic's and the security room's. */

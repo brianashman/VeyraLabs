@@ -1,3 +1,4 @@
+import { jointsNow } from '../places/people'
 import * as THREE from 'three'
 import { feel, keyOf } from '../places/feel'
 import { keepDrawing } from '../places/quality'
@@ -43,6 +44,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   const start = place.start, active = place.active ?? (() => true)
   // The loose things are placed now that the place stands, and before anything is worked out from its boxes.
   const stage = settle(scene, host)
+  // For tests: every person's joints as they are now.
+  Object.assign(host, { people: () => jointsNow(scene) })
   // What is solid enough to hide a thing from the eye, and to stop the walker.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.seeThrough && !o.userData.loose)
   const plan = floorPlan(scene, place.bounds)
@@ -155,6 +158,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   })
 
   return {
+    /** Every person's joints as they are now. */
+    people: () => jointsNow(scene),
     stage,
     /** Usable spots with nothing to see at them, for tools/stage-check.mjs. */
     unseen: () => {

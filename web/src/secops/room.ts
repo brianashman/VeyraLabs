@@ -366,6 +366,25 @@ export function makeRoom(bay: boolean) {
   // The office manager at her desk: chair, keyboard and hands from the desk's south edge.
   const post = workstation([-5.2, 6.39], 0.77, Math.PI)
 
+  /**
+   * The two on the night shift. The manager types and now and then looks up from it; the other looks around the room.
+   * Both look at whoever stands near them.
+   */
+  function life(people: ReturnType<typeof createPerson>[]) {
+    const views = [[0, 1.9, -4.4], [-7, 1.8, 5.65], [1, 1.4, 6.5], [-2, 1.1, 0]].map((p) => new THREE.Vector3(...(p as [number, number, number])))
+    let time = 0
+    return (seconds: number, eye: THREE.Vector3) => {
+      time += seconds
+      people.forEach((person, i) => {
+        // Each has a rhythm of their own: a few seconds at the work, then a look somewhere.
+        const turn = time + i * 4.7, away = turn % (i ? 7 : 11) > (i ? 3 : 8)
+        const near = person.group.position.distanceTo(eye.clone().setY(0)) < 2.6
+        person.lookAt(near ? eye : away ? views[Math.floor(turn / (i ? 7 : 11)) % views.length] : undefined)
+        person.update(seconds)
+      })
+    }
+  }
+
   function build(kit: Kit, scene: THREE.Scene) {
     const stage = stageOf(scene)
     // Floor: dark carpet tiles, a raised grey floor in the rack room, a warm mat by the door.
@@ -599,7 +618,7 @@ export function makeRoom(bay: boolean) {
     alarm = new THREE.PointLight(0xff3b2f, 0, 12, 1.4)
     alarm.position.set(0, 2.7, -3.2)
     scene.add(alarm)
-    return people
+    return { tick: life(people) }
   }
 
   return {
