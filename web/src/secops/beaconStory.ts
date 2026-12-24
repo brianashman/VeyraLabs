@@ -6,7 +6,7 @@ import { accessSpots, spots, type Spot } from './story'
 /** The piles of paper about the office, and which of the texts' places each one is. */
 const piles: { id: string; name: string; at: [number, number, number]; turn?: number; match: RegExp }[] = [
   { id: 'p_cabinet', name: 'Folders on the filing cabinet', at: [6.55, 1.1, 0.9], turn: -Math.PI / 2, match: /filing cabinet|welcome packet/i },
-  { id: 'p_closet', name: 'Papers in the rack room', at: [5.8, 0.47, 1.22], match: /closet (shelf|binder|door|safe)/i },
+  { id: 'p_closet', name: 'Papers in the rack room', at: [5.8, 0.47, 1.22], match: /(closet|rack room) (shelf|binder|door|safe)/i },
   { id: 'p_marcus', name: 'Marcus’s old desk', at: [-6.22, 0.815, -3.2], turn: Math.PI / 2, match: /marcus/i },
   { id: 'p_reception', name: 'Papers at the front desk', at: [2.35, 1.12, 5.0], match: /reception|front desk|morgan/i },
   { id: 'p_elena', name: 'Elena’s desk', at: [-5.45, 0.82, 6.0], match: /elena/i },
@@ -24,7 +24,7 @@ const other = (id: string, change?: Partial<Spot>) => from(accessSpots, id, chan
 
 export const beaconSpots: Spot[] = [
   other('phone'), other('elena'), other('elena', { id: 'elena_door', at: [2.95, 1.35, 1.85], box: [0.5, 0.9, 0.6] }), other('morgan'),
-  all('wall', { text: ['STO-RDS01 (10.20.1.15), the remote desktop server, keeps contacting an internet address nobody here recognizes. It does a DNS lookup (asking for the address behind a domain name) for updates.winhealth-status.example. It started on Saturday 7 March at about 09:04 UTC.', 'Nobody at the firm knows this name, so a program on the server may be contacting an intruder. Find how it got there, and cut the intruder off.'] }),
+  all('wall', { text: ['STO-RDS01 (10.20.1.15), the remote desktop server, keeps contacting an internet domain nobody here recognizes. It does a DNS lookup (asking for the address behind a domain name) for updates.winhealth-status.example. It started on Saturday 7 March at about 09:04 UTC.', 'Nobody at the firm knows this name, so a program on the server may be contacting an intruder. Find how it got there, and cut the intruder off.'] }),
   all('fw'), all('dc'), all('rds'), all('console'), all('report', { name: 'Report to the partners', title: 'Report to the partners', tool: 'report' }),
   all('locker', { text: ['Anything taken as evidence goes in here, sealed, with where it was found and who took it.'] }), all('keys'),
   all('ticket', { name: 'Help desk slip', lines: ['HELP DESK  Fri 6', '15:10  Server slow,', 'files take ages.', '(front desk)'],
