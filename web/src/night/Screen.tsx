@@ -20,7 +20,8 @@ export function State({ server }: { server: Server }) {
   return (
     <span className={cn('inline-flex items-center gap-1.5 font-semibold', server.healthy ? 'text-good' : 'text-warn')}>
       {server.healthy ? <Check size={14} strokeWidth={3} aria-hidden /> : <TriangleAlert size={14} aria-hidden />}
-      {server.ticket || capital(server.healthy ? server.real.well : server.real.trouble)}
+      {/* What the checks say, not how it fails: a server can answer perfectly and still have its ticket open. */}
+      {server.ticket || (server.healthy ? capital(server.real.well) : server.attempt ? 'Ticket open' : 'Not started')}
     </span>
   )
 }
@@ -60,7 +61,7 @@ export default function Screen({ open, servers, onShow, onClose }: {
         <div className="flex min-h-0 flex-1 flex-col gap-2">
           {perServer(app) && picker(app)}
           <Alert>{server.failure}</Alert>
-          <div className={cn('flex min-h-0 flex-col', app === 'terminal' ? 'h-[19rem] [:is(.desk-sized,.desk-full)_&]:h-auto [:is(.desk-sized,.desk-full)_&]:flex-1' : 'max-h-[24rem]')}>
+          <div className={cn('flex min-h-0 flex-col', app === 'terminal' ? 'h-[clamp(19rem,calc(100vh-22rem),30rem)] [:is(.desk-sized,.desk-full)_&]:h-auto [:is(.desk-sized,.desk-full)_&]:flex-1' : 'max-h-[24rem]')}>
             <App key={`${app}.${server.name}`} servers={servers} server={server} show={show} />
           </div>
         </div>
@@ -130,8 +131,10 @@ function Alerts({ servers, show }: AppProps) {
       <ul className="mt-2 divide-y divide-line border-y border-line">
         {servers.map((s) => (
           <li key={s.name} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-            <span className="w-24 font-mono">{s.name}</span>
-            <span className="min-w-0 flex-1 text-sm text-muted">{s.job}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-mono">{s.name}</span>
+              <span className="block text-sm text-muted">{s.job}</span>
+            </span>
             <span className="text-sm"><State server={s} /></span>
             <Button size="sm" variant="secondary" onClick={() => show('terminal', s.name)}>Look at it</Button>
           </li>
@@ -203,7 +206,7 @@ function Shell({ server, show }: AppProps) {
   )
   return (
     <Suspense fallback={<p className="delayed p-4 font-serif text-muted italic">Opening the terminal…</p>}>
-      <Terminal key={attempt.id} attemptId={attempt.id} />
+      <Terminal key={attempt.id} attemptId={attempt.id} host={name} />
     </Suspense>
   )
 }
