@@ -27,7 +27,9 @@ import { Uses, type Use } from './use'
 import { buildServers, RACK, type Led } from './servers'
 import { softDot } from './textures'
 import { varied } from './variants'
+import type { Input } from './input'
 import { things } from './things'
+import { buildLift } from './lift'
 import { buildTv } from './tv'
 import { EYE, floorPlan } from './walk'
 import { buildWings, loose, timed, type Effect } from './wings'
@@ -42,6 +44,8 @@ export type NightScene = {
   view: (name: ViewName) => void
   /** Takes hold of the mouse; call from a click. */
   lock: () => Promise<void>
+  /** Who has the keyboard and mouse now. Keys held down are let go at every change. */
+  input: (input: Input) => void
   /** The rooms that are different this visit, and what the night is like. */
   wing: Room[]
   doors: Through[]
@@ -67,6 +71,8 @@ type Options = {
   onLook: (look: 'free' | 'locked' | 'refused') => void
   /** The picture stopped for good; a new scene is needed. */
   onLost: () => void
+  /** The office was clicked while a screen or the phone had the input. */
+  onDismiss: () => void
   onSelect: (name: string) => void
   /** A thing with a screen was clicked. */
   onOpen: (thing: string) => void
@@ -127,7 +133,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   // When each real server last came right; never, while it is broken.
   const healed = new Map(realMachines.map((m) => [m.name, options.healthy[m.name] ? -100 : Infinity]))
   const office = buildOffice(scene, kit, walls, (name) => healed.get(name) !== Infinity, vary)
-  const wings = buildWings(scene, kit, walls)
+  const wings = buildWings(scene, kit)
+  const lift = buildLift(walls, () => options.onOpen('building'))
   const annex = buildAnnex(scene, kit, walls, seed, time, usable)
   const allRooms = [...rooms, ...annex.rooms]
   const servers = buildServers(scene, kit, walls, [...wings.leds, ...annex.leds], vary)
@@ -234,7 +241,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   }))
 
   // ---- what a click does ----
-  const effects: Record<string, Effect> = { ...wings.effects }
+  const effects: Record<string, Effect> = { ...wings.effects, ...lift.effects }
   /** A switch for a light that is partly painted on: a dark cap goes over the bright part. */
   const lampSwitch = (light: THREE.Light & { intensity: number }, at: [number, number, number], size: [number, number, number]): Effect => {
     const cap = loose(scene, at, (k) => k.box(0, -size[1] / 2, 0, size[0], size[1], size[2], 0x2a2620))
@@ -380,7 +387,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     // A screen needs the mouse; the walker stays where they stand.
     if (server || opens || id === 'printer') document.exitPointerLock?.()
     effects[id]?.run()
-    options.sound?.did(use?.sound ?? id, use?.at)
+    options.sound?.did(use?.sound ?? (id === 'lift-floors' ? 'lift' : id), use?.at)
     if (server) options.onSelect(server)
     else if (use?.opens) options.onOpen(use.opens)
     else if (opens) options.onOpen(id)
@@ -406,6 +413,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const start: [number, number] = [-0.4, 1.0]
   const me = new THREE.Vector3(start[0], EYE, start[1])
   let walking = true, yaw = 0, pitch = 0, aimed: string | undefined
+  /** Where the walker was a frame ago. */
+  const was = me.clone()
   /** Where to stand, and what to look at from there, for each place that can be travelled to. */
   const spots: Record<string, [number, number, number, number, number]> = {
     start: [-0.4, 1.0, 4.4, 1.15, -1.6], office: [-1, 1.6, -4.4, 1, -3.2], servers: [4.6, 2.4, 4.3, 1.2, -2], reception: [-1.3, 6.5, -5.4, 1.1, 8.3],
@@ -480,9 +489,11 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   controls.addEventListener('start', stopFlight)
 
   const held = new Set<string>()
+  /** A screen or the phone has the input. */
+  let taken = false
   const keys = ['w', 'a', 's', 'd', 'q', 'e', '+', '-', '=', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'pageup', 'pagedown', 'shift']
   const down = (e: KeyboardEvent) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (taken || e.ctrlKey || e.metaKey || e.altKey) return
     const key = e.key.toLowerCase()
     if (walking && (key === 'e' || key === 'enter' || key === ' ')) {
       e.preventDefault()
@@ -511,8 +522,9 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const sight = sightOf(scene)
   /** The first thing along the ray that can be seen; on foot, only within an arm or two. */
   const picked = (): string | undefined => {
-    const hit = ray.intersectObjects(answers.map((a) => a.target))[0]
-    if (!hit || (walking && (hit.distance >= 3.4 || !sight(ray.ray, hit.distance)))) return
+    // Open doors are looked past, to what is in the lift.
+    const hit = ray.intersectObjects(answers.filter((a) => a.id !== 'lift' || !lift.open).map((a) => a.target))[0]
+    if (!hit || (walking && (hit.distance >= 3.4 || lift.hides(ray.ray, hit.distance) || !sight(ray.ray, hit.distance)))) return
     return hit.object.userData.id
   }
   const under = (e: PointerEvent) => {
@@ -533,6 +545,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   }
   const move = (e: PointerEvent) => {
     if (walking) {
+      if (taken) return
       // With the mouse captured it looks around; otherwise a drag does.
       // Some browsers send one huge jump now and then.
       if (locked()) { if (Math.abs(e.movementX) < 300 && Math.abs(e.movementY) < 300) turn(e.movementX * 0.0022, e.movementY * 0.0022) }
@@ -547,6 +560,12 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     const still = e.button === 0 && pressed && (locked() || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 6)
     pressed = undefined
     if (!still) return
+    // A click beside an open screen only puts it away and takes the mouse.
+    if (walking && taken) {
+      options.onDismiss()
+      if (e.pointerType === 'mouse') void lock()
+      return
+    }
     // With a mouse, the first click only takes hold of it; if the browser will not give it, clicks use things.
     if (walking && !locked() && e.pointerType === 'mouse' && refused < 2) return void lock()
     const id = walking && locked() ? aimed : under(e).id
@@ -571,6 +590,12 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     options.onLook(locked() ? 'locked' : 'free')
   }
   document.addEventListener('pointerlockchange', looking)
+  // Alt+Tab or another window: nothing stays held, the mouse included.
+  const away = () => {
+    held.clear()
+    document.exitPointerLock?.()
+  }
+  window.addEventListener('blur', away)
   renderer.domElement.addEventListener('pointermove', move)
   renderer.domElement.addEventListener('pointerdown', press)
   renderer.domElement.addEventListener('pointerup', click)
@@ -672,6 +697,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     yaw = before.yaw
     pitch = before.pitch
   }
+  was.copy(me)
+  lift.standing(me)
   const keep = () => { if (walking) remember({ seed, x: me.x, z: me.z, yaw, pitch }) }
   window.addEventListener('pagehide', keep)
 
@@ -728,12 +755,14 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       const pace = (delta * (down('shift') ? 3.6 : 2.2)) / Math.hypot(ahead, side)
       plan.step(me, (-Math.sin(yaw) * ahead + Math.cos(yaw) * side) * pace, (-Math.cos(yaw) * ahead - Math.sin(yaw) * side) * pace)
     }
+    lift.gate(was, me)
+    was.copy(me)
     camera.position.copy(me)
     host.dataset.at = `${me.x.toFixed(2)},${me.z.toFixed(2)}`
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     // What is in the middle of the view, within an arm or two.
     ray.setFromCamera(pointer.set(0, 0), camera)
-    aimed = picked()
+    aimed = taken ? undefined : picked()
     hover(aimed, width / 2, height / 2)
   }
 
@@ -902,6 +931,14 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   return {
     view: (name) => view(name),
     lock: () => lock(),
+    input: (input) => {
+      held.clear()
+      taken = input === 'screen' || input === 'phone'
+      if (!taken) return
+      document.exitPointerLock?.()
+      aimed = undefined
+      hover(undefined, 0, 0)
+    },
     wing: annex.rooms,
     doors: [...through, ...annex.through],
     /** For the measuring scripts: stand somewhere at eye height, facing a heading. */
@@ -928,6 +965,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       keep()
       window.removeEventListener('pagehide', keep)
       document.removeEventListener('pointerlockchange', looking)
+      window.removeEventListener('blur', away)
       renderer.domElement.removeEventListener('webglcontextlost', fail)
       renderer.setAnimationLoop(null)
       observer.disconnect()

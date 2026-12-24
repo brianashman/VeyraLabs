@@ -1,6 +1,7 @@
 import { Check, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router'
 import { Alert, Button, Page, cn } from '../components/ui'
 import { usePrefs } from '../lib/prefs'
 import type { Open } from '../night/devices'
@@ -14,6 +15,7 @@ import type { Quality } from '../night/quality'
 import { machines, realMachines } from '../night/rackList'
 import type { NightScene, ViewName } from '../night/scene'
 import Screen, { State } from '../night/Screen'
+import { inputOf } from '../night/input'
 import { createOfficeSound, soundChoice, type OfficeSound, type SoundChoice } from '../night/sound'
 import { things } from '../night/things'
 import { useServer, type Server } from '../night/useServer'
@@ -51,12 +53,12 @@ export default function NightPage() {
   }, [wanted])
 
   // Going on to another server is walking away from the last one.
-  const last = useRef<string>(undefined)
+  const visited = useRef<string>(undefined)
   useEffect(() => {
     const now = open?.server
-    if (!now || now === last.current) return
-    servers.find((s) => s.name === last.current)?.leave()
-    last.current = now
+    if (!now || now === visited.current) return
+    servers.find((s) => s.name === visited.current)?.leave()
+    visited.current = now
     // Only when the server looked at changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open?.server])
@@ -71,7 +73,17 @@ export default function NightPage() {
   const [panel] = useState(() => Object.assign(document.createElement('div'), { className: 'flex h-full min-h-0 flex-col' }))
   const slot = useCallback((place: HTMLDivElement | null) => { place?.appendChild(panel) }, [panel])
   const screen = open && <div ref={slot} className="h-full" />
-  const contents = open && createPortal(<Screen open={open} servers={servers} onShow={setOpen} onClose={() => { setOpen(undefined); setLarge(false) }} large={large} onLarge={() => setLarge(!large)} />, panel)
+  const close = () => { setOpen(undefined); setLarge(false) }
+  // A closed terminal stays as it was, out of sight, with its session and what was typed.
+  const [last, setLast] = useState<Open>()
+  if (open && open !== last) setLast(open)
+  const kept = open ?? (last?.app === 'terminal' ? last : undefined)
+  const contents = kept && createPortal(<Screen open={kept} servers={servers} onShow={setOpen} onClose={close} large={large} onLarge={() => setLarge(!large)} />, panel)
+  useEffect(() => {
+    if (!open) return
+    const frame = requestAnimationFrame(() => panel.querySelector<HTMLElement>('.xterm-helper-textarea')?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [open, panel])
 
 
   let view: ReactNode
@@ -107,7 +119,7 @@ export default function NightPage() {
     view = <Flat servers={servers} open={!!open} large={large} still={still} drawer={screen} onRack={openRack} onThing={openThing}
       slow={!able} onScene={toScene} onPlain={() => set({ nightView: 'plain' })} />
   } else {
-    view = <Office key={restarts} onRestart={() => setRestarts((n) => n + 1)} servers={servers} open={!!open} focus={open?.server} large={large} onRack={openRack} onThing={openThing}
+    view = <Office key={restarts} onClose={close} onRestart={() => setRestarts((n) => n + 1)} servers={servers} open={!!open} focus={open?.server} large={large} onRack={openRack} onThing={openThing}
     onFlat={() => set({ nightView: 'flat' })} onPlain={() => set({ nightView: 'plain' })} still={still} drawer={screen}
     quality={prefs.nightQuality} fps={prefs.nightFps} onQuality={(nightQuality) => set({ nightQuality })} onFps={(nightFps) => set({ nightFps })} />
   }
@@ -209,10 +221,10 @@ function headline(servers: Server[], weather: string) {
   return `${down.length} alerts: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(down.map((s) => s.name))}.`
 }
 
-function Office({ servers, open, focus, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onFlat, onPlain, onRestart }: {
+function Office({ servers, open, focus, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onFlat, onPlain, onRestart, onClose }: {
   servers: Server[]; open: boolean; focus: string | undefined; large: boolean; still: boolean; drawer: React.ReactNode
   onRack: (name: string) => void; onThing: (id: string) => void; onFlat: () => void; onPlain: () => void
-  quality: Quality; fps: boolean; onQuality: (quality: Quality) => void; onFps: (show: boolean) => void; onRestart: () => void
+  quality: Quality; fps: boolean; onQuality: (quality: Quality) => void; onFps: (show: boolean) => void; onRestart: () => void; onClose: () => void
 }) {
   const [look, setLook] = useState<'free' | 'locked' | 'refused'>('free')
   const [lost, setLost] = useState(false)
@@ -237,18 +249,9 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   }, [])
   const [keys, setKeys] = useState(false)
   const [phone, setPhone] = useState(false)
-  // Raising the phone frees the mouse; putting it away takes it back if it was held, without moving the view.
-  const held = useRef(false)
-  const lift = (up: boolean) => {
-    if (up === phone) return
-    setPhone(up)
-    if (up) {
-      held.current = !!document.pointerLockElement
-      document.exitPointerLock?.()
-    } else if (held.current) resume()
-    else host.current?.focus({ preventScroll: true })
-  }
-  useEffect(() => { if (locked || open) setPhone(false) }, [locked, open])
+  /** Whether putting the phone away should take the mouse back, and whether that has been asked and not yet given. */
+  const held = useRef(false), returning = useRef(false)
+  useEffect(() => { if (locked) returning.current = false }, [locked])
   const [doors, setDoors] = useState<Through[]>([])
   const [map, setMap] = useState(() => localStorage.getItem('veyralabs.night.map') !== 'off')
   const chooseMap = (next: boolean) => { setMap(next); localStorage.setItem('veyralabs.night.map', next ? 'on' : 'off') }
@@ -261,8 +264,39 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const [at, setAt] = useState<ViewName>('start')
   const healthy = Object.fromEntries(servers.map((s) => [s.name, s.healthy]))
   // The scene is built once and calls whatever these are now.
-  const latest = useRef({ healthy, still, quality, onRack, onThing })
-  latest.current = { healthy, still, quality, onRack, onThing }
+  const navigate = useNavigate()
+  /** Puts away whatever has the input. */
+  const dismiss = () => { setPrinted(false); setPhone(false); onClose() }
+  const input = inputOf({ screen: open || printed || lost, phone, locked })
+  /** Raising the phone frees the mouse (the scene does that); putting it away takes it back, without moving the view. */
+  const lift = (up: boolean) => {
+    if (up === phone) return
+    setPhone(up)
+    if (up) {
+      held.current = locked || returning.current
+      return
+    }
+    host.current?.focus({ preventScroll: true })
+    if (held.current) {
+      returning.current = true
+      void scene.current?.lock()
+    }
+  }
+  // A screen takes the phone's place. A mouse that arrives late, asked for before the phone came up again, is let go.
+  useEffect(() => { if (open) setPhone(false) }, [open])
+  useEffect(() => { if (locked && phone) document.exitPointerLock?.() }, [locked, phone])
+  const latest = useRef({ healthy, still, quality, onRack, onThing, navigate, dismiss })
+  latest.current = { healthy, still, quality, onRack, onThing, navigate, dismiss }
+  useEffect(() => scene.current?.input(input), [input, ready])
+  // Escape puts a screen away wherever the focus has got to; inside the screen it has its own say.
+  useEffect(() => {
+    if (input !== 'screen') return
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !side.current?.contains(e.target as Node)) latest.current.dismiss()
+    }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [input])
   const go = (name: ViewName) => { setAt(name); scene.current?.view(name) }
   const down = servers.filter((s) => !s.healthy)
   // The desk phone rings when a second ticket arrives.
@@ -281,6 +315,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const walking = at !== 'overview'
   /** Back into the view with the mouse captured, from wherever you were standing. */
   const resume = () => {
+    dismiss()
     if (!walking) go('start')
     host.current?.focus()
     // Refused for a moment just after Escape; a click in the view still captures it.
@@ -308,9 +343,10 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
         onStats: (fps, level) => setStats({ fps, level }),
         onStruggle: () => setStruggling(true),
         onLook: setLook,
+        onDismiss: () => latest.current.dismiss(),
         onLost: () => setLost(true),
         onSelect: (name) => latest.current.onRack(name),
-        onOpen: (id) => (id === 'printout' ? setPrinted(true) : latest.current.onThing(id)),
+        onOpen: (id) => (id === 'printout' ? setPrinted(true) : id === 'building' ? void latest.current.navigate('/building') : latest.current.onThing(id)),
         // Told every frame while something is aimed at; only a change is worth drawing again.
         onHover: (id, x, y, label) => setOver((was) => (!id ? undefined : was?.id === id && was.x === x && was.y === y ? was : { id, x, y, label })),
         onLabel: (name, x, y, visible) => {
@@ -366,7 +402,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const main = useFill()
 
   return (
-    <main ref={main} id="main" data-lenis-prevent className={cn('relative overflow-hidden bg-[#0a0f19]', (locked || phone) && 'fixed inset-0 z-50 h-dvh!')}>
+    <main ref={main} id="main" data-lenis-prevent className={cn('relative overflow-hidden bg-[#0a0f19]', (locked || (phone && held.current)) && 'fixed inset-0 z-50 h-dvh!')}>
       <div ref={host} tabIndex={0} aria-label="The office at night, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
         className="absolute inset-0 outline-offset-[-3px]" />
       {!ready && !failure && <p className="delayed absolute inset-0 grid place-items-center font-serif text-[#aab3bf] italic">Switching the lights on…</p>}
@@ -379,7 +415,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
           </div>
         </div>
       )}
-      {ready && mouse && look !== 'locked' && !phone && at !== 'overview' && !open && !printed && !lost && (
+      {ready && mouse && input === 'paused' && walking && (
         <p role="status" className="pointer-events-none absolute top-[58%] left-1/2 -translate-x-1/2 border border-line bg-surface/90 px-3 py-1.5 text-center text-sm font-semibold whitespace-nowrap">
           {look === 'refused' ? 'The browser did not give up the mouse. Click again, or drag to look.' : 'Click to look around'}
         </p>
@@ -426,8 +462,8 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
 
       <h1 className="sr-only">The office at night</h1>
       <p role="status" className="sr-only">{headline(servers, weather)}</p>
-      <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={open}
-        map={map} phone={phone} setPhone={lift} still={still} sounds={{ choice: volume, choose, track, skip: () => sound.current?.skip(), progress: () => sound.current?.progress() ?? 0 }} aim={aim} allWell={headline(servers, weather)} />
+      <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={input === 'screen'}
+        map={map} phone={input === 'phone'} setPhone={lift} still={still} sounds={{ choice: volume, choose, track, skip: () => sound.current?.skip(), progress: () => sound.current?.progress() ?? 0 }} aim={aim} allWell={headline(servers, weather)} />
       <HudKeyList ready={ready} shown={keys} setShown={setKeys} />
 
       {!locked && !phone && (

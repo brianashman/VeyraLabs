@@ -3,14 +3,13 @@ import { foliage } from './parts'
 import { Kit, panel, random } from './kit'
 import { FLOOR } from './floor'
 import { realMachines } from './rackList'
-import type { Walls } from './room'
 import type { Led } from './servers'
 import { screenMaterial, sign } from './textures'
 
 /** Something in a room that a click sets going. Nothing it moves casts a shadow. */
 export type Effect = { run: () => void; tick?: (delta: number, t: number) => void }
 
-const { x: X, front: F } = FLOOR
+const { front: F } = FLOOR
 
 /** A group of boxes that moves on its own. */
 export function loose(scene: THREE.Object3D, at: [number, number, number], draw: (kit: Kit) => void) {
@@ -34,7 +33,7 @@ export function timed(seconds: number) {
 }
 
 /** Reception and the network closet, in the front of the building. */
-export function buildWings(scene: THREE.Scene, kit: Kit, walls: Walls) {
+export function buildWings(scene: THREE.Scene, kit: Kit) {
   const rng = random(61)
   const effects: Record<string, Effect> = {}
   const leds: Led[] = []
@@ -76,33 +75,6 @@ export function buildWings(scene: THREE.Scene, kit: Kit, walls: Walls) {
   plant(-7.55, 5.95)
   plant(1.0, 9.0)
   plant(-1.55, 9.05)
-
-  // The lift, set into the left wall.
-  const inside = new THREE.Group()
-  walls.left.add(inside)
-  const liftAt = 7.4
-  const around = new Kit()
-  for (const z of [-0.8, 0.8]) around.box(-X + 0.06, 0, liftAt + z, 0.12, 2.3, 0.12, 0x8b9197, { surface: 'metal' })
-  around.box(-X + 0.06, 2.3, liftAt, 0.12, 0.12, 1.72, 0x8b9197, { surface: 'metal' })
-  around.box(-X + 0.012, 0, liftAt, 0.02, 2.3, 1.48, 0xd9b483, { surface: 'glow', power: 0.32 })
-  around.box(-X + 0.04, 1.0, liftAt, 0.03, 0.04, 1.3, 0x8b9197, { surface: 'metal' })
-  around.build(inside)
-  const doors = [-1, 1].map((side) => loose(inside, [-X + 0.1, 0, liftAt + side * 0.37], (door) => {
-    door.box(0, 0.01, 0, 0.04, 2.28, 0.735, 0x747b80, { surface: 'metal' })
-    door.box(0.022, 0.1, -side * 0.34, 0.006, 2.1, 0.012, 0x2a2e33, { surface: 'metal' })
-  }))
-  panel(walls.left, 0.42, 0.16, screenMaterial(sign('▲ 5', '#10161a', '#ffb765', 256, 96, 60), 1.1), new THREE.Vector3(-X + 0.02, 2.62, liftAt), Math.PI / 2)
-  // The doors turn round wherever they are, and close by themselves.
-  let shut = 0, goal = 0, wait = 0
-  effects.lift = {
-    run: () => { goal = goal ? 0 : 1; wait = goal ? 6 : 0 },
-    tick: (delta) => {
-      if (wait > 0 && (wait -= delta) <= 0) goal = 0
-      shut = goal > shut ? Math.min(goal, shut + delta * 0.9) : Math.max(goal, shut - delta * 0.9)
-      const open = THREE.MathUtils.smoothstep(shut, 0, 1)
-      doors.forEach((door, i) => (door.position.z = liftAt + (i ? 1 : -1) * (0.37 + open * 0.6)))
-    },
-  }
 
   // Vending machine, humming by the glass.
   const vend = kit.at(0.2, 0, 5.95)
