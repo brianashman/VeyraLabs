@@ -180,7 +180,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   for (const [x, z, power] of [[-3.45, -1, 20], [0.2, -2.4, 22], [0.2, 1.4, 22], [3.85, -1, 20], [-3.6, 6.2, 22], [0.2, 6.2, 20], [5.6, 5.6, 18], [0.2, -6.4, 22], [0.2, -10.6, 22], [0.2, -15.5, 14], [0.2, -19.6, 24], [-8.2, -9.4, 9], [-10.4, -17, 24]]) {
     const strip = new THREE.MeshBasicMaterial({ color: STRIP })
     const tube = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 2.2), strip)
-    tube.position.set(x, 3.56, z)
+    tube.position.set(x, 3.58, z)
     scene.add(tube)
     const light = new THREE.PointLight(0xe4f2ff, power, 11, 1.6)
     light.position.set(x, 3.1, z)
@@ -195,7 +195,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     light.position.set(x, 2.9, z)
     const lens = new THREE.MeshBasicMaterial({ color: 0x3a1512 })
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.1), lens)
-    lamp.position.set(x, 3.54, z)
+    lamp.position.set(x, 3.56, z)
     scene.add(light, lamp)
     return { light, lens }
   })
