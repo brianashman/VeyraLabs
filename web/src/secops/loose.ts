@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { panel, type Kit } from '../night/kit'
 import { screenMaterial, sign } from '../night/textures'
 import { officeChair } from '../cases/props'
+import { mug as sharedMug } from '../cases/smallprops'
 import type { Stage } from '../stage/stage'
 import type { Relation } from '../stage/layout'
 
@@ -15,10 +16,7 @@ const block = (group: THREE.Group, w: number, h: number, d: number, color: numbe
   group.add(part)
 }
 
-export const mug = (stage: Stage, id: string, color: number, rel: Relation) => stage.thing(id, { rel, mass: 0.35, name: 'the mug' }, (k) => {
-  k.box(0, 0, 0, 0.085, 0.11, 0.085, color, satin)
-  k.box(0.055, 0.03, 0, 0.025, 0.06, 0.02, color, satin)
-})
+export const mug = (stage: Stage, id: string, color: number, rel: Relation) => stage.thing(id, { rel, mass: 0.35, name: 'the mug' }, (_, group) => { group.add(sharedMug(color).group) })
 
 /** A sheet or a note: it lies where it is put, and is not worth simulating. */
 export const paper = (stage: Stage, id: string, color: number, w: number, d: number, rel: Relation) => stage.thing(id, { rel, kind: 'fixed' }, (k) => {

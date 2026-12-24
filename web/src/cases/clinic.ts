@@ -1,3 +1,4 @@
+import { workstation } from '../stage/typing'
 import { stageOf } from '../stage/stage'
 import * as THREE from 'three'
 import { panel, type Kit } from '../night/kit'
@@ -79,14 +80,18 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   for (const [x, z, w, d] of [[0, -4.42, 11.86, 0.02], [0, 6.92, 11.86, 0.02], [-5.92, 1.25, 0.02, 11.3], [5.92, 1.25, 0.02, 11.3]]) kit.box(x, 0, z, w, 0.09, d, dark, { surface: 'satin' })
 
   // Front desk: a screen and keyboard, the phone, the appointment book, pens, a mug and a tray of forms.
-  kit.box(3.3, 1.1, 3.55, 0.2, 0.02, 0.16, dark, { surface: 'metal' })
-  kit.box(3.3, 1.12, 3.55, 0.04, 0.16, 0.03, dark, { surface: 'metal' })
-  kit.box(3.3, 1.22, 3.53, 0.56, 0.34, 0.03, dark, { surface: 'satin' })
-  poster(scene, 3.3, 1.39, 3.512, Math.PI, 0.52, 0.3, 'Tuesday', ['09:00  Mrs Patel', '09:20  J. Hughes'], '#2f5c58')
-  kit.box(3.3, 1.1, 3.32, 0.4, 0.018, 0.14, 0x3c4147, { surface: 'satin' })
+  // Reception types on a shelf below the counter: the screen on top, the keys at sitting height in front of it.
+  kit.box(2.6, 0.72, 3.08, 2.4, 0.04, 0.5, wood, { surface: 'satin' })
+  ;(scene.userData.keyboards ??= []).push({ at: ana.keyboard, yaw: 0 })
+  kit.box(2.6, 1.1, 3.55, 0.2, 0.02, 0.16, dark, { surface: 'metal' })
+  kit.box(2.6, 1.12, 3.55, 0.04, 0.16, 0.03, dark, { surface: 'metal' })
+  kit.box(2.6, 1.22, 3.53, 0.56, 0.34, 0.03, dark, { surface: 'satin' })
+  poster(scene, 2.6, 1.39, 3.512, Math.PI, 0.52, 0.3, 'Tuesday', ['09:00  Mrs Patel', '09:20  J. Hughes'], '#2f5c58')
+  kit.box(ana.keyboard[0], 0.76, ana.keyboard[2], 0.4, 0.018, 0.14, 0x3c4147, { surface: 'satin' })
+  for (let row = 0; row < 3; row++) for (let key = 0; key < 11; key++) kit.box(ana.keyboard[0] - 0.165 + key * 0.033, 0.778, ana.keyboard[2] - 0.04 + row * 0.038, 0.026, 0.008, 0.028, 0x8a929c)
   kit.box(1.65, 1.1, 3.5, 0.22, 0.06, 0.18, 0x2a2e33, { surface: 'satin' })
   kit.box(1.62, 1.16, 3.5, 0.07, 0.035, 0.2, 0x2a2e33, { surface: 'satin', turn: 0.1 })
-  kit.box(2.7, 1.1, 3.55, 0.36, 0.03, 0.26, 0x8e3b30, { turn: -0.15 })
+  kit.box(3.3, 1.1, 3.55, 0.36, 0.03, 0.26, 0x8e3b30, { turn: -0.15 })
   const stage = stageOf(scene)
   stage.support('front desk', kit, 2.6, 1.1, 3.6, 2.55, 0.7)
   stage.thing('pen pot', { rel: { rest: [1.3, 1.1, 3.68] }, mass: 0.3, name: 'the pen pot' }, (k) => {
@@ -155,6 +160,13 @@ function person(scene: THREE.Scene, id: string, spec: Spec, ...route: Stop[]): A
   return { id, name: spec.name, person: one, route }
 }
 
+/** Ana at reception: chair, keyboard and hands from the edge of the shelf. */
+const ana = workstation([2.6, 2.83], 0.76, 0)
+function atKeys(actor: Actor) {
+  actor.person.typeOn(ana.hands)
+  return actor
+}
+
 /** A place on the front desk for something with its own script, kept inside the edges. */
 function onDesk(scene: THREE.Scene, at: [number, number], size: [number, number]) {
   const [x, z] = stageOf(scene).within('front desk', at, size)
@@ -197,7 +209,7 @@ function build(kit: Kit, scene: THREE.Scene) {
   for (let i = 0; i < 4; i++) stage.thing(`waiting chair ${i + 1}`, { rel: { floor: [-5.3, 3.2 + i * 0.75], yaw: -Math.PI / 2 }, mass: 6, friction: 0.5, name: 'the chair' }, (k) => chair(k, 0, 0, 0, i % 2 ? 0x3f7a72 : 0xc07a4a))
   kit.box(2.6, 0, 3.6, 2.4, 1.05, 0.55, trim, { surface: 'satin' })
   kit.box(2.6, 1.05, 3.6, 2.55, 0.05, 0.7, wood, { surface: 'satin' })
-  officeChair(kit.at(2.6, 0, 2.8, 0))
+  officeChair(kit.at(ana.chair[0], 0, ana.chair[1], 0))
   coatStand(kit.at(-5.55, 0, 2.2, Math.PI / 2))
   kit.box(-3.4, 0, 4.4, 0.9, 0.42, 0.6, wood, { surface: 'satin' })
   stage.thing('magazines', { rel: { rest: [-3.4, 0.42, 4.4] }, mass: 0.6, name: 'the magazines' }, (k) => {
@@ -279,7 +291,7 @@ function build(kit: Kit, scene: THREE.Scene) {
 
   // The people of the practice: Ana at the front desk, the doctor by her sink, the locum waiting on his phone.
   const people = [
-    person(scene, 'ana', cast.ana, [2.6, 2.8, 0, 'type', 0]),
+    atKeys(person(scene, 'ana', cast.ana, [ana.person[0], ana.person[1], 0, 'type', 0])),
     person(scene, 'okafor', cast.okafor, [-4.3, 0.1, 1.9, 'armsCrossed', 14], [-2.4, -1.7, 2.9, 'lean', 9]),
     person(scene, 'sam', cast.sam, [-4.5, 5.6, 2.4, 'phone', 18], [-3.6, 6.15, 0, 'stand', 8]),
   ]
@@ -312,7 +324,7 @@ export const clinic: Place = {
       [1.0, 2.6, 0, 'walk', 0], [-2.7, 2.3, 0, 'walk', 0], [-2.7, 0.7, 0, 'walk', 0], [-2.2, -1.9, 0, 'walk', 0],
       [-2.15, -3.05, 2.43, 'lean', 3.5],
       [-2.2, -1.9, 0, 'walk', 0], [-2.7, 0.7, 0, 'walk', 0], [-2.7, 2.3, 0, 'walk', 0], [1.0, 2.6, 0, 'walk', 0],
-      [2.6, 2.8, 0, 'type', 0],
+      [ana.person[0], ana.person[1], 0, 'type', 0],
     ],
   },
   reactions: {

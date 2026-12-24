@@ -1,3 +1,4 @@
+import { workstation } from '../stage/typing'
 import * as THREE from 'three'
 import { panel, random, type Kit } from '../night/kit'
 import { stageOf } from '../stage/stage'
@@ -63,15 +64,15 @@ function screenText(title: string, lines: string[], accent = '#6fd3b0') {
 }
 
 /** A monitor on a stand, its screen facing +z of the builder it is drawn in, with a keyboard in front. */
-function monitor(kit: Kit, scene: THREE.Scene, x: number, z: number, turn: number, texture: THREE.Texture) {
+function monitor(kit: Kit, scene: THREE.Scene, x: number, z: number, turn: number, texture: THREE.Texture, keys = 0.36) {
   const m = kit.at(x, 0.77, z, turn)
   m.box(0, 0, 0, 0.22, 0.015, 0.17, dark, { surface: 'metal' })
   m.box(0, 0, -0.02, 0.05, 0.16, 0.03, dark, { surface: 'metal' })
   m.box(0, 0.11, 0, 0.7, 0.44, 0.035, 0x14181c, { surface: 'satin' })
   panel(scene, 0.66, 0.4, screenMaterial(texture, 0.95), m.point(0, 0.33, 0.02), turn)
-  m.box(0, 0, 0.36, 0.46, 0.02, 0.16, 0x2b3137, { surface: 'satin' })
-  for (let row = 0; row < 4; row++) for (let key = 0; key < 13; key++) m.box(-0.2 + key * 0.033, 0.02, 0.305 + row * 0.037, 0.026, 0.006, 0.028, 0x565f68)
-  m.box(0.32, 0, 0.36, 0.06, 0.03, 0.1, 0x2b3137, { surface: 'satin' })
+  m.box(0, 0, keys, 0.46, 0.02, 0.16, 0x2b3137, { surface: 'satin' })
+  for (let row = 0; row < 4; row++) for (let key = 0; key < 13; key++) m.box(-0.2 + key * 0.033, 0.02, keys - 0.055 + row * 0.037, 0.026, 0.006, 0.028, 0x565f68)
+  m.box(0.32, 0, keys, 0.06, 0.03, 0.1, 0x2b3137, { surface: 'satin' })
 }
 
 /** A rack of units with their fronts facing -x. */
@@ -327,6 +328,9 @@ export function makeRoom(bay: boolean) {
     }
   }
 
+  // The office manager at her desk: chair, keyboard and hands from the desk's south edge.
+  const post = workstation([-5.2, 6.39], 0.77, Math.PI)
+
   function build(kit: Kit, scene: THREE.Scene) {
     const stage = stageOf(scene)
     // Floor: dark carpet tiles, a raised grey floor in the rack room, a warm mat by the door.
@@ -413,7 +417,7 @@ export function makeRoom(bay: boolean) {
 
     // Rack room: the firewall in front of the servers, a small bench with the paperwork.
     rack(kit, -3.4, 11); rack(kit, -2.0, 12); rack(kit, -0.6, 13)
-    kit.box(6.02, 1.04, -2.0, 0.14, 0.14, 0.62, 0xb4472f, { surface: 'satin' })
+    kit.box(6.02, 1.1, -2.0, 0.14, 0.14, 0.62, 0xb4472f, { surface: 'satin' })
     slidingDoor(scene, 3.6, 0.8, 1.2, rackOpen, (open) => doorRead?.(open))
     reader = badgeReader(scene, 3.548, 1.25, 1.52, -Math.PI / 2)
     reader.set(rackOpen())
@@ -446,9 +450,10 @@ export function makeRoom(bay: boolean) {
 
     // Manager's desk in the south-west, the whiteboard beside it.
     desk(kit, -4.8, 6.0, 0, 1.7, [scene, 'manager desk'])
-    chair(kit, -4.8, 6.95, 0)
-    monitor(kit, scene, -5.2, 5.75, 0, bay ? screenText('Badges and doors', ['> Kestrel Freight', '4 badges, 3 doors', 'Press E to manage']) : screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']))
-    loose.mug(stage, 'mug on the manager’s desk', 0x8e3b30, { on: 'manager desk', at: [0.65, 0.1] })
+    chair(kit, post.chair[0], post.chair[1], 0)
+    ;(scene.userData.keyboards ??= []).push({ at: post.keyboard, yaw: 0 })
+    monitor(kit, scene, -5.2, 5.75, 0, bay ? screenText('Badges and doors', ['> Kestrel Freight', '4 badges, 3 doors', 'Press E to manage']) : screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']), post.keyboard[2] - 5.75)
+    loose.mug(stage, 'mug on the manager’s desk', 0x8e3b30, { on: 'manager desk', at: [0.6, -0.08] })
     kit.box(-6.91, 1.1, 5.9, 0.03, 1.0, 1.6, 0xd9dde0, { surface: 'satin' })
     for (const [i, c] of [0x2f6fb0, 0xc0453a, 0x23282e].entries()) kit.box(-6.87, 1.07, 5.5 + i * 0.22, 0.03, 0.025, 0.14, c)
 
@@ -494,7 +499,8 @@ export function makeRoom(bay: boolean) {
       scene.add(one.group)
       return one
     }
-    const people = [seated(cast.manager, -4.8, 6.95, 'type'), seated(cast.morgan, 3.2, 5.75, 'sit')]
+    const people = [seated(cast.manager, post.person[0], post.person[1], 'type'), seated(cast.morgan, 3.2, 5.75, 'sit')]
+    people[0].typeOn(post.hands)
     manager = people[0]
 
     // Ceiling strips and light: cool over the consoles and racks, warm where people sit.
@@ -548,7 +554,7 @@ export function makeRoom(bay: boolean) {
     setManager: (atDoor: boolean) => {
       if (!manager) return
       // Beside the door, not in it.
-      manager.group.position.set(atDoor ? 2.95 : -4.8, 0, atDoor ? 1.85 : 6.95)
+      manager.group.position.set(atDoor ? 2.95 : post.person[0], 0, atDoor ? 1.85 : post.person[1])
       manager.group.rotation.y = atDoor ? Math.PI / 2 : Math.PI
       manager.setPose(atDoor ? 'armsCrossed' : 'type')
     },

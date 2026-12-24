@@ -178,6 +178,29 @@ export function unseen(scene: THREE.Scene, spots: Usable[]): Unseen[] {
   return out
 }
 
+/** A keyboard somebody types on: the middle of it on its surface, and how it is turned. */
+export type Keyboard = { at: [number, number, number]; yaw: number }
+
+/**
+ * Everyone who is typing has both hands within a couple of centimetres of a keyboard that is there to be seen.
+ */
+export function typists(scene: THREE.Scene): Unseen[] {
+  const keyboards: Keyboard[] = scene.userData.keyboards ?? [], out: Unseen[] = []
+  scene.traverseVisible((o) => {
+    const state = o.userData.typist?.() as { pose: string; tips: number[][] } | undefined
+    if (state?.pose !== 'type') return
+    for (const [i, [x, y, z]] of state.tips.entries()) {
+      const off = keyboards.map((k) => {
+        const dx = x - k.at[0], dz = z - k.at[2], cos = Math.cos(k.yaw), sin = Math.sin(k.yaw)
+        const across = dx * cos - dz * sin, along = dx * sin + dz * cos, above = y - (k.at[1] + 0.026)
+        return { k, far: Math.hypot(Math.max(0, Math.abs(across) - 0.23), Math.max(0, Math.abs(along) - 0.08), above) }
+      }).sort((a, b) => a.far - b.far)[0]
+      if (!off || off.far > 0.022) out.push({ name: o.name, at: [x, y, z], box: [0, 0, 0], why: `${i ? 'right' : 'left'} hand is ${off ? `${(off.far * 100).toFixed(1)} cm from the keys` : 'typing with no keyboard'}` })
+    }
+  })
+  return out.concat(unseen(scene, keyboards.map((k) => ({ name: 'keyboard', at: [k.at[0], k.at[1] + 0.012, k.at[2]], box: [0.3, 0.05, 0.3] }))))
+}
+
 function draw(spec: Described): Drawn {
   const kit = new Kit(), group = new THREE.Group()
   spec.draw(kit, group)

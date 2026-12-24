@@ -43,6 +43,8 @@ export type Person = {
   /** How briskly they walk: 1 is a stroll. */
   pace: (times: number) => void
   setPose: (pose: Pose) => void
+  /** Where the hands go while typing, left then right, in the world. The arms are bent to reach. */
+  typeOn: (hands: [V, V]) => void
   /** Turns the head towards a point in the scene, or lets it rest. */
   lookAt: (point?: THREE.Vector3) => void
   update: (seconds: number) => void
@@ -256,6 +258,23 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     v.lerp(eye.set(...to), ease)
     on.rotation.set(v.x + x, v.y + y, v.z)
   }
+  let keys: [V, V] | undefined
+  const reachTo = new THREE.Vector3(), end = new THREE.Vector3()
+  // Two bones to a point: the elbow opens to the distance, then the shoulder turns the whole arm onto it.
+  const reach = () => {
+    const lower = fore + u * 0.3
+    group.updateMatrixWorld(true)
+    arms.forEach(({ arm, elbow }, i) => {
+      const at = keys![i]
+      // Fingers lift and fall a little, never below the keys.
+      torso.worldToLocal(reachTo.set(at[0], at[1] + Math.max(0, Math.sin(time * 11 + i * Math.PI)) * 0.012, at[2])).sub(arm.position)
+      const far = THREE.MathUtils.clamp(reachTo.length(), Math.abs(upper - lower) + 0.001, upper + lower - 0.001)
+      const bend = Math.PI - Math.acos(THREE.MathUtils.clamp((upper * upper + lower * lower - far * far) / (2 * upper * lower), -1, 1))
+      end.set(0, -upper - lower * Math.cos(bend), lower * Math.sin(bend)).normalize()
+      arm.quaternion.setFromUnitVectors(end, reachTo.normalize())
+      elbow.rotation.set(-bend, 0, 0)
+    })
+  }
   const apply = (ease: number) => {
     const p = poses[pose], walking = pose === 'walk', step = Math.sin(time * rate)
     const seated = pose === 'sit' || pose === 'type'
@@ -280,14 +299,22 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
       const reach = (l: (typeof legs)[number]) => thigh * Math.cos(l.hip.rotation.x) + shin * Math.cos(l.hip.rotation.x + l.knee.rotation.x)
       hips.position.y = foot + Math.max(reach(legs[0]), reach(legs[1]))
     }
+    if (pose === 'type' && keys) reach()
   }
   apply(1)
+
+  // For the placement check: what they are doing, and where their fingertips are.
+  group.userData.typist = () => {
+    group.updateMatrixWorld(true)
+    return { pose, tips: arms.map(({ elbow }) => elbow.localToWorld(new THREE.Vector3(0, -fore - u * 0.3, 0)).toArray()) }
+  }
 
   return {
     group,
     walkSpeed: (2 * (thigh + shin) * Math.sin(stride)) / (Math.PI / rate),
     face: (into) => head.localToWorld(into.set(0, u * 0.5, 0)),
     setPose: (next) => { pose = next },
+    typeOn: (hands) => { keys = hands; apply(1) },
     pace: (times) => { brisk = times },
     lookAt: (point) => { target = point },
     update: (seconds) => {

@@ -113,7 +113,7 @@ export const accessSpots: Spot[] = (() => {
   const person = (id: string, name: string, x: number, z: number): Spot => ({ id, name, tool: 'talk', at: [x, 1.2, z], box: [0.6, 0.7, 0.5], sheet: unseen([x, 1.2, z], Math.PI), lines: [], title: name, text: [], clue: '' })
   return [
     { id: 'phone', name: 'Duty phone', tool: 'phone' as const, at: [-0.29, 0.87, 1.72] as [number, number, number], box: [0.34, 0.2, 0.3] as [number, number, number], sheet: unseen([-0.29, 0.87, 1.72]), lines: [], title: 'Duty phone', text: [], clue: '' },
-    person('elena', 'Elena Vance, office manager', -4.8, 6.95), person('morgan', 'J. Morgan, front desk', 3.2, 5.75),
+    person('elena', 'Elena Vance, office manager', -5.2, 6.59), person('morgan', 'J. Morgan, front desk', 3.2, 5.75),
     keep('fw'), keep('dc'), keep('rds'), keep('console'), keep('locker'), keep('keys'), keep('form'),
     keep('ticket', { name: 'Job slip', title: 'Job slip', lines: ['HELP DESK  Mon 9', 'Ibrahim needs remote', 'desktop to STO-RDS01', 'from home tonight.', 'Him. Nobody else.'],
       text: ['“Ibrahim needs remote desktop to STO-RDS01 from home tonight. Him. Nobody else.”', 'Remote desktop is port 3389. His home address is on the form on the manager’s desk.'],

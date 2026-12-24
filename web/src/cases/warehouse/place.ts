@@ -1,3 +1,4 @@
+import { workstation } from '../../stage/typing'
 import { stageOf } from '../../stage/stage'
 import * as THREE from 'three'
 import type { Scape } from '../../places/sound'
@@ -38,8 +39,11 @@ export type Spot = { name: string; at: [number, number, number]; box: [number, n
   { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'panel'; n: number } | { kind: 'person'; who: Who } | { kind: 'tracer' } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' } | { kind: 'hand'; id: string })
 
 /** The people at work, and the ground each takes up. */
+/** Priya at the dispatch desk: chair, keyboard and hands from the desk's south edge. */
+const dispatch = workstation([-5.05, -3.2], 0.8, Math.PI)
+
 const staff: { who: keyof typeof cast; id: Who; at: [number, number]; turn: number; pose: Pose; seat?: number }[] = [
-  { who: 'priyaNair', id: 'priya', at: [-4.9, -2.64], turn: Math.PI, pose: 'type', seat: 0.53 },
+  { who: 'priyaNair', id: 'priya', at: dispatch.person, turn: Math.PI, pose: 'type', seat: 0.53 },
   { who: 'vicDoyle', id: 'vic', at: [2.2, 0.25], turn: -0.5, pose: 'armsCrossed' },
   { who: 'danaCole', id: 'dana', at: [6.75, 4.45], turn: Math.PI, pose: 'stand' },
   { who: 'driver', id: 'rui', at: [4.95, -4.4], turn: 0, pose: 'sit', seat: 0.53 },
@@ -211,15 +215,17 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   kit.box(-5.05, 0.8, -3.84, 0.2, 0.02, 0.16, dark, { surface: 'metal' })
   kit.box(-5.05, 0.82, -3.815, 0.05, 0.18, 0.03, dark, { surface: 'metal' })
   kit.box(-5.05, 0.99, -3.785, 0.68, 0.42, 0.03, 0x121416, { surface: 'satin' })
-  kit.box(-5.05, 0.8, -3.45, 0.42, 0.018, 0.15, 0x4a525c, { surface: 'satin' })
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 12; c++) kit.box(-5.235 + c * 0.0335, 0.818, -3.5 + r * 0.033, 0.026, 0.007, 0.024, 0xd5dbe2, { surface: 'satin' })
+  const [kx, , kz] = dispatch.keyboard
+  ;(scene.userData.keyboards ??= []).push({ at: dispatch.keyboard, yaw: 0 })
+  kit.box(kx, 0.8, kz, 0.42, 0.018, 0.15, 0x4a525c, { surface: 'satin' })
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 12; c++) kit.box(kx - 0.185 + c * 0.0335, 0.818, kz - 0.05 + r * 0.033, 0.026, 0.007, 0.024, 0xd5dbe2, { surface: 'satin' })
   kit.box(-4.15, 0.8, -3.45, 0.36, 0.004, 0.28, 0x3a3f44, { surface: 'metal' })
   kit.box(-5.55, 0, -3.7, 0.22, 0.45, 0.45, 0x4f5860, { surface: 'satin' })
   for (let i = 0; i < 3; i++) filingCabinet(kit.at(-6.62, 0, -1.3 - i * 0.55, Math.PI / 2))
   const seat = (kit: Kit, x: number, z: number, color: number) => { kit.box(x, 0, z, 0.4, 0.035, 0.4, steel, { surface: 'metal' }); kit.box(x, 0.035, z, 0.07, 0.415, 0.07, steel, { surface: 'metal' }); kit.box(x, 0.45, z, 0.46, 0.08, 0.46, color, { surface: 'satin' }); kit.box(x, 0.53, z - 0.22, 0.46, 0.5, 0.05, color, { surface: 'satin' }) }
   const stage = stageOf(scene)
   // Someone is sitting on this one, and on the second seat by reception, so neither is there to be shoved about.
-  stage.thing('dispatch chair', { rel: { fixed: [-4.9, 0, -2.64], yaw: Math.PI }, kind: 'static' }, (k) => officeChair(k))
+  stage.thing('dispatch chair', { rel: { fixed: [dispatch.chair[0], 0, dispatch.chair[1]], yaw: Math.PI }, kind: 'static' }, (k) => officeChair(k))
   coatStand(kit.at(-2.45, 0, -0.95, Math.PI))
 
   // Comms room: the open wall cabinet, the server and router, the console laptop, shelves.
@@ -436,7 +442,9 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   const bay = createBay(scene, body.camera)
   const people = staff.map((s) => {
     const person = createPerson(cast[s.who], { pose: s.pose, seat: s.seat })
-    return stand(person, s.at[0], 0, s.at[1], s.turn)
+    const placed = stand(person, s.at[0], 0, s.at[1], s.turn)
+    if (s.who === 'priyaNair') person.typeOn(dispatch.hands)
+    return placed
   })
   // What stops the walker: unseen blocks where a person or a machine stands.
   const solids = [...staff.map((s) => [s.at[0], s.at[1], 0.4, 0.4]), [3, 7.6, 1.1, 1.5], [-5.6, 6.6, 1.85, 0.75], [3.1, -1.3, 0.64, 0.74]]
