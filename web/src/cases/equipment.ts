@@ -226,7 +226,7 @@ export function networkCabinet(map = ['PORT MAP', 'P3 CAMERA?', 'P6 SCANNERS', '
   const g = new THREE.Group(), w = 0.72, h = 1.62, d = 0.62, y = 0.04
   feet(g, 0.3, 0.25, y)
   shell(g, w, h, d, y, 0.03)
-  for (const x of [-0.27, 0.27]) for (const z of [-0.18, 0.18]) box(g, [0.03, h - 0.14, 0.03], pale, x, y + h / 2, z)
+  for (const x of [-0.27, 0.27]) for (const z of [-0.18, 0.18]) box(g, [0.03, h - 0.06, 0.03], pale, x, y + h / 2, z)
   for (const at of [1.02, 0.42]) box(g, [0.52, 0.015, 0.36], pale, 0, y + at)
   box(g, [0.5, 0.06, 0.08], deep, 0, y + 1.26, 0.15)
   for (let i = 0; i < 8; i++) box(g, [0.028, 0.024, 0.012], i % 3 ? yellow : paint(0x3a70a8), -0.175 + i * 0.05, y + 1.26, 0.195)
@@ -320,7 +320,7 @@ export function loadingDoor() {
   for (const [i, colour] of [0x3c945c, 0xb83c3c, 0x3a70a8].entries()) cyl(g, 0.024, 0.02, paint(colour), bx, by + 0.07 - i * 0.07, 0.14, Math.PI / 2, 0, 10)
   const beacon = lamp(g, bx, by + 0.18, 0.09, 0.034, true)
   const tall = h / 10
-  const slats = Array.from({ length: 10 }, (_, i) => box(g, [w - 0.02, tall - 0.01, 0.045], i === 0 ? yellow : i % 2 ? body : side, 0, (i + 0.5) * tall))
+  const slats = Array.from({ length: 10 }, (_, i) => box(g, [w, tall - 0.01, 0.045], i === 0 ? yellow : i % 2 ? body : side, 0, (i + 0.5) * tall))
   for (const slat of slats) slat.userData.keep = true
   fuse(g)
   let lift = 0, stuck = false

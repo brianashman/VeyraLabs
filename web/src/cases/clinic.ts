@@ -194,6 +194,8 @@ function build(kit: Kit, scene: THREE.Scene) {
   kit.box(-3.4, 0, 4.4, 0.9, 0.42, 0.6, wood, { surface: 'satin' })
   for (let i = 0; i < 3; i++) kit.box(-3.55 + i * 0.16, 0.42 + i * 0.012, 4.4, 0.24, 0.012, 0.3, [0x2f6fb0, 0xc9791f, 0x8e3b30][i], { turn: i * 0.3 })
   kit.box(5.4, 0, 6.4, 0.42, 0.4, 0.42, 0x8a5a3a)
+  kit.box(5.4, 0.4, 6.4, 0.05, 0.93, 0.05, 0x5c6b3a)
+  for (let i = 0; i < 26; i++) kit.box(5.4 + Math.cos(i * 2.4) * 0.09, 0.45 + i * 0.035, 6.4 + Math.sin(i * 2.4) * 0.09, 0.18, 0.012, 0.025, 0x5c6b3a, { turn: -i * 2.4 })
   for (let i = 0; i < 26; i++) kit.box(5.4 + Math.cos(i * 2.4) * 0.2, 0.45 + i * 0.035, 6.4 + Math.sin(i * 2.4) * 0.2, 0.26, 0.015, 0.09, 0x4f8a52, { turn: -i * 2.4, roll: 0.3, jitter: 0.25 })
   // Toy blocks left by a young patient.
   for (let i = 0; i < 7; i++) kit.box(-2.2 + (i % 3) * 0.16, i > 4 ? 0.12 : 0, 5.6 + (i % 2) * 0.17, 0.12, 0.12, 0.12, [0xc0453a, 0x3a7ac0, 0xd9a52e][i % 3], { turn: i * 0.5 })
@@ -201,6 +203,7 @@ function build(kit: Kit, scene: THREE.Scene) {
   // Consulting room: exam bed, curtain, desk with the doctor's laptop, sink.
   examBed(kit.at(-4.9, 0, -2.6, Math.PI / 2))
   kit.box(-4.1, 2.2, -2.6, 0.04, 0.03, 2.4, steel, { surface: 'metal' })
+  for (const z of [-3.75, -1.45]) kit.box(-4.1, 2.23, z, 0.015, 0.77, 0.015, steel, { surface: 'metal' })
   for (let i = 0; i < 9; i++) kit.box(-4.1 + (i % 2) * 0.05, 0.25, -3.7 + i * 0.11, 0.04, 1.95, 0.11, 0x7fb3ad, { jitter: 0.1 })
   desk(kit, -1.5, -3.8, 0)
   officeChair(kit.at(-1.5, 0, -3.0, Math.PI))

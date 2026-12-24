@@ -65,6 +65,7 @@ export function ceilingTiles(kit: Kit, [x1, z1, x2, z2]: [number, number, number
 export function radiator(kit: Kit, at: { x: number; z: number; turn: number }, w = 1.1) {
   const k = kit.at(at.x, 0, at.z, at.turn)
   k.box(0, 0.14, 0.07, w, 0.56, 0.05, 0xe4e6e2, { surface: 'satin' })
+  for (const u of [-w * 0.36, w * 0.36]) for (const y of [0.24, 0.58]) k.box(u, y, 0.022, 0.035, 0.035, 0.05, metal, { surface: 'metal' })
   for (let u = -w / 2 + 0.07; u < w / 2 - 0.03; u += 0.09) k.box(u, 0.17, 0.1, 0.028, 0.5, 0.016, 0xd3d7d2, { surface: 'satin' })
   k.box(w / 2 + 0.04, 0.02, 0.07, 0.025, 0.2, 0.025, metal, { surface: 'metal' })
   k.box(w / 2 + 0.04, 0.2, 0.07, 0.055, 0.07, 0.055, white, { surface: 'satin' })
