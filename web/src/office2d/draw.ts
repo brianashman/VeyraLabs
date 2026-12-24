@@ -18,8 +18,40 @@ const PANES = [0, 1, 2, 3].map((i) => ({ x: WINDOW.x + 10 + i * 97.5, y: WINDOW.
 const RACK = { x: 912, y: 262, width: 96, gap: 14, height: FLOOR - 262 }
 const rackLeft = (i: number) => RACK.x + i * (RACK.width + RACK.gap)
 
+/** What is different from one visit to the next: the weather, the paint and where a few things stand. */
+export type Look = {
+  weather: 'rain' | 'storm' | 'clear' | 'snow' | 'dusk' | 'drizzle'
+  wall: string
+  floor: string
+  boards: string
+  /** How far the coffee machine, the plant and the cat's cushion stand from their usual places. */
+  coffee: number
+  plant: number
+  cat: number
+}
+
+const weathers: Look['weather'][] = ['rain', 'storm', 'clear', 'snow', 'dusk', 'drizzle']
+const paints = [['#1a2230', '#2b2620', '#231f1a'], ['#1d2723', '#2e2a22', '#26221b'], ['#262029', '#2a2422', '#221d1b'], ['#24221f', '#22262b', '#1b1f23']]
+const places = [[0, 0, 0], [130, -256, 0], [0, 0, -380], [130, -256, -200]]
+
+/** The same seed gives the same office, and the same weather as the 3D one (night/nights.ts, in the same order). */
+export function lookOf(seed: number): Look {
+  const pick = <T,>(list: T[], salt: number) => list[Math.floor(mixed(seed ^ salt) * list.length)]
+  const [wall, floor, boards] = pick(paints, 0x2a17)
+  const [coffee, plant, cat] = pick(places, 0x7c3d)
+  return { weather: pick(weathers, 0x51f3), wall, floor, boards, coffee, plant, cat }
+}
+
+/** The first number of the generator the 3D office uses. */
+function mixed(seed: number) {
+  const a = ((seed >>> 0) + 0x6d2b79f5) >>> 0
+  let t = Math.imul(a ^ (a >>> 15), a | 1)
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+
 /** Where each clickable thing is. Racks are called by their server's name. */
-export function spots(servers: FlatServer[]): Spot[] {
+export function spots(servers: FlatServer[], look: Look): Spot[] {
   return [
     { id: 'laptop', x: 232, y: 486, width: 150, height: 84 },
     { id: 'monitor', x: 528, y: 172, width: 280, height: 176 },
@@ -27,8 +59,8 @@ export function spots(servers: FlatServer[]): Spot[] {
     { id: 'console', x: 922, y: 668, width: 176, height: 196 },
     { id: 'switch', x: 1406, y: 108, width: 156, height: 70 },
     { id: 'desk-lamp', x: 104, y: 446, width: 90, height: 124 },
-    { id: 'coffee', x: 566, y: 500, width: 92, height: 92 },
-    { id: 'cat', x: 696, y: 752, width: 128, height: 74 },
+    { id: 'coffee', x: 566 + look.coffee, y: 500, width: 92, height: 92 },
+    { id: 'cat', x: 696 + look.cat, y: 752, width: 128, height: 74 },
   ]
 }
 
@@ -89,18 +121,18 @@ function text(g: Pen, words: string, x: number, y: number, size: number, colour:
   g.fillText(words, x, y)
 }
 
-type Still = { servers: FlatServer[]; lamp: boolean; bounds: { left: number; top: number; right: number; bottom: number }; time: string }
+type Still = { servers: FlatServer[]; look: Look; lamp: boolean; bounds: { left: number; top: number; right: number; bottom: number }; time: string }
 
-function paintStill(g: Pen, { servers, lamp, bounds, time }: Still) {
+function paintStill(g: Pen, { servers, look, lamp, bounds, time }: Still) {
   const { left, top, right, bottom } = bounds
   const wide = right - left
   // Walls, ceiling and floor run past the drawing, to fill a box of another shape.
-  rect(g, left, top, wide, FLOOR - top, '#1a2230')
+  rect(g, left, top, wide, FLOOR - top, look.wall)
   rect(g, 874, top, right - 874, FLOOR - top, '#141d26')
   rect(g, left, top, wide, 84 - top, '#0d121b')
   rect(g, left, 84, wide, 6, '#2a3446')
-  rect(g, left, FLOOR, wide, bottom - FLOOR, '#2b2620')
-  for (let y = FLOOR + 22, step = 26; y < bottom; y += step, step += 8) rect(g, left, y, wide, 2, '#231f1a')
+  rect(g, left, FLOOR, wide, bottom - FLOOR, look.floor)
+  for (let y = FLOOR + 22, step = 26; y < bottom; y += step, step += 8) rect(g, left, y, wide, 2, look.boards)
   rect(g, 874, FLOOR, right - 874, bottom - FLOOR, '#1c2229')
   for (let x = 900; x < right; x += 90) rect(g, x, FLOOR, 2, bottom - FLOOR, '#161b21')
   rect(g, left, FLOOR - 8, wide, 8, '#10151d')
@@ -118,8 +150,8 @@ function paintStill(g: Pen, { servers, lamp, bounds, time }: Still) {
   for (const pane of PANES) g.rect(pane.x, pane.y, pane.width, pane.height)
   g.clip()
   const sky = g.createLinearGradient(0, WINDOW.y, 0, WINDOW.y + WINDOW.height)
-  sky.addColorStop(0, '#0a1020')
-  sky.addColorStop(1, '#1d2b48')
+  sky.addColorStop(0, look.weather === 'dusk' ? '#2a2448' : '#0a1020')
+  sky.addColorStop(1, look.weather === 'dusk' ? '#b8684a' : look.weather === 'snow' ? '#35405a' : '#1d2b48')
   g.fillStyle = sky
   g.fillRect(WINDOW.x, WINDOW.y, WINDOW.width, WINDOW.height)
   const next = random(7)
@@ -132,6 +164,10 @@ function paintStill(g: Pen, { servers, lamp, bounds, time }: Still) {
         for (let wx = x + 6; wx < x + w - 8; wx += 12) if (next() < lit) rect(g, wx, wy, 5, 6, next() < 0.8 ? '#c9a25a' : '#8fb0d8')
       x += w + 3
     }
+  }
+  if (look.weather === 'clear') {
+    glow(g, WINDOW.x + 320, WINDOW.y + 62, 60, 'rgba(190,208,255,0.35)')
+    rect(g, WINDOW.x + 306, WINDOW.y + 48, 28, 28, '#dfe8ff')
   }
   g.restore()
   rect(g, WINDOW.x - 14, WINDOW.y + WINDOW.height + 4, WINDOW.width + 28, 12, '#455268')
@@ -211,6 +247,8 @@ function paintStill(g: Pen, { servers, lamp, bounds, time }: Still) {
   block(g, 198, 588, 18, 74, '#2c374c', 10)
 
   // Coffee machine on its cabinet.
+  g.save()
+  g.translate(look.coffee, 0)
   block(g, 552, 590, 122, FLOOR - 590, '#3a4150', 14)
   rect(g, 612, 604, 2, 100, '#272d38')
   block(g, 574, 514, 70, 76, '#232830', 10)
@@ -218,13 +256,19 @@ function paintStill(g: Pen, { servers, lamp, bounds, time }: Still) {
   rect(g, 596, 546, 26, 8, '#59616e')
   block(g, 598, 570, 22, 20, '#d5ded6', 4)
 
+  g.restore()
+
   // A plant.
+  g.save()
+  g.translate(look.plant, 0)
   block(g, 806, 676, 42, 44, '#7a4a38', 8)
   for (const [dx, dy, w, h] of [[-12, -52, 26, 40], [14, -84, 22, 62], [34, -46, 24, 34], [4, -30, 40, 30]])
     block(g, 806 + dx, 676 + dy, w, h, '#2f5a40', 8)
 
+  g.restore()
+
   // The cat's cushion and the cat, whose breathing is drawn above.
-  block(g, 704, 800, 110, 20, '#5b3f56', 14)
+  block(g, 704 + look.cat, 800, 110, 20, '#5b3f56', 14)
 
   // Glass wall between the two rooms.
   rect(g, 862, 90, 12, FLOOR - 90, '#3d4a5c')
@@ -272,16 +316,23 @@ function paintStill(g: Pen, { servers, lamp, bounds, time }: Still) {
  */
 type Mover = { x: number; y: number; width: number; height: number; rate: number; paint: (g: Pen, now: Now) => void }
 
-type Now = { servers: FlatServer[]; at: number; coffeeAt: number; catAt: number }
+type Now = { servers: FlatServer[]; look: Look; at: number; coffeeAt: number; catAt: number }
 
 // One run of numbers for all of them: the first few from a small seed are all near nothing.
 const scatter = random(48611)
 const drops = Array.from({ length: 110 }, () => ({ x: scatter() * WINDOW.width, y: scatter() * WINDOW.height, speed: 260 + scatter() * 240, length: 9 + scatter() * 16 }))
 
-/** Rain on the glass, as one path. */
+/** How hard and fast it falls, and how long each streak is; nothing on a dry night. */
+const falls: Record<Look['weather'], [amount: number, speed: number, length: number]> = {
+  rain: [1, 1, 1], storm: [1, 1.5, 1.5], drizzle: [0.45, 0.6, 0.5], snow: [0.8, 0.12, 0], clear: [0, 0, 0], dusk: [0, 0, 0],
+}
+
+/** Rain or snow on the glass, as one path. */
 const rain: Mover = {
   ...WINDOW, rate: 30,
-  paint: (g, { at }) => {
+  paint: (g, { at, look }) => {
+    const [amount, speed, length] = falls[look.weather]
+    if (!amount) return
     const t = at / 1000
     g.save()
     g.beginPath()
@@ -290,10 +341,11 @@ const rain: Mover = {
     g.strokeStyle = 'rgba(175,200,235,0.34)'
     g.lineWidth = 1.4
     g.beginPath()
-    for (const drop of drops) {
-      const x = WINDOW.x + drop.x, y = WINDOW.y + ((drop.y + t * drop.speed) % (WINDOW.height + 30)) - 20
+    for (const drop of drops.slice(0, Math.round(drops.length * amount))) {
+      const x = WINDOW.x + drop.x, y = WINDOW.y + ((drop.y + t * drop.speed * speed) % (WINDOW.height + 30)) - 20
       g.moveTo(x, y)
-      g.lineTo(x - drop.length * 0.18, y + drop.length)
+      // Snow is a dot of a line.
+      g.lineTo(x - drop.length * 0.18 * length, y + Math.max(2.5, drop.length * length))
     }
     g.stroke()
     g.restore()
@@ -377,7 +429,7 @@ export type FlatOffice = {
   dispose: () => void
 }
 
-export function createFlatOffice(host: HTMLElement, options: { servers: FlatServer[]; still: boolean; onFit: (fit: Fit) => void }): FlatOffice {
+export function createFlatOffice(host: HTMLElement, options: { servers: FlatServer[]; look: Look; still: boolean; onFit: (fit: Fit) => void }): FlatOffice {
   const canvas = () => {
     const c = document.createElement('canvas')
     c.setAttribute('aria-hidden', 'true')
@@ -388,6 +440,13 @@ export function createFlatOffice(host: HTMLElement, options: { servers: FlatServ
   const back = canvas()
   const under = back.getContext('2d', { alpha: false })!
   let layers: { mover: Mover; canvas: HTMLCanvasElement; pen: Pen; last: number }[] = []
+  const look = options.look
+  // Furniture that has moved takes what moves above it along.
+  const moved = (mover: Mover, by: number): Mover => ({
+    ...mover, x: mover.x + by,
+    paint: (g, now) => { g.save(); g.translate(by, 0); mover.paint(g, now); g.restore() },
+  })
+  const pouring = moved(steam, look.coffee), purring = moved(cat, look.cat)
   let servers = options.servers, still = options.still, lamp = true
   let coffeeAt = -1e9, catAt = -1e9, frame = 0, seen = true, gone = false, minute = ''
 
@@ -396,7 +455,7 @@ export function createFlatOffice(host: HTMLElement, options: { servers: FlatServ
   const paint = (layer: (typeof layers)[number], at: number) => {
     const { mover, pen } = layer
     pen.clearRect(mover.x, mover.y, mover.width, mover.height)
-    mover.paint(pen, { servers, at, coffeeAt: still ? -1e9 : coffeeAt, catAt })
+    mover.paint(pen, { servers, look, at, coffeeAt: still ? -1e9 : coffeeAt, catAt })
     layer.last = at
   }
   const paintAll = (at: number) => { for (const layer of layers) paint(layer, at) }
@@ -424,8 +483,8 @@ export function createFlatOffice(host: HTMLElement, options: { servers: FlatServ
     minute = clock()
     place(back, under, { left: 0, top: 0, width: width * ratio, height: height * ratio })
     under.setTransform(s, 0, 0, s, x * ratio, y * ratio)
-    paintStill(under, { servers, lamp, time: minute, bounds: { left: -x / scale, top: -y / scale, right: (width - x) / scale, bottom: (height - y) / scale } })
-    const movers = [rain, switchLights, steam, cat, ...servers.flatMap((_, i) => rackLights(i))]
+    paintStill(under, { servers, look, lamp, time: minute, bounds: { left: -x / scale, top: -y / scale, right: (width - x) / scale, bottom: (height - y) / scale } })
+    const movers = [rain, switchLights, pouring, purring, ...servers.flatMap((_, i) => rackLights(i))]
     while (layers.length > movers.length) layers.pop()!.canvas.remove()
     layers = movers.map((mover, i) => {
       const c = layers[i]?.canvas ?? canvas()
@@ -446,7 +505,7 @@ export function createFlatOffice(host: HTMLElement, options: { servers: FlatServ
       // A little slack, or a 60 Hz screen would skip two frames in three.
       if (now - layer.last < 1000 / layer.mover.rate - 3) continue
       // Nothing to do for steam that is not rising.
-      if (layer.mover === steam && now - coffeeAt > 6500) continue
+      if (layer.mover === pouring && now - coffeeAt > 6500) continue
       paint(layer, now)
     }
   }
