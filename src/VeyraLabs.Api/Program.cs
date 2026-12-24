@@ -90,6 +90,7 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResol
 builder.Services.AddSingleton<Updates>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, UpdateJson.Default));
 builder.Services.AddSingleton<ProgressTransfer>();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, BuildingJson.Default));
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, ProgressJson.Default));
 
 var app = builder.Build();
@@ -150,6 +151,7 @@ app.UseStaticFiles();
 var api = app.MapGroup("/api");
 
 api.MapDrills();
+api.MapBuilding();
 api.MapGet("/dashboard", (Store store, ExerciseLibrary library) => Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers(), store.LessonRuns()));
 api.MapGet("/systems", (ExerciseLibrary library) => new SystemChoice(library.Os,
     OperatingSystems.Ids.Where(library.HasContent).ToArray()));

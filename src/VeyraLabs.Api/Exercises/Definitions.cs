@@ -141,6 +141,9 @@ public sealed partial class ExerciseLibrary
 
     public bool IsCustom(string id) => _custom.ContainsKey(id);
 
+    /// <summary>Every problem and project on offer, of every system.</summary>
+    public ExerciseDefinition[] Offering => _byId.Values.Where(d => !_hidden.ContainsKey(d.Id)).ToArray();
+
     public ExerciseDefinition[] Removed => _byId.Values.Where(d => _hidden.ContainsKey(d.Id)).OrderBy(d => d.Title).ToArray();
 
     /// <summary>The exercise, unless the learner deleted it. Use this wherever it would be suggested.</summary>

@@ -37,6 +37,7 @@ const SandboxPage = preloaded(() => import('./pages/SandboxPage'))
 const SocPage = preloaded(() => import('./pages/SocPage'))
 // Not fetched ahead: its 3D library is only worth downloading for someone who goes there.
 const NightPage = lazy(() => import('./pages/NightPage'))
+const BuildingPage = lazy(() => import('./pages/BuildingPage'))
 
 export default function App() {
   const location = useLocation()
@@ -96,6 +97,7 @@ export default function App() {
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/create" element={<CreatePage />} />
           <Route path="/night" element={<NightPage />} />
+          <Route path="/building" element={<BuildingPage />} />
           <Route path="/soc" element={<SocPage />} />
           <Route path="/create/:id" element={<CreatePage />} />
           <Route path="/attempts/:id" element={<AttemptPage />} />
