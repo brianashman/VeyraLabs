@@ -124,12 +124,12 @@ export function buildRoom(scene: THREE.Scene, kit: Kit, time: { value: number },
 /** A ceiling with flush light fittings, shown only while the camera is inside. */
 function ceiling() {
   const kit = new Kit()
-  kit.box(0, H + 0.09, (B + F) / 2, X * 2 + 0.5, 0.08, F - B + 0.5, 0x2b3033)
+  kit.box(0, H + 0.09, (B + F) / 2, X * 2 + 0.5, 0.08, F - B + 0.5, 0x596166)
   for (let x = -X + 2; x < X; x += 3) {
-    kit.box(x, H + 0.03, (B + F) / 2, 0.09, 0.07, F - B, 0x23272a)
+    kit.box(x, H + 0.03, (B + F) / 2, 0.09, 0.07, F - B, 0x434a4f)
   }
   for (let x = -6; x <= 6; x += 3) for (const z of [-3, 1, 7.4]) {
-    kit.box(x + 0.5, H + 0.05, z, 1.1, 0.045, 0.32, 0x3a4044, { surface: 'metal' })
+    kit.box(x + 0.5, H + 0.05, z, 1.1, 0.045, 0.32, 0x8793a0, { surface: 'glow', power: 0.55 })
   }
   // The walls carry on above the glass and the doorways, so each room is closed.
   kit.box(P, 2.5, (B + F) / 2, 0.14, H - 2.5, F - B, 0x3b433f)

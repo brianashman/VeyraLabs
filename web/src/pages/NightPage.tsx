@@ -152,7 +152,7 @@ function hint(servers: Server[]) {
   if (!servers.every((s) => s.loaded) || servers.some((s) => s.healthy)) return ''
   return servers.some((s) => s.attempt)
     ? 'Fix it in its terminal. The lights come back once the server is healthy.'
-    : 'An amber rack needs you. Click it.'
+    : 'Amber racks in the server room need you. Pick one under Go to, or walk up and press E.'
 }
 
 function headline(servers: Server[], weather: string) {
@@ -295,7 +295,7 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
             {text}
           </button>
         ))}
-        <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
+        <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm whitespace-nowrap text-muted">
           Go to
           <select value={at === 'overview' || at === 'start' ? '' : at} onChange={(e) => { go(e.target.value as ViewName); host.current?.focus() }} className="max-w-40 border border-line bg-surface px-1 text-ink">
             <option value="" disabled>a room or server</option>
@@ -305,28 +305,33 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
         <span aria-hidden className="mx-1 h-4 w-px bg-line" />
         <button type="button" onClick={onFlat} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">2D office</button>
         <button type="button" onClick={onPlain} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">Plain view</button>
-        <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
-          Quality
-          <select value={quality} onChange={(e) => onQuality(e.target.value as Quality)} className="border border-line bg-surface px-1 text-ink">
-            <option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
-          </select>
-        </label>
-        <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
-          <input type="checkbox" checked={fps} onChange={(e) => onFps(e.target.checked)} />
-          Frame rate
-        </label>
-        <button type="button" aria-pressed={volume.muted} onClick={() => choose({ ...volume, muted: !volume.muted })} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">
-          {volume.muted ? 'Sound off' : 'Sound on'}
-        </button>
-        <span className="w-24"><input type="range" aria-label="Volume" min={0} max={100} value={Math.round(volume.volume * 100)} onChange={(e) => choose({ ...volume, volume: Number(e.target.value) / 100, muted: false })} /></span>
-        <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
-          <input type="checkbox" checked={volume.music} onChange={(e) => choose({ ...volume, music: e.target.checked })} />
-          Music
-        </label>
-        {volume.music && <>
-          <span className="w-24"><input type="range" aria-label="Music volume" min={0} max={100} value={Math.round(volume.musicVolume * 100)} onChange={(e) => choose({ ...volume, musicVolume: Number(e.target.value) / 100 })} /></span>
-          <span className="px-2 text-xs text-muted">Music: Stable Audio</span>
-        </>}
+        <details className="relative">
+          <summary className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">Settings</summary>
+          <div className="absolute bottom-full left-0 mb-2 flex w-56 flex-col items-start gap-1 border border-line bg-surface py-2">
+            <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
+              Quality
+              <select value={quality} onChange={(e) => onQuality(e.target.value as Quality)} className="border border-line bg-surface px-1 text-ink">
+                <option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
+              <input type="checkbox" checked={fps} onChange={(e) => onFps(e.target.checked)} />
+              Frame rate
+            </label>
+            <button type="button" aria-pressed={volume.muted} onClick={() => choose({ ...volume, muted: !volume.muted })} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">
+              {volume.muted ? 'Sound off' : 'Sound on'}
+            </button>
+            <span className="w-24"><input type="range" aria-label="Volume" min={0} max={100} value={Math.round(volume.volume * 100)} onChange={(e) => choose({ ...volume, volume: Number(e.target.value) / 100, muted: false })} /></span>
+            <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
+              <input type="checkbox" checked={volume.music} onChange={(e) => choose({ ...volume, music: e.target.checked })} />
+              Music
+            </label>
+            {volume.music && <>
+              <span className="w-24"><input type="range" aria-label="Music volume" min={0} max={100} value={Math.round(volume.musicVolume * 100)} onChange={(e) => choose({ ...volume, musicVolume: Number(e.target.value) / 100 })} /></span>
+              <span className="px-2 text-xs text-muted">Music: Stable Audio</span>
+            </>}
+          </div>
+        </details>
         {fps && stats && <span className="px-2 py-1 font-mono text-sm">{stats.fps} fps · {stats.level}</span>}
       </nav>
       {struggling && (
