@@ -17,7 +17,7 @@ import { stamp, type Case } from '../lib/investigation'
 import { useFill } from '../lib/useFill'
 import AccessJob from '../secops/AccessJob'
 import { makeRoom } from '../secops/room'
-import { incidents, type IncidentKey } from '../secops/incidents'
+import { bayStep, incidents, type IncidentKey } from '../secops/incidents'
 import { consoles } from '../secops/sim'
 import { baySpots, investigation, seed, spots, type Spot } from '../secops/story'
 import { reached } from '../places/progress'
@@ -104,6 +104,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   const [result, setResult] = useState<Graded[]>()
   const [ended, setEnded] = useState(false)
   const [full, setFull] = useState(false)
+  const [readLog, setReadLog] = useState(false)
   const { prefs } = usePrefs()
   // The warehouse's records are the simulated site's own; the first incident's are the investigation's.
   useEffect(() => { if (!bay) void weekOf(attempt.id).then(setWeek).catch(() => {}) }, [attempt.id, bay])
@@ -145,6 +146,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   }, [board.pins, story.stages, room])
   useEffect(() => {
     scene.current?.pause(!!open)
+    if (open && typeof open !== 'string' && open.tool === 'console') setReadLog(true)
     if (open && typeof open !== 'string') room.openUp(open.id)
     if (open && typeof open !== 'string' && !open.tool) setFound((had) => had.includes(open.id) ? had : [...had, open.id])
   }, [open, room])
@@ -174,12 +176,18 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   </>
   const close = <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Step back <kbd>Esc</kbd></Button>
   const tool = open && typeof open !== 'string' ? open.tool : undefined
+  const untouched = !readLog && !found.length && site.events.length === incident.site().events.length
+  const task = bay && !ended ? {
+    goal: 'Find out how somebody got in, shut them out, and keep the loading bay working.',
+    next: untouched ? 'Work out what happened. Start at the analyst console, which has the door and network records.' : bayStep(site),
+    careful: 'Jo, the scanners and the staff still have to work tomorrow.',
+  } : undefined
   const opened = tool ? incident.consoles[tool] : undefined
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="room-host absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <Hud title={incident.title} locked={locked} open={!!open} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`} notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
+      <Hud task={open === 'brief' ? undefined : task} title={incident.title} locked={locked} open={!!open} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`} notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{found.length} of {sheets.length} things read{bay ? '' : ` · ${board.pins.length} records pinned`}</>}
         actions={<Button size="sm" disabled={!bay && !week.length} onClick={pass}>Let the night pass</Button>} />
       {open === 'brief' && (
@@ -202,7 +210,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
             </>
           )}
           <Button onClick={() => setOpen(undefined)}>Go in</Button>
-          <Button variant="secondary" onClick={() => choose(bay ? 'beacon' : 'bay')}>Take the other call: {incidents[bay ? 'beacon' : 'bay'].title}</Button>
+          <Button variant="secondary" onClick={() => bay ? navigate('/secops') : choose('bay')}>Take the other call: {incidents[bay ? 'beacon' : 'bay'].title}</Button>
           <Button variant="secondary" onClick={() => navigate('/secops?job=access')}>A live job: Home by remote desktop</Button>
         </Sheet>
       )}

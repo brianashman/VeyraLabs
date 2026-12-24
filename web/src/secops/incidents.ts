@@ -216,5 +216,34 @@ const box: Incident = {
   ],
 }
 
+/** What to do about each thing that would still go wrong tonight. Anything not listed says what is wrong instead. */
+const bayNext: Record<string, string> = {
+  'The lost badge opens nothing': 'Turn off Jo’s lost badge at the badge console, on the desks.',
+  'Jo can still get to work': 'Give Jo a new badge for the loading bay and the network closet, at the badge console.',
+  'The box is off the network': 'Get the unknown box off the network. Find its port at the switch console, on the network rack.',
+  'No spare port is left open': 'Shut the empty ports at the switch console.',
+  'Its session on the server is over': 'Sign the intruder out of the stock server.',
+  'Its script is stopped and removed': 'Stop the script on the stock server and delete it.',
+  'The guessed password no longer works': 'Change the scanner password at the domain controller.',
+  'The address it called is blocked': 'Block the address the stock server keeps calling, at the firewall. The log shows it.',
+  'The switch keeps its settings': 'Save the switch settings, so a power cut does not undo them.',
+}
+
+/** The next step in the loading bay, from what would still go wrong if the night passed now. */
+export function bayStep(site: Site) {
+  for (const { name, check } of box.tasks) {
+    // The rule is only tried against tonight's attempt, so until then writing one is enough.
+    if (name.startsWith('Your rule')) {
+      if (!site.rules.length) return 'Write a rule that would have told you, at the detection rule desk.'
+      const caught = addressOf(bay(), 'box')
+      if (!site.rules.some((r) => alerts(r, site.events).includes(caught))) return 'Your rule raises no alert for what the box did. Change it at the detection rule desk and save it again.'
+      continue
+    }
+    const result = check(site)
+    if (!result.ok) return name === 'No spare port is left open' ? `${bayNext[name]} ${result.detail}` : bayNext[name] ?? result.detail
+  }
+  return 'Everything you can check is done. Press Let the night pass.'
+}
+
 export const incidents = { beacon, bay: box }
 export type IncidentKey = keyof typeof incidents
