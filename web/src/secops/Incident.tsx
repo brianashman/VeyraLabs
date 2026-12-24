@@ -63,6 +63,15 @@ const did = (item: Spot, before: Gear, after: Gear) =>
   item.id === 'lead' ? (after.lead === 'out' ? 'pulled the server’s network lead' : 'plugged the server’s network lead back in')
     : item.id === 'locker' ? 'sealed the disk copy in the evidence locker'
       : carrying(before) && !carrying(after) ? `put ${names[carrying(before)!]} ${item.id === 'bay' ? 'into the server' : 'back on the trolley'}` : `took ${item.name}`
+/** The next step while the disk copy is being made, by where the blank disk is. */
+const evidenceStep = {
+  shelf: 'Keep evidence before you change the server: copy its disk with the blank disk on the trolley.',
+  hand: 'Put the blank disk in STO-RDS01’s front drive socket, in the rack room.',
+  server: 'Wait while the disk copies, about a minute.',
+  copied: 'The copy is done. Take the disk out of STO-RDS01.',
+  full: 'Put your disk copy in the evidence locker.',
+  locker: '',
+}
 const names = { imager: 'the blank disk', friday: 'the Friday backup', sunday: 'the Sunday backup' }
 /** The things that could be said, under the question each one answers. */
 const questions = [
@@ -280,7 +289,7 @@ export default function Incident() {
     next: !picked ? 'Answer the ringing phone (P).'
       : !world.tally.looked ? 'Find the internet domain STO-RDS01 keeps contacting. Read the video wall and the analyst console.'
         : !pins.length ? 'Find out how somebody got in. Pin the log lines that show it.'
-          : !now[6].ok ? 'Keep evidence before you change the server: copy its disk with the blank disk on the trolley.'
+          : !now[6].ok ? evidenceStep[world.site.gear!.imager as keyof typeof evidenceStep]
             : !now[0].ok || !now[1].ok || !now[2].ok ? 'Cut the intruder off completely and remove what they left.'
               : !now[3].ok ? 'Check a backup, then restore the server from it.'
                 : !now[4].ok || !now[5].ok ? 'Put the server back in service, so Ibrahim can work from home.'
