@@ -20,7 +20,7 @@ export default function SystemSwitch() {
     // Saved first, then loaded again, so that every page asks for the new system's content.
     await request('/api/preferences', 'PUT', { ...prefs, system: id })
     // Someone standing in one of the places goes to the new system's place.
-    const place = /^\/(night|case|datacenter)/.test(window.location.pathname) && placeOf(id)
+    const place = /^\/(night|case|datacenter|basement)/.test(window.location.pathname) && placeOf(id)
     if (place) window.location.assign(place)
     else window.location.reload()
   }

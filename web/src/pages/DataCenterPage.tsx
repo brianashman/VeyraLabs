@@ -1,18 +1,38 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { jobs, type Job, type Look } from '../cases/datacenter/jobs'
-import type { Shown, Spot } from '../cases/datacenter/place'
-import { createDataCenter } from '../cases/datacenter/scene'
+import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
+import type { Spot } from '../cases/datacenter/place'
+import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
+import SessionControls from '../components/SessionControls'
 import { Button } from '../components/ui'
-import { post, request, type Attempt } from '../lib/api'
+import { post, request, type Attempt, type Lab } from '../lib/api'
 import { preloaded } from '../lib/preload'
 import { useFill } from '../lib/useFill'
 
 const Terminal = preloaded(() => import('../components/Terminal'))
 type Health = { status: string; healthy: boolean; ticket?: string }
-const words: Record<Look, string> = { idle: 'Not started', broken: 'Needs work', healthy: 'Healthy' }
+const words: Record<Look, string> = { broken: 'Needs work', healthy: 'Healthy' }
+const about = {
+  hall: {
+    jobs, real: false, title: 'The hosting hall', line: 'Ubuntu · three servers with a ticket',
+    note: 'Each job is a server with something wrong. Walk to its rack, or open it here. The building is scenery, and the servers are the app’s simulated Ubuntu ones.',
+  },
+  basement: {
+    jobs: rockyJobs, real: true, title: 'The basement', line: 'Rocky Linux · needs your own Rocky VM',
+    note: 'Each job is a server with something wrong. Walk to its cabinet, or open it here. These jobs run on your own Rocky Linux virtual machine; without one you can still look around.',
+  },
+}
 
-export default function DataCenterPage() {
+export default function DataCenterPage({ place }: { place: PlaceName }) {
+  const { jobs, real, title, line, note } = about[place]
+  const [labs, setLabs] = useState<Lab[]>()
+  const [picked, setPicked] = useState('')
+  const rocky = labs?.filter((l) => l.os === 'rocky')
+  const lab = rocky?.find((l) => l.id === picked) ?? rocky?.[0]
+  // Whether the VM gives each problem its own container. Unknown (undefined) while it is being asked.
+  const [boxes, setBoxes] = useState<{ labId: string; on: boolean }>()
+  const boxed = boxes && boxes.labId === lab?.id ? boxes.on : undefined
+  const [approved, setApproved] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const main = useFill()
   const scene = useRef<ReturnType<typeof createDataCenter>>(undefined)
@@ -27,15 +47,26 @@ export default function DataCenterPage() {
 
   /** The attempt a job's server shows: the one being worked on, or else the last one finished well. */
   const attemptOf = useCallback((job: Job) => {
-    const mine = attempts.filter((a) => a.exerciseId === job.id && !a.labId)
+    const mine = attempts.filter((a) => a.exerciseId === job.id && !!a.labId === real)
     return mine.find((a) => a.status === 'active') ?? mine.find((a) => a.status === 'completed' && a.debrief?.card.resolved)
-  }, [attempts])
+  }, [attempts, real])
 
   const reload = useCallback(() => request<Attempt[]>('/api/attempts').then(setAttempts, (e: Error) => setTrouble(e.message)), [])
   useEffect(() => { void reload() }, [reload])
-
-  // The simulated servers are asked how they are doing.
   useEffect(() => {
+    if (real) request<Lab[]>('/api/labs').then(setLabs, (e: Error) => setTrouble(e.message))
+  }, [real])
+  const labId = lab?.id
+  useEffect(() => {
+    if (!labId) return
+    let current = true
+    request<boolean>(`/api/labs/${labId}/boxes`).then((on) => current && setBoxes({ labId, on }), () => current && setBoxes({ labId, on: false }))
+    return () => { current = false }
+  }, [labId])
+
+  // The simulated servers are asked how they are doing. A real VM is only known to be fixed once it is marked.
+  useEffect(() => {
+    if (real) return
     const watched = jobs.flatMap((j) => attemptOf(j) ?? [])
     if (!watched.length) return
     let gone = false, timer = 0
@@ -47,11 +78,11 @@ export default function DataCenterPage() {
     }
     void ask()
     return () => { gone = true; clearTimeout(timer) }
-  }, [attemptOf])
+  }, [attemptOf, jobs, real])
 
   const stateOf = useCallback((job: Job): Shown => {
     const attempt = attemptOf(job)
-    if (!attempt) return { look: 'idle', line: job.title }
+    if (!attempt) return { look: 'broken', line: job.look }
     const now = health[attempt.id]
     const healthy = attempt.status === 'completed' || !!now?.healthy
     return { look: healthy ? 'healthy' : 'broken', line: now?.ticket || (healthy ? 'Working.' : job.look) }
@@ -59,13 +90,13 @@ export default function DataCenterPage() {
 
   useEffect(() => {
     try {
-      scene.current = createDataCenter(host.current!, { aim: setAim, use: (s) => setOpen(s.kind === 'job' ? s.id : 'desk'), locked: setLocked })
+      scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => setOpen(s.kind === 'job' ? s.id : 'desk'), locked: setLocked })
       // For the headless playthrough only; left out of a release build.
       if (import.meta.env.DEV) (window as unknown as { __datacenter?: object }).__datacenter = scene.current
     } catch { setFailed(true) }
     return () => { scene.current?.dispose(); scene.current = undefined }
-  }, [])
-  useEffect(() => { scene.current?.set(Object.fromEntries(jobs.map((j) => [j.id, stateOf(j)]))) }, [stateOf])
+  }, [place])
+  useEffect(() => { scene.current?.set(Object.fromEntries(jobs.map((j) => [j.id, stateOf(j)]))) }, [jobs, stateOf])
   useEffect(() => { scene.current?.pause(!!open) }, [open])
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
@@ -81,7 +112,8 @@ export default function DataCenterPage() {
     setStarting(true)
     setTrouble('')
     try {
-      await post<Attempt>('/api/attempts', { exerciseId: job.id })
+      await post<Attempt>('/api/attempts', real ? { exerciseId: job.id, labId: lab!.id, confirmed: approved || !!boxed } : { exerciseId: job.id })
+      setApproved(false)
       await reload()
     } catch (e) {
       setTrouble((e as Error).message)
@@ -96,10 +128,10 @@ export default function DataCenterPage() {
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
-      {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D hall.</p>}
+      {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
       <header className="pointer-events-none absolute top-4 left-4 border-l-3 border-warn bg-surface/85 py-2 pr-4 pl-3">
-        <h1 className="font-serif text-lg font-semibold">The hosting hall</h1>
-        <p className="text-sm text-muted">Ubuntu · three servers with a ticket</p>
+        <h1 className="font-serif text-lg font-semibold">{title}</h1>
+        <p className="text-sm text-muted">{line}</p>
       </header>
       {!open && (
         <>
@@ -114,7 +146,10 @@ export default function DataCenterPage() {
       {(open === 'desk' || open === 'brief') && (
         <section aria-label="Job list" className={`${sheet} w-[min(38rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold">Jobs on the floor</h2>
-          <p className="text-sm text-muted">Each job is a server with something wrong. Walk to its rack, or open it here. The building is scenery, and the servers are the app’s simulated Ubuntu ones.</p>
+          <p className="text-sm text-muted">{note}</p>
+          {real && rocky && !rocky.length && (
+            <p className="note text-sm [--note:var(--warn)]">No Rocky Linux virtual machine is set up yet. <Link to="/settings" className="link">Set one up in Settings</Link>.</p>
+          )}
           <div className="flex flex-col gap-1.5">
             {jobs.map((j) => (
               <button key={j.id} type="button" onClick={() => setOpen(j.id)} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
@@ -131,13 +166,37 @@ export default function DataCenterPage() {
           <header className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-serif text-xl font-semibold"><span className="font-mono">{job.server}</span> · {job.title}</h2>
-              <p className="text-sm text-muted">Simulated Ubuntu server · {words[stateOf(job).look]}</p>
+              <p className="text-sm text-muted">{real ? attempt ? attempt.environment : 'Real Rocky Linux VM' : 'Simulated Ubuntu server'} · {words[stateOf(job).look]}</p>
             </div>
             <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
           </header>
           {attempt ? <p className="text-sm">{attempt.ticket}</p> : <p className="text-sm">{job.look}</p>}
           {trouble && <p role="alert" className="text-sm text-warn">{trouble}</p>}
-          {!attempt && <Button disabled={starting} onClick={() => void startJob(job)}>{starting ? 'Starting…' : 'Start this job'}</Button>}
+          {!attempt && !real && <Button disabled={starting} onClick={() => void startJob(job)}>{starting ? 'Starting…' : 'Start this job'}</Button>}
+          {!attempt && real && rocky && !rocky.length && (
+            <p className="note text-sm [--note:var(--warn)]">This job needs your own Rocky Linux virtual machine. <Link to="/settings" className="link">Set one up in Settings</Link>.</p>
+          )}
+          {!attempt && real && lab && (
+            <>
+              {rocky!.length > 1 && (
+                <label className="block text-sm font-semibold">Virtual machine
+                  <select className="mt-1 font-normal" value={lab.id} disabled={starting} onChange={(e) => { setPicked(e.target.value); setApproved(false) }}>
+                    {rocky!.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.host})</option>)}
+                  </select>
+                </label>
+              )}
+              {boxed === undefined && <p className="text-sm text-muted">Checking {lab.name}…</p>}
+              {boxed && <p className="text-sm">This job gets its own container on <b>{lab.name}</b>. The VM and its snapshots are not changed.</p>}
+              {boxed === false && (
+                <label className="note flex gap-3 text-sm [--note:var(--warn)]">
+                  <input type="checkbox" checked={approved} disabled={starting} onChange={(e) => setApproved(e.target.checked)} />
+                  <span>I approve changing <b>{lab.name}</b>. Veyra Labs will install a practice service and deliberately break it. Restoring later reverts the whole VM to its baseline snapshot.</span>
+                </label>
+              )}
+              <Button disabled={starting || (!boxed && !approved)} onClick={() => void startJob(job)}>{starting ? 'Preparing the VM…' : 'Start this job'}</Button>
+            </>
+          )}
+          {attempt && real && <div className="flex gap-2"><SessionControls size="sm" attempt={attempt} onChanged={() => void reload()} /></div>}
           {attempt && (
             <div className="min-h-64 flex-1">
               <Suspense fallback={<p className="p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal key={attempt.id} attemptId={attempt.id} /></Suspense>

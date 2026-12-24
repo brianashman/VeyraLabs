@@ -32,10 +32,11 @@ const dark = 0x2b3440, metal = 0xaab4bd, seat = 0x2f7ea8
 /** A chair on five castors, its back towards -z. */
 export function chair(into: THREE.Object3D, x: number, z: number, turn: number) {
   const g = group(into, x, 0, z, turn)
+  // Each leg is its own little frame turned about the post, so it meets the post at one end and its castor at the other.
   for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2
-    add(g, tube(0.018, 0.026, 0.28, 5), dark, Math.sin(a) * 0.14, 0.085, Math.cos(a) * 0.14, Math.PI / 2 - 0.12, a)
-    add(g, tube(0.032, 0.032, 0.03), dark, Math.sin(a) * 0.27, 0.032, Math.cos(a) * 0.27, 0, a, Math.PI / 2)
+    const leg = group(g, 0, 0, 0, (i / 5) * Math.PI * 2)
+    add(leg, tube(0.02, 0.026, 0.29, 5), dark, 0, 0.095, 0.135, Math.PI / 2 + 0.13)
+    add(leg, tube(0.032, 0.032, 0.03), dark, 0, 0.032, 0.27, 0, 0, Math.PI / 2)
   }
   add(g, tube(0.028, 0.038, 0.36), metal, 0, 0.27, 0)
   add(g, tube(0.25, 0.22, 0.08, 8), seat, 0, 0.49, 0, 0, Math.PI / 8)

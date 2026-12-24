@@ -72,8 +72,8 @@ export default function App() {
             return (
               <Fragment key={section.label}>
                 {section.label === 'Settings' && <span aria-hidden className="mr-3 h-5 w-px shrink-0 self-center bg-line sm:mr-5" />}
-                {/* On Ubuntu the Office tab leads to the hosting hall. */}
-                <Link to={section.label === 'Office' && system === 'linux' ? placeOf(system)! : section.to} aria-current={here ? 'page' : undefined}
+                {/* On Ubuntu and Rocky Linux the Office tab leads to their data center. */}
+                <Link to={section.label === 'Office' && (system === 'linux' || system === 'rocky') ? placeOf(system)! : section.to} aria-current={here ? 'page' : undefined}
                   className={cn('flex items-center font-semibold whitespace-nowrap', here ? 'text-ink' : 'text-muted hover:text-ink')}>
                   {section.label}
                 </Link>
@@ -90,7 +90,8 @@ export default function App() {
         </div>
       </header>
       <RestartNotice />
-      <UpdateNotice />
+      {/* A place to walk around in keeps its whole height. */}
+      {!/^\/(night|case|datacenter|basement)\b/.test(location.pathname) && <UpdateNotice />}
       <div className="partner-room min-w-0 flex-1" key={page}>
         <Suspense fallback={<Loading />}>
         <Routes location={location}>
@@ -106,7 +107,8 @@ export default function App() {
           <Route path="/building" element={<BuildingPage />} />
           <Route path="/case/:id" element={<CasePage />} />
           <Route path="/case/warehouse" element={<WarehousePage />} />
-          <Route path="/datacenter" element={<DataCenterPage />} />
+          <Route path="/datacenter" element={<DataCenterPage key="hall" place="hall" />} />
+          <Route path="/basement" element={<DataCenterPage key="basement" place="basement" />} />
           <Route path="/soc" element={<SocPage />} />
           <Route path="/create/:id" element={<CreatePage />} />
           <Route path="/attempts/:id" element={<AttemptPage />} />

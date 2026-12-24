@@ -1,0 +1,284 @@
+/**
+ * The Rocky Linux room: an older company data center in a basement. A stair lobby with the door, a workshop with a
+ * bench of spare parts, the main room with two rows of mixed cabinets and a tape library, and a caged corner.
+ * Low ceiling, warm light, raised floor. Deliberately nothing like the hosting hall.
+ */
+import * as THREE from 'three'
+import { Kit, panel, random } from '../../night/kit'
+import { painted, screenMaterial, sign } from '../../night/textures'
+import { badgeReader, securityCamera, slidingDoor } from '../fittings'
+import { FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
+import { rockyJobs, type Shown } from './jobs'
+import { paint } from './lowpoly'
+import type { Spot } from './place'
+
+export const start = { x: 6.9, z: 6.3, yaw: Math.PI / 2 }
+
+const HEIGHT = 2.7
+const block = 0xb6a78e, dado = 0x6d5f4c, steel = 0x6f6a61, dark = 0x2a2723, beige = 0xc9bc9c
+
+export function build(scene: THREE.Scene) {
+  const kit = new Kit(), rng = random(11)
+  const flat = (w: number, h: number, material: THREE.Material, x: number, y: number, z: number, turn = 0) => panel(scene, w, h, material, new THREE.Vector3(x, y, z), turn)
+  const board = (w: number, h: number, text: string, back: string, ink: string, x: number, y: number, z: number, turn = 0) =>
+    flat(w, h, screenMaterial(sign(text, back, ink, Math.round(w * 600), Math.round(h * 600), Math.round(h * 300)), 0.9), x, y, z, turn)
+  const stops: [number, number, number, number][] = []
+  /** A low-poly piece: a mesh of its own, never part of the boxes. */
+  const piece = (geometry: THREE.BufferGeometry, color: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => {
+    const mesh = new THREE.Mesh(geometry, paint(color))
+    mesh.position.set(x, y, z)
+    mesh.rotation.set(rx, ry, rz)
+    scene.add(mesh)
+    return mesh
+  }
+  const tube = (top: number, bottom: number, h: number, sides = 8) => new THREE.CylinderGeometry(top, bottom, h, sides)
+
+  // A raised floor of worn tiles, a few of them vented.
+  for (let x = -6; x < 7.9; x += 0.6) for (let z = -4.5; z < 8.9; z += 0.6) {
+    kit.box(x + 0.3, -0.05, z + 0.3, 0.585, 0.05, 0.585, 0x8d8575, { jitter: 0.07, surface: 'satin' })
+    if (rng() < 0.08 && z < 3.6) for (let i = 0; i < 5; i++) kit.box(x + 0.3, 0.001, z + 0.1 + i * 0.1, 0.44, 0.002, 0.04, dark)
+  }
+
+  // Block walls, darker to hand height, under a low slab.
+  const wall = (x: number, z: number, w: number, d: number) => {
+    kit.box(x, 0, z, w, 1.05, d, dado)
+    kit.box(x, 1.05, z, w - 0.004, HEIGHT - 1.05, d - 0.004, block)
+    for (let y = 1.25; y < HEIGHT; y += 0.3) kit.box(x, y, z, w + 0.002, 0.008, d + 0.002, 0x968770)
+  }
+  wall(1, -4.57, 14.2, 0.14); wall(1, 9.07, 14.2, 0.14); wall(-6.07, 2.25, 0.14, 13.5); wall(8.07, 2.25, 0.14, 13.5)
+  // The lobby's wall, with the door into the workshop.
+  const door = { x: 4.4, z: 6.4, width: 1.4 }
+  wall(4.4, (1.5 + door.z - door.width / 2) / 2, 0.16, door.z - door.width / 2 - 1.5)
+  wall(4.4, (9 + door.z + door.width / 2) / 2, 0.16, 9 - door.z - door.width / 2)
+  kit.box(4.4, 2.3, door.z, 0.16, HEIGHT - 2.3, door.width, block)
+  wall(6.2, 1.5, 3.6, 0.14)
+  // Two stubs part the workshop from the machine room.
+  wall(-4.5, 4.6, 3, 0.14); wall(2.9, 4.6, 3, 0.14)
+  kit.box(1, HEIGHT, 2.25, 14.2, 0.1, 13.6, 0x8a7d68)
+
+  // Pipes, a duct and a cable tray, all under the slab.
+  for (const [z, r, c] of [[-2.7, 0.07, 0x9c4a37], [-2.4, 0.045, 0xb9ad93], [3.1, 0.06, 0x4f6f66]] as const) {
+    piece(tube(r, r, 10.3), c, -0.8, HEIGHT - 0.16, z, 0, 0, Math.PI / 2)
+    for (let x = -5; x < 4; x += 1.8) kit.box(x, HEIGHT - 0.16, z, 0.03, 0.16, 0.03, dark)
+  }
+  kit.box(-1, HEIGHT - 0.3, 0.1, 9.6, 0.28, 0.5, 0x9a958a, { surface: 'metal' })
+  for (let x = -5.4; x < 3.6; x += 1.2) kit.box(x, HEIGHT - 0.31, 0.1, 0.04, 0.3, 0.52, 0x7c776d, { surface: 'metal' })
+
+  // Stairs up to the street, against the east wall.
+  for (let i = 0; i < 9; i++) kit.box(6.2 + i * 0.2, 0, 2.6, 0.2, 0.18 * (i + 1), 1.9, i % 2 ? 0x77705f : 0x6e6757)
+  piece(tube(0.025, 0.025, 2.2, 6), 0x9c4a37, 7.05, 1.75, 3.5, 0, 0, Math.PI / 2 + 0.73)
+  for (const [x, y] of [[6.3, 0], [7.8, 1.3]]) piece(tube(0.02, 0.02, 1.05, 6), dark, x, y + 0.6, 3.5)
+
+  // The door, its reader, and what a visitor needs to know before going in.
+  badgeReader(scene, door.x + 0.1, 1.28, door.z + 1, Math.PI / 2).set(true)
+  slidingDoor(scene, door.x, door.z, door.width, () => true)
+  board(1.7, 0.3, 'ROCKY LINUX ROOM', '#7a3b22', '#ffeeda', door.x + 0.09, 2.47, door.z, Math.PI / 2)
+  const notice = painted(600, 640, (g) => {
+    g.fillStyle = '#f2e6c9'
+    g.fillRect(0, 0, 600, 640)
+    g.textBaseline = 'top'
+    g.fillStyle = '#8a3b1c'
+    g.font = '700 62px ' + FONT
+    ;['YOU NEED A', 'ROCKY LINUX VM'].forEach((t, i) => g.fillText(t, 40, 40 + i * 70))
+    g.fillStyle = '#2a2723'
+    g.font = '500 40px ' + FONT
+    ;['The servers in this room are', 'real: each job runs on your', 'own virtual machine.', '', 'No VM yet? Look around,', 'then set one up under', 'Settings, Lab VMs.'].forEach((t, i) => g.fillText(t, 40, 220 + i * 52))
+  })
+  flat(0.82, 0.87, screenMaterial(notice.texture, 0.85), door.x + 0.09, 1.5, door.z - 1.25, Math.PI / 2)
+
+  // Mixed cabinets. Each is its own width and colour, filled with whatever was bought that year.
+  const leds: { at: THREE.Vector3; turn: number; color: number; phase: number }[] = []
+  const cabinet = (x: number, z: number, turn: number, w: number, h: number, color: number, job: boolean) => {
+    const at = kit.at(x, 0, z, turn)
+    for (const s of [-1, 1]) at.box(s * (w / 2 - 0.02), 0, 0, 0.04, h, 0.9, color, { surface: 'satin' })
+    at.box(0, 0, -0.43, w - 0.08, h, 0.04, color, { surface: 'satin' })
+    at.box(0, h - 0.07, 0, w, 0.07, 0.92, color, { surface: 'satin' })
+    at.box(0, 0, 0, w, 0.09, 0.92, dark)
+    for (let y = 0.14; y < h - 0.2;) {
+      const tall = [0.09, 0.14, 0.22][Math.floor(rng() * 3)]
+      if (!job || y + tall < 0.9 || y > 1.76) {
+        const face = [beige, 0x9d998f, 0x3b3a37, 0x596a73][Math.floor(rng() * 4)]
+        at.box(0, y, 0.2, w - 0.1, tall - 0.015, 0.46, face, { surface: 'satin', jitter: 0.04 })
+        for (let i = 0; i < 4; i++) at.box(-w / 2 + 0.14 + i * 0.07, y + 0.02, 0.432, 0.045, tall - 0.06, 0.004, dark)
+        if (rng() < 0.75) leds.push({ at: at.point(w / 2 - 0.11, y + tall / 2, 0.436), turn, color: rng() < 0.7 ? green : 0xefa53a, phase: rng() * 100 })
+      }
+      y += job && y < 1.76 && y + tall >= 0.9 ? 0.86 : tall
+    }
+    return at
+  }
+  // Row one faces south, row two faces north, across an aisle.
+  const fronts = [
+    { job: rockyJobs[0], x: -2.9, z: -1.7, turn: 0 },
+    { job: rockyJobs[1], x: -0.9, z: 2, turn: Math.PI },
+    { job: rockyJobs[2], x: 6.3, z: -3.6, turn: 0 },
+  ]
+  for (const [x, w, h, c] of [[-4.95, 0.8, 2, beige], [-4.02, 0.95, 2.2, 0x35332f], [-1.9, 1, 1.6, 0x596a73], [-0.95, 0.75, 2.1, beige]] as const) cabinet(x, -1.7, 0, w, h, c, false)
+  for (const [x, w, h, c] of [[-4.6, 1.1, 1.3, 0x8f8a7e], [-3.4, 0.8, 2.15, 0x35332f], [-2.35, 1.05, 1.95, beige], [0.2, 0.9, 2.2, 0x596a73], [1.2, 0.95, 1.5, 0x35332f]] as const) cabinet(x, 2, Math.PI, w, h, c, false)
+  const jobAt = fronts.map(({ job, x, z, turn }, i) => {
+    const at = cabinet(x, z, turn, 0.86, 2.1, [0x35332f, beige, 0x596a73][i], true)
+    jobRecess(at)
+    return { job, at, turn }
+  })
+  // What sits on the shorter ones.
+  for (const [x, y, z] of [[-1.9, 1.6, -1.7], [-4.6, 1.3, 2], [1.2, 1.5, 2]]) {
+    kit.box(x - 0.15, y, z, 0.42, 0.2, 0.34, beige, { turn: 0.3, surface: 'satin' })
+    kit.box(x + 0.22, y, z + 0.1, 0.24, 0.14, 0.3, 0x8f8a7e, { turn: -0.2 })
+  }
+
+  // The tape library along the north wall: a window onto shelves of cartridges, and the arm that fetches them.
+  const lib = { x: -2.6, z: -4.2, w: 4.2 }
+  kit.box(lib.x, 0, lib.z, lib.w, 0.75, 0.6, 0x4a4640, { surface: 'satin' })
+  kit.box(lib.x, 1.9, lib.z, lib.w, 0.35, 0.6, 0x4a4640, { surface: 'satin' })
+  kit.box(lib.x, 0.75, lib.z - 0.27, lib.w, 1.15, 0.06, dark)
+  for (const s of [-1, 0, 1]) kit.box(lib.x + (s * (lib.w - 0.1)) / 2, 0.75, lib.z + 0.2, 0.1, 1.15, 0.2, 0x4a4640, { surface: 'satin' })
+  for (let y = 0.82; y < 1.85; y += 0.21) {
+    kit.box(lib.x, y - 0.02, lib.z - 0.14, lib.w - 0.1, 0.015, 0.2, steel, { surface: 'metal' })
+    for (let x = -lib.w / 2 + 0.16; x < lib.w / 2 - 0.1; x += 0.085) if (rng() < 0.82) {
+      kit.box(lib.x + x, y, lib.z - 0.15, 0.07, 0.15, 0.17, [0x2f4a63, 0x2f4a63, 0x7a3b22, 0x40544a][Math.floor(rng() * 4)])
+      kit.box(lib.x + x, y + 0.04, lib.z - 0.062, 0.05, 0.035, 0.004, 0xece3cd)
+    }
+  }
+  board(1.3, 0.2, 'TAPE LIBRARY', '#2a2723', '#ffd9a0', lib.x, 2.08, lib.z + 0.31)
+  const arm = new THREE.Group()
+  const bar = (geometry: THREE.BufferGeometry, color: number, x: number, y: number, z: number, rx = 0) => {
+    const mesh = new THREE.Mesh(geometry, paint(color))
+    mesh.position.set(x, y, z)
+    mesh.rotation.x = rx
+    arm.add(mesh)
+  }
+  bar(tube(0.02, 0.02, 1.15, 6), 0xb9b4a8, 0, 1.325, 0)
+  bar(tube(0.07, 0.07, 0.1, 6), 0xd08a2e, 0, 0, 0)
+  for (const s of [-0.035, 0.035]) bar(tube(0.01, 0.016, 0.14, 4), 0xb9b4a8, s, 0, -0.08, Math.PI / 2)
+  arm.position.set(lib.x, 1.2, lib.z + 0.07)
+  scene.add(arm)
+  const hand = arm.children.slice(1), handAt = hand.map((m) => m.position.y)
+
+  // The cage: square bars with rails, its gate swung open into the room.
+  const bars = (x: number, z0: number, z1: number) => {
+    for (let z = z0; z <= z1 + 0.001; z += 0.16) kit.box(x, 0, z, 0.025, 2.35, 0.025, steel, { surface: 'metal' })
+    for (const y of [0.12, 1.2, 2.33]) kit.box(x, y, (z0 + z1) / 2, 0.04, 0.05, z1 - z0, steel, { surface: 'metal' })
+  }
+  bars(4.4, -4.48, -2.2); bars(4.4, -0.6, 1.45)
+  for (let x = 4.5; x < 8; x += 0.16) kit.box(x, 0, 1.38, 0.025, 2.35, 0.025, steel, { surface: 'metal' })
+  for (let i = 0; i < 9; i++) kit.box(4.4 - 0.1 - i * 0.16, 0.1, -0.6, 0.025, 2.2, 0.025, steel, { surface: 'metal' })
+  for (const y of [0.12, 1.2, 2.3]) kit.box(3.7, y, -0.6, 1.4, 0.05, 0.04, steel, { surface: 'metal' })
+  kit.box(4.4, 0, -2.2, 0.09, 2.45, 0.09, 0xc9a227, { surface: 'metal' })
+  kit.box(4.4, 0, -0.6, 0.09, 2.45, 0.09, 0xc9a227, { surface: 'metal' })
+  badgeReader(scene, 4.31, 1.28, -2.2, -Math.PI / 2).set(true)
+  board(0.9, 0.24, 'CAGE · EDGE', '#c9a227', '#201c12', 4.36, 2.55, -1.4, -Math.PI / 2)
+  cabinet(5.2, -3.6, 0, 0.9, 1.8, 0x35332f, false)
+  cabinet(7.4, -3.6, 0, 0.8, 1.4, beige, false)
+
+  // The workbench and its spare parts.
+  const bench = { x: -3.6, z: 8.5 }
+  kit.box(bench.x, 0.86, bench.z, 3.2, 0.07, 0.8, 0x8a6a45, { surface: 'satin' })
+  for (const s of [-1.5, 1.5]) kit.box(bench.x + s, 0, bench.z, 0.08, 0.86, 0.7, dark)
+  kit.box(bench.x, 0.3, bench.z + 0.05, 3, 0.04, 0.65, 0x75593a)
+  for (let i = 0; i < 6; i++) kit.box(bench.x - 1.2 + i * 0.45, 0.34, bench.z, 0.34, 0.16 + rng() * 0.18, 0.4, [beige, 0x8f8a7e, 0x8a6a45][i % 3], { turn: rng() * 0.3 - 0.15 })
+  kit.box(bench.x, 1.5, 8.97, 3.2, 0.8, 0.04, 0x9a7f58)
+  for (let x = -1.3; x < 1.4; x += 0.24) {
+    piece(tube(0.014, 0.014, 0.18 + rng() * 0.14, 6), 0xb9b4a8, bench.x + x, 1.82, 8.93)
+    piece(tube(0.026, 0.026, 0.11, 6), [0xd08a2e, 0x7a3b22, 0x2f4a63][Math.floor(rng() * 3)], bench.x + x, 2.02, 8.93)
+  }
+  // Loose drives, a stack of them, coiled cables and a bench lamp.
+  for (let i = 0; i < 4; i++) kit.box(bench.x - 1.25, 0.93 + i * 0.035, bench.z - 0.05, 0.16, 0.03, 0.22, 0x9d998f, { turn: (rng() - 0.5) * 0.4, surface: 'metal' })
+  kit.box(bench.x - 0.9, 0.93, bench.z - 0.15, 0.16, 0.03, 0.22, 0x9d998f, { turn: 0.7, surface: 'metal' })
+  for (const [x, c] of [[0.75, 0x2f4a63], [1.05, 0xc9a227], [1.3, 0x40544a]] as const)
+    piece(new THREE.TorusGeometry(0.11, 0.018, 5, 9), c, bench.x + x, 0.95, bench.z - 0.1, Math.PI / 2)
+  piece(tube(0.09, 0.11, 0.035), dark, bench.x + 1.45, 0.95, bench.z + 0.15)
+  piece(tube(0.012, 0.012, 0.45, 6), dark, bench.x + 1.4, 1.17, bench.z + 0.15, 0, 0, 0.3)
+  piece(tube(0.05, 0.11, 0.13), 0x40544a, bench.x + 1.3, 1.4, bench.z + 0.08, -0.5, 0, -0.5)
+  // A stool in front of it.
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.6
+    piece(tube(0.018, 0.022, 0.56, 6), dark, bench.x + 0.5 + Math.sin(a) * 0.14, 0.28, 7.75 + Math.cos(a) * 0.14, -Math.cos(a) * 0.14, 0, Math.sin(a) * 0.14)
+  }
+  piece(tube(0.19, 0.17, 0.07), 0x7a3b22, bench.x + 0.5, 0.58, 7.75)
+  stops.push([bench.x + 0.5, 7.75, 0.4, 0.4])
+  // An old screen on the bench with the list of jobs.
+  kit.box(bench.x, 0.93, 8.7, 0.3, 0.05, 0.26, beige, { surface: 'satin' })
+  kit.box(bench.x, 0.98, 8.68, 0.74, 0.54, 0.34, beige, { surface: 'satin' })
+  kit.box(bench.x, 0.93, 8.3, 0.5, 0.025, 0.18, 0x9d998f, { surface: 'satin' })
+  // Shelves of boxed spares by the west wall.
+  for (const y of [0.1, 0.75, 1.4, 2.05]) kit.box(-5.75, y, 6.6, 0.45, 0.04, 1.9, steel, { surface: 'metal' })
+  for (const z of [5.7, 7.5]) kit.box(-5.75, 0, z, 0.45, 2.1, 0.05, steel, { surface: 'metal' })
+  for (const y of [0.14, 0.79, 1.44]) for (let z = 5.95; z < 7.3; z += 0.45) if (rng() < 0.85) kit.box(-5.75, y, z, 0.38, 0.22 + rng() * 0.3, 0.38, [0x9c7b4f, 0x8a6a45, beige][Math.floor(rng() * 3)])
+  // A floor tile lifted and leant on the wall.
+  kit.box(-5.9, 0, 3.6, 0.04, 0.58, 0.58, 0x8d8575, { roll: -0.12, surface: 'satin' })
+
+  securityCamera(scene, 2.9, HEIGHT - 0.2, 0.2, -Math.PI / 2).set(true)
+
+  // Warm light: bare tube fittings, and dimmer in the corners.
+  for (const [x, z, power] of [[-3.8, 0.2, 11], [-0.4, 0.2, 11], [2.8, -0.4, 9], [6.1, -2.4, 9], [-2.8, 7, 12], [1.8, 6.6, 9], [6.2, 6, 11]]) {
+    kit.box(x, HEIGHT - 0.06, z, 1.1, 0.05, 0.16, 0xffe2b0, { surface: 'glow', power: 1.2 })
+    const light = new THREE.PointLight(0xffd29a, power, 9, 1.6)
+    light.position.set(x, HEIGHT - 0.4, z)
+    scene.add(light)
+  }
+  scene.add(new THREE.HemisphereLight(0xffe8c8, 0x4a4032, 0.85))
+
+  kit.build(scene, false)
+
+  const unseen = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), stops.length)
+  const m = new THREE.Matrix4()
+  stops.forEach(([x, z, w, d], i) => unseen.setMatrixAt(i, m.makeScale(w, 1, d).setPosition(x, 0.5, z)))
+  unseen.userData.seeThrough = true
+  unseen.computeBoundingSphere()
+  unseen.visible = false
+  scene.add(unseen)
+
+  const ledMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.022, 0.016), new THREE.MeshBasicMaterial(), leds.length)
+  const tint = new THREE.Color()
+  leds.forEach((l, i) => {
+    ledMesh.setMatrixAt(i, m.makeRotationY(l.turn).setPosition(l.at))
+    ledMesh.setColorAt(i, tint.set(l.color))
+  })
+  scene.add(ledMesh)
+
+  const changing = jobAt.map(({ job, at, turn }) => ({ job, ...jobFront(scene, job, at, turn) }))
+
+  let shown: Record<string, Shown> = {}
+  const list = painted(680, 460, (g) => {
+    g.fillStyle = '#171a12'
+    g.fillRect(0, 0, 680, 460)
+    g.textBaseline = 'top'
+    g.fillStyle = '#e8e2cc'
+    g.font = '700 46px ' + FONT
+    g.fillText('OPEN TICKETS', 34, 30)
+    rockyJobs.forEach((job, i) => {
+      const look = shownBy(shown, job).look
+      g.fillStyle = INK[look]
+      g.font = '700 46px ' + FONT
+      g.fillText(job.server, 34, 130 + i * 100)
+      g.fillText(STATE[look], 330, 130 + i * 100)
+    })
+  })
+  flat(0.64, 0.44, screenMaterial(list.texture, 0.85), bench.x, 1.25, 8.505, Math.PI)
+
+  const spots: Spot[] = [
+    ...changing.map(({ job, spot }): Spot => ({ kind: 'job', id: job.id, name: `${job.server}: ${job.title}`, ...spot() })),
+    { kind: 'desk', name: 'Ticket screen', at: [bench.x, 1.25, 8.5], box: [0.74, 0.54, 0.1] },
+    { kind: 'desk', name: 'About the Rocky VM', at: [door.x + 0.09, 1.5, door.z - 1.25], box: [0.1, 0.87, 0.82] },
+  ]
+
+  return {
+    spots,
+    set(next: Record<string, Shown>) {
+      shown = next
+      list.paint()
+      for (const c of changing) c.set(shownBy(next, c.job))
+    },
+    tick(now: number) {
+      const t = now / 1000
+      for (let i = 0; i < leds.length; i++) ledMesh.setColorAt(i, tint.set(Math.sin(t * 3 + leds[i].phase) > -0.6 ? leds[i].color : off))
+      if (ledMesh.instanceColor) ledMesh.instanceColor.needsUpdate = true
+      for (const c of changing) c.tick(t)
+      // The arm runs its rail, stops at a slot, and moves on.
+      const step = Math.floor(t / 2.4), p = Math.min(1, (t / 2.4 - step) * 1.8), ease = p * p * (3 - 2 * p)
+      const slot = (n: number, spread: number) => ((n * spread) % 1) - 0.5
+      arm.position.x = lib.x + 3.6 * THREE.MathUtils.lerp(slot(step, 0.618), slot(step + 1, 0.618), ease)
+      const height = THREE.MathUtils.lerp(slot(step, 0.377), slot(step + 1, 0.377), ease) * 0.8
+      hand.forEach((part, i) => (part.position.y = handAt[i] + height + 0.12))
+    },
+  }
+}

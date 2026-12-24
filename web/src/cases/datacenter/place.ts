@@ -5,22 +5,17 @@
 import * as THREE from 'three'
 import { Kit, panel, random } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
-import { jobs, type Job, type Look } from './jobs'
+import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
+import { jobs, type Shown } from './jobs'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
 import { chair, handle } from './lowpoly'
 
 export const start = { x: 0.2, z: 8.2, yaw: 0 }
 
 export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & ({ kind: 'job'; id: string } | { kind: 'desk' })
-export type Shown = { look: Look; line: string }
 
 /** Where access control and cameras plug in: the door to the server floor, and the view down the main aisle. */
 export const security = { door: { x: 0.2, z: 3.2, width: 1.5 }, camera: { x: 0.2, y: 2.75, z: -4.6 } }
-
-const amber = 0xefa53a, green = 0x35c97a, red = 0xe0453a, blue = 0x3aa0ee, off = 0x26323c
-const COLOR: Record<Look, number> = { idle: blue, broken: amber, healthy: green }
-const INK: Record<Look, string> = { idle: '#8fc3ee', broken: '#ffc463', healthy: '#74e0a3' }
-const STATE: Record<Look, string> = { idle: 'NOT STARTED', broken: 'NEEDS WORK', healthy: 'HEALTHY' }
 
 /** Four rows of racks: each pair faces across a glass-walled aisle. `face` is which way the fronts look along x. */
 const ROWS = [{ x: -4.85, face: 1 }, { x: -2.05, face: -1 }, { x: 2.45, face: 1 }, { x: 5.25, face: -1 }]
@@ -154,8 +149,7 @@ export function build(scene: THREE.Scene) {
   const fronts = jobs.map((job) => {
     const [r, i] = HOME[job.id], row = ROWS[r], z = SLOTS[i], turn = (row.face * Math.PI) / 2
     const at = kit.at(row.x, 0, z, turn)
-    at.box(0, 1.24, 0.41, 0.56, 0.48, 0.06, 0x11161c, { surface: 'satin' })
-    for (let k = 0; k < 5; k++) at.box(-0.22 + k * 0.11, 0.93, 0.37, 0.095, 0.28, 0.14, 0x59646f, { surface: 'metal' })
+    jobRecess(at)
     return { job, at, turn }
   })
   kit.build(scene, false)
@@ -186,43 +180,7 @@ export function build(scene: THREE.Scene) {
   scene.add(ledMesh)
 
   let shown: Record<string, Shown> = {}
-  const changing = fronts.map(({ job, at, turn }) => {
-    const screen = painted(560, 440, (g) => draw(g, job, shown[job.id] ?? { look: 'idle', line: '' }))
-    const put = (w: number, h: number, material: THREE.Material, x: number, y: number, z: number) => panel(scene, w, h, material, at.point(x, y, z), turn)
-    put(0.52, 0.41, screenMaterial(screen.texture, 0.95), 0, 1.48, 0.445)
-    const lamp = (w: number, h: number, x: number, y: number, z: number) => {
-      const material = new THREE.MeshBasicMaterial({ color: off })
-      put(w, h, material, x, y, z)
-      return material
-    }
-    const beacon = new THREE.MeshBasicMaterial({ color: off })
-    const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.09, 8), beacon)
-    dome.position.copy(at.point(0, 2.26, 0.32))
-    scene.add(dome)
-    const drives = Array.from({ length: 5 }, (_, i) => lamp(0.05, 0.02, -0.22 + i * 0.11, 1.15, 0.443))
-    const fans = Array.from({ length: 4 }, (_, i) => lamp(0.11, 0.014, -0.195 + i * 0.13, 1.21, 0.443))
-    return { job, paint: screen.paint, beacon, drives, fans }
-  })
-
-  function draw(g: CanvasRenderingContext2D, job: Job, s: Shown) {
-    g.fillStyle = { idle: '#10222f', broken: '#33230c', healthy: '#0d2b1e' }[s.look]
-    g.fillRect(0, 0, 560, 440)
-    g.textBaseline = 'top'
-    g.fillStyle = '#eef3f6'
-    g.font = '700 84px "Source Sans 3 Variable", sans-serif'
-    g.fillText(job.server, 30, 22)
-    g.fillStyle = INK[s.look]
-    g.font = '700 58px "Source Sans 3 Variable", sans-serif'
-    g.fillText(STATE[s.look], 30, 128)
-    g.fillStyle = '#d5dee5'
-    g.font = '500 42px "Source Sans 3 Variable", sans-serif'
-    let line = '', y = 224
-    for (const word of (s.line || job.title).split(' ')) {
-      if (line && g.measureText(`${line} ${word}`).width > 500) { g.fillText(line, 30, y); line = word; y += 52 } else line = line ? `${line} ${word}` : word
-      if (y > 372) return
-    }
-    g.fillText(line, 30, y)
-  }
+  const changing = fronts.map(({ job, at, turn }) => ({ job, ...jobFront(scene, job, at, turn) }))
 
   // The control room's two screens: the job board, and the plan of the floor with a mark where each job's server is.
   const board = painted(860, 500, (g) => {
@@ -230,12 +188,12 @@ export function build(scene: THREE.Scene) {
     g.fillRect(0, 0, 860, 500)
     g.textBaseline = 'top'
     g.fillStyle = '#eef3f6'
-    g.font = '700 52px "Source Sans 3 Variable", sans-serif'
+    g.font = '700 52px ' + FONT
     g.fillText('SERVERS WITH A TICKET', 36, 30)
     jobs.forEach((job, i) => {
-      const look = shown[job.id]?.look ?? 'idle'
+      const look = shownBy(shown, job).look
       g.fillStyle = INK[look]
-      g.font = '700 56px "Source Sans 3 Variable", sans-serif'
+      g.font = '700 56px ' + FONT
       g.fillText(job.server, 36, 140 + i * 110)
       g.fillText(STATE[look], 360, 140 + i * 110)
     })
@@ -245,11 +203,11 @@ export function build(scene: THREE.Scene) {
     g.fillRect(0, 0, 860, 500)
     ROWS.forEach((row, r) => SLOTS.forEach((_, i) => {
       const job = jobs.find((j) => HOME[j.id][0] === r && HOME[j.id][1] === i)
-      g.fillStyle = job ? `#${COLOR[shown[job.id]?.look ?? 'idle'].toString(16).padStart(6, '0')}` : '#3d5568'
+      g.fillStyle = job ? `#${COLOR[shownBy(shown, job).look].toString(16).padStart(6, '0')}` : '#3d5568'
       g.fillRect(430 + row.x * 70 - 26, 40 + i * 52, 52, 44)
     }))
     g.fillStyle = '#8fc3ee'
-    g.font = '700 34px "Source Sans 3 Variable", sans-serif'
+    g.font = '700 34px ' + FONT
     g.fillText('A', 188, 484)
     g.fillText('B', 690, 484)
   })
@@ -257,10 +215,7 @@ export function build(scene: THREE.Scene) {
   flat(0.82, 0.47, screenMaterial(plan.texture, 0.92), 6.85, 1.2, 4.12)
 
   const spots: Spot[] = [
-    ...fronts.map(({ job, at }): Spot => {
-      const p = at.point(0, 1.45, 0.45)
-      return { kind: 'job', id: job.id, name: `${job.server}: ${job.title}`, at: [p.x, p.y, p.z], box: [0.12, 1, 0.56] }
-    }),
+    ...changing.map(({ job, spot }): Spot => ({ kind: 'job', id: job.id, name: `${job.server}: ${job.title}`, ...spot() })),
     { kind: 'desk', name: 'Control desk', at: [6.3, 1.2, 4.14], box: [2.1, 0.56, 0.14] },
   ]
 
@@ -270,20 +225,13 @@ export function build(scene: THREE.Scene) {
       shown = next
       board.paint()
       plan.paint()
-      for (const c of changing) c.paint()
+      for (const c of changing) c.set(shownBy(next, c.job))
     },
     tick(now: number) {
       const t = now / 1000
       for (let i = 0; i < leds.length; i++) ledMesh.setColorAt(i, tint.set(Math.sin(t * 4 + leds[i].phase) > -0.5 ? leds[i].color : off))
       if (ledMesh.instanceColor) ledMesh.instanceColor.needsUpdate = true
-      for (const c of changing) {
-        const look = shown[c.job.id]?.look ?? 'idle'
-        c.beacon.color.set(look !== 'broken' || Math.sin(t * 5) > -0.3 ? COLOR[look] : off)
-        // The disk job's drives sit amber; the busy process drives its drive and fan lights hard.
-        const full = look === 'broken' && c.job.id === 'disk-deleted-log', busy = look === 'broken' && c.job.id === 'process-runaway'
-        c.drives.forEach((m, i) => m.color.set(full ? amber : Math.sin(t * (busy ? 23 : 3) + i * 2.1) > -0.2 ? green : off))
-        c.fans.forEach((m, i) => m.color.set(busy ? (Math.sin(t * 18 - i * 1.4) > 0 ? red : off) : blue))
-      }
+      for (const c of changing) c.tick(t)
     },
   }
 }

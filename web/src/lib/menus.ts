@@ -12,7 +12,7 @@ export const tabs = {
 export const offered = (to: string, system: string) => system === 'linux' || to !== '/problems?view=networking'
 
 /** The handmade place that suits a system, where one has been built. */
-export const placeOf = (system: string) => ({ linux: '/datacenter', windows: '/case/win-share-cannot-save' } as Record<string, string | undefined>)[system]
+export const placeOf = (system: string) => ({ linux: '/datacenter', rocky: '/basement', windows: '/case/win-share-cannot-save' } as Record<string, string | undefined>)[system]
 
 /**
  * The main tabs and what belongs with each, so related things are reached from one place. `paths` are the pages a tab
@@ -28,8 +28,8 @@ export const sections = [
     ],
   },
   {
-    label: 'Office', to: '/night', paths: ['/night', '/building', '/case', '/datacenter'],
-    items: [{ to: '/building', label: 'The building', note: 'Everything at once, floor by floor' }, { to: '/night?view=3d', label: 'Office in 3D', note: 'Walk round and fix what is broken' }, { to: '/night?view=2d', label: 'Office in 2D', note: 'The same office drawn flat' }, { to: '/case/win-share-cannot-save', label: 'Case: the clinic', note: 'Find out why nobody can save' }, { to: '/case/warehouse', label: 'Case: the warehouse', note: 'Labels and scanners are dead' }, { to: '/datacenter', label: 'The hosting hall', note: 'Ubuntu servers with something wrong' }],
+    label: 'Office', to: '/night', paths: ['/night', '/building', '/case', '/datacenter', '/basement'],
+    items: [{ to: '/building', label: 'The building', note: 'Everything at once, floor by floor' }, { to: '/night?view=3d', label: 'Office in 3D', note: 'Walk round and fix what is broken' }, { to: '/night?view=2d', label: 'Office in 2D', note: 'The same office drawn flat' }, { to: '/case/win-share-cannot-save', label: 'Case: the clinic', note: 'Find out why nobody can save' }, { to: '/case/warehouse', label: 'Case: the warehouse', note: 'Labels and scanners are dead' }, { to: '/datacenter', label: 'The hosting hall', note: 'Ubuntu servers with something wrong' }, { to: '/basement', label: 'The basement', note: 'Rocky Linux servers, on your own VM' }],
   },
   {
     label: 'Learn', to: '/learn', paths: ['/learn', '/rooms'],
