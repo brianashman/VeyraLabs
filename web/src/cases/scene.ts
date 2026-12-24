@@ -279,7 +279,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     if (attending) attendAt(attending, delta)
     moving?.(delta)
     // Drawing in is done with the lens, so a desk in the way does not stop it.
-    const zoom = eyeAt ? 1.3 : talking ? 1.5 : 1
+    const zoom = eyeAt ? 1.3 : 1
     if (Math.abs(camera.zoom - zoom) > 0.002) {
       camera.zoom += (zoom - camera.zoom) * (1 - Math.exp(-delta * 4))
       camera.updateProjectionMatrix()
@@ -352,7 +352,32 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     /** Sends someone to try things out. False if they are already on their way. */
     send: (done: () => void) => moves[people.findIndex((p) => p.id === place.tries.who)]?.send(place.tries.path, done) ?? false,
     /** Says who is being spoken to, or nobody. */
-    talk: (id?: string) => { talking = id },
+    /** Somebody is being talked to: they turn to the player, and the eye goes to where their face is clear to see. */
+    talk: (id?: string) => {
+      const before = people.find((p) => p.id === talking), who = people.find((p) => p.id === id)
+      before?.person.address(undefined)
+      talking = id
+      eyeAt = undefined
+      if (!who) return
+      const face = who.person.face(new THREE.Vector3()), from = stoodAt ?? camera.position
+      const front = who.person.group.rotation.y
+      /** Nothing between two points, whichever side a wall is seen from. */
+      const clear = (a: THREE.Vector3, b: THREE.Vector3) => [[a, b], [b, a]].every(([x, y]) => {
+        ray.set(x, y.clone().sub(x).normalize())
+        const hit = ray.intersectObjects(solid, false)[0]
+        return !hit || hit.distance > x.distanceTo(y) - 0.2
+      })
+      // In front of them, a little to one side so that nothing on their desk is between; the player's side first.
+      const chest = face.clone().setY(face.y - 0.3)
+      const eye = [0.6, -0.6, 0.25, -0.25, 1, -1, 1.4, -1.4]
+        .map((off) => new THREE.Vector3(face.x + Math.sin(front + off) * 1.15, face.y + 0.25, face.z + Math.cos(front + off) * 1.15))
+        .sort((a, b) => a.distanceTo(from) - b.distanceTo(from))
+        .find((at) => clear(at, face) && clear(at, chest))
+      if (!eye) return
+      eyeAt = eye
+      stoodAt ??= camera.position.clone()
+      who.person.address(eye)
+    },
     dispose: () => {
       renderer.setAnimationLoop(null)
       window.clearTimeout(reaction)

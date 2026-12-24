@@ -7,6 +7,9 @@ import { createCaseScene, type Aimed } from '../cases/scene'
 import { cannotSaveTalk } from '../cases/talk/cannotSave'
 import { accountTalk, reports, starterTalk } from '../cases/talk/others'
 import { Talk } from '../places/TalkPanel'
+import { Ending, ShiftReport } from '../places/Ending'
+import { changed, newLog, note, results, summary, type Log } from '../cases/told'
+import { Notice } from '../places/Phone'
 import type { PeopleState } from '../places/talk'
 import { KeyHelp, Phone } from '../places/Phone'
 import { SoundLevels } from '../places/SoundLevels'
@@ -132,6 +135,19 @@ function Room({ story }: { story: Case }) {
   const solved = story.questions.every((q, i) => q.choices[picked[i]]?.right)
   // A job fixed by hand is done when its checks pass; one that only asks for a theory, when the theory is right.
   const done = job && site ? verdict(job, site) === 'fixed' : story.questions.length > 0 && solved
+  // What happens is noted as it goes, so the report is there the moment the job is done.
+  const [log, setLog] = useState<Log>(() => { try { return (JSON.parse(localStorage.getItem(`${key}.log`) ?? 'null') as Log | null) ?? newLog(job, site) } catch { return newLog(job, site) } })
+  useEffect(() => { localStorage.setItem(`${key}.log`, JSON.stringify(log)) }, [log, key])
+  useEffect(() => { if (job && site) setLog((had) => changed(had, job, site)) }, [job, site])
+  useEffect(() => { setLog((had) => items.filter((i) => found.includes(i.id) && i.clue).reduce((all, i) => note(all, `You found out: ${i.clue}`), had)) }, [found, items])
+  useEffect(() => { setLog((had) => messages.reduce((all, m) => note(all, `${m.from}: ${m.text}`), had)) }, [messages])
+  // The ending comes once, when the job is done and the player has stepped back from whatever they were doing.
+  const [ending, setEnding] = useState<'shown' | 'report'>()
+  useEffect(() => {
+    if (done && !open && !log.ended) { setEnding('shown'); setLog((had) => ({ ...had, ended: true })) }
+  }, [done, open, log.ended])
+  const outcome = results(job, site, story.questions.map((q) => q.ask))
+  const word = messages.length && reports[story.exercise?.id ?? story.id ?? ''] ? messages[messages.length - 1] : undefined
   useEffect(() => {
     localStorage.setItem(`${key}.picked`, JSON.stringify(picked))
     if (found.length || tried) reached(story.exercise?.id ?? story.id!, done ? 'done' : 'started')
@@ -146,13 +162,31 @@ function Room({ story }: { story: Case }) {
           : story.questions.length ? (found.length < story.enough ? 'Find out what is wrong. Read what outlines, and talk to people.' : 'Give your theory in the notebook (Tab).')
             : 'Find the fault, fix it, then check your work on the phone (P).',
         careful: 'People are working here. Change only what the fault needs.',
-      }} />}{!open && messages.length > seen && <button type="button" onClick={() => setOpen('phone')} className="cursor-pointer border-l-3 border-accent bg-surface px-3 py-2 text-left text-sm"><strong>New message from {messages[messages.length - 1].from}</strong> <kbd>{keyName('p')}</kbd></button>}</>}>
+      }} />}</>}>
         <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
         {done
           ? <p className="text-sm font-semibold text-good">Job done, and nothing opened up.</p>
           : <p className="text-sm text-muted">{story.questions.length ? `${found.length} of ${clues} clues read` : 'P shows the job on your phone'}</p>}
       </Corner>
-      {!open && (
+      {!open && !ending && messages.length > seen && <Notice key={messages.length} from={messages[messages.length - 1].from} text={messages[messages.length - 1].text} open={() => setOpen('phone')} />}
+      {ending === 'shown' && !open && (
+        <Ending wait={5000} bad={false} stamp="Job done" title={job ? 'Fixed, and nothing opened up' : 'You found the fault'}
+          sentence={word ? `“${word.text}”` : job ? 'Every check passes. The people here can get on with their work.' : 'Your theory holds, and you have the evidence for it.'}
+          points={outcome.slice(0, 3).map((r) => ({ ...r, detail: r.name }))}
+          actions={<>
+            <Button size="sm" onClick={() => setEnding('report')}>Read the report</Button>
+            <Button size="sm" variant="secondary" onClick={() => setEnding(undefined)}>Keep looking around</Button>
+            <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
+          </>} />
+      )}
+      {ending === 'report' && (
+        <ShiftReport title={story.title} job={place.name} results={outcome} summary={summary(log, found.length, clues)} timeline={log.facts} stopped={[]} commands={[]} close={() => setEnding(undefined)}
+          actions={<>
+            <Button size="sm" onClick={() => setEnding(undefined)}>Keep looking around</Button>
+            <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
+          </>} />
+      )}
+      {!open && !ending && (
         <>
           <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
           {aim && <p className="pointer-events-none absolute top-[calc(50%+11rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>{keyName('e')}</kbd> {'deed' in aim || 'who' in aim ? aim.name : `Read: ${aim.name}`}</p>}
@@ -195,7 +229,7 @@ function Room({ story }: { story: Case }) {
           { id: 'about', title: open.title, dark: true, body: (
             <>
               {open.text.map((line) => <p key={line} className="text-sm">{line}</p>)}
-              {serving && <p className="text-sm text-muted">Then try it from the computer in the consulting room. <button type="button" className="link cursor-pointer" onClick={() => setSite(jobs[job].site())}>Start the job again</button></p>}
+              {serving && <p className="text-sm text-muted">Then try it from the computer in the consulting room. <button type="button" className="link cursor-pointer" onClick={() => { const fresh = jobs[job].site(); setSite(fresh); setLog(newLog(job, fresh)) }}>Start the job again</button></p>}
               {tried && <Graded job={job} site={site} />}
             </>
           ) },
