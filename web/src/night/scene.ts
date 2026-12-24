@@ -16,7 +16,7 @@ import { buildOffice } from './office'
 import { disposeScreens } from './parts'
 import type { OfficeSound } from './sound'
 import { buildOutside, SKY } from './outside'
-import { governor, levels, type Level, type Quality } from './quality'
+import { governor, startingLevel, levels, type Level, type Quality } from './quality'
 import { rackX, realMachines } from './rackList'
 import { buildRoom, type Side } from './room'
 import { buildServers, RACK, type Led } from './servers'
@@ -593,7 +593,9 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     resize()
   }, () => options.onStruggle())
   const remembered = () => (Object.keys(levels) as Level[]).find((l) => l === localStorage.getItem('veyralabs.night.level'))
-  speed.choose(options.quality, remembered())
+  const context = renderer.getContext(), named = context.getExtension('WEBGL_debug_renderer_info')
+  const start3d = startingLevel(String(context.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : context.RENDERER)))
+  speed.choose(options.quality, remembered() ?? start3d)
 
   // Begin on your feet, inside.
   view('start', 0)
@@ -607,6 +609,13 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   let logged = 0, ticked = 0, strike = night.lightning ? 5 : night.fall.length ? 18 : Infinity, shown = 0, frames = 0
   const blink = (led: Led, t: number, rate: number) => Math.sin(t * rate + led.phase) + Math.sin(t * rate * 2.7 + led.phase * 3.1) > 0.35
 
+  // Converting a colour from its hex code is slow enough to matter for hundreds of lights every frame.
+  const converted = new Map<number, THREE.Color>()
+  const linear = (hex: number) => {
+    let known = converted.get(hex)
+    if (!known) converted.set(hex, (known = new THREE.Color(hex)))
+    return known
+  }
   const lightLeds = (t: number) => {
     const pulse = still ? 1 : 0.55 + 0.45 * Math.sin(t * 4.2)
     servers.leds.forEach((led, i) => {
@@ -618,7 +627,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
         color.copy(amber)
         power = led.kind === 'fault' ? 0.5 + 1.9 * pulse : led.kind === 'power' ? 1.7 : !still && blink(led, t, 2.2) ? 0.9 : 0.1
       } else {
-        color.setHex(led.color)
+        color.copy(linear(led.color))
         if (led.kind === 'fault') color.copy(green)
         power = led.kind === 'activity' || led.kind === 'port' ? (still || blink(led, t, 7) ? 2.1 : 0.25) : led.kind === 'fault' ? 2.2 : 1.6
         if (led.rack && since - led.position.y * 0.55 < 0.35) power = 4.5
@@ -753,6 +762,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     const near = !walking || Math.hypot(me.x - THREE.MathUtils.clamp(me.x, racks[0].x, racks[racks.length - 1].x), me.z - RACK.z) < 3.6
     const inSight = walking ? me.z < FLOOR.wing && me.x < FLOOR.x && Math.hypot(me.x - racks[2].x, me.z - RACK.z) < 9 : !current.startsWith('wing-')
     const placed: { x: number; y: number }[] = []
+    // Under 35.9, not 36: rounding can leave a tag moved 36 down a hair short of it, which would loop for ever.
     const show = (name: string, at: THREE.Vector3, wanted: boolean) => {
       const top = at.project(camera)
       const x = (top.x * 0.5 + 0.5) * width
@@ -760,7 +770,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       const visible = wanted && top.z < 1 && Math.abs(top.x) < 1 && top.y > -1
       if (visible) {
         for (let k = 0; k < placed.length; k++) {
-          if (Math.abs(placed[k].x - x) < 230 && Math.abs(placed[k].y - y) < 36) { y = placed[k].y + 36; k = -1 }
+          if (Math.abs(placed[k].x - x) < 230 && Math.abs(placed[k].y - y) < 35.9) { y = placed[k].y + 36; k = -1 }
         }
         placed.push({ x, y })
       }
@@ -824,7 +834,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       healed.set(name, next ? elapsed : Infinity)
       office.monitor.paint()
     },
-    quality: (next) => speed.choose(next),
+    quality: (next) => speed.choose(next, start3d),
     still: (next) => { still = next; if (next) { outside.flash.value = 0; moon.intensity = night.moonPower } },
     dispose: () => {
       renderer.setAnimationLoop(null)
