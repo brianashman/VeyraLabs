@@ -213,9 +213,8 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
   const [about, setAbout] = useState('')
   const chooseMarks = (next: Marks) => { setMarks(next); localStorage.setItem(marksKey, next) }
   const [phone, setPhone] = useState(false)
-  /** Whether putting the phone away should take the mouse back, and whether that has been asked and not yet given. */
-  const held = useRef(false), returning = useRef(false)
-  useEffect(() => { if (locked) returning.current = false }, [locked])
+  /** Whether putting the phone away should take the mouse back, and how many such captures the browser has not answered. */
+  const held = useRef(false), returning = useRef(0)
   const [doors, setDoors] = useState<Through[]>([])
   const [map, setMap] = useState(() => localStorage.getItem('veyralabs.night.map') !== 'off')
   const chooseMap = (next: boolean) => { setMap(next); localStorage.setItem('veyralabs.night.map', next ? 'on' : 'off') }
@@ -237,13 +236,15 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
     if (up === phone) return
     setPhone(up)
     if (up) {
-      held.current = locked || returning.current
+      // Asked of the document, not of `locked`: a capture given and freed between two drawings never shows there.
+      held.current = !!document.pointerLockElement || returning.current > 0
       return
     }
     host.current?.focus({ preventScroll: true })
     if (held.current) {
-      returning.current = true
-      void scene.current?.lock()
+      // Counted until the browser has answered, yes or no, so a refused capture is not taken at some later time.
+      returning.current++
+      void scene.current?.lock().finally(() => returning.current--)
     }
   }
   // A screen takes the phone's place. A mouse that arrives late, asked for before the phone came up again, is let go.

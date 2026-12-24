@@ -260,3 +260,43 @@ test('the phone takes the input from walking and from paused, and gives it back 
   await press('p')
   await expect(up).toHaveCount(0)
 })
+
+test('a mouse the browser would not give back is not taken by the phone later', async ({ page }) => {
+  await page.goto('/night?seed=7')
+  await page.getByRole('button', { name: 'No, I will check myself' }).click({ timeout: 3000 }).catch(() => {})
+  const show = page.getByRole('button', { name: 'Show the office' })
+  const host = page.locator('[data-at]')
+  await expect(host.or(show).first()).toBeVisible({ timeout: 30_000 })
+  if (await show.isVisible()) await show.click()
+  await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
+  const locked = () => page.evaluate(() => !!document.pointerLockElement)
+  const up = page.locator('.phone-up')
+  const phone = async (shown: number) => {
+    await page.keyboard.press('p')
+    await expect(up).toHaveCount(shown)
+  }
+
+  await page.getByLabel('Go to').selectOption('web-01')
+  await host.focus()
+  await page.mouse.click(200, 400)
+  await expect.poll(locked).toBe(true)
+
+  await phone(1)
+  await expect.poll(locked).toBe(false)
+  // The browser refuses the mouse once, as it does for a moment after Escape.
+  await page.evaluate(() => {
+    const real = Element.prototype.requestPointerLock
+    Element.prototype.requestPointerLock = function () {
+      Element.prototype.requestPointerLock = real
+      return Promise.reject(new Error('refused'))
+    }
+  })
+  await phone(0)
+
+  await phone(1)
+  await phone(0)
+  // Long enough for a capture asked for by mistake to arrive.
+  await page.waitForTimeout(500)
+  await expect(page.getByText(/Click to look around|did not give up the mouse/)).toBeVisible()
+  expect(await locked()).toBe(false)
+})
