@@ -61,6 +61,9 @@ public sealed class Store
 {
     private readonly string _connection;
 
+    /// <summary>Waiting for the disk after every write. Only the tests turn it off: their databases are thrown away.</summary>
+    public static bool FlushEveryWrite { get; set; } = true;
+
     public Store(string databasePath)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(databasePath))!);
@@ -450,18 +453,27 @@ public sealed class Store
         return command;
     }
 
+    private SqliteConnection Open()
+    {
+        var db = new SqliteConnection(_connection);
+        db.Open();
+        if (FlushEveryWrite) return db;
+        using var pragma = db.CreateCommand();
+        pragma.CommandText = "PRAGMA synchronous=OFF";
+        pragma.ExecuteNonQuery();
+        return db;
+    }
+
     private void Execute(string sql, params (string, object?)[] args)
     {
-        using var db = new SqliteConnection(_connection);
-        db.Open();
+        using var db = Open();
         using var command = Command(db, sql, args);
         command.ExecuteNonQuery();
     }
 
     private List<T> Query<T>(string sql, Func<SqliteDataReader, T> read, params (string, object?)[] args)
     {
-        using var db = new SqliteConnection(_connection);
-        db.Open();
+        using var db = Open();
         using var command = Command(db, sql, args);
         using var reader = command.ExecuteReader();
         var rows = new List<T>();
