@@ -18,6 +18,9 @@ export default function FlatView({ servers, describe, things, still, onRack, onT
   onThing: (id: string) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  // A phone starts at the racks, which are what needs someone; the desk is a swipe away.
+  useEffect(() => { scroller.current!.scrollLeft = scroller.current!.scrollWidth }, [])
   const office = useRef<FlatOffice>(undefined)
   const [fit, setFit] = useState<Fit>()
   // A new office each visit; `?seed=` in the address gives the same one again, as for the 3D one.
@@ -40,7 +43,7 @@ export default function FlatView({ servers, describe, things, still, onRack, onT
   return (
     // A phone scrolls across the drawing instead of shrinking it past reading. Wider windows show all of it, racks
     // included, beside an open screen.
-    <div className="absolute inset-0 overflow-x-auto overflow-y-hidden" data-lenis-prevent>
+    <div ref={scroller} className="absolute inset-0 overflow-x-auto overflow-y-hidden" data-lenis-prevent>
       <div className="relative h-full w-full max-md:min-w-[56rem]">
         <div ref={host} className="absolute inset-0" />
         {fit && spots(servers, look).map((spot) => {

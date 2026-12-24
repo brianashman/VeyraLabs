@@ -167,7 +167,10 @@ function paintStill(g: Pen, { servers, look, lamp, bounds, time }: Still) {
   }
   if (look.weather === 'clear') {
     glow(g, WINDOW.x + 320, WINDOW.y + 62, 60, 'rgba(190,208,255,0.35)')
-    rect(g, WINDOW.x + 306, WINDOW.y + 48, 28, 28, '#dfe8ff')
+    // Round enough, in blocks.
+    rect(g, WINDOW.x + 312, WINDOW.y + 48, 16, 28, '#dfe8ff')
+    rect(g, WINDOW.x + 306, WINDOW.y + 54, 28, 16, '#dfe8ff')
+    rect(g, WINDOW.x + 318, WINDOW.y + 57, 6, 6, '#b9c6e6')
   }
   g.restore()
   rect(g, WINDOW.x - 14, WINDOW.y + WINDOW.height + 4, WINDOW.width + 28, 12, '#455268')
