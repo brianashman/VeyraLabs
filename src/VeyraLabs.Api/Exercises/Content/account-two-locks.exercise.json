@@ -3,7 +3,7 @@
   "extends": "account",
   "title": "Unlocked, and still locked out",
   "difficulty": 3,
-  "ticket": "{who} cannot sign in as labuser. A colleague already unlocked \"the password\" from memory, says it looks fine, and has gone home. Find everything that still keeps labuser out.",
+  "ticket": "{who} cannot sign in as labuser. A colleague already ran a password unlock from memory, says it looks fine, and has gone home. Find everything that still keeps labuser out.",
   "learningObjectives": [
     "Check every gate on an account, not only the first that fails"
   ],

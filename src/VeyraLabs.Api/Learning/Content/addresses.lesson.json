@@ -14,7 +14,7 @@
       "title": "A machine has more than one address",
       "text": [
         "`127.0.0.1` is the **loopback** address: only programs on this machine can use it. A network card has its own address, such as `192.168.1.20`, which other computers use.",
-        "A program chooses which address it listens on. `0.0.0.0` means all of them."
+        "A program chooses which address it listens on. `0.0.0.0` means all of its IPv4 addresses."
       ],
       "walk": [
         {

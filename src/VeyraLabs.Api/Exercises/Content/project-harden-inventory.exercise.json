@@ -49,9 +49,9 @@
     "Start with what is running and listening: sudo ss -ltnp, then systemctl status inventory-legacy.",
     "systemctl disable --now stops a service and keeps it from starting at boot. For the settings file, the last digit of its mode is everyone else's access.",
     "In /etc/nftables.conf set the input chain to policy drop, and before you load it accept what you need: established connections, loopback and port 22.",
-    "Rules: ct state established,related accept; iif \"lo\" accept; tcp dport 22 accept. Then sudo systemctl restart nftables and curl http://127.0.0.1:{port}/health."
+    "Rules: ct state established,related accept; iif \"lo\" accept; tcp dport 22 accept; meta l4proto ipv6-icmp accept (IPv6 does not work without it). Then sudo systemctl restart nftables and curl http://127.0.0.1:{port}/health."
   ],
-  "rootCause": "One way: sudo systemctl disable --now inventory-legacy, sudo systemctl start veyra-inventory, sudo chmod 640 /etc/veyralab/inventory.conf, then give the input chain in /etc/nftables.conf a policy of drop with accept rules for established connections, loopback and port 22, and restart nftables.",
+  "rootCause": "One way: sudo systemctl disable --now inventory-legacy, sudo systemctl start veyra-inventory, sudo chmod 640 /etc/veyralab/inventory.conf, then give the input chain in /etc/nftables.conf a policy of drop with accept rules for established connections, loopback, ICMPv6 and port 22, and restart nftables.",
   "takeaways": [
     "Every running service is something to defend; the safest one is the one you turned off.",
     "Default drop means new services stay private until someone decides otherwise.",

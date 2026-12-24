@@ -38,7 +38,7 @@
     {
       "title": "Now and after a restart",
       "text": [
-        "`nft` changes only the rules in force now. At boot they are read again from `/etc/nftables.conf`.",
+        "`nft` changes only the rules in force now. At boot the nftables service, if enabled, loads them again from `/etc/nftables.conf`.",
         "Put the change in that file, then load it with `sudo systemctl restart nftables`. Turning the firewall off would also make the request work, and would remove every other protection with it."
       ]
     }

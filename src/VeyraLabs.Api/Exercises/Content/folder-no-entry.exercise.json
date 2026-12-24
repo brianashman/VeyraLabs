@@ -50,8 +50,8 @@
   "rootCause": "Both folders had mode 640, as if they were files. Without the execute bit nobody but root can pass through a folder, so the readable file inside could not be reached.",
   "takeaways": [
     "Folders need x to be entered. 750 is the usual folder partner of a 640 file.",
-    "A recursive chmod with a file mode breaks folders. chmod -R u=rwX,g=rX,o= gives x to folders only.",
-    "namei -l PATH shows the permissions of every step of a path."
+    "A recursive chmod with a file mode breaks folders. chmod -R u=rwX,g=rX,o= adds x to folders, and to files only if they could already be run.",
+    "ls -ld on each folder shows the permissions step by step. On a real server, namei -l PATH shows them all at once."
   ],
   "cause": "A folder on the way to a file had lost its execute permission",
   "solution": [

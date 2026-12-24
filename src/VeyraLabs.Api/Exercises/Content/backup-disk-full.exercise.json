@@ -95,7 +95,7 @@
       "how": "Move the dump to another filesystem instead.",
       "when": "When you cannot tell whether someone still needs it.",
       "solution": [
-        "sudo cp /var/backups/veyra/debug-dump.bin /tmp/ && sudo rm /var/backups/veyra/debug-dump.bin",
+        "sudo cp /var/backups/veyra/debug-dump.bin /root/ && sudo rm /var/backups/veyra/debug-dump.bin",
         "sudo systemctl start veyra-backup"
       ]
     }

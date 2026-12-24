@@ -34,7 +34,7 @@
     {
       "title": "Read only all of a sudden",
       "text": [
-        "ext4 can be set to remount itself read only (`errors=remount-ro`, common on Ubuntu for `/`) when it finds errors, so that damage does not spread. Look in `journalctl -k` for the reason before remounting."
+        "ext4 can be set to remount itself read only (`errors=remount-ro`) when it finds errors, so that damage does not spread. Look in `journalctl -k` for the reason before remounting."
       ]
     }
   ],

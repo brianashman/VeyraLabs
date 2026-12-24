@@ -20,7 +20,7 @@
     {
       "title": "What auditd adds",
       "text": [
-        "The Linux Audit framework (`auditd`) can record system calls such as `execve` (program execution) and watches on specific files. **Rocky Linux** installs and enables `auditd` by default, while **Ubuntu** requires installing it (`sudo apt install auditd`).",
+        "The Linux Audit framework (`auditd`) can record system calls such as `execve` (program execution) and watches on specific files. Do not assume it is there. `systemctl status auditd` shows whether it is running. On Ubuntu, `sudo apt install auditd` installs it.",
         "Even when `auditd` is installed, it records only what its rules ask for. You query its logs with `ausearch`, for example by syscall (`-sc execve`) or key (`-k`), with `-i` to decode IDs and text."
       ]
     },
@@ -46,14 +46,14 @@
     },
     {
       "id": "distro",
-      "prompt": "How do Ubuntu and Rocky Linux differ for `auditd` out of the box?",
-      "answer": "Rocky Linux installs and enables `auditd` by default; Ubuntu does not",
+      "prompt": "You need to know whether `auditd` is running on a server. What do you do?",
+      "answer": "Run `systemctl status auditd`",
       "wrong": [
-        "Ubuntu installs and enables `auditd` by default; Rocky Linux does not",
-        "Neither distribution supports `auditd`",
-        "Both log every `execve` call by default"
+        "Guess from the name of the Linux distribution",
+        "Read `~/.bash_history`",
+        "Run `journalctl -u ssh`"
       ],
-      "why": "On Ubuntu you must install `auditd` yourself; on both systems you still need rules for `execve`."
+      "why": "It shows whether the service is there and running. It still records only what its rules ask for."
     },
     {
       "id": "history",

@@ -458,7 +458,7 @@ e nsswitch.conf normally lists files before dns, so an /etc/hosts entry wins.
 - hostname <name>
 - cat /etc/resolv.conf
 h Choose one that follows the system's own lookup order.
-e getent follows nsswitch.conf. nslookup asks DNS only and skips /etc/hosts.
+e getent follows nsswitch.conf, as programs do. nslookup sends a DNS query instead.
 = nxdomain 2 value,hosts
 ? A program reports that a host name could not be resolved. What does that tell you?
 + No address was found for the name, so no connection was tried
@@ -490,7 +490,7 @@ e It lists nameserver addresses, though a local stub may manage it.
 - getent hosts <name>
 - ss <name>
 h It is a tool made for DNS only.
-e dig queries DNS servers and shows records and their lifetimes. It ignores /etc/hosts.
+e dig sends a DNS query and shows records and their lifetimes. It does not read /etc/hosts itself, though Ubuntu's local resolver may answer from it.
 = a-record 1
 ? What does a DNS A record hold?
 + An IPv4 address for a name
@@ -1566,12 +1566,12 @@ e apt policy lists installed, candidate and where each comes from.
 
 = sc-held-back 2
 ? An upgrade reports that a package is "kept back". What does that usually mean?
-+ Upgrading it needs other packages installed or removed, which plain upgrade will not do
++ Upgrading it needs a change that plain upgrade will not make, such as removing a package
 - The package is broken on your disk
 - The package was removed from the system
 - Your user lacks a licence for it
 h Plain upgrade is cautious about changing the set of installed packages.
-e apt upgrade never removes packages and may hold back one whose new version needs changes. It does not mean damage, removal or licensing; read what a full upgrade would do before running it.
+e apt upgrade never removes packages, so it holds back an update that needs that. Ubuntu also holds some updates back while they roll out in stages. It does not mean damage or licensing; read what a full upgrade would do before running it.
 
 = sc-who-owns 2
 ? A file in /usr/bin looks unfamiliar. How do you find which package installed it on Ubuntu?

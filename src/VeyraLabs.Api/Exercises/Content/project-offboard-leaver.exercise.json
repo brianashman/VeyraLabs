@@ -41,9 +41,9 @@
     "Look before you change: id priya, sudo chage -l priya and ls -ld /srv/reports.",
     "chage -E sets the date an account stops working. gpasswd -d takes someone out of a group.",
     "A four digit mode keeps the setgid bit in the first digit and everyone else's rights in the last.",
-    "sudo chage -E 0 priya; sudo gpasswd -d priya reports; sudo chmod 2770 /srv/reports"
+    "sudo chage -E 1 priya; sudo gpasswd -d priya reports; sudo chmod 2770 /srv/reports"
   ],
-  "rootCause": "One way: expire the account with chage -E 0, remove it from the group with gpasswd -d priya reports, and set the folder back to 2770. A locked password (passwd -l) stops password logins only, which is why the account is expired instead.",
+  "rootCause": "One way: expire the account with chage -E 1, remove it from the group with gpasswd -d priya reports, and set the folder back to 2770. A locked password (passwd -l) stops password logins only, which is why the account is expired instead.",
   "takeaways": [
     "Offboarding is two jobs: stop the login, then take away what the login could reach.",
     "Expire before you delete: the files keep a name, and it can be undone."
