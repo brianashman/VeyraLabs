@@ -38,9 +38,15 @@ server: its files, services and commands.
 
 ## You can ignore
 
-`node_modules`, `bin`, `obj`, `wwwroot` (built files), `web/bench` (speed measurements), `tools` and `docs/agents`
-(for AI agents), `demo`, `deploy` and `PROGRESS.md` (history). Tests are in `tests`, `web/e2e`, `web/world-tests` and
+`node_modules`, `bin`, `obj`, `wwwroot` (built files), `web/bench` (speed measurements), `tools` (below) and
+`docs/agents` (for AI agents), `demo`, `deploy` and `PROGRESS.md` (history). Tests are in `tests`, `web/e2e`, `web/world-tests` and
 `web/tests-stage`.
+
+## Tools for trying the app
+
+`.\vl drive` plays the running app from the command line: [drive.mjs](../tools/drive.mjs), with its parts in `tools/lib`
+(`app.mjs`, `studio.mjs`, `places.mjs`). A screen lets it read and set its state through `dev(...)` in
+[dev.ts](../web/src/lib/dev.ts), which is not in a release build.
 
 ## How one problem goes from its file to your score
 

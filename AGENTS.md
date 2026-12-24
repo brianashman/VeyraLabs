@@ -10,8 +10,8 @@ are approximate (exports only). Open the whole file when you edit it or `outline
 
 ## Where things are
 
-- `src/VeyraLabs.Api`: the server. Content is in `Exercises/`, `Learning/`, `Questions/`, `Investigations/`.
-- `web/src`: pages, components and `lib/`. `tests/VeyraLabs.Tests`: .NET tests. `web/e2e`: Playwright.
+[docs/map.md](docs/map.md) says what each folder does and how a problem travels from its file to its score.
+
 - `../Veyra`: a second repository, needed to build. `src/Veyra.Labs` (lab operations, checks, simulator) and the log
   generator. It has its own `AGENTS.md`. For a second copy of both, use `.\vl copy <name>`.
 
