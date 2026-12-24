@@ -19,7 +19,7 @@ export function createDataCenter(name: PlaceName, host: HTMLElement, on: { aim: 
     set = place.set
     const extra = 'hardware' in place ? place as ReturnType<typeof build> : undefined
     if (extra) hardware = extra.hardware
-    return { spots: place.spots, start: places[name].start, dot: () => undefined, tick: place.tick, active: extra?.active, framed: (s) => s.kind === 'thing', sound: places[name].sound,
+    return { spots: place.spots, start: places[name].start, tick: place.tick, active: extra?.active, sound: places[name].sound,
       noise: (s) => s.kind !== 'thing' ? 'computer' : s.thing.is === 'door' || s.thing.is === 'server' ? 'door' : s.thing.is === 'bay' ? 'unplug' : 'plug' }
   }, on)
   return { ...walk, sound: walk.sound, set: (next: Record<string, Shown>) => set(next), hardware: (next: Hall) => hardware(next) }

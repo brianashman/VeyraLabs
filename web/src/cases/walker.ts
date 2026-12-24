@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { EYE, floorPlan } from '../night/walk'
+import { loose } from '../places/loose'
 import { createPlaceSound, type Deed, type Levels, type Scape } from '../places/sound'
 
 /** Something in a place that can be aimed at and used. */
@@ -9,10 +10,6 @@ export type Walkable<S extends Aimable> = {
   start: { x: number; z: number; yaw: number }
   /** Spots that are there for this job. All of them, if not said. */
   active?: (spot: S) => boolean
-  /** The key an amber dot is kept under, for spots that have one. */
-  dot: (spot: S) => string | undefined
-  /** Spots that are outlined when aimed at, because they are small and close together. */
-  framed?: (spot: S) => boolean
   /** Called every frame, for what blinks. */
   tick?: (now: number) => void
   /** What the place sounds like, and what using a spot sounds like. */
@@ -46,15 +43,6 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   }
   const boxes = place.spots.map((spot) => ({ spot, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...spot.at), new THREE.Vector3(...spot.box)) }))
 
-  // An amber mark over what can be read; it dims once it has been. The frame marks the port or socket aimed at.
-  const dots = new Map(boxes.flatMap(({ spot }) => {
-    const key = place.dot(spot)
-    if (key === undefined) return []
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), new THREE.MeshBasicMaterial({ color: 0xefb85f }))
-    dot.position.set(spot.at[0], spot.at[1] + spot.box[1] / 2 + 0.07, spot.at[2])
-    scene.add(dot)
-    return [[key, Object.assign(dot, { userData: { spot } })] as const]
-  }))
   const frame = new THREE.Box3Helper(new THREE.Box3(), 0xffd27a)
   frame.visible = false
   scene.add(frame)
@@ -143,7 +131,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       far = d
       best = entry
     }
-    frame.visible = !!best && !!place.framed?.(best.spot)
+    // What is aimed at is outlined, which is how a thing that can be used shows itself.
+    frame.visible = !!best
     if (best) frame.box.copy(best.box)
     if (best?.spot !== aimed) { aimed = best?.spot; on.aim(aimed) }
     place.tick?.(now)
@@ -151,20 +140,12 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   })
 
   return {
-    /** After the place has changed: which dots show, all bright again. */
-    redot: () => {
-      for (const dot of dots.values()) {
-        dot.visible = active(dot.userData.spot as S)
-        ;(dot.material as THREE.MeshBasicMaterial).color.set(0xefb85f)
-      }
-    },
     /** While something is being read the walker stands still and the mouse is free. */
     pause: (yes: boolean) => {
       paused = yes
       held.clear()
       if (yes && locked()) document.exitPointerLock()
     },
-    read: (id: string) => { (dots.get(id)?.material as THREE.MeshBasicMaterial | undefined)?.color.set(0x55606f) },
     sound: (next: Levels) => sound?.choose(next),
     /** For the playthrough: stand somewhere walkable and look at a spot. Returns how far the floor there is from where asked. */
     visit: (index: number, x: number, z: number) => {
@@ -174,6 +155,14 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       yaw = Math.atan2(-(a - wx), -(c - wz))
       pitch = Math.atan2(b - EYE, Math.hypot(a - wx, c - wz))
       return Math.hypot(wx - x, wz - z)
+    },
+    /** What has nothing under or behind it, for tools/floating.mjs. The markers over things are left out. */
+    loose: () => {
+      const was = frame.visible
+      frame.visible = false
+      const found = loose(scene)
+      frame.visible = was
+      return found
     },
     /** For measuring: the heaviest view from anywhere walkable. Leaves the eye there. */
     busiest: () => {
