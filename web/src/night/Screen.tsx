@@ -5,6 +5,7 @@ import TicketPeople from '../components/TicketPeople'
 import { Alert, Button, cn } from '../components/ui'
 import { request } from '../lib/api'
 import { preloaded } from '../lib/preload'
+import Chooser from './Chooser'
 import { apps, devices, type AppId, type Open } from './devices'
 import type { Server } from './useServer'
 
@@ -31,6 +32,8 @@ export default function Screen({ open, servers, onShow, onClose, large, onLarge 
   const server = servers.find((s) => s.name === open.server) ?? servers[0]
   const show = (app: AppId, name = server.name) => onShow({ device: device.apps.includes(app) ? open.device : 'console', app, server: name })
   const App = views[open.app]
+  // Which rack is being chosen for, if any.
+  const [choosing, setChoosing] = useState('')
   const perServer = open.app !== 'alerts' && open.app !== 'tickets'
 
   return (
@@ -62,11 +65,16 @@ export default function Screen({ open, servers, onShow, onClose, large, onLarge 
               {s.name}
             </button>
           ))}
+          <button type="button" aria-expanded={choosing === server.name} onClick={() => setChoosing(choosing ? '' : server.name)} className="link cursor-pointer">
+            {choosing === server.name ? 'Back' : 'Choose problem'}
+          </button>
           <span role="status" className="ml-auto"><State server={server} /></span>
         </div>
       )}
       <Alert>{server.failure}</Alert>
-      <App key={`${open.app}.${server.name}`} servers={servers} server={server} show={show} />
+      {perServer && choosing === server.name
+        ? <Chooser server={server} done={() => { setChoosing(''); show('terminal') }} />
+        : <App key={`${open.app}.${server.name}`} servers={servers} server={server} show={show} />}
     </section>
   )
 }

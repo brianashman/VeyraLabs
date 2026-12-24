@@ -69,7 +69,23 @@ export function useServer(machine: Real, watching: boolean) {
     await start(attempt?.exerciseId)
   }
 
-  return { name, job, real, attempt, healthy, failure, loaded, start, again }
+  /** Puts a chosen problem on the rack, going back to it if it is already open. */
+  const pick = async (exerciseId: string) => {
+    setFailure('')
+    try {
+      const open = (await request<Attempt[]>('/api/attempts')).find((a) => !a.labId && a.status === 'active' && a.exerciseId === exerciseId)
+      const next = open ?? await post<Attempt>('/api/attempts', { exerciseId })
+      localStorage.setItem(stored, next.id)
+      setHealthy(false)
+      setAttempt(next)
+      return true
+    } catch (e) {
+      setFailure((e as Error).message)
+      return false
+    }
+  }
+
+  return { name, job, real, attempt, healthy, failure, loaded, start, again, pick }
 }
 
 export type Server = ReturnType<typeof useServer>

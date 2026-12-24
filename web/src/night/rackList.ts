@@ -32,7 +32,7 @@ export const machines: Machine[] = [
 export type Real = Machine & { real: NonNullable<Machine['real']> }
 export const realMachines = machines.filter((m): m is Real => !!m.real)
 
-export const suits = (machine: Real, exercise: string) => new RegExp(machine.real.suits).test(exercise)
+export const suits = (machine: Pick<Real, 'real'>, exercise: string) => new RegExp(machine.real.suits).test(exercise)
 
 /** Where the front face of the row puts each rack. The row has room for six. */
 export const rackX = (name: string) => 3.02 + machines.findIndex((m) => m.name === name) * 0.74
