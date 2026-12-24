@@ -6,6 +6,7 @@
 import * as THREE from 'three'
 import { Kit, panel, random } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
+import * as props from '../dataprops'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
 import { FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
 import { rockyJobs, type Shown } from './jobs'
@@ -82,7 +83,7 @@ export function build(scene: THREE.Scene) {
     ;['YOU NEED A', 'ROCKY LINUX VM'].forEach((t, i) => g.fillText(t, 40, 40 + i * 70))
     g.fillStyle = '#2a2723'
     g.font = '500 40px ' + FONT
-    ;['The servers in this room are', 'real: each job runs on your', 'own virtual machine.', '', 'No VM yet? Look around,', 'then set one up under', 'Settings, Lab VMs.'].forEach((t, i) => g.fillText(t, 40, 220 + i * 52))
+    ;['The servers in this room are', 'real: each job runs on your', 'own virtual machine.', '', 'No VM yet? Look around,', 'then set one up under', 'Settings, Real lab VMs.'].forEach((t, i) => g.fillText(t, 40, 220 + i * 52))
   })
   flat(0.82, 0.87, screenMaterial(notice.texture, 0.85), door.x + 0.09, 1.5, door.z - 1.25, Math.PI / 2)
 
@@ -125,33 +126,13 @@ export function build(scene: THREE.Scene) {
     kit.box(x + 0.22, y, z + 0.1, 0.24, 0.14, 0.3, 0x8f8a7e, { turn: -0.2 })
   }
 
-  // The tape library along the north wall: a window onto shelves of cartridges, and the arm that fetches them.
-  const lib = { x: -2.6, z: -4.2, w: 4.2 }
-  kit.box(lib.x, 0, lib.z, lib.w, 0.75, 0.6, 0x4a4640, { surface: 'satin' })
-  kit.box(lib.x, 1.9, lib.z, lib.w, 0.35, 0.6, 0x4a4640, { surface: 'satin' })
-  kit.box(lib.x, 0.75, lib.z - 0.27, lib.w, 1.15, 0.06, dark)
-  for (const s of [-1, 0, 1]) kit.box(lib.x + (s * (lib.w - 0.1)) / 2, 0.75, lib.z + 0.2, 0.1, 1.15, 0.2, 0x4a4640, { surface: 'satin' })
-  for (let y = 0.82; y < 1.85; y += 0.21) {
-    kit.box(lib.x, y - 0.02, lib.z - 0.14, lib.w - 0.1, 0.015, 0.2, steel, { surface: 'metal' })
-    for (let x = -lib.w / 2 + 0.16; x < lib.w / 2 - 0.1; x += 0.085) if (rng() < 0.82) {
-      kit.box(lib.x + x, y, lib.z - 0.15, 0.07, 0.15, 0.17, [0x2f4a63, 0x2f4a63, 0x7a3b22, 0x40544a][Math.floor(rng() * 4)])
-      kit.box(lib.x + x, y + 0.04, lib.z - 0.062, 0.05, 0.035, 0.004, 0xece3cd)
-    }
-  }
-  board(1.3, 0.2, 'TAPE LIBRARY', '#2a2723', '#ffd9a0', lib.x, 2.08, lib.z + 0.31)
-  const arm = new THREE.Group()
-  const bar = (geometry: THREE.BufferGeometry, color: number, x: number, y: number, z: number, rx = 0) => {
-    const mesh = new THREE.Mesh(geometry, paint(color))
-    mesh.position.set(x, y, z)
-    mesh.rotation.x = rx
-    arm.add(mesh)
-  }
-  bar(tube(0.02, 0.02, 1.15, 6), 0xb9b4a8, 0, 1.325, 0)
-  bar(tube(0.07, 0.07, 0.1, 6), 0xd08a2e, 0, 0, 0)
-  for (const s of [-0.035, 0.035]) bar(tube(0.01, 0.016, 0.14, 4), 0xb9b4a8, s, 0, -0.08, Math.PI / 2)
-  arm.position.set(lib.x, 1.2, lib.z + 0.07)
-  scene.add(arm)
-  const hand = arm.children.slice(1), handAt = hand.map((m) => m.position.y)
+  // The tape library along the north wall, two cabinets wide.
+  const moving: ((dt: number) => void)[] = []
+  const lib = { x: -2.6, z: -4.16 }
+  const tapes = [props.put(scene, props.tapeLibrary(2), lib.x - 1.02, 0, lib.z), props.put(scene, props.tapeLibrary(2), lib.x + 1.02, 0, lib.z)]
+  tapes.forEach((t, i) => { t.moveToSlot(i * 3); moving.push(t.tick) })
+  board(1.3, 0.2, 'TAPE LIBRARY', '#2a2723', '#ffd9a0', lib.x, 1.86, lib.z + 0.02)
+  stops.push([lib.x, lib.z, 4.1, 0.62])
 
   // The cage: square bars with rails, its gate swung open into the room.
   const bars = (x: number, z0: number, z1: number) => {
@@ -160,14 +141,34 @@ export function build(scene: THREE.Scene) {
   }
   bars(4.4, -4.48, -2.2); bars(4.4, -0.6, 1.45)
   for (let x = 4.5; x < 8; x += 0.16) kit.box(x, 0, 1.38, 0.025, 2.35, 0.025, steel, { surface: 'metal' })
-  for (let i = 0; i < 9; i++) kit.box(4.4 - 0.1 - i * 0.16, 0.1, -0.6, 0.025, 2.2, 0.025, steel, { surface: 'metal' })
-  for (const y of [0.12, 1.2, 2.3]) kit.box(3.7, y, -0.6, 1.4, 0.05, 0.04, steel, { surface: 'metal' })
+  const gate = props.put(scene, props.cageGate(1.55, 2.3), 4.4, 0, -1.4, -Math.PI / 2)
+  gate.setOpen(1)
+  moving.push(gate.tick)
   kit.box(4.4, 0, -2.2, 0.09, 2.45, 0.09, 0xc9a227, { surface: 'metal' })
   kit.box(4.4, 0, -0.6, 0.09, 2.45, 0.09, 0xc9a227, { surface: 'metal' })
   badgeReader(scene, 4.31, 1.28, -2.2, -Math.PI / 2).set(true)
   board(0.9, 0.24, 'CAGE · EDGE', '#c9a227', '#201c12', 4.36, 2.55, -1.4, -Math.PI / 2)
   cabinet(5.2, -3.6, 0, 0.9, 1.8, 0x35332f, false)
   cabinet(7.4, -3.6, 0, 0.8, 1.4, beige, false)
+
+  // Old kit that has its own parts: an open cabinet, a cooler, the door controller, and a lifted floor tile.
+  const old = props.put(scene, props.oldCabinet(), 2.4, 0, -4.05)
+  old.setOpen(0.85)
+  const cooler = props.put(scene, props.coolingUnit(), 0.55, 0, -4.2)
+  const controller = props.put(scene, props.doorController(), 4.31, 1.4, -2.75, -Math.PI / 2)
+  controller.setOpen(1)
+  const tile = props.put(scene, props.floorTile(), -4.95, -0.075, 3.3)
+  tile.setOpen(1)
+  moving.push(old.tick, cooler.tick, controller.tick, tile.tick)
+  stops.push([2.4, -4.05, 0.7, 0.8], [0.55, -4.2, 0.86, 0.6], [-4.7, 3.3, 1.2, 0.65])
+
+  // A second bench: a server with its lid off, and an eight-drive one with a failed drive pulled out.
+  props.put(scene, props.workbench(), -0.9, 0, 8.55, Math.PI)
+  const spare = props.put(scene, props.largeServer(), -0.3, 0.81, 8.55, Math.PI)
+  spare.pullDrive(3)
+  moving.push(spare.tick)
+  props.put(scene, props.badge('R. OKAFOR', 'ON CALL'), 1.1, 1.75, 8.96, Math.PI)
+  stops.push([-0.9, 8.55, 1.5, 0.75])
 
   // The workbench and its spare parts.
   const bench = { x: -3.6, z: 8.5 }
@@ -203,8 +204,6 @@ export function build(scene: THREE.Scene) {
   for (const y of [0.1, 0.75, 1.4, 2.05]) kit.box(-5.75, y, 6.6, 0.45, 0.04, 1.9, steel, { surface: 'metal' })
   for (const z of [5.7, 7.5]) kit.box(-5.75, 0, z, 0.45, 2.1, 0.05, steel, { surface: 'metal' })
   for (const y of [0.14, 0.79, 1.44]) for (let z = 5.95; z < 7.3; z += 0.45) if (rng() < 0.85) kit.box(-5.75, y, z, 0.38, 0.22 + rng() * 0.3, 0.38, [0x9c7b4f, 0x8a6a45, beige][Math.floor(rng() * 3)])
-  // A floor tile lifted and leant on the wall.
-  kit.box(-5.9, 0, 3.6, 0.04, 0.58, 0.58, 0x8d8575, { roll: -0.12, surface: 'satin' })
 
   securityCamera(scene, 2.9, HEIGHT - 0.2, 0.2, -Math.PI / 2).set(true)
 
@@ -237,7 +236,7 @@ export function build(scene: THREE.Scene) {
 
   const changing = jobAt.map(({ job, at, turn }) => ({ job, ...jobFront(scene, job, at, turn) }))
 
-  let shown: Record<string, Shown> = {}
+  let shown: Record<string, Shown> = {}, last = 0
   const list = painted(680, 460, (g) => {
     g.fillStyle = '#171a12'
     g.fillRect(0, 0, 680, 460)
@@ -273,12 +272,9 @@ export function build(scene: THREE.Scene) {
       for (let i = 0; i < leds.length; i++) ledMesh.setColorAt(i, tint.set(Math.sin(t * 3 + leds[i].phase) > -0.6 ? leds[i].color : off))
       if (ledMesh.instanceColor) ledMesh.instanceColor.needsUpdate = true
       for (const c of changing) c.tick(t)
-      // The arm runs its rail, stops at a slot, and moves on.
-      const step = Math.floor(t / 2.4), p = Math.min(1, (t / 2.4 - step) * 1.8), ease = p * p * (3 - 2 * p)
-      const slot = (n: number, spread: number) => ((n * spread) % 1) - 0.5
-      arm.position.x = lib.x + 3.6 * THREE.MathUtils.lerp(slot(step, 0.618), slot(step + 1, 0.618), ease)
-      const height = THREE.MathUtils.lerp(slot(step, 0.377), slot(step + 1, 0.377), ease) * 0.8
-      hand.forEach((part, i) => (part.position.y = handAt[i] + height + 0.12))
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      for (const move of moving) move(dt)
     },
   }
 }

@@ -7,8 +7,9 @@ import { Kit, panel, random } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
 import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
 import { jobs, type Shown } from './jobs'
+import * as props from '../dataprops'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
-import { chair, handle } from './lowpoly'
+import { chair } from './lowpoly'
 
 export const start = { x: 0.2, z: 8.2, yaw: 0 }
 
@@ -61,9 +62,10 @@ export function build(scene: THREE.Scene) {
   const { door } = security
   glass((-7 + door.x - door.width / 2) / 2, door.z, door.x - door.width / 2 + 7, 0.04)
   glass((door.x + door.width / 2 + 8) / 2, door.z, 8 - door.x - door.width / 2, 0.04)
-  panes.push([door.x + door.width, 0.05, door.z + 0.09, door.width - 0.06, 2.3, 0.03])
-  kit.box(door.x + door.width / 2, 2.4, door.z + 0.09, door.width * 2.1, 0.09, 0.08, frame, { surface: 'metal' })
-  handle(scene, door.x + door.width / 2 + 0.16, 1.05, door.z + 0.11, 0)
+  const moving: ((dt: number) => void)[] = []
+  const entry = props.put(scene, props.aisleDoor(door.width * 1.8, 2.35), door.x, 0, door.z + 0.08)
+  entry.setOpen(1)
+  moving.push(entry.tick)
   kit.box(door.x - door.width / 2 - 0.16, 0, door.z + 0.12, 0.1, 1.2, 0.1, frame, { surface: 'metal' })
   badgeReader(scene, door.x - door.width / 2 - 0.16, 1.28, door.z + 0.19, 0).set(true)
 
@@ -107,11 +109,19 @@ export function build(scene: THREE.Scene) {
 
   // Cooling along the back wall.
   for (const x of [-4.8, -2.3, 2.7, 5.2]) {
-    kit.box(x, 0, -4.6, 1.5, 2.1, 0.55, white, { surface: 'satin' })
-    for (let i = 0; i < 12; i++) kit.box(x, 0.2 + i * 0.07, -4.31, 1.3, 0.025, 0.012, 0x5b6a76, { surface: 'metal' })
-    kit.box(x - 0.45, 1.6, -4.32, 0.34, 0.2, 0.012, 0x17222c, { surface: 'satin' })
-    kit.box(x - 0.45, 1.67, -4.31, 0.16, 0.05, 0.004, blue, { surface: 'glow' })
+    const unit = props.put(scene, props.coolingUnit(props.m.white, '18.0°C'), x, 0, -4.62)
+    moving.push(unit.tick)
+    stops.push([x, -4.62, 0.86, 0.6])
   }
+  // Against the entrance wall: a rack of thin servers behind glass, and a spare one on show with a drive out.
+  props.put(scene, props.serverStack(40), -6.45, 0.06, 6, Math.PI / 2)
+  const shell = props.put(scene, props.glassRack(), -6.45, 0, 6, Math.PI / 2)
+  const open = props.put(scene, props.glassRack(), -6.45, 0, 5.3, Math.PI / 2)
+  open.setOpen(0.8)
+  const sample = props.put(scene, props.thinServer(['ok', 'failed', 'ok', 'ok']), -6.4, 1.1, 5.3, Math.PI / 2)
+  sample.pullDrive(1)
+  moving.push(shell.tick, open.tick, sample.tick)
+  stops.push([-6.4, 5.65, 0.95, 1.35])
   securityCamera(scene, security.camera.x, security.camera.y, security.camera.z, 0).set(true)
   kit.box(security.camera.x, 2.97, -4.82, 0.16, 0.06, 0.4, frame, { surface: 'metal' })
 
@@ -179,7 +189,7 @@ export function build(scene: THREE.Scene) {
   })
   scene.add(ledMesh)
 
-  let shown: Record<string, Shown> = {}
+  let shown: Record<string, Shown> = {}, last = 0
   const changing = fronts.map(({ job, at, turn }) => ({ job, ...jobFront(scene, job, at, turn) }))
 
   // The control room's two screens: the job board, and the plan of the floor with a mark where each job's server is.
@@ -211,6 +221,8 @@ export function build(scene: THREE.Scene) {
     g.fillText('A', 188, 484)
     g.fillText('B', 690, 484)
   })
+  // A wall of screens at the end of the control room: the board, the plan, and the views of the floor.
+  props.put(scene, props.monitorWall([board.texture, plan.texture]), 7.86, 0.25, 6.6, -Math.PI / 2)
   flat(0.82, 0.47, screenMaterial(board.texture, 0.92), 5.75, 1.2, 4.12)
   flat(0.82, 0.47, screenMaterial(plan.texture, 0.92), 6.85, 1.2, 4.12)
 
@@ -232,6 +244,9 @@ export function build(scene: THREE.Scene) {
       for (let i = 0; i < leds.length; i++) ledMesh.setColorAt(i, tint.set(Math.sin(t * 4 + leds[i].phase) > -0.5 ? leds[i].color : off))
       if (ledMesh.instanceColor) ledMesh.instanceColor.needsUpdate = true
       for (const c of changing) c.tick(t)
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      for (const move of moving) move(dt)
     },
   }
 }
