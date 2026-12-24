@@ -1,0 +1,1968 @@
+{
+ "people": [
+  {
+   "id": "p_customer",
+   "name": "Maren Solberg",
+   "role": "Night operations contact for Northport Goods (cage 2)",
+   "personality": "Sharp, protective of the morning checkout rush, polite until they suspect a stall. Keeps notes on everything you promise.",
+   "speakingStyle": "Short sentences, plain words, checks their own dashboard while talking, softens fast when given straight facts."
+  },
+  {
+   "id": "p_oncall",
+   "name": "Tove Reyes",
+   "role": "On-call senior systems engineer (can be woken up once)",
+   "personality": "Gruff for ten seconds after waking, then laser-focused and fair. Hates guesswork more than bad news.",
+   "speakingStyle": "Dry, clipped, asks for exact numbers and colors before giving a call. Sounds like black coffee at 03:00."
+  },
+  {
+   "id": "p_dayshift",
+   "name": "Samira Patel",
+   "role": "Day shift technician who left the handover",
+   "personality": "Conscientious and slightly overworked. Left accurate observations mixed with one hurried assumption.",
+   "speakingStyle": "Casual, slightly apologetic, leaves half-finished thoughts when tired, uses rack numbers as shorthand."
+  },
+  {
+   "id": "p_security",
+   "name": "Oskar Lind",
+   "role": "Night security guard on hall patrol",
+   "personality": "Observant, steady, knows every hum and click in the building without knowing much about servers.",
+   "speakingStyle": "Calm, unhurried, describes sounds, smells, and door badges instead of technical terms."
+  }
+ ],
+ "calls": [
+  {
+   "id": "c_01",
+   "person": "p_dayshift",
+   "when": "shiftStart",
+   "mood": "calm",
+   "text": "Forgot to say on the sheet: cage 2 looked loud around five. Fans ramping, nothing tripped while I stood there. Coffee machine is on timer. Good luck.",
+   "playerReplies": [
+    {
+     "text": "Thanks, I will walk cage 2 first and check the meters.",
+     "honest": true,
+     "trustChange": 4,
+     "followUp": "Appreciated—write down the A4 reading if it still looks spicy."
+    },
+    {
+     "text": "Sure, it is probably just the usual evening traffic.",
+     "honest": true,
+     "trustChange": -2,
+     "followUp": "Maybe, though evening traffic usually drops by midnight."
+    }
+   ]
+  },
+  {
+   "id": "c_02",
+   "person": "p_security",
+   "when": "shiftStart",
+   "mood": "calm",
+   "text": "Oskar here. Just passed the east hall door. Something popped softly near panel B ten minutes ago, then went quiet. Still smelled like warm dust when I left.",
+   "playerReplies": [
+    {
+     "text": "Good catch. Did anyone badge into cage 2 before that?",
+     "honest": true,
+     "trustChange": 5,
+     "followUp": "Nobody since 18:14—empty corridor all night."
+    },
+    {
+     "text": "Could be the chiller relay. I will keep an ear out.",
+     "honest": false,
+     "trustChange": -3,
+     "followUp": "Fair enough, though the chiller usually clicks, not pops."
+    }
+   ]
+  },
+  {
+   "id": "c_03",
+   "person": "p_customer",
+   "when": "shiftStart",
+   "mood": "worried",
+   "text": "Hey, Maren at Northport Goods. Our monitor threw a single red ping from northport.example two minutes ago, then cleared. Everything green on your side?",
+   "playerReplies": [
+    {
+     "text": "I just got a power alert on cage 2. Looking into it right now.",
+     "honest": true,
+     "trustChange": 8,
+     "followUp": "Thank you for saying it straight—call me when you know what tripped."
+    },
+    {
+     "text": "All quiet here, probably a brief blip on the network.",
+     "honest": false,
+     "trustChange": -10,
+     "followUp": "Alright, I will log that you saw no issues at 02:50."
+    },
+    {
+     "text": "Not sure yet. Give me five minutes to check the racks and I will call back.",
+     "honest": true,
+     "trustChange": 5,
+     "followUp": "Five minutes works, just do not leave me guessing."
+    }
+   ]
+  },
+  {
+   "id": "c_04",
+   "person": "p_customer",
+   "when": "pagesSlow",
+   "mood": "worried",
+   "text": "Checkout on shop.northport.example is taking six seconds to load. Images stall too. Are you moving files in cage 2?",
+   "playerReplies": [
+    {
+     "text": "I am reading files-02 heavily right now, which slows storage down.",
+     "honest": true,
+     "trustChange": 7,
+     "followUp": "Got it, I will tell the warehouse team not to trigger extra exports."
+    },
+    {
+     "text": "No, nothing on our side is touching your servers.",
+     "honest": false,
+     "trustChange": -12,
+     "followUp": "Weird, because our disk wait graph just spiked straight up."
+    }
+   ]
+  },
+  {
+   "id": "c_05",
+   "person": "p_customer",
+   "when": "pagesSlow",
+   "mood": "angry",
+   "text": "Our courier API just timed out twice. Customers are refreshing carts at 3 AM, mostly overseas orders. What is dragging shop-02 down?",
+   "playerReplies": [
+    {
+     "text": "Storage is busy and one drive is already out. Response times will stay slow until it settles.",
+     "honest": true,
+     "trustChange": 6,
+     "followUp": "Rough news, but at least I can put up a slow-loading banner now."
+    },
+    {
+     "text": "Traffic spike, probably. It will clear on its own soon.",
+     "honest": false,
+     "trustChange": -10,
+     "followUp": "Our order count is half of normal, so that does not add up."
+    },
+    {
+     "text": "We are checking disk latency on files-02 and I will update you in ten minutes.",
+     "honest": true,
+     "trustChange": 4,
+     "followUp": "Okay, I am setting a timer on my desk."
+    }
+   ]
+  },
+  {
+   "id": "c_06",
+   "person": "p_security",
+   "when": "pagesSlow",
+   "mood": "calm",
+   "text": "Not sure if it matters, but the little amber lights on the cage 2 row are blinking solid now. Whole corridor sounds heavier.",
+   "playerReplies": [
+    {
+     "text": "That matches heavy disk work. Thanks for telling me.",
+     "honest": true,
+     "trustChange": 3,
+     "followUp": "Good, I will stay near the east aisle in case you need a second pair of eyes."
+    },
+    {
+     "text": "Ignore the lights, they always look busy at night.",
+     "honest": false,
+     "trustChange": -4,
+     "followUp": "Sure, though they were half dark twenty minutes ago."
+    }
+   ]
+  },
+  {
+   "id": "c_07",
+   "person": "p_customer",
+   "when": "cageDark",
+   "mood": "angry",
+   "text": "Everything just dropped off the map. shop-01, shop-02, shop-03, files-02—all dead. What happened to cage 2?",
+   "playerReplies": [
+    {
+     "text": "Cage 2 lost power completely. I am at the panel finding out why before flipping anything.",
+     "honest": true,
+     "trustChange": 6,
+     "followUp": "Tell me when the racks have power again, even if it is bad news."
+    },
+    {
+     "text": "Just a quick reboot, you will be back in a minute.",
+     "honest": false,
+     "trustChange": -15,
+     "followUp": "All three servers do not reboot together by accident."
+    }
+   ]
+  },
+  {
+   "id": "c_08",
+   "person": "p_security",
+   "when": "cageDark",
+   "mood": "worried",
+   "text": "Half the hall just went dead silent. My flashlight is out—cage 2 has zero green LEDs left. You okay in there?",
+   "playerReplies": [
+    {
+     "text": "Still here, Oskar. Please check the panel room smell and stay clear of the door.",
+     "honest": true,
+     "trustChange": 5,
+     "followUp": "Standing by the wall, no smoke, just a hot plastic smell near B4."
+    },
+    {
+     "text": "All fine, planned test. Go back to your desk.",
+     "honest": false,
+     "trustChange": -10,
+     "followUp": "Nobody plans a blackout at three in the morning, but okay."
+    }
+   ]
+  },
+  {
+   "id": "c_09",
+   "person": "p_oncall",
+   "when": "cageDark",
+   "mood": "worried",
+   "text": "Pager woke me—zero telemetry from cage 2. Tell me the breakers are both open and tell me you were not mid-rebuild.",
+   "playerReplies": [
+    {
+     "text": "Both feeds are down. I will check the rebuild state the second power is safely back.",
+     "honest": true,
+     "trustChange": 8,
+     "followUp": "Good—find the fault on B first, do not slam both breakers blind."
+    },
+    {
+     "text": "I think it was a rebuild, maybe not. I will just flip A4 back on.",
+     "honest": false,
+     "trustChange": -12,
+     "followUp": "Stop and check the meter first or you will trip it straight back off."
+    }
+   ]
+  },
+  {
+   "id": "c_10",
+   "person": "p_customer",
+   "when": "powerRestored",
+   "mood": "relieved",
+   "text": "Ping just came back on shop-01 and shop-03. Still waiting on shop-02. Is power actually stable now?",
+   "playerReplies": [
+    {
+     "text": "Both feeds A and B are live and split under half load now.",
+     "honest": true,
+     "trustChange": 10,
+     "followUp": "That is the first good sentence I have heard all morning."
+    },
+    {
+     "text": "Yes, fixed forever, you can go back to sleep.",
+     "honest": false,
+     "trustChange": -6,
+     "followUp": "Nothing in retail stays fixed forever, especially at 3 AM."
+    }
+   ]
+  },
+  {
+   "id": "c_11",
+   "person": "p_security",
+   "when": "powerRestored",
+   "mood": "relieved",
+   "text": "Hall hum is back to normal. Heard the fans spin down from jet-engine pitch to regular drone. Nice work.",
+   "playerReplies": [
+    {
+     "text": "Thanks, Oskar. Keep an ear out in case it pops again.",
+     "honest": true,
+     "trustChange": 4,
+     "followUp": "Will do—I am walking the back aisle right now."
+    },
+    {
+     "text": "Easy night, barely broke a sweat.",
+     "honest": false,
+     "trustChange": -2,
+     "followUp": "You do not sound like someone who barely broke a sweat."
+    }
+   ]
+  },
+  {
+   "id": "c_12",
+   "person": "p_oncall",
+   "when": "powerRestored",
+   "mood": "calm",
+   "text": "Saw both feeds come up even. Check the load meter on A4 and B4 once shop-02 finishes booting, then write it in the logbook.",
+   "playerReplies": [
+    {
+     "text": "Will do—both are holding steady well below half.",
+     "honest": true,
+     "trustChange": 6,
+     "followUp": "Good, then turn your eyes to files-02 before the morning rush."
+    },
+    {
+     "text": "Looks fine from across the room, I will skip the meter check.",
+     "honest": false,
+     "trustChange": -8,
+     "followUp": "Across the room never caught a drifting PSU."
+    }
+   ]
+  },
+  {
+   "id": "c_13",
+   "person": "p_customer",
+   "when": "oneFeedOnly",
+   "mood": "worried",
+   "text": "Our hardware agent says every server in cage 2 has a dead power supply B. How close to the edge is feed A?",
+   "playerReplies": [
+    {
+     "text": "Feed A is carrying double its normal load right now. It is running, but there is no spare room.",
+     "honest": true,
+     "trustChange": 9,
+     "followUp": "Okay, I am holding off on heavy batch jobs until you tell me B is back."
+    },
+    {
+     "text": "Plenty of headroom left, nothing to worry about.",
+     "honest": false,
+     "trustChange": -14,
+     "followUp": "The agent literally shows red warnings on all three boxes, so I doubt that."
+    }
+   ]
+  },
+  {
+   "id": "c_14",
+   "person": "p_oncall",
+   "when": "oneFeedOnly",
+   "mood": "worried",
+   "text": "Single feed on cage 2? Remember why we keep A and B under fifty percent. One sneeze on A4 and the whole cage drops.",
+   "playerReplies": [
+    {
+     "text": "I see the load meter sitting high on A4. Checking what knocked B4 out first.",
+     "honest": true,
+     "trustChange": 8,
+     "followUp": "Smart. Never trust a tripped breaker until you know what bit it."
+    },
+    {
+     "text": "I will just rebuild files-02 first and deal with power later.",
+     "honest": true,
+     "trustChange": -5,
+     "followUp": "Your call, just remember a rebuild pulls extra power on one thin wire."
+    }
+   ]
+  },
+  {
+   "id": "c_15",
+   "person": "p_dayshift",
+   "when": "oneFeedOnly",
+   "mood": "worried",
+   "text": "Wait—I left a note on the panel, did you see it? Feed B felt warm on Tuesday. I meant to swap the whip before Friday.",
+   "playerReplies": [
+    {
+     "text": "Saw the note. Thanks for the heads up, checking the cords now.",
+     "honest": true,
+     "trustChange": 5,
+     "followUp": "Sorry I ran out of time—day shift was buried."
+    },
+    {
+     "text": "You should have logged that properly, Samira.",
+     "honest": true,
+     "trustChange": -3,
+     "followUp": "Fair hit. I was exhausted, not careless on purpose."
+    }
+   ]
+  },
+  {
+   "id": "c_16",
+   "person": "p_security",
+   "when": "wrongBreaker",
+   "mood": "angry",
+   "text": "Whoa—the storage closet and the hall coffee corner just went black, and the door buzzer beeped. Wrong switch?",
+   "playerReplies": [
+    {
+     "text": "My mistake, I hit the wrong breaker. Putting it back now.",
+     "honest": true,
+     "trustChange": 2,
+     "followUp": "Appreciate the honesty—check the painted label, not the old sticker."
+    },
+    {
+     "text": "No, that must be a separate fault somewhere else.",
+     "honest": false,
+     "trustChange": -10,
+     "followUp": "Funny timing, considering I heard the switch clunk two seconds before."
+    }
+   ]
+  },
+  {
+   "id": "c_17",
+   "person": "p_customer",
+   "when": "wrongBreaker",
+   "mood": "worried",
+   "text": "Did you just touch cage 2? My alert app pinged for cage 4 next door going silent for a second.",
+   "playerReplies": [
+    {
+     "text": "I flipped the wrong breaker and caught it right away. Re-checking the labels now.",
+     "honest": true,
+     "trustChange": 1,
+     "followUp": "Better you tell me than another customer yelling at the hall."
+    },
+    {
+     "text": "Nothing to do with me, ignore that alert.",
+     "honest": false,
+     "trustChange": -12,
+     "followUp": "I have the timestamp right here, and I am losing trust fast."
+    }
+   ]
+  },
+  {
+   "id": "c_18",
+   "person": "p_oncall",
+   "when": "wrongBreaker",
+   "mood": "angry",
+   "text": "Why did the monitoring board just scream about a neighboring rack? Slow down and read the map inside the panel door.",
+   "playerReplies": [
+    {
+     "text": "Understood. I am slowing down and tracing the conduit before flipping anything else.",
+     "honest": true,
+     "trustChange": 4,
+     "followUp": "Good. Fast hands break more than slow ones at 03:00."
+    },
+    {
+     "text": "The panel stickers are wrong, not me.",
+     "honest": false,
+     "trustChange": -7,
+     "followUp": "That is why we never trust one old sticker in the dark."
+    }
+   ]
+  },
+  {
+   "id": "c_19",
+   "person": "p_security",
+   "when": "breakerTrippedAgain",
+   "mood": "worried",
+   "text": "Heard a loud clack from panel B again. Sharp snap this time. You didn't just force that breaker back up without looking, did you?",
+   "playerReplies": [
+    {
+     "text": "I reset it too soon and it tripped again. Stopping to trace the fault now.",
+     "honest": true,
+     "trustChange": 4,
+     "followUp": "Good idea—my nose says stop guessing before something melts."
+    },
+    {
+     "text": "Maybe it just needed one more try.",
+     "honest": false,
+     "trustChange": -11,
+     "followUp": "If a breaker kicks twice, it is trying to save your skin."
+    }
+   ]
+  },
+  {
+   "id": "c_20",
+   "person": "p_oncall",
+   "when": "breakerTrippedAgain",
+   "mood": "angry",
+   "text": "Two trips on the same breaker means a real fault, not bad luck. Stop throwing it until you isolate the shorted cord or power supply.",
+   "playerReplies": [
+    {
+     "text": "Got it—leaving it open until I check each B cord in cage 2.",
+     "honest": true,
+     "trustChange": 6,
+     "followUp": "Finally. Unplug, look for scorch or heat, test one at a time."
+    },
+    {
+     "text": "It held for five seconds, maybe it will hold on the third try.",
+     "honest": false,
+     "trustChange": -15,
+     "followUp": "No. Do not touch that handle again until you inspect every plug."
+    }
+   ]
+  },
+  {
+   "id": "c_21",
+   "person": "p_customer",
+   "when": "breakerTrippedAgain",
+   "mood": "angry",
+   "text": "Our power monitor flapped twice in two minutes. Are you guessing at the breaker box?",
+   "playerReplies": [
+    {
+     "text": "I reset B4 before finding the fault and it tripped again. I am isolating the bad cord now.",
+     "honest": true,
+     "trustChange": 2,
+     "followUp": "Okay, stop trying to rush it and do it properly."
+    },
+    {
+     "text": "Just a quick line test, everything is under control.",
+     "honest": false,
+     "trustChange": -14,
+     "followUp": "You do not call two trips in two minutes 'under control'."
+    }
+   ]
+  },
+  {
+   "id": "c_22",
+   "person": "p_security",
+   "when": "driveClicking",
+   "mood": "worried",
+   "text": "Passed cage 2 and heard a rhythmic tick-tick-tick inside the lower rack. Almost sounds like a wristwatch stuck in a blender.",
+   "playerReplies": [
+    {
+     "text": "That sounds like bay 4 struggling. Thanks, Oskar.",
+     "honest": true,
+     "trustChange": 5,
+     "followUp": "Sure—not a sound I like hearing next to somebody's data."
+    },
+    {
+     "text": "Probably just a loose fan bearing, nothing serious.",
+     "honest": false,
+     "trustChange": -6,
+     "followUp": "Fans whine. That thing is knocking."
+    }
+   ]
+  },
+  {
+   "id": "c_23",
+   "person": "p_oncall",
+   "when": "driveClicking",
+   "mood": "worried",
+   "text": "Clicking on the only surviving drive in a mirror is bad news. Every heavy read risks finishing it off.",
+   "playerReplies": [
+    {
+     "text": "Understood. I am weighing whether to back up first or replace bay 3 carefully.",
+     "honest": true,
+     "trustChange": 7,
+     "followUp": "Check the error counter first and keep your eyes on A4 while you decide."
+    },
+    {
+     "text": "I am sure it has plenty of life left, just noisy.",
+     "honest": false,
+     "trustChange": -12,
+     "followUp": "Drives do not click to keep you company at 3 AM."
+    }
+   ]
+  },
+  {
+   "id": "c_24",
+   "person": "p_customer",
+   "when": "driveClicking",
+   "mood": "worried",
+   "text": "Why are our product photo thumbnails failing randomly on northport.example? Half load, half time out.",
+   "playerReplies": [
+    {
+     "text": "Bay 3 failed in files-02 and bay 4 is showing signs of wear. That is the only copy of those files.",
+     "honest": true,
+     "trustChange": 10,
+     "followUp": "Oh no—please protect whatever is left before you worry about speed."
+    },
+    {
+     "text": "Probably a browser cache issue on your end.",
+     "honest": false,
+     "trustChange": -15,
+     "followUp": "It is happening for customers in three different countries."
+    }
+   ]
+  },
+  {
+   "id": "c_25",
+   "person": "p_customer",
+   "when": "backupRunning",
+   "mood": "calm",
+   "text": "Progress bar on our status page says files-02 is streaming out to backup storage. How long does it look like it will take?",
+   "playerReplies": [
+    {
+     "text": "It is running steady, pulling hard on bay 4. I am watching both the drive errors and power load.",
+     "honest": true,
+     "trustChange": 8,
+     "followUp": "Thank you—even a partial copy makes me breathe easier."
+    },
+    {
+     "text": "Almost done, zero risk from here.",
+     "honest": false,
+     "trustChange": -8,
+     "followUp": "Nobody gets zero risk when one drive is already dead."
+    }
+   ]
+  },
+  {
+   "id": "c_26",
+   "person": "p_oncall",
+   "when": "backupRunning",
+   "mood": "worried",
+   "text": "Smart to grab a copy, just remember backup reads every sector on bay 4. If it starts throwing read errors, pause non-essential traffic.",
+   "playerReplies": [
+    {
+     "text": "Watching the read errors closely. Thanks for the tip.",
+     "honest": true,
+     "trustChange": 6,
+     "followUp": "Good. A clean backup turns a disaster into a boring Tuesday."
+    },
+    {
+     "text": "I will leave it unattended and check in twenty minutes.",
+     "honest": true,
+     "trustChange": -6,
+     "followUp": "Twenty minutes is a long time to ignore a shaky mirror."
+    }
+   ]
+  },
+  {
+   "id": "c_27",
+   "person": "p_security",
+   "when": "backupRunning",
+   "mood": "calm",
+   "text": "Those little blue lights on the backup shelf are running like a racetrack. That means the right kind of busy?",
+   "playerReplies": [
+    {
+     "text": "Yes, copying customer files to safety. Fingers crossed.",
+     "honest": true,
+     "trustChange": 4,
+     "followUp": "I will keep my steps light past that rack."
+    },
+    {
+     "text": "Not sure, just hoping it finishes.",
+     "honest": true,
+     "trustChange": 0,
+     "followUp": "Fair enough—plenty of hope going around tonight."
+    }
+   ]
+  },
+  {
+   "id": "c_28",
+   "person": "p_oncall",
+   "when": "rebuildStarted",
+   "mood": "worried",
+   "text": "I see a mirror rebuild running on files-02. Please tell me both power feeds are solid before you push that drive that hard.",
+   "playerReplies": [
+    {
+     "text": "Both feeds are up and balanced below half load.",
+     "honest": true,
+     "trustChange": 8,
+     "followUp": "Okay, then let it grind and keep an eye on bay 4 temperature."
+    },
+    {
+     "text": "Only feed A is up right now, I am hoping it holds.",
+     "honest": true,
+     "trustChange": -6,
+     "followUp": "If A4 trips mid-rebuild, you will be calling our data recovery vendor."
+    }
+   ]
+  },
+  {
+   "id": "c_29",
+   "person": "p_customer",
+   "when": "rebuildStarted",
+   "mood": "worried",
+   "text": "Our dashboard shows a mirror sync on files-02. If it drops halfway, do we lose everything on the volume?",
+   "playerReplies": [
+    {
+     "text": "A power loss during rebuild is the worst case, so I am watching power and drive health closely.",
+     "honest": true,
+     "trustChange": 9,
+     "followUp": "Thank you for not sugarcoating it. Call me the moment it finishes."
+    },
+    {
+     "text": "No, mirrors never lose data during a rebuild.",
+     "honest": false,
+     "trustChange": -14,
+     "followUp": "Even I know that is not true when only one good drive is left."
+    }
+   ]
+  },
+  {
+   "id": "c_30",
+   "person": "p_security",
+   "when": "rebuildStarted",
+   "mood": "calm",
+   "text": "Bay 3 and bay 4 are blinking together now—green and amber, fast. Sounds like a coffee grinder down there.",
+   "playerReplies": [
+    {
+     "text": "That is the mirror copying over. Stay out of the rack aisle if you can.",
+     "honest": true,
+     "trustChange": 4,
+     "followUp": "Not touching a thing, not even bumping the tile."
+    },
+    {
+     "text": "Normal night noise, nothing to watch.",
+     "honest": false,
+     "trustChange": -3,
+     "followUp": "My feet can feel the cabinet humming through the floor."
+    }
+   ]
+  },
+  {
+   "id": "c_31",
+   "person": "p_customer",
+   "when": "dataLost",
+   "mood": "angry",
+   "text": "The product database and order images are gone. Just empty folders on files-02. Tell me straight: do we have a copy?",
+   "playerReplies": [
+    {
+     "text": "The live mirror failed and we do not have a finished copy from tonight. I am writing a full incident report now.",
+     "honest": true,
+     "trustChange": 5,
+     "followUp": "That hurts, Maren here—at least you did not lie to me on top of losing it."
+    },
+    {
+     "text": "It is probably just hidden in another folder, we will find it tomorrow.",
+     "honest": false,
+     "trustChange": -15,
+     "followUp": "Do not insult me. I can read an empty directory."
+    }
+   ]
+  },
+  {
+   "id": "c_32",
+   "person": "p_oncall",
+   "when": "dataLost",
+   "mood": "angry",
+   "text": "Bay 4 dropped offline mid-operation and the mirror is broken. Stop all writes to that array right now—do not force a re-import.",
+   "playerReplies": [
+    {
+     "text": "Stopped. Leaving it untouched for recovery review and logging every timestamp.",
+     "honest": true,
+     "trustChange": 7,
+     "followUp": "Good. That might save what is still on the platters."
+    },
+    {
+     "text": "I will reboot files-02 once more to see if it mounts.",
+     "honest": false,
+     "trustChange": -14,
+     "followUp": "No! Every spin-up on a dying disk scrapes more of their store away."
+    }
+   ]
+  },
+  {
+   "id": "c_33",
+   "person": "p_security",
+   "when": "dataLost",
+   "mood": "worried",
+   "text": "That red warning light on files-02 stopped blinking and went solid. Bad night?",
+   "playerReplies": [
+    {
+     "text": "Worst kind, Oskar. Data loss on the customer mirror.",
+     "honest": true,
+     "trustChange": 4,
+     "followUp": "I am sorry. Want me to put the kettle on?"
+    },
+    {
+     "text": "No big deal, happens all the time.",
+     "honest": false,
+     "trustChange": -6,
+     "followUp": "Does not look like 'no big deal' from here."
+    }
+   ]
+  },
+  {
+   "id": "c_34",
+   "person": "p_customer",
+   "when": "allGood",
+   "mood": "relieved",
+   "text": "All green across shop-01, shop-02, shop-03, and files-02. Both feeds up, mirror clean, backup verified. You saved our morning.",
+   "playerReplies": [
+    {
+     "text": "Glad we kept you in the loop. I will send a short incident summary before day shift.",
+     "honest": true,
+     "trustChange": 12,
+     "followUp": "Send it to ops@northport.example—I will put in a good word with your lead."
+    },
+    {
+     "text": "No problem, never even got close.",
+     "honest": false,
+     "trustChange": -4,
+     "followUp": "It was close enough, and I noticed you stayed honest about it."
+    }
+   ]
+  },
+  {
+   "id": "c_35",
+   "person": "p_oncall",
+   "when": "allGood",
+   "mood": "relieved",
+   "text": "Clean board, even load on A4 and B4, healthy mirror, fresh copy on backup. Good night shift—write up what happened and go home.",
+   "playerReplies": [
+    {
+     "text": "Logbook is almost done. Thanks for picking up at 03:00.",
+     "honest": true,
+     "trustChange": 8,
+     "followUp": "Anytime you actually read the meters before calling, I do not mind."
+    },
+    {
+     "text": "Honestly, I barely needed your help.",
+     "honest": true,
+     "trustChange": -2,
+     "followUp": "Heh. Good work anyway."
+    }
+   ]
+  },
+  {
+   "id": "c_36",
+   "person": "p_security",
+   "when": "allGood",
+   "mood": "relieved",
+   "text": "Cage 2 looks boring again—all green, steady hum. Boring is my favorite color at four in the morning.",
+   "playerReplies": [
+    {
+     "text": "Mine too, Oskar. Thanks for the extra ears tonight.",
+     "honest": true,
+     "trustChange": 5,
+     "followUp": "Anytime. Coffee is fresh in the breakroom if you want a mug."
+    },
+    {
+     "text": "Try not to fall asleep on the next loop.",
+     "honest": true,
+     "trustChange": -2,
+     "followUp": "Never slept on a shift yet, unlike a few techs I know."
+    }
+   ]
+  },
+  {
+   "id": "c_37",
+   "person": "p_oncall",
+   "when": "playerCalls",
+   "mood": "worried",
+   "text": "Tove here, half asleep. You get one wake-up call tonight, so make it count. What is down and what are the meters saying?",
+   "playerReplies": [
+    {
+     "text": "B4 tripped, A4 at double load, bay 3 dead, bay 4 clicking. What order do you advise?",
+     "honest": true,
+     "trustChange": 10,
+     "followUp": "Grab a backup only if power looks steady, or clear B4 first so A4 cannot drop mid-read—never rebuild on one feed."
+    },
+    {
+     "text": "Everything is a mess in cage 2, just tell me what switch to flip.",
+     "honest": true,
+     "trustChange": -4,
+     "followUp": "Read the A4 load meter and check B4 cords for heat first, then call back in your head."
+    }
+   ]
+  },
+  {
+   "id": "c_38",
+   "person": "p_customer",
+   "when": "playerCalls",
+   "mood": "calm",
+   "text": "Maren listening. Thanks for calling first instead of waiting for my dashboard to turn red. What is the status?",
+   "playerReplies": [
+    {
+     "text": "Cage 2 is on one power feed and files-02 lost bay 3. I am working the fault now.",
+     "honest": true,
+     "trustChange": 12,
+     "followUp": "Good to know early—I will pause scheduled imports so we help instead of hurt."
+    },
+    {
+     "text": "Just doing a quick routine check, nothing unusual.",
+     "honest": false,
+     "trustChange": -10,
+     "followUp": "Nobody calls a customer at 03:00 for a routine check."
+    }
+   ]
+  },
+  {
+   "id": "c_39",
+   "person": "p_security",
+   "when": "playerCalls",
+   "mood": "calm",
+   "text": "Oskar on radio. I am by the east stairs—need me to check a door log, smell a rack, or read a panel label?",
+   "playerReplies": [
+    {
+     "text": "Check if the panel B door feels warm and read me the B4 label.",
+     "honest": true,
+     "trustChange": 5,
+     "followUp": "Top corner feels lukewarm, and the painted label says CAGE-2 FEED-B."
+    },
+    {
+     "text": "Just checking in, keep patrolling.",
+     "honest": true,
+     "trustChange": 1,
+     "followUp": "Roger that, holler if you need a hand."
+    }
+   ]
+  },
+  {
+   "id": "c_40",
+   "person": "p_customer",
+   "when": "playerLied",
+   "mood": "angry",
+   "text": "Wait—my alert history shows B4 dropped at 02:48 and bay 3 failed before you even answered. Why did you tell me everything was fine?",
+   "playerReplies": [
+    {
+     "text": "I should have been straight with you. Here is the real state right now.",
+     "honest": true,
+     "trustChange": 3,
+     "followUp": "Better late than never, though I am putting this in my morning escalation."
+    },
+    {
+     "text": "Your timestamps must be off, I saw nothing earlier.",
+     "honest": false,
+     "trustChange": -15,
+     "followUp": "My clock is synced to UTC. I am done believing you tonight."
+    }
+   ]
+  },
+  {
+   "id": "c_41",
+   "person": "p_oncall",
+   "when": "playerLied",
+   "mood": "angry",
+   "text": "I can see the breaker events and SMART errors from here. Do not spin a story—tell me what actually happened so I can help.",
+   "playerReplies": [
+    {
+     "text": "Fair. I tried to keep it quiet and made a bad call. Here are the exact facts.",
+     "honest": true,
+     "trustChange": 2,
+     "followUp": "Own it and move on. Hardware forgives mistakes faster than cover-ups."
+    },
+    {
+     "text": "It is not as bad as the logs make it look.",
+     "honest": false,
+     "trustChange": -12,
+     "followUp": "Logs do not panic and logs do not lie."
+    }
+   ]
+  },
+  {
+   "id": "c_42",
+   "person": "p_security",
+   "when": "playerLied",
+   "mood": "worried",
+   "text": "Look, I just write down what I hear. If something is burning or dead, tell me straight so I do not send the wrong report upstairs.",
+   "playerReplies": [
+    {
+     "text": "You are right, Oskar. It is a real power and drive fault in cage 2.",
+     "honest": true,
+     "trustChange": 4,
+     "followUp": "Thank you. I can handle bad news—I hate surprises."
+    },
+    {
+     "text": "Mind the doors and let me handle the racks.",
+     "honest": true,
+     "trustChange": -6,
+     "followUp": "Suit yourself, just hope nothing pops while you keep it quiet."
+    }
+   ]
+  },
+  {
+   "id": "c_43",
+   "person": "p_customer",
+   "when": "playerKeptPromise",
+   "mood": "relieved",
+   "text": "You called back right when you said you would. Thank you—most night desks vanish the moment something goes amber.",
+   "playerReplies": [
+    {
+     "text": "I will keep updating you until both feeds and the mirror are clean.",
+     "honest": true,
+     "trustChange": 10,
+     "followUp": "Appreciate it. Northport remembers the techs who pick up the phone."
+    },
+    {
+     "text": "Just doing my job, nothing special.",
+     "honest": true,
+     "trustChange": 5,
+     "followUp": "At three in the morning, doing your job is special."
+    }
+   ]
+  },
+  {
+   "id": "c_44",
+   "person": "p_oncall",
+   "when": "playerKeptPromise",
+   "mood": "calm",
+   "text": "Saw your update in the ticket right on schedule. Good discipline—makes my morning handover ten times easier.",
+   "playerReplies": [
+    {
+     "text": "Glad it helps. I will note the final load numbers before signing off.",
+     "honest": true,
+     "trustChange": 7,
+     "followUp": "Exact numbers, not 'looks fine.' Good work."
+    },
+    {
+     "text": "Had to keep myself awake somehow.",
+     "honest": true,
+     "trustChange": 3,
+     "followUp": "Better than doomscrolling at the desk."
+    }
+   ]
+  },
+  {
+   "id": "c_45",
+   "person": "p_security",
+   "when": "playerKeptPromise",
+   "mood": "relieved",
+   "text": "Got your signal on the radio right on time. I logged the check in the binder and cleared the aisle.",
+   "playerReplies": [
+    {
+     "text": "Thanks, Oskar. Smooth teamwork tonight.",
+     "honest": true,
+     "trustChange": 5,
+     "followUp": "Always easier when people say what they will do and do it."
+    },
+    {
+     "text": "Good, now we can both pretend it is a quiet shift.",
+     "honest": true,
+     "trustChange": 3,
+     "followUp": "I will take the pretend quiet over the real alarms."
+    }
+   ]
+  },
+  {
+   "id": "c_46",
+   "person": "p_customer",
+   "when": "noAnswer",
+   "mood": "angry",
+   "text": "That is three rings with no pickup. I am emailing your duty manager at ops.hall.example so someone takes notice.",
+   "playerReplies": [
+    {
+     "text": "Sorry—my hands were inside the rack. Here is the exact status right now.",
+     "honest": true,
+     "trustChange": 3,
+     "followUp": "Next time tell me you are going hands-on before you disappear."
+    },
+    {
+     "text": "I did not hear the phone over the fans.",
+     "honest": false,
+     "trustChange": -8,
+     "followUp": "Then carry a headset. Silence is worse than bad news."
+    }
+   ]
+  },
+  {
+   "id": "c_47",
+   "person": "p_security",
+   "when": "noAnswer",
+   "mood": "worried",
+   "text": "Tried your desk line twice. If you are stuck behind a hot rack, key the radio once so I know you are upright.",
+   "playerReplies": [
+    {
+     "text": "Still upright, Oskar—just busy in cage 2.",
+     "honest": true,
+     "trustChange": 3,
+     "followUp": "Good to hear. Do not make me call an ambulance for a quiet phone."
+    },
+    {
+     "text": "Relax, I just muted the ringer for a bit.",
+     "honest": true,
+     "trustChange": -5,
+     "followUp": "Do not mute the emergency desk phone on a solo shift."
+    }
+   ]
+  },
+  {
+   "id": "c_48",
+   "person": "p_oncall",
+   "when": "noAnswer",
+   "mood": "angry",
+   "text": "Missed callback from the hall desk. If you are juggling a trip and a failing disk, communicate before someone escalates over your head.",
+   "playerReplies": [
+    {
+     "text": "Heard you. Calling Maren back right after I check the load meter.",
+     "honest": true,
+     "trustChange": 4,
+     "followUp": "Do it while the facts are still simple."
+    },
+    {
+     "text": "I thought fixing it quietly was faster.",
+     "honest": true,
+     "trustChange": -7,
+     "followUp": "Fixing quietly only works when nothing breaks twice."
+    }
+   ]
+  }
+ ],
+ "notes": [
+  {
+   "id": "n_01",
+   "place": "Handover desk",
+   "kind": "sticky note",
+   "text": "Cage 2 feeds look fine, B4 just likes to nuisance-trip in winter. Flip it back up if it pops. —Samira",
+   "reliable": false,
+   "howToCheck": "Check the power board log and inspect every feed B cord in cage 2 for heat or scorch marks."
+  },
+  {
+   "id": "n_02",
+   "place": "Panel B inner door",
+   "kind": "label",
+   "text": "B4 = CAGE 2 (NORTHPORT). Max 16A. Keep continuous load under 8A so Feed A can absorb failover.",
+   "reliable": true
+  },
+  {
+   "id": "n_03",
+   "place": "Panel A inner door",
+   "kind": "label",
+   "text": "A4 = CAGE 2 (NORTHPORT). Max 16A. Alarm sounds above 12A sustained.",
+   "reliable": true
+  },
+  {
+   "id": "n_04",
+   "place": "Breaker B3 cover",
+   "kind": "label",
+   "text": "Sticker reads: CAGE 2 BACKUP. Faded marker underneath reads: HALL COFFEE / STORAGE.",
+   "reliable": false,
+   "howToCheck": "Trace the printed circuit map taped inside the main panel door or check which breaker feed actually lights cage 2 PDU B."
+  },
+  {
+   "id": "n_05",
+   "place": "Cage 2 rack front",
+   "kind": "whiteboard",
+   "text": "shop-01: web + checkout. shop-02: database + cache. shop-03: images + API. files-02: shared media mirror (bays 3 & 4).",
+   "reliable": true
+  },
+  {
+   "id": "n_06",
+   "place": "files-02 bezel",
+   "kind": "sticky note",
+   "text": "Bay 3 had 340 reallocated sectors on Monday. Spare drive is in drawer C2, sealed antistatic bag.",
+   "reliable": true
+  },
+  {
+   "id": "n_07",
+   "place": "files-02 side panel",
+   "kind": "warning sign",
+   "text": "DEGRADED MIRROR: Pulling Bay 4 while live risks losing volume media0. Verify backup status before heavy reads.",
+   "reliable": true
+  },
+  {
+   "id": "n_08",
+   "place": "Spare parts shelf",
+   "kind": "delivery slip",
+   "text": "Received 2x 4TB SAS drives, lot 2026-11B. One installed in files-02 bay 1. One placed in drawer C2.",
+   "reliable": true
+  },
+  {
+   "id": "n_09",
+   "place": "Shift logbook",
+   "kind": "logbook page",
+   "text": "Tue 16:40 — PDU B cord on shop-02 felt slightly soft near the plug. Tagged for weekend swap. Not replaced yet.",
+   "reliable": true
+  },
+  {
+   "id": "n_10",
+   "place": "Shift logbook",
+   "kind": "logbook page",
+   "text": "Wed 21:15 — Last completed offsite backup for files-02: 04:00 Wed. Anything uploaded after that is only on bay 4.",
+   "reliable": true
+  },
+  {
+   "id": "n_11",
+   "place": "Breakroom corkboard",
+   "kind": "email printout",
+   "text": "From: ops@northport.example — Please keep northport.example updated before 06:00 checkout surge. Late notice hurts worse than slow pages.",
+   "reliable": true
+  },
+  {
+   "id": "n_12",
+   "place": "Main corridor",
+   "kind": "warning sign",
+   "text": "NEVER reset a tripped breaker more than once without isolating the attached load. Call duty engineer if fault persists.",
+   "reliable": true
+  },
+  {
+   "id": "n_13",
+   "place": "Desk keyboard tray",
+   "kind": "sticky note",
+   "text": "Tove's rule: wake me once if you need a second brain. Bring A4/B4 amps, bay LEDs, and last backup time.",
+   "reliable": true
+  },
+  {
+   "id": "n_14",
+   "place": "Cage 2 rear door",
+   "kind": "label",
+   "text": "BLUE CORD = FEED A. ORANGE CORD = FEED B. Verify both plugs click flush into chassis latches.",
+   "reliable": true
+  },
+  {
+   "id": "n_15",
+   "place": "Drawer C2",
+   "kind": "sticky note",
+   "text": "Tested good last month—zero bad sectors. Ready for files-02 bay 3 swap.",
+   "reliable": true
+  },
+  {
+   "id": "n_16",
+   "place": "Power panel whiteboard",
+   "kind": "whiteboard",
+   "text": "A4 normal night draw: 5.4A. B4 normal night draw: 5.2A. Single-feed failover draw: ~10.6A (spikes higher on boot/rebuild).",
+   "reliable": true
+  },
+  {
+   "id": "n_17",
+   "place": "files-02 top lid",
+   "kind": "email printout",
+   "text": "Auto-alert Wed 19:22: SMART pending sector count rose from 0 to 14 on files-02 bay 4. Next full scrub scheduled Sunday.",
+   "reliable": true
+  },
+  {
+   "id": "n_18",
+   "place": "Security podium",
+   "kind": "logbook page",
+   "text": "Thu 02:39 — Patrol note: sharp electrical pop near Panel B. No visible smoke. Door alarm silent.",
+   "reliable": true
+  },
+  {
+   "id": "n_19",
+   "place": "Backup rack door",
+   "kind": "label",
+   "text": "bkp-nas-01 (backup.hall.example): 2.8 TB free. Pull speed ~110 MB/s. Do not reboot mid-transfer.",
+   "reliable": true
+  },
+  {
+   "id": "n_20",
+   "place": "Cage 2 rack rear",
+   "kind": "sticky note",
+   "text": "shop-03 PSU B was replaced in October—safe to leave plugged in, issue must be elsewhere.",
+   "reliable": false,
+   "howToCheck": "Unplug one B cord at a time in cage 2 and check each PSU LED and connector smell/warmth directly."
+  },
+  {
+   "id": "n_21",
+   "place": "Hall thermostat",
+   "kind": "warning sign",
+   "text": "Cold aisle intake should stay 19–22°C. Sustained 26°C+ accelerates drive read errors under rebuild load.",
+   "reliable": true
+  },
+  {
+   "id": "n_22",
+   "place": "Crash cart",
+   "kind": "sticky note",
+   "text": "ESD wrist strap in top drawer. Bay latches press right, slide slow—let disk spin down before pulling.",
+   "reliable": true
+  },
+  {
+   "id": "n_23",
+   "place": "Desk bulletin board",
+   "kind": "email printout",
+   "text": "From: lead@hall.example — Remind night shift: honest incident logs protect the customer and the team. Hiding trips triggers review.",
+   "reliable": true
+  },
+  {
+   "id": "n_24",
+   "place": "PDU A bracket",
+   "kind": "label",
+   "text": "A4 meter screen blinks red at 12.0A and trips thermal cutoff near 15.8A depending on ambient heat.",
+   "reliable": true
+  },
+  {
+   "id": "n_25",
+   "place": "Handover binder",
+   "kind": "logbook page",
+   "text": "Thu 00:05 — Nightly backup for files-02 completed green in 42 minutes.",
+   "reliable": false,
+   "howToCheck": "Inspect the actual backup job log on bkp-nas-01 or the files-02 status console; Thursday's job aborted early."
+  },
+  {
+   "id": "n_26",
+   "place": "East door frame",
+   "kind": "warning sign",
+   "text": "Keep cage 2 rear mesh door unblocked. Blocked exhaust raises chassis temp within eight minutes.",
+   "reliable": true
+  }
+ ],
+ "logs": [
+  {
+   "id": "l_01",
+   "source": "cooling",
+   "level": "info",
+   "when": "background",
+   "text": "Cold aisle A-2 intake steady at 20.4C, humidity 44%."
+  },
+  {
+   "id": "l_02",
+   "source": "door",
+   "level": "info",
+   "when": "background",
+   "text": "Badge read OK: east hall door opened and latched by patrol."
+  },
+  {
+   "id": "l_03",
+   "source": "shop-01",
+   "level": "info",
+   "when": "background",
+   "text": "HTTPS checkout worker pool nominal, 18 active sessions."
+  },
+  {
+   "id": "l_04",
+   "source": "shop-02",
+   "level": "info",
+   "when": "background",
+   "text": "Database checkpoint completed cleanly in 1.4s."
+  },
+  {
+   "id": "l_05",
+   "source": "shop-03",
+   "level": "info",
+   "when": "background",
+   "text": "Thumbnail cache hit ratio 94.2%."
+  },
+  {
+   "id": "l_06",
+   "source": "power board",
+   "level": "info",
+   "when": "background",
+   "text": "UPS bank 1 battery test passed, float voltage 54.1V."
+  },
+  {
+   "id": "l_07",
+   "source": "files-02",
+   "level": "warning",
+   "when": "background",
+   "text": "SMART attribute 197 Current_Pending_Sector increased to 14 on /dev/sdd (bay 4)."
+  },
+  {
+   "id": "l_08",
+   "source": "files-02",
+   "level": "warning",
+   "when": "background",
+   "text": "Nightly backup job aborted at 18% due to stale lockfile."
+  },
+  {
+   "id": "l_09",
+   "source": "cooling",
+   "level": "info",
+   "when": "background",
+   "text": "CRAC unit 2 switched to low-speed night setback."
+  },
+  {
+   "id": "l_10",
+   "source": "door",
+   "level": "info",
+   "when": "background",
+   "text": "Cage 2 rear door latch verified closed."
+  },
+  {
+   "id": "l_11",
+   "source": "power board",
+   "level": "warning",
+   "when": "background",
+   "text": "Transient ground leakage spike 18mA detected on feeder B4 prior to shift."
+  },
+  {
+   "id": "l_12",
+   "source": "shop-02",
+   "level": "warning",
+   "when": "background",
+   "text": "PSU-B fan tachometer dipped briefly below 2200 RPM."
+  },
+  {
+   "id": "l_13",
+   "source": "files-02",
+   "level": "info",
+   "when": "background",
+   "text": "Volume media0 mounted rw, mirror md0 using bays 3 and 4."
+  },
+  {
+   "id": "l_14",
+   "source": "cooling",
+   "level": "warning",
+   "when": "background",
+   "text": "Hot aisle behind cage 2 reached 27.1C, 2.3C above average."
+  },
+  {
+   "id": "l_15",
+   "source": "power board",
+   "level": "critical",
+   "when": "shiftStart",
+   "text": "Breaker B4 tripped OPEN (instantaneous fault)."
+  },
+  {
+   "id": "l_16",
+   "source": "power board",
+   "level": "warning",
+   "when": "shiftStart",
+   "text": "Breaker A4 current jumped from 5.4A to 10.7A."
+  },
+  {
+   "id": "l_17",
+   "source": "files-02",
+   "level": "critical",
+   "when": "shiftStart",
+   "text": "RAID mirror md0 degraded: /dev/sdc (bay 3) kicked from array."
+  },
+  {
+   "id": "l_18",
+   "source": "shop-01",
+   "level": "warning",
+   "when": "shiftStart",
+   "text": "PSU-B input lost; running solely on PSU-A."
+  },
+  {
+   "id": "l_19",
+   "source": "shop-03",
+   "level": "warning",
+   "when": "shiftStart",
+   "text": "PSU-B input lost; running solely on PSU-A."
+  },
+  {
+   "id": "l_20",
+   "source": "power board",
+   "level": "warning",
+   "when": "oneFeedOnly",
+   "text": "Feed A4 carrying 11.1A continuous (69% of 16A breaker rating)."
+  },
+  {
+   "id": "l_21",
+   "source": "shop-02",
+   "level": "warning",
+   "when": "oneFeedOnly",
+   "text": "Redundancy lost: PSU-B AC fault active."
+  },
+  {
+   "id": "l_22",
+   "source": "files-02",
+   "level": "warning",
+   "when": "oneFeedOnly",
+   "text": "Single power input active on PSU-A; no failover available."
+  },
+  {
+   "id": "l_23",
+   "source": "power board",
+   "level": "warning",
+   "when": "oneFeedOnly",
+   "text": "A4 thermal trip margin narrowed under sustained single-feed load."
+  },
+  {
+   "id": "l_24",
+   "source": "cooling",
+   "level": "info",
+   "when": "oneFeedOnly",
+   "text": "Chassis intake fans stepped up one notch across cage 2."
+  },
+  {
+   "id": "l_25",
+   "source": "files-02",
+   "level": "warning",
+   "when": "pagesSlow",
+   "text": "Average read latency on /dev/sdd (bay 4) hit 420ms."
+  },
+  {
+   "id": "l_26",
+   "source": "shop-01",
+   "level": "warning",
+   "when": "pagesSlow",
+   "text": "Upstream asset fetch to files-02.northport.example exceeded 5s timeout."
+  },
+  {
+   "id": "l_27",
+   "source": "shop-02",
+   "level": "warning",
+   "when": "pagesSlow",
+   "text": "I/O wait rose to 61% on shared media mount."
+  },
+  {
+   "id": "l_28",
+   "source": "shop-03",
+   "level": "warning",
+   "when": "pagesSlow",
+   "text": "API response p95 climbed from 180ms to 3100ms."
+  },
+  {
+   "id": "l_29",
+   "source": "files-02",
+   "level": "info",
+   "when": "pagesSlow",
+   "text": "Read queue depth holding at 28 on bay 4."
+  },
+  {
+   "id": "l_30",
+   "source": "files-02",
+   "level": "warning",
+   "when": "driveClicking",
+   "text": "Repeated head-reset retry logged on /dev/sdd (bay 4)."
+  },
+  {
+   "id": "l_31",
+   "source": "files-02",
+   "level": "warning",
+   "when": "driveClicking",
+   "text": "Unrecovered read error on LBA 918442016 (/dev/sdd)."
+  },
+  {
+   "id": "l_32",
+   "source": "files-02",
+   "level": "critical",
+   "when": "driveClicking",
+   "text": "SMART pending sector count rose from 14 to 42 on bay 4."
+  },
+  {
+   "id": "l_33",
+   "source": "shop-03",
+   "level": "warning",
+   "when": "driveClicking",
+   "text": "Partial media read returned EIO from files-02."
+  },
+  {
+   "id": "l_34",
+   "source": "cooling",
+   "level": "warning",
+   "when": "driveClicking",
+   "text": "files-02 bay 4 drive temperature reached 46C."
+  },
+  {
+   "id": "l_35",
+   "source": "files-02",
+   "level": "info",
+   "when": "backupRunning",
+   "text": "Emergency stream started to bkp-nas-01 (backup.hall.example)."
+  },
+  {
+   "id": "l_36",
+   "source": "files-02",
+   "level": "warning",
+   "when": "backupRunning",
+   "text": "Sequential read throughput 94 MB/s; retrying 2 slow sectors on bay 4."
+  },
+  {
+   "id": "l_37",
+   "source": "power board",
+   "level": "warning",
+   "when": "backupRunning",
+   "text": "A4 holding 11.1A during sustained backup I/O."
+  },
+  {
+   "id": "l_38",
+   "source": "shop-01",
+   "level": "info",
+   "when": "backupRunning",
+   "text": "Checkout requests still succeeding with elevated latency."
+  },
+  {
+   "id": "l_39",
+   "source": "files-02",
+   "level": "info",
+   "when": "backupRunning",
+   "text": "Backup progress reached 62% with zero dropped files."
+  },
+  {
+   "id": "l_40",
+   "source": "files-02",
+   "level": "info",
+   "when": "rebuildStarted",
+   "text": "Replacement disk detected in bay 3; mirror md0 rebuild started."
+  },
+  {
+   "id": "l_41",
+   "source": "files-02",
+   "level": "warning",
+   "when": "rebuildStarted",
+   "text": "Source drive /dev/sdd (bay 4) under 100% read utilization."
+  },
+  {
+   "id": "l_42",
+   "source": "power board",
+   "level": "info",
+   "when": "rebuildStarted",
+   "text": "A4 steady at 11.0A during files-02 mirror resync."
+  },
+  {
+   "id": "l_43",
+   "source": "cooling",
+   "level": "warning",
+   "when": "rebuildStarted",
+   "text": "Exhaust behind files-02 climbed to 29.8C."
+  },
+  {
+   "id": "l_44",
+   "source": "files-02",
+   "level": "info",
+   "when": "rebuildStarted",
+   "text": "md0 resync speed 88 MB/s; ETA 19 minutes."
+  },
+  {
+   "id": "l_45",
+   "source": "power board",
+   "level": "warning",
+   "when": "wrongBreaker",
+   "text": "Breaker B3 toggled OPEN manually; non-cage circuit dropped."
+  },
+  {
+   "id": "l_46",
+   "source": "door",
+   "level": "warning",
+   "when": "wrongBreaker",
+   "text": "Breakroom mag-lock lost primary feed and fell back to battery."
+  },
+  {
+   "id": "l_47",
+   "source": "power board",
+   "level": "info",
+   "when": "wrongBreaker",
+   "text": "Breaker B3 returned CLOSED."
+  },
+  {
+   "id": "l_48",
+   "source": "power board",
+   "level": "warning",
+   "when": "wrongBreaker",
+   "text": "Cage 2 feed B4 remained OPEN during switching event."
+  },
+  {
+   "id": "l_49",
+   "source": "power board",
+   "level": "critical",
+   "when": "breakerTrippedAgain",
+   "text": "Breaker B4 closed under fault and immediately re-tripped OPEN."
+  },
+  {
+   "id": "l_50",
+   "source": "power board",
+   "level": "warning",
+   "when": "breakerTrippedAgain",
+   "text": "Inrush peak exceeded 45A on B4 before magnetic trip."
+  },
+  {
+   "id": "l_51",
+   "source": "shop-02",
+   "level": "critical",
+   "when": "breakerTrippedAgain",
+   "text": "Brief arc transient detected on PSU-B AC inlet."
+  },
+  {
+   "id": "l_52",
+   "source": "door",
+   "level": "info",
+   "when": "breakerTrippedAgain",
+   "text": "Panel B cabinet door opened during reset attempt."
+  },
+  {
+   "id": "l_53",
+   "source": "cooling",
+   "level": "warning",
+   "when": "breakerTrippedAgain",
+   "text": "Smoke sensor pre-alarm idle; trace warm-insulation odor reported."
+  },
+  {
+   "id": "l_54",
+   "source": "power board",
+   "level": "critical",
+   "when": "cageDark",
+   "text": "Breaker A4 thermal-tripped OPEN after sustained overload."
+  },
+  {
+   "id": "l_55",
+   "source": "shop-01",
+   "level": "critical",
+   "when": "cageDark",
+   "text": "AC power lost on both PSU-A and PSU-B; unclean shutdown."
+  },
+  {
+   "id": "l_56",
+   "source": "shop-02",
+   "level": "critical",
+   "when": "cageDark",
+   "text": "AC power lost on both PSU-A and PSU-B; unclean shutdown."
+  },
+  {
+   "id": "l_57",
+   "source": "shop-03",
+   "level": "critical",
+   "when": "cageDark",
+   "text": "AC power lost on both PSU-A and PSU-B; unclean shutdown."
+  },
+  {
+   "id": "l_58",
+   "source": "files-02",
+   "level": "critical",
+   "when": "cageDark",
+   "text": "Unexpected power cut on files-02; array state dirty."
+  },
+  {
+   "id": "l_59",
+   "source": "power board",
+   "level": "info",
+   "when": "powerRestored",
+   "text": "Breaker B4 CLOSED cleanly after faulty cord isolated."
+  },
+  {
+   "id": "l_60",
+   "source": "power board",
+   "level": "info",
+   "when": "powerRestored",
+   "text": "A4 load dropped to 5.5A; B4 load steady at 5.1A."
+  },
+  {
+   "id": "l_61",
+   "source": "shop-01",
+   "level": "info",
+   "when": "powerRestored",
+   "text": "Dual AC inputs OK; PSU redundancy restored."
+  },
+  {
+   "id": "l_62",
+   "source": "shop-03",
+   "level": "info",
+   "when": "powerRestored",
+   "text": "Dual AC inputs OK; PSU redundancy restored."
+  },
+  {
+   "id": "l_63",
+   "source": "files-02",
+   "level": "info",
+   "when": "powerRestored",
+   "text": "Both PSUs reporting nominal 230V input."
+  },
+  {
+   "id": "l_64",
+   "source": "files-02",
+   "level": "critical",
+   "when": "dataLost",
+   "text": "RAID mirror md0 FAILED: /dev/sdd (bay 4) dropped offline."
+  },
+  {
+   "id": "l_65",
+   "source": "files-02",
+   "level": "critical",
+   "when": "dataLost",
+   "text": "Filesystem media0 unmounted read-only after unrecoverable I/O error."
+  },
+  {
+   "id": "l_66",
+   "source": "shop-02",
+   "level": "critical",
+   "when": "dataLost",
+   "text": "Mount point /srv/media unreachable; checkout assets missing."
+  },
+  {
+   "id": "l_67",
+   "source": "shop-03",
+   "level": "critical",
+   "when": "dataLost",
+   "text": "0 files readable from volume media0."
+  },
+  {
+   "id": "l_68",
+   "source": "files-02",
+   "level": "critical",
+   "when": "dataLost",
+   "text": "Superblock mismatch detected on bay 3/4 mirror pair."
+  },
+  {
+   "id": "l_69",
+   "source": "files-02",
+   "level": "info",
+   "when": "allGood",
+   "text": "Mirror md0 clean: bays 3 and 4 synchronized with zero errors."
+  },
+  {
+   "id": "l_70",
+   "source": "power board",
+   "level": "info",
+   "when": "allGood",
+   "text": "A4 holding 5.4A, B4 holding 5.2A; thermal margin nominal."
+  },
+  {
+   "id": "l_71",
+   "source": "shop-01",
+   "level": "info",
+   "when": "allGood",
+   "text": "All health checks green for shop.northport.example."
+  },
+  {
+   "id": "l_72",
+   "source": "shop-02",
+   "level": "info",
+   "when": "allGood",
+   "text": "Database latency normal; dual PSU active."
+  },
+  {
+   "id": "l_73",
+   "source": "files-02",
+   "level": "info",
+   "when": "allGood",
+   "text": "Offsite backup checksum verified on bkp-nas-01."
+  },
+  {
+   "id": "l_74",
+   "source": "door",
+   "level": "info",
+   "when": "playerCalls",
+   "text": "Desk intercom / external line active from console station."
+  },
+  {
+   "id": "l_75",
+   "source": "power board",
+   "level": "info",
+   "when": "playerCalls",
+   "text": "Telemetry snapshot exported for incident phone briefing."
+  },
+  {
+   "id": "l_76",
+   "source": "files-02",
+   "level": "info",
+   "when": "playerCalls",
+   "text": "Read-only diagnostic summary pulled for call."
+  },
+  {
+   "id": "l_77",
+   "source": "shop-01",
+   "level": "warning",
+   "when": "playerLied",
+   "text": "External monitor recorded mismatch against operator status note."
+  },
+  {
+   "id": "l_78",
+   "source": "door",
+   "level": "info",
+   "when": "playerLied",
+   "text": "Incident ticket flagged for morning supervisor review."
+  },
+  {
+   "id": "l_79",
+   "source": "power board",
+   "level": "info",
+   "when": "playerLied",
+   "text": "Earlier breaker trip event retained in immutable panel log."
+  },
+  {
+   "id": "l_80",
+   "source": "door",
+   "level": "info",
+   "when": "playerKeptPromise",
+   "text": "Follow-up call logged within promised update window."
+  },
+  {
+   "id": "l_81",
+   "source": "shop-01",
+   "level": "info",
+   "when": "playerKeptPromise",
+   "text": "Customer paused scheduled batch imports after notification."
+  },
+  {
+   "id": "l_82",
+   "source": "files-02",
+   "level": "info",
+   "when": "playerKeptPromise",
+   "text": "Disk queue dropped slightly after customer reduced read traffic."
+  },
+  {
+   "id": "l_83",
+   "source": "door",
+   "level": "warning",
+   "when": "noAnswer",
+   "text": "Incoming customer line rang out unanswered at hall desk."
+  },
+  {
+   "id": "l_84",
+   "source": "shop-01",
+   "level": "warning",
+   "when": "noAnswer",
+   "text": "Escalation email queued to duty manager at ops.hall.example."
+  },
+  {
+   "id": "l_85",
+   "source": "door",
+   "level": "info",
+   "when": "noAnswer",
+   "text": "Security patrol logged missed desk check."
+  }
+ ],
+ "manual": [
+  {
+   "id": "m_01",
+   "title": "Two Power Feeds and Half-Load Rule",
+   "body": "Every rack server in this hall carries two power supplies, fed by separate breakers: Feed A and Feed B. In normal operation, each feed stays below half its breaker rating. That is not wasted capacity—it is your safety net. When Feed B trips, every server pulls its full draw from Feed A without shutting down. Suddenly A carries double its normal load. Any extra surge from a boot loop, cooling spike, or the shop’s own export can push A over its thermal trip point and drop the entire cage."
+  },
+  {
+   "id": "m_02",
+   "title": "Tripped Breakers: Find the Cause First",
+   "body": "A breaker trips to stop heat, arcing, or a short circuit from starting a fire. Never reset a tripped breaker blindly. First, confirm which cage it feeds using the panel map—stickers fade and lie. Check the attached cords and power supplies for warmth, soft insulation, scorch marks, or smell. Disconnect the suspect cord before closing the breaker once. If a breaker trips a second time right away, stop immediately. Forcing it again risks damaging equipment or burning the busbar."
+  },
+  {
+   "id": "m_03",
+   "title": "Reading a Load Meter",
+   "body": "Each breaker rail shows live current in amps. Compare the number against two thresholds: the breaker rating (usually 16A) and the half-load line (8A). Under normal dual-feed operation, A and B should look roughly balanced. One feed near zero and the other near 11A means failover is active and redundancy is gone. Watch for slow upward creep during fan spikes or the shop’s export; a steady reading near 12A leaves little margin if ambient temperature rises."
+  },
+  {
+   "id": "m_04",
+   "title": "Mirrored Drives (RAID 1)",
+   "body": "A mirror keeps identical copies of every block on two drives. When one drive fails, the array stays online in a degraded state using the surviving partner. That single drive now holds the only live copy of the data. It does not magically gain protection until a replacement is inserted and fully rebuilt. Remember: RAID is uptime protection, not a backup. Accidental deletion, power loss during heavy writes, or a second drive failure still destroys the volume."
+  },
+  {
+   "id": "m_05",
+   "title": "Signs of a Failing Drive",
+   "body": "Drives rarely die silently. Listen for rhythmic clicking or repeated spin-up resets. In the logs, watch for rising pending or reallocated sector counts, sudden read timeouts, unrecovered read errors, and rising bay temperatures. Even if a drive is still mounted, sluggish page loads across servers sharing that volume are an early warning. Treat a noisy sole survivor with extreme care: every unnecessary read pushes worn heads closer to a permanent failure."
+  },
+  {
+   "id": "m_06",
+   "title": "Rebuild or Backup First?",
+   "body": "Both operations read every sector on the surviving drive continuously. Backing up first gives you a second copy on separate hardware before you commit to a risky mirror rebuild—at the cost of extra read stress and slower live traffic. Rebuilding first restores redundancy faster, but if power fails or the surviving drive dies mid-rebuild, you lose everything unless an earlier backup exists. There is no universal answer: weigh power stability, drive health, and the age of your last clean backup."
+  },
+  {
+   "id": "m_07",
+   "title": "Swapping a Drive Safely",
+   "body": "Verify the exact server name and bay number twice before touching a latch. Never rely on memory alone when working tired at 3 AM. Confirm the failed drive LED and serial number match the console alert; pulling the healthy mirror partner kills the volume instantly. Put on the ESD strap, release the latch smoothly, wait for the platters to spin down, and slide the replacement in firmly until it seats and links. Check that the rebuild targets the new drive."
+  },
+  {
+   "id": "m_08",
+   "title": "Telling a Customer About an Incident",
+   "body": "Be honest, early, and specific. State what failed, what still works, and what risk remains. Give a clear time for your next update—and keep that promise even if the news is still bad. Customers can plan around slow pages or a brief freeze; they cannot forgive being told everything is fine when their own alerts are red. Do not blame vague glitches or promise zero risk when you are down to one power feed or one drive."
+  }
+ ],
+ "reports": [
+  {
+   "id": "r_01",
+   "title": "Textbook Night Shift",
+   "text": "Both power feeds balanced below half load, bay 3 replaced, mirror cleanly rebuilt, and a verified backup saved. You told Northport the truth early and kept every promised callback. Clearing power before heavy disk work removed the risk of a cage blackout mid-read."
+  },
+  {
+   "id": "r_02",
+   "title": "Backup First, Zero Panic",
+   "text": "You captured a clean offsite copy before touching the array, even while A4 ran warm. Once the safety net existed, restoring B4 and rebuilding files-02 went smoothly. It cost the surviving drive a little extra reading, but it guaranteed Northport could never lose its night."
+  },
+  {
+   "id": "r_03",
+   "title": "Calm Hands, Slight Bruise",
+   "text": "All hardware recovered cleanly: dual feeds restored, mirror healthy, data intact. You hit one wrong breaker or missed a single check-in, leaving a minor note in the morning handover. A slower look at the panel map would have made it spotless."
+  },
+  {
+   "id": "r_04",
+   "title": "Saved the Data, Lost the Trust",
+   "text": "Cage 2 ended the night green and balanced with a healthy mirror, yet Northport filed a formal complaint. Downplaying the outage eroded trust faster than the failed drive did. Honest updates at 03:00 would have turned the same technical result into praise."
+  },
+  {
+   "id": "r_05",
+   "title": "High-Wire Rebuild",
+   "text": "You rebuilt files-02 while Feed A carried double load and got lucky: A4 held just shy of its trip point until the mirror finished. Restoring B4 after the rebuild kept everything intact, though another order—fixing power first—would have avoided rolling the dice."
+  },
+  {
+   "id": "r_06",
+   "title": "Backup Survived the Blackout",
+   "text": "A4 thermal-tripped and dropped cage 2, causing an ugly outage across all three shop servers. Because you pulled a fresh backup early, Northport kept its orders once power returned. Fixing B4 before heavy reads would have prevented the downtime altogether."
+  },
+  {
+   "id": "r_07",
+   "title": "Power Fixed, Mirror Still Naked",
+   "text": "Feed A and Feed B are stable and balanced, and the checkout servers are humming smoothly. However, files-02 enters the morning rush on bay 4 alone with no fresh backup. Stabilizing power bought time; replacing bay 3 or copying data first would have finished the job."
+  },
+  {
+   "id": "r_08",
+   "title": "Borrowed Time on a Clicking Disk",
+   "text": "You left both the tripped breaker and the degraded mirror unresolved until day shift arrived. Nothing burned down, but both single points of failure sit directly in front of the morning rush. Even securing a quick backup would have lowered the stakes."
+  },
+  {
+   "id": "r_09",
+   "title": "Dark Hall, Long Recovery",
+   "text": "Breaker B4 re-tripped after being forced closed, and A4 soon gave way under overload. Cage 2 went completely dark, forcing an unclean shutdown across every server. Isolating the faulty B cord on shop-02 first would have kept the shop online all night."
+  },
+  {
+   "id": "r_10",
+   "title": "The Clicking Drive Gave Out",
+   "text": "Heavy reads during a rushed backup or rebuild pushed bay 4 past its limit, dropping the volume offline. Without a completed copy from tonight, Northport faces data loss. Checking the error trend early and reducing shop read load might have stretched its final minutes."
+  },
+  {
+   "id": "r_11",
+   "title": "Blackout Mid-Rebuild",
+   "text": "Feed A tripped while files-02 was halfway through rebuilding the mirror on one fragile supply. The sudden cut corrupted the array, destroying live data with no current backup. Stabilizing power—or finishing a backup first—would have prevented the worst-case failure."
+  },
+  {
+   "id": "r_12",
+   "title": "Worst Shift of the Year",
+   "text": "Cage 2 lost power, the mirror collapsed mid-operation, and Northport learned the truth from its own error pages instead of you. Data recovery is uncertain and the account is at risk. Almost any calm sequence—checking the panel, isolating B4, and being straight with Maren—would have saved the night."
+  },
+  {
+   "id": "r_13",
+   "title": "Held, Not Fixed",
+   "text": "Both mirrors are whole again and the shop never noticed the drive, but shop-02 meets the morning on one feed. Whatever keeps tripping B4 is still in there, and it is the first thing you are handing on."
+  },
+  {
+   "id": "r_14",
+   "title": "Borrowed Time",
+   "text": "B4 is still down and the mirror is not whole. Nothing burned and nothing went dark, but day shift inherits both single points of failure just as the morning rush starts."
+  },
+  {
+   "id": "r_15",
+   "title": "Power Back, Mirror Still Open",
+   "text": "Both feeds are stable and there is a copy of the data off the machine. files-02 still goes into the morning on one drive, so finishing the mirror is the next shift’s job."
+  },
+  {
+   "id": "r_16",
+   "title": "Lights Out in Cage 2",
+   "text": "A4 carried both halves of cage 2 until it could not, and every server there went down hard. Getting feed B back, or asking the shop to hold its export, would have kept them up."
+  },
+  {
+   "id": "r_17",
+   "title": "Straight to the Rebuild",
+   "text": "You put power right and then the new drive, and it held. For the whole of the rebuild the only copy of half those files was on one drive with nothing behind it."
+  }
+ ]
+}

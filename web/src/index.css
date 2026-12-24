@@ -282,3 +282,7 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 /* The V mark has its own colours for dark pages. */
 :root:not([data-scheme='dark']) .mark-dark,
 :root[data-scheme='dark'] .mark-light { display: none; }
+
+/* The night shift's news line goes after a while, leaving the view clear. */
+.night-news { animation: night-news 10s forwards; }
+@keyframes night-news { 0%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }

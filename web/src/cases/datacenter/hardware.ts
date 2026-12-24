@@ -5,35 +5,19 @@ import { panel } from '../../night/kit'
 import { screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
 import { slidingDoor } from '../fittings'
-import { array, FAILED, label, type Hall, type ServerId } from '../../site/hall'
-
-export type Thing =
-  | { is: 'door' } | { is: 'server'; server: ServerId } | { is: 'bay'; server: ServerId; bay: number; out: boolean }
-  | { is: 'shelf'; at: number } | { is: 'bin' }
+import type { Mover } from '../../places/hands'
+import { array, FAILED, type Hall, type ServerId } from '../../site/hall'
 
 export const RACK = { x: 5.25, z: -2.17 }
 export const STORE = { door: 0.7, width: 1.4 }
-const HEIGHT: Record<ServerId, number> = { 'files-01': 1.34, 'files-02': 1.02 }
-const SERVERS = Object.keys(HEIGHT) as ServerId[]
+export const HEIGHT: Record<ServerId, number> = { 'files-01': 1.34, 'files-02': 1.02 }
+export const SERVER_IDS = Object.keys(HEIGHT) as ServerId[]
 const SCALE = 1.2, IN = 0.08, OUT = 0.34
-/** Where a bay's sled is, out from the rack's middle towards the aisle, with the server in or out. */
-const bayAt = (server: ServerId, bay: number, out: boolean): [number, number, number] =>
-  [RACK.x - (out ? OUT : IN) - 0.27 * SCALE, HEIGHT[server] + 0.027, RACK.z + (-0.18 + (bay + 0.5) * 0.091) * SCALE]
-const SHELF = (at: number): [number, number, number] => [11.3, 1.12, -0.6 + at * 0.55]
-const BIN: [number, number, number] = [10.6, 0.5, 2.6]
-
-export type Spot = { at: [number, number, number]; box: [number, number, number]; name: string; thing: Thing }
-
-/** What to say when a thing is aimed at. */
-export function words(thing: Thing, held: Hall): string {
-  if (thing.is === 'door') return held.door ? 'Close the rack door' : 'Open the rack door'
-  if (thing.is === 'server') return held.out[thing.server] ? `Slide ${thing.server} back in` : `Slide ${thing.server} out on its rails`
-  if (thing.is === 'bin') return held.hand ? `Drop the ${held.hand.size} drive in the returns bin` : 'Returns bin'
-  const there = thing.is === 'shelf' ? held.shelf[thing.at] : held.bays[thing.server][thing.bay]
-  const where = thing.is === 'shelf' ? 'Shelf' : `${thing.server} bay ${thing.bay + 1}${there?.failed ? ', red light' : ''}`
-  if (there) return held.hand ? `${where}: your hands are full` : `Take: ${thing.is === 'shelf' ? label(there) : `${where}, ${there.size}`}`
-  return held.hand ? `Put your ${held.hand.size} drive in ${where.toLowerCase()}` : `${where}: empty`
-}
+/** Where a bay's sled is when its server is slid out. */
+export const BAY = (server: ServerId, bay: number): [number, number, number] =>
+  [RACK.x - OUT - 0.27 * SCALE, HEIGHT[server] + 0.027, RACK.z + (-0.18 + (bay + 0.5) * 0.091) * SCALE]
+export const SHELF = (at: number): [number, number, number] => [11.3, 1.12, -0.6 + at * 0.55]
+export const BIN: [number, number, number] = [10.6, 0.5, 2.6]
 
 /** The room's fixed parts go into the kit; call `add` once the kit is built. */
 export function storeWalls(kit: Kit, wall: (x: number, z: number, w: number, d: number) => void) {
@@ -66,7 +50,7 @@ export function add(scene: THREE.Scene) {
   // The rack stands where one of the thin ones did, with its door on the cold aisle.
   const rack = props.put(scene, props.glassRack(), RACK.x, 0, RACK.z, -Math.PI / 2)
   moving.push(rack.tick)
-  const servers = SERVERS.map((id) => {
+  const servers = SERVER_IDS.map((id) => {
     const made = props.put(scene, props.thinServer(['ok', 'ok', 'ok', 'ok']), RACK.x - IN, HEIGHT[id], RACK.z, -Math.PI / 2)
     made.group.scale.setScalar(SCALE)
     moving.push(made.tick)
@@ -82,41 +66,25 @@ export function add(scene: THREE.Scene) {
     })
     return { id, made, tag, faults, x: IN }
   })
-  const sled = (size: string) => {
-    const g = new THREE.Group()
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.1), new THREE.MeshStandardMaterial({ color: size === '2 TB' ? 0x7b6a58 : 0x3a4650, roughness: 0.5 }))
-    g.add(body)
-    scene.add(g)
-    return g
-  }
-  const stored = [0, 1, 2].map((at) => {
-    const g = new THREE.Group()
-    scene.add(g)
-    return { at, g, id: '', tag: undefined as THREE.Mesh | undefined }
-  })
-
-  const spots: Spot[] = [
-    { thing: { is: 'door' }, name: 'Rack door', at: [RACK.x - 0.47, 1.66, RACK.z], box: [0.06, 0.4, 0.5] },
-    ...SERVERS.map((server): Spot => ({ thing: { is: 'server', server }, name: server, at: [RACK.x - 0.42, HEIGHT[server] + 0.1, RACK.z], box: [0.1, 0.09, 0.4] })),
-    ...SERVERS.flatMap((server) => [0, 1, 2, 3].flatMap((bay) => [true, false].map((out): Spot =>
-      ({ thing: { is: 'bay', server, bay, out }, name: `${server} bay ${bay + 1}`, at: bayAt(server, bay, out), box: [0.05, 0.06, 0.1] })))),
-    ...[0, 1, 2].map((at): Spot => ({ thing: { is: 'shelf', at }, name: 'Shelf', at: SHELF(at), box: [0.2, 0.16, 0.3] })),
-    { thing: { is: 'bin' }, name: 'Returns bin', at: [BIN[0], 0.52, BIN[2]], box: [0.55, 0.24, 0.4] },
-  ]
-
   let site: Hall | undefined, clock = 0
+  const mover = (s: (typeof servers)[number]): Mover => ({
+    object: s.made.group,
+    value: () => (s.x - IN) / (OUT - IN),
+    set(v) {
+      s.x = IN + (OUT - IN) * v
+      s.made.group.position.x = RACK.x - s.x
+      s.tag.position.x = RACK.x - s.x - 0.329
+    },
+  })
+  let open = 0
   return {
-    spots,
-    active(thing: Thing) {
-      if (!site) return false
-      if (thing.is === 'door' || thing.is === 'bin') return true
-      if (thing.is === 'shelf') return !!(site.shelf[thing.at] || site.hand)
-      if (!site.door) return false
-      return thing.is === 'server' || site.out[thing.server] && thing.out
+    movers: {
+      door: { object: rack.group, value: () => open, set: (v: number) => rack.setOpen((open = v)) },
+      'files-01': mover(servers[0]),
+      'files-02': mover(servers[1]),
     },
     set(next: Hall) {
       site = next
-      rack.setOpen(next.door ? 1 : 0)
       for (const s of servers) {
         next.bays[s.id].forEach((d, i) => {
           const bad = !!d && (d.failed || d.size !== '4 TB')
@@ -124,29 +92,10 @@ export function add(scene: THREE.Scene) {
           s.faults[i].on = bad
         })
       }
-      // What the shelf holds, each with its label facing the room.
-      for (const s of stored) {
-        const d = next.shelf[s.at]
-        if ((d?.id ?? '') === s.id) continue
-        s.id = d?.id ?? ''
-        s.g.clear()
-        if (!d) continue
-        const body = sled(d.size)
-        body.scale.set(1.3, 1.5, 1.8)
-        body.position.set(11.28, SHELF(s.at)[1] - 0.05, SHELF(s.at)[2])
-        const tag = flat(0.24, 0.07, d.failed ? `${d.size} · TAGGED` : `${d.size} · NEW`, d.failed ? '#f6d6a8' : '#f4f6f8', '#1b232b', 11.095, SHELF(s.at)[1] - 0.025, SHELF(s.at)[2], -Math.PI / 2)
-        s.g.add(body, tag)
-      }
     },
     tick(dt: number) {
       clock += dt
-      for (const s of servers) {
-        for (const f of s.faults) f.lamp.visible = f.on && clock % 0.8 < 0.55
-        const want = site?.out[s.id] ? OUT : IN
-        s.x += Math.sign(want - s.x) * Math.min(Math.abs(want - s.x), dt * 0.6)
-        s.made.group.position.x = RACK.x - s.x
-        s.tag.position.x = RACK.x - s.x - 0.329
-      }
+      for (const s of servers) for (const f of s.faults) f.lamp.visible = f.on && clock % 0.8 < 0.55
       for (const move of moving) move(dt)
     },
     health: (now: number) => site ? array(site, FAILED.server, now) : 'degraded',

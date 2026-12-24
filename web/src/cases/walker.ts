@@ -15,10 +15,14 @@ export type Walkable<S extends Aimable> = {
   /** What the place sounds like, and what using a spot sounds like. */
   sound?: Scape
   noise?: (spot: S) => Deed | undefined
+  /** How far the place reaches, if it is larger than the night office. */
+  bounds?: Parameters<typeof floorPlan>[1]
+  /** Where something that opens is shut just now. */
+  shut?: (x: number, z: number) => boolean
 }
 
 /** Draws a place and lets it be walked through. The page is told what is in front of the eye and what was used. */
-export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: THREE.Scene) => Walkable<S>, on: { aim: (spot?: S) => void; use: (spot: S) => void; locked: (yes: boolean) => void }) {
+export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }) => Walkable<S>, on: { aim: (spot?: S) => void; use: (spot: S) => void; locked: (yes: boolean) => void }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   let ratio = Math.min(window.devicePixelRatio, 1.5)
   renderer.setPixelRatio(ratio)
@@ -29,12 +33,14 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0x0d121b)
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
-  const place = make(scene)
+  // Set once the place is made, and heard from then on.
+  let sound: ReturnType<typeof createPlaceSound> | undefined
+  const place = make(scene, { camera, play: (deed, at) => sound?.did(deed, at) })
   const start = place.start, active = place.active ?? (() => true)
   // What is solid enough to hide a thing from the eye, and to stop the walker.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.seeThrough)
-  const plan = floorPlan(scene)
-  const sound = place.sound && createPlaceSound(place.sound)
+  const plan = floorPlan(scene, place.bounds)
+  sound = place.sound && createPlaceSound(place.sound)
   const facing = new THREE.Vector3()
   const act = (spot: S) => {
     const deed = place.noise?.(spot)
@@ -113,7 +119,10 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       yaw += (Number(held.has('arrowleft')) - Number(held.has('arrowright'))) * delta * 2
       if (forward || side) {
         const speed = (2.8 * delta) / Math.hypot(forward, side)
+        const { x, z } = camera.position
         plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
+        // Walking into it stops there; anyone already inside its reach may step back out.
+        if (place.shut?.(camera.position.x, camera.position.z) && !place.shut(x, z)) camera.position.set(x, EYE, z)
       }
     }
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
@@ -147,6 +156,9 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       if (yes && locked()) document.exitPointerLock()
     },
     sound: (next: Levels) => sound?.choose(next),
+    /** Parts of the place can lose their noise, and things nobody touched can be heard. */
+    silence: (which: (at: [number, number, number] | readonly [number, number, number]) => boolean) => sound?.silence(which),
+    heard: (deed: Deed, at?: [number, number, number]) => sound?.did(deed, at ?? [camera.position.x, camera.position.y, camera.position.z]),
     /** For the playthrough: stand somewhere walkable and look at a spot. Returns how far the floor there is from where asked. */
     visit: (index: number, x: number, z: number) => {
       const [wx, wz] = plan.nearest(x, z, [start.x, start.z])
@@ -158,10 +170,12 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     },
     /** What has nothing under or behind it, for tools/floating.mjs. The markers over things are left out. */
     loose: () => {
+      // The outline and whatever is in the hand are not part of the place.
       const was = frame.visible
-      frame.visible = false
+      frame.visible = camera.visible = false
       const found = loose(scene)
       frame.visible = was
+      camera.visible = true
       return found
     },
     /** For measuring: the heaviest view from anywhere walkable. Leaves the eye there. */
@@ -169,7 +183,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       let worst = { calls: 0, triangles: 0, x: 0, z: 0, yaw: 0, score: -1 }
       const tried = new Set<string>()
       renderer.info.autoReset = false
-      for (let x = -20; x <= 20; x += 1.5) for (let z = -20; z <= 20; z += 1.5) {
+      for (let x = -22; x <= 22; x += 1.5) for (let z = -46; z <= 22; z += 1.5) {
         const [wx, wz] = plan.nearest(x, z, [start.x, start.z])
         const key = `${wx.toFixed(1)} ${wz.toFixed(1)}`
         if (tried.has(key)) continue

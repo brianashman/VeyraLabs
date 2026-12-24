@@ -3,8 +3,14 @@ import { Link, useSearchParams } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
 import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
-import { check, FAILED, hall, openDoor, slide, atBay, toBin, atShelf, type Hall } from '../site/hall'
-import { words as thingWords, type Thing } from '../cases/datacenter/hardware'
+import { check, FAILED, hall, type Hall } from '../site/hall'
+import { inHand, items } from '../cases/datacenter/items'
+import { prompt } from '../places/hands'
+import * as power from '../site/feed'
+import * as shift from '../site/night'
+import { Desk, Dial, Manual, Note, Phone, Report } from '../cases/datacenter/NightSheets'
+import { papers } from '../site/night-notes'
+import { SoundLevels } from '../places/SoundLevels'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
 import { Button } from '../components/ui'
@@ -37,10 +43,32 @@ function restore(): Hall {
   return hall()
 }
 
-/** One thing in the room, used. */
-const touch = (site: Hall, thing: Thing): Hall =>
-  thing.is === 'door' ? openDoor(site, !site.door) : thing.is === 'server' ? slide(site, thing.server)
-    : thing.is === 'bay' ? atBay(site, thing.server, thing.bay, Date.now()) : thing.is === 'shelf' ? atShelf(site, thing.at) : toBin(site)
+const FEED = 'veyralabs.case.hall.feed.v1'
+function restoreFeed(): power.Feed {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FEED) ?? '') as power.Feed
+    if (saved.breakers?.B4 && saved.cords?.b && typeof saved.retrips === 'number') return saved
+  } catch { /* nothing saved yet */ }
+  return power.feed()
+}
+const NIGHT = 'veyralabs.case.hall.night.v1', PLAYED = 'veyralabs.case.hall.night.played'
+/** A different night from the last one started. */
+function nextNight() {
+  const n = Number(localStorage.getItem(PLAYED) ?? 0) || 0
+  localStorage.setItem(PLAYED, String(n + 1))
+  return shift.start(shift.KINDS[n % shift.KINDS.length])
+}
+type Saved = { state: shift.State; calm: shift.State }
+function restoreNight(): Saved | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(NIGHT) ?? '') as Saved
+    if (saved.state?.night?.trust && saved.calm?.night?.trust) return saved
+  } catch { /* no shift running */ }
+  return null
+}
+
+// Only the words are needed here; the moving parts are made with the room.
+const things = items()
 
 export default function DataCenterPage({ place }: { place: PlaceName }) {
   const { jobs, real, title, line, note } = about[place]
@@ -66,7 +94,101 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const [starting, setStarting] = useState(false)
   const [site, setSite] = useState(restore)
   const [now, setNow] = useState(() => Date.now())
-  useEffect(() => { scene.current?.hardware(site); if (place === 'hall') localStorage.setItem(SAVED, JSON.stringify(site)) }, [site, place])
+  const [feed, setFeed] = useState(restoreFeed)
+  const [said, setSaid] = useState('')
+  const [paper, setPaper] = useState('')
+  const [typed, setTyped] = useState<string[]>(['Type man for what this console can do.'])
+  const [night, setNight] = useState(() => place === 'hall' ? restoreNight() : null)
+  /** Keeps the newest state, and remembers it as a place to come back to when nothing is urgent. */
+  const keep = useCallback((next: (was: shift.State) => shift.State) => setNight((was) => {
+    if (!was) return was
+    const state = next(was.state)
+    return { state, calm: shift.calm(state) ? state : was.calm }
+  }), [])
+  // A call you place yourself opens at once.
+  const dial = (next: shift.State) => {
+    const placed = next.night.ringing
+    keep(() => next)
+    if (placed && placed !== night?.state.night.ringing && (placed === 'c_38' || placed === 'c_43' || placed === 'c_13')) setOpen('phone')
+  }
+  const running = !!night && night.state.night.ended === 'no'
+  // The clocks wait while the manual is read and while on the phone.
+  const waiting = open === 'manual' || open === 'phone' || open === 'note' || open === 'brief' || open === 'desk'
+  // For the headless playthrough only: lets the night run on without waiting for it.
+  useEffect(() => {
+    if (import.meta.env.DEV) (window as unknown as { __skip?: (n: number) => void }).__skip = (n) => keep((was) => { let s = was; for (let i = 0; i < n; i++) s = shift.tick(s); return s })
+  }, [keep])
+  useEffect(() => {
+    if (!running || waiting) return
+    const timer = window.setInterval(() => keep(shift.tick), 1000)
+    return () => clearInterval(timer)
+  }, [running, waiting, keep])
+  useEffect(() => {
+    if (night) localStorage.setItem(NIGHT, JSON.stringify(night))
+    else localStorage.removeItem(NIGHT)
+  }, [night])
+  const ended = !!night && night.state.night.ended !== 'no'
+  const last = useRef(night)
+  useEffect(() => { last.current = night })
+  useEffect(() => {
+    if (!ended) return
+    setOpen('report')
+    if (last.current) shift.keepBehind(last.current.state)
+  }, [ended])
+  // While a shift runs, the room shows the shift's drives and power.
+  const room = night ? { drive: night.state.drive, feed: night.state.feed, now: night.state.night.t * 1000, dark: shift.dark(night.state.feed), tagged: night.state.night.tagged,
+    screen: { time: shift.clock(night.state.night.t), trace: night.state.night.trace, ringing: !!night.state.night.ringing, board: shift.board(night.state),
+      lines: night.state.night.log.filter((l) => !l.you).slice(-4).map((l) => `${shift.clock(l.t)}  ${l.text}`) } } : null
+  const held = room ?? { drive: site, feed }
+  // A call rings at the desk and buzzes in your pocket until it is answered.
+  const ringing = !!room?.screen.ringing && open !== 'phone'
+  useEffect(() => {
+    if (!ringing) return
+    const ring = () => { scene.current?.heard('phone', [7.4, 0.85, 4.15]); scene.current?.heard('buzz') }
+    ring()
+    const timer = window.setInterval(ring, 4500)
+    return () => clearInterval(timer)
+  }, [ringing])
+  // Faults can be found by ear: a dying drive knocks where it is, an overloaded board warns at the board, a trip bangs.
+  const clicking = !!night && running && night.state.night.health <= 35 && night.state.night.health > 0
+  const overload = !!night && running && night.state.night.load > shift.LIMIT
+  useEffect(() => {
+    if (!clicking && !overload) return
+    const timer = window.setInterval(() => {
+      if (clicking) scene.current?.heard('click', [5.25, 1, -2.17])
+      if (overload) scene.current?.heard('alarm', [-12.9, 1.6, -18.1])
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [clicking, overload])
+  const trips = room ? Object.values(room.feed.breakers).filter((b) => b === 'tripped').length + room.feed.retrips : 0, tripped = useRef(trips)
+  useEffect(() => {
+    if (trips > tripped.current) scene.current?.heard('trip', [-12.9, 1.35, -16])
+    tripped.current = trips
+  }, [trips])
+  // Losing the cage is heard: the breaker, an alarm, and the fans there winding down.
+  const cut = !!room?.dark, wasCut = useRef(cut)
+  useEffect(() => {
+    const room3d = scene.current
+    room3d?.silence((at) => cut && at[0] > 2 && at[2] > -12)
+    if (cut !== wasCut.current) {
+      room3d?.heard(cut ? 'dark' : 'trip', [3.7, 1.6, -7.4])
+      if (cut) room3d?.heard('relay', [3.7, 3.4, -8.6])
+      wasCut.current = cut
+    }
+  }, [cut])
+  const inRoom = useRef(room)
+  useEffect(() => { inRoom.current = room })
+  useEffect(() => {
+    scene.current?.shift(room ?? { drive: site, feed })
+    if (place !== 'hall') return
+    localStorage.setItem(SAVED, JSON.stringify(site))
+    localStorage.setItem(FEED, JSON.stringify(feed))
+  }, [site, feed, night, place])
+  useEffect(() => {
+    if (!said) return
+    const gone = setTimeout(() => setSaid(''), 4000)
+    return () => clearTimeout(gone)
+  }, [said])
   useEffect(() => {
     if (place !== 'hall' || !(site.hand || site.bin.length || site.door)) return
     reached('hall-drive', check(site, Math.max(now, site.rebuilding ?? 0)).every((t) => t.ok) ? 'done' : 'started')
@@ -122,8 +244,24 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
 
   useEffect(() => {
     try {
-      scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => s.kind === 'thing' ? setSite((was) => touch(was, s.thing)) : setOpen(s.kind === 'job' ? s.id : 'desk'), locked: setLocked })
-      scene.current.hardware(restore())
+      scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => {
+        if (s.kind !== 'hand') return setOpen(s.kind === 'job' ? s.id : inRoom.current ? 'console' : 'desk')
+        if (s.id === 'phone' && inRoom.current) return setOpen(inRoom.current.screen.ringing ? 'phone' : 'dial')
+        if (s.id.startsWith('note-')) {
+          keep((was) => shift.read(was, s.id))
+          setPaper(s.id)
+          return setOpen('note')
+        }
+        if (s.id === 'tag') return keep(shift.tag)
+        const { next, why } = scene.current!.use(s.id)
+        if (why) setSaid(why)
+        if (next) {
+          setSaid('')
+          if (inRoom.current) keep((was) => shift.did(was, next.drive, next.feed))
+          else { setSite(next.drive); setFeed(next.feed) }
+        }
+      }, locked: setLocked })
+      scene.current.shift({ drive: restore(), feed: restoreFeed() })
       // For the headless playthrough only; left out of a release build.
       if (import.meta.env.DEV) (window as unknown as { __datacenter?: object }).__datacenter = scene.current
     } catch { setFailed(true) }
@@ -138,7 +276,8 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const press = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as Element).closest?.('.xterm')) return
       if (e.key === 'Escape') setOpen(undefined)
-      else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen('desk') }
+      else if (e.key.toLowerCase() === 'p' && !open && inRoom.current && !(e.target as Element).closest?.('input, textarea')) setOpen(inRoom.current.screen.ringing ? 'phone' : 'dial')
+      else if (e.key === 'Tab' && !open) { e.preventDefault(); if (inRoom.current) setSaid('The control desk is in the glass room by the entrance.'); else setOpen('desk') }
     }
     window.addEventListener('keydown', press, true)
     return () => window.removeEventListener('keydown', press, true)
@@ -165,9 +304,33 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
-      <Hud sound={(next) => scene.current?.sound(next)} title={title} locked={locked} open={!!open} notebook={() => setOpen('desk')}
-        prompt={aim && (aim.kind === 'thing' ? thingWords(aim.thing, site) : aim.name)}
-        sub={<>{line}{site.hand && place === 'hall' && <p className="font-semibold text-warn">In your hand: {site.hand.size} drive</p>}</>} />
+      {!running && (
+        <Hud sound={(next) => scene.current?.sound(next)} title={title} locked={locked} open={!!open} notebook={() => setOpen('desk')}
+          prompt={aim && (aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name)}
+          sub={<>{line}{place === 'hall' && (inHand(held) || held.feed.key) && <p className="font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}</>} />
+      )}
+      {said && <p role="status" className="pointer-events-none absolute bottom-36 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-warn bg-surface px-3 py-1.5 text-sm">{said}</p>}
+      {running && !open && (
+        <>
+          <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
+          {aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>E</kbd> {aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name}</p>}
+          <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm text-muted">
+            {locked ? 'W A S D walk · E use · Tab job list · Esc free the mouse' : 'Click to look around · Tab opens the job list'}
+          </p>
+          {place === 'hall' && (inHand(held) || held.feed.key) && <p className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}
+          {/* One thin line in the corner: the clock stays, news fades, so signs and lamps are never covered. */}
+          {night && running && (
+            <div className="absolute top-2 left-2 flex max-w-[60%] items-center gap-2 text-xs">
+              <b className="bg-surface/80 px-2 py-1">{shift.clock(night.state.night.t)}</b>
+              <span key={night.state.night.log.length} className="night-news truncate bg-surface/80 px-2 py-1">{night.state.night.log.filter((l) => !l.you).at(-1)?.text}</span>
+              {night.state.night.ringing && <span className="bg-surface/80 px-2 py-1 text-warn">Your work phone is buzzing · P to answer</span>}
+            </div>
+          )}
+          <div className="absolute top-4 right-4 flex gap-2">
+            <SoundLevels change={(next) => scene.current?.sound(next)} />
+          </div>
+        </>
+      )}
       {(open === 'desk' || open === 'brief') && (
         <section aria-label="Job list" className={`${sheet} w-[min(38rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold">Jobs on the floor</h2>
@@ -176,6 +339,12 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             <p className="note text-sm [--note:var(--warn)]">No Rocky Linux virtual machine is set up yet. <Link to="/settings" className="link">Set one up in Settings</Link>.</p>
           )}
           <div className="flex flex-col gap-1.5">
+            {place === 'hall' && (
+              <button type="button" onClick={() => { if (night) return setOpen(undefined); const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }} className="flex cursor-pointer justify-between gap-3 border border-warn px-3 py-2 text-left text-sm hover:border-ink">
+                <span><strong>One good copy</strong> · the long night shift, 20 to 30 minutes</span>
+                <span className="shrink-0 text-muted">{night ? 'Running' : 'Start'}</span>
+              </button>
+            )}
             {jobs.map((j) => (
               <button key={j.id} type="button" onClick={() => setOpen(j.id)} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
                 <span><strong className="font-mono">{j.server}</strong> · {j.title}</span>
@@ -186,6 +355,12 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
               <button type="button" onClick={() => setOpen('drive')} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
                 <span><strong className="font-mono">{FAILED.server}</strong> · A drive has failed (by hand)</span>
                 <span className="shrink-0 text-muted">{check(site, Math.max(now, site.rebuilding ?? 0)).every((t) => t.ok) ? 'Healthy' : 'Needs work'}</span>
+              </button>
+            )}
+            {place === 'hall' && (
+              <button type="button" onClick={() => setOpen('power')} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
+                <span><strong className="font-mono">cage 2</strong> · Power feed B is lost (by hand)</span>
+                <span className="shrink-0 text-muted">{power.check(feed).every((t) => t.ok) ? 'Healthy' : 'Needs work'}</span>
               </button>
             )}
           </div>
@@ -200,6 +375,38 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           <div className="flex gap-2">
             <Button onClick={() => setOpen(undefined)}>Back to the floor</Button>
             <Button variant="secondary" onClick={() => setSite(hall())}>Start this job again</Button>
+          </div>
+        </section>
+      )}
+      {night && open === 'console' && <Desk state={night.state} change={dial} lines={typed} setLines={setTyped}
+        manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
+      {night && (open === 'manual' || open === 'phone' || open === 'report' || open === 'dial' || open === 'note') && (
+        <section aria-label="Night shift" className={`${sheet} w-[min(40rem,94%)]`}>
+          {open === 'manual' && <Manual close={() => setOpen(undefined)} />}
+          {open === 'note' && <Note paper={papers(night.state.night.kind).find((p) => p.id === paper)!} close={() => setOpen(undefined)} />}
+          {open === 'dial' && (
+            <>
+              <h2 className="font-serif text-xl font-semibold">Work phone and radio · {shift.clock(night.state.night.t)}</h2>
+              <Dial state={night.state} change={dial} />
+              <Button onClick={() => setOpen(undefined)}>Put it away</Button>
+            </>
+          )}
+          {open === 'phone' && night.state.night.ringing && <Phone call={night.state.night.ringing} say={(which) => { keep((was) => shift.answer(was, which)); setOpen(undefined) }} />}
+          {open === 'report' && <Report state={night.state}
+            resume={night.state.night.ended === 'lost' ? () => { setNight({ state: night.calm, calm: night.calm }); setOpen(undefined) } : undefined}
+            again={() => { const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }}
+            close={() => { setNight(null); setOpen('desk') }} />}
+        </section>
+      )}
+      {open === 'power' && (
+        <section aria-label="Power job" className={`${sheet} w-[min(36rem,94%)]`}>
+          <h2 className="font-serif text-xl font-semibold">Cage 2 · Power feed B is lost</h2>
+          <p className="text-sm">A customer&rsquo;s three web servers are running on feed A alone. Find out why feed B is down, fix it and leave everything as you should. The cage key hangs in this room, the power room is through the service corridor at the far end of the floor, and spares are in the parts store.</p>
+          <pre className="border border-line p-3 font-mono text-xs whitespace-pre-wrap">{'03:12  Board B, breaker B4 tripped: overcurrent\n03:14  B4 closed by night shift\n03:14  Board B, breaker B4 tripped: overcurrent\n03:15  Night shift: "left it off, something in cage 2"'}</pre>
+          {power.check(feed).map((t) => <p key={t.name} className="text-sm"><b className={t.ok ? 'text-ok' : 'text-warn'}>{t.ok ? 'Pass' : 'Fail'}</b> · {t.name}: {t.detail}</p>)}
+          <div className="flex gap-2">
+            <Button onClick={() => setOpen(undefined)}>Back to the floor</Button>
+            <Button variant="secondary" onClick={() => setFeed(power.feed())}>Start this job again</Button>
           </div>
         </section>
       )}

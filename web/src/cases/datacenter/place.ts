@@ -9,23 +9,33 @@ import { painted, screenMaterial, sign } from '../../night/textures'
 import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
 import { jobs, type Shown } from './jobs'
 import * as props from '../dataprops'
+import { deskPhone } from '../equipment'
+import { papers } from '../../site/night-notes'
+import { flatten } from '../../night/flatten'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
 import * as small from '../smallprops'
 import { chair } from './lowpoly'
 import * as hardware from './hardware'
+import * as floor from './floor'
+import * as feedroom from './feedroom'
+import { createHands } from '../../places/hands'
+import type { Deed } from '../../places/sound'
+import { inHand, items, type Shift } from './items'
 import { FAILED, progress, type Hall } from '../../site/hall'
 
 export const start = { x: 0.2, z: 8.2, yaw: 0 }
+const STRIP = 0xf4f9ff
 
 // Loud, cool fans: the cooling units along the back and the two aisles.
 export const sound: Scape = {
   floor: (x) => x > 8 ? 'tile' : 'metal',
-  beds: [...[-4.8, -2.3, 2.7, 5.2].map((x) => ({ at: [x, 1.6, -4.6] as const, kind: 'fan' as const, level: 0.55 })),
-    ...[-3.45, 3.85].map((x) => ({ at: [x, 1.4, -1] as const, kind: 'fan' as const, level: 0.4 }))],
+  beds: [...[-7, -3.4, 3.8, 8].map((x) => ({ at: [x, 1.6, floor.FAR + 0.6] as const, kind: 'fan' as const, level: 0.55 })),
+    ...[-3.45, 3.85].map((x) => ({ at: [x, 1.4, -1] as const, kind: 'fan' as const, level: 0.4 })),
+    { at: [0.2, 1.4, -15.5] as const, kind: 'fan' as const, level: 0.6 }, { at: [-10, 1.4, -19] as const, kind: 'fan' as const, level: 0.45 }],
   events: [{ at: [6.3, 0.8, 4.4], sound: 'typing', every: [9, 25] }],
 }
 
-export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & ({ kind: 'job'; id: string } | { kind: 'desk' } | { kind: 'thing'; thing: hardware.Thing })
+export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & ({ kind: 'job'; id: string } | { kind: 'desk' } | { kind: 'hand'; id: string })
 
 /** Where access control and cameras plug in: the door to the server floor, and the view down the main aisle. */
 export const security = { door: { x: 0.2, z: 3.2, width: 1.5 }, camera: { x: 0.2, y: 2.75, z: -4.6 } }
@@ -39,7 +49,7 @@ const HOME: Record<string, [number, number]> = { 'disk-deleted-log': [0, 4], 'we
 
 const white = 0xe9eef2, frame = 0x8a98a5, rackColor = 0x46535f
 
-export function build(scene: THREE.Scene) {
+export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }) {
   const kit = new Kit(), rng = random(5)
   const flat = (w: number, h: number, material: THREE.Material, x: number, y: number, z: number, turn = 0) => panel(scene, w, h, material, new THREE.Vector3(x, y, z), turn)
 
@@ -56,7 +66,7 @@ export function build(scene: THREE.Scene) {
   }
 
   // A pale raised floor, cooler and perforated inside the aisles, with a line down the main one.
-  for (let x = -7; x < 8; x += 0.6) for (let z = -5; z < 9; z += 0.6) {
+  for (let x = -7; x < 8; x += 0.6) for (let z = floor.NORTH; z < 9; z += 0.6) {
     const cold = z < 1.8 && z > -3.9 && AISLES.some((a) => Math.abs(x + 0.3 - a) < 0.95)
     kit.box(x + 0.3, -0.05, z + 0.3, 0.588, 0.05, 0.588, cold ? 0x8fb6d2 : 0xc3c9ce, { jitter: 0.03, surface: 'satin' })
     if (cold) for (let i = 0; i < 4; i++) kit.box(x + 0.3, 0.001, z + 0.12 + i * 0.12, 0.42, 0.002, 0.035, 0x3d5a70)
@@ -67,15 +77,20 @@ export function build(scene: THREE.Scene) {
     kit.box(x, 0, z, w, 0.14, d, 0x56646f, { surface: 'satin' })
     kit.box(x, 0.14, z, w - 0.002, 3.46, d - 0.002, white)
   }
-  run(0.5, -5, 15, 0.14); run(0.5, 9, 15, 0.14); run(-7, 2, 0.14, 14)
+  run(0.5, 9, 15, 0.14)
+  // The west wall has a doorway into the service corridor.
+  const way = floor.CORRIDOR
+  run(-7, (floor.NORTH + way.z - way.width / 2) / 2, 0.14, way.z - way.width / 2 - floor.NORTH)
+  run(-7, (way.z + way.width / 2 + 9) / 2, 0.14, 9 - way.z - way.width / 2)
+  kit.box(-7, 2.45, way.z, 0.14, 1.15, way.width, white)
   // The east wall has a doorway to the parts store.
   const gap = hardware.STORE
-  run(8, (-5 + gap.door - gap.width / 2) / 2, 0.14, gap.door - gap.width / 2 + 5)
+  run(8, (floor.NORTH + gap.door - gap.width / 2) / 2, 0.14, gap.door - gap.width / 2 - floor.NORTH)
   run(8, (gap.door + gap.width / 2 + 9) / 2, 0.14, 9 - gap.door - gap.width / 2)
   kit.box(8, 2.45, gap.door, 0.14, 1.15, gap.width, white)
   hardware.storeWalls(kit, run)
   stops.push([hardware.RACK.x, hardware.RACK.z, 0.9, 0.62], [11.3, -0.05, 0.46, 1.9], [9, -1.66, 1.2, 0.55], [10.6, 2.6, 0.55, 0.4])
-  kit.box(0.5, 3.6, 2, 15.2, 0.1, 14.2, 0xb9c2ca)
+  kit.box(0.5, 3.6, (floor.NORTH + 9) / 2, 15.2, 0.1, 9.2 - floor.NORTH, 0xb9c2ca)
 
   // The glass wall to the server floor, with its sliding door drawn back.
   const { door } = security
@@ -98,7 +113,7 @@ export function build(scene: THREE.Scene) {
   }
 
   // Thin servers, all alike. Each rack's lights are gathered to blink together.
-  const leds: { x: number; y: number; z: number; face: number; color: number; phase: number }[] = []
+  const leds: floor.Led[] = []
   const rack = (x: number, z: number, face: number, job: boolean) => {
     const front = x + face * 0.45
     for (const s of [-0.3, 0.3]) kit.box(x, 0, z + s, 0.9, 2.2, 0.025, rackColor, { surface: 'metal' })
@@ -107,14 +122,14 @@ export function build(scene: THREE.Scene) {
     kit.box(back, 0, z, 0.03, 2.2, 0.58, 0x7b8894, { surface: 'satin' })
     for (let y = 0.16; y < 2.05; y += 0.06) kit.box(back - face * 0.017, y, z - 0.07, 0.004, 0.028, 0.36, 0x2a343d)
     for (const [dz, c] of [[0.17, blue], [0.2, 0xf2c230], [0.23, 0xdfe5ea]]) kit.box(back - face * 0.02, 0.12, z + dz, 0.012, 1.98, 0.018, c, { surface: 'satin' })
-    for (let y = 0.3; y < 2; y += 0.34) if (rng() < 0.7) leds.push({ x: back - face * 0.021, y, z: z - 0.19, face: -face, color: green, phase: rng() * 100 })
+    for (let y = 0.3; y < 2; y += 0.34) if (rng() < 0.7) leds.push({ x: back - face * 0.021, y, z: z - 0.19, turn: (-face * Math.PI) / 2, color: green, phase: rng() * 100 })
     for (const y of [0, 2.16]) kit.box(x, y, z, 0.9, 0.05, 0.62, rackColor, { surface: 'metal' })
     for (let y = 0.1; y < 2.1; y += 0.075) {
       // A job's rack leaves room at eye height for its own screen and drives.
       if (job && y > 0.9 && y < 1.75) continue
       kit.box(front - face * 0.2, y, z, 0.38, 0.06, 0.576, 0xc4ccd3, { surface: 'metal', jitter: 0.04 })
       kit.box(front - face * 0.008, y + 0.015, z + 0.08, 0.004, 0.03, 0.3, 0x3a434c)
-      if (rng() < 0.8) leds.push({ x: front - face * 0.003, y: y + 0.03, z: z - 0.21, face, color: rng() < 0.75 ? green : blue, phase: rng() * 100 })
+      if (rng() < 0.8) leds.push({ x: front - face * 0.003, y: y + 0.03, z: z - 0.21, turn: (face * Math.PI) / 2, color: rng() < 0.75 ? green : blue, phase: rng() * 100 })
     }
   }
   ROWS.forEach((row, r) => {
@@ -129,23 +144,21 @@ export function build(scene: THREE.Scene) {
     }
   })
 
-  // Cooling along the back wall.
-  for (const x of [-4.8, -2.3, 2.7, 5.2]) {
-    const unit = props.put(scene, props.coolingUnit(props.m.white, '18.0°C'), x, 0, -4.62)
-    moving.push(unit.tick)
-    stops.push([x, -4.62, 0.86, 0.6])
-  }
+  moving.push(...floor.build(scene, kit, { wall: run, pane: (x, y, z, w, h, d) => panes.push([x, y, z, w, h, d]), stops, leds }))
+  feedroom.fixtures(kit)
+  // Things that are only looked at are drawn together once they have settled into their poses.
+  const still: THREE.Object3D[] = []
+  const prop = <T extends { group: THREE.Group }>(made: T) => { still.push(made.group); return made }
   // Against the entrance wall: a rack of thin servers behind glass, and a spare one on show with a drive out.
-  props.put(scene, props.serverStack(40), -6.45, 0.06, 6, Math.PI / 2)
+  prop(props.put(scene, props.serverStack(40), -6.45, 0.06, 6, Math.PI / 2))
   const shell = props.put(scene, props.glassRack(), -6.45, 0, 6, Math.PI / 2)
   const open = props.put(scene, props.glassRack(), -6.45, 0, 5.3, Math.PI / 2)
   open.setOpen(0.8)
   const sample = props.put(scene, props.thinServer(['ok', 'failed', 'ok', 'ok']), -6.4, 1.1, 5.3, Math.PI / 2)
   sample.pullDrive(1)
-  moving.push(shell.tick, open.tick, sample.tick)
+  for (const made of [shell, open, sample]) { made.tick(30); prop(made) }
   stops.push([-6.4, 5.65, 0.95, 1.35])
   securityCamera(scene, security.camera.x, security.camera.y, security.camera.z, 0).set(true)
-  kit.box(security.camera.x, 2.97, -4.82, 0.16, 0.06, 0.4, frame, { surface: 'metal' })
 
   // The control room: glass on two sides with a doorway from the entrance, a desk under three screens.
   glass(3.2, 4.5, 0.04, 1.9)
@@ -161,21 +174,41 @@ export function build(scene: THREE.Scene) {
     kit.box(x, 0.95, 4.1, 0.86, 0.5, 0.03, 0x10151b, { surface: 'satin' })
     kit.box(x, 0.77, 4.45, 0.46, 0.018, 0.16, 0x232b33, { surface: 'satin' })
   }
+  const before = scene.children.length
   chair(scene, 5.6, 5.2, Math.PI - 0.3)
   chair(scene, 7.1, 5.4, Math.PI + 0.5)
+  const chairs = scene.children.slice(before)
   stops.push([5.6, 5.2, 0.45, 0.45], [7.1, 5.4, 0.45, 0.45])
   // A plain bench to wait on by the entrance.
   kit.box(-5.6, 0.42, 8.45, 2, 0.08, 0.5, 0x2f7ea8, { surface: 'satin' })
   for (const x of [-6.45, -4.75]) kit.box(x, 0, 8.45, 0.08, 0.42, 0.44, frame, { surface: 'metal' })
 
   // Light: long cool strips, evenly spaced.
-  for (const [x, z, power] of [[-3.45, -1, 20], [0.2, -2.4, 22], [0.2, 1.4, 22], [3.85, -1, 20], [-3.6, 6.2, 22], [0.2, 6.2, 20], [5.6, 5.6, 18]]) {
-    kit.box(x, 3.56, z, 0.22, 0.04, 2.2, 0xffffff, { surface: 'glow', power: 1.4 })
+  const lamps: { light: THREE.PointLight; strip: THREE.MeshBasicMaterial; power: number; cut: boolean }[] = []
+  for (const [x, z, power] of [[-3.45, -1, 20], [0.2, -2.4, 22], [0.2, 1.4, 22], [3.85, -1, 20], [-3.6, 6.2, 22], [0.2, 6.2, 20], [5.6, 5.6, 18], [0.2, -6.4, 22], [0.2, -10.6, 22], [0.2, -15.5, 14], [0.2, -19.6, 24], [-8.2, -9.4, 9], [-10.4, -17, 24]]) {
+    const strip = new THREE.MeshBasicMaterial({ color: STRIP })
+    const tube = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 2.2), strip)
+    tube.position.set(x, 3.58, z)
+    scene.add(tube)
     const light = new THREE.PointLight(0xe4f2ff, power, 11, 1.6)
     light.position.set(x, 3.1, z)
     scene.add(light)
+    lamps.push({ light, strip, power, cut: x > 0 && z < 2 && z > -12 })
   }
-  scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x8b939b, 1.15))
+  const sky = new THREE.HemisphereLight(0xf2f8ff, 0x8b939b, 1.15)
+  scene.add(sky)
+  // Comes on when the cage loses power: red, slowly pulsing, over the cage and the file servers.
+  const emergency = [[floor.CAGE.x, floor.CAGE.z - 1.2], [4.6, -2]].map(([x, z]) => {
+    const light = new THREE.PointLight(0xff3424, 0, 8, 1.6)
+    light.position.set(x, 2.9, z)
+    const lens = new THREE.MeshBasicMaterial({ color: 0x3a1512 })
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.1), lens)
+    lamp.position.set(x, 3.56, z)
+    scene.add(light, lamp)
+    return { light, lens }
+  })
+  let cut = false, dim = 0
+  const hue = new THREE.Color(), unlit = new THREE.Color(0x11161c)
 
   // Each job's rack front: a screen, a beacon on top, a strip of drive lights and one of fan lights.
   const fronts = jobs.map((job) => {
@@ -190,7 +223,14 @@ export function build(scene: THREE.Scene) {
   kit.box(door.x, 2.5, door.z + 0.03, 1.94, 0.5, 0.05, frame, { surface: 'metal' })
   for (const a of AISLES) kit.box(a, 2.45, 1.845, 0.94, 0.3, 0.035, frame, { surface: 'metal' })
   kit.box(5.6, 2.55, 3.57, 1.34, 0.34, 0.035, frame, { surface: 'metal' })
-  kit.box(security.camera.x, 2.8, -4.62, 0.05, 0.19, 0.05, frame, { surface: 'metal' })
+  kit.box(security.camera.x, 2.8, -4.62, 0.05, 0.8, 0.05, frame, { surface: 'metal' })
+  kit.box(0.2, 2.28, -5.7, 1.9, 0.88, 0.06, 0x1b232b, { surface: 'satin' })
+  for (const x of [-0.6, 1]) kit.box(x, 3.16, -5.7, 0.04, 0.45, 0.04, frame, { surface: 'metal' })
+  // A tile lifted by the cage and leant against its neighbour, with the runs below showing.
+  kit.box(2.1, 0.001, -6.9, 0.56, 0.003, 0.56, 0x11171d)
+  for (const [dx, c] of [[-0.14, blue], [0.02, 0xe8702a], [0.16, 0xe8702a]] as const) kit.box(2.1 + dx, 0.004, -6.9, 0.05, 0.012, 0.56, c, { surface: 'satin' })
+  for (let i = 0; i < 9; i++) kit.box(1.76, i * 0.05, -6.9, 0.02 , 0.052, 0.56, 0xc3c9ce, { surface: 'satin' })
+  stops.push([1.76, -6.9, 0.1, 0.56])
   kit.build(scene, false)
 
   const barrier = (list: [number, number, number, number, number, number][], material: THREE.Material) => {
@@ -213,13 +253,16 @@ export function build(scene: THREE.Scene) {
   const ledMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.018, 0.012), new THREE.MeshBasicMaterial(), leds.length)
   const m = new THREE.Matrix4(), tint = new THREE.Color()
   leds.forEach((l, i) => {
-    ledMesh.setMatrixAt(i, m.makeRotationY((l.face * Math.PI) / 2).setPosition(l.x, l.y, l.z))
+    ledMesh.setMatrixAt(i, m.makeRotationY(l.turn).setPosition(l.x, l.y, l.z))
     ledMesh.setColorAt(i, tint.set(l.color))
   })
   scene.add(ledMesh)
 
   const parts = hardware.add(scene)
-  let site: Hall | undefined, painted2 = ''
+  const power = feedroom.add(scene)
+  const hands = createHands(scene, body.camera, body.play, items({ ...parts.movers, ...power.movers }), inHand)
+  let site: Hall | undefined, painted2 = '', clock: number | undefined
+  const time = () => clock ?? Date.now()
   let shown: Record<string, Shown> = {}, last = 0
   const changing = fronts.map(({ job, at, turn }) => ({ job, ...jobFront(scene, job, at, turn) }))
 
@@ -235,17 +278,38 @@ export function build(scene: THREE.Scene) {
       const look = shownBy(shown, job).look
       g.fillStyle = INK[look]
       g.font = '700 56px ' + FONT
-      g.fillText(job.server, 36, 140 + i * 110)
-      g.fillText(STATE[look], 360, 140 + i * 110)
+      g.fillText(job.server, 36, 120 + i * 90)
+      g.fillText(STATE[look], 360, 120 + i * 90)
     })
-    const state = parts.health(Date.now())
+    const state = parts.health(time())
     g.fillStyle = state === 'healthy' ? '#35c97a' : state === 'lost' ? '#ff6b5f' : '#efb85f'
-    g.fillText(FAILED.server, 36, 140 + jobs.length * 110)
-    g.fillText(state === 'rebuilding' && site ? `rebuild ${progress(site, Date.now())}%` : state === 'healthy' ? 'Healthy' : state === 'lost' ? 'Data lost' : `bay ${FAILED.bay + 1} failed`, 360, 140 + jobs.length * 110)
+    g.fillText(FAILED.server, 36, 120 + jobs.length * 90)
+    g.fillText(state === 'rebuilding' && site ? `rebuild ${progress(site, time())}%` : state === 'healthy' ? 'Healthy' : state === 'lost' ? 'Data lost' : `bay ${FAILED.bay + 1} failed`, 360, 120 + jobs.length * 90)
   })
+  let night: Shift['screen'], shownNight = ''
   const plan = painted(860, 500, (g) => {
     g.fillStyle = '#0f1f2b'
     g.fillRect(0, 0, 860, 500)
+    if (night) {
+      g.textBaseline = 'top'
+      g.fillStyle = night.ringing ? '#efb85f' : '#eef3f6'
+      g.font = '700 40px ' + FONT
+      g.fillText(night.ringing ? `${night.time}   PHONE RINGING` : night.trace.at(-1)![0] + night.trace.at(-1)![1] === 0 ? `${night.time}   CAGE 2: NO POWER` : `${night.time}   CAGE 2 LOAD`, 30, 20)
+      g.strokeStyle = '#ff6b5f'
+      g.lineWidth = 2
+      g.strokeRect(30, 128, 800, 1)
+      for (const [i, ink] of [[0, '#6fb8ff'], [1, '#efb85f']] as const) {
+        g.strokeStyle = ink
+        g.lineWidth = 6
+        g.beginPath()
+        night.trace.forEach((p, x) => g.lineTo(30 + (x / Math.max(1, night!.trace.length - 1)) * 800, 320 - p[i] * 16))
+        g.stroke()
+      }
+      g.fillStyle = '#b9d2e6'
+      g.font = '500 24px ' + FONT
+      night.lines.forEach((l, i) => g.fillText(l, 30, 350 + i * 34, 800))
+      return
+    }
     ROWS.forEach((row, r) => SLOTS.forEach((_, i) => {
       const job = jobs.find((j) => HOME[j.id][0] === r && HOME[j.id][1] === i)
       g.fillStyle = job ? `#${COLOR[shownBy(shown, job).look].toString(16).padStart(6, '0')}` : '#3d5568'
@@ -256,18 +320,61 @@ export function build(scene: THREE.Scene) {
     g.fillText('A', 188, 484)
     g.fillText('B', 690, 484)
   })
+  // The big board hung over the main aisle: the whole night at a glance, readable from the door.
+  const status = painted(960, 420, (g) => {
+    const made = night?.board, ink = !made ? '#8fa3b3' : made.level === 'fault' ? '#ff6b5f' : made.level === 'warning' ? '#efb85f' : '#35c97a'
+    g.fillStyle = '#0f1f2b'
+    g.fillRect(0, 0, 960, 420)
+    g.fillStyle = ink
+    g.fillRect(0, 0, 960, 18)
+    g.textBaseline = 'top'
+    g.font = '700 46px ' + FONT
+    g.fillText('HALL STATUS', 34, 38)
+    g.textAlign = 'right'
+    g.fillText(made ? made.level.toUpperCase() : 'NO SHIFT RUNNING', 926, 38)
+    g.textAlign = 'left'
+    g.font = '600 40px ' + FONT
+    made?.rows.forEach(([name, value], i) => {
+      g.fillStyle = '#b9d2e6'
+      g.fillText(name, 34, 110 + i * 50)
+      g.fillStyle = '#eef3f6'
+      g.fillText(value, 360, 110 + i * 50)
+    })
+  })
+  flat(1.84, 0.82, screenMaterial(status.texture, 0.95), 0.2, 2.72, -5.66)
+  // The paper notes, each a slip where its item is, and the red tag once tied.
+  for (const p of papers('supply').slice(1)) {
+    const slip = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.14), new THREE.MeshStandardMaterial({ color: p.flat ? 0xf1e08a : 0xf4f1e6, roughness: 0.9 }))
+    slip.position.set(...p.at)
+    slip.rotation.set(p.flat ? -Math.PI / 2 : 0, p.flat ? 0 : p.turn, p.flat ? p.turn : 0)
+    // Lines of writing on it.
+    for (let k = 0; k < 4; k++) {
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.13 - (k % 3) * 0.02, 0.008), new THREE.MeshBasicMaterial({ color: 0x24343f }))
+      line.position.set(-(k % 3) * 0.01, 0.038 - k * 0.025, 0.001)
+      slip.add(line)
+    }
+    scene.add(slip)
+  }
+  const tag = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.11, 0.008), new THREE.MeshBasicMaterial({ color: 0xd02b20 }))
+  tag.position.set(feedroom.RACK.x + 0.268, 0.42, feedroom.RACK.z + 0.42)
+  tag.visible = false
+  scene.add(tag)
+  // The desk phone rings for the shift's calls.
+  const phone = props.put(scene, deskPhone('NIGHT DESK'), 7.4, 0.77, 4.15)
   // The night shift's things on the desk, and a place to make coffee.
-  props.put(scene, small.mug(0x3a5f8a), 5.2, 0.77, 4.45, 0.6)
-  props.put(scene, small.clipboard(['HANDOVER', 'THREE TICKETS']), 7.35, 0.77, 4.45, -0.2)
-  props.put(scene, small.stickyNotes(['db-01', 'FULL AGAIN']), 6.3, 0.77, 4.5)
-  props.put(scene, small.bottle(0x4c789c, 0.12, 0.033), 6.2, 0.77, 4.15)
-  props.put(scene, small.coffeeMachine(), 7.7, 0.9, 8.6, Math.PI)
-  props.put(scene, small.kettle(), 7.35, 0.9, 8.55, Math.PI + 0.5)
-  props.put(scene, small.bin(), 6.9, 0, 8.65)
+  const put = (made: Parameters<typeof props.put>[1] & { group: THREE.Group }, x: number, y: number, z: number, turn?: number) => prop(props.put(scene, made, x, y, z, turn))
+  put(small.mug(0x3a5f8a), 5.2, 0.77, 4.45, 0.6)
+  put(small.clipboard(['HANDOVER', 'THREE TICKETS']), 7.35, 0.77, 4.45, -0.2)
+  put(small.stickyNotes(['db-01', 'FULL AGAIN']), 6.3, 0.77, 4.5)
+  put(small.bottle(0x4c789c, 0.12, 0.033), 6.2, 0.77, 4.15)
+  put(small.coffeeMachine(), 7.7, 0.9, 8.6, Math.PI)
+  put(small.kettle(), 7.35, 0.9, 8.55, Math.PI + 0.5)
+  put(small.bin(), 6.9, 0, 8.65)
   // By the way in, what a visitor is handed and told to wear.
-  props.put(scene, small.leafletRack('SITE RULES'), -1.9, 0, 8.7, Math.PI)
-  for (const x of [-4.45, -4.1]) props.put(scene, small.hardHat(0xdfe5ea), x, 1.54, 8.82, Math.PI)
+  put(small.leafletRack('SITE RULES'), -1.9, 0, 8.7, Math.PI)
+  for (const x of [-4.45, -4.1]) put(small.hardHat(0xdfe5ea), x, 1.54, 8.82, Math.PI)
   stops.push([6.9, 8.65, 0.32, 0.32], [-1.9, 8.7, 0.34, 0.3])
+  flatten(scene, [...still, ...chairs])
   // Each camera's picture: a plain drawing of what it looks at, with its name and state.
   const view = (name: string, doorway = false) => painted(500, 340, (g) => {
     g.fillStyle = '#b9c6d1'
@@ -307,15 +414,27 @@ export function build(scene: THREE.Scene) {
   const spots: Spot[] = [
     ...changing.map(({ job, spot }): Spot => ({ kind: 'job', id: job.id, name: `${job.server}: ${job.title}`, ...spot() })),
     { kind: 'desk', name: 'Control desk', at: [6.3, 1.2, 4.14], box: [2.1, 0.56, 0.14] },
-    ...parts.spots.map(({ thing, ...s }): Spot => ({ kind: 'thing', thing, ...s })),
+    ...hands.spots.map(({ id, name, at, box }): Spot => ({ kind: 'hand', id, name, at, box })),
   ]
 
   return {
     spots,
-    active: (spot: Spot) => spot.kind !== 'thing' || parts.active(spot.thing),
-    hardware(next: Hall) {
-      site = next
-      parts.set(next)
+    active: (spot: Spot) => spot.kind !== 'hand' || hands.active(spot.id),
+    use: hands.use,
+    bounds: floor.BOUNDS,
+    shut: power.shut,
+    shift(next: Shift) {
+      site = next.drive
+      night = next.screen
+      cut = !!next.dark
+      tag.visible = !!next.tagged
+      phone.setState(next.screen?.ringing ? 'ringing' : 'ok')
+      const now = JSON.stringify(night ?? null)
+      if (now !== shownNight) { shownNight = now; plan.paint(); status.paint() }
+      clock = next.now
+      parts.set(next.drive)
+      power.set(next.feed)
+      hands.set(next)
     },
     set(next: Record<string, Shown>) {
       shown = next
@@ -325,14 +444,33 @@ export function build(scene: THREE.Scene) {
     },
     tick(now: number) {
       const t = now / 1000
-      for (let i = 0; i < leds.length; i++) ledMesh.setColorAt(i, tint.set(Math.sin(t * 4 + leds[i].phase) > -0.5 ? leds[i].color : off))
+      // Over about three seconds the hall there goes dark, rack lights dying from the top row down.
+      dim = Math.max(0, Math.min(1, dim + (cut ? 1 : -1) * Math.min(0.05, (now - last) / 1000) / 3))
+      for (let i = 0; i < leds.length; i++) {
+        const l = leds[i], dead = l.x > 2 && l.z < 0 && dim > 0.05 + (2.2 - l.y) / 2.4
+        ledMesh.setColorAt(i, tint.set(!dead && Math.sin(t * 4 + l.phase) > -0.5 ? l.color : off))
+      }
+      for (const l of lamps) {
+        const left = 1 - dim * (l.cut ? 1 : 0.65)
+        l.light.intensity = l.power * left
+        l.strip.color.copy(unlit).lerp(hue.set(STRIP), left)
+      }
+      sky.intensity = 1.15 - dim * 0.95
+      const beat = dim * (0.65 + 0.35 * Math.sin(t * 3))
+      for (const e of emergency) {
+        e.light.intensity = 14 * beat
+        e.lens.color.set(0x3a1512).lerp(hue.set(0xff5a45), beat)
+      }
       if (ledMesh.instanceColor) ledMesh.instanceColor.needsUpdate = true
       for (const c of changing) c.tick(t)
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       for (const move of moving) move(dt)
       parts.tick(dt)
-      const state = `${parts.health(Date.now())} ${site ? progress(site, Date.now()) : 0}`
+      power.tick(dt)
+      hands.tick(dt)
+      phone.tick(dt)
+      const state = `${parts.health(time())} ${site ? progress(site, time()) : 0}`
       if (state !== painted2) { painted2 = state; board.paint() }
     },
   }

@@ -32,12 +32,16 @@ export const batteryDoor = (site: Site, open: boolean) => set(site, { door: open
 
 /** The battery carries the output when the mains dips, so pulling it with the output on drops everything. */
 export function takeBattery(site: Site) {
-  if (!site.power!.door || site.power!.battery === 'out') return site
+  if (!site.power!.door || site.power!.battery === 'out' || site.power!.spare === 'hand') return site
   const next = site.power!.ups === 'on' ? cut(site) : site
-  return set(next, { battery: 'out' }, 'battery-out')
+  return set(next, { battery: 'out', old: 'hand' }, 'battery-out')
 }
 
-export const takeSpare = (site: Site) => site.power!.spare === 'shelf' ? set(site, { spare: 'hand' }, 'spare-taken') : site
+export const dropBattery = (site: Site) => site.power!.old === 'hand' ? set(site, { old: 'tray' }, 'battery-put-down') : site
+
+/** Takes the spare off the shelf, or puts it back. */
+export const takeSpare = (site: Site) => site.power!.spare === 'shelf' && site.power!.old !== 'hand' ? set(site, { spare: 'hand' }, 'spare-taken')
+  : site.power!.spare === 'hand' ? set(site, { spare: 'shelf' }, 'spare-returned') : site
 
 export const fitBattery = (site: Site) => site.power!.battery === 'out' && site.power!.spare === 'hand' && site.power!.door
   ? set(site, { battery: 'new', spare: 'used' }, 'battery-fitted')

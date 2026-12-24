@@ -5,6 +5,9 @@ import { painted, screenMaterial, sign } from '../../night/textures'
 import { accessPoint, barcodeScanner, cableTester, coatStand, filingCabinet, floorLamp, labelPrinter, noticeBoard, officeChair, palletShelving, receptionDesk, wallClock } from '../props'
 import { conveyor, deskPhone, loadingDoor, networkCabinet, ups } from '../equipment'
 import * as small from '../smallprops'
+import { createHands } from '../../places/hands'
+import type { Deed } from '../../places/sound'
+import { inHand, upsItems } from './upsItems'
 import { cast, createPerson, type Pose } from '../../places/people'
 import { interfaceTable } from './cli'
 import { inPort, linked, portUp, reaches, vlanOf, type Site } from '../../site/model'
@@ -28,8 +31,7 @@ export const sound: Scape = {
 }
 
 export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & (
-  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'socket'; device: DeviceId } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' } | { kind: 'power'; part: PowerPart })
-export type PowerPart = 'ups' | 'switch' | 'server' | 'spare'
+  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'socket'; device: DeviceId } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' } | { kind: 'hand'; id: string })
 
 /** The people at work, and the ground each takes up. */
 const staff: { who: keyof typeof cast; at: [number, number]; turn: number; pose: Pose; seat?: number }[] = [
@@ -152,9 +154,9 @@ function secondBench(kit: Kit) {
   kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
 }
 
-export type Built = { spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId) => void }
+export type Built = { use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId) => void }
 
-export function build(scene: THREE.Scene): Built {
+export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }): Built {
   const kit = new Kit()
   // Concrete floor in big slabs, with painted walkway lines and a hatched bay.
   for (let x = -6; x < 9; x += 2) for (let z = -4; z < 9; z += 2) kit.box(x, -0.05, z, 1.985, 0.05, 1.985, concrete, { jitter: 0.07 })
@@ -414,13 +416,6 @@ export function build(scene: THREE.Scene): Built {
   const backup = stand(ups(), 0.4, 0.36, -4.6)
   stand(small.mug(0x3a5f8a), -4.45, 0.8, -3.75, 0.6)
   stand(deskPhone('EXT 204'), -4.05, 0.8, -3.75, -0.3)
-  const spare = new THREE.Group()
-  for (const [w, h, d, color, y] of [[0.19, 0.18, 0.32, 0x4b5560, 0.09], [0.196, 0.025, 0.326, 0xd4a63a, 0.13]] as const) {
-    const part = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }))
-    part.position.y = y
-    spare.add(part)
-  }
-  stand({ group: spare }, -1.72, 1.09, -1.54)
   // The switch's own power rocker, on the side of the wall cabinet.
   const rockerX = CAB.x + CAB.pitch * 6 + 0.24
   const rocker = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.06), new THREE.MeshStandardMaterial({ color: 0x2a3038 }))
@@ -429,6 +424,10 @@ export function build(scene: THREE.Scene): Built {
   rockerLamp.position.set(rockerX, CAB.switchY, CAB.z - 0.006)
   scene.add(rocker, rockerLamp)
 
+  const hands = createHands(scene, body.camera, body.play, upsItems(scene, {
+    ups: [0.4, 0.38, -4.355], rocker: [rockerX, CAB.switchY, CAB.z], server: [-1.63, 1.28, -4.4], shelf: [-1.72, 1.18, -1.54], tray: [0.95, 0, -4.55],
+    setFlap: (v) => backup.setOpen('door', v),
+  }), inHand)
   const people = staff.map((s) => {
     const person = createPerson(cast[s.who], { pose: s.pose, seat: s.seat })
     return stand(person, s.at[0], 0, s.at[1], s.turn)
@@ -444,10 +443,7 @@ export function build(scene: THREE.Scene): Built {
   let last = 0
 
   const spots: Spot[] = [
-    { kind: 'power', part: 'ups', name: 'Battery backup', at: [0.4, 0.6, -4.4], box: [0.34, 0.46, 0.12] },
-    { kind: 'power', part: 'switch', name: 'Switch power rocker', at: [rockerX, CAB.switchY, CAB.z], box: [0.14, 0.2, 0.12] },
-    { kind: 'power', part: 'server', name: 'Stock server', at: [-1.63, 1.28, -4.4], box: [0.3, 0.16, 0.42] },
-    { kind: 'power', part: 'spare', name: 'Spare battery', at: [-1.72, 1.19, -1.54], box: [0.22, 0.22, 0.34] },
+    ...hands.spots.map(({ id, at, box }): Spot => ({ kind: 'hand', id, name: '', at, box })),
     ...(Object.keys(sheets) as ReadId[]).map((id): Spot => {
       const s = sheets[id]
       const side = s.turn && Math.abs(Math.abs(s.turn) - Math.PI / 2) < 0.01
@@ -463,12 +459,14 @@ export function build(scene: THREE.Scene): Built {
 
   return {
     spots,
-    active: (spot) => !net ? false : spot.kind === 'read' ? readable(spot.id, net) : spot.kind === 'socket' || spot.kind === 'setup' ? isBench(net) : spot.kind === 'power' ? !!net.power && (spot.part !== 'spare' || net.power.spare === 'shelf') : true,
+    use: hands.use,
+    active: (spot) => !net ? false : spot.kind === 'read' ? readable(spot.id, net) : spot.kind === 'socket' || spot.kind === 'setup' ? isBench(net) : spot.kind === 'hand' ? !!net.power && hands.active(spot.id) : true,
     tick: (now) => {
       const dt = Math.min(0.05, (now - last) / 1000 || 0)
       last = now
       for (const machine of [belt, cabinet, backup, ...doors]) machine.tick(dt)
       for (const person of people) person.update(dt)
+      hands.tick(dt)
     },
     refresh: (next, found, held) => {
       net = next
@@ -483,9 +481,8 @@ export function build(scene: THREE.Scene): Built {
       for (const d of doors) d.setState(!on ? 'off' : vlanOf(next, 'camera') === 30 && linked(next, 'camera') ? 'ok' : 'warning')
       cabinet.setState(!on ? 'off' : reaches(next, 'office', 'server') ? 'ok' : 'noNetwork')
       backup.setState(!power ? 'ok' : power.ups === 'off' ? 'off' : power.battery === 'worn' ? 'worn' : 'ok')
-      backup.setOpen('door', power?.door ? 1 : 0)
+      if (power) hands.set(next)
       backup.setPart('battery', power?.battery === 'out' ? 'gone' : 'in')
-      spare.visible = !power || power.spare === 'shelf'
       rockerLamp.material.color.set(on ? 0x5dd68a : 0x20262b)
       for (const n of PORTS) {
         const d = inPort(next, n)
