@@ -20,10 +20,23 @@ export function floorPlan(scene: THREE.Scene) {
       o.getMatrixAt(i, matrix)
       box.copy(unit).applyMatrix4(matrix.premultiply(o.matrixWorld))
       if (box.max.y < FROM || box.min.y > TO) continue
+      // A cable or a thin rod stops nobody, and a slanted one would wall off everything its corners span.
+      const e = matrix.elements
+      const sizes = [Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])]
+      if (sizes.sort((a, b) => a - b)[1] < 0.04) continue
+      // A box turned about the upright is tested against its own outline, not the square around it.
+      const sx = Math.hypot(e[0], e[2]), sz = Math.hypot(e[8], e[10])
+      const turned = Math.abs(e[1]) < 1e-4 && Math.abs(e[9]) < 1e-4 && sx > 0 && sz > 0
       // Grown by a person's width, so the walker itself can be a point.
       const i0 = Math.max(0, Math.floor((box.min.x - RADIUS + FLOOR.x) / CELL)), i1 = Math.min(nx - 1, Math.floor((box.max.x + RADIUS + FLOOR.x) / CELL))
       const j0 = Math.max(0, Math.floor((box.min.z - RADIUS - FLOOR.back) / CELL)), j1 = Math.min(nz - 1, Math.floor((box.max.z + RADIUS - FLOOR.back) / CELL))
-      for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) solid[a + b * nx] = 1
+      for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) {
+        if (turned) {
+          const x = -FLOOR.x + (a + 0.5) * CELL - e[12], z = FLOOR.back + (b + 0.5) * CELL - e[14]
+          if (Math.abs(x * e[0] + z * e[2]) / sx > sx / 2 + RADIUS || Math.abs(x * e[8] + z * e[10]) / sz > sz / 2 + RADIUS) continue
+        }
+        solid[a + b * nx] = 1
+      }
     }
   })
   const cell = (x: number, z: number) => {
