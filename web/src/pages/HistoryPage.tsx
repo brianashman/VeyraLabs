@@ -57,7 +57,7 @@ export default function HistoryPage() {
                 <div className="min-w-0">
                   <Link to={`/attempts/${a.id}`} className="font-serif text-lg leading-6 font-semibold hover:underline">{a.title}</Link>
                   <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
-                    <Difficulty level={a.difficulty} /><span>{a.environment}</span><span>{a.hints.length} {a.hints.length === 1 ? 'hint' : 'hints'}</span>
+                    <Difficulty level={a.difficulty} /><span>{a.environment}</span>{a.hints.length > 0 && <span>{a.hints.length} {a.hints.length === 1 ? 'hint' : 'hints'}</span>}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-start gap-3 sm:justify-end">

@@ -19,7 +19,9 @@ export default function SkillsLearned({ attempt }: { attempt: Attempt }) {
                 <b>{skillName(skill)}</b>
                 {change && (
                   <span className="text-sm text-muted tabular-nums">
-                    {change.before === change.after ? `no change, ${change.after} of 100` : `${change.before} to ${change.after} of 100`}
+                    {change.before === change.after ? `Nothing added this time. You are at ${change.after} of 100.`
+                      : change.after > change.before ? `This added ${Math.round((change.after - change.before) * 10) / 10}. You are now at ${change.after} of 100.`
+                        : `Down from ${change.before} to ${change.after} of 100.`}
                   </span>
                 )}
               </div>

@@ -13,10 +13,6 @@ export default function SkillsPage() {
       <SectionTabs set="Progress" />
       <Section title="Your skills" aside={data.skills.length > 0 && <>{data.skills.length} practiced so far<Hint about="the four stages">Early is 0 to 24, Developing 25 to 49, Capable 50 to 74, and Strong 75 and up.</Hint></>}>
         {data.skills.length === 0 && <p className="text-muted">Nothing yet. <Link to="/learn" className="link">Pass a lesson check</Link> or <Link to="/problems" className="link">solve a problem</Link> to start your profile.</p>}
-        <p className="mb-5 text-sm text-muted">
-          In all there are {data.totals.lessons} lessons, {data.totals.problems} problems, {data.totals.projects} projects, {data.totals.investigations} investigations, the SOC alert queue
-          and {data.totals.questions} questions, worth {data.totals.points} points. All of them together make 100.
-        </p>
         <div className="mb-6 border-b border-ink pb-5">
           <div className="mb-2 flex items-baseline justify-between gap-x-4">
             <h3 className="font-serif text-lg font-semibold">Everything</h3>
@@ -48,6 +44,10 @@ export default function SkillsPage() {
       <QuestionCounts />
       <AiSummary />
       <Section id="scoring" title="How this is scored">
+        <p className="reading mb-3">
+          In all there are {data.totals.lessons} lessons, {data.totals.problems} problems, {data.totals.projects} projects, {data.totals.investigations} investigations, the SOC alert queue
+          and {data.totals.questions} questions, worth {data.totals.points} points. All of them together make 100, so it fills slowly.
+        </p>
         <p className="reading">
           Every score is out of all the points in the program, so a skill can only reach its own share of them. A problem, project or investigation is worth
           five points per difficulty level, scaled by your best score. A lesson is two points for passing its check first time, or one on a
