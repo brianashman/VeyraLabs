@@ -4,6 +4,7 @@ import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datac
 import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
 import SessionControls from '../components/SessionControls'
+import { Desktop } from '../screens/Desktop'
 import { Button } from '../components/ui'
 import { post, request, type Attempt, type Lab } from '../lib/api'
 import { preloaded } from '../lib/preload'
@@ -161,22 +162,39 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           <Button onClick={() => setOpen(undefined)}>Walk the floor</Button>
         </section>
       )}
-      {job && (
-        <section aria-label={job.server} className={`${sheet} ${attempt ? 'h-[88%] w-[min(58rem,96%)]' : 'w-[min(34rem,94%)]'}`}>
+      {job && attempt && (
+        <Desktop key={attempt.id} name={job.server} note={`${real ? attempt.environment : 'Simulated Ubuntu server'} · ${words[stateOf(job).look]}`} close={() => setOpen(undefined)} programs={[
+          { id: 'terminal', title: 'Terminal', dark: true, wide: true, body: (
+            <div className="h-[19rem]">
+              <Suspense fallback={<p className="p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal attemptId={attempt.id} /></Suspense>
+            </div>
+          ) },
+          { id: 'ticket', title: 'Ticket', body: (
+            <>
+              <p className="text-sm font-semibold">{job.title}</p>
+              <p className="text-sm">{attempt.ticket}</p>
+              <Link className="text-sm font-semibold text-[#14508c] underline" to={`/attempts/${attempt.id}`}>{attempt.status === 'completed' ? 'See how it was marked' : 'Explain the cause and get it marked'}</Link>
+              {real && <div className="flex gap-2" style={{ colorScheme: 'dark' }}><SessionControls size="sm" attempt={attempt} onChanged={() => void reload()} /></div>}
+            </>
+          ) },
+        ]} />
+      )}
+      {job && !attempt && (
+        <section aria-label={job.server} className={`${sheet} w-[min(34rem,94%)]`}>
           <header className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-serif text-xl font-semibold"><span className="font-mono">{job.server}</span> · {job.title}</h2>
-              <p className="text-sm text-muted">{real ? attempt ? attempt.environment : 'Real Rocky Linux VM' : 'Simulated Ubuntu server'} · {words[stateOf(job).look]}</p>
+              <p className="text-sm text-muted">{real ? 'Real Rocky Linux VM' : 'Simulated Ubuntu server'} · {words[stateOf(job).look]}</p>
             </div>
             <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
           </header>
-          {attempt ? <p className="text-sm">{attempt.ticket}</p> : <p className="text-sm">{job.look}</p>}
+          <p className="text-sm">{job.look}</p>
           {trouble && <p role="alert" className="text-sm text-warn">{trouble}</p>}
-          {!attempt && !real && <Button disabled={starting} onClick={() => void startJob(job)}>{starting ? 'Starting…' : 'Start this job'}</Button>}
-          {!attempt && real && rocky && !rocky.length && (
+          {!real && <Button disabled={starting} onClick={() => void startJob(job)}>{starting ? 'Starting…' : 'Start this job'}</Button>}
+          {real && rocky && !rocky.length && (
             <p className="note text-sm [--note:var(--warn)]">This job needs your own Rocky Linux virtual machine. <Link to="/settings" className="link">Set one up in Settings</Link>.</p>
           )}
-          {!attempt && real && lab && (
+          {real && lab && (
             <>
               {rocky!.length > 1 && (
                 <label className="block text-sm font-semibold">Virtual machine
@@ -196,13 +214,6 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
               <Button disabled={starting || (!boxed && !approved)} onClick={() => void startJob(job)}>{starting ? 'Preparing the VM…' : 'Start this job'}</Button>
             </>
           )}
-          {attempt && real && <div className="flex gap-2"><SessionControls size="sm" attempt={attempt} onChanged={() => void reload()} /></div>}
-          {attempt && (
-            <div className="min-h-64 flex-1">
-              <Suspense fallback={<p className="p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal key={attempt.id} attemptId={attempt.id} /></Suspense>
-            </div>
-          )}
-          {attempt && <Link className="link text-sm font-semibold" to={`/attempts/${attempt.id}`}>{attempt.status === 'completed' ? 'See how it was marked' : 'Explain the cause and get it marked'}</Link>}
         </section>
       )}
     </main>
