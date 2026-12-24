@@ -5,6 +5,8 @@ import TicketPeople from '../components/TicketPeople'
 import { Alert, Button, cn } from '../components/ui'
 import { request } from '../lib/api'
 import { preloaded } from '../lib/preload'
+import Chooser from './Chooser'
+import Security from './Security'
 import { apps, devices, type AppId, type Open } from './devices'
 import type { Server } from './useServer'
 
@@ -31,18 +33,22 @@ export default function Screen({ open, servers, onShow, onClose, large, onLarge 
   const server = servers.find((s) => s.name === open.server) ?? servers[0]
   const show = (app: AppId, name = server.name) => onShow({ device: device.apps.includes(app) ? open.device : 'console', app, server: name })
   const App = views[open.app]
-  const perServer = open.app !== 'alerts' && open.app !== 'tickets'
+  // Which rack is being chosen for, if any.
+  const [choosing, setChoosing] = useState('')
+  const perServer = open.app !== 'alerts' && open.app !== 'tickets' && open.app !== 'security'
 
   return (
     // Enlarging only restyles it, so a terminal keeps its session.
     <section aria-label={device.name} className={cn('flex min-h-0 flex-col', large ? 'fixed inset-0 z-40 bg-surface' : 'h-full')}
-      onKeyDown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('.xterm')) (large ? onLarge : onClose)() }}>
+      onKeyDown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('.xterm')) (large ? onLarge : onClose)() }}
+      // A terminal keeps Escape for itself, so there is a second way out.
+      onKeyDownCapture={(e) => { if (e.ctrlKey && e.key === '.') { e.preventDefault(); onClose() } }}>
       <header className="flex items-center gap-2 border-b border-line px-4 py-2">
         <h2 className="min-w-0 flex-1 font-serif text-lg leading-tight font-semibold">{device.name}</h2>
         <Button size="sm" variant="ghost" aria-label={large ? 'Make the screen smaller' : 'Enlarge the screen'} onClick={onLarge} className="max-md:hidden">
           {large ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
         </Button>
-        <Button size="sm" variant="ghost" aria-label="Close the screen" onClick={onClose}><X size={18} /></Button>
+        <Button size="sm" variant="ghost" aria-label="Close the screen" title="Close (Ctrl and full stop)" onClick={onClose}><X size={18} /> Close <kbd className="font-mono text-xs text-muted max-md:hidden">Ctrl+.</kbd></Button>
       </header>
       <nav aria-label="Apps" className="flex flex-wrap gap-x-1 border-b border-line px-2">
         {device.apps.map((app) => (
@@ -60,11 +66,16 @@ export default function Screen({ open, servers, onShow, onClose, large, onLarge 
               {s.name}
             </button>
           ))}
+          <button type="button" aria-expanded={choosing === server.name} onClick={() => setChoosing(choosing === server.name ? '' : server.name)} className="link cursor-pointer">
+            {choosing === server.name ? 'Back' : 'Choose problem'}
+          </button>
           <span role="status" className="ml-auto"><State server={server} /></span>
         </div>
       )}
       <Alert>{server.failure}</Alert>
-      <App key={`${open.app}.${server.name}`} servers={servers} server={server} show={show} />
+      {perServer && choosing === server.name
+        ? <Chooser server={server} done={() => { setChoosing(''); show('terminal') }} />
+        : <App key={`${open.app}.${server.name}`} servers={servers} server={server} show={show} />}
     </section>
   )
 }
@@ -94,7 +105,8 @@ function Tickets({ servers, show }: AppProps) {
       {servers.map((s) => (
         <article key={s.name} className="border-b border-line py-3 first:pt-0">
           <p className="text-sm"><span className="font-mono">{s.name}</span> · <State server={s} /></p>
-          <h3 className="mt-1 font-serif text-lg font-semibold">{s.attempt?.title ?? 'Setting it up…'}</h3>
+          <h3 className="mt-1 font-serif text-lg font-semibold">{s.attempt?.title ?? 'Not looked at yet'}</h3>
+          {!s.attempt && <Button size="sm" className="mt-2" onClick={() => show('terminal', s.name)}>Open the terminal</Button>}
           {s.attempt && (
             <>
               <p className="reading mt-1">{s.attempt.ticket}</p>
@@ -122,10 +134,11 @@ function Look({ server, view }: AppProps & { view: string }) {
     let gone = false, timer = 0
     const ask = () => request<{ command: string; output: string }>(`/api/attempts/${id}/look/${view}?unit=${unit}`)
       .then((found) => { if (!gone) { setText(found); setFailure(''); timer = window.setTimeout(ask, 3000) } })
-      .catch((e: Error) => { if (!gone) setFailure(e.message) })
+      .catch((e: Error) => { if (!gone) { setFailure(e.message); timer = window.setTimeout(ask, 8000) } })
     void ask()
     return () => { gone = true; clearTimeout(timer) }
   }, [id, view, unit])
+  if (!id) return <p className="px-4 py-3 text-muted">Nothing to read yet. Open the terminal of {server.name} first.</p>
   return (
     <div className="min-h-0 flex-1 overflow-auto bg-[#0c1210] p-4 font-mono text-[0.8rem] leading-relaxed text-[#cfe0d3]" tabIndex={0}>
       {failure ? <p role="alert">{failure}</p> : !text ? <p className="delayed">Reading…</p> : (
@@ -170,6 +183,7 @@ function Shell({ server }: AppProps) {
 const views: Record<AppId, (props: AppProps) => ReactNode> = {
   alerts: Alerts,
   tickets: Tickets,
+  security: () => <Security />,
   terminal: Shell,
   status: (p) => <Look {...p} view="status" />,
   services: (p) => <Look {...p} view="services" />,

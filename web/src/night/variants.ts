@@ -22,6 +22,8 @@ export function varied(seed: number, scene: THREE.Scene, kit: Kit) {
     floor: at.floor,
     rackSeed: choose(1000),
     company: draw.company,
+    /** Which clickable things this visit has drawn; a thing not listed is always there. */
+    has: { bookshelf: at.corner === 0, phone: at.second === 0 } as Partial<Record<string, boolean>>,
 
     /** The second desk by the back windows. */
     secondDesk() {

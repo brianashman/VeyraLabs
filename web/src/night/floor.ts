@@ -17,6 +17,26 @@ export const rooms: Room[] = [
   { id: 'closet', name: 'Network closet', view: { target: [2.1, 1.25, 7.55], around: 1.5, down: 1.36, distance: 3.6, fov: 62 } },
 ]
 
+/** A room's floor, and a stretch of glass or doorway between two of them, for drawing only what can be seen. */
+export type Cell = { id: string; minX: number; maxX: number; minZ: number; maxZ: number }
+export type Through = { a: string; b: string; from: [number, number]; to: [number, number] }
+
+/** The main floor's four rooms; the east wing's are returned by buildAnnex. */
+export const cells: Cell[] = [
+  { id: 'office', minX: -FLOOR.x, maxX: FLOOR.partition, minZ: FLOOR.back, maxZ: FLOOR.wing },
+  { id: 'servers', minX: FLOOR.partition, maxX: FLOOR.x, minZ: FLOOR.back, maxZ: FLOOR.wing },
+  { id: 'reception', minX: -FLOOR.x, maxX: FLOOR.partition, minZ: FLOOR.wing, maxZ: FLOOR.front },
+  { id: 'closet', minX: FLOOR.partition, maxX: FLOOR.x, minZ: FLOOR.wing, maxZ: FLOOR.front },
+]
+
+/** The inside walls are glass from end to end, so each is one line to see through. */
+export const through: Through[] = [
+  { a: 'office', b: 'servers', from: [FLOOR.partition, FLOOR.back], to: [FLOOR.partition, FLOOR.wing] },
+  { a: 'office', b: 'reception', from: [-FLOOR.x, FLOOR.wing], to: [FLOOR.partition, FLOOR.wing] },
+  { a: 'servers', b: 'closet', from: [FLOOR.partition, FLOOR.wing], to: [FLOOR.x, FLOOR.wing] },
+  { a: 'reception', b: 'closet', from: [FLOOR.partition, FLOOR.wing], to: [FLOOR.partition, FLOOR.front] },
+]
+
 /** The other places the camera can go. */
 export const places: Record<string, View> = {
   overview: { target: [3, -0.5, 2.4], around: 0.55, down: 0.82, distance: 36 },

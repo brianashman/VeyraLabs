@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { createFlatOffice, spots, type Fit, type FlatOffice, type FlatServer } from './draw'
+import { createFlatOffice, lookOf, spots, type Fit, type FlatOffice, type FlatServer } from './draw'
 
 export type FlatThing = { id: string; name: string; tip: string }
 
@@ -18,26 +18,35 @@ export default function FlatView({ servers, describe, things, still, onRack, onT
   onThing: (id: string) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  // A phone starts at the racks, which are what needs someone; the desk is a swipe away.
+  useEffect(() => { scroller.current!.scrollLeft = scroller.current!.scrollWidth }, [])
   const office = useRef<FlatOffice>(undefined)
   const [fit, setFit] = useState<Fit>()
+  // A new office each visit; `?seed=` in the address gives the same one again, as for the 3D one.
+  const [look] = useState(() => {
+    const given = Number(new URLSearchParams(window.location.search).get('seed'))
+    return lookOf(Number.isInteger(given) && given > 0 ? given : 1 + Math.floor(Math.random() * 999999))
+  })
   const latest = useRef({ servers, still })
   latest.current = { servers, still }
 
   useEffect(() => {
-    office.current = createFlatOffice(host.current!, { ...latest.current, onFit: setFit })
+    office.current = createFlatOffice(host.current!, { ...latest.current, look, onFit: setFit })
     return () => office.current?.dispose()
-  }, [])
+  }, [look])
 
   const states = servers.map((s) => `${s.name}:${s.state}`).join()
   useEffect(() => office.current?.update(latest.current.servers), [states])
   useEffect(() => office.current?.still(still), [still])
 
   return (
-    // A narrow window scrolls across the drawing instead of shrinking it past reading.
-    <div className="absolute inset-0 overflow-x-auto overflow-y-hidden" data-lenis-prevent>
-      <div className="relative h-full w-full min-w-[56rem]">
+    // A phone scrolls across the drawing instead of shrinking it past reading. Wider windows show all of it, racks
+    // included, beside an open screen.
+    <div ref={scroller} className="absolute inset-0 overflow-x-auto overflow-y-hidden" data-lenis-prevent>
+      <div className="relative h-full w-full max-md:min-w-[56rem]">
         <div ref={host} className="absolute inset-0" />
-        {fit && spots(servers).map((spot) => {
+        {fit && spots(servers, look).map((spot) => {
           const server = servers.find((s) => s.name === spot.id)
           const thing = things.find((t) => t.id === spot.id)
           if (!server && !thing) return null

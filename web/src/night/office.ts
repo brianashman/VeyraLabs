@@ -117,6 +117,9 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
     mug(second, -0.6, 0.77, 0.1, 0x3b6478)
     second.box(-0.82, 0.77, -0.18, 0.15, 0.14, 0.15, 0x8c5a3c)
     for (let i = 0; i < 14; i++) second.box(-0.82 + (rng() - 0.5) * 0.14, 0.9 + rng() * 0.1, -0.18 + (rng() - 0.5) * 0.14, 0.06, 0.05, 0.06, 0x3f7a4a, { jitter: 0.4, turn: rng() * 3 })
+    // Its desk phone.
+    second.box(0.55, 0.77, 0.14, 0.2, 0.05, 0.22, 0x23262a, { surface: 'satin' })
+    second.box(0.58, 0.82, 0.14, 0.09, 0.006, 0.12, 0x6b7378, { surface: 'metal' })
     chair(-2.3, -2.95, -0.15)
   }
 
@@ -310,9 +313,20 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   for (const [i, c] of [0x9c3f2c, 0x2f5c8a, 0x31513a].entries()) board.box(-3.6 + i * 0.2, 1.025, wallZ + 0.09, 0.13, 0.028, 0.028, c)
   for (let i = 0; i < 7; i++) board.box(-2.5 + (i % 4) * 0.16 + rng() * 0.02, 2.3 - Math.floor(i / 4) * 0.17, wallZ + 0.05, 0.13, 0.13, 0.006, [0xd9b94a, 0xd9b94a, 0x9cc47a, 0xd98f5a][i % 4], { roll: (rng() - 0.5) * 0.3 })
   board.build(walls.back)
-  const boardMaterial = new THREE.MeshStandardMaterial({ map: whiteboard().texture, roughness: 0.45 })
+  let boardPage = 0
+  const tips = whiteboard(() => boardPage)
+  const nextTip = () => { boardPage++; tips.paint() }
+  const boardMaterial = new THREE.MeshStandardMaterial({ map: tips.texture, roughness: 0.45 })
   panel(walls.back, 2.52, 1.38, boardMaterial, new THREE.Vector3(-3.2, 1.77, wallZ + 0.043))
-  const clock = clockFace()
+  let secondsLeft = 0
+  const clock = clockFace(() => secondsLeft > 0)
+  /** Shows the second hand for a while. */
+  const watchClock = () => {
+    const tick = () => { clock.paint(); if (secondsLeft-- > 0) setTimeout(tick, 1000) }
+    const running = secondsLeft > 0
+    secondsLeft = 20
+    if (!running) tick()
+  }
   panel(walls.back, 0.46, 0.46, new THREE.MeshStandardMaterial({ map: clock.texture, roughness: 0.6, transparent: true }), new THREE.Vector3(-3.2, 2.9, wallZ + 0.03))
 
   // On the left wall: a cork board of rotas, and the way out.
@@ -333,5 +347,5 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   panel(walls.left, 0.56, 0.21, screenMaterial(exit, 1.1), new THREE.Vector3(wallX + 0.02, 2.95, 4.3), Math.PI / 2)
   panel(walls.back, 1.1, 0.27, new THREE.MeshStandardMaterial({ map: sign(`${vary.company.name} · NETWORK OPERATIONS`, ...vary.company.sign, 512, 128, 34), roughness: 0.7 }), new THREE.Vector3(-0.55, 3.02, wallZ + 0.02))
 
-  return { lampAt, floorLamp, steam, monitor, logs, clock }
+  return { lampAt, floorLamp, steam, monitor, logs, clock, nextTip, watchClock }
 }

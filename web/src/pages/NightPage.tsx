@@ -1,5 +1,6 @@
 import { Check, TriangleAlert } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Alert, Button, Page, cn } from '../components/ui'
 import { usePrefs } from '../lib/prefs'
 import type { Open } from '../night/devices'
@@ -34,14 +35,14 @@ export default function NightPage() {
   // oxlint-disable-next-line react-hooks/rules-of-hooks
   const servers = realMachines.map((machine) => useServer(machine, open?.server === machine.name))
 
-  // A screen shows real state, so the servers behind it are set up once one is opened.
-  const loaded = servers.every((s) => s.loaded)
-  const missing = open && loaded ? servers.filter((s) => !s.attempt && !s.failure).map((s) => s.name).join(' ') : ''
+  // A rack's problem is set up when its terminal is first opened, and no other rack's with it.
+  const wanted = open?.app === 'terminal' ? servers.find((s) => s.name === open.server) : undefined
+  const missing = wanted?.loaded && !wanted.attempt && !wanted.failure ? wanted.name : ''
   useEffect(() => {
-    for (const server of servers) if (missing.split(' ').includes(server.name)) void server.start()
-    // Only when which servers are missing changes; the list itself is new every time.
+    void servers.find((s) => s.name === missing)?.start()
+    // Only when which server is missing changes; the list itself is new every time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missing])
+  }, [wanted])
 
   const firstDown = () => (servers.find((s) => !s.healthy) ?? servers[0]).name
   const openRack = (name: string) => setOpen({ device: 'console', app: 'terminal', server: name })
@@ -49,10 +50,16 @@ export default function NightPage() {
     const device = things.find((t) => t.id === id)?.opens
     if (device) setOpen({ device, app: device === 'console' ? 'terminal' : device === 'switch' ? 'ports' : 'alerts', server: firstDown() })
   }
-  const screen = open && <Screen open={open} servers={servers} onShow={setOpen} onClose={() => { setOpen(undefined); setLarge(false) }} large={large} onLarge={() => setLarge(!large)} />
+  // The open screen is drawn once, into an element each view takes in, so switching view keeps its terminal session.
+  const [panel] = useState(() => Object.assign(document.createElement('div'), { className: 'flex h-full min-h-0 flex-col' }))
+  const slot = useCallback((place: HTMLDivElement | null) => { place?.appendChild(panel) }, [panel])
+  const screen = open && <div ref={slot} className="h-full" />
+  const contents = open && createPortal(<Screen open={open} servers={servers} onShow={setOpen} onClose={() => { setOpen(undefined); setLarge(false) }} large={large} onLarge={() => setLarge(!large)} />, panel)
 
+
+  let view: ReactNode
   if (plain) {
-    return (
+    view = (
       <Page title="The office at night" subtitle="The same servers as a list."
         actions={<span className="flex gap-2"><Button variant="secondary" size="sm" onClick={() => set({ nightView: 'flat' })}>2D office</Button><Button variant="secondary" size="sm" onClick={toScene}>3D office</Button></span>}>
         <table className="w-full border-collapse">
@@ -78,16 +85,15 @@ export default function NightPage() {
         {screen && <div className="mt-6 h-[38rem] border border-line">{screen}</div>}
       </Page>
     )
-  }
-
-  if (flat) {
-    return <Flat servers={servers} open={!!open} large={large} still={still} drawer={screen} onRack={openRack} onThing={openThing}
+  } else if (flat) {
+    view = <Flat servers={servers} open={!!open} large={large} still={still} drawer={screen} onRack={openRack} onThing={openThing}
       slow={!able} onScene={toScene} onPlain={() => set({ nightView: 'plain' })} />
-  }
-
-  return <Office servers={servers} open={!!open} large={large} onRack={openRack} onThing={openThing}
+  } else {
+    view = <Office servers={servers} open={!!open} large={large} onRack={openRack} onThing={openThing}
     onFlat={() => set({ nightView: 'flat' })} onPlain={() => set({ nightView: 'plain' })} still={still} drawer={screen}
     quality={prefs.nightQuality} fps={prefs.nightFps} onQuality={(nightQuality) => set({ nightQuality })} onFps={(nightFps) => set({ nightFps })} />
+  }
+  return <>{view}{contents}</>
 }
 
 /** It fills what is left of the window under the header, and under a notice if one is showing. */
@@ -126,6 +132,7 @@ function Flat({ servers, open, large, still, drawer, slow, onRack, onThing, onSc
       <header className={cn('pointer-events-none absolute top-4 left-4 border-l-3 bg-surface/85 py-2 pr-4 pl-3 sm:left-6', allWell ? 'border-good' : 'border-warn')}>
         <h1 className="font-serif text-xl leading-tight font-semibold">The office at night</h1>
         <p role="status" className="text-sm text-muted">{headline(servers, '')}</p>
+        {hint(servers) && <p className="mt-1 max-w-xs text-sm">{hint(servers)}</p>}
       </header>
       <nav aria-label="Other views" className="absolute bottom-4 left-4 flex max-w-[calc(100%-13rem)] flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6">
         <button type="button" onClick={onScene} className="cursor-pointer px-2.5 py-1.5 text-sm font-semibold text-muted hover:text-ink">3D office</button>
@@ -139,11 +146,19 @@ function Flat({ servers, open, large, still, drawer, slow, onRack, onThing, onSc
   )
 }
 
+/** What to do next, until a first server is working again. */
+function hint(servers: Server[]) {
+  if (!servers.every((s) => s.loaded) || servers.some((s) => s.healthy)) return ''
+  return servers.some((s) => s.attempt)
+    ? 'Fix it in its terminal. The lights come back once the server is healthy.'
+    : 'An amber rack needs you. Click it.'
+}
+
 function headline(servers: Server[], weather: string) {
   const down = servers.filter((s) => !s.healthy)
   if (down.length === 0) return `Everything is answering. ${weather}`
   if (down.length === 1) return `One alert: ${down[0].real.thing} on ${down[0].name}.`
-  return `${down.length} alerts: ${down.map((s) => s.name).join(' and ')}.`
+  return `${down.length} alerts: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(down.map((s) => s.name))}.`
 }
 
 function Office({ servers, open, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onFlat, onPlain }: {
@@ -162,7 +177,7 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
   const [over, setOver] = useState<{ id: string; x: number; y: number }>()
   const [wing, setWing] = useState<{ id: string; name: string }[]>([])
   const [weather, setWeather] = useState('')
-  const [at, setAt] = useState<ViewName>('overview')
+  const [at, setAt] = useState<ViewName>('start')
   const healthy = Object.fromEntries(servers.map((s) => [s.name, s.healthy]))
   const allWell = servers.every((s) => s.healthy)
   // The scene is built once and calls whatever these are now.
@@ -183,7 +198,7 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
         quality: latest.current.quality,
         onStats: (fps, level) => setStats({ fps, level }),
         onStruggle: () => setStruggling(true),
-        onSelect: (name) => { latest.current.onRack(name); setAt(name); scene.current?.view(name) },
+        onSelect: (name) => latest.current.onRack(name),
         onOpen: (id) => latest.current.onThing(id),
         onHover: (id, x, y) => setOver(id ? { id, x, y } : undefined),
         onLabel: (name, x, y, visible) => {
@@ -225,7 +240,7 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
 
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0a0f19]">
-      <div ref={host} tabIndex={0} aria-label="The office at night. Arrow keys move, Q and E turn, plus and minus zoom, Enter opens a server that needs you, Escape shows the whole building."
+      <div ref={host} tabIndex={0} aria-label="The office at night, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
         className="absolute inset-0 outline-offset-[-3px]" />
       {!ready && !failure && <p className="delayed absolute inset-0 grid place-items-center font-serif text-[#aab3bf] italic">Switching the lights on…</p>}
       {failure && <div className="absolute inset-x-5 top-5"><Alert>{failure}</Alert><Button size="sm" variant="secondary" className="mt-2" onClick={onPlain}>Use the plain view</Button></div>}
@@ -241,25 +256,39 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
         </button>
       ))}
 
+      {at !== 'overview' && !open && (
+        <>
+          <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 border border-black/60 bg-white/80" />
+          <p className="pointer-events-none absolute top-4 right-4 border border-line bg-surface/85 px-3 py-1.5 text-sm text-muted max-lg:hidden">WASD to walk · click to look around · E to use · Esc frees the mouse</p>
+        </>
+      )}
       {thing && over && (
         <p className="pointer-events-none absolute border border-line bg-surface/95 px-2.5 py-1 text-sm whitespace-nowrap" style={{ left: over.x + 14, top: over.y + 16 }}>
           <span className="block font-semibold">{thing.name}</span>
-          <span className="block text-muted">{thing.tip}</span>
+          <span className="block text-muted">{at !== 'overview' && 'E or click · '}{thing.tip}</span>
         </p>
       )}
 
       <header className={cn('pointer-events-none absolute top-4 left-4 border-l-3 bg-surface/85 py-2 pr-4 pl-3 sm:left-6', allWell ? 'border-good' : 'border-warn')}>
         <h1 className="font-serif text-xl leading-tight font-semibold">The office at night</h1>
         <p role="status" className="text-sm text-muted">{headline(servers, weather)}</p>
+        {hint(servers) && <p className="mt-1 max-w-xs text-sm">{hint(servers)}</p>}
       </header>
 
-      <nav aria-label="Places to look" className="absolute bottom-4 left-4 flex max-w-[calc(100%-13rem)] flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6">
-        {views.map(([name, text]) => (
-          <button key={name} type="button" aria-pressed={at === name} onClick={() => go(name)}
-            className={cn('cursor-pointer border-b-2 px-2.5 py-1.5 text-sm font-semibold', at === name ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
+      <nav aria-label="Places to look" className="absolute bottom-4 left-4 flex flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 2rem)' : 'calc(100% - 13rem)' }}>
+        {([['start', 'Walk'], ['overview', 'Map']] as const).map(([name, text]) => (
+          <button key={name} type="button" aria-pressed={(at === 'overview') === (name === 'overview')} onClick={() => { go(name); host.current?.focus() }}
+            className={cn('cursor-pointer border-b-2 px-2.5 py-1.5 text-sm font-semibold', (at === 'overview') === (name === 'overview') ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
             {text}
           </button>
         ))}
+        <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
+          Go to
+          <select value={at === 'overview' || at === 'start' ? '' : at} onChange={(e) => { go(e.target.value as ViewName); host.current?.focus() }} className="max-w-40 border border-line bg-surface px-1 text-ink">
+            <option value="" disabled>a room or server</option>
+            {views.slice(1).map(([name, text]) => <option key={name} value={name}>{text}</option>)}
+          </select>
+        </label>
         <span aria-hidden className="mx-1 h-4 w-px bg-line" />
         <button type="button" onClick={onFlat} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">2D office</button>
         <button type="button" onClick={onPlain} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">Plain view</button>

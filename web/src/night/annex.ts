@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { companies } from './company'
-import { FLOOR, type Room } from './floor'
+import { FLOOR, type Cell, type Room, type Through } from './floor'
 import { Kit, panel, random } from './kit'
 import { glass } from './outside'
 import { pick, type Draw, type Light } from './parts'
@@ -90,7 +90,18 @@ export function buildAnnex(scene: THREE.Scene, kit: Kit, walls: Walls, seed: num
       : { target: [middle + template.aisle, 1.1, centre - 0.6], around: 0, down: 1.36, distance: (to - from) / 2 + 0.4, fov: 62 }
     views.push({ id: `wing-${template.id}`, name: template.name, view })
   })
-  return { rooms: views, leds, east }
+  // For drawing only what can be seen: each room's floor, and the lines that can be seen through or walked through.
+  const cells: Cell[] = [
+    ...plan.map(({ template, from, to }) => ({ id: `wing-${template.id}`, minX: X, maxX: E - 1.4, minZ: from, maxZ: to })),
+    { id: 'corridor', minX: E - 1.4, maxX: E, minZ: B, maxZ: PASSAGE }, { id: 'passage', minX: X, maxX: E, minZ: PASSAGE, maxZ: F },
+  ]
+  const through: Through[] = [{ a: 'closet', b: 'passage', from: [X, PASSAGE + 0.1], to: [X, F - 0.15] }, { a: 'corridor', b: 'passage', from: [E - 1.4, PASSAGE], to: [E, PASSAGE] }]
+  plan.forEach(({ template, from, to }, i) => {
+    const id = `wing-${template.id}`
+    through.push({ a: id, b: 'corridor', from: [E - 1.4, from + 0.25], to: [E - 1.4, to - 0.25] })
+    through.push({ a: id, b: i + 1 < plan.length ? `wing-${plan[i + 1].template.id}` : 'passage', from: [X, to], to: [E - 1.4, to] })
+  })
+  return { rooms: views, leds, east, cells, through }
 }
 
 /** Pools of light where lamps would fall, without the cost of a light each. */
@@ -201,5 +212,11 @@ function shell(scene: THREE.Scene, kit: Kit, walls: Walls, hung: THREE.Group, ea
   const lid = new Kit()
   lid.box(X + wide / 2 + 0.25, H + 0.09, middle, wide, 0.08, length + 0.5, 0x2b3033)
   for (let z = B + 1.5; z < F; z += 3) lid.box(E - 0.7, H + 0.05, z, 0.3, 0.045, 1.1, 0x3a4044, { surface: 'metal' })
+  // Walls above the glass between the rooms, and each room's doorway onto the corridor.
+  for (const z of dividers) {
+    lid.box((X + E - 1.4) / 2, 2.5, z, E - 1.4 - X, H - 2.5, 0.14, paint)
+    kit.box(E - 1.4, 0, z, 0.14, 2.5, 0.5, paint)
+  }
+  lid.box(E - 1.4, 2.5, (B + PASSAGE) / 2, 0.14, H - 2.5, PASSAGE - B, paint)
   lid.build(walls.ceiling, false)
 }

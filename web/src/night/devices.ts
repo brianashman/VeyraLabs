@@ -5,12 +5,12 @@
 import type { DeviceId } from './things'
 
 export const apps = {
-  alerts: 'Alerts', tickets: 'Tickets', status: 'Status', services: 'Services', logs: 'Logs', disk: 'Disks', ports: 'Ports', terminal: 'Terminal',
+  alerts: 'Alerts', tickets: 'Tickets', status: 'Status', services: 'Services', logs: 'Logs', disk: 'Disks', ports: 'Ports', terminal: 'Terminal', security: 'Security',
 }
 export type AppId = keyof typeof apps
 
 export const devices: Record<DeviceId, { name: string; apps: AppId[] }> = {
-  laptop: { name: 'On-call laptop', apps: ['alerts', 'tickets', 'terminal'] },
+  laptop: { name: 'On-call laptop', apps: ['alerts', 'tickets', 'security', 'terminal'] },
   monitor: { name: 'Monitoring screens', apps: ['alerts', 'logs'] },
   console: { name: 'Server console', apps: ['terminal', 'status', 'services', 'logs', 'disk', 'ports'] },
   switch: { name: 'Network switch', apps: ['ports', 'alerts'] },

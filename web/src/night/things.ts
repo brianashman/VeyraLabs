@@ -28,5 +28,12 @@ export const things: Thing[] = [
   { id: 'lift', name: 'Lift', tip: 'Call it', at: [-7.9, 1.15, 7.4], size: [0.3, 2.3, 1.7] },
   { id: 'vending', name: 'Vending machine', tip: 'Get a can', at: [0.2, 0.98, 5.95], size: [0.95, 1.95, 0.7] },
   { id: 'aquarium', name: 'Aquarium', tip: 'Feed the fish', at: [-5.6, 1.1, 9.1], size: [1.5, 0.75, 0.55] },
+  { id: 'whiteboard', name: 'Whiteboard', tip: 'Next note', at: [-3.2, 1.77, -5.42], size: [2.52, 1.38, 0.08] },
+  { id: 'cooler', name: 'Water cooler', tip: 'Pour a cup', at: [0.85, 0.72, -2.75], size: [0.42, 1.45, 0.45] },
+  { id: 'bookshelf', name: 'Bookshelf', tip: 'Pull out a book', at: [-7.72, 1.1, -4.6], size: [0.45, 2.2, 1.5] },
+  { id: 'bell', name: 'Reception bell', tip: 'Press it', at: [-2.54, 1.17, 8.45], size: [0.18, 0.16, 0.18] },
+  { id: 'clock', name: 'Wall clock', tip: 'Watch the seconds', at: [-3.2, 2.9, -5.42], size: [0.5, 0.5, 0.1] },
+  { id: 'phone', name: 'Desk phone', tip: 'Pick it up', at: [-1.76, 0.85, -3.61], size: [0.25, 0.18, 0.28] },
+  { id: 'bin', name: 'Waste bin', tip: 'Throw one in', at: [-3.55, 0.25, -3.1], size: [0.36, 0.5, 0.36] },
   { id: 'breaker', name: 'Lighting panel', tip: 'Switch the ceiling lights', at: [1.95, 1.45, 5.62], size: [0.5, 0.7, 0.22] },
 ]
