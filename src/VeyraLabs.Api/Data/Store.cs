@@ -185,11 +185,15 @@ public sealed class Store
 
     public AiSettings AiSettings() => Query("SELECT value FROM settings WHERE key='ai'",
         r => JsonSerializer.Deserialize(r.GetString(0), AppJson.Default.AiSettings)!)
-        .Select(s => s with { ApiKey = KeyVault.Open(s.ApiKey ?? "") }).FirstOrDefault() ?? new AiSettings();
+        .Select(s => s with { ApiKey = KeyVault.Open(s.ApiKey ?? ""), Saved = s.Saved?.Select(o => o with { ApiKey = KeyVault.Open(o.ApiKey ?? "") }).ToArray() })
+        .FirstOrDefault() ?? new AiSettings();
 
     public void SaveAiSettings(AiSettings settings) => Execute(
         "INSERT INTO settings VALUES('ai',$v) ON CONFLICT(key) DO UPDATE SET value=$v",
-        ("$v", JsonSerializer.Serialize(settings with { ApiKey = KeyVault.Seal(settings.ApiKey) }, AppJson.Default.AiSettings)));
+        ("$v", JsonSerializer.Serialize(settings with
+        {
+            ApiKey = KeyVault.Seal(settings.ApiKey), Saved = settings.Saved?.Select(o => o with { ApiKey = KeyVault.Seal(o.ApiKey) }).ToArray(),
+        }, AppJson.Default.AiSettings)));
 
     /// <summary>How the learner has set up the interface, as the web app wrote it.</summary>
     public string Preferences() => Query("SELECT value FROM settings WHERE key='preferences'", r => r.GetString(0)).FirstOrDefault() ?? "{}";

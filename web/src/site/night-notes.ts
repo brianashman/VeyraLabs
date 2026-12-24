@@ -2,7 +2,7 @@
  * The paper notes lying about the hall: which written note is where, and which nights it belongs to.
  * `at` is where the paper is in the room; `turn` is which way it faces (flat on a surface when `flat`).
  */
-import texts from './night-texts.json'
+import texts from './night-texts.json' with { type: 'json' }
 import type { Kind } from './night'
 
 export type Paper = { id: string; name: string; at: [number, number, number]; turn: number; flat?: boolean; pages: string[] }

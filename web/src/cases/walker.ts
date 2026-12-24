@@ -1,5 +1,6 @@
+import { jointsNow } from '../places/people'
 import * as THREE from 'three'
-import { feel, keyOf } from '../places/feel'
+import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { createFinish, type Mood } from '../places/finish'
 import { EYE, floorPlan } from '../night/walk'
@@ -48,6 +49,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   const start = place.start, active = place.active ?? (() => true)
   // The loose things are placed now that the place stands, and before anything is worked out from its boxes.
   const stage = settle(scene, host)
+  // For tests: every person's joints as they are now.
+  Object.assign(host, { people: () => jointsNow(scene) })
   // What is solid enough to hide a thing from the eye, and to stop the walker.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.seeThrough && !o.userData.loose)
   const plan = floorPlan(scene, place.bounds)
@@ -79,6 +82,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   let dragging = false
   const move = (e: PointerEvent) => { if (!paused && (locked() || dragging)) look(e.movementX, e.movementY) }
   const down = () => {
+    // A click in the room takes the keys back from whatever had them.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     if (paused) return
     dragging = true
     if (locked()) { if (aimed) act(aimed) } else void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
@@ -96,7 +101,12 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   renderer.domElement.addEventListener('pointerdown', down)
   window.addEventListener('pointermove', move)
   window.addEventListener('pointerup', up)
-  window.addEventListener('keydown', key)
+  const offKeys = roomKeys(key)
+  // Focus gone elsewhere: nobody keeps walking on a key that is still down.
+  const strayed = (e: FocusEvent) => { if (elsewhere(e.target)) held.clear() }
+  const lost = () => held.clear()
+  document.addEventListener('focusin', strayed)
+  window.addEventListener('blur', lost)
   window.addEventListener('keyup', release)
   document.addEventListener('pointerlockchange', changed)
 
@@ -124,6 +134,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     drawing.frame(now - last)
     asSet()
     const delta = Math.min(0.05, (now - last) / 1000)
+    // What falls is given the time that really passed.
+    const real = Math.min(0.25, (now - last) / 1000)
     last = now
     if (!paused) {
       const forward = Number(held.has('w') || held.has('arrowup')) - Number(held.has('s') || held.has('arrowdown'))
@@ -141,7 +153,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     }
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.getWorldDirection(facing)
-    stage.update(delta, camera, renderer, paused)
+    stage.update(real, camera, renderer, paused)
     sound?.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
     // The nearest thing under the middle of the view, within an arm and a step.
     ray.setFromCamera(ahead, camera)
@@ -164,6 +176,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   })
 
   return {
+    /** Every person's joints as they are now. */
+    people: () => jointsNow(scene),
     stage,
     /** Usable spots with nothing to see at them, for tools/stage-check.mjs. */
     unseen: () => {
@@ -275,7 +289,9 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       resize.disconnect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
-      window.removeEventListener('keydown', key)
+      offKeys()
+      document.removeEventListener('focusin', strayed)
+      window.removeEventListener('blur', lost)
       window.removeEventListener('keyup', release)
       document.removeEventListener('pointerlockchange', changed)
       if (locked()) document.exitPointerLock()

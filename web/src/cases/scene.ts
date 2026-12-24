@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { feel, keyOf } from '../places/feel'
+import { jointsNow } from '../places/people'
+import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints } from '../places/look'
@@ -80,7 +81,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
   const kit = new Kit()
-  const { people = [], things = [] } = place.build(kit, scene) ?? {}
+  const { people = [], things = [], tick } = place.build(kit, scene) ?? {}
   kit.build(scene)
   const moves = people.map((who) => mover(who))
   // How far each has walked since their last footfall, and where they were.
@@ -111,12 +112,14 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const held = new Set<string>()
   const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3(), size = new THREE.Vector3(), mouth = new THREE.Vector3()
   let attending: THREE.Vector3 | undefined
+  /** While talking, the eye goes to where the face is best seen, and afterwards back to where the player stood. */
+  let eyeAt: THREE.Vector3 | undefined, stoodAt: THREE.Vector3 | undefined
   const moving = attach?.(scene, camera, sound.did)
   /** The same for a face given as a point, in a room that moves its own people. */
   const attendAt = (face: THREE.Vector3, delta: number) => {
     const dx = face.x - camera.position.x, dz = face.z - camera.position.z, far = Math.hypot(dx, dz)
     const ease = 1 - Math.exp(-delta * 5)
-    if (far > 0.01 && far < 2.1) {
+    if (!eyeAt && far > 0.01 && far < 2.1) {
       const back = Math.min(2.1 - far, delta * 1.8) / far
       plan.step(camera.position, -dx * back, -dz * back)
     }
@@ -135,6 +138,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   let dragging = false
   const move = (e: PointerEvent) => { if (!paused && (locked() || dragging)) look(e.movementX, e.movementY) }
   const down = () => {
+    // A click in the room takes the keys back from whatever had them.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     if (paused) return
     dragging = true
     if (locked()) { if (aimed) take(aimed) } else void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
@@ -152,7 +157,12 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   renderer.domElement.addEventListener('pointerdown', down)
   window.addEventListener('pointermove', move)
   window.addEventListener('pointerup', up)
-  window.addEventListener('keydown', key)
+  const offKeys = roomKeys(key)
+  // Focus gone elsewhere: nobody keeps walking on a key that is still down.
+  const strayed = (e: FocusEvent) => { if (elsewhere(e.target)) held.clear() }
+  const lost = () => held.clear()
+  document.addEventListener('focusin', strayed)
+  window.addEventListener('blur', lost)
   window.addEventListener('keyup', release)
   document.addEventListener('pointerlockchange', changed)
 
@@ -177,7 +187,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     const turn = Math.atan2(-dx, -dz) - yaw
     yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease
     // The face sits a third of the way from the middle of the view to its top.
-    const up = Math.atan2(face.y - camera.position.y, far) - Math.atan(0.35 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
+    const up = Math.atan2(face.y - camera.position.y, far) - Math.atan(0.35 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / camera.zoom)
     pitch += (THREE.MathUtils.clamp(up, -1.3, 1.3) - pitch) * ease
   }
   /** What can be read from where the eye is now: the nearest thing under the middle of the view, within reach. */
@@ -234,7 +244,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }
   const where = () => [camera.position.x, camera.position.z, yaw, pitch]
   const spotAt = (id: string) => boxes.find((b) => b.item.id === id)?.item.at
-  Object.assign(host, { see, stand, where, spotAt, free: plan.free, bench, stage, unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
+  Object.assign(host, { people: () => jointsNow(scene), see, stand, where, spotAt, free: plan.free, bench, stage, unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
   // The first frames build the shaders.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bench(2)
@@ -252,6 +262,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       camera.updateProjectionMatrix()
     }
     const delta = Math.min(0.05, (now - last) / 1000)
+    // What falls is given the time that really passed.
+    const real = Math.min(0.25, (now - last) / 1000)
     last = now
     if (!paused) {
       const forward = Number(held.has('w') || held.has('arrowup')) - Number(held.has('s') || held.has('arrowdown'))
@@ -265,15 +277,28 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
         if (stage.bump(camera.position, x, z)) camera.position.set(x, EYE, z)
       }
     }
+    const goal = eyeAt ?? stoodAt
+    if (goal) {
+      camera.position.lerp(goal, 1 - Math.exp(-delta * 5))
+      // Walking off, or having arrived, puts the player back on their own feet.
+      if (!eyeAt && (camera.position.distanceTo(goal) < 0.03 || !paused && ['w', 'a', 's', 'd'].some((k) => held.has(k)))) { camera.position.copy(goal); stoodAt = undefined }
+    }
     if (attending) attendAt(attending, delta)
     moving?.(delta)
+    // Drawing in is done with the lens, so a desk in the way does not stop it.
+    const zoom = eyeAt ? 1.3 : talking ? 1.5 : 1
+    if (Math.abs(camera.zoom - zoom) > 0.002) {
+      camera.zoom += (zoom - camera.zoom) * (1 - Math.exp(-delta * 4))
+      camera.updateProjectionMatrix()
+    }
     const speaker = talking ? people.find((p) => p.id === talking) : undefined
     if (speaker) attend(speaker, delta)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.getWorldDirection(facing)
-    stage.update(delta, camera, renderer, paused)
+    stage.update(real, camera, renderer, paused)
     sound.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
     for (const thing of things) thing.update?.(delta)
+    tick?.(delta, camera.position)
     people.forEach((who, i) => {
       const { group } = who.person
       const heard = startled.get(who.id)
@@ -309,7 +334,11 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     /** Looks at whoever is speaking until called with nothing. */
     /** Takes one spot away until another is named. */
     without: (id?: string) => { away = id },
-    attend: (face?: [number, number, number]) => { attending = face && new THREE.Vector3(...face) },
+    attend: (face?: [number, number, number], from?: [number, number, number]) => {
+      attending = face && new THREE.Vector3(...face)
+      eyeAt = from && new THREE.Vector3(...from)
+      if (eyeAt && !stoodAt) stoodAt = camera.position.clone()
+    },
     /** Something that happens without a spot being used, such as a door. */
     did: sound.did,
     /** The phone in the visitor's pocket. */
@@ -340,7 +369,9 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       resize.disconnect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
-      window.removeEventListener('keydown', key)
+      offKeys()
+      document.removeEventListener('focusin', strayed)
+      window.removeEventListener('blur', lost)
       window.removeEventListener('keyup', release)
       document.removeEventListener('pointerlockchange', changed)
       if (locked()) document.exitPointerLock()

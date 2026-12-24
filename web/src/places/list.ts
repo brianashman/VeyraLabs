@@ -10,6 +10,10 @@ export type PlaceEntry = { id: string; name: string; note: string; size: 'Small'
 
 export const places: PlaceEntry[] = [
   {
+    id: 'office', size: 'Medium', name: 'The Linux office', note: 'Ubuntu servers with tickets to work, on real or simulated machines.', system: 'linux',
+    jobs: [{ id: 'night', title: 'The night shift', brief: 'Walk the office and fix what is broken.', to: '/night?view=3d', minutes: 30 }],
+  },
+  {
     id: 'clinic', size: 'Medium', name: 'The clinic', note: 'Windows Server. Read the room, then fix it at the server or on a real machine.', system: 'windows',
     jobs: [
       { id: 'win-share-cannot-save', title: 'The clinic that cannot save', brief: 'The team opens the share, but every save is refused.', to: '/case/win-share-cannot-save', minutes: 10 },

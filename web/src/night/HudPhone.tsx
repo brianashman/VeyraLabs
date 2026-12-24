@@ -5,7 +5,8 @@ import type { SoundChoice } from './sound'
 import HudReading from './HudReading'
 import type { Server } from './useServer'
 import { useTicket } from './useTicket'
-import './phone.css'
+import PhoneShell from '../places/PhoneShell'
+import { keyName, keyOf } from '../places/feel'
 
 const apps = [
   { id: 'ticket', name: 'Ticket', icon: Ticket },
@@ -29,7 +30,7 @@ export default function HudPhone({ up, setUp, locked, still, servers, current, o
   onPick: (name: string) => void; sounds: Sounds; map: ReactNode; settings: ReactNode
 }) {
   const [app, setApp] = useState(0)
-  const body = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLElement>(null)
   const { note, hints, left, check, hint } = useTicket(current)
   const { choice, choose, track, skip, progress } = sounds
   const on = choice.music
@@ -65,13 +66,14 @@ export default function HudPhone({ up, setUp, locked, still, servers, current, o
     return () => clearTimeout(away)
   }, [said])
 
+  const phoneBody = () => body.current?.querySelector<HTMLElement>('[data-phone-body]')
   const latest = useRef<(e: KeyboardEvent) => void>(undefined)
   latest.current = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
     if (e.target instanceof Element && e.target.closest('input:not([type=range], [type=checkbox]), textarea, select, [contenteditable=true], .xterm')) return
     const key = e.key.toLowerCase()
     const walking = !!document.pointerLockElement || !!(e.target instanceof Element && e.target.closest('[aria-label^="The office at night, on foot"]'))
-    if (key === 'tab' && (up || walking)) { e.preventDefault(); return setUp(!up) }
+    if (keyOf(e) === 'p' && (up || walking)) { e.preventDefault(); return setUp(!up) }
     if (key === 'm' && (up || locked)) {
       choose({ ...choice, music: !on })
       return setSaid(on ? 'Music off' : 'Music on')
@@ -88,10 +90,10 @@ export default function HudPhone({ up, setUp, locked, still, servers, current, o
     else if ((key === 'arrowleft' || key === 'arrowright') && !(e.target instanceof HTMLInputElement)) {
       e.preventDefault()
       setApp((app + (key === 'arrowleft' ? apps.length - 1 : 1)) % apps.length)
-      body.current?.focus()
+      phoneBody()?.focus()
     } else if (key === 'arrowup' || key === 'arrowdown') {
       e.preventDefault()
-      const found = [...body.current!.querySelectorAll<HTMLElement>('[data-page][aria-hidden=false] button, [data-page][aria-hidden=false] input')]
+      const found = [...phoneBody()!.querySelectorAll<HTMLElement>('[data-page][aria-hidden=false] button, [data-page][aria-hidden=false] input')]
       const at = found.indexOf(document.activeElement as HTMLElement)
       found[(at + (key === 'arrowdown' ? 1 : found.length - (at < 0 ? 0 : 1))) % found.length]?.focus()
     }
@@ -101,8 +103,6 @@ export default function HudPhone({ up, setUp, locked, still, servers, current, o
     window.addEventListener('keydown', down)
     return () => window.removeEventListener('keydown', down)
   }, [])
-  // The keys go to the phone while it is up, not to the walker.
-  useEffect(() => { if (up) body.current?.focus({ preventScroll: true }) }, [up])
 
   const mark = (s: Server) => s.healthy
     ? <Check size={14} strokeWidth={3} aria-hidden className="shrink-0 text-good" />
@@ -193,37 +193,17 @@ export default function HudPhone({ up, setUp, locked, still, servers, current, o
         <div className="night-hud absolute bottom-5 left-6 flex items-center gap-3">
           <button type="button" onClick={() => { setApp(unread ? 4 : app); setUp(true) }} onMouseDown={(e) => e.preventDefault()} aria-label={unread ? 'Raise the phone: new message' : 'Raise the phone'}
             className={cn('phone-icon hud-veil flex cursor-pointer items-center gap-2', unread && 'phone-pulse')}>
-            <Smartphone size={18} aria-hidden className={unread ? 'text-warn' : 'text-accent'} /> <kbd>Tab</kbd>
+            <Smartphone size={18} aria-hidden className={unread ? 'text-warn' : 'text-accent'} /> <kbd>{keyName('p')}</kbd>
             {unread && <span className="text-warn">New message</span>}
           </button>
           <p role="status" className={said ? 'hud-veil hud-small' : 'sr-only'}>{said}</p>
         </div>
       )}
-      <section aria-label="Work phone" inert={!up} className={cn('night-hud phone', up && 'phone-up', messages.length > 0 && 'phone-alert', still && 'phone-still')}>
-        <div className="phone-glass">
-          <header className="hud-small flex items-center justify-between px-3.5 pt-2.5 pb-1.5 whitespace-nowrap text-muted">
-            <span className="font-semibold text-accent">On call</span>
-            <button type="button" onClick={() => setUp(false)} className="flex cursor-pointer items-center gap-1.5 hover:text-ink">Put away <kbd>Tab</kbd></button>
-          </header>
-          <div ref={body} tabIndex={-1} className="relative min-h-0 flex-1 overflow-hidden outline-none">
-            {apps.map((a, i) => (
-              <div key={a.id} data-page aria-hidden={i !== app} inert={i !== app} className="phone-page" style={{ transform: `translateX(${(i - app) * 100}%)`, opacity: i === app ? 1 : 0 }}>
-                {pages[a.id]}
-              </div>
-            ))}
-          </div>
-          <nav aria-label="Phone apps" className="phone-dock relative flex px-2 py-2">
-            <span aria-hidden className="phone-marker" style={{ transform: `translateX(${app * 100}%)` }} />
-            {apps.map((a, i) => (
-              <button key={a.id} type="button" aria-current={i === app} onClick={() => setApp(i)} className={cn('relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 py-1 text-[0.6875rem]', i === app ? 'text-ink' : 'text-muted hover:text-ink')}>
-                <a.icon size={17} aria-hidden /> {a.name}
-                {a.id === 'messages' && unread && <span aria-label="new" className="absolute top-0 right-3 h-2 w-2 rounded-full bg-warn" />}
-              </button>
-            ))}
-          </nav>
-          {!learned && <p aria-hidden className="pb-2 text-center text-[0.6875rem] text-muted">← → apps · ↑ ↓ move</p>}
-        </div>
-      </section>
+      <div ref={body as React.RefObject<HTMLDivElement>} className="contents">
+        <PhoneShell up={up} title="On call" still={still} alert={messages.length > 0} app={apps[app].id} setApp={(id) => setApp(apps.findIndex((a) => a.id === id))}
+          apps={apps.map((a) => ({ ...a, page: pages[a.id], unread: a.id === 'messages' && unread }))} put={{ key: keyName('p'), away: () => setUp(false) }}
+          hint={!learned && <p aria-hidden className="pb-2 text-center text-[0.6875rem] text-muted">← → apps · ↑ ↓ move</p>} />
+      </div>
     </>
   )
 }

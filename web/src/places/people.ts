@@ -47,6 +47,8 @@ export type Person = {
   typeOn: (hands: [V, V]) => void
   /** Turns the head towards a point in the scene, or lets it rest. */
   lookAt: (point?: THREE.Vector3) => void
+  /** Turns head and shoulders to whoever is talking to them, until told otherwise. */
+  address: (point: THREE.Vector3 | undefined) => void
   update: (seconds: number) => void
 }
 
@@ -248,6 +250,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
 
   let pose: Pose = options.pose ?? 'stand', time = spec.height * 7, yaw = 0, nod = 0
   let target: THREE.Vector3 | undefined, brisk = 1
+  /** Somebody being talked to turns head and shoulders to whoever it is. */
+  let spoken: THREE.Vector3 | undefined, lean = 0
   const now = new Map<THREE.Object3D, THREE.Vector3>()
   const stride = 0.44, rate = 5
   const eye = new THREE.Vector3()
@@ -267,7 +271,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     arms.forEach(({ arm, elbow }, i) => {
       const at = keys![i]
       // Fingers lift and fall a little, never below the keys.
-      torso.worldToLocal(reachTo.set(at[0], at[1] + Math.max(0, Math.sin(time * 11 + i * Math.PI)) * 0.012, at[2])).sub(arm.position)
+      // The hands drift along the keys as they type.
+      torso.worldToLocal(reachTo.set(at[0] + Math.sin(time * (2.3 + i * 0.7)) * 0.025, at[1] + Math.max(0, Math.sin(time * 11 + i * Math.PI)) * 0.022, at[2])).sub(arm.position)
       const far = THREE.MathUtils.clamp(reachTo.length(), Math.abs(upper - lower) + 0.001, upper + lower - 0.001)
       const bend = Math.PI - Math.acos(THREE.MathUtils.clamp((upper * upper + lower * lower - far * far) / (2 * upper * lower), -1, 1))
       end.set(0, -upper - lower * Math.cos(bend), lower * Math.sin(bend)).normalize()
@@ -278,7 +283,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const apply = (ease: number) => {
     const p = poses[pose], walking = pose === 'walk', step = Math.sin(time * rate)
     const seated = pose === 'sit' || pose === 'type'
-    set(torso, p.torso, ease, Math.sin(time * 2.1) * 0.012)
+    set(torso, p.torso, ease, Math.sin(time * 2.1) * 0.018, lean)
     set(head, p.head, ease, nod, yaw)
     arms.forEach(({ arm, elbow }, i) => {
       set(arm, p.arm[i], ease, walking ? (i ? 1 : -1) * step * 0.36 : 0)
@@ -317,9 +322,12 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     typeOn: (hands) => { keys = hands; apply(1) },
     pace: (times) => { brisk = times },
     lookAt: (point) => { target = point },
+    address: (point) => { spoken = point },
     update: (seconds) => {
       time += seconds * (pose === 'walk' ? brisk : 1)
       let turn = 0, tip = 0
+      // Nobody stands like a post: now and then the head turns and comes back.
+      if (!target && pose !== 'walk') turn = 0.45 * Math.sin(time * 0.9) * Math.max(0, Math.sin(time * 0.31))
       if (target) {
         const local = group.worldToLocal(eye.copy(target))
         const angle = Math.atan2(local.x, local.z)
@@ -330,11 +338,32 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
         }
       }
       const ease = 1 - Math.exp(-seconds * 4)
+      let round = 0
+      if (spoken) {
+        const local = group.worldToLocal(eye.copy(spoken))
+        const angle = Math.atan2(local.x, local.z)
+        round = THREE.MathUtils.clamp(angle * 0.6, -0.9, 0.9)
+        turn = THREE.MathUtils.clamp(angle - round, -0.9, 0.9)
+        tip = THREE.MathUtils.clamp(-Math.atan2(local.y - (hips.position.y + u * 0.44 + torsoH + u), Math.hypot(local.x, local.z)), -0.3, 0.3)
+      }
+      lean += (round - lean) * ease
       yaw += (turn - yaw) * ease
       nod += (tip - nod) * ease
       apply(1 - Math.exp(-seconds * 9))
     },
   }
+}
+
+/** Every person in a scene as the turns of their joints, so a test can see that they move. */
+export function jointsNow(scene: THREE.Scene) {
+  const found: number[][] = []
+  scene.traverse((o) => {
+    if (!o.userData.person) return
+    const joints: number[] = [...o.position.toArray()]
+    o.traverse((j) => { if (j !== o && j.type === 'Group') joints.push(j.quaternion.x, j.quaternion.y, j.quaternion.z) })
+    found.push(joints)
+  })
+  return found
 }
 
 /** The story's twelve: the warehouse's, the clinic's and the security room's. */

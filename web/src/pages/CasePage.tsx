@@ -1,4 +1,4 @@
-import { keyName, keyOf, walkNames } from '../places/feel'
+import { keyName, keyOf, walkNames, roomKeys } from '../places/feel'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
@@ -9,6 +9,7 @@ import { accountTalk, reports, starterTalk } from '../cases/talk/others'
 import { Talk } from '../places/TalkPanel'
 import type { PeopleState } from '../places/talk'
 import { KeyHelp, Phone } from '../places/Phone'
+import { SoundLevels } from '../places/SoundLevels'
 import type { Case, Evidence } from '../cases/types'
 import type { Site } from '../site/model'
 import { Button, Loading, Page } from '../components/ui'
@@ -124,8 +125,7 @@ function Room({ story }: { story: Case }) {
       else if (e.key === '?' && !open) setOpen('keys')
       else if (keyOf(e) === 'e' && sheetOpen && !computer) { e.stopImmediatePropagation(); setOpen(undefined) }
     }
-    window.addEventListener('keydown', press, true)
-    return () => window.removeEventListener('keydown', press, true)
+    return roomKeys(press, true)
   }, [open, computer, sheetOpen])
 
   const clues = items.filter((i) => i.id !== 'console').length
@@ -164,6 +164,7 @@ function Room({ story }: { story: Case }) {
             <Button size="sm" variant="secondary" className="bg-surface" onClick={() => navigate('/building')}>Leave the clinic</Button>
             <Button size="sm" onClick={() => setOpen('notebook')}>Notebook</Button>
             <Button size="sm" variant="secondary" className="bg-surface" onClick={() => setOpen('phone')}>Phone</Button>
+            <SoundLevels change={(next) => scene.current?.sound(next)} />
           </div>
         </>
       )}

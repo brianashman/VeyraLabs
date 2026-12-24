@@ -78,3 +78,10 @@
 
 .phone-still, .phone-still * { transition: none !important; animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .phone, .phone *, .phone-pulse::after { transition: none !important; animation: none !important; } }
+
+/* In a place the phone is raised to the eyes to be read, with the room dimmed behind it. */
+.phone.phone-read {
+  right: 0; left: 0; margin-inline: auto; bottom: 0.75rem; height: min(48rem, calc(100% - 1.5rem)); aspect-ratio: auto;
+  width: min(27rem, calc(100% - 1.5rem)); transform-origin: 50% 100%; z-index: 25;
+}
+.phone-read .phone-glass { background: rgb(12 18 32 / 0.98); font-size: 1.0625rem; }

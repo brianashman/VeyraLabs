@@ -19,6 +19,10 @@ export type Entry = {
   harm?: Harm
   /** Who said it, when somebody did. */
   from?: string
+  /** Whose conversation on the phone this belongs to, when it is the player's answer. */
+  to?: string
+  /** An answer to the player: it is read where it was asked, and is not news. */
+  answer?: boolean
   /** The rule that did it. */
   rule?: string
 }

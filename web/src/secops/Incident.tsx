@@ -2,7 +2,7 @@
  * "The server that calls out": the security room with somebody already inside. The rules are in world/beacon.ts; this
  * shows them and passes on what is typed, handled, pinned and said.
  */
-import { keyName, keyOf, everyBeat } from '../places/feel'
+import { keyName, keyOf, everyBeat, roomKeys } from '../places/feel'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -10,20 +10,22 @@ import type { Evidence, Place } from '../cases/types'
 import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
-import { Phone } from '../places/Phone'
+import { Notice, Phone } from '../places/Phone'
+import { Inbox } from '../places/Inbox'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import type { Gear, SiteEvent } from '../site/model'
 import { beaconCalls } from '../world/beaconCalls'
-import { aftermath, answer, book, carrying, ending, ring, failed, finish, goals, judge, papers, report, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
+import { aftermath, answer, arrived, book, carrying, ending, ring, failed, finish, goals, judge, papers, report, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
 import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { keep, leftBehind } from '../world/legacy'
-import { learned, met, ringing, tell, trustIn, missedCalls } from '../world/people'
+import { learned, met, isCall, onTheLine, ringing, tell, trustIn, missedCalls } from '../world/people'
 import { beaconSpots, papersAt } from './beaconStory'
 import { makeGear } from './gear'
-import { clock, faces, Speech, Talk, useRing, Wire } from './live'
+import { plain, raw } from '../world/plain'
+import { clock, Speech, Talk, useRing, Wire } from './live'
 import { makeRoom } from './room'
 import { consoles, run, type Console } from './sim'
 import type { Spot } from './story'
@@ -41,7 +43,6 @@ const load = (): Saved => {
 }
 const same = (a: SiteEvent, b: SiteEvent) => a.time === b.time && a.computer === b.computer && a.kind === b.kind && a.source === b.source && a.user === b.user
 const when = (ms: number) => `${new Date(ms).toISOString().slice(5, 10)} ${clock(ms)}`
-const words = (e: SiteEvent) => [e.computer, e.kind, e.source, e.user, ...Object.entries(e.fields ?? {}).map(([k, v]) => `${k}=${v}`)].filter(Boolean).join(' ')
 
 const hints = [
   "Where to look: the analyst console, which has this week’s log. Look for a sign-in on Saturday from an address nobody here uses.",
@@ -59,6 +60,13 @@ const did = (item: Spot, before: Gear, after: Gear) =>
     : item.id === 'locker' ? 'sealed the disk copy in the evidence locker'
       : carrying(before) && !carrying(after) ? `put ${names[carrying(before)!]} ${item.id === 'bay' ? 'into the server' : 'back on the trolley'}` : `took ${item.name}`
 const names = { imager: 'the blank disk', friday: 'the Friday backup', sunday: 'the Sunday backup' }
+/** The things that could be said, under the question each one answers. */
+const questions = [
+  { ask: 'How did they get in?', ids: [1, 3, 6, 7, 11, 12, 19, 21, 22] },
+  { ask: 'Why was it possible?', ids: [2, 5, 9, 13, 17, 18] },
+  { ask: 'What shuts them out?', ids: [4, 8, 10, 14, 20, 23, 24] },
+  { ask: 'Are the server and files safe?', ids: [15, 16] },
+].map((q) => ({ ask: q.ask, ids: q.ids.map((n) => `stmt_${String(n).padStart(2, '0')}`) }))
 const byPhone = ['marcus', 'devon', 'ibrahim']
 
 export default function Incident() {
@@ -81,6 +89,8 @@ export default function Incident() {
   const [said, setSaid] = useState<string[]>([])
   const [refused, setRefused] = useState<string>()
   const [filter, setFilter] = useState('')
+  const [asLogged, setAsLogged] = useState(false)
+  const [question, setQuestion] = useState(0)
   // Time starts when the ringing phone is first picked up.
   const [picked, setPicked] = useState(() => world.at > 0)
   const over = failed(world) || !!ended
@@ -116,9 +126,9 @@ export default function Incident() {
   const alarm = world.holds.inside || (world.holds.copied && world.holds.hasFoothold) ? 2 : 0
   useEffect(() => {
     gear.set(world.site)
+    room.setQuiet(arrived)
     room.setSite(world.site)
     room.setAlarm(alarm && (world.at % 2 ? 26 : 9))
-    room.setFeed(world.site.events.slice(-8).map((e) => [`${when(e.time)}  ${words(e)}`.slice(0, 80), !['outbound', 'log-cleared', 'task-created', 'account-created', 'service-install'].includes(e.kind)]))
     const session = world.site.devices.rds.sessions ?? []
     room.setLive({ night: false, rows: [
       [`3389: ${forward === 'any' ? 'open to anyone' : forward === 'off' ? 'closed' : forward.join(', ')}`, forward !== 'any'],
@@ -127,12 +137,15 @@ export default function Incident() {
       [world.tally.copied ? `client files sent out: ${world.tally.copied}%` : 'nothing sent out', !world.tally.copied],
     ] })
   }, [world, room, gear, forward, alarm])
-  useEffect(() => { room.setPins(pins.map((e) => ({ when: when(e.time), host: e.computer, summary: words(e), shows: '' }))) }, [pins, room])
+  useEffect(() => { room.setPins(pins.map((e) => ({ when: when(e.time), host: e.computer, summary: plain(e), shows: '' }))) }, [pins, room])
 
   const waitingCalls = ringing(world)
-  useRing(!over && (!picked && open !== 'call' || waitingCalls.length > 0 && open !== 'phone' && open !== 'call'), room, scene)
+  const [thread, setThread] = useState<string>()
+  const [seen, setSeen] = useState(() => world.record.length)
+  const line = onTheLine(world)
+  useRing(!over && (!picked && open !== 'call' ? 'start' : open !== 'phone' && open !== 'call' && line[0]?.call.id), room, scene)
   // The call being listened to stays put, whatever rings after it.
-  const call = beaconCalls.find((c) => c.id === (open === 'call' ? heard : waitingCalls[0]?.call.id))
+  const call = beaconCalls.find((c) => c.id === (open === 'call' ? heard : line[0]?.call.id))
   const answerPhone = () => {
     let next = world
     // The first pickup is the first call itself, so nobody starts on a silent line.
@@ -154,7 +167,8 @@ export default function Incident() {
     scene.current?.without(atDoor ? 'elena' : 'elena_door')
   }, [room, atDoor])
   const talkTo = (who: string) => {
-    scene.current?.attend(who === 'elena' && atDoor ? [2.97, 1.55, 1.85] : faces[who])
+    const at = room.converse(who)
+    scene.current?.attend(at?.face, at?.eye)
     const line = talkLine(world, who)
     setTalking({ who, words: line.text, replies: line.replies })
     change((w) => met(w, who))
@@ -194,15 +208,14 @@ export default function Incident() {
 
   const handled = tool === 'hand' || tool === 'talk' || tool === 'phone'
   useEffect(() => { scene.current?.pause(!!open && !handled || over) }, [open, handled, over])
-  useEffect(() => { if (open !== 'talk') scene.current?.attend() }, [open])
+  useEffect(() => { if (open !== 'talk' && !(typeof open === 'object' && open.tool === 'talk')) { room.converse(); scene.current?.attend() } }, [open])
   const reading = !!spot && !spot.tool
   useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
       if (!open && !e.ctrlKey && !e.metaKey && !e.repeat && keyOf(e) === 'p') answering.current()
     }
-    window.addEventListener('keydown', press)
-    return () => window.removeEventListener('keydown', press)
+    return roomKeys(press)
   }, [open])
 
   const now = goals(world)
@@ -240,10 +253,19 @@ export default function Incident() {
   const at = tool === 'fw' || tool === 'dc' || tool === 'rds' ? tool : undefined
   const close = <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Step back <kbd>Esc</kbd></Button>
   const missed = missedCalls(world)
-  const messages = world.record.filter((e) => e.from).map((e) => {
-    const open = waitingCalls.find((c) => c.call.id === e.rule)?.call ?? missed.find((c) => c.id === e.rule)
-    return { from: e.from!, text: e.text, replies: open?.replies.map((r, n) => ({ text: r.text, pick: () => change((w) => answer(w, open.id, n)) })) }
-  }).reverse()
+  // What has come in since the phone was last looked at, apart from calls, which announce themselves.
+  const news = world.record.slice(seen).filter((e) => e.from && !e.answer && !line.some((c) => c.call.id === e.rule))
+  const latest = news[news.length - 1]
+  useEffect(() => { if (open === 'phone') setSeen(world.record.length) }, [open, world.record.length])
+  const messages = world.record.filter((e) => e.from || e.to).map((e) => {
+    const open = e.from && !e.answer ? waitingCalls.find((c) => c.call.id === e.rule)?.call ?? missed.find((c) => c.id === e.rule) : undefined
+    const call = beaconCalls.find((c) => c.id === e.rule)
+    return {
+      from: e.from ?? e.to!, text: e.text, mine: !!e.to,
+      note: call && e.from && isCall(call) ? world.tally[`missed:${call.id}`] ? 'Missed call' : 'Call' : undefined,
+      replies: open?.replies.map((r, n) => ({ text: r.text, pick: () => change((w) => answer(w, open.id, n)) })),
+    }
+  })
   const task: Task = {
     goal: 'Find out what is wrong with the server STO-RDS01, stop it, and put the server back in service.',
     next: !picked ? 'Answer the ringing phone (P).'
@@ -262,15 +284,16 @@ export default function Incident() {
   const last = over ? report(after) : undefined
   const judged = over ? judge(after, ended?.said ?? [], { pins, found }) : []
   const how = over ? ending(after, judged) : undefined
-  const shown = [...s.events].reverse().filter((e) => `${when(e.time)} ${words(e)}`.toLowerCase().includes(filter.toLowerCase())).slice(0, 200)
+  const shown = [...s.events].reverse().filter((e) => `${when(e.time)} ${raw(e)} ${plain(e)}`.toLowerCase().includes(filter.toLowerCase())).slice(0, 200)
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
+      {latest && open !== 'phone' && open !== 'talk' && !over && <Notice key={latest.id} from={latest.from!} text={latest.text} open={() => { setThread(latest.from); setOpen('phone') }} />}
       <Hud task={over ? undefined : task} notices={<>
           {world.site.gear!.imager === 'server' && !open && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">Copying the server’s disk. Leave the blank disk in for about a minute.</p>}
           {world.site.gear!.imager === 'copied' && !open && <p role="status" className="border-l-3 border-good bg-surface/95 px-3 py-2 text-sm">The copy is ready. Take the disk out and put it in the evidence locker.</p>}
-          {picked && !open && waitingCalls[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[waitingCalls[1].call.who].name} is waiting on the line. {waitingCalls.length > 2 ? 'More are in your messages.' : ''}</p>}
+          {picked && !open && line[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[line[1].call.who].name} is waiting on the line.</p>}
           {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
               {picked && call && open !== 'call' && !over && <p role="status" className="max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer.</p>}
         </>}
@@ -281,7 +304,7 @@ export default function Incident() {
       {refused && <p role="alert" className="absolute bottom-24 left-1/2 -translate-x-1/2 border border-warn bg-surface/95 px-3 py-1.5 text-sm">{refused}</p>}
       {open === 'call' && call && !over && (
         <Speech name={people[call.who].name} note="on the duty phone" text={call.text}>
-          {call.replies.map((r, i) => <Button key={r.text} size="sm" onClick={() => { change((w) => answer(w, call.id, i)); const after = (r as Reply).followUp; setBack(after ? { name: people[call.who].name, words: after } : undefined); setOpen(undefined) }}>{r.text}</Button>)}
+          {call.replies.map((r, i) => <Button key={r.text} size="sm" variant="secondary" onClick={() => { change((w) => answer(w, call.id, i)); const after = (r as Reply).followUp; setBack(after ? { name: people[call.who].name, words: after } : undefined); setOpen(undefined) }}>{r.text}</Button>)}
           <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Let it ring</Button>
         </Speech>
       )}
@@ -326,7 +349,7 @@ export default function Incident() {
         </Sheet>
       )}
       {open === 'phone' && !over && (
-        <Phone title="The server that calls out" task="STO-RDS01 keeps contacting an internet domain nobody here recognizes. Find out how somebody got in, cut them off, restore the server from a clean backup, and keep proof of what happened." hints={hints} messages={messages}
+        <Phone from={thread} title="The server that calls out" task="STO-RDS01 keeps contacting an internet domain nobody here recognizes. Find out how somebody got in, cut them off, restore the server from a clean backup, and keep proof of what happened." hints={hints} messages={messages}
           first={waitingCalls.length || missed.length ? 'messages' : 'job'} answer={call ? answerPhone : undefined} close={() => setOpen(undefined)}
           people={<ul className="flex flex-col gap-2">
             <li><Button size="sm" variant="secondary" onClick={() => change((w) => ring(w, 'elena'))}>Warn Elena you are about to cut it off</Button></li>
@@ -349,6 +372,7 @@ export default function Incident() {
               </div>
             ) },
           { id: 'log', title: 'Live log', closed: true, body: <SiteLog events={s.events} /> },
+          { id: 'messages', title: 'Messages', closed: true, body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
         ]} />
       )}
       {tool === 'console' && !over && (
@@ -356,13 +380,14 @@ export default function Incident() {
           <div className="flex items-center justify-between gap-3"><h2 className="font-serif text-xl font-semibold">The week’s log</h2>{close}</div>
           <label className="flex items-center gap-2 text-sm font-semibold">Show only <input className="flex-1 font-mono font-normal" value={filter} placeholder="for example apex, outbound, 03-07" onChange={(e) => setFilter(e.target.value)} /></label>
           <p className="text-sm text-muted">{pins.length} pinned to the evidence board. Pin what you could show somebody. Newest first.</p>
-          <ul className="min-h-0 flex-1 overflow-y-auto font-mono text-sm" data-lenis-prevent tabIndex={0} aria-label="Records">
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={asLogged} onChange={() => setAsLogged(!asLogged)} />Show the raw lines, as the machines wrote them</label>
+          <ul className="min-h-0 flex-1 overflow-y-auto text-sm" data-lenis-prevent tabIndex={0} aria-label="Records">
             {shown.map((e, i) => {
               const on = pins.some((p) => same(p, e))
               return (
                 <li key={i} className="flex items-baseline gap-3 border-b border-line py-0.5">
                   <button type="button" aria-pressed={on} onClick={() => pin(e)} className="w-16 shrink-0 cursor-pointer text-left font-semibold text-accent">{on ? 'Pinned' : 'Pin'}</button>
-                  <span className="shrink-0 text-muted">{when(e.time)}</span><span>{words(e)}</span>
+                  <span className="shrink-0 text-muted">{when(e.time)}</span><span title={raw(e)}>{asLogged ? raw(e) : plain(e)}</span>
                 </li>
               )
             })}
@@ -373,12 +398,22 @@ export default function Incident() {
         <Sheet label="Report to the partners" size="wide">
           <h2 className="font-serif text-xl font-semibold">What will you tell the partners?</h2>
           <p className="text-sm">Choose three. Each has to be true, and you have to be able to show it, with a paper and a record in the log: {pins.length} records pinned, {papers.filter((x) => found.includes(x.id)).length} papers read. The job now: {holding} of {now.length} hold.</p>
+          <div role="group" aria-label="Questions" className="flex flex-wrap gap-2">
+            {questions.map((q, i) => {
+              const chosen = q.ids.filter((id) => said.includes(id)).length
+              return <Button key={q.ask} size="sm" variant={question === i ? 'primary' : 'secondary'} aria-pressed={question === i} onClick={() => setQuestion(i)}>{q.ask}{chosen ? ` (${chosen})` : ''}</Button>
+            })}
+          </div>
           <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto text-sm" data-lenis-prevent tabIndex={0} aria-label="What you could say">
-            {statements.map((x) => (
+            {statements.filter((x) => questions[question].ids.includes(x.id)).map((x) => (
               <li key={x.id}><label className="flex cursor-pointer items-baseline gap-2"><input type="checkbox" checked={said.includes(x.id)} disabled={said.length >= 3 && !said.includes(x.id)}
                 onChange={() => setSaid(said.includes(x.id) ? said.filter((i) => i !== x.id) : [...said, x.id])} />{x.text}</label></li>
             ))}
           </ul>
+          <div aria-label="What you will say" className="border-t border-line pt-2 text-sm">
+            <p className="font-semibold">You will say ({said.length} of 3):</p>
+            {said.length ? <ul className="list-disc pl-5">{said.map((id) => <li key={id}>{statements.find((x) => x.id === id)!.text} <button type="button" onClick={() => setSaid(said.filter((i) => i !== id))} className="link cursor-pointer">Remove</button></li>)}</ul> : <p className="text-muted">Nothing yet.</p>}
+          </div>
           <div className="flex gap-2">
             <Button size="sm" disabled={said.length !== 3} onClick={present}>Tell them</Button>
             <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Not yet</Button>

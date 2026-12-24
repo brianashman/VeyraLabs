@@ -10,13 +10,13 @@ import { flatten } from '../night/flatten'
 import { stageOf } from '../stage/stage'
 import * as loose from './loose'
 import { carpet, office } from './office'
+import { calm, drawWall, type Trouble } from './videowall'
 import { painted, screenMaterial, sign } from '../night/textures'
 import { badgeReader, securityCamera, slidingDoor } from '../cases/fittings'
 import { mayEnter } from '../site/physical'
 import { inPort, type Site } from '../site/model'
 import { evidenceLocker, keyCabinet } from '../cases/equipment'
 import { cast, createPerson, type Pose, type Spec } from '../places/people'
-import { windowOn } from '../places/room'
 import { coatStand, filingCabinet, laptop, networkSwitch, officeChair, wallClock } from '../cases/props'
 
 /**
@@ -29,7 +29,6 @@ const wall = 0x3a4450, foot = 0x252d36, frame = 0x8b939c, wood = 0x6e5138, dark 
 const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
 export type Pinned = { when: string; host: string; summary: string; shows: string }
-export type Watch = { names: [string, number][]; days: [string, number][]; total: number }
 /** What the monitoring screen reports right now. */
 export type Live = { rows: [string, boolean][]; night: boolean }
 
@@ -76,10 +75,11 @@ function monitor(kit: Kit, scene: THREE.Scene, x: number, z: number, turn: numbe
   m.box(0, 0, 0, 0.22, 0.015, 0.17, dark, { surface: 'metal' })
   m.box(0, 0, -0.02, 0.05, 0.16, 0.03, dark, { surface: 'metal' })
   m.box(0, 0.11, 0, 0.7, 0.44, 0.035, 0x14181c, { surface: 'satin' })
-  panel(scene, 0.66, 0.4, screenMaterial(texture, 0.95), m.point(0, 0.33, 0.02), turn)
+  const screen = panel(scene, 0.66, 0.4, screenMaterial(texture, 0.95), m.point(0, 0.33, 0.02), turn)
   m.box(0, 0, keys, 0.46, 0.02, 0.16, 0x2b3137, { surface: 'satin' })
   for (let row = 0; row < 4; row++) for (let key = 0; key < 13; key++) m.box(-0.2 + key * 0.033, 0.02, keys - 0.055 + row * 0.037, 0.026, 0.006, 0.028, 0x565f68)
   m.box(0.32, 0, keys, 0.06, 0.03, 0.1, 0x2b3137, { surface: 'satin' })
+  return screen
 }
 
 /** A builder for one column of the rack row: drawn facing +z, standing with its front to the west. */
@@ -193,7 +193,7 @@ function lived(kit: Kit, scene: THREE.Scene) {
   kit.box(-6.6, 0.7, 4.2, 0.5, 0.26, 0.6, 0xaab0b6, { surface: 'satin' })
   kit.box(-6.3, 0.86, 4.2, 0.16, 0.012, 0.3, 0xf4f1e8)
   for (const [x, z, turn] of [[-6.05, 4.6, 0.4], [-5.95, 4.2, -0.3]]) kit.box(x, 0.004, z, 0.21, 0.004, 0.3, 0xd8d5cc, { turn })
-  poster(scene, -6.925, 1.75, 4.3, Math.PI / 2, 0.6, 0.75, 'ON CALL', ['Mon  IT', 'Tue  IT', 'Wed  IT', 'Weekend: nobody'], '#4a5a68')
+  poster(scene, 3.9, 1.75, 7.925, Math.PI, 0.6, 0.75, 'ON CALL', ['Mon  IT', 'Tue  IT', 'Wed  IT', 'Weekend: nobody'], '#4a5a68')
   // Entrance: a bench, bags, coats on hooks and posters on the long wall.
   kit.box(-2.4, 0.42, 7.62, 1.4, 0.07, 0.42, wood, { surface: 'satin' })
   for (const u of [-0.62, 0.62]) kit.box(-2.4 + u, 0, 7.62, 0.06, 0.42, 0.36, dark, { surface: 'metal' })
@@ -206,8 +206,8 @@ function lived(kit: Kit, scene: THREE.Scene) {
     for (let j = 0; j < 6; j++) kit.box(-4.25 + i * 0.35, 1.48 - j * 0.11, 7.84, 0.27 + j * 0.012, 0.115, 0.09, c, { jitter: 0.06 })
   }
   poster(scene, -1.55, 1.7, 7.925, Math.PI, 0.7, 0.85, 'BADGE IN', ['Every door', 'Every time', 'No tailgating'], '#2c4a57')
-  poster(scene, 3.9, 1.7, 7.925, Math.PI, 0.8, 0.95, 'LOCK IT', ['Leaving your desk?', 'Win + L', 'Takes a second'], '#8e3b30')
-  poster(scene, -5.9, 1.75, 7.925, Math.PI, 0.7, 0.85, 'PHISHING', ['Stop', 'Check the sender', 'Ask IT'], '#3f7a72')
+  poster(scene, 5.4, 1.7, 7.925, Math.PI, 0.8, 0.95, 'LOCK IT', ['Leaving your desk?', 'Win + L', 'Takes a second'], '#8e3b30')
+  poster(scene, 6.925, 1.75, 7.3, -Math.PI / 2, 0.7, 0.85, 'PHISHING', ['Stop', 'Check the sender', 'Ask IT'], '#3f7a72')
   // Break corner: a high table with a late supper on it.
   kit.box(4.9, 0, 6.9, 0.1, 1.02, 0.1, dark, { surface: 'metal' })
   kit.box(4.9, 1.02, 6.9, 0.8, 0.04, 0.8, wood, { surface: 'satin' })
@@ -224,13 +224,22 @@ function lived(kit: Kit, scene: THREE.Scene) {
 }
 
 export function makeRoom(bay: boolean) {
-  let watch: Watch = { names: [], days: [], total: 0 }
   let pinned: Pinned[] = []
+  let trouble: Trouble = calm
+  /** The screens on the floor, in the order they go dark. */
+  const floor: THREE.Mesh[] = []
+  /** A screen that can be taken over: its own picture, and what it shows while something is wrong. */
+  let watched: { screen: THREE.Mesh; own: THREE.Material; taken: THREE.Material } | undefined
+  let elenas: typeof watched
   let live: Live = { rows: [], night: false }
+  let quiet = 0
   let site: Site | undefined
-  // Where the incident goes on by itself: the wall shows its feed, and a red lamp answers to it.
-  let feed: [string, boolean][] | undefined, alarm: THREE.PointLight | undefined
+  // Where the incident goes on by itself, a red lamp answers to it.
+  let alarm: THREE.PointLight | undefined
   let manager: ReturnType<typeof createPerson> | undefined
+  let morgan: ReturnType<typeof createPerson> | undefined
+  let atDoorNow = false
+  let talking: { person: ReturnType<typeof createPerson>; pose: Pose; turned: number } | undefined
   let bell: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial> | undefined
   // The rack room's door: it opens for a badge that may pass. Without badges in the incident it opens for you.
   let reader: ReturnType<typeof badgeReader> | undefined, doorRead: ((open: boolean) => void) | undefined
@@ -252,15 +261,18 @@ export function makeRoom(bay: boolean) {
     })
   })
 
-  /** The bay's switch as the wall shows it: a light for every port, following the simulation. */
+  /** The bay's switch as the wall shows it: a light for every port, following the simulation. Four to a panel. */
   function portMap(g: CanvasRenderingContext2D, w: number) {
     g.fillStyle = '#ffb65c'
-    g.font = `700 46px ${SANS}`
-    g.fillText('KESTREL FREIGHT  ·  sw-bay', 40, 52)
+    g.font = `700 36px ${SANS}`
+    g.fillText('KESTREL FREIGHT  ·  sw-bay', 24, 52, w / 3 - 48)
+    g.fillStyle = '#8fa3b5'
+    g.font = `600 24px ${SANS}`
+    g.fillText('green: in use   amber: up, empty   grey: shut', (w * 2) / 3 + 24, 52, w / 3 - 48)
     const sw = site?.switch
     if (!sw) return
     sw.running.ports.forEach((p, i) => {
-      const x = 40 + (i % 6) * 245, y = 110 + Math.floor(i / 6) * 195, there = inPort(site!, i + 1), up = p.up && !sw.tripped.includes(i + 1)
+      const x = Math.floor((i % 6) / 2) * (w / 3) + 20 + (i % 2) * 242, y = 110 + Math.floor(i / 6) * 195, there = inPort(site!, i + 1), up = p.up && !sw.tripped.includes(i + 1)
       g.fillStyle = '#152332'
       g.fillRect(x, y, 228, 175)
       g.fillStyle = !up ? '#4a5560' : there ? '#57d98a' : '#ffb65c'
@@ -273,57 +285,63 @@ export function makeRoom(bay: boolean) {
       g.fillText(!up ? 'shut' : there ? there.mac : 'empty', x + 16, y + 124, 196)
       if (p.secure) g.fillText('secured', x + 16, y + 156)
     })
-    g.fillStyle = '#8fa3b5'
-    g.fillText('green: in use   amber: up and empty   grey: shut', w - 640, 52)
   }
 
-  // The video wall: what the server keeps asking for, drawn from the records themselves.
-  const dns = painted(1536, 520, (g, w, h) => {
+  // The video wall, drawn from the simulation: three panels, never blank.
+  const video = painted(1536, 520, (g, w, h) => {
     g.fillStyle = '#08111b'
     g.fillRect(0, 0, w, h)
     g.textBaseline = 'middle'
     if (bay) return portMap(g, w)
-    if (feed) {
-      g.fillStyle = '#ffb65c'
-      g.font = `700 44px ${SANS}`
-      g.fillText('fw-edge-01  ·  live  ·  simulated', 40, 48)
-      g.font = `500 34px ${MONO}`
-      feed.slice(-8).forEach(([text, good], i) => {
-        g.fillStyle = good ? '#c4d2de' : '#ff8a78'
-        g.fillText(text, 40, 122 + i * 50, w - 80)
-      })
-      return
+    drawWall(g, w, h, site, quiet, pinned, trouble)
+  })
+
+  // The server's own screen, on the cart in the rack room: the session, the files, and what is left on it.
+  const serverScreen = painted(640, 400, (g, w, h) => {
+    g.fillStyle = trouble.note || trouble.lost ? '#5c0f16' : '#0a1018'
+    g.fillRect(0, 0, w, h)
+    g.textBaseline = 'middle'
+    const line = (text: string, y: number, size = 26, color = '#dbe6ef') => {
+      g.font = `600 ${size}px ${MONO}`
+      g.fillStyle = color
+      g.fillText(text, 24, y, w - 48)
     }
-    g.fillStyle = '#ffb65c'
-    g.font = `700 44px ${SANS}`
-    g.fillText('DNS WATCH  ·  STO-RDS01  10.20.1.15', 40, 48)
-    g.fillStyle = '#ff7b6b'
-    g.font = `700 52px ${MONO}`
-    g.fillText('updates.winhealth-status.example', 40, 128, 980)
+    if (trouble.note || trouble.lost) {
+      line('YOUR FILES ARE LOCKED', 80, 48, '#fff')
+      line('Pay, or they stay that way.', 150)
+      line('(part of the simulation)', 190, 22, '#ffb6ad')
+      line('records\\*.locked', 290, 30, '#ffb6ad')
+    } else if (trouble.inside) {
+      line('Remote Desktop session', 36, 30, '#ff8a78')
+      line(`it.admin from ${trouble.inside}`, 76)
+      const files = ['accounts_2025.xlsx', 'clients.db', 'payroll_march.xlsx', 'returns_q1.pdf', 'letters.docx', 'scans.zip']
+      const locked = trouble.renamed ? 4 : 0
+      files.forEach((f, i) => line(i < locked ? `${f}.locked` : f, 140 + i * 38, 24, i < locked ? '#ff8a78' : '#b8c7d4'))
+      // Somebody else's pointer, going from file to file.
+      const at = Math.floor(performance.now() / 1000) % files.length
+      g.fillStyle = '#fff'
+      g.beginPath()
+      g.moveTo(330, 132 + at * 38); g.lineTo(330, 160 + at * 38); g.lineTo(350, 152 + at * 38)
+      g.fill()
+    } else {
+      line('PS STO-RDS01> _', 80)
+      line('Press E', 130)
+    }
+  })
+
+  // The small screen beside it: the firewall's rules as they stand.
+  const rules = painted(640, 400, (g, w, h) => {
+    g.fillStyle = '#0a1018'
+    g.fillRect(0, 0, w, h)
+    g.textBaseline = 'middle'
+    g.fillStyle = '#6fd3b0'
+    g.font = `700 40px ${SANS}`
+    g.fillText('fw-edge-01 rules', 24, 40, w - 48)
+    const lines = [...(site?.firewall.forwards ?? []).map((f) => `wan  ${f.port}  ${f.from === 'any' ? 'from ANY' : f.from === 'off' || !f.from.length ? 'closed' : 'limited'}`),
+      ...(site?.firewall.blocked ?? []).map((ip) => `wan  block ${ip}`), 'lan  pass  any']
+    g.font = `600 30px ${MONO}`
     g.fillStyle = '#c4d2de'
-    g.font = `500 32px ${SANS}`
-    g.fillText(`${watch.total} records  ·  first seen Sat 7 Mar 09:04 UTC  ·  about every 10 minutes`, 40, 188, 980)
-    const top = Math.max(1, ...watch.days.map(([, n]) => n))
-    watch.days.forEach(([day, n], i) => {
-      const x = 60 + i * 135, tall = (n / top) * 210
-      g.fillStyle = n ? '#ff7b6b' : '#31404e'
-      g.fillRect(x, 450 - Math.max(4, tall), 92, Math.max(4, tall))
-      g.fillStyle = '#8fa3b5'
-      g.font = `600 27px ${SANS}`
-      g.fillText(day, x, 484, 120)
-      g.fillText(String(n), x + 30, 430 - tall)
-    })
-    g.fillStyle = '#8fa3b5'
-    g.font = `700 30px ${SANS}`
-    g.fillText('Most asked names this week', 1070, 48)
-    watch.names.forEach(([name, n], i) => {
-      g.fillStyle = '#c4d2de'
-      g.font = `500 25px ${MONO}`
-      g.fillText(name, 1070, 108 + i * 52, 340)
-      g.textAlign = 'right'
-      g.fillText(String(n), w - 36, 108 + i * 52)
-      g.textAlign = 'left'
-    })
+    lines.slice(0, 6).forEach((line, i) => g.fillText(line, 24, 112 + i * 50, w - 48))
   })
 
   // The corkboard: whatever has been pinned, in order of time.
@@ -391,6 +409,25 @@ export function makeRoom(bay: boolean) {
   // The office manager at her desk: chair, keyboard and hands from the desk's south edge.
   const post = workstation([-5.2, 6.39], 0.77, Math.PI)
 
+  /**
+   * The two on the night shift. The manager types and now and then looks up from it; the other looks around the room.
+   * Both look at whoever stands near them.
+   */
+  function life(people: ReturnType<typeof createPerson>[]) {
+    const views = [[0, 1.9, -4.4], [-7, 1.8, 5.65], [1, 1.4, 6.5], [-2, 1.1, 0]].map((p) => new THREE.Vector3(...(p as [number, number, number])))
+    let time = 0
+    return (seconds: number, eye: THREE.Vector3) => {
+      time += seconds
+      people.forEach((person, i) => {
+        // Each has a rhythm of their own: a few seconds at the work, then a look somewhere.
+        const turn = time + i * 4.7, away = turn % (i ? 7 : 11) > (i ? 3 : 8)
+        const near = person.group.position.distanceTo(eye.clone().setY(0)) < 2.6
+        if (person !== talking?.person) person.lookAt(near ? eye : away ? views[Math.floor(turn / (i ? 7 : 11)) % views.length] : undefined)
+        person.update(seconds)
+      })
+    }
+  }
+
   function build(kit: Kit, scene: THREE.Scene) {
     const stage = stageOf(scene)
     // Floor: dark carpet tiles, a raised grey floor in the rack room, a warm mat by the door.
@@ -428,14 +465,10 @@ export function makeRoom(bay: boolean) {
 
     // The video wall.
     kit.box(0, 1.14, -4.41, 4.62, 1.64, 0.05, 0x0c0f13, { surface: 'metal' })
-    panel(scene, 4.45, 1.5, screenMaterial(dns.texture, 1.05), at(0, 1.96, -4.378))
+    panel(scene, 4.45, 1.5, screenMaterial(video.texture, 1.05), at(0, 1.96, -4.378))
     for (const u of [-1.48, 1.48]) kit.box(u / 2, 1.2, -4.372, 0.012, 1.5, 0.004, 0x0c0f13)
-    for (const [x, title, lines] of [
-      [-3.9, 'fw-edge-01', ['wan  pass  443', 'wan  pass  3389 -> .15', 'wan  block 22', 'wan  block 445', 'lan  pass  any', 'rules: 11']],
-    ] as [number, string, string[]][]) {
-      kit.box(x, 1.45, -4.41, 1.14, 0.74, 0.05, 0x0c0f13, { surface: 'metal' })
-      panel(scene, 1.06, 0.66, screenMaterial(screenText(title, lines), 0.95), at(x, 1.82, -4.378))
-    }
+    kit.box(-3.9, 1.45, -4.41, 1.14, 0.74, 0.05, 0x0c0f13, { surface: 'metal' })
+    panel(scene, 1.06, 0.66, screenMaterial(rules.texture, 0.95), at(-3.9, 1.82, -4.378))
 
     kit.box(3.0, 1.45, -4.41, 1.14, 0.74, 0.05, 0x0c0f13, { surface: 'metal' })
     panel(scene, 1.06, 0.66, screenMaterial(monitorNow.texture, 1), at(3.0, 1.82, -4.378))
@@ -445,10 +478,12 @@ export function makeRoom(bay: boolean) {
       desk(kit, x, -2.2, 0, 2.2, [scene, x < 0 ? 'left console' : 'right console'])
       loose.chair(stage, x < 0 ? 'chair at the left console' : 'chair at the right console', x, -1.35, 0)
     }
-    monitor(kit, scene, 1.3, -2.42, 0, screenText('LOG SEARCH', bay ? ['> Kestrel Freight', 'sw-bay · firewall · stock', 'Press E to search the logs'] : ['> source: all   host: all', '03-07 09:04  dns  10.20.1.15', '03-07 09:01  7045 STO-RDS01', '03-07 08:58  4624 STO-RDS01', '03-05 03:58  4624 STO-RDS01', '03-04 02:29  4625 STO-RDS01', 'Press E to search the logs']))
-    monitor(kit, scene, 0.55, -2.36, 0.25, screenText('Alert queue', bay ? ['HIGH  unknown name, every 10 min', 'MED   new device on stock', 'MED   failed sign-ins', 'LOW   printer toner'] : ['HIGH  unknown DNS name', 'MED   new service', 'MED   failed sign-ins', 'LOW   RDS slow (ticket)'], '#ffb65c'))
-    monitor(kit, scene, -1.0, -2.42, 0, screenText('Detection rules', ['> new rule', 'watch: ?', 'alert at: ?', 'Press E to write one']))
-    monitor(kit, scene, -1.78, -2.36, 0.25, bay ? screenText('Camera recordings', ['> Bay camera', '> Closet door camera', 'Press E to watch']) : screenText('Hosts', ['CPU  RDS01   12%', 'MEM  RDS01   44%', 'DISK RDS01   58%', 'uptime 41 days']))
+    floor.push(monitor(kit, scene, 1.3, -2.42, 0, screenText('LOG SEARCH', bay ? ['> Kestrel Freight', 'sw-bay · firewall · stock', 'Press E to search the logs'] : ['> source: all   host: all', '03-07 09:04  dns  10.20.1.15', '03-07 09:01  7045 STO-RDS01', '03-07 08:58  4624 STO-RDS01', '03-05 03:58  4624 STO-RDS01', '03-04 02:29  4625 STO-RDS01', 'Press E to search the logs'])))
+    floor.push(monitor(kit, scene, 0.55, -2.36, 0.25, screenText('Alert queue', bay ? ['HIGH  unknown name, every 10 min', 'MED   new device on stock', 'MED   failed sign-ins', 'LOW   printer toner'] : ['HIGH  unknown DNS name', 'MED   new service', 'MED   failed sign-ins', 'LOW   RDS slow (ticket)'], '#ffb65c')))
+    floor.push(monitor(kit, scene, -1.0, -2.42, 0, screenText('Detection rules', ['> new rule', 'watch: ?', 'alert at: ?', 'Press E to write one'])))
+    floor.push(monitor(kit, scene, -1.78, -2.36, 0.25, bay ? screenText('Camera recordings', ['> Bay camera', '> Closet door camera', 'Press E to watch']) : screenText('Hosts', ['CPU  RDS01   12%', 'MEM  RDS01   44%', 'DISK RDS01   58%', 'uptime 41 days'])))
+    // When somebody is in, this one shows their session, pointer and all.
+    if (!bay) watched = { screen: floor[floor.length - 1], own: floor[floor.length - 1].material as THREE.Material, taken: screenMaterial(serverScreen.texture, 1) }
     loose.mug(stage, 'mug on the right console', 0xc0704a, { on: 'right console', at: [0.85, 0.2] })
     loose.mug(stage, 'mug on the left console', 0x3f7a72, { on: 'left console', at: [-0.9, 0.15] })
     loose.paper(stage, 'notes on the left console', 0xf4f1e8, 0.22, 0.3, { on: 'left console', at: [0.82, 0.21], yaw: 0.2 })
@@ -457,7 +492,7 @@ export function makeRoom(bay: boolean) {
     // The IT desk against the west wall: its screen faces east, to the chair.
     desk(kit, -6.4, -2.4, Math.PI / 2, 1.9, [scene, 'IT desk'])
     loose.chair(stage, 'IT chair', -5.55, -2.4, Math.PI / 2)
-    monitor(kit, scene, -6.55, -2.4, Math.PI / 2, screenText('STO-DC01 · PowerShell', ['PS STO-DC01> _', '', 'Press E to type']))
+    floor.push(monitor(kit, scene, -6.55, -2.4, Math.PI / 2, screenText('STO-DC01 · PowerShell', ['PS STO-DC01> _', '', 'Press E to type'])))
     kit.box(-6.45, 0.77, -3.0, 0.34, 0.42, 0.2, 0x252b31, { surface: 'metal' })
     kit.box(-6.27, 1.12, -3.0, 0.006, 0.02, 0.02, 0x49d987, { surface: 'glow', power: 2 })
     loose.books(stage, 'books on the IT desk', [0x8e3b30, 0x2f6fb0, 0x4f8a52], { on: 'IT desk', at: [-0.72, 0.06] })
@@ -518,7 +553,7 @@ export function makeRoom(bay: boolean) {
     kit.box(4.75, 0.04, -0.8, 0.06, 0.82, 0.06, steel, { surface: 'metal' })
     kit.box(4.75, 0.86, -0.8, 0.5, 0.03, 0.6, steel, { surface: 'metal' })
     const cart = laptop(kit.at(4.75, 0.89, -0.8, -Math.PI / 2))!
-    panel(scene, cart.w, cart.h, screenMaterial(screenText(bay ? 'STOCK SERVER' : 'STO-RDS01', ['PS> _', 'Press E'], '#ffb65c'), 1), cart.at, -Math.PI / 2, -0.2)
+    panel(scene, cart.w, cart.h, screenMaterial(bay ? screenText('STOCK SERVER', ['PS> _', 'Press E'], '#ffb65c') : serverScreen.texture, 1), cart.at, -Math.PI / 2, -0.2)
     networkSwitch(kit.at(6.0, 1.82, -2.0, -Math.PI / 2))
     // Two patch leads from the switch, each led down a post of the rack: to the firewall, and to the server beside it.
     const faces: [number, number, number] = [-1, 0, 0]
@@ -539,12 +574,14 @@ export function makeRoom(bay: boolean) {
     desk(kit, -4.8, 6.0, 0, 1.7, [scene, 'manager desk'])
     chair(kit, post.chair[0], post.chair[1], 0)
     ;(scene.userData.keyboards ??= []).push({ at: post.keyboard, yaw: 0 })
-    monitor(kit, scene, -5.2, 5.75, 0, bay ? screenText('Badges and doors', ['> Kestrel Freight', '4 badges, 3 doors', 'Press E to manage']) : screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']), post.keyboard[2] - 5.75)
+    floor.push(monitor(kit, scene, -5.2, 5.75, 0, bay ? screenText('Badges and doors', ['> Kestrel Freight', '4 badges, 3 doors', 'Press E to manage']) : screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']), post.keyboard[2] - 5.75))
+    // Elena's own screen says so when her account is locked.
+    if (!bay) elenas = { screen: floor[floor.length - 1], own: floor[floor.length - 1].material as THREE.Material, taken: screenMaterial(screenText('Sign-in', ['', 'elena.vance', '', 'Your account is locked.', 'Too many wrong passwords.'], '#ff8a78'), 1) }
     loose.mug(stage, 'mug on the manager’s desk', 0x8e3b30, { on: 'manager desk', at: [0.6, -0.08] })
-    kit.box(-6.91, 1.1, 5.9, 0.03, 1.0, 1.6, 0xd9dde0, { surface: 'satin' })
-    for (const [i, c] of [0x2f6fb0, 0xc0453a, 0x23282e].entries()) kit.box(-6.862, 1.105, 5.5 + i * 0.22, 0.03, 0.025, 0.14, c)
+    kit.box(-5.9, 1.1, 7.91, 1.6, 1.0, 0.03, 0xd9dde0, { surface: 'satin' })
+    for (const [i, c] of [0x2f6fb0, 0xc0453a, 0x23282e].entries()) kit.box(-5.5 - i * 0.22, 1.105, 7.862, 0.14, 0.025, 0.03, c)
     // The tray they lie on, along the bottom of the board.
-    kit.box(-6.87, 1.08, 5.72, 0.07, 0.025, 0.66, 0xb9bec4, { surface: 'metal' })
+    kit.box(-5.72, 1.08, 7.87, 0.66, 0.025, 0.07, 0xb9bec4, { surface: 'metal' })
 
     // Front desk, and the door with its badge reader.
     kit.box(3.0, 0, 5.0, 1.8, 1.05, 0.55, 0x2c4a57, { surface: 'satin' })
@@ -579,7 +616,6 @@ export function makeRoom(bay: boolean) {
 
     office(kit, scene)
     lived(kit, scene)
-    windowOn(kit, scene, { x: 5.6, z: 7.93, turn: Math.PI }, { view: 'city', seed: 7, blind: 0.3 })
     furnish(scene)
     // The night shift: the manager catching up, and somebody on the front desk.
     const seated = (spec: Spec, x: number, z: number, pose: Pose) => {
@@ -592,6 +628,7 @@ export function makeRoom(bay: boolean) {
     const people = [seated(cast.manager, post.person[0], post.person[1], 'type'), seated(cast.morgan, 3.2, 5.75, 'sit')]
     people[0].typeOn(post.hands)
     manager = people[0]
+    morgan = people[1]
 
     // Pools of light under the hung lamps, cool by the screens and warm where people sit, with dusk between them.
     for (const [x, z] of [[-4.6, -0.2], [2.6, 0.2], [-2.4, 4.6], [1.6, 7]]) kit.box(x, 3.06, z, 1.1, 0.04, 0.16, 0xdfeaff, { surface: 'glow', power: 0.8 })
@@ -619,7 +656,7 @@ export function makeRoom(bay: boolean) {
       scene.add(light)
     }
     // Small lights where people are, without shadows, so no corner is left black.
-    for (const [x, y, z, color, power] of [[-6.25, 1.35, -1.35, 0xffc98a, 2], [-1.4, 2.5, 6.9, 0xffe2bd, 5], [5.2, 2.3, 4.4, 0xffd9a8, 6], [-5.3, 2.4, -3.6, 0xbfd2ff, 3], [0, 1.9, -3.5, 0x5f9dff, 5], [-6.2, 2.5, 3.2, 0x7f9cd8, 3.5]]) {
+    for (const [x, y, z, color, power] of [[-6.25, 1.35, -1.35, 0xffc98a, 2], [-1.4, 2.5, 6.9, 0xffe2bd, 5], [5.2, 2.3, 4.4, 0xffd9a8, 6], [-5.3, 2.4, -3.6, 0xbfd2ff, 3], [0, 1.9, -3.5, 0x5f9dff, 5], [-6.2, 2.2, 5.6, 0x7f9cd8, 4.5]]) {
       const light = new THREE.PointLight(color, power, 6, 1.6)
       light.position.set(x, y, z)
       scene.add(light)
@@ -629,7 +666,7 @@ export function makeRoom(bay: boolean) {
     alarm = new THREE.PointLight(0xff3b2f, 0, 12, 1.4)
     alarm.position.set(0, 2.7, -3.2)
     scene.add(alarm)
-    return people
+    return { tick: life(people) }
   }
 
   return {
@@ -643,7 +680,7 @@ export function makeRoom(bay: boolean) {
         floor: (x: number, z: number) => (x > 3.6 && z < 1.5 ? 'metal' as const : z > 6.8 ? 'wood' as const : 'tile' as const),
         beds: [
           { at: [6.3, 1.2, -3.4] as const, kind: 'fan' as const, level: 0.45 }, { at: [6.3, 1.2, -0.8] as const, kind: 'fan' as const, level: 0.4 },
-          { at: [5.7, 1.7, 8.4] as const, kind: 'street' as const, level: 0.25 },
+          { at: [-7.5, 2, 5.65] as const, kind: 'street' as const, level: 0.3 },
         ],
         events: [
           { at: [-6.4, 0.9, -2.4] as const, sound: 'typing' as const, every: [8, 20] as [number, number] },
@@ -652,23 +689,59 @@ export function makeRoom(bay: boolean) {
         ],
       },
       look: { background: 0x0d121b, exposure: 0.95, sky: 0xaec2e0, ground: 0x4a433a, fill: 1.4, reflect: 0.18, floor: { area: [-7, -4.5, 7, 8] as [number, number, number, number], y: 0.004, dark: 0.5 } }, build },
-    setFeed: (next: [string, boolean][]) => { feed = next; dns.paint() },
     /** Moves the manager from the desk to the rack room door, and back. */
     setManager: (atDoor: boolean) => {
       if (!manager) return
+      atDoorNow = atDoor
       // Beside the door, not in it.
       manager.group.position.set(atDoor ? 2.95 : post.person[0], 0, atDoor ? 1.85 : post.person[1])
       manager.group.rotation.y = atDoor ? Math.PI / 2 : Math.PI
       manager.setPose(atDoor ? 'armsCrossed' : 'type')
     },
+    /**
+     * Somebody in the room is being talked to: they stop, turn and look. Gives where their face is and where to
+     * look at it from, with no screen in between. Call with nobody to let them get back to work.
+     */
+    converse: (who?: string) => {
+      if (talking) {
+        talking.person.address(undefined)
+        talking.person.setPose(talking.pose)
+        talking.person.group.rotation.y = talking.turned
+        talking = undefined
+      }
+      const person = who === 'elena' ? manager : who === 'morgan' ? morgan : undefined
+      if (!person) return
+      const { x, z } = person.group.position, standing = who === 'elena' && atDoorNow
+      // Beside them and a little ahead, on the side towards the middle of the room.
+      const side = x < 0 ? 1 : -1
+      const eye = standing ? new THREE.Vector3(x - 0.95, 1.55, z + 0.7) : new THREE.Vector3(x + side * 0.95, 1.45, z - 0.7)
+      talking = { person, pose: standing ? 'armsCrossed' : who === 'elena' ? 'type' : 'sit', turned: person.group.rotation.y }
+      if (standing) person.group.rotation.y = Math.atan2(eye.x - x, eye.z - z)
+      person.setPose(standing ? 'stand' : 'sit')
+      person.address(eye)
+      person.group.updateMatrixWorld(true)
+      const face = person.face(new THREE.Vector3())
+      return { face: face.toArray(), eye: eye.toArray() }
+    },
     /** The lamp on the duty phone. */
     setRinging: (lit: boolean) => { bell?.material.color.set(lit ? 0x66ff9a : 0x3a2a20) },
     /** 0 is quiet; more is brighter. */
     setAlarm: (level: number) => { if (alarm) alarm.intensity = level },
-    setWatch: (next: Watch) => { watch = next; dns.paint() },
-    setPins: (next: Pinned[]) => { pinned = next; cork.paint() },
+    setPins: (next: Pinned[]) => { pinned = next; cork.paint(); video.paint() },
+    /** When the job began: what happened before is for the player to find, not for the wall to tell. */
+    setQuiet: (before: number) => { quiet = before; video.paint() },
     setLive: (next: Live) => { live = next; monitorNow.paint() },
-    setSite: (next: Site) => { site = next; reader?.set(rackOpen()); if (bay) dns.paint() },
+    /** How bad things are: the wall, the server's screen, the desk screens and the manager all show it. */
+    setTrouble: (next: Trouble) => {
+      trouble = next
+      floor.forEach((screen, i) => { screen.visible = !(next.lost || next.dark && i % 2 === 0) })
+      video.paint()
+      serverScreen.paint()
+      for (const [had, taken] of [[watched, !!next.inside], [elenas, next.thrown]] as const) if (had) had.screen.material = taken ? had.taken : had.own
+      // Somebody thrown out gets up from the desk; so does everybody when it is lost.
+      manager?.setPose(next.lost || next.thrown && next.inside === undefined ? 'armsCrossed' : 'type')
+    },
+    setSite: (next: Site) => { site = next; reader?.set(rackOpen()); video.paint(); rules.paint() },
     onDoor: (heard: (open: boolean) => void) => { doorRead = heard },
   }
 }

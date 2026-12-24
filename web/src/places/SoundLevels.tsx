@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Button } from '../components/ui'
 import { usePrefs, type Prefs } from '../lib/prefs'
 import { inUse } from './quality'
-import { actions, feel } from './feel'
+import { actions, feel, roomKeys } from './feel'
 import { settings } from '../lib/settings'
 import { levels, type Levels } from './sound'
 
@@ -97,10 +97,10 @@ function KeyControls() {
       set({ [waiting]: letter })
       setWaiting(undefined)
     }
-    window.addEventListener('keydown', press, true)
+    const off = roomKeys(press, true)
     return () => {
       feel.binding = false
-      window.removeEventListener('keydown', press, true)
+      off()
     }
   }, [waiting, prefs, set])
   // The All settings page and the AI can give one letter to two actions, so that is said here too.
