@@ -95,7 +95,7 @@ export function buildAnnex(scene: THREE.Scene, kit: Kit, walls: Walls, seed: num
 
 /** Pools of light where lamps would fall, without the cost of a light each. */
 const pools = new Map<number, THREE.MeshBasicMaterial>()
-function glow(scene: THREE.Scene, lights: Light[]) {
+export function glow(scene: THREE.Scene, lights: Light[]) {
   const dot = softDot()
   for (const light of lights) {
     let material = pools.get(light.color)
@@ -116,11 +116,11 @@ function floor(kit: Kit, template: RoomTemplate, from: number, to: number, rng: 
     }
   }
   if (style === 'tile') tiles(0.66, [0x555d63], 'satin', 0.09)
-  else if (style === 'carpet') tiles(0.5, [pick(rng, [0x39433f, 0x3f3a44, 0x34414d, 0x4a3a34])], 'matte', 0.1)
-  else if (style === 'checks') tiles(0.45, pick(rng, [[0x8f8b80, 0x3a3d3c], [0x7a5a48, 0x9a8d76], [0x4a5a60, 0x8a9294]]), 'satin', 0.04)
+  else if (style === 'carpet') tiles(0.5, [pick(rng, [0x39433f, 0x3f3a44, 0x34414d, 0x4a3a34, 0x4a4a2f, 0x4d2f33, 0x2f4550, 0x55524c])], 'matte', 0.1)
+  else if (style === 'checks') tiles(0.45, pick(rng, [[0x8f8b80, 0x3a3d3c], [0x7a5a48, 0x9a8d76], [0x4a5a60, 0x8a9294], [0x52634a, 0x9c9a82], [0x6a3f3a, 0xa89c8a], [0x2f3a52, 0x767c8c]]), 'satin', 0.04)
   else if (style === 'concrete') tiles(1.5, [0x56554f], 'matte', 0.07)
   else {
-    const tones = pick(rng, [[0x5a4130, 0x644834, 0x503a2b], [0x8a6d4a, 0x93764f, 0x7d6343], [0x3f2f26, 0x4a382c, 0x372921]])
+    const tones = pick(rng, [[0x5a4130, 0x644834, 0x503a2b], [0x8a6d4a, 0x93764f, 0x7d6343], [0x3f2f26, 0x4a382c, 0x372921], [0x6e3f2c, 0x7a4732, 0x623725], [0xa68a62, 0xb0946b, 0x9a7f59], [0x4c4e52, 0x565860, 0x43454a]])
     for (let x = X; x < X + width - 0.01; x += 0.22) {
       let z = from - rng()
       while (z < to - 0.01) {
@@ -136,7 +136,7 @@ function floor(kit: Kit, template: RoomTemplate, from: number, to: number, rng: 
 /** Slab, walls, windows, partitions and ceiling of the wing. */
 function shell(scene: THREE.Scene, kit: Kit, walls: Walls, hung: THREE.Group, east: THREE.Group, rng: () => number, time: { value: number }, dividers: number[]) {
   const length = F - B, middle = (B + F) / 2, wide = E - X
-  const paint = pick(rng, [0x4a524b, 0x333b44, 0x57493f, 0x3f4a55, 0x55524a, 0x4a3f4d])
+  const paint = pick(rng, [0x4a524b, 0x333b44, 0x57493f, 0x3f4a55, 0x55524a, 0x4a3f4d, 0x2f4a4a, 0x5a3f3a, 0x6a665c, 0x34402f, 0x2e3450, 0x5c4e34])
   const frame = 0x23282b
   kit.box(X + wide / 2 + 0.25, -0.45, middle, wide, 0.4, length + 0.5, 0x3b3d3c, { jitter: 0.05 })
   // The floors below, so the wing does not hang in the air.

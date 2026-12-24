@@ -1,3 +1,4 @@
+import type { Variation } from './variants'
 import * as THREE from 'three'
 import { Kit, panel, random } from './kit'
 import { screenMaterial, sign, logScreen } from './textures'
@@ -21,9 +22,9 @@ export type Led = {
 export const RACK = { z: -1.15, width: 0.68, depth: 0.95, height: 2.24 }
 
 /** `extra` are lights elsewhere that follow a server, such as its port on the switch. */
-export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls, extra: Led[] = []) {
+export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls, extra: Led[] = [], vary?: Variation) {
   const rng = random(77)
-  const leds: Led[] = [...extra]
+  const leds: Led[] = [...extra, ...(vary?.draw.leds ?? [])]
   const dark = 0x15181b, frame = 0x24282c, face = 0x353b41
 
   const rack = (x: number, z: number, name: string, real = false) => {
@@ -123,7 +124,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls, extra: 
   }
 
   for (const machine of machines) rack(rackX(machine.name), RACK.z, machine.name, !!machine.real)
-  for (const x of [3.02, 3.76, 4.5, 5.24, 5.98]) rack(x, -3.85, '')
+  if (!vary?.backRow()) for (const x of [3.02, 3.76, 4.5, 5.24, 5.98]) rack(x, -3.85, '')
 
   const beacons = new Map<string, THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>>()
   for (const { name, real } of machines) {
@@ -213,23 +214,25 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls, extra: 
   for (const sx of [-0.12, 0.12]) for (const sz of [-0.12, 0.12]) stool.box(sx, 0, sz, 0.035, 0.5, 0.035, 0x8b9197, { surface: 'metal' })
   stool.box(0, 0.18, 0.12, 0.27, 0.025, 0.025, 0x8b9197, { surface: 'metal' })
 
-  // Workbench with a server opened up.
-  const bench = kit.at(5.2, 0, 4.4)
-  bench.box(0, 0.82, 0, 2.4, 0.07, 0.8, 0x6b4a33, { surface: 'satin', jitter: 0.06 })
-  for (const sx of [-1.12, 1.12]) for (const sz of [-0.33, 0.33]) bench.box(sx, 0, sz, 0.07, 0.82, 0.07, 0x23262a, { surface: 'metal' })
-  bench.box(0, 0.3, 0, 2.3, 0.04, 0.7, 0x2d3236, { surface: 'metal' })
-  bench.box(-0.5, 0.89, 0, 0.82, 0.03, 0.55, 0x5a6066, { surface: 'metal' })
-  for (const sx of [-0.9, -0.1]) bench.box(sx, 0.89, 0, 0.025, 0.11, 0.55, 0x5a6066, { surface: 'metal' })
-  bench.box(-0.62, 0.92, 0.04, 0.42, 0.012, 0.4, 0x1f5136, { surface: 'satin' })
-  for (let i = 0; i < 6; i++) bench.box(-0.76 + i * 0.055, 0.932, -0.02, 0.018, 0.05, 0.2, 0x8b9197, { surface: 'metal' })
-  bench.box(-0.46, 0.932, 0.17, 0.11, 0.06, 0.1, 0x2a2e33, { surface: 'metal' })
-  for (let i = 0; i < 3; i++) bench.box(-0.28, 0.92, -0.18 + i * 0.16, 0.13, 0.085, 0.12, 0x15181b)
-  for (let i = 0; i < 4; i++) bench.box(0.35 + i * 0.012, 0.89 + i * 0.033, -0.12, 0.2, 0.03, 0.3, 0x8b9197, { surface: 'metal', turn: (rng() - 0.5) * 0.2 })
-  bench.box(0.75, 0.89, 0.15, 0.04, 0.025, 0.26, 0xc9791f, { turn: 0.7 })
-  bench.box(0.85, 0.89, 0.06, 0.018, 0.012, 0.2, 0xaeb2b5, { surface: 'metal', turn: 0.5 })
-  bench.box(0.9, 0.89, -0.2, 0.14, 0.12, 0.14, 0x32506b, { surface: 'satin' })
-  for (let i = 0; i < 20; i++) bench.box(0.5 + Math.cos(i * 0.7) * 0.15, 0.89 + i * 0.001, 0.12 + Math.sin(i * 0.7) * 0.13, 0.11, 0.016, 0.016, 0x2f6fb0, { turn: -i * 0.7 + 1.57 })
-  for (let i = 0; i < 3; i++) bench.box(-0.65 + i * 0.55, 0.34, 0.02, 0.46, 0.24 + rng() * 0.12, 0.5, 0x8a6a45, { jitter: 0.15, turn: (rng() - 0.5) * 0.3 })
+  if (!vary?.bench()) {
+    // Workbench with a server opened up.
+    const bench = kit.at(5.2, 0, 4.4)
+    bench.box(0, 0.82, 0, 2.4, 0.07, 0.8, 0x6b4a33, { surface: 'satin', jitter: 0.06 })
+    for (const sx of [-1.12, 1.12]) for (const sz of [-0.33, 0.33]) bench.box(sx, 0, sz, 0.07, 0.82, 0.07, 0x23262a, { surface: 'metal' })
+    bench.box(0, 0.3, 0, 2.3, 0.04, 0.7, 0x2d3236, { surface: 'metal' })
+    bench.box(-0.5, 0.89, 0, 0.82, 0.03, 0.55, 0x5a6066, { surface: 'metal' })
+    for (const sx of [-0.9, -0.1]) bench.box(sx, 0.89, 0, 0.025, 0.11, 0.55, 0x5a6066, { surface: 'metal' })
+    bench.box(-0.62, 0.92, 0.04, 0.42, 0.012, 0.4, 0x1f5136, { surface: 'satin' })
+    for (let i = 0; i < 6; i++) bench.box(-0.76 + i * 0.055, 0.932, -0.02, 0.018, 0.05, 0.2, 0x8b9197, { surface: 'metal' })
+    bench.box(-0.46, 0.932, 0.17, 0.11, 0.06, 0.1, 0x2a2e33, { surface: 'metal' })
+    for (let i = 0; i < 3; i++) bench.box(-0.28, 0.92, -0.18 + i * 0.16, 0.13, 0.085, 0.12, 0x15181b)
+    for (let i = 0; i < 4; i++) bench.box(0.35 + i * 0.012, 0.89 + i * 0.033, -0.12, 0.2, 0.03, 0.3, 0x8b9197, { surface: 'metal', turn: (rng() - 0.5) * 0.2 })
+    bench.box(0.75, 0.89, 0.15, 0.04, 0.025, 0.26, 0xc9791f, { turn: 0.7 })
+    bench.box(0.85, 0.89, 0.06, 0.018, 0.012, 0.2, 0xaeb2b5, { surface: 'metal', turn: 0.5 })
+    bench.box(0.9, 0.89, -0.2, 0.14, 0.12, 0.14, 0x32506b, { surface: 'satin' })
+    for (let i = 0; i < 20; i++) bench.box(0.5 + Math.cos(i * 0.7) * 0.15, 0.89 + i * 0.001, 0.12 + Math.sin(i * 0.7) * 0.13, 0.11, 0.016, 0.016, 0x2f6fb0, { turn: -i * 0.7 + 1.57 })
+    for (let i = 0; i < 3; i++) bench.box(-0.65 + i * 0.55, 0.34, 0.02, 0.46, 0.24 + rng() * 0.12, 0.5, 0x8a6a45, { jitter: 0.15, turn: (rng() - 0.5) * 0.3 })
+  }
 
   // Fire extinguisher by the door, and the warning beside it.
   const ext = kit.at(1.75, 0, 4.95)
