@@ -5,7 +5,7 @@ import { devices, inPort, ports, type Cabling, type DeviceId } from './net'
 import { read, type ReadId } from './story'
 
 const MONO = '"JetBrains Mono Variable", ui-monospace, monospace'
-const concrete = 0x8b8c86, wall = 0xc9c6bb, blue = 0x2f5f8a, orange = 0xc9691f, steel = 0x8b9197, dark = 0x262a2e, wood = 0xa07c52, card = 0xa47c50
+const green = 0x3f7a72, concrete = 0x8b8c86, wall = 0xc9c6bb, blue = 0x2f5f8a, orange = 0xc9691f, steel = 0x8b9197, dark = 0x4a5259, wood = 0xa07c52, card = 0xa47c50
 const leadColor = { blue: 0x2a6fd6, yellow: 0xd9b21f, red: 0xc23b32 }
 
 export const start = { x: 0.8, z: 8.2, yaw: 0.12 }
@@ -18,19 +18,19 @@ const CAB = { x: 0.75, z: -4.78, pitch: 0.11, panelY: 1.86, switchY: 1.34 }
 const portX = (n: number) => CAB.x + (n - 6.5) * CAB.pitch
 
 /** Where each thing that can be read lies, and the sheet drawn on it. */
-const sheets: Record<ReadId, { at: [number, number, number]; w: number; h: number; turn?: number; flat?: boolean; size: number; box?: [number, number, number] }> = {
-  sticky: { at: [-4.62, 1.02, -3.72], w: 0.17, h: 0.15, size: 62 },
+const sheets: Record<ReadId, { at: [number, number, number]; w: number; h: number; turn?: number; flat?: boolean; lean?: number; size: number; box?: [number, number, number] }> = {
+  sticky: { at: [-4.58, 1.04, -3.71], w: 0.23, h: 0.2, size: 68 },
   system: { at: [-5.05, 1.2, -3.762], w: 0.62, h: 0.36, size: 33 },
   order: { at: [-4.15, 0.806, -3.45], w: 0.3, h: 0.22, flat: true, size: 34 },
   changes: { at: [3.42, 1.55, -2.6], w: 0.8, h: 0.6, turn: -Math.PI / 2, size: 36 },
   portmap: { at: [-0.42, 1.6, -4.9], w: 0.58, h: 0.46, size: 40 },
   colours: { at: [-1.92, 1.55, -2.7], w: 0.6, h: 0.46, turn: Math.PI / 2, size: 52 },
   reel: { at: [-1.62, 1.14, -1.2], w: 0.26, h: 0.18, turn: Math.PI / 2, size: 52 },
-  label: { at: [6.05, 1.012, 3.72], w: 0.28, h: 0.2, flat: true, size: 46, box: [0.55, 0.4, 0.6] },
-  accesspoint: { at: [0, 2.14, 3.73], w: 0.2, h: 0.08, size: 90, box: [0.46, 0.3, 0.24] },
-  handheld: { at: [-5.6, 1.012, 0.2], w: 0.2, h: 0.14, flat: true, size: 56, box: [0.34, 0.14, 0.3] },
-  phone: { at: [5.55, 1.116, -2.35], w: 0.2, h: 0.3, flat: true, size: 36 },
-  driver: { at: [6.6, 1.116, -2.3], w: 0.32, h: 0.24, flat: true, size: 37 },
+  label: { at: [6.05, 1.012, 3.79], w: 0.36, h: 0.27, flat: true, size: 56, box: [0.55, 0.4, 0.6] },
+  accesspoint: { at: [-0.04, 2.18, 3.732], w: 0.28, h: 0.13, size: 130, box: [0.46, 0.3, 0.24] },
+  handheld: { at: [-5.6, 1.11, 0.22], w: 0.3, h: 0.21, lean: -0.5, size: 68, box: [0.36, 0.26, 0.24] },
+  phone: { at: [5.55, 1.3, -2.3], w: 0.27, h: 0.38, lean: -0.4, size: 56 },
+  driver: { at: [6.6, 1.25, -2.3], w: 0.4, h: 0.3, lean: -0.5, size: 44 },
 }
 
 /** The wall socket each device's fixed cable ends in, where the tracer can be clipped on. */
@@ -53,7 +53,7 @@ function run(kit: Kit, x1: number, z1: number, x2: number, z2: number, h = 3.6) 
 
 function table(kit: Kit, x: number, z: number, w: number, d: number, h: number, top = wood) {
   kit.box(x, h - 0.05, z, w, 0.05, d, top, { surface: 'satin', jitter: 0.05 })
-  for (const u of [-w / 2 + 0.05, w / 2 - 0.05]) for (const v of [-d / 2 + 0.05, d / 2 - 0.05]) kit.box(x + u, 0, z + v, 0.06, h - 0.05, 0.06, dark, { surface: 'metal' })
+  for (const u of [-w / 2 + 0.05, w / 2 - 0.05]) for (const v of [-d / 2 + 0.05, d / 2 - 0.05]) kit.box(x + u, 0, z + v, 0.06, h - 0.05, 0.06, dark, { surface: 'satin' })
 }
 
 /** A run of pallet racking along x, loaded with cartons. */
@@ -69,6 +69,50 @@ function racking(kit: Kit, x1: number, x2: number, z: number) {
       kit.box(x + 0.1, y + 0.2, z + 0.334, 0.2, 0.12, 0.004, 0xe6e2d4)
     }
   }
+}
+
+/** What makes each room a place somebody works in. Everything on the floor stands against a wall. */
+function dress(kit: Kit) {
+  // Dispatch office: a week planner, box files on shelves, a bin and a mug.
+  kit.box(-4.6, 1.35, -4.9, 1.7, 0.95, 0.03, 0xf2f1ea, { surface: 'satin' })
+  for (let i = 1; i < 6; i++) kit.box(-5.45 + i * 0.283, 1.35, -4.88, 0.012, 0.95, 0.004, steel)
+  for (let i = 1; i < 4; i++) kit.box(-4.6, 1.35 + i * 0.237, -4.88, 1.7, 0.012, 0.004, steel)
+  for (let i = 0; i < 11; i++) kit.box(-5.3 + (i % 5) * 0.283 + (i % 3) * 0.04, 1.45 + Math.floor(i / 4) * 0.237, -4.875, 0.17, 0.09, 0.006, [0xd9b21f, 0x2a6fd6, 0xc23b32, 0x4f8a52][(i * 3) % 4], { surface: 'satin' })
+  for (const y of [1.45, 1.95]) {
+    kit.box(-2.25, y, -2.3, 0.3, 0.035, 1.7, wood, { surface: 'satin' })
+    for (let i = 0; i < 9; i++) kit.box(-2.25, y + 0.035, -3 + i * 0.16, 0.26, 0.3 + (i % 3) * 0.02, 0.11, [blue, 0x8e3b30, green, dark][(i + Math.round(y)) % 4], { jitter: 0.2, roll: i === 8 ? 0.2 : 0 })
+  }
+  kit.box(-3.6, 0, -4.6, 0.3, 0.38, 0.3, 0x4a5258, { surface: 'metal' })
+  kit.box(-4.45, 0.8, -3.75, 0.08, 0.1, 0.08, 0xc23b32, { surface: 'satin' })
+
+  // Comms room: a cable tray from the cabinet to the walls, conduit down to the sockets, a battery backup.
+  kit.box(0.75, 2.55, -4.87, 5.3, 0.07, 0.16, steel, { surface: 'metal' })
+  kit.box(0.75, 2.14, -4.9, 0.14, 0.41, 0.07, steel, { surface: 'metal' })
+  for (let i = 0; i < 4; i++) kit.box(0.75, 2.62 + i * 0.012, -4.84 - i * 0.025, 5.2, 0.018, 0.018, [0x2a6fd6, 0x30353a, 0x2a6fd6, 0xd9b21f][i])
+  for (const y of [0.75, 1.45]) kit.box(-1.945, y + 0.06, -4.2, 0.02, 2.6 - y - 0.06, 0.04, 0xd8d6cc, { surface: 'satin' })
+  kit.box(0.4, 0, -4.65, 0.55, 0.45, 0.45, 0x4f5860, { surface: 'satin' })
+  kit.box(0.4, 0.32, -4.42, 0.16, 0.05, 0.008, 0x5dd68a, { surface: 'glow' })
+
+  // Reception: a water cooler, a plant, a rack of leaflets and a doormat.
+  kit.box(8.55, 0, -4.55, 0.36, 1, 0.36, 0xe4e6e8, { surface: 'satin' })
+  kit.box(8.55, 1, -4.55, 0.26, 0.4, 0.26, 0x8fc3e0, { surface: 'satin' })
+  kit.box(3.85, 0, -1.1, 0.36, 0.4, 0.36, 0x8a5a3a)
+  for (let i = 0; i < 30; i++) kit.box(3.85 + Math.cos(i * 2.4) * 0.17, 0.42 + i * 0.032, -1.1 + Math.sin(i * 2.4) * 0.17, 0.24, 0.015, 0.09, 0x4f8a52, { turn: -i * 2.4, roll: 0.3, jitter: 0.25 })
+  for (let i = 0; i < 9; i++) kit.box(3.6, 1.2 + Math.floor(i / 3) * 0.3, -3.1 + (i % 3) * 0.24, 0.03, 0.26, 0.19, [blue, orange, green][i % 3], { jitter: 0.2 })
+  kit.box(6, 0.002, -0.95, 1.1, 0.008, 0.6, 0x3b332c)
+
+  // The floor: wrapped pallets, a pallet truck, a roll cage, bollards by the doors and an extinguisher.
+  for (const [x, z, high] of [[8.3, 7.9, 3], [6.9, 8.2, 2], [8.3, 6.4, 2], [-4.2, 8.3, 2], [-2.9, 8.35, 3]]) {
+    for (const v of [-0.4, 0, 0.4]) kit.box(x, 0, z + v, 1, 0.12, 0.14, 0x9c7a4c, { jitter: 0.2 })
+    for (let i = 0; i < high; i++) for (const u of [-0.25, 0.25]) kit.box(x + u, 0.12 + i * 0.4, z, 0.48, 0.38, 0.92, card, { jitter: 0.25 })
+  }
+  kit.box(5.2, 0.05, 8.4, 1, 0.1, 0.5, 0xc23b32, { surface: 'satin' })
+  kit.box(4.65, 0.05, 8.4, 0.08, 1.05, 0.08, 0xc23b32, { surface: 'satin', roll: 0.25 })
+  for (const u of [-0.35, 0.35]) for (const v of [-0.4, 0.4]) kit.box(8.45 + u, 0, 0.6 + v, 0.04, 1.6, 0.04, steel, { surface: 'metal' })
+  for (const y of [0.15, 0.6, 1.05, 1.55]) kit.box(8.45, y, 0.6, 0.74, 0.03, 0.84, steel, { surface: 'metal' })
+  for (let i = 0; i < 6; i++) kit.box(8.45 + (i % 2) * 0.2 - 0.1, 0.18 + Math.floor(i / 2) * 0.45, 0.6 + (i % 3) * 0.12 - 0.12, 0.34, 0.28, 0.4, card, { jitter: 0.3, turn: i * 0.1 })
+  for (const z of [0.8, 3.9, 4.6, 7.7]) kit.box(-6.3, 0, z, 0.12, 0.8, 0.12, 0xd9b21f, { surface: 'satin' })
+  kit.box(1.75, 0.5, -0.36, 0.16, 0.5, 0.14, 0xc23b32, { surface: 'satin' })
 }
 
 export type Built = { spots: Spot[]; refresh: (cabling: Cabling, traced: DeviceId[], held?: DeviceId) => void }
@@ -134,10 +178,10 @@ export function build(scene: THREE.Scene): Built {
   kit.box(-5.05, 0.99, -3.785, 0.68, 0.42, 0.03, 0x121416, { surface: 'satin' })
   kit.box(-5.05, 0.8, -3.45, 0.42, 0.02, 0.15, 0x1b1e21, { surface: 'satin' })
   kit.box(-4.15, 0.8, -3.45, 0.36, 0.004, 0.28, 0x3a3f44, { surface: 'metal' })
-  kit.box(-5.55, 0, -3.7, 0.22, 0.45, 0.45, 0x1d2126, { surface: 'metal' })
+  kit.box(-5.55, 0, -3.7, 0.22, 0.45, 0.45, 0x4f5860, { surface: 'satin' })
   for (let i = 0; i < 3; i++) kit.box(-6.75, 0, -1.3 - i * 0.55, 0.42, 1.3, 0.5, 0x6d7a80, { surface: 'metal', jitter: 0.1 })
   const seat = (x: number, z: number, color: number) => { kit.box(x, 0, z, 0.07, 0.45, 0.07, steel, { surface: 'metal' }); kit.box(x, 0.45, z, 0.46, 0.08, 0.46, color, { surface: 'satin' }); kit.box(x, 0.53, z + 0.22, 0.46, 0.5, 0.05, color, { surface: 'satin' }) }
-  seat(-4.9, -2.75, 0x34495a)
+  seat(-4.9, -2.75, 0x4f6f8a)
 
   // Comms room: the open wall cabinet, the server and router, the console laptop, shelves.
   const half = CAB.pitch * 6 + 0.12
@@ -150,7 +194,7 @@ export function build(scene: THREE.Scene): Built {
     kit.box(portX(n), CAB.panelY - 0.025, CAB.z - 0.025, 0.066, 0.05, 0.01, 0x08090a)
   }
   kit.box(-0.42, 1.32, -4.93, 0.68, 0.56, 0.02, 0x3a4046, { surface: 'metal' })
-  kit.box(-1.55, 0, -4.4, 0.5, 0.7, 0.75, 0x20252b, { surface: 'metal' })
+  kit.box(-1.55, 0, -4.4, 0.5, 0.7, 0.75, 0x59636d, { surface: 'satin' })
   for (let i = 0; i < 4; i++) kit.box(-1.29, 0.2 + i * 0.1, -4.4, 0.008, 0.05, 0.5, 0x39424a, { surface: 'metal' })
   kit.box(-1.295, 0.62, -4.15, 0.006, 0.02, 0.02, 0x5dd68a, { surface: 'glow', power: 2 })
   kit.box(-1.7, 1.2, -4.4, 0.45, 0.04, 0.6, steel, { surface: 'metal' })
@@ -175,6 +219,8 @@ export function build(scene: THREE.Scene): Built {
     kit.box(x, 1.3, -4.92, 1.5, 1.1, 0.02, 0xcfe6f7, { surface: 'glow', power: 0.8 })
     for (const u of [-0.77, 0, 0.77]) kit.box(x + u, 1.27, -4.9, 0.05, 1.16, 0.04, 0xf4f1e8, { surface: 'satin' })
   }
+
+  dress(kit)
 
   // Ceiling with beams, and strip lights.
   kit.box(1, 3.6, 2, 16.2, 0.1, 14.2, 0x8d918f)
@@ -202,7 +248,11 @@ export function build(scene: THREE.Scene): Built {
   for (const [text, x, width] of [['DISPATCH OFFICE', -4.5, 1.3], ['COMMS', 0.75, 0.8], ['RECEPTION', 6, 1]] as const) {
     place(width, 0.22, screenMaterial(sign(text, '#26363f', '#f4f1e8', 640, 130, 66), 0.9), [x, 2.5, -0.42])
   }
-  place(3.4, 0.5, screenMaterial(sign('KESTREL FREIGHT · LOADING BAY', '#26363f', '#f4f1e8', 1360, 200, 82), 0.9), [-3.6, 3.0, -0.42])
+  place(3, 0.44, screenMaterial(sign('KESTREL FREIGHT · LOADING BAY', '#26363f', '#f4f1e8', 1360, 200, 82), 0.9), [3.2, 3.02, -0.42])
+  place(1.5, 0.32, screenMaterial(sign('VISITOR Wi-Fi: KESTREL-GUEST', '#e9e6da', '#26363f', 768, 160, 52), 0.85), [3.58, 2.25, -2.6], Math.PI / 2)
+  place(1.6, 0.3, screenMaterial(sign('PLEASE SIGN THE VISITOR BOOK', '#e9e6da', '#26363f', 768, 144, 46), 0.85), [6.2, 2.7, -4.91])
+  place(1.7, 0.2, screenMaterial(sign('DISPATCH: WEEK 52', '#26363f', '#f4f1e8', 640, 76, 46), 0.9), [-4.6, 2.45, -4.91])
+  place(1.6, 0.24, screenMaterial(sign('NOTHING ON THE FLOOR', '#d9b21f', '#1b1f23', 768, 116, 56), 0.85), [8.91, 2.2, 0.8], -Math.PI / 2)
   place(1.2, 0.3, screenMaterial(sign('PACKING', '#c9691f', '#fff7ea', 512, 128, 74), 0.9), [8.91, 2.2, 3.6], -Math.PI / 2)
 
   // Sheets and screens that say something, repainted when the cabling changes.
@@ -224,6 +274,14 @@ export function build(scene: THREE.Scene): Built {
     })
     const mesh = place(s.w, s.h, screenMaterial(drawn.texture, 0.82), s.at, s.turn)
     if (s.flat) mesh.rotation.set(-Math.PI / 2, 0, 0)
+    if (s.lean) mesh.rotation.x = s.lean
+    // The two hand-held things have a body round their screen.
+    if (id === 'phone' || id === 'handheld') {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(s.w + 0.035, s.h + 0.07, 0.016), new THREE.MeshStandardMaterial({ color: id === 'phone' ? 0x1b1e22 : 0xd9a52e, roughness: 0.5 }))
+      body.rotation.x = mesh.rotation.x
+      body.position.copy(mesh.position).add(new THREE.Vector3(0, 0, -0.011).applyEuler(body.rotation))
+      scene.add(body)
+    }
     return drawn.paint
   })
 
