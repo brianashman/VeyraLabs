@@ -2,7 +2,13 @@
 import { useState } from 'react'
 import { Button } from '../../components/ui'
 import { FAILED } from '../../site/hall'
-import { backup, CALM, clock, dark, handOver, report, type Call, type State } from '../../site/night'
+import { backup, CALM, clock, dark, handOver, report, type Call, type Kind, type State } from '../../site/night'
+
+const NOTES: Record<Kind, string> = {
+  supply: 'Bay 3 of files-02 is dead, spare on the shelf. Bay 4 is fine, we replaced it last month. Don’t worry about B4, it’s always been touchy.',
+  overload: 'B4 went because shop-02’s supply is dying, so swap it. Bay 3 of files-02 is dead too, and bay 4 is on its last legs, be quick.',
+  label: 'shop-02’s supply is cooked. I stickered a spare for the shop and left it on the store table. Bay 4 of files-02 is fine.',
+}
 
 const HELP = 'status · smart 3 · smart 4 · log · backup important · backup all'
 
@@ -37,7 +43,7 @@ export function Desk({ state, change, manual, close }: { state: State; change: (
     <>
       <h2 className="font-serif text-xl font-semibold">Control desk · {clock(night.t)}</h2>
       <p className="text-sm">{night.t < CALM ? 'A quiet minute to look round before anything gets worse.' : `A4 at ${night.load}%. ${night.load > 100 ? 'It will not hold that for long.' : ''}`}</p>
-      <p className="border-l-3 border-warn pl-3 text-sm italic">Day shift’s note: “Bay 3 of files-02 is dead, spare on the shelf. Bay 4 is fine, we replaced it last month. Don’t worry about B4, it’s always been touchy.”</p>
+      <p className="border-l-3 border-warn pl-3 text-sm italic">Day shift’s note: “{NOTES[night.kind]}”</p>
       <form onSubmit={(e) => {
         e.preventDefault()
         if (!line.trim()) return

@@ -13,6 +13,8 @@ export const RACK = { x: CAGE.x - 0.15, z: CAGE.z - 1.7 }
 export const HIGH: Record<Server, number> = { 'shop-01': 1.42, 'shop-02': 1.08, 'shop-03': 0.74 }
 export const KEY: [number, number, number] = [7.9, 1.35, 4.5]
 export const SPARE: [number, number, number] = [9.35, 0.91, -1.66]
+export const ODD: [number, number, number] = [9.07, 0.91, -1.66]
+export const RIG: [number, number, number] = [CAGE.x + 0.75, 0, CAGE.z - 1]
 export const TRAY: [number, number, number] = [8.75, 0.91, -1.66]
 
 /** The fixed parts go into the kit; call `add` once the kit is built. */
@@ -84,6 +86,17 @@ export function add(scene: THREE.Scene) {
   flat(0.3, 0.07, 'FAILED', '#f6d6a8', '#8a1f18', TRAY[0], 0.87, TRAY[2] + 0.278)
   flat(0.3, 0.06, 'CAGE 2', '#f4f6f8', '#1b232b', KEY[0] - 0.001, 1.47, KEY[2], -Math.PI / 2)
 
+  // The test rig left on the cage floor, with its lead to the orange strip.
+  const rig = new THREE.Group()
+  scene.add(rig)
+  box(0.34, 0.26, 0.26, 0xd99a1f, RIG[0], 0.13, RIG[2], rig)
+  box(0.2, 0.06, 0.006, 0x10151b, RIG[0], 0.17, RIG[2] + 0.133, rig)
+  const rigLead = new THREE.Group()
+  rig.add(rigLead)
+  const reach = RIG[0] - (RACK.x + 0.262)
+  box(reach, 0.022, 0.022, 0xe07b24, RIG[0] - reach / 2, 0.011, RIG[2], rigLead)
+  box(0.022, 0.022, RIG[2] - RACK.z - 0.4, 0xe07b24, RACK.x + 0.262, 0.011, (RIG[2] + RACK.z + 0.4) / 2, rigLead)
+  box(0.022, 0.42, 0.022, 0xe07b24, RACK.x + 0.262, 0.21, RACK.z + 0.4, rigLead)
   const gate = props.put(scene, props.cageGate(CAGE.gate - 0.04, 2.3), CAGE.x, 0, CAGE.z)
 
   let site: Feed | undefined, open = 0
@@ -107,6 +120,9 @@ export function add(scene: THREE.Scene) {
         s.hang.visible = !next.cords[s.side][s.server]
       }
       unit.visible = next.supply !== 'none'
+      ;(unit.material as THREE.MeshStandardMaterial).color.set(next.supply === 'odd' ? 0x3f7f5f : 0x3a4650)
+      rig.visible = next.rig !== undefined
+      rigLead.visible = !!next.rig
     },
     tick: (dt: number) => gate.tick(dt),
   }

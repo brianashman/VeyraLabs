@@ -6,7 +6,7 @@ import { screenMaterial, sign } from '../../night/textures'
 import * as power from '../../site/feed'
 import { atBay, atShelf, label, openDoor, slide, toBin, type Drive, type Hall } from '../../site/hall'
 import { BAY, BIN, HEIGHT, RACK, SHELF, SERVER_IDS } from './hardware'
-import { at as breakerAt, HIGH, KEY, RACK as CAGE_RACK, SPARE, TRAY } from './feedroom'
+import { at as breakerAt, HIGH, KEY, ODD, RIG, RACK as CAGE_RACK, SPARE, TRAY } from './feedroom'
 import { CAGE } from './floor'
 
 /** One state for one pair of hands, so what is in them counts in both jobs. */
@@ -27,9 +27,10 @@ const drive = (d: Drive): Carried => ({ name: `the ${d.size} drive (${d.id})`, w
   panel(g, 0.17, 0.05, text, new THREE.Vector3(-0.092, 0, 0), -Math.PI / 2)
   return g
 } })
-const supply = (which: 'faulty' | 'new'): Carried => ({ name: which === 'new' ? 'the spare power supply' : 'the failed power supply', weight: 'medium', model: () => {
+const PARTS = { faulty: 'the failed PS-550A supply', new: 'the spare PS-550A supply', odd: 'the PS-550B supply' }
+const supply = (which: 'faulty' | 'new' | 'odd'): Carried => ({ name: PARTS[which], weight: 'medium', model: () => {
   const g = new THREE.Group()
-  box(g, 0.2, 0.1, 0.16, which === 'new' ? 0x3f5f7f : 0x6a4a3a)
+  box(g, 0.2, 0.1, 0.16, which === 'new' ? 0x3f5f7f : which === 'odd' ? 0x3f7f5f : 0x6a4a3a)
   box(g, 0.05, 0.05, 0.012, 0x20262d, 0.05, 0, 0.086)
   return g
 } })
@@ -101,7 +102,7 @@ export function items(movers: Movers = {}): Item<Shift>[] {
     })),
     { id: 'supply', name: 'supply B', verb: 'take', weight: 'medium', at: [CAGE_RACK.x + 0.17, HIGH[power.FAULTY] + 0.13, CAGE_RACK.z + 0.37], box: [0.18, 0.07, 0.04],
       shown: (s) => s.feed.gate,
-      say: (s) => s.feed.cords.b[power.FAULTY] ? `${power.FAULTY} supply B: ${s.feed.supply === 'faulty' ? 'amber lamp, smells burnt' : 'in'}`
+      say: (s) => s.feed.cords.b[power.FAULTY] ? `${power.FAULTY} supply B: ${s.feed.supply === 'faulty' ? 'PS-550A, amber lamp, smells burnt' : s.feed.supply === 'odd' ? 'PS-550B, lamp dark' : 'PS-550A, lamp dark, nothing wrong to see'}`
         : s.feed.supply !== 'none' ? `Pull supply B out of ${power.FAULTY}` : s.feed.hand ? `Slide ${inHand(s)!.name} into ${power.FAULTY}` : 'Empty supply slot',
       refuse: (s) => s.feed.cords.b[power.FAULTY] ? 'Unplug its cord first: the supply is live.'
         : s.feed.supply !== 'none' ? (full(s) ? FULL : undefined) : s.feed.hand ? undefined : 'You have no supply to put in.',
@@ -109,9 +110,19 @@ export function items(movers: Movers = {}): Item<Shift>[] {
     { id: 'spare', name: 'the spare supply', verb: 'take', weight: 'medium', at: [SPARE[0], 0.97, SPARE[2]], box: [0.26, 0.16, 0.22], rest: [SPARE[0], SPARE[1] + 0.05, SPARE[2]],
       holds: (s) => s.feed.spare ? supply('new') : null,
       shown: (s) => s.feed.spare || s.feed.hand === 'new',
-      say: (s) => s.feed.spare ? 'Take the spare power supply' : 'Put the spare supply back',
+      say: (s) => s.feed.spare ? 'Take the spare supply, part PS-550A' : 'Put the spare supply back',
       refuse: (s) => s.feed.spare && full(s) ? FULL : undefined,
       use: (s) => feed(s, power.takeSpare(s.feed)) },
+    { id: 'odd', name: 'the second supply', verb: 'take', weight: 'medium', at: [ODD[0], 0.97, ODD[2]], box: [0.2, 0.16, 0.2], rest: [ODD[0], ODD[1] + 0.05, ODD[2]],
+      holds: (s) => s.feed.odd ? supply('odd') : null,
+      shown: (s) => s.feed.odd === true || s.feed.hand === 'odd',
+      say: (s) => s.feed.odd ? 'Take the supply stickered "spare for the shop", part PS-550B' : 'Put it back',
+      refuse: (s) => s.feed.odd && full(s) ? FULL : undefined,
+      use: (s) => feed(s, power.takeOdd(s.feed)) },
+    { id: 'rig', name: 'the test rig', verb: 'plug', at: [RIG[0], 0.2, RIG[2]], box: [0.36, 0.3, 0.3],
+      is: (s) => !!s.feed.rig, shown: (s) => s.feed.gate && s.feed.rig !== undefined,
+      say: (s) => s.feed.rig ? 'Unplug the test rig: it is on feed B, drawing 3 kW' : 'Plug the test rig back in',
+      use: (s) => feed(s, power.unplugRig(s.feed)) },
     { id: 'tray', name: 'the returns tray', verb: 'put', weight: 'medium', at: [TRAY[0], 0.96, TRAY[2]], box: [0.34, 0.14, 0.26], rest: [TRAY[0], TRAY[1] + 0.062, TRAY[2]],
       holds: (s) => s.feed.returned ? supply('faulty') : null,
       say: (s) => s.feed.hand === 'faulty' ? 'Put the failed supply in the returns tray' : 'Returns tray for failed supplies',

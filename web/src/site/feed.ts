@@ -16,8 +16,12 @@ export type Feed = {
   breakers: Record<Breaker, Position>
   cords: Record<Side, Record<Server, boolean>>
   /** What is in the B supply slot of the server with the fault. */
-  supply: 'faulty' | 'none' | 'new'
-  hand: 'faulty' | 'new' | null
+  supply: 'faulty' | 'none' | 'new' | 'odd'
+  hand: 'faulty' | 'new' | 'odd' | null
+  /** A test rig left plugged into feed B, on a night that has one. */
+  rig?: boolean
+  /** A second supply with the wrong part number, on a night that has one: whether it is on the table. */
+  odd?: boolean
   spare: boolean
   returned: boolean
   /** Times a breaker was closed onto the fault, and whether any server ever lost both feeds. */
@@ -37,7 +41,7 @@ export const fed = (f: Feed, side: Side, server: Server) =>
 /** After any change: a fault that is still connected trips the breaker, and a dark server is remembered. */
 function settle(f: Feed): Feed {
   let next = f
-  if (next.breakers.B4 === 'on' && next.supply === 'faulty' && next.cords.b[FAULTY])
+  if (next.breakers.B4 === 'on' && (next.supply === 'faulty' && next.cords.b[FAULTY] || next.rig))
     next = { ...next, breakers: { ...next.breakers, B4: 'tripped' }, retrips: next.retrips + 1 }
   if (SERVERS.some((s) => !fed(next, 'a', s) && !fed(next, 'b', s))) next = { ...next, dropped: true }
   return next
@@ -57,6 +61,8 @@ export function supplySlot(f: Feed): Feed {
 }
 
 export const takeSpare = (f: Feed): Feed => f.spare && !f.hand ? { ...f, spare: false, hand: 'new' } : !f.spare && f.hand === 'new' ? { ...f, spare: true, hand: null } : f
+export const takeOdd = (f: Feed): Feed => f.odd && !f.hand ? { ...f, odd: false, hand: 'odd' } : f.odd === false && f.hand === 'odd' ? { ...f, odd: true, hand: null } : f
+export const unplugRig = (f: Feed): Feed => f.gate && f.rig !== undefined ? settle({ ...f, rig: !f.rig }) : f
 export const giveBack = (f: Feed): Feed => f.hand === 'faulty' ? { ...f, hand: null, returned: true } : f
 
 export function check(f: Feed) {

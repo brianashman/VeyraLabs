@@ -8,7 +8,11 @@ import { array, FAILED, hall, REBUILD, type Hall } from './hall'
 
 export type Copy = 'important' | 'all'
 export type Call = 'slow' | 'dark' | 'status'
+/** Which night it is: a failing supply, too much load on feed B, or a spare that lies about what it is. */
+export type Kind = 'supply' | 'overload' | 'label'
+export const KINDS: Kind[] = ['supply', 'overload', 'label']
 export type Night = {
+  kind: Kind
   /** Seconds since the shift began, not counting time spent reading or on the phone. */
   t: number
   /** What is left of the surviving drive in the failed drive's mirror, from 100. */
@@ -34,10 +38,11 @@ const SECONDS: Record<Copy, number> = { important: 30, all: 150 }
 const WEAR: Record<Copy, number> = { important: 10, all: 45 }
 const REBUILD_WEAR = 35
 
-export const start = (): State => ({
-  night: { t: 0, health: 100, copying: null, copied: [], load: 88, over: 0, ringing: null, rung: [], said: {}, ended: 'no',
+export const start = (kind: Kind = 'supply'): State => ({
+  night: { kind, t: 0, health: 100, copying: null, copied: [], load: 88, over: 0, ringing: null, rung: [], said: {}, ended: 'no',
     log: [{ t: 0, text: 'Shift starts. B4 is tripped, so cage 2 is on feed A alone. files-02 bay 3 has failed.' }] },
-  drive: hall(), feed: feed(),
+  drive: hall(),
+  feed: kind === 'overload' ? { ...feed(), supply: 'new', rig: true } : kind === 'label' ? { ...feed(), odd: true } : feed(),
 })
 
 export const clock = (t: number) => {
@@ -80,7 +85,8 @@ export function tick(s: State): State {
 
   // The surviving drive: it tires by itself, and reading all of it tires it fast.
   const busy = rebuilding({ night, drive, feed: power })
-  if (s.night.health > 0 && !(drive.rebuilding !== null && !busy)) {
+  // On the overload night the surviving drive is sound.
+  if (night.kind !== 'overload' && s.night.health > 0 && !(drive.rebuilding !== null && !busy)) {
     const copying = dark(power) ? null : night.copying
     const wear = 100 / LIFE + (copying ? WEAR[copying.what] / SECONDS[copying.what] : 0) + (busy ? REBUILD_WEAR / (REBUILD / 1000) : 0)
     night.health = Math.max(0, night.health - wear)
@@ -118,6 +124,8 @@ export function did(s: State, drive: Hall, power: Feed): State {
   }
   if (power.cords.b[FAULTY] !== s.feed.cords.b[FAULTY]) night = note(night, `You ${power.cords.b[FAULTY] ? 'plugged in' : 'unplugged'} ${FAULTY} cord B.`, true)
   if (power.supply !== s.feed.supply && power.supply === 'new') night = note(night, `You fitted the spare supply to ${FAULTY}.`, true)
+  if (power.rig !== s.feed.rig) night = note(night, `You ${power.rig ? 'plugged the test rig back in' : 'unplugged the test rig'}.`, true)
+  if (power.supply === 'odd' && s.feed.supply !== 'odd') night = note(night, `You fitted the PS-550B supply to ${FAULTY}. Its lamp stays dark.`, true)
   if (drive.bin.length > s.drive.bin.length) night = note(night, 'You put a drive in the returns bin.', true)
   if (drive.rebuilding !== null && s.drive.rebuilding === null) night = note(night, 'You put a new drive in. The mirror is rebuilding.', true)
   if (drive.pulled > s.drive.pulled) night = note(night, drive.lost ? 'You pulled the only good drive of a mirror.' : 'You pulled a working drive.', true)
@@ -153,6 +161,8 @@ export function report(s: State) {
   ]
   const advice = [
     drive.lost && !night.copied.includes('important') && 'A backup of the important folders takes half a minute and costs the weak drive little. Taken first, it would have saved them.',
+    night.kind === 'overload' && (power.retrips > 0 || !redundant(power)) && 'B4 was not tripping on a supply: shop-02’s lamp was dark, not amber. A test rig was drawing on feed B in the cage.',
+    night.kind === 'label' && !redundant(power) && 'The supply marked for the shop is a PS-550B. The one in shop-02 is a PS-550A: compare part numbers, not stickers.',
     night.health < 70 && 'Bay 4 was failing all along. The day shift’s note said otherwise; its log and smart readings showed it.',
     power.dropped && 'A4 had room for the night but not for the export. Unplugging shop-02’s cord B and closing B4 takes a minute and halves the load.',
     power.retrips > 0 && 'A breaker that has tripped is telling you something. Find what draws the current before closing it.',

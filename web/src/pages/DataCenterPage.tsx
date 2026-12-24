@@ -48,7 +48,13 @@ function restoreFeed(): power.Feed {
   } catch { /* nothing saved yet */ }
   return power.feed()
 }
-const NIGHT = 'veyralabs.case.hall.night.v1'
+const NIGHT = 'veyralabs.case.hall.night.v1', PLAYED = 'veyralabs.case.hall.night.played'
+/** A different night from the last one started. */
+function nextNight() {
+  const n = Number(localStorage.getItem(PLAYED) ?? 0) || 0
+  localStorage.setItem(PLAYED, String(n + 1))
+  return shift.start(shift.KINDS[n % shift.KINDS.length])
+}
 type Saved = { state: shift.State; calm: shift.State }
 function restoreNight(): Saved | null {
   try {
@@ -261,7 +267,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           )}
           <div className="flex flex-col gap-1.5">
             {place === 'hall' && (
-              <button type="button" onClick={() => { const state = shift.start(); setNight(night ?? { state, calm: state }); setOpen(night ? 'console' : undefined) }} className="flex cursor-pointer justify-between gap-3 border border-warn px-3 py-2 text-left text-sm hover:border-ink">
+              <button type="button" onClick={() => { if (night) return setOpen('console'); const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }} className="flex cursor-pointer justify-between gap-3 border border-warn px-3 py-2 text-left text-sm hover:border-ink">
                 <span><strong>One good copy</strong> · the long night shift, 20 to 30 minutes</span>
                 <span className="shrink-0 text-muted">{night ? 'Running' : 'Start'}</span>
               </button>
@@ -306,7 +312,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           {open === 'phone' && night.state.night.ringing && <Phone call={night.state.night.ringing} say={(how) => { keep((was) => shift.answer(was, how)); setOpen(undefined) }} />}
           {open === 'report' && <Report state={night.state}
             resume={night.state.night.ended === 'lost' ? () => { setNight({ state: night.calm, calm: night.calm }); setOpen(undefined) } : undefined}
-            again={() => { const state = shift.start(); setNight({ state, calm: state }); setOpen(undefined) }}
+            again={() => { const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }}
             close={() => { setNight(null); setOpen('desk') }} />}
         </section>
       )}
