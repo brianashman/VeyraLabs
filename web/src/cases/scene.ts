@@ -113,8 +113,9 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const see = (id: string) => {
     const item = items.find((i) => i.id === id)
     if (!item) return false
-    for (const r of [1, 0.8, 1.3, 0.65, 1.6, 2]) for (let k = 0; k < 24; k++) {
-      const a = (k / 24) * Math.PI * 2
+    // Square in front of what is written first, and further back from a wide sheet.
+    for (const r of [Math.max(1, item.sheet.w * 1.5), 1, 0.8, 1.3, 0.65, 1.6, 2]) for (let k = 0; k < 24; k++) {
+      const a = (item.sheet.turn ?? 0) + (k / 24) * Math.PI * 2
       const [x, z] = plan.nearest(item.at[0] + Math.sin(a) * r, item.at[2] + Math.cos(a) * r, [place.start.x, place.start.z])
       const dx = item.at[0] - x, dz = item.at[2] - z
       camera.position.set(x, EYE, z)

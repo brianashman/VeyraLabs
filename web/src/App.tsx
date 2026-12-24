@@ -40,6 +40,7 @@ const NightPage = lazy(() => import('./pages/NightPage'))
 const BuildingPage = lazy(() => import('./pages/BuildingPage'))
 const CasePage = lazy(() => import('./pages/CasePage'))
 const WarehousePage = lazy(() => import('./pages/WarehousePage'))
+const SecOpsPage = lazy(() => import('./pages/SecOpsPage'))
 
 export default function App() {
   const location = useLocation()
@@ -85,8 +86,8 @@ export default function App() {
           <ActivityCenter />
         </div>
       </header>
-      <RestartNotice />
-      <UpdateNotice />
+      {page !== '/secops' && <RestartNotice />}
+      {page !== '/secops' && <UpdateNotice />}
       <div className="partner-room min-w-0 flex-1" key={page}>
         <Suspense fallback={<Loading />}>
         <Routes location={location}>
@@ -102,6 +103,7 @@ export default function App() {
           <Route path="/building" element={<BuildingPage />} />
           <Route path="/case/:id" element={<CasePage />} />
           <Route path="/case/warehouse" element={<WarehousePage />} />
+          <Route path="/secops" element={<SecOpsPage />} />
           <Route path="/soc" element={<SocPage />} />
           <Route path="/create/:id" element={<CreatePage />} />
           <Route path="/attempts/:id" element={<AttemptPage />} />

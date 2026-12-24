@@ -61,6 +61,7 @@ function ListView({ floors, scene }: { floors: Floor[]; scene?: () => void }) {
       actions={<span className="flex gap-2">
         <Button size="sm" variant="secondary" onClick={() => navigate('/night')}>On-call office</Button>
         <Button size="sm" onClick={() => navigate('/case/win-share-cannot-save')}>Visit the clinic</Button>
+        <Button size="sm" onClick={() => navigate('/secops')}>Security room</Button>
         {scene && <Button size="sm" variant="secondary" onClick={scene}>Show the building</Button>}
       </span>}>
       {[...floors].reverse().map((floor) => (
@@ -277,6 +278,7 @@ function SceneView({ floors, list }: { floors: Floor[]; list: () => void }) {
         <span className="flex gap-2 max-md:ml-auto">
           {opened && <Button size="sm" variant="secondary" onClick={leave}><ArrowLeft size={14} aria-hidden /> Whole building</Button>}
           <Button size="sm" onClick={() => navigate('/case/win-share-cannot-save')}>Visit the clinic</Button>
+          <Button size="sm" onClick={() => navigate('/secops')}>Security room</Button>
           <Button size="sm" variant="secondary" onClick={list}>List view</Button>
         </span>
       </div>
