@@ -20,7 +20,7 @@ import { aftermath, answer, arrived, book, carrying, ending, ring, failed, finis
 import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { keep, leftBehind } from '../world/legacy'
-import { learned, met, ringing, tell, trustIn, missedCalls } from '../world/people'
+import { learned, met, onTheLine, ringing, tell, trustIn, missedCalls } from '../world/people'
 import { beaconSpots, papersAt } from './beaconStory'
 import { makeGear } from './gear'
 import { plain, raw } from '../world/plain'
@@ -139,9 +139,10 @@ export default function Incident() {
   useEffect(() => { room.setPins(pins.map((e) => ({ when: when(e.time), host: e.computer, summary: plain(e), shows: '' }))) }, [pins, room])
 
   const waitingCalls = ringing(world)
-  useRing(!over && (!picked && open !== 'call' || waitingCalls.length > 0 && open !== 'phone' && open !== 'call'), room, scene)
+  const line = onTheLine(world)
+  useRing(!over && (!picked && open !== 'call' ? 'start' : open !== 'phone' && open !== 'call' && line[0]?.call.id), room, scene)
   // The call being listened to stays put, whatever rings after it.
-  const call = beaconCalls.find((c) => c.id === (open === 'call' ? heard : waitingCalls[0]?.call.id))
+  const call = beaconCalls.find((c) => c.id === (open === 'call' ? heard : line[0]?.call.id))
   const answerPhone = () => {
     let next = world
     // The first pickup is the first call itself, so nobody starts on a silent line.
@@ -279,7 +280,7 @@ export default function Incident() {
       <Hud task={over ? undefined : task} notices={<>
           {world.site.gear!.imager === 'server' && !open && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">Copying the server’s disk. Leave the blank disk in for about a minute.</p>}
           {world.site.gear!.imager === 'copied' && !open && <p role="status" className="border-l-3 border-good bg-surface/95 px-3 py-2 text-sm">The copy is ready. Take the disk out and put it in the evidence locker.</p>}
-          {picked && !open && waitingCalls[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[waitingCalls[1].call.who].name} is waiting on the line. {waitingCalls.length > 2 ? 'More are in your messages.' : ''}</p>}
+          {picked && !open && line[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[line[1].call.who].name} is waiting on the line.</p>}
           {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
               {picked && call && open !== 'call' && !over && <p role="status" className="max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer.</p>}
         </>}

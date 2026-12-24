@@ -10,7 +10,7 @@ import { calls, endings, papers, statements as texts, talk, type Phase, type Tal
 import { people } from './dialogue'
 import type { Said } from './callsOutText'
 import { begin, chain, failed, roll, run, step, type Book, type Change, type Entry, type Harm, type Rule, type World } from './engine'
-import { arrange, reply, ringing, trustIn } from './people'
+import { arrange, reply, isCall, onTheLine, ringing, trustIn } from './people'
 
 export const server = 'rds'
 export const domain = 'updates.winhealth-status.example'
@@ -214,10 +214,12 @@ export function ring(w: World, who: 'elena' | 'ibrahim'): World {
 /** What happens when a call is left ringing: the thing the person does instead. */
 export function ringOut(w: World): World {
   let next = w
-  for (const { call } of ringing(w).slice(0, 1)) {
-    if (w.at - (w.tally[`rang:${call.id}`] ?? w.at) < 60) continue
+  // The call that rings is given a minute. A message somebody acts on is given four before they do.
+  const rung = onTheLine(w).slice(0, 1).filter(({ call }) => w.at - (w.tally[`rang:${call.id}`] ?? w.at) >= 60)
+  const waited = ringing(w).filter(({ call, since }) => !isCall(call) && ['call_03', 'call_06', 'call_17'].includes(call.id) && w.at - since >= 240)
+  for (const { call } of [...rung, ...waited].slice(0, 1)) {
     const extra = calls.find((c) => c.id === call.id)
-    next = { ...next, tally: { ...next.tally, [`answered:${call.id}`]: 1, [`missed:${call.id}`]: 1, [`trust:${call.who}`]: moved(next, call.who, -5) } }
+    next = { ...next, tally: { ...next.tally, [`answered:${call.id}`]: 1, [`missed:${call.id}`]: 1, ...(rung.length ? { quietUntil: w.at + 180 } : {}), [`trust:${call.who}`]: moved(next, call.who, -5) } }
     next = note(next, person(call.who), extra ? extra.ifIgnored : 'I could not reach you. I will remember that.')
     // Some of what they do instead changes the job.
     if (call.id === 'call_01' || call.id === 'call_03') next = { ...next, tally: { ...next.tally, atDoor: 1 } }

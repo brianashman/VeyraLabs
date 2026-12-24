@@ -14,14 +14,15 @@ import { plain, raw } from '../world/plain'
 
 export const clock = (ms: number) => new Date(ms).toISOString().slice(11, 19)
 
-/** The phone's bell and lamp, for as long as somebody is waiting. */
-export function useRing(ringing: boolean, room: ReturnType<typeof makeRoom>, scene: RefObject<ReturnType<typeof createCaseScene> | undefined>) {
+/** The phone's bell and lamp. A call rings three times and then only the lamp goes on blinking. */
+export function useRing(ringing: string | false | undefined, room: ReturnType<typeof makeRoom>, scene: RefObject<ReturnType<typeof createCaseScene> | undefined>) {
   useEffect(() => {
     if (!ringing) return
     let lit = false, beats = 0
     const beat = setInterval(() => {
       room.setRinging((lit = !lit))
-      if (beats++ % 8 === 0 && !document.hidden) scene.current?.did('ring', phoneAt)
+      if (beats < 17 && beats % 8 === 0 && !document.hidden) scene.current?.did('ring', phoneAt)
+      beats++
     }, 450)
     return () => { clearInterval(beat); room.setRinging(false) }
   }, [ringing, room, scene])

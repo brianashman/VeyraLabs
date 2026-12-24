@@ -16,7 +16,7 @@ import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
-import { answerCall, greeting, learned, met, missedCalls, reply, ringing, tell } from '../world/people'
+import { answerCall, greeting, learned, met, missedCalls, onTheLine, reply, ringing, tell } from '../world/people'
 import { book, failed, goals, overnight, report, start, tick } from '../world/remote'
 import { makeRoom } from './room'
 import { consoles, run, type Console } from './sim'
@@ -171,7 +171,9 @@ export default function AccessJob() {
   const at = tool === 'fw' || tool === 'dc' || tool === 'rds' ? tool : undefined
   const close = <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Step back <kbd>Esc</kbd></Button>
   const waitingCalls = ringing(world)
-  useRing(!over && (!picked && open !== 'brief' || waitingCalls.length > 0 && open !== 'phone'), room, scene)
+  const line = onTheLine(world)
+  useRing(!over && (!picked && open !== 'brief' ? 'start' : open !== 'phone' && line[0]?.call.id), room, scene)
+  const unread = world.record.slice(seen).filter((e) => e.from).length
   const spot = tool === 'phone'
   useEffect(() => { if (spot) answering.current() }, [spot])
   useEffect(() => { if (open !== 'talk') scene.current?.attend() }, [open])
@@ -203,14 +205,14 @@ export default function AccessJob() {
               <strong className="block">{latest.from ?? 'Alert'}</strong>{latest.text}
             </button>
           )}
-              {picked && !open && waitingCalls[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[waitingCalls[1].call.who].name} is waiting on the line. {waitingCalls.length > 2 ? 'More are in your messages.' : ''}</p>}
+              {picked && !open && line[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[line[1].call.who].name} is waiting on the line.</p>}
               {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
         </>}
         title="Home by remote desktop" locked={locked} open={!!open || over} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}
         notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}</>}
         actions={<>
-          <Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>{keyName('p')}</kbd></Button>
+          <Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>{keyName('p')}</kbd>{unread > 0 && <span aria-label={`${unread} new messages`}> · {unread} new</span>}</Button>
           <Button size="sm" onClick={() => { setEnded(overnight(world)); setOpen('end') }}>End the shift</Button>
         </>} />
       {open === 'brief' && !over && (
