@@ -55,9 +55,9 @@ export const people: Record<string, Person> = {
     "role": "Front desk",
     "trust": 55,
     "facts": {
-      "f_priya_visitors": "A technician from ApexNet Consulting dropped by last Tuesday around 4:15 PM and asked Marcus for the server closet key.",
+      "f_priya_visitors": "A technician from ApexNet Consulting dropped by last Tuesday around 4:15 PM and asked Marcus for the rack room key.",
       "f_priya_morning_call": "Two clients called before 9:00 AM saying someone emailed them a fake invoice from billing.stonebridge.example.",
-      "f_priya_sticky_note": "The ApexNet technician left a note on the closet door with the old admin password on it. I only threw it out on Wednesday."
+      "f_priya_sticky_note": "The ApexNet technician left a note on the rack room door with the old admin password on it. I only threw it out on Wednesday."
     },
     "secret": {
       "needs": 65,
@@ -83,7 +83,7 @@ export const people: Record<string, Person> = {
 export const lines: Line[] = [
   {"id":"line_001","who":"elena","when":"greeting","min":0,"max":49,"text":"You are the new IT hire? Fine. Do not unplug anything until after Friday’s tax deadline.","replies":[{"text":"I'll coordinate any changes with you first.","trust":8},{"text":"Security can't wait for Friday.","trust":-5}]},
   {"id":"line_002","who":"elena","when":"greeting","min":50,"max":100,"text":"Glad you're here. Coffee's fresh, and I already warned the partners you're tightening up the server.","replies":[{"text":"Thanks, Elena. I'll keep you posted.","trust":5},{"text":"Any deadlines I should watch?","trust":4,"fact":"f_elena_deadline"}]},
-  {"id":"line_003","who":"elena","when":"idle","min":0,"max":49,"text":"Still working in the server closet? Twelve people out here are doing paid work, so do not break anything to try things out.","replies":[{"text":"Just checking the baseline right now.","trust":3},{"text":"Back to work, then.","trust":-2}]},
+  {"id":"line_003","who":"elena","when":"idle","min":0,"max":49,"text":"Are you still in the rack room? Twelve people are working on that server, so please do not test anything that could cut them off.","replies":[{"text":"Just checking the baseline right now.","trust":3},{"text":"Back to work, then.","trust":-2}]},
   {"id":"line_004","who":"elena","when":"idle","min":50,"max":100,"text":"Take your time, just give me five minutes' heads-up before you reboot anything.","replies":[{"text":"Deal. You'll know first.","trust":4}]},
   {"id":"line_005","who":"elena","when":"askAboutServer","min":0,"max":49,"text":"STO-RDS01 is where the tax files are. That is all I know. Ask Marcus how it is connected.","replies":[{"text":"Who uses it from outside the office?","trust":2},{"text":"Fair enough.","trust":0}]},
   {"id":"line_006","who":"elena","when":"askAboutServer","min":50,"max":100,"text":"Four corporate returns are due Friday at five. Every hour STO-RDS01 is down costs us roughly $1,200.","replies":[{"text":"Good to know. I'll plan carefully.","trust":5,"fact":"f_elena_deadline"}]},
@@ -156,7 +156,7 @@ export const lines: Line[] = [
   {"id":"line_073","who":"marcus","when":"serviceDown","min":0,"max":49,"text":"Nice going. You killed the RDP service right when Elena's doing payroll prep.","replies":[{"text":"Help me check which rule dropped it.","trust":4},{"text":"Back off, Marcus.","trust":-8}]},
   {"id":"line_074","who":"marcus","when":"serviceDown","min":50,"max":100,"text":"Did you shut it for everybody? Some of us still need to get in.","replies":[{"text":"Good catch, checking right now.","trust":6}]},
   {"id":"line_075","who":"marcus","when":"serviceSlow","min":0,"max":49,"text":"If it is slow, something is using it up. Read the logs before you blame the hardware.","replies":[{"text":"Bots knocking on 3389? Good tip.","trust":5}]},
-  {"id":"line_076","who":"marcus","when":"serviceSlow","min":50,"max":100,"text":"The server’s processor gets busy every time outsiders try to sign in through the firewall. Closing port 3389 to the public will help.","replies":[{"text":"Agreed. Working on it now.","trust":5}]},
+  {"id":"line_076","who":"marcus","when":"serviceSlow","min":50,"max":100,"text":"Every time strangers try to sign in, the server slows down. Closing port 3389 to the internet will help.","replies":[{"text":"Agreed. Working on it now.","trust":5}]},
   {"id":"line_077","who":"marcus","when":"serviceRestored","min":0,"max":49,"text":"Well, it's back. Try not to make me explain another blip to Elena.","replies":[{"text":"Fair. Thanks for the sanity check.","trust":4}]},
   {"id":"line_078","who":"marcus","when":"serviceRestored","min":50,"max":100,"text":"Clean recovery. Better than I would've pulled off alone.","replies":[{"text":"Couldn't have spotted the subnet without you.","trust":5}]},
   {"id":"line_079","who":"marcus","when":"remoteStaffLockedOut","min":0,"max":49,"text":"Told you. Close it too tight and the remote staff can’t work.","replies":[{"text":"Let's make sure the home address is allowed.","trust":4}]},
@@ -181,7 +181,7 @@ export const lines: Line[] = [
   {"id":"line_098","who":"morgan","when":"greeting","min":50,"max":100,"text":"Welcome to Stonebridge! If you need the real gossip on who breaks the printers, I'm your desk.","replies":[{"text":"Good to know who actually runs the place.","trust":6}]},
   {"id":"line_099","who":"morgan","when":"idle","min":0,"max":49,"text":"Five quiet seconds. That probably means somebody is about to ask me to reset their password.","replies":[{"text":"Send password requests to me.","trust":4}]},
   {"id":"line_100","who":"morgan","when":"idle","min":50,"max":100,"text":"Two couriers, one angry vendor, and zero server meltdowns so far. Calling that a win.","replies":[{"text":"Let's keep that streak alive.","trust":4}]},
-  {"id":"line_101","who":"morgan","when":"askAboutServer","min":0,"max":49,"text":"I do not go into the server closet. It is loud in there.","replies":[{"text":"Have you seen anyone go in there?","trust":4,"fact":"f_priya_visitors"}]},
+  {"id":"line_101","who":"morgan","when":"askAboutServer","min":0,"max":49,"text":"I do not go into the rack room. It is loud in there.","replies":[{"text":"Have you seen anyone go in there?","trust":4,"fact":"f_priya_visitors"}]},
   {"id":"line_102","who":"morgan","when":"askAboutServer","min":50,"max":100,"text":"Only Marcus goes in there normally, except a tech from ApexNet stopped by last Tuesday at 4:15 PM.","replies":[{"text":"Interesting timing. Thank you, Morgan.","trust":6,"fact":"f_priya_visitors"}]},
   {"id":"line_103","who":"morgan","when":"askAboutPast","min":0,"max":49,"text":"People come and go, mostly around tax season when everyone's stressed.","replies":[{"text":"Any weird calls lately?","trust":4,"fact":"f_priya_morning_call"}]},
   {"id":"line_104","who":"morgan","when":"askAboutPast","min":50,"max":100,"text":"Two clients called before 9:00 AM about a fake invoice from billing.stonebridge.example.","replies":[{"text":"Save those numbers for me, please.","trust":6,"fact":"f_priya_morning_call"}]},
