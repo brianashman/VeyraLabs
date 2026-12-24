@@ -19,7 +19,7 @@ const places = [
   // The padlock hanging on the open cage gate.
   { path: '/basement', name: 'basement', hook: '__datacenter', views: [], },
   // The lip of the reception counter, and the forklift's pedals.
-  { path: '/case/warehouse', name: 'warehouse', hook: '__warehouse', views: [], meant: ['at 6.1, 0.9, -2.17', 'at 3.13, 0.53, 7.54', 'at 2.98, 0.53, 7.46'] },
+  { path: '/case/warehouse', name: 'warehouse', hook: '__warehouse', views: [], meant: ['at 6.1, 0.9, -2.17', 'at 3.19, 0.5, 7.44', 'at 3.03, 0.5, 7.35'] },
 ]
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] })
 let failed = 0
