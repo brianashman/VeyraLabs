@@ -133,14 +133,14 @@ test('a room lists its tasks and leads to the next one', async ({ page }) => {
 test('an old 2D office address opens places and jobs', async ({ page }) => {
   await page.goto('/night?view=2d')
   await expect(page).toHaveURL(/\/places$/)
-  await expect(heading(page, 'Places and jobs')).toBeVisible()
+  await expect(heading(page, 'Places')).toBeVisible()
 })
 
 test('a saved 2D choice opens places and jobs', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('veyralabs.problem.where', '2d'))
   await page.goto('/problems')
   await expect(page).toHaveURL(/\/places$/)
-  await expect(heading(page, 'Places and jobs')).toBeVisible()
+  await expect(heading(page, 'Places')).toBeVisible()
 })
 
 test('a saved 2D office view opens places and jobs', async ({ page }) => {
@@ -151,7 +151,11 @@ test('a saved 2D office view opens places and jobs', async ({ page }) => {
   })
   await page.goto('/night')
   await expect(page).toHaveURL(/\/places$/)
-  await expect(heading(page, 'Places and jobs')).toBeVisible()
+  await expect(heading(page, 'Places')).toBeVisible()
+  // Sent once: the old choice does not keep the 3D office out of reach.
+  await page.goto('/night?view=3d')
+  await expect(page).toHaveURL(/\/night$/)
+  await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
 })
 
 test('Today has an accessible office picture that opens places', async ({ page }) => {

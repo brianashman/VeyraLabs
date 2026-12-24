@@ -39,7 +39,9 @@ export default function ProblemsPage() {
   useEffect(() => {
     if (localStorage.getItem('veyralabs.problem.where') !== '2d') return
     localStorage.setItem('veyralabs.problem.where', 'page')
-    navigate('/places', { replace: true })
+    setWhere('page')
+    // A link that asks for one problem keeps its place.
+    if (!new URLSearchParams(window.location.search).has('start')) navigate('/places', { replace: true })
   }, [navigate])
   // Create links here with ?start=id to open the new exercise straight away.
   const [search, setSearch] = useSearchParams()
