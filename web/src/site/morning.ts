@@ -20,6 +20,11 @@ export type Morning = {
   t: number
   trust: Record<Who, number>
   ringing: string | null
+  /** Written messages not yet answered. They never ring. */
+  unread?: string[]
+  /** When the phone last rang, and whether the driver has given his five more minutes. */
+  rungAt?: number
+  lastCall?: boolean
   /** Calls that rang out, which can be returned. */
   missed?: string[]
   waiting: string[]
@@ -60,7 +65,9 @@ export const clock = (t: number) => {
 }
 /** How many seconds of morning pass in one real second: fifty minutes go by in about twelve. */
 export const RATE = 4
-const ARRIVES = at(8, 20), DUE = at(8, 30), LAST = at(9, 0), PATIENCE = 4 * 60
+const ARRIVES = at(8, 20), DUE = at(8, 30), LAST = at(9, 0), PATIENCE = 4 * 60, GRACE = 5 * 60
+/** The few that ring. Everything else is a written message. Never two calls close together. */
+const RINGS = ['call_001', 'call_003', 'call_012'], APART = 8 * 60
 
 export function start(variation: Variation = 'original'): Morning {
   return {
@@ -85,7 +92,9 @@ export function site(variation: Variation): Site {
 const note = (m: Morning, text: string, you = false): Morning => ({ ...m, log: [...m.log, { t: m.t, text, you }] })
 const trusts = (m: Morning, who: Who, by: number): Morning => ({ ...m, trust: { ...m.trust, [who]: Math.max(0, Math.min(100, m.trust[who] + by)) } })
 const spend = (m: Morning, minutes: number): Morning => ({ ...m, t: m.t + minutes * 60 })
-export const departs = (m: Morning) => DUE + m.hold
+export const departs = (m: Morning) => DUE + m.hold + (m.lastCall ? GRACE : 0)
+/** Parcels that have come down to the bench and have no label yet. */
+export const unlabelled = (m: Morning) => Math.max(0, Math.min(PARCELS, 8 + m.t / 60) - m.labelled)
 export const arrived = (m: Morning) => m.t >= ARRIVES && !m.gone
 
 /** What is true of the bay just now. */
@@ -140,6 +149,10 @@ export function tick(was: Morning, net: Site, seconds = RATE): Morning {
   m.labelled = Math.min(PARCELS, m.labelled + minutes * (f.labels ? (m.got.roll ? 9 : 7) : m.got.byHand ? 1.2 : 0))
   if (arrived(m)) m.loaded = Math.min(m.labelled, m.loaded + minutes * (f.scanners ? 7 : m.got.paper ? 2.5 : 0))
   if (was.t < ARRIVES && m.t >= ARRIVES) m = note(m, 'The lorry has backed up to door one.')
+  // Before he goes short, the driver says so and gives five more minutes, once.
+  if (!m.gone && !m.lastCall && m.t >= departs(m) && m.loaded < PARCELS) {
+    m = note({ ...m, lastCall: true }, `The driver: “I am ${PARCELS - Math.floor(m.loaded)} parcels short. Five more minutes, then I have to go.”`)
+  }
   if (!m.gone && m.t >= departs(m)) {
     const aboard = Math.floor(m.loaded)
     m.gone = { loaded: aboard, at: m.t, ok: aboard >= PARCELS }
@@ -168,13 +181,13 @@ export function tick(was: Morning, net: Site, seconds = RATE): Morning {
     // Too late to be worth saying.
     if (m.t > due(c.when) + 8 * 60) continue
     m = { ...m, rang: [...m.rang, c.id] }
-    if (!m.ringing) m = { ...m, ringing: c.id, since: m.t }
-    else if (!m.waiting.length) m = { ...m, waiting: [c.id] }
-    // The line is full: the rest leave a message.
-    else m = missedToo(note(m, `${PEOPLE[call(c.id).person].name} left a message: “${c.text}”`), c.id)
+    if (RINGS.includes(c.id) && !m.ringing && m.t - (m.rungAt ?? -APART) >= APART) m = { ...m, ringing: c.id, since: m.t, rungAt: m.t }
+    // One from each person, the newest.
+    else m = { ...m, unread: [...(m.unread ?? []).filter((x) => call(x).person !== call(c.id).person), c.id] }
   }
   // A call about something that is no longer so is let go.
   if (m.missed?.some((id) => !CALLS[id](m, f, net))) m = { ...m, missed: m.missed.filter((id) => CALLS[id](m, f, net)) }
+  if (m.unread?.some((id) => !CALLS[id](m, f, net))) m = { ...m, unread: m.unread.filter((id) => CALLS[id](m, f, net)) }
   if (m.t >= LAST) m.ended = true
   return m
 }
@@ -185,12 +198,15 @@ const missedToo = (m: Morning, id: string): Morning => ({ ...m, missed: [...(m.m
 export const callBack = (m: Morning, id: string): Morning =>
   m.ringing ? m : { ...m, ringing: id, since: m.t, missed: m.missed?.filter((x) => x !== id) }
 
-export function answer(m: Morning, which: number): Morning {
-  if (!m.ringing) return m
-  const c = call(m.ringing), reply = c.playerReplies[which]
+/** Answers the ringing call, or with `message` one of the written ones. */
+export function answer(m: Morning, which: number, message?: string): Morning {
+  const id = message ?? m.ringing
+  if (!id) return m
+  const c = call(id), reply = c.playerReplies[which]
   let next = promised(trusts(m, c.person, reply.trustChange), c.person, reply)
   next = note(next, `${PEOPLE[c.person].name}: “${c.text}”`)
   next = note(next, `You: “${reply.text}” — “${reply.followUp}”`, true)
+  if (message) return { ...next, unread: next.unread?.filter((x) => x !== message) }
   return { ...next, ringing: next.waiting[0] ?? null, waiting: next.waiting.slice(1), since: next.t }
 }
 
@@ -294,6 +310,13 @@ export function moved(m: Morning, before: Site, device: string, known: boolean):
 /** Priya's sticky note says restart it. Doing so costs the minutes and fixes nothing. */
 export const restart = (m: Morning): Morning => m.restarted || m.got.serverSafe ? m
   : note(spend(trusts({ ...m, restarted: true }, 'priya', -5), 6), 'You restarted the stock server. Six minutes later it is up again, and nothing has changed.', true)
+
+/** Lets the clock run until the lorry has gone, for somebody with nothing left to do. */
+export function waitForLorry(m: Morning, net: Site): Morning {
+  let next = m
+  while (!next.gone && !next.ended) next = tick(next, net)
+  return next
+}
 
 export const signOff = (m: Morning): Morning => m.gone ? { ...note(m, 'You signed off the morning.', true), ended: true } : m
 

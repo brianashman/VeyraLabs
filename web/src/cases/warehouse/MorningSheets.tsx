@@ -11,27 +11,29 @@ import { Told } from '../../places/Told'
 const mood = (trust: number) => trust >= 70 ? 'has time for you' : trust >= 50 ? 'is with you so far' : trust >= 35 ? 'is losing patience' : 'has had enough'
 
 /** The clock, the lorry and the parcels, and the phone when it rings. */
-export function MorningBar({ m, answerPhone }: { m: Morning; answerPhone: () => void }) {
+export function MorningBar({ m, answerPhone, read }: { m: Morning; answerPhone: () => void; read: (message: string) => void }) {
+  const unread = m.unread ?? [], newest = unread[unread.length - 1]
   return (
     <div className="flex flex-col items-start gap-2">
       <p className="border border-line bg-surface/90 px-3 py-1.5 font-mono text-sm">
         <strong>{clock(m.t)}</strong> · {m.gone ? 'lorry gone' : `lorry leaves ${clock(departs(m))}`} · labelled {Math.floor(m.labelled)}/{PARCELS} · aboard {Math.floor(m.gone?.loaded ?? m.loaded)}/{PARCELS}
       </p>
       {m.ringing && <Button size="sm" onClick={answerPhone}>{PEOPLE[call(m.ringing).person].name} is calling <kbd>{keyName('c')}</kbd></Button>}
+      {newest && <Button size="sm" variant="secondary" className="pointer-events-auto bg-surface" onClick={() => read(newest)}>Message from {PEOPLE[call(newest).person].name.split(' ')[0]}{unread.length > 1 ? ` and ${unread.length - 1} more` : ''}</Button>}
     </div>
   )
 }
 
-export function CallSheet({ m, set, close }: { m: Morning; set: (next: Morning) => void; close: () => void }) {
+export function CallSheet({ m, set, close, message }: { m: Morning; set: (next: Morning) => void; close: () => void; message?: string }) {
   // The call being answered stays on the screen after it is over.
-  const [id] = useState(m.ringing)
+  const [id] = useState(message ?? m.ringing)
   const [after, setAfter] = useState('')
   if (!id) return null
   const c = call(id), name = PEOPLE[c.person].name
   return (
-    <TalkScreen name={name} note="on the phone" text={after || c.text} leave={close}>
-      {after ? <Button size="sm" variant="secondary" onClick={close}>Hang up</Button>
-        : c.playerReplies.map((r, i) => <Button key={r.text} size="sm" variant="secondary" onClick={() => { set(answer(m, i)); setAfter(r.followUp) }}>{r.text}</Button>)}
+    <TalkScreen name={name} note={message ? 'sent you a message' : 'on the phone'} text={after || c.text} leave={close}>
+      {after ? <Button size="sm" variant="secondary" onClick={close}>{message ? 'Put the phone away' : 'Hang up'}</Button>
+        : c.playerReplies.map((r, i) => <Button key={r.text} size="sm" variant="secondary" onClick={() => { set(answer(m, i, message)); setAfter(r.followUp) }}>{r.text}</Button>)}
     </TalkScreen>
   )
 }

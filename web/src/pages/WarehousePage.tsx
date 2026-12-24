@@ -11,7 +11,7 @@ import type { Spot } from '../cases/warehouse/place'
 import { prompt as handPrompt } from '../places/hands'
 import { inHand, upsItems } from '../cases/warehouse/upsItems'
 import { CallSheet, MorningBar, PersonSheet, MorningEnd } from '../cases/warehouse/MorningSheets'
-import { keepBehind, moved, PEOPLE, RATE, report_in, restart, signOff, site as morningSite, start, tick, type Morning, type Variation, type Who, call, callBack } from '../site/morning'
+import { keepBehind, moved, PEOPLE, RATE, report_in, restart, signOff, site as morningSite, start, tick, unlabelled, waitForLorry, departs, clock, type Morning, type Variation, type Who, call, callBack } from '../site/morning'
 import { createWarehouse } from '../cases/warehouse/scene'
 import { read, type ReadId } from '../cases/warehouse/story'
 import { Button } from '../components/ui'
@@ -46,7 +46,7 @@ function stored(job: Job): Saved {
   } catch { return fresh(job) }
 }
 
-type Open = { sheet: 'brief' | 'job' | 'console' | 'call' } | { sheet: 'person'; who: Who } | { sheet: 'reading'; id: ReadId } | { sheet: 'setup'; id: DeviceId } | { sheet: 'ups' }
+type Open = { sheet: 'brief' | 'job' | 'console' } | { sheet: 'call'; message?: string } | { sheet: 'person'; who: Who } | { sheet: 'reading'; id: ReadId } | { sheet: 'setup'; id: DeviceId } | { sheet: 'ups' }
 type Terminal = { mode: Mode; lines: string[] }
 const newTerminal: Terminal = { mode: { at: 'exec' }, lines: ['sw-bay, a simulated switch. Type ? for the commands.'] }
 
@@ -181,7 +181,9 @@ export default function WarehousePage() {
   useEffect(() => {
     const view = scene.current
     if (!view) return
-    view.bay({ morning: !!morning, labelled: morning?.labelled ?? 0, loaded: morning?.gone?.loaded ?? morning?.loaded ?? 0, arrived: arrived || left, left, loading })
+    view.bay({ morning: !!morning, labelled: morning?.labelled ?? 0, loaded: morning?.gone?.loaded ?? morning?.loaded ?? 0, arrived: arrived || left, left, loading,
+      clock: morning ? clock(morning.t) : '', leaves: morning ? clock(departs(morning)) : '', labels: reaches(net, 'printer', 'server'), scanners: reaches(net, 'scanners', 'server'),
+      lastCall: !!morning?.lastCall, unlabelled: morning ? unlabelled(morning) : 0 })
     const was = before.current
     before.current = morning
     const powered = !net.power || net.power.switchOn
@@ -259,15 +261,15 @@ export default function WarehousePage() {
       {said && <p role="status" className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
       <Hud task={open?.sheet === 'brief' || morning?.ended ? undefined : {
         goal: MORNINGS.find(([v]) => job === 'outage' && v === morning?.variation)?.[2] ?? JOBS[job].brief,
-        next: morning?.ringing ? 'Answer the call (C).'
-          : checked && done === results.length ? (morning ? 'Everything passes. Sign off the morning in the notebook (Tab).' : 'Everything passes. The job is done.')
+        next: morning?.gone ? `The lorry has gone. ${checked && done === results.length ? 'Sign off' : 'Finish the repair, or sign off,'} in the notebook (Tab).`
+          : checked && done === results.length ? (morning ? 'Everything passes. In the notebook (Tab) you can wait for the lorry and end the morning.' : 'Everything passes. The job is done.')
             : checked ? 'Some tests still fail. Read them in the notebook (Tab) and find out why.'
               : found.length === 0 && net.events.length === 0 ? 'Find out what is not working. Start at the network cabinet and the benches.'
                 : 'Fix the fault, then test the network from the notebook (Tab).',
         careful: 'People are working on this network. Change only what the fault needs.',
         items: checked ? results : undefined,
         missed: morning?.missed?.map((id) => ({ from: PEOPLE[call(id).person].name, why: call(id).text, back: () => { setMorning(callBack(morning, id)); setOpen({ sheet: 'call' }) } })),
-      }} notices={morning && open?.sheet !== 'brief' && !morning.ended && <MorningBar m={morning} answerPhone={() => setOpen({ sheet: 'call' })} />} sound={(next) => scene.current?.sound(next)} title={JOBS[job].title} locked={locked} open={!!open} prompt={prompt || undefined} notebook={() => setOpen({ sheet: 'job' })}
+      }} notices={morning && open?.sheet !== 'brief' && !morning.ended && <MorningBar m={morning} answerPhone={() => setOpen({ sheet: 'call' })} read={(message) => setOpen({ sheet: 'call', message })} />} sound={(next) => scene.current?.sound(next)} title={JOBS[job].title} locked={locked} open={!!open} prompt={prompt || undefined} notebook={() => setOpen({ sheet: 'job' })}
         sub={<>Simulated network · {net.power && !net.power.switchOn ? 'switch has no power' : net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}{held && <p className="font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}{tool.inHand && <p className="font-semibold text-warn">Cable tracer{tool.sender ? `: sender on the ${device(tool.sender).name.toLowerCase()} socket` : ''}</p>}{inHand(net) && <p className="font-semibold text-warn">In your hand: {inHand(net)!.name}</p>}</>} />
       {open?.sheet === 'brief' && (
         <Sheet label="Choose a job" title="Kestrel Freight">
@@ -302,7 +304,7 @@ export default function WarehousePage() {
         setTerminal({ mode: out.mode, lines: [...terminal.lines, `${promptOf(terminal.mode)} ${line}`, ...out.out].slice(-300) })
       }} />}
       {open?.sheet === 'person' && morning && <PersonSheet key={open.who} who={open.who} m={morning} net={net} set={setMorning} close={() => setOpen(undefined)} />}
-      {open?.sheet === 'call' && morning && <CallSheet m={morning} set={setMorning} close={() => setOpen(undefined)} />}
+      {open?.sheet === 'call' && morning && <CallSheet key={open.message ?? 'ringing'} m={morning} set={setMorning} message={open.message} close={() => setOpen(undefined)} />}
       {morning?.ended && open?.sheet !== 'brief' && <MorningEnd key={morning.variation} m={morning} net={net} again={() => choose('outage', true, morning.variation)} other={() => setOpen({ sheet: 'brief' })} />}
       {open?.sheet === 'setup' && <Setup key={open.id} net={net} id={open.id} close={() => setOpen(undefined)} apply={(a) => change(setAddress(net, open.id, a))} />}
       {open?.sheet === 'ups' && net.power && <UpsSheet net={net} close={() => setOpen(undefined)} />}
@@ -324,6 +326,7 @@ export default function WarehousePage() {
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => setOpen(undefined)}>Close</Button>
             {morning?.gone && !morning.ended && <Button onClick={() => { setMorning(signOff(morning)); setOpen(undefined) }}>Sign off the morning</Button>}
+            {morning && !morning.gone && checked && done === results.length && <Button onClick={() => { setMorning(waitForLorry(morning, net)); setOpen(undefined) }}>Wait for the lorry</Button>}
             <Button variant="secondary" onClick={() => setOpen({ sheet: 'brief' })}>Other job</Button>
             <Button variant="secondary" onClick={() => choose(job, true, morning?.variation)}>Start this job again</Button>
           </div>
