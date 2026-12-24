@@ -242,7 +242,9 @@ function snow(time: { value: number }, fall: Night['fall']) {
         gl_Position = projectionMatrix * view;
       }`,
     fragmentShader: `uniform vec3 colour; varying float vAlpha;
-      void main() { gl_FragColor = vec4(colour, vAlpha * smoothstep(0.5, 0.15, length(gl_PointCoord - 0.5))); }`,
+      void main() { gl_FragColor = vec4(colour, vAlpha * smoothstep(0.5, 0.15, length(gl_PointCoord - 0.5)));
+      #include <colorspace_fragment>
+    }`,
   })
   const points = new THREE.Points(geometry, material)
   points.frustumCulled = false

@@ -54,3 +54,9 @@ drawn once.
 
 Start the app (`AGENTS.md`), open `/night`, and check the whole floor and a close view. It needs a real graphics card;
 in a headless browser pass `--use-angle=d3d11`.
+
+## A room in the changing wing
+
+One entry in `rooms.ts`: a name, a footprint (`w` along the back wall, `depth` up to 5) and a `build` that places
+pieces from `parts.ts` and `racktypes.ts`. `annex.ts` picks rooms from the seed on every visit; `?seed=7` in the
+address gives the same ones again. The weather and moonlight come from `nights.ts`.

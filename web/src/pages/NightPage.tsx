@@ -127,7 +127,7 @@ function Flat({ servers, open, large, still, drawer, slow, onRack, onThing, onSc
         <h1 className="font-serif text-xl leading-tight font-semibold">The office at night</h1>
         <p role="status" className="text-sm text-muted">{headline(servers, '')}</p>
       </header>
-      <nav aria-label="Other views" className="absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6">
+      <nav aria-label="Other views" className="absolute bottom-4 left-4 flex max-w-[calc(100%-13rem)] flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6">
         <button type="button" onClick={onScene} className="cursor-pointer px-2.5 py-1.5 text-sm font-semibold text-muted hover:text-ink">3D office</button>
         <button type="button" onClick={onPlain} className="cursor-pointer px-2.5 py-1.5 text-sm font-semibold text-muted hover:text-ink">Plain view</button>
         {slow && <span className="px-2.5 text-sm text-muted">This browser has no graphics card for 3D.</span>}
@@ -253,7 +253,7 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
         <p role="status" className="text-sm text-muted">{headline(servers, weather)}</p>
       </header>
 
-      <nav aria-label="Places to look" className="absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6">
+      <nav aria-label="Places to look" className="absolute bottom-4 left-4 flex max-w-[calc(100%-13rem)] flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6">
         {views.map(([name, text]) => (
           <button key={name} type="button" aria-pressed={at === name} onClick={() => go(name)}
             className={cn('cursor-pointer border-b-2 px-2.5 py-1.5 text-sm font-semibold', at === name ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
@@ -276,7 +276,7 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
         {fps && stats && <span className="px-2 py-1 font-mono text-sm">{stats.fps} fps · {stats.level}</span>}
       </nav>
       {struggling && (
-        <div role="alert" className="absolute bottom-20 left-4 max-w-sm border border-warn bg-surface px-4 py-3 text-sm sm:left-6">
+        <div role="alert" className="absolute bottom-28 left-4 max-w-sm border border-warn bg-surface px-4 py-3 text-sm sm:left-6">
           <p>This computer is struggling to draw the office, even at its lowest quality. The 2D office does the same things and is far lighter.</p>
           <p className="mt-2 flex gap-2">
             <Button size="sm" onClick={onFlat}>Use the 2D office</Button>

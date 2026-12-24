@@ -20,6 +20,8 @@ export type RoomTemplate = {
   /** 'tile' raised floor for machine rooms; otherwise the floor the look chooses. */
   floor?: 'tile' | 'concrete' | 'carpet'
   build: (d: P.Draw, at: Kit) => void
+  /** For rows of tall things: look along the gap at this depth, not in from the front. */
+  aisle?: number
 }
 
 const tau = Math.PI * 2
@@ -60,7 +62,7 @@ function wallThing(d: P.Draw, at: Kit, x: number, z: number) {
 
 export const roomTemplates: RoomTemplate[] = [
   {
-    id: 'cold-aisle', name: 'Cold aisle', kind: 'servers', w: 6, depth: 5, floor: 'tile',
+    id: 'cold-aisle', name: 'Cold aisle', kind: 'servers', w: 6, depth: 5, floor: 'tile', aisle: 0,
     build: (d, at) => {
       // Two rows facing each other across a blue-lit aisle.
       const kinds = P.pick(d.rng, [['cabinet', 'meshed'], ['meshed', 'blade'], ['cabinet', 'array'], ['pale', 'cabinet']])
@@ -84,7 +86,7 @@ export const roomTemplates: RoomTemplate[] = [
     },
   },
   {
-    id: 'machine-hall', name: 'Machine hall', kind: 'servers', w: 6, depth: 5, floor: 'tile',
+    id: 'machine-hall', name: 'Machine hall', kind: 'servers', w: 6, depth: 5, floor: 'tile', aisle: 0.95,
     build: (d, at) => {
       for (const z of [-1.9, -0.1]) {
         const row = at.at(-0.7, 0, z)

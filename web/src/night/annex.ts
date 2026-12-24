@@ -26,7 +26,9 @@ export function planWing(seed: number) {
   const slots: RoomTemplate[] = [pick(rng, offered.filter((t) => t.kind === 'servers'))]
   let used = slots[0].w
   while (true) {
-    const fits = offered.filter((t) => t.w <= PASSAGE - B - used && !slots.includes(t) && !(t.kind === 'servers' && slots.length > 1))
+    // The second room leaves space for a third.
+    const room = PASSAGE - B - used - (slots.length === 1 ? 3.8 : 0)
+    const fits = offered.filter((t) => t.w <= room && !slots.includes(t) && !(t.kind === 'servers' && slots.length > 1))
     if (!fits.length) break
     const next = pick(rng, fits)
     slots.splice(Math.floor(rng() * (slots.length + 1)), 0, next)
@@ -59,7 +61,8 @@ export function buildAnnex(scene: THREE.Scene, kit: Kit, walls: Walls, seed: num
   const firm = Math.floor(rng() * companies.length)
   plan.forEach(({ template, from, to }, i) => {
     const centre = (from + to) / 2
-    const middle = X + 0.13 + template.depth / 2
+    // The back of the room stands at the face of the inner wall.
+    const middle = X + 0.25 + template.depth / 2
     floor(kit, template, from, to, rng)
 
     const own = new Kit(new Map(), new THREE.Matrix4(), random(seed + i))
@@ -68,7 +71,7 @@ export function buildAnnex(scene: THREE.Scene, kit: Kit, walls: Walls, seed: num
     const draw: Draw = { kit: own, group, rng: random(seed * 7 + i), company: companies[(firm + i * 3) % companies.length], lights, leds }
     template.build(draw, own.at(middle, 0, centre, Math.PI / 2))
 
-    const onWall = (x: number, y: number) => x < X + 0.27 && y > 0.5
+    const onWall = (x: number, y: number) => x < X + 0.39 && y > 0.5
     own.take(onWall).build(hung)
     own.build(group)
     for (const child of [...group.children]) if (child instanceof THREE.Mesh && !(child instanceof THREE.InstancedMesh) && onWall(child.position.x, child.position.y)) hung.add(child)
@@ -77,13 +80,15 @@ export function buildAnnex(scene: THREE.Scene, kit: Kit, walls: Walls, seed: num
     glow(scene, lights)
     // One light a room, baked so it costs nothing to draw; the rest are painted on the floor.
     const strongest = [...lights].sort((a, b) => b.power - a.power)[0]
-    const real = new THREE.PointLight(strongest?.color ?? 0xffe6c4, 9, 8, 1.7)
+    const real = new THREE.PointLight(strongest?.color ?? 0xffe6c4, 13, 8, 1.7)
     real.position.set(middle + 0.4, 2.55, centre)
     real.userData.bake = true
     scene.add(real)
 
-    const distance = Math.min(4.8, E - 0.4 - middle)
-    views.push({ id: `wing-${template.id}`, name: template.name, view: { target: [middle - 0.4, 1, centre], around: Math.PI / 2 - 0.12, down: 1.27, distance, fov: 62 } })
+    const view: Room['view'] = template.aisle === undefined
+      ? { target: [middle - 0.4, 1, centre], around: Math.PI / 2 - 0.12, down: 1.27, distance: Math.min(4.8, E - 0.4 - middle), fov: 62 }
+      : { target: [middle + template.aisle, 1.1, centre - 0.6], around: 0, down: 1.36, distance: (to - from) / 2 + 0.4, fov: 62 }
+    views.push({ id: `wing-${template.id}`, name: template.name, view })
   })
   return { rooms: views, leds, east }
 }
