@@ -56,7 +56,7 @@
   "takeaways": [
     "NOPASSWD: ALL is full root, whatever the team is called.",
     "Name commands with their full path. Arguments written in the rule limit what is allowed.",
-    "Edit sudo rules with visudo (sudo visudo -f FILE): a syntax error in them can lock everyone out of sudo."
+    "A syntax error in a sudo rule can lock everyone out of sudo. On a real server, edit rules with sudo visudo -f FILE, which checks the file before saving."
   ],
   "cause": "A sudo rule let the team run every command as root",
   "solution": [
