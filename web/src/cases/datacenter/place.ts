@@ -633,12 +633,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       }
       sky.intensity = 0.2 * (1 - dim * 0.8)
       const beat = dim * (0.65 + 0.35 * Math.sin(t * 3))
-      // Amber and quicker while a feed is overloaded: something to see before anything is lost. Red once it is.
-      // Hard on and off, so it reads as a warning against the warm room light.
-      const amberBeat = !beat && warn ? Math.sin(t * 5) > 0 ? 1 : 0.12 : 0
+      // Amber while a feed is overloaded: something to see before anything is lost. Red once it is. Only the lamps
+      // glow much, so the racks stay readable; the pulse is slow, and still with reduced motion.
+      const still = document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches
+      const amberBeat = !beat && warn ? still ? 1 : 0.65 + 0.35 * Math.sin(t * 2) : 0
       for (const e of emergency) {
         e.light.color.set(amberBeat ? 0xff7300 : 0xff3424)
-        e.light.intensity = 14 * beat + 26 * amberBeat
+        e.light.intensity = 14 * beat + 2.5 * amberBeat
         e.lens.color.set(0x3a1512).lerp(hue.set(amberBeat ? 0xff8c00 : 0xff5a45), beat || amberBeat)
       }
       if (ledMesh.instanceColor) ledMesh.instanceColor.needsUpdate = true
