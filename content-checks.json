@@ -112,6 +112,7 @@
     "project/project-nightly-backup": {"version":"Ubuntu 26.04","on":"2026-12-23","source":"VM run of the written solutions, version 0.4.0","hash":"9a4546dcfd"},
     "project/project-offboard-leaver": {"version":"Ubuntu 26.04","on":"2026-12-23","source":"VM run of the written solutions, version 0.4.0","hash":"cc2ddd9dec"},
     "project/project-page-behind-firewall": {"version":"Ubuntu 26.04","on":"2026-12-23","source":"VM run of the written solutions, version 0.4.0","hash":"c23cfe070d"},
+    "project/project-rocky-web-server": {"version":"Rocky Linux 10.3","on":"2026-12-23","source":"VM run","hash":"6d6335f45d"},
     "project/project-self-healing": {"version":"Ubuntu 26.04","on":"2026-12-23","source":"VM run of the written solutions, version 0.4.0","hash":"798e80bc7c"},
     "project/project-site-recovery": {"version":"Ubuntu 26.04","on":"2026-12-23","source":"VM run of the written solutions, version 0.4.0","hash":"c2173c60e0"},
     "project/project-site-with-backups": {"version":"Ubuntu 26.04","on":"2026-12-23","source":"VM run of the written solutions, version 0.4.0","hash":"b2eb86b830"},
