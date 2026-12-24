@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { jointsNow } from '../places/people'
 import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
+import { everySoOften } from '../places/thrifty'
 import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints } from '../places/look'
 import { createFinish } from '../places/finish'
@@ -253,6 +254,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   let wasLocked = false
 
   const drawing = keepDrawing(renderer, scene, host)
+  const due = everySoOften()
   amount = drawing.finish
   let last = performance.now()
   renderer.setAnimationLoop((now) => {
@@ -326,7 +328,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     frame.visible = !!best && !paused && !eyeAt && feel.aimOutline
     if (best) frame.box.copy(outline(boxes.find((b) => b.item === best)!.box))
     if (best !== aimed) { aimed = best; on.aim(best) }
-    draw()
+    if (due()) draw()
   })
 
   const handle = {

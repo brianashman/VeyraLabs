@@ -4,19 +4,24 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSyn
 import { basename, join, relative, resolve } from 'node:path'
 import { root, veyraRoot, work } from './lib/app.mjs'
 import { items, mark, record, why } from './lib/checked.mjs'
+import { assetsChanged, placeWith, turn, passedAlready, remember, specsFor, uiEnv } from './lib/suite.mjs'
 
 const help = `Veyra Labs tool
 
   .\\vl check                 build and test only what your changes can break
   .\\vl check --since <rev>   the same, for everything since a commit or branch
   .\\vl check --all           everything
+  .\\vl check --changed       also the browser tests your changes can break (with --since <rev> after committing)
   .\\vl new problem <id>      a new Linux problem, ready to edit
   .\\vl new question <id> <skill>
   .\\vl new lesson <id>
   .\\vl new investigation <id>
   .\\vl copy <name>           a separate working copy of both repositories, with its own port and data
   .\\vl play [options]        play problems through the running app (--problem id, --vm ubuntu, --resume)
-  .\\vl ui                    the browser tests, headless
+  .\\vl ui [names]            browser tests, headless: all of them, or those named (walk, app). One whole run at a time
+  .\\vl rules <module> <steps...>   a place's rules played with no browser (--help)
+  .\\vl sim <problem> [commands...]   a simulated server with that fault, your commands, then the checks
+  .\\vl asset <names...>     one person or object on its own, from fixed cameras, with its checks (--help)
   .\\vl shots <views...>      pictures of the 3D places from named spots (--help)
   .\\vl drive <steps...>      play the app headless in a kept-open browser: go, click, key, text, shot (--help)
   .\\vl due [--list]          content not checked against the newest system version
@@ -186,7 +191,7 @@ function testsFor(file) {
   return own ? [own[1]] : ['']
 }
 
-function check() {
+async function check() {
   const since = args.includes('--since') ? args[args.indexOf('--since') + 1] : undefined
   const all = args.includes('--all')
   const files = changedFiles(since)
@@ -239,9 +244,44 @@ function check() {
     run('simulated world, many seeds', 'npx playwright test -c playwright.world.config.ts', [], lines => lines.filter(l => /✘|Error|failed/.test(l)),
       { cwd: join(root, 'web'), shell: true })
   }
-  if (!tests.size && !simulator && !problems.length && !files.some(f => f.startsWith('web/'))) console.log('Nothing to test for these changes.')
+  if (all || files.some(f => /^web\/(src\/stage|tests-stage)\//.test(f))) {
+    run('layout and physics, no picture', 'node --test tests-stage/*.test.ts', [], lines => lines.filter(l => /^not ok|Error/.test(l.trim())), { cwd: join(root, 'web'), shell: true })
+  }
+  // A change kept inside objects is proved by those objects' own checks and one look at them in a place.
+  const assets = args.includes('--changed') && !all ? assetsChanged(files, since) : null
+  const narrow = assets?.names.length ? assets : null
+  if (narrow) {
+    run(`objects: ${narrow.names.join(', ')}`, 'node', ['tools/asset.mjs', ...narrow.names, '--cam', 'front,side'], lines => lines.filter(l => /FAULT|Error|No asset|drew nothing/.test(l)))
+    const place = placeWith(narrow.names)
+    if (place) {
+      run(`a picture of the ${place}`, 'node', ['tools/drive.mjs', `go ${place}`, 'shot changed-object'], lines => lines.filter(l => /FAIL|Error/.test(l)))
+      console.log(`     Look at them: .play/asset/ and .play/drive/changed-object.png. Before handing a copy over, run .\\vl ui.`)
+    }
+  }
+  const specs = args.includes('--changed') && !all ? specsFor(narrow ? files.filter(f => !narrow.files.includes(f)) : files) : []
+  if (!specs || specs.length) {
+    await turn(!specs)
+    run(`browser tests: ${specs?.join(', ') ?? 'all'}`, `npx playwright test ${(specs ?? []).map(s => s + '.spec').join(' ')} --reporter=../tools/lib/e2e-reporter.mjs --trace off`, [],
+      lines => lines.filter(l => /^FAIL|Error|browser:/.test(l)), { cwd: join(root, 'web'), shell: true, env: { ...env(), ...uiEnv() } })
+  }
+  if (!tests.size && !simulator && !problems.length && !specs?.length && !files.some(f => f.startsWith('web/'))) console.log('Nothing to test for these changes.')
   if (failed) console.log(`Full output: ${log}`)
   process.exit(failed ? 1 : 0)
+}
+
+// ---- browser tests ----
+
+async function ui() {
+  const again = args.includes('--again'), rest = args.filter(a => a !== '--again')
+  const whole = !rest.some(a => !a.startsWith('-') && Number.isNaN(Number(a)))
+  if (whole) {
+    const at = !again && !rest.length && passedAlready()
+    if (at) return console.log(`The whole suite already passed at ${at}. Run it anyway with --again.`)
+  }
+  await turn(whole)
+  const status = spawnSync(`npx playwright test --reporter=../tools/lib/e2e-reporter.mjs --trace off ${rest.join(' ')}`, [], { cwd: join(root, 'web'), shell: true, stdio: 'inherit', env: { ...env(), ...uiEnv() } }).status ?? 1
+  if (status === 0 && whole && !rest.length) remember()
+  process.exit(status)
 }
 
 // ---- the rest ----
@@ -254,7 +294,10 @@ else if (command === 'checked') checked(args)
 else if (command === 'new') create(...args)
 else if (command === 'copy') copy(args[0])
 else if (command === 'play') passOn('node', [join(root, 'tools/play.mjs'), ...args], { cwd: root })
+else if (command === 'rules') passOn('node', [join(root, 'tools/rules.mjs'), ...args], { cwd: root })
+else if (command === 'sim') passOn('dotnet', ['run', join(root, 'tools/sim.cs'), '--', ...args], { cwd: root })
+else if (command === 'asset') passOn('node', [join(root, 'tools/asset.mjs'), ...args], { cwd: root })
 else if (command === 'shots') passOn('node', [join(root, 'tools/shots.mjs'), ...args], { cwd: root })
 else if (command === 'drive') passOn('node', [join(root, 'tools/drive.mjs'), ...args], { cwd: root })
-else if (command === 'ui') passOn(`npx playwright test --reporter=../tools/lib/e2e-reporter.mjs --trace off ${args.join(' ')}`, [], { cwd: join(root, 'web'), shell: true })
+else if (command === 'ui') ui()
 else console.log(help)

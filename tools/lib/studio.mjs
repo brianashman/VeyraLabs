@@ -32,8 +32,11 @@ export async function studio({ port, data }) {
   return {
     url, browser,
     /** A page that never takes the real mouse: capturing it is only pretended, and the app sees it as held. */
-    async page(errors) {
-      const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage()
+    async page(errors, full = false) {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+      // Drawn as little as possible unless a picture is being taken (web/src/places/thrifty.ts).
+      await context.addInitScript((spare) => { if (localStorage.getItem('veyralabs.thrifty') === null) localStorage.setItem('veyralabs.thrifty', spare) }, full ? '0' : '1')
+      const page = await context.newPage()
       page.on('pageerror', (e) => errors.push(e.message))
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)))
       await page.addInitScript(() => {

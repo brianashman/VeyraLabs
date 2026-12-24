@@ -340,7 +340,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   }
   scene.add(new THREE.HemisphereLight(0x9ab4e0, 0x4a3a2c, 0.24))
   // Lamps where people work: the dispatch desk, the reception counter, and cold light on the network cabinet.
-  for (const [x, y, z, color, power, reach] of [[-4.6, 1.35, -3.2, 0xffa850, 3.5, 3], [6.1, 1.7, -2.2, 0xffb060, 4, 3.2], [0.75, 2.5, -4.1, 0x8fc0ff, 5, 3], [3.0, 1.6, -4.1, 0xffa850, 3, 2.6], [-6.2, 2.4, 6.2, 0xffa040, 6, 4]]) {
+  for (const [x, y, z, color, power, reach] of [[-4.6, 1.35, -3.2, 0xffa850, 3.5, 3], [6.1, 1.7, -2.2, 0xffb060, 4, 3.2], [0.75, 2.5, -4.1, 0x8fc0ff, 5, 3], [3.0, 1.6, -4.1, 0xffa850, 3, 2.6], [-6.2, 2.4, 6.2, 0xffa040, 2.5, 4]]) {
     const light = new THREE.PointLight(color, power, reach, 1.6)
     light.position.set(x, y, z)
     scene.add(light)
@@ -348,7 +348,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   // Low morning sun through the high windows, in long patches across the floor.
   for (const x of [-3.2, 0.8, 4.8]) sunThrough(scene, [x, 2.85, 8.9], [0.45, 0.5, 0.72], { facing: 'z', w: 2.4, h: 0.8, power: 7 })
   // Low morning sun on the yard, which spills in through the open door.
-  const sun = new THREE.SpotLight(0xffc178, 9, 0, 0.3, 0.3, 0)
+  const sun = new THREE.SpotLight(0xffc178, 4.5, 0, 0.3, 0.3, 0)
   sun.position.set(-15, 4.6, DOCK.z + 2.6)
   sun.target.position.set(-6, 0.3, DOCK.z)
   sun.castShadow = true

@@ -1,7 +1,7 @@
 // Builds and starts a private copy of Veyra Labs for a test run, and talks to it. It never uses the owner's port
 // (5180) or data folder.
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, openSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -17,8 +17,18 @@ export function veyraRoot() {
   return resolve(found)
 }
 
-/** The test port of this copy: .play/env.json, written by "vl copy". */
-export const testPort = () => existsSync(join(work, 'env.json')) ? JSON.parse(readFileSync(join(work, 'env.json'), 'utf8')).port : 5311
+/** The test port of this copy, kept in .play/env.json. A copy that has none takes the next one no copy beside it has,
+ *  so two copies never share ports however they were made. */
+export function testPort() {
+  const own = join(work, 'env.json')
+  if (existsSync(own)) return JSON.parse(readFileSync(own, 'utf8')).port
+  const taken = readdirSync(join(root, '..')).map(f => join(root, '..', f, '.play/env.json')).filter(existsSync)
+    .map(f => JSON.parse(readFileSync(f, 'utf8')).port)
+  const port = Math.max(5311, ...taken) + 1
+  mkdirSync(work, { recursive: true })
+  writeFileSync(own, JSON.stringify({ port }))
+  return port
+}
 
 /** Ports for a tool that keeps servers running. Far from the test ports, which are one apart from copy to copy. */
 export const toolPort = first => 20000 + (testPort() - 5000) * 10 + first

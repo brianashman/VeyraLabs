@@ -34,7 +34,7 @@ const help = `Play the app headless, keeping it open between calls (the first ca
   stop                     close the app and browser
 
 It stops at the first step that fails. Page errors are listed after the steps. Web edits show at once; after server or
-content edits the app is rebuilt by the next call. It closes itself after 30 idle minutes.`
+content edits the app is rebuilt by the next call. Each open one takes over a gigabyte, so stop it when you are done; it closes itself after 10 idle minutes.`
 
 const port = toolPort(0)
 const door = `http://127.0.0.1:${port + 2}`
@@ -48,7 +48,12 @@ async function driver() {
 
   const shot = async (name = `shot-${++shots}`) => {
     const file = join(out, `${name}.png`)
+    // The places draw next to nothing until a picture is wanted.
+    const look = (spare) => page.evaluate((v) => localStorage.setItem('veyralabs.thrifty', v), spare ? '1' : '0').catch(() => {})
+    await look(false)
+    await frames(page, 12)
     await page.screenshot({ path: file })
+    await look(true)
     return file
   }
   const go = async (what, options) => {
@@ -179,7 +184,7 @@ async function serve() {
   const held = await driver()
   let turn = Promise.resolve(), idle
   const quit = async () => { await held.close(); process.exit(0) }
-  const wait = () => { clearTimeout(idle); idle = setTimeout(quit, 30 * 60_000) }
+  const wait = () => { clearTimeout(idle); idle = setTimeout(quit, 10 * 60_000) }
   createServer((request, response) => {
     let body = ''
     request.on('data', (part) => (body += part))
