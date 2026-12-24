@@ -13,7 +13,7 @@ export const cannotSaveTalk: Record<string, Character<CaseWorld>> = {
   ana: {
     name: 'Ana Reyes',
     greet: (w, m) => anaCan(w) === 'change' ? 'It saved. I could kiss the server. I won’t.'
-      : !m.met ? 'Oh good, you’re IT. My referral and I have been staring at each other since eight.'
+      : !m.met ? 'Oh good, you’re IT. I have had a referral to send since eight, and I cannot save it.'
       : m.mood < 0 ? 'You again. Still no.' : 'Any luck?',
     topics: [
       { id: 'what', ask: 'What happens when you save?', say: 'It opens fine. I type, I press save, and it tells me I don’t have permission. As if I’m a stranger.', mood: 1 },
@@ -31,7 +31,7 @@ export const cannotSaveTalk: Record<string, Character<CaseWorld>> = {
       { id: 'disk', ask: 'Do you think the disk is full?', say: (w) => w.read.includes('label') ? 'The label says sixty-one percent free? Then I was wrong. It happens. Once a year.' : 'It was full last spring. Look at the server before you take my word.' },
       { id: 'who-t', ask: 'Who is “T” in the change log?', say: 'Tom, who does our audit. He tightens things at six o’clock and goes home. He tests that they open. Just that.', when: (w) => w.read.includes('log'), mood: 1 },
       { id: 'rule', ask: 'Who should be able to save there?', say: 'The project team, and nobody else. If Sam can read it when you leave, I will be having words. With you.', once: true },
-      { id: 'everyone', ask: 'Can I just give Everyone full control?', say: 'You may also leave the records on the bus. No.', mood: -1, once: true },
+      { id: 'everyone', ask: 'Can I just give Everyone full control?', say: 'No. Then people outside the team could open the files.', mood: -1, once: true },
       { id: 'done', ask: 'It’s fixed. Want to check?', say: (w) => samCan(w) ? 'Sam can open it. That is not fixed, that is a different problem.' : anaCan(w) === 'change' ? 'Ana saves, Sam cannot peek. That is exactly what I asked for. Well done.' : 'Ana still cannot save. Come back when she can.' },
     ],
   },
