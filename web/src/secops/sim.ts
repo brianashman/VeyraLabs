@@ -1,5 +1,6 @@
 /** The security room's typed consoles: each line becomes changes to the shared site model. */
 import { setBadge } from '../site/physical'
+import { flatten, notRecognized, parse } from '../site/psline'
 import { block, configure, connections, drop, endSession, inPort, record, removeAccount, removeFile, save, setAccount, setDevice, setForward, setProcess, setService, type Port, type Site } from '../site/model'
 
 export type Console = 'fw' | 'dc' | 'rds' | 'stock' | 'sw' | 'access'
@@ -34,14 +35,129 @@ export const consoles: Record<Console, { title: string; prompt: string; help: st
 const ip = /^(\d{1,3}\.){3}\d{1,3}$/
 const leaf = (path: string) => path.split('\\').pop()!.toLowerCase()
 
+type Result = { out: string[]; site: Site }
+
+/** The consoles that are PowerShell windows. */
+const windows: Console[] = ['dc', 'rds', 'stock']
+
 /** One typed line: what it prints, and the site after it. */
-export function run(at: Console, line: string, site: Site): { out: string[]; site: Site } {
+export function run(at: Console, line: string, site: Site): Result {
+  if (!windows.includes(at) || /^\s*(help|\?)?\s*$/i.test(line)) return one(at, line, site)
+  const out: string[] = []
+  let next = site
+  for (const statement of parse(line)) {
+    const flat = flatten(statement)
+    const result = 'error' in flat ? { out: [flat.error], site: next } : command(at, flat.words.map((w) => w.replaceAll('\u0001', ',')), next)
+    out.push(...result.out)
+    next = result.site
+  }
+  return { out, site: next }
+}
+
+/** A stable process number for a program's name. */
+const pid = (name: string) => 1000 + 4 * [...name].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 2000, 7)
+
+/** One PowerShell command. The other ways of asking for the same thing are turned into the one the server knows. */
+function command(at: Console, words: string[], site: Site): Result {
+  const whatIf = words.findIndex((w) => /^-whatif$/i.test(w))
+  if (whatIf >= 0) {
+    const rest = words.filter((_, i) => i !== whatIf), tried = command(at, rest, site)
+    return tried.site === site ? tried : { out: [`What if: ${rest.join(' ')} would be carried out. Nothing was changed.`], site }
+  }
+  const low = words.map((w) => w.toLowerCase())
+  const [name, second = ''] = low
+  const same = (out: string[]) => ({ out, site })
+  const as = (line: string) => one(at, line, site)
+  /** The value after a parameter, which may be cut short or written -Name:value. */
+  const value = (param: string) => {
+    const i = low.findIndex((w) => w.startsWith('-') && param.startsWith(w.slice(1).split(':')[0]))
+    return i < 0 ? undefined : low[i].includes(':') ? low[i].slice(low[i].indexOf(':') + 1) : low[i + 1]
+  }
+
+  if (at === 'dc') {
+    const named = low.slice(1).find((w) => site.accounts[w])
+    if (name === 'set-aduser' && named) {
+      const enabled = value('enabled')
+      if (enabled !== '$true' && enabled !== '$false') return same(['Only -Enabled $true or $false is simulated for Set-ADUser.'])
+      return as(`${enabled === '$true' ? 'enable' : 'disable'}-adaccount ${named}`)
+    }
+    if (name === 'search-adaccount') {
+      const found = Object.values(site.accounts).filter((a) => low.some((w) => w.startsWith('-lock')) ? a.locked : low.some((w) => w.startsWith('-accountdis')) && !a.enabled)
+      return same(found.length ? ['SamAccountName', '--------------', ...found.map((a) => a.name)] : [])
+    }
+    const group = [...new Set(Object.values(site.accounts).flatMap((a) => a.groups))].find((g) => low.slice(1).includes(g.toLowerCase()))
+    if (name === 'get-adgroupmember') return same(group ? Object.values(site.accounts).filter((a) => a.groups.includes(group)).map((a) => a.name) : ['Cannot find a group with that name.'])
+    if (name === 'get-adprincipalgroupmembership') return same(named ? site.accounts[named].groups : ['Cannot find an account with that name.'])
+    if (name === 'add-adgroupmember' || name === 'remove-adgroupmember') {
+      if (!group || !named) return same([`Name the group and the account: ${words[0]} "Domain Admins" -Members <name>`])
+      const groups = site.accounts[named].groups.filter((g) => g !== group)
+      return { out: [], site: setAccount(site, named, { groups: name === 'add-adgroupmember' ? [...groups, group] : groups }) }
+    }
+    if (name === 'net' && second === 'user') {
+      const given = low.slice(2).filter((w) => !w.startsWith('/')), [who, password] = given
+      const account = site.accounts[who]
+      if (!account) return same(who ? ['The user name could not be found.'] : ['User accounts:', ...Object.keys(site.accounts)])
+      const active = low.find((w) => w.startsWith('/active:'))?.slice(8)
+      let next = site
+      if (active === 'yes' || active === 'no') next = setAccount(next, who, { enabled: active === 'yes' })
+      if (password) next = setAccount(next, who, { passwordReset: true })
+      return next === site ? same([`User name       ${account.name}`, `Account active  ${account.enabled ? 'Yes' : 'No'}`, `Groups          ${account.groups.join(', ')}`])
+        : { out: ['The command completed successfully.'], site: next }
+    }
+  } else {
+    const device = site.devices[at]
+    const services = Object.entries(device.services ?? {})
+    const service = services.find(([n, s]) => s.state !== 'deleted' && low.slice(1).includes(n.toLowerCase()))
+    const set = (start?: string, state?: string): Result => {
+      if (!service) return same(['Cannot find any service with that name.'])
+      const kinds = { disabled: 'disabled', manual: 'manual', demand: 'manual', automatic: 'auto', auto: 'auto' } as const
+      if (start !== undefined && !(start in kinds)) return same(['The start type is Automatic, Manual or Disabled.'])
+      let next = setService(site, at, service[0], start === undefined ? {} : { start: kinds[start as keyof typeof kinds] })
+      if (state === 'stopped') next = one(at, `stop-service ${service[0]}`, next).site
+      return { out: [], site: next }
+    }
+    if (name === 'qwinsta' || (name === 'query' && (second === 'user' || second === 'session'))) return as('quser')
+    if (name === 'rwinsta') return as(`logoff ${second}`)
+    if (name === 'reset' && second === 'session') return as(`logoff ${low[2] ?? ''}`)
+    if (name === 'tasklist') return as('get-process')
+    if (name === 'taskkill' || (name === 'stop-process' && value('id') !== undefined)) {
+      const number = Number(name === 'taskkill' ? low[low.indexOf('/pid') + 1] : value('id'))
+      const image = name === 'taskkill' && low.includes('/im') ? low[low.indexOf('/im') + 1]?.replace(/\.exe$/, '') : undefined
+      const found = (device.processes ?? []).find((p) => p === image || pid(p) === number)
+      return found ? as(`stop-process ${found}`) : same(['Cannot find a process with that name or number.'])
+    }
+    if (name === 'set-service') return set(value('startuptype'), value('status'))
+    if (name === 'net' && second === 'stop') return !service ? same(['The service name is invalid.']) : service[1].state === 'stopped' ? same([`The ${service[0]} service is not started.`]) : as(`stop-service ${service[0]}`)
+    if (name === 'sc') return same(['In PowerShell, sc means Set-Content. Type sc.exe to reach the service manager.'])
+    if (name === 'sc.exe' && second !== 'delete') {
+      if (!service) return same(['[SC] OpenService FAILED 1060: The specified service does not exist as an installed service.'])
+      const [title, s] = service
+      if (second === 'stop') return as(`stop-service ${title}`)
+      if (second === 'config') {
+        const start = /start=\s*(\w+)/.exec(low.join(' '))?.[1]
+        const done = start === undefined ? same(['Use: sc.exe config <name> start= disabled']) : set(start)
+        return done.out.length ? done : { out: ['[SC] ChangeServiceConfig SUCCESS'], site: done.site }
+      }
+      const path = (device.files ?? []).find((f) => f.toLowerCase().includes(title.toLowerCase().replace('svc', '')))
+      if (second === 'query') return same([`SERVICE_NAME: ${title}`, `        STATE              : ${s.state === 'running' ? '4  RUNNING' : '1  STOPPED'}`])
+      if (second === 'qc') return same([`SERVICE_NAME: ${title}`, `        START_TYPE         : ${s.start === 'auto' ? '2   AUTO_START' : s.start === 'manual' ? '3   DEMAND_START' : '4   DISABLED'}`, `        BINARY_PATH_NAME   : ${path ?? '(the file is gone)'}`])
+    }
+    if (name === 'schtasks') {
+      if (low.includes('/delete')) return as(`unregister-scheduledtask ${low[low.indexOf('/tn') + 1] ?? ''}`)
+      return as('get-scheduledtask')
+    }
+  }
+  return as(words.join(' '))
+}
+
+/** A line as a console reads it, once any PowerShell has been worked out. */
+function one(at: Console, line: string, site: Site): Result {
   const said = line.trim().replace(/\s+/g, ' ')
   const low = said.toLowerCase().replace(/"/g, '')
   const words = low.split(' ')
   const same = (out: string[]) => ({ out, site })
   const to = (next: Site, out: string[] = []) => ({ out, site: next })
-  const unknown = () => same([`'${said}' is not recognised here. Type help.`])
+  const unknown = () => same(windows.includes(at) ? [notRecognized(said.split(' ')[0]), 'Type help for the commands this server knows.'] : [`'${said}' is not recognised here. Type help.`])
   if (!said) return same([])
   if (low === 'help' || low === '?') return same(consoles[at].help)
 
@@ -104,7 +220,8 @@ export function run(at: Console, line: string, site: Site): { out: string[]; sit
     const service = services.find(([name]) => words.includes(name.toLowerCase()))
     if (words[0] === 'get-service') {
       const list = (service ? [service] : services).filter(([, s]) => s.state !== 'deleted')
-      return same(list.length ? list.map(([name, s]) => `${s.state.padEnd(8)} ${name}   ${s.start}`) : ['Nothing unusual is installed.'])
+      const word = (text: string) => (text === 'auto' ? 'Automatic' : text[0].toUpperCase() + text.slice(1))
+      return same(list.length ? ['Status   Name           StartType', ...list.map(([name, s]) => `${word(s.state).padEnd(8)} ${name.padEnd(14)} ${word(s.start)}`)] : ['Nothing unusual is installed.'])
     }
     if ((words[0] === 'stop-service' || (words[0] === 'sc.exe' && words[1] === 'delete')) && service) {
       const [name, s] = service
@@ -112,7 +229,7 @@ export function run(at: Console, line: string, site: Site): { out: string[]; sit
       if (words[0] === 'stop-service') return to(setProcess(setService(site, at, name, { state: 'stopped' }), at, name.toLowerCase().replace('svc', ''), false))
       return to(setService(site, at, name, { state: 'deleted' }), ['[SC] DeleteService SUCCESS'])
     }
-    if (words[0] === 'get-process') return same(processes.length ? ['  Name', ...processes.map((p) => `  ${p}`)] : ['Nothing unusual is running.'])
+    if (words[0] === 'get-process') return same(processes.length ? ['    Id  ProcessName', ...processes.map((p) => `${String(pid(p)).padStart(6)}  ${p}`)] : ['Nothing unusual is running.'])
     if (words[0] === 'stop-process') {
       const name = processes.find((p) => words.includes(p))
       if (!name) return same(['Cannot find a process with that name.'])
