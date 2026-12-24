@@ -98,6 +98,11 @@ export default function ClearData() {
         <Button size="sm" variant="secondary" onClick={() => pick(data.parts.map((p) => p.id).filter((id) => id !== 'key'))}>Everything</Button>
         <Button size="sm" variant="ghost" disabled={!chosen.size} onClick={() => setChosen(new Set())}>Nothing</Button>
       </div>
+      {usable.some((p) => p.id === 'key') && (
+        <p className="mt-1 text-sm text-muted">
+          Everything keeps the lab SSH key, because without it your lab VMs cannot be reached. To delete it too, tick Lab SSH key at the bottom.
+        </p>
+      )}
 
       {groups.map((group) => {
         const ids = usable.filter((p) => p.group === group).map((p) => p.id)
