@@ -150,7 +150,7 @@ export default function WarehousePage() {
     try {
       scene.current = createWarehouse(host.current!, { aim: setAim, use: (s) => use.current(s), locked: setLocked })
       // For the headless playthrough only; left out of a release build.
-      if (import.meta.env.DEV) (window as unknown as { __warehouse?: object }).__warehouse = scene.current
+      if (import.meta.env.DEV || import.meta.env.VITE_HOOKS) (window as unknown as { __warehouse?: object }).__warehouse = scene.current
     } catch { setFailed(true) }
     return () => { scene.current?.dispose(); scene.current = undefined }
   }, [])

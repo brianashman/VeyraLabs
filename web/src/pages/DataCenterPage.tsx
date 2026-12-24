@@ -266,7 +266,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       }, locked: setLocked })
       scene.current.shift({ drive: restore(), feed: restoreFeed() })
       // For the headless playthrough only; left out of a release build.
-      if (import.meta.env.DEV) (window as unknown as { __datacenter?: object }).__datacenter = scene.current
+      if (import.meta.env.DEV || import.meta.env.VITE_HOOKS) (window as unknown as { __datacenter?: object }).__datacenter = scene.current
     } catch { setFailed(true) }
     return () => { scene.current?.dispose(); scene.current = undefined }
   }, [place])

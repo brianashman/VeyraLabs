@@ -325,7 +325,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
         },
       })
       // For ".vl shots": stand anywhere without walking there.
-      if (import.meta.env.DEV) (window as unknown as { __night?: object }).__night = scene.current
+      if (import.meta.env.DEV || import.meta.env.VITE_HOOKS) (window as unknown as { __night?: object }).__night = scene.current
       setWing(scene.current.wing)
       setDoors(scene.current.doors)
       setWeather(scene.current.weather)
