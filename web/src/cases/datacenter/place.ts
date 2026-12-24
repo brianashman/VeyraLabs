@@ -3,7 +3,6 @@
  * aisle, tidy trays overhead, and a small glass control room by the entrance.
  */
 import * as THREE from 'three'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { contactShadows } from '../../places/look'
 import { nightStudio, type Mood } from '../../places/finish'
 import type { Scape } from '../../places/sound'
@@ -52,8 +51,8 @@ const SLOTS = Array.from({ length: 8 }, (_, i) => -3.45 + i * 0.64)
 const HOME: Record<string, [number, number]> = { 'disk-deleted-log': [0, 4], 'web-wrong-address': [1, 5], 'process-runaway': [2, 3] }
 
 const white = 0xdde4ea, frame = 0x8a98a5, rackColor = 0x29323b
-// The air of the hall: pale by day so the far end fades back, deep blue on the night shift.
-const DAY = new THREE.Color(0x9fb0c0), LATE = new THREE.Color(0x0e1622)
+// The hall is kept dim and lamp-lit, so the far end falls away into deep blue.
+const AIR = new THREE.Color(0x0e1622)
 
 /** A soft round spot. */
 function fade() {
@@ -153,6 +152,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
 
   // Thin servers, all alike. Each rack's lights are gathered to blink together.
   const leds: floor.Led[] = []
+  const patch = random(17)
   const rack = (x: number, z: number, face: number, job: boolean) => {
     const front = x + face * 0.45
     for (const s of [-0.3, 0.3]) kit.box(x, 0, z + s, 0.9, 2.2, 0.025, rackColor, { surface: 'metal' })
@@ -199,6 +199,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
         if (rng() < 0.55) leds.push({ x: plate + face * 0.007, y: y + h / 2, z: z - 0.175, turn: (face * Math.PI) / 2, color: blue, phase: rng() * 100 })
       }
       y += tall
+    }
+    // A few patch cables, hanging between one unit and another.
+    for (let i = 0; i < 4; i++) {
+      const y = 0.3 + patch() * 1.5, long = 0.08 + patch() * 0.14, off = -0.2 + patch() * 0.4, color = [blue, 0xf2c230, 0xd9503f, 0x4fae6a][Math.floor(patch() * 4)]
+      if (job && y + long > 0.9 && y < 1.75) continue
+      kit.box(plate + face * 0.04, y, z + off, 0.006, long, 0.006, color, { surface: 'satin' })
+      for (const end of [y, y + long - 0.012]) kit.box(plate + face * 0.026, end, z + off, 0.032, 0.006, 0.006, color, { surface: 'satin' })
     }
   }
   ROWS.forEach((row, r) => {
@@ -267,24 +274,20 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     scene.add(tube)
     // People's side of the glass is warm; the machines' side is cool.
     const warm = z > 3.5
-    const light = new THREE.PointLight(warm ? 0xffd9ab : 0xd2e8ff, power, 11, 1.6)
+    const light = new THREE.PointLight(warm ? 0xffd9ab : 0xffc58a, power, 11, 1.6)
     light.position.set(x, 3.1, z)
     scene.add(light)
     lamps.push({ light, strip, power, cut: x > 0 && z < 2 && z > -12, warm, shadow: warm ? x !== 0.2 : x === 0.2 && z > -3 })
   }
-  const sky = new THREE.HemisphereLight(0xe6f1ff, 0x59636d, 0.75)
+  const sky = new THREE.HemisphereLight(0x7890c4, 0x3d2c20, 0.2)
   scene.add(sky)
-  scene.fog = new THREE.Fog(DAY.clone(), 12, 68)
-  // The night shift turns the hall down, so the rack lights and screens carry it.
-  let late = 0, night0 = false
+  scene.fog = new THREE.Fog(AIR.clone(), 12, 68)
   let others: { light: THREE.PointLight; power: number }[] | undefined
-  // By day only the very brightest things glow; on the night shift the rack lights and screens do.
-  const mood: Mood = { bloom: { strength: 0.11, radius: 0.35, threshold: 1.7 }, shade: 1.3, vignette: 0.28, exposure: 1 }
-  // The night shift's own lamps: warm ones over the racks and cool light from the far end, as in the night office.
-  const dark = new THREE.Group()
-  dark.visible = false
-  scene.add(dark)
+  // Lit as the night office is: rack lights and lamps glow, the camera opened up.
+  const mood: Mood = { bloom: { strength: 0.48, radius: 0.35, threshold: 0.85 }, shade: 1.3, vignette: 0.28, exposure: 1.55 }
+  // Warm lamps over the racks, and cool light from the far end and up from the chilled floor.
   const beams: { light: THREE.SpotLight; power: number }[] = []
+  const cold: THREE.PointLight[] = []
   const beam = (color: number, power: number, from: readonly [number, number, number], to: readonly [number, number, number], angle: number, reach: number) => {
     const light = new THREE.SpotLight(color, power, reach, angle, 0.7, 1.6)
     light.position.set(...from)
@@ -294,12 +297,21 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     light.shadow.bias = -0.0006
     light.shadow.normalBias = 0.02
     light.shadow.radius = 4
-    dark.add(light, light.target)
+    scene.add(light, light.target)
     beams.push({ light, power })
+    return light
   }
-  const aisle = AISLES[0]
-  for (const s of [-1, 1]) for (const z of [-2.5, 0.3]) beam(0xffac5c, 16, [aisle + s * 0.2, 3.0, z], [aisle + s * 0.95, 0.9, z - 0.15], 0.82, 6)
-  beam(0x9ab8ff, 45, [aisle, 3.2, -5.2], [aisle, 0, -0.6], 0.5, 11)
+  // Only the lamps of the aisle the walker is nearer cast shadows: a graphics card has only so many to give.
+  const over = AISLES.map((a) => [-1, 1].flatMap((side) => [-2.5, 0.3].map((z) => beam(0xffac5c, 19, [a + side * 0.2, 3.0, z], [a + side * 0.95, 1.0, z - 0.15], 0.74, 4.2))))
+  let shaded = 0
+  over[1].forEach((light) => (light.castShadow = false))
+  beam(0x9ab8ff, 45, [AISLES[0], 3.2, -5.2], [AISLES[0], 0, -0.6], 0.5, 11)
+  for (const a of AISLES) for (const z of [-2.2, 0.6]) {
+    const light = new THREE.PointLight(0x6fb8ff, 1.6, 2.4, 1.6)
+    light.position.set(a, 0.3, z)
+    scene.add(light)
+    cold.push(light)
+  }
   // A small warm lamp on top of each rack, over its front.
   const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb266).multiplyScalar(3.2), fog: false })
   const housing = new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.4, metalness: 0.6 })
@@ -309,9 +321,9 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     head.position.set(x, 2.33, z)
     const hood = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.3), housing)
     hood.position.set(x - row.face * 0.01, 2.36, z)
-    dark.add(head, hood)
+    scene.add(head, hood)
   }
-  let day: THREE.Texture | null = null, evening: THREE.Texture | undefined, gl: THREE.WebGLRenderer
+  let gl: THREE.WebGLRenderer
   // Comes on when the cage loses power: red, slowly pulsing, over the cage and the file servers.
   const emergency = [[floor.CAGE.x, floor.CAGE.z - 1.2], [4.6, -2]].map(([x, z]) => {
     const light = new THREE.PointLight(0xff3424, 0, 8, 1.6)
@@ -378,7 +390,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   halo.setAttribute('position', new THREE.Float32BufferAttribute(leds.flatMap((l) => [l.x + Math.sin(l.turn) * 0.006, l.y, l.z + Math.cos(l.turn) * 0.006]), 3))
   const haloColors = new THREE.Float32BufferAttribute(new Float32Array(leds.length * 3), 3)
   halo.setAttribute('color', haloColors)
-  const haloLook = new THREE.PointsMaterial({ map: fade(), size: 0.075, vertexColors: true, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending })
+  const haloLook = new THREE.PointsMaterial({ map: fade(), size: 0.075, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })
   scene.add(new THREE.Points(halo, haloLook))
 
   const parts = hardware.add(scene)
@@ -548,13 +560,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     mood,
     finish(renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) {
       gl = renderer
-      evening = nightStudio(renderer)
-      const maker = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment()
-      scene.environment = maker.fromScene(room, 0.04).texture
-      day = scene.environment
-      scene.environmentIntensity = 0.3
-      room.dispose()
-      maker.dispose()
+      scene.environment = nightStudio(renderer)
+      scene.environmentIntensity = 0.55
       // A few lamps cast shadows. Nothing that does so moves, so they are worked out once.
       renderer.shadowMap.enabled = true
       renderer.shadowMap.type = THREE.PCFShadowMap
@@ -575,7 +582,6 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       site = next.drive
       night = next.screen
       cut = !!next.dark
-      night0 = !!next.screen
       tag.visible = !!next.tagged
       phone.setState(next.screen?.ringing ? 'ringing' : 'ok')
       const now = JSON.stringify(night ?? null)
@@ -595,7 +601,6 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       const t = now / 1000
       // Over about three seconds the hall there goes dark, rack lights dying from the top row down.
       dim = Math.max(0, Math.min(1, dim + (cut ? 1 : -1) * Math.min(0.05, (now - last) / 1000) / 3))
-      late = Math.max(0, Math.min(1, late + (night0 ? 1 : -1) * Math.min(0.05, (now - last) / 1000) / 1.5))
       for (let i = 0; i < leds.length; i++) {
         const l = leds[i], dead = l.x > 2 && l.z < 0 && dim > 0.05 + (2.2 - l.y) / 2.4
         const lit = !dead && (l.phase < 0 || Math.sin(t * 7 + l.phase) > -0.2)
@@ -604,37 +609,28 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
         haloColors.setXYZ(i, tint.r, tint.g, tint.b)
       }
       haloColors.needsUpdate = true
-      haloLook.opacity = 0.35 + late * 0.45
-      mood.bloom.strength = 0.11 + late * 0.37
-      mood.bloom.threshold = 1.7 - late * 0.85
-      mood.exposure = 1 + late * 0.55
-      // Half way over, the night's lamps and surroundings take over from the day's.
-      const after = late > 0.5
-      if (dark.visible !== after) {
-        dark.visible = after
-        scene.environment = after ? evening! : day
-        for (const l of lamps) l.light.visible = !(after && !l.warm)
+      const near = body.camera.position.x < 0.2 ? 0 : 1
+      if (near !== shaded && gl) {
+        shaded = near
+        over.forEach((set, i) => set.forEach((light) => (light.castShadow = i === near)))
         gl.shadowMap.needsUpdate = true
       }
-      for (const b of beams) b.light.intensity = b.power * late * (1 - dim * 0.85)
-      const fog = scene.fog as THREE.Fog
-      fog.color.copy(DAY).lerp(LATE, Math.max(late, dim * 0.8))
-      scene.environmentIntensity = after ? 0.55 : 0.3
+      for (const b of beams) b.light.intensity = b.power * (1 - dim * 0.85)
+      ;(scene.fog as THREE.Fog).color.copy(AIR)
       if (!others) {
-        const known = new Set<THREE.Object3D>([...lamps.map((l) => l.light), ...emergency.map((e) => e.light)])
+        const known = new Set<THREE.Object3D>([...lamps.map((l) => l.light), ...emergency.map((e) => e.light), ...cold])
         others = []
         scene.traverse((o) => { if (o instanceof THREE.PointLight && !known.has(o)) others!.push({ light: o, power: o.intensity }) })
+        for (const o of others) o.light.intensity = o.power * 0.25
       }
-      for (const o of others) o.light.intensity = o.power * (1 - late * 0.75)
       for (const l of lamps) {
         const left = 1 - dim * (l.cut ? 1 : 0.65)
-        const night = 1 - late * (l.warm ? 0.55 : 0.84)
-        l.light.intensity = l.power * left * night
-        l.strip.color.copy(unlit).lerp(hue.set(STRIP), left * night)
+        // People's side stays bright enough to work by; over the machines the strips are turned well down.
+        const turned = l.warm ? 0.45 : 0.2
+        l.light.intensity = l.power * left * turned
+        l.strip.color.copy(unlit).lerp(hue.set(STRIP), left * turned)
       }
-      sky.intensity = (0.75 - late * 0.55) * (1 - dim * 0.8)
-      sky.color.set(0xe6f1ff).lerp(hue.set(0x7890c4), late)
-      sky.groundColor.set(0x59636d).lerp(hue.set(0x3d2c20), late)
+      sky.intensity = 0.2 * (1 - dim * 0.8)
       const beat = dim * (0.65 + 0.35 * Math.sin(t * 3))
       for (const e of emergency) {
         e.light.intensity = 14 * beat
