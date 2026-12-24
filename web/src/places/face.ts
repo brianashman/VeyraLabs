@@ -1,19 +1,21 @@
 /**
- * A head: a shaped skull with a nose, ears and hair that has volume, eyes that blink and look, brows and a mouth
- * that show a mood and move while their owner speaks. The still parts are handed to the body's builder to be merged
- * with the rest of the head; what moves is its own few small pieces, swapped for two dots when seen from far off.
+ * A head on its bone: the modelled face with its expressions, two eyes, and everything that keeps still on it (ears,
+ * hair, glasses, hats) as one piece. Here is also what it does by itself: moods, blinking, looking and speaking.
  */
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { chance, dressHair, tinted } from './hair'
+import { EYE, eyeShape, faceShape, moves, MOUTH, sculpt, type Move, type Traits } from './head'
 import type { Spec } from './people'
 
 export type Mood = 'calm' | 'busy' | 'worried' | 'angry'
 
-/** How each mood sits on a face: brows up and their inner ends down, lids lowered, mouth corners up. */
-const looks: Record<Mood, { brow: number; tilt: number; lid: number; smile: number; open: number; chin: number }> = {
-  calm: { brow: 0, tilt: 0.02, lid: 0.08, smile: 0.5, open: 0, chin: 0 },
-  busy: { brow: -0.015, tilt: 0.14, lid: 0.38, smile: 0.02, open: 0, chin: 0.05 },
-  worried: { brow: 0.035, tilt: -0.42, lid: 0, smile: -0.45, open: 0.12, chin: 0.02 },
-  angry: { brow: -0.03, tilt: 0.46, lid: 0.34, smile: -0.7, open: 0, chin: 0.1 },
+/** How each mood sits on a face, and how far the chin is held down. */
+const looks: Record<Mood, Partial<Record<Move, number>> & { lid: number; chin: number }> = {
+  calm: { smile: 0.36, lid: 0.04, chin: 0 },
+  busy: { frown: 0.5, press: 0.35, lid: 0.2, chin: 0.05 },
+  worried: { worry: 1, sad: 0.75, jaw: 0.1, lid: 0, chin: 0.02 },
+  angry: { frown: 1.15, press: 0.7, sad: 0.6, lid: 0.16, chin: 0.09 },
 }
 
 /** What somebody is likely feeling from what they say. */
@@ -24,294 +26,188 @@ export function moodOf(line: string): Mood {
   return 'calm'
 }
 
-type Add = (shape: THREE.BufferGeometry, color: string, x?: number, y?: number, z?: number, turn?: [number, number, number]) => void
+/** The mouth for each sound: jaw, rounded, pressed, drawn wide. */
+const sounds: Record<string, [number, number, number, number]> = {
+  a: [0.85, 0, 0, 0.1], e: [0.45, 0, 0, 0.45], i: [0.35, 0, 0, 0.55], y: [0.3, 0, 0, 0.45], o: [0.6, 0.85, 0, 0], u: [0.3, 1, 0, 0], w: [0.2, 1, 0, 0],
+  m: [0, 0, 1, 0], b: [0, 0, 1, 0], p: [0, 0, 1, 0], f: [0.12, 0, 0.6, 0.1], v: [0.12, 0, 0.6, 0.1], ' ': [0.08, 0, 0, 0],
+}
+const other: [number, number, number, number] = [0.22, 0.1, 0, 0.15], shutUp: [number, number, number, number] = [0, 0, 0, 0]
+const PER_SECOND = 14
 
-const tint = (color: string, by: number) => `#${new THREE.Color(color).multiplyScalar(by).getHexString()}`
-
-/** One colour on a piece that is not merged with others. */
-function painted(shape: THREE.BufferGeometry, color: string) {
-  const c = new THREE.Color(color), n = shape.attributes.position.count, colors = new Float32Array(n * 3)
-  for (let i = 0; i < n; i++) c.toArray(colors, i * 3)
-  shape.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  return shape
+export const skinMaterial = () => {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide })
+  // People stay below what makes a place's lamps glow, however bright the lamp over them.
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  float most = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));\n  if (most > 0.5) gl_FragColor.rgb *= (0.5 + (most - 0.5) / (1.0 + (most - 0.5) * 3.2)) / most;')
+  }
+  material.customProgramCacheKey = () => 'person'
+  return material
 }
 
-/** The skull: a rounded form, fuller than an egg, narrowing to the chin and flatter behind it there. */
-const FULL = 2.5
-function onSkull(n: THREE.Vector3, rx: number, ry: number, rz: number, jaw: number, into: THREE.Vector3) {
-  const far = (Math.abs(n.x) ** FULL + Math.abs(n.y) ** FULL + Math.abs(n.z) ** FULL) ** (-1 / FULL)
-  into.set(n.x * far * rx, n.y * far * ry, n.z * far * rz)
-  const low = Math.max(0, -into.y / ry)
-  into.x *= 1 - jaw * low ** 1.6
-  if (into.z < 0) into.z *= 1 - 0.4 * low
-  return into
-}
+export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: THREE.Material, seed: number) {
+  const own = chance(seed), about = (by: number) => 1 + (own() - 0.5) * 2 * by
+  const traits: Traits = { jaw: about(0.07), chin: about(0.14), nose: about(0.14), cheek: about(0.5), lips: about(0.2), eyes: about(0.04), brow: about(0.2), age: 0, ...spec.face }
+  const iris = spec.eyes ?? ['#5b3a22', '#46301f', '#4f6a78', '#5d6b45'][Math.floor(own() * 4)]
+  const shape = sculpt(traits)
+  const inner = new THREE.Group()
+  inner.scale.setScalar(u * 1.0)
+  inner.position.set(0, u * 0.035, u * 0.07)
+  head.add(inner)
 
-/**
- * The hair as a skin over the skull, cut to a hairline: `front`, `side` and `back` are how far down it comes there,
- * from 1 (the crown) to -1 (under the chin). It lies close along that edge and stands off above it by `puff`;
- * `wave` ripples it, `flare` turns the ends out and `part` raises one side.
- */
-type Line = { front: number; side: number; back: number; puff?: number; wave?: number; part?: number; lift?: number; flare?: number }
-function shell(rx: number, ry: number, rz: number, jaw: number, line: Line) {
-  const shape = new THREE.SphereGeometry(1, 56, 36)
-  const at = shape.attributes.position, n = new THREE.Vector3(), p = new THREE.Vector3()
-  const { puff = 1.08, wave = 0.012, part = 0, lift = 0, flare = 0 } = line
-  for (let i = 0; i < at.count; i++) {
-    n.fromBufferAttribute(at, i)
-    const around = Math.atan2(n.x, n.z), ahead = Math.cos(around), across = Math.abs(Math.sin(around))
-    // The hairline eases from the forehead over the ears to the nape.
-    const floor = (ahead >= 0 ? line.front : line.back) * ahead * ahead + line.side * across * across
-    if (n.y < floor) {
-      const flat = Math.sqrt(Math.max(0, 1 - floor * floor)) / Math.max(1e-4, Math.hypot(n.x, n.z))
-      n.set(n.x * flat, floor, n.z * flat)
-    }
-    // Close to the head at the edge, full a little way above it.
-    const off = THREE.MathUtils.smoothstep(n.y - floor, 0, 0.3)
-    const rise = Math.max(0, n.y)
-    const strands = Math.sin(around * 13 + n.y * 9) * wave + Math.sin(around * 5 - n.y * 4) * wave * 0.8
-    const size = 1.012 + (puff - 1.012) * (0.25 + 0.75 * off) + strands * (0.3 + off) + rise * rise * lift + part * Math.max(0, Math.sin(around)) * rise * 0.12 + flare * Math.max(0, -n.y) * across
-    onSkull(n, rx, ry, rz, jaw, p).multiplyScalar(size)
-    at.setXYZ(i, p.x, p.y, p.z)
+  const skin = new THREE.Color(spec.skin), blood = new THREE.Color('#d8664c'), hair = new THREE.Color(spec.hair)
+  const lip = skin.clone().lerp(new THREE.Color('#96303a'), spec.lipstick ?? 0.34), deep = skin.clone().multiplyScalar(0.62)
+  const near = (x: number, y: number) => Math.exp(-(x * x + y * y))
+  const tone = (p: THREE.Vector3, into: THREE.Color) => {
+    const ax = Math.abs(p.x)
+    into.copy(skin)
+    if (p.z < 0.02) return into
+    const fade = THREE.MathUtils.smoothstep(p.z, 0.02, 0.16)
+    into.lerp(blood, fade * 0.13 * near((ax - 0.17) / 0.075, (p.y - 0.36) / 0.07) + fade * 0.14 * near(ax / 0.05, (p.y - 0.335) / 0.035))
+    into.lerp(deep, 0.32 * near((ax - 0.115) / 0.07, (p.y - 0.488) / 0.045) + 0.12 * near(ax / 0.06, (p.y - 0.298) / 0.012) + 0.18 * near(ax / 0.05, (p.y - 0.165) / 0.014))
+    if (spec.stubble) into.lerp(hair, spec.stubble * THREE.MathUtils.smoothstep(p.y, 0.33, 0.22) * (1 - near(ax / 0.07, (p.y - 0.215) / 0.02)))
+    const across = Math.max(0, 1 - (ax / MOUTH.half) ** 2), over = p.y - MOUTH.y
+    const top = (0.024 - 0.005 * near(ax / 0.014, 0)) * across ** 0.65, bottom = 0.029 * across ** 0.6
+    const inside = over >= 0 ? 1 - THREE.MathUtils.smoothstep(over, top - 0.003, top + 0.003) : 1 - THREE.MathUtils.smoothstep(-over, bottom - 0.003, bottom + 0.003)
+    if (across > 0) into.lerp(lip, inside * (over >= 0 ? 1 : 0.88))
+    return into
   }
-  shape.computeVertexNormals()
-  return shape
-}
+  const brow = hair.clone().multiplyScalar(0.7)
+  const face = new THREE.Mesh(faceShape(shape, traits, tone, { skin, lip, brow, lash: new THREE.Color('#1d1411') }), material)
+  face.receiveShadow = true
+  // Wide enough for every expression, so it is never worked out again.
+  face.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 0.7)
+  inner.add(face)
+  const by = face.morphTargetInfluences!
 
-export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: THREE.Material, add: Add, seed: number) {
-  const w = u * 0.8, h = u * 0.86, d = u * 0.86, mid = u * 0.5
-  const dark = tint(spec.skin, 0.8), lip = `#${new THREE.Color(spec.skin).lerp(new THREE.Color('#7d2530'), 0.68).getHexString()}`
-  // Nobody has quite the same face: a broader jaw, a longer nose, eyes set a little wider.
-  const own = (k: number) => ((Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1
-  const jaw = 0.2 + own(1) * 0.16, nose = 0.85 + own(2) * 0.4, apart = 0.205 + own(3) * 0.03
-
-  const skull = new THREE.SphereGeometry(1, 48, 36)
-  const at = skull.attributes.position, n = new THREE.Vector3(), p = new THREE.Vector3()
-  for (let i = 0; i < at.count; i++) {
-    onSkull(n.fromBufferAttribute(at, i), w / 2, h / 2, d / 2, jaw, p)
-    at.setXYZ(i, p.x, p.y, p.z)
+  // What keeps still.
+  const still: THREE.BufferGeometry[] = []
+  const put = (g: THREE.BufferGeometry) => { g.deleteAttribute('uv'); still.push(g.index ? g.toNonIndexed() : g) }
+  const paint = (g: THREE.BufferGeometry, color: string | THREE.Color, x: number, y: number, z: number, turn?: [number, number, number], shade = 1) => {
+    if (turn) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...turn)))
+    put(tinted(g.translate(x, y, z), new THREE.Color(color), shade))
   }
-  skull.computeVertexNormals()
-  add(skull, spec.skin, 0, mid, 0)
-  /** How far forward the face is at a place on it. */
-  const front = (x: number, y: number) => {
-    const low = Math.max(0, -(y - mid) / (h / 2))
-    const across = Math.abs(x) / ((w / 2) * (1 - jaw * low ** 1.6)), up = Math.abs(y - mid) / (h / 2)
-    return (d / 2) * Math.max(0, 1 - across ** FULL - up ** FULL) ** (1 / FULL)
-  }
-
-  // Nose: a bridge running into a rounded tip with a nostril either side.
-  const bridge = new THREE.CylinderGeometry(w * 0.028, w * 0.055 * nose, u * 0.2 * nose, 8)
-  add(bridge, spec.skin, 0, u * 0.47, front(0, u * 0.47) + w * 0.012, [-0.3, 0, 0])
-  add(new THREE.SphereGeometry(w * 0.062 * nose, 10, 8), tint(spec.skin, 0.97), 0, u * 0.39, front(0, u * 0.39) + w * 0.045 * nose)
-  for (const s of [-1, 1]) add(new THREE.SphereGeometry(w * 0.028 * nose, 8, 6), tint(spec.skin, 0.9), s * w * 0.048 * nose, u * 0.383, front(0, u * 0.38) + w * 0.012)
-  // Ears, with a shadow inside.
+  const ear = skin.clone().lerp(blood, 0.12)
   for (const s of [-1, 1]) {
-    const x = s * (w / 2) * 0.99
-    const ear = new THREE.SphereGeometry(1, 10, 8)
-    ear.scale(w * 0.045, u * 0.12, w * 0.085)
-    add(ear, spec.skin, x, u * 0.49, -d * 0.04, [0.16, 0, 0])
-    const inner = new THREE.SphereGeometry(1, 8, 6)
-    inner.scale(w * 0.022, u * 0.066, w * 0.045)
-    add(inner, dark, x + s * w * 0.03, u * 0.485, -d * 0.03)
+    const turn: [number, number, number] = [-0.16, s * 0.42, s * -0.1], x = s * 0.302
+    paint(new THREE.SphereGeometry(1, 12, 10).scale(0.016, 0.082, 0.045), ear, x, 0.425, -0.028, turn, 0.86)
+    paint(new THREE.TorusGeometry(0.043, 0.0125, 7, 18, Math.PI * 1.45).rotateZ(-0.5).rotateY(-Math.PI / 2).scale(1, 1.45, 1), ear, x + s * 0.014, 0.447, -0.03, turn)
+    paint(new THREE.SphereGeometry(0.02, 8, 8).scale(0.55, 1.1, 1), ear, x + s * 0.004, 0.36, -0.006, turn)
+    if (spec.earrings) paint(new THREE.SphereGeometry(0.0125, 8, 8), spec.earrings, x + s * 0.012, 0.335, 0)
   }
-
-  // Hair.
-  const hair = (line: Line) => add(shell(w / 2, h / 2, d / 2, jaw, line), spec.hair, 0, mid, 0)
-  const lump = (sx: number, sy: number, sz: number, x: number, y: number, z: number, turn?: [number, number, number]) => {
-    const ball = new THREE.SphereGeometry(1, 14, 10)
-    ball.scale(sx, sy, sz)
-    add(ball, spec.hair, x, y, z, turn)
-  }
+  dressHair(shape, spec.style, spec.hair, seed, !!(spec.hardHat || spec.cap), put)
   if (spec.hardHat) {
-    hair({ front: 0.72, side: 0.12, back: -0.45, puff: 1.04 })
-    const dome = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2)
-    dome.scale(w * 0.62, u * 0.34, d * 0.62)
-    add(dome, spec.hardHat, 0, u * 0.76, -d * 0.01)
-    const brim = new THREE.CylinderGeometry(1, 1, u * 0.035, 28)
-    brim.scale(w * 0.7, 1, d * 0.74)
-    add(brim, spec.hardHat, 0, u * 0.77, d * 0.02)
-    add(new THREE.BoxGeometry(w * 0.14, u * 0.06, d * 1.04), spec.hardHat, 0, u * 1.075, -d * 0.01)
-  } else {
-    if (spec.style === 'short') hair({ front: 0.6, side: 0.14, back: -0.45, puff: 1.09, lift: 0.07 })
-    if (spec.style === 'cropped') hair({ front: 0.62, side: 0.16, back: -0.4, puff: 1.035, wave: 0.006 })
-    if (spec.style === 'receding') {
-      hair({ front: 0.92, side: 0.1, back: -0.45, puff: 1.04, wave: 0.008 })
-    }
-    if (spec.style === 'sidepart') hair({ front: 0.58, side: 0.1, back: -0.45, puff: 1.09, part: 1, lift: 0.06 })
-    if (spec.style === 'bun') {
-      hair({ front: 0.58, side: -0.05, back: -0.5, puff: 1.08 })
-      lump(w * 0.26, u * 0.19, w * 0.25, 0, u * 0.78, -d * 0.57)
-    }
-    if (spec.style === 'ponytail') {
-      hair({ front: 0.56, side: 0.0, back: -0.45, puff: 1.09, lift: 0.04 })
-      lump(w * 0.13, w * 0.12, w * 0.12, 0, u * 0.7, -d * 0.56)
-      lump(w * 0.19, u * 0.36, w * 0.17, 0, u * 0.36, -d * 0.66, [0.28, 0, 0])
-    }
-    if (spec.style === 'bob') hair({ front: 0.56, side: -0.7, back: -0.82, puff: 1.14, flare: 0.1, lift: 0.04, part: 0.6 })
-    if (spec.style === 'wavy') hair({ front: 0.56, side: -0.72, back: -0.85, puff: 1.15, wave: 0.045, flare: 0.06, lift: 0.04 })
-    if (spec.cap) {
-      const crown = new THREE.SphereGeometry(1, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2)
-      crown.scale(w * 0.6, u * 0.3, d * 0.62)
-      add(crown, spec.cap, 0, u * 0.79, -d * 0.02)
-      const peak = new THREE.CylinderGeometry(w * 0.34, w * 0.34, u * 0.028, 18, 1, false, -Math.PI / 2, Math.PI)
-      add(peak, spec.cap, 0, u * 0.8, d * 0.5, [0.12, 0, 0])
-    }
+    paint(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.375, 0.335, 0.47), spec.hardHat, 0, 0.76, -0.025)
+    paint(new THREE.CylinderGeometry(1, 1.03, 0.022, 32).scale(0.405, 1, 0.5), spec.hardHat, 0, 0.765, -0.015, undefined, 0.92)
+    paint(new THREE.SphereGeometry(1, 20, 6, 0, Math.PI, 1.35, 0.35).rotateY(-Math.PI / 2 + Math.PI / 2).scale(0.38, 0.2, 0.62), spec.hardHat, 0, 0.73, 0, undefined, 0.92)
+    for (const x of [-0.09, 0, 0.09]) paint(new THREE.TorusGeometry(0.4, 0.02, 6, 24, Math.PI * 0.86).rotateY(Math.PI / 2).rotateX(-0.22).scale(1, 0.84, 1.1), spec.hardHat, x, 0.763, -0.025)
+  } else if (spec.cap) {
+    paint(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.35, 0.29, 0.435), spec.cap, 0, 0.77, -0.025)
+    const peak = new THREE.SphereGeometry(1, 20, 5, 0, Math.PI, 0.9, 0.55).scale(0.31, 0.11, 0.62)
+    paint(peak, spec.cap, 0, 0.72, 0.1, undefined, 0.8)
+    paint(new THREE.SphereGeometry(0.016, 8, 6), spec.cap, 0, 1.06, -0.025)
   }
-
-  const eyeY = u * 0.545, eyeX = w * apart, r = w * 0.079
-  const eyeZ = front(eyeX, eyeY) - r * 0.45
   if (spec.glasses) {
+    const z = shape.front(EYE.x, EYE.y) + 0.034, rim = 0.074
     for (const s of [-1, 1]) {
-      const rim = new THREE.TorusGeometry(r * 1.8, r * 0.15, 6, 24)
-      rim.scale(1.1, 0.86, 1)
-      add(rim, spec.glasses, s * eyeX * 1.04, eyeY, eyeZ + r * 1.5)
-      add(new THREE.BoxGeometry(r * 0.14, r * 0.16, d * 0.56), spec.glasses, s * (w / 2 + r * 0.05), eyeY + r * 0.3, d * 0.2)
-      add(new THREE.BoxGeometry(w / 2 - eyeX - r * 1.8, r * 0.16, r * 0.16), spec.glasses, s * (eyeX * 1.04 + r * 1.95 + (w / 2 - eyeX - r * 1.8) / 2), eyeY + r * 0.3, eyeZ + r * 1.45)
+      paint(new THREE.TorusGeometry(rim, 0.0065, 7, 30).scale(1.08, 0.86, 1), spec.glasses, s * EYE.x * 1.02, EYE.y - 0.004, z, [0, s * 0.14, 0])
+      const from = new THREE.Vector3(s * (EYE.x * 1.02 + rim * 1.06), EYE.y + 0.016, z - 0.012)
+      const arm = new THREE.CatmullRomCurve3([from, new THREE.Vector3(s * 0.298, EYE.y + 0.018, z - 0.07), new THREE.Vector3(s * 0.324, EYE.y + 0.016, 0), new THREE.Vector3(s * 0.318, EYE.y - 0.03, -0.075)])
+      paint(new THREE.TubeGeometry(arm, 14, 0.0065, 6), spec.glasses, 0, 0, 0)
     }
-    add(new THREE.BoxGeometry(eyeX * 2.08 - r * 3.7, r * 0.16, r * 0.16), spec.glasses, 0, eyeY + r * 0.35, eyeZ + r * 1.55)
+    const over = new THREE.CatmullRomCurve3([-1, 0, 1].map((s) => new THREE.Vector3(s * 0.062, EYE.y + (s ? 0.008 : 0.02), z + (s ? 0.008 : 0.014))))
+    paint(new THREE.TubeGeometry(over, 8, 0.0065, 6), spec.glasses, 0, 0, 0)
   }
+  const rest = new THREE.Mesh(mergeGeometries(still), material)
+  rest.receiveShadow = true
+  inner.add(rest)
+  still.forEach((g) => g.dispose())
 
-  // What moves, seen near: eyes, lids, brows and mouth.
-  const detail = new THREE.LOD()
-  head.add(detail)
-  const near = new THREE.Group(), far = new THREE.Group()
-  detail.addLevel(near, 0)
-  detail.addLevel(far, 7)
-  const mesh = (into: THREE.Object3D, shape: THREE.BufferGeometry, color?: string) => {
-    const m = new THREE.Mesh(color ? painted(shape, color) : shape, material)
-    into.add(m)
-    return m
-  }
+  const wet = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18 })
+  wet.onBeforeCompile = material.onBeforeCompile
+  wet.customProgramCacheKey = material.customProgramCacheKey
+  const ball = eyeShape(shape.eyeR, iris)
+  const glint = new THREE.CircleGeometry(shape.eyeR * 0.1, 8), white = tinted(glint, new THREE.Color('#ffffff'), 0.95)
   const eyes = [-1, 1].map((s) => {
-    const socket = new THREE.Group()
-    socket.position.set(s * eyeX, eyeY, eyeZ)
-    near.add(socket)
-    const white = new THREE.SphereGeometry(r, 16, 12)
-    white.scale(1.12, 0.86, 0.72)
-    mesh(socket, white, '#e9e6e2')
-    const ball = new THREE.Group()
-    socket.add(ball)
-    mesh(ball, new THREE.CircleGeometry(r * 0.52, 16), own(4) > 0.6 ? '#3d5a6e' : '#4a2f20').position.z = r * 0.735
-    mesh(ball, new THREE.CircleGeometry(r * 0.26, 12), '#0b0909').position.z = r * 0.745
-    mesh(ball, new THREE.CircleGeometry(r * 0.11, 8), '#ffffff').position.set(r * 0.15, r * 0.16, r * 0.755)
-    // The upper lid is a cap of skin that turns down over the eye, with its lashes on the edge.
-    const lid = new THREE.Group()
-    socket.add(lid)
-    const cap = new THREE.SphereGeometry(r * 1.07, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.29)
-    cap.scale(1.12, 0.92, 0.8)
-    mesh(lid, cap, tint(spec.skin, 0.93))
-    const lash = new THREE.TorusGeometry(r * 0.93, r * 0.08, 4, 14, Math.PI * 0.8)
-    lash.rotateZ(Math.PI * 0.1).rotateX(Math.PI / 2)
-    lash.scale(1.12, 1, 0.8)
-    mesh(lid, lash, '#2a1d18').position.y = r * 0.92 * 1.07 * Math.cos(Math.PI * 0.29)
-    // Under the eye, a soft lower lid.
-    const under = new THREE.TorusGeometry(r * 1.02, r * 0.14, 6, 14, Math.PI * 0.7)
-    under.rotateZ(Math.PI * 1.15)
-    under.scale(1.1, 0.78, 1)
-    mesh(socket, under, tint(spec.skin, 0.96)).position.z = r * 0.55
-    return { ball, lid }
-  })
-  const brows = [-1, 1].map((s) => {
-    const half = w * 0.11
-    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(-half, -u * 0.006, -w * 0.01), new THREE.Vector3(0, u * 0.012, w * 0.006), new THREE.Vector3(half, -u * 0.004, -w * 0.012)])
-    const shape = new THREE.TubeGeometry(curve, 10, u * 0.016, 6)
-    const brow = mesh(near, shape, tint(spec.hair, 0.85))
-    brow.position.set(s * eyeX, u * 0.655, front(eyeX, u * 0.655) + w * 0.008)
-    return { brow, s }
+    const eye = new THREE.Mesh(ball, wet)
+    eye.position.set(s * EYE.x, EYE.y, shape.eyeZ)
+    // The light caught in an eye keeps its place while the eye turns under it.
+    const spark = new THREE.Mesh(white, material)
+    spark.position.set(s * EYE.x + shape.eyeR * 0.16, EYE.y + shape.eyeR * 0.15, shape.eyeZ + shape.eyeR * 1.0)
+    inner.add(eye, spark)
+    return { eye, spark }
   })
 
-  // The mouth is rebuilt as it moves: an upper lip, the dark inside and a lower lip, column by column.
-  const COLS = 11, ROWS = 6, mouth = new THREE.BufferGeometry()
-  const spots = new Float32Array(COLS * ROWS * 3), shades = new Float32Array(COLS * ROWS * 3), index: number[] = []
-  const rowColors = [tint(lip, 0.9), tint(lip, 0.9), '#3a1516', '#3a1516', lip, lip].map((c) => new THREE.Color(c))
-  for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
-    rowColors[row].toArray(shades, (row * COLS + col) * 3)
-    if (row % 2 === 0 && col < COLS - 1) {
-      const a = row * COLS + col, b = a + COLS
-      index.push(a, b, a + 1, a + 1, b, b + 1)
-    }
-  }
-  mouth.setAttribute('position', new THREE.BufferAttribute(spots, 3))
-  mouth.setAttribute('color', new THREE.BufferAttribute(shades, 3))
-  mouth.setIndex(index)
-  const wide = w * (0.15 + own(5) * 0.035), mouthY = u * 0.265
-  const shapeMouth = (smile: number, open: number) => {
-    for (let col = 0; col < COLS; col++) {
-      const t = (col / (COLS - 1)) * 2 - 1, round = 1 - t * t
-      const x = t * wide * (1 - open * 0.16)
-      const y = mouthY + smile * (t * t - 0.4) * u * 0.055
-      const gap = (0.04 + open) * round * u * 0.085, top = y + gap * 0.3, bottom = y - gap * 0.7
-      const z = front(x, y) + w * 0.01
-      const ys = [top + round * u * 0.022 * (1 - 0.3 * Math.max(0, 1 - Math.abs(t) * 4)) + u * 0.003, top, top, bottom, bottom, bottom - round * u * 0.028 - u * 0.003]
-      ys.forEach((yy, row) => spots.set([x, yy, z - (row === 2 || row === 3 ? w * 0.004 : 0)], (row * COLS + col) * 3))
-    }
-    mouth.attributes.position.needsUpdate = true
-    mouth.computeVertexNormals()
-  }
-  shapeMouth(0, 0)
-  mouth.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, mouthY, d / 2), w * 0.4)
-  mesh(near, mouth)
-
-  for (const s of [-1, 1]) mesh(far, new THREE.CircleGeometry(r * 0.55, 8), '#1d1a19').position.set(s * eyeX, eyeY, front(eyeX, eyeY) + 0.002)
-
-  let mood: Mood = 'calm', clock = own(6) * 10, blinkAt = clock + 1 + own(7) * 3, talking = 0, open = 0
-  const now = { ...looks.calm }
+  let mood: Mood = 'calm', clock = own() * 10, blinkAt = clock + 1 + own() * 3, twice = false, line = '', began = -99, lid = 0
+  const now = new Map<Move, number>(moves.map((m) => [m, 0]))
+  const mouth: [number, number, number, number] = [0, 0, 0, 0]
   const gaze = new THREE.Vector2(), aim = new THREE.Vector3()
+  const beats = Array.from({ length: 24 }, own)
   const apply = () => {
-    const blink = clock > blinkAt ? Math.max(0, 1 - Math.abs((clock - blinkAt) / 0.08 - 1)) : 0
-    for (const { ball, lid } of eyes) {
-      ball.rotation.set(-gaze.y, gaze.x, 0)
-      // Open, the cap sits back over the brow; shut, it has turned down to cover the eye.
-      lid.rotation.x = THREE.MathUtils.lerp(-0.1 + (now.lid + gaze.y * -0.2) * 0.8, 1.62, blink)
-    }
-    for (const { brow, s } of brows) {
-      brow.position.y = u * (0.66 + now.brow)
-      // The left brow and the right are mirror images: the inner end goes down for a frown.
-      brow.rotation.z = s * now.tilt
+    const since = clock - blinkAt, blink = since > 0 ? Math.max(0, since < 0.07 ? since / 0.07 : 1 - (since - 0.09) / 0.13) : 0
+    // The lids go with the eyes: down when they look down.
+    const shut = THREE.MathUtils.clamp(Math.max(Math.min(1, blink), lid - gaze.y * 0.9), 0, 1)
+    moves.forEach((move, i) => { by[i] = now.get(move)! })
+    const set = (move: Move, value: number) => { by[moves.indexOf(move)] = value }
+    const [jaw, round, press, wide] = mouth
+    const talking = Math.min(1, jaw + round + press + wide)
+    set('jaw', Math.max(now.get('jaw')!, jaw * 0.9))
+    set('round', round * 0.8)
+    set('press', Math.max(now.get('press')! * (1 - talking * 0.8), press * 0.9))
+    set('smile', now.get('smile')! * (1 - round * 0.6) + wide * 0.35)
+    set('half', shut < 0.5 ? shut * 2 : 2 - shut * 2)
+    set('shut', shut < 0.5 ? 0 : shut * 2 - 1)
+    for (const { eye, spark } of eyes) {
+      eye.rotation.set(-gaze.y, gaze.x, 0)
+      spark.visible = shut < 0.45
     }
   }
   apply()
+  const settle = (ease: number) => {
+    const to = looks[mood]
+    for (const m of moves) now.set(m, now.get(m)! + ((to[m] ?? 0) - now.get(m)!) * ease)
+    lid += (to.lid - lid) * ease
+  }
 
   return {
     setMood(next: Mood) { mood = next },
-    /** Moves the mouth for about as long as the line takes to say. */
-    say(line: string) { talking = clock + Math.min(9, 0.35 + line.split(/\s+/).length * 0.27) },
+    /** Moves the mouth through the sounds of a line. */
+    say(text: string) { line = text.toLowerCase(); began = clock },
     mood: () => mood,
     /** How far the chin is held down, for the head's own nod. */
-    chin: () => now.chin,
+    chin: () => looks[mood].chin,
+    /** How much of a sound is being made just now, for the head and hands to go with. */
+    voice: () => mouth[0] + mouth[1] * 0.4,
+    speaking: () => clock - began < line.length / PER_SECOND,
     /** `point` is what the eyes are on, in the world. */
     update(seconds: number, point: THREE.Vector3 | undefined) {
       clock += seconds
-      if (clock > blinkAt + 0.16) blinkAt = clock + 1.6 + ((Math.sin(clock * 7.31) + 1) / 2) * 3.6
-      const ease = 1 - Math.exp(-seconds * 7), to = looks[mood]
-      for (const key of Object.keys(now) as (keyof typeof now)[]) now[key] += (to[key] - now[key]) * ease
-      let x: number, y: number
-      if (point) {
-        head.worldToLocal(aim.copy(point))
-        x = Math.atan2(aim.x, aim.z)
-        y = Math.atan2(aim.y - eyeY, Math.hypot(aim.x, aim.z))
-      } else {
-        // Left alone, the eyes rest and now and then flick somewhere else.
-        const beat = Math.floor(clock / 1.7 + own(8) * 9)
-        x = (own(beat) - 0.5) * 0.5
-        y = (own(beat + 31) - 0.6) * 0.2
+      if (clock > blinkAt + 0.24) {
+        // Now and then two close together.
+        twice = !twice && Math.sin(clock * 3.7) > 0.7
+        blinkAt = clock + (twice ? 0.08 : 1.8 + ((Math.sin(clock * 7.31) + 1) / 2) * 3.8)
       }
-      const quick = 1 - Math.exp(-seconds * 18)
-      gaze.x += (THREE.MathUtils.clamp(x, -0.42, 0.42) - gaze.x) * quick
-      gaze.y += (THREE.MathUtils.clamp(y, -0.26, 0.26) - gaze.y) * quick
-      // Syllables: two beats out of step, with the odd closed one between words.
-      const speech = clock < talking ? Math.max(0, Math.sin(clock * 17) * 0.6 + Math.sin(clock * 9.3 + 1) * 0.5) : 0
-      const was = open
-      open += (Math.max(speech, now.open) - open) * (1 - Math.exp(-seconds * 30))
-      if (Math.abs(open - was) > 0.001 || Math.abs(to.smile - now.smile) > 0.001 || seconds === 0) shapeMouth(now.smile, open)
+      settle(1 - Math.exp(-seconds * 6))
+      let x: number, y: number
+      const beat = Math.floor(clock / 1.3)
+      if (point) {
+        inner.worldToLocal(aim.copy(point))
+        // Nobody stares: the eyes go from one of yours to the other, and leave for a moment while thinking of words.
+        const away = beats[beat % 24] > 0.86 && clock - began < line.length / PER_SECOND
+        x = Math.atan2(aim.x, aim.z) + (away ? 0.22 : (beats[(beat + 5) % 24] - 0.5) * 0.05)
+        y = Math.atan2(aim.y - EYE.y, Math.hypot(aim.x, aim.z)) - (away ? 0.12 : 0)
+      } else {
+        x = (beats[beat % 24] - 0.5) * 0.5
+        y = (beats[(beat + 7) % 24] - 0.6) * 0.2
+      }
+      const quick = 1 - Math.exp(-seconds * 24)
+      gaze.x += (THREE.MathUtils.clamp(x, -0.5, 0.5) - gaze.x) * quick
+      gaze.y += (THREE.MathUtils.clamp(y, -0.3, 0.3) - gaze.y) * quick
+      const letter = line[Math.floor((clock - began) * PER_SECOND)], to = !letter || /[.,;:?!]/.test(letter) ? shutUp : sounds[letter] ?? other
+      const form = 1 - Math.exp(-seconds * 20)
+      for (let i = 0; i < 4; i++) mouth[i] += (to[i] - mouth[i]) * form
       apply()
     },
     /** Takes the mood at once, for somebody first drawn in it. */
-    settle() {
-      Object.assign(now, looks[mood])
-      shapeMouth(now.smile, open)
-      apply()
-    },
+    settle() { settle(1); apply() },
   }
 }
