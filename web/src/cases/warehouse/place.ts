@@ -16,6 +16,7 @@ import { inPort, linked, portUp, reaches, vlanOf, type Site } from '../../site/m
 import { bench, devices, isBench, type DeviceId, type Wired } from './site'
 import { read, readable, type ReadId } from './story'
 import { BENCH, createBay, type BayView, type Tracer } from './bay'
+import { DOCK, dockLight, pallet, rollCage, wrap, yard } from './dock'
 import type { Who } from '../../site/morning'
 
 const PORTS = Array.from({ length: 12 }, (_, i) => i + 1)
@@ -108,7 +109,7 @@ function racking(kit: Kit, x1: number, x2: number, z: number) {
 }
 
 /** What makes each room a place somebody works in. Everything on the floor stands against a wall. */
-function dress(kit: Kit) {
+function dress(kit: Kit, wraps: THREE.Matrix4[]) {
   // Dispatch office: a week planner, box files on shelves, a bin and a mug.
   kit.box(-4.6, 1.35, -4.915, 1.7, 0.95, 0.03, 0xf2f1ea, { surface: 'satin' })
   for (let i = 1; i < 6; i++) kit.box(-5.45 + i * 0.283, 1.35, -4.895, 0.012, 0.95, 0.004, steel)
@@ -137,16 +138,12 @@ function dress(kit: Kit) {
   kit.box(6, 0.002, -0.95, 1.1, 0.008, 0.6, 0x3b332c)
 
   // The floor: wrapped pallets, a pallet truck, a roll cage, bollards by the doors and an extinguisher.
-  for (const [x, z, high] of [[8.3, 7.9, 3], [6.9, 8.2, 2], [8.3, 6.4, 2], [-4.2, 8.3, 2], [-2.9, 8.35, 3]]) {
-    for (const v of [-0.4, 0, 0.4]) kit.box(x, 0, z + v, 1, 0.12, 0.14, 0x9c7a4c, { jitter: 0.2 })
-    for (let i = 0; i < high; i++) for (const u of [-0.25, 0.25]) kit.box(x + u, 0.12 + i * 0.38, z, 0.48, 0.38, 0.92, card, { jitter: 0.25 })
-  }
+  for (const [x, z, high] of [[8.3, 7.9, 4], [6.9, 8.3, 3], [8.3, 6.4, 3], [-4.2, 8.4, 3], [-2.9, 8.45, 4]]) pallet(kit, wraps, x, z, high, z > 8.35 && x < 0 ? Math.PI : 0)
   for (const u of [-0.4, 0.4]) kit.box(5.2 + u, 0, 8.4, 0.1, 0.06, 0.44, 0x14161a)
   kit.box(5.2, 0.05, 8.4, 1, 0.1, 0.5, 0xc23b32, { surface: 'satin' })
   kit.box(4.65, 0.05, 8.4, 0.08, 1.05, 0.08, 0xc23b32, { surface: 'satin', roll: 0.25 })
-  for (const u of [-0.35, 0.35]) for (const v of [-0.4, 0.4]) kit.box(8.45 + u, 0, 0.6 + v, 0.04, 1.6, 0.04, steel, { surface: 'metal' })
-  for (const y of [0.15, 0.6, 1.05, 1.55]) kit.box(8.45, y, 0.6, 0.74, 0.03, 0.84, steel, { surface: 'metal' })
-  for (let i = 0; i < 6; i++) kit.box(8.45 + (i % 2) * 0.2 - 0.1, 0.18 + Math.floor(i / 2) * 0.45, 0.6 + (i % 3) * 0.12 - 0.12, 0.34, 0.28, 0.4, card, { jitter: 0.3, turn: i * 0.1 })
+  rollCage(kit.at(8.48, 0, 0.6, -Math.PI / 2))
+  rollCage(kit.at(-6.45, 0, 8.45, Math.PI / 2))
     kit.box(1.75, 0.5, -0.36, 0.16, 0.5, 0.14, 0xc23b32, { surface: 'satin' })
 }
 
@@ -172,14 +169,18 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   for (const x of [-0.9, 3.6]) kit.box(x, 0.001, 4.3, 0.09, 0.004, 9, 0xd9b21f, { surface: 'satin' })
   for (let i = 0; i < 9; i++) kit.box(-6.2, 0.002, 0.9 + i * 0.8, 1.1, 0.004, 0.14, 0xd9b21f, { turn: 0.6 })
 
-  run(kit, -7, -5, 9, -5); run(kit, -7, 9, 9, 9); run(kit, -7, -5, -7, 9); run(kit, 9, -5, 9, 9)
+  run(kit, -7, -5, 9, -5); run(kit, -7, 9, 9, 9); run(kit, 9, -5, 9, 9)
+  // The west wall leaves door one open to the yard, with wall again over the lintel.
+  run(kit, -7, -5, -7, DOCK.z - DOCK.half); run(kit, -7, DOCK.z + DOCK.half, -7, 9)
+  kit.box(-7, DOCK.high, DOCK.z, 0.14, 3.6 - DOCK.high, DOCK.half * 2, wall)
+  yard(kit)
   // Three rooms along the back: dispatch office, comms room, reception. Doors 1.4 wide, headed at 2.3.
   run(kit, -7, -0.5, -5.2, -0.5); run(kit, -3.8, -0.5, 0.05, -0.5); run(kit, 1.45, -0.5, 5.3, -0.5); run(kit, 6.7, -0.5, 9, -0.5)
   for (const x of [-4.5, 0.75, 6]) kit.box(x, 2.3, -0.5, 1.4, 1.3, 0.14, wall)
   run(kit, -2, -5, -2, -0.5); run(kit, 3.5, -5, 3.5, -0.5)
 
-  // Daylight behind the two loading doors.
-  for (const z of [2.3, 6.2]) kit.box(-6.92, 0, z, 0.02, 2.2, 2.3, 0xdcecf7, { surface: 'glow', power: 0.85 })
+  // Daylight behind the other loading door.
+  kit.box(-6.92, 0, 2.3, 0.02, 2.2, 2.3, 0xdcecf7, { surface: 'glow', power: 0.85 })
   racking(kit, -4.8, -2, 2.6); racking(kit, -4.8, -2, 5.6)
 
   // The pillar with the scanners' access point, and the camera between the doors.
@@ -268,7 +269,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     for (const u of [-0.77, 0, 0.77]) kit.box(x + u, 1.27, -4.9, 0.05, 1.16, 0.04, 0xf4f1e8, { surface: 'satin' })
   }
 
-  dress(kit)
+  const wraps: THREE.Matrix4[] = []
+  dress(kit, wraps)
+  wrap(scene, wraps)
+  const signal = dockLight(scene, kit, -6.72, 7.95)
   secondBench(kit)
 
   // Ceiling with beams, and strip lights.
@@ -284,6 +288,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     scene.add(light)
   }
   scene.add(new THREE.HemisphereLight(0xe8eef5, 0x55504a, 0.8))
+  // Low morning sun on the yard, which spills in through the open door.
+  const sun = new THREE.PointLight(0xffe2b0, 60, 14, 1.4)
+  sun.position.set(-9.4, 2.6, DOCK.z + 1)
+  scene.add(sun)
 
   // What two of the sockets are fixed to, and the box behind the switch's rocker.
   kit.box(6.9, 0.6, 4.0, 0.3, 0.398, 0.025, steel, { surface: 'metal' })
@@ -447,7 +455,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     return placed
   })
   // What stops the walker: unseen blocks where a person or a machine stands.
-  const solids = [...staff.map((s) => [s.at[0], s.at[1], 0.4, 0.4]), [3, 7.6, 1.1, 1.5], [-5.6, 6.6, 1.85, 0.75], [3.1, -1.3, 0.64, 0.74]]
+  const solids = [...staff.map((s) => [s.at[0], s.at[1], 0.4, 0.4]), [3, 7.6, 1.1, 1.5], [-5.6, 6.6, 1.85, 0.75], [DOCK.x + 0.1, DOCK.z, 0.2, DOCK.half * 2], [3.1, -1.3, 0.64, 0.74]]
   const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), solids.length)
   solids.forEach(([x, z, w, d], i) => blocks.setMatrixAt(i, new THREE.Matrix4().makeScale(w, 1, d).setPosition(x, 0.5, z)))
   blocks.visible = false
@@ -488,7 +496,9 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       // Vic is on the phone from a van that morning, and only then is the driver waiting.
       staff.forEach((s, i) => { people[i].group.visible = s.id === 'vic' ? !morning : s.id === 'rui' ? morning : true })
       bay.show(view)
-      doors[1].setOpen('door', view.arrived && !view.left ? 1 : 0.45)
+      // Once it has come, the door stays up, so a lorry that has gone leaves an empty yard to look at.
+      doors[1].setOpen('door', view.arrived ? 1 : 0.7)
+      signal(view.arrived && !view.left)
     },
     trace: (tracer) => { probing = tracer.inHand; bay.trace(tracer) },
     lift: bay.lift,
