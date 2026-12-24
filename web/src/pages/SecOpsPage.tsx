@@ -13,8 +13,9 @@ import { makeRoom } from '../secops/room'
 import { incidents, type IncidentKey } from '../secops/incidents'
 import { consoles } from '../secops/sim'
 import { baySpots, investigation, seed, spots, unknownName, type Spot } from '../secops/story'
-import { RuleEditor, SiteLog, Terminal, weekOf } from '../secops/Tools'
+import { CameraReplay, RuleEditor, SiteLog, Terminal, weekOf } from '../secops/Tools'
 import type { Site, SiteEvent } from '../site/model'
+import { swipe } from '../site/physical'
 import { grade, type Graded } from '../site/scenario'
 
 const key = 'veyralabs.secops'
@@ -93,6 +94,8 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   }, [site, ended, result, room, incident])
   // A change after a night means that night no longer describes the building.
   useEffect(() => { setEnded(false) }, [site])
+  // Walking up to the rack room door is a badge read like any other.
+  useEffect(() => { room.onDoor(() => setSite((s) => s.premises?.player ? swipe(s, 'rack', s.premises.player).site : s)) }, [room])
   const pass = () => {
     const before = bay ? site : { ...site, events: [...week, ...site.events] }
     setResult(grade(incident, incident.night!(before)))
@@ -179,8 +182,8 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
           {bay ? (
             <>
               <p>{incident.brief}</p>
-              <p className="text-sm"><b>Find it:</b> the warehouse’s records are on the analyst console, and the switch console is on the network rack. The wall shows every port.</p>
-              <p className="text-sm"><b>Then stop it:</b> the switch, the stock server, the accounts and the firewall each need something. Keep the loading bay scanning and printing, and write a rule that would have told you.</p>
+              <p className="text-sm"><b>Work it out:</b> the door and network records are on the analyst console, the camera recordings and the badge console are on the desks, and the switch console is on the network rack. The wall shows every port.</p>
+              <p className="text-sm"><b>Then stop it:</b> the badge, the switch, the stock server, the accounts and the firewall each need something. Keep people and the loading bay working, and write a rule that would have told you.</p>
               <p className="text-sm text-muted">When you think it is safe, let the night pass. Everything in this incident is simulated.</p>
             </>
           ) : (
@@ -232,6 +235,13 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
         <section aria-label={consoles[opened].title} className={`${sheet} w-[min(46rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold">{consoles[opened].title}</h2>
           <Terminal key={opened} device={opened} site={site} onSite={setSite} lines={logs[opened] ?? []} onLines={(lines) => setLogs((all) => ({ ...all, [opened]: lines }))} />
+          {close}
+        </section>
+      )}
+      {tool === 'cameras' && (
+        <section aria-label="Camera recordings" className={`${sheet} w-[min(44rem,94%)]`}>
+          <h2 className="font-serif text-xl font-semibold">Camera recordings</h2>
+          <CameraReplay site={site} />
           {close}
         </section>
       )}

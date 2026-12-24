@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { panel, random, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
+import { badgeReader, securityCamera, slidingDoor } from '../cases/fittings'
+import { mayEnter } from '../site/physical'
 import { inPort, type Site } from '../site/model'
 import { coatStand, filingCabinet, laptop, networkSwitch, officeChair, wallClock } from '../cases/props'
 
@@ -163,6 +165,9 @@ export function makeRoom(bay: boolean) {
   let pinned: Pinned[] = []
   let live: Live = { rows: [], night: false }
   let site: Site | undefined
+  // The rack room's door: it opens for a badge that may pass. Without badges in the incident it opens for you.
+  let reader: ReturnType<typeof badgeReader> | undefined, doorRead: ((open: boolean) => void) | undefined
+  const rackOpen = () => !site?.premises?.player || mayEnter(site, site.premises.player, 'rack')
 
   // The live monitor, which answers to what is done at the consoles.
   const monitorNow = painted(640, 400, (g, w, h) => {
@@ -327,7 +332,7 @@ export function makeRoom(bay: boolean) {
     monitor(kit, scene, 1.3, -2.42, 0, screenText('LOG SEARCH', bay ? ['> Kestrel Freight', 'sw-bay · firewall · stock', 'Press E to search the logs'] : ['> source: all   host: all', '03-07 09:04  dns  10.20.1.15', '03-07 09:01  7045 STO-RDS01', '03-07 08:58  4624 STO-RDS01', '03-05 03:58  4624 STO-RDS01', '03-04 02:29  4625 STO-RDS01', 'Press E to search the logs']))
     monitor(kit, scene, 0.55, -2.36, 0.25, screenText('Alert queue', bay ? ['HIGH  unknown name, every 10 min', 'MED   new device on stock', 'MED   failed sign-ins', 'LOW   printer toner'] : ['HIGH  unknown DNS name', 'MED   new service', 'MED   failed sign-ins', 'LOW   RDS slow (ticket)'], '#ffb65c'))
     monitor(kit, scene, -1.0, -2.42, 0, screenText('Detection rules', ['> new rule', 'watch: ?', 'alert at: ?', 'Press E to write one']))
-    monitor(kit, scene, -1.78, -2.36, 0.25, screenText('Hosts', ['CPU  RDS01   12%', 'MEM  RDS01   44%', 'DISK RDS01   58%', 'uptime 41 days']))
+    monitor(kit, scene, -1.78, -2.36, 0.25, bay ? screenText('Camera recordings', ['> Bay camera', '> Closet door camera', 'Press E to watch']) : screenText('Hosts', ['CPU  RDS01   12%', 'MEM  RDS01   44%', 'DISK RDS01   58%', 'uptime 41 days']))
     mug(kit, 2.15, 0.77, -2.0, 0xc0704a); mug(kit, -2.2, 0.77, -2.05, 0x3f7a72)
     kit.box(-0.45, 0.77, -2.0, 0.22, 0.012, 0.3, 0xf4f1e8, { turn: 0.2 })
     // A headset left on the desk.
@@ -360,6 +365,10 @@ export function makeRoom(bay: boolean) {
     // Rack room: the firewall in front of the servers, a small bench with the paperwork.
     rack(kit, -3.4, 11); rack(kit, -2.0, 12); rack(kit, -0.6, 13)
     kit.box(6.02, 1.14, -2.0, 0.14, 0.14, 0.62, 0xb4472f, { surface: 'satin' })
+    slidingDoor(scene, 3.6, 0.8, 1.2, rackOpen, (open) => doorRead?.(open))
+    reader = badgeReader(scene, 3.49, 1.25, 1.52, -Math.PI / 2)
+    reader.set(rackOpen())
+    securityCamera(scene, 3.35, 2.75, 1.7, -Math.PI / 2 - 0.5).set(true)
     card(scene, bay ? 'sw-bay' : 'fw-edge-01', 0.45, 6.0, 1.62, -2.0, -Math.PI / 2)
     card(scene, bay ? 'STOCK' : 'STO-RDS01', 0.45, 6.0, 1.62, -0.6, -Math.PI / 2)
     card(scene, 'STO-DC01', 0.45, 6.0, 1.62, -3.4, -Math.PI / 2)
@@ -382,7 +391,7 @@ export function makeRoom(bay: boolean) {
     // Manager's desk in the south-west, the whiteboard beside it.
     desk(kit, -4.8, 6.0, 0, 1.7)
     chair(kit, -4.8, 6.75, 0)
-    monitor(kit, scene, -5.2, 5.75, 0, screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']))
+    monitor(kit, scene, -5.2, 5.75, 0, bay ? screenText('Badges and doors', ['> Kestrel Freight', '4 badges, 3 doors', 'Press E to manage']) : screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']))
     mug(kit, -4.15, 0.77, 6.1, 0x8e3b30)
     kit.box(-6.91, 1.1, 5.9, 0.03, 1.0, 1.6, 0xd9dde0, { surface: 'satin' })
     for (const [i, c] of [0x2f6fb0, 0xc0453a, 0x23282e].entries()) kit.box(-6.87, 1.07, 5.5 + i * 0.22, 0.03, 0.025, 0.14, c)
@@ -444,6 +453,7 @@ export function makeRoom(bay: boolean) {
     setWatch: (next: Watch) => { watch = next; dns.paint() },
     setPins: (next: Pinned[]) => { pinned = next; cork.paint() },
     setLive: (next: Live) => { live = next; monitorNow.paint() },
-    setSite: (next: Site) => { site = next; if (bay) dns.paint() },
+    setSite: (next: Site) => { site = next; reader?.set(rackOpen()); if (bay) dns.paint() },
+    onDoor: (heard: (open: boolean) => void) => { doorRead = heard },
   }
 }

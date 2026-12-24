@@ -10,7 +10,7 @@ export type Spot = {
   id: string
   name: string
   /** Opens a tool instead of a sheet of paper. */
-  tool?: 'console' | 'board' | 'report' | 'fw' | 'dc' | 'rds' | 'sw' | 'rule'
+  tool?: 'console' | 'board' | 'report' | 'fw' | 'dc' | 'rds' | 'sw' | 'rule' | 'badges' | 'cameras'
   at: [number, number, number]
   box: [number, number, number]
   sheet: { at: [number, number, number]; turn?: number; flat?: boolean; w: number; h: number; size: number; paper?: string }
@@ -84,11 +84,15 @@ export const baySpots: Spot[] = (() => {
       text: ['Each light is a port on the warehouse’s switch: green has something plugged in, amber is up with nothing in it, grey is shut.', 'The firm knows its own equipment: hardware addresses beginning 001a.4b are theirs.'] }),
     keep('console'), keep('fw'), keep('dc'), keep('rds', { name: 'Stock server console' }), keep('rule'),
     { id: 'sw', name: 'Switch console', tool: 'sw', at: [6.02, 1.86, -2.0], box: [0.14, 0.14, 0.5], sheet: unseen([6.02, 1.86, -2.0], -Math.PI / 2), lines: [], title: 'Switch', text: [], clue: '' },
-    keep('ticket', { name: 'Call-out slip', title: 'Call-out slip', lines: ['KESTREL FREIGHT', 'Cleaner: a small box', 'blinking under the', 'bay desk, Mon eve.'],
-      text: ['“A small box with a blinking light under the bay desk, Monday evening. It was not there on Friday.”'], clue: 'A box appeared in the loading bay on Monday evening.' }),
+    keep('ticket', { name: 'Call-out slip', title: 'Call-out slip', lines: ['KESTREL FREIGHT', 'Cleaner: a small box', 'blinking in the', 'network closet, Tue.'],
+      text: ['“There is a small box with a blinking light in the network closet, Tuesday morning. It was not there on Monday.”'], clue: 'A box appeared in the network closet between Monday and Tuesday.' }),
+    keep('address', { name: 'Lost badge slip', title: 'Lost badge', lines: ['LOST PROPERTY', 'Jo Park, badge B-014', 'Missing since Friday.', 'Jo works 7 to 4.'],
+      text: ['“I can’t find my badge since Friday. I’ve been following people in.” Jo works 07:00 to 16:00.'], clue: 'Jo lost badge B-014 on Friday and never works after 16:00.' }),
     keep('note', { name: 'Sticky note', title: 'A note from the bay', lines: ['Mo types the', 'scanner PIN wrong', 'a few times a day.', 'Not a break-in!'],
       text: ['“Mo types the scanner PIN wrong a few times a day. Not a break-in!”', 'A rule that fires on two or three mistakes will cry wolf.'], clue: 'Staff mistype now and then; a rule must allow for it.' }),
-    keep('form', { name: 'Equipment list', title: 'Equipment list', lines: ['ON THE SWITCH', '1 server  2 office', '3 scanners  4 printer', '7 guest Wi-Fi', '9 camera  11 router', 'All others: SPARE'],
-      text: ['Port 1 stock server, 2 office PC, 3 scanner access point, 4 label printer, 7 guest Wi-Fi, 9 bay camera, 11 internet router. All others are spare.'], clue: 'Only ports 1, 2, 3, 4, 7, 9 and 11 should have anything on them.' }),
+    keep('form', { name: 'Equipment list', title: 'Equipment list', lines: ['ON THE SWITCH', '1 server  2 office', '3 scanners  4 printer', '7 guest  8 door cam', '9 bay cam  11 router', 'All others: SPARE'],
+      text: ['Port 1 stock server, 2 office PC, 3 scanner access point, 4 label printer, 7 guest Wi-Fi, 8 closet door camera, 9 bay camera, 11 internet router. All others are spare.'], clue: 'Only ports 1, 2, 3, 4, 7, 8, 9 and 11 should have anything on them.' }),
+    { id: 'badges', name: 'Badge console', tool: 'badges', at: [-5.2, 1.08, 5.75], box: [0.6, 0.42, 0.2], sheet: unseen([-5.2, 1.08, 5.75]), lines: [], title: 'Badges', text: [], clue: '' },
+    { id: 'cameras', name: 'Camera recordings', tool: 'cameras', at: [-1.78, 1.08, -2.3], box: [0.55, 0.42, 0.2], sheet: unseen([-1.78, 1.08, -2.3], 0.25), lines: [], title: 'Cameras', text: [], clue: '' },
   ]
 })()

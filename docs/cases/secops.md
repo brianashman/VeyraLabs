@@ -56,3 +56,16 @@ The administrator's account was used; the administrator did not do it.
 
 The **evidence board** shows what you pinned, each labelled with what it shows. The **report desk** asks Veyra's six
 questions; after submitting you get the score, the board check and the attack path.
+
+## Second incident: the box in the loading bay
+Chosen from the first screen. It is Kestrel Freight's (the warehouse next door) and everything in it is simulated, on
+the shared site model (`docs/site-model.md`). The room's tools stay; the papers, screens and starting state change.
+
+- Jo Park, shift lead, lost badge B-014 on Friday. Jo works 07:00 to 16:00.
+- Monday 19:01 and 19:05 that badge opens the bay door and the network closet. The bay camera sees a grey hooded
+  jacket carry a small box to the closet and come back without it. The closet door camera has nothing from 19:00 to
+  19:15, but it does that every evening for a firmware update, which the log shows for Sunday too.
+- The box is on switch port 5: it looks at the stock server, guesses the scanner password, leaves a script that calls
+  an outside name.
+- To finish: revoke the badge and give Jo a new one, shut or secure the spare ports and save, end the session, stop and
+  remove the script, reset the password, block the address, and write a rule that allows for Mo's mistyped PIN.

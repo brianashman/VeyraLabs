@@ -1,7 +1,8 @@
 /** The security room's typed consoles: each line becomes changes to the shared site model. */
+import { setBadge } from '../site/physical'
 import { block, configure, connections, drop, endSession, inPort, removeFile, save, setAccount, setForward, setProcess, setService, type Port, type Site } from '../site/model'
 
-export type Console = 'fw' | 'dc' | 'rds' | 'stock' | 'sw'
+export type Console = 'fw' | 'dc' | 'rds' | 'stock' | 'sw' | 'access'
 
 const serverHelp = ['quser                      who is signed in', 'logoff <id>                end a session', 'Get-Service    Stop-Service <name>    sc.exe delete <name>',
   'Get-Process    Stop-Process -Name <name>', 'dir                        files that stand out', 'Remove-Item <file name>']
@@ -15,6 +16,11 @@ export const consoles: Record<Console, { title: string; prompt: string; help: st
   dc: { title: 'Domain controller', prompt: 'PS DC>', help: ['Get-ADUser <name>', 'Disable-ADAccount <name>', 'Enable-ADAccount <name>', 'Set-ADAccountPassword <name> -Reset'] },
   rds: { title: 'STO-RDS01 · remote desktop server', prompt: 'PS STO-RDS01>', help: serverHelp },
   stock: { title: 'Stock server', prompt: 'PS STOCK>', help: serverHelp },
+  access: {
+    title: 'Badges and doors', prompt: 'access>',
+    help: ['show badges                who holds what', 'show doors                 who may enter', 'show log                   every badge read',
+      'revoke <badge>', 'issue <holder> <role,role>  a new badge', 'restore <badge>'],
+  },
   sw: {
     title: 'sw-bay · switch', prompt: 'sw-bay#',
     help: ['show ports                 state of every port', 'show mac                   which hardware address is on which port', 'shutdown <port>    no shutdown <port>',
@@ -101,6 +107,26 @@ export function run(at: Console, line: string, site: Site): { out: string[]; sit
       const file = files.find((f) => low.includes(leaf(f)) || words.some((w) => w === f.slice(0, f.lastIndexOf('\\')).toLowerCase()))
       if (!file) return same(['Cannot find path because it does not exist.'])
       return processes.some((p) => leaf(file).startsWith(p)) ? same([`${leaf(file)} is in use by a running process.`]) : to(removeFile(site, at, file))
+    }
+  }
+
+  if (at === 'access' && site.premises) {
+    const { badges, doors } = site.premises
+    if (low === 'show badges') return same(Object.entries(badges).map(([id, b]) => `${id}  ${b.holder.padEnd(12)} ${b.roles.join(',').padEnd(18)} ${b.active ? 'active' : 'revoked'}`))
+    if (low === 'show doors') return same(Object.entries(doors).map(([id, d]) => `${id.padEnd(8)} ${d.name.padEnd(20)} allows ${d.allow.join(', ')}`))
+    if (low === 'show log') {
+      return same(site.events.filter((e) => e.kind === 'door-open' || e.kind === 'door-denied')
+        .map((e) => `${new Date(e.time).toISOString().slice(5, 16).replace('T', ' ')}  ${e.computer.padEnd(7)} ${e.fields?.badge}  ${(e.user ?? '?').padEnd(12)} ${e.kind === 'door-open' ? 'opened' : 'REFUSED'}`))
+    }
+    const id = Object.keys(badges).find((b) => b.toLowerCase() === words[1])
+    if ((words[0] === 'revoke' || words[0] === 'restore')) {
+      return id ? to(setBadge(site, id, { active: words[0] === 'restore' }), [`${id} ${words[0]}d.`]) : same(['No badge has that number.'])
+    }
+    if (words[0] === 'issue') {
+      const roles = words.slice(2).join('').split(',').filter(Boolean)
+      if (!words[1] || !roles.length) return same(['issue <holder> <role,role>, for example: issue sam.okafor staff'])
+      const next = `B-${String(Math.max(...Object.keys(badges).map((b) => Number(b.slice(2)))) + 1).padStart(3, '0')}`
+      return to(setBadge(site, next, { holder: words[1], roles, active: true }), [`${next} issued to ${words[1]} (${roles.join(', ')}).`])
     }
   }
 

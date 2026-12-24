@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/ui'
 import type { LogPage } from '../lib/investigation'
+import { cameraOnline, footage } from '../site/physical'
 import { alerts, type DetectionRule, type Site, type SiteEvent } from '../site/model'
 import { consoles, run, type Console } from './sim'
 
@@ -108,6 +109,56 @@ export function RuleEditor({ events, signals, saved, onSave }:
       </div>
       {tried && <p role="status" className="text-sm">{tried.length ? <>It would have alerted on <span className="font-mono">{tried.join(', ')}</span>.</> : 'It would have raised no alert.'}</p>}
       {saved && <p className="text-sm text-muted">A rule is saved. It is judged on what happens tonight.</p>}
+    </div>
+  )
+}
+
+/** A camera's recording, replayed as a plan of what it watches with whoever was there. */
+export function CameraReplay({ site }: { site: Site }) {
+  const cameras = Object.entries(site.premises?.cameras ?? {})
+  const [camera, setCamera] = useState(cameras[0]?.[0] ?? '')
+  const [step, setStep] = useState(0)
+  const { clips, gaps } = footage(site, camera, Date.UTC(2026, 2, 9), site.clock)
+  // The clips and the stretches with no picture, in order.
+  const frames = [...clips.map((clip) => ({ from: clip.time, to: clip.time, clip })), ...gaps.map((g) => ({ ...g, clip: undefined }))].sort((a, b) => a.from - b.from)
+  const at = Math.min(step, frames.length - 1), frame = frames[at]
+  const clock = (time: number) => new Date(time).toISOString().slice(11, 16)
+  const area = site.premises?.cameras[camera]?.area
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        {cameras.map(([id, c]) => <Button key={id} size="sm" variant={id === camera ? undefined : 'secondary'} onClick={() => { setCamera(id); setStep(0) }}>{c.name}</Button>)}
+      </div>
+      {!cameraOnline(site, camera) && <p className="text-sm text-warn">This camera is offline now. These are its earlier recordings.</p>}
+      <svg viewBox="0 0 100 100" role="img" aria-label={frame?.clip ? `${frame.clip.who} ${frame.clip.does}` : 'No picture'} preserveAspectRatio="none" className="h-64 w-full bg-[#10161d]">
+        <g fill="none" stroke="#54687d" strokeWidth="0.7">
+          {area === 'bay'
+            ? <><path d="M2 2 H98 V98 H2 Z" /><path d="M2 70 V88" stroke="#c9a15a" strokeWidth="2.5" /><path d="M98 60 V80" stroke="#c9a15a" strokeWidth="2.5" /><path d="M20 20 H46 V34 H20 Z M20 48 H46 V62 H20 Z M58 56 H76 V70 H58 Z" /><path d="M60 2 V28 M76 2 V28" /></>
+            : <><path d="M14 2 V98 M86 2 V98" /><path d="M36 2 H64 V14 H36 Z" stroke="#c9a15a" /><path d="M66 24 H72 V34 H66 Z" /></>}
+        </g>
+        <g fill="#8fa3b5" style={{ font: '4px monospace' }}>
+          {area === 'bay'
+            ? <><text x="4" y="67">bay door</text><text x="84" y="57">front</text><text x="61" y="7">closet</text><text x="22" y="28">shelves</text></>
+            : <><text x="39" y="10">NETWORK CLOSET</text><text x="66" y="39">reader</text></>}
+        </g>
+        {frame?.clip
+          ? <g transform={`translate(${frame.clip.at[0]} ${frame.clip.at[1]})`}>
+              <ellipse rx="3.4" ry="5" fill={frame.clip.who.startsWith('Mo') ? '#e08a3c' : frame.clip.who.startsWith('Jo') ? '#4a7fd0' : '#7d848c'} />
+              <circle cy="-6" r="2.6" fill={frame.clip.who.startsWith('Grey') ? '#63696f' : '#d9b494'} />
+            </g>
+          : <text x="50" y="52" textAnchor="middle" fill="#ffb65c" style={{ font: '7px monospace' }}>NO PICTURE</text>}
+      </svg>
+      {frame && (
+        <p role="status" className="min-h-10 text-sm">
+          <span className="font-mono">{clock(frame.from)}{frame.clip ? '' : ` to ${clock(frame.to)}`}</span> {frame.clip ? <><b>{frame.clip.who}</b> {frame.clip.does}.</> : 'The camera recorded nothing. The log on the analyst console may say why.'}
+        </p>
+      )}
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="secondary" disabled={at <= 0} onClick={() => setStep(at - 1)}>Earlier</Button>
+        <input type="range" aria-label="Recording time" className="flex-1" min={0} max={Math.max(0, frames.length - 1)} value={Math.max(0, at)} onChange={(e) => setStep(Number(e.target.value))} />
+        <Button size="sm" variant="secondary" disabled={at >= frames.length - 1} onClick={() => setStep(at + 1)}>Later</Button>
+      </div>
+      <p className="text-sm text-muted">Monday 9 March, UTC. Simulated: drawn from what was in the camera’s view.</p>
     </div>
   )
 }
