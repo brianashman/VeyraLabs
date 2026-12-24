@@ -10,7 +10,7 @@ import type { Evidence, Place } from '../cases/types'
 import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
-import { Phone } from '../places/Phone'
+import { Notice, Phone } from '../places/Phone'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
@@ -20,7 +20,7 @@ import { aftermath, answer, arrived, book, carrying, ending, ring, failed, finis
 import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { keep, leftBehind } from '../world/legacy'
-import { learned, met, onTheLine, ringing, tell, trustIn, missedCalls } from '../world/people'
+import { learned, met, isCall, onTheLine, ringing, tell, trustIn, missedCalls } from '../world/people'
 import { beaconSpots, papersAt } from './beaconStory'
 import { makeGear } from './gear'
 import { plain, raw } from '../world/plain'
@@ -139,6 +139,8 @@ export default function Incident() {
   useEffect(() => { room.setPins(pins.map((e) => ({ when: when(e.time), host: e.computer, summary: plain(e), shows: '' }))) }, [pins, room])
 
   const waitingCalls = ringing(world)
+  const [thread, setThread] = useState<string>()
+  const [seen, setSeen] = useState(() => world.record.length)
   const line = onTheLine(world)
   useRing(!over && (!picked && open !== 'call' ? 'start' : open !== 'phone' && open !== 'call' && line[0]?.call.id), room, scene)
   // The call being listened to stays put, whatever rings after it.
@@ -250,10 +252,19 @@ export default function Incident() {
   const at = tool === 'fw' || tool === 'dc' || tool === 'rds' ? tool : undefined
   const close = <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Step back <kbd>Esc</kbd></Button>
   const missed = missedCalls(world)
-  const messages = world.record.filter((e) => e.from).map((e) => {
-    const open = waitingCalls.find((c) => c.call.id === e.rule)?.call ?? missed.find((c) => c.id === e.rule)
-    return { from: e.from!, text: e.text, replies: open?.replies.map((r, n) => ({ text: r.text, pick: () => change((w) => answer(w, open.id, n)) })) }
-  }).reverse()
+  // What has come in since the phone was last looked at, apart from calls, which announce themselves.
+  const news = world.record.slice(seen).filter((e) => e.from && !e.answer && !line.some((c) => c.call.id === e.rule))
+  const latest = news[news.length - 1]
+  useEffect(() => { if (open === 'phone') setSeen(world.record.length) }, [open, world.record.length])
+  const messages = world.record.filter((e) => e.from || e.to).map((e) => {
+    const open = e.from && !e.answer ? waitingCalls.find((c) => c.call.id === e.rule)?.call ?? missed.find((c) => c.id === e.rule) : undefined
+    const call = beaconCalls.find((c) => c.id === e.rule)
+    return {
+      from: e.from ?? e.to!, text: e.text, mine: !!e.to,
+      note: call && e.from && isCall(call) ? world.tally[`missed:${call.id}`] ? 'Missed call' : 'Call' : undefined,
+      replies: open?.replies.map((r, n) => ({ text: r.text, pick: () => change((w) => answer(w, open.id, n)) })),
+    }
+  })
   const task: Task = {
     goal: 'Find out what is wrong with the server STO-RDS01, stop it, and put the server back in service.',
     next: !picked ? 'Answer the ringing phone (P).'
@@ -278,6 +289,7 @@ export default function Incident() {
       <div ref={host} className="absolute inset-0" />
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
       <Hud task={over ? undefined : task} notices={<>
+          {latest && open !== 'phone' && !over && <Notice key={latest.id} from={latest.from!} text={latest.text} open={() => { setThread(latest.from); setOpen('phone') }} />}
           {world.site.gear!.imager === 'server' && !open && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">Copying the server’s disk. Leave the blank disk in for about a minute.</p>}
           {world.site.gear!.imager === 'copied' && !open && <p role="status" className="border-l-3 border-good bg-surface/95 px-3 py-2 text-sm">The copy is ready. Take the disk out and put it in the evidence locker.</p>}
           {picked && !open && line[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[line[1].call.who].name} is waiting on the line.</p>}
@@ -336,7 +348,7 @@ export default function Incident() {
         </Sheet>
       )}
       {open === 'phone' && !over && (
-        <Phone title="The server that calls out" task="STO-RDS01 keeps contacting an internet domain nobody here recognizes. Find out how somebody got in, cut them off, restore the server from a clean backup, and keep proof of what happened." hints={hints} messages={messages}
+        <Phone from={thread} title="The server that calls out" task="STO-RDS01 keeps contacting an internet domain nobody here recognizes. Find out how somebody got in, cut them off, restore the server from a clean backup, and keep proof of what happened." hints={hints} messages={messages}
           first={waitingCalls.length || missed.length ? 'messages' : 'job'} answer={call ? answerPhone : undefined} close={() => setOpen(undefined)}
           people={<ul className="flex flex-col gap-2">
             <li><Button size="sm" variant="secondary" onClick={() => change((w) => ring(w, 'elena'))}>Warn Elena you are about to cut it off</Button></li>

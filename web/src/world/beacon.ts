@@ -10,7 +10,7 @@ import { calls, endings, papers, statements as texts, talk, type Phase, type Tal
 import { people } from './dialogue'
 import type { Said } from './callsOutText'
 import { begin, chain, failed, roll, run, step, type Book, type Change, type Entry, type Harm, type Rule, type World } from './engine'
-import { arrange, reply, isCall, onTheLine, ringing, trustIn } from './people'
+import { arrange, converse, reply, isCall, onTheLine, ringing, trustIn } from './people'
 
 export const server = 'rds'
 export const domain = 'updates.winhealth-status.example'
@@ -401,7 +401,7 @@ export function say(w: World, who: string, said: Said): World {
 
 export function answer(w: World, id: string, index: number): World {
   const call = beaconCalls.find((c) => c.id === id)!
-  let next = say(w, call.who, call.replies[index])
+  let next = converse(say(w, call.who, call.replies[index]), call.who, call.replies[index])
   next = { ...next, tally: { ...next.tally, [`answered:${id}`]: 1, [`missed:${id}`]: 0 } }
   // Clients told it was only maintenance, and a copy put back onto a server that may not be clean.
   if (id === 'call_05' && index === 0) next = { ...next, tally: { ...next.tally, toldMaintenance: 1 } }

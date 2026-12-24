@@ -60,9 +60,16 @@ export function reply(w: World, who: string, said: Reply): World {
   return note(w, { [`trust:${who}`]: Math.max(0, Math.min(100, trustIn(w, who) + said.trust)), ...(said.fact ? { [`knows:${said.fact}`]: 1 } : {}) })
 }
 
+/** Keeps both sides on the phone: what the player said, and what came back. */
+export function converse(w: World, who: string, said: { text: string; followUp?: string }): World {
+  const record = [...w.record, { id: w.record.length + 1, at: w.at, kind: 'you' as const, text: said.text, to: people[who].name, cause: [] }]
+  if (said.followUp) record.push({ id: record.length + 1, at: w.at, kind: 'people' as const, text: said.followUp, from: people[who].name, answer: true, cause: [] } as (typeof record)[number])
+  return { ...w, record }
+}
+
 export const answerCall = (w: World, id: string, said: Reply) => {
   const call = allCalls.find((c) => c.id === id)!
-  return note(reply(w, call.who, said), { [`answered:${id}`]: 1, [`missed:${id}`]: 0, ...(isCall(call) ? { quietUntil: w.at + QUIET } : {}) })
+  return note(converse(reply(w, call.who, said), call.who, said), { [`answered:${id}`]: 1, [`missed:${id}`]: 0, ...(isCall(call) ? { quietUntil: w.at + QUIET } : {}) })
 }
 
 /** Only what the player has to decide now rings the phone. Everything else is a message. */

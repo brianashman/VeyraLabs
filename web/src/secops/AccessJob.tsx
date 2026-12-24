@@ -10,13 +10,13 @@ import type { Evidence, Place } from '../cases/types'
 import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
-import { Phone } from '../places/Phone'
+import { Notice, Phone } from '../places/Phone'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
-import { people, type Reply } from '../world/dialogue'
+import { calls as allCalls, people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
-import { answerCall, greeting, learned, met, missedCalls, onTheLine, reply, ringing, tell } from '../world/people'
+import { answerCall, greeting, learned, met, missedCalls, isCall, onTheLine, reply, ringing, tell } from '../world/people'
 import { book, failed, goals, overnight, report, start, tick } from '../world/remote'
 import { makeRoom } from './room'
 import { consoles, run, type Console } from './sim'
@@ -59,6 +59,7 @@ export default function AccessJob() {
   // The job starts when the ringing phone is picked up.
   const [picked, setPicked] = useState(() => world.at > 0)
   const [found, setFound] = useState<string[]>([])
+  const [thread, setThread] = useState<string>()
   const [talking, setTalking] = useState<{ who: string; words: string; replies?: Reply[] }>()
   const [failedDraw, setFailedDraw] = useState(false)
   const [ended, setEnded] = useState<World>()
@@ -107,7 +108,7 @@ export default function AccessJob() {
   }, [world, room, forward, alarm])
 
   // People are heard when they get in touch, and so is real harm.
-  const news = world.record.slice(seen).filter((e) => e.kind === 'people' || e.harm)
+  const news = world.record.slice(seen).filter((e) => e.kind === 'people' && !e.answer || e.harm)
   const latest = news[news.length - 1]
   useEffect(() => { if (latest) scene.current?.did(latest.harm ? 'refused' : 'card', [-4.8, 1.2, 6.75]) }, [latest?.id])
   const readPhone = open === 'phone'
@@ -143,7 +144,7 @@ export default function AccessJob() {
     return { world: next, calm: calm(next) ? next : had.calm, logs: { ...had.logs, [at]: lines } }
   })
 
-  const answerPhone = () => setOpen(picked ? 'phone' : 'brief')
+  const answerPhone = () => { setThread(line[0] && people[line[0].call.who].name); setOpen(picked ? 'phone' : 'brief') }
   const answering = useRef(answerPhone)
   useEffect(() => { answering.current = answerPhone })
 
@@ -190,21 +191,22 @@ export default function AccessJob() {
     items: now,
     missed: missed.map((c) => ({ from: people[c.who].name, why: c.text, back: () => setOpen('phone') })),
   }
-  const messages = world.record.filter((e) => e.from).map((e) => {
-    const call = waitingCalls.find((c) => c.call.id === e.rule)?.call ?? missed.find((c) => c.id === e.rule)
-    return { from: e.from!, text: e.text, replies: call?.replies.map((r) => ({ text: r.text, pick: () => change((w) => answerCall(w, call.id, r)) })) }
-  }).reverse()
+  const messages = world.record.filter((e) => e.from || e.to).map((e) => {
+    const open = e.from && !e.answer ? waitingCalls.find((c) => c.call.id === e.rule)?.call ?? missed.find((c) => c.id === e.rule) : undefined
+    const call = allCalls.find((c) => c.id === e.rule)
+    return {
+      from: e.from ?? e.to!, text: e.text, mine: !!e.to,
+      note: call && e.from && isCall(call) ? world.tally[`missed:${call.id}`] ? 'Missed call' : 'Call' : undefined,
+      replies: open?.replies.map((r) => ({ text: r.text, pick: () => change((w) => answerCall(w, open.id, r)) })),
+    }
+  })
   const last = over ? report(after) : undefined
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
       <Hud task={over ? undefined : task} notices={<>
-          {latest && open !== 'phone' && !over && (
-            <button type="button" role="status" onClick={() => setOpen('phone')} className="max-w-80 cursor-pointer border-l-3 border-warn bg-surface/95 px-3 py-2 text-left text-sm">
-              <strong className="block">{latest.from ?? 'Alert'}</strong>{latest.text}
-            </button>
-          )}
+          {latest && open !== 'phone' && !over && <Notice key={latest.id} from={latest.from ?? 'Alert'} text={latest.text} open={() => { setThread(latest.from); setOpen('phone') }} />}
               {picked && !open && line[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[line[1].call.who].name} is waiting on the line.</p>}
               {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
         </>}
@@ -244,7 +246,7 @@ export default function AccessJob() {
         </Sheet>
       )}
       {open === 'phone' && !over && (
-        <Phone title="Home by remote desktop" task="Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home." hints={hints} messages={messages}
+        <Phone from={thread} title="Home by remote desktop" task="Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home." hints={hints} messages={messages}
           first={waitingCalls.length || missed.length ? 'messages' : 'job'} close={() => setOpen(undefined)}
           people={<ul className="flex flex-col gap-2">{byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />
