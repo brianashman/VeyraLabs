@@ -2,6 +2,7 @@
  * "The server that calls out": the security room with somebody already inside. The rules are in world/beacon.ts; this
  * shows them and passes on what is typed, handled, pinned and said.
  */
+import { everyBeat } from '../places/feel'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -88,14 +89,12 @@ export default function Incident() {
   const waiting = !picked || over
   useEffect(() => {
     if (waiting) return
-    const beat = setInterval(() => {
-      if (document.hidden) return
+    return everyBeat(() => {
       setSaved((had) => {
         const next = tick(had.world)
         return { ...had, world: next, calm: next.tally.noticed ? had.calm : next }
       })
-    }, 1000)
-    return () => clearInterval(beat)
+    })
   }, [waiting])
 
   useEffect(() => {

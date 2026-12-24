@@ -5,6 +5,7 @@
  * Nothing starts until the first click or key press.
  */
 import MadeSounds, { type MadeSound } from './madeSounds'
+import { choose as remember, feel, onFeel } from './feel'
 
 type Point = readonly [number, number, number]
 export type Floor = 'wood' | 'tile' | 'metal'
@@ -28,27 +29,18 @@ export type Scape = {
   events: { at: Point; sound: 'typing' | 'phone' | 'birds' | 'cooler' | 'tick' | 'voices'; every: [number, number] }[]
 }
 
-export type Levels = { effects: number; ambience: number; muted: boolean; music: boolean; musicVolume: number }
-// Effects and music are the night office's saved choice, so what was chosen there holds here.
-const SHARED = 'veyralabs.night.sound', ROOM = 'veyralabs.places.sound'
+export type Levels = { effects: number; ambience: number; calls: number; muted: boolean; music: boolean; musicVolume: number }
 
-export function levels(): Levels {
-  const level = (n: unknown, or: number) => (typeof n === 'number' ? Math.min(1, Math.max(0, n)) : or)
-  const saved = (key: string) => {
-    try {
-      return JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
-    } catch {
-      return {}
-    }
-  }
-  const one = saved(SHARED)
-  return { effects: level(one.volume, 0.5), ambience: level(saved(ROOM).ambience, 0.6), muted: one.muted === true, music: one.music !== false, musicVolume: level(one.musicVolume, 0.18) }
-}
+/** As set for every place and the night office. */
+export const levels = (): Levels => ({
+  effects: feel.nightVolume / 100, ambience: feel.roomVolume / 100, calls: feel.callVolume / 100,
+  muted: !feel.nightSound, music: feel.nightMusic, musicVolume: feel.nightMusicVolume / 100,
+})
 
-function keep(next: Levels) {
-  localStorage.setItem(SHARED, JSON.stringify({ volume: next.effects, muted: next.muted, music: next.music, musicVolume: next.musicVolume }))
-  localStorage.setItem(ROOM, JSON.stringify({ ambience: next.ambience }))
-}
+const keep = (next: Levels) => remember({
+  nightVolume: Math.round(next.effects * 100), roomVolume: Math.round(next.ambience * 100), callVolume: Math.round(next.calls * 100),
+  nightSound: !next.muted, nightMusic: next.music, nightMusicVolume: Math.round(next.musicVolume * 100),
+})
 
 /** One is fetched only when it is its turn to play. */
 const tracks = [3, 1, 2, 4].map((n) => `/night/music/track-${n}.m4a`)
@@ -61,7 +53,7 @@ export type PlaceSound = ReturnType<typeof createPlaceSound>
 
 export function createPlaceSound(scape: Scape) {
   let choice = levels()
-  let ctx: AudioContext | undefined, actions: GainNode, ambience: GainNode, noise: AudioBuffer
+  let ctx: AudioContext | undefined, actions: GainNode, ambience: GainNode, phones: GainNode, noise: AudioBuffer
   let walked: Point | undefined, stride = 0, ear: Point = [0, 1.6, 0]
   const decoded = new Map<string, AudioBuffer>()
   const timers: number[] = []
@@ -87,14 +79,19 @@ export function createPlaceSound(scape: Scape) {
     // Refused without a gesture; the next one tries again.
     if (player.paused) void player.play().catch(() => {})
   }
-  const choose = (next: Levels) => {
+  const apply = (next: Levels) => {
     choice = next
-    keep(next)
     music()
     if (!ctx) return
     actions.gain.setTargetAtTime(loud(next.effects), ctx.currentTime, 0.05)
     ambience.gain.setTargetAtTime(loud(next.ambience), ctx.currentTime, 0.05)
+    phones.gain.setTargetAtTime(loud(next.calls), ctx.currentTime, 0.05)
   }
+  const choose = (next: Levels) => {
+    apply(next)
+    keep(next)
+  }
+  const unhear = onFeel(() => apply(levels()))
 
   const from = (at: Point, out: AudioNode) => {
     const panner = new PannerNode(ctx!, { panningModel: 'equalpower', distanceModel: 'inverse', refDistance: 1.4, rolloffFactor: 1.2, positionX: at[0], positionY: at[1], positionZ: at[2] })
@@ -211,6 +208,8 @@ export function createPlaceSound(scape: Scape) {
     actions = new GainNode(context, { gain: loud(choice.effects) })
     ambience = new GainNode(context, { gain: loud(choice.ambience) })
     actions.connect(limit)
+    phones = new GainNode(context, { gain: loud(choice.calls) })
+    phones.connect(limit)
     // A large hard hall: a short tail of dying noise.
     const tail = new AudioBuffer({ length: context.sampleRate * 1.4, numberOfChannels: 2, sampleRate: context.sampleRate })
     for (let c = 0; c < 2; c++) tail.getChannelData(c).forEach((_, i, all) => { all[i] = (Math.random() * 2 - 1) * (1 - i / all.length) ** 3 })
@@ -282,7 +281,7 @@ export function createPlaceSound(scape: Scape) {
     /** Something was done at a place in the room. */
     did(what: Deed, at: Point) {
       start()
-      const place = from(at, actions)
+      const place = from(at, what === 'ring' || what === 'phone' || what === 'buzz' ? phones : actions)
       const hall = HALL[what]
       if (hall) {
         const made = MadeSounds[hall[0]](ctx!), gain = new GainNode(ctx!, { gain: hall[1] })
@@ -350,6 +349,7 @@ export function createPlaceSound(scape: Scape) {
       for (const bed of running) bed.gain.gain.setTargetAtTime(which(bed.at) ? 0 : 1, ctx!.currentTime, 1.4)
     },
     dispose() {
+      unhear()
       for (const t of timers) window.clearTimeout(t)
       for (const l of on.values()) l.made?.stop(0.05)
       on.clear()

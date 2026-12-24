@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { request } from './api'
 import { applyCursor } from './cursor'
 import { settings } from './settings'
+import { onAsked, setFeel, type Feel } from '../places/feel'
 import { themes, type ThemeId } from './themes'
 
 export type Prefs = {
@@ -77,6 +78,18 @@ export type Prefs = {
   /** Times the usual speed of turning with the mouse, and of walking. */
   nightLook: number
   nightWalk: number
+  /** The rest of what the 3D places read, described in settings.json. */
+  invertLook: boolean
+  fieldOfView: number
+  walkKeys: 'wasd' | 'zqsd'
+  brightness: number
+  crosshair: boolean
+  aimOutline: boolean
+  roomVolume: number
+  callVolume: number
+  incidentPace: 'calm' | 'normal' | 'fast'
+  pauseHidden: boolean
+  placeHints: boolean
   /** Whether the night office answers back: a second ticket for a server taken down, and fixes that do not last. */
   consequences: 'on' | 'off'
   version: number
@@ -158,6 +171,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('focus', sync)
   }, [reload])
 
+  useEffect(() => setFeel(prefs as unknown as Partial<Feel>), [prefs])
+  // The places change their own sound with the keys, so those come back here to be kept.
+  useEffect(() => onAsked((patch) => { changed.current = true; setPrefs((p) => ({ ...p, ...patch })) }), [])
+
   useEffect(() => {
     current.current = prefs
     localStorage.setItem(KEY, JSON.stringify(prefs))
@@ -174,6 +191,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       root.dataset.reading = prefs.readingFace
       root.dataset.spacing = prefs.lineSpacing
       root.dataset.motion = prefs.reduceMotion ? 'reduced' : 'full'
+      root.dataset.crosshair = prefs.crosshair ? 'on' : 'off'
       // Everything is sized in rem, so one number scales the whole interface.
       root.style.fontSize = rootSize[prefs.textSize] ?? ''
       // After the theme attributes, because the pointer is drawn in their colours.

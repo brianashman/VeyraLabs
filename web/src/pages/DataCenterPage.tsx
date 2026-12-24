@@ -1,3 +1,4 @@
+import { everyBeat, walkNames } from '../places/feel'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
@@ -121,8 +122,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   }, [keep])
   useEffect(() => {
     if (!running || waiting) return
-    const timer = window.setInterval(() => keep(shift.tick), 1000)
-    return () => clearInterval(timer)
+    return everyBeat(() => keep(shift.tick))
   }, [running, waiting, keep])
   useEffect(() => {
     if (night) localStorage.setItem(NIGHT, JSON.stringify(night))
@@ -318,10 +318,10 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {said && <p role="status" className="pointer-events-none absolute bottom-36 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-warn bg-surface px-3 py-1.5 text-sm">{said}</p>}
       {running && !open && (
         <>
-          <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
+          <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
           {aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>E</kbd> {aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name}</p>}
           <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm text-muted">
-            {locked ? 'W A S D walk · E use · Tab job list · Esc free the mouse' : 'Click to look around · Tab opens the job list'}
+            {locked ? walkNames() + ' walk · E use · Tab job list · Esc free the mouse' : 'Click to look around · Tab opens the job list'}
           </p>
           {place === 'hall' && (inHand(held) || held.feed.key) && <p className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}
           {/* One thin line in the corner: the clock stays, news fades, so signs and lamps are never covered. */}

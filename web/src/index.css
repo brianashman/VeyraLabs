@@ -266,6 +266,10 @@ details[open] > summary .chevron { rotate: 90deg; }
 details::details-content { block-size: 0; overflow: clip; overflow-clip-margin: 4px; opacity: 0; transition: block-size 220ms ease, opacity 220ms ease, content-visibility 220ms allow-discrete; }
 details[open]::details-content { block-size: auto; opacity: 1; }
 
+:root[data-crosshair='off'] .crosshair {
+  display: none;
+}
+
 :root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after, :root[data-motion='reduced'] *::details-content {
   animation: none !important;
   transition: none !important;

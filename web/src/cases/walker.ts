@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { feel, walking } from '../places/feel'
+import { keepDrawing } from '../places/quality'
 import { EYE, floorPlan } from '../night/walk'
 import { loose } from '../places/loose'
 import { settle, flicker, snug, typists, unseen } from '../stage/stage'
@@ -25,8 +27,7 @@ export type Walkable<S extends Aimable> = {
 /** Draws a place and lets it be walked through. The page is told what is in front of the eye and what was used. */
 export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }) => Walkable<S>, on: { aim: (spot?: S) => void; use: (spot: S) => void; locked: (yes: boolean) => void }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-  let ratio = Math.min(window.devicePixelRatio, 1.5)
-  renderer.setPixelRatio(ratio)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.92
   renderer.domElement.className = 'block h-full w-full touch-none'
@@ -63,8 +64,9 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3()
   const locked = () => document.pointerLockElement === renderer.domElement
   const look = (dx: number, dy: number) => {
-    yaw -= dx * 0.0022
-    pitch = THREE.MathUtils.clamp(pitch - dy * 0.0022, -1.3, 1.3)
+    const turn = 0.0022 * feel.nightLook
+    yaw -= dx * turn
+    pitch = THREE.MathUtils.clamp(pitch - dy * turn * (feel.invertLook ? -1 : 1), -1.3, 1.3)
   }
   let dragging = false
   const move = (e: PointerEvent) => { if (!paused && (locked() || dragging)) look(e.movementX, e.movementY) }
@@ -78,7 +80,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     if (paused || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
     const name = e.key.toLowerCase()
     if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); act(aimed) }
-    else if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
+    else if (walking().includes(name) || ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
     else if (!e.repeat && stage.key(name, camera)) e.preventDefault()
   }
   const release = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
@@ -98,32 +100,27 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   })
   resize.observe(host)
 
-  let last = performance.now()
-  // A machine that cannot keep up draws fewer pixels. It never goes back up, so the picture does not pump.
-  let gaps: number[] = [], settling = 30
-  const keepUp = (gap: number) => {
-    // A hidden tab's long gaps say nothing about the machine.
-    if (gap > 1000 || settling-- > 0) return
-    gaps.push(gap)
-    if (gaps.length < 40) return
-    const median = gaps.sort((a, b) => a - b)[20]
-    gaps = []
-    if (median < 24 || ratio <= 0.6) return
-    ratio = Math.max(0.6, ratio * (median > 40 ? 0.65 : 0.8))
-    renderer.setPixelRatio(ratio)
-    renderer.setSize(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight), false)
-    settling = 10
+  /** What can change while the place is open. */
+  const asSet = () => {
+    renderer.toneMappingExposure = 0.92 * feel.brightness / 100
+    if (camera.fov === feel.fieldOfView) return
+    camera.fov = feel.fieldOfView
+    camera.updateProjectionMatrix()
   }
+  let last = performance.now()
+  const drawing = keepDrawing(renderer, scene, host)
   renderer.setAnimationLoop((now) => {
-    keepUp(now - last)
+    drawing.frame(now - last)
+    asSet()
     const delta = Math.min(0.05, (now - last) / 1000)
     last = now
     if (!paused) {
-      const forward = Number(held.has('w') || held.has('arrowup')) - Number(held.has('s') || held.has('arrowdown'))
-      const side = Number(held.has('d')) - Number(held.has('a'))
+      const [ahead_, back, left, right] = walking()
+      const forward = Number(held.has(ahead_) || held.has('arrowup')) - Number(held.has(back) || held.has('arrowdown'))
+      const side = Number(held.has(right)) - Number(held.has(left))
       yaw += (Number(held.has('arrowleft')) - Number(held.has('arrowright'))) * delta * 2
       if (forward || side) {
-        const speed = (2.8 * delta) / Math.hypot(forward, side)
+        const speed = (2.8 * feel.nightWalk * delta) / Math.hypot(forward, side)
         const { x, z } = camera.position
         plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
         // Walking into it stops there; anyone already inside its reach may step back out.
@@ -149,7 +146,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       best = entry
     }
     // What is aimed at is outlined, which is how a thing that can be used shows itself.
-    frame.visible = !!best
+    frame.visible = !!best && feel.aimOutline
     if (best) frame.box.copy(outline(best.box))
     if (best?.spot !== aimed) { aimed = best?.spot; on.aim(aimed) }
     place.tick?.(now)

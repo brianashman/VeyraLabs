@@ -1,6 +1,8 @@
 import * as THREE from 'three'
+import { feel, walking } from '../places/feel'
+import { keepDrawing } from '../places/quality'
 import { Kit, panel } from '../night/kit'
-import { contactShadows, dress, glints, spare } from '../places/look'
+import { contactShadows, dress, glints } from '../places/look'
 import { painted, screenMaterial } from '../night/textures'
 import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound, type Deed } from '../places/sound'
@@ -121,8 +123,9 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }
   const locked = () => document.pointerLockElement === renderer.domElement
   const look = (dx: number, dy: number) => {
-    yaw -= dx * 0.0022
-    pitch = THREE.MathUtils.clamp(pitch - dy * 0.0022, -1.3, 1.3)
+    const turn = 0.0022 * feel.nightLook
+    yaw -= dx * turn
+    pitch = THREE.MathUtils.clamp(pitch - dy * turn * (feel.invertLook ? -1 : 1), -1.3, 1.3)
   }
   let dragging = false
   const move = (e: PointerEvent) => { if (!paused && (locked() || dragging)) look(e.movementX, e.movementY) }
@@ -136,7 +139,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     if (paused || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
     const name = e.key.toLowerCase()
     if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); take(aimed) }
-    else if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
+    else if (walking().includes(name) || ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
     else if (!e.repeat && stage.key(name, camera)) e.preventDefault()
   }
   const release = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
@@ -224,24 +227,30 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     return (performance.now() - from) / frames
   }
   Object.assign(host, { see, stand, bench, stage, unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
-  // Timed once the view has its size. The first frames build the shaders, so they are not counted.
+  // The first frames build the shaders.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bench(2)
-    spare(renderer, scene, bench(5))
-    renderer.setSize(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight), false)
   }))
   let wasLocked = false
 
+  const drawing = keepDrawing(renderer, scene, host)
   let last = performance.now()
   renderer.setAnimationLoop((now) => {
+    drawing.frame(now - last)
+    renderer.toneMappingExposure = place.look.exposure * feel.brightness / 100
+    if (camera.fov !== feel.fieldOfView) {
+      camera.fov = feel.fieldOfView
+      camera.updateProjectionMatrix()
+    }
     const delta = Math.min(0.05, (now - last) / 1000)
     last = now
     if (!paused) {
-      const forward = Number(held.has('w') || held.has('arrowup')) - Number(held.has('s') || held.has('arrowdown'))
-      const side = Number(held.has('d')) - Number(held.has('a'))
+      const [ahead_, back, left, right] = walking()
+      const forward = Number(held.has(ahead_) || held.has('arrowup')) - Number(held.has(back) || held.has('arrowdown'))
+      const side = Number(held.has(right)) - Number(held.has(left))
       yaw += (Number(held.has('arrowleft')) - Number(held.has('arrowright'))) * delta * 2
       if (forward || side) {
-        const speed = (2.6 * delta) / Math.hypot(forward, side)
+        const speed = (2.6 * feel.nightWalk * delta) / Math.hypot(forward, side)
         const { x, z } = camera.position
         plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
         // Something loose in the way is shoved along, and holds the walker until it has gone.
@@ -280,7 +289,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       aim.box.setFromCenterAndSize(hit.set(group.position.x, 0.95, group.position.z), size.set(0.55, 1.6, 0.55))
     })
     const best = aimAt()
-    frame.visible = !!best && !paused
+    frame.visible = !!best && !paused && feel.aimOutline
     if (best) frame.box.copy(outline(boxes.find((b) => b.item === best)!.box))
     if (best !== aimed) { aimed = best; on.aim(best) }
     renderer.render(scene, camera)

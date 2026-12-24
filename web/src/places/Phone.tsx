@@ -1,5 +1,7 @@
+import { usePrefs } from '../lib/prefs'
+import { walkNames } from './feel'
 import { useEffect, useState, type ReactNode } from 'react'
-import { SoundControls } from './SoundLevels'
+import { SoundControls, ViewControls } from './SoundLevels'
 import type { Levels } from './sound'
 
 export type Message = { from: string; text: string; replies?: { text: string; pick: () => void }[] }
@@ -9,11 +11,12 @@ type App = 'job' | 'messages' | 'people' | 'sound'
  * The job phone, the same in every place: what was asked, hints one at a time, a check of the work, what people send
  * while you work, and the sound where the room has it here. H asks for a hint, C checks, P or Escape puts it away.
  */
-export function Phone({ title, task, hints, messages, check, sound, close, people, first = 'job', answer }: {
+export function Phone({ title, task, hints: offered, messages, check, sound, close, people, first = 'job', answer }: {
   title: string; task: string; hints: string[]; messages: Message[]; check: () => ReactNode; sound?: (next: Levels) => void; close: () => void; people?: ReactNode; first?: App
   /** Set while somebody is ringing: P then answers instead of putting the phone away. */
   answer?: () => void
 }) {
+  const hints = usePrefs().prefs.placeHints === false ? [] : offered
   const [app, setApp] = useState<App>(first)
   const [given, setGiven] = useState(0)
   const [checked, setChecked] = useState(false)
@@ -60,20 +63,20 @@ export function Phone({ title, task, hints, messages, check, sound, close, peopl
             </li>
           ))}</ul>)}
         {app === 'people' && people}
-        {app === 'sound' && sound && <SoundControls change={sound} />}
+        {app === 'sound' && sound && <><SoundControls change={sound} /><hr className="my-3 border-line" /><ViewControls /></>}
       </div>
-      <nav aria-label="Phone apps" className="flex border-t border-line">{tab('job', 'Job')}{tab('messages', `Messages${messages.length ? ` (${messages.length})` : ''}`)}{people && tab('people', 'Call')}{sound && tab('sound', 'Sound')}</nav>
+      <nav aria-label="Phone apps" className="flex border-t border-line">{tab('job', 'Job')}{tab('messages', `Messages${messages.length ? ` (${messages.length})` : ''}`)}{people && tab('people', 'Call')}{sound && tab('sound', 'Settings')}</nav>
     </section>
   )
 }
 
-const keys: [string, string][] = [['W A S D', 'Walk'], ['Mouse', 'Look (click first)'], ['E', 'Read, use or talk to what you look at'], ['1 to 4', 'Say something, while talking'], ['P', 'Work phone'], ['H', 'A hint, on the phone'], ['C', 'Check your fix, on the phone'], ['Tab', 'Notebook'], ['M', 'Music on or off'], ['?', 'These keys'], ['Esc', 'Put down what you hold, free the mouse']]
+const keys = (): [string, string][] => [[walkNames(), 'Walk'], ['Mouse', 'Look (click first)'], ['E', 'Read, use or talk to what you look at'], ['1 to 4', 'Say something, while talking'], ['P', 'Work phone'], ['H', 'A hint, on the phone'], ['C', 'Check your fix, on the phone'], ['Tab', 'Notebook'], ['M', 'Music on or off'], ['?', 'These keys'], ['Esc', 'Put down what you hold, free the mouse']]
 
 export function KeyHelp({ close }: { close: () => void }) {
   return (
     <section aria-label="Keys" className="absolute top-1/2 left-1/2 w-[min(26rem,92%)] -translate-x-1/2 -translate-y-1/2 border border-line bg-surface p-5">
       <h2 className="mb-3 font-serif text-xl font-semibold">Keys</h2>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">{keys.map(([key, does]) => <div key={key} className="contents"><dt><kbd>{key}</kbd></dt><dd>{does}</dd></div>)}</dl>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">{keys().map(([key, does]) => <div key={key} className="contents"><dt><kbd>{key}</kbd></dt><dd>{does}</dd></div>)}</dl>
       <button type="button" onClick={close} className="link mt-4 cursor-pointer text-sm">Close</button>
     </section>
   )

@@ -1,3 +1,4 @@
+import { walkNames } from './feel'
 import { SoundLevels } from './SoundLevels'
 import type { Levels } from './sound'
 /**
@@ -21,10 +22,10 @@ export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound
       </Corner>
       {!open && (
         <>
-          <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
+          <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
           {prompt && <p className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> {prompt}</p>}
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
-            {locked ? 'W A S D walk · E use · Tab notebook · Esc free the mouse' : 'Click to look around · Tab opens the notebook'}
+            {locked ? walkNames() + ' walk · E use · Tab notebook · Esc free the mouse' : 'Click to look around · Tab opens the notebook'}
           </p>
           <div className="absolute top-4 right-4 flex max-w-[48%] flex-wrap justify-end gap-2">
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>

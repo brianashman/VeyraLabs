@@ -2,6 +2,7 @@
  * The remote access job: the security room, with a world that goes on while you work. The rules are in world/remote.ts;
  * this only shows them and passes on what is typed.
  */
+import { everyBeat } from '../places/feel'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -70,14 +71,12 @@ export default function AccessJob() {
   const waiting = !picked || over
   useEffect(() => {
     if (waiting) return
-    const beat = setInterval(() => {
-      if (document.hidden) return
+    return everyBeat(() => {
       setSaved((had) => {
         const next = tick(had.world)
         return { ...had, world: next, calm: calm(next) ? next : had.calm }
       })
-    }, 1000)
-    return () => clearInterval(beat)
+    })
   }, [waiting])
 
   useEffect(() => {

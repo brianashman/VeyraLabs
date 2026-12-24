@@ -1,3 +1,4 @@
+import { everyBeat } from '../places/feel'
 import * as THREE from 'three'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
@@ -159,8 +160,7 @@ export default function WarehousePage() {
   const running = !!morning && !morning.ended && open?.sheet !== 'brief'
   useEffect(() => {
     if (!running) return
-    const beat = setInterval(() => { if (!document.hidden) setState((s) => s.morning ? { ...s, morning: tick(s.morning, s.site, RATE) } : s) }, 1000)
-    return () => clearInterval(beat)
+    return everyBeat(() => setState((s) => s.morning ? { ...s, morning: tick(s.morning, s.site, RATE) } : s))
   }, [running])
   // For the headless playthrough only: lets minutes of the morning go by.
   useEffect(() => {

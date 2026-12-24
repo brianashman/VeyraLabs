@@ -1,0 +1,77 @@
+/**
+ * How much a 3D place draws. On automatic it gives up the window light, then shadows, and only then sharpness, when
+ * frames stay slow; and takes each back once frames are quick again, so a busy graphics card does not leave the
+ * picture poor for good. A setting chosen by hand is left as chosen.
+ */
+import * as THREE from 'three'
+import { feel } from './feel'
+
+const steps = [
+  { name: 'high', sharp: 1.5, window: true, shadows: true },
+  { name: 'high, without window light', sharp: 1.5, window: false, shadows: true },
+  { name: 'high, without shadows', sharp: 1.5, window: false, shadows: false },
+  { name: 'medium', sharp: 1, window: false, shadows: false },
+  { name: 'low', sharp: 0.7, window: false, shadows: false },
+]
+const chosen = { high: 0, medium: 3, low: 4 }
+
+/** What is being drawn just now, for the settings panel. */
+export const inUse = { name: 'high' }
+
+/** Slower than about 45 frames a second is slow; 55 or better has room to spare. */
+const slow = 22, quick = 18.2
+
+export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, host: HTMLElement) {
+  let at = 0, total = 0, count = 0, settling = 2, bad = 0, good = 0, need = 3, since = 100, applied = ''
+  const apply = () => {
+    const step = steps[at], ratio = Math.min(window.devicePixelRatio, step.sharp), key = `${at} ${ratio}`
+    if (key === applied) return
+    applied = key
+    inUse.name = step.name
+    if (renderer.getPixelRatio() !== ratio) {
+      renderer.setPixelRatio(ratio)
+      renderer.setSize(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight), false)
+    }
+    scene.traverse((o) => {
+      if (o instanceof THREE.RectAreaLight) o.visible = step.window
+      // The light from everywhere makes up what the windows gave.
+      if (o instanceof THREE.HemisphereLight) o.intensity = (o.userData.base ??= o.intensity) * (step.window ? 1 : 1.5)
+      if (o instanceof THREE.Light && !(o instanceof THREE.RectAreaLight) && (o.castShadow || o.userData.shadow)) {
+        o.userData.shadow = true
+        o.castShadow = step.shadows
+      }
+    })
+    renderer.shadowMap.needsUpdate = true
+    total = count = bad = good = 0
+    // The frames after a change pay for building the new shaders.
+    settling = 1
+  }
+  return {
+    /** Called every frame with the milliseconds since the last. */
+    frame: (gap: number) => {
+      if (feel.nightQuality !== 'auto') at = chosen[feel.nightQuality]
+      apply()
+      // A hidden tab's long gaps say nothing about the machine.
+      if (document.hidden || gap > 1000) return
+      if (settling > 0) { settling -= gap / 1000; return }
+      total += gap
+      count++
+      if (total < 2000 || count < 5) return
+      const average = total / count
+      total = count = 0
+      since++
+      if (feel.nightQuality !== 'auto') return
+      bad = average > slow ? bad + 1 : 0
+      good = average < quick ? good + 1 : 0
+      // One bad stretch is a stutter; two in a row is the machine.
+      if (bad >= 2 && at < steps.length - 1) {
+        // Stepping up did not hold, so wait longer before trying again.
+        if (since < 6) need = Math.min(need * 2, 24)
+        at++
+      } else if (good >= need && at > 0) {
+        at--
+        since = 0
+      }
+    },
+  }
+}
