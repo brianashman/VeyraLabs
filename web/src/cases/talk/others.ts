@@ -13,8 +13,8 @@ export const accountTalk: Record<string, Character<CaseWorld>> = {
     name: 'Ana Reyes',
     greet: (w, m) => canSignIn(w) && counts(w) ? 'J. is in and counting. Loudly.' : !m.met ? 'J. Morgan is back, tanned and locked out. Guess who they’re telling about it.' : 'J. is still hovering.',
     topics: [
-      { id: 'what', ask: 'What did the screen say?', say: 'Disabled. But you know Windows. It tells you one thing, you fix it, and it has another one ready.', mood: 1 },
-      { id: 'leave', ask: 'When did the leave start?', say: 'March. Someone tidied the account up properly. Too properly. It’s in the change log.', once: true },
+      { id: 'what', ask: 'What did the screen say?', say: 'It said the account is disabled. But Windows only shows one problem at a time, so there may be more.', mood: 1 },
+      { id: 'leave', ask: 'When did the leave start?', say: 'In March. Someone shut the account down for the leave, and changed more than one thing. It’s in the change log.', once: true },
       { id: 'try', ask: 'Can J. try signing in?', say: (w) => !canSignIn(w) ? 'They tried. It still won’t have them.' : counts(w) ? 'In, and the stock system opens. You’ve made a friend.' : 'They’re in! The stock system says they’re not allowed, though.' },
     ],
   },
@@ -22,8 +22,8 @@ export const accountTalk: Record<string, Character<CaseWorld>> = {
     name: 'Dr. Amara Okafor',
     greet: (w, m) => admin(w, 'jmorgan') ? 'Why is the stock keeper an administrator?' : !m.met ? 'Friday is the count. I would like a stock keeper who can keep stock.' : 'Well?',
     topics: [
-      { id: 'password', ask: 'Did J. forget the password?', say: 'That was my theory. I have had it for a whole minute and I am attached to it.', once: true },
-      { id: 'admin', ask: 'Shall I just make them an administrator?', say: 'No. They count bandages. They do not run the building.', mood: -1, once: true },
+      { id: 'password', ask: 'Did J. forget the password?', say: 'That was my first guess. Check what the sign-in screen says.', once: true },
+      { id: 'admin', ask: 'Shall I just make them an administrator?', say: 'No. They manage the stock. They do not manage the server.', mood: -1, once: true },
       { id: 'needs', ask: 'What do they need to do the job?', say: 'Inventory Operators. It is on the staff board, which I wrote, and nobody reads.', mood: 1 },
     ],
   },
