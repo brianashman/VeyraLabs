@@ -74,7 +74,7 @@ const rds = (s: Site) => s.devices[server]
 const running = (s: Site) => (rds(s).processes ?? []).includes('winhealth')
 const present = (s: Site) => rds(s).services?.WinHealthSvc !== undefined && rds(s).services!.WinHealthSvc.state !== 'deleted' || (rds(s).tasks ?? []).includes(task)
 const usable = (s: Site, name: string) => !!s.accounts[name]?.enabled && !s.accounts[name].passwordReset
-const extra = (s: Site) => !!s.accounts[shadow]?.enabled
+const extra = (s: Site) => usable(s, shadow)
 const forward = (s: Site) => s.firewall.forwards[0].from
 /** The account they came in with, or one they made, through the port while it is still open. */
 const wayIn = (w: World, source = theirs(w)) => !!fromOutside(w.site, source, 3389) && (usable(w.site, used[way(w.seed)]) || extra(w.site))
@@ -350,6 +350,7 @@ export function report(w: World) {
   const tips: string[] = []
   if (w.tally.noticed) tips.push('Read first, then cut everything at once: the lead or isolate, so nothing you do afterwards can be seen or answered.')
   if (w.tally.copied) tips.push('Once files are moving, only cutting the server off stops them at once.')
+  if (w.site.accounts[shadow]) tips.push(`Remove the account ${shadow}. They made it, so nobody should be able to use it.`)
   return { outcome: worst ?? 'safe', story, warned: undefined as number | undefined, advice: tips, contained: false }
 }
 

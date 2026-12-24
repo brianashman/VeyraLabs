@@ -228,3 +228,16 @@ test('plugging the cable back in does not undo a typed isolation', () => {
   w = type(w, 'fw', 'restore STO-RDS01')
   expect(w.site.devices.rds.isolated).toBe(false)
 })
+
+test('a new password shuts the account they made, as it does the one they used', () => {
+  const seed = seeds.find((s) => surprise(s) === 'account')!
+  let w = type(wait(start(seed), 120), 'rds', 'Stop-Process -Name winhealth')
+  w = until(w, (x) => !!x.site.accounts[shadow], 300)
+  for (const name of [used[way(seed)], shadow]) w = type(w, 'dc', `Set-ADAccountPassword ${name} -Reset`)
+  // Their open session ends; the port stays open to anyone.
+  w = hands(hands(w, 'lead'), 'lead')
+  const before = w.record.length
+  w = wait(w, 200)
+  expect(w.record.slice(before).filter((e) => e.rule === 'signBack')).toEqual([])
+  expect(report(w).advice.join(' ')).toContain(shadow)
+})
