@@ -50,7 +50,6 @@ export default function HudReading({ server, live }: { server: Server; live: boo
       <svg viewBox="0 0 120 120" aria-hidden>
         <circle cx="60" cy="60" r="50" pathLength={100} className="phone-track" />
         <circle cx="60" cy="60" r="50" pathLength={100} className="phone-fill" style={{ strokeDashoffset: 100 - (reading.percent ?? (reading.tone === 'quiet' ? 0 : 100)) }} />
-        {live && <circle cx="60" cy="60" r="41" pathLength={100} className="phone-sweep" />}
       </svg>
       <figcaption>
         <span key={reading.value} className="phone-changed block text-xl font-semibold">{reading.value}</span>

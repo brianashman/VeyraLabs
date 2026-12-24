@@ -7,15 +7,15 @@
   /* The two hard shadows are the thickness of the glass. */
   box-shadow: 4px 2px 0 #3d4a63, 7px 4px 0 #111725, -2rem 0 6rem -0.5rem rgb(170 200 255 / 0.4), 0 1.5rem 3rem rgb(0 0 0 / 0.65);
   transform-origin: 80% 100%;
-  transform: perspective(1300px) translateY(112%) rotateY(-28deg) rotate(8deg); visibility: hidden;
+  transform: translateY(112%) rotate(7deg); visibility: hidden;
   /* A transition turns round from wherever it has got to. It overshoots a little, then settles. */
   transition: transform 300ms cubic-bezier(0.2, 0.9, 0.25, 1.06), visibility 0s 300ms;
 }
-.phone-up { transform: perspective(1300px) rotateY(-7deg); visibility: visible; transition: transform 300ms cubic-bezier(0.2, 0.9, 0.25, 1.06), visibility 0s; }
+.phone-up { transform: none; visibility: visible; transition: transform 300ms cubic-bezier(0.2, 0.9, 0.25, 1.06), visibility 0s; }
 .phone-glass {
   display: flex; height: 100%; flex-direction: column; overflow: hidden; border-radius: 7px;
-  background: radial-gradient(120% 50% at 20% 0%, rgb(170 200 255 / 0.13), transparent 70%), rgb(12 18 32 / 0.84);
-  backdrop-filter: blur(9px) saturate(1.4);
+  background: radial-gradient(120% 50% at 20% 0%, rgb(170 200 255 / 0.13), transparent 70%), rgb(12 18 32 / 0.93);
+  /* No blur of what is behind: it would be worked out again with every frame of the office. */
   box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.22), inset -1px -1px 0 rgb(170 200 255 / 0.2);
 }
 .phone-page {
@@ -51,9 +51,7 @@
 .phone-dial svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; }
 .phone-dial figcaption { text-align: center; }
 .phone-track { stroke: rgb(255 255 255 / 0.08); stroke-width: 7; }
-.phone-fill { stroke: var(--tone); stroke-width: 7; stroke-dasharray: 100; transition: stroke-dashoffset 600ms ease-out, stroke 300ms; filter: drop-shadow(0 0 4px var(--tone)); }
-.phone-sweep { stroke: var(--tone); stroke-width: 1.5; stroke-dasharray: 8 92; opacity: 0.8; animation: phone-sweep 3s linear infinite; }
-@keyframes phone-sweep { to { stroke-dashoffset: -100; } }
+.phone-fill { stroke: var(--tone); stroke-width: 7; stroke-dasharray: 100; transition: stroke-dashoffset 600ms ease-out, stroke 300ms; }
 .phone-good { --tone: var(--good); }
 .phone-warn { --tone: var(--warn); }
 .phone-quiet { --tone: var(--muted); }
@@ -66,8 +64,10 @@
 .phone-in { animation: phone-in 260ms ease-out; }
 @keyframes phone-changed { from { opacity: 0; filter: brightness(2); } }
 .phone-changed { animation: phone-changed 450ms ease-out; }
-@keyframes phone-pulse { 50% { box-shadow: 0 0 1.25rem 0.9rem var(--veil), 0 0 0 0.45rem rgb(230 187 102 / 0.45); } }
-.phone-pulse { animation: phone-pulse 1.8s ease-in-out infinite; }
+/* Only opacity moves, so a message waiting costs the office nothing. */
+@keyframes phone-pulse { 50% { opacity: 1; } }
+.phone-pulse { position: relative; }
+.phone-pulse::after { content: ''; position: absolute; inset: -0.45rem; border: 2px solid var(--warn); border-radius: 4px; opacity: 0; animation: phone-pulse 1.8s ease-in-out infinite; }
 
 .phone-wave { display: flex; height: 9rem; margin-top: auto; flex: none; align-items: center; gap: 2px; }
 .phone-wave span[data-played='false'] { opacity: 0.35; }
@@ -81,4 +81,4 @@
 .phone-map line { stroke-dasharray: 1; animation: phone-draw 600ms ease-out; }
 
 .phone-still, .phone-still * { transition: none !important; animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .phone, .phone *, .phone-pulse { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .phone, .phone *, .phone-pulse::after { transition: none !important; animation: none !important; } }
