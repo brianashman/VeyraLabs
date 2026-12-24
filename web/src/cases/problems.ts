@@ -20,6 +20,15 @@ const quiet: Record<SpotName, Clue> = {
 const cannotSave: Case = {
   machine: 'share',
   title: 'The clinic that cannot save',
+  hints: [
+    'Opening works and saving does not, over the network. Which two permission lists apply to a file opened through a share?',
+    'The server has a list on the share and another on the folder. The stricter one wins. Compare them for Project Team.',
+    'At the server, give Project Team Change on the share. Leave Everyone off, so Sam still cannot get in.',
+  ],
+  messages: [
+    { after: 20, from: 'Ana', text: 'Still cannot save. I have a referral that has to go before lunch.' },
+    { after: 90, from: 'Sam', text: 'Just so you know, I am only covering today. I should not be able to see Projects.' },
+  ],
   brief: 'Tuesday morning. The team can open the Projects share on the clinic’s Windows server, but every save is refused. Look around, read what people left, and work out why before you touch the server.',
   exercise: { id: 'win-share-cannot-save', system: 'windows', name: 'The team can open the share but cannot save' },
   enough: 4,
@@ -52,6 +61,15 @@ const cannotSave: Case = {
 const cannotSignIn: Case = {
   machine: 'account',
   title: 'Back from leave, locked out',
+  hints: [
+    'Windows gives one reason at a time. Look at everything that was done when the leave began.',
+    'An account can be disabled, expired and missing from a group all at once.',
+    'At the server: enable jmorgan, clear the end date and add them to Inventory Operators. Not to Administrators.',
+  ],
+  messages: [
+    { after: 20, from: 'J. Morgan', text: 'I am at the sign-in screen. The stock count is Friday.' },
+    { after: 90, from: 'Dr. Okafor', text: 'If it is quicker to make them an administrator, please do not.' },
+  ],
   brief: 'J. Morgan is back from leave and cannot sign in, and needs to manage stock again as a member of Inventory Operators. Find everything that stands in the way, not only the first thing.',
   exercise: { id: 'win-account-blocked', system: 'windows', name: 'J. Morgan cannot sign in' },
   enough: 4,
@@ -82,6 +100,12 @@ const cannotSignIn: Case = {
 /** Ordinary work for the practice: nothing is broken, something has to be set up. */
 const newStarter: Case = {
   id: 'new-starter',
+  hints: [
+    'Work down the checklist: an account, the right group, then the laptop.',
+    'At the server, create gmbeki with a strong temporary password and add Project Team.',
+    'On the laptop: the staff network, then map the Projects drive and add the reception printer.',
+  ],
+  messages: [{ after: 25, from: 'Ana', text: 'Grace is here. I have given them the chair and a coffee. No rush, but a bit of rush.' }],
   machine: 'starter',
   title: 'A new starter on Monday',
   brief: 'Grace Mbeki, a nurse, starts on Monday. She needs an account on the server, and her new laptop needs to reach the team’s files and the printer. The form is at the front desk.',

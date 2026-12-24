@@ -4,6 +4,7 @@ import { contactShadows, dress, glints, spare } from '../places/look'
 import { painted, screenMaterial } from '../night/textures'
 import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound } from '../places/sound'
+import type { Thing } from '../places/things'
 import type { Evidence, Place } from './types'
 
 const SANS = '"Source Sans 3 Variable", sans-serif'
@@ -26,7 +27,7 @@ function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]) {
 }
 
 /** Draws one case and lets it be walked through. The page is told what is in front of the eye and what was used. */
-export function createCaseScene(host: HTMLElement, place: Place, items: Evidence[], on: { aim: (item?: Evidence) => void; use: (item: Evidence) => void; locked: (yes: boolean) => void }) {
+export function createCaseScene(host: HTMLElement, place: Place, items: Evidence[], on: { aim: (item?: Evidence | Thing) => void; use: (item: Evidence) => void; said: (line: string) => void; locked: (yes: boolean) => void }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
   renderer.domElement.className = 'block h-full w-full touch-none'
@@ -35,13 +36,17 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   dress(renderer, scene, place.look)
   const sound = createPlaceSound(place.scape)
   const facing = new THREE.Vector3()
-  const take = (item: Evidence) => {
+  const take = (item: Evidence | Thing) => {
+    if ('deed' in item) {
+      sound.did(item.deed, item.at)
+      return on.said(item.use())
+    }
     sound.did(item.id === 'console' || item.id === 'screen' ? 'computer' : 'paper', item.at)
     on.use(item)
   }
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
   const kit = new Kit()
-  const people = place.build(kit, scene) ?? []
+  const { people = [], things = [] } = place.build(kit, scene) ?? {}
   kit.build(scene)
   // What was built, to tell whether a wall or a cabinet is between the eye and a sheet.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh)
@@ -50,9 +55,16 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   // After the walking plan, which is made from the built boxes only.
   contactShadows(scene, solid, place.look.floor)
   glints(scene, solid)
-  const boxes = items.map((item) => ({ item, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...item.at), new THREE.Vector3(...item.box)) }))
+  const boxes = [...items, ...things].map((item: Evidence | Thing) => ({ item, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...item.at), new THREE.Vector3(...item.box)) }))
+  // A faint mark over each small thing that can be used.
+  const faint = new THREE.MeshBasicMaterial({ color: 0xdfe8f2, transparent: true, opacity: 0.55 })
+  for (const thing of things) {
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), faint)
+    dot.position.set(thing.at[0], thing.at[1] + thing.box[1] / 2 + 0.05, thing.at[2])
+    scene.add(dot)
+  }
   // A small mark over each thing that can be read; it dims once it has been.
-  const dots = new Map(boxes.map(({ item }) => {
+  const dots = new Map(items.map((item) => {
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xefb85f, depthTest: true }))
     dot.position.set(item.at[0], item.at[1] + item.box[1] / 2 + 0.09, item.at[2])
     scene.add(dot)
@@ -60,7 +72,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }))
 
   camera.position.set(place.start.x, EYE, place.start.z)
-  let yaw = place.start.yaw, pitch = -0.08, aimed: Evidence | undefined, paused = false
+  let yaw = place.start.yaw, pitch = -0.08, aimed: Evidence | Thing | undefined, paused = false
   const held = new Set<string>()
   const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3()
   const locked = () => document.pointerLockElement === renderer.domElement
@@ -102,7 +114,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   /** What can be read from where the eye is now: the nearest thing under the middle of the view, within reach. */
   const aimAt = () => {
     ray.setFromCamera(ahead, camera)
-    let best: Evidence | undefined, far = 2.6
+    let best: Evidence | Thing | undefined, far = 2.6
     for (const { item, box } of boxes) {
       if (!ray.ray.intersectBox(box, hit)) continue
       const d = hit.distanceTo(camera.position)
@@ -117,7 +129,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }
   /** Stands the eye somewhere a walker can get to and from which this can be read. False if there is no such place. */
   const see = (id: string) => {
-    const item = items.find((i) => i.id === id)
+    const item = boxes.find((b) => b.item.id === id)?.item
     if (!item) return false
     for (const r of [1, 0.8, 1.3, 0.65, 1.6, 2]) for (let k = 0; k < 24; k++) {
       const a = (k / 24) * Math.PI * 2
@@ -170,6 +182,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.getWorldDirection(facing)
     sound.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
+    for (const thing of things) thing.update?.(delta)
     for (const one of people) {
       // Someone close by looks up.
       one.lookAt(one.group.position.distanceToSquared(camera.position) < 9 ? camera.position : undefined)
@@ -183,6 +196,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   return {
     /** How loud the place is. */
     sound: sound.choose,
+    /** The phone in the visitor's pocket. */
+    buzz: () => sound.did('ring', [camera.position.x, 1, camera.position.z]),
     /** While something is being read the walker stands still and the mouse is free. */
     pause: (yes: boolean) => {
       paused = yes

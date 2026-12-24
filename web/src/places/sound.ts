@@ -7,7 +7,7 @@
 type Point = readonly [number, number, number]
 export type Floor = 'wood' | 'tile' | 'metal'
 /** What can be done that is heard. */
-export type Deed = 'paper' | 'computer' | 'door' | 'switch' | 'card' | 'refused' | 'plug' | 'unplug'
+export type Deed = 'paper' | 'computer' | 'door' | 'switch' | 'card' | 'refused' | 'plug' | 'unplug' | 'coffee' | 'pour' | 'bell' | 'ring' | 'splash' | 'squeak'
 
 /** What a place sounds like. */
 export type Scape = {
@@ -245,12 +245,21 @@ export function createPlaceSound(scape: Scape) {
         play('switch', 0.4, place, 0.3)
       } else if (what === 'refused') {
         for (const t of [0, 0.18]) burst(place, 0.14, 0.14, t, { tone: 240 })
-      } else {
+      } else if (what === 'coffee') {
+        play('switch', 0.4, place)
+        burst(place, 0.14, 1.2, 0.1, { noise: 500, q: 2 })
+        burst(place, 0.09, 1.6, 1.2, { noise: 2600, q: 0.8 })
+      } else if (what === 'pour') for (const t of [0, 0.22, 0.5, 0.95]) burst(place, 0.16, 0.12, t, { tone: 180, to: 420 })
+      else if (what === 'bell') { burst(place, 0.2, 1.4, 0, { tone: 2093 }); burst(place, 0.06, 0.7, 0, { tone: 5274 }) }
+      else if (what === 'ring') { play('switch', 0.3, place); burst(place, 0.07, 1.2, 0.2, { tone: 425 }) }
+      else if (what === 'splash') { burst(place, 0.1, 0.09, 0, { tone: 300, to: 700 }); burst(place, 0.08, 0.09, 0.22, { tone: 350, to: 800 }) }
+      else if (what === 'squeak') { burst(place, 0.12, 0.11, 0, { tone: 520, to: 880 }); burst(place, 0.1, 0.14, 0.13, { tone: 760, to: 480 }) }
+      else {
         // A cable's plug clicking home, or its latch let go.
         play('tick', 0.7, place, what === 'plug' ? 0.08 : 0)
         burst(place, 0.1, 0.07, what === 'plug' ? 0 : 0.05, { noise: what === 'plug' ? 1400 : 900, q: 2 })
       }
-      window.setTimeout(() => place.disconnect(), 1200)
+      window.setTimeout(() => place.disconnect(), 3200)
     },
     choose,
     dispose() {

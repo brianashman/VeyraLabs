@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
 import { jobs, load, titles, verdict } from '../cases/clinicSite'
 import { createCaseScene } from '../cases/scene'
-import { SoundLevels } from '../places/SoundLevels'
+import { KeyHelp, Phone } from '../places/Phone'
+import type { Thing } from '../places/things'
 import type { Case, Evidence } from '../cases/types'
 import type { Site } from '../site/model'
 import { Button, Loading, Page } from '../components/ui'
@@ -30,9 +31,13 @@ function Room({ story }: { story: Case }) {
   const main = useFill()
   const [items] = useState(() => evidenceOf(story))
   const scene = useRef<ReturnType<typeof createCaseScene>>(undefined)
-  const [aim, setAim] = useState<Evidence>()
+  const [aim, setAim] = useState<Evidence | Thing>()
+  // The line a used thing gave, and what has reached the phone.
+  const [said, setSaid] = useState('')
+  const [messages, setMessages] = useState(0)
+  const [seen, setSeen] = useState(0)
   const [locked, setLocked] = useState(false)
-  const [open, setOpen] = useState<Evidence | 'notebook' | 'brief' | undefined>('brief')
+  const [open, setOpen] = useState<Evidence | 'notebook' | 'brief' | 'phone' | 'keys' | undefined>('brief')
   const key = `veyralabs.case.${story.exercise?.id ?? story.id}`
   const [found, setFound] = useState(() => stored(key))
   // Which choice was made for each question.
@@ -47,7 +52,7 @@ function Room({ story }: { story: Case }) {
 
   useEffect(() => {
     try {
-      scene.current = createCaseScene(host.current!, place, items, { aim: setAim, use: setOpen, locked: setLocked })
+      scene.current = createCaseScene(host.current!, place, items, { aim: setAim, use: setOpen, said: setSaid, locked: setLocked })
     } catch { setFailed(true) }
     return () => { scene.current?.dispose(); scene.current = undefined }
   }, [items])
@@ -59,6 +64,16 @@ function Room({ story }: { story: Case }) {
     localStorage.setItem(key, JSON.stringify(found))
     for (const f of found) scene.current?.read(f)
   }, [found, key])
+  useEffect(() => {
+    if (!said) return
+    const gone = window.setTimeout(() => setSaid(''), 4000)
+    return () => window.clearTimeout(gone)
+  }, [said])
+  useEffect(() => {
+    const due = (story.messages ?? []).map((m) => window.setTimeout(() => { setMessages((n) => n + 1); scene.current?.buzz() }, m.after * 1000))
+    return () => { for (const t of due) window.clearTimeout(t) }
+  }, [story])
+  if (open === 'phone' && seen !== messages) setSeen(messages)
   // The server and the user's computer are used full size; everything else is a sheet to read.
   const computer = !!job && typeof open === 'object' && (open.id === 'console' || open.id === 'screen')
   useEffect(() => {
@@ -68,7 +83,9 @@ function Room({ story }: { story: Case }) {
       if (e.key !== 'Escape' && (e.target instanceof HTMLSelectElement || (e.target instanceof HTMLInputElement && e.target.type === 'text'))) return
       if (e.key === 'Escape') setOpen(undefined)
       else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen('notebook') }
-      else if (e.key.toLowerCase() === 'e' && open && open !== 'notebook' && !computer) { e.stopImmediatePropagation(); setOpen(undefined) }
+      else if (e.key.toLowerCase() === 'p' && !open) { e.stopImmediatePropagation(); setOpen('phone') }
+      else if (e.key === '?' && !open) setOpen('keys')
+      else if (e.key.toLowerCase() === 'e' && typeof open === 'object' && !computer) { e.stopImmediatePropagation(); setOpen(undefined) }
     }
     window.addEventListener('keydown', press, true)
     return () => window.removeEventListener('keydown', press, true)
@@ -88,14 +105,16 @@ function Room({ story }: { story: Case }) {
       {!open && (
         <>
           <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {aim && <p className="pointer-events-none absolute top-[calc(50%+11rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> Read: {aim.name}</p>}
+          {aim && <p className="pointer-events-none absolute top-[calc(50%+11rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> {'deed' in aim ? aim.name : `Read: ${aim.name}`}</p>}
+          {said && <p role="status" className="pointer-events-none absolute top-[calc(50%+8rem)] left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
+          {messages > seen && <button type="button" onClick={() => setOpen('phone')} className="absolute right-4 bottom-14 cursor-pointer border-l-3 border-accent bg-surface px-3 py-2 text-left text-sm"><strong>New message from {story.messages![messages - 1].from}</strong> <kbd>P</kbd></button>}
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
-            {locked ? 'W A S D walk · E read · Tab notebook · Esc free the mouse' : 'Click to look around · Tab opens the notebook'}
+            {locked ? 'W A S D walk · E use · P phone · Tab notebook · ? keys' : 'Click to look around · P phone · ? keys'}
           </p>
           <div className="absolute top-4 right-4 flex gap-2">
             <Button size="sm" variant="secondary" className="bg-surface" onClick={() => navigate('/building')}>Leave the clinic</Button>
             <Button size="sm" onClick={() => setOpen('notebook')}>Notebook</Button>
-            <SoundLevels change={(next) => scene.current?.sound(next)} />
+            <Button size="sm" variant="secondary" className="bg-surface" onClick={() => setOpen('phone')}>Phone</Button>
           </div>
         </>
       )}
@@ -108,6 +127,12 @@ function Room({ story }: { story: Case }) {
           <Button onClick={() => setOpen(undefined)}>Go in</Button>
         </section>
       )}
+      {open === 'phone' && (
+        <Phone title={story.title} task={story.brief} hints={story.hints ?? []} messages={(story.messages ?? []).slice(0, messages)} sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)}
+          check={() => job && site ? <Graded job={job} site={site} />
+            : <p role="status">{solved ? 'Your theory holds.' : 'Read more, then give your theory.'} <button type="button" className="link cursor-pointer" onClick={() => setOpen('notebook')}>Open the notebook</button></p>} />
+      )}
+      {open === 'keys' && <KeyHelp close={() => setOpen(undefined)} />}
       {computer && job && site && (() => {
         const serving = open.id === 'console'
         const programs: Program[] = [
@@ -124,7 +149,7 @@ function Room({ story }: { story: Case }) {
         ]
         return <Desktop name={serving ? 'File server' : open.title} note="Simulated computer" programs={programs} close={() => setOpen(undefined)} />
       })()}
-      {open && typeof open !== 'string' && !computer && (
+      {typeof open === 'object' && !computer && (
         <section aria-label={open.title} className={sheet}>
           <h2 className="font-serif text-xl font-semibold">{open.title}</h2>
           {open.text.map((line) => <p key={line} className={line.includes('\\') && line.length < 60 ? 'font-mono text-sm' : ''}>{line}</p>)}

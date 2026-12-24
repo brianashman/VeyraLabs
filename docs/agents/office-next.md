@@ -43,6 +43,11 @@ night). Not rebuilt from the kit, so add them here when a place needs one: wall 
 calls `createPlaceSound(scape)`, then `listen(at, facing)` every frame and `did(what, at)` for a deed: paper,
 computer, door, switch, card, refused, plug, unplug. `SoundLevels` is the button with the volumes; M is music.
 
+## Phone, key help and small things
+`web/src/places/Phone.tsx`: `<Phone title task hints messages check sound close />` and `<KeyHelp close />`.
+`web/src/places/things.ts`: coffee, cooler, bell, handset, lights, bin, fishTank, and the hidden duck and oldServer.
+A place returns `{ people, things }` from `build`; give each place its own few, and new ones of its own.
+
 ## Traps in the night office (for the data center)
 - Never real pointer lock in browser tests: headless Edge grabs the owner's mouse. Replace it, as `e2e/walk.spec.ts` does.
 - Hiding or adding a light at run time rebuilds every shader, which stutters (`night/cells.ts`). Keep lights in place.

@@ -1,0 +1,72 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { SoundControls } from './SoundLevels'
+import type { Levels } from './sound'
+
+export type Message = { from: string; text: string }
+type App = 'job' | 'messages' | 'sound'
+
+/**
+ * The job phone, the same in every place: what was asked, hints one at a time, a check of the work, what people send
+ * while you work, and the sound. H asks for a hint, C checks, P or Escape puts it away.
+ */
+export function Phone({ title, task, hints, messages, check, sound, close }: {
+  title: string; task: string; hints: string[]; messages: Message[]; check: () => ReactNode; sound: (next: Levels) => void; close: () => void
+}) {
+  const [app, setApp] = useState<App>('job')
+  const [given, setGiven] = useState(0)
+  const [checked, setChecked] = useState(false)
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target instanceof HTMLInputElement) return
+      const key = e.key.toLowerCase()
+      if (key === 'p') close()
+      else if (key === 'h') { setApp('job'); setGiven((n) => Math.min(hints.length, n + 1)) }
+      else if (key === 'c') { setApp('job'); setChecked(true) }
+    }
+    window.addEventListener('keydown', press)
+    return () => window.removeEventListener('keydown', press)
+  }, [close, hints.length])
+
+  const tab = (id: App, name: string) => (
+    <button type="button" aria-pressed={app === id} onClick={() => setApp(id)} className="grow cursor-pointer border-t-2 border-transparent py-2 text-sm text-muted aria-pressed:border-accent aria-pressed:text-ink">{name}</button>
+  )
+  return (
+    <section aria-label="Work phone" className="absolute right-4 bottom-16 flex h-[min(34rem,calc(100%-5rem))] w-80 flex-col overflow-hidden rounded-[1.75rem] border-4 border-[#0b0f16] bg-surface shadow-2xl">
+      <header className="flex items-center justify-between px-4 pt-3 pb-1 text-xs text-muted">
+        <span>Work phone</span>
+        <button type="button" onClick={close} className="link cursor-pointer">Put away <kbd>P</kbd></button>
+      </header>
+      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 py-2 text-sm">
+        {app === 'job' && (
+          <>
+            <h2 className="font-serif text-lg font-semibold">{title}</h2>
+            <p>{task}</p>
+            {given > 0 && <ol aria-label="Hints" className="flex flex-col gap-2">{hints.slice(0, given).map((h, i) => <li key={h} className="border-l-2 border-accent pl-2"><strong>Hint {i + 1}.</strong> {h}</li>)}</ol>}
+            {checked && check()}
+            <div className="mt-auto flex gap-2 pt-2">
+              {given < hints.length && <button type="button" onClick={() => setGiven(given + 1)} className="grow cursor-pointer border border-line px-2 py-1.5">Hint {given + 1} of {hints.length} <kbd>H</kbd></button>}
+              <button type="button" onClick={() => setChecked(true)} className="grow cursor-pointer bg-accent px-2 py-1.5 font-semibold text-[#0d121b]">Check my fix <kbd>C</kbd></button>
+            </div>
+          </>
+        )}
+        {app === 'messages' && (messages.length === 0
+          ? <p className="text-muted">No messages yet.</p>
+          : <ul className="flex flex-col gap-2">{messages.map((m) => <li key={m.text} className="rounded-lg border border-line p-2"><strong className="block text-xs text-muted">{m.from}</strong>{m.text}</li>)}</ul>)}
+        {app === 'sound' && <SoundControls change={sound} />}
+      </div>
+      <nav aria-label="Phone apps" className="flex border-t border-line">{tab('job', 'Job')}{tab('messages', `Messages${messages.length ? ` (${messages.length})` : ''}`)}{tab('sound', 'Sound')}</nav>
+    </section>
+  )
+}
+
+const keys: [string, string][] = [['W A S D', 'Walk'], ['Mouse', 'Look (click first)'], ['E', 'Read or use what you look at'], ['P', 'Work phone'], ['H', 'A hint, on the phone'], ['C', 'Check your fix, on the phone'], ['Tab', 'Notebook'], ['M', 'Music on or off'], ['?', 'These keys'], ['Esc', 'Put down what you hold, free the mouse']]
+
+export function KeyHelp({ close }: { close: () => void }) {
+  return (
+    <section aria-label="Keys" className="absolute top-1/2 left-1/2 w-[min(26rem,92%)] -translate-x-1/2 -translate-y-1/2 border border-line bg-surface p-5">
+      <h2 className="mb-3 font-serif text-xl font-semibold">Keys</h2>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">{keys.map(([key, does]) => <div key={key} className="contents"><dt><kbd>{key}</kbd></dt><dd>{does}</dd></div>)}</dl>
+      <button type="button" onClick={close} className="link mt-4 cursor-pointer text-sm">Close</button>
+    </section>
+  )
+}

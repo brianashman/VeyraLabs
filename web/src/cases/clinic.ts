@@ -3,6 +3,7 @@ import { cube, panel, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
 import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair, wallClock } from './props'
 import { daylight, lamp } from '../places/look'
+import { bell, bin, coffee, cooler, duck, fishTank, handset, lights, oldServer } from '../places/things'
 import { cast, createPerson, type Pose, type Spec } from '../places/people'
 import { ceilingTiles, doorFrame, doorLeaf, exitSign, extinguisher, radiator, wallPart, windowOn } from '../places/room'
 import type { Place } from './types'
@@ -97,9 +98,6 @@ function furnish(kit: Kit, scene: THREE.Scene) {
     kit.box(-5.84, 1.52, z, 0.08, 0.1, 0.14, color)
     for (let j = 0; j < 6; j++) kit.box(-5.83, 1.43 - j * 0.1, z, 0.1, 0.105, 0.28 + j * 0.016, color, { jitter: 0.05 })
   }
-  kit.box(5.65, 0, 2.3, 0.34, 0.95, 0.34, 0xd9d8d0, { surface: 'satin' })
-  kit.box(5.65, 0.95, 2.3, 0.26, 0.4, 0.26, 0x7fb3d0, { surface: 'metal' })
-  kit.box(5.47, 0.72, 2.3, 0.03, 0.05, 0.05, 0x2f6fb0)
   kit.box(-3.4, 0.001, 4.4, 2.6, 0.006, 2.2, 0x3f6b66)
   kit.box(-3.4, 0.004, 4.4, 2.2, 0.006, 1.8, 0xc9b98f)
   poster(scene, -5.91, 1.7, 3.3, Math.PI / 2, 0.7, 0.9, 'Flu season', ['Jabs on Fridays', 'Ask at the desk', 'Under fives free'], '#3a7ac0')
@@ -241,9 +239,17 @@ function build(kit: Kit, scene: THREE.Scene) {
   furnish(kit, scene)
 
   // Ceiling panels and the light they give, softer now that the windows do their share.
-  for (const [x, z, color, power] of [[-2.5, 4.5, 0xffe3bd, 14], [3, 5, 0xffe3bd, 10], [-2.8, -1.5, 0xfff1de, 12], [3.2, -1.8, 0xe6eeff, 17]]) {
-    kit.box(x, 2.96, z, 0.9, 0.04, 0.5, 0xfff6e2, { surface: 'glow', power: 1.15 })
-    lamp(scene, x, 2.6, z, color, power)
+  const glow = new THREE.MeshBasicMaterial({ color: 0xfff6e2, fog: false })
+  const ceiling = [[-2.5, 4.5, 0xffe3bd, 14], [3, 5, 0xffe3bd, 10], [-2.8, -1.5, 0xfff1de, 12], [3.2, -1.8, 0xe6eeff, 17]].map(([x, z, color, power]) => {
+    const tile = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.5), glow)
+    tile.position.set(x, 2.98, z)
+    scene.add(tile)
+    return { light: lamp(scene, x, 2.6, z, color, power), power }
+  })
+  // The waiting room's switch works its two lamps.
+  const switched = (on: boolean) => {
+    for (const { light, power } of ceiling) light.intensity = on ? power : power * 0.08
+    glow.color.set(on ? 0xfff6e2 : 0x8d8a80)
   }
   // Morning light through the four windows.
   daylight(scene, -3.4, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xfff0d8, 6)
@@ -252,11 +258,26 @@ function build(kit: Kit, scene: THREE.Scene) {
   daylight(scene, 5.82, 1.72, 4.2, -Math.PI / 2, 1.6, 1.15, 0xfff0d8, 5)
 
   // The people of the practice: Ana at the front desk, the doctor by her sink, the locum waiting on his phone.
-  return [
+  const people = [
     person(scene, cast.ana, 2.6, 2.8, 0, 'type'),
     person(scene, cast.okafor, -4.3, 0.1, 1.9, 'armsCrossed'),
     person(scene, cast.sam, -4.5, 5.6, 2.4, 'phone'),
   ]
+  // A coffee table by the records door, then the small things a surgery has.
+  kit.box(4.55, 0.72, 1.82, 0.7, 0.04, 0.4, 0x9a7552, { surface: 'satin' })
+  for (const u of [-0.31, 0.31]) kit.box(4.55 + u, 0, 1.82, 0.05, 0.72, 0.36, 0x2b3033, { surface: 'satin' })
+  const things = [
+    coffee(kit, { x: 4.45, y: 0.76, z: 1.8 }),
+    cooler(kit, { x: 5.65, z: 2.3, turn: -Math.PI / 2 }),
+    bell(scene, { x: 2.15, y: 1.1, z: 3.75 }),
+    handset({ x: 1.65, y: 1.15, z: 3.5 }, '“Riverside Clinic.” A dial tone. Nobody there.', '“Hello? Is this about the printer again?” They hang up.'),
+    lights({ x: 0.36, y: 1.13, z: 6.9 }, switched),
+    bin(kit, scene, { x: 1.0, z: 6.6, turn: Math.PI }),
+    fishTank(kit, scene, { x: 5.72, z: 5.5, turn: -Math.PI / 2 }),
+    duck(scene, { x: 1.2, y: 1.1, z: 3.4, turn: 0.5 }),
+    oldServer(kit, { x: 3.45, z: -4.2 }),
+  ]
+  return { people, things }
 }
 
 export const clinic: Place = {

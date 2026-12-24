@@ -47,6 +47,7 @@ export function lamp(scene: THREE.Scene, x: number, y: number, z: number, color:
     light.shadow.radius = 5
   }
   scene.add(light)
+  return light
 }
 
 /** Daylight coming in through a window: a lit rectangle, facing the way the window faces. */
