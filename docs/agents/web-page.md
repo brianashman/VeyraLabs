@@ -30,3 +30,6 @@ npm --prefix web run build; npm --prefix web run lint
 
 - Follow `DESIGN.md`: theme tokens, never literal colours; keyboard and screen reader support.
 - Call the server with `useApi`, `request` or `post` from `lib/api.ts`.
+
+Something new kept in the browser goes in `web/src/lib/kept.json`, and a new database table in `DataCleaner`, so Delete data
+and Export progress reach it. A test fails until it does.

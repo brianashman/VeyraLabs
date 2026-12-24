@@ -185,8 +185,8 @@ api.MapQuestions();
 api.MapLessons();
 api.MapRooms();
 api.MapSkillSummary();
-api.MapGet("/progress/export", (ProgressTransfer progress) =>
-    Results.File(progress.Export(), "application/json", $"veyralabs-progress-{DateTime.Now:yyyy-MM-dd}.json"));
+api.MapPost("/progress/export", (Dictionary<string, string> places, ProgressTransfer progress) =>
+    Results.File(progress.Export(places), "application/json", $"veyralabs-progress-{DateTime.Now:yyyy-MM-dd}.json"));
 api.MapPost("/progress/import", (HttpRequest request, ProgressTransfer progress) => progress.ImportAsync(request.Body, request.HttpContext.RequestAborted));
 api.MapGet("/data", (DataCleaner data) => data.Summary());
 api.MapPost("/data/clear", (ClearRequest request, DataCleaner data) => data.ClearAsync(request));
