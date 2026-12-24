@@ -34,6 +34,7 @@ public sealed record AttemptView(string Id, string ExerciseId, string Title, int
     AttemptEvent[] Events, SkillChange[] SkillChanges, bool Boxed, bool Investigation = false)
 {
     public ProjectBrief? Project { get; init; }
+    public bool WritingOptional { get; init; }
 }
 
 /// <summary>The lifecycle of one exercise attempt: prepare, investigate, hint, submit, restore.</summary>
@@ -123,7 +124,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         var attempt = new AttemptRecord
         {
             Id = Guid.NewGuid().ToString("n"), ExerciseId = definition.Id, ExerciseVersion = definition.Version, Seed = chosen,
-            LabId = labId, Status = "preparing", StartedAt = DateTimeOffset.UtcNow,
+            LabId = labId, Status = "preparing", StartedAt = DateTimeOffset.UtcNow, WritingOptional = store.WritingOptional(),
         };
 
         await _gate.WaitAsync();
@@ -267,7 +268,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     public AttemptView RequestHint(string id)
     {
         var attempt = Active(id);
-        if (attempt.Hypothesis.Length == 0) throw new LabException("Write down your hypothesis before asking for a hint.", 409);
+        if (attempt.Hypothesis.Length == 0 && !attempt.WritingOptional) throw new LabException("Write down your hypothesis before asking for a hint.", 409);
         var ladder = Exercise(attempt).Hints.Length;
         if (attempt.Hints >= ladder) throw new LabException("There are no more hints for this exercise.", 409);
         store.SaveHint(new HintRecord(id, attempt.Hints + 1, DateTimeOffset.UtcNow));
@@ -279,7 +280,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     public async Task<AttemptView> SubmitAsync(string id, string explanation)
     {
         var text = (explanation ?? "").Trim();
-        if (text.Length > 8000 || (text.Length < MinimumExplanation && !Walked(id)))
+        if (text.Length > 8000 || (text.Length < MinimumExplanation && !Walked(id) && !Find(id).WritingOptional))
             throw new LabException($"Explain the cause and your fix in at least {MinimumExplanation} characters.");
         await _gate.WaitAsync();
         try
@@ -600,7 +601,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         return new AttemptView(a.Id, a.ExerciseId, kind.Title, kind.Difficulty, file?.Briefing ?? kind.Teaser, a.Seed, "Investigation", null,
             a.Status, a.StartedAt, a.EndedAt, a.Hypothesis, a.Explanation, hints, file?.Questions.Sum(q => q.Hints.Length) ?? 0, false, false,
             a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief), rows.Review(a.Id),
-            rows.Tutor(a.Id), a.Failure, null, rows.Events(a.Id), [], false, true);
+            rows.Tutor(a.Id), a.Failure, null, rows.Events(a.Id), [], false, true) { WritingOptional = a.WritingOptional };
     }
 
     private AttemptView View(AttemptRecord a, Rows? rows = null)
@@ -616,6 +617,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             hints, exercise?.Hints.Length ?? 0, Available(a, rows), a.NeedsRestore,
             a.ResultJson.Length == 0 ? null : JsonSerializer.Deserialize(a.ResultJson, AppJson.Default.Debrief), rows.Review(a.Id), rows.Tutor(a.Id), a.Failure, a.SaveName.Length > 0 ? a.SavedAt : null, rows.Events(a.Id), [], a.Box.Length > 0)
         {
+            WritingOptional = a.WritingOptional,
             Project = exercise is { Project: true }
                 ? new(exercise.Deliverables, exercise.Constraints, exercise.Checks.Select(c => c.Label).ToArray()) : null,
         };

@@ -27,6 +27,8 @@ public sealed record AttemptRecord
     public DateTimeOffset? EndedAt { get; init; }
     public string Hypothesis { get; init; } = "";
     public string Explanation { get; init; } = "";
+    /// <summary>Chosen at the start: hints and checking work with nothing written.</summary>
+    public bool WritingOptional { get; init; }
     public int Hints { get; init; }
     public int? Score { get; init; }
     public bool Resolved { get; init; }
@@ -91,6 +93,8 @@ public sealed class Store
                 """);
         if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("box"))
             Execute("ALTER TABLE attempts ADD COLUMN box TEXT NOT NULL DEFAULT ''");
+        if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("writing_optional"))
+            Execute("ALTER TABLE attempts ADD COLUMN writing_optional INTEGER NOT NULL DEFAULT 0");
         Execute("""
             CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, title TEXT NOT NULL, detail TEXT NOT NULL, step TEXT NOT NULL,
                 started_at TEXT NOT NULL, ended_at TEXT NOT NULL, error TEXT NOT NULL)
@@ -123,7 +127,7 @@ public sealed class Store
     }
 
     public void SaveAttempt(AttemptRecord a) => Execute("""
-        INSERT INTO attempts VALUES($id,$ex,$ver,$seed,$lab,$status,$start,$end,$hyp,$exp,$hints,$score,$resolved,$xp,$result,$restore,$failure,$save,$savedAt,$running,$box)
+        INSERT INTO attempts VALUES($id,$ex,$ver,$seed,$lab,$status,$start,$end,$hyp,$exp,$hints,$score,$resolved,$xp,$result,$restore,$failure,$save,$savedAt,$running,$box,$optional)
         ON CONFLICT(id) DO UPDATE SET status=$status, ended_at=$end, hypothesis=$hyp, explanation=$exp, hints=$hints,
             score=$score, resolved=$resolved, xp=$xp, result_json=$result, needs_restore=$restore, failure=$failure, save_name=$save, saved_at=$savedAt, saved_running=$running, box=$box
         """,
@@ -131,7 +135,7 @@ public sealed class Store
         ("$start", Text(a.StartedAt)), ("$end", a.EndedAt is { } end ? Text(end) : null), ("$hyp", a.Hypothesis), ("$exp", a.Explanation),
         ("$hints", a.Hints), ("$score", a.Score), ("$resolved", a.Resolved), ("$xp", a.Xp), ("$result", a.ResultJson), ("$restore", a.NeedsRestore),
         ("$failure", a.Failure),
-        ("$save", a.SaveName), ("$savedAt", a.SavedAt is { } saved ? Text(saved) : null), ("$running", a.SavedRunning), ("$box", a.Box));
+        ("$save", a.SaveName), ("$savedAt", a.SavedAt is { } saved ? Text(saved) : null), ("$running", a.SavedRunning), ("$box", a.Box), ("$optional", a.WritingOptional));
 
     public AttemptRecord? FindAttempt(string id) => Query("SELECT * FROM attempts WHERE id=$id", ReadAttempt, ("$id", id)).FirstOrDefault();
 
@@ -187,11 +191,16 @@ public sealed class Store
     public string Preferences() => Query("SELECT value FROM settings WHERE key='preferences'", r => r.GetString(0)).FirstOrDefault() ?? "{}";
 
     /// <summary>The "system" preference: which operating system's content to show.</summary>
-    public string ChosenSystem()
+    public string ChosenSystem() => Preference("system") ?? OperatingSystems.Linux;
+
+    /// <summary>Whether the learner chose, when starting, to leave the written parts out.</summary>
+    public bool WritingOptional() => Preference("writing") == "optional";
+
+    private string? Preference(string name)
     {
         using var saved = System.Text.Json.JsonDocument.Parse(Preferences());
-        return saved.RootElement.TryGetProperty("system", out var system) && system.ValueKind == System.Text.Json.JsonValueKind.String
-            ? system.GetString()! : OperatingSystems.Linux;
+        return saved.RootElement.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String
+            ? value.GetString() : null;
     }
 
     public void SavePreferences(string json) => Execute(
@@ -396,7 +405,7 @@ public sealed class Store
         Hints = r.GetInt32(10), Score = r.IsDBNull(11) ? null : r.GetInt32(11), Resolved = r.GetBoolean(12),
         Xp = r.GetInt32(13), ResultJson = r.GetString(14), NeedsRestore = r.GetBoolean(15),
         Failure = r.GetString(16), SaveName = r.GetString(17), SavedAt = r.IsDBNull(18) ? null : Time(r.GetString(18)), SavedRunning = r.GetBoolean(19),
-        Box = r.GetString(20),
+        Box = r.GetString(20), WritingOptional = r.GetBoolean(21),
     };
 
     private static string Text(DateTimeOffset time) => time.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);

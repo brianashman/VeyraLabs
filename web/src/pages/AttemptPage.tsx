@@ -1,3 +1,4 @@
+import { WhatIsChecked } from '../components/Written'
 import { preloaded } from '../lib/preload'
 import { Check, Loader2, X } from 'lucide-react'
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
@@ -52,6 +53,7 @@ export default function AttemptPage() {
   if (attempt.exerciseId === 'soc.shift') return <ShiftPage key={attempt.id} attempt={attempt} onChanged={setData} reload={reload} />
   if (attempt.investigation) return <InvestigationPage key={attempt.id} attempt={attempt} onChanged={setData} reload={reload} />
 
+  const free = !!attempt.writingOptional
   const act = async (name: string, url: string, body: unknown = {}) => {
     setBusy(name)
     setFailure('')
@@ -189,11 +191,12 @@ export default function AttemptPage() {
 
         {active && !walking && (
           <ol className="mt-6">
+            <li className="mb-5"><WhatIsChecked what="the state of the machine" /></li>
             <Step number={1} done={!!attempt.hypothesis} title={project ? 'Plan it' : 'Form a hypothesis'} htmlFor="hypothesis"
-              help={project ? 'What will you make, and in what order? Required before the first hint.' : 'What do you suspect, and why? Required before the first hint.'}>
+              help={(project ? 'What will you make, and in what order?' : 'What do you suspect, and why?') + (free ? ' Optional.' : ' Required before the first hint.')}>
               <Saved id={`attempt.${attempt.id}.hypothesis`} saved={attempt.hypothesis}>
                 <textarea id="hypothesis" rows={3} value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} placeholder={project ? 'First I will … then … and check it by …' : 'I think the problem is … because …'} />
-                <p className="text-sm text-muted">{toGo(hypothesis)}</p>
+                <p className="text-sm text-muted">{free ? 'At least 20 characters if you save one.' : toGo(hypothesis)}</p>
                 <Button size="sm" variant="secondary" className="mt-2" disabled={!!busy || hypothesis.trim().length < 20 || hypothesis === attempt.hypothesis}
                   onClick={() => act('hypothesis', 'hypothesis', { text: hypothesis })}>
                   {attempt.hypothesis && hypothesis === attempt.hypothesis ? 'Saved' : project ? 'Save plan' : 'Save hypothesis'}
@@ -208,19 +211,19 @@ export default function AttemptPage() {
                   </p>
                 ))}
               <div className="flex flex-wrap items-center gap-3">
-                <Button size="sm" variant="secondary" disabled={!!busy || !attempt.hypothesis || attempt.hints.length >= attempt.hintCount}
+                <Button size="sm" variant="secondary" disabled={!!busy || (!free && !attempt.hypothesis) || attempt.hints.length >= attempt.hintCount}
                   onClick={() => act('hint', 'hints')}>
                   Get a hint
                 </Button>
-                <span className="text-sm text-muted">{!attempt.hypothesis ? 'Save your hypothesis in step 1 to unlock hints.' : `${attempt.hints.length} of ${attempt.hintCount} used · −10 points each`}</span>
+                <span className="text-sm text-muted">{!free && !attempt.hypothesis ? 'Save your hypothesis in step 1 to unlock hints.' : `${attempt.hints.length} of ${attempt.hintCount} used · −10 points each`}</span>
               </div>
             </Step>
 
-            <Step number={3} title={project ? 'Explain and submit' : 'Explain and check'} htmlFor="explanation" help={project ? 'Say what you built and why it is set up that way. The machine is then checked.' : 'Explain the cause and what you changed. The machine is then checked.'} last>
+            <Step number={3} title={project ? 'Explain and submit' : 'Explain and check'} htmlFor="explanation" help={project ? 'Say what you built and why it is set up that way.' : 'Explain the cause and what you changed.'} last>
               <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} placeholder={project ? 'I made … I chose … because … I checked it with …' : 'The cause was … I fixed it by … I checked it with …'} />
-              <p className="text-sm text-muted">{walked ? 'Optional after a walkthrough.' : toGo(explanation)}</p>
+              <p className="text-sm text-muted">{walked ? 'Optional after a walkthrough.' : free ? 'Optional.' : toGo(explanation)}</p>
               <div className="mt-2">
-                <Button disabled={!!busy || (!walked && explanation.trim().length < 20)} onClick={() => act('submit', 'submit', { text: explanation })}>
+                <Button disabled={!!busy || (!walked && !free && explanation.trim().length < 20)} onClick={() => act('submit', 'submit', { text: explanation })}>
                   {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Checking…</> : project ? 'Submit project' : 'Check my work'}
                 </Button>
               </div>

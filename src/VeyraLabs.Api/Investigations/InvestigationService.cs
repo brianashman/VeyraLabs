@@ -54,7 +54,7 @@ public sealed partial class InvestigationService(Store store, CaseStore cases, I
             var attempt = new AttemptRecord
             {
                 Id = Guid.NewGuid().ToString("n"), ExerciseId = kind.ExerciseId, ExerciseVersion = 1, Seed = chosen,
-                Status = "active", StartedAt = DateTimeOffset.UtcNow,
+                Status = "active", StartedAt = DateTimeOffset.UtcNow, WritingOptional = store.WritingOptional(),
             };
             cases.Save(attempt.Id, generated);
             store.SaveAttempt(attempt);
@@ -141,7 +141,7 @@ public sealed partial class InvestigationService(Store store, CaseStore cases, I
     private CaseView TakeHint(string attemptId, string questionId)
     {
         var (attempt, file) = Active(attemptId);
-        if (attempt.Hypothesis.Length == 0) throw new LabException("Write down your hypothesis before asking for a hint.", 409);
+        if (attempt.Hypothesis.Length == 0 && !attempt.WritingOptional) throw new LabException("Write down your hypothesis before asking for a hint.", 409);
         var index = Array.FindIndex(file.Questions, q => q.Id == questionId);
         if (index < 0) throw new LabException("Unknown question.", 404);
         var taken = store.Hints(attemptId).Select(h => h.Level).ToHashSet();
@@ -159,7 +159,7 @@ public sealed partial class InvestigationService(Store store, CaseStore cases, I
     public async Task<AttemptView> SubmitAsync(string attemptId, SubmitInvestigation request)
     {
         var text = (request.Explanation ?? "").Trim();
-        if (text.Length is < AttemptService.MinimumExplanation or > 8000)
+        if (text.Length > 8000 || (text.Length < AttemptService.MinimumExplanation && !attempts.Find(attemptId).WritingOptional))
             throw new LabException($"Explain what happened and the evidence for it in at least {AttemptService.MinimumExplanation} characters.");
         await _gate.WaitAsync();
         try

@@ -1,3 +1,4 @@
+import { WritingChoice } from '../components/Written'
 import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -141,6 +142,7 @@ export default function ProjectsPage() {
             </p>
           )}
           <Alert>{failure}</Alert>
+          <WritingChoice />
           <Button size="lg" className="w-full" onClick={start} disabled={busy || (!lab && !simulation) || (!!lab && !chosen?.wholeVm && !boxed)}>
             {busy ? <><Loader2 size={18} className="animate-spin" /> Preparing the environment…</> : 'Start project'}
           </Button>

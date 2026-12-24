@@ -1,3 +1,4 @@
+import { WhatIsChecked } from '../components/Written'
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -38,6 +39,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
   const [answers, setAnswers] = useState<Record<string, string>>(() => {
     try { return JSON.parse(localStorage.getItem(draft) ?? '{}') } catch { return {} }
   })
+  const free = !!attempt.writingOptional
   const [hypothesis, setHypothesis] = useState(attempt.hypothesis)
   const [explanation, setExplanation] = useState(() => localStorage.getItem(`veyralabs.draft.${attempt.id}`) ?? '')
   const [busy, setBusy] = useState('')
@@ -104,11 +106,12 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
 
         {active && (
           <ol className="mt-6">
+            <li className="mb-5"><WhatIsChecked what="your answers, against the record" /></li>
             <Step number={1} done={!!attempt.hypothesis} title="Form a hypothesis" htmlFor="hypothesis"
-              help="After a first look, what do you suspect? Required before the first hint.">
+              help={'After a first look, what do you suspect?' + (free ? ' Optional.' : ' Required before the first hint.')}>
               <Saved id={`attempt.${attempt.id}.hypothesis`} saved={attempt.hypothesis}>
               <textarea id="hypothesis" rows={3} value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} placeholder="I think … happened, because the logs show …" />
-              <p className="text-sm text-muted">At least 20 characters.</p>
+              <p className="text-sm text-muted">{free ? 'At least 20 characters if you save one.' : 'At least 20 characters.'}</p>
               <Button size="sm" variant="secondary" className="mt-2" disabled={!!busy || hypothesis.trim().length < 20 || hypothesis === attempt.hypothesis}
                 onClick={() => run('hypothesis', async () => onChanged(await post<Attempt>(`/api/attempts/${attempt.id}/hypothesis`, { text: hypothesis })))}>
                 {attempt.hypothesis && hypothesis === attempt.hypothesis ? 'Saved' : 'Save hypothesis'}
@@ -118,7 +121,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
 
             <Step number={2} done={answered === data.questions.length} title="Answer from the evidence" help={`${answered} of ${data.questions.length} answered. Each hint takes 10 points off.`}>
               <Meter value={(answered / data.questions.length) * 100} label="Questions answered" className="mb-4" />
-              {!attempt.hypothesis && data.questions.some((q) => q.hintCount > 0) && <p className="mb-3 text-sm text-muted">To unlock hints, save a hypothesis in step 1.</p>}
+              {!free && !attempt.hypothesis && data.questions.some((q) => q.hintCount > 0) && <p className="mb-3 text-sm text-muted">To unlock hints, save a hypothesis in step 1.</p>}
               <ol className="space-y-4">
                 {data.questions.map((q, i) => (
                   <li key={q.id}>
@@ -138,8 +141,8 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
                     )}
                     {q.hints.map((h) => <p key={h} className="note appear mt-1.5 text-sm [--note:var(--accent)]">{h}</p>)}
                     {q.hints.length < q.hintCount && (
-                      <Button size="sm" variant="ghost" className="px-0" disabled={!!busy || !attempt.hypothesis} onClick={() => hint(q)}
-                        title={attempt.hypothesis ? undefined : 'Save a hypothesis first'}>
+                      <Button size="sm" variant="ghost" className="px-0" disabled={!!busy || (!free && !attempt.hypothesis)} onClick={() => hint(q)}
+                        title={free || attempt.hypothesis ? undefined : 'Save a hypothesis first'}>
                         {q.hints.length ? 'Another hint' : 'Hint'}
                       </Button>
                     )}
@@ -155,8 +158,8 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
 
             <Step number={4} title="Explain and submit" htmlFor="explanation" help="What happened, and which records show it?" last>
               <textarea id="explanation" rows={5} value={explanation} onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} placeholder="What happened, in what order, and which records show it" />
-              <p className="text-sm text-muted">At least 20 characters.</p>
-              <Button className="mt-2" disabled={!!busy || explanation.trim().length < 20} onClick={submit}>
+              <p className="text-sm text-muted">{free ? 'Optional.' : 'At least 20 characters.'}</p>
+              <Button className="mt-2" disabled={!!busy || (!free && explanation.trim().length < 20)} onClick={submit}>
                 {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Grading…</> : 'Submit my conclusions'}
               </Button>
             </Step>

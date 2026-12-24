@@ -1,3 +1,4 @@
+import { WritingChoice } from './Written'
 import { Check, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -38,6 +39,7 @@ export default function Investigations({ deleted, remove, shown }:
           <code> Veyra</code> next to the Veyra Labs folder, then restart with <code>start.ps1</code>.
         </p>
       )}
+      {data.available && <div className="mb-4"><WritingChoice /></div>}
       <Alert>{failure}</Alert>
       <ul className="divide-y divide-line">
         {offered.map((i) => (

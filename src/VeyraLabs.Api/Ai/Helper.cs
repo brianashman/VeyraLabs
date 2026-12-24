@@ -60,7 +60,7 @@ public sealed partial class Helper(AiClient ai, Store store, AttemptService atte
 
         var attempt = string.IsNullOrEmpty(request.AttemptId) ? null : attempts.Get(request.AttemptId);
         var open = attempt is not null && Unsolved(attempt);
-        if (mode == "stuck" && open && attempt!.Hypothesis.Length == 0)
+        if (mode == "stuck" && open && attempt!.Hypothesis.Length == 0 && !attempt.WritingOptional)
             throw new LabException("Write down your hypothesis first, as for a hint. Then say what you have ruled out.", 409);
 
         var settings = store.AiSettings();

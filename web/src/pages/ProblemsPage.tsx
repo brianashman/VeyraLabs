@@ -1,3 +1,4 @@
+import { WritingChoice } from '../components/Written'
 import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
@@ -245,6 +246,7 @@ export default function ProblemsPage() {
               </span>
             </label>
           )}
+          <WritingChoice />
           <Alert>{failure}</Alert>
           {lab && boxed === false && !approved && <p className="text-sm text-muted">Tick the approval box above to start.</p>}
           <Button size="lg" className="w-full" onClick={() => start()} disabled={busy || (!lab && !simulation) || (!!lab && !boxed && !approved)}>
