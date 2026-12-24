@@ -1,3 +1,4 @@
+import type { JobId } from './clinicSite'
 import type { Kit } from '../night/kit'
 import type * as THREE from 'three'
 
@@ -43,7 +44,7 @@ export type Case = {
   enough: number
   questions: { ask: string; choices: Choice[] }[]
   /** What can be repaired by hand on the server in the room. Without it the case has no console. */
-  machine?: 'share' | 'account' | 'starter'
+  machine?: JobId
 }
 
 /** A spot as it is in the room for one problem. */

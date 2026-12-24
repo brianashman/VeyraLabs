@@ -34,3 +34,7 @@ site that `night` returns. Commands and clicks are never graded.
   `removeFile`, `setAccount`, `rules` with `alerts(rule, site.events)`, and `record` for the night.
 - A place's own command line (the warehouse's is a switch console) turns typed lines into these calls.
 - Add a field or a function when a scenario needs it, not before.
+
+Added for the clinic: `Share.folder` and the `full` right, account `expires`, `password` and `mustChange`, a computer's
+`drives` and `printer`, `addAccount`, `removeAccount`, `setShare`, `setDevice`, `expired`, and `Task.safety`.
+`access` now also counts the account's own name, Everyone and the folder.

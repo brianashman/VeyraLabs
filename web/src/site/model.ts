@@ -25,6 +25,9 @@ export type Device = {
   processes?: string[]
   files?: string[]
   sessions?: Session[]
+  /** What a user's computer has been given: mapped shares and the printer it prints to. */
+  drives?: string[]
+  printer?: string
 }
 
 export type Port = { vlan: number; mode: 'access' | 'trunk'; up: boolean; secure: boolean; name?: string }
@@ -40,8 +43,10 @@ export type Switch = {
 /** A /24. `base` is its first three numbers; the ranges and gateway are last numbers. */
 export type Subnet = { base: string; gateway: number; static: [number, number]; dhcp: [number, number] }
 
-export type Account = { name: string; enabled: boolean; passwordReset: boolean; groups: string[] }
-export type Share = { name: string; host: string; access: Record<string, 'read' | 'change'> }
+export type Account = { name: string; enabled: boolean; passwordReset: boolean; groups: string[]; expires?: number; password?: string; mustChange?: boolean }
+export type Right = 'read' | 'change' | 'full'
+/** `access` is what the share allows over the network and `folder` what the files on disk allow. The stricter wins. */
+export type Share = { name: string; host: string; access: Record<string, Right>; folder?: Record<string, Right> }
 export type Printer = { name: string; device: string; driver: boolean; queued: number }
 
 export type Forward = { port: number; device: string; from: 'any' | 'off' | string[] }
@@ -206,19 +211,19 @@ export const setForward = (site: Site, port: number, from: Forward['from']) =>
 
 // Computers: services, sessions, processes and files.
 
-const patch = (site: Site, id: string, change: Partial<Device>): Site => ({ ...site, devices: { ...site.devices, [id]: { ...site.devices[id], ...change } } })
+export const setDevice = (site: Site, id: string, change: Partial<Device>): Site => ({ ...site, devices: { ...site.devices, [id]: { ...site.devices[id], ...change } } })
 
 export function setService(site: Site, id: string, name: string, change: Partial<Service>): Site {
   const services = site.devices[id].services
   if (!services?.[name]) return site
   const next = { ...services[name], ...change }
-  return record(patch(site, id, { services: { ...services, [name]: next } }), { computer: id, kind: 'service', fields: { name, state: next.state, start: next.start } })
+  return record(setDevice(site, id, { services: { ...services, [name]: next } }), { computer: id, kind: 'service', fields: { name, state: next.state, start: next.start } })
 }
 
 export function endSession(site: Site, id: string, session: number): Site {
   const sessions = site.devices[id].sessions ?? [], gone = sessions.find((s) => s.id === session)
   if (!gone) return site
-  return record(patch(site, id, { sessions: sessions.filter((s) => s !== gone) }), { computer: id, kind: 'logoff', user: gone.user, source: gone.source })
+  return record(setDevice(site, id, { sessions: sessions.filter((s) => s !== gone) }), { computer: id, kind: 'logoff', user: gone.user, source: gone.source })
 }
 
 /** Open connections are the sessions that came in from an address; this drops every one from a source. */
@@ -226,8 +231,8 @@ export const connections = (site: Site) => Object.values(site.devices).flatMap((
 export const drop = (site: Site, source: string) => connections(site).filter((c) => c.source === source).reduce((next, c) => endSession(next, c.device, c.id), site)
 
 export const setProcess = (site: Site, id: string, name: string, on: boolean) =>
-  patch(site, id, { processes: [...(site.devices[id].processes ?? []).filter((p) => p !== name), ...(on ? [name] : [])] })
-export const removeFile = (site: Site, id: string, path: string) => patch(site, id, { files: (site.devices[id].files ?? []).filter((f) => f !== path) })
+  setDevice(site, id, { processes: [...(site.devices[id].processes ?? []).filter((p) => p !== name), ...(on ? [name] : [])] })
+export const removeFile = (site: Site, id: string, path: string) => setDevice(site, id, { files: (site.devices[id].files ?? []).filter((f) => f !== path) })
 
 // Accounts, shares and printers.
 
@@ -237,12 +242,26 @@ export function setAccount(site: Site, name: string, change: Partial<Account>): 
   return record({ ...site, accounts: { ...site.accounts, [name]: { ...account, ...change } } }, { computer: 'directory', kind: 'account-changed', user: name })
 }
 
-/** The most an account may do with a share, through any of its groups. */
+export const addAccount = (site: Site, account: Account) =>
+  record({ ...site, accounts: { ...site.accounts, [account.name]: account } }, { computer: 'directory', kind: 'account-created', user: account.name })
+
+export function removeAccount(site: Site, name: string): Site {
+  const { [name]: gone, ...accounts } = site.accounts
+  return gone ? record({ ...site, accounts }, { computer: 'directory', kind: 'account-deleted', user: name }) : site
+}
+
+export const setShare = (site: Site, name: string, change: Partial<Share>) =>
+  record({ ...site, shares: { ...site.shares, [name]: { ...site.shares[name], ...change } } }, { computer: site.shares[name].host, kind: 'share-changed', fields: { name } })
+
+export const expired = (site: Site, name: string) => (site.accounts[name]?.expires ?? Infinity) <= site.clock
+
+/** The most an account may do with a share: through its name, its groups or Everyone, on the share and on the folder. */
 export function access(site: Site, user: string, share: string): 'change' | 'read' | undefined {
-  const account = site.accounts[user], rules = site.shares[share]?.access
-  if (!account?.enabled || !rules) return
-  const had = account.groups.map((g) => rules[g])
-  return had.includes('change') ? 'change' : had.includes('read') ? 'read' : undefined
+  const account = site.accounts[user], found = site.shares[share]
+  if (!account?.enabled || expired(site, user) || !found) return
+  const level = (rules: Record<string, Right>) => Math.max(0, ...[account.name, 'Everyone', ...account.groups].map((g) => (rules[g] === undefined ? 0 : rules[g] === 'read' ? 1 : 2)))
+  const most = Math.min(level(found.access), level(found.folder ?? found.access))
+  return most === 2 ? 'change' : most === 1 ? 'read' : undefined
 }
 
 // Detection.

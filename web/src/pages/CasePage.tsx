@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
-import { broken, load, verdict, type Machine } from '../cases/machine'
+import { jobs, load, verdict } from '../cases/clinicSite'
 import { createCaseScene } from '../cases/scene'
 import type { Case, Evidence } from '../cases/types'
+import type { Site } from '../site/model'
 import { Button, Loading, Page } from '../components/ui'
 import { useApi, type Exercise } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
@@ -35,9 +36,10 @@ function Room({ story }: { story: Case }) {
   // Which choice was made for each question.
   const [picked, setPicked] = useState<number[]>([])
   const [failed, setFailed] = useState(false)
-  const [machine, setMachine] = useState<Machine | undefined>(() => story.machine && load(story.machine, localStorage.getItem(`${key}.server`)))
+  const job = story.machine
+  const [site, setSite] = useState<Site | undefined>(() => job && load(job, localStorage.getItem(`${key}.site`)))
   const [tried, setTried] = useState(false)
-  useEffect(() => { if (machine) localStorage.setItem(`${key}.server`, JSON.stringify(machine)) }, [machine, key])
+  useEffect(() => { if (site) localStorage.setItem(`${key}.site`, JSON.stringify(site)) }, [site, key])
   const { set } = usePrefs()
   const navigate = useNavigate()
 
@@ -105,13 +107,13 @@ function Room({ story }: { story: Case }) {
         <section aria-label={open.title} className={sheet}>
           <h2 className="font-serif text-xl font-semibold">{open.title}</h2>
           {open.text.map((line) => <p key={line} className={line.includes('\\') && line.length < 60 ? 'font-mono text-sm' : ''}>{line}</p>)}
-          {open.id === 'screen' && machine && <div onClick={() => setTried(true)}><TryIt machine={machine} change={setMachine} /></div>}
-          {open.id === 'screen' && machine && tried && <Graded machine={machine} />}
-          {open.id === 'console' && machine ? (
+          {open.id === 'screen' && job && site && <div onClick={() => setTried(true)}><TryIt job={job} site={site} change={setSite} /></div>}
+          {open.id === 'screen' && job && site && tried && <Graded job={job} site={site} />}
+          {open.id === 'console' && job && site ? (
             <>
-              <ServerScreen machine={machine} change={setMachine} />
+              <ServerScreen job={job} site={site} change={setSite} />
               <p className="flex items-center justify-between gap-3 text-sm text-muted">Now try it from the laptop in the consulting room.
-                <button type="button" className="link cursor-pointer" onClick={() => setMachine(broken[machine.kind])}>Put the server back as it was</button>
+                <button type="button" className="link cursor-pointer" onClick={() => setSite(jobs[job].site())}>Start the job again</button>
               </p>
             </>
           ) : <p className="text-sm text-muted">Added to your notebook.</p>}
@@ -138,8 +140,8 @@ function Room({ story }: { story: Case }) {
               </fieldset>
             )
           })}
-          {machine && tried && <Graded machine={machine} />}
-          {story.exercise && (solved || (machine && verdict(machine) === 'fixed')) && (
+          {job && site && tried && <Graded job={job} site={site} />}
+          {story.exercise && (solved || (job && site && verdict(job, site) === 'fixed')) && (
             <div className="flex flex-col gap-2 border-t border-line pt-3">
               <p className="text-sm">Now prove it on a real machine. “{story.exercise!.name}” breaks a server the same way; it needs your own lab VM.</p>
               <Button onClick={() => { set({ system: story.exercise!.system }); navigate(`/problems?open=${story.exercise!.id}`) }}>Fix it on a server</Button>
