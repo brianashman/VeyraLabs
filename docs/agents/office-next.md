@@ -38,6 +38,11 @@ view out of a daytime window.
 `wallPart` (power, network, switch, alarm), `extinguisher`, `exitSign`. `view` has `street`, `yard` and `city` (always
 night). Not rebuilt from the kit, so add them here when a place needs one: wall and floor textures, stairs, cable runs.
 
+## Sound
+`web/src/places/sound.ts`: a place gives a `Scape` (floor type by position, `beds` that hum, `events` now and then) and
+calls `createPlaceSound(scape)`, then `listen(at, facing)` every frame and `did(what, at)` for a deed: paper,
+computer, door, switch, card, refused, plug, unplug. `SoundLevels` is the button with the volumes; M is music.
+
 ## Traps in the night office (for the data center)
 - Never real pointer lock in browser tests: headless Edge grabs the owner's mouse. Replace it, as `e2e/walk.spec.ts` does.
 - Hiding or adding a light at run time rebuilds every shader, which stutters (`night/cells.ts`). Keep lights in place.

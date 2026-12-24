@@ -264,6 +264,22 @@ export const clinic: Place = {
   name: 'The clinic',
   look: { background: 0x2c3036, exposure: 0.92, sky: 0xeef4fc, ground: 0x8a735a, fill: 0.45, reflect: 0.22, floor: { area: [-6, -4.5, 6, 7], y: 0.013, dark: 0.62 } },
   start: { x: 0, z: 6.2, yaw: 0 },
+  // Boards in the waiting room, tiles behind. The street is at the windows, the server hums in the records room.
+  scape: {
+    floor: (_, z) => (z > 1.5 ? 'wood' : 'tile'),
+    beds: [
+      { at: [2.2, 1.1, -4.2], kind: 'fan', level: 0.35 },
+      { at: [-3.4, 1.7, 7.2], kind: 'street', level: 0.3 }, { at: [2.6, 1.7, 7.2], kind: 'street', level: 0.3 },
+      { at: [-2.6, 1.7, -4.7], kind: 'street', level: 0.2 }, { at: [6.2, 1.7, 4.2], kind: 'street', level: 0.26 },
+    ],
+    events: [
+      { at: [2.6, 1.1, 3.4], sound: 'typing', every: [4, 12] },
+      { at: [1.65, 1.15, 3.5], sound: 'phone', every: [50, 110] },
+      { at: [-3.4, 1.8, 7.2], sound: 'birds', every: [9, 25] }, { at: [6.2, 1.8, 4.2], sound: 'birds', every: [14, 32] },
+      { at: [5.65, 1.1, 2.3], sound: 'cooler', every: [30, 80] },
+      { at: [1.4, 2.2, 1.65], sound: 'tick', every: [1, 1] },
+    ],
+  },
   build,
   spots: {
     note: { name: 'Sticky note on the front desk', at: [2.2, 1.11, 3.7], box: [0.34, 0.12, 0.26], sheet: { at: [2.2, 1.104, 3.7], flat: true, w: 0.3, h: 0.22, size: 44, paper: '#f2df7a' } },

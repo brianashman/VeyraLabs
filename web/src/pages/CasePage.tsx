@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
 import { jobs, load, titles, verdict } from '../cases/clinicSite'
 import { createCaseScene } from '../cases/scene'
+import { SoundLevels } from '../places/SoundLevels'
 import type { Case, Evidence } from '../cases/types'
 import type { Site } from '../site/model'
 import { Button, Loading, Page } from '../components/ui'
@@ -94,6 +95,7 @@ function Room({ story }: { story: Case }) {
           <div className="absolute top-4 right-4 flex gap-2">
             <Button size="sm" variant="secondary" className="bg-surface" onClick={() => navigate('/building')}>Leave the clinic</Button>
             <Button size="sm" onClick={() => setOpen('notebook')}>Notebook</Button>
+            <SoundLevels change={(next) => scene.current?.sound(next)} />
           </div>
         </>
       )}

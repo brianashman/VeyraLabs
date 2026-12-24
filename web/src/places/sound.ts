@@ -1,0 +1,269 @@
+/**
+ * The sounds of a 3D place, each heard from where it comes from and fading with distance. Two levels: what happens
+ * when the visitor does something and the room's own noise, and the night office's optional music (M). Most are made here with Web Audio, the way the night
+ * office makes its own; footsteps and keys are the Kenney CC0 recordings it already carries (public/night/sfx).
+ * Nothing starts until the first click or key press.
+ */
+type Point = readonly [number, number, number]
+export type Floor = 'wood' | 'tile' | 'metal'
+/** What can be done that is heard. */
+export type Deed = 'paper' | 'computer' | 'door' | 'switch' | 'card' | 'refused' | 'plug' | 'unplug'
+
+/** What a place sounds like. */
+export type Scape = {
+  floor: (x: number, z: number) => Floor
+  /** Noise that goes on, from a place: a machine humming, the street behind a window. */
+  beds: { at: Point; kind: 'fan' | 'street'; level: number }[]
+  /** Something heard now and then, every so many seconds. */
+  events: { at: Point; sound: 'typing' | 'phone' | 'birds' | 'cooler' | 'tick'; every: [number, number] }[]
+}
+
+export type Levels = { effects: number; ambience: number; muted: boolean; music: boolean; musicVolume: number }
+// Effects and music are the night office's saved choice, so what was chosen there holds here.
+const SHARED = 'veyralabs.night.sound', ROOM = 'veyralabs.places.sound'
+
+export function levels(): Levels {
+  const level = (n: unknown, or: number) => (typeof n === 'number' ? Math.min(1, Math.max(0, n)) : or)
+  const saved = (key: string) => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
+    } catch {
+      return {}
+    }
+  }
+  const one = saved(SHARED)
+  return { effects: level(one.volume, 0.5), ambience: level(saved(ROOM).ambience, 0.6), muted: one.muted === true, music: one.music === true, musicVolume: level(one.musicVolume, 0.3) }
+}
+
+function keep(next: Levels) {
+  localStorage.setItem(SHARED, JSON.stringify({ volume: next.effects, muted: next.muted, music: next.music, musicVolume: next.musicVolume }))
+  localStorage.setItem(ROOM, JSON.stringify({ ambience: next.ambience }))
+}
+
+/** One is fetched only when it is its turn to play. */
+const tracks = [3, 1, 2, 4].map((n) => `/night/music/track-${n}.m4a`)
+
+const five = (name: string) => [0, 1, 2, 3, 4].map((n) => `${name}-${n}`)
+const recordings = [...five('wood'), ...five('tile'), ...five('metal'), 'key-0', 'key-1', 'switch', 'door', 'tick']
+const any = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)]
+
+export type PlaceSound = ReturnType<typeof createPlaceSound>
+
+export function createPlaceSound(scape: Scape) {
+  let choice = levels()
+  let ctx: AudioContext | undefined, actions: GainNode, ambience: GainNode, noise: AudioBuffer
+  let walked: Point | undefined, stride = 0, ear: Point = [0, 1.6, 0]
+  const decoded = new Map<string, AudioBuffer>()
+  const timers: number[] = []
+  const loud = (n: number) => (choice.muted ? 0 : n * n * 2)
+
+  let player: HTMLAudioElement | undefined, track = 0, gestured = false
+  const music = () => {
+    if (!choice.music || !gestured || document.hidden) return player?.pause()
+    if (!player) {
+      player = new Audio(tracks[track])
+      player.onended = () => {
+        player!.src = tracks[(track = (track + 1) % tracks.length)]
+        void player!.play().catch(() => {})
+      }
+    }
+    player.volume = choice.musicVolume
+    // Refused without a gesture; the next one tries again.
+    if (player.paused) void player.play().catch(() => {})
+  }
+  const choose = (next: Levels) => {
+    choice = next
+    keep(next)
+    music()
+    if (!ctx) return
+    actions.gain.setTargetAtTime(loud(next.effects), ctx.currentTime, 0.05)
+    ambience.gain.setTargetAtTime(loud(next.ambience), ctx.currentTime, 0.05)
+  }
+
+  const from = (at: Point, out: AudioNode) => {
+    const panner = new PannerNode(ctx!, { panningModel: 'equalpower', distanceModel: 'inverse', refDistance: 1.4, rolloffFactor: 1.2, positionX: at[0], positionY: at[1], positionZ: at[2] })
+    panner.connect(out)
+    return panner
+  }
+  const play = (name: string, level: number, out: AudioNode, after = 0) => {
+    const buffer = decoded.get(name)
+    if (!buffer) return
+    const source = new AudioBufferSourceNode(ctx!, { buffer })
+    source.connect(new GainNode(ctx!, { gain: level })).connect(out)
+    source.start(ctx!.currentTime + after)
+  }
+  /** A short noise or tone that dies away. */
+  const burst = (out: AudioNode, level: number, length: number, after: number, from: { noise: number; q?: number } | { tone: number; to?: number }) => {
+    const start = ctx!.currentTime + after
+    const gain = new GainNode(ctx!, { gain: 0 })
+    gain.gain.setValueAtTime(0, start)
+    gain.gain.linearRampToValueAtTime(level, start + Math.min(0.02, length / 4))
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length)
+    let source: AudioScheduledSourceNode, last: AudioNode
+    if ('noise' in from) {
+      source = new AudioBufferSourceNode(ctx!, { buffer: noise, loop: true })
+      last = source.connect(new BiquadFilterNode(ctx!, { type: 'bandpass', frequency: from.noise, Q: from.q ?? 1 }))
+    } else {
+      const tone = new OscillatorNode(ctx!, { frequency: from.tone })
+      if (from.to) tone.frequency.exponentialRampToValueAtTime(from.to, start + length)
+      last = source = tone
+    }
+    last.connect(gain).connect(out)
+    source.start(start)
+    source.stop(start + length)
+    source.onended = () => gain.disconnect()
+  }
+
+  const happenings: Record<Scape['events'][number]['sound'], (out: AudioNode) => number> = {
+    typing: (out) => {
+      let t = 0
+      for (let i = 0, n = 4 + Math.floor(Math.random() * 12); i < n; i++) play(any(['key-0', 'key-1']), 0.25, out, (t += 0.08 + Math.random() * 0.14))
+      return t + 0.3
+    },
+    phone: (out) => {
+      for (const ring of [0, 1.6]) for (let i = 0; i < 10; i++) burst(out, 0.09, 0.05, ring + i * 0.06, { tone: i % 2 ? 1150 : 950 })
+      return 2.5
+    },
+    birds: (out) => {
+      for (let i = 0, n = 2 + Math.floor(Math.random() * 4); i < n; i++) burst(out, 0.03, 0.09, i * 0.17, { tone: 3200 + Math.random() * 900, to: 2600 + Math.random() * 900 })
+      return 1
+    },
+    cooler: (out) => {
+      for (const t of [0, 0.22, 0.5, 0.95]) burst(out, 0.12, 0.12, t, { tone: 180, to: 420 })
+      return 1.2
+    },
+    tick: (out) => {
+      burst(out, 0.08, 0.03, 0, { noise: 2600, q: 6 })
+      return 0.1
+    },
+  }
+
+  const happen = (event: Scape['events'][number]) => {
+    const [low, high] = event.every
+    timers.push(window.setTimeout(() => {
+      timers.shift()
+      if (ctx && ctx.state === 'running' && choice.ambience) {
+        const place = from(event.at, ambience)
+        window.setTimeout(() => place.disconnect(), happenings[event.sound](place) * 1000 + 200)
+      }
+      happen(event)
+    }, (low + Math.random() * (high - low)) * 1000))
+  }
+
+  const start = () => {
+    gestured = true
+    music()
+    if (ctx) return void (ctx.state === 'suspended' && !document.hidden && ctx.resume())
+    const context = (ctx = new AudioContext())
+    for (const name of recordings) {
+      void fetch(`/night/sfx/${name}.ogg`).then((r) => r.arrayBuffer()).then((data) => context.decodeAudioData(data))
+        .then((buffer) => decoded.set(name, buffer)).catch(() => {})
+    }
+    const limit = new DynamicsCompressorNode(context, { threshold: -18, ratio: 6 })
+    limit.connect(context.destination)
+    actions = new GainNode(context, { gain: loud(choice.effects) })
+    ambience = new GainNode(context, { gain: loud(choice.ambience) })
+    actions.connect(limit)
+    ambience.connect(limit)
+    noise = new AudioBuffer({ length: context.sampleRate * 3, sampleRate: context.sampleRate })
+    const samples = noise.getChannelData(0)
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+    for (const bed of scape.beds) {
+      const out = from(bed.at, ambience)
+      const source = new AudioBufferSourceNode(context, { buffer: noise, loop: true })
+      const gain = new GainNode(context, { gain: bed.level })
+      source.connect(new BiquadFilterNode(context, { type: 'lowpass', frequency: bed.kind === 'fan' ? 420 : 520 })).connect(gain).connect(out)
+      source.start(0, Math.random() * noise.duration)
+      // A fan has a note to it; traffic swells and falls away.
+      const tone = new OscillatorNode(context, { frequency: bed.kind === 'fan' ? 118 : 0.07 + Math.random() * 0.06 })
+      const swell = tone.connect(new GainNode(context, { gain: bed.level * (bed.kind === 'fan' ? 0.07 : 0.6) }))
+      if (bed.kind === 'fan') swell.connect(out)
+      else swell.connect(gain.gain)
+      tone.start()
+    }
+    for (const event of scape.events) happen(event)
+  }
+  const key = (e: KeyboardEvent) => {
+    const writing = e.target instanceof Element && !!e.target.closest('input, textarea, select')
+    if (e.key.toLowerCase() === 'm' && !writing && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) choose({ ...choice, music: !choice.music })
+  }
+
+  const typed = (e: KeyboardEvent) => {
+    if (!e.repeat && ctx && e.target instanceof Element && e.target.closest('input, textarea')) play(any(['key-0', 'key-1']), 0.2, actions)
+  }
+  const hidden = () => {
+    void (document.hidden ? ctx?.suspend() : ctx?.resume())
+    music()
+  }
+  window.addEventListener('pointerdown', start)
+  window.addEventListener('keydown', start)
+  window.addEventListener('keydown', key)
+  window.addEventListener('keydown', typed, true)
+  document.addEventListener('visibilitychange', hidden)
+
+  return {
+    /** Where the visitor listens from and which way they face, every frame. Footsteps follow the distance walked. */
+    listen(at: Point, facing: Point) {
+      const moved = walked ? Math.hypot(at[0] - walked[0], at[2] - walked[2]) : 0
+      walked = [at[0], at[1], at[2]]
+      ear = walked
+      // A jump is a change of view, not a stride.
+      if (moved < 1 && (stride += moved) > 0.72) {
+        stride = 0
+        if (ctx) play(any(five(scape.floor(ear[0], ear[2]))), 0.4, from([ear[0], 0, ear[2]], actions))
+      }
+      if (!ctx) return
+      const l = ctx.listener
+      // Older engines only have the two setters.
+      if (l.positionX) {
+        l.positionX.value = at[0]; l.positionY.value = at[1]; l.positionZ.value = at[2]
+        l.forwardX.value = facing[0]; l.forwardY.value = facing[1]; l.forwardZ.value = facing[2]
+      } else {
+        l.setPosition(at[0], at[1], at[2])
+        l.setOrientation(facing[0], facing[1], facing[2], 0, 1, 0)
+      }
+    },
+    /** Something was done at a place in the room. */
+    did(what: Deed, at: Point) {
+      start()
+      const place = from(at, actions)
+      if (what === 'paper') {
+        burst(place, 0.16, 0.22, 0, { noise: 3400, q: 0.7 })
+        burst(place, 0.1, 0.18, 0.12, { noise: 2200, q: 0.9 })
+      } else if (what === 'computer') {
+        play('key-0', 0.5, place)
+        burst(place, 0.09, 0.25, 0.08, { tone: 660 })
+        burst(place, 0.09, 0.35, 0.18, { tone: 990 })
+      } else if (what === 'door') {
+        play('door', 0.7, place)
+        burst(place, 0.08, 0.5, 0.05, { noise: 500 })
+        play('switch', 0.2, place, 0.55)
+      } else if (what === 'switch') play('switch', 0.6, place)
+      else if (what === 'card') {
+        burst(place, 0.12, 0.1, 0, { tone: 1320 })
+        burst(place, 0.12, 0.16, 0.12, { tone: 1760 })
+        play('switch', 0.4, place, 0.3)
+      } else if (what === 'refused') {
+        for (const t of [0, 0.18]) burst(place, 0.14, 0.14, t, { tone: 240 })
+      } else {
+        // A cable's plug clicking home, or its latch let go.
+        play('tick', 0.7, place, what === 'plug' ? 0.08 : 0)
+        burst(place, 0.1, 0.07, what === 'plug' ? 0 : 0.05, { noise: what === 'plug' ? 1400 : 900, q: 2 })
+      }
+      window.setTimeout(() => place.disconnect(), 1200)
+    },
+    choose,
+    dispose() {
+      for (const t of timers) window.clearTimeout(t)
+      window.removeEventListener('pointerdown', start)
+      window.removeEventListener('keydown', start)
+      window.removeEventListener('keydown', key)
+      player?.pause()
+      player = undefined
+      window.removeEventListener('keydown', typed, true)
+      document.removeEventListener('visibilitychange', hidden)
+      void ctx?.close()
+      ctx = undefined
+    },
+  }
+}
