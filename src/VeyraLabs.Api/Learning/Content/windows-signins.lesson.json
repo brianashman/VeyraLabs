@@ -13,7 +13,7 @@
       "title": "Sign-ins",
       "text": [
         "Windows records a successful sign-in in the Security log as event **4624** and a failed one as **4625**. The **logon type** says how: `2` at the keyboard, `3` over the network, `10` remote desktop.",
-        "A remote desktop sign-in with network level authentication can show a type `3` check just before the type `10` session. The source address field says where it came from.",
+        "For a remote desktop sign-in, also look for other events for the same account around that time, such as a type `3`. Compare their times and source addresses. The source address field says where a sign-in came from.",
         "Many 4625 events from one outside address across many account names is **password spraying**: few passwords, many accounts, so no single account locks."
       ]
     },
