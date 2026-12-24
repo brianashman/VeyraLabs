@@ -15,6 +15,7 @@ import type { Quality } from '../night/quality'
 import { machines, realMachines } from '../night/rackList'
 import type { NightScene, ViewName } from '../night/scene'
 import Screen, { State } from '../night/Screen'
+import { inputOf } from '../night/input'
 import { createOfficeSound, soundChoice, type OfficeSound, type SoundChoice } from '../night/sound'
 import { things } from '../night/things'
 import { useServer, type Server } from '../night/useServer'
@@ -61,7 +62,17 @@ export default function NightPage() {
   const [panel] = useState(() => Object.assign(document.createElement('div'), { className: 'flex h-full min-h-0 flex-col' }))
   const slot = useCallback((place: HTMLDivElement | null) => { place?.appendChild(panel) }, [panel])
   const screen = open && <div ref={slot} className="h-full" />
-  const contents = open && createPortal(<Screen open={open} servers={servers} onShow={setOpen} onClose={() => { setOpen(undefined); setLarge(false) }} large={large} onLarge={() => setLarge(!large)} />, panel)
+  const close = () => { setOpen(undefined); setLarge(false) }
+  // A closed terminal stays as it was, out of sight, with its session and what was typed.
+  const [last, setLast] = useState<Open>()
+  if (open && open !== last) setLast(open)
+  const kept = open ?? (last?.app === 'terminal' ? last : undefined)
+  const contents = kept && createPortal(<Screen open={kept} servers={servers} onShow={setOpen} onClose={close} large={large} onLarge={() => setLarge(!large)} />, panel)
+  useEffect(() => {
+    if (!open) return
+    const frame = requestAnimationFrame(() => panel.querySelector<HTMLElement>('.xterm-helper-textarea')?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [open, panel])
 
 
   let view: ReactNode
@@ -96,7 +107,7 @@ export default function NightPage() {
     view = <Flat servers={servers} open={!!open} large={large} still={still} drawer={screen} onRack={openRack} onThing={openThing}
       slow={!able} onScene={toScene} onPlain={() => set({ nightView: 'plain' })} />
   } else {
-    view = <Office key={restarts} onRestart={() => setRestarts((n) => n + 1)} servers={servers} open={!!open} focus={open?.server} large={large} onRack={openRack} onThing={openThing}
+    view = <Office key={restarts} onClose={close} onRestart={() => setRestarts((n) => n + 1)} servers={servers} open={!!open} focus={open?.server} large={large} onRack={openRack} onThing={openThing}
     onFlat={() => set({ nightView: 'flat' })} onPlain={() => set({ nightView: 'plain' })} still={still} drawer={screen}
     quality={prefs.nightQuality} fps={prefs.nightFps} onQuality={(nightQuality) => set({ nightQuality })} onFps={(nightFps) => set({ nightFps })} />
   }
@@ -168,10 +179,10 @@ function headline(servers: Server[], weather: string) {
   return `${down.length} alerts: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(down.map((s) => s.name))}.`
 }
 
-function Office({ servers, open, focus, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onFlat, onPlain, onRestart }: {
+function Office({ servers, open, focus, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onFlat, onPlain, onRestart, onClose }: {
   servers: Server[]; open: boolean; focus: string | undefined; large: boolean; still: boolean; drawer: React.ReactNode
   onRack: (name: string) => void; onThing: (id: string) => void; onFlat: () => void; onPlain: () => void
-  quality: Quality; fps: boolean; onQuality: (quality: Quality) => void; onFps: (show: boolean) => void; onRestart: () => void
+  quality: Quality; fps: boolean; onQuality: (quality: Quality) => void; onFps: (show: boolean) => void; onRestart: () => void; onClose: () => void
 }) {
   const [look, setLook] = useState<'free' | 'locked' | 'refused'>('free')
   const [lost, setLost] = useState(false)
@@ -209,8 +220,21 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const healthy = Object.fromEntries(servers.map((s) => [s.name, s.healthy]))
   // The scene is built once and calls whatever these are now.
   const navigate = useNavigate()
-  const latest = useRef({ healthy, still, quality, onRack, onThing, navigate })
-  latest.current = { healthy, still, quality, onRack, onThing, navigate }
+  /** Puts away whatever has the input. */
+  const dismiss = () => { setPrinted(false); onClose() }
+  const input = inputOf({ screen: open || printed || lost, locked })
+  const latest = useRef({ healthy, still, quality, onRack, onThing, navigate, dismiss })
+  latest.current = { healthy, still, quality, onRack, onThing, navigate, dismiss }
+  useEffect(() => scene.current?.input(input), [input, ready])
+  // Escape puts a screen away wherever the focus has got to; inside the screen it has its own say.
+  useEffect(() => {
+    if (input !== 'screen') return
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !side.current?.contains(e.target as Node)) latest.current.dismiss()
+    }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [input])
   const go = (name: ViewName) => { setAt(name); scene.current?.view(name) }
   const down = servers.filter((s) => !s.healthy)
   const views: [ViewName, string][] = [['overview', 'Whole building'], ...[...rooms, ...wing].map((r): [ViewName, string] => [r.id, r.name]),
@@ -221,6 +245,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const walking = at !== 'overview'
   /** Back into the view with the mouse captured, from wherever you were standing. */
   const resume = () => {
+    dismiss()
     if (!walking) go('start')
     host.current?.focus()
     // Refused for a moment just after Escape; a click in the view still captures it.
@@ -248,6 +273,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
         onStats: (fps, level) => setStats({ fps, level }),
         onStruggle: () => setStruggling(true),
         onLook: setLook,
+        onDismiss: () => latest.current.dismiss(),
         onLost: () => setLost(true),
         onSelect: (name) => latest.current.onRack(name),
         onOpen: (id) => (id === 'printout' ? setPrinted(true) : id === 'building' ? void latest.current.navigate('/building') : latest.current.onThing(id)),
@@ -319,7 +345,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
           </div>
         </div>
       )}
-      {ready && mouse && look !== 'locked' && at !== 'overview' && !open && !printed && !lost && (
+      {ready && mouse && input === 'paused' && walking && (
         <p role="status" className="pointer-events-none absolute top-[58%] left-1/2 -translate-x-1/2 border border-line bg-surface/90 px-3 py-1.5 text-center text-sm font-semibold whitespace-nowrap">
           {look === 'refused' ? 'The browser did not give up the mouse. Click again, or drag to look.' : 'Click to look around'}
         </p>
@@ -366,7 +392,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
 
       <h1 className="sr-only">The office at night</h1>
       <p role="status" className="sr-only">{headline(servers, weather)}</p>
-      <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={open}
+      <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={input === 'screen'}
         map={map} open={ticket} setOpen={setTicket} aim={aim} allWell={headline(servers, weather)} />
       <HudKeyList ready={ready} shown={keys} setShown={setKeys} />
 

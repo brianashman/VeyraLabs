@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { inputOf } from '../src/night/input'
 
 test.use({ launchOptions: { args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] } })
 
@@ -87,4 +88,77 @@ test('the lift: call it, step in, go to the building and come back into it', asy
   await page.goBack()
   await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
   expect((await at())[0]).toBeLessThan(-6.75)
+})
+
+test('one thing has the input at a time: walking, a terminal or screen, paused', async ({ page }) => {
+  expect(inputOf({ screen: true, phone: true, locked: true })).toBe('screen')
+  expect(inputOf({ screen: false, phone: true, locked: true })).toBe('phone')
+  expect(inputOf({ screen: false, locked: true })).toBe('walking')
+  expect(inputOf({ screen: false, locked: false })).toBe('paused')
+
+  await page.goto('/night?seed=7')
+  await page.getByRole('button', { name: 'No, I will check myself' }).click({ timeout: 3000 }).catch(() => {})
+  const show = page.getByRole('button', { name: 'Show the office' })
+  const host = page.locator('[data-at]')
+  await expect(host.or(show).first()).toBeVisible({ timeout: 30_000 })
+  if (await show.isVisible()) await show.click()
+  await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
+  const locked = () => page.evaluate(() => !!document.pointerLockElement)
+  const prompt = page.getByText('Click to look around', { exact: true })
+  const screen = page.getByRole('heading', { name: 'Server console' })
+  const typed = page.locator('.xterm-rows')
+  /** Beside the open screen, on the office. */
+  const beside = () => page.mouse.click(200, 400)
+
+  await page.getByLabel('Go to').selectOption('web-01')
+  await host.focus()
+  await expect(prompt).toBeVisible()
+  // paused -> walking -> screen
+  await beside()
+  await expect.poll(locked).toBe(true)
+  await expect(prompt).toBeHidden()
+  await page.keyboard.press('e')
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible()
+  await expect.poll(locked).toBe(false)
+  await page.locator('.xterm-helper-textarea').pressSequentially('echo kept')
+  await expect(typed).toContainText('echo kept')
+
+  // screen -> walking: the click only closes and takes the mouse, and the session is as it was.
+  const stood = await host.getAttribute('data-at')
+  await beside()
+  await expect(screen).toBeHidden()
+  await expect.poll(locked).toBe(true)
+  await expect(host).toHaveAttribute('data-at', stood!)
+  await page.keyboard.press('e')
+  await expect(typed).toContainText('echo kept')
+  await expect(page.locator('.xterm-helper-textarea')).toBeFocused()
+
+  // Keys typed into the terminal do not walk.
+  await page.locator('.xterm-helper-textarea').press('s')
+  await expect(host).toHaveAttribute('data-at', stood!)
+
+  // screen -> paused with Escape, nothing half open.
+  await page.keyboard.press('Escape')
+  await expect(screen).toBeHidden()
+  await expect(host).toBeFocused()
+  await expect(prompt).toBeVisible()
+
+  // Quick repeats end where they should.
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('e')
+    await expect(screen).toBeVisible()
+    await beside()
+    await expect(screen).toBeHidden()
+    await expect.poll(locked).toBe(true)
+  }
+
+  // walking -> paused on losing the window, with a held key let go.
+  await page.keyboard.down('s')
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await expect.poll(locked).toBe(false)
+  const left = await host.getAttribute('data-at')
+  await page.waitForTimeout(500)
+  await expect(host).toHaveAttribute('data-at', left!)
+  await page.keyboard.up('s')
+  await expect(prompt).toBeVisible()
 })

@@ -64,6 +64,8 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
     term.loadAddon(finder)
     search.current = finder
     term.open(host.current!)
+    // A full-screen program such as an editor has Escape to itself; the office reads this.
+    const full = term.buffer.onBufferChange((buffer) => (host.current!.dataset.full = String(buffer.type === 'alternate')))
     fit.fit()
     // The font arrives after the first measurement, and runs of spaces then drift out of line until it measures again.
     let gone = false
@@ -145,6 +147,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
     return () => {
       disposed = gone = true
       unregister()
+      full.dispose()
       observer.disconnect()
       void started.finally(() => connection.stop())
       term.dispose()
