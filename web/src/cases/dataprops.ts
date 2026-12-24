@@ -668,6 +668,7 @@ export function tapeLibrary(width = 0.78) {
   cyl(rail, 0.012, high - low, m.bright, 0, (low + high) / 2)
   for (const y of [low + 0.04, high - 0.04]) bev(rail, [0.06, 0.035, 0.045], m.graphite, 0, y)
   fuse(rail)
+  rail.userData.travels = true
   const hand = sub(rail, 0, 0.6, 0)
   bev(hand, [0.1, 0.08, 0.07], m.brass, 0, 0, 0, 0.014)
   for (const x of [-0.04, 0.04]) {

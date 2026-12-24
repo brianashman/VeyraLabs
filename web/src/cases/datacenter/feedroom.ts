@@ -5,6 +5,7 @@ import type { Kit } from '../../night/kit'
 import { panel } from '../../night/kit'
 import { screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
+import { cable } from '../dataprops'
 import { BREAKERS, fed, FAULTY, SERVERS, type Breaker, type Feed, type Server } from '../../site/feed'
 import { CAGE } from './floor'
 
@@ -99,9 +100,8 @@ export function add(scene: THREE.Scene) {
   const rigLead = new THREE.Group()
   rig.add(rigLead)
   const reach = RIG[0] - (RACK.x + 0.262)
-  box(reach, 0.022, 0.022, 0xe07b24, RIG[0] - reach / 2, 0.011, RIG[2], rigLead)
-  box(0.022, 0.022, RIG[2] - RACK.z - 0.4, 0xe07b24, RACK.x + 0.262, 0.011, (RIG[2] + RACK.z + 0.4) / 2, rigLead)
-  box(0.022, 0.42, 0.022, 0xe07b24, RACK.x + 0.262, 0.21, RACK.z + 0.4, rigLead)
+  const bend = RACK.x + 0.262
+  cable(rigLead, [[RIG[0] - 0.17, 0.08, RIG[2]], [RIG[0] - 0.28, 0.011, RIG[2] + 0.02], [RIG[0] - reach * 0.6, 0.011, RIG[2] - 0.03], [bend + 0.09, 0.011, RIG[2]], [bend, 0.011, RIG[2] - 0.09], [bend, 0.011, RACK.z + 0.5], [bend, 0.07, RACK.z + 0.42], [bend, 0.42, RACK.z + 0.4]], new THREE.MeshStandardMaterial({ color: 0xe07b24, roughness: 0.55 }), 0.009)
   const gate = props.put(scene, props.cageGate(CAGE.gate - 0.04, 2.3), CAGE.x, 0, CAGE.z)
 
   let site: Feed | undefined, open = 0

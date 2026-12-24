@@ -117,7 +117,10 @@ export function bakeLights(scene: THREE.Scene, box: THREE.Box3, more: Lamp[] = [
     bakedOffset: { value: new THREE.Vector3((0.5 - box.min.x / CELL) / cells.x, (0.5 - box.min.y / CELL) / cells.y, (0.5 - box.min.z / CELL) / cells.z) },
   }
 
+  const taught = new Set<THREE.Material>()
   const teach = (material: THREE.Material) => {
+    taught.add(material)
+    material.needsUpdate = true
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms)
       shader.vertexShader = 'varying vec3 vBakedAt;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
@@ -145,6 +148,12 @@ export function bakeLights(scene: THREE.Scene, box: THREE.Box3, more: Lamp[] = [
     for (const material of [o.material].flat()) if (material instanceof THREE.MeshStandardMaterial) teach(material)
   })
   return () => {
+    // Materials can be shared with other places, which must not go on reading these grids.
+    for (const material of taught) {
+      material.onBeforeCompile = THREE.Material.prototype.onBeforeCompile
+      material.customProgramCacheKey = THREE.Material.prototype.customProgramCacheKey
+      material.needsUpdate = true
+    }
     color.dispose()
     direction.dispose()
   }

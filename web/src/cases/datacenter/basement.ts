@@ -6,11 +6,16 @@
 import * as THREE from 'three'
 import { stageOf } from '../../stage/stage'
 import { Kit, panel, random } from '../../night/kit'
+import { bakeLights, type Lamp } from '../../night/bake'
+import { cableTray, fill, posts, sides, type Unit } from '../../night/racktypes'
+import type { Draw } from '../../night/parts'
+import { flatten } from '../../night/flatten'
+import { blockWall, corners, face, pipe } from '../dressing'
 import { painted, screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
 import * as small from '../smallprops'
-import { FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
+import { FONT, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
 import { rockyJobs, type Shown } from './jobs'
 import { paint } from './lowpoly'
 import type { Spot } from './place'
@@ -27,7 +32,7 @@ export const sound: Scape = {
 }
 
 const HEIGHT = 2.7
-const block = 0xb6a78e, dado = 0x6d5f4c, steel = 0x6f6a61, dark = 0x2a2723, beige = 0xc9bc9c
+const block = 0x9c9484, dado = 0x4c5348, steel = 0x6f6a61, dark = 0x2a2723, beige = 0xc9bc9c
 
 export function build(scene: THREE.Scene) {
   const kit = new Kit(), rng = random(11)
@@ -35,27 +40,28 @@ export function build(scene: THREE.Scene) {
   const board = (w: number, h: number, text: string, back: string, ink: string, x: number, y: number, z: number, turn = 0) =>
     flat(w, h, screenMaterial(sign(text, back, ink, Math.round(w * 600), Math.round(h * 600), Math.round(h * 300)), 0.9), x, y, z, turn)
   const stops: [number, number, number, number][] = []
+  const loose: THREE.Object3D[] = []
   /** A low-poly piece: a mesh of its own, never part of the boxes. */
   const piece = (geometry: THREE.BufferGeometry, color: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => {
     const mesh = new THREE.Mesh(geometry, paint(color))
     mesh.position.set(x, y, z)
     mesh.rotation.set(rx, ry, rz)
     scene.add(mesh)
+    loose.push(mesh)
     return mesh
   }
   const tube = (top: number, bottom: number, h: number, sides = 8) => new THREE.CylinderGeometry(top, bottom, h, sides)
 
   // A raised floor of worn tiles, a few of them vented.
   for (let x = -6; x < 7.9; x += 0.6) for (let z = -4.5; z < 8.9; z += 0.6) {
-    kit.box(x + 0.3, -0.05, z + 0.3, 0.585, 0.05, 0.585, 0x8d8575, { jitter: 0.07, surface: 'satin' })
-    if (rng() < 0.08 && z < 3.6 && !(x > 5.4 && z > 1)) for (let i = 0; i < 5; i++) kit.box(x + 0.3, 0.001, z + 0.1 + i * 0.1, 0.44, 0.002, 0.04, dark)
+    kit.box(x + 0.3, -0.05, z + 0.3, 0.588, 0.05, 0.588, rng() < 0.06 ? 0x5d5a52 : 0x77736a, { jitter: 0.16, surface: 'satin' })
+    if (rng() < 0.08 && z < 3.6 && !(x > 4.3 && z > 1)) for (let i = 0; i < 5; i++) kit.box(x + 0.3, 0.001, z + 0.1 + i * 0.1, 0.44, 0.002, 0.04, dark)
   }
 
   // Block walls, darker to hand height, under a low slab.
   const wall = (x: number, z: number, w: number, d: number) => {
     kit.box(x, 0, z, w, 1.05, d, dado)
     kit.box(x, 1.05, z, w - 0.004, HEIGHT - 1.05, d - 0.004, block)
-    for (let y = 1.25; y < HEIGHT; y += 0.3) kit.box(x, y, z, w + 0.012, 0.01, d + 0.012, 0x968770)
   }
   wall(1, -4.57, 14.2, 0.14); wall(1, 9.07, 14.2, 0.14); wall(-6.07, 2.25, 0.14, 13.5); wall(8.07, 2.25, 0.14, 13.5)
   // The lobby's wall, with the door into the workshop.
@@ -66,39 +72,104 @@ export function build(scene: THREE.Scene) {
   wall(6.2, 1.5, 3.6, 0.14)
   // Two stubs part the workshop from the machine room.
   wall(-4.5, 4.6, 3, 0.14); wall(2.9, 4.6, 3, 0.14)
-  kit.box(1, HEIGHT, 2.25, 14.2, 0.1, 13.6, 0x8a7d68)
-
-  // Pipes, a duct and a cable tray, all under the slab.
-  for (const [z, r, c] of [[-2.7, 0.07, 0x9c4a37], [-2.4, 0.045, 0xb9ad93], [3.1, 0.06, 0x4f6f66]] as const) {
-    piece(tube(r, r, 10.3), c, -0.8, HEIGHT - 0.16, z, 0, 0, Math.PI / 2)
-    for (let x = -5; x < 4; x += 1.8) kit.box(x, HEIGHT - 0.16, z, 0.03, 0.16, 0.03, dark)
+  kit.box(1, HEIGHT, 2.25, 14.2, 0.1, 13.6, 0x55504a)
+  // Beams across the slab.
+  for (const z of [-3.2, -0.9, 1.3, 3.7, 5.6, 7.9]) kit.box(1, HEIGHT - 0.09, z, 14, 0.09, 0.22, 0x49443d)
+  const painting = blockWall(HEIGHT, { upper: '#a39b89', lower: '#4e584b', band: '#7a3b22', joint: 'rgba(30,24,16,0.45)' })
+  // Every face of every wall: from, to, looking left of the walk.
+  for (const [x1, z1, x2, z2] of [
+    [-6, -4.497, 8, -4.497], [8, 8.997, -6, 8.997], [-5.997, 9, -5.997, -4.5], [7.997, -4.5, 7.997, 9],
+    [4.317, 1.5, 4.317, 5.7], [4.483, 5.7, 4.483, 1.57], [4.317, 7.1, 4.317, 9], [4.483, 9, 4.483, 7.1],
+    [4.4, 1.573, 8, 1.573], [8, 1.427, 4.4, 1.427],
+    [-6, 4.673, -3, 4.673], [-3, 4.527, -6, 4.527], [1.4, 4.673, 4.32, 4.673], [4.32, 4.527, 1.4, 4.527],
+  ]) {
+    face(scene, painting, HEIGHT, x1, z1, x2, z2)
+    corners(scene, HEIGHT, x1, z1, x2, z2)
   }
-  kit.box(-1, HEIGHT - 0.28, 0.1, 9.6, 0.28, 0.5, 0x9a958a, { surface: 'metal' })
-  for (let x = -5.4; x < 3.6; x += 1.2) kit.box(x, HEIGHT - 0.31, 0.1, 0.04, 0.3, 0.52, 0x7c776d, { surface: 'metal' })
+  face(scene, painting, HEIGHT, 4.317, 5.7, 4.317, 7.1, 2.3)
+  face(scene, painting, HEIGHT, 4.483, 7.1, 4.483, 5.7, 2.3)
 
-  // The way up to the street: two steps to a landing against the east wall, and the fire door off it.
-  const rise = 0.17, up = rise * 3
-  for (let i = 0; i < 2; i++) kit.box(6.45 + i * 0.3, 0, 2.6, 0.3, rise * (i + 1), 1.9, i % 2 ? 0x77705f : 0x6e6757)
-  kit.box(7.45, 0, 2.6, 1.1, up, 1.9, 0x6e6757)
-  for (let i = 0; i < 3; i++) kit.box(6.318 + i * 0.3, rise * (i + 1) - 0.012, 2.6, 0.04, 0.016, 1.9, 0xd8b23a)
+  // Heating and drain pipes under the slab, turning down the walls, with valves; a duct; trays over the racks.
+  const red = 0x8a3a28, lagged = 0xb3a78c, teal = 0x3f625a, iron = 0x34302b
+  pipe(kit, [[-5.92, 0.02, -2.7], [-5.92, 2.45, -2.7], [4.25, 2.45, -2.7], [4.25, 2.45, 1.3], [7.92, 2.45, 1.3], [7.92, 0.02, 1.3]], 0.07, red)
+  pipe(kit, [[-5.92, 0.02, -2.42], [-5.92, 2.52, -2.42], [4.05, 2.52, -2.42], [4.05, 2.52, 4.3], [-5.9, 2.52, 4.3], [-5.9, 2.52, 8.9]], 0.045, lagged)
+  pipe(kit, [[-5.9, 2.4, 3.1], [3.9, 2.4, 3.1], [3.9, 2.4, -4.4], [3.9, 0.02, -4.4]], 0.06, teal)
+  pipe(kit, [[-5.9, 0.14, -4.4], [-5.9, 0.14, 4.4]], 0.055, iron)
+  pipe(kit, [[7.9, 0.02, -4.38], [7.9, 2.3, -4.38], [4.6, 2.3, -4.38]], 0.038, iron)
+  const wheels: [number, number, number][] = []
+  for (const [x, y, z] of [[-5.92, 1.25, -2.7], [7.92, 1.15, 1.3], [3.9, 1.3, -4.4]]) {
+    // A red hand wheel on a stub.
+    wheels.push([x, y, z])
+    // Its two spokes.
+    const flatOn = z < -4, cx = flatOn ? x : x + (x > 7 ? -0.12 : 0.12), cz = flatOn ? z + 0.12 : z
+    kit.box(cx, y - 0.1, cz, 0.02, 0.2, 0.02, 0xb0362c, { surface: 'satin' })
+    kit.box(cx, y - 0.01, cz, flatOn ? 0.2 : 0.02, 0.02, flatOn ? 0.02 : 0.2, 0xb0362c, { surface: 'satin' })
+    kit.box(z < -4 ? x : x + (x > 7 ? -0.06 : 0.06), y - 0.015, z < -4 ? z + 0.06 : z, z < -4 ? 0.03 : 0.12, 0.03, z < -4 ? 0.12 : 0.03, iron, { surface: 'metal' })
+  }
+  for (let x = -5; x < 3.8; x += 1.7) for (const z of [-2.7, -2.42, 3.1]) kit.box(x, 2.45, z, 0.02, 0.25, 0.1, iron, { surface: 'metal' })
+  kit.box(-1, HEIGHT - 0.28, 0.1, 9.6, 0.28, 0.5, 0x77736a, { surface: 'metal' })
+  for (let x = -5.4; x < 3.6; x += 0.8) kit.box(x, HEIGHT - 0.3, 0.1, 0.035, 0.3, 0.53, 0x55514a, { surface: 'metal' })
+  for (const x of [-4, -1.4, 1.6]) for (let i = 0; i < 7; i++) kit.box(x + 0.1 + i * 0.07, HEIGHT - 0.29, 0.1, 0.035, 0.012, 0.36, 0x14120f)
+  // Conduit and boxes on the walls, and the distribution board by the cage.
+  for (const [x, z] of [[-5.96, -0.6], [-5.96, 1.6], [-5.96, 3.6]]) {
+    kit.box(x, 1.5, z, 0.08, 0.26, 0.2, 0x8f8a7e, { surface: 'metal' })
+    kit.box(x - 0.01, 1.76, z, 0.03, HEIGHT - 1.76, 0.03, iron, { surface: 'metal' })
+  }
+  kit.box(7.95, 1.0, -1.6, 0.1, 0.9, 0.7, 0x71766f, { surface: 'satin' })
+  kit.box(7.894, 1.03, -1.6, 0.012, 0.84, 0.64, 0x666b64, { surface: 'satin' })
+  kit.box(7.882, 1.42, -1.34, 0.02, 0.14, 0.03, iron, { surface: 'metal' })
+  kit.box(7.884, 1.68, -1.7, 0.006, 0.09, 0.16, 0xd8b23a)
+  for (const z of [-1.82, -1.6, -1.38]) kit.box(7.96, 1.9, z, 0.04, HEIGHT - 1.9, 0.04, iron, { surface: 'metal' })
+  // Trays of cable over both rows, dropping into the cabinets.
+  const hung: Draw = { kit, group: scene as unknown as THREE.Group, rng: random(23), company: undefined as never, lights: [], leds: [] }
+  cableTray(hung, kit.at(-2.3, 0, -1.9), 5.9, 2.34)
+  cableTray(hung, kit.at(-1.7, 0, 2.2), 6.8, 2.34)
+  for (const [z, from, to] of [[-1.85, -5.1, -0.7], [2.15, -4.7, 1.3]]) for (let x = from; x < to; x += 0.55) {
+    const c = [0x2f5f8a, 0x8a7a3a, 0x23262a, 0x6b3a30][Math.floor(rng() * 4)]
+    for (let i = 0; i < 2 + Math.floor(rng() * 2); i++) kit.box(x + i * 0.025, 2.02, z + i * 0.02, 0.016, 0.36, 0.016, c, { shape: 'round', roll: (rng() - 0.5) * 0.25 })
+  }
+
+  // The way up to the street: two steps to a landing against the east wall, and the fire door off it. Poured
+  // concrete, closed down the open side, with a worn tread over each riser.
+  const rise = 0.17, up = rise * 3, near = 3.55, far = 1.575, mid = (near + far) / 2, wide = near - far
+  for (const [from, to, top] of [[6.3, 6.6, rise], [6.6, 6.9, rise * 2], [6.9, 8, up]]) {
+    const long = to - from, x = from + long / 2
+    kit.box(x, 0, mid, long, top - 0.04, wide, 0x5c5850, { jitter: 0.06 })
+    // The tread sticks out over the riser below it, with a yellow edge let into its lip.
+    kit.box(x - 0.012, top - 0.04, mid, long + 0.024, 0.04, wide + 0.02, 0x8a857a, { surface: 'satin', shape: 'soft' })
+    kit.box(from + 0.01, top - 0.006, mid, 0.06, 0.007, wide - 0.04, 0xd8b23a, { surface: 'satin' })
+    for (let z = far + 0.12; z < near - 0.1; z += 0.14) kit.box(from + 0.035, top + 0.001, z, 0.045, 0.002, 0.03, 0x23211d)
+    // A steel stringer covers the side.
+    kit.box(x, 0, near + 0.008, long, top - 0.04, 0.016, 0x34302b, { surface: 'metal' })
+  }
   kit.box(7.98, up, 2.6, 0.04, 2.02, 1.12, 0x5d5a52, { surface: 'metal' })
   kit.box(7.945, up, 2.6, 0.03, 1.95, 0.96, 0x8f3a2c, { surface: 'satin' })
   kit.box(7.905, up + 0.98, 2.6, 0.035, 0.06, 0.7, 0xc9ced3, { surface: 'metal' })
   for (const z of [2.3, 2.9]) kit.box(7.927, up + 0.99, z, 0.02, 0.04, 0.04, dark)
   board(0.42, 0.13, 'EXIT', '#1f6b45', '#eafff2', 7.955, up + 2.09, 2.6, -Math.PI / 2)
-  // Handrails: on posts down the open side, on brackets along the wall.
-  const rail = (a: [number, number], b: [number, number], z: number) => {
+  // Handrails: on posts bolted to the treads down the open side, on brackets along the wall. Each rail stops at a
+  // knuckle, and the ends turn down to their post or the wall.
+  const rail = (a: [number, number], b: [number, number], z: number, r = 0.024) => {
     const dx = b[0] - a[0], dy = b[1] - a[1]
-    piece(tube(0.024, 0.024, Math.hypot(dx, dy) + 0.04, 8), 0x9c4a37, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z, 0, 0, Math.atan2(dy, dx) - Math.PI / 2)
+    piece(tube(r, r, Math.hypot(dx, dy), 10), 0x9c4a37, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z, 0, 0, Math.atan2(dy, dx) - Math.PI / 2)
   }
-  const grip: [number, number][] = [[6.45, rise + 0.9], [7.05, up + 0.9], [7.85, up + 0.9]]
-  for (const z of [3.5, 1.63]) { rail(grip[0], grip[1], z); rail(grip[1], grip[2], z) }
-  for (const [x, y] of grip) {
-    kit.box(x, y - 0.9, 3.5, 0.04, 0.9, 0.04, dark, { surface: 'metal' })
-    kit.box(x, y - 0.03, 1.6, 0.03, 0.03, 0.07, dark, { surface: 'metal' })
+  const grip: [number, number][] = [[6.42, rise + 0.92], [6.98, up + 0.92], [7.86, up + 0.92]]
+  for (const z of [near - 0.07, far + 0.07]) {
+    rail(grip[0], grip[1], z)
+    rail(grip[1], grip[2], z)
+    for (const [x, y] of grip) piece(new THREE.SphereGeometry(0.027, 8, 6), 0x9c4a37, x, y, z)
   }
-  stops.push([7.15, 2.6, 1.7, 1.9])
-  scene.userData.stairs = [{ landing: [7.45, up, 2.6] }]
+  const foot = [rise, up, up]
+  grip.forEach(([x, y], i) => {
+    kit.box(x, foot[i], near - 0.07, 0.045, y - foot[i], 0.045, dark, { surface: 'metal', shape: 'round' })
+    kit.box(x, foot[i], near - 0.07, 0.11, 0.012, 0.11, 0x55514a, { surface: 'metal' })
+    kit.box(x, y - 0.03, far + 0.035, 0.03, 0.025, 0.075, dark, { surface: 'metal' })
+    kit.box(x, y - 0.075, far + 0.006, 0.07, 0.11, 0.012, 0x55514a, { surface: 'metal' })
+  })
+  rail([grip[0][0], grip[0][1] - 0.45], [grip[1][0], grip[1][1] - 0.45], near - 0.07, 0.016)
+  rail([grip[1][0], grip[1][1] - 0.45], [grip[2][0], grip[2][1] - 0.45], near - 0.07, 0.016)
+  stops.push([7.15, 2.57, 1.7, 1.98])
+  scene.userData.stairs = [{ landing: [7.45, up - 0.04, 2.57] }]
 
   // The door, its reader, and what a visitor needs to know before going in.
   badgeReader(scene, door.x + 0.1, 1.28, door.z + 1, Math.PI / 2).set(true)
@@ -117,23 +188,33 @@ export function build(scene: THREE.Scene) {
   })
   flat(0.82, 0.87, screenMaterial(notice.texture, 0.85), door.x + 0.09, 1.5, door.z - 1.25, Math.PI / 2)
 
-  // Mixed cabinets. Each is its own width and colour, filled with whatever was bought that year.
-  const leds: { at: THREE.Vector3; turn: number; color: number; phase: number }[] = []
+  // Mixed cabinets. Each is its own width and colour, filled with whatever was bought that year, with the same
+  // equipment the night office's racks are built from.
+  const leds: { at: THREE.Vector3; turn: number; color: number; phase: number; w: number; h: number }[] = []
+  const gear: Draw = { kit, group: scene as unknown as THREE.Group, rng: random(41), company: undefined as never, lights: [], leds: [] }
+  const mixes: Unit[][] = [
+    ['server', 'server', 'server', 'storage', 'switch', 'vent', 'blank'],
+    ['storage', 'storage', 'server', 'vent', 'patch'],
+    ['switch', 'patch', 'switch', 'server', 'blank', 'vent'],
+    ['server', 'server', 'vent', 'gap', 'shelf', 'switch'],
+  ]
+  // The cabinets have a builder of their own, so that their fronts can be lifted out of the dark without the room.
+  const faces = new Kit()
+  gear.kit = faces
   const cabinet = (x: number, z: number, turn: number, w: number, h: number, color: number, job: boolean) => {
-    const at = kit.at(x, 0, z, turn)
-    for (const s of [-1, 1]) at.box(s * (w / 2 - 0.02), 0, 0, 0.04, h, 0.9, color, { surface: 'satin' })
-    at.box(0, 0, -0.43, w - 0.08, h, 0.04, color, { surface: 'satin' })
-    at.box(0, h - 0.07, 0, w, 0.07, 0.92, color, { surface: 'satin' })
-    at.box(0, 0, 0, w - 0.004, 0.09, 0.92, dark)
-    for (let y = 0.14; y < h - 0.2;) {
-      const tall = [0.09, 0.14, 0.22][Math.floor(rng() * 3)]
-      if (!job || y + tall < 0.9 || y > 1.76) {
-        const face = [beige, 0x9d998f, 0x3b3a37, 0x596a73][Math.floor(rng() * 4)]
-        at.box(0, y, 0.2, w - 0.078, tall - 0.015, 0.46, face, { surface: 'satin', jitter: 0.04 })
-        for (let i = 0; i < 4; i++) at.box(-w / 2 + 0.14 + i * 0.07, y + 0.02, 0.432, 0.045, tall - 0.06, 0.004, dark)
-        if (rng() < 0.75) leds.push({ at: at.point(w / 2 - 0.11, y + tall / 2, 0.436), turn, color: rng() < 0.7 ? green : 0xefa53a, phase: rng() * 100 })
-      }
-      y += job && y < 1.76 && y + tall >= 0.9 ? 0.86 : tall
+    const at = faces.at(x, 0, z, turn)
+    posts(at, w, 0.9, h - 0.05, color)
+    sides(at, w, 0.9, h - 0.05, color)
+    const mix = mixes[Math.floor(rng() * mixes.length)]
+    for (const [from, to] of job ? [[0.13, 0.9], [1.76, h - 0.08]] : [[0.13, h - 0.08]]) fill(gear, at, from, to, w - 0.11, 0.45, 0.5, mix)
+    for (let i = 0; i < 7; i++) at.box(0, h, -0.28 + i * 0.08, w - 0.22, 0.008, 0.026, 0x0c0e10)
+    // Asset tags, and on some a loose patch lead looping down the front post.
+    at.box(-w / 2 + 0.16, h - 0.045, 0.454, 0.18, 0.035, 0.004, 0xd8d2bc)
+    if (rng() < 0.5) {
+      const c = [0x2f6fb0, 0xc9a227, 0x9c3f2c][Math.floor(rng() * 3)], side = w / 2 - 0.035, top = Math.min(h - 0.3, 1.5)
+      at.box(side, top - 0.7, 0.454, 0.012, 0.71, 0.012, c, { shape: 'round' })
+      at.box(side - 0.07, top - 0.779, 0.454, 0.012, 0.15, 0.012, c, { shape: 'round', roll: Math.PI / 2 })
+      at.box(side - 0.07, top - 0.069, 0.454, 0.012, 0.15, 0.012, c, { shape: 'round', roll: Math.PI / 2 })
     }
     return at
   }
@@ -258,16 +339,38 @@ export function build(scene: THREE.Scene) {
 
   securityCamera(scene, 2.9, HEIGHT - 0.2, 0.2, -Math.PI / 2).set(true)
 
-  // Warm light: bare tube fittings, and dimmer in the corners.
-  for (const [x, z, power] of [[-3.8, 0.2, 11], [-0.4, 0.2, 11], [2.8, -0.4, 9], [6.1, -2.4, 9], [-2.8, 7, 12], [1.8, 6.6, 9], [6.2, 6, 11]]) {
-    kit.box(x, HEIGHT - 0.05, z, 1.1, 0.05, 0.16, 0xffe2b0, { surface: 'glow', power: 1.2 })
-    const light = new THREE.PointLight(0xffd29a, power, 9, 1.6)
-    light.position.set(x, HEIGHT - 0.4, z)
-    scene.add(light)
+  // Warm light in pools under bare tubes, dim between them, and colder light off the machines.
+  const lamps: Lamp[] = []
+  const lamp = (x: number, y: number, z: number, color: number, power: number, reach: number) => lamps.push({ at: new THREE.Vector3(x, y, z), color, power, reach })
+  for (const [x, z, power] of [[-3.8, 0.9, 5.5], [-0.4, 0.9, 2], [2.8, -0.6, 4.5], [6.1, -2.4, 3.5], [-2.8, 7, 5], [1.8, 6.6, 3], [6.2, 6, 5]]) {
+    kit.box(x, HEIGHT - 0.075, z, 1.2, 0.075, 0.22, 0x3c3934, { surface: 'metal' })
+    kit.box(x, HEIGHT - 0.092, z, 1.1, 0.018, 0.12, 0xffdfae, { surface: 'glow', power: power < 2.5 ? 0.55 : 1.35 })
+    for (const s of [-0.6, 0.6]) kit.box(x + s, HEIGHT - 0.1, z, 0.04, 0.1, 0.23, 0x2a2723, { surface: 'metal' })
+    lamp(x, HEIGHT - 0.3, z, 0xffc57e, power * 1.6, 6.5)
   }
-  scene.add(new THREE.HemisphereLight(0xffe8c8, 0x4a4032, 0.85))
+  lamp(-3.6, 1.45, 8.25, 0xffb45e, 1.8, 2.6)
+  lamp(-2.6, 1.3, -3.55, 0x6fc3d6, 1.3, 3)
+  lamp(0.55, 1.5, -3.6, 0x6ab8ff, 1, 2.6)
+  lamp(7.5, 2.4, 2.6, 0x55e09a, 1, 2.4)
+  lamp(6.2, 2.2, -3.4, 0x7f97c8, 2, 4)
+  lamp(-5, 2, 2.9, 0x7f97c8, 1.6, 4)
+  for (const x of [-3.6, -0.6]) lamp(x, 0.7, 0.2, 0x4fd185, 0.35, 2)
+  // What spills down the aisles onto the fronts of the cabinets.
+  for (const [x, z] of [[-4.6, -0.7], [-2.6, -0.7], [-0.8, -0.7], [-3.6, 1], [-1.4, 1], [0.6, 1], [5.6, -2.5], [7, -2.5], [-5.7, -1.2], [-5.7, 1.2]]) lamp(x, 1.9, z, 0xffd2a0, 2.6, 2.8)
+  scene.add(new THREE.HemisphereLight(0xaab6d4, 0x453829, 1.75))
 
   kit.build(scene, false)
+  const lit = new THREE.Group()
+  faces.build(lit, false)
+  for (const mesh of [...lit.children] as THREE.InstancedMesh[]) {
+    const material = mesh.material as THREE.MeshStandardMaterial
+    if (material instanceof THREE.MeshStandardMaterial) material.color.setScalar(1.9)
+    scene.add(mesh)
+  }
+  // There is no sky down here for bare metal to reflect, so it has to take some light of its own.
+  scene.traverse((o) => {
+    if (o instanceof THREE.InstancedMesh && o.material instanceof THREE.MeshStandardMaterial && o.material.metalness > 0.5) Object.assign(o.material, { metalness: 0.28, roughness: 0.42 })
+  })
 
   const unseen = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), stops.length)
   const m = new THREE.Matrix4()
@@ -277,10 +380,11 @@ export function build(scene: THREE.Scene) {
   unseen.visible = false
   scene.add(unseen)
 
-  const ledMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.022, 0.016), new THREE.MeshBasicMaterial(), leds.length)
+  for (const l of gear.leds) leds.push({ at: l.position, turn: l.turn, color: l.color, phase: l.phase, w: l.w, h: l.h })
+  const ledMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial(), leds.length)
   const tint = new THREE.Color()
   leds.forEach((l, i) => {
-    ledMesh.setMatrixAt(i, m.makeRotationY(l.turn).setPosition(l.at))
+    ledMesh.setMatrixAt(i, m.makeRotationY(l.turn).scale(new THREE.Vector3(l.w, l.h, 1)).setPosition(l.at))
     ledMesh.setColorAt(i, tint.set(l.color))
   })
   scene.add(ledMesh)
@@ -305,6 +409,14 @@ export function build(scene: THREE.Scene) {
   })
   flat(0.64, 0.44, screenMaterial(list.texture, 0.85), bench.x, 1.25, 8.505, Math.PI)
 
+  for (const [x, y, z] of wheels) {
+    const front = z < -4
+    piece(new THREE.TorusGeometry(0.1, 0.014, 6, 14), 0xb0362c, front ? x : x + (x > 7 ? -0.12 : 0.12), y, front ? z + 0.12 : z, 0, front ? 0 : Math.PI / 2)
+  }
+  // The small round parts are drawn together, then every lamp is worked out once.
+  flatten(scene, loose)
+  const unbake = bakeLights(scene, new THREE.Box3(new THREE.Vector3(-6.2, -0.2, -4.7), new THREE.Vector3(8.2, HEIGHT + 0.2, 9.2)), lamps)
+
   const spots: Spot[] = [
     ...changing.map(({ job, spot }): Spot => ({ kind: 'job', id: job.id, name: `${job.server}: ${job.title}`, ...spot() })),
     { kind: 'desk', name: 'Ticket screen', at: [bench.x, 1.25, 8.5], box: [0.74, 0.54, 0.1] },
@@ -313,6 +425,7 @@ export function build(scene: THREE.Scene) {
 
   return {
     spots,
+    dispose: unbake,
     set(next: Record<string, Shown>) {
       shown = next
       list.paint()

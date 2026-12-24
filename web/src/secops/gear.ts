@@ -7,6 +7,7 @@ import { createHands, motion, type Carried, type Item } from '../places/hands'
 import type { Deed } from '../places/sound'
 import { sign, screenMaterial } from '../night/textures'
 import { panel } from '../night/kit'
+import { cable, plug as connector } from '../cases/dataprops'
 import type { Site } from '../site/model'
 import { carrying, handle, inBay, type Thing } from '../world/beacon'
 import type { Spot } from './story'
@@ -52,11 +53,26 @@ export function makeGear() {
       // The socket the disks go into.
       scene.add(block(0.05, 0.09, 0.24, 0x11161c, 6.04, 0.92, -0.62))
       const plug = new THREE.Group()
-      plug.add(block(0.08, 0.05, 0.06, 0x2f6fb0), block(0.06, 0.025, 0.035, 0xd9e2ea, 0.06, 0, 0))
-      // The lead runs from the plug down to the floor.
-      for (let i = 0; i < 23; i++) plug.add(block(0.022, 0.06, 0.022, 0x2f6fb0, -0.03, -0.05 - i * 0.055, Math.sin(i * 0.6) * 0.03))
+      // The plug, drawn large so that it can be found, with its end towards the server.
+      const blue = new THREE.MeshStandardMaterial({ color: 0x2f6fb0, roughness: 0.5 })
+      const head = new THREE.Group()
+      head.rotation.y = -Math.PI / 2
+      connector(head, 0, 0, 0, blue, 2.6)
+      head.position.x = 0.04
+      plug.add(head)
       plug.position.set(6.0, 1.3, -0.35)
       scene.add(plug)
+      // The lead hangs from the plug to a socket at the foot of the rack, and follows the plug when it is pulled.
+      const hanging = new THREE.Group(), drawnAt = new THREE.Vector3(Infinity)
+      scene.add(hanging)
+      const hang = () => {
+        if (drawnAt.distanceToSquared(plug.position) < 1e-8) return
+        drawnAt.copy(plug.position)
+        for (const old of hanging.children.splice(0)) (old as THREE.Mesh).geometry.dispose()
+        const { x, y, z } = plug.position
+        cable(hanging, [[x - 0.035, y, z], [x - 0.085, y - 0.03, z + 0.004], [x - 0.1, y - 0.2, z + 0.03], [5.9, 0.75, -0.32], [5.93, 0.3, -0.29], [5.99, 0.2, -0.3], [6.07, 0.2, -0.3]], blue, 0.0065)
+      }
+      hang()
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), new THREE.MeshBasicMaterial({ color: 0x49d987 }))
       lamp.position.set(6.02, 1.338, -0.35)
       scene.add(lamp)
@@ -83,6 +99,7 @@ export function makeGear() {
       return (dt: number) => {
         lamp.material.color.set(state?.gear?.lead === 'out' ? 0x3a2a20 : 0x49d987)
         hands!.tick(dt)
+        hang()
       }
     },
     set(next: Site) {

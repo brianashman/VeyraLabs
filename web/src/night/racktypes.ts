@@ -9,14 +9,14 @@ export type RackType = { id: string; name: string; width: number; depth: number;
 
 const frameColor = 0x24282c, face = 0x353b41
 
-function posts(at: Kit, w: number, depth: number, h: number, color = frameColor) {
+export function posts(at: Kit, w: number, depth: number, h: number, color = frameColor) {
   for (const x of [-w / 2 + 0.025, w / 2 - 0.025]) for (const z of [-depth / 2 + 0.025, depth / 2 - 0.025]) at.box(x, 0.06, z, 0.05, h - 0.06, 0.05, color, { surface: 'metal' })
   for (const x of [-w / 2 + 0.03, w / 2 - 0.03]) at.box(x, 0, 0, 0.06, 0.06, depth, 0x0e1012, { surface: 'metal' })
   at.box(0, 0.06, 0, w, 0.04, depth, color, { surface: 'metal' })
   at.box(0, h, 0, w, 0.05, depth, color, { surface: 'metal' })
 }
 
-type Unit = 'server' | 'storage' | 'switch' | 'patch' | 'blank' | 'vent' | 'shelf' | 'gap'
+export type Unit = 'server' | 'storage' | 'switch' | 'patch' | 'blank' | 'vent' | 'shelf' | 'gap'
 const unitHeight: Record<Unit, number> = { server: 0.092, storage: 0.19, switch: 0.092, patch: 0.092, blank: 0.092, vent: 0.092, shelf: 0.17, gap: 0.092 }
 
 /** One unit of equipment, its front at z = `front`. */
@@ -58,8 +58,9 @@ function unit(d: Draw, at: Kit, kind: Unit, y: number, inner: number, front: num
     for (let i = 0; i < 4; i++) {
       if (d.rng() < 0.45) continue
       const from = (-0.2 + i * 0.09) * s, drop = 0.03 + i * 0.012 + d.rng() * 0.02
-      at.box(from, y + 0.03 - drop, front + 0.016, 0.007, drop, 0.007, hue)
-      at.box((from + 0.26 * s) / 2, y + 0.028 - drop, front + 0.016, 0.26 * s - from, 0.007, 0.007, hue)
+      at.box(from, y + 0.022, front + 0.002, 0.016, 0.016, 0.034, 0x9aa0a6)
+      at.box(from, y + 0.03 - drop, front + 0.016, 0.007, drop, 0.007, hue, { shape: 'round' })
+      at.box((from + 0.26 * s) / 2, y + 0.0315 - drop - (0.26 * s - from) / 2, front + 0.016, 0.007, 0.26 * s - from, 0.007, hue, { shape: 'round', roll: Math.PI / 2 })
     }
   } else if (kind === 'patch') {
     plate(0x1b1e21, 0.1)
@@ -71,13 +72,14 @@ function unit(d: Draw, at: Kit, kind: Unit, y: number, inner: number, front: num
   } else if (kind === 'blank') plate(0x1b1f23, 0.02)
   else {
     at.box(0, y, skin - 0.2, inner, 0.012, 0.4, 0x55595e, { surface: 'metal' })
-    at.box((d.rng() - 0.5) * 0.2, y + 0.012, skin - 0.16, 0.24, 0.07 + d.rng() * 0.07, 0.24, pick(d.rng, [0x2a2e33, 0xbfc1ba, 0x32506b]), { surface: 'satin' })
-    led(d, at, 0.1, y + 0.04, skin - 0.03, 'activity', 0xe6b04a)
+    const on = (d.rng() - 0.5) * 0.2
+    at.box(on, y + 0.012, skin - 0.16, 0.24, 0.07 + d.rng() * 0.07, 0.24, pick(d.rng, [0x2a2e33, 0xbfc1ba, 0x32506b]), { surface: 'satin' })
+    led(d, at, on + 0.07, y + 0.04, skin - 0.037, 'activity', 0xe6b04a)
   }
 }
 
 /** Fills the space between `from` and `to` with equipment in the given mix. */
-function fill(d: Draw, at: Kit, from: number, to: number, inner: number, front: number, deep: number, mix: Unit[]) {
+export function fill(d: Draw, at: Kit, from: number, to: number, inner: number, front: number, deep: number, mix: Unit[]) {
   let y = from
   while (true) {
     const kind = pick(d.rng, mix)
@@ -94,7 +96,7 @@ const mixes: Unit[][] = [
   ['server', 'server', 'vent', 'blank', 'gap', 'shelf'],
 ]
 
-function sides(at: Kit, w: number, depth: number, h: number, color: number) {
+export function sides(at: Kit, w: number, depth: number, h: number, color: number) {
   for (const x of [-w / 2 + 0.008, w / 2 - 0.008]) at.box(x, 0.1, 0, 0.012, h - 0.1, depth - 0.1, color, { surface: 'metal' })
   at.box(0, 0.1, -depth / 2 + 0.05, w - 0.05, h - 0.1, 0.02, 0x15181b, { surface: 'metal' })
 }

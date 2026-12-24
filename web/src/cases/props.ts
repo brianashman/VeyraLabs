@@ -75,8 +75,8 @@ export function openRack(k: Kit) {
     for (let i = 0; i < 6; i++) k.box(-0.19 + i * 0.05, y + 0.07, 0.202, 0.012, 0.012, 0.004, i === 4 ? c.amber : c.green, glow)
   }
   for (const z of [-0.06, 0.06]) k.box(0.338, 0.12, z, 0.055, 1.4, 0.015, c.steelLight, metal)
-  k.box(0.343, 0.14, -0.02, 0.022, 1.35, 0.022, c.cableBlue, satin)
-  k.box(0.343, 0.14, 0.02, 0.018, 1.35, 0.018, c.cableAmber, satin)
+  k.box(0.343, 0.14, -0.02, 0.022, 1.35, 0.022, c.cableBlue, round)
+  k.box(0.343, 0.14, 0.02, 0.018, 1.35, 0.018, c.cableAmber, round)
 }
 
 /** A hand-held cable tester on its stand. */
