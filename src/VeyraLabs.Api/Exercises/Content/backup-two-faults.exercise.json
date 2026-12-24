@@ -44,6 +44,9 @@
       "args": {
         "mode": "644"
       }
+    },
+    {
+      "op": "run_backup_job"
     }
   ],
   "checks": [

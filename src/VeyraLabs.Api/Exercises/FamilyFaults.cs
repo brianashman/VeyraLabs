@@ -185,7 +185,7 @@ public static partial class FaultCatalog
             checks.Add(Check("private", "backup_not_writable_by_all", "Backups are not writable by everyone", !Has(DestinationOpen)));
             checks.Add(Check("nightly", "timer_nightly", "The job is scheduled for every night", !Has(WrongSchedule)));
             checks.Add(Has(StaleSource)
-                ? Check("current", "backup_current", "The copy matches the current export", false)
+                ? Check("current", "backup_job_current", "The copy matches the current export", false)
                 : Check("script", "backup_script_unchanged", "The script still does the same thing", true));
             outcome = $" The {subject} export is copied to {BackupJob.Destination} every night by {BackupJob.Name}. When you are done, the job must succeed" +
                       " and run on schedule, including after a restart, and backups must stay private. Then explain what you found.";

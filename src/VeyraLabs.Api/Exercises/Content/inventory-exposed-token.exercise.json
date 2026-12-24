@@ -35,6 +35,7 @@
     { "id": "running", "type": "service_active", "label": "The service is still running", "collateral": true },
     { "id": "health", "type": "http_health", "label": "Health check returns 200 on port {port}", "args": { "port": "{port}" }, "collateral": true },
     { "id": "private", "type": "config_private", "label": "Config with the API token is not readable by everyone" },
+    { "id": "readable", "type": "config_readable_by_service", "label": "The service can still read its settings", "collateral": true },
     { "id": "user", "type": "service_user", "label": "Still runs as its own unprivileged user", "collateral": true }
   ],
   "approaches": [
