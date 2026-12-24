@@ -26,3 +26,19 @@ test('a change to VMs waits for a yes, and reset all lists what it would change'
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByRole('checkbox', { name: 'Shut down idle VMs' })).not.toBeChecked()
 })
+
+// Never clicks the view itself, so the mouse is not taken.
+test('a 3D place has its settings at hand, and they act at once and are kept', async ({ page }) => {
+  await page.goto('/case/warehouse')
+  await page.getByRole('button', { name: 'The morning after the electrician' }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const fov = page.getByRole('slider', { name: 'Field of view' })
+  await fov.fill('90')
+  await page.getByRole('checkbox', { name: 'Dot in the middle' }).uncheck()
+  await expect(page.locator('html')).toHaveAttribute('data-crosshair', 'off')
+  await page.getByRole('slider', { name: 'Phone' }).fill('0.3')
+  await expect.poll(async () => (await (await page.request.get('/api/preferences')).json()).fieldOfView).toBe(90)
+  await expect.poll(async () => (await (await page.request.get('/api/preferences')).json()).callVolume).toBe(30)
+  await page.getByRole('checkbox', { name: 'Dot in the middle' }).check()
+  await fov.fill('72')
+})
