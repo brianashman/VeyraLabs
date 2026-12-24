@@ -24,7 +24,7 @@ idle minutes). Each argument is one step, so one call can go somewhere, act, say
 A step that fails stops the run and saves a picture of what was there.
 
 ```powershell
-.\vl drive "go warehouse" "click The morning after the electrician" "skip 600" "text" "shot late"
+.\vl drive "go warehouse" "skip 600" "text" "shot late"
 .\vl drive "go hall" "hooks" "get night" "apply night s => r.tick(s) 300"
 .\vl drive "go /learn" "click Read the lesson" "buttons"
 .\vl drive stop
