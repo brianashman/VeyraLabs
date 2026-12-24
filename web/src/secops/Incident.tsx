@@ -21,7 +21,7 @@ import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import type { Gear, SiteEvent } from '../site/model'
 import { beaconCalls } from '../world/beaconCalls'
-import { aftermath, answer, arrived, book, carrying, ending, ring, failed, finish, goals, judge, papers, report, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
+import { aftermath, answer, arrived, book, carrying, ending, ring, failed, finish, goals, judge, papers, report, restoreStep, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
 import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { keep, leftBehind } from '../world/legacy'
@@ -55,7 +55,7 @@ const hints = [
   "Keep the proof before cleaning. On the server type: wevtutil epl Security evidence.evtx   Then copy the disk with the blank disk on the trolley and put that copy in the evidence locker.",
   "Close the way in. At the firewall type: forward 3389 only <Ibrahim’s home address>   The account on Saturday’s strange sign-in is the one that was used. At the domain controller type: Set-ADAccountPassword <name> -Reset   (or Disable-ADAccount <name> if nobody needs it). Type Get-ADUser -Filter * and also disable any account made this week.",
   "Look for what was left behind. On the server type: Get-Service, Get-Process and Get-ScheduledTask. Remove what nobody here installed with sc.exe delete <name>, Stop-Process -Name <name> and Unregister-ScheduledTask <name>.",
-  "Restore from a clean backup. Put a backup disk into the server and type: Test-Backup   Type Restore-Backup only if the test finds nothing. Try the other disk if it does.",
+  "Restore from a clean backup. Put a backup disk into the server and type: Test-Backup   If it finds nothing, cut the server off and type: Restore-Backup   If it finds something, try the other disk.",
   "Finish: at the firewall type: restore STO-RDS01   Then, for each thing you tell the partners, pin a log record that proves it. The report is on the round table.",
 ]
 /** What the hands just did, as the report will tell it. */
@@ -290,8 +290,10 @@ export default function Incident() {
       : !world.tally.looked ? 'Find the internet domain STO-RDS01 keeps contacting. Read the video wall and the analyst console.'
         : !pins.length ? 'Find out how somebody got in. Pin the log lines that show it.'
           : !now[6].ok ? evidenceStep[world.site.gear!.imager as keyof typeof evidenceStep]
-            : !now[0].ok || !now[1].ok || !now[2].ok ? 'Cut the intruder off completely and remove what they left.'
-              : !now[3].ok ? 'Check a backup, then restore the server from it.'
+            : !now[0].ok ? 'Cut the intruder off. Somebody from outside is on the server now.'
+              : !now[1].ok ? 'Remove what the intruder left on STO-RDS01.'
+              : !now[2].ok ? `Shut the way in. ${now[2].detail}`
+              : !now[3].ok ? restoreStep(world.site)
                 : !now[4].ok || !now[5].ok ? 'Put the server back in service, so Ibrahim can work from home.'
                   : 'Brief the partners at the round table.',
     happened: 'Since Saturday, STO-RDS01 (the remote desktop server) has kept contacting an internet domain nobody here recognizes. About every ten minutes it makes a DNS lookup (asking for the address behind a domain name). This is called beaconing: a hidden program calling its owner.',
