@@ -21,9 +21,17 @@ const PAPERS: (Omit<Paper, 'pages'> & { notes: string[] })[] = [
 /** On the overload night the day shift's book tells of the rig instead of a soft cord. */
 const RIG = 'Tue 16:40 — Vendor left a test rig on feed B in cage 2 for a load test. Collect Friday. Not collected.'
 
+/** What is under the lifted tile by cage 2, which differs with what is wrong. */
+const UNDER: Record<Kind, string> = {
+  supply: 'Two orange runs to cage 2, both cool and sound here. Whatever is wrong with feed B is at the server end.',
+  overload: 'A second orange lead has been tapped into the cage 2 strip and runs on toward the rear of the cage. It is not on any drawing.',
+  label: 'Orange runs sound. Fallen down here: half a packing slip, “1 × PS-550B … for: rack 7”.',
+}
+
 export function papers(kind: Kind): Paper[] {
-  return PAPERS.map(({ notes, ...p }) => ({
+  const under: Paper = { id: 'note-floor', name: 'what is under the lifted tile', at: [2.1, 0.05, -6.9], turn: 0, flat: true, pages: [UNDER[kind]] }
+  return [under, ...PAPERS.map(({ notes, ...p }) => ({
     ...p,
     pages: notes.map((id) => id === 'n_09' && kind === 'overload' ? RIG : texts.notes.find((n) => n.id === id)!.text),
-  }))
+  }))]
 }

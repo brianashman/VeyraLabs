@@ -367,5 +367,21 @@ export function keepBehind(s: State) {
   } catch { /* A full or closed store only means a later scenario starts fresh. */ }
 }
 
+export type Board = { level: 'normal' | 'warning' | 'fault'; rows: [string, string][] }
+/** What the big board in the hall shows: only what monitoring can know, so never which lead or why. */
+export function board(s: State): Board {
+  const { night, drive, feed: power } = s
+  const mirror = array(drive, FAILED.server, night.t * 1000), cut = dark(power)
+  const level = cut || drive.lost || night.load > LIMIT ? 'fault' : redundant(power) && mirror === 'healthy' ? 'normal' : 'warning'
+  return { level, rows: [
+    ['Feed A', `${amps(night, power, 'A4').toFixed(1)} A of 16`],
+    ['Feed B', power.breakers.B4 === 'on' ? `${amps(night, power, 'B4').toFixed(1)} A of 16` : `B4 ${power.breakers.B4}`],
+    ['Cage 2', cut ? 'NO POWER' : redundant(power) ? 'two feeds' : 'one feed only'],
+    ['files-02', drive.lost ? 'DATA LOST' : mirror === 'healthy' ? 'mirror whole' : mirror === 'rebuilding' ? 'rebuilding' : 'one drive'],
+    ['Export', night.paused ? 'held' : night.t >= EXPORT ? 'running' : `at ${clock(EXPORT)}`],
+    ['East door', night.guard ? 'UNWATCHED' : 'watched'],
+  ] }
+}
+
 /** The background chatter and the machines' own lines for the live log, mixed into what happened. */
 export const chatter = (s: State) => logs(s)

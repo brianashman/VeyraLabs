@@ -140,6 +140,35 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
   flatten(scene, still)
   stops.push([-1.8, -18.85, 0.8, 0.6], [2.4, -19.05, 0.85, 0.5])
 
+  // Left out by the day's work: a server lift, a tool cart and the floor cleaner.
+  const tyre = 0x1b1f23, red = 0xa8362c, blueSteel = 0x2b5f8f
+  const wheels = (x: number, z: number, w: number, d: number) => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) kit.box(x + sx * w, 0, z + sz * d, 0.06, 0.1, 0.1, tyre) }
+  // Server lift: a wheeled foot, two masts, a platform part way up and the winch.
+  wheels(-3.2, -17.6, 0.36, 0.42)
+  kit.box(-3.2, 0.1, -17.6, 0.8, 0.08, 0.95, blueSteel, { surface: 'metal' })
+  for (const x of [-3.5, -2.9]) kit.box(x, 0.18, -17.95, 0.07, 1.6, 0.09, steel, { surface: 'metal' })
+  kit.box(-3.2, 1.76, -17.95, 0.67, 0.07, 0.11, steel, { surface: 'metal' })
+  kit.box(-3.2, 0.86, -17.6, 0.62, 0.04, 0.66, dark, { surface: 'metal' })
+  kit.box(-3.2, 0.7, -17.92, 0.56, 0.2, 0.05, blueSteel, { surface: 'metal' })
+  kit.box(-2.84, 1.05, -17.95, 0.03, 0.03, 0.22, steel, { surface: 'metal' })
+  kit.box(-2.84, 0.96, -17.85, 0.04, 0.11, 0.04, tyre)
+  // Tool cart: drawers, a rubber top and a push handle.
+  wheels(2.6, -17.5, 0.36, 0.2)
+  kit.box(2.6, 0.1, -17.5, 0.84, 0.72, 0.48, red, { surface: 'satin' })
+  kit.box(2.6, 0.82, -17.5, 0.86, 0.04, 0.5, tyre)
+  for (let i = 0; i < 4; i++) kit.box(2.6, 0.24 + i * 0.15, -17.255, 0.62, 0.025, 0.02, steel, { surface: 'metal' })
+  for (const z of [-17.68, -17.32]) kit.box(3.08, 0.74, z, 0.12, 0.03, 0.03, steel, { surface: 'metal' })
+  kit.box(3.14, 0.74, -17.5, 0.03, 0.03, 0.4, tyre)
+  for (const [x, c] of [[2.35, 0xf2c230], [2.62, blueSteel], [2.85, steel]] as const) kit.box(x, 0.86, -17.52, 0.16, 0.05, 0.1, c, { surface: 'satin' })
+  // Floor cleaner: tank, deck with its brush, and a tall handle.
+  wheels(-4.6, -17.5, 0.2, 0.22)
+  kit.box(-4.6, 0.06, -17.5, 0.5, 0.12, 0.7, tyre)
+  kit.box(-4.6, 0.18, -17.62, 0.46, 0.52, 0.42, 0xd5dce2, { surface: 'satin' })
+  kit.box(-4.6, 0.7, -17.62, 0.48, 0.06, 0.44, 0x1c6a63, { surface: 'satin' })
+  for (const x of [-4.76, -4.44]) kit.box(x, 0.18, -17.22, 0.03, 0.82, 0.03, steel, { surface: 'metal' })
+  kit.box(-4.6, 1, -17.22, 0.4, 0.04, 0.04, tyre)
+  stops.push([-3.2, -17.7, 0.82, 1], [2.75, -17.5, 1.1, 0.52], [-4.6, -17.5, 0.52, 0.72])
+
   // The service corridor: bare walls, pipes and the way to the power room.
   for (let x = -9.4; x < -7.1; x += 0.6) for (let z = -13; z < -5.8; z += 0.6) kit.box(x + 0.3, -0.05, z + 0.3, 0.588, 0.05, 0.588, 0x8b939b, { jitter: 0.05, surface: 'satin' })
   wall(-9.4, -9.4, 0.14, 7.2)

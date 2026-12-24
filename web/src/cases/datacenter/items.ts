@@ -13,7 +13,7 @@ import { at as breakerAt, HIGH, KEY, ODD, RIG, RACK as CAGE_RACK, SPARE, TRAY } 
 import { CAGE } from './floor'
 
 /** One state for one pair of hands, so what is in them counts in both jobs. */
-export type Shift = { drive: Hall; feed: power.Feed; /** The red tag has been tied. */ tagged?: boolean; /** Cage 2 and the file servers have lost both feeds. */ dark?: boolean; /** The shift's own clock, when one is running, and what the desk's screen shows. */ now?: number; screen?: { time: string; lines: string[]; trace: [number, number][]; ringing: boolean } }
+export type Shift = { drive: Hall; feed: power.Feed; /** The red tag has been tied. */ tagged?: boolean; /** Cage 2 and the file servers have lost both feeds. */ dark?: boolean; /** The shift's own clock, when one is running, and what the desk's screen shows. */ now?: number; screen?: { time: string; lines: string[]; trace: [number, number][]; ringing: boolean; board?: import('../../site/night').Board } }
 export type Movers = { door?: Mover; gate?: Mover; 'files-01'?: Mover; 'files-02'?: Mover }
 
 const box = (into: THREE.Object3D, w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0) => {

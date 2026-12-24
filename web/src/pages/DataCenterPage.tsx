@@ -134,7 +134,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   }, [ended])
   // While a shift runs, the room shows the shift's drives and power.
   const room = night ? { drive: night.state.drive, feed: night.state.feed, now: night.state.night.t * 1000, dark: shift.dark(night.state.feed), tagged: night.state.night.tagged,
-    screen: { time: shift.clock(night.state.night.t), trace: night.state.night.trace, ringing: !!night.state.night.ringing,
+    screen: { time: shift.clock(night.state.night.t), trace: night.state.night.trace, ringing: !!night.state.night.ringing, board: shift.board(night.state),
       lines: night.state.night.log.filter((l) => !l.you).slice(-4).map((l) => `${shift.clock(l.t)}  ${l.text}`) } } : null
   const held = room ?? { drive: site, feed }
   // A call rings at the desk and buzzes in your pocket until it is answered.

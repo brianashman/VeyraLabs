@@ -224,6 +224,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   for (const a of AISLES) kit.box(a, 2.45, 1.845, 0.94, 0.3, 0.035, frame, { surface: 'metal' })
   kit.box(5.6, 2.55, 3.57, 1.34, 0.34, 0.035, frame, { surface: 'metal' })
   kit.box(security.camera.x, 2.8, -4.62, 0.05, 0.8, 0.05, frame, { surface: 'metal' })
+  kit.box(0.2, 2.28, -5.7, 1.9, 0.88, 0.06, 0x1b232b, { surface: 'satin' })
+  for (const x of [-0.6, 1]) kit.box(x, 3.16, -5.7, 0.04, 0.45, 0.04, frame, { surface: 'metal' })
+  // A tile lifted by the cage and leant against its neighbour, with the runs below showing.
+  kit.box(2.1, 0.001, -6.9, 0.56, 0.003, 0.56, 0x11171d)
+  for (const [dx, c] of [[-0.14, blue], [0.02, 0xe8702a], [0.16, 0xe8702a]] as const) kit.box(2.1 + dx, 0.004, -6.9, 0.05, 0.012, 0.56, c, { surface: 'satin' })
+  for (let i = 0; i < 9; i++) kit.box(1.76, i * 0.05, -6.9, 0.02 , 0.052, 0.56, 0xc3c9ce, { surface: 'satin' })
+  stops.push([1.76, -6.9, 0.1, 0.56])
   kit.build(scene, false)
 
   const barrier = (list: [number, number, number, number, number, number][], material: THREE.Material) => {
@@ -313,8 +320,30 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     g.fillText('A', 188, 484)
     g.fillText('B', 690, 484)
   })
+  // The big board hung over the main aisle: the whole night at a glance, readable from the door.
+  const status = painted(960, 420, (g) => {
+    const made = night?.board, ink = !made ? '#8fa3b3' : made.level === 'fault' ? '#ff6b5f' : made.level === 'warning' ? '#efb85f' : '#35c97a'
+    g.fillStyle = '#0f1f2b'
+    g.fillRect(0, 0, 960, 420)
+    g.fillStyle = ink
+    g.fillRect(0, 0, 960, 18)
+    g.textBaseline = 'top'
+    g.font = '700 46px ' + FONT
+    g.fillText('HALL STATUS', 34, 38)
+    g.textAlign = 'right'
+    g.fillText(made ? made.level.toUpperCase() : 'NO SHIFT RUNNING', 926, 38)
+    g.textAlign = 'left'
+    g.font = '600 40px ' + FONT
+    made?.rows.forEach(([name, value], i) => {
+      g.fillStyle = '#b9d2e6'
+      g.fillText(name, 34, 110 + i * 50)
+      g.fillStyle = '#eef3f6'
+      g.fillText(value, 360, 110 + i * 50)
+    })
+  })
+  flat(1.84, 0.82, screenMaterial(status.texture, 0.95), 0.2, 2.72, -5.66)
   // The paper notes, each a slip where its item is, and the red tag once tied.
-  for (const p of papers('supply')) {
+  for (const p of papers('supply').slice(1)) {
     const slip = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.14), new THREE.MeshStandardMaterial({ color: p.flat ? 0xf1e08a : 0xf4f1e6, roughness: 0.9 }))
     slip.position.set(...p.at)
     slip.rotation.set(p.flat ? -Math.PI / 2 : 0, p.flat ? 0 : p.turn, p.flat ? p.turn : 0)
@@ -401,7 +430,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       tag.visible = !!next.tagged
       phone.setState(next.screen?.ringing ? 'ringing' : 'ok')
       const now = JSON.stringify(night ?? null)
-      if (now !== shownNight) { shownNight = now; plan.paint() }
+      if (now !== shownNight) { shownNight = now; plan.paint(); status.paint() }
       clock = next.now
       parts.set(next.drive)
       power.set(next.feed)
