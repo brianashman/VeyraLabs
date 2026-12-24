@@ -1,3 +1,4 @@
+import { Words } from './Help'
 import { keyName, keyOf, walkNames } from './feel'
 import { usePrefs } from '../lib/prefs'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -46,6 +47,7 @@ export function Phone({ title, task, hints: offered, messages, check, sound, clo
           <>
             <h2 className="font-serif text-lg font-semibold">{title}</h2>
             <p>{task}</p>
+            <Words text={`${title} ${task} ${hints.slice(0, given).join(' ')}`} />
             {given > 0 && <ol aria-label="Hints" className="flex flex-col gap-2">{hints.slice(0, given).map((h, i) => <li key={h} className="border-l-2 border-accent pl-2"><strong>Hint {i + 1}.</strong> {h}</li>)}</ol>}
             {checked && check()}
             <div className="mt-auto flex gap-2 pt-2">

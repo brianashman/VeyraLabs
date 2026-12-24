@@ -1,4 +1,5 @@
 /** The long shift's screens: the control desk, the manual, the phones, the notes and the end report. */
+import { Help } from '../../places/Help'
 import { useState } from 'react'
 import { Button } from '../../components/ui'
 import Computer from '../../places/Computer'
@@ -16,6 +17,15 @@ const NOTES: Record<Kind, string> = {
   label: 'shop-02’s supply is cooked. I stickered a spare for the shop and left it on the store table. Bay 4 of files-02 is fine.',
 }
 
+/** Where to look, what to look for, then what to do. */
+const HINTS = [
+  "Where to look: the day shift’s note, then the desk console. Type: status   It shows which breaker is off and which drive failed.",
+  "Type: smart 4   and: smart 3   Look for bad sectors on the drive that is still working. It may be weak, whatever the note says.",
+  "Copy the folders that matter before anything that works the weak drive hard. Type: backup important",
+  "Before switching breaker B4 back on, find why it tripped. Look in cage 2 for a power supply with an amber lamp, or anything extra plugged into feed B. Remove it, then switch B4 on once.",
+  "When the shop calls, say what is broken and give a time you can keep.",
+  "Then replace the failed drive in files-02, fill in the round sheet by reading each meter yourself, and hand over.",
+]
 const HELP = 'status · smart 3 · smart 4 · log · jobs · backup important · backup all · man <command>'
 
 /** What the console answers, and what a command changes. */
@@ -106,6 +116,7 @@ export function Desk({ state, change, manual, close, lines, setLines }: { state:
     { id: 'notes', title: 'Handover', dark: true, body: (
       <>
         <p className="border-l-3 border-warn pl-3 text-sm italic">Day shift’s note: “{NOTES[night.kind]}”</p>
+        <Help hints={HINTS} text={HINTS.join(' ')} />
         <p className="text-sm">What the next shift should know. Tick only what you are sure of.</p>
         {CLAIMS.map((c) => (
           <label key={c.id} className="flex items-start gap-2 text-sm"><input type="checkbox" checked={night.handover.includes(c.id)} onChange={() => change(claim(state, c.id))} />{c.text}</label>

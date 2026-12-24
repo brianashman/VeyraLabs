@@ -44,11 +44,14 @@ const when = (ms: number) => `${new Date(ms).toISOString().slice(5, 10)} ${clock
 const words = (e: SiteEvent) => [e.computer, e.kind, e.source, e.user, ...Object.entries(e.fields ?? {}).map(([k, v]) => `${k}=${v}`)].filter(Boolean).join(' ')
 
 const hints = [
-  'Read before you change anything. The analyst console has this week’s log. Look for who signed in on Saturday, and from which address.',
-  'Do not close one thing at a time. If you only stop the program, block one address or change one password, the intruder notices and acts. Unplug the server’s network cable, or isolate it at the firewall, to stop everything at once.',
-  'After the server is cut off: save the log, and copy its disk with the blank disk on the trolley. Then disable the account the intruder used, close port 3389, and remove anything they added.',
-  'The server is only clean after it is restored from a clean backup. Put a backup disk into it and type Test-Backup. Type Restore-Backup only if the test finds nothing.',
-  'For each thing you will tell the partners, pin a log record that proves it. The report is on the round table.',
+  "Where to look: the analyst console, which has this week’s log. Look for a sign-in on Saturday from an address nobody here uses.",
+  "Check the papers on the desks and Ibrahim’s own address, so you know which sign-ins are normal.",
+  "Do not stop one thing at a time, or the intruder notices and acts. Cut the server off first. At the firewall type: isolate STO-RDS01",
+  "Keep the proof before cleaning. On the server type: wevtutil epl Security evidence.evtx   Then copy the disk with the blank disk on the trolley and put that copy in the evidence locker.",
+  "Close the way in. At the firewall type: forward 3389 only <Ibrahim’s home address>   At the domain controller type: Get-ADUser -Filter *   then Disable-ADAccount <name> for an account that should not exist, and Set-ADAccountPassword <name> -Reset for one whose password was used.",
+  "Look for what was left behind. On the server type: Get-Service, Get-Process and Get-ScheduledTask. Remove what nobody here installed with sc.exe delete <name>, Stop-Process -Name <name> and Unregister-ScheduledTask <name>.",
+  "Restore from a clean backup. Put a backup disk into the server and type: Test-Backup   Type Restore-Backup only if the test finds nothing. Try the other disk if it does.",
+  "Finish: at the firewall type: restore STO-RDS01   Then, for each thing you tell the partners, pin a log record that proves it. The report is on the round table.",
 ]
 /** What the hands just did, as the report will tell it. */
 const did = (item: Spot, before: Gear, after: Gear) =>

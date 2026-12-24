@@ -42,3 +42,25 @@ export function read(id: ReadId, c: Site): Reading {
   }
 }
 
+
+/** Where to look, what to look for, then what to do: for somebody who is stuck. */
+export const HINTS: Record<'outage' | 'bench' | 'power', string[]> = {
+  outage: [
+    'Where to look: the change log, the colour poster and the electrician’s work order. The map on the cabinet door is old.',
+    'At the switch console type: show interfaces status   Look for a port that is “disabled”, and for a device on a port whose VLAN is wrong for it.',
+    'Stock equipment belongs on ports 1 to 5 (VLAN 10), guest Wi-Fi on 7 or 8 (VLAN 20), cameras on 9 or 10 (VLAN 30). The scanner access point moved to port 3 in November. Move the leads to match.',
+    'When everything works, keep it through a power cut. At the switch type: write memory',
+  ],
+  bench: [
+    'Where to look: the work order in the tray and the address plan on the cabinet door.',
+    'Plug each new lead into a free switch port. At the switch type: configure terminal, then interface gi0/<port>, then switchport access vlan 10 (printer and access point) or 30 (camera), then switchport port-security',
+    'Give each new device a fixed address from .20 to .99 that is not taken, mask 255.255.255.0, gateway .1. Use the device’s own setup screen.',
+    'Shut every port with nothing on it: interface gi0/<port>, then shutdown. Then type: end, then write memory',
+  ],
+  power: [
+    'Where to look: the battery box (UPS), its lamps and the work order. It beeps before the room goes dark.',
+    'The camera was moved this morning and the switch never saved it. At the switch type: write memory   before the switch loses power.',
+    'Do not pull power from anything running. Shut the server down first, then switch the switch off, then change the worn battery for the spare on the shelf.',
+    'Turn the UPS back on, start the switch and the server, and check the label printer, scanners and camera.',
+  ],
+}

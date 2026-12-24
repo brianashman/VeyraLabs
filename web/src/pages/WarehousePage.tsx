@@ -1,3 +1,5 @@
+import { Help } from '../places/Help'
+import { HINTS } from '../cases/warehouse/story'
 import { keyName, keyOf as pressed, everyBeat } from '../places/feel'
 import * as THREE from 'three'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -302,6 +304,7 @@ export default function WarehousePage() {
       {open?.sheet === 'job' && (
         <Sheet label="Notebook" title={JOBS[job].title}>
           <p>{JOBS[job].brief}</p>
+          <Help key={job} hints={HINTS[job]} text={JOBS[job].brief} />
           {!checked
             ? <Button onClick={() => setChecked(true)}>Test the network</Button>
             : <>

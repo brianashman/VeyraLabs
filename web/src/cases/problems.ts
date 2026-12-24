@@ -24,6 +24,7 @@ const cannotSave: Case = {
     'Opening works and saving does not, over the network. Which two permission lists apply to a file opened through a share?',
     'The server has a list on the share and another on the folder. The stricter one wins. Compare them for Project Team.',
     'At the server, give Project Team Change on the share. Leave Everyone off, so Sam still cannot get in.',
+    'Type: Grant-SmbShareAccess -Name Projects -AccountName "Project Team" -AccessRight Change -Force',
   ],
   messages: [
     { after: 20, from: 'Ana', text: 'Still cannot save. I have a referral that has to go before lunch.' },
@@ -65,6 +66,7 @@ const cannotSignIn: Case = {
     'Windows gives one reason at a time. Look at everything that was done when the leave began.',
     'An account can be disabled, expired and missing from a group all at once.',
     'At the server: enable jmorgan, clear the end date and add them to Inventory Operators. Not to Administrators.',
+    'Type: Enable-LocalUser jmorgan   then: Set-LocalUser jmorgan -AccountNeverExpires   then: Add-LocalGroupMember -Group "Inventory Operators" -Member jmorgan',
   ],
   messages: [
     { after: 20, from: 'J. Morgan', text: 'I am at the sign-in screen. The stock count is Friday.' },
@@ -103,6 +105,7 @@ const newStarter: Case = {
   hints: [
     'Work down the checklist: an account, the right group, then the laptop.',
     'At the server, create gmbeki with a strong temporary password and add Project Team.',
+    'To create the account type: New-LocalUser gmbeki -Password (Read-Host -AsSecureString)   then: Add-LocalGroupMember -Group "Project Team" -Member gmbeki',
     'On the laptop: the staff network, then map the Projects drive and add the reception printer.',
   ],
   messages: [{ after: 25, from: 'Ana', text: 'Grace is here. I have given them the chair and a coffee. No rush, but a bit of rush.' }],

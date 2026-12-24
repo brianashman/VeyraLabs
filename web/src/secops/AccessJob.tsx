@@ -38,10 +38,11 @@ const load = (): Saved => {
 const calm = (w: World) => !w.holds.reachable && !w.holds.inside && !w.tally.stolen
 
 const hints = [
-  'Read the help slip and the form on the manager’s desk. They say who needs to get in, and from which address. The firewall console is in the rack room.',
-  'At the firewall, type show rules. Then type forward 3389 only <home address>. Do not use “any”: it lets the whole internet try to sign in.',
-  'The it.admin password is old, so it could be guessed. At the domain controller, set a new password, or lock the account after several wrong guesses.',
-  'If somebody is already signed in: first save a copy of the server’s log. Then isolate the server (cut it off) at the firewall. Change the password before you restore it.',
+  "Where to look: the help slip and the form on the manager’s desk. Look for who needs to get in, and the address they connect from.",
+  "The firewall console is in the rack room. To see which connections are allowed now, type: show rules",
+  "Let only that address through. At the firewall type: forward 3389 only <home address>   Do not use “any”: it lets the whole internet try to sign in.",
+  "The it.admin password is old, so it could be guessed. At the domain controller type: Set-ADAccountPassword it.admin -Reset   Or lock accounts after wrong guesses: Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5",
+  "Only if a stranger is already signed in: keep the server’s log (wevtutil epl Security evidence.evtx on the server), then cut it off at the firewall (isolate STO-RDS01). Change the password, then type: restore STO-RDS01",
 ]
 const byPhone = ['ibrahim', 'marcus', 'devon']
 
