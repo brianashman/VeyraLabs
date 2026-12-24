@@ -246,7 +246,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       const far = Math.hypot(at.x, at.z)
       if (focus === 'aside') at.set(at.x + (at.z / (far || 1)) * offset.x * far, at.y + offset.y * far, at.z - (at.x / (far || 1)) * offset.x * far)
     } else if (focus === 'keys') at.set(desk.x + offset.x, desk.y, desk.z)
-    else if (focus === 'paper') at.set(desk.x + 0.48, desk.y, desk.z + 0.12)
+    else if (focus === 'paper') at.set(desk.x - 0.48, desk.y, desk.z + 0.12)
     else if (focus === 'screen') at.set(desk.x + offset.x, desk.y + 0.34 + offset.y, desk.z + 0.4)
     else if (focus === 'ahead') at.set(offset.x, high - 0.55, 4)
     else at.set(Math.sin(offset.x) * 2.5, high + offset.y - (seated ? 0.05 : 0), Math.cos(offset.x) * 2.5)
