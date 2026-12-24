@@ -177,11 +177,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     for (const s of [-0.268, 0.268]) kit.box(front - face * 0.012, 0.05, z + s, 0.024, 2.11, 0.032, 0x9aa7b3, { surface: 'metal' })
     kit.box(front - face * 0.3, 0.05, z, 0.04, 2.11, 0.56, 0x10161c)
     const plate = front - face * 0.075
+    const units: [y: number, h: number][] = []
     for (let y = 0.1; y < 2.08;) {
       // A job's rack leaves room at eye height for its own screen and drives.
       if (job && y > 0.9 && y < 1.75) { y += 0.075; continue }
       const kind = rng(), tall = kind < 0.62 || y > 1.98 || (job && y > 0.75) ? 0.075 : 0.15, h = tall - 0.016
       const panelled = kind > 0.93
+      units.push([y, h])
       kit.box(plate - face * 0.12, y, z, 0.24, h, 0.5, panelled ? 0x20272e : tall > 0.1 ? 0x56626d : 0xaab4be, { surface: 'metal', jitter: 0.07 })
       if (!panelled) {
         // Ears with a handle each side.
@@ -205,7 +207,12 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       const y = 0.3 + patch() * 1.5, long = 0.08 + patch() * 0.14, off = -0.2 + patch() * 0.4, color = [blue, 0xf2c230, 0xd9503f, 0x4fae6a][Math.floor(patch() * 4)]
       if (job && y + long > 0.9 && y < 1.75) continue
       kit.box(plate + face * 0.04, y, z + off, 0.006, long, 0.006, color, { surface: 'satin' })
-      for (const end of [y, y + long - 0.012]) kit.box(plate + face * 0.026, end, z + off, 0.032, 0.006, 0.006, color, { surface: 'satin' })
+      // Each end plugs into the face of a unit, never into the gap between two.
+      for (const end of [y, y + long - 0.012]) {
+        const fit = units.map(([at, h]) => Math.min(Math.max(end, at + 0.004), at + h - 0.01)).reduce((best, v) => (Math.abs(v - end) < Math.abs(best - end) ? v : best))
+        kit.box(plate + face * 0.0215, fit, z + off, 0.043, 0.006, 0.006, color, { surface: 'satin' })
+        if (fit !== end) kit.box(plate + face * 0.04, Math.min(fit, end), z + off, 0.006, Math.abs(fit - end) + 0.006, 0.006, color, { surface: 'satin' })
+      }
     }
   }
   ROWS.forEach((row, r) => {
@@ -330,7 +337,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     head.position.set(x, 2.33, z)
     const hood = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.3), housing)
     hood.position.set(x - row.face * 0.01, 2.36, z)
-    scene.add(head, hood)
+    // It stands on a short stalk off the top of its rack.
+    const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.165, 0.02), housing)
+    stalk.position.set(row.x + row.face * 0.44, 2.28, z + 0.08)
+    scene.add(head, hood, stalk)
   }
   let gl: THREE.WebGLRenderer
   // Comes on when the cage loses power: red, slowly pulsing, over the cage and the file servers.
