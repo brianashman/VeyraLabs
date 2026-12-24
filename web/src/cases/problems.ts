@@ -23,8 +23,8 @@ const cannotSave: Case = {
   hints: [
     'Opening works and saving does not, over the network. Which two permission lists apply to a file opened through a share?',
     'The server has a list on the share and another on the folder. The stricter one wins. Compare them for Project Team.',
-    'At the server, give Project Team Change on the share. Leave Everyone off, so Sam still cannot get in.',
-    'Type: Grant-SmbShareAccess -Name Projects -AccountName "Project Team" -AccessRight Change -Force',
+    'At the server, on the Share Permissions tab, set Project Team to Change. Leave Everyone off, so Sam still cannot get in.',
+    'The same in the server’s PowerShell window: Grant-SmbShareAccess -Name Projects -AccountName "Project Team" -AccessRight Change -Force',
   ],
   messages: [
     { after: 20, from: 'Ana', text: 'Still cannot save. I have a referral that has to go before lunch.' },
@@ -39,7 +39,7 @@ const cannotSave: Case = {
     screen: { lines: ['Save As', 'You don’t have permission', 'to save in this location.', '\\\\server\\Projects'], title: 'On the consulting room laptop', text: ['A Save As box is still open:', '“You don’t have permission to save in this location.”', 'The location is \\\\server\\Projects, over the network.'], clue: 'The refusal is a permission error over the network.' },
     log: { lines: ['CHANGE LOG: server', 'Mon 18:10  Tidied share', 'permissions for the audit.', 'Took Everyone off.', 'Added Project Team.', 'Tested: opens fine. T.'], title: 'Server change log', text: ['Monday 18:10. “Tidied share permissions for the audit. Took Everyone off. Added Project Team. Tested: opens fine. T.”', 'He tested opening. He does not say he tried to save.'], clue: 'Share permissions were rewritten on Monday evening. Only opening was tested.' },
     printout: { lines: ['icacls C:\\Shares\\Projects', 'SERVER\\Project Team:(OI)(CI)(M)', 'BUILTIN\\Administrators:(F)', 'NT AUTHORITY\\SYSTEM:(F)'], title: 'Folder permissions (NTFS)', text: ['icacls C:\\Shares\\Projects', 'SERVER\\Project Team:(OI)(CI)(M)', 'M means Modify: the folder itself lets the team change files.'], clue: 'The folder (NTFS) lets Project Team modify.' },
-    bin: { lines: ['Get-SmbShareAccess Projects', 'Administrators  Allow  Full', 'Project Team  Allow  Read'], title: 'Share permissions, thrown away', text: ['Get-SmbShareAccess -Name Projects', 'BUILTIN\\\\Administrators   Allow   Full', 'Project Team   Allow   Read', 'Over the network the share list and the folder list both apply, and the stricter one wins.'], clue: 'The share gives Project Team only Read.' },
+    bin: { lines: ['Get-SmbShareAccess Projects', 'Administrators  Allow  Full', 'Project Team  Allow  Read'], title: 'Share permissions, thrown away', text: ['Get-SmbShareAccess -Name Projects', 'BUILTIN\\Administrators   Allow   Full', 'Project Team   Allow   Read', 'Over the network the share list and the folder list both apply, and the stricter one wins.'], clue: 'The share gives Project Team only Read.' },
     board: { lines: ['PROJECT TEAM', 'ana ✓', '', 'sam: not a member,', 'must not get in'], title: 'Who should be able to save', text: ['Project Team: ana.', 'sam is not a member and must not get in.'], clue: 'ana is in Project Team. sam being refused is correct.' },
     memo: { lines: ['Disk full', 'again,', 'I bet. A.O.'], title: 'The doctor’s memo', text: ['“Bet the server disk is full again. A.O.”', 'A guess. Is there anything that checks it?'], clue: 'Dr. Okafor guesses the disk is full. That is only a guess.' },
     label: { lines: ['\\\\server', 'C: 61% free'], title: 'The file server', text: ['A small tower, on and blinking. The label reads “C: 61% free”.'], clue: 'The disk is not full.' },
@@ -66,7 +66,7 @@ const cannotSignIn: Case = {
     'Windows gives one reason at a time. Look at everything that was done when the leave began.',
     'An account can be disabled, expired and missing from a group all at once.',
     'At the server: enable jmorgan, clear the end date and add them to Inventory Operators. Not to Administrators.',
-    'Type: Enable-LocalUser jmorgan   then: Set-LocalUser jmorgan -AccountNeverExpires   then: Add-LocalGroupMember -Group "Inventory Operators" -Member jmorgan',
+    'The same in the server’s PowerShell window, one line at a time: Enable-LocalUser jmorgan, then Set-LocalUser jmorgan -AccountNeverExpires, then Add-LocalGroupMember -Group "Inventory Operators" -Member jmorgan',
   ],
   messages: [
     { after: 20, from: 'J. Morgan', text: 'I am at the sign-in screen. The stock count is Friday.' },
@@ -105,7 +105,7 @@ const newStarter: Case = {
   hints: [
     'Work down the checklist: an account, the right group, then the laptop.',
     'At the server, create gmbeki with a strong temporary password and add Project Team.',
-    'To create the account type: New-LocalUser gmbeki -Password (Read-Host -AsSecureString)   then: Add-LocalGroupMember -Group "Project Team" -Member gmbeki',
+    'The account in the server’s PowerShell window, one line at a time: New-LocalUser gmbeki -Password (Read-Host -AsSecureString), then net user gmbeki /logonpasswordchg:yes, then Add-LocalGroupMember -Group "Project Team" -Member gmbeki',
     'On the laptop: the staff network, then map the Projects drive and add the reception printer.',
   ],
   messages: [{ after: 25, from: 'Ana', text: 'Grace is here. I have given them the chair and a coffee. No rush, but a bit of rush.' }],

@@ -11,7 +11,8 @@ import { Talk } from '../places/TalkPanel'
 import { Ending, ShiftReport } from '../places/Ending'
 import { useKept } from '../places/reports'
 import { Told } from '../places/Told'
-import { changed, newLog, note, results, summary, type Log } from '../cases/told'
+import { bothWays, changed, newLog, note, results, summary, type Log } from '../cases/told'
+import { done as stepsBetween } from '../cases/powershell'
 import { Notice } from '../places/Phone'
 import type { PeopleState } from '../places/talk'
 import { KeyHelp, Phone } from '../places/Phone'
@@ -25,7 +26,7 @@ import { useFill } from '../lib/useFill'
 import { reached } from '../places/progress'
 import { Sheet, Corner, TaskCard } from '../places/ui'
 import { Desktop, type Program } from '../screens/Desktop'
-import { Graded, ServerScreen, TryIt } from './CaseMachine'
+import { Graded, PowerShell, ServerScreen, TryIt, type Terminal } from './CaseMachine'
 
 export default function CasePage() {
   const { id = 'win-share-cannot-save' } = useParams()
@@ -62,6 +63,7 @@ function Room({ story }: { story: Case }) {
   const job = story.machine
   const [site, setSite] = useState<Site | undefined>(() => job && load(job, localStorage.getItem(`${key}.site`)))
   const [tried, setTried] = useState(false)
+  const [terminal, setTerminal] = useState<Terminal>({ lines: [] })
   useEffect(() => { if (site) localStorage.setItem(`${key}.site`, JSON.stringify(site)) }, [site, key])
   useEffect(() => dev('site', { get: () => site, set: setSite }))
   useEffect(() => dev('found', { get: () => found, set: setFound }))
@@ -157,7 +159,19 @@ function Room({ story }: { story: Case }) {
     localStorage.setItem(`${key}.picked`, JSON.stringify(picked))
     if (found.length || tried) reached(story.exercise?.id ?? story.id!, done ? 'done' : 'started')
   }, [picked, found, tried, done, key, story])
-  const report = ending ? { title: story.title, job: place.name, results: outcome, summary: summary(log, found.length, clues), timeline: log.facts, stopped: [], commands: [] } : undefined
+  /** The one thing to do now. */
+  const next = () => {
+    if (done) return 'Done. Nothing else is needed here.'
+    const how = job && site ? verdict(job, site) : undefined
+    if (how === 'unsafe') return 'It works, but something is left open. Check your fix on the phone (P) to see what.'
+    if (log.steps?.length) return 'Not done yet. Try it from the computer, or check your fix on the phone (P).'
+    if (job === 'starter') return 'Read the form at the front desk, make the account at the server, then set up the laptop.'
+    if (!story.questions.length) return 'Find the fault, fix it, then check your work on the phone (P).'
+    if (found.length < story.enough && !solved) return 'Find out what is wrong. Read what outlines, and talk to people.'
+    if (!solved) return 'Give your theory in the notebook (Tab).'
+    return 'Fix it at the server in the records room, then try it from the laptop in the consulting room.'
+  }
+  const report = ending ? { title: story.title, job: place.name, results: outcome, summary: summary(log, found.length, clues, job), timeline: log.facts, stopped: [], commands: bothWays(log), commandsTitle: 'What you changed, both ways' } : undefined
   const kept = useKept(report)
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
@@ -165,9 +179,7 @@ function Room({ story }: { story: Case }) {
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
       <Corner notices={<>{open !== 'brief' && <TaskCard task={{
         goal: story.brief,
-        next: done ? 'Done. Nothing else is needed here.'
-          : story.questions.length ? (found.length < story.enough ? 'Find out what is wrong. Read what outlines, and talk to people.' : 'Give your theory in the notebook (Tab).')
-            : 'Find the fault, fix it, then check your work on the phone (P).',
+        next: next(),
         careful: 'People are working here. Change only what the fault needs.',
       }} />}</>}>
         <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
@@ -229,17 +241,23 @@ function Room({ story }: { story: Case }) {
       {computer && job && site && (() => {
         const open = sheetOpen!
         const serving = open.id === 'console'
+        // Each change is noted with how it was made, for the report.
+        const change = (typed: boolean) => (to: Site) => {
+          setLog((had) => ({ ...had, steps: [...(had.steps ?? []), ...stepsBetween(site, to).map((s) => ({ ...s, typed }))] }))
+          setSite(to)
+        }
         const programs: Program[] = [
           serving
-            ? { id: 'work', title: titles[job].server, body: <ServerScreen job={job} site={site} change={setSite} /> }
-            : { id: 'work', title: titles[job].user, body: <div className="contents" onClick={() => setTried(true)}><TryIt job={job} site={site} change={setSite} /></div> },
+            ? { id: 'work', title: titles[job].server, body: <ServerScreen job={job} site={site} change={change(false)} /> }
+            : { id: 'work', title: titles[job].user, body: <div className="contents" onClick={() => setTried(true)}><TryIt job={job} site={site} change={change(false)} /></div> },
           { id: 'about', title: open.title, dark: true, body: (
             <>
               {open.text.map((line) => <p key={line} className="text-sm">{line}</p>)}
-              {serving && <p className="text-sm text-muted">Then try it from the computer in the consulting room. <button type="button" className="link cursor-pointer" onClick={() => { const fresh = jobs[job].site(); setSite(fresh); setLog(newLog(job, fresh)) }}>Start the job again</button></p>}
+              {serving && <p className="text-sm text-muted">Work in the window, or type in Windows PowerShell (on the taskbar). Then try it from the computer in the consulting room. <button type="button" className="link cursor-pointer" onClick={() => { const fresh = jobs[job].site(); setSite(fresh); setLog(newLog(job, fresh)); setTerminal({ lines: [] }) }}>Start the job again</button></p>}
               {tried && <Graded job={job} site={site} />}
             </>
           ) },
+          ...(serving ? [{ id: 'shell', title: 'Windows PowerShell', dark: true, wide: true, closed: true, body: <PowerShell site={site} change={change(true)} terminal={terminal} show={setTerminal} /> }] : []),
         ]
         return <Desktop name={serving ? 'File server' : open.title} note="Simulated computer" programs={programs} close={() => setOpen(undefined)} />
       })()}
