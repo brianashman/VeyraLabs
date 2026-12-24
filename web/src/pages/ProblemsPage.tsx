@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import AddProblem from '../components/AddProblem'
 import DeleteProblem from '../components/DeleteProblem'
 import { Fold, Hint } from '../components/disclosure'
+import { realMachines, suits } from '../night/rackList'
 import ProblemSearch from '../components/ProblemSearch'
 import Networking from '../components/Networking'
 import Questions from '../components/Questions'
@@ -15,7 +16,9 @@ import { usePrefs } from '../lib/prefs'
 import { simulationOf, systemName } from '../lib/systems'
 
 export default function ProblemsPage() {
-  const system = usePrefs().prefs.system
+  const { prefs, set } = usePrefs()
+  const system = prefs.system
+  const [where, setWhere] = useState(() => localStorage.getItem('veyralabs.problem.where') ?? 'page')
   const simulation = simulationOf(system)
   const { data, error, reload } = useApi<Exercise[]>('/api/exercises')
   const { data: allLabs } = useApi<Lab[]>('/api/labs')
@@ -65,6 +68,8 @@ export default function ProblemsPage() {
   if (!data) return <Loading error={error} />
 
   const lab = labs?.find((l) => l.id === labId)
+  // The office has a server for the built-in Linux simulation's problems; anything else is worked on its own page.
+  const machine = !labId && chosen ? realMachines.find((m) => suits(m, chosen.id)) : undefined
   const open = (exercise: Exercise) => {
     setChosen(exercise)
     setApproved(false)
@@ -79,7 +84,11 @@ export default function ProblemsPage() {
         await post(`/api/attempts/${attempt.id}/walk`)
         localStorage.setItem(`veyralabs.took.${attempt.id}`, '')
       }
-      navigate(`/attempts/${attempt.id}`)
+      if (!walk && machine && where !== 'page') {
+        localStorage.setItem(`veyralabs.night.${machine.name}`, attempt.id)
+        set({ nightView: where === '2d' ? 'flat' : 'scene' })
+        navigate('/night')
+      } else navigate(`/attempts/${attempt.id}`)
     } catch (e) {
       setFailure((e as Error).message)
       setBusy(false)
@@ -245,6 +254,18 @@ export default function ProblemsPage() {
                 Restoring later reverts the whole VM to its baseline snapshot.<Hint about="a baseline snapshot">A saved copy of the VM in its clean state, made from Settings. Restoring returns to it.</Hint>
               </span>
             </label>
+          )}
+          {machine && (
+            <fieldset className="text-sm">
+              <legend className="mb-1.5 font-semibold">Where to work on it</legend>
+              <div className="flex flex-wrap gap-x-5 gap-y-1">
+                {[['page', 'This app’s terminal page'], ['3d', `3D office, at ${machine.name}`], ['2d', '2D office']].map(([value, text]) => (
+                  <label key={value} className="flex cursor-pointer items-center gap-2">
+                    <input type="radio" name="where" checked={where === value} onChange={() => { setWhere(value); localStorage.setItem('veyralabs.problem.where', value) }} /> {text}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           )}
           <WritingChoice />
           <Alert>{failure}</Alert>
