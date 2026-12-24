@@ -53,6 +53,7 @@ function Open({ shift: loaded, attempt, onChanged, reload }:
   const [graded, setGraded] = useState(false)
   const navigate = useNavigate()
   const { prefs } = usePrefs()
+  const free = !!attempt.writingOptional
 
   // Work is saved shortly after each change, and at once when the page is left.
   const pending = useRef<Work | null>(null)
@@ -193,10 +194,10 @@ function Open({ shift: loaded, attempt, onChanged, reload }:
             <textarea id="explanation" rows={5} className="mt-2" value={explanation} placeholder="At which company, what happened, and what to do now"
               onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} />
             <p className="text-sm text-muted">
-              {open ? `Decide the ${open} open ${open === 1 ? 'alert' : 'alerts'} first.` : 'At least 20 characters.'}
+              {open ? `Decide the ${open} open ${open === 1 ? 'alert' : 'alerts'} first.` : free ? 'Optional, and still good practice: a clear handover is part of the job.' : 'At least 20 characters.'}
             </p>
-            {prefs.socAi && <AskModel url={`${url}/report-check`} body={() => { void flush(); return { explanation } }} label="Ask my model to review the handover" />}
-            <Button className="mt-2" disabled={!!busy || open > 0 || explanation.trim().length < 20} onClick={submit}>
+            {prefs.socAi && (!free || !!explanation.trim()) && <AskModel url={`${url}/report-check`} body={() => { void flush(); return { explanation } }} label="Ask my model to review the handover" />}
+            <Button className="mt-2" disabled={!!busy || open > 0 || (!free && explanation.trim().length < 20)} onClick={submit}>
               {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Grading…</> : 'Submit the shift'}
             </Button>
           </section>

@@ -43,6 +43,7 @@ public sealed class SocService(Store store, CaseStore cases, IInvestigationSourc
             store.SaveAttempt(new AttemptRecord
             {
                 Id = id, ExerciseId = Kind.ExerciseId, ExerciseVersion = VersionFor(shift.Cases.Length), Seed = chosen, Status = "active", StartedAt = DateTimeOffset.UtcNow,
+                WritingOptional = store.WritingOptional(),
             });
             store.AddEvent(id, "Started", $"{shift.Alerts.Length} alerts from {shift.Cases.Length} companies, over {records.ToString("N0", CultureInfo.InvariantCulture)} log records.");
             return attempts.Get(id);
@@ -209,7 +210,7 @@ public sealed class SocService(Store store, CaseStore cases, IInvestigationSourc
     public async Task<AttemptView> SubmitAsync(string attemptId, SubmitShift request)
     {
         var text = (request.Explanation ?? "").Trim();
-        if (text.Length is < AttemptService.MinimumExplanation or > 8000)
+        if (text.Length > 8000 || (text.Length < AttemptService.MinimumExplanation && !Find(attemptId).Attempt.WritingOptional))
             throw new LabException($"Sum up the shift for whoever takes over, in at least {AttemptService.MinimumExplanation} characters.");
         await _gate.WaitAsync();
         try

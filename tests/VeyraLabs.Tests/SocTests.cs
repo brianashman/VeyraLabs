@@ -53,6 +53,21 @@ public sealed class SocTests : IDisposable
     }
 
     [Theory]
+    [InlineData("optional", HttpStatusCode.OK)]
+    [InlineData("required", HttpStatusCode.BadRequest)]
+    public async Task The_handover_note_follows_the_writing_setting(string choice, HttpStatusCode expected)
+    {
+        await _http.PutAsJsonAsync("/api/preferences", new { writing = choice });
+        var attempt = await Post<AttemptView>("/api/soc/shifts", new { seed = 7 });
+        var (work, _, _) = Right(Store.FindShift(attempt.Id)!);
+        await Send<ShiftView>(HttpMethod.Put, $"/api/soc/shifts/{attempt.Id}", work);
+
+        var response = await _http.PostAsJsonAsync($"/api/soc/shifts/{attempt.Id}/submit", new { explanation = "" });
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
+    [Theory]
     [InlineData(7)]
     [InlineData(42)]
     [InlineData(1234)]
