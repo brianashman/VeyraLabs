@@ -3,7 +3,8 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-const port = 5182
+// Set VEYRALABS_UI_PORT when another copy is running its own browser tests.
+const port = Number(process.env.VEYRALABS_UI_PORT ?? 5182)
 // Each run has its own empty data folder, so the tests never see or change real history. The config is read again in
 // each worker, so the folder is made once and passed on.
 process.env.E2E_DATA ??= mkdtempSync(join(tmpdir(), 'veyralabs-e2e-'))
