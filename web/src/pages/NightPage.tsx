@@ -79,9 +79,9 @@ export default function NightPage() {
     still={prefs.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches} drawer={screen} />
 }
 
-function headline(servers: Server[]) {
+function headline(servers: Server[], weather: string) {
   const down = servers.filter((s) => !s.healthy)
-  if (down.length === 0) return 'Everything is answering. It is raining.'
+  if (down.length === 0) return `Everything is answering. ${weather}`
   if (down.length === 1) return `One alert: ${down[0].real.thing} on ${down[0].name}.`
   return `${down.length} alerts: ${down.map((s) => s.name).join(' and ')}.`
 }
@@ -97,6 +97,8 @@ function Office({ servers, open, large, still, drawer, onRack, onThing, onPlain 
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState('')
   const [over, setOver] = useState<{ id: string; x: number; y: number }>()
+  const [wing, setWing] = useState<{ id: string; name: string }[]>([])
+  const [weather, setWeather] = useState('')
   const [at, setAt] = useState<ViewName>('overview')
   const healthy = Object.fromEntries(servers.map((s) => [s.name, s.healthy]))
   const allWell = servers.every((s) => s.healthy)
@@ -104,7 +106,7 @@ function Office({ servers, open, large, still, drawer, onRack, onThing, onPlain 
   const latest = useRef({ healthy, still, onRack, onThing })
   latest.current = { healthy, still, onRack, onThing }
   const go = (name: ViewName) => { setAt(name); scene.current?.view(name) }
-  const views: [ViewName, string][] = [['overview', 'Whole building'], ...rooms.map((r): [ViewName, string] => [r.id, r.name]),
+  const views: [ViewName, string][] = [['overview', 'Whole building'], ...[...rooms, ...wing].map((r): [ViewName, string] => [r.id, r.name]),
     ...realMachines.map((m): [ViewName, string] => [m.name, m.name]), ['desk', 'On-call desk'], ['window', 'Window']]
   const thing = things.find((t) => t.id === over?.id)
 
@@ -125,6 +127,8 @@ function Office({ servers, open, large, still, drawer, onRack, onThing, onPlain 
           tag.style.visibility = visible ? 'visible' : 'hidden'
         },
       })
+      setWing(scene.current.wing)
+      setWeather(scene.current.weather)
       setReady(true)
     }).catch((e: Error) => { if (!gone) setFailure(e.message) })
     return () => {
@@ -182,7 +186,7 @@ function Office({ servers, open, large, still, drawer, onRack, onThing, onPlain 
 
       <header className={cn('pointer-events-none absolute top-4 left-4 border-l-3 bg-surface/85 py-2 pr-4 pl-3 sm:left-6', allWell ? 'border-good' : 'border-warn')}>
         <h1 className="font-serif text-xl leading-tight font-semibold">The office at night</h1>
-        <p role="status" className="text-sm text-muted">{headline(servers)}</p>
+        <p role="status" className="text-sm text-muted">{headline(servers, weather)}</p>
       </header>
 
       <nav aria-label="Places to look" className="absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6">

@@ -1,0 +1,32 @@
+import { random } from './kit'
+
+/** What the night outside is like. Each visit gets one; `?seed=` in the address gives the same one again. */
+export type Night = {
+  id: string
+  /** Finishes the sentence about the office in the corner of the screen. */
+  weather: string
+  moon: number
+  moonPower: number
+  skyLight: number
+  ground: number
+  fog: number
+  /** Falling things: how much of them, how fast, how long each streak is (0 is a flake), and their colour. */
+  fall: { amount: number; speed: number; length: number; colour: [number, number, number] }
+  lightning: boolean
+}
+
+export const nights: Night[] = [
+  { id: 'rain', weather: 'It is raining.', moon: 0x93afe8, moonPower: 2.3, skyLight: 0x7890c4, ground: 0x3d2c20, fog: 0x090e17, fall: { amount: 0.7, speed: 11, length: 0.42, colour: [0.55, 0.68, 0.86] }, lightning: false },
+  { id: 'storm', weather: 'A storm is passing.', moon: 0x8496c8, moonPower: 1.7, skyLight: 0x6a7aa8, ground: 0x33261f, fog: 0x080b12, fall: { amount: 1, speed: 15, length: 0.6, colour: [0.55, 0.66, 0.85] }, lightning: true },
+  { id: 'clear', weather: 'The sky is clear.', moon: 0xbcd0ff, moonPower: 3.1, skyLight: 0x8298d0, ground: 0x42301f, fog: 0x0a1020, fall: { amount: 0, speed: 0, length: 0, colour: [1, 1, 1] }, lightning: false },
+  { id: 'snow', weather: 'It is snowing.', moon: 0xc2d2f2, moonPower: 2.4, skyLight: 0x9aaad0, ground: 0x4a4650, fog: 0x121826, fall: { amount: 0.8, speed: 1.3, length: 0, colour: [0.92, 0.95, 1] }, lightning: false },
+  { id: 'dusk', weather: 'The last light is going.', moon: 0xf0a878, moonPower: 2, skyLight: 0x9088b8, ground: 0x4a3020, fog: 0x1a1420, fall: { amount: 0, speed: 0, length: 0, colour: [1, 1, 1] }, lightning: false },
+  { id: 'drizzle', weather: 'A thin rain is falling.', moon: 0x9ab8c8, moonPower: 2.1, skyLight: 0x7898ac, ground: 0x38301f, fog: 0x0c141a, fall: { amount: 0.35, speed: 7, length: 0.2, colour: [0.6, 0.74, 0.8] }, lightning: false },
+]
+
+export function seedOf(search: string) {
+  const given = Number(new URLSearchParams(search).get('seed'))
+  return Number.isInteger(given) && given > 0 ? given : 1 + Math.floor(Math.random() * 999999)
+}
+
+export const nightOf = (seed: number) => nights[Math.floor(random(seed ^ 0x51f3)() * nights.length)]

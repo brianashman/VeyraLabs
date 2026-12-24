@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { FLOOR } from './floor'
+import type { Night } from './nights'
 import { Kit, random } from './kit'
 
 /** What is beyond the walls: the floors below, the city, the sky, rain, and water on the window panes. */
@@ -46,9 +47,9 @@ export function glass(time: { value: number }, width: number, height: number) {
 }
 
 /** Falling rain, moved entirely on the graphics card. None falls inside the office. */
-function rain(time: { value: number }) {
+function rain(time: { value: number }, fall: Night['fall']) {
   const rng = random(5)
-  const count = 5200
+  const count = Math.round(7400 * fall.amount)
   const positions = new Float32Array(count * 6)
   const ends = new Float32Array(count * 2)
   for (let i = 0; i < count; i++) {
@@ -56,7 +57,7 @@ function rain(time: { value: number }) {
     do {
       x = (rng() - 0.5) * 48
       z = (rng() - 0.62) * 44
-    } while (Math.abs(x) < FLOOR.x + 0.45 && z > FLOOR.back - 0.45 && z < FLOOR.front + 0.45)
+    } while (x > -FLOOR.x - 0.45 && x < FLOOR.east + 0.45 && z > FLOOR.back - 0.45 && z < FLOOR.front + 0.45)
     const y = rng() * 22
     positions.set([x, y, z, x, y, z], i * 6)
     ends.set([0, 1], i * 2)
@@ -67,18 +68,18 @@ function rain(time: { value: number }) {
   const material = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { time },
+    uniforms: { time, speed: { value: fall.speed }, streak: { value: fall.length }, colour: { value: new THREE.Vector3(...fall.colour) } },
     vertexShader: `
-      uniform float time; attribute float end; varying float vAlpha;
+      uniform float time, speed, streak; attribute float end; varying float vAlpha;
       void main() {
         vec3 p = position;
-        p.y = mod(p.y - time * 11.0, 22.0) - 9.0 + end * 0.42;
+        p.y = mod(p.y - time * speed, 22.0) - 9.0 + end * streak;
         p.x += (p.y * -0.09) + end * -0.02;
         vec4 view = modelViewMatrix * vec4(p, 1.0);
         vAlpha = (0.1 + end * 0.2) * mix(1.0, 0.25, smoothstep(-6.0, 6.0, position.z + position.x * 0.5)) * smoothstep(70.0, 16.0, -view.z) * smoothstep(3.0, 7.0, -view.z) * smoothstep(-9.0, -4.0, p.y);
         gl_Position = projectionMatrix * view;
       }`,
-    fragmentShader: `varying float vAlpha; void main() { gl_FragColor = vec4(0.55, 0.68, 0.86, vAlpha); }`,
+    fragmentShader: `uniform vec3 colour; varying float vAlpha; void main() { gl_FragColor = vec4(colour, vAlpha); }`,
   })
   const lines = new THREE.LineSegments(geometry, material)
   lines.frustumCulled = false
@@ -207,14 +208,52 @@ function city(kit: Kit) {
   }
 }
 
-export function buildOutside(scene: THREE.Scene, time: { value: number }) {
+/** Flakes that drift down, for a night with snow. */
+function snow(time: { value: number }, fall: Night['fall']) {
+  const rng = random(8)
+  const count = Math.round(9000 * fall.amount)
+  const positions = new Float32Array(count * 3)
+  for (let i = 0; i < count; i++) {
+    let x = 0, z = 0
+    do {
+      x = (rng() - 0.5) * 52
+      z = (rng() - 0.62) * 44
+    } while (x > -FLOOR.x - 0.45 && x < FLOOR.east + 0.45 && z > FLOOR.back - 0.45 && z < FLOOR.front + 0.45)
+    positions.set([x, rng() * 22, z], i * 3)
+  }
+  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { time, speed: { value: fall.speed }, colour: { value: new THREE.Vector3(...fall.colour) } },
+    vertexShader: `
+      uniform float time, speed; varying float vAlpha;
+      void main() {
+        vec3 p = position;
+        p.y = mod(p.y - time * speed, 22.0) - 9.0;
+        p.x += sin(time * 0.7 + position.y * 1.7) * 0.35;
+        p.z += cos(time * 0.5 + position.x * 1.3) * 0.25;
+        vec4 view = modelViewMatrix * vec4(p, 1.0);
+        vAlpha = 0.7 * smoothstep(70.0, 16.0, -view.z) * smoothstep(3.0, 7.0, -view.z) * smoothstep(-9.0, -4.0, p.y);
+        gl_PointSize = clamp(60.0 / -view.z, 1.0, 6.0);
+        gl_Position = projectionMatrix * view;
+      }`,
+    fragmentShader: `uniform vec3 colour; varying float vAlpha;
+      void main() { gl_FragColor = vec4(colour, vAlpha * smoothstep(0.5, 0.15, length(gl_PointCoord - 0.5))); }`,
+  })
+  const points = new THREE.Points(geometry, material)
+  points.frustumCulled = false
+  return points
+}
+
+export function buildOutside(scene: THREE.Scene, time: { value: number }, night: Night) {
   const flash = { value: 0 }
   scene.add(sky(flash))
   const kit = new Kit()
   building(kit)
   city(kit)
   kit.build(scene, false)
-  scene.add(rain(time))
+  if (night.fall.amount) scene.add(night.fall.length ? rain(time, night.fall) : snow(time, night.fall))
 
   // A few cars pass in the streets below.
   const rng = random(3)
