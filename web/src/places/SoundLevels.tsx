@@ -59,7 +59,7 @@ export function ViewControls() {
   return (
     <div className="flex flex-col gap-2">
       {choice('nightQuality', 'Quality', [['auto', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']])}
-      {prefs.nightQuality === 'auto' && <p className="text-xs text-muted">Drawing now: {inUse.name}</p>}
+      {prefs.nightQuality === 'auto' && <p className="text-xs text-muted">Drawing now: {inUse.name}{inUse.lowered && ', lowered because play was slow'}</p>}
       {slider('brightness', 'Brightness', 70, 150, 10)}
       {slider('fieldOfView', 'Field of view', 60, 100, 2)}
       {slider('nightLook', 'Mouse speed', 0.25, 3, 0.25)}

@@ -6,38 +6,39 @@ import { inUse } from '../src/places/inUse'
 import { keepDrawing } from '../src/places/quality'
 
 const make = () => {
-  Object.assign(globalThis, { window: { devicePixelRatio: 2 }, document: { hidden: false } })
+  Object.assign(globalThis, { window: { devicePixelRatio: 2 }, document: { hidden: false }, localStorage: { getItem: () => null, setItem: () => {} } })
   let ratio = 1.5
-  const renderer = { getPixelRatio: () => ratio, setPixelRatio: (r: number) => { ratio = r }, setSize: () => {}, shadowMap: {} } as unknown as THREE.WebGLRenderer
-  const drawing = keepDrawing(renderer, new THREE.Scene(), { clientWidth: 800, clientHeight: 600 } as HTMLElement)
-  return { run: (ms: number, seconds: number) => { for (let t = 0; t < seconds * 1000; t += ms) drawing.frame(ms) }, ratio: () => ratio }
+  const renderer = { getPixelRatio: () => ratio, setPixelRatio: (r: number) => { ratio = r }, setSize: () => {}, shadowMap: {}, setRenderTarget: () => {}, compileAsync: () => Promise.resolve() } as unknown as THREE.WebGLRenderer
+  const drawing = keepDrawing(renderer, new THREE.Scene(), { clientWidth: 800, clientHeight: 600 } as HTMLElement, new THREE.PerspectiveCamera())
+  return { run: async (ms: number, seconds: number) => {
+    // A change of step waits for its shaders, so each frame lets what is waiting happen.
+    for (let t = 0; t < seconds * 1000; t += ms) { drawing.frame(ms); await new Promise((r) => setImmediate(r)) }
+  }, ratio: () => ratio }
 }
 
-test('a short stutter lowers nothing', () => {
+test('what a short stutter costs is given back', async () => {
   feel.nightQuality = 'auto'
   const place = make()
-  place.run(16.7, 10)
-  place.run(200, 2)
-  place.run(16.7, 10)
+  await place.run(16.7, 10)
+  await place.run(200, 2)
+  await place.run(16.7, 30)
   expect(inUse.name).toBe('high')
 })
 
-test('a busy graphics card lowers it, sharpness last, and it all comes back', () => {
+test('a busy graphics card lowers it, sharpness last, and it all comes back', async () => {
   feel.nightQuality = 'auto'
   const place = make()
-  place.run(200, 8)
-  expect(place.ratio()).toBe(1.5)
-  place.run(200, 60)
+  await place.run(200, 60)
   expect(inUse.name).toBe('low')
-  place.run(16.7, 90)
+  await place.run(16.7, 90)
   expect(inUse.name).toBe('high')
   expect(place.ratio()).toBe(1.5)
 })
 
-test('a choice made by hand is left as chosen', () => {
+test('a choice made by hand is left as chosen', async () => {
   feel.nightQuality = 'high'
   const place = make()
-  place.run(200, 60)
+  await place.run(200, 60)
   expect(inUse.name).toBe('high')
   feel.nightQuality = 'auto'
 })

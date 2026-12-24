@@ -177,7 +177,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   const opened = tool ? incident.consoles[tool] : undefined
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
-      <div ref={host} className="absolute inset-0" />
+      <div ref={host} className="room-host absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
       <Hud title={incident.title} locked={locked} open={!!open} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`} notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{found.length} of {sheets.length} things read{bay ? '' : ` · ${board.pins.length} records pinned`}</>}

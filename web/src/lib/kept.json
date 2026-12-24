@@ -37,6 +37,7 @@
   { "key": "veyralabs.welcome-dismissed", "part": "preferences", "export": false },
   { "key": "veyralabs.update.dismissed", "part": "preferences", "export": false },
   { "key": "veyralabs.notify", "part": "preferences", "export": false },
+  { "key": "veyralabs.places.level", "part": "preferences", "export": false },
   { "key": "veyralabs.thrifty", "part": "preferences", "export": false },
   { "key": "veyralabs.reloaded", "part": "preferences", "export": false }
 ]

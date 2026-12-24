@@ -27,7 +27,13 @@ type Quality = { unmeasured: () => boolean; measured: (ms: number) => void; fram
  */
 export async function prepareRoom(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality: Quality, draw: () => void, composed: boolean) {
   const warm = () => warmShaders(renderer, scene, camera, composed && quality.finish() !== 'none')
-  await warm()
+  // How many of the shaders are done, said on the loading picture.
+  const host = renderer.domElement.parentElement
+  const tell = window.setInterval(() => {
+    const programs = (renderer.info.programs ?? []) as unknown as { isReady: () => boolean }[]
+    if (host && programs.length) host.dataset.stage = `Preparing the picture… ${Math.round((100 * programs.filter((p) => p.isReady()).length) / programs.length)}%`
+  }, 100)
+  await warm().finally(() => window.clearInterval(tell))
   if (!quality.unmeasured()) return
   // The window has its size only after the page has been laid out.
   await new Promise(requestAnimationFrame)
