@@ -1,4 +1,4 @@
-import { Check, MessageSquare, Music, Server as ServerIcon, SkipForward, Smartphone, Ticket, TriangleAlert, Volume1, Volume2, Map as MapIcon } from 'lucide-react'
+import { Check, MessageSquare, Music, Server as ServerIcon, SkipForward, Smartphone, Ticket, TriangleAlert, Volume1, Volume2, Map as MapIcon, Settings } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../components/ui'
 import type { SoundChoice } from './sound'
@@ -13,6 +13,7 @@ const apps = [
   { id: 'map', name: 'Map', icon: MapIcon },
   { id: 'music', name: 'Music', icon: Music },
   { id: 'messages', name: 'Messages', icon: MessageSquare },
+  { id: 'settings', name: 'Settings', icon: Settings },
 ] as const
 
 export type Sounds = { choice: SoundChoice; choose: (next: SoundChoice) => void; track: number; skip: () => void; progress: () => number }
@@ -23,9 +24,9 @@ const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
  * The work phone: the one thing to remember is Tab. While it is up the mouse is free, and H, C, 1 to 5, N and the
  * volume keys work; while walking only Tab and M are heard here, so a stray key does nothing.
  */
-export default function HudPhone({ up, setUp, locked, still, servers, current, onPick, sounds, map }: {
+export default function HudPhone({ up, setUp, locked, still, servers, current, onPick, sounds, map, settings }: {
   up: boolean; setUp: (up: boolean) => void; locked: boolean; still: boolean; servers: Server[]; current: Server
-  onPick: (name: string) => void; sounds: Sounds; map: ReactNode
+  onPick: (name: string) => void; sounds: Sounds; map: ReactNode; settings: ReactNode
 }) {
   const [app, setApp] = useState(0)
   const body = useRef<HTMLDivElement>(null)
@@ -164,6 +165,12 @@ export default function HudPhone({ up, setUp, locked, still, servers, current, o
           <input type="range" aria-label="Music volume" min={0} max={100} value={Math.round(choice.musicVolume * 100)} onChange={(e) => level(Number(e.target.value) / 100)} className="min-w-0 grow" />
           <Volume2 size={16} aria-hidden /> <kbd>,</kbd><kbd>.</kbd>
         </label>
+      </>
+    ),
+    settings: (
+      <>
+        <h2 className="hud-title">Settings</h2>
+        {up && apps[app].id === 'settings' ? <div className="flex flex-col items-stretch gap-3">{settings}</div> : null}
       </>
     ),
     messages: (

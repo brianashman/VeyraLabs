@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref, type ReactNode } from 'react'
 import { cn } from '../components/ui'
 import type { Room, Through } from './floor'
 import HudMap, { type MapHandle } from './HudMap'
@@ -14,9 +14,9 @@ export type HudHandle = MapHandle
  * What lies over the 3D office: the current ticket, the map, and what the middle of the view would do. `focus` is a
  * server just looked at or opened, which becomes the current ticket.
  */
-export default function Hud({ ref, servers, focus, wing, doors, walking, locked, covered, map, phone, setPhone, still, sounds, aim, allWell, onTicket }: {
+export default function Hud({ ref, servers, focus, wing, doors, walking, locked, covered, map, settings, phone, setPhone, still, sounds, aim, allWell, onTicket }: {
   ref: Ref<HudHandle>; servers: Server[]; focus: string | undefined; wing: Room[]; doors: Through[]; walking: boolean; locked: boolean
-  covered: boolean; map: boolean; phone: boolean; setPhone: (up: boolean) => void; still: boolean; sounds: Sounds; aim: { name: string; tip: string } | undefined; allWell: string; onTicket: (server: string) => void
+  covered: boolean; map: boolean; settings: ReactNode; phone: boolean; setPhone: (up: boolean) => void; still: boolean; sounds: Sounds; aim: { name: string; tip: string } | undefined; allWell: string; onTicket: (server: string) => void
 }) {
   const [picked, setPicked] = useState('')
   useEffect(() => { if (focus) setPicked(focus) }, [focus])
@@ -51,7 +51,7 @@ export default function Hud({ ref, servers, focus, wing, doors, walking, locked,
     <>
       <HudTicket servers={servers} current={current} onOpen={() => setPhone(true)} covered={covered} allWell={allWell} />
       {walking && !covered && (
-        <HudPhone up={phone} setUp={setPhone} locked={locked} still={still} servers={servers} current={current} onPick={setPicked} sounds={sounds}
+        <HudPhone up={phone} setUp={setPhone} locked={locked} still={still} servers={servers} current={current} onPick={setPicked} sounds={sounds} settings={settings}
           map={<HudMap ref={held} servers={servers} target={current.name} wing={wing} doors={doors} low={false} hidden={false} />} />
       )}
       <p role="status" className={pressed.note && !covered ? 'night-hud hud-veil pointer-events-none absolute top-[calc(50%+8rem)] left-1/2 -translate-x-1/2 whitespace-nowrap' : 'sr-only'}>{pressed.note}</p>

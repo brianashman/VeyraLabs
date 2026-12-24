@@ -1,7 +1,7 @@
 import { Check, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Alert, Button, Page, cn } from '../components/ui'
 import { usePrefs } from '../lib/prefs'
 import type { Open } from '../night/devices'
@@ -31,6 +31,14 @@ function hardware() {
 export default function NightPage() {
   const { prefs, set } = usePrefs()
   const [able] = useState(hardware)
+  const [query, setQuery] = useSearchParams()
+  const asked = query.get('view')
+  useEffect(() => {
+    if (asked !== '2d' && asked !== '3d') return
+    set({ nightView: asked === '2d' ? 'flat' : 'scene' })
+    if (asked === '3d') setAnyway(true)
+    setQuery({}, { replace: true })
+  }, [asked, set, setQuery])
   const [anyway, setAnyway] = useState(false)
   const plain = prefs.nightView === 'plain'
   // A computer that would draw the building slowly gets the drawn one, which needs no graphics card.
@@ -406,6 +414,37 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
 
   const main = useFill()
 
+  // The same settings in the bar below and on the phone, which is the only one of the two while the mouse is captured.
+  const options = (
+    <>
+        <label className="flex items-center gap-2 text-muted">
+          Quality
+          <select value={quality} onChange={(e) => onQuality(e.target.value as Quality)} className="rounded border-0 bg-sunk px-2 py-1 text-ink">
+            <option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-muted">
+          Usable things
+          <select value={marks} onChange={(e) => chooseMarks(e.target.value as Marks)} className="rounded border-0 bg-sunk px-2 py-1 text-ink">
+            <option value="dots">Dots and outline</option><option value="outline">Outline only</option><option value="off">No marks</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={map} onChange={(e) => chooseMap(e.target.checked)} /> Map while walking</label>
+        <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={fps} onChange={(e) => onFps(e.target.checked)} /> Frame rate</label>
+        <ConsequencesChoice />
+        <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={!volume.muted} onChange={(e) => choose({ ...volume, muted: !e.target.checked })} /> Sound effects</label>
+        <span className="w-full"><input type="range" aria-label="Sound effects volume" min={0} max={100} value={Math.round(volume.volume * 100)} onChange={(e) => choose({ ...volume, volume: Number(e.target.value) / 100, muted: false })} /></span>
+    </>
+  )
+  const onPhone = (
+    <>
+      {options}
+      <button type="button" onClick={() => go('overview')} className="phone-button">Map view</button>
+      <button type="button" onClick={onFlat} className="phone-button">2D office</button>
+      <button type="button" onClick={onPlain} className="phone-button">Plain view</button>
+    </>
+  )
+
   return (
     <main ref={main} id="main" data-lenis-prevent className={cn('relative overflow-hidden bg-[#0a0f19]', (locked || (phone && held.current)) && 'fixed inset-0 z-50 h-dvh!')}>
       <div ref={host} tabIndex={0} aria-label="The office at night, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
@@ -468,8 +507,13 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
       <h1 className="sr-only">The office at night</h1>
       <p role="status" className="sr-only">{headline(servers, weather)}</p>
       <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={input === 'screen'}
-        map={map} phone={input === 'phone'} setPhone={lift} still={still} sounds={{ choice: volume, choose, track, skip: () => sound.current?.skip(), progress: () => sound.current?.progress() ?? 0 }} aim={aim} allWell={headline(servers, weather)} onTicket={setAbout} />
+        map={map} settings={onPhone} phone={input === 'phone'} setPhone={lift} still={still} sounds={{ choice: volume, choose, track, skip: () => sound.current?.skip(), progress: () => sound.current?.progress() ?? 0 }} aim={aim} allWell={headline(servers, weather)} onTicket={setAbout} />
       <HudKeyList ready={ready} shown={keys} setShown={setKeys} />
+      {locked && !phone && !keys && (
+        <p aria-hidden className="night-hud hud-veil hud-small pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-4 whitespace-nowrap text-muted max-md:hidden">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span><kbd>E</kbd> use</span><span><kbd>Tab</kbd> phone and settings</span><span><kbd>?</kbd> all keys</span><span><kbd>Esc</kbd> mouse</span>
+        </p>
+      )}
 
       {!locked && !phone && (
         <nav aria-label="Places to look" className="night-hud absolute bottom-4 left-32 flex flex-wrap items-center gap-x-5 gap-y-2 rounded bg-surface/94 px-4 py-2.5 shadow-[0_8px_40px_rgb(0_0_0/0.55)]" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 9rem)' : 'calc(100% - 19rem)' }}>
@@ -488,23 +532,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
           <details className="relative">
             <summary className="cursor-pointer whitespace-nowrap text-muted hover:text-ink">Settings</summary>
             <div className="absolute bottom-full left-0 mb-4 flex w-64 flex-col items-start gap-3 rounded bg-surface px-4 py-3 shadow-[0_8px_40px_rgb(0_0_0/0.55)]">
-              <label className="flex items-center gap-2 text-muted">
-                Quality
-                <select value={quality} onChange={(e) => onQuality(e.target.value as Quality)} className="rounded border-0 bg-sunk px-2 py-1 text-ink">
-                  <option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-muted">
-                Usable things
-                <select value={marks} onChange={(e) => chooseMarks(e.target.value as Marks)} className="rounded border-0 bg-sunk px-2 py-1 text-ink">
-                  <option value="dots">Dots and outline</option><option value="outline">Outline only</option><option value="off">No marks</option>
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={map} onChange={(e) => chooseMap(e.target.checked)} /> Map while walking</label>
-              <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={fps} onChange={(e) => onFps(e.target.checked)} /> Frame rate</label>
-              <ConsequencesChoice />
-              <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={!volume.muted} onChange={(e) => choose({ ...volume, muted: !e.target.checked })} /> Sound effects</label>
-              <span className="w-full"><input type="range" aria-label="Sound effects volume" min={0} max={100} value={Math.round(volume.volume * 100)} onChange={(e) => choose({ ...volume, volume: Number(e.target.value) / 100, muted: false })} /></span>
+              {options}
             </div>
           </details>
           <HudMusic choice={volume} choose={choose} track={track} skip={() => sound.current?.skip()} small={false} />
