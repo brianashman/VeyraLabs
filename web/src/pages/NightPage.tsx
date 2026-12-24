@@ -9,6 +9,7 @@ import Hud, { type HudHandle } from '../night/Hud'
 import HudKeyList from '../night/HudKeyList'
 import HudMusic from '../night/HudMusic'
 import { rooms, type Room, type Through } from '../night/floor'
+import { eggNames } from '../night/eggNames'
 import type { Quality } from '../night/quality'
 import { machines, realMachines } from '../night/rackList'
 import type { NightScene, ViewName } from '../night/scene'
@@ -326,7 +327,8 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
         </section>
       )}
 
-      {!walking && thing && over && (
+      {/* From across the building, what is hidden stays unnamed. */}
+      {!walking && thing && over && !eggNames.includes(thing.name) && (
         <p className="night-hud pointer-events-none absolute border border-line bg-surface/95 px-2.5 py-1 text-sm whitespace-nowrap" style={{ left: over.x + 14, top: over.y + 16 }}>
           <span className="block font-semibold">{thing.name}</span>
           <span className="block text-muted">{thing.tip}</span>

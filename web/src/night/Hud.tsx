@@ -27,7 +27,7 @@ export default function Hud({ ref, servers, focus, wing, doors, walking, locked,
         <>
           <span aria-hidden className={cn('pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/60 bg-white/85', aim ? 'h-2.5 w-2.5' : 'h-1.5 w-1.5')} />
           {aim && !open && (
-            <p className="night-hud hud-veil pointer-events-none absolute top-[calc(50%+2rem)] left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap">
+            <p className="night-hud hud-veil pointer-events-none absolute top-[calc(50%+5.5rem)] left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap">
               <kbd>E</kbd> <span className="font-semibold">{aim.tip}</span> <span className="text-muted">{aim.name}</span>
             </p>
           )}
