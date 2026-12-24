@@ -1,4 +1,5 @@
 {
+  "opens": "log-cleared",
   "id": "log-wiped",
   "title": "The log that was wiped",
   "teaser": "The Security log on the remote desktop server was emptied overnight. What was someone hiding, and who were they?",

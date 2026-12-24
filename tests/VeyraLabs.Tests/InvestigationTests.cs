@@ -48,6 +48,10 @@ public sealed class InvestigationTests : IDisposable
             foreach (var q in file.Questions.Where(q => q.Options.Length > 0))
                 Assert.Contains(q.Options, o => o.Id == q.Answer);
 
+            // A request about an alert has that alert to open the logs on.
+            var view = await _http.GetFromJsonAsync<CaseView>($"/api/investigations/{attempt.Id}");
+            Assert.True((InvestigationKind.Find(id)!.Opens is null) == (view!.Alert is null), $"{id} seed {seed}: no alert of that rule");
+
             // Nothing about the path is served while the work is open.
             Assert.Equal(HttpStatusCode.Conflict, (await _http.GetAsync($"/api/attempts/{attempt.Id}/attack-path")).StatusCode);
 

@@ -78,14 +78,14 @@ export default function App() {
           <span className="hidden font-serif text-lg font-bold sm:inline">Veyra Labs</span>
         </NavLink>
         <SystemSwitch />
-        <nav aria-label="Main" className="tabs order-last flex h-11 w-full min-w-0 items-stretch lg:order-none lg:w-auto overflow-x-auto text-[0.9rem] lg:h-(--masthead) xl:text-base">
+        <nav aria-label="Main" className="tabs order-last flex w-full min-w-0 flex-wrap items-stretch lg:order-none lg:w-auto lg:flex-nowrap lg:overflow-x-auto text-[0.9rem] lg:h-(--masthead) xl:text-base">
           {sections.map((section) => {
             const here = within(section, location.pathname)
             return (
               <Fragment key={section.label}>
                 {section.label === 'Settings' && <span aria-hidden className="mr-3 h-5 w-px shrink-0 self-center bg-line sm:mr-5" />}
                 <Link to={section.to} aria-current={here ? 'page' : undefined}
-                  className={cn('mr-3 flex shrink-0 items-center font-semibold whitespace-nowrap sm:mr-5', here ? 'text-ink' : 'text-muted hover:text-ink')}>
+                  className={cn('mr-3 flex h-10 shrink-0 items-center font-semibold lg:h-auto whitespace-nowrap sm:mr-5', here ? 'text-ink' : 'text-muted hover:text-ink')}>
                   {section.label}
                 </Link>
               </Fragment>

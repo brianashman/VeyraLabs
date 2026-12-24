@@ -1,4 +1,5 @@
 {
+  "opens": "regular-lookups",
   "id": "calls-for-updates",
   "title": "A new name in the DNS records",
   "teaser": "The server started asking for a name nobody recognises. Is something calling out, or is this ordinary software?",

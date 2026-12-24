@@ -8,7 +8,7 @@ import { nightStudio, type Mood } from '../../places/finish'
 import type { Scape } from '../../places/sound'
 import { Kit, panel, random } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
-import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
+import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy } from './front'
 import { jobs, type Shown } from './jobs'
 import * as props from '../dataprops'
 import { deskPhone } from '../equipment'
@@ -343,7 +343,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     scene.add(light, lamp)
     return { light, lens }
   })
-  let cut = false, dim = 0
+  let cut = false, warn = false, dim = 0
   const hue = new THREE.Color(), unlit = new THREE.Color(0x11161c)
 
   // Each job's rack front: a screen, a beacon on top, a strip of drive lights and one of fan lights.
@@ -417,18 +417,18 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     g.textBaseline = 'top'
     g.fillStyle = '#eef3f6'
     g.font = '700 52px ' + FONT
-    g.fillText('SERVERS WITH A TICKET', 36, 30)
+    g.fillText('CUSTOMER SERVICES', 36, 30)
     jobs.forEach((job, i) => {
       const look = shownBy(shown, job).look
       g.fillStyle = INK[look]
-      g.font = '700 56px ' + FONT
-      g.fillText(job.server, 36, 120 + i * 90)
-      g.fillText(STATE[look], 360, 120 + i * 90)
+      g.font = '700 50px ' + FONT
+      g.fillText(`${job.service} · ${job.server}`, 36, 120 + i * 90, 580)
+      g.fillText(look === 'healthy' ? 'UP' : job.down, 650, 120 + i * 90)
     })
     const state = parts.health(time())
     g.fillStyle = state === 'healthy' ? '#35c97a' : state === 'lost' ? '#ff6b5f' : '#efb85f'
-    g.fillText(FAILED.server, 36, 120 + jobs.length * 90)
-    g.fillText(state === 'rebuilding' && site ? `rebuild ${progress(site, time())}%` : state === 'healthy' ? 'Healthy' : state === 'lost' ? 'Data lost' : `bay ${FAILED.bay + 1} failed`, 360, 120 + jobs.length * 90)
+    g.fillText(`Shared files · ${FAILED.server}`, 36, 120 + jobs.length * 90, 580)
+    g.fillText(state === 'rebuilding' && site ? `${progress(site, time())}%` : state === 'healthy' ? 'UP' : state === 'lost' ? 'LOST' : 'AT RISK', 650, 120 + jobs.length * 90)
   })
   let night: Shift['screen'], shownNight = ''
   const plan = painted(860, 500, (g) => {
@@ -600,6 +600,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       site = next.drive
       night = next.screen
       cut = !!next.dark
+      warn = !!next.warn
       tag.visible = !!next.tagged
       phone.setState(next.screen?.ringing ? 'ringing' : 'ok')
       const now = JSON.stringify(night ?? null)
@@ -650,9 +651,14 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       }
       sky.intensity = 0.2 * (1 - dim * 0.8)
       const beat = dim * (0.65 + 0.35 * Math.sin(t * 3))
+      // Amber while a feed is overloaded: something to see before anything is lost. Red once it is. Only the lamps
+      // glow much, so the racks stay readable; the pulse is slow, and still with reduced motion.
+      const still = document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches
+      const amberBeat = !beat && warn ? still ? 1 : 0.65 + 0.35 * Math.sin(t * 2) : 0
       for (const e of emergency) {
-        e.light.intensity = 14 * beat
-        e.lens.color.set(0x3a1512).lerp(hue.set(0xff5a45), beat)
+        e.light.color.set(amberBeat ? 0xff7300 : 0xff3424)
+        e.light.intensity = 14 * beat + 2.5 * amberBeat
+        e.lens.color.set(0x3a1512).lerp(hue.set(amberBeat ? 0xff8c00 : 0xff5a45), beat || amberBeat)
       }
       if (ledMesh.instanceColor) ledMesh.instanceColor.needsUpdate = true
       for (const c of changing) c.tick(t)

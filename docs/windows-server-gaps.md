@@ -22,7 +22,7 @@ from the content. See [agents/operating-system.md](agents/operating-system.md). 
 | The built-in simulator imitates an Ubuntu shell only. Windows problems could start on real VMs only. | `Veyra/src/Veyra.Labs/Simulated/` | large (skip at first) |
 | Fault families and their wording are Linux. | `Exercises/Families.cs`, `FamilyFaults.cs`, `Faults.cs` | large |
 | Projects are built from Linux parts. | `Veyra/src/Veyra.Labs/Environments/Projects.cs`, `Ai/ProjectWriter.cs` | medium |
-| Server status checks assume the Linux service. | `Services/ServerChecks.cs`, `Services/Attempts.cs` | small |
+| Server status checks assume the Linux service. | `Services/ServerChecks.cs`, `Services/AttemptViews.cs` | small |
 
 ## Terminals and VMs
 

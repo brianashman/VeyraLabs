@@ -47,6 +47,14 @@ function settle(f: Feed): Feed {
   return next
 }
 
+const lit = (f: Feed) => SERVERS.filter((s) => fed(f, 'a', s) || fed(f, 'b', s))
+/** What to ask before a change that would take a server's last power away, or nothing when it is safe. */
+export function cutRisk(before: Feed, after: Feed): string | undefined {
+  const lost = lit(before).filter((s) => !lit(after).includes(s))
+  if (!lost.length) return
+  return `That is the only power ${lost.length === SERVERS.length ? 'cage 2 has left' : `${lost.join(' and ')} has left`}. The customer’s ${lost.length === 1 ? 'server goes' : 'servers go'} down. Use it again to do it anyway.`
+}
+
 export const takeKey = (f: Feed): Feed => f.gate ? f : { ...f, key: !f.key }
 export const gate = (f: Feed): Feed => f.key ? { ...f, gate: !f.gate } : f
 /** A tripped breaker has to be pushed fully off before it will close again. */

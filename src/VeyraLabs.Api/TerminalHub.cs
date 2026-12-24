@@ -91,6 +91,17 @@ public sealed class TerminalHub(TerminalRegistry terminals, AttemptService attem
 {
     private static int Clamp(int value, int low, int high) => Math.Clamp(value, low, high);
 
+    /// <summary>Sets what a simulated server calls itself, before its terminal opens. A real one keeps its own name.</summary>
+    public void Rename(string attemptId, string name)
+    {
+        if (attemptId.StartsWith("lab:", StringComparison.Ordinal) || !Regex.IsMatch(name, @"\A[a-z][a-z0-9-]{0,30}\z")) return;
+        try
+        {
+            if (attempts.Terminal(attemptId) is Veyra.Labs.Simulated.SimulatedLab lab) lab.Machine.Rename(name);
+        }
+        catch (LabException e) { throw new HubException(e.Message); }
+    }
+
     public async Task Open(string attemptId, int columns, int rows)
     {
         try

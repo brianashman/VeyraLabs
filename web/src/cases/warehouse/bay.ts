@@ -3,8 +3,17 @@ import * as THREE from 'three'
 import createCableTracer from './tracerModel'
 import { cast, createPerson } from '../../places/people'
 import { createForklift, createLorry } from './dock'
+import { painted, screenMaterial } from '../../night/textures'
 
-export type BayView = { labelled: number; loaded: number; arrived: boolean; left: boolean; loading: boolean; morning: boolean }
+export type BayView = {
+  labelled: number; loaded: number; arrived: boolean; left: boolean; loading: boolean; morning: boolean
+  /** What the board over the floor says: the time, when the lorry goes, and what is not working. */
+  clock: string; leaves: string; labels: boolean; scanners: boolean; lastCall: boolean
+  /** Dana has given up waiting and is coming to find you. */
+  fetching: boolean
+  /** Parcels that have come down to the bench and have no label yet. */
+  unlabelled: number
+}
 export type Tracer = { inHand: boolean; sender?: [number, number, number]; turn?: number; signal: 0 | 1 | 2 }
 
 /** Where the tracer lies when nobody has it. */
@@ -36,6 +45,58 @@ export function createBay(scene: THREE.Scene, camera: THREE.Camera) {
   const waiting = Array.from({ length: 42 }, (_, i) => parcel(scene, -3.55 + (i % 7) * 0.24, 0.12 + Math.floor(i / 21) * 0.25, 5.72 + (Math.floor(i / 7) % 3) * 0.29))
   const riding = [0, 1, 2, 3].map((i) => parcel(scene, -4.8 - i * 0.45, 1.02, 6.6))
 
+  let view: BayView = { labelled: 0, loaded: 0, arrived: false, left: false, loading: false, morning: false, clock: '', leaves: '', labels: true, scanners: true, lastCall: false, unlabelled: 0, fetching: false }
+
+  // What has no label heaps up in front of the bench, plain cardboard, and goes again as the printer catches up.
+  const plain = new THREE.MeshStandardMaterial({ color: 0x8f6a40, roughness: 0.9 })
+  const heap = Array.from({ length: 42 }, (_, i) => {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.24, 0.31), plain)
+    p.position.set(4.3 + (i % 3) * 0.36 + (Math.floor(i / 9) % 2) * 0.05, 0.12 + Math.floor(i / 9) * 0.245, 2.35 + (Math.floor(i / 3) % 3) * 0.36)
+    p.rotation.y = ((i * 7) % 5 - 2) * 0.07
+    p.castShadow = p.receiveShadow = true
+    p.visible = false
+    scene.add(p)
+    return p
+  })
+
+  // The dispatch board, high on the back wall where it is seen from anywhere on the floor.
+  const board = painted(1024, 400, (g, w, h) => {
+    const v = view, bad = '#ff6b5e', good = '#7fe0a0', ink = '#eef2f4'
+    g.fillStyle = '#0c1014'
+    g.fillRect(0, 0, w, h)
+    const line = (text: string, y: number, color: string, size = 58, x = 36) => { g.fillStyle = color; g.font = `700 ${size}px "Source Sans 3 Variable", sans-serif`; g.fillText(text, x, y, w - x - 20) }
+    line(`DOOR 1 · ${v.clock}`, 72, ink)
+    line(v.left ? 'LORRY GONE' : v.lastCall ? `LAST CALL · GOES ${v.leaves}` : `LORRY GOES ${v.leaves}`, 72, v.lastCall && !v.left ? bad : ink, 58, 420)
+    line(`LABELLED ${Math.floor(v.labelled)}/42`, 176, v.labels ? good : bad, 72)
+    line(v.labels ? 'PRINTER OK' : 'PRINTER OFFLINE', 176, v.labels ? good : bad, 54, 560)
+    line(`ABOARD ${Math.floor(v.loaded)}/42`, 276, v.scanners ? good : bad, 72)
+    line(v.scanners ? 'SCANNERS OK' : 'SCANNERS OFFLINE', 276, v.scanners ? good : bad, 54, 560)
+    const short = 42 - Math.floor(v.loaded)
+    if (v.left) {
+      g.fillStyle = short ? '#8e1f17' : '#1d5c38'
+      g.fillRect(0, 100, w, h - 100)
+      line('LORRY GONE', 236, '#fff', 132)
+      return line(short ? `${short} PARCELS LEFT BEHIND` : 'ALL PARCELS ABOARD', 348, '#fff', 66)
+    }
+    line(v.left ? (short ? `${short} PARCELS LEFT BEHIND` : 'ALL PARCELS GONE') : v.unlabelled >= 1 ? `${Math.floor(v.unlabelled)} WAITING FOR A LABEL` : 'BENCH CLEAR', 366, v.left ? (short ? bad : good) : v.unlabelled >= 8 ? '#ffc34a' : ink, 54)
+  })
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 0.96), screenMaterial(board.texture, 0.95))
+  screen.position.set(3.2, 2.24, -0.36)
+  scene.add(screen)
+  let painting = ''
+
+  // Red lamps that blink where something is dead: on the printer, the scanner charging table and the pillar's access point.
+  const alarm = new THREE.MeshBasicMaterial({ color: 0xff3b2e, fog: false })
+  const lampAt = (x: number, y: number, z: number, size = 0.07) => {
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(size / 2, 10, 8), alarm)
+    lamp.position.set(x, y, z)
+    scene.add(lamp)
+    return lamp
+  }
+  const printerAlarm = [lampAt(6.05, 1.32, 3.45, 0.11)]
+  const scannerAlarm = [lampAt(-5.92, 1.2, 0.25), lampAt(-5.28, 1.2, 0.25), lampAt(0, 2.5, 3.72, 0.11)]
+  for (const l of [...printerAlarm, ...scannerAlarm]) l.visible = false
+
   // The forklift and its driver, who shuttles parcels to the belt while there are any to take.
   const truck = createForklift(), lift = truck.group
   const efua = createPerson(cast.efuaOsei, { pose: 'sit', seat: 0.5 })
@@ -53,7 +114,6 @@ export function createBay(scene: THREE.Scene, camera: THREE.Camera) {
   const bench = new THREE.Vector3(...BENCH)
   scene.add(tracer.probe, tracer.sender)
 
-  let view: BayView = { labelled: 0, loaded: 0, arrived: false, left: false, loading: false, morning: false }
   let held: Tracer = { inHand: false, signal: 0 }
   let driving = 0, at = 0, belt = 0, time = 0
 
@@ -99,6 +159,10 @@ export function createBay(scene: THREE.Scene, camera: THREE.Camera) {
       waiting.forEach((p, i) => { p.visible = next.morning && i < Math.floor(next.labelled - next.loaded) })
       for (const p of riding) p.visible = next.loading
       lift.visible = true
+      heap.forEach((p, i) => { p.visible = next.morning && i < Math.floor(next.unlabelled) })
+      screen.visible = next.morning
+      const says = JSON.stringify([next.clock, next.leaves, Math.floor(next.labelled), Math.floor(next.loaded), next.labels, next.scanners, next.lastCall, next.left, Math.floor(next.unlabelled)])
+      if (says !== painting) { painting = says; board.paint() }
     },
     trace(next: Tracer) { held = next; place() },
     tick(dt: number) {
@@ -108,6 +172,9 @@ export function createBay(scene: THREE.Scene, camera: THREE.Camera) {
       lorry.at(out)
       lorry.group.visible = out < AWAY - 0.1
       time += dt
+      const blink = time % 1 < 0.6
+      for (const l of printerAlarm) l.visible = view.morning && !view.labels && blink
+      for (const l of scannerAlarm) l.visible = view.morning && !view.scanners && blink
       if (view.loading) {
         belt = (belt + dt * 0.45) % 0.45
         riding.forEach((p, i) => { p.position.x = -4.75 - i * 0.45 - belt })

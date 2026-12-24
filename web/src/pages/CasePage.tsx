@@ -7,11 +7,14 @@ import { jobs, load, titles, verdict } from '../cases/clinicSite'
 import { createCaseScene, type Aimed } from '../cases/scene'
 import { cannotSaveTalk } from '../cases/talk/cannotSave'
 import { accountTalk, reports, starterTalk } from '../cases/talk/others'
+import { moments } from '../cases/talk/moments'
 import { Talk } from '../places/TalkPanel'
 import { Ending, ShiftReport } from '../places/Ending'
 import { useKept } from '../places/reports'
 import { Told } from '../places/Told'
-import { changed, newLog, note, results, summary, type Log } from '../cases/told'
+import { bothWays, changed, newLog, note, results, summary, type Log } from '../cases/told'
+import { done as stepsBetween } from '../cases/powershell'
+import { beats, canSignIn, LAST, leftOpen, screenNow, slow, waiting } from '../cases/later'
 import { Notice } from '../places/Phone'
 import type { PeopleState } from '../places/talk'
 import { KeyHelp, Phone } from '../places/Phone'
@@ -25,7 +28,7 @@ import { useFill } from '../lib/useFill'
 import { reached } from '../places/progress'
 import { Sheet, Corner, TaskCard } from '../places/ui'
 import { Desktop, type Program } from '../screens/Desktop'
-import { Graded, ServerScreen, TryIt } from './CaseMachine'
+import { Graded, PowerShell, ServerScreen, TryIt, type Terminal } from './CaseMachine'
 
 export default function CasePage() {
   const { id = 'win-share-cannot-save' } = useParams()
@@ -62,6 +65,7 @@ function Room({ story }: { story: Case }) {
   const job = story.machine
   const [site, setSite] = useState<Site | undefined>(() => job && load(job, localStorage.getItem(`${key}.site`)))
   const [tried, setTried] = useState(false)
+  const [terminal, setTerminal] = useState<Terminal>({ lines: [] })
   useEffect(() => { if (site) localStorage.setItem(`${key}.site`, JSON.stringify(site)) }, [site, key])
   useEffect(() => dev('site', { get: () => site, set: setSite }))
   useEffect(() => dev('found', { get: () => found, set: setFound }))
@@ -92,15 +96,20 @@ function Room({ story }: { story: Case }) {
     return () => window.clearTimeout(gone)
   }, [said])
   const finished = useRef(false)
-  useEffect(() => {
-    const due = (story.messages ?? []).map((m) => window.setTimeout(() => { if (finished.current) return; setMessages((had) => [...had, m]); scene.current?.buzz() }, m.after * 1000))
-    return () => { for (const t of due) window.clearTimeout(t) }
-  }, [story])
   if (open === 'phone' && seen !== messages.length) setSeen(messages.length)
   const [tested, setTested] = useState(site)
   const now = useRef(site)
   const reported = useRef('')
   useEffect(() => { now.current = site }, [site])
+  // What somebody sends while the job is still broken. Nobody complains about a thing that already works.
+  useEffect(() => {
+    const due = (story.messages ?? []).map((m) => window.setTimeout(() => {
+      if (finished.current || job && now.current && verdict(job, now.current) !== 'broken') return
+      setMessages((had) => [...had, m])
+      scene.current?.message()
+    }, m.after * 1000))
+    return () => { for (const t of due) window.clearTimeout(t) }
+  }, [story, job])
   useEffect(() => {
     const report = reports[story.exercise?.id ?? story.id ?? '']
     if (!report || !site || site === tested || sheetOpen?.id === 'console' || sheetOpen?.id === 'screen') return
@@ -114,7 +123,7 @@ function Room({ story }: { story: Case }) {
         reported.current = text
         setMessages((had) => [...had, { from: report.from, text }])
         setSaid(`${report.from}, at the laptop: “${text}”`)
-        scene.current?.buzz()
+        scene.current?.message()
       })
       if (sent) setTested(site)
     }, 1500)
@@ -150,17 +159,72 @@ function Room({ story }: { story: Case }) {
   useEffect(() => { setLog((had) => messages.reduce((all, m) => note(all, `${m.from}: ${m.text}`), had)) }, [messages])
   // The ending comes once, when the job is done and the player has stepped back from whatever they were doing.
   const [ending, setEnding] = useState<'shown' | 'report'>()
+  const [left, setLeft] = useState(false)
   useEffect(() => {
-    if (done && !open && !log.ended) { setEnding('shown'); setLog((had) => ({ ...had, ended: true })) }
+    if (done && !open && !log.ended) { setLeft(false); setEnding('shown'); setLog((had) => ({ ...had, ended: true })) }
   }, [done, open, log.ended])
   const outcome = results(job, site, story.questions.map((q) => q.ask))
-  const teller = reports[story.exercise?.id ?? story.id ?? '']
-  const word = teller && site ? `${teller.from}: “${teller.say({ site, read: [] })}”` : undefined
+  // Time passes while the player is in the room, and stands still while they are at a computer: nobody is hurried there.
+  const wrong = job && site ? leftOpen(job, site) : undefined
+  const [clock, setClock] = useState({ all: 0, open: 0, wrong })
+  const busy = computer || !!ending || open === 'brief'
+  useEffect(() => {
+    if (busy) return
+    const each = window.setInterval(() => setClock((c) => ({ all: c.all + 1, open: c.wrong === wrong ? c.open + 1 : 0, wrong })), 1000)
+    return () => window.clearInterval(each)
+  }, [busy, wrong])
+  const since = clock.wrong === wrong ? clock.open : 0
+  // What a person here has noticed: two warnings, then a last chance.
+  const noticed = useRef(new Set<string>())
+  const [seeing, setSeeing] = useState<{ wrong: string; screen?: string[] }>()
+  useEffect(() => {
+    if (!job) return
+    const tell = (from: string, text: string, key: string, walk?: 'sam', screen?: string[]) => {
+      if (noticed.current.has(key)) return
+      noticed.current.add(key)
+      const arrive = () => {
+        if (screen && wrong) setSeeing({ wrong, screen })
+        setMessages((had) => [...had, { from, text }])
+        setSaid(`${from}: “${text}”`)
+        scene.current?.message()
+      }
+      if (!walk || !scene.current?.send(arrive, walk)) arrive()
+    }
+    if (wrong) for (const b of beats(wrong, job)) if (since >= b.at) tell(b.from, b.text, `${wrong}:${b.at}`, b.walk, b.screen)
+    if (!done && !wrong && clock.all >= slow[job].at) tell(slow[job].from, slow[job].text, 'slow')
+  }, [job, wrong, since, clock.all, done])
+  // Left open past the last chance: the day goes on with it.
+  if (wrong && since >= LAST && !left && !open && !ending) { setLeft(true); setEnding('shown') }
+  if (!wrong && left) setLeft(false)
+  // Said over the ending: the last warning when it was left open, and otherwise how it stands now, never an old warning.
+  const word = left ? messages[messages.length - 1]?.text : job && site ? reports[story.exercise?.id ?? story.id ?? '']?.say({ site, read: [] }) : undefined
+  // The room shows how things stand.
+  useEffect(() => {
+    if (!job || !site) return
+    scene.current?.set({
+      waiting: done ? 0 : waiting(clock.all),
+      morgan: job === 'account' ? (canSignIn(site) ? 'laptop' : 'desk') : undefined,
+      grace: job === 'starter' ? (done || (site.devices.grace.vlan && Object.keys(site.accounts).length > 3) ? 'laptop' : 'chair') : undefined,
+    })
+    scene.current?.write('screen', seeing && seeing.wrong === wrong ? seeing.screen : screenNow(job, site))
+  }, [job, site, done, clock.all, seeing, wrong])
   useEffect(() => {
     localStorage.setItem(`${key}.picked`, JSON.stringify(picked))
     if (found.length || tried) reached(story.exercise?.id ?? story.id!, done ? 'done' : 'started')
   }, [picked, found, tried, done, key, story])
-  const report = ending ? { title: story.title, job: place.name, results: outcome, summary: summary(log, found.length, clues), timeline: log.facts, stopped: [], commands: [] } : undefined
+  /** The one thing to do now. */
+  const next = () => {
+    if (done) return 'Done. Nothing else is needed here.'
+    const how = job && site ? verdict(job, site) : undefined
+    if (how === 'unsafe') return 'It works, but something is left open. Check your fix on the phone (P) to see what.'
+    if (log.steps?.length) return 'Not done yet. Try it from the computer, or check your fix on the phone (P).'
+    if (job === 'starter') return 'Read the form at the front desk, make the account at the server, then set up the laptop.'
+    if (!story.questions.length) return 'Find the fault, fix it, then check your work on the phone (P).'
+    if (found.length < story.enough && !solved) return 'Find out what is wrong. Read what outlines, and talk to people.'
+    if (!solved) return 'Give your theory in the notebook (Tab).'
+    return 'Fix it at the server in the records room, then try it from the laptop in the consulting room.'
+  }
+  const report = ending ? { title: story.title, job: place.name, results: outcome, summary: summary(log, found.length, clues, job), timeline: log.facts, stopped: [], commands: bothWays(log), commandsTitle: 'What you changed, both ways' } : undefined
   const kept = useKept(report)
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
@@ -168,9 +232,7 @@ function Room({ story }: { story: Case }) {
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
       <Corner notices={<>{open !== 'brief' && <TaskCard task={{
         goal: story.brief,
-        next: done ? 'Done. Nothing else is needed here.'
-          : story.questions.length ? (found.length < story.enough ? 'Find out what is wrong. Read what outlines, and talk to people.' : 'Give your theory in the notebook (Tab).')
-            : 'Find the fault, fix it, then check your work on the phone (P).',
+        next: next(),
         careful: 'People are working here. Change only what the fault needs.',
       }} />}</>}>
         <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
@@ -180,12 +242,12 @@ function Room({ story }: { story: Case }) {
       </Corner>
       {!open && !ending && messages.length > seen && <Notice key={messages.length} from={messages[messages.length - 1].from} text={messages[messages.length - 1].text} open={() => setOpen('phone')} />}
       {ending === 'shown' && !open && (
-        <Ending wait={5000} bad={false} stamp="Job done" title={job ? 'Fixed, and nothing opened up' : 'You found the fault'}
-          sentence={word ?? (job ? 'Every check passes. The people here can get on with their work.' : 'Your theory holds, and you have the evidence for it.')}
-          points={outcome.slice(0, 3).map((r) => ({ ...r, detail: r.name }))}
+        <Ending wait={5000} bad={left} stamp={left ? 'Left open' : 'Job done'} title={left ? 'It works, but it was left open' : job ? 'Fixed, and nothing opened up' : 'You found the fault'}
+          sentence={word ? `“${word}”` : job ? 'Every check passes. The people here can get on with their work.' : 'Your theory holds, and you have the evidence for it.'}
+          points={(left ? outcome.filter((r) => !r.ok) : outcome.slice(0, 3)).map((r) => ({ ...r, detail: left ? r.detail : r.name }))}
           actions={<>
             <Button size="sm" onClick={() => setEnding('report')}>Read the report</Button>
-            <Button size="sm" variant="secondary" onClick={() => setEnding(undefined)}>Keep looking around</Button>
+            <Button size="sm" variant="secondary" onClick={() => setEnding(undefined)}>{left ? 'Go back and close it' : 'Keep looking around'}</Button>
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
           </>} />
       )}
@@ -227,19 +289,26 @@ function Room({ story }: { story: Case }) {
       )}
       {open === 'keys' && <KeyHelp close={() => setOpen(undefined)} />}
       {talk && site && characters[talk] && (
-        <Talk key={talk} character={characters[talk]} world={{ site, read: found }} memory={people[talk]} remember={(memory) => setPeople((had) => ({ ...had, [talk]: memory }))} close={() => setOpen(undefined)} />
+        <Talk key={talk} character={{ ...characters[talk], moments: job ? moments[job][talk] : undefined }} world={{ site, read: found, waiting: done ? 0 : waiting(clock.all) }} memory={people[talk]} remember={(memory) => setPeople((had) => ({ ...had, [talk]: memory }))} close={() => setOpen(undefined)} />
       )}
       {computer && job && site && (() => {
         const open = sheetOpen!
         const serving = open.id === 'console'
+        // Each change is noted with how it was made, for the report.
+        const change = (typed: boolean) => (to: Site) => {
+          setLog((had) => ({ ...had, steps: [...(had.steps ?? []), ...stepsBetween(site, to).map((s) => ({ ...s, typed }))] }))
+          setSite(to)
+        }
+        // The shell comes first, so that on opening it is at the top, with its command line in view.
         const programs: Program[] = [
+          ...(serving ? [{ id: 'shell', title: 'Windows PowerShell', dark: true, wide: true, closed: true, body: <PowerShell site={site} change={change(true)} terminal={terminal} show={setTerminal} /> }] : []),
           serving
-            ? { id: 'work', title: titles[job].server, body: <ServerScreen job={job} site={site} change={setSite} /> }
-            : { id: 'work', title: titles[job].user, body: <div className="contents" onClick={() => setTried(true)}><TryIt job={job} site={site} change={setSite} /></div> },
+            ? { id: 'work', title: titles[job].server, body: <ServerScreen job={job} site={site} change={change(false)} /> }
+            : { id: 'work', title: titles[job].user, body: <div className="contents" onClick={() => setTried(true)}><TryIt job={job} site={site} change={change(false)} /></div> },
           { id: 'about', title: open.title, dark: true, body: (
             <>
               {open.text.map((line) => <p key={line} className="text-sm">{line}</p>)}
-              {serving && <p className="text-sm text-muted">Then try it from the computer in the consulting room. <button type="button" className="link cursor-pointer" onClick={() => { const fresh = jobs[job].site(); setSite(fresh); setLog(newLog(job, fresh)) }}>Start the job again</button></p>}
+              {serving && <p className="text-sm text-muted">Work in the window, or type in Windows PowerShell (on the taskbar). Then try it from the computer in the consulting room. <button type="button" className="link cursor-pointer" onClick={() => { const fresh = jobs[job].site(); setSite(fresh); setLog(newLog(job, fresh)); setTerminal({ lines: [] }) }}>Start the job again</button></p>}
               {tried && <Graded job={job} site={site} />}
             </>
           ) },

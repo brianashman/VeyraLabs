@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { createStarter, groups, jobs, passwords, principals, verdict, GUEST, STAFF, type JobId } from '../cases/clinicSite'
 import { cn } from '../components/ui'
+import Computer from '../places/Computer'
+import { PROMPT, run, type Shell } from '../cases/powershell'
 import { access, expired, reaches, removeAccount, setAccount, setDevice, setShare, type Right, type Site } from '../site/model'
 
 type Props = { site: Site; change: (next: Site) => void }
@@ -104,21 +106,24 @@ function NewUser({ site, change }: Props) {
   const [draft, setDraft] = useState({ name: '', password: passwords[0], mustChange: false })
   // The account made here: any that the clinic did not already have.
   const user = Object.values(site.accounts).find((a) => !['ana', 'sam', 'jmorgan'].includes(a.name))
+  const taken = site.accounts[draft.name.trim().toLowerCase()]
   if (!user) return (
     <>
       <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const name = draft.name.trim().toLowerCase(); if (!site.accounts[name]) change(createStarter(site, name, draft.password, draft.mustChange)) }}>
-        <label className="flex items-center justify-between gap-2">User name <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={field} autoComplete="off" /></label>
+        <label className="flex items-center justify-between gap-2">User name <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={field} autoComplete="off" maxLength={20} /></label>
         <label className="flex items-center justify-between gap-2">Temporary password
           <select value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} className={field}>{passwords.map((p) => <option key={p}>{p}</option>)}</select>
         </label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={draft.mustChange} onChange={(e) => setDraft({ ...draft, mustChange: e.target.checked })} /> User must change password at next logon</label>
-        <p className="text-right"><button type="submit" className={push} disabled={!draft.name.trim()}>Create</button></p>
+        {taken && <p role="alert" className="text-[#c42b1c]">There is already an account called {taken.name}.</p>}
+        <p className="text-right"><button type="submit" className={push} disabled={!draft.name.trim() || !!taken}>Create</button></p>
       </form>
     </>
   )
   return (
     <>
-      <p>Temporary password set{user.mustChange ? ', to be changed at next logon' : ''}.</p>
+      <p>Account <b>{user.name}</b>, with a temporary password.</p>
+      <label className="flex items-center gap-2"><input type="checkbox" checked={!!user.mustChange} onChange={(e) => change(setAccount(site, user.name, { mustChange: e.target.checked }))} /> User must change password at next logon</label>
       <Groups site={site} change={change} user={user.name} />
       <p className="text-right"><button type="button" className={push} onClick={() => change(removeAccount(site, user.name))}>Delete account</button></p>
     </>
@@ -130,6 +135,21 @@ export function ServerScreen({ job, ...props }: Props & { job: JobId }) {
   return job === 'starter' ? <NewUser {...props} /> : job === 'share' ? <Share {...props} /> : <Account {...props} />
 }
 
+/** What the server's PowerShell window has printed. */
+export type Terminal = { lines: string[]; pending?: Shell['pending'] }
+
+/** The same server, by typing. What it changes is what the windows show. */
+export function PowerShell({ site, change, terminal, show }: Props & { terminal: Terminal; show: (next: Terminal) => void }) {
+  const prompt = terminal.pending ? 'Password:' : PROMPT
+  return (
+    <Computer book="clinic" prompt={prompt} secret={!!terminal.pending} lines={terminal.lines} send={(line) => {
+      const next = run(site, line, terminal.pending)
+      if (next.site !== site) change(next.site)
+      show({ pending: next.pending, lines: [...terminal.lines, `${prompt} ${terminal.pending ? '*'.repeat(line.length) : line}`, ...next.out].slice(-300) })
+    }} />
+  )
+}
+
 /** How the job stands, check by check. Shown once it has been tried. */
 export function Graded({ job, site }: { job: JobId; site: Site }) {
   const how = verdict(job, site)
@@ -138,7 +158,7 @@ export function Graded({ job, site }: { job: JobId; site: Site }) {
       <p className={cn('font-semibold', how === 'fixed' ? 'text-good' : 'text-warn')}>
         {how === 'fixed' ? 'Done, and nothing was opened up that should not be.' : how === 'unsafe' ? 'It works, but it is unsafe.' : 'Not done yet.'}
       </p>
-      <ul>{jobs[job].tasks.map((t) => { const ok = t.check(site).ok; return <li key={t.name} className={ok ? 'text-muted' : 'text-warn'}>{ok ? '✓' : '✗'} {t.name}</li> })}</ul>
+      <ul>{jobs[job].tasks.map((t) => { const { ok, detail } = t.check(site); return <li key={t.name} className={ok ? 'text-muted' : 'text-warn'}>{ok ? '✓' : '✗'} {t.name}{!ok && <span className="block pl-4 text-muted">{detail}</span>}</li> })}</ul>
     </div>
   )
 }

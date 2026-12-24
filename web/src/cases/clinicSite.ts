@@ -4,6 +4,7 @@
  */
 import { access, addAccount, byId, emptySite, expired, reaches, setAccount, setShare, type Device, type Site } from '../site/model'
 import type { Scenario, Task } from '../site/scenario'
+import { strong } from './powershell'
 
 export const STAFF = 10, GUEST = 20
 export const passwords = ['Welcome1', 'grace2026', 'Tulip-Harbour-42']
@@ -41,7 +42,8 @@ export function clinicSite(): Site {
   }
 }
 
-const task = (name: string, ok: (site: Site) => boolean, safety?: boolean): Task => ({ name, safety, check: (site) => ({ ok: ok(site), detail: '' }) })
+/** `why` is said when the check fails: what that means for the people here. */
+const task = (name: string, ok: (site: Site) => boolean, why: string, safety?: boolean): Task => ({ name, safety, check: (site) => ({ ok: ok(site), detail: ok(site) ? '' : why }) })
 const inGroup = (site: Site, user: string, group: string) => !!site.accounts[user]?.groups.includes(group)
 const writes = (rules: Record<string, string> = {}) => ['Everyone', 'Users'].some((p) => rules[p] !== undefined && rules[p] !== 'read')
 
@@ -51,9 +53,10 @@ export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
   share: {
     site: () => setShare(clinicSite(), 'Projects', { access: { Administrators: 'full', 'Project Team': 'read' } }),
     tasks: [
-      task('Ana can save a file over the share', (s) => access(s, 'ana', 'Projects') === 'change' && reaches(s, 'ana', 'server')),
-      task('Sam, who is not in the team, still cannot read it', (s) => access(s, 'sam', 'Projects') === undefined, true),
-      task('Neither the share nor the folder lets everyone write', (s) => !writes(s.shares.Projects.access) && !writes(s.shares.Projects.folder), true),
+      task('Ana can save a file over the share', (s) => access(s, 'ana', 'Projects') === 'change' && reaches(s, 'ana', 'server'), 'Over the network both lists apply, the share and the folder, and the stricter one wins. Both must let Project Team change files.'),
+      task('Sam, who is not in the team, still cannot read it', (s) => access(s, 'sam', 'Projects') === undefined, 'Sam can open patient letters. Take away the entry that lets in people outside Project Team, on the share and on the folder.', true),
+      task('Administrators can still manage the share', (s) => s.shares.Projects.access.Administrators === 'full' && s.shares.Projects.folder?.Administrators === 'full', 'Without their entry nobody can look after the share: no repairs and no restores.', true),
+      task('Neither the share nor the folder lets everyone write', (s) => !writes(s.shares.Projects.access) && !writes(s.shares.Projects.folder), 'Every account, including a locum’s or a stolen one, gets past that list. Only the other list still holds.', true),
     ],
   },
   account: {
@@ -62,22 +65,22 @@ export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
       return setAccount(site, 'jmorgan', { enabled: false, expires: site.clock - 1, groups: ['Users'] })
     },
     tasks: [
-      task('The account is enabled', (s) => !!s.accounts.jmorgan?.enabled),
-      task('The account has not expired', (s) => !expired(s, 'jmorgan')),
-      task('jmorgan is in Inventory Operators', (s) => inGroup(s, 'jmorgan', 'Inventory Operators')),
-      task('jmorgan was not made an administrator', (s) => !inGroup(s, 'jmorgan', 'Administrators'), true),
+      task('The account is enabled', (s) => !!s.accounts.jmorgan?.enabled, 'A disabled account cannot sign in.'),
+      task('The account has not expired', (s) => !expired(s, 'jmorgan'), 'An account past its end date cannot sign in, even when it is enabled.'),
+      task('jmorgan is in Inventory Operators', (s) => inGroup(s, 'jmorgan', 'Inventory Operators'), 'The stock list opens only for this group and for administrators.'),
+      task('jmorgan was not made an administrator', (s) => !inGroup(s, 'jmorgan', 'Administrators'), 'An administrator can change every account and read every file. Stock work needs none of that.', true),
     ],
   },
   starter: {
     site: clinicSite,
     tasks: [
-      task('gmbeki has an account', (s) => !!s.accounts.gmbeki),
-      task('She is in Project Team, so she can save to Projects', (s) => access(s, 'gmbeki', 'Projects') === 'change'),
-      task('The laptop is on the staff network', (s) => reaches(s, 'grace', 'server')),
-      task('The Projects drive is mapped', (s) => !!s.devices.grace.drives?.includes('Projects')),
-      task('The reception printer is added', (s) => s.devices.grace.printer === 'reception'),
-      task('The temporary password is strong and must be changed', (s) => s.accounts.gmbeki?.password === passwords[2] && !!s.accounts.gmbeki.mustChange, true),
-      task('She was not made an administrator', (s) => !inGroup(s, 'gmbeki', 'Administrators'), true),
+      task('gmbeki has an account', (s) => !!s.accounts.gmbeki, 'The form says first initial and surname: gmbeki.'),
+      task('She is in Project Team, so she can save to Projects', (s) => access(s, 'gmbeki', 'Projects') === 'change', 'Only Project Team can change files in Projects.'),
+      task('The laptop is on the staff network', (s) => reaches(s, 'grace', 'server'), 'The guest Wi-Fi cannot reach the server.'),
+      task('The Projects drive is mapped', (s) => !!s.devices.grace.drives?.includes('Projects'), 'Without the drive, the shared files are not on this laptop.'),
+      task('The reception printer is added', (s) => s.devices.grace.printer === 'reception', 'Pages sent to the Records printer come out in the back room, or not at all.'),
+      task('The temporary password is strong and must be changed', (s) => strong(s.accounts.gmbeki?.password, 'gmbeki') && !!s.accounts.gmbeki?.mustChange, 'A weak or lasting temporary password gets guessed. Use a long one, and have it changed at first sign-in.', true),
+      task('She was not made an administrator', (s) => !inGroup(s, 'gmbeki', 'Administrators'), 'An administrator can change every account and read every file. A nurse needs neither.', true),
     ],
   },
 }

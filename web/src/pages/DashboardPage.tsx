@@ -86,12 +86,18 @@ export default function DashboardPage() {
               : `Started ${when(active.startedAt)}. ${active.status === 'paused' ? 'Open it to load it back onto the VM.' : 'Your environment is as you left it.'}`}</p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button asChild size="lg">
-                <Link to={active ? `/attempts/${active.id}` : step ? stepLink(step) : '/problems'}>{active ? 'Resume the investigation' : step ? stepAction(step) : 'Open problems'}</Link>
+                <Link to={active ? `/attempts/${active.id}` : step ? stepLink(step) : '/problems'}>{active ? active.environment === 'Investigation' ? 'Resume the investigation' : 'Resume your work' : step ? stepAction(step) : 'Open problems'}</Link>
               </Button>
               {active && <SessionControls attempt={active} onChanged={() => { reload(); reloadLabs() }} />}
             </div>
             {!active && instead && (
               <p className="mt-3 text-sm text-muted">{instead.why} <Link to={stepLink(instead)} className="link">{instead.title}</Link></p>
+            )}
+            {prefs.system === 'windows' && !labs?.length && (
+              <p className="note mt-4 text-sm [--note:var(--warn)]">
+                Windows Server problems need your own Windows Server VM. Without one, you can still practise in{' '}
+                <Link to="/places#clinic" className="link">the clinic</Link>, a simulated office.
+              </p>
             )}
           </article>
 
@@ -111,9 +117,11 @@ export default function DashboardPage() {
             </Block>
           )}
 
-          <Suspense fallback={<div aria-label="Office picture loading" className="aspect-[16/9] border border-line bg-[#0a0f19]" />}>
-            <TodayPicture attempts={attempts ?? []} />
-          </Suspense>
+          {prefs.system === 'linux' && (
+            <Suspense fallback={<div aria-label="Office picture loading" className="aspect-[16/9] border border-line bg-[#0a0f19]" />}>
+              <TodayPicture attempts={attempts ?? []} />
+            </Suspense>
+          )}
 
           {open.length > 1 && (
             <Block title="Also open">

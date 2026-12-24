@@ -4,7 +4,7 @@ import type { Site } from '../../site/model'
 import { access, reaches } from '../../site/model'
 import type { Evidence } from '../types'
 
-export type CaseWorld = { site: Site; read: Evidence['id'][] }
+export type CaseWorld = { site: Site; read: Evidence['id'][]; waiting?: number }
 
 const anaCan = ({ site }: CaseWorld) => reaches(site, 'ana', 'server') ? access(site, 'ana', 'Projects') : undefined
 const samCan = ({ site }: CaseWorld) => access(site, 'sam', 'Projects')
@@ -25,7 +25,7 @@ export const cannotSaveTalk: Record<string, Character<CaseWorld>> = {
   },
   okafor: {
     name: 'Dr. Amara Okafor',
-    greet: (w, m) => anaCan(w) === 'change' ? 'Ana has stopped sighing, so I assume you have succeeded.'
+    greet: (w, m) => anaCan(w) === 'change' && !samCan(w) ? 'Ana has stopped sighing, so I assume you have succeeded.'
       : !m.met ? 'I have a patient at ten. Ask quickly.' : m.mood < 0 ? 'Still here?' : 'Yes?',
     topics: [
       { id: 'disk', ask: 'Do you think the disk is full?', say: (w) => w.read.includes('label') ? 'The label says sixty-one percent free? Then I was wrong. It happens. Once a year.' : 'It was full last spring. Look at the server before you take my word.' },

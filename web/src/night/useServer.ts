@@ -13,9 +13,11 @@ export function useServer(machine: Real, watching: boolean) {
   const [healthy, setHealthy] = useState(false)
   const [failure, setFailure] = useState('')
   const [{ ticket, off }, setTrouble] = useState({ ticket: '', off: false })
+  const [broke, setBroke] = useState<string[]>()
   const heard = useCallback((found: Health) => {
-    setHealthy(found.healthy)
-    setTrouble({ ticket: found.ticket ?? '', off: !!found.off })
+    setHealthy(found.healthy && !found.broke?.length)
+    setTrouble({ ticket: found.ticket || (found.broke?.length ? 'Fixed, but something else is wrong now' : ''), off: !!found.off })
+    setBroke(found.broke)
   }, [])
   const [loaded, setLoaded] = useState(false)
 
@@ -110,11 +112,11 @@ export function useServer(machine: Real, watching: boolean) {
     }
   }
 
-  return { name, job, real, attempt, healthy, ticket, off, failure, loaded, start, again, pick, power, leave }
+  return { name, job, real, attempt, setAttempt, healthy, broke, ticket, off, failure, loaded, start, again, pick, power, leave }
 }
 
 export type Server = ReturnType<typeof useServer>
-type Health = { status: string; healthy: boolean; ticket?: string; off?: boolean }
+type Health = { status: string; healthy: boolean; ticket?: string; off?: boolean; broke?: string[] }
 
 /**
  * A problem from the app's own list that suits this rack: one not solved yet where there is one, as near as can be to

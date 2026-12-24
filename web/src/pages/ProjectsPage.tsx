@@ -3,8 +3,8 @@ import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
-import DeleteProblem from '../components/DeleteProblem'
-import { Fold, Hint } from '../components/disclosure'
+import { Hint } from '../components/disclosure'
+import MoreDelete from '../components/MoreDelete'
 import NewProject from '../components/NewProject'
 import { difficultyName, post, request, skillName, useApi, type Attempt, type Lab } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
@@ -82,14 +82,11 @@ export default function ProjectsPage() {
                     {project.custom && <span className="font-semibold">Written by your model</span>}
                     {project.completed && <span className="inline-flex items-center gap-1 font-semibold text-good"><Check size={14} strokeWidth={3} aria-hidden /> Completed · best {project.bestScore}</span>}
                   </p>
-                  <Fold id={`project.${project.id}`} title="The brief" titleClassName="text-sm" className="mt-2">
-                    <p className="reading">{project.brief}</p>
-                  </Fold>
+                  <p className="reading mt-2">{project.brief}</p>
                   <p className="mt-2 text-sm text-muted"><span className="font-semibold">Skills:</span> {project.skills.map(skillName).join(', ')}</p>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm text-muted"><span className="font-semibold">You should know:</span> {project.prerequisites.join(', ')}</p>
                     <div className="flex flex-wrap gap-2">
-                    {project.custom && <DeleteProblem title={project.title} action={async () => { await request(`/api/exercises/${project.id}`, 'DELETE'); reload() }} />}
                     {project.openAttemptId
                       ? <Button asChild><Link to={`/attempts/${project.openAttemptId}`}>Continue building</Link></Button>
                       : (
@@ -97,6 +94,7 @@ export default function ProjectsPage() {
                           {project.attempts ? 'Build again' : 'Start project'}
                         </Button>
                       )}
+                    {project.custom && <MoreDelete title={project.title} action={async () => { await request(`/api/exercises/${project.id}`, 'DELETE'); reload() }} />}
                     </div>
                   </div>
                 </article>
