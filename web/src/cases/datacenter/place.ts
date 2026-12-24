@@ -15,6 +15,10 @@ import { deskPhone } from '../equipment'
 import { papers } from '../../site/night-notes'
 import { flatten } from '../../night/flatten'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
+import { glassWall } from '../../places/glassWall'
+import { inUse } from '../../places/inUse'
+import { shadersOn } from '../../places/shadersOn'
+import { thrifty } from '../../places/thrifty'
 import * as small from '../smallprops'
 import { chair } from './lowpoly'
 import { stageOf } from '../../stage/stage'
@@ -388,7 +392,14 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     scene.add(mesh)
     return mesh
   }
-  barrier(panes, new THREE.MeshStandardMaterial({ color: 0xbfe3f5, transparent: true, opacity: 0.13, roughness: 0.1, metalness: 0.3, depthWrite: false }))
+  const plain = new THREE.MeshStandardMaterial({ color: 0xbfe3f5, transparent: true, opacity: 0.13, roughness: 0.1, metalness: 0.3, depthWrite: false })
+  // The first two panes are the wall to the server floor: the first glass anyone sees here.
+  const entryWall = barrier(panes.slice(0, 2), plain)
+  barrier(panes.slice(2), plain)
+  const real = shadersOn() ? glassWall(door.z,
+    { from: [0.2, 1.6, 6], low: [-7, 0, door.z], high: [8, 3.55, 8.93] },
+    { from: [0.2, 1.6, 0.6], low: [-7, 0, -12], high: [8, 3.55, door.z] }) : undefined
+  let photographed = false, ticks = 0
   barrier(stops.map(([x, z, w, d]) => [x, 0, z, w, 1, d]), new THREE.MeshBasicMaterial()).visible = false
 
   flat(1.9, 0.3, screenMaterial(sign('SERVER FLOOR · UBUNTU', '#1d5d85', '#f2f9ff', 1216, 192, 82), 0.95), door.x, 2.85, door.z + 0.06)
@@ -679,6 +690,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       power.tick(dt)
       hands.tick(dt)
       phone.tick(dt)
+      if (real && gl) {
+        // Off on Low. The pictures are taken after a couple of frames, once the lamps and shadows are settled.
+        const on = inUse.name !== 'low' && !thrifty()
+        if (on && !photographed && ticks++ > 2 && !dim) { real.photograph(gl, scene, entryWall); photographed = true }
+        entryWall.material = on && photographed ? real.material : plain
+        real.lit.value = 1 - dim * 0.8
+      }
       const state = `${parts.health(time())} ${site ? progress(site, time()) : 0}`
       if (state !== painted2) { painted2 = state; board.paint() }
     },
