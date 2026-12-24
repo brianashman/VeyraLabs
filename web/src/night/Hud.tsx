@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { cn } from '../components/ui'
 import type { Room, Through } from './floor'
 import HudMap, { type MapHandle } from './HudMap'
+import HudPhone, { type Sounds } from './HudPhone'
 import HudTicket from './HudTicket'
 import { POWER } from './power'
 import type { Server } from './useServer'
@@ -13,13 +14,16 @@ export type HudHandle = MapHandle
  * What lies over the 3D office: the current ticket, the map, and what the middle of the view would do. `focus` is a
  * server just looked at or opened, which becomes the current ticket.
  */
-export default function Hud({ ref, servers, focus, wing, doors, walking, locked, covered, map, open, setOpen, aim, allWell }: {
+export default function Hud({ ref, servers, focus, wing, doors, walking, locked, covered, map, phone, setPhone, still, sounds, aim, allWell }: {
   ref: Ref<HudHandle>; servers: Server[]; focus: string | undefined; wing: Room[]; doors: Through[]; walking: boolean; locked: boolean
-  covered: boolean; map: boolean; open: boolean; setOpen: (open: boolean) => void; aim: { name: string; tip: string } | undefined; allWell: string
+  covered: boolean; map: boolean; phone: boolean; setPhone: (up: boolean) => void; still: boolean; sounds: Sounds; aim: { name: string; tip: string } | undefined; allWell: string
 }) {
   const [picked, setPicked] = useState('')
   useEffect(() => { if (focus) setPicked(focus) }, [focus])
   const current = servers.find((s) => s.name === picked) ?? servers.find((s) => !s.healthy) ?? servers[0]
+  // The corner map and the phone's are both told where you are.
+  const corner = useRef<MapHandle>(null), held = useRef<MapHandle>(null)
+  useImperativeHandle(ref, () => ({ where: (...at) => { corner.current?.where(...at); held.current?.where(...at) } }), [])
 
   // One press turns a server back on. Turning a working one off takes a second press, with no hurry about it.
   const [pressed, setPressed] = useState({ name: '', note: '' })
@@ -44,13 +48,17 @@ export default function Hud({ ref, servers, focus, wing, doors, walking, locked,
   useEffect(() => { if (facing && facing !== `${latest.current.pressed.name} power button`) setPressed({ name: '', note: '' }) }, [facing])
   return (
     <>
-      <HudTicket servers={servers} current={current} onPick={setPicked} open={open} setOpen={setOpen} covered={covered} allWell={allWell} />
+      <HudTicket servers={servers} current={current} onOpen={() => setPhone(true)} covered={covered} allWell={allWell} />
+      {walking && !covered && (
+        <HudPhone up={phone} setUp={setPhone} locked={locked} still={still} servers={servers} current={current} onPick={setPicked} sounds={sounds}
+          map={<HudMap ref={held} servers={servers} target={current.name} wing={wing} doors={doors} low={false} hidden={false} />} />
+      )}
       <p role="status" className={pressed.note && !covered ? 'night-hud hud-veil pointer-events-none absolute top-[calc(50%+8rem)] left-1/2 -translate-x-1/2 whitespace-nowrap' : 'sr-only'}>{pressed.note}</p>
-      <HudMap ref={ref} servers={servers} target={current.name} wing={wing} doors={doors} low={locked} hidden={!map || covered || !walking} />
+      <HudMap ref={corner} servers={servers} target={current.name} wing={wing} doors={doors} low={locked} hidden={!map || covered || !walking || phone} />
       {walking && !covered && (
         <>
           <span aria-hidden className={cn('pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/60 bg-white/85', aim ? 'h-2.5 w-2.5' : 'h-1.5 w-1.5')} />
-          {aim && !open && (
+          {aim && !phone && (
             <p className="night-hud hud-veil pointer-events-none absolute top-[calc(50%+5.5rem)] left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap">
               <kbd>E</kbd> <span className="font-semibold">{aim.tip}</span> <span className="text-muted">{aim.name}</span>
             </p>

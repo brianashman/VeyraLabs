@@ -236,7 +236,19 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
     return () => document.removeEventListener('pointerlockchange', changed)
   }, [])
   const [keys, setKeys] = useState(false)
-  const [ticket, setTicket] = useState(false)
+  const [phone, setPhone] = useState(false)
+  // Raising the phone frees the mouse; putting it away takes it back if it was held, without moving the view.
+  const held = useRef(false)
+  const lift = (up: boolean) => {
+    if (up === phone) return
+    setPhone(up)
+    if (up) {
+      held.current = !!document.pointerLockElement
+      document.exitPointerLock?.()
+    } else if (held.current) resume()
+    else host.current?.focus({ preventScroll: true })
+  }
+  useEffect(() => { if (locked || open) setPhone(false) }, [locked, open])
   const [doors, setDoors] = useState<Through[]>([])
   const [map, setMap] = useState(() => localStorage.getItem('veyralabs.night.map') !== 'off')
   const chooseMap = (next: boolean) => { setMap(next); localStorage.setItem('veyralabs.night.map', next ? 'on' : 'off') }
@@ -274,7 +286,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
     // Refused for a moment just after Escape; a click in the view still captures it.
     void scene.current?.lock()
   }
-  const tagless = locked || ticket
+  const tagless = locked || phone
   useEffect(() => {
     if (!printed) return
     const away = setTimeout(() => setPrinted(false), 12000)
@@ -354,7 +366,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const main = useFill()
 
   return (
-    <main ref={main} id="main" data-lenis-prevent className={cn('relative overflow-hidden bg-[#0a0f19]', locked && 'fixed inset-0 z-50 h-dvh!')}>
+    <main ref={main} id="main" data-lenis-prevent className={cn('relative overflow-hidden bg-[#0a0f19]', (locked || phone) && 'fixed inset-0 z-50 h-dvh!')}>
       <div ref={host} tabIndex={0} aria-label="The office at night, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
         className="absolute inset-0 outline-offset-[-3px]" />
       {!ready && !failure && <p className="delayed absolute inset-0 grid place-items-center font-serif text-[#aab3bf] italic">Switching the lights on…</p>}
@@ -367,7 +379,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
           </div>
         </div>
       )}
-      {ready && mouse && look !== 'locked' && at !== 'overview' && !open && !printed && !lost && (
+      {ready && mouse && look !== 'locked' && !phone && at !== 'overview' && !open && !printed && !lost && (
         <p role="status" className="pointer-events-none absolute top-[58%] left-1/2 -translate-x-1/2 border border-line bg-surface/90 px-3 py-1.5 text-center text-sm font-semibold whitespace-nowrap">
           {look === 'refused' ? 'The browser did not give up the mouse. Click again, or drag to look.' : 'Click to look around'}
         </p>
@@ -415,15 +427,11 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
       <h1 className="sr-only">The office at night</h1>
       <p role="status" className="sr-only">{headline(servers, weather)}</p>
       <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={open}
-        map={map} open={ticket} setOpen={setTicket} aim={aim} allWell={headline(servers, weather)} />
+        map={map} phone={phone} setPhone={lift} still={still} sounds={{ choice: volume, choose, track, skip: () => sound.current?.skip(), progress: () => sound.current?.progress() ?? 0 }} aim={aim} allWell={headline(servers, weather)} />
       <HudKeyList ready={ready} shown={keys} setShown={setKeys} />
 
-      {locked ? (
-        <div className="night-hud hud-veil absolute bottom-5 left-6">
-          <HudMusic choice={volume} choose={choose} track={track} skip={() => sound.current?.skip()} small />
-        </div>
-      ) : (
-        <nav aria-label="Places to look" className="night-hud absolute bottom-4 left-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg bg-surface/94 px-4 py-2.5 shadow-[0_8px_40px_rgb(0_0_0/0.55)]" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 3rem)' : 'calc(100% - 13rem)' }}>
+      {!locked && !phone && (
+        <nav aria-label="Places to look" className="night-hud absolute bottom-4 left-32 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg bg-surface/94 px-4 py-2.5 shadow-[0_8px_40px_rgb(0_0_0/0.55)]" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 9rem)' : 'calc(100% - 19rem)' }}>
           <Button size="sm" onClick={resume}>{walking ? 'Resume' : 'Walk'}</Button>
           <label className="flex items-center gap-2 whitespace-nowrap text-muted">
             Go to

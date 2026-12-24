@@ -287,6 +287,10 @@ export function createOfficeSound(onTrack: (index: number) => void = () => {}) {
       if (before === undefined || before === ok || performance.now() - born < 5000) return
       once(ok ? [beep(523, 0.12, 0, 0.5), beep(784, 0.12, 0.18, 0.8)] : [beep(587, 0.12, 0, 0.35), beep(440, 0.12, 0.4, 0.5)], [rackX(name), 1.8, -2])
     },
+    /** How far through the track, from 0 to 1. */
+    progress() {
+      return player?.duration ? player.currentTime / player.duration : 0
+    },
     /** The next music track, if music is on. */
     skip() {
       if (!choice.music) return
