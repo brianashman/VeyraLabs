@@ -4,17 +4,18 @@
  * What each part is was first sketched in a room kit made with Gemini and rebuilt here.
  */
 import * as THREE from 'three'
-import { panel, type Kit } from '../night/kit'
-import { screenMaterial, sign } from '../night/textures'
+import { panel, random, type Kit } from '../night/kit'
+import { painted, screenMaterial, sign } from '../night/textures'
 import { view, type View } from './view'
 
 const white = 0xf4f1e8, metal = 0x8b9197, dark = 0x2b3033
 
 /** A window on the face of a wall, looking into the room along +z. `blind` is how far down it is drawn, 0 to 1. */
-export function windowOn(kit: Kit, scene: THREE.Scene, at: { x: number; z: number; turn: number }, options: { view: View; seed: number; blind?: number; w?: number; h?: number; sill?: number }) {
+export function windowOn(kit: Kit, scene: THREE.Scene, at: { x: number; z: number; turn: number }, options: { view: View; seed: number; blind?: number; w?: number; h?: number; sill?: number; rain?: boolean }) {
   const { w = 1.6, h = 1.15, sill = 1.15, blind = 0 } = options
   const k = kit.at(at.x, 0, at.z, at.turn), top = sill + h
   panel(scene, w, h, screenMaterial(view(options.view, options.seed), 0.95), k.point(0, sill + h / 2, 0.022), at.turn)
+  if (options.rain) rainOn(scene, w, h, k.point(0, sill + h / 2, 0.025), at.turn, options.seed)
   for (const u of [-w / 2 - 0.02, 0, w / 2 + 0.02]) k.box(u, sill - 0.03, 0.03, u ? 0.06 : 0.04, h + 0.08, 0.05, white, { surface: 'satin' })
   k.box(0, top, 0.035, w + 0.1, 0.06, 0.07, white, { surface: 'satin' })
   k.box(0, sill - 0.06, 0.07, w + 0.18, 0.04, 0.16, white, { surface: 'satin' })
@@ -23,6 +24,50 @@ export function windowOn(kit: Kit, scene: THREE.Scene, at: { x: number; z: numbe
   const slats = Math.max(1, Math.round((blind * (h - 0.06)) / 0.055))
   for (let i = 0; i < slats; i++) k.box(0, top - 0.1 - i * 0.055, 0.085, w - 0.04, 0.046, 0.006, 0xd9ded9, { tilt: 0.5, jitter: 0.04 })
   for (const u of [-w * 0.34, w * 0.34]) k.box(u, top - 0.1 - slats * 0.055, 0.092, 0.006, slats * 0.055 + 0.05, 0.004, metal)
+}
+
+/** A shower on the pane: the day outside greyed, drops resting on the glass, and rain running down past them. */
+function rainOn(scene: THREE.Scene, w: number, h: number, at: THREE.Vector3, turn: number, seed: number) {
+  const chance = random(seed)
+  const sheet = (wash: boolean) => painted(256, 256, (g) => {
+    g.clearRect(0, 0, 256, 256)
+    if (wash) {
+      g.fillStyle = 'rgba(88, 106, 126, 0.34)'
+      g.fillRect(0, 0, 256, 256)
+      for (let i = 0; i < 130; i++) {
+        const x = chance() * 256, y = chance() * 256, r = 0.7 + chance() * 1.6
+        g.fillStyle = 'rgba(40, 52, 66, 0.3)'
+        g.fillRect(x - r, y, r * 2, r * 1.4)
+        g.fillStyle = 'rgba(235, 244, 255, 0.7)'
+        g.fillRect(x - r * 0.6, y - r * 0.3, r * 1.2, r * 0.8)
+      }
+      return
+    }
+    g.lineWidth = 1.2
+    for (let i = 0; i < 90; i++) {
+      // Kept inside the picture from top to bottom, so it repeats without a seam.
+      const long = 10 + chance() * 30, x = chance() * 256, y = chance() * (256 - long)
+      const fall = g.createLinearGradient(0, y, 0, y + long)
+      fall.addColorStop(0, 'rgba(235, 244, 255, 0)')
+      fall.addColorStop(1, 'rgba(235, 244, 255, 0.65)')
+      g.strokeStyle = fall
+      g.beginPath()
+      g.moveTo(x, y)
+      g.lineTo(x, y + long)
+      g.stroke()
+    }
+  }).texture
+  for (const [i, wash] of [true, false].entries()) {
+    const map = sheet(wash)
+    map.wrapT = THREE.RepeatWrapping
+    const material = screenMaterial(map, 0.95)
+    material.transparent = true
+    material.depthWrite = false
+    const pane = panel(scene, w, h, material, at.clone(), turn)
+    // In front of the view, the streaks in front of the drops.
+    pane.translateZ(i * 0.002)
+    if (!wash) pane.onBeforeRender = () => { map.offset.y = (performance.now() / 1400 + seed * 0.13) % 1 }
+  }
 }
 
 /** The lining and trim of a doorway `w` wide and `h` high, in a wall along x. */
