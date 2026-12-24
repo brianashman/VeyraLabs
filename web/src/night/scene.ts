@@ -614,11 +614,15 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   renderer.domElement.addEventListener('pointerup', click)
 
   // ---- picture ----
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }))
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 }))
   composer.addPass(new RenderPass(scene, camera))
   const occlusion = new GTAOPass(scene, camera, 1, 1)
-  occlusion.updateGtaoMaterial({ radius: 0.42, distanceExponent: 1.4, thickness: 0.6, scale: 1.35, samples: 16 })
-  occlusion.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 })
+  occlusion.updateGtaoMaterial({ radius: 0.42, distanceExponent: 1.4, thickness: 0.6, scale: 1.35, samples: 8 })
+  occlusion.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 8 })
+  // Contact shadows are soft, so they are worked out at half size: at full size they were the dearest thing in the
+  // picture, and on a wide screen made frames miss the screen's refresh.
+  const sizeOcclusion = occlusion.setSize.bind(occlusion)
+  occlusion.setSize = (w, h) => sizeOcclusion(Math.ceil(w / 2), Math.ceil(h / 2))
   // Glass, steam and the sky would read as solid walls to it.
   const unseen: THREE.Object3D[] = []
   scene.traverse((o) => { if (o.userData.glass || o instanceof THREE.Sprite || (o instanceof THREE.Mesh && o.geometry instanceof THREE.SphereGeometry)) unseen.push(o) })
