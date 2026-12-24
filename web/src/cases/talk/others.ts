@@ -11,7 +11,7 @@ const admin = (w: CaseWorld, user: string) => !!w.site.accounts[user]?.groups.in
 export const accountTalk: Record<string, Character<CaseWorld>> = {
   ana: {
     name: 'Ana Reyes',
-    greet: (w, m) => canSignIn(w) && counts(w) ? 'J. is in and counting. Loudly.' : !m.met ? 'J. Morgan is back, tanned and locked out. Guess who they’re telling about it.' : 'J. is still hovering.',
+    greet: (w, m) => canSignIn(w) && admin(w, 'jmorgan') ? 'J. is in. With more buttons than I have, apparently.' : canSignIn(w) && counts(w) ? 'J. is in and counting. Loudly.' : !m.met ? 'J. Morgan is back, tanned and locked out. Guess who they’re telling about it.' : 'J. is still hovering.',
     topics: [
       { id: 'what', ask: 'What did the screen say?', say: 'It said the account is disabled. But Windows only shows one problem at a time, so there may be more.', mood: 1 },
       { id: 'leave', ask: 'When did the leave start?', say: 'In March. Someone shut the account down for the leave, and changed more than one thing. It’s in the change log.', once: true },
@@ -29,7 +29,7 @@ export const accountTalk: Record<string, Character<CaseWorld>> = {
   },
   morgan: {
     name: 'J. Morgan',
-    greet: (w) => canSignIn(w) ? (counts(w) ? 'In. The stock list opens. Thank you.' : 'I can sign in, but the stock list will not have me.') : 'Back one day, and the computer says no.',
+    greet: (w) => canSignIn(w) && admin(w, 'jmorgan') ? 'I’m in. There are a lot of buttons here that I don’t want.' : canSignIn(w) ? (counts(w) ? 'In. The stock list opens. Thank you.' : 'I can sign in, but the stock list will not have me.') : 'Back one day, and the computer says no.',
     topics: [{ id: 'screen', ask: 'What exactly does it say?', say: 'That my account is disabled. I have not tried anything else; it did not get that far.', once: true }],
   },
   sam: {

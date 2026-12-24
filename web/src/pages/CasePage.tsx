@@ -7,6 +7,7 @@ import { jobs, load, titles, verdict } from '../cases/clinicSite'
 import { createCaseScene, type Aimed } from '../cases/scene'
 import { cannotSaveTalk } from '../cases/talk/cannotSave'
 import { accountTalk, reports, starterTalk } from '../cases/talk/others'
+import { moments } from '../cases/talk/moments'
 import { Talk } from '../places/TalkPanel'
 import { Ending, ShiftReport } from '../places/Ending'
 import { useKept } from '../places/reports'
@@ -286,7 +287,7 @@ function Room({ story }: { story: Case }) {
       )}
       {open === 'keys' && <KeyHelp close={() => setOpen(undefined)} />}
       {talk && site && characters[talk] && (
-        <Talk key={talk} character={characters[talk]} world={{ site, read: found }} memory={people[talk]} remember={(memory) => setPeople((had) => ({ ...had, [talk]: memory }))} close={() => setOpen(undefined)} />
+        <Talk key={talk} character={{ ...characters[talk], moments: job ? moments[job][talk] : undefined }} world={{ site, read: found, waiting: done ? 0 : waiting(clock.all) }} memory={people[talk]} remember={(memory) => setPeople((had) => ({ ...had, [talk]: memory }))} close={() => setOpen(undefined)} />
       )}
       {computer && job && site && (() => {
         const open = sheetOpen!
