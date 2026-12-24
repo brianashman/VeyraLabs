@@ -9,7 +9,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { buildAnnex, glow } from './annex'
-import { FLOOR, places, rooms, type Room, type View, cells, through } from './floor'
+import { FLOOR, places, rooms, type Room, type View, cells, through, type Through } from './floor'
 import { Kit, random } from './kit'
 import { nightOf, seedOf } from './nights'
 import { buildOffice } from './office'
@@ -37,6 +37,8 @@ export type NightScene = {
   view: (name: ViewName) => void
   /** The rooms that are different this visit, and what the night is like. */
   wing: Room[]
+  doors: Through[]
+  stand: (x: number, z: number, heading: number) => void
   weather: string
   /** Pixels of the right edge covered by the terminal, so the rack stays in the open part. */
   cover: (pixels: number) => void
@@ -757,7 +759,10 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
 
   // The first picture draws the shadows, with every wall up and the ceiling on.
   renderer.shadowMap.needsUpdate = true
-  culling.warm(renderer, camera)
+  culling.warm(() => {
+    renderer.render(scene, camera)
+    if (levels[level].post) composer.render()
+  })
   lid.visible = false
 
   renderer.setAnimationLoop((stamp) => {
@@ -788,6 +793,14 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   return {
     view: (name) => view(name),
     wing: annex.rooms,
+    doors: [...through, ...annex.through],
+    /** For the measuring scripts: stand somewhere at eye height, facing a heading. */
+    stand: (x, z, heading) => {
+      if (!walking) view('office')
+      me.set(x, EYE, z)
+      yaw = heading
+      pitch = -0.05
+    },
     weather: night.weather,
     cover: (pixels) => {
       covered = pixels

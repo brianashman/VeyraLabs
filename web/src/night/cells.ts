@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Kit } from './kit'
 import { visibleCells, type Cell, type Door, type Wedge } from './portals'
 
@@ -39,6 +40,8 @@ export function roomCulling(scene: THREE.Scene, kit: Kit, cells: Cell[], doors: 
     if (i >= 0) groups[i].add(object)
   }
 
+  scene.traverse((o) => { if (o instanceof THREE.Group || o instanceof THREE.Scene) mergePanes(o) })
+
   const seen = new Set<string>()
   const ray = new THREE.Vector3()
   const forward = new THREE.Vector3()
@@ -71,8 +74,11 @@ export function roomCulling(scene: THREE.Scene, kit: Kit, cells: Cell[], doors: 
       for (const group of groups) group.visible = above || seen.has(group.name)
       return seen
     },
-    /** Builds every shader and sends everything to the graphics card now, not the first time a room is walked into. */
-    warm: (renderer: THREE.WebGLRenderer, camera: THREE.Camera) => {
+    /**
+     * Builds every shader and sends everything to the graphics card now, not the first time a room is walked into.
+     * `draw` must draw the way frames will be drawn: a shader built for the screen is not the one built for a pass.
+     */
+    warm: (draw: () => void) => {
       const culled: THREE.Object3D[] = []
       for (const group of groups) group.visible = true
       scene.traverse((o) => {
@@ -80,8 +86,33 @@ export function roomCulling(scene: THREE.Scene, kit: Kit, cells: Cell[], doors: 
         o.frustumCulled = false
         culled.push(o)
       })
-      renderer.render(scene, camera)
+      draw()
       for (const o of culled) o.frustumCulled = true
     },
+  }
+}
+
+/** Flat panes of one material that never move, such as glass and pools of light, become one mesh each. */
+function mergePanes(parent: THREE.Object3D) {
+  const alike = new Map<THREE.Material, THREE.Mesh[]>()
+  for (const o of parent.children) {
+    if (!(o instanceof THREE.Mesh) || !o.userData.glass || !(o.geometry instanceof THREE.PlaneGeometry) || Array.isArray(o.material)) continue
+    const list = alike.get(o.material)
+    if (list) list.push(o)
+    else alike.set(o.material, [o])
+  }
+  for (const [material, list] of alike) {
+    if (list.length < 2) continue
+    const geometry = mergeGeometries(list.map((mesh) => {
+      mesh.updateMatrix()
+      return mesh.geometry.clone().applyMatrix4(mesh.matrix)
+    }))
+    const merged = new THREE.Mesh(geometry, material)
+    merged.userData.glass = true
+    for (const mesh of list) {
+      mesh.removeFromParent()
+      mesh.geometry.dispose()
+    }
+    parent.add(merged)
   }
 }
