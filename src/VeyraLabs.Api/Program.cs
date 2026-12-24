@@ -340,7 +340,12 @@ api.MapPut("/updates", (UpdateChoice r, Updates updates, CancellationToken cance
 
 // Asked for when the lab partner is opened, which is when a question is likely. Not waited for.
 api.MapPost("/ai/warm", (AiClient ai, Store store) => { _ = ai.WarmUpAsync(store.AiSettings()); return Results.Accepted(); });
-api.MapGet("/ai/settings", (Store store) => Show(store.AiSettings()));
+// Somebody looking at the AI settings may just have started their server.
+api.MapGet("/ai/settings", (Store store, LocalModels models) =>
+{
+    models.Forget();
+    return Show(store.AiSettings());
+});
 api.MapPut("/ai/settings", (AiRequest r, Store store) =>
 {
     var next = Merge(r, store.AiSettings());
