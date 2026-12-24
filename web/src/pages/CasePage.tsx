@@ -94,15 +94,20 @@ function Room({ story }: { story: Case }) {
     const gone = window.setTimeout(() => setSaid(''), 4000)
     return () => window.clearTimeout(gone)
   }, [said])
-  useEffect(() => {
-    const due = (story.messages ?? []).map((m) => window.setTimeout(() => { setMessages((had) => [...had, m]); scene.current?.message() }, m.after * 1000))
-    return () => { for (const t of due) window.clearTimeout(t) }
-  }, [story])
   if (open === 'phone' && seen !== messages.length) setSeen(messages.length)
   const [tested, setTested] = useState(site)
   const now = useRef(site)
   const reported = useRef('')
   useEffect(() => { now.current = site }, [site])
+  // What somebody sends while the job is still broken. Nobody complains about a thing that already works.
+  useEffect(() => {
+    const due = (story.messages ?? []).map((m) => window.setTimeout(() => {
+      if (job && now.current && verdict(job, now.current) !== 'broken') return
+      setMessages((had) => [...had, m])
+      scene.current?.message()
+    }, m.after * 1000))
+    return () => { for (const t of due) window.clearTimeout(t) }
+  }, [story, job])
   useEffect(() => {
     const report = reports[story.exercise?.id ?? story.id ?? '']
     if (!report || !site || site === tested || sheetOpen?.id === 'console' || sheetOpen?.id === 'screen') return
@@ -151,6 +156,7 @@ function Room({ story }: { story: Case }) {
   useEffect(() => { setLog((had) => messages.reduce((all, m) => note(all, `${m.from}: ${m.text}`), had)) }, [messages])
   // The ending comes once, when the job is done and the player has stepped back from whatever they were doing.
   const [ending, setEnding] = useState<'shown' | 'report'>()
+  const [left, setLeft] = useState(false)
   useEffect(() => {
     if (done && !open && !log.ended) { setLeft(false); setEnding('shown'); setLog((had) => ({ ...had, ended: true })) }
   }, [done, open, log.ended])
@@ -185,9 +191,10 @@ function Room({ story }: { story: Case }) {
     if (!done && !wrong && clock.all >= slow[job].at) tell(slow[job].from, slow[job].text, 'slow')
   }, [job, wrong, since, clock.all, done])
   // Left open past the last chance: the day goes on with it.
-  const [left, setLeft] = useState(false)
   if (wrong && since >= LAST && !left && !open && !ending) { setLeft(true); setEnding('shown') }
   if (!wrong && left) setLeft(false)
+  // Said over the ending: the last warning when it was left open, and otherwise how it stands now, never an old warning.
+  const word = left ? messages[messages.length - 1]?.text : job && site ? reports[story.exercise?.id ?? story.id ?? '']?.say({ site, read: [] }) : undefined
   // The room shows how things stand.
   useEffect(() => {
     if (!job || !site) return
@@ -198,7 +205,6 @@ function Room({ story }: { story: Case }) {
     })
     scene.current?.write('screen', seeing && seeing.wrong === wrong ? seeing.screen : screenNow(job, site))
   }, [job, site, done, clock.all, seeing, wrong])
-  const word = messages.length && reports[story.exercise?.id ?? story.id ?? ''] ? messages[messages.length - 1] : undefined
   useEffect(() => {
     localStorage.setItem(`${key}.picked`, JSON.stringify(picked))
     if (found.length || tried) reached(story.exercise?.id ?? story.id!, done ? 'done' : 'started')
@@ -234,7 +240,7 @@ function Room({ story }: { story: Case }) {
       {!open && !ending && messages.length > seen && <Notice key={messages.length} from={messages[messages.length - 1].from} text={messages[messages.length - 1].text} open={() => setOpen('phone')} />}
       {ending === 'shown' && !open && (
         <Ending wait={5000} bad={left} stamp={left ? 'Left open' : 'Job done'} title={left ? 'It works, but it was left open' : job ? 'Fixed, and nothing opened up' : 'You found the fault'}
-          sentence={word ? `“${word.text}”` : job ? 'Every check passes. The people here can get on with their work.' : 'Your theory holds, and you have the evidence for it.'}
+          sentence={word ? `“${word}”` : job ? 'Every check passes. The people here can get on with their work.' : 'Your theory holds, and you have the evidence for it.'}
           points={(left ? outcome.filter((r) => !r.ok) : outcome.slice(0, 3)).map((r) => ({ ...r, detail: left ? r.detail : r.name }))}
           actions={<>
             <Button size="sm" onClick={() => setEnding('report')}>Read the report</Button>

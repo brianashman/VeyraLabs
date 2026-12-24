@@ -71,5 +71,5 @@ export const starterTalk: Record<string, Character<CaseWorld>> = {
 export const reports: Record<string, { from: string; say: (world: CaseWorld) => string }> = {
   'win-share-cannot-save': { from: 'Ana', say: (w) => ({ change: 'Just tried it: saved! The referral is on its way. You’re a marvel.', read: 'Tried again. “You don’t have permission.” Still.', none: 'Um. Now Projects won’t open at all.' })[reaches(w.site, 'ana', 'server') && access(w.site, 'ana', 'Projects') || 'none'] },
   'win-account-blocked': { from: 'Ana', say: (w) => !canSignIn(w) ? 'Sat J. down to try. Still locked out.' : counts(w) ? 'J. is in and the stock system opens. Lovely.' : 'J. is in! But stock says they’re not allowed.' },
-  'new-starter': { from: 'Ana', say: (w) => !grace(w) ? 'Grace still can’t sign in.' : ready(w) ? 'Grace can get to Projects. Nice work.' : 'Grace can sign in, but Projects isn’t there yet.' },
+  'new-starter': { from: 'Ana', say: (w) => !grace(w) ? 'Grace still can’t sign in.' : ready(w) ? 'Grace can get to Projects. Nice work.' : !reaches(w.site, 'grace', 'server') ? 'Grace has an account now, but the laptop isn’t on the network yet.' : 'Grace can sign in, but Projects isn’t there yet.' },
 }
