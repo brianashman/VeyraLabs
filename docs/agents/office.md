@@ -60,3 +60,18 @@ in a headless browser pass `--use-angle=d3d11`.
 One entry in `rooms.ts`: a name, a footprint (`w` along the back wall, `depth` up to 5) and a `build` that places
 pieces from `parts.ts` and `racktypes.ts`. `annex.ts` picks rooms from the seed on every visit; `?seed=7` in the
 address gives the same ones again. The weather and moonlight come from `nights.ts`.
+
+## Keep it fast
+
+The target is an ordinary laptop with built-in graphics. Every real light is paid for on every pixel, so a lamp that
+never switches, changes colour or casts a shadow is baked: set `light.userData.bake = true` (see `bake.ts`). A baked
+lamp costs nothing to draw.
+
+After adding a room or a rack, check the budget, with `npx vite --port 5231` running in `web`:
+
+```powershell
+node bench/budget.mjs
+```
+
+It counts draw calls, triangles, real lights and textures over twelve visits. `bench/compare.mjs <folder>` takes a
+picture and the frame rate of each level.
