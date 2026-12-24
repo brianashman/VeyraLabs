@@ -75,7 +75,7 @@ export default function AppearancePage() {
           <Toggle label="Blinking cursor" checked={prefs.terminalBlink} onChange={(terminalBlink) => set({ terminalBlink })} />
           <Toggle label="Suggest as I type (simulated server)" checked={prefs.terminalSuggestions} onChange={(terminalSuggestions) => set({ terminalSuggestions })} />
           <p className="text-sm text-muted">A faint preview that Tab accepts. Real servers have none. Applies to terminals opened from now on.</p>
-          <pre aria-label="Terminal preview" className="overflow-x-auto border border-line p-3 font-mono"
+          <pre tabIndex={0} aria-label="Terminal preview" className="overflow-x-auto border border-line p-3 font-mono"
             style={{ background: terminal.theme.background, color: terminal.theme.foreground, fontSize: prefs.terminalFontSize }}>
             {'student@server:~$ systemctl status veyra-inventory\nActive: failed (Result: exit-code)'}
           </pre>

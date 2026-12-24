@@ -22,7 +22,7 @@ function Walk({ steps }: { steps: WalkStep[] }) {
           </div>
           {i < run ? (
             <div className="appear">
-              {step.output && <pre className="overflow-x-auto border-x border-b border-line px-3 py-2 font-mono text-sm">{step.output}</pre>}
+              {step.output && <pre tabIndex={0} className="overflow-x-auto border-x border-b border-line px-3 py-2 font-mono text-sm">{step.output}</pre>}
               <p className="reading mt-2">{formatted(step.note)}</p>
             </div>
           ) : (
