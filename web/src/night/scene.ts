@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { warmShaders } from '../places/warm'
 import { bakeLights } from './bake'
 import { roomCulling } from './cells'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -93,7 +92,6 @@ type Options = {
 const amber = new THREE.Color(0xffa01e), green = new THREE.Color(0x35e08a)
 
 export function createNightScene(host: HTMLElement, options: Options): NightScene {
-  let gone = false
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.25
@@ -915,19 +913,12 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   }
 
   // The first picture draws the shadows, with every wall up and the ceiling on.
-  let ready = false
-  const warmed = warmShaders(renderer, scene, camera, levels[level].post).then(() => {
-    if (gone) return
-    renderer.shadowMap.needsUpdate = true
-    culling.warm(() => {
-      if (levels[level].post) composer.render()
-      else renderer.render(scene, camera)
-    })
-    lid.visible = false
-    ready = true
-    // The other way of drawing, which a change of quality needs, is built while the room is already in use.
-    return warmShaders(renderer, scene, camera, !levels[level].post)
+  renderer.shadowMap.needsUpdate = true
+  culling.warm(() => {
+    renderer.render(scene, camera)
+    if (levels[level].post) composer.render()
   })
+  lid.visible = false
 
   let lost = false
   const fail = () => {
@@ -942,7 +933,6 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const frame = (stamp: number) => {
     const frameStarted = performance.now()
     timer.update(stamp)
-    if (!ready) return
     const real = timer.getDelta()
     update(Math.min(real, 0.05))
     culling.update(camera)
@@ -1061,13 +1051,9 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       pmrem.dispose()
       for (const pass of composer.passes) pass.dispose()
       composer.dispose()
-      gone = true
+      renderer.dispose()
+      renderer.forceContextLoss()
       renderer.domElement.remove()
-      // Not while shaders are still being built: the wait for them looks at what would be gone.
-      void warmed.then(() => {
-        renderer.dispose()
-        renderer.forceContextLoss()
-      })
     },
   }
 }
