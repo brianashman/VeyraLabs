@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Alert, Button, Page, cn } from '../components/ui'
 import { usePrefs } from '../lib/prefs'
 import type { Open } from '../night/devices'
+import FlatView from '../office2d/FlatView'
 import { rooms } from '../night/floor'
 import { machines, realMachines } from '../night/rackList'
 import type { NightScene, ViewName } from '../night/scene'
@@ -21,7 +22,11 @@ export default function NightPage() {
   const { prefs, set } = usePrefs()
   const [able] = useState(hardware)
   const [anyway, setAnyway] = useState(false)
-  const plain = prefs.nightView === 'plain' || (!able && !anyway)
+  const plain = prefs.nightView === 'plain'
+  // A computer that would draw the building slowly gets the drawn one, which needs no graphics card.
+  const flat = !plain && (prefs.nightView === 'flat' || (!able && !anyway))
+  const still = prefs.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const toScene = () => { set({ nightView: 'scene' }); setAnyway(true) }
   const [open, setOpen] = useState<Open>()
   const [large, setLarge] = useState(false)
   // The list of real servers never changes, so these hooks run in the same order every time.
@@ -48,8 +53,7 @@ export default function NightPage() {
   if (plain) {
     return (
       <Page title="The office at night" subtitle="The same servers as a list."
-        actions={<Button variant="secondary" size="sm" onClick={() => { set({ nightView: 'scene' }); setAnyway(true) }}>Show the office</Button>}>
-        {!able && <p className="note mb-5">This browser is not drawing 3D with a graphics card, so the office would be slow. The list does everything the office does.</p>}
+        actions={<span className="flex gap-2"><Button variant="secondary" size="sm" onClick={() => set({ nightView: 'flat' })}>2D office</Button><Button variant="secondary" size="sm" onClick={toScene}>3D office</Button></span>}>
         <table className="w-full border-collapse">
           <thead><tr className="label border-b border-ink text-left"><th className="py-1">Server</th><th>What it does</th><th>State</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
@@ -75,8 +79,62 @@ export default function NightPage() {
     )
   }
 
-  return <Office servers={servers} open={!!open} large={large} onRack={openRack} onThing={openThing} onPlain={() => set({ nightView: 'plain' })}
-    still={prefs.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches} drawer={screen} />
+  if (flat) {
+    return <Flat servers={servers} open={!!open} large={large} still={still} drawer={screen} onRack={openRack} onThing={openThing}
+      slow={!able} onScene={toScene} onPlain={() => set({ nightView: 'plain' })} />
+  }
+
+  return <Office servers={servers} open={!!open} large={large} onRack={openRack} onThing={openThing}
+    onFlat={() => set({ nightView: 'flat' })} onPlain={() => set({ nightView: 'plain' })} still={still} drawer={screen} />
+}
+
+/** It fills what is left of the window under the header, and under a notice if one is showing. */
+function useFill() {
+  const main = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const fit = () => { if (main.current) main.current.style.height = `${Math.max(520, window.innerHeight - main.current.getBoundingClientRect().top - window.scrollY)}px` }
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(document.body)
+    window.addEventListener('resize', fit)
+    return () => { watch.disconnect(); window.removeEventListener('resize', fit) }
+  }, [])
+  return main
+}
+
+function Flat({ servers, open, large, still, drawer, slow, onRack, onThing, onScene, onPlain }: {
+  servers: Server[]; open: boolean; large: boolean; still: boolean; drawer: React.ReactNode; slow: boolean
+  onRack: (name: string) => void; onThing: (id: string) => void; onScene: () => void; onPlain: () => void
+}) {
+  const main = useFill()
+  const allWell = servers.every((s) => s.healthy)
+  const drawn = machines.map(({ name }) => {
+    const server = servers.find((s) => s.name === name)
+    return { name, state: !server ? 'quiet' as const : server.healthy ? 'well' as const : 'trouble' as const }
+  })
+  const describe = (name: string) => {
+    const server = servers.find((s) => s.name === name)
+    return server ? `${name} is ${server.healthy ? server.real.well : server.real.trouble}` : `${name}, quiet`
+  }
+  return (
+    <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
+      <div className={cn('absolute inset-y-0 right-0 left-0', open && !large && 'md:right-[min(44rem,52%)]')}>
+        <FlatView servers={drawn} describe={describe} things={things} still={still} onRack={onRack} onThing={onThing} />
+      </div>
+      <header className={cn('pointer-events-none absolute top-4 left-4 border-l-3 bg-surface/85 py-2 pr-4 pl-3 sm:left-6', allWell ? 'border-good' : 'border-warn')}>
+        <h1 className="font-serif text-xl leading-tight font-semibold">The office at night</h1>
+        <p role="status" className="text-sm text-muted">{headline(servers)}</p>
+      </header>
+      <nav aria-label="Other views" className="absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6">
+        <button type="button" onClick={onScene} className="cursor-pointer px-2.5 py-1.5 text-sm font-semibold text-muted hover:text-ink">3D office</button>
+        <button type="button" onClick={onPlain} className="cursor-pointer px-2.5 py-1.5 text-sm font-semibold text-muted hover:text-ink">Plain view</button>
+        {slow && <span className="px-2.5 text-sm text-muted">This browser has no graphics card for 3D.</span>}
+      </nav>
+      <div className={cn('absolute inset-y-0 right-0 z-20 w-full border-l border-line bg-surface', !large && 'md:w-[min(44rem,52%)]', !open && 'invisible translate-x-full', 'transition-[translate] duration-200')}>
+        {drawer}
+      </div>
+    </main>
+  )
 }
 
 function headline(servers: Server[]) {
@@ -86,9 +144,9 @@ function headline(servers: Server[]) {
   return `${down.length} alerts: ${down.map((s) => s.name).join(' and ')}.`
 }
 
-function Office({ servers, open, large, still, drawer, onRack, onThing, onPlain }: {
+function Office({ servers, open, large, still, drawer, onRack, onThing, onFlat, onPlain }: {
   servers: Server[]; open: boolean; large: boolean; still: boolean; drawer: React.ReactNode
-  onRack: (name: string) => void; onThing: (id: string) => void; onPlain: () => void
+  onRack: (name: string) => void; onThing: (id: string) => void; onFlat: () => void; onPlain: () => void
 }) {
   const host = useRef<HTMLDivElement>(null)
   const labels = useRef<Record<string, HTMLButtonElement | null>>({})
@@ -144,16 +202,7 @@ function Office({ servers, open, large, still, drawer, onRack, onThing, onPlain 
     scene.current?.cover(open && wide && !large ? side.current?.offsetWidth ?? 0 : 0)
   }, [open, large, ready])
 
-  // It fills what is left of the window under the header, and under a notice if one is showing.
-  const main = useRef<HTMLElement>(null)
-  useLayoutEffect(() => {
-    const fit = () => { if (main.current) main.current.style.height = `${Math.max(520, window.innerHeight - main.current.getBoundingClientRect().top - window.scrollY)}px` }
-    fit()
-    const watch = new ResizeObserver(fit)
-    watch.observe(document.body)
-    window.addEventListener('resize', fit)
-    return () => { watch.disconnect(); window.removeEventListener('resize', fit) }
-  }, [])
+  const main = useFill()
 
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0a0f19]">
@@ -193,6 +242,7 @@ function Office({ servers, open, large, still, drawer, onRack, onThing, onPlain 
           </button>
         ))}
         <span aria-hidden className="mx-1 h-4 w-px bg-line" />
+        <button type="button" onClick={onFlat} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">2D office</button>
         <button type="button" onClick={onPlain} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">Plain view</button>
       </nav>
 

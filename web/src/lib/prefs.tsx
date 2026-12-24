@@ -48,7 +48,7 @@ export type Prefs = {
   /** Whether a problem started now asks for a hypothesis and an explanation. */
   writing: 'required' | 'optional'
   /** The night office as a 3D scene, or the same servers as a list. */
-  nightView: 'scene' | 'plain'
+  nightView: 'scene' | 'flat' | 'plain'
   version: number
 }
 
