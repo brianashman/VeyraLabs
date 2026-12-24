@@ -22,6 +22,19 @@ function dueForReview(attempts: Attempt[]) {
   return [...latest.values()].filter((a) => Date.now() - Date.parse(a.endedAt!) > (a.hints.length ? 3 : 7) * 86_400_000)
 }
 
+/** Problems tried and never solved, newest try first. */
+function unsolved(attempts: Attempt[]) {
+  const solved = new Set(attempts.filter((a) => a.status === 'walked' || a.debrief?.card.resolved).map((a) => a.exerciseId))
+  const latest = new Map<string, Attempt>()
+  for (const a of attempts) if (a.status === 'completed' && !solved.has(a.exerciseId) && !latest.has(a.exerciseId)) latest.set(a.exerciseId, a)
+  return [...latest.values()]
+}
+
+/** How many past problems are listed at once: a long list after a break reads as a debt. */
+const REVIEWS = 3
+
+const again = (id: string) => id === 'soc.shift' ? '/soc' : id.startsWith('veyra.') ? '/soc?view=investigations' : `/problems?start=${id}`
+
 function Block({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title}>
@@ -39,19 +52,19 @@ export default function DashboardPage() {
   const { data: attempts, reload } = useApi<Attempt[]>('/api/attempts')
   const { data: labs, reload: reloadLabs } = useApi<LabState[]>('/api/labs/status')
   const { data: exercises } = useApi<Exercise[]>('/api/exercises')
-  const { data: questions } = useApi<{ due: number }>('/api/questions/due')
   if (!data) return <Loading error={error} />
 
   const open = attempts?.filter((a) => a.status === 'active' || a.status === 'paused') ?? []
   const active = open[0]
-  const review = dueForReview(attempts ?? [])
-  const due = questions?.due ?? 0
   const step = data.path?.step
   const instead = data.path?.instead
+  // The next step and anything open already have their place above.
+  const shown = new Set([...open.map((a) => a.exerciseId), ...(!active && step ? [step.id] : [])])
+  const review = [...unsolved(attempts ?? []), ...dueForReview(attempts ?? [])].filter((a) => !shown.has(a.exerciseId))
   const exercise = exercises?.find((e) => e.id === (active?.exerciseId ?? (step?.kind === 'problem' ? step.id : undefined)))
   const record = [
     ['Problems solved', data.resolved],
-    ['Day streak', data.streakDays],
+    ['Days practiced', data.daysPracticed],
     ['Minutes practiced', data.minutesPracticed],
   ]
 
@@ -60,11 +73,13 @@ export default function DashboardPage() {
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0 space-y-10">
           <article aria-labelledby="next-title">
-            <p className="label text-accent">{active ? (active.status === 'paused' ? 'Saved for later' : 'In progress') : 'Your next step'}</p>
+            <p className="label text-accent">{active ? 'Where you left off' : 'Your next step'}</p>
             <h2 id="next-title" className="mt-2 font-serif text-2xl leading-tight font-semibold">{active?.title ?? step?.title ?? (data.completed ? 'You have solved everything here' : 'No exercises available')}</h2>
             {exercise && <StepDetails exercise={exercise} />}
             {(active?.ticket ?? exercise?.ticket) && <p className="reading mt-4 border-l-3 border-accent pl-4">{active?.ticket ?? exercise?.ticket}</p>}
-            <p className="mt-4 text-muted">{!active ? step?.why ?? 'Run any problem again to keep it fresh.' : active.status === 'paused' ? 'Open it to load it back onto the VM.' : 'Your environment is still set up.'}</p>
+            {active?.hypothesis && <p className="reading mt-3"><span className="font-semibold">You suspected:</span> {active.hypothesis}</p>}
+            <p className="mt-4 text-muted">{!active ? step?.why ?? 'Run any problem again to keep it fresh.'
+              : `Started ${when(active.startedAt)}. ${active.status === 'paused' ? 'Open it to load it back onto the VM.' : 'Your environment is as you left it.'}`}</p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button asChild size="lg">
                 <Link to={active ? `/attempts/${active.id}` : step ? stepLink(step) : '/problems'}>{active ? 'Resume the investigation' : step ? stepAction(step) : 'Open problems'}</Link>
@@ -76,7 +91,21 @@ export default function DashboardPage() {
             )}
           </article>
 
-          <GettingStarted solved={data.resolved > 0} />
+          {(data.daysPracticed > 0 || open.length > 0) && (data.time?.short || data.time?.long) && (
+            <Block title="With the time you have">
+              <ul className="divide-y divide-line border-b border-line">
+                {[data.time.short, data.time.long].map((choice) => choice && (
+                  <li key={choice.kind + choice.id} className="grid gap-x-4 py-2.5 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+                    <span className="text-sm text-muted tabular-nums">{choice.minutes} minutes</span>
+                    <span>
+                      <Link to={stepLink(choice)} className="link">{choice.title}</Link>
+                      <span className="block text-sm text-muted">{choice.why}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          )}
 
           {open.length > 1 && (
             <Block title="Also open">
@@ -91,24 +120,21 @@ export default function DashboardPage() {
             </Block>
           )}
 
-          {(review.length > 0 || due > 0) && (
-            <Block title="Due for review">
+          {review.length > 0 && (
+            <Block title="Worth another look" aside={review.length > REVIEWS ? <Link to="/history" className="link text-sm">{review.length - REVIEWS} more in History</Link> : undefined}>
               <ul className="divide-y divide-line border-b border-line">
-                {due > 0 && (
-                  <li className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5">
-                    <Link to="/problems?view=questions" className="link">{due} {due === 1 ? 'question' : 'questions'} to review</Link>
-                    <span className="text-sm text-muted">due now</span>
-                  </li>
-                )}
-                {review.map((a) => (
+                {review.slice(0, REVIEWS).map((a) => (
                   <li key={a.exerciseId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5">
-                    <Link to={a.exerciseId === 'soc.shift' ? '/soc' : a.exerciseId.startsWith('veyra.') ? '/soc?view=investigations' : `/problems?start=${a.exerciseId}`} className="link">{a.title}</Link>
-                    <span className="text-sm text-muted">last solved {when(a.endedAt!)}</span>
+                    <Link to={again(a.exerciseId)} className="link">{a.title}</Link>
+                    <span className="text-sm text-muted">{a.debrief?.card.resolved ? 'last solved' : 'not solved yet, tried'} {when(a.endedAt!)}</span>
                   </li>
                 ))}
               </ul>
             </Block>
           )}
+
+          <GettingStarted solved={data.resolved > 0} />
+
 
           {!!labs?.length && (
             <Block title="Lab VMs">

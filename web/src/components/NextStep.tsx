@@ -2,8 +2,9 @@ import { Link } from 'react-router'
 import { useApi, type Dashboard, type Exercise, type PathStep } from '../lib/api'
 import { Button, Difficulty } from './ui'
 
-export const stepLink = (step: PathStep) => step.kind === 'lesson' ? `/learn/${step.id}` : `/problems?start=${step.id}`
-export const stepAction = (step: PathStep) => step.kind === 'lesson' ? 'Read the lesson' : 'Take this ticket'
+export const stepLink = (step: PathStep) =>
+  step.kind === 'lesson' ? `/learn/${step.id}` : step.kind === 'review' ? '/problems?view=questions' : `/problems?start=${step.id}`
+export const stepAction = (step: PathStep) => step.kind === 'lesson' ? 'Read the lesson' : step.kind === 'review' ? 'Answer them' : 'Take this ticket'
 
 /** Under a result: the one thing to do next, so a finished problem is never a dead end. */
 export default function NextStepAfter({ current }: { current: string }) {

@@ -62,7 +62,7 @@ test('a missed question is due, on the question page and on Today', async ({ pag
     await page.getByRole('button', { name: 'Next question' }).click()
   }
   await page.goto('/')
-  await page.getByRole('link', { name: /questions? to review/ }).click()
+  await page.getByRole('link', { name: 'Go over your review questions' }).click()
   await expect(page.getByText('You missed this last time.')).toBeVisible()
 })
 

@@ -4,8 +4,11 @@ using VeyraLabs.Api.Learning;
 
 namespace VeyraLabs.Api.Services;
 
-/// <summary>One thing to do, and why it is the one. <c>Kind</c> is "lesson" or "problem".</summary>
-public sealed record PathStep(string Kind, string Id, string Title, string Why);
+/// <summary>One thing to do, and why it is the one. <c>Kind</c> is "lesson", "problem" or "review" (the due questions).</summary>
+public sealed record PathStep(string Kind, string Id, string Title, string Why, int Minutes = 0);
+
+/// <summary>Something for a short sit-down and something for a long one. Either may be missing.</summary>
+public sealed record TimeChoices(PathStep? Short, PathStep? Long);
 
 /// <summary><c>Instead</c> is offered beside a lesson, for someone who would rather try first.</summary>
 public sealed record NextStep(PathStep Step, PathStep? Instead);
@@ -16,6 +19,39 @@ public sealed record NextStep(PathStep Step, PathStep? Instead);
 /// </summary>
 public static class LearningPath
 {
+    private const int ShortMinutes = 15, LongMinutes = 30;
+
+    /// <summary>
+    /// What fits the time there is. Questions that are due come first in the short one, as they are what is being
+    /// forgotten. Nothing open or already offered as the next step is offered twice.
+    /// </summary>
+    public static TimeChoices ForTime(IReadOnlyList<AttemptRecord> attempts, ExerciseLibrary library, IEnumerable<LessonRun> runs, int due)
+    {
+        var solved = attempts.Where(a => a.Status == "completed" && a.Resolved).Select(a => a.ExerciseId).ToHashSet();
+        var taken = attempts.Where(a => a.Status is "active" or "paused" or "preparing").Select(a => a.ExerciseId).ToHashSet();
+        // With something open, the page leads with that and the next step is not shown.
+        if (taken.Count == 0 && Next(attempts, library, runs)?.Step is { } main) taken.Add(main.Id);
+        bool Free(ExerciseDefinition e) => !solved.Contains(e.Id) && !taken.Contains(e.Id);
+
+        PathStep? quick = null;
+        if (due > 0)
+            quick = new("review", "", "Go over your review questions",
+                due == 1 ? "1 question is due, before it slips." : $"{due} questions are due, including any you got wrong. One short set is enough.", 5);
+        if (quick is null)
+        {
+            var passed = runs.Where(r => r.Passed).Select(r => r.LessonId).ToHashSet();
+            if (LessonLibrary.For(library.Os).OrderBy(l => l.Difficulty).FirstOrDefault(l => !passed.Contains(l.Id) && !taken.Contains(l.Id)
+                    && l.Minutes <= ShortMinutes && l.After.All(passed.Contains)) is { } lesson)
+                quick = new("lesson", lesson.Id, lesson.Title, "A short lesson with a check at the end.", lesson.Minutes);
+        }
+        if (quick is null && library.All.Where(e => Free(e) && e.EstimatedMinutes <= ShortMinutes).OrderBy(e => e.Difficulty).FirstOrDefault() is { } small)
+            quick = new("problem", small.Id, small.Title, "A problem small enough to finish in one go.", small.EstimatedMinutes);
+
+        var project = library.Projects.Where(Free).OrderBy(e => e.EstimatedMinutes < LongMinutes).ThenBy(e => e.Difficulty).FirstOrDefault();
+        var large = project ?? library.All.Where(Free).OrderByDescending(e => e.EstimatedMinutes).ThenBy(e => e.Difficulty).FirstOrDefault();
+        return new(quick, large is null ? null : new("problem", large.Id, large.Title,
+            project is null ? "The longest problem you have not solved." : "A project: build something from a blank server.", large.EstimatedMinutes));
+    }
     public static NextStep? Next(IReadOnlyList<AttemptRecord> attempts, ExerciseLibrary library, IEnumerable<LessonRun> runs)
     {
         var completed = attempts.Where(a => a.Status == "completed").ToArray();

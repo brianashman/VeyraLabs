@@ -150,7 +150,8 @@ app.UseStaticFiles();
 var api = app.MapGroup("/api");
 
 api.MapDrills();
-api.MapGet("/dashboard", (Store store, ExerciseLibrary library) => Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers(), store.LessonRuns()));
+api.MapGet("/dashboard", (Store store, ExerciseLibrary library, QuestionService questions) =>
+    Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers(), store.LessonRuns(), questions.Due().Due));
 api.MapGet("/systems", (ExerciseLibrary library) => new SystemChoice(library.Os,
     OperatingSystems.Ids.Where(library.HasContent).ToArray()));
 api.MapGet("/exercises", (AttemptService attempts) => attempts.Exercises());
