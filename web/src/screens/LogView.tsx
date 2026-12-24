@@ -1,5 +1,5 @@
 /** A log to read: search words, narrow by column, and follow a record to the machine it is about. */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './desktop.css'
 
 export type Column = {
@@ -22,6 +22,10 @@ export function LogView({ columns, rows, note, onMachine }: { columns: Column[];
       && Object.entries(only).every(([i, value]) => !value || row[Number(i)] === value)
   })
   if (newest) shown.reverse()
+  // New records keep coming in. The view follows them while it is at the end, and stays put once scrolled back.
+  const box = useRef<HTMLDivElement>(null)
+  const atEnd = useRef(true)
+  useEffect(() => { if (atEnd.current && !newest && box.current) box.current.scrollTop = box.current.scrollHeight }, [rows.length, newest])
   const narrowed = words.length > 0 || Object.values(only).some(Boolean)
   return (
     <div className="logview">
@@ -36,7 +40,7 @@ export function LogView({ columns, rows, note, onMachine }: { columns: Column[];
         <button type="button" aria-pressed={newest} onClick={() => setNewest(!newest)}>Newest first</button>
         <button type="button" disabled={!narrowed} onClick={() => { setText(''); setOnly({}) }}>Show all</button>
       </div>
-      <div className="logview-rows" data-lenis-prevent tabIndex={0} aria-label="Records">
+      <div ref={box} onScroll={(e) => { const at = e.currentTarget; atEnd.current = at.scrollHeight - at.scrollTop - at.clientHeight < 8 }} className="logview-rows" data-lenis-prevent tabIndex={0} aria-label="Records">
         <table>
           <thead><tr>{columns.map((c) => <th key={c.name} scope="col">{c.name}</th>)}</tr></thead>
           <tbody>{shown.map((row, i) => (
