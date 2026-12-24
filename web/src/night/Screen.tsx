@@ -1,6 +1,7 @@
 import { Check, Maximize2, Minimize2, TriangleAlert, X } from 'lucide-react'
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import TicketPeople from '../components/TicketPeople'
 import { Alert, Button, cn } from '../components/ui'
 import { request } from '../lib/api'
 import { preloaded } from '../lib/preload'
@@ -22,7 +23,7 @@ export function State({ server }: { server: Server }) {
 
 type AppProps = { servers: Server[]; server: Server; show: (app: AppId, server?: string) => void }
 
-/** The panel a device's screen opens in. It can be enlarged to the whole view. */
+/** The panel a device's screen opens in. It can be enlarged to fill the window. */
 export default function Screen({ open, servers, onShow, onClose, large, onLarge }: {
   open: Open; servers: Server[]; onShow: (open: Open) => void; onClose: () => void; large: boolean; onLarge: () => void
 }) {
@@ -33,7 +34,9 @@ export default function Screen({ open, servers, onShow, onClose, large, onLarge 
   const perServer = open.app !== 'alerts' && open.app !== 'tickets'
 
   return (
-    <section aria-label={device.name} className="flex h-full min-h-0 flex-col" onKeyDown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('.xterm')) onClose() }}>
+    // Enlarging only restyles it, so a terminal keeps its session.
+    <section aria-label={device.name} className={cn('flex min-h-0 flex-col', large ? 'fixed inset-0 z-40 bg-surface' : 'h-full')}
+      onKeyDown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('.xterm')) (large ? onLarge : onClose)() }}>
       <header className="flex items-center gap-2 border-b border-line px-4 py-2">
         <h2 className="min-w-0 flex-1 font-serif text-lg leading-tight font-semibold">{device.name}</h2>
         <Button size="sm" variant="ghost" aria-label={large ? 'Make the screen smaller' : 'Enlarge the screen'} onClick={onLarge} className="max-md:hidden">
@@ -99,6 +102,7 @@ function Tickets({ servers, show }: AppProps) {
                 <Button size="sm" onClick={() => show('terminal', s.name)}>Open the terminal</Button>
                 <Link className="link" to={`/attempts/${s.attempt.id}`}>Open as a full page</Link>
               </p>
+              <div className="mt-2"><TicketPeople key={s.attempt.id} attempt={s.attempt.id} /></div>
             </>
           )}
         </article>
