@@ -1,0 +1,313 @@
+import * as THREE from 'three'
+import { panel, random, type Kit } from '../night/kit'
+import { painted, screenMaterial, sign } from '../night/textures'
+
+/**
+ * Stonebridge's security operations room: a dim room lit by its screens. A video wall and two consoles face north,
+ * the IT desk is in the west corner, the rack room behind glass to the east, and the way in is at the south.
+ */
+const SANS = '"Source Sans 3 Variable", sans-serif'
+const MONO = '"JetBrains Mono Variable", ui-monospace, monospace'
+const wall = 0x3a4450, foot = 0x252d36, frame = 0x8b939c, wood = 0x6e5138, dark = 0x1f2429, steel = 0x7d858d
+const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
+
+export type Pinned = { when: string; host: string; summary: string; shows: string }
+export type Watch = { names: [string, number][]; days: [string, number][]; total: number }
+
+/** A wall from one point to another, along x or z, with a darker band at the foot. */
+function run(kit: Kit, x1: number, z1: number, x2: number, z2: number) {
+  const x = (x1 + x2) / 2, z = (z1 + z2) / 2, w = Math.abs(x2 - x1) || 0.14, d = Math.abs(z2 - z1) || 0.14
+  kit.box(x, 0, z, w, 0.14, d, foot, { surface: 'satin' })
+  kit.box(x, 0.14, z, w, 2.96, d, wall)
+}
+
+function chair(kit: Kit, x: number, z: number, turn: number) {
+  const c = kit.at(x, 0, z, turn)
+  c.box(0, 0, 0, 0.5, 0.05, 0.08, dark, { surface: 'metal' })
+  c.box(0, 0, 0, 0.08, 0.05, 0.5, dark, { surface: 'metal' })
+  c.box(0, 0.05, 0, 0.07, 0.38, 0.07, steel, { surface: 'metal' })
+  c.box(0, 0.43, 0, 0.5, 0.08, 0.48, 0x2c4a57, { surface: 'satin' })
+  c.box(0, 0.55, 0.23, 0.46, 0.58, 0.07, 0x2c4a57, { surface: 'satin' })
+}
+
+function desk(kit: Kit, x: number, z: number, turn: number, w = 1.6) {
+  const d = kit.at(x, 0, z, turn)
+  d.box(0, 0.72, 0, w, 0.05, 0.78, wood, { surface: 'satin', jitter: 0.06 })
+  for (const u of [-w / 2 + 0.05, w / 2 - 0.05]) d.box(u, 0, 0, 0.06, 0.72, 0.72, dark, { surface: 'satin' })
+  d.box(0, 0.3, -0.33, w - 0.16, 0.38, 0.03, dark, { surface: 'satin' })
+}
+
+/** Lines of small text on a dark screen, so no screen in the room is blank. */
+function screenText(title: string, lines: string[], accent = '#6fd3b0') {
+  return painted(640, 400, (g, w, h) => {
+    g.fillStyle = '#0a1018'
+    g.fillRect(0, 0, w, h)
+    g.fillStyle = '#16222e'
+    g.fillRect(0, 0, w, 52)
+    g.fillStyle = accent
+    g.font = `700 28px ${SANS}`
+    g.textBaseline = 'middle'
+    g.fillText(title, 20, 28, w - 40)
+    g.fillStyle = '#b8c7d4'
+    g.font = `500 22px ${MONO}`
+    lines.forEach((line, i) => g.fillText(line, 20, 86 + i * 34, w - 40))
+  }).texture
+}
+
+/** A monitor on a stand, its screen facing +z of the builder it is drawn in, with a keyboard in front. */
+function monitor(kit: Kit, scene: THREE.Scene, x: number, z: number, turn: number, texture: THREE.Texture) {
+  const m = kit.at(x, 0.77, z, turn)
+  m.box(0, 0, 0, 0.22, 0.015, 0.17, dark, { surface: 'metal' })
+  m.box(0, 0, -0.02, 0.05, 0.16, 0.03, dark, { surface: 'metal' })
+  m.box(0, 0.11, 0, 0.7, 0.44, 0.035, 0x14181c, { surface: 'satin' })
+  panel(scene, 0.66, 0.4, screenMaterial(texture, 0.95), m.point(0, 0.33, 0.02), turn)
+  m.box(0, 0, 0.36, 0.46, 0.02, 0.16, 0x2b3137, { surface: 'satin' })
+  for (let row = 0; row < 4; row++) for (let key = 0; key < 13; key++) m.box(-0.2 + key * 0.033, 0.02, 0.305 + row * 0.037, 0.026, 0.006, 0.028, 0x565f68)
+  m.box(0.32, 0, 0.36, 0.06, 0.03, 0.1, 0x2b3137, { surface: 'satin' })
+}
+
+function mug(kit: Kit, x: number, y: number, z: number, color: number) {
+  kit.box(x, y, z, 0.085, 0.11, 0.085, color, { surface: 'satin' })
+  kit.box(x + 0.055, y + 0.03, z, 0.025, 0.06, 0.02, color, { surface: 'satin' })
+}
+
+/** A rack of units with their fronts facing -x. */
+function rack(kit: Kit, z: number, seed: number) {
+  const r = kit.at(6.45, 0, z, -Math.PI / 2), rng = random(seed)
+  r.box(0, 0, -0.02, 0.78, 2.1, 0.8, 0x15191e, { surface: 'metal' })
+  for (const u of [-0.37, 0.37]) r.box(u, 0.05, 0.41, 0.04, 2.0, 0.03, steel, { surface: 'metal' })
+  for (let i = 0; i < 11; i++) {
+    const y = 0.14 + i * 0.17
+    r.box(0, y, 0.4, 0.68, 0.14, 0.03, 0x2a323b, { surface: 'metal', jitter: 0.25 })
+    for (let j = 0; j < 7; j++) r.box(-0.26 + j * 0.035, y + 0.05, 0.418, 0.012, 0.012, 0.006, rng() > 0.25 ? 0x49d987 : 0xd9a52e, { surface: 'glow', power: 1.6 })
+    for (let j = 0; j < 5; j++) r.box(0.1 + j * 0.045, y + 0.03, 0.417, 0.03, 0.08, 0.004, 0x0d1014)
+  }
+}
+
+function card(scene: THREE.Scene, text: string, w: number, x: number, y: number, z: number, turn: number) {
+  panel(scene, w, w * 0.22, screenMaterial(sign(text, '#e8edf2', '#1c2630', 512, 112, 54), 0.85), at(x, y, z), turn)
+}
+
+export function makeRoom() {
+  let watch: Watch = { names: [], days: [], total: 0 }
+  let pinned: Pinned[] = []
+
+  // The video wall: what the server keeps asking for, drawn from the records themselves.
+  const dns = painted(1536, 520, (g, w, h) => {
+    g.fillStyle = '#08111b'
+    g.fillRect(0, 0, w, h)
+    g.textBaseline = 'middle'
+    g.fillStyle = '#ffb65c'
+    g.font = `700 44px ${SANS}`
+    g.fillText('DNS WATCH  ·  STO-RDS01  10.20.1.15', 40, 48)
+    g.fillStyle = '#ff7b6b'
+    g.font = `700 52px ${MONO}`
+    g.fillText('updates.winhealth-status.example', 40, 128, 980)
+    g.fillStyle = '#c4d2de'
+    g.font = `500 32px ${SANS}`
+    g.fillText(`${watch.total} records  ·  first seen Sat 7 Mar 09:04 UTC  ·  about every 10 minutes`, 40, 188, 980)
+    const top = Math.max(1, ...watch.days.map(([, n]) => n))
+    watch.days.forEach(([day, n], i) => {
+      const x = 60 + i * 135, tall = (n / top) * 210
+      g.fillStyle = n ? '#ff7b6b' : '#31404e'
+      g.fillRect(x, 450 - Math.max(4, tall), 92, Math.max(4, tall))
+      g.fillStyle = '#8fa3b5'
+      g.font = `600 27px ${SANS}`
+      g.fillText(day, x, 484, 120)
+      g.fillText(String(n), x + 30, 430 - tall)
+    })
+    g.fillStyle = '#8fa3b5'
+    g.font = `700 30px ${SANS}`
+    g.fillText('Most asked names this week', 1070, 48)
+    watch.names.forEach(([name, n], i) => {
+      g.fillStyle = '#c4d2de'
+      g.font = `500 25px ${MONO}`
+      g.fillText(name, 1070, 108 + i * 52, 340)
+      g.textAlign = 'right'
+      g.fillText(String(n), w - 36, 108 + i * 52)
+      g.textAlign = 'left'
+    })
+  })
+
+  // The corkboard: whatever has been pinned, in order of time.
+  const cork = painted(1300, 750, (g, w, h) => {
+    g.fillStyle = '#8a6440'
+    g.fillRect(0, 0, w, h)
+    const speck = random(3)
+    for (let i = 0; i < 2600; i++) { g.fillStyle = speck() > 0.5 ? '#9a744e' : '#765332'; g.fillRect(speck() * w, speck() * h, 4, 4) }
+    g.textBaseline = 'middle'
+    g.fillStyle = '#fff3df'
+    g.font = `700 44px ${SANS}`
+    g.fillText('EVIDENCE', 34, 46)
+    if (!pinned.length) {
+      g.font = `600 36px ${SANS}`
+      g.fillText('Nothing pinned yet. Pin records at the analyst console.', 34, h / 2)
+      return
+    }
+    pinned.slice(0, 12).forEach((p, i) => {
+      const x = 30 + (i % 4) * 312, y = 92 + Math.floor(i / 4) * 214
+      g.fillStyle = '#f4efe2'
+      g.fillRect(x, y, 290, 196)
+      g.fillStyle = '#c0453a'
+      g.beginPath(); g.arc(x + 145, y + 4, 12, 0, 7); g.fill()
+      g.fillStyle = '#4a5560'
+      g.font = `600 22px ${MONO}`
+      g.fillText(`${p.when}`, x + 14, y + 36, 262)
+      g.fillText(p.host, x + 14, y + 64, 262)
+      g.fillStyle = '#1c2227'
+      g.font = `600 23px ${SANS}`
+      let line = '', row = 0
+      for (const word of p.summary.split(' ')) {
+        if (g.measureText(`${line} ${word}`).width > 262 && line) { g.fillText(line, x + 14, y + 98 + row++ * 27, 262); line = word; if (row > 1) break } else line = line ? `${line} ${word}` : word
+      }
+      if (row <= 1) g.fillText(line, x + 14, y + 98 + row * 27, 262)
+      g.fillStyle = p.shows ? '#8e3b30' : '#7b858f'
+      g.font = `700 23px ${SANS}`
+      g.fillText(p.shows || 'no label yet', x + 14, y + 172, 262)
+    })
+    if (pinned.length > 12) { g.fillStyle = '#fff3df'; g.fillText(`and ${pinned.length - 12} more`, w - 220, 46) }
+  })
+
+  function build(kit: Kit, scene: THREE.Scene) {
+    // Floor: dark carpet tiles, a raised grey floor in the rack room, a warm mat by the door.
+    for (let x = -6.75; x < 7; x += 0.5) for (let z = -4.25; z < 8; z += 0.5) {
+      const odd = (Math.round(x * 2) + Math.round(z * 2)) & 1
+      const racks = x > 3.6 && z < 1.5
+      kit.box(x, -0.05, z, 0.495, 0.05, 0.495, racks ? (odd ? 0x8a9096 : 0x7d848a) : odd ? 0x2d333d : 0x323944, { surface: racks ? 'satin' : 'matte', jitter: 0.06 })
+    }
+    kit.box(0, 0.001, 7.3, 1.8, 0.008, 0.9, 0x55443a)
+    run(kit, -7, -4.5, 7, -4.5); run(kit, -7, 8, 7, 8); run(kit, -7, -4.5, -7, 8); run(kit, 7, -4.5, 7, 8)
+    kit.box(0, 3.1, 1.75, 14.2, 0.1, 12.7, 0x2a3038)
+
+    // Glass round the rack room, with a doorway: low solid base, posts and a pane one can see through.
+    const glass = new THREE.MeshStandardMaterial({ color: 0x9fc4d6, transparent: true, opacity: 0.12, roughness: 0.1, depthWrite: false })
+    const pane = (x: number, z: number, w: number, turn: number) => {
+      const p = kit.at(x, 0, z, turn)
+      p.box(0, 0, 0, w, 0.9, 0.08, foot, { surface: 'satin' })
+      for (const u of [-w / 2 + 0.03, w / 2 - 0.03]) p.box(u, 0.9, 0, 0.06, 1.75, 0.08, frame, { surface: 'metal' })
+      p.box(0, 2.62, 0, w, 0.06, 0.09, frame, { surface: 'metal' })
+      panel(scene, w - 0.1, 1.72, glass, at(x, 1.76, z), turn)
+    }
+    pane(3.6, -2.2, 4.6, Math.PI / 2); pane(3.6, 1.45, 0.1, Math.PI / 2); pane(4.45, 1.5, 1.7, 0); pane(6.15, 1.5, 1.7, 0)
+    card(scene, 'Rack room', 0.9, 3.52, 2.82, 0.55, -Math.PI / 2)
+
+    // The video wall.
+    kit.box(0, 1.14, -4.41, 4.62, 1.64, 0.05, 0x0c0f13, { surface: 'metal' })
+    panel(scene, 4.45, 1.5, screenMaterial(dns.texture, 1.05), at(0, 1.96, -4.378))
+    for (const u of [-1.48, 1.48]) kit.box(u / 2, 1.2, -4.372, 0.012, 1.5, 0.004, 0x0c0f13)
+    for (const [x, title, lines] of [
+      [-3.9, 'fw-edge-01', ['wan  pass  443', 'wan  pass  3389 -> .15', 'wan  block 22', 'wan  block 445', 'lan  pass  any', 'rules: 11']],
+      [3.0, 'Sensors', ['STO-DC01     reporting', 'STO-RDS01    reporting', 'WS-0001..12  reporting', 'fw-edge-01   reporting', 'zeek-01      reporting', 'gaps: none']],
+    ] as [number, string, string[]][]) {
+      kit.box(x, 1.45, -4.41, 1.14, 0.74, 0.05, 0x0c0f13, { surface: 'metal' })
+      panel(scene, 1.06, 0.66, screenMaterial(screenText(title, lines), 0.95), at(x, 1.82, -4.378))
+    }
+
+    // Two consoles facing the wall, each with its screens towards the chair on the south side.
+    for (const x of [-1.3, 1.3]) {
+      desk(kit, x, -2.2, 0, 2.2)
+      chair(kit, x, -1.35, 0)
+    }
+    monitor(kit, scene, 1.3, -2.42, 0, screenText('LOG SEARCH', ['> source: all   host: all', '03-07 09:04  dns  10.20.1.15', '03-07 09:01  7045 STO-RDS01', '03-07 08:58  4624 STO-RDS01', '03-05 03:58  4624 STO-RDS01', '03-04 02:29  4625 STO-RDS01', 'Press E to search the logs']))
+    monitor(kit, scene, 0.55, -2.36, 0.25, screenText('Alert queue', ['HIGH  unknown DNS name', 'MED   new service', 'MED   failed sign-ins', 'LOW   RDS slow (ticket)'], '#ffb65c'))
+    monitor(kit, scene, -1.0, -2.42, 0, screenText('Network', ['10.20.1.10   STO-DC01', '10.20.1.15   STO-RDS01', '10.20.10.x   staff PCs', 'edge         fw-edge-01']))
+    monitor(kit, scene, -1.78, -2.36, 0.25, screenText('Hosts', ['CPU  RDS01   12%', 'MEM  RDS01   44%', 'DISK RDS01   58%', 'uptime 41 days']))
+    mug(kit, 2.15, 0.77, -2.0, 0xc0704a); mug(kit, -2.2, 0.77, -2.05, 0x3f7a72)
+    kit.box(-0.45, 0.77, -2.0, 0.22, 0.012, 0.3, 0xf4f1e8, { turn: 0.2 })
+    // A headset left on the desk.
+    kit.box(0.45, 0.77, -1.95, 0.2, 0.03, 0.05, dark, { surface: 'satin' })
+    for (const u of [0.35, 0.55]) kit.box(u, 0.77, -1.95, 0.06, 0.06, 0.09, 0x101316, { surface: 'satin' })
+
+    // The IT desk against the west wall: its screen faces east, to the chair.
+    desk(kit, -6.4, -2.4, Math.PI / 2, 1.9)
+    chair(kit, -5.55, -2.4, Math.PI / 2)
+    monitor(kit, scene, -6.55, -2.4, Math.PI / 2, screenText('it.admin — locked', ['STO-WS-0001', '', 'Press Ctrl+Alt+Del', 'to unlock']))
+    kit.box(-6.45, 0.77, -3.0, 0.34, 0.42, 0.2, 0x252b31, { surface: 'metal' })
+    kit.box(-6.27, 1.12, -3.0, 0.006, 0.02, 0.02, 0x49d987, { surface: 'glow', power: 2 })
+    mug(kit, -6.1, 0.77, -3.25, 0x2f6fb0)
+    for (let i = 0; i < 3; i++) kit.box(-6.55, 0.77 + i * 0.035, -1.65, 0.2, 0.034, 0.26, [0x8e3b30, 0x2f6fb0, 0x4f8a52][i], { turn: i * 0.12 })
+    kit.box(-6.88, 1.7, -2.4, 0.04, 0.5, 1.3, 0x6b5033, { surface: 'satin' })
+    card(scene, 'IT', 0.5, -6.85, 2.45, -2.4, Math.PI / 2)
+
+    // The corkboard on the west wall.
+    kit.box(-6.91, 0.75, 2, 0.03, 1.62, 2.72, wood, { surface: 'satin' })
+    panel(scene, 2.6, 1.5, screenMaterial(cork.texture, 0.8), at(-6.885, 1.56, 2), Math.PI / 2)
+
+    // The round table with the incident report on it.
+    kit.box(0, 0, 1.8, 0.14, 0.7, 0.14, dark, { surface: 'metal' })
+    kit.box(0, 0, 1.8, 0.6, 0.04, 0.6, dark, { surface: 'metal' })
+    kit.box(0, 0.7, 1.8, 0.95, 0.045, 0.85, wood, { surface: 'satin' })
+    kit.box(0, 0.747, 1.8, 0.34, 0.03, 0.26, 0x8e3b30, { surface: 'satin', turn: 0.1 })
+    panel(scene, 0.24, 0.07, screenMaterial(sign('INCIDENT REPORT', '#f4f1e8', '#23302e', 512, 150, 50), 0.85), at(0, 0.779, 1.8), 0, -Math.PI / 2)
+    chair(kit, -0.85, 1.8, -Math.PI / 2); chair(kit, 0.85, 2.1, Math.PI / 2)
+
+    // Rack room: the firewall in front of the servers, a small bench with the paperwork.
+    rack(kit, -3.4, 11); rack(kit, -2.0, 12); rack(kit, -0.6, 13)
+    kit.box(6.02, 1.14, -2.0, 0.14, 0.14, 0.62, 0xb4472f, { surface: 'satin' })
+    card(scene, 'fw-edge-01', 0.45, 6.0, 1.62, -2.0, -Math.PI / 2)
+    card(scene, 'STO-RDS01', 0.45, 6.0, 1.62, -0.6, -Math.PI / 2)
+    card(scene, 'STO-DC01', 0.45, 6.0, 1.62, -3.4, -Math.PI / 2)
+    for (let i = 0; i < 24; i++) kit.box(5.98 - (i % 3) * 0.015, 1.2 - i * 0.048, -1.55 + Math.sin(i * 0.5) * 0.05, 0.018, 0.05, 0.018, 0x2f6fb0)
+    desk(kit, 4.6, -3.85, 0, 1.2)
+    kit.box(4.15, 0.77, -3.95, 0.32, 0.1, 0.24, 0x55606b, { surface: 'satin' })
+    kit.box(5.05, 0.77, -3.95, 0.26, 0.06, 0.34, 0x2f5c8a, { surface: 'satin', turn: -0.2 })
+    for (let i = 0; i < 3; i++) kit.box(4.0 + i * 0.5, 0, 0.95, 0.42, 0.3 + (i % 2) * 0.12, 0.42, 0x8a6a45, { jitter: 0.2 })
+
+    // Manager's desk in the south-west, the whiteboard beside it.
+    desk(kit, -4.8, 6.0, 0, 1.7)
+    chair(kit, -4.8, 6.75, 0)
+    monitor(kit, scene, -5.2, 5.75, 0, screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']))
+    mug(kit, -4.15, 0.77, 6.1, 0x8e3b30)
+    kit.box(-6.91, 1.1, 5.9, 0.03, 1.0, 1.6, 0xd9dde0, { surface: 'satin' })
+    for (const [i, c] of [0x2f6fb0, 0xc0453a, 0x23282e].entries()) kit.box(-6.87, 1.07, 5.5 + i * 0.22, 0.03, 0.025, 0.14, c)
+
+    // Front desk, and the door with its badge reader.
+    kit.box(3.0, 0, 5.0, 1.8, 1.05, 0.55, 0x2c4a57, { surface: 'satin' })
+    kit.box(3.0, 1.05, 5.0, 1.95, 0.05, 0.7, wood, { surface: 'satin' })
+    chair(kit, 3.2, 5.75, 0)
+    kit.box(3.6, 1.1, 5.05, 0.22, 0.06, 0.18, dark, { surface: 'satin' })
+    mug(kit, 2.1, 1.1, 5.1, 0xd9a52e)
+    for (const u of [-0.62, 0.62]) kit.box(u, 0, 7.9, 0.1, 2.4, 0.08, frame, { surface: 'metal' })
+    kit.box(0, 0, 7.92, 1.14, 2.34, 0.05, 0x4a5a68, { surface: 'satin' })
+    kit.box(0.4, 1.05, 7.87, 0.14, 0.04, 0.05, steel, { surface: 'metal' })
+    kit.box(0.86, 1.25, 7.9, 0.12, 0.2, 0.06, dark, { surface: 'metal' })
+    kit.box(0.86, 1.4, 7.86, 0.03, 0.02, 0.01, 0xff5a4f, { surface: 'glow', power: 2 })
+    card(scene, 'Security · staff only', 1.1, 0, 2.6, 7.9, Math.PI)
+    kit.box(1.9, 1.08, 7.92, 0.66, 0.7, 0.02, 0x6b5033, { surface: 'satin' })
+
+    // Break corner: counter, coffee machine, a water bottle and a fridge.
+    kit.box(6.6, 0, 3.4, 0.7, 0.9, 2.2, 0x46505a, { surface: 'satin' })
+    kit.box(6.6, 0.9, 3.4, 0.74, 0.04, 2.24, steel, { surface: 'metal' })
+    kit.box(6.62, 0.94, 2.8, 0.4, 0.46, 0.34, dark, { surface: 'metal' })
+    kit.box(6.4, 1.22, 2.8, 0.02, 0.03, 0.03, 0x49d987, { surface: 'glow', power: 2 })
+    for (let i = 0; i < 4; i++) mug(kit, 6.5, 0.94, 3.4 + i * 0.16, [0xc0704a, 0x3f7a72, 0xf4f1e8, 0x2f6fb0][i])
+    kit.box(6.55, 0, 6.4, 0.72, 1.75, 0.68, 0xc9ced3, { surface: 'metal' })
+    kit.box(6.17, 0.8, 6.15, 0.03, 0.7, 0.04, dark, { surface: 'metal' })
+
+    // Plants and a coat rack.
+    for (const [x, z] of [[-6.5, 7.5], [2.9, 7.5]]) {
+      kit.box(x, 0, z, 0.4, 0.42, 0.4, 0x7a4a34, { surface: 'satin' })
+      for (let i = 0; i < 24; i++) kit.box(x + Math.cos(i * 2.4) * 0.17, 0.45 + i * 0.03, z + Math.sin(i * 2.4) * 0.17, 0.24, 0.015, 0.09, 0x3f7a4a, { turn: -i * 2.4, roll: 0.3, jitter: 0.25 })
+    }
+
+    // Ceiling strips and light: cool over the consoles and racks, warm where people sit.
+    for (const [x, z, color, power] of [[0, -2.6, 0x9cc4ff, 16], [5, -1.6, 0xbfd8ff, 14], [-4.6, -1.8, 0xffd9a8, 14], [-4.2, 3.6, 0xffe2bd, 18], [3.2, 4.6, 0xffe2bd, 18]]) {
+      kit.box(x, 3.06, z, 1.1, 0.04, 0.16, 0xdfeaff, { surface: 'glow', power: 1.3 })
+      const light = new THREE.PointLight(color, power, 9, 1.6)
+      light.position.set(x, 2.65, z)
+      // Nothing moves, so these shadows are worked out once.
+      light.castShadow = true
+      light.shadow.mapSize.set(1024, 1024)
+      light.shadow.bias = -0.002
+      light.shadow.radius = 4
+      scene.add(light)
+    }
+    scene.add(new THREE.HemisphereLight(0xaec2e0, 0x3a342e, 1.25))
+  }
+
+  return {
+    place: { start: { x: 0, z: 6.6, yaw: 0 }, build },
+    setWatch: (next: Watch) => { watch = next; dns.paint() },
+    setPins: (next: Pinned[]) => { pinned = next; cork.paint() },
+  }
+}
