@@ -27,7 +27,7 @@ export function Ending({ wait, bad, stamp, title, sentence, points, actions }: {
   }, [here, wait])
   if (!here) return <p role="status" className="night-hud absolute bottom-6 left-1/2 -translate-x-1/2 text-sm text-muted">Press any key to skip</p>
   return (
-    <section style={green} aria-label="How it ended" className="night-hud appear absolute inset-0 z-30 flex flex-col justify-center gap-4 overflow-y-auto bg-[#070b12]/85 px-[7%] py-8" data-lenis-prevent>
+    <section style={green} aria-label="How it ended" className="night-hud appear absolute inset-0 z-30 flex flex-col justify-center gap-4 overflow-y-auto bg-linear-to-r from-[#070b12] from-55% to-[#070b12]/75 px-[7%] py-8" data-lenis-prevent>
       <p className={bad ? 'font-semibold text-bad' : 'font-semibold text-good'}>{stamp}</p>
       <h2 className="font-serif text-4xl font-semibold sm:text-5xl">{title}</h2>
       <p className="max-w-2xl text-lg">{sentence}</p>
@@ -38,8 +38,8 @@ export function Ending({ wait, bad, stamp, title, sentence, points, actions }: {
 }
 
 /** The report, as a window on the player's computer. */
-export function ShiftReport({ title, job, results, summary, timeline, stopped, commands, said = [], ai, actions, close }: {
-  title: string; job: string; results: Result[]; summary: string[]; timeline: Fact[]; stopped: string[]; commands: string[]; said?: string[]; ai?: ReactNode; actions: ReactNode; close: () => void
+export function ShiftReport({ title, job, results, summary, timeline, stopped, commands, commandsTitle = 'What you typed', said = [], ai, actions, close }: {
+  title: string; job: string; results: Result[]; summary: string[]; timeline: Fact[]; stopped: string[]; commands: string[]; commandsTitle?: string; said?: string[]; ai?: ReactNode; actions: ReactNode; close: () => void
 }) {
   const part = (name: string, body: ReactNode, open = false) => (
     <details open={open} className="border-t border-line py-2">
@@ -64,7 +64,7 @@ export function ShiftReport({ title, job, results, summary, timeline, stopped, c
           {part('What held and what did not', <ul className="flex flex-col gap-1">{results.map((r) => <li key={r.name}><span aria-hidden className={r.ok ? 'text-good' : 'text-bad'}>{r.ok ? '✓' : '✕'} </span><span className="sr-only">{r.ok ? 'Held: ' : 'Lost: '}</span><b>{r.name}.</b> <span className="text-muted">{r.detail}</span></li>)}</ul>)}
           {said.length > 0 && part('What people said', <ul className="flex flex-col gap-1">{said.map((s) => <li key={s}>{s}</li>)}</ul>)}
           {stopped.length > 0 && part('What would have stopped it', <ul className="list-disc pl-5">{stopped.map((s) => <li key={s}>{s}</li>)}</ul>)}
-          {commands.length > 0 && part('What you typed', <ul className="font-mono text-sm">{commands.map((c, i) => <li key={i}>{c}</li>)}</ul>)}
+          {commands.length > 0 && part(commandsTitle, <ul className="font-mono text-sm">{commands.map((c, i) => <li key={i}>{c}</li>)}</ul>)}
           <div className="flex flex-wrap gap-2 pt-3">{actions}</div>
         </div>
       </section>

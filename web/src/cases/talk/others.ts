@@ -27,6 +27,11 @@ export const accountTalk: Record<string, Character<CaseWorld>> = {
       { id: 'needs', ask: 'What do they need to do the job?', say: 'Inventory Operators. It is on the staff board, which I wrote, and nobody reads.', mood: 1 },
     ],
   },
+  morgan: {
+    name: 'J. Morgan',
+    greet: (w) => canSignIn(w) ? (counts(w) ? 'In. The stock list opens. Thank you.' : 'I can sign in, but the stock list will not have me.') : 'Back one day, and the computer says no.',
+    topics: [{ id: 'screen', ask: 'What exactly does it say?', say: 'That my account is disabled. I have not tried anything else; it did not get that far.', once: true }],
+  },
   sam: {
     name: 'Sam Lee',
     greet: () => 'J. asked me if I could let them in. I can’t even let myself into the staff room.',
@@ -66,5 +71,5 @@ export const starterTalk: Record<string, Character<CaseWorld>> = {
 export const reports: Record<string, { from: string; say: (world: CaseWorld) => string }> = {
   'win-share-cannot-save': { from: 'Ana', say: (w) => ({ change: 'Just tried it: saved! The referral is on its way. You’re a marvel.', read: 'Tried again. “You don’t have permission.” Still.', none: 'Um. Now Projects won’t open at all.' })[reaches(w.site, 'ana', 'server') && access(w.site, 'ana', 'Projects') || 'none'] },
   'win-account-blocked': { from: 'Ana', say: (w) => !canSignIn(w) ? 'Sat J. down to try. Still locked out.' : counts(w) ? 'J. is in and the stock system opens. Lovely.' : 'J. is in! But stock says they’re not allowed.' },
-  'new-starter': { from: 'Ana', say: (w) => !grace(w) ? 'Grace still can’t sign in.' : ready(w) ? 'Grace can get to Projects. Nice work.' : 'Grace can sign in, but Projects isn’t there yet.' },
+  'new-starter': { from: 'Ana', say: (w) => !grace(w) ? 'Grace still can’t sign in.' : ready(w) ? 'Grace can get to Projects. Nice work.' : !reaches(w.site, 'grace', 'server') ? 'Grace has an account now, but the laptop isn’t on the network yet.' : 'Grace can sign in, but Projects isn’t there yet.' },
 }

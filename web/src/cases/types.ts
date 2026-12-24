@@ -19,6 +19,9 @@ export type Spot = {
   sheet: { at: [number, number, number]; turn?: number; tilt?: number; flat?: boolean; w: number; h: number; size: number; paper?: string }
 }
 
+/** Who has come in: patients waiting, and the person the job is for. */
+export type Visit = { waiting: number; morgan?: 'desk' | 'laptop'; grace?: 'chair' | 'laptop' }
+
 /** A building that can be walked. It serves many problems; clinic.ts is the first. */
 export type Place = {
   /** Drawn with the finishing passes, in this mood. */
@@ -32,10 +35,14 @@ export type Place = {
     people?: Actor[]; things?: Thing[]
     /** Runs every frame, with where the player's eyes are: for people the room moves itself. */
     tick?: (seconds: number, eye: THREE.Vector3) => void
+    /** Shows who is in the room now. */
+    set?: (visit: Visit) => void
   } | void
   spots: Record<SpotName, Spot>
   /** Who goes to try a change, and the way there and back. A stop whose pose is walk is only a corner. */
   tries: { who: string; path: Stop[] }
+  /** Other people's ways to the laptop and back. */
+  errands?: Record<string, Stop[]>
   /** What people say when something is done near them: who, then their lines in turn. */
   reactions: Record<string, [string, ...string[]]>
 }

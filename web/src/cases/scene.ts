@@ -13,11 +13,11 @@ import { loose } from '../places/loose'
 import { settle, flicker, snug, typists, unseen } from '../stage/stage'
 import type { Thing } from '../places/things'
 import { mover, type Actor } from '../places/actors'
-import type { Evidence, Place } from './types'
+import type { Evidence, Place, Visit } from './types'
 
 const SANS = '"Source Sans 3 Variable", sans-serif'
 
-function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]) {
+function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]): THREE.Mesh {
   const width = 512, height = Math.round((width * p.h) / p.w)
   // Smaller writing where the sheet is too short for all of it, so no line is cut off.
   const size = Math.min(p.size, Math.floor((height - 30) / (1.35 * lines.length - 0.2)))
@@ -34,6 +34,7 @@ function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]) {
   const sheet = panel(scene, p.w, p.h, screenMaterial(drawn.texture, 0.85), new THREE.Vector3(...p.at), p.flat ? 0 : p.turn ?? 0)
   if (p.tilt) sheet.rotation.x = p.tilt
   if (p.flat) sheet.rotation.set(-Math.PI / 2, 0, p.turn ?? 0)
+  return sheet
 }
 
 /** What the eye can be on. */
@@ -82,7 +83,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
   const kit = new Kit()
-  const { people = [], things = [], tick } = place.build(kit, scene) ?? {}
+  const { people = [], things = [], tick, set } = place.build(kit, scene) ?? {}
   kit.build(scene)
   const moves = people.map((who) => mover(who))
   // How far each has walked since their last footfall, and where they were.
@@ -92,7 +93,19 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   // The loose things are placed now that the room stands, and before anything is worked out from its boxes.
   const stage = settle(scene, host)
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.loose)
-  for (const item of items) paper(scene, item.sheet, item.lines)
+  const sheets = new Map(items.map((item) => [item.id as string, { shown: item.lines.join('\n'), mesh: paper(scene, item.sheet, item.lines) }]))
+  /** Writes something new on a spot, such as a screen; with nothing, what was there on arriving. */
+  const write = (id: string, lines?: string[]) => {
+    const item = items.find((i) => i.id === id), had = sheets.get(id)
+    const next = lines ?? item?.lines
+    if (!item || !had || !next || had.shown === next.join('\n')) return
+    scene.remove(had.mesh)
+    had.mesh.geometry.dispose()
+    const material = had.mesh.material as THREE.MeshBasicMaterial
+    material.map?.dispose()
+    material.dispose()
+    sheets.set(id, { shown: next.join('\n'), mesh: paper(scene, item.sheet, next) })
+  }
   const plan = floorPlan(scene)
   // After the walking plan, which is made from the built boxes only.
   contactShadows(scene, solid, place.look.floor)
@@ -358,7 +371,11 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       }
     },
     /** Sends someone to try things out. False if they are already on their way. */
-    send: (done: () => void) => moves[people.findIndex((p) => p.id === place.tries.who)]?.send(place.tries.path, done) ?? false,
+    send: (done: () => void, who = place.tries.who) => moves[people.findIndex((p) => p.id === who)]?.send(who === place.tries.who ? place.tries.path : place.errands?.[who] ?? [], done) ?? false,
+    write,
+    set: (visit: Visit) => set?.(visit),
+    /** A message has arrived: two soft notes, not a ringing telephone. */
+    message: () => sound.did('card', [camera.position.x, 1, camera.position.z]),
     /** Says who is being spoken to, or nobody. */
     /** Somebody is being talked to: they turn to the player, and the eye goes to where their face is clear to see. */
     talk: (id?: string) => {
