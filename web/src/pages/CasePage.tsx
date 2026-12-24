@@ -7,6 +7,8 @@ import { Button, Loading, Page } from '../components/ui'
 import { useApi, type Exercise } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
 import { useFill } from '../lib/useFill'
+import { reached } from '../places/progress'
+import { Hud, Sheet, useRoomKeys } from '../places/ui'
 
 export default function CasePage() {
   const { id = 'win-share-cannot-save' } = useParams()
@@ -31,7 +33,7 @@ function Room({ story }: { story: Case }) {
   const key = `veyralabs.case.${story.exercise.id}`
   const [found, setFound] = useState(() => stored(key))
   // Which choice was made for each question.
-  const [picked, setPicked] = useState<number[]>([])
+  const [picked, setPicked] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem(`${key}.picked`) ?? '[]') as number[] } catch { return [] } })
   const [failed, setFailed] = useState(false)
   const { set } = usePrefs()
   const navigate = useNavigate()
@@ -50,60 +52,36 @@ function Room({ story }: { story: Case }) {
     localStorage.setItem(key, JSON.stringify(found))
     for (const f of found) scene.current?.read(f)
   }, [found, key])
-  useEffect(() => {
-    const press = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
-      if (e.key === 'Escape') setOpen(undefined)
-      else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen('notebook') }
-      else if (e.key.toLowerCase() === 'e' && open && open !== 'notebook') { e.stopImmediatePropagation(); setOpen(undefined) }
-    }
-    window.addEventListener('keydown', press, true)
-    return () => window.removeEventListener('keydown', press, true)
-  }, [open])
+  useRoomKeys(!!open, !!open && open !== 'notebook', () => setOpen(undefined), () => setOpen('notebook'))
 
   const solved = story.questions.every((q, i) => q.choices[picked[i]]?.right)
-  const sheet = 'absolute top-1/2 left-1/2 flex max-h-[85%] w-[min(34rem,92%)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto border border-line bg-surface p-5'
+  useEffect(() => {
+    localStorage.setItem(`${key}.picked`, JSON.stringify(picked))
+    // A ticket with no questions is finished on the real machine, which keeps its own record.
+    if (found.length) reached(story.exercise.id, solved && story.questions.length > 0 ? 'done' : 'started')
+  }, [picked, found, solved, key, story])
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <header className="pointer-events-none absolute top-4 left-4 border-l-3 border-warn bg-surface/85 py-2 pr-4 pl-3">
-        <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
-        <p className="text-sm text-muted">{found.length} of {items.length} clues read</p>
-      </header>
-      {!open && (
-        <>
-          <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {aim && <p className="pointer-events-none absolute top-[calc(50%+11rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> Read: {aim.name}</p>}
-          <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
-            {locked ? 'W A S D walk · E read · Tab notebook · Esc free the mouse' : 'Click to look around · Tab opens the notebook'}
-          </p>
-          <div className="absolute top-4 right-4 flex gap-2">
-            <Button size="sm" variant="secondary" onClick={() => navigate('/building')}>Leave the clinic</Button>
-            <Button size="sm" onClick={() => setOpen('notebook')}>Notebook</Button>
-          </div>
-        </>
-      )}
+      <Hud title={story.title} sub={<>{found.length} of {items.length} clues read</>} prompt={aim && `Read: ${aim.name}`} locked={locked} open={!!open} notebook={() => setOpen('notebook')} />
       {open === 'brief' && (
-        <section aria-label="The call" className={sheet}>
-          <h2 className="font-serif text-xl font-semibold">{story.title}</h2>
+        <Sheet label="The call" title={story.title}>
           <p>{story.brief}</p>
           <p className="text-sm">{Object.values(cases).filter((c) => c !== story).map((c) => <Link key={c.exercise.id} to={`/case/${c.exercise.id}`} className="link">Another call at {place.name.toLowerCase()}: {c.title}</Link>)}</p>
           <p className="text-sm text-muted">Things with an amber dot can be read. Read at least {story.enough}, then give your theory in the notebook.</p>
           <Button onClick={() => setOpen(undefined)}>Go in</Button>
-        </section>
+        </Sheet>
       )}
       {open && typeof open !== 'string' && (
-        <section aria-label={open.title} className={sheet}>
-          <h2 className="font-serif text-xl font-semibold">{open.title}</h2>
+        <Sheet label={open.title} title={open.title}>
           {open.text.map((line) => <p key={line} className={line.includes('\\') && line.length < 60 ? 'font-mono text-sm' : ''}>{line}</p>)}
           <p className="text-sm text-muted">Added to your notebook.</p>
           <Button onClick={() => setOpen(undefined)}>Put it back <kbd>E</kbd></Button>
-        </section>
+        </Sheet>
       )}
       {open === 'notebook' && (
-        <section aria-label="Notebook" className={sheet}>
-          <h2 className="font-serif text-xl font-semibold">Notebook</h2>
+        <Sheet label="Notebook" title="Notebook">
           {found.length === 0 && <p className="text-muted">Nothing yet. Look for amber dots.</p>}
           <ul className="list-disc pl-5 text-sm">{items.filter((e) => found.includes(e.id)).map((e) => <li key={e.id}>{e.clue}</li>)}</ul>
           {found.length < story.enough ? <p className="text-sm text-muted">Read {story.enough - found.length} more before offering a theory.</p> : story.questions.map((q, i) => {
@@ -128,7 +106,7 @@ function Room({ story }: { story: Case }) {
             </div>
           )}
           <Button variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
-        </section>
+        </Sheet>
       )}
     </main>
   )

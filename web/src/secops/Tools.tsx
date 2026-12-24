@@ -1,35 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '../components/ui'
 import type { LogPage } from '../lib/investigation'
 import { cameraOnline, footage } from '../site/physical'
 import { alerts, type DetectionRule, type Site, type SiteEvent } from '../site/model'
+import Computer from '../places/Computer'
 import { consoles, run, type Console } from './sim'
 
 /** A typed console on one simulated device. Its lines stay while the room is open. */
 export function Terminal({ device, site, onSite, lines, onLines }:
   { device: Console; site: Site; onSite: (next: Site) => void; lines: string[]; onLines: (next: string[]) => void }) {
-  const [line, setLine] = useState('')
-  const end = useRef<HTMLDivElement>(null)
   const { prompt } = consoles[device]
-  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [lines])
-  return (
-    <form className="flex min-h-0 flex-col gap-2" onSubmit={(e) => {
-      e.preventDefault()
-      const result = run(device, line, site)
-      onLines(line.trim().toLowerCase() === 'cls' ? [] : [...lines, `${prompt} ${line}`, ...result.out].slice(-200))
-      onSite(result.site)
-      setLine('')
-    }}>
-      <div className="h-72 overflow-y-auto bg-[#0b1016] p-3 font-mono text-sm leading-relaxed whitespace-pre-wrap text-[#cfe3d8]" role="log">
-        <p className="text-[#8fa398]">Simulated console. Type help for the commands.</p>
-        {lines.map((l, i) => <p key={i}>{l}</p>)}
-        <div ref={end} />
-      </div>
-      <label className="flex items-center gap-2 font-mono text-sm">{prompt}
-        <input autoFocus aria-label="Command" className="min-w-0 flex-1 font-mono" spellCheck={false} autoComplete="off" value={line} onChange={(e) => setLine(e.target.value)} />
-      </label>
-    </form>
-  )
+  const send = (line: string) => {
+    const result = run(device, line, site)
+    onSite(result.site)
+    onLines([...lines, `${prompt} ${line}`, ...result.out].slice(-300))
+  }
+  return <Computer prompt={prompt} lines={lines.length ? lines : ['Type help for the commands. Simulated.']} send={send} />
 }
 
 /** The week's failed and remote sign-ins from the real records, as events a rule can be tried against. */

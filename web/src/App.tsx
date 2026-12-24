@@ -39,6 +39,7 @@ const SocPage = preloaded(() => import('./pages/SocPage'))
 const NightPage = lazy(() => import('./pages/NightPage'))
 const BuildingPage = lazy(() => import('./pages/BuildingPage'))
 const CasePage = lazy(() => import('./pages/CasePage'))
+const PlacesPage = lazy(() => import('./pages/PlacesPage'))
 const WarehousePage = lazy(() => import('./pages/WarehousePage'))
 const SecOpsPage = lazy(() => import('./pages/SecOpsPage'))
 
@@ -47,6 +48,8 @@ export default function App() {
   useSmoothScrolling()
   useEffect(preloadAll, [])
   // Create keeps one page while moving between its sessions, so the list beside them does not blink.
+  // A walked place fills the window, so the app's notices wait until it is left.
+  const inRoom = location.pathname === '/secops' || location.pathname.startsWith('/case/')
   const page = location.pathname.startsWith('/create') ? '/create' : location.pathname
   useEffect(() => {
     jumpToTop()
@@ -86,8 +89,8 @@ export default function App() {
           <ActivityCenter />
         </div>
       </header>
-      {page !== '/secops' && <RestartNotice />}
-      {page !== '/secops' && <UpdateNotice />}
+      {!inRoom && <RestartNotice />}
+      {!inRoom && <UpdateNotice />}
       <div className="partner-room min-w-0 flex-1" key={page}>
         <Suspense fallback={<Loading />}>
         <Routes location={location}>
@@ -103,6 +106,7 @@ export default function App() {
           <Route path="/building" element={<BuildingPage />} />
           <Route path="/case/:id" element={<CasePage />} />
           <Route path="/case/warehouse" element={<WarehousePage />} />
+          <Route path="/places" element={<PlacesPage />} />
           <Route path="/secops" element={<SecOpsPage />} />
           <Route path="/soc" element={<SocPage />} />
           <Route path="/create/:id" element={<CreatePage />} />

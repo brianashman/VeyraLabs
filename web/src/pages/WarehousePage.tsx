@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router'
 import { interfaceTable, prompt as promptOf, run, type Mode } from '../cases/warehouse/cli'
 import { device, devices, JOBS, type DeviceId, type Job } from '../cases/warehouse/site'
 import type { Spot } from '../cases/warehouse/place'
@@ -8,6 +9,9 @@ import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import { addressFault, addressOf, cable, inPort, linked, reaches, setAddress, vlanName, vlanOf, type Site, type Static } from '../site/model'
 import { grade } from '../site/scenario'
+import Computer from '../places/Computer'
+import { reached } from '../places/progress'
+import { Hud, Sheet, useRoomKeys } from '../places/ui'
 
 type Saved = { site: Site; held?: DeviceId; found: ReadId[]; traced: DeviceId[] }
 const keyOf = (job: Job) => `veyralabs.case.warehouse.v3.${job}`
@@ -28,8 +32,10 @@ export default function WarehousePage() {
   const host = useRef<HTMLDivElement>(null)
   const main = useFill()
   const scene = useRef<ReturnType<typeof createWarehouse>>(undefined)
-  const [job, setJob] = useState<Job>('outage')
-  const [state, setState] = useState(() => stored('outage'))
+  const [asked] = useSearchParams()
+  const first: Job = asked.get('job') === 'bench' ? 'bench' : 'outage'
+  const [job, setJob] = useState<Job>(first)
+  const [state, setState] = useState(() => stored(first))
   const [open, setOpen] = useState<Open | undefined>({ sheet: 'brief' })
   const [terminal, setTerminal] = useState(newTerminal)
   const [aim, setAim] = useState<Spot>()
@@ -99,16 +105,7 @@ export default function WarehousePage() {
     const gone = setTimeout(() => setSaid(''), 5000)
     return () => clearTimeout(gone)
   }, [said])
-  useEffect(() => {
-    const press = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
-      if (e.key === 'Escape') setOpen(undefined)
-      else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen({ sheet: 'job' }) }
-      else if (e.key.toLowerCase() === 'e' && open?.sheet === 'reading') { e.stopImmediatePropagation(); setOpen(undefined) }
-    }
-    window.addEventListener('keydown', press, true)
-    return () => window.removeEventListener('keydown', press, true)
-  }, [open])
+  useRoomKeys(!!open, open?.sheet === 'reading', () => setOpen(undefined), () => setOpen({ sheet: 'job' }))
 
   const choose = (next: Job, restart = false) => {
     setJob(next)
@@ -129,27 +126,17 @@ export default function WarehousePage() {
   const reading = open?.sheet === 'reading' ? read(open.id, net) : undefined
   const sheet = 'absolute top-1/2 left-1/2 flex max-h-[85%] w-[min(36rem,92%)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto border border-line bg-surface p-5'
   const done = results.filter((r) => r.ok).length
+  useEffect(() => {
+    if (found.length || net.events.length) reached(JOBS[job].id, checked && done === results.length ? 'done' : 'started')
+  }, [found, net, checked, done, results.length, job])
 
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D warehouse.</p>}
-      <header className="pointer-events-none absolute top-4 left-4 border-l-3 border-warn bg-surface/85 py-2 pr-4 pl-3">
-        <h1 className="font-serif text-lg font-semibold">{JOBS[job].title}</h1>
-        <p className="text-sm text-muted">Simulated network · {net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}</p>
-        {held && <p className="text-sm font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}
-      </header>
       {said && <p role="status" className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
-      {!open && (
-        <>
-          <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {prompt && <p className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> {prompt}</p>}
-          <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
-            {locked ? 'W A S D walk · E use · Tab job sheet · Esc free the mouse' : 'Click to look around · Tab opens the job sheet'}
-          </p>
-          <Button size="sm" className="absolute top-4 right-4" onClick={() => setOpen({ sheet: 'job' })}>Job sheet</Button>
-        </>
-      )}
+      <Hud title={JOBS[job].title} locked={locked} open={!!open} prompt={prompt || undefined} notebook={() => setOpen({ sheet: 'job' })}
+        sub={<>Simulated network · {net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}{held && <p className="font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}</>} />
       {open?.sheet === 'brief' && (
         <section aria-label="Choose a job" className={sheet}>
           <h2 className="font-serif text-xl font-semibold">Kestrel Freight: two jobs</h2>
@@ -176,7 +163,7 @@ export default function WarehousePage() {
       }} />}
       {open?.sheet === 'setup' && <Setup key={open.id} net={net} id={open.id} close={() => setOpen(undefined)} apply={(a) => change(setAddress(net, open.id, a))} />}
       {open?.sheet === 'job' && (
-        <section aria-label="Job sheet" className={sheet}>
+        <section aria-label="Notebook" className={sheet}>
           <h2 className="font-serif text-xl font-semibold">{JOBS[job].title}</h2>
           <p>{JOBS[job].brief}</p>
           {!checked
@@ -229,31 +216,10 @@ function Setup({ net, id, apply, close }: { net: Site; id: DeviceId; apply: (a: 
 }
 
 function Console({ net, terminal, send, close }: { net: Site; terminal: Terminal; send: (line: string) => void; close: () => void }) {
-  const [typed, setTyped] = useState('')
-  const back = useRef(0)
-  const end = useRef<HTMLDivElement>(null)
-  const sent = terminal.lines.flatMap((l) => /^sw-bay\S*# (.+)/.exec(l)?.[1] ?? [])
-  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [terminal.lines])
   return (
-    <section aria-label="Switch console" className="absolute top-1/2 left-1/2 flex h-[min(40rem,90%)] w-[min(54rem,96%)] -translate-x-1/2 -translate-y-1/2 gap-3 border border-line bg-[#0c1210] p-4 text-[#cfe0d3]">
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="min-h-0 flex-1 overflow-auto font-mono text-sm whitespace-pre">{terminal.lines.map((line, i) => <div key={i}>{line}</div>)}<div ref={end} /></div>
-        <form className="flex items-center gap-2 font-mono text-sm" onSubmit={(e: FormEvent) => { e.preventDefault(); send(typed); setTyped(''); back.current = 0 }}>
-          <span>{promptOf(terminal.mode)}</span>
-          <input autoFocus aria-label="Command" value={typed} spellCheck={false} autoComplete="off" onChange={(e) => setTyped(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
-              e.preventDefault()
-              back.current = Math.max(0, Math.min(sent.length, back.current + (e.key === 'ArrowUp' ? 1 : -1)))
-              setTyped(back.current ? sent[sent.length - back.current] : '')
-            }}
-            className="min-w-0 flex-1 border border-[#33443d] bg-transparent px-2 py-1" />
-          <Button size="sm" variant="secondary" type="button" onClick={close}>Close</Button>
-        </form>
-      </div>
-      <aside className="hidden w-64 shrink-0 overflow-auto border-l border-[#33443d] pl-3 font-mono text-xs whitespace-pre text-[#8fa398] md:block">
-        {['Ports now', ...interfaceTable(net).map((l) => l.slice(0, 30))].join('\n')}
-      </aside>
-    </section>
+    <Sheet label="Switch console" title="sw-bay · switch" size="broad">
+      <Computer prompt={promptOf(terminal.mode)} lines={terminal.lines} send={send} side={['Ports now', ...interfaceTable(net).map((l) => l.slice(0, 30))].join('\n')} />
+      <Button size="sm" variant="secondary" onClick={close}>Step back <kbd>Esc</kbd></Button>
+    </Sheet>
   )
 }
