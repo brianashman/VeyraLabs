@@ -10,8 +10,9 @@ public class SolvableTests
     [Fact]
     public void Every_investigation_keeps_its_evidence_and_raises_the_same_kind_of_alerts()
     {
-        var problems = new List<string>();
-        foreach (var kind in InvestigationKind.All)
+        // Each kind and seed stands alone, and generating their logs is most of the work, so they go side by side.
+        var problems = new System.Collections.Concurrent.ConcurrentBag<string>();
+        Parallel.ForEach(InvestigationKind.All, kind =>
         {
             var rules = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var seed in Enumerable.Range(1, 8))
@@ -26,7 +27,7 @@ public class SolvableTests
                 if (!kind.Linux && kind.Intruder is { Length: > 0 } && alerts.Count == 0) problems.Add($"{kind.Id} seed {seed}: nothing raised an alert");
             }
             Console.WriteLine(kind.Id + ": " + string.Join(", ", rules));
-        }
+        });
         Assert.Empty(problems);
     }
 }

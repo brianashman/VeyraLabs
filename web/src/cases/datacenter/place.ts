@@ -50,7 +50,7 @@ const SLOTS = Array.from({ length: 8 }, (_, i) => -3.45 + i * 0.64)
 /** Which row and slot each job's server is in. */
 const HOME: Record<string, [number, number]> = { 'disk-deleted-log': [0, 4], 'web-wrong-address': [1, 5], 'process-runaway': [2, 3] }
 
-const white = 0xdde4ea, frame = 0x8a98a5, rackColor = 0x29323b
+const wall = 0x8b96a6, frame = 0x8a98a5, rackColor = 0x29323b
 // The hall is kept dim and lamp-lit, so the far end falls away into deep blue.
 const AIR = new THREE.Color(0x0e1622)
 
@@ -109,7 +109,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   const run = (x: number, z: number, w: number, d: number) => {
     kit.box(x, 0, z, w, 1.05, d, 0x52616f, { surface: 'satin' })
     kit.box(x, 1.05, z, w + 0.012, 0.05, d + 0.012, 0x2f7ea8, { surface: 'satin' })
-    kit.box(x, 1.1, z, w - 0.002, 2.5, d - 0.002, white)
+    kit.box(x, 1.1, z, w - 0.002, 2.5, d - 0.002, wall)
     const along = w > d, length = along ? w : d
     for (let s = -length / 2 + 1.2; s < length / 2 - 0.3; s += 1.2) kit.box(x + (along ? s : 0), 1.1, z + (along ? 0 : s), along ? 0.014 : w + 0.004, 2.5, along ? d + 0.004 : 0.014, 0xaeb9c3)
   }
@@ -118,12 +118,12 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   const way = floor.CORRIDOR
   run(-7, (floor.NORTH + way.z - way.width / 2) / 2, 0.14, way.z - way.width / 2 - floor.NORTH)
   run(-7, (way.z + way.width / 2 + 9) / 2, 0.14, 9 - way.z - way.width / 2)
-  kit.box(-7, 2.45, way.z, 0.14, 1.15, way.width, white)
+  kit.box(-7, 2.45, way.z, 0.14, 1.15, way.width, wall)
   // The east wall has a doorway to the parts store.
   const gap = hardware.STORE
   run(8, (floor.NORTH + gap.door - gap.width / 2) / 2, 0.14, gap.door - gap.width / 2 - floor.NORTH)
   run(8, (gap.door + gap.width / 2 + 9) / 2, 0.14, 9 - gap.door - gap.width / 2)
-  kit.box(8, 2.45, gap.door, 0.14, 1.15, gap.width, white)
+  kit.box(8, 2.45, gap.door, 0.14, 1.15, gap.width, wall)
   hardware.storeWalls(kit, run)
   stops.push([hardware.RACK.x, hardware.RACK.z, 0.9, 0.62], [11.3, -0.05, 0.46, 1.9], [9, -1.66, 1.2, 0.55], [10.6, 2.6, 0.55, 0.4])
   kit.box(0.5, 3.6, (floor.NORTH + 9) / 2, 15.2, 0.1, 9.2 - floor.NORTH, 0x5d6975)
@@ -267,14 +267,16 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
 
   // Light: long cool strips, evenly spaced.
   const lamps: { light: THREE.PointLight; strip: THREE.MeshBasicMaterial; power: number; cut: boolean; warm: boolean; shadow: boolean }[] = []
-  for (const [x, z, power] of [[-3.45, -1, 20], [0.2, -2.4, 22], [0.2, 1.4, 22], [3.85, -1, 20], [-3.6, 6.2, 22], [0.2, 6.2, 20], [5.6, 5.6, 18], [0.2, -6.4, 22], [0.2, -10.6, 22], [0.2, -15.5, 14], [0.2, -19.6, 24], [-8.2, -9.4, 9], [-10.4, -17, 24]]) {
+  for (const [x, z, power] of [[-3.45, -1, 20], [0.2, -2.4, 22], [0.2, 1.4, 22], [3.85, -1, 20], [-3.6, 6.2, 30], [0.2, 6.2, 9], [5.6, 5.6, 8], [0.2, -6.4, 22], [0.2, -10.6, 22], [0.2, -15.5, 14], [0.2, -19.6, 24], [-8.2, -9.4, 9], [-10.4, -17, 24]]) {
     const strip = new THREE.MeshBasicMaterial({ color: STRIP })
     const tube = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 2.2), strip)
     tube.position.set(x, 3.58, z)
     scene.add(tube)
     // People's side of the glass is warm; the machines' side is cool.
     const warm = z > 3.5
-    const light = new THREE.PointLight(warm ? 0xffd9ab : 0xffc58a, power, 11, 1.6)
+    // Down the main aisle and in the control room the strips are cool, between the amber of the racks and the doors.
+    const cool = warm ? x > 5 : x === 0.2 && z > -12
+    const light = new THREE.PointLight(cool ? 0x9fbcf5 : warm ? 0xffc285 : 0xffc58a, power, 11, 1.6)
     light.position.set(x, 3.1, z)
     scene.add(light)
     lamps.push({ light, strip, power, cut: x > 0 && z < 2 && z > -12, warm, shadow: warm ? x !== 0.2 : x === 0.2 && z > -3 })
@@ -309,6 +311,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   for (const a of AISLES) for (const z of [-2.2, 0.6]) {
     const light = new THREE.PointLight(0x6fb8ff, 1.6, 2.4, 1.6)
     light.position.set(a, 0.3, z)
+    scene.add(light)
+    cold.push(light)
+  }
+  // In the control room the screens light the wall and the desk, and one warm lamp stands at the end of the desk.
+  for (const [x, y, z, color, power, reach] of [[7.45, 1.45, 6.6, 0x6fb0ff, 1.8, 2.6], [5.15, 1.45, 4.55, 0xffa850, 1.2, 3], [7.3, 2.1, 7.9, 0xffa850, 4, 3.5]]) {
+    const light = new THREE.PointLight(color, power, reach, 1.6)
+    light.position.set(x, y, z)
     scene.add(light)
     cold.push(light)
   }
@@ -512,7 +521,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   flatten(scene, still)
   // Each camera's picture: a plain drawing of what it looks at, with its name and state.
   const view = (name: string, doorway = false) => painted(500, 340, (g) => {
-    g.fillStyle = '#b9c6d1'
+    g.fillStyle = '#141d2b'
     g.fillRect(0, 0, 500, 340)
     const quad = (color: string, ...p: number[]) => {
       g.fillStyle = color
@@ -521,15 +530,24 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1])
       g.fill()
     }
-    quad('#8d9aa6', 0, 340, 185, 190, 315, 190, 500, 340)
+    quad('#2a3442', 0, 340, 185, 190, 315, 190, 500, 340)
+    const pool = (x: number, y: number, r: number) => {
+      const soft = g.createRadialGradient(x, y, 0, x, y, r)
+      soft.addColorStop(0, '#ffb05a88')
+      soft.addColorStop(1, '#ffb05a00')
+      g.fillStyle = soft
+      g.fillRect(x - r, y - r, r * 2, r * 2)
+    }
     if (doorway) {
-      quad('#4a6a80', 185, 70, 315, 70, 315, 190, 185, 190)
-      quad('#cfe4f0', 196, 82, 246, 82, 246, 190, 196, 190)
-      quad('#cfe4f0', 254, 82, 304, 82, 304, 190, 254, 190)
+      quad('#24384c', 185, 70, 315, 70, 315, 190, 185, 190)
+      quad('#6f93b8', 196, 82, 246, 82, 246, 190, 196, 190)
+      quad('#6f93b8', 254, 82, 304, 82, 304, 190, 254, 190)
+      pool(130, 250, 120)
     } else for (const side of [-1, 1]) {
       const x = (v: number) => 250 + side * v
-      quad('#35424f', x(250), 20, x(70), 110, x(70), 200, x(250), 320)
-      for (let i = 0; i < 5; i++) quad('#5f7283', x(232 - i * 34), 40 + i * 17, x(214 - i * 34), 49 + i * 17, x(214 - i * 34), 290 - i * 21, x(232 - i * 34), 303 - i * 21)
+      quad('#0d131c', x(250), 20, x(70), 110, x(70), 200, x(250), 320)
+      for (let i = 0; i < 4; i++) pool(x(200 - i * 36), 70 + i * 22, 62 - i * 10)
+      for (let i = 0; i < 5; i++) quad('#27323f', x(232 - i * 34), 40 + i * 17, x(214 - i * 34), 49 + i * 17, x(214 - i * 34), 290 - i * 21, x(232 - i * 34), 303 - i * 21)
     }
     g.fillStyle = '#10202c'
     g.fillRect(0, 0, 500, 62)

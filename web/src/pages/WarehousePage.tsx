@@ -63,6 +63,7 @@ export default function WarehousePage() {
   const [state, setState] = useState(() => stored(first))
   const [open, setOpen] = useState<Open | undefined>({ sheet: 'brief' })
   const [terminal, setTerminal] = useState(newTerminal)
+  useEffect(() => dev('morning', { get: () => state, set: setState, rules: () => import('../site/morning') }))
   const [aim, setAim] = useState<Spot>()
   const [locked, setLocked] = useState(false)
   const [failed, setFailed] = useState(false)
