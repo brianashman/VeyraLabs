@@ -23,14 +23,26 @@ Run them alone with `npx playwright test -c playwright.world.config.ts` in `web`
 
 ## The first job: remote access (`/secops?job=access`)
 
-Open remote desktop to one home address. Open to everyone: scans, guesses, a complaint about a slow server, a break-in,
-files sent out, the log cleared. Left closed: the colleague calls. The shift can be ended at any time, which plays ten
-more minutes at once and judges the result. After a bad ending the player can go back to the last moment when no
-stranger could get in.
+Open remote desktop to one home address. Open to everyone: scans, guesses, a complaint about a slow server, a break-in
+about five minutes after the first sign, files sent out, the log cleared, everything gone about nine minutes in (the seed
+varies both). Left closed: the colleague calls. The log also holds ordinary sign-ins, port sweeps and wrong names tried,
+so reading it takes judgement.
+
+Once somebody is in, the player can end the session, disable the account, change its password, keep a copy of the log
+(`wevtutil epl Security <file>`) and isolate the server, which stops everything at once but also stops everybody's work.
+A break-in thrown out before the end reads "Contained". The shift can be ended at any time, which plays twenty more
+minutes at once. After a bad ending the player can go back to the last moment when no stranger could get in.
+
+## People
+
+`dialogue.ts` holds five people's lines and sixteen calls, written from the project's dialogue file and edited to agree
+with this world. `people.ts` picks a line by the situation and by trust; answers move trust and can teach facts; each
+person has one thing they tell only when trusted. Calls are ordinary rules. One left unanswered for a minute costs trust.
 
 ## Not done
 
-- People's talk (branch `racks`, `places/talk.ts`) is not connected, and nobody walks in or moves.
+- Nobody walks in or moves; Elena and J. Morgan are spoken to where they sit, the rest by phone.
+- Lines for promises and warnings (`playerWarnedMe`, `playerKeptPromise`, `playerBrokePromise`) are not used.
 - The other two incidents in the security room do not use the world.
 - Veyra's simulated servers do not report to it.
 - Time only passes while the room is open and its tab is in front.

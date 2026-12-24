@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { run as typed, type Console } from '../src/secops/sim'
 import { outside, run, step, type World } from '../src/world/engine'
-import { book, goals, home, overnight, report, start, stranger } from '../src/world/remote'
+import { answerCall, ringing, trustIn } from '../src/world/people'
+import { book, goals, home, overnight, report, start, stranger, tick } from '../src/world/remote'
 
 const seeds = Array.from({ length: 300 }, (_, i) => i + 1)
 
@@ -12,7 +13,7 @@ function type(world: World, at: Console, line: string): World {
   return result.site === world.site ? world : outside(world, book, result.site, `${at}> ${line}`)
 }
 
-const until = (world: World, done: (w: World) => boolean, most = 600) => {
+const until = (world: World, done: (w: World) => boolean, most = 900) => {
   let next = world
   for (let i = 0; i < most && !done(next); i++) next = step(next, book)
   return next
@@ -33,19 +34,24 @@ test('a careful player wins on every seed, and nothing bad ever happens', () => 
 })
 
 test('the same seed tells the same story', () => {
-  const play = (seed: number) => run(type(start(seed), 'fw', 'forward 3389 any'), book, 400).record
+  const play = (seed: number) => run(type(start(seed), 'fw', 'forward 3389 any'), book, 700).record
   expect(play(7)).toEqual(play(7))
   expect(new Set(seeds.slice(0, 20).map((s) => JSON.stringify(play(s)))).size).toBeGreaterThan(10)
 })
 
 test('opened to everyone and left alone: two warnings and time to act come first, then it fails', () => {
   for (const seed of seeds) {
-    const world = run(type(start(seed), 'fw', 'forward 3389 any'), book, 600)
+    const world = run(type(start(seed), 'fw', 'forward 3389 any'), book, 900)
     const first = world.record.find((e) => e.harm)!
     const signs = world.record.filter((e) => e.sign && e.id < first.id)
     expect(signs.length, `seed ${seed}`).toBeGreaterThanOrEqual(2)
-    expect(first.at - signs[0].at, `seed ${seed}`).toBeGreaterThanOrEqual(30)
+    // Four to seven minutes from the first sign to somebody being in, and six to ten to losing everything.
+    expect(first.at - signs[0].at, `seed ${seed}`).toBeGreaterThanOrEqual(230)
+    expect(first.at - signs[0].at, `seed ${seed}`).toBeLessThanOrEqual(420)
     expect(happened(world, 'failed'), `seed ${seed}`).toBe(true)
+    const lost = world.record.find((e) => e.harm === 'failed')!
+    expect(lost.at - signs[0].at, `seed ${seed}`).toBeGreaterThanOrEqual(360)
+    expect(lost.at - signs[0].at, `seed ${seed}`).toBeLessThanOrEqual(660)
     const told = report(world)
     expect(told.outcome).toBe('failed')
     expect(told.story[0].kind === 'you' || told.story.some((e) => e.kind === 'you'), `seed ${seed}: ${told.story.map((e) => e.text).join(' / ')}`).toBe(true)
@@ -55,7 +61,7 @@ test('opened to everyone and left alone: two warnings and time to act come first
 
 test('every entry can be traced back to something', () => {
   for (const seed of seeds.slice(0, 50)) {
-    const world = run(type(start(seed), 'fw', 'forward 3389 any'), book, 600)
+    const world = run(type(start(seed), 'fw', 'forward 3389 any'), book, 900)
     for (const e of world.record) if (e.kind === 'them' || e.kind === 'people' && e.id > 1) expect(e.cause.every((c) => c >= 1 && c < e.id), `seed ${seed}: ${e.text}`).toBe(true)
   }
 })
@@ -63,7 +69,7 @@ test('every entry can be traced back to something', () => {
 test('closed again at the first complaint: no break-in', () => {
   for (const seed of seeds) {
     let world = type(start(seed), 'fw', 'forward 3389 any')
-    world = until(world, (w) => w.record.some((e) => e.from === 'Office manager'))
+    world = until(world, (w) => w.record.some((e) => e.rule === 'slow'))
     world = type(world, 'fw', `forward 3389 only ${home}`)
     world = type(world, 'dc', 'Set-ADAccountPassword it.admin -Reset')
     world = overnight(world)
@@ -90,7 +96,7 @@ test('a break-in can be contained if it is caught before the copying ends', () =
 test('closing the port does not end a session already open', () => {
   let world = type(start(3), 'fw', 'forward 3389 any')
   world = until(world, (w) => happened(w, 'incident'))
-  world = run(type(world, 'fw', 'forward 3389 off'), book, 200)
+  world = run(type(world, 'fw', 'forward 3389 off'), book, 600)
   expect(happened(world, 'failed')).toBe(true)
 })
 
@@ -120,4 +126,38 @@ test('locked out by the guessing is a setback, not a break-in', () => {
     expect(happened(world, 'setback'), `seed ${seed}`).toBe(true)
     expect(missed(world)).toContain('Nobody else can reach remote desktop')
   }
+})
+
+test('a comeback: cut the server off, keep the log, change the password, put it back', () => {
+  for (const seed of seeds) {
+    let world = type(start(seed), 'fw', 'forward 3389 any')
+    world = until(world, (w) => happened(w, 'incident'))
+    world = type(world, 'rds', 'wevtutil epl Security E:\\evidence\\sec.evtx')
+    world = type(world, 'fw', 'isolate STO-RDS01')
+    world = type(world, 'dc', 'Set-ADAccountPassword it.admin -Reset')
+    world = type(world, 'fw', `forward 3389 only ${home}`)
+    world = run(world, book, 20)
+    world = type(world, 'fw', 'restore STO-RDS01')
+    world = overnight(world)
+    expect(missed(world), `seed ${seed}`).toEqual([])
+    expect(report(world).contained, `seed ${seed}`).toBe(true)
+  }
+})
+
+test('a disabled account does not end the session already open', () => {
+  let world = type(start(4), 'fw', 'forward 3389 any')
+  world = until(world, (w) => happened(w, 'incident'))
+  world = run(type(world, 'dc', 'Disable-ADAccount it.admin'), book, 600)
+  expect(happened(world, 'failed')).toBe(true)
+})
+
+test('people ring, can be answered, and notice when they are not', () => {
+  let world = start(9)
+  for (let i = 0; i < 40; i++) world = tick(world)
+  const [first] = ringing(world)
+  expect(first.call.who).toBe('elena')
+  const before = trustIn(world, 'elena')
+  expect(trustIn(answerCall(world, first.call.id, first.call.replies[0]), 'elena')).toBeGreaterThan(before)
+  for (let i = 0; i < 80; i++) world = tick(world)
+  expect(trustIn(world, 'elena')).toBeLessThan(before)
 })

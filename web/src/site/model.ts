@@ -30,6 +30,10 @@ export type Device = {
   /** What a user's computer has been given: mapped shares and the printer it prints to. */
   drives?: string[]
   printer?: string
+  /** Cut off from every network, to stop what is on it. */
+  isolated?: boolean
+  /** When its security log was last copied somewhere safe. */
+  logsSaved?: number
 }
 
 export type Port = { vlan: number; mode: 'access' | 'trunk'; up: boolean; secure: boolean; name?: string }
@@ -220,6 +224,7 @@ export function reaches(site: Site, from: string, to: string, port?: number) {
 export function fromOutside(site: Site, source: string, port: number): string | undefined {
   const forward = site.firewall.forwards.find((f) => f.port === port)
   if (!forward || forward.from === 'off' || site.firewall.blocked.includes(source)) return
+  if (site.devices[forward.device]?.isolated) return
   if (forward.from === 'any' || forward.from.includes(source)) return forward.device
 }
 

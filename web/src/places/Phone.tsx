@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
-export type Message = { from: string; text: string }
-type App = 'job' | 'messages'
+export type Message = { from: string; text: string; replies?: { text: string; pick: () => void }[] }
+type App = 'job' | 'messages' | 'people'
 
 /**
  * The job phone, the same in every place: what was asked, hints one at a time, a check of the work, what people send
  * while you work. H asks for a hint, C checks, P or Escape puts it away.
  */
-export function Phone({ title, task, hints, messages, check, close, first = 'job' }: {
-  title: string; task: string; hints: string[]; messages: Message[]; check: () => ReactNode; close: () => void; first?: App
+export function Phone({ title, task, hints, messages, check, close, people, first = 'job' }: {
+  title: string; task: string; hints: string[]; messages: Message[]; check: () => ReactNode; close: () => void; people?: ReactNode; first?: App
 }) {
   const [app, setApp] = useState<App>(first)
   const [given, setGiven] = useState(0)
@@ -49,9 +49,15 @@ export function Phone({ title, task, hints, messages, check, close, first = 'job
         )}
         {app === 'messages' && (messages.length === 0
           ? <p className="text-muted">No messages yet.</p>
-          : <ul className="flex flex-col gap-2">{messages.map((m, i) => <li key={i} className="rounded-lg border border-line p-2"><strong className="block text-xs text-muted">{m.from}</strong>{m.text}</li>)}</ul>)}
+          : <ul className="flex flex-col gap-2">{messages.map((m, i) => (
+            <li key={i} className="rounded-lg border border-line p-2">
+              <strong className="block text-xs text-muted">{m.from}</strong>{m.text}
+              {m.replies?.map((r) => <button key={r.text} type="button" onClick={r.pick} className="mt-1 block w-full cursor-pointer border border-line px-2 py-1 text-left hover:text-accent">{r.text}</button>)}
+            </li>
+          ))}</ul>)}
+        {app === 'people' && people}
       </div>
-      <nav aria-label="Phone apps" className="flex border-t border-line">{tab('job', 'Job')}{tab('messages', `Messages${messages.length ? ` (${messages.length})` : ''}`)}</nav>
+      <nav aria-label="Phone apps" className="flex border-t border-line">{tab('job', 'Job')}{tab('messages', `Messages${messages.length ? ` (${messages.length})` : ''}`)}{people && tab('people', 'Call')}</nav>
     </section>
   )
 }

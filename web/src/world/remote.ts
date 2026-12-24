@@ -4,7 +4,9 @@
  * every address here is made up, the addresses are from the ranges kept for documentation, and nothing leaves the page.
  */
 import { block, byId, connections, emptySite, fromOutside, record, type Site } from '../site/model'
-import { begin, chain, failed, run, type Book, type Change, type Entry, type World } from './engine'
+import { calls, people } from './dialogue'
+import { begin, chain, failed, roll, run, step, type Book, type Change, type Entry, type Rule, type World } from './engine'
+import { ignored } from './people'
 
 export const home = '192.0.2.61'
 export const server = 'rds'
@@ -42,6 +44,21 @@ const guesses = (s: Site, source: string, many: number) => {
   return next
 }
 
+/** Ordinary traffic, which is most of what a log ever holds. */
+const noise = (w: World, name: string) => roll(w.seed, name, w.tally[name] ?? 0)
+const staff = [['10.20.10.21', 'elena.vance'], ['10.20.10.34', 'j.morgan'], ['10.20.10.100', 'it.admin'], ['10.20.10.57', 'marcus.thorne']]
+const scanners = ['198.51.100.77', '198.51.100.141', '192.0.2.200']
+const names = ['administrator', 'backup', 'scanner', 'reception', 'test']
+
+/** What makes each of the calls in the dialogue ring: a fact, or nothing but time. */
+const rings: Record<string, string[]> = {
+  greeting: [], askAboutPast: [], askAboutServer: [], homeIn: ['homeIn'], idle: ['found'], remoteStaffLockedOut: ['shutOut'],
+  serviceDown: ['cutOff'], serviceSlow: ['busy', 'reachable'], serviceRestored: ['restored'], serverExposed: ['everyone'],
+  strangeSignIn: ['guessed'], accountLocked: ['locked'], incidentStarted: ['inside'], incidentContained: ['contained'],
+}
+const callRules: Rule[] = calls.filter((c) => rings[c.when]).map((c) => ({ id: c.id, when: rings[c.when], after: [c.delay, c.delay + 8], times: 1, then: c.id }))
+const callEffects = Object.fromEntries(calls.map((c) => [c.id, (): Change => ({ kind: 'people', from: people[c.who].name, text: c.text })]))
+
 const person = (from: string, text: string, more: Partial<Change> = {}): Change => ({ kind: 'people', from, text, ...more })
 
 export const book: Book = {
@@ -51,17 +68,42 @@ export const book: Book = {
     everyone: (w) => forward(w.site) === 'any',
     found: (w) => (w.tally.found ?? 0) > 0,
     busy: (w) => (w.tally.tries ?? 0) >= 12,
-    wornDown: (w) => (w.tally.tries ?? 0) >= 32,
+    wornDown: (w) => (w.tally.tries ?? 0) >= 36,
+    guessed: (w) => (w.tally.tries ?? 0) >= 8,
     guessable: (w) => admin(w.site).enabled && !admin(w.site).passwordReset && !admin(w.site).locked && !w.site.lockout,
     lockout: (w) => !!w.site.lockout,
     locked: (w) => !!admin(w.site).locked,
     stolen: (w) => !!w.tally.stolen && admin(w.site).enabled && !admin(w.site).passwordReset,
+    cutOff: (w) => !!w.site.devices[server].isolated,
+    restored: (w) => !!w.tally.wasDown && !w.site.devices[server].isolated,
+    shutOut: (w) => !!w.tally.homeWas && !homeWorks(w.site),
+    contained: (w) => !!w.tally.broke && !intruder(w.site) && !(admin(w.site).enabled && !admin(w.site).passwordReset),
+    copied: (w) => (w.tally.copied ?? 0) > 0,
     inside: (w) => !!intruder(w.site),
     copying: (w) => (w.tally.copied ?? 0) >= 40,
     homeWorks: (w) => homeWorks(w.site),
     homeIn: (w) => sessions(w.site).some((x) => x.source === home),
   },
   effects: {
+    ...callEffects,
+    office: (w) => {
+      const [source, user] = staff[Math.floor(noise(w, 'office') * staff.length)], typo = noise(w, 'typo') < 0.15
+      const first = record(w.site, { computer: 'STO-DC01', kind: typo ? 'failed' : 'signin', source, user })
+      return { site: typo ? record(first, { time: w.site.clock + 400, computer: 'STO-DC01', kind: 'signin', source, user }) : first, tally: { office: (w.tally.office ?? 0) + 1, typo: (w.tally.typo ?? 0) + 1 } }
+    },
+    sweep: (w) => {
+      const source = scanners[Math.floor(noise(w, 'sweep') * scanners.length)]
+      let next = w.site
+      for (const [i, port] of [22, 23, 443, 3389].entries()) next = record(next, { time: w.site.clock + i * 200, computer: 'firewall', kind: port === 3389 && fromOutside(next, source, port) ? 'connection' : 'blocked', source, fields: { port: String(port) } })
+      return { site: next, tally: { sweep: (w.tally.sweep ?? 0) + 1 } }
+    },
+    stray: (w) => ({
+      site: record(w.site, { computer: server, kind: 'failed', source: '198.51.100.14', user: names[Math.floor(noise(w, 'stray') * names.length)] }),
+      tally: { stray: (w.tally.stray ?? 0) + 1 },
+    }),
+    homeSeen: () => ({ tally: { homeWas: 1 } }),
+    downSeen: () => ({ tally: { wasDown: 1 } }),
+    contain: () => ({ kind: 'site', text: 'The way in is shut: nobody is on the server, and the password they had is dead.' }),
     scan: (w) => ({
       site: record(w.site, { computer: 'firewall', kind: 'connection', source: stranger(w), fields: { port: '3389' } }),
       tally: { found: (w.tally.found ?? 0) + 1 }, sign: true,
@@ -72,7 +114,7 @@ export const book: Book = {
       tally: { tries: (w.tally.tries ?? 0) + 4 }, sign: true,
       text: `${stranger(w)}: four wrong passwords for it.admin.`,
     }),
-    slow: () => person('Office manager', 'Is something wrong with the server? My screen on it is crawling.', { sign: true }),
+    slow: () => person(people.elena.name, 'Is something wrong with the server? My screen on it is crawling.', { sign: true }),
     moveOn: (w) => ({ tally: { moved: (w.tally.moved ?? 0) + 1 }, sign: true, text: `The attempts from ${stranger(w)} stopped at your block. They carry on from another address.` }),
     lock: (w) => ({
       site: record({ ...w.site, accounts: { ...w.site.accounts, 'it.admin': { ...admin(w.site), locked: true } } }, { computer: 'directory', kind: 'account-locked', user: 'it.admin' }),
@@ -81,7 +123,7 @@ export const book: Book = {
     }),
     breakIn: (w) => ({
       site: signIn(w.site, 'it.admin', stranger(w)),
-      tally: { stolen: 1 }, harm: 'incident',
+      tally: { stolen: 1, broke: 1 }, harm: 'incident',
       text: `${stranger(w)} signed in as it.admin. Somebody is on the server.`,
     }),
     comeBack: (w) => ({ site: signIn(w.site, 'it.admin', stranger(w)), harm: 'incident', text: `${stranger(w)} signed straight back in with the password they already have.` }),
@@ -105,15 +147,24 @@ export const book: Book = {
     }),
   },
   rules: [
+    ...callRules,
+    { id: 'office', when: [], after: [9, 20], again: true, then: 'office' },
+    { id: 'sweep', when: [], after: [25, 60], again: true, then: 'sweep' },
+    { id: 'stray', when: ['reachable'], after: [35, 70], again: true, then: 'stray' },
+    { id: 'homeSeen', when: ['homeWorks'], after: [1, 1], then: 'homeSeen' },
+    { id: 'downSeen', when: ['cutOff'], after: [1, 1], then: 'downSeen' },
+    { id: 'contain', when: ['contained'], after: [3, 6], then: 'contain' },
     { id: 'scan', when: ['reachable', '!found'], after: [5, 12], then: 'scan' },
-    { id: 'guess', when: ['reachable', 'found', '!inside', '!locked'], after: [8, 13], again: true, then: 'guess' },
+    { id: 'guess', when: ['reachable', 'found', '!inside', '!locked'], after: [22, 34], again: true, then: 'guess' },
     { id: 'slow', when: ['reachable', 'busy'], after: [3, 8], then: 'slow' },
     { id: 'moveOn', when: ['blocked', 'everyone', 'found'], after: [10, 18], again: true, then: 'moveOn' },
     { id: 'lock', when: ['reachable', 'busy', 'lockout', '!locked'], after: [4, 9], again: true, then: 'lock' },
-    { id: 'breakIn', when: ['reachable', 'wornDown', 'guessable', '!inside', '!stolen'], after: [10, 20], then: 'breakIn' },
-    { id: 'comeBack', when: ['reachable', 'stolen', '!inside', '!locked'], after: [12, 22], again: true, then: 'comeBack' },
-    { id: 'copy', when: ['inside'], after: [12, 16], again: true, then: 'copy' },
-    { id: 'wipe', when: ['inside', 'copying'], after: [4, 9], then: 'wipe' },
+    { id: 'breakIn', when: ['reachable', 'wornDown', 'guessable', '!inside', '!stolen'], after: [20, 50], then: 'breakIn' },
+    { id: 'comeBack', when: ['reachable', 'stolen', '!inside', '!locked'], after: [20, 40], again: true, then: 'comeBack' },
+    // They look around before they take anything, which is the time to throw them out.
+    { id: 'firstCopy', when: ['inside', '!copied'], after: [60, 90], then: 'copy' },
+    { id: 'copy', when: ['inside', 'copied'], after: [30, 45], again: true, then: 'copy' },
+    { id: 'wipe', when: ['inside', 'copying'], after: [10, 20], then: 'wipe' },
     { id: 'cannot', when: ['!homeWorks'], after: [70, 90], then: 'cannot' },
     { id: 'ibrahimIn', when: ['homeWorks', '!homeIn'], after: [15, 30], again: true, times: 3, then: 'ibrahimIn' },
     { id: 'dropped', when: ['homeIn', '!homeWorks'], after: [1, 2], again: true, then: 'dropped' },
@@ -121,6 +172,9 @@ export const book: Book = {
 }
 
 export const start = (seed: number) => begin(site(), seed, book, 'You took the job with remote desktop closed to everyone outside.')
+
+/** One second of the job as it is played: the world, and people noticing that they were not answered. */
+export const tick = (w: World) => ignored(step(w, book))
 
 export const killSessions = (s: Site, source: string) => block(s, source)
 
@@ -140,11 +194,13 @@ export function goals(w: World): Goal[] {
     goal('The administrator password cannot simply be guessed', admin(s).passwordReset || !!s.lockout, admin(s).passwordReset ? 'It has a new password.' : 'Wrong guesses lock it out.',
       'It still has the old password and takes any number of guesses.'),
     goal('The administrator can still work', admin(s).enabled && !admin(s).locked, 'The account is usable.', admin(s).locked ? 'it.admin is still locked.' : 'it.admin is disabled.'),
+    goal('The server is in service', !s.devices[server].isolated, 'It is on the network.', 'It is still cut off, so nobody can work on it.'),
+    ...(w.tally.broke ? [goal('What happened can still be shown', !!s.devices[server].logsSaved || !s.events.some((e) => e.kind === 'log-cleared'), s.devices[server].logsSaved ? 'You kept a copy of the security log.' : 'The security log is still there.', 'The log was cleared and there is no copy.')] : []),
   ]
 }
 
 /** The rest of the evening, played at once: what was left open gets found. */
-export const overnight = (w: World) => run(w, book, 600)
+export const overnight = (w: World) => run(w, book, 1200)
 
 const advice: Record<string, string> = {
   reachable: 'Let only the address that needs it through: forward 3389 only <address>.',
@@ -154,6 +210,7 @@ const advice: Record<string, string> = {
 
 export type Report = {
   outcome: 'safe' | 'setback' | 'incident' | 'failed'
+  contained: boolean
   /** How the worst thing that happened came about, oldest first. */
   story: Entry[]
   /** Seconds between the first warning and the first real harm, when there was both. */
@@ -179,7 +236,10 @@ export function report(w: World): Report {
     if (g.name.startsWith('The administrator password')) tips.add(advice.guessable)
     if (g.name.startsWith('Ibrahim')) tips.add(advice['!homeWorks'])
   }
-  return { outcome: worst ?? 'safe', story, warned: sign && hit && sign !== hit ? hit.at - sign.at : undefined, advice: [...tips] }
+  if (w.tally.broke) tips.add('Once somebody is in: isolate the server or end their session, give the account a new password, and keep a copy of the log first.')
+  // Thrown out before everything was gone.
+  const contained = worst === 'incident' && !!w.holds.contained
+  return { contained, outcome: worst ?? 'safe', story, warned: sign && hit && sign !== hit ? hit.at - sign.at : undefined, advice: [...tips] }
 }
 
 export { failed }

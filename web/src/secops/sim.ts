@@ -5,13 +5,14 @@ import { block, configure, connections, drop, endSession, inPort, removeFile, sa
 export type Console = 'fw' | 'dc' | 'rds' | 'stock' | 'sw' | 'access'
 
 const serverHelp = ['quser                      who is signed in', 'logoff <id>                end a session', 'Get-Service    Stop-Service <name>    sc.exe delete <name>',
-  'Get-Process    Stop-Process -Name <name>', 'dir                        files that stand out', 'Remove-Item <file name>']
+  'Get-Process    Stop-Process -Name <name>', 'dir                        files that stand out', 'Remove-Item <file name>', 'wevtutil epl Security <file>   keep a copy of the security log']
 
 export const consoles: Record<Console, { title: string; prompt: string; help: string[] }> = {
   fw: {
     title: 'Firewall', prompt: 'firewall>',
     help: ['show rules                 port forwards and the block list', 'show states                connections from outside', 'forward 3389 off           close a port forward',
-      'forward 3389 only <ip>     let just this address use it', 'forward 3389 any           open it to everyone', 'block <ip>    unblock <ip>', 'kill <ip>                  drop connections from an address'],
+      'forward 3389 only <ip>     let just this address use it', 'forward 3389 any           open it to everyone', 'block <ip>    unblock <ip>', 'kill <ip>                  drop connections from an address',
+      'isolate STO-RDS01          cut it off from every network    restore STO-RDS01'],
   },
   dc: { title: 'Domain controller', prompt: 'PS DC>', help: ['Get-ADUser <name>', 'Disable-ADAccount <name>', 'Enable-ADAccount <name>', 'Set-ADAccountPassword <name> -Reset', 'Unlock-ADAccount <name>',
     'Get-ADDefaultDomainPasswordPolicy', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold <wrong tries>'] },
@@ -60,6 +61,11 @@ export function run(at: Console, line: string, site: Site): { out: string[]; sit
       if (words[2] === 'only' && ip.test(words[3] ?? '')) return to(setForward(site, port, [words[3]]), [`${port} now accepts ${words[3]} only. Open connections stay until killed.`])
     }
     if ((words[0] === 'block' || words[0] === 'unblock') && ip.test(words[1] ?? '')) return to(block(site, words[1], words[0] === 'block'), [`${words[1]} ${words[0]}ed.`])
+    if ((words[0] === 'isolate' || words[0] === 'restore') && words[1] === site.devices.rds?.name.toLowerCase()) {
+      const off = words[0] === 'isolate', server = site.devices.rds
+      return to({ ...site, devices: { ...site.devices, rds: { ...server, isolated: off, sessions: off ? [] : server.sessions } } },
+        [off ? `${server.name} is cut off. Every session on it has ended, and nobody can use it.` : `${server.name} is back on the network.`])
+    }
     if (words[0] === 'kill' && ip.test(words[1] ?? '')) {
       const had = connections(site).filter((c) => c.source === words[1]).length
       return to(drop(site, words[1]), [`${had} connection(s) dropped.`])
@@ -108,6 +114,10 @@ export function run(at: Console, line: string, site: Site): { out: string[]; sit
       const next = setProcess(site, at, name, false)
       const owner = services.find(([n, s]) => s.state === 'running' && n.toLowerCase().startsWith(name))
       return to(owner ? setService(next, at, owner[0], { state: 'stopped' }) : next)
+    }
+    if (words[0] === 'wevtutil' && words[1] === 'epl') {
+      if (words[2] !== 'security' || !words[3]) return same(['wevtutil epl Security <file>, for example: wevtutil epl Security E:\\evidence\\sec.evtx'])
+      return to({ ...site, devices: { ...site.devices, [at]: { ...device, logsSaved: site.clock } } }, ['The security log was copied.'])
     }
     if (words[0] === 'dir' || words[0] === 'get-childitem') return same(files.length ? files : ['Nothing unusual here.'])
     if (words[0] === 'remove-item') {

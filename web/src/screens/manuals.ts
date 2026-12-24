@@ -16,6 +16,7 @@ const server = [
   cmd('Stop-Process -Name <name>', 'Ends a running program.'),
   cmd('dir', 'Lists files that stand out.'),
   cmd('Remove-Item <file>', 'Deletes a file. A program in use has to be stopped first.'),
+    cmd('wevtutil epl Security <file>', 'Copies the security log to a file, so it survives being cleared.'),
 ]
 
 export const books: Record<string, Command[]> = {
@@ -28,6 +29,8 @@ export const books: Record<string, Command[]> = {
     cmd('block <ip>', 'Puts an address on the block list.'),
     cmd('unblock <ip>', 'Takes an address off the block list.'),
     cmd('kill <ip>', 'Drops the open connections from an address.'),
+    cmd('isolate <server>', 'Cuts a server off from every network. Nothing on it can be reached until restore.', 'isolate STO-RDS01'),
+    cmd('restore <server>', 'Puts an isolated server back.'),
   ],
   domain: [
     cmd('Get-ADUser <name>', 'Shows an account: whether it is enabled, its groups and its password age.'),
