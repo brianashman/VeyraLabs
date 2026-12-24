@@ -1,0 +1,10 @@
+/* The night office is dark whatever the app's theme is, so what lies over it is too. */
+.night-hud {
+  --surface: #1c1f1b; --sunk: #242822; --line: #434a3e; --ink: #e8e6dd; --muted: #b6bbae;
+  --accent: #86c2a2; --on-accent: #10160f; --good: #8fcb8c; --warn: #dcb05a; --bad: #ea8b73;
+  color: var(--ink); color-scheme: dark;
+}
+:root[data-contrast='high'] .night-hud { --muted: #dedcd4; --line: #8c9282; }
+.night-hud kbd { display: inline-block; min-width: 1.4em; border: 1px solid var(--line); border-radius: 2px; padding: 0 0.3em; font: 600 0.75rem/1.5 var(--font-mono); text-align: center; color: var(--ink); }
+.night-fade { transition: opacity 0.4s; }
+.night-gone { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.4s, visibility 0s 0.4s; }
