@@ -57,6 +57,25 @@ public sealed class ConsequenceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_server_that_is_down_is_never_graded_as_solved()
+    {
+        var id = await Start("inventory-offline");
+        await Type(id, Started);
+        await _attempts.HealthAsync(id);
+        await _attempts.LeaveAsync(id);
+
+        // Only the start at boot is added: the service the restart stopped is left stopped.
+        await Type(id, "sudo systemctl enable veyra-inventory");
+        Assert.False((await _attempts.HealthAsync(id)).Healthy);
+
+        var card = (await _attempts.SubmitAsync(id, "The service user could not read the config.")).Debrief!.Card;
+        Assert.False(card.Resolved);
+        Assert.Equal(0, card.Xp);
+        // What was shown working before the restart still counts towards the score.
+        Assert.Equal(Scoring.UnresolvedCap, card.Score);
+    }
+
+    [Fact]
     public async Task Stopping_a_working_service_opens_a_ticket_until_it_runs_again()
     {
         var id = await Start("inventory-offline");
