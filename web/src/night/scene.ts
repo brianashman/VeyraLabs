@@ -20,6 +20,7 @@ import { governor, startingLevel, levels, type Level, type Quality } from './qua
 import { rackX, realMachines } from './rackList'
 import { blind } from './blind'
 import { buildRoom, windows, type Side } from './room'
+import { stackTag } from './tags'
 import { Uses, type Use } from './use'
 import { buildServers, RACK, type Led } from './servers'
 import { softDot } from './textures'
@@ -358,7 +359,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   })
   const answers = [...racks, ...things.filter((t) => vary.has[t.id] ?? true).map((t) => answering(t.id, t.at, t.size)), ...usable.map((u) => answering(u.id, u.at, u.size))]
   host.dataset.usable = String(answers.length)
-  const named = new Map<string, { name: string; tip: string }>([...things, ...usable].map((t) => [t.id, t]))
+  const labelled = new Map<string, { name: string; tip: string }>([...things, ...usable].map((t) => [t.id, t]))
   const byUse = new Map(usable.map((u) => [u.id, u]))
   for (const u of usable) if (u.run) effects[u.id] = { run: u.run, tick: u.tick }
   // Printing is the one old thing that also shows something.
@@ -504,7 +505,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       renderer.domElement.style.cursor = over ? 'pointer' : ''
       for (const a of answers) a.outline.visible = a.id === over
     } else if (!over) return
-    options.onHover(over, x, y, named.get(over ?? ""))
+    options.onHover(over, x, y, labelled.get(over ?? ""))
   }
   const move = (e: PointerEvent) => {
     if (walking) {
@@ -783,17 +784,13 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     const near = !walking || Math.hypot(me.x - THREE.MathUtils.clamp(me.x, racks[0].x, racks[racks.length - 1].x), me.z - RACK.z) < 3.6
     const inSight = walking ? me.z < FLOOR.wing && me.x < FLOOR.x && Math.hypot(me.x - racks[2].x, me.z - RACK.z) < 9 : !current.startsWith('wing-')
     const placed: { x: number; y: number }[] = []
-    // Under 35.9, not 36: rounding can leave a tag moved 36 down a hair short of it, which would loop for ever.
     const show = (name: string, at: THREE.Vector3, wanted: boolean) => {
       const top = at.project(camera)
       const x = (top.x * 0.5 + 0.5) * width
       let y = Math.max(x < 510 ? 165 : x > width - 540 ? 90 : 40, (-top.y * 0.5 + 0.5) * height)
       const visible = wanted && top.z < 1 && Math.abs(top.x) < 1 && top.y > -1
       if (visible) {
-        for (let k = 0; k < placed.length; k++) {
-          if (Math.abs(placed[k].x - x) < 230 && Math.abs(placed[k].y - y) < 35.9) { y = placed[k].y + 36; k = -1 }
-        }
-        placed.push({ x, y })
+        y = stackTag(placed, x, y)
       }
       options.onLabel(name, x, y, visible)
     }
