@@ -22,7 +22,7 @@ export type Walkable<S extends Aimable> = {
 }
 
 /** Draws a place and lets it be walked through. The page is told what is in front of the eye and what was used. */
-export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: THREE.Scene) => Walkable<S>, on: { aim: (spot?: S) => void; use: (spot: S) => void; locked: (yes: boolean) => void }) {
+export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }) => Walkable<S>, on: { aim: (spot?: S) => void; use: (spot: S) => void; locked: (yes: boolean) => void }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   let ratio = Math.min(window.devicePixelRatio, 1.5)
   renderer.setPixelRatio(ratio)
@@ -33,12 +33,14 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0x0d121b)
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
-  const place = make(scene)
+  // Set once the place is made, and heard from then on.
+  let sound: ReturnType<typeof createPlaceSound> | undefined
+  const place = make(scene, { camera, play: (deed, at) => sound?.did(deed, at) })
   const start = place.start, active = place.active ?? (() => true)
   // What is solid enough to hide a thing from the eye, and to stop the walker.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.seeThrough)
   const plan = floorPlan(scene, place.bounds)
-  const sound = place.sound && createPlaceSound(place.sound)
+  sound = place.sound && createPlaceSound(place.sound)
   const facing = new THREE.Vector3()
   const act = (spot: S) => {
     const deed = place.noise?.(spot)
@@ -165,10 +167,12 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     },
     /** What has nothing under or behind it, for tools/floating.mjs. The markers over things are left out. */
     loose: () => {
+      // The outline and whatever is in the hand are not part of the place.
       const was = frame.visible
-      frame.visible = false
+      frame.visible = camera.visible = false
       const found = loose(scene)
       frame.visible = was
+      camera.visible = true
       return found
     },
     /** For measuring: the heaviest view from anywhere walkable. Leaves the eye there. */

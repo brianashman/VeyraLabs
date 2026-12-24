@@ -1,9 +1,11 @@
+import * as THREE from 'three'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { interfaceTable, prompt as promptOf, run, type Mode } from '../cases/warehouse/cli'
 import { device, devices, JOBS, type DeviceId, type Job } from '../cases/warehouse/site'
 import { SoundLevels } from '../places/SoundLevels'
-import type { PowerPart, Spot } from '../cases/warehouse/place'
-import { batteryDoor, fitBattery, serverPower, switchPower, takeBattery, takeSpare, upsOutput } from '../site/power'
+import type { Spot } from '../cases/warehouse/place'
+import { prompt as handPrompt } from '../places/hands'
+import { inHand, upsItems } from '../cases/warehouse/upsItems'
 import { createWarehouse } from '../cases/warehouse/scene'
 import { read, type ReadId } from '../cases/warehouse/story'
 import { Button } from '../components/ui'
@@ -22,9 +24,11 @@ function stored(job: Job): Saved {
   } catch { return fresh(job) }
 }
 
-type Open = { sheet: 'brief' | 'job' | 'console' } | { sheet: 'reading'; id: ReadId } | { sheet: 'setup'; id: DeviceId } | { sheet: 'power'; part: PowerPart }
+type Open = { sheet: 'brief' | 'job' | 'console' } | { sheet: 'reading'; id: ReadId } | { sheet: 'setup'; id: DeviceId } | { sheet: 'ups' }
 type Terminal = { mode: Mode; lines: string[] }
 const newTerminal: Terminal = { mode: { at: 'exec' }, lines: ['sw-bay, a simulated switch. Type ? for the commands.'] }
+
+const items = upsItems(new THREE.Scene(), { ups: [0, 0, 0], rocker: [0, 0, 0], server: [0, 0, 0], shelf: [0, 0, 0], tray: [0, 0, 0], setFlap: () => {} })
 
 export default function WarehousePage() {
   const host = useRef<HTMLDivElement>(null)
@@ -57,9 +61,11 @@ export default function WarehousePage() {
       setState((s) => ({ ...s, found: s.found.includes(spot.id) ? s.found : [...s.found, spot.id] }))
       setOpen({ sheet: 'reading', id: spot.id })
     } else if (spot.kind === 'console') setOpen({ sheet: 'console' })
-    else if (spot.kind === 'power') {
-      if (spot.part === 'spare') { change(takeSpare(net)); setSaid('You take the spare battery. It is heavier than it looks.') }
-      else setOpen({ sheet: 'power', part: spot.part })
+    else if (spot.kind === 'hand') {
+      if (spot.id === 'ups-screen') return setOpen({ sheet: 'ups' })
+      const { next, why } = scene.current!.use(spot.id)
+      if (why) setSaid(why)
+      else if (next) change(next)
     }
     else if (spot.kind === 'setup') setOpen({ sheet: 'setup', id: spot.device })
     else if (spot.kind === 'jack') {
@@ -125,7 +131,7 @@ export default function WarehousePage() {
   }
   const results = grade(JOBS[job], net)
   const prompt = !aim ? '' : aim.kind === 'read' ? `Look: ${read(aim.id, net).name}` : aim.kind === 'console' ? 'Use the switch console'
-    : aim.kind === 'power' ? { ups: 'Look at the battery backup', switch: 'Switch power rocker', server: 'Stock server', spare: 'Take the spare battery' }[aim.part]
+    : aim.kind === 'hand' ? (net.power ? handPrompt(items.find((i) => i.id === aim.id)!, net) : '')
     : aim.kind === 'setup' ? `Set up and test the ${device(aim.device).name.toLowerCase()}`
     : aim.kind === 'jack' ? `Clip the cable tracer on the ${device(aim.device).name.toLowerCase()} socket`
     : aim.kind === 'socket' ? (held === aim.device ? `Put ${lead(aim.device)} down` : `Socket A${device(aim.device).panel}: take the ${device(aim.device).name.toLowerCase()} lead`)
@@ -144,7 +150,7 @@ export default function WarehousePage() {
         <h1 className="font-serif text-lg font-semibold">{JOBS[job].title}</h1>
         <p className="text-sm text-muted">Simulated network · {net.power && !net.power.switchOn ? 'switch has no power' : net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}</p>
         {held && <p className="text-sm font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}
-        {net.power?.spare === 'hand' && <p className="text-sm font-semibold text-warn">In your hand: the spare battery</p>}
+        {inHand(net) && <p className="text-sm font-semibold text-warn">In your hand: {inHand(net)!.name}</p>}
       </header>
       {said && <p role="status" className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
       {!open && (
@@ -185,7 +191,7 @@ export default function WarehousePage() {
         setTerminal({ mode: out.mode, lines: [...terminal.lines, `${promptOf(terminal.mode)} ${line}`, ...out.out].slice(-300) })
       }} />}
       {open?.sheet === 'setup' && <Setup key={open.id} net={net} id={open.id} close={() => setOpen(undefined)} apply={(a) => change(setAddress(net, open.id, a))} />}
-      {open?.sheet === 'power' && net.power && <PowerSheet part={open.part} net={net} change={(next) => change(next)} close={() => setOpen(undefined)} />}
+      {open?.sheet === 'ups' && net.power && <UpsSheet net={net} close={() => setOpen(undefined)} />}
       {open?.sheet === 'job' && (
         <section aria-label="Job sheet" className={sheet}>
           <h2 className="font-serif text-xl font-semibold">{JOBS[job].title}</h2>
@@ -212,31 +218,17 @@ export default function WarehousePage() {
   )
 }
 
-/** The buttons on the battery backup, the switch's rocker and the server, with what each shows. */
-function PowerSheet({ part, net, change, close }: { part: PowerPart; net: Site; change: (next: Site) => void; close: () => void }) {
-  const p = net.power!, fed = p.ups === 'on'
-  const title = { ups: 'Battery backup', switch: 'Switch power rocker', server: 'Stock server', spare: 'Spare battery' }[part]
-  const lines = part === 'ups'
-    ? [fed ? (p.battery === 'worn' ? 'REPLACE BATTERY · runtime 0 min' : p.battery === 'new' ? 'ON LINE · battery good' : 'NO BATTERY') : 'OUTPUT OFF',
-      ...(p.battery === 'worn' ? ['Log: mon 06:12, wed 14:03, thu 08:51: mains dipped, battery failed, output dropped.'] : []),
-      'Label: feeds the switch and the stock server. Output must be off to change the battery.']
-    : part === 'switch' ? [p.switchOn ? 'Lights on, ports forwarding.' : fed ? 'Off.' : 'Off. No power from the backup.']
-      : [p.server === 'up' ? 'Running: the stock system.' : fed ? 'Shut down. The power button is lit.' : 'Off. No power from the backup.']
+/** What the battery backup's screen and label say. */
+function UpsSheet({ net, close }: { net: Site; close: () => void }) {
+  const p = net.power!
+  const lines = [p.ups === 'on' ? (p.battery === 'worn' ? 'REPLACE BATTERY · runtime 0 min' : p.battery === 'new' ? 'ON LINE · battery good' : 'NO BATTERY') : 'OUTPUT OFF',
+    ...(p.battery === 'worn' ? ['Log: mon 06:12, wed 14:03, thu 08:51: mains dipped, battery failed, output dropped.'] : []),
+    'Label: feeds the switch and the stock server. Output must be off to change the battery.']
   return (
-    <section aria-label={title} className="absolute top-1/2 left-1/2 flex w-[min(30rem,92%)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 border border-line bg-surface p-5">
-      <h2 className="font-serif text-xl font-semibold">{title}</h2>
+    <section aria-label="Battery backup" className="absolute top-1/2 left-1/2 flex w-[min(30rem,92%)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 border border-line bg-surface p-5">
+      <h2 className="font-serif text-xl font-semibold">Battery backup</h2>
       {lines.map((line) => <p key={line} className="text-sm">{line}</p>)}
-      <div className="flex flex-wrap gap-2">
-        {part === 'ups' && <>
-          <Button onClick={() => change(upsOutput(net, !fed))} disabled={!fed && p.battery === 'out'}>{fed ? 'Turn the output off' : 'Turn the output on'}</Button>
-          <Button variant="secondary" onClick={() => change(batteryDoor(net, !p.door))}>{p.door ? 'Close the battery door' : 'Open the battery door'}</Button>
-          {p.door && p.battery !== 'out' && <Button variant="secondary" onClick={() => change(takeBattery(net))}>Pull the battery out</Button>}
-          {p.door && p.battery === 'out' && <Button variant="secondary" disabled={p.spare !== 'hand'} onClick={() => change(fitBattery(net))}>{p.spare === 'hand' ? 'Fit the spare battery' : 'Nothing in your hand to fit'}</Button>}
-        </>}
-        {part === 'switch' && <Button disabled={!p.switchOn && !fed} onClick={() => change(switchPower(net, !p.switchOn))}>{p.switchOn ? 'Switch it off' : 'Switch it on'}</Button>}
-        {part === 'server' && <Button disabled={p.server !== 'up' && !fed} onClick={() => change(serverPower(net, p.server !== 'up'))}>{p.server === 'up' ? 'Shut down' : 'Press the power button'}</Button>}
-        <Button variant="secondary" onClick={close}>Close</Button>
-      </div>
+      <div><Button variant="secondary" onClick={close}>Close</Button></div>
     </section>
   )
 }

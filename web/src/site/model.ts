@@ -60,6 +60,8 @@ export type Power = {
   battery: 'worn' | 'new' | 'out'
   door: boolean
   spare: 'shelf' | 'hand' | 'used'
+  /** Where the pulled battery has got to. */
+  old?: 'hand' | 'tray'
   server: 'up' | 'off'
   /** Whether the server has ever been shut down properly. */
   shutDown: boolean
