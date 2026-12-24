@@ -27,7 +27,7 @@ export function storeWalls(kit: Kit, wall: (x: number, z: number, w: number, d: 
   wall(11.6, 0.5, 0.14, 5)
   kit.box(9.8, 3.6, 0.5, 3.6, 0.1, 5, 0xb9c2ca)
   // A shelf of drives, bigger boxes under it and a table by the door.
-  for (const y of [0.45, 1.02, 1.6]) kit.box(11.3, y, -0.05, 0.42, 0.04, 1.9, 0x8a98a5, { surface: 'metal' })
+  for (const y of [0.45, 1.02, 1.6]) kit.box(11.3, y, -0.05, 0.42, 0.04, 1.876, 0x8a98a5, { surface: 'metal' })
   for (const z of [-0.98, 0.88]) kit.box(11.3, 0, z, 0.42, 1.7, 0.04, 0x46535f, { surface: 'metal' })
   for (let i = 0; i < 4; i++) kit.box(11.3, 0.49, -0.7 + i * 0.42, 0.32, 0.22 + (i % 2) * 0.08, 0.34, 0xa8835c, { jitter: 0.1 })
   for (let i = 0; i < 3; i++) kit.box(11.3, 1.64, -0.55 + i * 0.55, 0.3, 0.14, 0.42, 0x3f5f7f, { surface: 'satin' })

@@ -410,7 +410,7 @@ export function medicineCabinet(k: Kit, open = false) {
   const door = k.at(-0.318, 0, 0.146, open ? -1.55 : 0)
   for (const x of [0.014, 0.622]) door.box(x, 0.022, 0.009, 0.028, 0.816, 0.018, c.steel, metal)
   for (const y of [0.022, 0.81]) door.box(0.318, y, 0.009, 0.58, 0.028, 0.018, c.steel, metal)
-  door.box(0.59, 0.38, 0.026, 0.014, 0.08, 0.014, c.black, satin)
+  door.box(0.62, 0.38, 0.026, 0.014, 0.08, 0.014, c.black, satin)
 }
 
 /** A cork notice board 1.05 wide with three sheets. Its foot is its bottom edge, to hang on a wall. */
@@ -448,7 +448,7 @@ export function filingCabinet(k: Kit, open = false) {
     k.box(0, y + 0.085, z + 0.012, 0.086, 0.056, 0.004, c.steelLight, metal)
     k.box(0, y + 0.092, z + 0.0145, 0.068, 0.04, 0.001, c.paper)
     if (!out) continue
-    const mid = 0.262 + out / 2 - 0.012
+    const mid = 0.265 + out / 2 - 0.012
     k.box(0, y + 0.035, mid, 0.37, 0.012, out, c.steelDark, metal)
     for (const x of [-0.185, 0.185]) {
       k.box(x, y + 0.04, mid, 0.01, 0.17, out, c.steel, metal)

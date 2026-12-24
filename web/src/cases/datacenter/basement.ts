@@ -4,6 +4,7 @@
  * Low ceiling, warm light, raised floor. Deliberately nothing like the hosting hall.
  */
 import * as THREE from 'three'
+import { stageOf } from '../../stage/stage'
 import { Kit, panel, random } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
@@ -47,14 +48,14 @@ export function build(scene: THREE.Scene) {
   // A raised floor of worn tiles, a few of them vented.
   for (let x = -6; x < 7.9; x += 0.6) for (let z = -4.5; z < 8.9; z += 0.6) {
     kit.box(x + 0.3, -0.05, z + 0.3, 0.585, 0.05, 0.585, 0x8d8575, { jitter: 0.07, surface: 'satin' })
-    if (rng() < 0.08 && z < 3.6) for (let i = 0; i < 5; i++) kit.box(x + 0.3, 0.001, z + 0.1 + i * 0.1, 0.44, 0.002, 0.04, dark)
+    if (rng() < 0.08 && z < 3.6 && !(x > 5.4 && z > 1)) for (let i = 0; i < 5; i++) kit.box(x + 0.3, 0.001, z + 0.1 + i * 0.1, 0.44, 0.002, 0.04, dark)
   }
 
   // Block walls, darker to hand height, under a low slab.
   const wall = (x: number, z: number, w: number, d: number) => {
     kit.box(x, 0, z, w, 1.05, d, dado)
     kit.box(x, 1.05, z, w - 0.004, HEIGHT - 1.05, d - 0.004, block)
-    for (let y = 1.25; y < HEIGHT; y += 0.3) kit.box(x, y, z, w + 0.002, 0.008, d + 0.002, 0x968770)
+    for (let y = 1.25; y < HEIGHT; y += 0.3) kit.box(x, y, z, w + 0.012, 0.01, d + 0.012, 0x968770)
   }
   wall(1, -4.57, 14.2, 0.14); wall(1, 9.07, 14.2, 0.14); wall(-6.07, 2.25, 0.14, 13.5); wall(8.07, 2.25, 0.14, 13.5)
   // The lobby's wall, with the door into the workshop.
@@ -75,10 +76,29 @@ export function build(scene: THREE.Scene) {
   kit.box(-1, HEIGHT - 0.28, 0.1, 9.6, 0.28, 0.5, 0x9a958a, { surface: 'metal' })
   for (let x = -5.4; x < 3.6; x += 1.2) kit.box(x, HEIGHT - 0.31, 0.1, 0.04, 0.3, 0.52, 0x7c776d, { surface: 'metal' })
 
-  // Stairs up to the street, against the east wall.
-  for (let i = 0; i < 9; i++) kit.box(6.2 + i * 0.2, 0, 2.6, 0.2, 0.18 * (i + 1), 1.9, i % 2 ? 0x77705f : 0x6e6757)
-  piece(tube(0.025, 0.025, 2.2, 6), 0x9c4a37, 7.05, 1.75, 3.5, 0, 0, Math.PI / 2 + 0.73)
-  for (const [x, y] of [[6.3, 0], [7.8, 1.3]]) piece(tube(0.02, 0.02, 1.05, 6), dark, x, y + 0.6, 3.5)
+  // The way up to the street: two steps to a landing against the east wall, and the fire door off it.
+  const rise = 0.17, up = rise * 3
+  for (let i = 0; i < 2; i++) kit.box(6.45 + i * 0.3, 0, 2.6, 0.3, rise * (i + 1), 1.9, i % 2 ? 0x77705f : 0x6e6757)
+  kit.box(7.45, 0, 2.6, 1.1, up, 1.9, 0x6e6757)
+  for (let i = 0; i < 3; i++) kit.box(6.318 + i * 0.3, rise * (i + 1) - 0.012, 2.6, 0.04, 0.016, 1.9, 0xd8b23a)
+  kit.box(7.98, up, 2.6, 0.04, 2.02, 1.12, 0x5d5a52, { surface: 'metal' })
+  kit.box(7.945, up, 2.6, 0.03, 1.95, 0.96, 0x8f3a2c, { surface: 'satin' })
+  kit.box(7.905, up + 0.98, 2.6, 0.035, 0.06, 0.7, 0xc9ced3, { surface: 'metal' })
+  for (const z of [2.3, 2.9]) kit.box(7.927, up + 0.99, z, 0.02, 0.04, 0.04, dark)
+  board(0.42, 0.13, 'EXIT', '#1f6b45', '#eafff2', 7.955, up + 2.09, 2.6, -Math.PI / 2)
+  // Handrails: on posts down the open side, on brackets along the wall.
+  const rail = (a: [number, number], b: [number, number], z: number) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1]
+    piece(tube(0.024, 0.024, Math.hypot(dx, dy) + 0.04, 8), 0x9c4a37, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z, 0, 0, Math.atan2(dy, dx) - Math.PI / 2)
+  }
+  const grip: [number, number][] = [[6.45, rise + 0.9], [7.05, up + 0.9], [7.85, up + 0.9]]
+  for (const z of [3.5, 1.63]) { rail(grip[0], grip[1], z); rail(grip[1], grip[2], z) }
+  for (const [x, y] of grip) {
+    kit.box(x, y - 0.9, 3.5, 0.04, 0.9, 0.04, dark, { surface: 'metal' })
+    kit.box(x, y - 0.03, 1.6, 0.03, 0.03, 0.07, dark, { surface: 'metal' })
+  }
+  stops.push([7.15, 2.6, 1.7, 1.9])
+  scene.userData.stairs = [{ landing: [7.45, up, 2.6] }]
 
   // The door, its reader, and what a visitor needs to know before going in.
   badgeReader(scene, door.x + 0.1, 1.28, door.z + 1, Math.PI / 2).set(true)
@@ -104,7 +124,7 @@ export function build(scene: THREE.Scene) {
     for (const s of [-1, 1]) at.box(s * (w / 2 - 0.02), 0, 0, 0.04, h, 0.9, color, { surface: 'satin' })
     at.box(0, 0, -0.43, w - 0.08, h, 0.04, color, { surface: 'satin' })
     at.box(0, h - 0.07, 0, w, 0.07, 0.92, color, { surface: 'satin' })
-    at.box(0, 0, 0, w, 0.09, 0.92, dark)
+    at.box(0, 0, 0, w - 0.004, 0.09, 0.92, dark)
     for (let y = 0.14; y < h - 0.2;) {
       const tall = [0.09, 0.14, 0.22][Math.floor(rng() * 3)]
       if (!job || y + tall < 0.9 || y > 1.76) {
@@ -156,11 +176,12 @@ export function build(scene: THREE.Scene) {
   for (let x = 4.5; x < 8; x += 0.16) kit.box(x, 0, 1.38, 0.025, 2.35, 0.025, steel, { surface: 'metal' })
   const gate = props.put(scene, props.cageGate(1.55, 2.3), 4.4, 0, -1.4, -Math.PI / 2)
   gate.setOpen(1)
+  gate.group.userData.door = true
   moving.push(gate.tick)
   kit.box(4.4, 0, -2.2, 0.09, 2.45, 0.09, 0xc9a227, { surface: 'metal' })
   kit.box(4.4, 0, -0.6, 0.09, 2.45, 0.09, 0xc9a227, { surface: 'metal' })
   badgeReader(scene, 4.34, 1.28, -2.2, -Math.PI / 2).set(true)
-  kit.box(4.39, 2.33, -1.4, 0.04, 0.36, 0.94, dark, { surface: 'metal' })
+  kit.box(4.39, 2.33, -1.4, 0.04, 0.37, 0.94, dark, { surface: 'metal' })
   board(0.9, 0.24, 'CAGE · EDGE', '#c9a227', '#201c12', 4.36, 2.55, -1.4, -Math.PI / 2)
   cabinet(5.2, -3.6, 0, 0.9, 1.8, 0x35332f, false)
   cabinet(7.4, -3.6, 0, 0.8, 1.4, beige, false)
@@ -169,7 +190,7 @@ export function build(scene: THREE.Scene) {
   const old = props.put(scene, props.oldCabinet(), 2.4, 0, -4.05)
   old.setOpen(0.85)
   const cooler = props.put(scene, props.coolingUnit(), 0.55, 0, -4.2)
-  kit.box(4.365, 1.2, -2.75, 0.07, 0.6, 0.5, dark, { surface: 'metal' })
+  kit.box(4.365, 1.202, -2.75, 0.07, 0.6, 0.5, dark, { surface: 'metal' })
   const controller = props.put(scene, props.doorController(), 4.33, 1.4, -2.75, -Math.PI / 2)
   controller.setOpen(1)
   const tile = props.put(scene, props.floorTile(), -4.95, -0.075, 3.3)
@@ -179,7 +200,9 @@ export function build(scene: THREE.Scene) {
 
   // A second bench: a server with its lid off, and an eight-drive one with a failed drive pulled out.
   props.put(scene, props.workbench(), -0.9, 0, 8.55, Math.PI)
-  const spare = props.put(scene, props.largeServer(), -0.3, 0.81, 8.55, Math.PI)
+  // The old server waits on the floor beside the bench, which has no room for it between the spare drives.
+  const spare = props.largeServer()
+  stageOf(scene).prop('spare server', spare, [0.35, 0, 8.6], Math.PI, { mass: 20, name: 'the old server' })
   moving.push(spare.tick)
   props.put(scene, props.badge('R. OKAFOR', 'ON CALL'), 1.1, 1.75, 8.993, Math.PI)
   stops.push([-0.9, 8.55, 1.5, 0.75])
@@ -204,24 +227,24 @@ export function build(scene: THREE.Scene) {
   piece(tube(0.012, 0.012, 0.45, 6), dark, bench.x + 1.4, 1.17, bench.z + 0.15, 0, 0, 0.3)
   piece(tube(0.05, 0.11, 0.13), 0x40544a, bench.x + 1.3, 1.4, bench.z + 0.08, -0.5, 0, -0.5)
   // A stool in front of it, and what people left about.
-  props.put(scene, small.stool(0x7a3b22, 0.52), bench.x + 0.5, 0, 7.75)
-  stops.push([bench.x + 0.5, 7.75, 0.4, 0.4])
+  const stage = stageOf(scene)
+  stage.prop('bench stool', small.stool(0x7a3b22, 0.52), [bench.x + 0.5, 0, 7.75], 0, { mass: 5, name: 'the stool' })
   const toolbox = props.put(scene, small.liddedBox(0x7a3b22, ['SPARES'], 0.34, 0.18, 0.2), bench.x - 0.55, 0.93, 8.45, 0.25)
   toolbox.setOpen(1)
   moving.push(toolbox.tick)
-  props.put(scene, small.mug(0x8a586a), bench.x + 0.55, 0.93, 8.3, 2)
-  props.put(scene, small.clipboard(['SPARES LOG', 'CHECK FRIDAY']), bench.x + 0.95, 0.93, 8.3, Math.PI + 0.2)
+  stage.prop('mug on the workbench', small.mug(0x8a586a), [bench.x + 0.55, 0.93, 8.3], 2, { mass: 0.35, name: 'the mug' })
+  stage.prop('spares log', small.clipboard(['SPARES LOG', 'CHECK FRIDAY']), [bench.x + 0.37, 0.93, 8.3], Math.PI + 0.2, { mass: 0.3, name: 'the clipboard' })
   props.put(scene, small.radio(), bench.x - 1.45, 0.93, 8.45, Math.PI + 0.3)
   props.put(scene, small.stickyNotes(['EDGE-01', 'ZONE?']), bench.x - 0.3, 0.93, 8.2, Math.PI)
   props.put(scene, small.hardHat(), -0.55, 2.09, 8.78, 2.4)
-  props.put(scene, small.cableReel(), -1.95, 0, 8.3)
-  props.put(scene, small.coiledLead(), -0.95, 0.805, 8.3)
+  stage.prop('cable reel', small.cableReel(), [-1.95, 0, 8.3], 0, { mass: 4, name: 'the cable reel' })
+  stage.prop('coiled lead', small.coiledLead(), [-0.75, 0.811, 8.62], 0, { mass: 0.3, name: 'the coiled lead' })
   for (const [i, name] of ['SERVERS', 'BACKUPS', 'NETWORK'].entries()) props.put(scene, small.binder(name, [0x5e7a99, 0x7a5258, 0x4d6078][i]), -5.72, 2.09, 6.1 + i * 0.075, Math.PI / 2)
-  const box1 = props.put(scene, small.parcel(['CAT6', 'SPARES']), 1.2, 0, 8.6, Math.PI)
-  props.put(scene, small.parcel(['RETURNS'], 0.3, 0.2, 0.24), 1.25, 0.24, 8.62, Math.PI - 0.3)
+  const box1 = small.parcel(['CAT6', 'SPARES'])
+  stage.prop('box of spares', box1, [1.2, 0, 8.6], Math.PI, { mass: 4, name: 'the box' })
+  stage.prop('returns parcel', small.parcel(['RETURNS'], 0.3, 0.2, 0.24), [1.65, 0, 8.62], Math.PI - 0.3, { mass: 2, name: 'the parcel' })
   moving.push(box1.tick)
-  props.put(scene, small.bin(), -5.6, 0, 8.6)
-  stops.push([1.2, 8.6, 0.4, 0.35], [-1.95, 8.3, 0.34, 0.34])
+  stage.prop('bin by the door', small.bin(), [-5.6, 0, 8.6], 0, { mass: 1.5, name: 'the bin' })
 
   // An old screen on the bench with the list of jobs.
   kit.box(bench.x, 0.93, 8.7, 0.3, 0.05, 0.26, beige, { surface: 'satin' })

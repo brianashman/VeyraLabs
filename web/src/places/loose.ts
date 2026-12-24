@@ -12,7 +12,7 @@ export type Cable = { min: [number, number, number]; max: [number, number, numbe
 export type Loose = { at: [number, number, number]; size: [number, number, number]; pieces: number; why?: string }
 
 /** The boxes round each connected piece of a mesh, in the mesh's own space. */
-function pieces(geometry: THREE.BufferGeometry): THREE.Box3[] {
+export function pieces(geometry: THREE.BufferGeometry): THREE.Box3[] {
   const position = geometry.attributes.position, index = geometry.index
   const parent: number[] = [], seen = new Map<string, number>(), vertex: number[] = []
   const find = (i: number): number => parent[i] === i ? i : (parent[i] = find(parent[i]))
@@ -44,7 +44,10 @@ export function loose(scene: THREE.Object3D, gap = 0.01): Loose[] {
   scene.traverseVisible((o) => {
     const mesh = o as THREE.Mesh & { isInstancedMesh?: boolean }
     // A door is in its doorway on purpose.
-    if (!mesh.isMesh || mesh.userData.door || mesh.parent?.userData.door) return
+    if (!mesh.isMesh) return
+    for (let up: THREE.Object3D | null = mesh; up; up = up.parent) if (up.userData.door) return
+    // A typist's forearms reach over the desk. Where their hands are is checked against the keyboard instead.
+    for (let up: THREE.Object3D | null = mesh; up; up = up.parent) if (up.userData.typist?.().pose === 'type') return
     const own = pieces(mesh.geometry)
     if (mesh.isInstancedMesh) {
       const many = o as THREE.InstancedMesh
@@ -98,7 +101,8 @@ function misplaced(scene: THREE.Object3D, boxes: THREE.Box3[]): Loose[] {
     const under = tops.filter((t) => Math.abs(item.min.y - t.max.y) < 0.012 && item.max.x > t.min.x + 0.01 && item.min.x < t.max.x - 0.01 && item.max.z > t.min.z + 0.01 && item.min.z < t.max.z - 0.01)
     if (!under.length || under.some((t) => (t.max.x - t.min.x) * (t.max.z - t.min.z) <= area)) continue
     const over = Math.min(...under.map((t) => Math.max(t.min.x - item.min.x, item.max.x - t.max.x, t.min.z - item.min.z, item.max.z - t.max.z)))
-    if (over > 0.01) found.push(fault(item, `hangs ${Math.round(over * 100)} cm over an edge`))
+    // A couple of centimetres is a handle or a lip, not a thing about to fall.
+    if (over > 0.02) found.push(fault(item, `hangs ${Math.round(over * 100)} cm over an edge`))
   }
   for (const door of (scene.userData.doorways ?? []) as Doorway[]) {
     const x = door.along === 'x'

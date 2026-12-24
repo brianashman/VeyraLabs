@@ -3,6 +3,7 @@
  * and the service corridor to the power room. None of it can be worked; `feedroom` adds what can.
  */
 import * as THREE from 'three'
+import { stageOf } from '../../stage/stage'
 import { Kit, panel, random } from '../../night/kit'
 import { screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
@@ -132,13 +133,13 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
   }
   for (const x of [-4.38, -3.76, 3.82]) cabinet(x, -19, 0, 'bare', steel)
   const still: THREE.Object3D[] = []
-  still.push(props.put(scene, small.cableReel(), -2, 0, -19).group)
-  still.push(props.put(scene, small.cableReel(0x3c6f9c, 0xc9b432), -1.55, 0, -18.7).group)
-  for (const [x, y, z] of [[2.2, 0, -19.1], [2.62, 0, -18.95], [2.35, 0.24, -19.08]]) still.push(props.put(scene, small.parcel(['RAILS'], 0.36, 0.24, 0.3), x, y, z, rng() * 0.2).group)
+  const stage = stageOf(scene)
+  stage.prop('cable reel', small.cableReel(), [-2, 0, -19], 0, { mass: 4, name: 'the cable reel' })
+  stage.prop('second cable reel', small.cableReel(0x3c6f9c, 0xc9b432), [-1.55, 0, -18.7], 0, { mass: 4, name: 'the cable reel' })
+  for (const [i, [x, y, z]] of [[2.2, 0, -19.1], [2.62, 0, -18.95], [2.35, 0.24, -19.08]].entries()) stage.prop(`box of rails ${i + 1}`, small.parcel(['RAILS'], 0.36, 0.24, 0.3), [x, y, z], rng() * 0.2, { mass: 4, name: 'the box of rails' })
   props.put(scene, small.hardHat(), 3.82, 2.2, -19, 0.6)
-  still.push(props.put(scene, small.coiledLead(), 2.35, 0.48, -19.08).group)
+  stage.prop('coiled lead', small.coiledLead(), [2.35, 0.48, -19.08], 0, { mass: 0.3, name: 'the coiled lead' })
   flatten(scene, still)
-  stops.push([-1.8, -18.85, 0.8, 0.6], [2.4, -19.05, 0.85, 0.5])
 
   // Left out by the day's work: a server lift, a tool cart and the floor cleaner.
   const tyre = 0x1b1f23, red = 0xa8362c, blueSteel = 0x2b5f8f
@@ -149,7 +150,7 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
   for (const x of [-3.5, -2.9]) kit.box(x, 0.18, -17.95, 0.07, 1.6, 0.09, steel, { surface: 'metal' })
   kit.box(-3.2, 1.76, -17.95, 0.67, 0.07, 0.11, steel, { surface: 'metal' })
   kit.box(-3.2, 0.86, -17.6, 0.62, 0.04, 0.66, dark, { surface: 'metal' })
-  kit.box(-3.2, 0.7, -17.92, 0.56, 0.2, 0.05, blueSteel, { surface: 'metal' })
+  kit.box(-3.2, 0.7, -17.92, 0.56, 0.198, 0.05, blueSteel, { surface: 'metal' })
   kit.box(-2.853, 1.05, -17.95, 0.03, 0.03, 0.22, steel, { surface: 'metal' })
   kit.box(-2.853, 0.96, -17.85, 0.04, 0.11, 0.04, tyre)
   // Tool cart: drawers, a rubber top and a push handle.
@@ -179,11 +180,11 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
     for (let z = -12.4; z < -6; z += 1.6) kit.box((x - 9.33) / 2, 2.92, z, Math.abs(x + 9.33), 0.04, 0.05, steel, { surface: 'metal' })
   }
   slidingDoor(scene, -7, CORRIDOR.z, CORRIDOR.width, () => true)
-  kit.box(-6.91, 2.45, CORRIDOR.z, 0.05, 0.34, 1.44, dark, { surface: 'metal' })
+  kit.box(-6.9, 2.45, CORRIDOR.z, 0.05, 0.34, 1.44, dark, { surface: 'metal' })
   board(1.36, 0.3, 'SERVICE · POWER ROOM', '#1d5d85', '#f2f9ff', -6.884, 2.62, CORRIDOR.z, Math.PI / 2)
 
   // The power room: its floor, walls and battery cabinets.
-  for (let x = -13; x < -7.1; x += 0.6) for (let z = -21; z < -13.1; z += 0.6) kit.box(x + 0.3, -0.05, z + 0.3, 0.588, 0.05, 0.588, 0x767f86, { jitter: 0.05, surface: 'satin' })
+  for (let x = -13; x < -7.1; x += 0.6) for (let z = -21; z < -13.1; z += 0.6) kit.box(x + 0.3, -0.052, z + 0.3, 0.588, 0.05, 0.588, 0x767f86, { jitter: 0.05, surface: 'satin' })
   wall(-13, -17, 0.14, 8)
   wall(-10, NORTH, 6, 0.14)
   wall(-11.2, -13, 3.6, 0.14)

@@ -1,3 +1,4 @@
+import { lead as patch } from '../../places/lead'
 /** What can be worked for the power job: the breakers, the key, the cage and its servers, and the spare supply. */
 import * as THREE from 'three'
 import type { Kit } from '../../night/kit'
@@ -75,8 +76,12 @@ export function add(scene: THREE.Scene) {
     scene.add(cord)
     const color = side === 'a' ? 0x2f7ec8 : 0xe07b24, s = side === 'a' ? -1 : 1, strip = RACK.x + s * 0.262
     const plug = box(0.05, 0.035, 0.05, 0x20262d, x + 0.02, y - 0.02, z + 0.03, cord)
-    const lead = box(Math.abs(strip - x - 0.02), 0.016, 0.016, color, (strip + x + 0.02) / 2, y - 0.02, z + 0.045, cord)
-    const hang = box(0.016, 0.22, 0.016, color, strip, y - 0.13, z + 0.06, scene)
+    const front: [number, number, number] = [0, 0, 1]
+    const lead = patch(cord, { at: [strip, y - 0.02, z + 0.02], out: front }, { at: [x + 0.02, y - 0.02, z + 0.052], out: front }, color, [[(strip + x + 0.02) / 2, y - 0.07, z + 0.12]], 0.006)
+    // Pulled, its end hangs from the strip.
+    const hang = new THREE.Group()
+    scene.add(hang)
+    patch(hang, { at: [strip, y - 0.02, z + 0.02], out: front }, { at: [strip + s * 0.01, y - 0.27, z + 0.05], out: [0, -1, 0] }, color, [[strip, y - 0.12, z + 0.11]], 0.006)
     return { server, side, x, y, z, lamp, plug, lead, hang }
   }))
   for (const server of SERVERS) flat(0.13, 0.034, server, '#e8f4fb', '#14324a', RACK.x, HIGH[server] + 0.1, RACK.z + 0.362)
@@ -117,6 +122,7 @@ export function add(scene: THREE.Scene) {
         s.lamp.visible = !(faulty && next.supply === 'none')
         ;(s.lamp.material as THREE.MeshBasicMaterial).color.set(on ? 0x35c97a : faulty && next.supply === 'faulty' ? 0xffa21f : 0x3a4148)
         s.plug.visible = s.lead.visible = next.cords[s.side][s.server]
+        s.hang.visible = !s.lead.visible
         s.hang.visible = !next.cords[s.side][s.server]
       }
       unit.visible = next.supply !== 'none'

@@ -77,7 +77,7 @@ export function items(movers: Movers = {}): Item<Shift>[] {
       say: (s) => s.drive.shelf[n] ? `Take: ${label(s.drive.shelf[n]!)}` : `Put your ${s.drive.hand?.size} drive on the shelf`,
       refuse: (s) => s.drive.shelf[n] && full(s) ? FULL : undefined,
       use: (s) => hall(s, atShelf(s.drive, n)) })),
-    { id: 'bin', name: 'the returns bin', verb: 'put', at: [BIN[0], 0.52, BIN[2]], box: [0.55, 0.24, 0.4],
+    { id: 'bin', name: 'the returns bin', verb: 'put', at: [BIN[0], 0.32, BIN[2]], box: [0.57, 0.26, 0.42],
       say: (s) => s.drive.hand ? `Drop the ${s.drive.hand.size} drive in the returns bin` : 'Returns bin for drives',
       refuse: (s) => s.drive.hand ? undefined : 'You have no drive to return.',
       use: (s) => hall(s, toBin(s.drive)) },

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { EYE, floorPlan } from '../night/walk'
 import { loose } from '../places/loose'
+import { settle, flicker, snug, typists, unseen } from '../stage/stage'
 import { createPlaceSound, type Deed, type Levels, type Scape } from '../places/sound'
 
 /** Something in a place that can be aimed at and used. */
@@ -37,8 +38,10 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   let sound: ReturnType<typeof createPlaceSound> | undefined
   const place = make(scene, { camera, play: (deed, at) => sound?.did(deed, at) })
   const start = place.start, active = place.active ?? (() => true)
+  // The loose things are placed now that the place stands, and before anything is worked out from its boxes.
+  const stage = settle(scene, host)
   // What is solid enough to hide a thing from the eye, and to stop the walker.
-  const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.seeThrough)
+  const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.seeThrough && !o.userData.loose)
   const plan = floorPlan(scene, place.bounds)
   sound = place.sound && createPlaceSound(place.sound)
   const facing = new THREE.Vector3()
@@ -48,6 +51,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     on.use(spot)
   }
   const boxes = place.spots.map((spot) => ({ spot, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...spot.at), new THREE.Vector3(...spot.box)) }))
+  const outline = snug(scene)
 
   const frame = new THREE.Box3Helper(new THREE.Box3(), 0xffd27a)
   frame.visible = false
@@ -75,6 +79,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     const name = e.key.toLowerCase()
     if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); act(aimed) }
     else if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
+    else if (!e.repeat && stage.key(name, camera)) e.preventDefault()
   }
   const release = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
   const changed = () => on.locked(locked())
@@ -123,10 +128,13 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
         plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
         // Walking into it stops there; anyone already inside its reach may step back out.
         if (place.shut?.(camera.position.x, camera.position.z) && !place.shut(x, z)) camera.position.set(x, EYE, z)
+        // Something loose in the way is shoved along, and holds the walker until it has gone.
+        else if (stage.bump(camera.position, x, z)) camera.position.set(x, EYE, z)
       }
     }
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.getWorldDirection(facing)
+    stage.update(delta, camera, renderer, paused)
     sound?.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
     // The nearest thing under the middle of the view, within an arm and a step.
     ray.setFromCamera(ahead, camera)
@@ -142,13 +150,23 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     }
     // What is aimed at is outlined, which is how a thing that can be used shows itself.
     frame.visible = !!best
-    if (best) frame.box.copy(best.box)
+    if (best) frame.box.copy(outline(best.box))
     if (best?.spot !== aimed) { aimed = best?.spot; on.aim(aimed) }
     place.tick?.(now)
     renderer.render(scene, camera)
   })
 
   return {
+    stage,
+    /** Usable spots with nothing to see at them, for tools/stage-check.mjs. */
+    unseen: () => {
+      const was = frame.visible
+      frame.visible = false
+      const found = unseen(scene, place.spots.filter((spot) => active(spot)).map((spot) => ({ name: `${"name" in spot && spot.name ? spot.name : JSON.stringify(spot).slice(0, 60)}`, at: spot.at, box: spot.box })))
+      const hands = typists(scene)
+      frame.visible = was
+      return found.concat(hands, flicker(scene))
+    },
     /** While something is being read the walker stands still and the mouse is free. */
     pause: (yes: boolean) => {
       paused = yes
@@ -221,6 +239,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     dispose: () => {
       renderer.setAnimationLoop(null)
       sound?.dispose()
+      stage.dispose()
       resize.disconnect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
