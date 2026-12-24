@@ -3,9 +3,8 @@
  * ceiling, so that paths, clues and sight lines stay as they were.
  */
 import * as THREE from 'three'
-import { panel, random, type Kit } from '../night/kit'
-import { painted } from '../night/textures'
-import { windowOn } from '../places/room'
+import { random, type Kit } from '../night/kit'
+import { cityWindow } from '../places/cityWindow'
 
 const panelling = 0x2b3644, rib = 0x222b36, rail = 0x6b7885, skirting = 0x161b21, steel = 0x7d858d, dark = 0x1d2228
 
@@ -30,22 +29,17 @@ function panelled(kit: Kit, x1: number, z1: number, x2: number, z2: number) {
   k.box(0, 0, 0.011, long, 0.12, 0.022, skirting, { surface: 'satin' })
 }
 
-/** Rain running on a pane: thin bright streaks, drawn once. */
-function rain() {
-  const rng = random(11)
-  return painted(512, 160, (g, w, h) => {
-    g.clearRect(0, 0, w, h)
-    g.lineCap = 'round'
-    for (let i = 0; i < 260; i++) {
-      const x = rng() * w, y = rng() * h, long = 6 + rng() * 26
-      g.strokeStyle = `rgba(190,215,255,${0.12 + rng() * 0.3})`
-      g.lineWidth = 1 + rng()
-      g.beginPath()
-      g.moveTo(x, y)
-      g.lineTo(x - long * 0.18, y + long)
-      g.stroke()
-    }
-  }).texture
+/** One wide window in the west wall, past the corkboard: the city at night, in the rain. */
+function bigWindow(kit: Kit, scene: THREE.Scene) {
+  const w = 3.9, h = 1.62, sill = 1.26
+  const pane = cityWindow(w, h)
+  pane.position.set(-6.908, sill + h / 2, 5.65)
+  pane.rotation.y = Math.PI / 2
+  scene.add(pane)
+  const k = kit.at(-6.93, 0, 5.65, Math.PI / 2), frame = 0x9aa3ad
+  for (const u of [-w / 2 - 0.03, -w / 6, w / 6, w / 2 + 0.03]) k.box(u, sill - 0.02, 0.04, Math.abs(u) > w / 3 ? 0.07 : 0.03, h + 0.06, 0.06, frame, { surface: 'metal' })
+  k.box(0, sill + h, 0.045, w + 0.14, 0.07, 0.09, frame, { surface: 'metal' })
+  k.box(0, sill - 0.07, 0.09, w + 0.22, 0.05, 0.2, 0x3b4450, { surface: 'satin' })
 }
 
 export function office(kit: Kit, scene: THREE.Scene) {
@@ -58,13 +52,7 @@ export function office(kit: Kit, scene: THREE.Scene) {
   // Slats that deaden the sound, left of the video wall.
   for (let x = -2.66; x < -2.36; x += 0.09) kit.box(x, 1.12, -4.418, 0.045, 1.9, 0.025, 0x4a3a2c, { jitter: 0.2 })
 
-  // High windows along the west wall: the city at night, in the rain.
-  const wet = new THREE.MeshBasicMaterial({ map: rain(), transparent: true, depthWrite: false })
-  for (const [i, z] of [1.05, 3.25, 5.45].entries()) {
-    windowOn(kit, scene, { x: -6.93, z, turn: Math.PI / 2 }, { view: 'city', seed: 3 + i, w: 1.8, h: 0.48, sill: 2.48 })
-    panel(scene, 1.8, 0.48, wet, new THREE.Vector3(-6.902, 2.72, z), Math.PI / 2)
-  }
-  panel(scene, 1.6, 0.8, wet, new THREE.Vector3(5.6, 1.9, 7.9), Math.PI)
+  bigWindow(kit, scene)
 
   // Ceiling: beams, a round duct with its collars, and a tray of cable running to the rack room.
   for (const z of [-3.3, -0.4, 2.6, 5.5]) kit.box(-1.7, 2.98, z, 10.5, 0.12, 0.18, 0x1b212a)

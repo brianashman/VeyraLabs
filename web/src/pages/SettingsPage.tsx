@@ -12,6 +12,9 @@ import UpdateSection from '../components/UpdateSection'
 import { SettingsTabs } from '../components/settings'
 import { usePrefs } from '../lib/prefs'
 
+declare const __VERSION__: string
+declare const __COPY__: string
+
 export default function SettingsPage() {
   const { system: os } = usePrefs().prefs
   const windows = os === 'windows'
@@ -226,6 +229,7 @@ export default function SettingsPage() {
           }}>Create snapshot</Button>
         </div>
       </Modal>
+      <p className="mt-6 text-xs text-muted">Running Veyra Labs {__VERSION__} from {__COPY__}</p>
     </Page>
   )
 }

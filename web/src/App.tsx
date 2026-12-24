@@ -5,7 +5,6 @@ import BackToTop from './components/BackToTop'
 import CommandPalette from './components/CommandPalette'
 import LabLock from './components/LabLock'
 import ModelPicker from './components/ModelPicker'
-import NavMenu from './components/NavMenu'
 import RestartNotice from './components/RestartNotice'
 import SlowNotice from './components/SlowNotice'
 import SystemSwitch from './components/SystemSwitch'
@@ -17,7 +16,7 @@ import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
 import ProblemsPage from './pages/ProblemsPage'
 import SkillsPage from './pages/SkillsPage'
-import { placeOf, sections, within } from './lib/menus'
+import { sections, within } from './lib/menus'
 import { usePrefs } from './lib/prefs'
 import { preloadAll, preloaded } from './lib/preload'
 import { myPages } from './mine/pages'
@@ -51,7 +50,6 @@ const DataCenterPage = lazy(() => import('./pages/DataCenterPage'))
 
 export default function App() {
   const location = useLocation()
-  const { system } = usePrefs().prefs
   useSmoothScrolling()
   useEffect(preloadAll, [])
   // The chosen start page, when the app is opened at its front. Today stays where its tab leads.
@@ -86,12 +84,10 @@ export default function App() {
             return (
               <Fragment key={section.label}>
                 {section.label === 'Settings' && <span aria-hidden className="mr-3 h-5 w-px shrink-0 self-center bg-line sm:mr-5" />}
-                {/* On Ubuntu and Rocky Linux the Office tab leads to their data center. */}
-                <Link to={section.label === 'Office' && (system === 'linux' || system === 'rocky') ? placeOf(system)! : section.to} aria-current={here ? 'page' : undefined}
-                  className={cn('flex items-center font-semibold whitespace-nowrap', here ? 'text-ink' : 'text-muted hover:text-ink')}>
+                <Link to={section.to} aria-current={here ? 'page' : undefined}
+                  className={cn('mr-3 flex shrink-0 items-center font-semibold whitespace-nowrap sm:mr-5', here ? 'text-ink' : 'text-muted hover:text-ink')}>
                   {section.label}
                 </Link>
-                <NavMenu section={section} />
               </Fragment>
             )
           })}

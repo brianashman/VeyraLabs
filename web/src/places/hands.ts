@@ -60,6 +60,8 @@ const HEFT = {
   heavy: { speed: 1.6, follow: 6, low: 0.33, settle: 'thud' },
 } as const
 
+/** Where a carried thing is held, and how small it is drawn there, so the view stays clear. */
+const ASIDE = 0.37, SMALL = 0.45, DROP = 0.06
 const WORDS: Record<Verb, [string, string]> = {
   look: ['Look at', 'Look at'], press: ['Press', 'Press'], plug: ['Plug in', 'Unplug'], open: ['Open', 'Close'],
   slide: ['Slide out', 'Slide back'], turn: ['Switch on', 'Switch off'], take: ['Take', 'Take'], put: ['Put down on', 'Put down on'],
@@ -79,6 +81,7 @@ export function createHands<S>(scene: THREE.Scene, camera: THREE.Camera, play: (
   const slots = items.flatMap((item) => item.holds ? [{ item, name: '', object: undefined as THREE.Object3D | undefined }] : [])
   const held = new THREE.Group()
   held.userData.held = true
+  held.scale.setScalar(SMALL)
   camera.add(held)
   scene.add(camera)
   let carried: Carried | null = null
@@ -114,7 +117,7 @@ export function createHands<S>(scene: THREE.Scene, camera: THREE.Camera, play: (
     if (carried && !first && last) {
       // It flies to where it went, and only then does the place show it.
       const object = carried.model(), weight = carried.weight ?? 'light'
-      object.position.copy(camera.localToWorld(new THREE.Vector3(0.2, -HEFT[weight].low, -0.55)))
+      object.position.copy(camera.localToWorld(new THREE.Vector3(ASIDE, -HEFT[weight].low - DROP, -0.6)))
       scene.add(object)
       if (landed) landed.visible = false
       flight = { object, from: object.position.clone(), to: new THREE.Vector3(...(last.rest ?? last.at)), t: 0, speed: HEFT[weight].speed, weight, after: landed }
@@ -123,7 +126,7 @@ export function createHands<S>(scene: THREE.Scene, camera: THREE.Camera, play: (
     if (holding) {
       held.add(holding.model())
       // It starts where it was picked up and comes to the hand.
-      if (first || !last) held.position.set(0.2, -HEFT[holding.weight ?? 'light'].low, -0.55)
+      if (first || !last) held.position.set(ASIDE, -HEFT[holding.weight ?? 'light'].low - DROP, -0.6)
       else held.position.copy(camera.worldToLocal(new THREE.Vector3(...(last.rest ?? last.at))))
     }
   }
@@ -182,7 +185,7 @@ export function createHands<S>(scene: THREE.Scene, camera: THREE.Camera, play: (
         stride += walked * 7
         const bob = walked > 0.001 ? Math.sin(stride) * 0.012 : 0
         const swing = THREE.MathUtils.clamp(camera.rotation.y - turned.y, -0.1, 0.1)
-        held.position.lerp(new THREE.Vector3(0.2 + swing * 0.8, -heft.low + bob, -0.55), 1 - Math.exp(-heft.follow * dt))
+        held.position.lerp(new THREE.Vector3(ASIDE + swing * 0.5, -heft.low - DROP + bob, -0.6), 1 - Math.exp(-heft.follow * dt))
       }
       before.copy(camera.position)
       turned.copy(camera.rotation)

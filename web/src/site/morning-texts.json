@@ -2927,37 +2927,37 @@
   {
    "id": "end_001",
    "title": "Textbook Morning",
-   "text": "The 08:30 lorry left full and on time, every morning check turned green, and Priya binned the server sticky note. You traced cables before pulling them, isolated guest Wi-Fi, moved the camera off stock, and earned high trust. A faster guess would have risked an outage."
+   "text": "The 08:30 lorry left full and on time, and every check passed. You found where each cable ran before you pulled it, visitors are off the stock network, and the camera is where it belongs."
   },
   {
    "id": "end_002",
    "title": "Full Load, Open Door",
-   "text": "The lorry left full before 08:30, but visitors on guest Wi-Fi can still reach the stock sign-in page. Labels and scanners worked because you moved them to stock ports, yet you left the guest lead on port 4. Checking reception or the console would have closed the hole."
+   "text": "The lorry left full, but visitors on the guest Wi-Fi can still open the stock sign-in page. The guest Wi-Fi is still on the stock network. The port map, the cable colours and the switch console show where it should go."
   },
   {
    "id": "end_003",
    "title": "Clean Fix, Tight Margin",
-   "text": "Every check passed and the lorry departed full, just minutes past 08:30 after Priya held the gate. The cabinet ended up spotless with the camera separated and guest Wi-Fi locked down. Starting with the change log and tracer earlier would have saved the extra waiting."
+   "text": "Every check passed and the lorry left full. It left late, because someone held it at the gate for you. Reading the change log and tracing the cables sooner would have saved that wait."
   },
   {
    "id": "end_004",
    "title": "Clean Fix, Missed Lorry",
-   "text": "The network is spotless—labels, scanners, office PC, camera, guest Wi-Fi, and internet all pass—but the first lorry left empty while you worked. Taking time prevented mistakes, and the next run will fly. Calling Priya with an honest ETA earlier might have held the gate."
+   "text": "The network is right and every check passes, but the lorry left empty while you worked. Next time the fault is quicker to find, and telling people how long you need can hold the lorry at the gate."
   },
   {
    "id": "end_005",
    "title": "Labels Up, Camera Stray",
-   "text": "Freight moved and guest Wi-Fi was fixed, yet the new camera remained on the stock network. The bay survived the morning, though the audit list still flags port 3. One quick look at the camera colour poster and switch console would have finished the job."
+   "text": "The parcels went and the guest Wi-Fi is safe, but the bay camera is still on the stock network. The cable colour poster and the switch console show where it belongs."
   },
   {
    "id": "end_006",
    "title": "Hand-Written Survival",
-   "text": "The lorry left partially full using Dana's hand-written labels and Efua's paper tally, while the label printer stayed down. You bought time, yet risked mis-routed parcels and exhausted the crew. Tracing the printer lead to a stock port would have spared everyone the marker."
+   "text": "The lorry left partly full, with labels written by hand. You bought time, but hand-written labels get parcels sent to the wrong place. The label printer needed to be back on the stock network."
   },
   {
    "id": "end_007",
    "title": "Office Blink",
-   "text": "You solved the bay eventually, but pulling unverified leads knocked Priya's office PC offline mid-morning and damaged trust. The lorry waited longer than needed. Using the cable tracer before unplugging live leads would have kept dispatch calm and online."
+   "text": "The bay got going in the end, but dispatch lost the office PC on the way and the lorry had to wait. Tracing a cable before unplugging it keeps working things working."
   },
   {
    "id": "end_008",
@@ -2967,12 +2967,12 @@
   {
    "id": "end_009",
    "title": "Broken Promises",
-   "text": "The morning limped across the finish line with some devices working, but missed deadlines left Priya, Dana, and Efua frustrated. The technical mess was solvable all along; keeping people updated with honest ETAs instead of optimistic guesses would have held the team together."
+   "text": "The morning ended with work still undone and a time you gave that passed without a word. A short, honest update keeps people with you, even when the news is that you need longer."
   },
   {
    "id": "end_010",
    "title": "The Bay Stayed Quiet",
-   "text": "The 08:30 lorry left empty, scanners remained dark, labels never printed, and visitors kept seeing the stock sign-in page. Without reading the change log, empty yellow reel note, or switch console, every fix stayed guesswork. Next shift starts with tracing the real cables."
+   "text": "The 08:30 lorry left with nothing on it, and something is still broken. The notebook shows what each check found. The change log, the work order and the switch console show where to look next time."
   },
   {
    "id": "end_011",

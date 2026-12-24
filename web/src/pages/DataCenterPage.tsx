@@ -1,4 +1,4 @@
-import { keyName, keyOf, walkNames, everyBeat } from '../places/feel'
+import { keyName, keyOf, walkNames, everyBeat, roomKeys } from '../places/feel'
 import { dev } from '../lib/dev'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -282,8 +282,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       else if (keyOf(e) === 'p' && !open && inRoom.current && !(e.target as Element).closest?.('input, textarea')) setOpen(inRoom.current.screen.ringing ? 'phone' : 'dial')
       else if (e.key === 'Tab' && !open) { e.preventDefault(); if (inRoom.current) setSaid('The control desk is in the glass room by the entrance.'); else setOpen('desk') }
     }
-    window.addEventListener('keydown', press, true)
-    return () => window.removeEventListener('keydown', press, true)
+    return roomKeys(press, true)
   }, [open])
 
   const startJob = async (job: Job, onVm: boolean) => {

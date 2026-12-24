@@ -5,7 +5,9 @@ import { Hint } from './disclosure'
 import ModelAbilities from './ModelAbilities'
 import { Alert, Button, Section } from './ui'
 
-type Settings = { endpoint: string; model: string; temperature: number; maxTokens: number; timeoutSeconds: number; hasApiKey: boolean }
+type Server = 'lmstudio' | 'unsloth' | 'other'
+type Settings = { endpoint: string; model: string; temperature: number; maxTokens: number; timeoutSeconds: number; hasApiKey: boolean
+  server: Server; servers: { server: Server; endpoint: string; hasApiKey: boolean }[] }
 type Report = { ok: boolean; problem: string; message: string; models: string[] }
 type Found = { name: string; endpoint: string; needsKey: boolean; models: number }
 
@@ -46,6 +48,33 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
       setNotice('Saved.')
     })
   }
+  // A saved key belongs to an address, so the field says whether there is one for the address shown.
+  const authority = (address: string) => { try { return new URL(address).origin } catch { return address } }
+  const keyed = (form.servers ?? []).some((s) => s.hasApiKey && authority(s.endpoint) === authority(form.endpoint))
+  /** Fills in the address last used for this choice, or the one that server usually has. */
+  const choose = async (server: Server) => {
+    let endpoint = form.servers?.find((s) => s.server === server)?.endpoint
+    setApiKey('')
+    setModels([])
+    setFound(undefined)
+    setFailure('')
+    setNotice('')
+    if (!endpoint && server === 'lmstudio') endpoint = 'http://localhost:1234/v1'
+    if (!endpoint && server === 'unsloth') {
+      setForm({ ...form, server, endpoint: 'http://localhost:8888/v1', model: '' })
+      // Unsloth starts on one of two ports: use the one that answers.
+      const answered = await post<Found[]>('/api/ai/find').catch(() => [])
+      endpoint = answered.find((s) => s.name === 'Unsloth')?.endpoint ?? 'http://localhost:8888/v1'
+    }
+    setForm({ ...form, server, endpoint: endpoint ?? form.endpoint, model: '' })
+  }
+  const test = () => run('test', async () => {
+    const result = await post<Report>('/api/ai/test', body())
+    setModels(result.models)
+    if (result.ok) setNotice(result.message)
+    else setFailure(result.message)
+    if (result.problem === 'unreachable') setFound(await post<Found[]>('/api/ai/find'))
+  })
   const number = (key: 'temperature' | 'maxTokens' | 'timeoutSeconds', label: string, help: string, min: number, max: number, step = 1) => (
     <div>
       {/* The "?" stays outside the label: a button inside it would take the label's name from the box. */}
@@ -65,6 +94,13 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
       </p>
       <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-3">
         {!advanced && <>
+        <label className="sm:col-span-3">Server
+          <select className="mt-1" value={form.server} disabled={!!busy} onChange={(e) => void choose(e.target.value as Server)}>
+            <option value="lmstudio">LM Studio</option>
+            <option value="unsloth">Unsloth</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
         <div className="sm:col-span-3">
           <label htmlFor="ai-endpoint">Server address</label><Hint about="the server address">LM Studio shows it on its Developer tab and usually uses port 1234. Unsloth usually uses 8888 or 8000, and Ollama 11434.</Hint>
           <input id="ai-endpoint" required type="url" placeholder="http://localhost:1234/v1" className="mt-1" value={form.endpoint} onChange={(e) => setForm({ ...form, endpoint: e.target.value })} />
@@ -82,13 +118,7 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
           </select>
         </label>
         <Button type="button" variant="secondary" className="self-end" disabled={!!busy}
-          onClick={() => run('test', async () => {
-            const result = await post<Report>('/api/ai/test', body())
-            setModels(result.models)
-            if (result.ok) setNotice(result.message)
-            else setFailure(result.message)
-            if (result.problem === 'unreachable') setFound(await post<Found[]>('/api/ai/find'))
-          })}>
+          onClick={() => void test()}>
           {busy === 'test' && <Loader2 size={16} className="animate-spin" />} Test connection
         </Button>
         </>}
@@ -98,9 +128,13 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
         {number('timeoutSeconds', 'Timeout (seconds)', 'How long to wait for a reply before giving up.', 10, 900, 10)}
         </>}
         {!advanced && <>
-        <label className="sm:col-span-3">Key, if the server asks for one {form.hasApiKey && <span className="text-muted">(one is saved; leave blank to keep it)</span>}
-          <input type="password" autoComplete="off" className="mt-1" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Not needed for LM Studio" />
+        <label className="sm:col-span-3">Key, if the server asks for one {keyed && <span className="text-muted">(one is saved; leave blank to keep it)</span>}
+          <input type="password" autoComplete="off" className="mt-1" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={form.server === 'unsloth' ? 'sk-unsloth-…' : 'Not needed for LM Studio'} />
         </label>
+        {form.server === 'unsloth' && (
+          <p className="flex flex-wrap items-center gap-3 text-sm text-muted sm:col-span-3">Unsloth gives you a key that starts with sk-unsloth-.
+            <Button type="button" size="sm" variant="secondary" disabled={!!busy} onClick={() => void test()}>Test this key</Button></p>
+        )}
         </>}
         <div className="flex flex-wrap gap-2 sm:col-span-3">
           <Button type="submit" disabled={!!busy}>Save</Button>
@@ -108,9 +142,9 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
             onClick={() => run('find', async () => setFound(await post<Found[]>('/api/ai/find')))}>
             {busy === 'find' && <Loader2 size={16} className="animate-spin" />} Find servers on this computer
           </Button>}
-          {!advanced && saved.data?.hasApiKey && <Button type="button" variant="ghost" disabled={!!busy}
+          {!advanced && keyed && <Button type="button" variant="ghost" disabled={!!busy}
             onClick={() => run('forget', async () => {
-              saved.setData(await request<Settings>('/api/ai/settings', 'PUT', { ...saved.data, apiKey: '' }))
+              saved.setData(await request<Settings>('/api/ai/settings', 'PUT', { ...form, apiKey: '' }))
               setApiKey('')
               setNotice('The saved key was removed.')
             })}>Forget saved key</Button>}

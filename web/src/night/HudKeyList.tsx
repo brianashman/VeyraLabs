@@ -1,9 +1,10 @@
+import { keyName } from '../places/feel'
 import { useEffect, useState } from 'react'
 import { useKeys } from './hudKeys'
 
 const SEEN = 'veyralabs.night.keys'
 const keys: [string[], string][] = [
-  [['W', 'A', 'S', 'D'], 'walk'], [['E'], 'use what is in front of you'], [['Tab'], 'the phone'], [['M'], 'music'],
+  [['W', 'A', 'S', 'D'], 'walk'], [['E'], 'use what is in front of you'], [[keyName('p')], 'the phone'], [['M'], 'music'],
   [['H'], 'hint, on the phone'], [['C'], 'check, on the phone'], [['N'], 'next track, on the phone'], [['Esc'], 'free the mouse'], [['?'], 'these keys'],
 ]
 

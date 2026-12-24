@@ -437,7 +437,8 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
     ray.setFromCamera(middle, camera)
     let best: Live | undefined, far = REACH
     for (const thing of live.values()) {
-      if ((thing.spec.mass ?? 1) > LIFT) continue
+      // Too heavy to carry, unless it has fallen and only wants standing up.
+      if ((thing.spec.mass ?? 1) > LIFT && !physics?.tipped(thing.spec.id)) continue
       const b = bounds(thing)
       box.min.set(...b.min)
       box.max.set(...b.max)
@@ -484,11 +485,15 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
       aimed = busy || physics.holding() ? undefined : look(camera)
       const name = aimed && (aimed.spec.name ?? aimed.spec.id)
       label.hidden = busy || (!name && !physics.holding())
-      const text = physics.holding() ? `${keyName('f')} · put down` : name ? `${keyName('f')} · pick up ${name}` : ''
+      const text = physics.holding() ? `${keyName('f')} · put down` : !name ? '' : physics.tipped(aimed!.spec.id) ? `${keyName('e')} · stand up ${name}` : `${keyName('f')} · pick up ${name}`
       if (label.textContent !== text) label.textContent = text
     },
     /** A key the place did not use for itself. */
     key(name: string, camera: THREE.Camera) {
+      if ((name === 'e' || name === 'f') && physics && !physics.holding()) {
+        const fallen = look(camera)
+        if (fallen && physics.tipped(fallen.spec.id)) { physics.right(fallen.spec.id); return true }
+      }
       if (name === 'f' && physics) {
         if (physics.holding()) physics.release()
         else {

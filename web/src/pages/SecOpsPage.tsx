@@ -9,13 +9,13 @@ import { BoardEditor, useBoard } from '../components/EvidenceBoard'
 import LogExplorer from '../components/LogExplorer'
 import { Alert, Button, Loading } from '../components/ui'
 import { post, useApi, type Attempt } from '../lib/api'
-import { stamp, type Case, type LogPage } from '../lib/investigation'
+import { stamp, type Case } from '../lib/investigation'
 import { useFill } from '../lib/useFill'
 import AccessJob from '../secops/AccessJob'
 import { makeRoom } from '../secops/room'
 import { incidents, type IncidentKey } from '../secops/incidents'
 import { consoles } from '../secops/sim'
-import { baySpots, investigation, seed, spots, unknownName, type Spot } from '../secops/story'
+import { baySpots, investigation, seed, spots, type Spot } from '../secops/story'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
@@ -132,18 +132,6 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
     } catch { setFailed(true) }
     return () => { scene.current?.dispose(); scene.current = undefined }
   }, [room, places])
-
-  // The video wall shows what the records really hold.
-  useEffect(() => {
-    if (bay) return
-    const ask = (q: string) => fetch(`/api/investigations/${attempt.id}/logs?${q}`).then((r) => r.json() as Promise<LogPage>)
-    void Promise.all([ask('source=dns.zeek&groupBy=query'), ask(`source=dns.zeek&text=${unknownName}`)]).then(([all, odd]) => {
-      // The records fit on one page, so each day is counted from them.
-      const days = ['Mon 2', 'Tue 3', 'Wed 4', 'Thu 5', 'Fri 6', 'Sat 7', 'Sun 8'].map((name, i): [string, number] =>
-        [name, odd.events.filter((e) => e.time.startsWith(`2026-03-0${i + 2}`)).length])
-      room.setWatch({ names: all.groups.slice(0, 7).map((g) => [g.value, g.count]), days, total: odd.total })
-    }).catch(() => {})
-  }, [attempt.id, room, bay])
 
   useEffect(() => {
     room.setPins(board.pins.map((p) => ({ when: stamp(p.time), host: p.host, summary: p.summary, shows: story.stages.find((s) => s.id === p.stage)?.text ?? '' })))

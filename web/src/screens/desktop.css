@@ -67,7 +67,8 @@
 .logview-bar button:disabled { cursor: default; opacity: .45; }
 .logview-rows { min-height: 8rem; max-height: 22rem; flex: 1; overflow: auto; font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: .75rem; line-height: 1.8; }
 .logview-rows table { width: 100%; text-align: left; border-collapse: collapse; }
-.logview-rows th { position: sticky; top: 0; background: var(--surface); padding-right: .75rem; }
+.logview-rows th { position: sticky; top: 0; background: #f0f0f0; padding-right: .75rem; }
+.desk-dark .logview-rows th { background: var(--surface); }
 .logview-rows td { padding-right: .75rem; white-space: nowrap; border-top: 1px solid #88888840; }
 .logview-rows tbody tr:hover { background: #8cc4f51f; }
 .logview-rows td button { cursor: pointer; text-decoration: underline; }

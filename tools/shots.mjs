@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { root, sleep, toolPort, work } from './lib/app.mjs'
-import { enter, places as named, stand } from './lib/places.mjs'
+import { enter, frames, places as named, readPlaces, stand } from './lib/places.mjs'
 import { changed, serverChanged, studio } from './lib/studio.mjs'
 
 const help = `Pictures of the 3D places, headless.
@@ -52,7 +52,7 @@ async function shooter() {
 
   async function load(shot) {
     await held.fresh()
-    const key = JSON.stringify([shot.place, shot.job, shot.seed, shot.skip, changed(join(root, 'web/src')), serverChanged()])
+    const key = JSON.stringify([shot.place, named[shot.place], shot.job, shot.seed, shot.skip, shot.run, changed(join(root, 'web/src')), serverChanged()])
     if (key === loaded) return
     loaded = ''
     await enter(page, url, shot.place, shot)
@@ -62,6 +62,7 @@ async function shooter() {
   return {
     async take({ shots, out, before, sheet, time }) {
       const started = Date.now()
+      readPlaces()
       mkdirSync(out, { recursive: true })
       errors.length = 0
       const files = [], times = []
@@ -71,6 +72,8 @@ async function shooter() {
         await load(shot)
         await page.evaluate(async (q) => { (await import('/src/places/feel.ts')).feel.nightQuality = q }, shot.quality)
         await stand(page, shot.place, shot)
+        // A state the room would take a while to get into, set from the view's own line.
+        if (shot.run) { await page.evaluate(shot.run); await frames(page, 30) }
         const file = join(out, `${shot.name}.png`)
         await page.screenshot({ path: file })
         files.push({ name: shot.name, file })

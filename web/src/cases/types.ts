@@ -28,7 +28,11 @@ export type Place = {
   start: { x: number; z: number; yaw: number }
   look: Look
   scape: Scape
-  build: (kit: Kit, scene: THREE.Scene) => { people?: Actor[]; things?: Thing[] } | void
+  build: (kit: Kit, scene: THREE.Scene) => {
+    people?: Actor[]; things?: Thing[]
+    /** Runs every frame, with where the player's eyes are: for people the room moves itself. */
+    tick?: (seconds: number, eye: THREE.Vector3) => void
+  } | void
   spots: Record<SpotName, Spot>
   /** Who goes to try a change, and the way there and back. A stop whose pose is walk is only a corner. */
   tries: { who: string; path: Stop[] }

@@ -1,7 +1,8 @@
+import { setForward } from '../src/site/model'
 import { expect, test } from '@playwright/test'
 import { run as typed, type Console } from '../src/secops/sim'
 import { outside, run, step, type World } from '../src/world/engine'
-import { answerCall, missedCalls, ringing, trustIn } from '../src/world/people'
+import { answerCall, missedCalls, onTheLine, ringing, trustIn } from '../src/world/people'
 import { book, goals, home, overnight, report, start, stranger, tick } from '../src/world/remote'
 
 const seeds = Array.from({ length: 300 }, (_, i) => i + 1)
@@ -151,23 +152,40 @@ test('a disabled account does not end the session already open', () => {
   expect(happened(world, 'failed')).toBe(true)
 })
 
+/** The port opened to everyone, and left until something needs the player: the phone rings. */
+const untilRung = (seed: number) => {
+  let w = tick(start(seed))
+  w = outside(w, book, setForward(w.site, 3389, 'any'), 'opened to everyone')
+  for (let i = 0; i < 900 && !onTheLine(w).length; i++) w = tick(w)
+  return w
+}
+
 test('people ring, can be answered, and notice when they are not', () => {
-  let world = start(9)
-  for (let i = 0; i < 40; i++) world = tick(world)
-  const [first] = ringing(world)
-  expect(first.call.who).toBe('elena')
-  const before = trustIn(world, 'elena')
-  expect(trustIn(answerCall(world, first.call.id, first.call.replies[0]), 'elena')).toBeGreaterThan(before)
+  let world = untilRung(9)
+  const [first] = onTheLine(world)
+  expect(first).toBeDefined()
+  const who = first.call.who, before = trustIn(world, who)
+  expect(trustIn(answerCall(world, first.call.id, first.call.replies[0]), who)).toBeGreaterThanOrEqual(before)
   for (let i = 0; i < 80; i++) world = tick(world)
-  expect(trustIn(world, 'elena')).toBeLessThan(before)
+  expect(trustIn(world, who)).toBeLessThan(before)
 })
 
-test('let every call ring out: each stays readable, can be returned, and the job can still be finished', () => {
+test('messages never ring, and a call rings only for a decision', () => {
   for (let seed = 1; seed <= 20; seed++) {
     let w = start(seed)
-    for (let i = 0; i < 400; i++) w = tick(w)
+    for (let i = 0; i < 600; i++) w = tick(w)
+    // The port stayed closed: whatever was said was not worth ringing for.
+    expect(onTheLine(w), `seed ${seed}`).toEqual([])
+    expect(missedCalls(w)).toEqual([])
+  }
+})
+
+test('let every call ring out: each stays readable and can be returned', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    let w = untilRung(seed)
+    for (let i = 0; i < 70; i++) w = tick(w)
     const missed = missedCalls(w)
-    expect(missed.length).toBeGreaterThan(0)
+    expect(missed.length, `seed ${seed}`).toBeGreaterThan(0)
     for (const call of missed) {
       expect(w.record.some((e) => e.rule === call.id && e.text === call.text)).toBe(true)
       w = answerCall(w, call.id, call.replies[0])

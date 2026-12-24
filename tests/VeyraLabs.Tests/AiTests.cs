@@ -129,4 +129,29 @@ public sealed class AiTests : IDisposable
         var bad = await _http.PutAsJsonAsync("/api/ai/settings", Settings("file:///c:/secrets", null));
         Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
     }
+
+    [Fact]
+    public async Task Each_server_choice_keeps_its_own_address_and_key()
+    {
+        object Settings(string server, string endpoint, string? apiKey) =>
+            new { server, endpoint, model = "", temperature = 0.2, maxTokens = 1000, timeoutSeconds = 30, apiKey };
+        async Task<string> Save(string server, string endpoint, string? apiKey)
+        {
+            var response = await _http.PutAsJsonAsync("/api/ai/settings", Settings(server, endpoint, apiKey));
+            var text = await response.Content.ReadAsStringAsync();
+            Assert.DoesNotContain("sk-", text);
+            return JsonDocument.Parse(text).RootElement.GetProperty("hasApiKey").GetBoolean() ? "key" : "none";
+        }
+
+        Assert.Equal("key", await Save("lmstudio", "http://localhost:1234/v1", "sk-first"));
+        Assert.Equal("key", await Save("unsloth", "http://localhost:8888/v1", "sk-unsloth-second"));
+        // Back again with the key field left blank: the first key is still there.
+        Assert.Equal("key", await Save("lmstudio", "http://localhost:1234/v1", null));
+        await _http.PostAsJsonAsync("/api/ai/test", Settings("unsloth", "http://localhost:8888/v1", null));
+        await _http.PostAsJsonAsync("/api/ai/test", Settings("other", "http://other.example/v1", null));
+        Assert.Contains("Bearer sk-unsloth-second", _model.Requests.Select(r => r.Auth));
+        Assert.Null(_model.Requests.Last().Auth);
+        // A key is not carried to a new address.
+        Assert.Equal("none", await Save("unsloth", "http://localhost:8000/v1", null));
+    }
 }

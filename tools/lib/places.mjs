@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { root } from './app.mjs'
 
-export const places = JSON.parse(readFileSync(join(root, 'tools/views.json'), 'utf8'))
+const read = () => JSON.parse(readFileSync(join(root, 'tools/views.json'), 'utf8'))
+export let places = read()
+/** Read again, so a tool that is kept open sees a view added since. */
+export const readPlaces = () => (places = read())
 
 export const frames = (page, n) => page.evaluate((n) => new Promise((done) => { const next = () => (--n ? requestAnimationFrame(next) : done()); requestAnimationFrame(next) }), n)
 

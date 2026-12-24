@@ -22,6 +22,7 @@ export function site(): Site {
     accounts: {
       'it.admin': { name: 'it.admin', enabled: true, passwordReset: false, groups: ['Domain Admins'] },
       'ibrahim.lindqvist': { name: 'ibrahim.lindqvist', enabled: true, passwordReset: false, groups: ['Domain Users'] },
+      'elena.vance': { name: 'elena.vance', enabled: true, passwordReset: false, groups: ['Domain Users'] },
     },
   }
 }
@@ -81,6 +82,8 @@ export const book: Book = {
     copied: (w) => (w.tally.copied ?? 0) > 0,
     inside: (w) => !!intruder(w.site),
     copying: (w) => (w.tally.copied ?? 0) >= 40,
+    copyingMore: (w) => (w.tally.copied ?? 0) >= 60,
+    copyingMost: (w) => (w.tally.copied ?? 0) >= 80,
     homeWorks: (w) => homeWorks(w.site),
     homeIn: (w) => sessions(w.site).some((x) => x.source === home),
   },
@@ -132,13 +135,24 @@ export const book: Book = {
       return {
         site: record(w.site, { computer: server, kind: 'outbound', source: '10.20.1.15', fields: { to: intruder(w.site)!.source!, sent: `${copied * 12} MB` } }),
         tally: { copied }, sign: true,
-        ...(copied >= 100 ? { harm: 'failed' as const, text: 'The whole records folder has left the building.' } : { text: `The server is sending files out: ${copied}% of the records folder gone.` }),
+        // With the setting that keeps the shift going, the loss is as bad and nobody is sent home.
+        ...(copied >= 100 ? { harm: w.tally.noEnd ? 'incident' as const : 'failed' as const, text: 'The whole records folder has left the building.' } : { text: `The server is sending files out: ${copied}% of the records folder gone.` }),
       }
     },
     wipe: (w) => ({
       site: record({ ...w.site, events: w.site.events.filter((e) => e.kind !== 'failed') }, { computer: server, kind: 'log-cleared', user: 'it.admin' }),
       sign: true, text: 'The security log on STO-RDS01 was cleared.',
     }),
+    // A guesser who tries real names locks real people out.
+    thrownOut: (w) => ({
+      ...person('Elena Vance', 'I have just been thrown out and my password does not work. Is that you?', { sign: true }),
+      site: record({ ...w.site, accounts: { ...w.site.accounts, 'elena.vance': { ...w.site.accounts['elena.vance'], locked: true } } }, { computer: 'directory', kind: 'account-locked', user: 'elena.vance' }),
+      tally: { thrown: 1 },
+    }),
+    rename: () => ({ tally: { renamed: 1 }, sign: true, harm: 'incident', text: 'Files on STO-RDS01 are being renamed to .locked, one after another.' }),
+    demand: () => ({ tally: { note: 1 }, sign: true, text: 'A note has appeared on the server’s screen: pay, or the files stay locked.' }),
+    lastChance: () => person('Elena Vance', 'Last chance. Cut the server off now, at the firewall or by pulling its cable, or we lose the records.', { sign: true }),
+    screens: () => ({ tally: { dark: 1 }, sign: true, harm: 'incident', text: 'Screens on the floor are going dark one after another.' }),
     cannot: () => person('Ibrahim Lindqvist', 'I am at home and remote desktop will not connect. I have month end to do.', { harm: 'setback' }),
     ibrahimIn: (w) => ({ ...person('Ibrahim Lindqvist', 'I am in, thanks. Working on the month end now.'), site: signIn(w.site, 'ibrahim.lindqvist', home) }),
     dropped: (w) => ({
@@ -154,8 +168,9 @@ export const book: Book = {
     { id: 'homeSeen', when: ['homeWorks'], after: [1, 1], then: 'homeSeen' },
     { id: 'downSeen', when: ['cutOff'], after: [1, 1], then: 'downSeen' },
     { id: 'contain', when: ['contained'], after: [3, 6], then: 'contain' },
-    { id: 'scan', when: ['reachable', '!found'], after: [5, 12], then: 'scan' },
-    { id: 'guess', when: ['reachable', 'found', '!inside', '!locked'], after: [22, 34], again: true, then: 'guess' },
+    { id: 'scan', when: ['reachable', '!found'], after: [3, 8], then: 'scan' },
+    { id: 'guess', when: ['reachable', 'found', '!inside', '!locked'], after: [20, 30], again: true, then: 'guess' },
+    { id: 'thrownOut', when: ['reachable', 'busy', '!inside'], after: [20, 35], then: 'thrownOut' },
     { id: 'slow', when: ['reachable', 'busy'], after: [3, 8], then: 'slow' },
     { id: 'moveOn', when: ['blocked', 'everyone', 'found'], after: [10, 18], again: true, then: 'moveOn' },
     { id: 'lock', when: ['reachable', 'busy', 'lockout', '!locked'], after: [4, 9], again: true, then: 'lock' },
@@ -164,6 +179,10 @@ export const book: Book = {
     // They look around before they take anything, which is the time to throw them out.
     { id: 'firstCopy', when: ['inside', '!copied'], after: [60, 90], then: 'copy' },
     { id: 'copy', when: ['inside', 'copied'], after: [30, 45], again: true, then: 'copy' },
+    { id: 'rename', when: ['inside', 'copying'], after: [4, 8], then: 'rename' },
+    { id: 'demand', when: ['inside', 'copyingMore'], after: [3, 6], then: 'demand' },
+    { id: 'lastChance', when: ['inside', 'copyingMore'], after: [8, 12], then: 'lastChance' },
+    { id: 'screens', when: ['inside', 'copyingMost'], after: [3, 6], then: 'screens' },
     { id: 'wipe', when: ['inside', 'copying'], after: [10, 20], then: 'wipe' },
     { id: 'cannot', when: ['!homeWorks'], after: [240, 300], then: 'cannot' },
     { id: 'ibrahimIn', when: ['homeWorks', '!homeIn'], after: [15, 30], again: true, times: 3, then: 'ibrahimIn' },
@@ -239,7 +258,7 @@ export function report(w: World): Report {
   if (w.tally.broke) tips.add('Once somebody is in: isolate the server or end their session, give the account a new password, and keep a copy of the log first.')
   // Thrown out before everything was gone.
   const contained = worst === 'incident' && !!w.holds.contained
-  return { contained, outcome: worst ?? 'safe', story, warned: sign && hit && sign !== hit ? hit.at - sign.at : undefined, advice: [...tips] }
+  return { contained, outcome: worst ?? 'safe', story, warned: sign && hit && sign !== hit ? hit.at - sign.at : undefined, advice: [...tips].map((t) => t.replace('<address>', home)) }
 }
 
 export { failed }

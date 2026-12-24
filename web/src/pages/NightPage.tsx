@@ -1,12 +1,12 @@
+import { keyName } from '../places/feel'
 import { Check, TriangleAlert } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Alert, Button, Page, cn } from '../components/ui'
 import { usePrefs } from '../lib/prefs'
-import type { Open } from '../night/devices'
 import { useFill } from '../lib/useFill'
-import FlatView from '../office2d/FlatView'
+import type { Open } from '../night/devices'
 import Hud, { type HudHandle } from '../night/Hud'
 import HudKeyList from '../night/HudKeyList'
 import HudMusic from '../night/HudMusic'
@@ -31,21 +31,26 @@ function hardware() {
 
 export default function NightPage() {
   const { prefs, set } = usePrefs()
-  const [able] = useState(hardware)
+  const navigate = useNavigate()
   const [query, setQuery] = useSearchParams()
   const asked = query.get('view')
-  useEffect(() => {
-    if (asked !== '2d' && asked !== '3d') return
-    set({ nightView: asked === '2d' ? 'flat' : 'scene' })
-    if (asked === '3d') setAnyway(true)
-    setQuery({}, { replace: true })
-  }, [asked, set, setQuery])
+  const [able] = useState(hardware)
   const [anyway, setAnyway] = useState(false)
-  const plain = prefs.nightView === 'plain'
-  // A computer that would draw the building slowly gets the drawn one, which needs no graphics card.
-  const flat = !plain && (prefs.nightView === 'flat' || (!able && !anyway))
+  // Someone who last used the 2D office is sent to Places once, and the choice is cleared so 3D stays reachable.
+  const leaving = asked === '2d' || (asked !== '3d' && prefs.nightView === 'flat')
+  useEffect(() => {
+    if (asked === '3d') {
+      setAnyway(true)
+      set({ nightView: 'scene' })
+      setQuery({}, { replace: true })
+    } else if (leaving) {
+      if (prefs.nightView === 'flat') set({ nightView: 'scene' })
+      navigate('/places', { replace: true })
+    }
+  }, [asked, leaving, navigate, prefs.nightView, set, setQuery])
+  // A computer that would draw the building slowly starts with the list instead.
+  const plain = prefs.nightView === 'plain' || (!able && !anyway && asked !== '3d')
   const still = prefs.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches
-  const toScene = () => { set({ nightView: 'scene' }); setAnyway(true) }
   const [open, setOpen] = useState<Open>()
   const [large, setLarge] = useState(false)
   const [restarts, setRestarts] = useState(0)
@@ -96,11 +101,13 @@ export default function NightPage() {
   }, [open, panel])
 
 
-  let view: ReactNode
+  if (leaving) return null
+  let view
   if (plain) {
     view = (
       <Page title="The office at night" subtitle="The same servers as a list."
-        actions={<span className="flex gap-2"><Button variant="secondary" size="sm" onClick={() => set({ nightView: 'flat' })}>2D office</Button><Button variant="secondary" size="sm" onClick={toScene}>3D office</Button></span>}>
+        actions={<Button variant="secondary" size="sm" onClick={() => { setAnyway(true); set({ nightView: 'scene' }) }}>3D office</Button>}>
+        {!able && <p className="mb-3 text-sm text-muted">This browser has no graphics card for 3D, so the office starts as a list.</p>}
         <table className="w-full border-collapse">
           <thead><tr className="label border-b border-ink text-left"><th className="py-1">Server</th><th>What it does</th><th>State</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
@@ -125,12 +132,9 @@ export default function NightPage() {
         {screen && <div className="mt-6 h-[38rem] border border-line">{screen}</div>}
       </Page>
     )
-  } else if (flat) {
-    view = <Flat servers={servers} open={!!open} large={large} still={still} drawer={screen} onRack={openRack} onThing={openThing}
-      slow={!able} onScene={toScene} onPlain={() => set({ nightView: 'plain' })} />
   } else {
     view = <Office key={restarts} onClose={close} onRestart={() => setRestarts((n) => n + 1)} servers={servers} open={!!open} focus={open?.server} large={large} onRack={openRack} onThing={openThing}
-    onFlat={() => set({ nightView: 'flat' })} onPlain={() => set({ nightView: 'plain' })} still={still} drawer={screen}
+    onPlain={() => set({ nightView: 'plain' })} still={still} drawer={screen}
     quality={prefs.nightQuality} fps={prefs.nightFps} onQuality={(nightQuality) => set({ nightQuality })} onFps={(nightFps) => set({ nightFps })} />
   }
   return <>{view}{contents}</>
@@ -166,50 +170,6 @@ function PowerButton({ server }: { server: Server }) {
   )
 }
 
-function Flat({ servers, open, large, still, drawer, slow, onRack, onThing, onScene, onPlain }: {
-  servers: Server[]; open: boolean; large: boolean; still: boolean; drawer: React.ReactNode; slow: boolean
-  onRack: (name: string) => void; onThing: (id: string) => void; onScene: () => void; onPlain: () => void
-}) {
-  const main = useFill()
-  const allWell = servers.every((s) => s.healthy)
-  const drawn = machines.map(({ name }) => {
-    const server = servers.find((s) => s.name === name)
-    return { name, state: !server ? 'quiet' as const : server.healthy ? 'well' as const : 'trouble' as const }
-  })
-  const describe = (name: string) => {
-    const server = servers.find((s) => s.name === name)
-    return server ? `${name} is ${server.healthy ? server.real.well : server.real.trouble}` : `${name}, quiet`
-  }
-  return (
-    <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
-      <div className={cn('absolute inset-y-0 right-0 left-0', open && !large && 'md:right-[min(44rem,52%)]')}>
-        <FlatView servers={drawn} describe={describe} things={things} still={still} onRack={onRack} onThing={onThing} />
-      </div>
-      <header className={cn('pointer-events-none absolute top-4 left-4 border-l-3 bg-surface/85 py-2 pr-4 pl-3 sm:left-6', allWell ? 'border-good' : 'border-warn')}>
-        <h1 className="font-serif text-xl leading-tight font-semibold">The office at night</h1>
-        <p role="status" className="text-sm text-muted">{headline(servers, '')}</p>
-        {hint(servers) && <p className="mt-1 max-w-xs text-sm">{hint(servers)}</p>}
-      </header>
-      <nav aria-label="Other views" className="absolute bottom-4 left-4 flex max-w-[calc(100%-13rem)] flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6">
-        <button type="button" onClick={onScene} className="cursor-pointer px-2.5 py-1.5 text-sm font-semibold text-muted hover:text-ink">3D office</button>
-        <button type="button" onClick={onPlain} className="cursor-pointer px-2.5 py-1.5 text-sm font-semibold text-muted hover:text-ink">Plain view</button>
-        {slow && <span className="px-2.5 text-sm text-muted">This browser has no graphics card for 3D.</span>}
-      </nav>
-      <div className={cn('absolute inset-y-0 right-0 z-20 w-full border-l border-line bg-surface', !large && 'md:w-[min(44rem,52%)]', !open && 'invisible translate-x-full', 'transition-[translate] duration-200')}>
-        {drawer}
-      </div>
-    </main>
-  )
-}
-
-/** What to do next, until a first server is working again. */
-function hint(servers: Server[]) {
-  if (!servers.every((s) => s.loaded) || servers.some((s) => s.healthy)) return ''
-  return servers.some((s) => s.attempt)
-    ? 'Fix it in its terminal. The lights come back once the server is healthy.'
-    : 'Amber racks in the server room need you. Pick one under Go to, or walk up and press E.'
-}
-
 function headline(servers: Server[], weather: string) {
   const down = servers.filter((s) => !s.healthy)
   if (down.length === 0) return `Everything is answering. ${weather}`
@@ -217,9 +177,9 @@ function headline(servers: Server[], weather: string) {
   return `${down.length} alerts: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(down.map((s) => s.name))}.`
 }
 
-function Office({ servers, open, focus, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onFlat, onPlain, onRestart, onClose }: {
+function Office({ servers, open, focus, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onPlain, onRestart, onClose }: {
   servers: Server[]; open: boolean; focus: string | undefined; large: boolean; still: boolean; drawer: React.ReactNode
-  onRack: (name: string) => void; onThing: (id: string) => void; onFlat: () => void; onPlain: () => void
+  onRack: (name: string) => void; onThing: (id: string) => void; onPlain: () => void
   quality: Quality; fps: boolean; onQuality: (quality: Quality) => void; onFps: (show: boolean) => void; onRestart: () => void; onClose: () => void
 }) {
   const [look, setLook] = useState<'free' | 'locked' | 'refused'>('free')
@@ -439,7 +399,6 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
     <>
       {options}
       <button type="button" onClick={() => go('overview')} className="phone-button">Map view</button>
-      <button type="button" onClick={onFlat} className="phone-button">2D office</button>
       <button type="button" onClick={onPlain} className="phone-button">Plain view</button>
     </>
   )
@@ -454,7 +413,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
           <div role="alert" className="max-w-md border border-warn bg-surface p-4">
             <p className="font-semibold">The 3D office stopped.</p>
             <p className="mt-1 text-sm text-muted">Your work on the servers is kept, and so is where you were standing.</p>
-            <p className="mt-3 flex gap-2"><Button size="sm" onClick={onRestart}>Restart the 3D office</Button><Button size="sm" variant="secondary" onClick={onFlat}>Open the 2D office</Button></p>
+            <p className="mt-3 flex gap-2"><Button size="sm" onClick={onRestart}>Restart the 3D office</Button><Button size="sm" variant="secondary" onClick={onPlain}>Use the plain view</Button></p>
           </div>
         </div>
       )}
@@ -510,7 +469,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
       <HudKeyList ready={ready} shown={keys} setShown={setKeys} />
       {locked && !phone && !keys && (
         <p aria-hidden className="night-hud hud-veil hud-small pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-4 whitespace-nowrap text-muted max-md:hidden">
-          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span><kbd>E</kbd> use</span><span><kbd>Tab</kbd> phone and settings</span><span><kbd>?</kbd> all keys</span><span><kbd>Esc</kbd> mouse</span>
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span><kbd>E</kbd> use</span><span><kbd>{keyName('p')}</kbd> phone and settings</span><span><kbd>?</kbd> all keys</span><span><kbd>Esc</kbd> mouse</span>
         </p>
       )}
 
@@ -525,7 +484,6 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
             </select>
           </label>
           {walking && <button type="button" onClick={() => go('overview')} className="cursor-pointer whitespace-nowrap text-muted hover:text-ink">Map view</button>}
-          <button type="button" onClick={onFlat} className="cursor-pointer whitespace-nowrap text-muted hover:text-ink">2D office</button>
           <button type="button" onClick={onPlain} className="cursor-pointer whitespace-nowrap text-muted hover:text-ink">Plain view</button>
           <button type="button" aria-pressed={keys} onClick={() => setKeys(!keys)} className="flex items-center gap-1.5 cursor-pointer whitespace-nowrap text-muted hover:text-ink">Keys <kbd>?</kbd></button>
           <details className="relative">
@@ -540,9 +498,9 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
       )}
       {struggling && (
         <div role="alert" className="absolute bottom-28 left-4 max-w-sm border border-warn bg-surface px-4 py-3 text-sm sm:left-6">
-          <p>This computer is struggling to draw the office, even at its lowest quality. The 2D office does the same things and is far lighter.</p>
+          <p>This computer is struggling to draw the office, even at its lowest quality.</p>
           <p className="mt-2 flex gap-2">
-            <Button size="sm" onClick={onFlat}>Use the 2D office</Button>
+            <Button size="sm" onClick={onPlain}>Use the plain view</Button>
             <Button size="sm" variant="ghost" onClick={() => setStruggling(false)}>Stay here</Button>
           </p>
         </div>
