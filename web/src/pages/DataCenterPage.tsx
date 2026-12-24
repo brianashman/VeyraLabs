@@ -67,6 +67,10 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const [site, setSite] = useState(restore)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { scene.current?.hardware(site); if (place === 'hall') localStorage.setItem(SAVED, JSON.stringify(site)) }, [site, place])
+  useEffect(() => {
+    if (place !== 'hall' || !(site.hand || site.bin.length || site.door)) return
+    reached('hall-drive', check(site, Math.max(now, site.rebuilding ?? 0)).every((t) => t.ok) ? 'done' : 'started')
+  }, [site, now, place])
   // The check is read while a rebuild runs.
   useEffect(() => {
     if (open !== 'drive' && open !== 'desk') return
