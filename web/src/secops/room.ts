@@ -628,7 +628,7 @@ export function makeRoom(bay: boolean) {
       return one
     }
     const people = [seated(cast.manager, post.person[0], post.person[1], 'type'), seated(cast.morgan, 3.2, 5.75, 'sit')]
-    people[0].typeOn(post.hands)
+    people[0].typeOn(post.hands, [post.keyboard[0] + 0.32, post.keyboard[1] + 0.03, post.keyboard[2]])
     manager = people[0]
     morgan = people[1]
 

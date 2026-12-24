@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { builder, cloth, frontOf, hand, ribbon, tube, type Ring } from './body'
+import { builder, cloth, frontOf, hand, knuckle, ribbon, tube, type Ring } from './body'
 import { makeFace, people } from './face'
 import { move, type Mover, type Pose } from './motion'
 export { spoke, type Pose } from './motion'
@@ -68,7 +68,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   ]
   const arms = ([-1, 1] as const).map((s) => {
     const arm = bone(torso, s * joint.x, joint.y - waistY, -u * 0.03), elbow = bone(arm, 0, -upper), wrist = bone(elbow, 0, -fore)
-    return { arm, elbow, wrist }
+    const fingers = [0, 1, 2, 3].map((i) => bone(wrist, 0, ...knuckle(i, u * 1.18)))
+    return { arm, elbow, wrist, fingers }
   })
   const legs = ([-1, 1] as const).map((s) => {
     const hip = bone(hips, s * hipW * 0.25), knee = bone(hip, 0, -thigh), ankle = bone(knee, 0, -shin)
@@ -189,7 +190,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
 
   const sleeve = outer ?? spec.top, loose = outer ? 1.07 : 1
   let phone: THREE.Object3D | undefined
-  arms.forEach(({ arm, elbow, wrist }, i) => {
+  arms.forEach(({ arm, elbow, wrist, fingers }, i) => {
     const s = i ? 1 : -1, at = where(arm).toArray() as V, long = upper + fore
     const bends = (p: THREE.Vector3): [THREE.Bone, number][] => {
       const k = smoothstep(at[1] - p.y, upper - u * 0.2, upper + u * 0.2)
@@ -212,7 +213,10 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
       if (outer) skin(tube([at[0], at[1], at[2]], [[long - u * 0.05, cuff * 0.84, cuff * 0.84], [long + u * 0.05, cuff * 0.86, cuff * 0.86], [long + u * 0.02, cuff * 0.7, cuff * 0.7]]), shirt, () => [[elbow, 1]])
     }
     add(wrist, new THREE.CylinderGeometry(armR * 0.56, armR * 0.56, u * 0.26, 14).scale(0.86, 1, 1.1), spec.skin, 0, u * 0.03, 0)
-    hand(s, u * 1.18, (shape, x, y, z, turn, shade = 1) => add(wrist, shape, shades(spec.skin, shade), x, y, z, turn))
+    hand(s, u * 1.18, (shape, x, y, z, turn, shade = 1, finger) => {
+      const [down, ahead] = finger === undefined ? [0, 0] : knuckle(finger, u * 1.18)
+      add(finger === undefined ? wrist : fingers[finger], shape, shades(spec.skin, shade), x, y - down, z - ahead, turn)
+    })
     if (s === 1) {
       phone = new THREE.Group()
       const box = (color: string, w: number, h: number, d: number, x: number) => {

@@ -8,7 +8,7 @@ export type Actor = { id: string; name: string; person: Person; route: Stop[] }
 
 export function mover(actor: Actor) {
   const { group } = actor.person
-  let at = 0, waited = 0, walking = false, facing = actor.route[0][2]
+  let at = 0, waited = 0, walking = false, speed = 0, facing = actor.route[0][2]
   /** Nobody spins on the spot: they come round to where they are heading. How far there is still to turn. */
   const turn = (seconds: number) => {
     const left = Math.atan2(Math.sin(facing - group.rotation.y), Math.cos(facing - group.rotation.y))
@@ -29,9 +29,11 @@ export function mover(actor: Actor) {
     const dx = x - group.position.x, dz = z - group.position.z, far = Math.hypot(dx, dz)
     facing = far > 0.001 ? Math.atan2(dx, dz) : facing
     // Slow while still turning, so that nobody slides sideways.
-    const step = actor.person.walkSpeed * pace * seconds * Math.max(0.1, Math.cos(Math.min(1.5, turn(seconds))))
+    // They set off and slow down over a step, and the feet go as fast as the body does.
+    speed += ((errand ? 1 : Math.min(1, 0.35 + far * 2.2)) - speed) * (1 - Math.exp(-seconds * 6))
+    const now = pace * speed * Math.max(0.1, Math.cos(Math.min(1.5, turn(seconds)))), step = actor.person.walkSpeed * now * seconds
     if (far <= step) return true
-    actor.person.pace(pace)
+    actor.person.pace(now)
     group.position.x += (dx / far) * step
     group.position.z += (dz / far) * step
     return false
@@ -67,6 +69,7 @@ export function mover(actor: Actor) {
       return
     }
     walking = false
+    speed = 0
     if (errand && next[4] > 0 && errand.step < errand.path.length - 1) errand.done()
   }
   return Object.assign(run, {

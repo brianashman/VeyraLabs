@@ -13,7 +13,7 @@ export type Mood = 'calm' | 'busy' | 'worried' | 'angry'
 /** How each mood sits on a face, and how far the chin is held down. */
 const looks: Record<Mood, Partial<Record<Move, number>> & { lid: number; chin: number }> = {
   calm: { raise: 0.12, lid: 0.05, chin: 0 },
-  busy: { frown: 0.5, press: 0.35, lid: 0.2, chin: 0.05 },
+  busy: { frown: 0.36, press: 0.15, lid: 0.14, chin: 0.04 },
   worried: { worry: 1, sad: 0.75, jaw: 0.1, lid: 0, chin: 0.02 },
   angry: { frown: 1.15, press: 0.7, sad: 0.6, lid: 0.16, chin: 0.09 },
 }
@@ -26,13 +26,35 @@ export function moodOf(line: string): Mood {
   return 'calm'
 }
 
-/** The mouth for each sound: jaw, rounded, pressed, drawn wide. */
-const sounds: Record<string, [number, number, number, number]> = {
-  a: [0.85, 0, 0, 0.1], e: [0.45, 0, 0, 0.45], i: [0.35, 0, 0, 0.55], y: [0.3, 0, 0, 0.45], o: [0.6, 0.85, 0, 0], u: [0.3, 1, 0, 0], w: [0.2, 1, 0, 0],
-  m: [0, 0, 1, 0], b: [0, 0, 1, 0], p: [0, 0, 1, 0], f: [0.12, 0, 0.6, 0.1], v: [0.12, 0, 0.6, 0.1], ' ': [0.08, 0, 0, 0],
+/** The mouth for each vowel: jaw and rounding. Small: a face says more with too little movement than with too much. */
+const vowels: Record<string, [jaw: number, round: number]> = { a: [0.4, 0], e: [0.27, 0], i: [0.2, 0], y: [0.2, 0], o: [0.32, 0.4], u: [0.18, 0.5] }
+/** A moment of speech: when, and how the mouth is then. */
+type Shape = { at: number; jaw: number; round: number; press: number }
+
+/** What a line does to the mouth: one soft opening for each syllable, lips together for m, b and p, shut at the pauses. */
+function speech(line: string, any: () => number) {
+  const track: Shape[] = [{ at: 0, jaw: 0, round: 0, press: 0 }]
+  let t = 0.08
+  for (const word of line.toLowerCase().match(/[a-z’']+|[.,;:?!–-]/g) ?? []) {
+    if (!/[a-z]/.test(word)) {
+      track.push({ at: t + 0.09, jaw: 0, round: 0, press: 0.1 })
+      t += word === ',' ? 0.24 : 0.5
+      track.push({ at: t, jaw: 0, round: 0, press: 0.05 })
+      continue
+    }
+    const parts = word.match(/[^aeiouy]*[aeiouy]+/g) ?? [word], long = Math.max(0.17 * parts.length, (word.length + 1) / 15) / parts.length
+    // Words that matter open the mouth more than little ones.
+    const weight = (word.length < 4 ? 0.6 : 0.9) + any() * 0.3
+    for (const part of parts) {
+      const [jaw, round] = vowels[part.match(/[aeiouy]/)?.[0] ?? 'e'], shut = /[mbp]/.test(part)
+      track.push({ at: t, jaw: shut ? 0 : 0.09, round: round * 0.4, press: shut ? 0.3 : 0 }, { at: t + long * 0.5, jaw: jaw * weight, round, press: 0 })
+      t += long
+    }
+    if (/[mbp]$/.test(word)) track.push({ at: t - 0.02, jaw: 0, round: 0, press: 0.3 })
+  }
+  track.push({ at: t + 0.12, jaw: 0, round: 0, press: 0 })
+  return track
 }
-const other: [number, number, number, number] = [0.22, 0.1, 0, 0.15], shutUp: [number, number, number, number] = [0, 0, 0, 0]
-const PER_SECOND = 14
 
 const made = (wet: boolean) => {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: wet ? 0.18 : 0.72, side: wet ? THREE.FrontSide : THREE.DoubleSide })
@@ -155,10 +177,10 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     return { eye, spark }
   })
 
-  let mood: Mood = 'calm', clock = own() * 10, blinkAt = clock + 1 + own() * 3, twice = false, warm = 0, line = '', began = -99, lid = 0
+  let mood: Mood = 'calm', clock = own() * 10, blinkAt = clock + 1 + own() * 3, twice = false, warm = 0, began = -99, track: Shape[] = [], part = 0, lid = 0
   let glad = 0
   const now = new Map<Move, number>(moves.map((m) => [m, 0]))
-  const mouth: [number, number, number, number] = [0, 0, 0, 0]
+  const mouth = { jaw: 0, round: 0, press: 0 }
   let jump = 0
   const drift = new THREE.Vector2()
   const gaze = new THREE.Vector2(), aim = new THREE.Vector3()
@@ -168,12 +190,12 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     const shut = THREE.MathUtils.clamp(Math.max(Math.min(1, blink), lid - gaze.y * 0.6), 0, 1)
     moves.forEach((move, i) => { by[i] = now.get(move)! })
     const set = (move: Move, value: number) => { by[moves.indexOf(move)] = value }
-    const [jaw, round, press, wide] = mouth
-    const talking = Math.min(1, jaw + round + press + wide)
-    set('jaw', Math.max(now.get('jaw')!, jaw * 0.9))
-    set('round', round * 0.8)
-    set('press', Math.max(now.get('press')! * (1 - talking * 0.8), press * 0.9))
-    set('smile', (now.get('smile')! + glad) * (1 - round * 0.6) + wide * 0.35)
+    const { jaw, round, press } = mouth
+    const talking = Math.min(1, (jaw + round) * 3)
+    set('jaw', Math.max(now.get('jaw')!, jaw * 0.8))
+    set('round', round * 0.7)
+    set('press', Math.max(now.get('press')! * (1 - talking * 0.8), press))
+    set('smile', (now.get('smile')! + glad) * (1 - round * 0.6))
     set('half', shut < 0.5 ? shut * 2 : 2 - shut * 2)
     set('shut', shut < 0.5 ? 0 : shut * 2 - 1)
     for (const { eye, spark } of eyes) {
@@ -192,17 +214,18 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     setMood(next: Mood) { mood = next },
     /** Moves the mouth through the sounds of a line. */
     say(text: string) {
-      line = text.toLowerCase()
+      track = speech(text, own)
+      part = 0
       began = clock
-      // A smile is an answer to something, and it passes.
-      if (/\b(hello|hi|good (morning|afternoon|evening)|thank|thanks|good news|well done|welcome)\b/.test(line) && (mood === 'calm' || mood === 'busy')) warm = clock + 1.4
+      // Only something happy is said with a smile, and it passes.
+      if (/\b(thank|thanks|good news|well done|glad|wonderful)\b/i.test(text) && mood === 'calm') warm = clock + 1.4
     },
     mood: () => mood,
     /** How far the chin is held down, for the head's own nod. */
     chin: () => looks[mood].chin,
     /** How much of a sound is being made just now, for the head and hands to go with. */
-    voice: () => mouth[0] + mouth[1] * 0.4,
-    speaking: () => clock - began < line.length / PER_SECOND,
+    voice: () => mouth.jaw,
+    speaking: () => clock - began < (track[track.length - 1]?.at ?? 0),
     /** `point` is what the eyes are on, in the world. */
     update(seconds: number, point: THREE.Vector3 | undefined) {
       clock += seconds
@@ -212,7 +235,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
         blinkAt = clock + (twice ? 0.06 + own() * 0.1 : 0.9 + own() ** 2 * 7 + own() * 1.6)
       }
       settle(1 - Math.exp(-seconds * 6))
-      glad += ((clock < warm ? 0.6 : 0) - glad) * (1 - Math.exp(-seconds * (clock < warm ? 5 : 1.6)))
+      glad += ((clock < warm ? 0.36 : 0) - glad) * (1 - Math.exp(-seconds * (clock < warm ? 5 : 1.6)))
       let x: number, y: number
       // Small jumps, as eyes make even when they rest on one thing.
       if (clock > jump) { jump = clock + 0.35 + own() * 1.5; drift.set((own() - 0.5) * 0.07, (own() - 0.5) * 0.04) }
@@ -227,9 +250,10 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
       const quick = 1 - Math.exp(-seconds * 24)
       gaze.x += (THREE.MathUtils.clamp(x, -0.5, 0.5) - gaze.x) * quick
       gaze.y += (THREE.MathUtils.clamp(y, -0.4, 0.3) - gaze.y) * quick
-      const letter = line[Math.floor((clock - began) * PER_SECOND)], to = !letter || /[.,;:?!]/.test(letter) ? shutUp : sounds[letter] ?? other
-      const form = 1 - Math.exp(-seconds * 20)
-      for (let i = 0; i < 4; i++) mouth[i] += (to[i] - mouth[i]) * form
+      const said = clock - began
+      while (part < track.length - 1 && track[part + 1].at <= said) part++
+      const from = track[part], to = track[part + 1], k = to ? THREE.MathUtils.smootherstep(said, from.at, to.at) : 0, soft = 1 - Math.exp(-seconds * 22)
+      for (const key of ['jaw', 'round', 'press'] as const) mouth[key] += ((from && to ? from[key] + (to[key] - from[key]) * k : 0) - mouth[key]) * soft
       apply()
     },
     /** Takes the mood at once, for somebody first drawn in it. */

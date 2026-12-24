@@ -47,7 +47,8 @@ box(desk, 0x9a6a42, 1.5, 0.045, 0.7, 0, 0.745, 0.6, 0.015, 'desk')
 for (const x of [-0.7, 0.7]) box(desk, 0x2a313c, 0.05, 0.72, 0.62, x, 0.36, 0.6)
 box(desk, 0x39424f, 0.42, 0.022, 0.15, 0, 0.779, 0.43, 0.006)
 for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) box(desk, 0x8b96a6, 0.026, 0.01, 0.026, (key - 5.5) * 0.033, 0.793, 0.378 + row * 0.033, 0.003)
-box(desk, 0xe6e4dd, 0.21, 0.003, 0.29, -0.5, 0.77, 0.55, 0.001)
+box(desk, 0xe6e4dd, 0.21, 0.003, 0.29, -0.52, 0.77, 0.58, 0.001)
+box(desk, 0x2b3137, 0.06, 0.028, 0.1, -0.31, 0.781, 0.41, 0.012)
 // The screen Elena works at.
 box(desk, 0x1d232c, 0.5, 0.3, 0.025, 0, 1.06, 0.86, 0.01)
 box(desk, 0x1d232c, 0.05, 0.16, 0.03, 0, 0.85, 0.87, 0.01)
@@ -97,7 +98,7 @@ function pose(to: Show) {
   if (!person || halfway || desk.visible !== (before === 'sit' || before === 'type')) {
     if (person) scene.remove(person.group)
     person = createPerson(spec, { pose: to === 'walk' ? 'stand' : to, seat: 0.49 })
-    person.typeOn([[-0.12, 0.8, 0.43], [0.12, 0.8, 0.43]])
+    person.typeOn([[-0.1, 0.798, 0.42], [0.1, 0.798, 0.42]], [-0.31, 0.796, 0.43])
     person.sitIn(chair)
     scene.add(person.group)
   }
@@ -198,9 +199,8 @@ const turnTo = (to: number, seconds: number) => {
 }
 let turning = false
 let last = performance.now(), frames = 0, since = last
-renderer.setAnimationLoop((time) => {
-  const seconds = Math.min(0.05, Math.max(0, (time - last) / 1000))
-  last = time
+/** One frame. The clock is the page's own, so that a film strip can be taken a step at a time. */
+const step = (seconds: number, time: number) => {
   walk?.(seconds, undefined)
   // As in the places: whoever stands near may be noticed, and is looked at while talking.
   if (talking) person.address(camera.position)
@@ -218,6 +218,10 @@ renderer.setAnimationLoop((time) => {
     frames = 0
     since = time
   }
+}
+renderer.setAnimationLoop((time) => {
+  step(Math.min(0.05, Math.max(0, (time - last) / 1000)), time)
+  last = time
 })
 /** Every pose and mood with the player all the way round, a step at a time, looking for arms where they cannot be. */
 const check = () => {
@@ -242,4 +246,4 @@ const check = () => {
   }
   return { looked, bad: Object.fromEntries(Object.entries(bad).map(([k, v]) => [k, [`${v.length} times`, v.reduce((a, b) => (+a.split(' ')[3] > +b.split(' ')[3] ? a : b))]])) }
 }
-Object.assign(window, { __elena: { person: () => person, camera, orbit, check } })
+Object.assign(window, { __elena: { person: () => person, camera, orbit, check, step, hold: () => renderer.setAnimationLoop(null) } })
