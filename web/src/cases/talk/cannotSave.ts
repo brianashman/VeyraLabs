@@ -45,10 +45,3 @@ export const cannotSaveTalk: Record<string, Character<CaseWorld>> = {
     ],
   },
 }
-
-/** For the clinic's other jobs: a word, until they have their own. */
-export const passingTalk: Record<string, Character<CaseWorld>> = Object.fromEntries(Object.entries({
-  ana: ['Ana Reyes', 'Busy morning. The phone has not stopped.'],
-  okafor: ['Dr. Amara Okafor', 'I have a patient at ten. The server is all yours.'],
-  sam: ['Sam Lee', 'Don’t mind me, I’m only covering.'],
-}).map(([id, [name, line]]) => [id, { name, greet: () => line, topics: [] }]))

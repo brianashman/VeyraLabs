@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
 import { jobs, load, titles, verdict } from '../cases/clinicSite'
 import { createCaseScene, type Aimed } from '../cases/scene'
-import { cannotSaveTalk, passingTalk } from '../cases/talk/cannotSave'
+import { cannotSaveTalk } from '../cases/talk/cannotSave'
+import { accountTalk, reports, starterTalk } from '../cases/talk/others'
 import { Talk } from '../places/TalkPanel'
 import type { PeopleState } from '../places/talk'
 import { KeyHelp, Phone } from '../places/Phone'
@@ -36,7 +37,8 @@ function Room({ story }: { story: Case }) {
   const [aim, setAim] = useState<Aimed>()
   // The line a used thing gave, and what has reached the phone.
   const [said, setSaid] = useState('')
-  const [messages, setMessages] = useState(0)
+  // What has reached the phone, in the order it came.
+  const [messages, setMessages] = useState<{ from: string; text: string }[]>([])
   const [seen, setSeen] = useState(0)
   const [locked, setLocked] = useState(false)
   const [open, setOpen] = useState<Evidence | 'notebook' | 'brief' | 'phone' | 'keys' | { talk: string } | undefined>('brief')
@@ -54,7 +56,7 @@ function Room({ story }: { story: Case }) {
   // What the people remember, kept with the case.
   const [people, setPeople] = useState<PeopleState>(() => { try { return JSON.parse(localStorage.getItem(`${key}.people`) ?? '{}') as PeopleState } catch { return {} } })
   useEffect(() => { localStorage.setItem(`${key}.people`, JSON.stringify(people)) }, [people, key])
-  const characters = story === cases['win-share-cannot-save'] ? cannotSaveTalk : passingTalk
+  const characters = job === 'account' ? accountTalk : job === 'starter' ? starterTalk : cannotSaveTalk
   const { set } = usePrefs()
   const navigate = useNavigate()
 
@@ -78,16 +80,21 @@ function Room({ story }: { story: Case }) {
     return () => window.clearTimeout(gone)
   }, [said])
   useEffect(() => {
-    const due = (story.messages ?? []).map((m) => window.setTimeout(() => { setMessages((n) => n + 1); scene.current?.buzz() }, m.after * 1000))
+    const due = (story.messages ?? []).map((m) => window.setTimeout(() => { setMessages((had) => [...had, m]); scene.current?.buzz() }, m.after * 1000))
     return () => { for (const t of due) window.clearTimeout(t) }
   }, [story])
-  const how = job && site ? verdict(job, site) : undefined
-  const [was, setWas] = useState(how)
-  if (how !== was) {
-    setWas(how)
-    if (how === 'fixed') setSaid('From the desk, Ana: “Whatever you just did… it saved!”')
-  }
-  if (open === 'phone' && seen !== messages) setSeen(messages)
+  if (open === 'phone' && seen !== messages.length) setSeen(messages.length)
+  const [tested, setTested] = useState(site)
+  useEffect(() => {
+    const report = reports[story.exercise?.id ?? story.id ?? '']
+    if (!report || !site || site === tested || sheetOpen?.id === 'console' || sheetOpen?.id === 'screen') return
+    const due = window.setTimeout(() => {
+      setTested(site)
+      setMessages((had) => [...had, { from: report.from, text: report.say({ site, read: [] }) }])
+      scene.current?.buzz()
+    }, 5000)
+    return () => window.clearTimeout(due)
+  }, [site, tested, sheetOpen, story])
   // The server and the user's computer are used full size; everything else is a sheet to read.
   const computer = !!job && (sheetOpen?.id === 'console' || sheetOpen?.id === 'screen')
   useEffect(() => {
@@ -121,7 +128,7 @@ function Room({ story }: { story: Case }) {
           <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
           {aim && <p className="pointer-events-none absolute top-[calc(50%+11rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> {'deed' in aim || 'who' in aim ? aim.name : `Read: ${aim.name}`}</p>}
           {said && <p role="status" className="pointer-events-none absolute top-[calc(50%+8rem)] left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
-          {messages > seen && <button type="button" onClick={() => setOpen('phone')} className="absolute right-4 bottom-14 cursor-pointer border-l-3 border-accent bg-surface px-3 py-2 text-left text-sm"><strong>New message from {story.messages![messages - 1].from}</strong> <kbd>P</kbd></button>}
+          {messages.length > seen && <button type="button" onClick={() => setOpen('phone')} className="absolute right-4 bottom-14 cursor-pointer border-l-3 border-accent bg-surface px-3 py-2 text-left text-sm"><strong>New message from {messages[messages.length - 1].from}</strong> <kbd>P</kbd></button>}
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
             {locked ? 'W A S D walk · E use · P phone · Tab notebook · ? keys' : 'Click to look around · P phone · ? keys'}
           </p>
@@ -142,7 +149,7 @@ function Room({ story }: { story: Case }) {
         </section>
       )}
       {open === 'phone' && (
-        <Phone title={story.title} task={story.brief} hints={story.hints ?? []} messages={(story.messages ?? []).slice(0, messages)} sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)}
+        <Phone title={story.title} task={story.brief} hints={story.hints ?? []} messages={messages} sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)}
           check={() => job && site ? <Graded job={job} site={site} />
             : <p role="status">{solved ? 'Your theory holds.' : 'Read more, then give your theory.'} <button type="button" className="link cursor-pointer" onClick={() => setOpen('notebook')}>Open the notebook</button></p>} />
       )}

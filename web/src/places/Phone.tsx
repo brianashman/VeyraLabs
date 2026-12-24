@@ -51,7 +51,7 @@ export function Phone({ title, task, hints, messages, check, sound, close }: {
         )}
         {app === 'messages' && (messages.length === 0
           ? <p className="text-muted">No messages yet.</p>
-          : <ul className="flex flex-col gap-2">{messages.map((m) => <li key={m.text} className="rounded-lg border border-line p-2"><strong className="block text-xs text-muted">{m.from}</strong>{m.text}</li>)}</ul>)}
+          : <ul className="flex flex-col gap-2">{messages.map((m, i) => <li key={i} className="rounded-lg border border-line p-2"><strong className="block text-xs text-muted">{m.from}</strong>{m.text}</li>)}</ul>)}
         {app === 'sound' && <SoundControls change={sound} />}
       </div>
       <nav aria-label="Phone apps" className="flex border-t border-line">{tab('job', 'Job')}{tab('messages', `Messages${messages.length ? ` (${messages.length})` : ''}`)}{tab('sound', 'Sound')}</nav>
