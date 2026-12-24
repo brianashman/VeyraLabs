@@ -276,6 +276,7 @@ export default function ProblemsPage() {
               </div>
             </fieldset>
           )}
+          {chosen?.id.startsWith('win-') && <Link to={`/case/${chosen.id}`} className="link text-sm">Investigate it in the clinic first</Link>}
           <WritingChoice />
           <Alert>{failure}</Alert>
           {lab && boxed === false && !approved && <p className="text-sm text-muted">Tick the approval box above to start.</p>}

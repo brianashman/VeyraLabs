@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { cases, evidenceOf, place } from '../cases/problems'
+import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
 import { createCaseScene } from '../cases/scene'
 import type { Case, Evidence } from '../cases/types'
-import { Button, Page } from '../components/ui'
+import { Button, Loading, Page } from '../components/ui'
+import { useApi, type Exercise } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
 import { useFill } from '../lib/useFill'
 
 export default function CasePage() {
   const { id = 'win-share-cannot-save' } = useParams()
-  const story = cases[id]
-  return story ? <Room key={id} story={story} /> : <Page title="No such case">There is no case by that name.</Page>
+  const { data, error } = useApi<Exercise[]>('/api/exercises')
+  if (cases[id]) return <Room key={id} story={cases[id]} />
+  if (!data) return <Loading error={error} />
+  // Only Windows Server problems belong in this building.
+  const exercise = data.find((e) => e.id === id && (e.id.startsWith('win-')))
+  return exercise ? <Room key={id} story={fromTicket(exercise)} /> : <Page title="No such case">There is no case by that name.</Page>
 }
 
 const stored = (key: string): Evidence['id'][] => { try { return JSON.parse(localStorage.getItem(key) ?? '[]') as Evidence['id'][] } catch { return [] } }

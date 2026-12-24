@@ -73,6 +73,22 @@ const cannotSignIn: Case = {
 
 export const cases: Record<string, Case> = { [cannotSave.exercise.id]: cannotSave, [cannotSignIn.exercise.id]: cannotSignIn }
 
+/**
+ * A problem that has no clues of its own: its ticket is left on the desk, nothing gives the answer away, and the
+ * notebook goes straight to the real machine. The ticket's placeholders are only filled when an attempt starts.
+ */
+export const fromTicket = (exercise: { id: string; title: string; ticket: string }): Case => {
+  const ticket = exercise.ticket.replace(/\{\w+\}/g, 'A colleague')
+  return {
+    title: exercise.title,
+    brief: 'Someone at the clinic left a ticket at the front desk. Read it, look round, then take it to the server.',
+    exercise: { id: exercise.id, system: 'windows', name: exercise.title },
+    enough: 1,
+    clues: { note: { lines: ['TICKET', exercise.title], title: 'The ticket', text: [ticket], clue: ticket } },
+    questions: [],
+  }
+}
+
 /** Every spot in the place, filled for one problem. */
 export const evidenceOf = (story: Case): Evidence[] =>
   (Object.keys(place.spots) as SpotName[]).map((id) => ({ id, ...place.spots[id], ...(story.clues[id] ?? quiet[id]) }))
