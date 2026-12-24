@@ -194,6 +194,9 @@ export function sign(text: string, fill: string, ink: string, width = 512, heigh
     g.font = `700 ${size}px ${SANS}`
     g.textAlign = 'center'
     g.textBaseline = 'middle'
+    // A long name is set smaller rather than cut off at both ends.
+    const wide = g.measureText(text).width
+    if (wide > w * 0.92) g.font = `700 ${(size * w * 0.92) / wide}px ${SANS}`
     g.fillText(text, w / 2, h / 2 + 3)
   }).texture
 }

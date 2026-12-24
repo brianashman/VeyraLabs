@@ -366,12 +366,12 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
 
   // ---- walking ----
   const plan = floorPlan(scene)
-  const start: [number, number] = [-0.6, 0.4]
+  const start: [number, number] = [-0.4, 1.0]
   const me = new THREE.Vector3(start[0], EYE, start[1])
   let walking = true, yaw = 0, pitch = 0, aimed: string | undefined
   /** Where to stand, and what to look at from there, for each place that can be travelled to. */
   const spots: Record<string, [number, number, number, number, number]> = {
-    start: [-0.6, 0.4, 3.2, 1.2, -1.4], office: [-1, 1.6, -4.4, 1, -3.2], servers: [4.6, 2.4, 4.3, 1.2, -2], reception: [-1.4, 7.4, -6, 1.1, 7.6],
+    start: [-0.4, 1.0, 4.4, 1.15, -1.6], office: [-1, 1.6, -4.4, 1, -3.2], servers: [4.6, 2.4, 4.3, 1.2, -2], reception: [-1.3, 6.5, -5.4, 1.1, 8.3],
     closet: [3.4, 7.4, 1.6, 1.3, 7.7], desk: [-4.2, -2.2, -4.7, 1.05, -3.9], window: [-4.8, -3.2, -5.9, 1.7, -5.5],
   }
   const travel = (name: ViewName) => {

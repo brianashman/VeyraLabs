@@ -7,7 +7,7 @@ import { panel } from './kit'
  * somebody comes near and plays only while they can see it.
  */
 export function buildTv(wall: THREE.Object3D) {
-  const x = -0.35, y = 1.9, z = FLOOR.front - 0.04
+  const x = -0.35, y = 2.12, z = FLOOR.front - 0.04
   const frame = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.96, 0.05), new THREE.MeshStandardMaterial({ color: 0x101214, roughness: 0.4 }))
   frame.position.set(x, y, z)
   wall.add(frame)
