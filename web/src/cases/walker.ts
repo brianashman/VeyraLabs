@@ -15,6 +15,10 @@ export type Walkable<S extends Aimable> = {
   /** What the place sounds like, and what using a spot sounds like. */
   sound?: Scape
   noise?: (spot: S) => Deed | undefined
+  /** How far the place reaches, if it is larger than the night office. */
+  bounds?: Parameters<typeof floorPlan>[1]
+  /** Where something that opens is shut just now. */
+  shut?: (x: number, z: number) => boolean
 }
 
 /** Draws a place and lets it be walked through. The page is told what is in front of the eye and what was used. */
@@ -33,7 +37,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   const start = place.start, active = place.active ?? (() => true)
   // What is solid enough to hide a thing from the eye, and to stop the walker.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.seeThrough)
-  const plan = floorPlan(scene)
+  const plan = floorPlan(scene, place.bounds)
   const sound = place.sound && createPlaceSound(place.sound)
   const facing = new THREE.Vector3()
   const act = (spot: S) => {
@@ -113,7 +117,10 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       yaw += (Number(held.has('arrowleft')) - Number(held.has('arrowright'))) * delta * 2
       if (forward || side) {
         const speed = (2.8 * delta) / Math.hypot(forward, side)
+        const { x, z } = camera.position
         plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
+        // Walking into it stops there; anyone already inside its reach may step back out.
+        if (place.shut?.(camera.position.x, camera.position.z) && !place.shut(x, z)) camera.position.set(x, EYE, z)
       }
     }
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
@@ -169,7 +176,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       let worst = { calls: 0, triangles: 0, x: 0, z: 0, yaw: 0, score: -1 }
       const tried = new Set<string>()
       renderer.info.autoReset = false
-      for (let x = -20; x <= 20; x += 1.5) for (let z = -20; z <= 20; z += 1.5) {
+      for (let x = -22; x <= 22; x += 1.5) for (let z = -22; z <= 22; z += 1.5) {
         const [wx, wz] = plan.nearest(x, z, [start.x, start.z])
         const key = `${wx.toFixed(1)} ${wz.toFixed(1)}`
         if (tried.has(key)) continue

@@ -8,9 +8,9 @@ import { FLOOR } from './floor'
 const CELL = 0.1, RADIUS = 0.24, FROM = 0.3, TO = 1.7
 export const EYE = 1.62
 
-const nx = Math.ceil((FLOOR.east + FLOOR.x) / CELL), nz = Math.ceil((FLOOR.front - FLOOR.back) / CELL)
-
-export function floorPlan(scene: THREE.Scene) {
+/** `bounds` is for a place larger than the night office. */
+export function floorPlan(scene: THREE.Scene, bounds: { x: number; east: number; back: number; front: number } = FLOOR) {
+  const nx = Math.ceil((bounds.east + bounds.x) / CELL), nz = Math.ceil((bounds.front - bounds.back) / CELL)
   const solid = new Uint8Array(nx * nz)
   const box = new THREE.Box3(), matrix = new THREE.Matrix4(), unit = new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5))
   scene.updateMatrixWorld(true)
@@ -28,11 +28,11 @@ export function floorPlan(scene: THREE.Scene) {
       const sx = Math.hypot(e[0], e[2]), sz = Math.hypot(e[8], e[10])
       const turned = Math.abs(e[1]) < 1e-4 && Math.abs(e[9]) < 1e-4 && sx > 0 && sz > 0
       // Grown by a person's width, so the walker itself can be a point.
-      const i0 = Math.max(0, Math.floor((box.min.x - RADIUS + FLOOR.x) / CELL)), i1 = Math.min(nx - 1, Math.floor((box.max.x + RADIUS + FLOOR.x) / CELL))
-      const j0 = Math.max(0, Math.floor((box.min.z - RADIUS - FLOOR.back) / CELL)), j1 = Math.min(nz - 1, Math.floor((box.max.z + RADIUS - FLOOR.back) / CELL))
+      const i0 = Math.max(0, Math.floor((box.min.x - RADIUS + bounds.x) / CELL)), i1 = Math.min(nx - 1, Math.floor((box.max.x + RADIUS + bounds.x) / CELL))
+      const j0 = Math.max(0, Math.floor((box.min.z - RADIUS - bounds.back) / CELL)), j1 = Math.min(nz - 1, Math.floor((box.max.z + RADIUS - bounds.back) / CELL))
       for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) {
         if (turned) {
-          const x = -FLOOR.x + (a + 0.5) * CELL - e[12], z = FLOOR.back + (b + 0.5) * CELL - e[14]
+          const x = -bounds.x + (a + 0.5) * CELL - e[12], z = bounds.back + (b + 0.5) * CELL - e[14]
           if (Math.abs(x * e[0] + z * e[2]) / sx > sx / 2 + RADIUS || Math.abs(x * e[8] + z * e[10]) / sz > sz / 2 + RADIUS) continue
         }
         solid[a + b * nx] = 1
@@ -40,14 +40,14 @@ export function floorPlan(scene: THREE.Scene) {
     }
   })
   const cell = (x: number, z: number) => {
-    const a = Math.floor((x + FLOOR.x) / CELL), b = Math.floor((z - FLOOR.back) / CELL)
+    const a = Math.floor((x + bounds.x) / CELL), b = Math.floor((z - bounds.back) / CELL)
     return a < 0 || b < 0 || a >= nx || b >= nz ? -1 : a + b * nx
   }
   const free = (x: number, z: number) => {
     const at = cell(x, z)
     return at >= 0 && !solid[at]
   }
-  const middle = (at: number): [number, number] => [-FLOOR.x + ((at % nx) + 0.5) * CELL, FLOOR.back + (Math.floor(at / nx) + 0.5) * CELL]
+  const middle = (at: number): [number, number] => [-bounds.x + ((at % nx) + 0.5) * CELL, bounds.back + (Math.floor(at / nx) + 0.5) * CELL]
 
   /** Every cell that can be walked to from a place. */
   const reach = (x: number, z: number) => {
@@ -91,8 +91,8 @@ export function floorPlan(scene: THREE.Scene) {
       if (stuck || free(at.x + dx / parts, at.z)) at.x += dx / parts
       if (stuck || free(at.x, at.z + dz / parts)) at.z += dz / parts
     }
-    at.x = THREE.MathUtils.clamp(at.x, -FLOOR.x + 0.2, FLOOR.east - 0.2)
-    at.z = THREE.MathUtils.clamp(at.z, FLOOR.back + 0.2, FLOOR.front - 0.2)
+    at.x = THREE.MathUtils.clamp(at.x, -bounds.x + 0.2, bounds.east - 0.2)
+    at.z = THREE.MathUtils.clamp(at.z, bounds.back + 0.2, bounds.front - 0.2)
   }
   return { free, nearest, step }
 }

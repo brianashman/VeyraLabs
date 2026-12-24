@@ -5,6 +5,8 @@ import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
 import { check, FAILED, hall, openDoor, slide, atBay, toBin, atShelf, type Hall } from '../site/hall'
 import { words as thingWords, type Thing } from '../cases/datacenter/hardware'
+import { words as feedWords, type Thing as FeedThing } from '../cases/datacenter/feedroom'
+import * as power from '../site/feed'
 import { SoundLevels } from '../places/SoundLevels'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
@@ -36,6 +38,18 @@ function restore(): Hall {
   return hall()
 }
 
+const FEED = 'veyralabs.case.hall.feed.v1'
+function restoreFeed(): power.Feed {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FEED) ?? '') as power.Feed
+    if (saved.breakers?.B4 && saved.cords?.b && typeof saved.retrips === 'number') return saved
+  } catch { /* nothing saved yet */ }
+  return power.feed()
+}
+const work = (f: power.Feed, thing: FeedThing): power.Feed =>
+  thing.is === 'key' ? power.takeKey(f) : thing.is === 'gate' ? power.gate(f) : thing.is === 'breaker' ? power.throwBreaker(f, thing.id)
+    : thing.is === 'cord' ? power.cord(f, thing.side, thing.server) : thing.is === 'supply' ? power.supplySlot(f) : thing.is === 'spare' ? power.takeSpare(f) : power.giveBack(f)
+
 /** One thing in the room, used. */
 const touch = (site: Hall, thing: Thing): Hall =>
   thing.is === 'door' ? openDoor(site, !site.door) : thing.is === 'server' ? slide(site, thing.server)
@@ -64,6 +78,8 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const [starting, setStarting] = useState(false)
   const [site, setSite] = useState(restore)
   const [now, setNow] = useState(() => Date.now())
+  const [feed, setFeed] = useState(restoreFeed)
+  useEffect(() => { scene.current?.feed(feed); if (place === 'hall') localStorage.setItem(FEED, JSON.stringify(feed)) }, [feed, place])
   useEffect(() => { scene.current?.hardware(site); if (place === 'hall') localStorage.setItem(SAVED, JSON.stringify(site)) }, [site, place])
   // The check is read while a rebuild runs.
   useEffect(() => {
@@ -116,8 +132,9 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
 
   useEffect(() => {
     try {
-      scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => s.kind === 'thing' ? setSite((was) => touch(was, s.thing)) : setOpen(s.kind === 'job' ? s.id : 'desk'), locked: setLocked })
+      scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => s.kind === 'feed' ? setFeed((was) => work(was, s.thing)) : s.kind === 'thing' ? setSite((was) => touch(was, s.thing)) : setOpen(s.kind === 'job' ? s.id : 'desk'), locked: setLocked })
       scene.current.hardware(restore())
+      scene.current.feed(restoreFeed())
       // For the headless playthrough only; left out of a release build.
       if (import.meta.env.DEV) (window as unknown as { __datacenter?: object }).__datacenter = scene.current
     } catch { setFailed(true) }
@@ -163,11 +180,12 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {!open && (
         <>
           <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>E</kbd> {aim.kind === 'thing' ? thingWords(aim.thing, site) : aim.name}</p>}
+          {aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>E</kbd> {aim.kind === 'thing' ? thingWords(aim.thing, site) : aim.kind === 'feed' ? feedWords(aim.thing, feed) : aim.name}</p>}
           <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm text-muted">
             {locked ? 'W A S D walk · E use · Tab job list · Esc free the mouse' : 'Click to look around · Tab opens the job list'}
           </p>
           {site.hand && place === 'hall' && <p className="pointer-events-none absolute bottom-24 left-1/2 -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">In your hand: {site.hand.size} drive</p>}
+          {(feed.hand || feed.key) && place === 'hall' && <p className="pointer-events-none absolute bottom-32 left-1/2 -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">You have: {[feed.key && 'the cage 2 key', feed.hand && `a ${feed.hand === 'new' ? 'spare' : 'failed'} power supply`].filter(Boolean).join(' and ')}</p>}
           <div className="absolute top-4 right-4 flex gap-2">
             <Button size="sm" onClick={() => setOpen('desk')}>Job list</Button>
             <SoundLevels change={(next) => scene.current?.sound(next)} />
@@ -194,6 +212,12 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
                 <span className="shrink-0 text-muted">{check(site, Math.max(now, site.rebuilding ?? 0)).every((t) => t.ok) ? 'Healthy' : 'Needs work'}</span>
               </button>
             )}
+            {place === 'hall' && (
+              <button type="button" onClick={() => setOpen('power')} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
+                <span><strong className="font-mono">cage 2</strong> · Power feed B is lost (by hand)</span>
+                <span className="shrink-0 text-muted">{power.check(feed).every((t) => t.ok) ? 'Healthy' : 'Needs work'}</span>
+              </button>
+            )}
           </div>
           <Button onClick={() => setOpen(undefined)}>Walk the floor</Button>
         </section>
@@ -206,6 +230,18 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           <div className="flex gap-2">
             <Button onClick={() => setOpen(undefined)}>Back to the floor</Button>
             <Button variant="secondary" onClick={() => setSite(hall())}>Start this job again</Button>
+          </div>
+        </section>
+      )}
+      {open === 'power' && (
+        <section aria-label="Power job" className={`${sheet} w-[min(36rem,94%)]`}>
+          <h2 className="font-serif text-xl font-semibold">Cage 2 · Power feed B is lost</h2>
+          <p className="text-sm">A customer&rsquo;s three web servers are running on feed A alone. Find out why feed B is down, fix it and leave everything as you should. The cage key hangs in this room, the power room is through the service corridor at the far end of the floor, and spares are in the parts store.</p>
+          <pre className="border border-line p-3 font-mono text-xs whitespace-pre-wrap">{'03:12  Board B, breaker B4 tripped: overcurrent\n03:14  B4 closed by night shift\n03:14  Board B, breaker B4 tripped: overcurrent\n03:15  Night shift: "left it off, something in cage 2"'}</pre>
+          {power.check(feed).map((t) => <p key={t.name} className="text-sm"><b className={t.ok ? 'text-ok' : 'text-warn'}>{t.ok ? 'Pass' : 'Fail'}</b> · {t.name}: {t.detail}</p>)}
+          <div className="flex gap-2">
+            <Button onClick={() => setOpen(undefined)}>Back to the floor</Button>
+            <Button variant="secondary" onClick={() => setFeed(power.feed())}>Start this job again</Button>
           </div>
         </section>
       )}
