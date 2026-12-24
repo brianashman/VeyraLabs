@@ -14,7 +14,7 @@ open screens with alerts, tickets, status, logs and terminals. The same problems
 problem already open there shows in the office. The racks web-01 (inventory service) and backup-01 (nightly
 backup) are real simulated servers, each with a fault. Click one to read the ticket and open its terminal; its lights turn
 green when the fault is fixed, and "Write it up" scores it like any problem. Drag to look around, right-drag to move, scroll to
-zoom. "Plain view" shows the same servers as a list.
+zoom. "2D office" is a drawn, animated view for slower computers, with the same things to click. "Plain view" shows the same servers as a list.
 
 ## Lessons
 Words: learn learning lesson lessons teach tutor study read explain topic check course
