@@ -1,4 +1,4 @@
-import { Fragment, Suspense, useEffect } from 'react'
+import { Fragment, lazy, Suspense, useEffect } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
@@ -35,6 +35,8 @@ const SettingsPage = preloaded(() => import('./pages/SettingsPage'))
 const StoragePage = preloaded(() => import('./pages/StoragePage'))
 const SandboxPage = preloaded(() => import('./pages/SandboxPage'))
 const SocPage = preloaded(() => import('./pages/SocPage'))
+// Not fetched ahead: its 3D library is only worth downloading for someone who goes there.
+const NightPage = lazy(() => import('./pages/NightPage'))
 
 export default function App() {
   const location = useLocation()
@@ -93,6 +95,7 @@ export default function App() {
           <Route path="/ask" element={<AskPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/create" element={<CreatePage />} />
+          <Route path="/night" element={<NightPage />} />
           <Route path="/soc" element={<SocPage />} />
           <Route path="/create/:id" element={<CreatePage />} />
           <Route path="/attempts/:id" element={<AttemptPage />} />

@@ -1,0 +1,521 @@
+import * as THREE from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { Kit, random } from './kit'
+import { buildOffice } from './office'
+import { buildOutside, SKY } from './outside'
+import { buildRoom, ROOM, type Side } from './room'
+import { buildServers, WATCHED, type Led } from './servers'
+import { softDot } from './textures'
+
+export type ViewName = 'overview' | 'servers' | 'rack' | 'desk' | 'window'
+
+type View = { target: [number, number, number]; around: number; down: number; distance: number }
+
+// around: 0 looks from the front, positive from the right. down: angle from straight above.
+const views: Record<ViewName, View> = {
+  overview: { target: [0.1, -0.1, 0.5], around: 0.55, down: 0.92, distance: 22.5 },
+  servers: { target: [4.3, 1.1, -1.4], around: 0.3, down: 1.2, distance: 9.5 },
+  rack: { target: [WATCHED.x, 1.25, WATCHED.z], around: 0.16, down: 1.36, distance: 5.4 },
+  desk: { target: [-4.4, 1.05, -3.3], around: 0.36, down: 1.17, distance: 6.2 },
+  window: { target: [-4.6, 1.5, -4.2], around: 0.42, down: 1.42, distance: 7.6 },
+}
+
+export type NightScene = {
+  view: (name: ViewName) => void
+  /** Pixels of the right edge covered by the terminal, so the rack stays in the open part. */
+  cover: (pixels: number) => void
+  health: (healthy: boolean) => void
+  still: (still: boolean) => void
+  dispose: () => void
+}
+
+type Options = {
+  healthy: boolean
+  still: boolean
+  onSelect: () => void
+  onHover: (over: boolean) => void
+  /** Where the top of the watched rack is on screen, every frame. */
+  onLabel: (x: number, y: number, visible: boolean) => void
+}
+
+const amber = new THREE.Color(0xffa01e), green = new THREE.Color(0x35e08a)
+
+export function createNightScene(host: HTMLElement, options: Options): NightScene {
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.25
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFShadowMap
+  // Nothing that casts a shadow moves, so the shadows are drawn once.
+  renderer.shadowMap.autoUpdate = false
+  let ratio = Math.min(window.devicePixelRatio, 1.5)
+  renderer.setPixelRatio(ratio)
+  renderer.domElement.className = 'block h-full w-full touch-none'
+  renderer.domElement.setAttribute('aria-label', 'A night view of the office and its server room. Drag to look around; the list of servers is in the plain view.')
+  renderer.domElement.setAttribute('role', 'img')
+  host.appendChild(renderer.domElement)
+
+  const scene = new THREE.Scene()
+  scene.background = new THREE.Color(SKY)
+  scene.fog = new THREE.Fog(0x090e17, 34, 92)
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  // A dim box of light for metal to reflect.
+  const studio = new THREE.Scene()
+  studio.background = new THREE.Color(0x0a0e14)
+  const card = (color: number, w: number, h: number, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }))
+    mesh.position.set(x, y, z)
+    mesh.lookAt(0, 0, 0)
+    studio.add(mesh)
+  }
+  card(0x6c86b8, 6, 3, -4, 3, -5)
+  card(0xc08a52, 2, 2, -5, 1, 3)
+  card(0x9fb8d8, 4, 1, 3, 5, 1)
+  const environment = pmrem.fromScene(studio, 0.04)
+  scene.environment = environment.texture
+  scene.environmentIntensity = 0.8
+
+  const time = { value: 3 }
+  const kit = new Kit()
+  const walls = buildRoom(scene, kit, time)
+  let healthy = options.healthy
+  const office = buildOffice(scene, kit, walls, () => healthy)
+  const servers = buildServers(scene, kit, walls)
+  const outside = buildOutside(scene, time, ROOM.x, ROOM.z)
+  kit.build(scene)
+
+  // ---- light ----
+  RectAreaLightUniformsLib.init()
+  scene.add(new THREE.HemisphereLight(0x7890c4, 0x3d2c20, 1.25))
+  const moon = new THREE.DirectionalLight(0x93afe8, 2.3)
+  moon.position.set(-8, 10, -13)
+  moon.castShadow = true
+  moon.shadow.mapSize.set(4096, 4096)
+  Object.assign(moon.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 40 })
+  moon.shadow.bias = -0.0003
+  moon.shadow.normalBias = 0.025
+  moon.shadow.radius = 2
+  scene.add(moon)
+  // Soft light from the open side, so the fronts of things are never lost.
+  const fill = new THREE.DirectionalLight(0x8494b4, 0.6)
+  fill.position.set(9, 8, 14)
+  scene.add(fill)
+
+  const spot = (color: number, power: number, from: THREE.Vector3, to: THREE.Vector3, angle: number, reach: number, shadows = true) => {
+    const light = new THREE.SpotLight(color, power, reach, angle, 0.75, 1.6)
+    light.position.copy(from)
+    light.target.position.copy(to)
+    light.castShadow = shadows
+    light.shadow.mapSize.set(1024, 1024)
+    light.shadow.bias = -0.0006
+    light.shadow.normalBias = 0.02
+    light.shadow.radius = 4
+    scene.add(light, light.target)
+    return light
+  }
+  const point = (color: number, power: number, x: number, y: number, z: number, reach: number) => {
+    const light = new THREE.PointLight(color, power, reach, 1.7)
+    light.position.set(x, y, z)
+    scene.add(light)
+    return light
+  }
+  spot(0xffac5c, 5.5, office.lampAt, office.lampAt.clone().add(new THREE.Vector3(0.25, -1, 0.2)), 1.2, 6)
+  const floor = point(0xffa552, 9, office.floorLamp.x + 0.05, office.floorLamp.y, office.floorLamp.z, 8)
+  floor.castShadow = true
+  floor.shadow.mapSize.set(512, 512)
+  floor.shadow.bias = -0.004
+  floor.shadow.normalBias = 0.03
+  floor.shadow.radius = 4
+  point(0xffb877, 2.2, -ROOM.x + 0.55, 1.62, -0.3, 2.6)
+  // A pendant's worth of warmth over the meeting table.
+  spot(0xffc58a, 12, new THREE.Vector3(-1.45, 3.1, 2.55), new THREE.Vector3(-1.45, 0, 2.55), 0.75, 5, false)
+  spot(0xbcd6ff, 38, new THREE.Vector3(4.4, 3.2, 1.3), new THREE.Vector3(4.5, 0.2, -1), 1.05, 10)
+  point(0xa9c8ff, 5, 2.6, 2.9, 1.8, 6)
+  // Moonlit air in the middle of the office, and warmth by the meeting table.
+  point(0x8ea6dc, 5, -2.8, 2.9, -1.2, 7)
+  point(0xa9c8ff, 7, 4.5, 2.5, 0.9, 5)
+  point(0xa9c8ff, 3, 6.6, 2.9, 2.6, 6)
+  point(0x3f9fb0, 7, 4.5, 1.7, -2.5, 4.5)
+  const rackLight = point(0xffa01e, 4, WATCHED.x, 1.35, WATCHED.z + 1.05, 4.2)
+  const screenGlow = (x: number, y: number, z: number, turn: number, power: number) => {
+    const light = new THREE.RectAreaLight(0x8fd2c4, power, 1.3, 0.5)
+    light.position.set(x, y, z)
+    light.rotation.y = turn + Math.PI
+    scene.add(light)
+  }
+  screenGlow(-4.7, 1.15, -3.8, 0, 2.6)
+  screenGlow(-4.4, 1.15, 0.35, -Math.PI / 2, 2)
+
+  // Only while the shadows are drawn: a ceiling, so the moon comes in through the windows alone.
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(ROOM.x * 2 + 0.6, 0.1, ROOM.z * 2 + 0.6), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))
+  ceiling.position.set(0, ROOM.height + 0.16, 0)
+  ceiling.castShadow = true
+  scene.add(ceiling)
+
+  // ---- steam ----
+  const dot = softDot()
+  const puffs = office.steam.flatMap((from, source) => Array.from({ length: 5 }, (_, i) => {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xbfc8d6, transparent: true, depthWrite: false, opacity: 0 }))
+    scene.add(sprite)
+    return { sprite, from, offset: i / 5 + source * 0.37 }
+  }))
+
+  // ---- the watched rack: a target for the pointer, and corners that show it can be opened ----
+  const target = new THREE.Mesh(new THREE.BoxGeometry(WATCHED.width + 0.08, WATCHED.height + 0.35, WATCHED.depth + 0.12))
+  target.position.set(WATCHED.x, (WATCHED.height + 0.35) / 2, WATCHED.z)
+  target.visible = false
+  scene.add(target)
+  const corners: number[] = []
+  const half = [WATCHED.width / 2 + 0.035, (WATCHED.height + 0.1) / 2, WATCHED.depth / 2 + 0.035]
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
+    const at = [x * half[0], y * half[1], z * half[2]]
+    for (let axis = 0; axis < 3; axis++) {
+      const to = [...at]
+      to[axis] -= Math.sign(at[axis]) * 0.14
+      corners.push(...at, ...to)
+    }
+  }
+  const outline = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(corners, 3)),
+    new THREE.LineBasicMaterial({ color: 0xdfe8dc, transparent: true, opacity: 0.85 }))
+  outline.position.set(WATCHED.x, (WATCHED.height + 0.1) / 2, WATCHED.z)
+  outline.visible = false
+  scene.add(outline)
+
+  // ---- camera ----
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.2, 400)
+  const controls = new OrbitControls(camera, renderer.domElement)
+  controls.enableDamping = true
+  controls.dampingFactor = 0.08
+  controls.rotateSpeed = 0.6
+  controls.panSpeed = 0.8
+  controls.zoomSpeed = 0.8
+  controls.minDistance = 1.8
+  controls.maxDistance = 46
+  controls.minPolarAngle = 0.12
+  controls.maxPolarAngle = 1.52
+  controls.screenSpacePanning = false
+  controls.zoomToCursor = true
+
+  let width = 1, height = 1, covered = 0, shift = 0, still = options.still
+  /** A narrow window stands further back, so the whole floor stays in sight. */
+  const distanceOf = (view: View, name: ViewName) => {
+    const open = Math.max(0.3, (width - covered) / height)
+    return view.distance * Math.max(1, (name === 'overview' ? 1.62 : 1.25) / open)
+  }
+  let current: ViewName = 'overview'
+  let flight: { from: THREE.Spherical; to: THREE.Spherical; fromTarget: THREE.Vector3; toTarget: THREE.Vector3; t: number; length: number } | undefined
+  const view = (name: ViewName, length = 1.5) => {
+    current = name
+    const v = views[name]
+    const to = new THREE.Spherical(distanceOf(v, name), v.down, v.around)
+    const toTarget = new THREE.Vector3(...v.target)
+    if (still || length === 0) {
+      controls.target.copy(toTarget)
+      camera.position.setFromSpherical(to).add(toTarget)
+      controls.update()
+      flight = undefined
+      return
+    }
+    const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target))
+    // The short way round.
+    while (to.theta - from.theta > Math.PI) from.theta += Math.PI * 2
+    while (from.theta - to.theta > Math.PI) from.theta -= Math.PI * 2
+    flight = { from, to, fromTarget: controls.target.clone(), toTarget, t: 0, length }
+  }
+  const stopFlight = () => { flight = undefined }
+  controls.addEventListener('start', stopFlight)
+
+  const held = new Set<string>()
+  const keys = ['w', 'a', 's', 'd', 'q', 'e', '+', '-', '=', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']
+  const down = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const key = e.key.toLowerCase()
+    if (key === 'enter' || key === ' ') { e.preventDefault(); options.onSelect() }
+    else if (key === 'home') { e.preventDefault(); view('overview') }
+    else if (keys.includes(key)) { e.preventDefault(); held.add(key); flight = undefined }
+  }
+  const release = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
+  const forget = () => held.clear()
+  host.addEventListener('keydown', down)
+  host.addEventListener('keyup', release)
+  host.addEventListener('blur', forget)
+
+  // ---- pointer ----
+  const ray = new THREE.Raycaster()
+  const pointer = new THREE.Vector2()
+  let over = false, pressed: { x: number; y: number } | undefined
+  const onRack = (e: PointerEvent) => {
+    const box = renderer.domElement.getBoundingClientRect()
+    pointer.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1)
+    ray.setFromCamera(pointer, camera)
+    return ray.intersectObject(target).length > 0
+  }
+  const move = (e: PointerEvent) => {
+    const now = onRack(e)
+    if (now === over) return
+    over = now
+    renderer.domElement.style.cursor = over ? 'pointer' : ''
+    options.onHover(over)
+  }
+  const press = (e: PointerEvent) => { pressed = { x: e.clientX, y: e.clientY }; host.focus({ preventScroll: true }) }
+  const click = (e: PointerEvent) => {
+    if (e.button === 0 && pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 6 && onRack(e)) options.onSelect()
+    pressed = undefined
+  }
+  renderer.domElement.addEventListener('pointermove', move)
+  renderer.domElement.addEventListener('pointerdown', press)
+  renderer.domElement.addEventListener('pointerup', click)
+
+  // ---- picture ----
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }))
+  composer.addPass(new RenderPass(scene, camera))
+  const occlusion = new GTAOPass(scene, camera, 1, 1)
+  occlusion.updateGtaoMaterial({ radius: 0.42, distanceExponent: 1.4, thickness: 0.6, scale: 1.35, samples: 16 })
+  occlusion.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 })
+  // Glass, steam and the sky would read as solid walls to it.
+  const unseen: THREE.Object3D[] = []
+  scene.traverse((o) => { if (o.userData.glass || o instanceof THREE.Sprite || (o instanceof THREE.Mesh && o.geometry instanceof THREE.SphereGeometry)) unseen.push(o) })
+  const occlude = occlusion.render.bind(occlusion)
+  occlusion.render = (...args) => {
+    const shown = unseen.map((o) => o.visible)
+    unseen.forEach((o) => (o.visible = false))
+    occlude(...args)
+    unseen.forEach((o, i) => (o.visible = shown[i]))
+  }
+  composer.addPass(occlusion)
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.42, 0.42, 0.92)
+  composer.addPass(bloom)
+  composer.addPass(new OutputPass())
+  // The finish of a photograph of a model: soft top and bottom edges, darker corners, a little grain.
+  const grade = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, time: { value: 0 }, texel: { value: new THREE.Vector2() }, blur: { value: 1 } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform sampler2D tDiffuse; uniform float time, blur; uniform vec2 texel; varying vec2 vUv;
+      void main() {
+        float edge = smoothstep(0.3, 0.52, abs(vUv.y - 0.5)) * blur;
+        vec3 color = texture2D(tDiffuse, vUv).rgb;
+        if (edge > 0.01) {
+          for (int i = 0; i < 12; i++) {
+            float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 12.0) * 4.5 * edge;
+            color += texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * r * texel).rgb;
+          }
+          color /= 13.0;
+        }
+        vec2 from = vUv - 0.5;
+        color *= 1.0 - 0.42 * smoothstep(0.32, 0.82, length(from * vec2(1.0, 0.9)));
+        // Cool shadows against warm lamps.
+        float light = dot(color, vec3(0.2126, 0.7152, 0.0722));
+        color += vec3(-0.004, 0.0, 0.01) * (1.0 - smoothstep(0.0, 0.4, light));
+        color += (fract(sin(dot(vUv + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.018;
+        gl_FragColor = vec4(color, 1.0);
+      }`,
+  })
+  composer.addPass(grade)
+
+  const resize = () => {
+    width = Math.max(1, host.clientWidth)
+    height = Math.max(1, host.clientHeight)
+    renderer.setPixelRatio(ratio)
+    renderer.setSize(width, height, false)
+    composer.setPixelRatio(ratio)
+    composer.setSize(width, height)
+    grade.uniforms.texel.value.set(1 / width, 1 / height)
+    camera.aspect = width / height
+    camera.updateProjectionMatrix()
+  }
+  resize()
+  const observer = new ResizeObserver(() => { resize(); if (current === 'overview' && !flight) view('overview', 0) })
+  observer.observe(host)
+
+  // Arrive from a little further out.
+  view('overview', 0)
+  if (!still) {
+    camera.position.setFromSpherical(new THREE.Spherical(distanceOf(views.overview, 'overview') * 1.35, 0.72, 0.95)).add(controls.target)
+    view('overview', 3.2)
+  }
+
+  // ---- every frame ----
+  const rng = random(12)
+  const color = new THREE.Color()
+  let healed = healthy ? -100 : Infinity
+  let logged = 0, ticked = 0, strike = 18, slow = 0, frames = 0
+  const blink = (led: Led, t: number, rate: number) => Math.sin(t * rate + led.phase) + Math.sin(t * rate * 2.7 + led.phase * 3.1) > 0.35
+
+  const lightLeds = (t: number) => {
+    const pulse = still ? 1 : 0.55 + 0.45 * Math.sin(t * 4.2)
+    servers.leds.forEach((led, i) => {
+      // After a fix the green climbs the rack from the floor.
+      const well = !led.watched || t - healed > led.position.y * 0.55
+      let power: number
+      if (!well) {
+        color.copy(amber)
+        power = led.kind === 'fault' ? 0.5 + 1.9 * pulse : led.kind === 'power' ? 1.7 : !still && blink(led, t, 2.2) ? 0.9 : 0.1
+      } else {
+        color.setHex(led.color)
+        if (led.kind === 'fault') color.copy(green)
+        power = led.kind === 'activity' || led.kind === 'port' ? (still || blink(led, t, 7) ? 2.1 : 0.25) : led.kind === 'fault' ? 2.2 : 1.6
+        if (led.watched && t - healed - led.position.y * 0.55 < 0.35) power = 4.5
+      }
+      servers.lights.setColorAt(i, color.multiplyScalar(power))
+    })
+    servers.lights.instanceColor!.needsUpdate = true
+    const well = t - healed > WATCHED.height * 0.55
+    ;(servers.beacon.material as THREE.MeshBasicMaterial).color.copy(well ? green : amber).multiplyScalar(well ? 1.1 : 0.35 + 3 * pulse)
+    rackLight.color.copy(well ? green : amber)
+    // Gentler up close, where it would wash out the name plate.
+    const near = THREE.MathUtils.smoothstep(camera.position.distanceTo(rackLight.position), 3.5, 13)
+    rackLight.intensity = well ? 1 + near : 1.2 + near * 3 + (1.5 + near * 6) * pulse
+  }
+
+  const timer = new THREE.Timer()
+  timer.connect(document)
+  let elapsed = 3
+  const update = (delta: number) => {
+    elapsed += delta
+    const t = elapsed
+    if (!still) time.value = t
+
+    if (flight) {
+      flight.t = Math.min(1, flight.t + delta / flight.length)
+      const k = flight.t < 0.5 ? 4 * flight.t ** 3 : 1 - (-2 * flight.t + 2) ** 3 / 2
+      const at = new THREE.Spherical(THREE.MathUtils.lerp(flight.from.radius, flight.to.radius, k),
+        THREE.MathUtils.lerp(flight.from.phi, flight.to.phi, k), THREE.MathUtils.lerp(flight.from.theta, flight.to.theta, k))
+      controls.target.lerpVectors(flight.fromTarget, flight.toTarget, k)
+      camera.position.setFromSpherical(at).add(controls.target)
+      if (flight.t === 1) flight = undefined
+    }
+    if (held.size) {
+      const offset = camera.position.clone().sub(controls.target)
+      const around = new THREE.Spherical().setFromVector3(offset)
+      const step = delta * around.radius * 0.45
+      const ahead = new THREE.Vector3(-Math.sin(around.theta), 0, -Math.cos(around.theta))
+      const right = new THREE.Vector3(-ahead.z, 0, ahead.x)
+      const move = new THREE.Vector3()
+      if (held.has('w') || held.has('arrowup')) move.add(ahead)
+      if (held.has('s') || held.has('arrowdown')) move.sub(ahead)
+      if (held.has('d') || held.has('arrowright')) move.add(right)
+      if (held.has('a') || held.has('arrowleft')) move.sub(right)
+      controls.target.addScaledVector(move, step)
+      around.theta += ((held.has('e') ? 1 : 0) - (held.has('q') ? 1 : 0)) * delta * 1.2
+      around.radius = THREE.MathUtils.clamp(around.radius * (1 + ((held.has('-') ? 1 : 0) - (held.has('+') || held.has('=') ? 1 : 0)) * delta), 1.8, 46)
+      camera.position.setFromSpherical(around).add(controls.target)
+    }
+    if (!flight) controls.update(delta)
+    else camera.lookAt(controls.target)
+    // The camera cannot wander off the floor.
+    const kept = controls.target.clone().clamp(new THREE.Vector3(-ROOM.x, 0, -ROOM.z), new THREE.Vector3(ROOM.x, 2.6, ROOM.z))
+    camera.position.add(kept.clone().sub(controls.target))
+    controls.target.copy(kept)
+    camera.position.y = Math.max(camera.position.y, 0.35)
+
+    // A wall between the camera and the room steps out of the way.
+    const behind: Record<Side, boolean> = {
+      back: camera.position.z < -ROOM.z, front: camera.position.z > ROOM.z,
+      left: camera.position.x < -ROOM.x, right: camera.position.x > ROOM.x,
+    }
+    for (const side of Object.keys(walls) as Side[]) walls[side].visible = !behind[side]
+
+    shift += (covered / 2 - shift) * (still ? 1 : Math.min(1, delta * 4))
+    if (Math.abs(shift) > 0.5) camera.setViewOffset(width, height, shift, 0, width, height)
+    else camera.clearViewOffset()
+
+    grade.uniforms.blur.value = THREE.MathUtils.smoothstep(camera.position.distanceTo(controls.target), 6, 16)
+    grade.uniforms.time.value = still ? 0 : t
+
+    lightLeds(t)
+    for (const puff of puffs) {
+      const age = still ? puff.offset % 1 : (t * 0.22 + puff.offset) % 1
+      puff.sprite.position.set(puff.from.x + Math.sin(age * 7 + puff.offset * 9) * 0.035 * age, puff.from.y + age * 0.42, puff.from.z)
+      puff.sprite.scale.setScalar(0.07 + age * 0.17)
+      puff.sprite.material.opacity = Math.sin(age * Math.PI) * 0.13
+    }
+    if (!still) {
+      servers.rotor.rotation.z -= delta * 5
+      outside.drive(delta)
+      if (t - logged > 1.3) { logged = t; office.logs[rng() < 0.5 ? 0 : 1].advance() }
+      // Lightning, far off and not often.
+      const since = t - strike
+      outside.flash.value = since < 0 ? 0 : Math.max(0, Math.exp(-since * 7) + (since > 0.22 ? 0.7 * Math.exp(-(since - 0.22) * 5) : 0))
+      moon.intensity = 2.3 + outside.flash.value * 5
+      if (since > 3) strike = t + 25 + rng() * 40
+    }
+    if (t - ticked > 15) { ticked = t; office.clock.paint() }
+
+    const top = new THREE.Vector3(WATCHED.x, WATCHED.height + 0.42, WATCHED.z + 0.3).project(camera)
+    // Up close the top of the rack leaves the picture; the tag stays just inside it.
+    options.onLabel((top.x * 0.5 + 0.5) * width, Math.max(56, (-top.y * 0.5 + 0.5) * height), top.z < 1 && Math.abs(top.x) < 1 && top.y > -1)
+  }
+
+  // The first picture draws the shadows, with every wall up and the ceiling on.
+  renderer.shadowMap.needsUpdate = true
+  renderer.render(scene, camera)
+  ceiling.visible = false
+
+  renderer.setAnimationLoop((stamp) => {
+    timer.update(stamp)
+    const real = timer.getDelta()
+    update(Math.min(real, 0.05))
+    composer.render()
+    // On a machine that cannot keep up, the extras go first and then the sharpness.
+    if (frames < 240 && ++frames > 60) {
+      slow += real > 0.028 ? 1 : 0
+      if (slow > 90) {
+        if (occlusion.enabled) { occlusion.enabled = false; frames = 30; slow = 0 }
+        else if (ratio > 0.85) { ratio = 0.85; resize(); frames = 240 }
+      }
+    }
+    host.dataset.ready = 'true'
+  })
+
+  // Text painted before the fonts arrived is painted again.
+  void document.fonts.load("16px 'JetBrains Mono Variable'").then(() => office.monitor.paint())
+
+  return {
+    view: (name) => view(name),
+    cover: (pixels) => {
+      covered = pixels
+      if (current === 'rack' || current === 'overview') view(current, 1.1)
+    },
+    health: (next) => {
+      if (next === healthy) return
+      healthy = next
+      healed = next ? elapsed : Infinity
+      office.monitor.paint()
+    },
+    still: (next) => { still = next; if (next) { outside.flash.value = 0; moon.intensity = 2.3 } },
+    dispose: () => {
+      renderer.setAnimationLoop(null)
+      observer.disconnect()
+      timer.dispose()
+      controls.dispose()
+      host.removeEventListener('keydown', down)
+      host.removeEventListener('keyup', release)
+      host.removeEventListener('blur', forget)
+      scene.traverse((o) => {
+        const mesh = o as THREE.Mesh
+        mesh.geometry?.dispose()
+        for (const m of [mesh.material].flat()) {
+          if (!m) continue
+          ;(m as THREE.MeshBasicMaterial).map?.dispose()
+          m.dispose()
+        }
+        if (o instanceof THREE.Light) o.dispose()
+      })
+      environment.dispose()
+      pmrem.dispose()
+      for (const pass of composer.passes) pass.dispose()
+      composer.dispose()
+      renderer.dispose()
+      renderer.forceContextLoss()
+      renderer.domElement.remove()
+    },
+  }
+}

@@ -32,13 +32,14 @@ export const sections = [
     ],
   },
   {
-    label: 'Problems', to: '/problems', paths: ['/problems', '/ask', '/create'],
+    label: 'Problems', to: '/problems', paths: ['/problems', '/ask', '/create', '/night'],
     items: [
       { to: '/problems', label: 'Tickets', note: 'Fix a broken server' },
       { to: '/ask', label: 'Ask for a lab', note: 'Say what you want to practice' },
       { to: '/problems?view=questions', label: 'Questions', note: 'Short checks on what you practiced' },
       { to: '/problems?view=networking', label: 'Networking', note: 'Drills on Linux tools and IPv4' },
       { to: '/create', label: 'Create a problem', note: 'Draft one with your AI model' },
+      { to: '/night', label: 'The office at night', note: 'Find the server that needs you' },
     ],
   },
   {

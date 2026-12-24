@@ -6,6 +6,13 @@ Words: page pages where find navigate section menu app veyralabs today skills hi
 The top bar has Today (what is in progress, your record and what to try next), Problems, Create, Skills (your
 proficiency estimates), History (every attempt) and Settings. Activity, at the top right, shows background work.
 
+## The office at night
+Words: office night server room rack web-01 3d scene plain view raining
+Problems has "The office at night": a 3D miniature of a small company at night. The rack web-01 is a real simulated server
+with a fault in its inventory service. Click it to read the ticket and open its terminal; its lights turn green when the
+service answers again, and "Write it up" scores it like any problem. Drag to look around, right-drag to move, scroll to
+zoom. "Plain view" shows the same servers as a list.
+
 ## Lessons
 Words: learn learning lesson lessons teach tutor study read explain topic check course
 The Learn tab has short lessons written by hand, so they need no model. Each has a few ideas, some with a model to

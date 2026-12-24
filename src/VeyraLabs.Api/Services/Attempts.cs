@@ -37,6 +37,9 @@ public sealed record AttemptView(string Id, string ExerciseId, string Title, int
     public bool WritingOptional { get; init; }
 }
 
+/// <summary>Whether a simulated server does what its ticket asks right now. No labels, which would give the cause away.</summary>
+public sealed record ServerHealth(string Status, bool Healthy);
+
 /// <summary>The lifecycle of one exercise attempt: prepare, investigate, hint, submit, restore.</summary>
 public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareLabs vmware, CaseStore? cases = null)
 {
@@ -112,6 +115,25 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var outcomes = await Recording(id, "Checking the work failed", () => RunChecksAsync(Environment(attempt), exercise));
             store.AddEvent(id, "Checked progress", $"{outcomes.Count(c => c.Passed)} of {outcomes.Length} requirements met.");
             return outcomes;
+        }
+        finally { _gate.Release(); }
+    }
+
+    /// <summary>
+    /// For the night office, whose rack shows whether its service works. Only a simulated server is read: its checks cost
+    /// nothing and change nothing, and only the ones that must be solved are run, as when the fault is first set up.
+    /// </summary>
+    public async Task<ServerHealth> HealthAsync(string id)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            var attempt = Find(id);
+            if (attempt.LabId is not null) throw new LabException("Only a simulated server can be watched this way.", 409);
+            if (attempt.Status != "active") return new(attempt.Status, attempt.Resolved);
+            var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
+            var outcomes = await RunChecksAsync(Environment(attempt), exercise with { Checks = exercise.Checks.Where(c => !c.Collateral).ToArray() });
+            return new(attempt.Status, outcomes.All(c => c.Passed));
         }
         finally { _gate.Release(); }
     }
