@@ -4,8 +4,11 @@ $ErrorActionPreference = 'Stop'
 foreach ($tool in 'dotnet', 'npm') {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool was not found. See README.md for requirements." }
 }
-if (Get-NetTCPConnection -LocalPort 5180 -State Listen -ErrorAction SilentlyContinue) {
-    Write-Host "Something is already listening on port 5180. If it is Veyra Labs, open http://localhost:5180 or stop it first." -ForegroundColor Yellow
+# An unreleased version has its own port and data (TestBuild.cs), so it can run beside the released one.
+$test = (Get-Content "$PSScriptRoot/src/VeyraLabs.Api/VeyraLabs.Api.csproj" -Raw) -match '<Version>[^<]*-'
+$port = if ($test) { 5190 } else { 5180 }
+if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
+    Write-Host "Something is already listening on port $port. If it is Veyra Labs, open http://localhost:$port or stop it first." -ForegroundColor Yellow
     return
 }
 Push-Location "$PSScriptRoot/web"
@@ -20,7 +23,8 @@ try {
 finally { Pop-Location }
 Push-Location "$PSScriptRoot/src/VeyraLabs.Api"
 try {
-    Write-Host "`nOpen http://localhost:5180  (Ctrl+C stops the server)`n" -ForegroundColor Cyan
+    if ($test) { Write-Host "`nThis is a test version. Its data is in $env:LOCALAPPDATA\VeyraLabs-test, copied from your real data the first time." -ForegroundColor Yellow }
+    Write-Host "`nOpen http://localhost:$port  (Ctrl+C stops the server)`n" -ForegroundColor Cyan
     if ($NoBrowser) { dotnet run -c Release } else { dotnet run -c Release -- --OpenBrowser=true }
 }
 finally { Pop-Location }

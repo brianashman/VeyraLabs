@@ -15,14 +15,21 @@ using VeyraLabs.Api.Questions;
 using VeyraLabs.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
-var dataDirectory = builder.Configuration["VEYRALABS_DATA"]
-                    ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VeyraLabs");
+var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+var dataDirectory = builder.Configuration["VEYRALABS_DATA"];
+if (dataDirectory is null)
+{
+    dataDirectory = Path.Combine(appData, TestBuild.Active ? TestBuild.Folder : "VeyraLabs");
+    if (TestBuild.Active) TestBuild.Seed(Path.Combine(appData, "VeyraLabs"), dataDirectory);
+}
+if (TestBuild.Active && !args.Any(a => a.StartsWith("--urls", StringComparison.OrdinalIgnoreCase))) builder.Configuration["Urls"] = TestBuild.Url;
 var keyPath = Path.Combine(dataDirectory, "ssh", "veyralabs_ed25519");
 // The one-file build has no settings file beside it, and is started by opening it.
 if (SingleFile.Active)
 {
     VeyraAdapter.ScenarioFolder = SingleFile.Unpack(dataDirectory);
     if (builder.Configuration["Urls"] is null) builder.WebHost.UseUrls("http://localhost:5180");
+    // (A test build has already set its own.)
     builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 }
 

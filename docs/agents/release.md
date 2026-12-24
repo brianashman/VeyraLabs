@@ -2,7 +2,8 @@
 
 Only when the owner asks. Publishing (push, tag, GitHub release, website) needs their yes each time.
 
-1. `<Version>` in `src/VeyraLabs.Api/VeyraLabs.Api.csproj`.
+1. `<Version>` in `src/VeyraLabs.Api/VeyraLabs.Api.csproj`. Take off the `-dev`: while it is there the app keeps its
+   data in `VeyraLabs-test` and listens on 5190. Put `-dev` on the next number after the release.
 2. `CHANGELOG.md`: a new section at the top. `docs/release-notes-<version>.md`.
    Older copies flag a release as a security update only if its title says "security fix(es)" or "security update", or
    its notes have a line starting "**Security.**" or "Security:". Tag it `v<version>`, and keep the download names, which

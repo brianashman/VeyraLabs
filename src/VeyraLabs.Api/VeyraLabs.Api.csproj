@@ -9,7 +9,7 @@
          reflection-based JSON is off, so a type missing from the JSON contexts fails in development too. -->
     <PublishAot>true</PublishAot>
     <Features>$(Features);runtime-async=on</Features>
-    <Version>0.4.0</Version>
+    <Version>0.5.0-dev</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
 
