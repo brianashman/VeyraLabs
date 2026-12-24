@@ -5,6 +5,8 @@
  * is) and every change returns a new site. See docs/site-model.md.
  */
 
+import type { Premises } from './physical'
+
 export type Static = { ip: string; mask: string; gateway: string }
 /** Addressed by hand, or by DHCP, which always gives the same host number when one is reserved. */
 export type Addressing = Static | { dhcp: true; reserve?: number }
@@ -67,6 +69,8 @@ export type Site = {
   shares: Record<string, Share>
   printers: Record<string, Printer>
   rules: DetectionRule[]
+  /** Doors, badges and cameras, where the place has them. See physical.ts. */
+  premises?: Premises
   events: SiteEvent[]
   /** The site's time, in milliseconds. Events are stamped with it. */
   clock: number

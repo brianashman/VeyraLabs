@@ -34,3 +34,9 @@ site that `night` returns. Commands and clicks are never graded.
   `removeFile`, `setAccount`, `rules` with `alerts(rule, site.events)`, and `record` for the night.
 - A place's own command line (the warehouse's is a switch console) turns typed lines into these calls.
 - Add a field or a function when a scenario needs it, not before.
+
+## Doors, badges and cameras (`physical.ts`)
+Set `site.premises` to use them. `swipe(site, door, badge)` says whether a door opens and logs `door-open` or
+`door-denied`; `setBadge` revokes or issues and logs it; `footage(site, camera, from, to)` replays a camera from the
+movements in its view and lists the stretches it has nothing for. A camera is a device, so its port decides whether it
+is online. The 3D reader, camera and sliding door are in `web/src/cases/fittings.ts`.
