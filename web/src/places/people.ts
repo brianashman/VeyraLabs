@@ -1,10 +1,15 @@
 /**
- * The people of the 3D places. Blocky heads with small flat features and clean hair, rounded eight-sided bodies, one
- * material: every bone is one merged mesh with its colours in the corners, so a person is about fifteen draws.
+ * The people of the 3D places. Shaped heads with faces that move (face.ts), rounded eight-sided bodies, one
+ * material: every bone is one merged mesh with its colours in the corners.
  * The skeleton, the poses, the colours and the story's characters were first sketched with Gemini and rebuilt here.
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { makeFace, moodOf, type Mood } from './face'
+
+/** The last line anybody said on screen: whoever is being talked to is the one saying it. */
+let line = { text: '', at: 0 }
+export const spoke = (text: string) => { line = { text, at: performance.now() } }
 
 type V = [number, number, number]
 export type Pose = 'stand' | 'sit' | 'type' | 'lean' | 'phone' | 'armsCrossed' | 'walk'
@@ -50,6 +55,10 @@ export type Person = {
   /** Turns head and shoulders to whoever is talking to them, until told otherwise. */
   address: (point: THREE.Vector3 | undefined) => void
   update: (seconds: number) => void
+  /** How they feel, on their face. */
+  setMood: (mood: Mood) => void
+  /** Moves their mouth for a line, and takes the mood it sounds like. */
+  say: (text: string) => void
 }
 
 const shadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false })
@@ -58,11 +67,11 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const u = spec.height / 7.05, b = spec.build ?? {}
   const shoulder = u * (b.shoulder ?? 1.8), chest = u * (b.chest ?? 1.5), waist = u * (b.waist ?? 1.26), hipW = u * (b.hip ?? 1.36)
   const armR = u * (b.arm ?? 0.2), foreR = armR * 0.84, thighR = u * (b.thigh ?? 0.33), shinR = thighR * 0.8
-  const depth = u * 0.92, torsoH = u * 2.15, neck = u * 0.3, headW = u * 0.78, headD = u * 0.84
+  const depth = u * 0.92, torsoH = u * 2.15, neck = u * 0.3
   const upper = u * 1.22, fore = u * 1.1, thigh = u * 1.62, shin = u * 1.56, foot = u * 0.3
   const stood = foot + shin + thigh
 
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: spec.coat ? THREE.DoubleSide : THREE.FrontSide })
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide })
   const parts = new Map<THREE.Object3D, THREE.BufferGeometry[]>()
   const bone = (into: THREE.Object3D, x = 0, y = 0, z = 0) => {
     const g = new THREE.Group()
@@ -74,6 +83,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     if (turn) shape.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...turn)))
     shape.translate(x, y, z)
     shape.deleteAttribute('uv')
+    // Rounded pieces come without an index, and only like pieces can be merged.
+    if (shape.index) shape = shape.toNonIndexed()
     const c = new THREE.Color(color), n = shape.attributes.position.count, colors = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) c.toArray(colors, i * 3)
     shape.setAttribute('color', new THREE.BufferAttribute(colors, 3))
@@ -140,52 +151,9 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   }
   round(torso, spec.skin, u * 0.17, u * 0.16, neck * 1.3, torsoH * 0.96)
 
-  // The head: a box, flat features, and hair that stops above the eyes.
   const head = bone(torso, 0, torsoH + neck * 0.8)
-  const face = headD / 2 + 0.002, shade = `#${new THREE.Color(spec.skin).multiplyScalar(0.82).getHexString()}`
-  box(head, spec.skin, headW, u * 0.72, headD, 0, u * 0.54)
-  box(head, spec.skin, headW * 0.8, u * 0.14, headD * 0.86, 0, u * 0.12, headD * 0.04)
-  for (const s of [-1, 1]) {
-    box(head, '#1d1a19', headW * 0.11, u * 0.085, 0.006, s * headW * 0.2, u * 0.56, face)
-    box(head, spec.hair, headW * 0.2, u * 0.035, 0.008, s * headW * 0.2, u * 0.67, face)
-    box(head, spec.skin, 0.022, u * 0.2, headD * 0.16, s * (headW / 2 + 0.01), u * 0.52, -headD * 0.06)
-  }
-  box(head, shade, headW * 0.13, u * 0.17, u * 0.09, 0, u * 0.43, face)
-  box(head, '#7d4a42', headW * 0.28, u * 0.035, 0.006, 0, u * 0.24, face)
-  const hair = (w: number, h: number, d: number, x: number, y: number, z: number) => box(head, spec.hair, w, h, d, x, y, z)
-  if (spec.hardHat) {
-    round(head, spec.hardHat, headW * 0.62, headW * 0.4, u * 0.3, u * 0.78, 1.08)
-    round(head, spec.hardHat, headW * 0.76, headW * 0.76, 0.02, u * 0.77, 1.08)
-    hair(headW * 1.04, u * 0.3, 0.03, 0, u * 0.62, -headD / 2)
-  } else {
-    const long = spec.style === 'bob' || spec.style === 'wavy'
-    const thin = spec.style === 'cropped' || spec.style === 'receding'
-    const top = u * (thin ? 0.08 : 0.17)
-    const deep = headD * (spec.style === 'receding' ? 0.62 : 1.06)
-    hair(headW * 1.07, top, deep, 0, u * 0.89 + top / 2, -(headD * 1.06 - deep) / 2)
-    const low = u * (long ? 0.12 : 0.45), high = u * 0.9
-    hair(headW * 1.07, high - low, headD * 0.14, 0, (high + low) / 2, -headD / 2)
-    for (const s of [-1, 1]) {
-      // Over the ears for long hair, well clear of the eyes for all.
-      const from = long ? low : u * 0.66
-      hair(0.03, high - from, headD * (long ? 0.62 : 0.55), s * (headW / 2 + 0.012), (high + from) / 2, -headD * (long ? 0.2 : 0.22))
-    }
-    if (spec.style === 'sidepart') hair(headW * 0.7, u * 0.09, headD * 0.2, headW * 0.18, u * 0.86, headD * 0.46)
-    if (spec.style === 'bun') hair(headW * 0.44, u * 0.3, headD * 0.3, 0, u * 0.8, -headD * 0.68)
-    if (spec.style === 'ponytail') hair(headW * 0.24, u * 0.66, headD * 0.18, 0, u * 0.5, -headD * 0.66)
-    if (spec.cap) {
-      box(head, spec.cap, headW * 1.11, u * 0.2, headD * 1.1, 0, u * 1.02)
-      box(head, spec.cap, headW * 0.86, 0.02, headD * 0.4, 0, u * 0.93, headD * 0.7)
-    }
-  }
-  if (spec.glasses) {
-    for (const s of [-1, 1]) {
-      for (const y of [0.62, 0.5]) box(head, spec.glasses, headW * 0.26, 0.007, 0.006, s * headW * 0.2, u * y, face + 0.012)
-      for (const x of [-0.13, 0.13]) box(head, spec.glasses, 0.007, u * 0.127, 0.006, s * headW * 0.2 + x * headW, u * 0.56, face + 0.012)
-      box(head, spec.glasses, 0.006, 0.006, headD * 0.6, s * (headW / 2 + 0.018), u * 0.6, headD * 0.2)
-    }
-    box(head, spec.glasses, headW * 0.14, 0.006, 0.006, 0, u * 0.6, face + 0.012)
-  }
+  const seed = [...spec.name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
+  const face = makeFace(spec, u, head, material, (shape, color, x, y, z, turn) => add(head, shape, color, x, y, z, turn), seed)
 
   // Seated, the thighs rest on the seat and slope to where the feet reach the floor.
   const seatY = (options.seat ?? 0.49) + thighR * 0.8
@@ -249,7 +217,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   group.add(blob)
 
   let pose: Pose = options.pose ?? 'stand', time = spec.height * 7, yaw = 0, nod = 0
-  let target: THREE.Vector3 | undefined, brisk = 1
+  let target: THREE.Vector3 | undefined, brisk = 1, heard = 0
   /** Somebody being talked to turns head and shoulders to whoever it is. */
   let spoken: THREE.Vector3 | undefined, lean = 0
   const now = new Map<THREE.Object3D, THREE.Vector3>()
@@ -284,7 +252,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     const p = poses[pose], walking = pose === 'walk', step = Math.sin(time * rate)
     const seated = pose === 'sit' || pose === 'type'
     set(torso, p.torso, ease, Math.sin(time * 2.1) * 0.018, lean)
-    set(head, p.head, ease, nod, yaw)
+    set(head, p.head, ease, nod + face.chin(), yaw)
     arms.forEach(({ arm, elbow }, i) => {
       set(arm, p.arm[i], ease, walking ? (i ? 1 : -1) * step * 0.36 : 0)
       set(elbow, p.elbow[i], ease, pose === 'type' ? Math.sin(time * 11 + i * 2) * 0.04 : 0)
@@ -321,8 +289,14 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     setPose: (next) => { pose = next },
     typeOn: (hands) => { keys = hands; apply(1) },
     pace: (times) => { brisk = times },
+    setMood: (mood) => { face.setMood(mood) },
+    say: (text) => { face.setMood(moodOf(text)); face.say(text) },
     lookAt: (point) => { target = point },
-    address: (point) => { spoken = point },
+    address: (point) => {
+      // Left to themselves again, they calm down.
+      if (spoken && !point) face.setMood('calm')
+      spoken = point
+    },
     update: (seconds) => {
       time += seconds * (pose === 'walk' ? brisk : 1)
       let turn = 0, tip = 0
@@ -350,6 +324,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
       yaw += (turn - yaw) * ease
       nod += (tip - nod) * ease
       apply(1 - Math.exp(-seconds * 9))
+      if (spoken && line.at !== heard && performance.now() - line.at < 1500) { heard = line.at; made.say(line.text) }
+      face.update(seconds, spoken ?? target)
     },
   }
   group.userData.actor = made

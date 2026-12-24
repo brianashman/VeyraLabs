@@ -1,12 +1,15 @@
 /** Talking to somebody, the same in every place. 1 to 9 picks an answer and Escape leaves. */
 import { useEffect, useRef, type ReactNode } from 'react'
 import { roomKeys } from './feel'
+import { spoke } from './people'
 import './talk.css'
 
 export function TalkScreen({ name, note, text, hint, leave, children }: {
   name: string; note?: string; text: string; hint?: string; leave?: () => void; children: ReactNode
 }) {
   const replies = useRef<HTMLDivElement>(null)
+  // Whoever is being looked at mouths the line.
+  useEffect(() => { spoke(text) }, [text])
   useEffect(() => roomKeys((e: KeyboardEvent) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     if (/^[1-9]$/.test(e.key)) replies.current?.querySelectorAll<HTMLButtonElement>(':scope > button')[Number(e.key) - 1]?.click()

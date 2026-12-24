@@ -634,7 +634,7 @@ export function makeRoom(bay: boolean) {
 
     // Pools of light under the hung lamps, cool by the screens and warm where people sit, with dusk between them.
     for (const [x, z] of [[-4.6, -0.2], [2.6, 0.2], [-2.4, 4.6], [1.6, 7]]) kit.box(x, 3.06, z, 1.1, 0.04, 0.16, 0xdfeaff, { surface: 'glow', power: 0.8 })
-    for (const [x, y, z, color, power, reach] of [[0, 2.55, -1.8, 0x86b4ff, 9, 6], [5, 2.65, -1.6, 0xbfd8ff, 12, 9], [-5.6, 2.2, -2.4, 0xffb266, 16, 5], [0, 2.26, 1.95, 0xffc48a, 16, 5.5], [-4.8, 2.26, 5.9, 0xffb266, 19, 5.5], [3, 2.26, 5.1, 0xffc48a, 18, 5]]) {
+    for (const [x, y, z, color, power, reach] of [[0, 2.55, -1.8, 0x86b4ff, 9, 6], [5, 2.65, -1.6, 0xbfd8ff, 12, 9], [-5.6, 2.2, -2.4, 0xffb266, 16, 5], [0, 2.26, 1.95, 0xffc48a, 16, 5.5], [-4.8, 2.26, 5.9, 0xffb266, 5, 5.5], [3, 2.26, 5.1, 0xffc48a, 18, 5]]) {
       // Over a desk the lamp's shade throws the light down, which is what makes a pool of it.
       const pool = y < 2.3 || z > 1
       const light = pool ? new THREE.SpotLight(color, power * 3, reach, 0.85, 0.85, 1.6) : new THREE.PointLight(color, power, reach, 1.6)
@@ -730,7 +730,7 @@ export function makeRoom(bay: boolean) {
       person.address(eye)
       person.group.updateMatrixWorld(true)
       const face = person.face(new THREE.Vector3())
-      return { face: face.toArray(), eye: eye.toArray() }
+      return { face: face.toArray(), eye: eye.toArray(), person }
     },
     /** The lamp on the duty phone. */
     setRinging: (lit: boolean) => { bell?.material.color.set(lit ? 0x66ff9a : 0x3a2a20) },

@@ -245,7 +245,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }
   const where = () => [camera.position.x, camera.position.z, yaw, pitch]
   const spotAt = (id: string) => boxes.find((b) => b.item.id === id)?.item.at
-  Object.assign(host, { people: () => jointsNow(scene), see, stand, where, spotAt, free: plan.free, bench, stage, unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
+  Object.assign(host, { people: () => jointsNow(scene), see, stand, where, spotAt, free: plan.free, bench, stage, attend: (face: [number, number, number], from: [number, number, number]) => handle.attend(face, from), unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
   // The first frames build the shaders.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bench(2)
@@ -329,7 +329,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     draw()
   })
 
-  return {
+  const handle = {
     /** How loud the place is. */
     sound: sound.choose,
     /** Looks at whoever is speaking until called with nothing. */
@@ -394,4 +394,5 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       renderer.domElement.remove()
     },
   }
+  return handle
 }

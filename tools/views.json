@@ -43,6 +43,11 @@
       "window": { "at": [-2.6, 4], "turn": 1.25, "up": -0.05 },
       "desks": { "at": [1.8, 7], "turn": 0.55, "up": -0.15 },
       "racks": { "at": [2.2, 0.6], "turn": -0.85, "up": -0.05 },
+      "calm": { "at": [0, 4], "turn": 0, "run": "(() => { const r = window.__room.converse('elena'); const near = r.face.map((n, i) => n + (r.eye[i] - n) * 0.5); [...document.querySelectorAll('*')].find(e=>e.attend).attend(r.face, near); r.person.setMood('calm'); return new Promise((done) => setTimeout(done, 2500)) })()" },
+      "busy": { "at": [0, 4], "turn": 0, "run": "(() => { const r = window.__room.converse('elena'); const near = r.face.map((n, i) => n + (r.eye[i] - n) * 0.5); [...document.querySelectorAll('*')].find(e=>e.attend).attend(r.face, near); r.person.setMood('busy'); return new Promise((done) => setTimeout(done, 2500)) })()" },
+      "worried": { "at": [0, 4], "turn": 0, "run": "(() => { const r = window.__room.converse('elena'); const near = r.face.map((n, i) => n + (r.eye[i] - n) * 0.5); [...document.querySelectorAll('*')].find(e=>e.attend).attend(r.face, near); r.person.setMood('worried'); return new Promise((done) => setTimeout(done, 2500)) })()" },
+      "angry": { "at": [0, 4], "turn": 0, "run": "(() => { const r = window.__room.converse('elena'); const near = r.face.map((n, i) => n + (r.eye[i] - n) * 0.5); [...document.querySelectorAll('*')].find(e=>e.attend).attend(r.face, near); r.person.setMood('angry'); return new Promise((done) => setTimeout(done, 2500)) })()" },
+      "elena": { "at": [0, 4], "turn": 0, "run": "(() => { const r = window.__room.converse('elena'); [...document.querySelectorAll('*')].find(e=>e.attend).attend(r.face, r.eye); return new Promise((done) => setTimeout(done, 2500)) })()" },
       "in": { "at": [0, 4], "turn": 0, "up": 0, "run": "window.__room.setTrouble({ tries: 9, inside: '203.0.113.50', renamed: false, note: false, dark: false, lost: false, thrown: false }); window.__room.setAlarm(26)" }
     }
   },
