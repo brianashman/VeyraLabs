@@ -6,6 +6,7 @@
 import * as THREE from 'three'
 import { feel } from './feel'
 import { thrifty } from './thrifty'
+import { inUse } from './inUse'
 
 const steps = [
   { name: 'high', sharp: 1.5, window: true, shadows: true, finish: 'full' },
@@ -20,9 +21,6 @@ const chosen = { high: 0, medium: 3, low: 4 }
  * them off and on again can ask the hall for more textures than the card gives.
  */
 const least = { sharp: 0.35, finish: 'none' } as const
-
-/** What is being drawn just now, for the settings panel. */
-export const inUse = { name: 'high', slowAt: -Infinity }
 
 /** Slower than about 45 frames a second is slow; 55 or better has room to spare. */
 const slow = 22, quick = 18.2

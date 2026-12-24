@@ -17,7 +17,7 @@ using VeyraLabs.Api.Preferences;
 using VeyraLabs.Api.Questions;
 using VeyraLabs.Api.Services;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateSlimBuilder(args);
 var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 var dataDirectory = builder.Configuration["VEYRALABS_DATA"];
 if (dataDirectory is null)
@@ -150,9 +150,12 @@ app.Use((context, next) =>
     return next(context);
 });
 
-if (SingleFile.Active) app.Environment.WebRootFileProvider = SingleFile.WebFiles();
-app.UseDefaultFiles();
-app.UseStaticFiles();
+if (SingleFile.Active) app.UseWebFiles();
+else
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
 
 var api = app.MapGroup("/api");
 

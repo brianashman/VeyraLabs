@@ -43,7 +43,7 @@ const keep = (next: Levels) => remember({
 })
 
 /** One is fetched only when it is its turn to play. */
-const tracks = [3, 1, 2, 4].map((n) => `/night/music/track-${n}.m4a`)
+const tracks = [3, 1, 2, 4].map((n) => `/night/music/track-${n}.ogg`)
 
 const five = (name: string) => [0, 1, 2, 3, 4].map((n) => `${name}-${n}`)
 const recordings = [...five('wood'), ...five('tile'), ...five('metal'), 'key-0', 'key-1', 'switch', 'door', 'tick']
