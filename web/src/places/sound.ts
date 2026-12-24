@@ -4,7 +4,7 @@
  * office makes its own; footsteps and keys are the Kenney CC0 recordings it already carries (public/night/sfx).
  * Nothing starts until the first click or key press.
  */
-import HallSounds from './hallSounds'
+import MadeSounds, { type MadeSound } from './madeSounds'
 
 type Point = readonly [number, number, number]
 export type Floor = 'wood' | 'tile' | 'metal'
@@ -23,6 +23,8 @@ export type Scape = {
   /** Noise that goes on, from a place: a machine humming, the street behind a window. */
   beds: { at: Point; kind: 'fan' | 'street'; level: number }[]
   /** Something heard now and then, every so many seconds. */
+  /** Made sounds that go on from a place: a building, a conveyor. */
+  loops?: { at: Point | null; sound: string; level?: number }[]
   events: { at: Point; sound: 'typing' | 'phone' | 'birds' | 'cooler' | 'tick' | 'voices'; every: [number, number] }[]
 }
 
@@ -64,6 +66,8 @@ export function createPlaceSound(scape: Scape) {
   const decoded = new Map<string, AudioBuffer>()
   const timers: number[] = []
   let room: ConvolverNode
+  // Made sounds that are on now, by a name the place gives them; kept so one asked for early starts with the rest.
+  const on = new Map<string, { sound: string; at: Point | null; level: number; made?: MadeSound; gain?: GainNode }>()
   // Each running noise, so that a part of a place can fall silent when its power goes.
   const running: { at: Point; gain: GainNode }[] = []
   let stopped: (at: Point) => boolean = () => false
@@ -172,6 +176,27 @@ export function createPlaceSound(scape: Scape) {
     }, (low + Math.random() * (high - low)) * 1000))
   }
 
+  const run = (id: string) => {
+    const l = on.get(id)
+    if (!l || !ctx) return
+    l.made = MadeSounds[l.sound](ctx)
+    l.gain = new GainNode(ctx, { gain: l.level })
+    l.made.output.connect(l.gain).connect(l.at ? from(l.at, ambience) : ambience)
+    l.made.start()
+  }
+  /** Starts or stops a made sound that goes on. Without a place it is all around. */
+  function loop(id: string, sound: string, at: Point | null, wanted: boolean, level = 1) {
+    const l = on.get(id)
+    if (wanted === !!l) return
+    if (l) {
+      l.made?.stop(1.2)
+      on.delete(id)
+      return
+    }
+    on.set(id, { sound, at, level })
+    run(id)
+  }
+
   const start = () => {
     gestured = true
     music()
@@ -211,6 +236,8 @@ export function createPlaceSound(scape: Scape) {
       tone.start()
     }
     for (const event of scape.events) happen(event)
+    scape.loops?.forEach((l, i) => loop(`scape${i}`, l.sound, l.at, true, l.level))
+    for (const [id, l] of on) if (!l.made) run(id)
   }
   const key = (e: KeyboardEvent) => {
     const writing = e.target instanceof Element && !!e.target.closest('input, textarea, select')
@@ -258,7 +285,7 @@ export function createPlaceSound(scape: Scape) {
       const place = from(at, actions)
       const hall = HALL[what]
       if (hall) {
-        const made = HallSounds[hall[0]](ctx!), gain = new GainNode(ctx!, { gain: hall[1] })
+        const made = MadeSounds[hall[0]](ctx!), gain = new GainNode(ctx!, { gain: hall[1] })
         made.output.connect(gain).connect(place)
         gain.connect(room)
         made.start()
@@ -307,6 +334,16 @@ export function createPlaceSound(scape: Scape) {
       window.setTimeout(() => place.disconnect(), 3200)
     },
     choose,
+    loop,
+    /** A made sound, once, from a place. */
+    made(sound: string, at: Point, level = 1) {
+      start()
+      const made = MadeSounds[sound](ctx!), gain = new GainNode(ctx!, { gain: level }), place = from(at, actions)
+      made.output.connect(gain).connect(place)
+      gain.connect(room)
+      made.start()
+      window.setTimeout(() => { gain.disconnect(); place.disconnect() }, 5000)
+    },
     /** Which of the place's noises have stopped. They wind down and up over a few seconds. */
     silence(which: (at: Point) => boolean) {
       stopped = which
@@ -314,6 +351,8 @@ export function createPlaceSound(scape: Scape) {
     },
     dispose() {
       for (const t of timers) window.clearTimeout(t)
+      for (const l of on.values()) l.made?.stop(0.05)
+      on.clear()
       window.removeEventListener('pointerdown', start)
       window.removeEventListener('keydown', start)
       window.removeEventListener('keydown', key)

@@ -11,8 +11,10 @@ import { inHand, upsItems } from './upsItems'
 import { cast, createPerson, type Pose } from '../../places/people'
 import { interfaceTable } from './cli'
 import { inPort, linked, portUp, reaches, vlanOf, type Site } from '../../site/model'
-import { bench, device, devices, isBench, type DeviceId, type Wired } from './site'
+import { bench, devices, isBench, type DeviceId, type Wired } from './site'
 import { read, readable, type ReadId } from './story'
+import { BENCH, createBay, type BayView, type Tracer } from './bay'
+import type { Who } from '../../site/morning'
 
 const PORTS = Array.from({ length: 12 }, (_, i) => i + 1)
 const MONO = '"JetBrains Mono Variable", ui-monospace, monospace'
@@ -24,20 +26,22 @@ export const start = { x: 0.8, z: 8.2, yaw: 0.12 }
 // The work floor: the conveyor's motor and rollers, people talking, a phone in the office.
 export const sound: Scape = {
   floor: (x, z) => x > -2 && x < 3.5 && z < -0.5 ? 'metal' : 'tile',
-  beds: [{ at: [-5.6, 0.8, 6.6], kind: 'fan', level: 0.5 }, { at: [1.2, 1, -4.4], kind: 'fan', level: 0.12 }, { at: [-7, 1.5, 4], kind: 'street', level: 0.3 }],
-  events: [{ at: [-5.6, 0.9, 6.6], sound: 'tick', every: [0.25, 0.6] }, { at: [2.2, 1.6, 0.25], sound: 'voices', every: [5, 14] },
+  beds: [{ at: [1.2, 1, -4.4], kind: 'fan', level: 0.12 }],
+  loops: [{ at: null, sound: 'createWarehouseAmbience' }],
+  events: [{ at: [2.2, 1.6, 0.25], sound: 'voices', every: [5, 14] },
     { at: [6.75, 1.6, 4.45], sound: 'voices', every: [6, 17] }, { at: [-4.9, 1.2, -2.9], sound: 'typing', every: [5, 15] },
     { at: [-4.6, 0.9, -3], sound: 'phone', every: [40, 100] }],
 }
 
 export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & (
-  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'socket'; device: DeviceId } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' } | { kind: 'hand'; id: string })
+  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'panel'; n: number } | { kind: 'person'; who: Who } | { kind: 'tracer' } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' } | { kind: 'hand'; id: string })
 
 /** The people at work, and the ground each takes up. */
-const staff: { who: keyof typeof cast; at: [number, number]; turn: number; pose: Pose; seat?: number }[] = [
-  { who: 'priyaNair', at: [-4.9, -2.75], turn: Math.PI, pose: 'type', seat: 0.53 },
-  { who: 'vicDoyle', at: [2.2, 0.25], turn: -0.5, pose: 'armsCrossed' },
-  { who: 'danaCole', at: [6.75, 4.45], turn: Math.PI, pose: 'stand' },
+const staff: { who: keyof typeof cast; id: Who; at: [number, number]; turn: number; pose: Pose; seat?: number }[] = [
+  { who: 'priyaNair', id: 'priya', at: [-4.9, -2.75], turn: Math.PI, pose: 'type', seat: 0.53 },
+  { who: 'vicDoyle', id: 'vic', at: [2.2, 0.25], turn: -0.5, pose: 'armsCrossed' },
+  { who: 'danaCole', id: 'dana', at: [6.75, 4.45], turn: Math.PI, pose: 'stand' },
+  { who: 'driver', id: 'rui', at: [4.95, -4.4], turn: 0, pose: 'sit', seat: 0.53 },
 ]
 
 /** The switch and the patch panel: port n of the switch and socket n of the panel, on the cabinet's face. */
@@ -154,7 +158,7 @@ function secondBench(kit: Kit) {
   kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
 }
 
-export type Built = { use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId) => void }
+export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId) => void }
 
 export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }): Built {
   const kit = new Kit()
@@ -172,15 +176,6 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   // Daylight behind the two loading doors.
   for (const z of [2.3, 6.2]) kit.box(-6.92, 0, z, 0.02, 2.2, 2.3, 0xdcecf7, { surface: 'glow', power: 0.85 })
   racking(kit, -4.8, -2, 2.6); racking(kit, -4.8, -2, 5.6)
-
-  // A forklift parked by the front wall.
-  const lift = kit.at(3, 0, 7.6, -0.5)
-  lift.box(0, 0.25, 0, 0.9, 0.65, 1.4, 0xd99a1f, { surface: 'satin' })
-  for (const u of [-0.48, 0.48]) for (const v of [-0.45, 0.45]) lift.box(u, 0, v, 0.16, 0.44, 0.44, 0x14161a)
-  for (const u of [-0.4, 0.4]) for (const v of [-0.1, 0.55]) lift.box(u, 0.9, v, 0.05, 1.15, 0.05, dark, { surface: 'metal' })
-  lift.box(0, 2.05, 0.22, 0.95, 0.05, 0.75, dark, { surface: 'metal' })
-  for (const u of [-0.28, 0.28]) { lift.box(u, 0, -0.78, 0.07, 1.9, 0.07, steel, { surface: 'metal' }); lift.box(u, 0.08, -1.25, 0.12, 0.05, 0.9, steel, { surface: 'metal' }) }
-  lift.box(0, 0.9, 0.35, 0.42, 0.1, 0.4, 0x2d3236)
 
   // The pillar with the scanners' access point, and the camera between the doors.
   kit.box(0, 0, 3.5, 0.34, 3.6, 0.34, 0x9b9e99)
@@ -428,12 +423,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     ups: [0.4, 0.38, -4.355], rocker: [rockerX, CAB.switchY, CAB.z], server: [-1.63, 1.28, -4.4], shelf: [-1.72, 1.18, -1.54], tray: [0.95, 0, -4.55],
     setFlap: (v) => backup.setOpen('door', v),
   }), inHand)
+  const bay = createBay(scene, body.camera)
   const people = staff.map((s) => {
     const person = createPerson(cast[s.who], { pose: s.pose, seat: s.seat })
     return stand(person, s.at[0], 0, s.at[1], s.turn)
   })
   // What stops the walker: unseen blocks where a person or a machine stands.
-  const solids = [...staff.map((s) => [s.at[0], s.at[1], 0.4, 0.4]), [-5.6, 6.6, 1.85, 0.75], [3.1, -1.3, 0.64, 0.74]]
+  const solids = [...staff.map((s) => [s.at[0], s.at[1], 0.4, 0.4]), [3, 7.6, 1.1, 1.5], [-5.6, 6.6, 1.85, 0.75], [3.1, -1.3, 0.64, 0.74]]
   const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), solids.length)
   solids.forEach(([x, z, w, d], i) => blocks.setMatrixAt(i, new THREE.Matrix4().makeScale(w, 1, d).setPosition(x, 0.5, z)))
   blocks.visible = false
@@ -451,25 +447,47 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       return { kind: 'read', id, name: '', at: s.at, box }
     }),
     ...wired.map((d): Spot => ({ kind: 'jack', device: d.id, name: '', at: jacks[d.id]!.at, box: [0.16, 0.18, 0.16] })),
-    ...bench.map((id): Spot => ({ kind: 'socket', device: id, name: '', at: [portX(device(id).panel!), CAB.panelY, CAB.z], box: [CAB.pitch - 0.004, 0.13, 0.1] })),
+    ...PORTS.map((n): Spot => ({ kind: 'panel', n, name: '', at: [portX(n), CAB.panelY, CAB.z], box: [CAB.pitch - 0.004, 0.13, 0.1] })),
+    ...staff.map((s): Spot => ({ kind: 'person', who: s.id, name: '', at: [s.at[0], s.seat ? 1.05 : 1.3, s.at[1]], box: [0.6, 0.9, 0.6] })),
+    { kind: 'person', who: 'efua', name: '', at: [3, 1.45, 7.75], box: [0.95, 1.1, 1.3] },
+    { kind: 'tracer', name: '', at: [BENCH[0] + 0.05, BENCH[1] + 0.03, BENCH[2]], box: [0.3, 0.14, 0.22] },
     ...bench.map((id): Spot => ({ kind: 'setup', device: id, name: '', at: newBench[id]!, box: [0.3, 0.3, 0.3] })),
     ...PORTS.map((n): Spot => ({ kind: 'port', port: n, name: `Switch port ${n}`, at: [portX(n), CAB.switchY, CAB.z], box: [CAB.pitch - 0.004, 0.13, 0.1] })),
     { kind: 'console', name: 'Laptop on the switch console', at: [2.45, 1.18, -4.6], box: [0.66, 0.44, 0.1] },
   ]
 
+  // A panel socket takes a lead when one is out, and the tracer’s probe whenever it is in the hand.
+  let morning = false, probing = false, out: DeviceId | undefined
+  const panelLive = (n: number) => {
+    const d = (Object.values(net!.devices) as Wired[]).find((v) => v.panel === n)
+    return probing || (!!d && (isBench(net!) || out === d.id || !net!.cables[d.id]))
+  }
+
   return {
     spots,
+    bay: (view) => {
+      morning = view.morning
+      // Vic is on the phone from a van that morning, and only then is the driver waiting.
+      staff.forEach((s, i) => { people[i].group.visible = s.id === 'vic' ? !morning : s.id === 'rui' ? morning : true })
+      bay.show(view)
+      doors[1].setOpen('door', view.arrived && !view.left ? 1 : 0.45)
+    },
+    trace: (tracer) => { probing = tracer.inHand; bay.trace(tracer) },
+    lift: bay.lift,
+    jack: (id) => jacks[id]!,
     use: hands.use,
-    active: (spot) => !net ? false : spot.kind === 'read' ? readable(spot.id, net) : spot.kind === 'socket' || spot.kind === 'setup' ? isBench(net) : spot.kind === 'hand' ? !!net.power && hands.active(spot.id) : true,
+    active: (spot) => !net ? false : spot.kind === 'read' ? readable(spot.id, net) : spot.kind === 'setup' ? isBench(net) : spot.kind === 'panel' ? panelLive(spot.n) : spot.kind === 'person' ? (spot.who === 'vic' ? !morning : morning || (spot.who !== 'rui' && spot.who !== 'efua')) : spot.kind === 'hand' ? !!net.power && hands.active(spot.id) : true,
     tick: (now) => {
       const dt = Math.min(0.05, (now - last) / 1000 || 0)
       last = now
       for (const machine of [belt, cabinet, backup, ...doors]) machine.tick(dt)
       for (const person of people) person.update(dt)
+      bay.tick(dt)
       hands.tick(dt)
     },
     refresh: (next, found, held) => {
       net = next
+      out = held
       traced = found
       for (const paint of redraws) paint()
       laptop.paint()

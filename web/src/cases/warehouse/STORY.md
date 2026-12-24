@@ -45,3 +45,10 @@ The clean order: save the switch configuration (the camera moved to port 10 this
 server down, switch the switch off, turn the output off, swap the battery, then bring output, switch and server back.
 Graded from the site: the end state, that the switch never lost power while on, and that the server was shut down first.
 The model is `site/power.ts` and the job `site/scenarios/warehouse-power.ts`.
+
+## The mornings on a clock
+
+`web/src/site/morning.ts` runs 07:40 to the lorry at 08:30, at four seconds of morning to one real second. It only
+reads the network. The words are in `web/src/site/morning-texts.json`; calls ring only while what they say is true,
+and a request costs its minutes. Three ways the cabinet is found: the electrician's visit, the overnight double
+swap, and the loose uplink. A new one is a line in `site()` and a title in `WarehousePage.tsx`.
