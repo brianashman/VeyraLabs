@@ -203,9 +203,9 @@ test('the phone takes the input from walking and from paused, and gives it back 
   for (const key of ['h', 'c', 'n', '2']) await press(key)
   await expect(up).toHaveCount(0)
 
-  // walking -> phone -> walking, by Tab and by Escape.
-  for (const away of ['Tab', 'Escape']) {
-    await press('Tab')
+  // walking -> phone -> walking, by P and by Escape.
+  for (const away of ['p', 'Escape']) {
+    await press('p')
     await expect(up).toHaveCount(1)
     await expect.poll(locked).toBe(false)
     await expect(prompt).toBeHidden()
@@ -219,10 +219,10 @@ test('the phone takes the input from walking and from paused, and gives it back 
   }
 
   // Fast repeats end where they should: an even number walking, an odd number on the phone.
-  for (let i = 0; i < 8; i++) await press('Tab')
+  for (let i = 0; i < 8; i++) await press('p')
   await expect(up).toHaveCount(0)
   await expect.poll(locked).toBe(true)
-  for (let i = 0; i < 5; i++) await press('Tab')
+  for (let i = 0; i < 5; i++) await press('p')
   await expect(up).toHaveCount(1)
   await expect.poll(locked).toBe(false)
 
@@ -231,20 +231,20 @@ test('the phone takes the input from walking and from paused, and gives it back 
   await expect(up).toHaveCount(0)
   await expect.poll(locked).toBe(true)
 
-  // walking -> screen: no phone over a terminal, and Tab does not raise it there.
+  // walking -> screen: no phone over a terminal, and P does not raise it there.
   await page.waitForTimeout(300)
   await press('e')
   await expect(page.getByText('Connected', { exact: true })).toBeVisible()
-  await press('Tab')
+  await press('p')
   await expect(up).toHaveCount(0)
 
   // screen -> paused -> phone -> paused: the mouse was not held, so it is not taken.
   await page.getByRole('button', { name: /Close/ }).click()
   await expect(prompt).toBeVisible()
   await host.focus()
-  await press('Tab')
+  await press('p')
   await expect(up).toHaveCount(1)
-  await press('Tab')
+  await press('p')
   await expect(up).toHaveCount(0)
   await expect(prompt).toBeVisible()
   expect(await locked()).toBe(false)
@@ -252,9 +252,9 @@ test('the phone takes the input from walking and from paused, and gives it back 
   // losing the window with the phone up leaves it up, and the mouse free.
   await page.mouse.click(200, 400)
   await expect.poll(locked).toBe(true)
-  await press('Tab')
+  await press('p')
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
   await expect(up).toHaveCount(1)
-  await press('Tab')
+  await press('p')
   await expect(up).toHaveCount(0)
 })
