@@ -52,7 +52,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const upper = u * 1.22, fore = u * 1.1, thigh = u * 1.62, shin = u * 1.56, foot = u * 0.3
   const stood = foot + shin + thigh
 
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 })
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: spec.coat ? THREE.DoubleSide : THREE.FrontSide })
   const parts = new Map<THREE.Object3D, THREE.BufferGeometry[]>()
   const bone = (into: THREE.Object3D, x = 0, y = 0, z = 0) => {
     const g = new THREE.Group()
@@ -122,6 +122,9 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   if (spec.stethoscope) {
     for (const s of [-1, 1]) box(torso, '#2c323b', 0.016, torsoH * 0.3, 0.014, s * u * 0.3, torsoH * 0.82, front + 0.012, [0, 0, s * 0.12])
     box(torso, '#c4cdd6', 0.04, 0.04, 0.016, u * 0.3, torsoH * 0.65, front + 0.014)
+    // Joined behind the neck.
+    add(torso, new THREE.TorusGeometry(u * 0.3, 0.008, 4, 10, Math.PI), '#2c323b', 0, torsoH * 0.97, 0, [-Math.PI / 2, 0, 0])
+    for (const s of [-1, 1]) box(torso, '#2c323b', 0.016, 0.014, front + 0.012, s * u * 0.3, torsoH * 0.97, (front + 0.012) / 2)
   }
   round(torso, spec.skin, u * 0.17, u * 0.16, neck * 1.3, torsoH * 0.96)
 
@@ -172,6 +175,25 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     box(head, spec.glasses, headW * 0.14, 0.006, 0.006, 0, u * 0.6, face + 0.012)
   }
 
+  // Seated, the thighs rest on the seat and slope to where the feet reach the floor.
+  const seatY = (options.seat ?? 0.49) + thighR * 0.8
+  const slope = Math.asin(THREE.MathUtils.clamp((seatY - shin - foot) / thigh, -0.5, 0.8))
+  // A coat's skirt is one piece open down the front. Sitting, it lies over the lap instead.
+  let skirt: [THREE.Object3D, THREE.Object3D] | undefined
+  if (spec.coat) {
+    const hang = bone(hips), lap = bone(hips)
+    const long = thigh * 0.86 + u * 0.2
+    const shape = new THREE.CylinderGeometry(waist * 0.55, hipW * 0.68, long, 12, 1, true, 0.24, Math.PI * 2 - 0.48)
+    shape.scale(1, 1, flat * 1.12)
+    add(hang, shape, spec.coat, 0, u * 0.2 - long / 2)
+    lap.rotation.x = slope - Math.PI / 2
+    for (const s of [-1, 1]) {
+      box(lap, spec.coat, hipW * 0.5, thigh * 0.82, 0.014, s * hipW * 0.3, -thigh * 0.41, thighR * 1.1)
+      box(lap, spec.coat, 0.014, thigh * 0.82, thighR * 1.8, s * hipW * 0.55, -thigh * 0.41, thighR * 0.2)
+    }
+    skirt = [hang, lap]
+  }
+
   const sleeve = outer ?? spec.top
   let phone: THREE.Object3D | undefined
   const arms = ([-1, 1] as const).map((s) => {
@@ -194,8 +216,6 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const legs = ([-1, 1] as const).map((s) => {
     const hip = bone(hips, s * hipW * 0.28)
     round(hip, spec.bottom, shinR * 1.05, thighR, thigh, -thigh)
-    // The coat's skirt is a tube on each thigh, so it sits when the wearer does.
-    if (spec.coat) round(hip, spec.coat, thighR * 1.14, thighR * 1.24, thigh * 0.86, -thigh * 0.86)
     const knee = bone(hip, 0, -thigh)
     round(knee, spec.bottom, shinR * 0.76, shinR, shin + shinR * 0.6, -shin)
     const ankle = bone(knee, 0, -shin)
@@ -226,9 +246,6 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const apply = (ease: number) => {
     const p = poses[pose], walking = pose === 'walk', step = Math.sin(time * rate)
     const seated = pose === 'sit' || pose === 'type'
-    // Seated, the thighs rest on the seat and slope to where the feet reach the floor.
-    const seatY = (options.seat ?? 0.49) + thighR * 0.8
-    const slope = Math.asin(THREE.MathUtils.clamp((seatY - shin - foot) / thigh, -0.5, 0.8))
     set(torso, p.torso, ease, Math.sin(time * 2.1) * 0.012)
     set(head, p.head, ease, nod, yaw)
     arms.forEach(({ arm, elbow }, i) => {
@@ -243,6 +260,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
       ankle.rotation.x = seated ? 0 : -(hip.rotation.x + knee.rotation.x)
     })
     if (phone) phone.visible = pose === 'phone'
+    if (skirt) { skirt[0].visible = !seated; skirt[1].visible = seated }
     if (seated) hips.position.y = seatY
     else {
       // The hips drop by however much the straighter leg has been bent, which keeps that foot on the floor.

@@ -4,7 +4,7 @@ import { painted, screenMaterial, sign } from '../night/textures'
 import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair, wallClock } from './props'
 import { daylight, lamp } from '../places/look'
 import { cast, createPerson, type Pose, type Spec } from '../places/people'
-import { streetView } from '../places/view'
+import { ceilingTiles, doorFrame, doorLeaf, exitSign, extinguisher, radiator, wallPart, windowOn } from '../places/room'
 import type { Place } from './types'
 
 const SANS = '"Source Sans 3 Variable", sans-serif'
@@ -68,8 +68,7 @@ function binders(kit: Kit, x: number, z: number, turn: number) {
 function furnish(kit: Kit, scene: THREE.Scene) {
   // Doorway frames, a sign over each room, and a skirting board round the walls.
   for (const x of [-2.7, 2.7]) {
-    for (const u of [-0.72, 0.72]) kit.box(x + u, 0, 1.5, 0.07, 2.32, 0.2, 0xf4f1e8, { surface: 'satin' })
-    kit.box(x, 2.3, 1.5, 1.51, 0.07, 0.2, 0xf4f1e8, { surface: 'satin' })
+    doorFrame(kit, { x, z: 1.5 })
     kit.box(x, 2.37, 1.5, 1.4, 0.63, 0.14, wall)
   }
   panel(scene, 0.9, 0.2, screenMaterial(sign('Consulting room', '#f4f1e8', '#23302e', 512, 112, 58), 0.85), new THREE.Vector3(-2.7, 2.55, 1.58))
@@ -137,8 +136,7 @@ function furnish(kit: Kit, scene: THREE.Scene) {
     kit.box(1.81 + i * 0.07, 1.65, -4.24, 0.012, 0.012, 0.006, 0x5dd68a, { surface: 'glow', power: 1.8 })
     kit.box(1.81 + i * 0.07, 1.31, -4.36, 0.016, 0.32, 0.016, [0x2f6fb0, 0xd9a52e, 0x8b9197][i % 3])
   }
-  kit.box(5.7, 0, 1.3, 0.16, 0.5, 0.16, 0xc0453a, { surface: 'satin' })
-  kit.box(5.7, 0.5, 1.3, 0.06, 0.1, 0.06, dark, { surface: 'metal' })
+  extinguisher(kit, scene, { x: 5.93, z: 1.0, turn: -Math.PI / 2 })
   for (let i = 0; i < 4; i++) kit.box(5.6, 1.05, -3.9 + i * 0.85, 0.42, 0.24, 0.55, 0x8a6a45, { jitter: 0.2 })
 }
 
@@ -154,6 +152,26 @@ function person(scene: THREE.Scene, spec: Spec, x: number, z: number, turn: numb
     scene.add(unseen)
   }
   return one
+}
+
+/** The building's own fittings: the way out, the consulting room's door, heating, sockets and the ceiling. */
+function fittings(kit: Kit, scene: THREE.Scene) {
+  // The front door the visitor came in by, shut behind them.
+  doorFrame(kit, { x: -0.4, z: 6.9 }, 1.14, 2.2)
+  doorLeaf(kit, { x: -0.95, z: 6.9 }, 1.1, 2.18, 0x2f5c58)
+  exitSign(kit, scene, { x: -0.4, y: 2.5, z: 6.93, turn: Math.PI })
+  wallPart(kit, 'alarm', { x: 0.5, y: 1.4, z: 6.93, turn: Math.PI })
+  wallPart(kit, 'switch', { x: 0.36, y: 1.15, z: 6.93, turn: Math.PI })
+  // The consulting room's door stands open against the wall.
+  doorLeaf(kit, { x: -3.42, z: 1.39, turn: Math.PI })
+
+  radiator(kit, { x: -3.4, z: 6.93, turn: Math.PI })
+  radiator(kit, { x: 2.6, z: 6.93, turn: Math.PI })
+  radiator(kit, { x: -2.8, z: -4.43, turn: 0 }, 0.9)
+  for (const [x, z, turn] of [[-1.9, -4.43, 0], [3.4, -4.43, 0], [-5.93, -1.6, Math.PI / 2], [5.93, 2.6, -Math.PI / 2], [0.57, 0.4, Math.PI / 2]]) wallPart(kit, 'power', { x, y: 0.32, z, turn })
+  wallPart(kit, 'network', { x: -1.1, y: 0.32, z: -4.43, turn: 0 })
+  wallPart(kit, 'network', { x: 3.6, y: 1.15, z: -4.43, turn: 0 })
+  ceilingTiles(kit, [-6, -4.5, 6, 7], 3, { stain: [4.4, -3.2], vent: [-1, 2.8] })
 }
 
 function build(kit: Kit, scene: THREE.Scene) {
@@ -210,14 +228,12 @@ function build(kit: Kit, scene: THREE.Scene) {
   for (let i = 0; i < 5; i++) kit.box(1.15 + i * 0.03, 0.36 + i * 0.012, 0.86 + i * 0.02, 0.14, 0.03, 0.14, 0xe8e6dc, { turn: i, roll: 0.3 })
 
   // The ceiling, windows onto a bright morning, a sign, posters and a clock: a place people use.
-  kit.box(0, 3, 1.25, 12.2, 0.1, 11.7, 0xbdb9ae)
-  const pane = (x: number, z: number, turn: number, seed: number) => {
-    const w = kit.at(x, 0, z, turn)
-    panel(scene, 1.6, 1.15, screenMaterial(streetView(seed), 0.95), w.point(0, 1.725, 0.022), turn)
-    for (const u of [-0.82, 0, 0.82]) w.box(u, 1.12, 0.03, 0.05, 1.21, 0.04, 0xf4f1e8, { surface: 'satin' })
-    for (const y of [1.11, 2.3]) w.box(0, y, 0.03, 1.69, 0.05, 0.08, 0xf4f1e8, { surface: 'satin' })
-  }
-  pane(-3.4, 6.91, Math.PI, 3); pane(2.6, 6.91, Math.PI, 8); pane(-2.6, -4.41, 0, 12); pane(5.91, 4.2, -Math.PI / 2, 21)
+  kit.box(0, 3, 1.25, 12.2, 0.1, 11.7, 0xd9d6cc)
+  windowOn(kit, scene, { x: -3.4, z: 6.93, turn: Math.PI }, { view: 'street', seed: 3, blind: 0.22 })
+  windowOn(kit, scene, { x: 2.6, z: 6.93, turn: Math.PI }, { view: 'street', seed: 8, blind: 0.22 })
+  windowOn(kit, scene, { x: -2.6, z: -4.43, turn: 0 }, { view: 'street', seed: 12, blind: 0.4 })
+  windowOn(kit, scene, { x: 5.93, z: 4.2, turn: -Math.PI / 2 }, { view: 'street', seed: 21, blind: 0.15 })
+  fittings(kit, scene)
   panel(scene, 1.8, 0.34, screenMaterial(sign('RIVERSIDE CLINIC', '#2f5c58', '#f4f1e8', 640, 120, 58), 0.9), new THREE.Vector3(-0.4, 2.35, 1.58))
   poster(scene, -5, 1.6, 1.58, 0, 0.6, 0.8, 'Be seen', ['Book online', 'or by phone'], '#3a7ac0')
   poster(scene, 4.6, 1.6, 1.58, 0, 0.6, 0.8, 'Quiet please', ['Patients resting'], '#4f8a52')

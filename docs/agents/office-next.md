@@ -33,6 +33,11 @@ cost on an RTX 4070 Ti SUPER at 1080p: 0.3 ms before, 0.7 ms after.
 `walkSpeed`. About 900 triangles and one material each. A place returns its people from `build`. `places/view.ts` paints the
 view out of a daytime window.
 
+## Room fittings
+`web/src/places/room.ts`: `windowOn` (painted view and blind), `doorFrame`, `doorLeaf`, `ceilingTiles`, `radiator`,
+`wallPart` (power, network, switch, alarm), `extinguisher`, `exitSign`. `view` has `street`, `yard` and `city` (always
+night). Not rebuilt from the kit, so add them here when a place needs one: wall and floor textures, stairs, cable runs.
+
 ## Traps in the night office (for the data center)
 - Never real pointer lock in browser tests: headless Edge grabs the owner's mouse. Replace it, as `e2e/walk.spec.ts` does.
 - Hiding or adding a light at run time rebuilds every shader, which stutters (`night/cells.ts`). Keep lights in place.
