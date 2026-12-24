@@ -3,6 +3,7 @@
  * radiators, sockets, the extinguisher and the way out. Drawn with the box builder so they cost almost nothing.
  * What each part is was first sketched in a room kit made with Gemini and rebuilt here.
  */
+import { cityWindow } from './cityWindow'
 import * as THREE from 'three'
 import { panel, random, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
@@ -11,10 +12,15 @@ import { view, type View } from './view'
 const white = 0xf4f1e8, metal = 0x8b9197, dark = 0x2b3033
 
 /** A window on the face of a wall, looking into the room along +z. `blind` is how far down it is drawn, 0 to 1. */
-export function windowOn(kit: Kit, scene: THREE.Scene, at: { x: number; z: number; turn: number }, options: { view: View; seed: number; blind?: number; w?: number; h?: number; sill?: number; rain?: boolean }) {
+export function windowOn(kit: Kit, scene: THREE.Scene, at: { x: number; z: number; turn: number }, options: { view: View; seed: number; blind?: number; w?: number; h?: number; sill?: number; rain?: boolean; deep?: boolean }) {
   const { w = 1.6, h = 1.15, sill = 1.15, blind = 0 } = options
   const k = kit.at(at.x, 0, at.z, at.turn), top = sill + h
-  panel(scene, w, h, screenMaterial(view(options.view, options.seed), 0.95), k.point(0, sill + h / 2, 0.022), at.turn)
+  if (options.deep) {
+    const pane = cityWindow(w, h, true)
+    pane.position.copy(k.point(0, sill + h / 2, 0.022))
+    pane.rotation.y = at.turn
+    scene.add(pane)
+  } else panel(scene, w, h, screenMaterial(view(options.view, options.seed), 0.95), k.point(0, sill + h / 2, 0.022), at.turn)
   if (options.rain) rainOn(scene, w, h, k.point(0, sill + h / 2, 0.025), at.turn, options.seed)
   for (const u of [-w / 2 - 0.02, 0, w / 2 + 0.02]) k.box(u, sill - 0.03, 0.03, u ? 0.06 : 0.04, h + 0.08, 0.05, white, { surface: 'satin' })
   k.box(0, top, 0.035, w + 0.1, 0.06, 0.07, white, { surface: 'satin' })

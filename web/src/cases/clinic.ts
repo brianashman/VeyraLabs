@@ -1,7 +1,7 @@
 import { workstation } from '../stage/typing'
 import { stageOf } from '../stage/stage'
 import * as THREE from 'three'
-import { panel, type Kit } from '../night/kit'
+import { panel, random, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
 import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair, wallClock } from './props'
 import { cable } from './dataprops'
@@ -155,6 +155,68 @@ function furnish(kit: Kit, scene: THREE.Scene) {
 }
 
 /** A desk lamp that is on: foot, stem, shade and the bulb under it. */
+/**
+ * The sun through one window. A light far outside, shaped by a picture of the window's panes and slats, whose
+ * shadows start just inside the wall, so the wall itself does not stop it.
+ */
+function sunThrough(scene: THREE.Scene, [x, z]: [number, number], wall: 'south' | 'east') {
+  const away = new THREE.Vector3(0.55, 0.5, 0.67).normalize(), at = new THREE.Vector3(x, 1.72, z), far = 9, angle = 0.14
+  // The window as the sun sees it: narrower than it is, because it is seen from the side and from above.
+  const across = 1.6 * (wall === 'south' ? away.z / Math.hypot(away.x, away.z) : away.x / Math.hypot(away.x, away.z))
+  const up = 1.15 * Math.hypot(away.x, away.z), whole = 2 * far * Math.tan(angle)
+  const shape = painted(256, 256, (g) => {
+    g.fillStyle = '#000'
+    g.fillRect(0, 0, 256, 256)
+    const w = (across / whole) * 256, h = (up / whole) * 256
+    g.fillStyle = '#fff'
+    g.fillRect(128 - w / 2, 128 - h / 2, w, h)
+    g.fillStyle = '#000'
+    g.fillRect(126, 128 - h / 2, 4, h)
+    for (let y = 0; y < h * 0.3; y += 7) g.fillRect(128 - w / 2, 128 - h / 2 + y, w, 3)
+  }).texture
+  const sun = new THREE.SpotLight(0xffc178, 10, 0, angle, 0, 0)
+  sun.position.copy(at).addScaledVector(away, far)
+  sun.target.position.copy(at)
+  sun.map = shape
+  sun.castShadow = true
+  sun.shadow.mapSize.set(1024, 1024)
+  sun.shadow.camera.near = far + 0.7
+  sun.shadow.camera.far = far + 9
+  sun.shadow.bias = -0.0004
+  sun.shadow.normalBias = 0.02
+  sun.shadow.radius = 2
+  scene.add(sun, sun.target)
+}
+
+/** The waiting room's floor: boards of uneven length, each its own shade, with grain and a little shine. */
+function planks(scene: THREE.Scene) {
+  const next = random(31), boards: { x: number; z: number; long: number }[] = []
+  for (let z = 1.5; z < 7; z += 0.2) for (let x = -6; x < 6; ) {
+    const long = Math.min(6 - x, 0.8 + next() * 1.4)
+    boards.push({ x: x + long / 2, z: z + 0.1, long })
+    x += long
+  }
+  const grain = painted(512, 64, (g, w, h) => {
+    g.fillStyle = '#e8e8e8'
+    g.fillRect(0, 0, w, h)
+    for (let i = 0; i < 70; i++) {
+      const y = next() * h, wave = next() * 6
+      g.strokeStyle = `rgba(70, 40, 20, ${0.05 + next() * 0.18})`
+      g.lineWidth = 0.5 + next() * 1.4
+      g.beginPath()
+      for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x / 90 + wave) * 2.5)
+      g.stroke()
+    }
+  }).texture
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ map: grain, roughness: 0.38 }), boards.length)
+  const at = new THREE.Matrix4(), shade = new THREE.Color()
+  boards.forEach((b, i) => {
+    mesh.setMatrixAt(i, at.makeScale(b.long - 0.008, 0.05, 0.192).setPosition(b.x, -0.025, b.z))
+    mesh.setColorAt(i, shade.set(0x9a7450).multiplyScalar(0.82 + next() * 0.4))
+  })
+  scene.add(mesh)
+}
+
 function deskLamp(kit: Kit, x: number, y: number, z: number, turn: number) {
   const l = kit.at(x, y, z, turn)
   l.box(0, 0, 0, 0.13, 0.018, 0.1, dark, { surface: 'metal' })
@@ -251,9 +313,11 @@ function fittings(kit: Kit, scene: THREE.Scene) {
 
 function build(kit: Kit, scene: THREE.Scene) {
   // Floor: warm boards in the waiting room, pale squares where patients are seen, grey where the records are.
-  for (let x = -5.75; x < 6; x += 0.5) for (let z = -4.25; z < 7; z += 0.5) {
+  planks(scene)
+  kit.box(0, -0.056, 1.25, 12, 0.052, 11.5, 0x6d6257)
+  for (let x = -5.75; x < 6; x += 0.5) for (let z = -4.25; z < 1.5; z += 0.5) {
     const odd = (Math.round(x * 2) + Math.round(z * 2)) & 1
-    const color = z > 1.5 ? (odd ? 0x8d6a49 : 0x97734f) : x < 0.5 ? (odd ? 0xb9c4bd : 0xaab7b0) : (odd ? 0x6c6f6d : 0x64676a)
+    const color = x < 0.5 ? (odd ? 0xb9c4bd : 0xaab7b0) : (odd ? 0x6c6f6d : 0x64676a)
     kit.box(x, -0.05, z, 0.49, 0.05, 0.49, color, { surface: 'satin', jitter: 0.05 })
   }
   run(kit, -6, -4.5, 6, -4.5); run(kit, -6, 7, 6, 7); run(kit, -6, -4.5, -6, 7); run(kit, 6, -4.5, 6, 7)
@@ -315,10 +379,10 @@ function build(kit: Kit, scene: THREE.Scene) {
 
   // The ceiling, windows onto a bright morning, a sign, posters and a clock: a place people use.
   kit.box(0, 3, 1.25, 12.2, 0.1, 11.7, 0xd9d6cc)
-  windowOn(kit, scene, { x: -3.4, z: 6.93, turn: Math.PI }, { view: 'street', seed: 3, blind: 0.22, rain: true })
-  windowOn(kit, scene, { x: 2.6, z: 6.93, turn: Math.PI }, { view: 'street', seed: 8, blind: 0.22, rain: true })
-  windowOn(kit, scene, { x: -2.6, z: -4.43, turn: 0 }, { view: 'street', seed: 12, blind: 0.4, rain: true })
-  windowOn(kit, scene, { x: 5.93, z: 4.2, turn: -Math.PI / 2 }, { view: 'street', seed: 21, blind: 0.15, rain: true })
+  windowOn(kit, scene, { x: -3.4, z: 6.93, turn: Math.PI }, { view: 'street', seed: 3, blind: 0.22, deep: true })
+  windowOn(kit, scene, { x: 2.6, z: 6.93, turn: Math.PI }, { view: 'street', seed: 8, blind: 0.22, deep: true })
+  windowOn(kit, scene, { x: -2.6, z: -4.43, turn: 0 }, { view: 'street', seed: 12, blind: 0.4, deep: true })
+  windowOn(kit, scene, { x: 5.93, z: 4.2, turn: -Math.PI / 2 }, { view: 'street', seed: 21, blind: 0.15, deep: true })
   fittings(kit, scene)
   panel(scene, 1.8, 0.34, screenMaterial(sign('RIVERSIDE CLINIC', '#2f5c58', '#f4f1e8', 640, 120, 58), 0.9), new THREE.Vector3(-0.4, 2.35, 1.58))
   poster(scene, -5, 1.6, 1.58, 0, 0.6, 0.8, 'Be seen', ['Book online', 'or by phone'], '#3a7ac0')
@@ -333,18 +397,26 @@ function build(kit: Kit, scene: THREE.Scene) {
     const tile = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.5), glow)
     tile.position.set(x, 2.98, z)
     scene.add(tile)
-    return { light: lamp(scene, x, 2.6, z, color, power), power }
+    return { light: lamp(scene, x, 2.6, z, color, power * 0.4), power: power * 0.4 }
   })
+  // Low sun from the south-east, through the three windows it can reach.
+  sunThrough(scene, [2.6, 6.93], 'south')
+  sunThrough(scene, [-3.4, 6.93], 'south')
+  sunThrough(scene, [5.93, 4.2], 'east')
+  // The lamp on the front desk.
+  const reading = new THREE.PointLight(0xffb060, 2.2, 2.6, 1.6)
+  reading.position.set(3.02, 1.05, 3.05)
+  scene.add(reading)
   // The waiting room's switch works its two lamps.
   const switched = (on: boolean) => {
     for (const { light, power } of ceiling) light.intensity = on ? power : power * 0.08
     glow.color.set(on ? 0xfff6e2 : 0x8d8a80)
   }
   // Morning light through the four windows.
-  daylight(scene, -3.4, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xdce6f2, 4)
-  daylight(scene, 2.6, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xdce6f2, 4)
-  daylight(scene, -2.6, 1.72, -4.32, 0, 1.6, 1.15, 0xc8dcf8, 4)
-  daylight(scene, 5.82, 1.72, 4.2, -Math.PI / 2, 1.6, 1.15, 0xdce6f2, 3.5)
+  daylight(scene, -3.4, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xdce6f2, 2)
+  daylight(scene, 2.6, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xdce6f2, 2)
+  daylight(scene, -2.6, 1.72, -4.32, 0, 1.6, 1.15, 0xc8dcf8, 2.5)
+  daylight(scene, 5.82, 1.72, 4.2, -Math.PI / 2, 1.6, 1.15, 0xdce6f2, 1.8)
 
   // The people of the practice: Ana at the front desk, the doctor by her sink, the locum waiting on his phone.
   const people = [
@@ -374,7 +446,7 @@ export const clinic: Place = {
   name: 'The clinic',
   // Bright and friendly: a little glow round the lamps and windows, soft corners, hardly any darkening at the edges.
   mood: { bloom: { strength: 0.25, radius: 0.4, threshold: 1.0 }, shade: 1.1, vignette: 0.18 },
-  look: { background: 0x2c3036, exposure: 0.92, sky: 0xe8eef8, ground: 0x8a6a4e, fill: 0.36, reflect: 0.22, floor: { area: [-6, -4.5, 6, 7], y: 0.013, dark: 0.62 } },
+  look: { background: 0x2c3036, exposure: 1.08, sky: 0xcfdcf4, ground: 0x8a6a4e, fill: 0.34, reflect: 0.16, floor: { area: [-6, -4.5, 6, 7], y: 0.013, dark: 0.62 } },
   start: { x: 0, z: 6.2, yaw: 0 },
   // Ana leaves the desk, goes through to the consulting room's laptop, tries it and comes back.
   tries: {
