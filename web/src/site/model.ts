@@ -279,6 +279,9 @@ export const setForward = (site: Site, port: number, from: Forward['from']) =>
 
 // Computers: services, sessions, processes and files.
 
+/** Whether a service can start again: not once it is deleted, or stopped and disabled. */
+export const canReturn = (service: Service) => service.state !== 'deleted' && !(service.state === 'stopped' && service.start === 'disabled')
+
 export const setDevice = (site: Site, id: string, change: Partial<Device>): Site => ({ ...site, devices: { ...site.devices, [id]: { ...site.devices[id], ...change } } })
 
 export function setService(site: Site, id: string, name: string, change: Partial<Service>): Site {

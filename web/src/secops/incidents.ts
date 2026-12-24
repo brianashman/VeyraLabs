@@ -3,7 +3,7 @@
  * to be true of it afterwards, and what the night does. See docs/site-model.md.
  */
 import { mayEnter, swipe, type Premises } from '../site/physical'
-import { alerts, addressOf, byId, emptySite, fromOutside, linked, reaches, record, unsaved, type Site, type SiteEvent } from '../site/model'
+import { alerts, addressOf, byId, canReturn, emptySite, fromOutside, linked, reaches, record, unsaved, type Site, type SiteEvent } from '../site/model'
 import type { Scenario, Task } from '../site/scenario'
 import { warehouse } from '../site/warehouse'
 import type { Console } from './sim'
@@ -66,7 +66,7 @@ const beacon: Incident = {
   tasks: [
     task('The intruder’s session is over', (s) => !session(s, rds), 'Nobody was left signed in.', `The session from ${attacker} was still open.`),
     task('The stolen password no longer works', (s) => s.accounts['it.admin'].passwordReset || !s.accounts['it.admin'].enabled, 'The old password was refused.', 'The stolen password still works.'),
-    task('The service is deleted', (s) => s.devices[rds].services!.WinHealthSvc.state === 'deleted', 'No service came back after the restart.', 'The server restarted at 3 AM and the service was there again.'),
+    task('The service cannot come back', (s) => !canReturn(s.devices[rds].services!.WinHealthSvc), 'No service came back after the restart.', 'The server restarted at 3 AM and the service was there again.'),
     task('Its program is gone', (s) => !s.devices[rds].processes!.length && !s.devices[rds].files!.length, 'Nothing called out.',
       (s) => s.devices[rds].processes!.length ? 'winhealth.exe kept calling out all night.' : 'winhealth.exe is still on the disk.'),
     task('Strangers cannot reach remote desktop', (s) => !fromOutside(s, nextAttacker, 3389) && s.firewall.forwards[0].from !== 'any', `${nextAttacker} knocked on 3389 and got nothing.`, `3389 still answers the internet. ${nextAttacker} started guessing at 2 AM.`),
@@ -81,7 +81,7 @@ const beacon: Incident = {
     const d = s.devices[rds], f = s.firewall.forwards[0].from
     return [
       [session(s, rds) ? 'Session it.admin from .226: ACTIVE' : 'No outside session', !session(s, rds)],
-      [`WinHealthSvc: ${d.services!.WinHealthSvc.state}`, d.services!.WinHealthSvc.state === 'deleted'],
+      [`WinHealthSvc: ${d.services!.WinHealthSvc.state}`, !canReturn(d.services!.WinHealthSvc)],
       [d.processes!.length ? 'winhealth.exe is calling out' : 'No calls out', !d.processes!.length],
       [`Port 3389: ${f === 'any' ? 'open to anyone' : f === 'off' ? 'closed' : `only ${f.join(', ')}`}`, f !== 'any'],
     ]

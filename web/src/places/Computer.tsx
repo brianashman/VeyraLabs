@@ -64,7 +64,8 @@ export default function Computer({ prompt, lines, send, side, book: named, secre
     if (word === 'history') return say(said, sent.map((s, i) => `${String(i + 1).padStart(4)}  ${s}`))
     if (said && !known(book, said, short)) {
       const near = closest(book, said)
-      if (elsewhere.includes(word) && !book.some((c) => c.use.toLowerCase().split(' ')[0] === word)) {
+      // PowerShell knows ls as another name for dir.
+      if (elsewhere.includes(word) && !(word === 'ls' && name === 'clinic') && !book.some((c) => c.use.toLowerCase().split(' ')[0] === word)) {
         return say(said, [`${first} is not simulated on this console. Type man for what is.`])
       }
       // The machine still answers for itself; this only points the way.
