@@ -195,7 +195,10 @@ test('the phone takes the input from walking and from paused, and gives it back 
   const prompt = page.getByText('Click to look around', { exact: true })
   const press = (key: string) => page.keyboard.press(key)
 
+  const start = await host.getAttribute('data-at')
   await page.getByLabel('Go to').selectOption('web-01')
+  // The jump shows on the next drawn frame, so wait for it before remembering the place.
+  await expect(host).not.toHaveAttribute('data-at', start!)
   await host.focus()
   await page.mouse.click(200, 400)
   await expect.poll(locked).toBe(true)
