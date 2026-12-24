@@ -178,11 +178,6 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       camera.visible = true
       return found
     },
-    breakdown: () => {
-      const by: Record<string, number> = {}
-      for (const top of scene.children) top.traverse((o) => { if ((o as THREE.Mesh).isMesh) { const key = `${top.type} ${top.name} ${top.children.length} @${top.position.x.toFixed(0)},${top.position.z.toFixed(0)}`; by[key] = (by[key] ?? 0) + 1 } })
-      return Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 45)
-    },
     /** For measuring: the heaviest view from anywhere walkable. Leaves the eye there. */
     busiest: () => {
       let worst = { calls: 0, triangles: 0, x: 0, z: 0, yaw: 0, score: -1 }

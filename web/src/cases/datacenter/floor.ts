@@ -9,6 +9,7 @@ import * as props from '../dataprops'
 import { slidingDoor } from '../fittings'
 import * as small from '../smallprops'
 import { machines } from './gemini/machines'
+import { flatten } from '../../night/flatten'
 import { blue, green } from './front'
 
 /** How far the hall reaches, for walking. */
@@ -130,11 +131,13 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
     }
   }
   for (const x of [-4.38, -3.76, 3.82]) cabinet(x, -19, 0, 'bare', steel)
-  props.put(scene, small.cableReel(), -2, 0, -19)
-  props.put(scene, small.cableReel(0x3c6f9c, 0xc9b432), -1.55, 0, -18.7)
-  for (const [x, y, z] of [[2.2, 0, -19.1], [2.62, 0, -18.95], [2.35, 0.24, -19.08]]) moving.push(props.put(scene, small.parcel(['RAILS'], 0.36, 0.24, 0.3), x, y, z, rng() * 0.2).tick)
+  const still: THREE.Object3D[] = []
+  still.push(props.put(scene, small.cableReel(), -2, 0, -19).group)
+  still.push(props.put(scene, small.cableReel(0x3c6f9c, 0xc9b432), -1.55, 0, -18.7).group)
+  for (const [x, y, z] of [[2.2, 0, -19.1], [2.62, 0, -18.95], [2.35, 0.24, -19.08]]) still.push(props.put(scene, small.parcel(['RAILS'], 0.36, 0.24, 0.3), x, y, z, rng() * 0.2).group)
   props.put(scene, small.hardHat(), 3.82, 2.2, -19, 0.6)
-  props.put(scene, small.coiledLead(), 2.35, 0.48, -19.08)
+  still.push(props.put(scene, small.coiledLead(), 2.35, 0.48, -19.08).group)
+  flatten(scene, still)
   stops.push([-1.8, -18.85, 0.8, 0.6], [2.4, -19.05, 0.85, 0.5])
 
   // The service corridor: bare walls, pipes and the way to the power room.
@@ -192,10 +195,12 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
     scene.add(light)
   }
   // The far wall's cooling runs the width of the floor.
+  const units: THREE.Object3D[] = []
   for (const x of [-11, -7, -3.4, 3.8, 8, 12]) {
     const unit = props.put(scene, props.coolingUnit(props.m.white, '18.0°C'), x, 0, FAR + 0.45)
-    moving.push(unit.tick)
+    units.push(unit.group)
     stops.push([x, FAR + 0.45, 0.86, 0.6])
   }
+  flatten(scene, units)
   return moving
 }

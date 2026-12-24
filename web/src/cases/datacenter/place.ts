@@ -11,6 +11,7 @@ import { jobs, type Shown } from './jobs'
 import * as props from '../dataprops'
 import { deskPhone } from '../equipment'
 import { papers } from '../../site/night-notes'
+import { flatten } from '../../night/flatten'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
 import * as small from '../smallprops'
 import { chair } from './lowpoly'
@@ -145,14 +146,17 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
 
   moving.push(...floor.build(scene, kit, { wall: run, pane: (x, y, z, w, h, d) => panes.push([x, y, z, w, h, d]), stops, leds }))
   feedroom.fixtures(kit)
+  // Things that are only looked at are drawn together once they have settled into their poses.
+  const still: THREE.Object3D[] = []
+  const prop = <T extends { group: THREE.Group }>(made: T) => { still.push(made.group); return made }
   // Against the entrance wall: a rack of thin servers behind glass, and a spare one on show with a drive out.
-  props.put(scene, props.serverStack(40), -6.45, 0.06, 6, Math.PI / 2)
+  prop(props.put(scene, props.serverStack(40), -6.45, 0.06, 6, Math.PI / 2))
   const shell = props.put(scene, props.glassRack(), -6.45, 0, 6, Math.PI / 2)
   const open = props.put(scene, props.glassRack(), -6.45, 0, 5.3, Math.PI / 2)
   open.setOpen(0.8)
   const sample = props.put(scene, props.thinServer(['ok', 'failed', 'ok', 'ok']), -6.4, 1.1, 5.3, Math.PI / 2)
   sample.pullDrive(1)
-  moving.push(shell.tick, open.tick, sample.tick)
+  for (const made of [shell, open, sample]) { made.tick(30); prop(made) }
   stops.push([-6.4, 5.65, 0.95, 1.35])
   securityCamera(scene, security.camera.x, security.camera.y, security.camera.z, 0).set(true)
 
@@ -170,8 +174,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     kit.box(x, 0.95, 4.1, 0.86, 0.5, 0.03, 0x10151b, { surface: 'satin' })
     kit.box(x, 0.77, 4.45, 0.46, 0.018, 0.16, 0x232b33, { surface: 'satin' })
   }
+  const before = scene.children.length
   chair(scene, 5.6, 5.2, Math.PI - 0.3)
   chair(scene, 7.1, 5.4, Math.PI + 0.5)
+  const chairs = scene.children.slice(before)
   stops.push([5.6, 5.2, 0.45, 0.45], [7.1, 5.4, 0.45, 0.45])
   // A plain bench to wait on by the entrance.
   kit.box(-5.6, 0.42, 8.45, 2, 0.08, 0.5, 0x2f7ea8, { surface: 'satin' })
@@ -327,17 +333,19 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   // The desk phone rings for the shift's calls.
   const phone = props.put(scene, deskPhone('NIGHT DESK'), 7.4, 0.77, 4.15)
   // The night shift's things on the desk, and a place to make coffee.
-  props.put(scene, small.mug(0x3a5f8a), 5.2, 0.77, 4.45, 0.6)
-  props.put(scene, small.clipboard(['HANDOVER', 'THREE TICKETS']), 7.35, 0.77, 4.45, -0.2)
-  props.put(scene, small.stickyNotes(['db-01', 'FULL AGAIN']), 6.3, 0.77, 4.5)
-  props.put(scene, small.bottle(0x4c789c, 0.12, 0.033), 6.2, 0.77, 4.15)
-  props.put(scene, small.coffeeMachine(), 7.7, 0.9, 8.6, Math.PI)
-  props.put(scene, small.kettle(), 7.35, 0.9, 8.55, Math.PI + 0.5)
-  props.put(scene, small.bin(), 6.9, 0, 8.65)
+  const put = (made: Parameters<typeof props.put>[1] & { group: THREE.Group }, x: number, y: number, z: number, turn?: number) => prop(props.put(scene, made, x, y, z, turn))
+  put(small.mug(0x3a5f8a), 5.2, 0.77, 4.45, 0.6)
+  put(small.clipboard(['HANDOVER', 'THREE TICKETS']), 7.35, 0.77, 4.45, -0.2)
+  put(small.stickyNotes(['db-01', 'FULL AGAIN']), 6.3, 0.77, 4.5)
+  put(small.bottle(0x4c789c, 0.12, 0.033), 6.2, 0.77, 4.15)
+  put(small.coffeeMachine(), 7.7, 0.9, 8.6, Math.PI)
+  put(small.kettle(), 7.35, 0.9, 8.55, Math.PI + 0.5)
+  put(small.bin(), 6.9, 0, 8.65)
   // By the way in, what a visitor is handed and told to wear.
-  props.put(scene, small.leafletRack('SITE RULES'), -1.9, 0, 8.7, Math.PI)
-  for (const x of [-4.45, -4.1]) props.put(scene, small.hardHat(0xdfe5ea), x, 1.54, 8.82, Math.PI)
+  put(small.leafletRack('SITE RULES'), -1.9, 0, 8.7, Math.PI)
+  for (const x of [-4.45, -4.1]) put(small.hardHat(0xdfe5ea), x, 1.54, 8.82, Math.PI)
   stops.push([6.9, 8.65, 0.32, 0.32], [-1.9, 8.7, 0.34, 0.3])
+  flatten(scene, [...still, ...chairs])
   // Each camera's picture: a plain drawing of what it looks at, with its name and state.
   const view = (name: string, doorway = false) => painted(500, 340, (g) => {
     g.fillStyle = '#b9c6d1'
