@@ -212,9 +212,9 @@ export function build(scene: THREE.Scene) {
     at.box(-w / 2 + 0.16, h - 0.045, 0.454, 0.18, 0.035, 0.004, 0xd8d2bc)
     if (rng() < 0.5) {
       const c = [0x2f6fb0, 0xc9a227, 0x9c3f2c][Math.floor(rng() * 3)], side = w / 2 - 0.035, top = Math.min(h - 0.3, 1.5)
-      at.box(side, top - 0.7, 0.475, 0.012, 0.71, 0.012, c, { shape: 'round' })
-      at.box(side - 0.07, top - 0.779, 0.475, 0.012, 0.15, 0.012, c, { shape: 'round', roll: Math.PI / 2 })
-      at.box(side - 0.07, top - 0.069, 0.466, 0.012, 0.15, 0.012, c, { shape: 'round', roll: Math.PI / 2 })
+      at.box(side, top - 0.7, 0.454, 0.012, 0.71, 0.012, c, { shape: 'round' })
+      at.box(side - 0.07, top - 0.779, 0.454, 0.012, 0.15, 0.012, c, { shape: 'round', roll: Math.PI / 2 })
+      at.box(side - 0.07, top - 0.069, 0.454, 0.012, 0.15, 0.012, c, { shape: 'round', roll: Math.PI / 2 })
     }
     return at
   }
