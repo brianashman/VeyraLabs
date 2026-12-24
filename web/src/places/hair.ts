@@ -49,7 +49,7 @@ export function cap(shape: Shape, line: Hairline, puff: number, color: THREE.Col
     shape.at(a, t, p)
     const above = p.y - lineAt(line, a)
     const grain = rough * (Math.sin(a * 23 + p.y * 40) * 0.5 + Math.sin(a * 41 - p.y * 31) * 0.5)
-    const lift = lerp(-0.03, puff, smoothstep(above, -0.05, 0.07)) + grain * smoothstep(above, 0, 0.08)
+    const lift = lerp(-0.03, puff, smoothstep(above, -0.05, 0.07)) - 0.12 * smoothstep(-above, 0.06, 0.2) + grain * smoothstep(above, 0, 0.08)
     out.set(p.x / SIZE.x ** 2, Math.max(0, p.y - MID.y) / SIZE.y ** 2, (p.z - MID.z) / SIZE.z ** 2).normalize()
     p.addScaledVector(out, lift)
     spots.push(p.x, p.y, p.z)
@@ -110,15 +110,16 @@ export function lock(l: Lock, color: THREE.Color) {
   return sheet(spots, shades, STEPS, ACROSS)
 }
 
-export type Style = 'short' | 'cropped' | 'receding' | 'sidepart' | 'bun' | 'bob' | 'ponytail' | 'wavy'
+export type Style = 'short' | 'cropped' | 'receding' | 'sidepart' | 'bun' | 'bob' | 'ponytail' | 'wavy' | 'curls' | 'bald'
 
 const lines: Record<Style, Hairline> = {
   short: [0.83, 0.7, 0.5, 0.42, 0.2], cropped: [0.84, 0.7, 0.5, 0.44, 0.22], receding: [0.97, 0.78, 0.48, 0.42, 0.2], sidepart: [0.84, 0.7, 0.5, 0.42, 0.2],
-  bun: [0.83, 0.69, 0.46, 0.4, 0.2], ponytail: [0.82, 0.68, 0.46, 0.4, 0.2], bob: [0.82, 0.68, 0.42, 0.3, 0.16], wavy: [0.82, 0.68, 0.42, 0.3, 0.16],
+  bun: [0.83, 0.69, 0.46, 0.4, 0.2], ponytail: [0.82, 0.68, 0.46, 0.4, 0.2], bob: [0.82, 0.68, 0.42, 0.3, 0.16], wavy: [0.82, 0.68, 0.42, 0.3, 0.16], curls: [0.82, 0.68, 0.46, 0.34, 0.16], bald: [0.82, 0.68, 0.46, 0.4, 0.2],
 }
 
 export function dressHair(shape: Shape, style: Style, hair: string, seed: number, covered: boolean, put: Put) {
   const color = new THREE.Color(hair), any = chance(seed), jitter = (by: number) => (any() - 0.5) * 2 * by
+  if (style === 'bald') return
   const line = lines[style]
   put(cap(shape, line, covered ? 0.008 : style === 'cropped' ? 0.016 : 0.02, color, style === 'cropped' ? 0.003 : 0.001))
   if (covered && style !== 'bob' && style !== 'wavy' && style !== 'ponytail') return
@@ -164,6 +165,21 @@ export function dressHair(shape: Shape, style: Style, hair: string, seed: number
     return
   }
   if (style === 'cropped') return
+  if (style === 'curls') {
+    // A head of loose curls: soft lumps of different sizes all over, biggest at the sides.
+    const p = new THREE.Vector3(), out = new THREE.Vector3()
+    for (let i = 0; i < 170; i++) {
+      const a = i * 2.39996, k = (i + 0.5) / 170, y = 1.02 - k * 0.95
+      const edge = lineAt(line, Math.atan2(Math.sin(a), Math.cos(a)))
+      if (y < edge + 0.045) continue
+      shape.at(Math.atan2(Math.sin(a), Math.cos(a)), Math.min(0.995, y), p)
+      out.set(p.x / SIZE.x ** 2, Math.max(0, p.y - MID.y) / SIZE.y ** 2, (p.z - MID.z) / SIZE.z ** 2).normalize()
+      const r = 0.062 + jitter(0.012) + 0.016 * Math.abs(Math.sin(a))
+      p.addScaledVector(out, 0.028 + 0.022 * Math.abs(Math.sin(a)) + jitter(0.01))
+      put(tinted(new THREE.IcosahedronGeometry(r, 2).scale(1, 0.9 + jitter(0.12), 1).translate(p.x, p.y, p.z), color, 0.92 + jitter(0.16)))
+    }
+    return
+  }
   if (style === 'receding') {
     for (const s of [-1, 1]) for (let i = 0; i < 7; i++) {
       const a = s * lerp(1.35, 2.9, i / 6)

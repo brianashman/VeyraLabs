@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { builder, cloth, frontOf, hand, knuckle, ribbon, tube, type Ring } from './body'
 import { makeFace, people } from './face'
-import { move, type Mover, type Pose } from './motion'
+import { move, type Mover, type Pose, type Props, type Way } from './motion'
 export { spoke, type Pose } from './motion'
 import { tinted } from './hair'
 import type { Traits } from './head'
@@ -18,11 +18,17 @@ export type Spec = {
   height: number
   skin: string
   hair: string
-  style: 'short' | 'cropped' | 'receding' | 'sidepart' | 'bun' | 'bob' | 'ponytail' | 'wavy'
+  style: 'short' | 'cropped' | 'receding' | 'sidepart' | 'bun' | 'bob' | 'ponytail' | 'wavy' | 'curls' | 'bald'
   /** What sets their face apart, each about 1. */
   face?: Partial<Traits>; eyes?: string; lipstick?: number; stubble?: number; earrings?: string
+  /** How full a beard is, 0 to 1.5; and a moustache by itself. */
+  beard?: number; moustache?: boolean
+  /** A wider or longer head, about 1. */
+  wide?: number; long?: number
+  /** How they go about things. */
+  way?: Way
   /** Widths and thicknesses, as multiples of the head's height. */
-  build?: Partial<Record<'shoulder' | 'chest' | 'waist' | 'hip' | 'arm' | 'thigh' | 'bust' | 'neck', number>>
+  build?: Partial<Record<'shoulder' | 'chest' | 'waist' | 'hip' | 'arm' | 'thigh' | 'bust' | 'neck' | 'belly', number>>
   top: string; bottom: string; shoes: string
   coat?: string; jacket?: string; vest?: string; inner?: string
   shortSleeves?: boolean
@@ -40,7 +46,7 @@ const shadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent
 export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number } = {}): Person {
   // Everything is measured in heads: an adult is about seven of them tall.
   const u = spec.height / 7.05, b = spec.build ?? {}
-  const shoulder = u * (b.shoulder ?? 1.8) * 1.1, chest = u * (b.chest ?? 1.5) * 0.86, waist = u * (b.waist ?? 1.26) * 0.86, hipW = u * (b.hip ?? 1.36), bust = b.bust ?? 0
+  const shoulder = u * (b.shoulder ?? 1.8) * 1.1, chest = u * (b.chest ?? 1.5) * 0.86, waist = u * (b.waist ?? 1.26) * 0.86, hipW = u * (b.hip ?? 1.36), bust = b.bust ?? 0, belly = b.belly ?? 0
   const armR = u * (b.arm ?? 0.2) * 1.06, thighR = u * (b.thigh ?? 0.33)
   const depth = u * 0.98, torsoH = u * 2.15, neck = u * 0.06
   const upper = u * 1.38, fore = u * 1.1, thigh = u * 1.62, shin = u * 1.56, foot = u * 0.3
@@ -61,8 +67,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const joint = { x: shoulder * 0.5 - armR * 1.16, y: up(0.838) }
   // The trunk from the seat to the neck, in the body's own space.
   const trunk: Ring[] = [
-    [stood - u * 0.24, hipW * 0.4, depth * 0.34, depth * 0.38], [stood - u * 0.06, hipW * 0.475, depth * 0.41, depth * 0.47], [stood + u * 0.14, hipW * 0.485, depth * 0.42, depth * 0.47],
-    [up(0.06), waist * 0.52, depth * 0.4, depth * 0.39], [up(0.24), (waist * 0.6 + chest * 0.4) * 0.5, depth * 0.41, depth * 0.38], [up(0.5), chest * 0.49, depth * (0.45 + bust * 0.08), depth * 0.43],
+    [stood - u * 0.24, hipW * 0.34, depth * 0.28, depth * 0.33], [stood - u * 0.06, hipW * 0.475, depth * 0.41, depth * 0.47], [stood + u * 0.14, hipW * 0.485, depth * 0.42, depth * 0.47],
+    [up(0.06), waist * 0.52, depth * (0.4 + belly * 0.17), depth * 0.39], [up(0.24), (waist * 0.6 + chest * 0.4) * 0.5, depth * (0.41 + belly * 0.24), depth * 0.38], [up(0.5), chest * 0.49, depth * (0.45 + bust * 0.08 + belly * 0.1), depth * 0.43],
     [up(0.63), chest * 0.52, depth * (0.47 + bust * 0.1), depth * 0.46], [up(0.75), chest * 0.55, depth * (0.43 + bust * 0.03), depth * 0.47], [up(0.855), joint.x * 1.1, depth * 0.35, depth * 0.43],
     [up(0.925), joint.x * 0.88, depth * 0.27, depth * 0.36], [up(0.97), joint.x * 0.5, depth * 0.23, depth * 0.31], [up(1.01), u * 0.21, u * 0.17, u * 0.23],
   ]
@@ -105,7 +111,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   let over = 0.004
   const neckR = u * (b.neck ?? 0.2), neckTop = where(head).y + u * 0.32
   /** How thick the neck is, from inside the head (0) to down in the shoulders (1). */
-  const neckAt = (k: number) => neckR * (1 + 3.2 * Math.max(0, k - 0.3) ** 1.6)
+  const neckAt = (k: number) => Math.min(neckR * (1 + 3.2 * Math.max(0, k - 0.3) ** 1.6), neckR + u * 0.085)
   // A collar stands round the neck, higher behind, with two points in front.
   const collar = (color: string, tall: number, gap: number) => {
     const spots: number[] = [], index: number[] = [], N = 25
@@ -204,7 +210,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     const crumple = (d: number, a: number) => 0.03 * Math.exp(-(((d - upper) / (u * 0.34)) ** 2)) * Math.sin(d * 95 + Math.cos(a) * 2) + 0.01 * Math.sin(d * 48 + a * 2)
     const end = spec.shortSleeves ? upper * 0.62 : long
     if (spec.shortSleeves) {
-      skin(tube(at, [...down(upper * 0.4, long, 0.94, 16)]), (p, into) => into.copy(throat).multiplyScalar(lerp(0.8, 1, smoothstep(at[1] - p.y, end * 0.95, end * 1.15))), bends)
+      skin(tube(at, [...down(upper * 0.4, long - u * 0.06, 0.94, 16), [long + u * 0.05, armR * 0.6, armR * 0.6], [long + u * 0.12, armR * 0.5, armR * 0.58]]), (p, into) => into.copy(throat).multiplyScalar(lerp(0.8, 1, smoothstep(at[1] - p.y, end * 0.95, end * 1.15))), bends)
       const cuff = girth(end) * 1.2
       skin(tube(at, [...rounded, ...down(armR * 0.1, end, 1.14, 9), [end + 0.002, cuff, cuff * 1.04], [end - u * 0.05, cuff * 0.84, cuff * 0.86]], (d, a) => 0.02 * Math.sin(d * 50 + a * 2)), dyed(sleeve), bends)
     } else {
@@ -235,7 +241,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     const at = where(hip).toArray() as V, long = thigh + shin
     const rings: [number, number, number, number][] = Array.from({ length: 24 }, (_, k) => {
       const d = lerp(-u * 0.12, long + u * 0.06, k / 23)
-      const r = d < thigh ? lerp(1.04, 0.72, smoothstep(d, 0, thigh * 1.05)) : lerp(0.72, 0.56, smoothstep(d, thigh, thigh + shin * 0.7))
+      const r = d < thigh ? lerp(1.04, 0.72, smoothstep(d, 0, thigh * 1.05)) + 0.17 * (1 - smoothstep(d, 0, u * 0.55)) : lerp(0.72, 0.56, smoothstep(d, thigh, thigh + shin * 0.7))
       return [d, thighR * r, thighR * r * 1.06, -u * 0.04 * smoothstep(d, thigh, thigh + shin * 0.4) * (1 - smoothstep(d, thigh + shin * 0.5, long))]
     })
     const crumple = (d: number, a: number) => 0.03 * Math.exp(-(((d - thigh) / (u * 0.35)) ** 2)) * Math.sin(d * 80 + Math.cos(a) * 2) + 0.045 * smoothstep(d, long - u * 0.4, long) * Math.sin(d * 100 + a) + 0.014 * Math.sin(d * 37 + a)
@@ -262,14 +268,43 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   blob.position.y = 0.016
   group.add(blob)
 
-  if (phone) phone.visible = options.pose === 'phone'
-  const mover = move({ group, hips, torso, head, arms, legs }, { upper, fore, palm: u * 0.65, thigh, shin, foot, thick: thighR, eyes: u * 0.5, seat: options.seat ?? 0.49 }, face, seed, options.pose ?? 'stand', (pose) => { if (phone) phone.visible = pose === 'phone' })
+  const props = things(group, arms[0].wrist, u, material)
+  if (phone) props.phone = phone
+  const mover = move({ group, hips, torso, head, arms, legs }, { upper, fore, palm: u * 0.65, thigh, shin, foot, thick: thighR, eyes: u * 0.5, seat: options.seat ?? 0.49 }, face, seed, options.pose ?? 'stand', props, spec.way)
   const made: Person = Object.assign(mover, { group })
   group.userData.typist = made.typist
   // For the check that arms stay out of the body: its rings, and what they are measured from.
   group.userData.trunk = { rings: trunk, waist: waistY, hips, torso, arms }
   group.userData.actor = made
   return made
+}
+
+/** What people work with. They are there all along and shown by what somebody is doing. */
+function things(group: THREE.Object3D, hand: THREE.Object3D, u: number, material: THREE.Material): Props {
+  const made = (into: THREE.Object3D, parts: [color: string, shape: THREE.BufferGeometry, x: number, y: number, z: number][]) => {
+    const g = new THREE.Group()
+    for (const [color, shape, x, y, z] of parts) {
+      const m = new THREE.Mesh(tinted(shape.translate(x, y, z), new THREE.Color(color)), material)
+      m.receiveShadow = true
+      g.add(m)
+    }
+    g.visible = false
+    into.add(g)
+    return g
+  }
+  const slab = (w: number, h: number, d: number, r = 0.004) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 3, h / 3, d / 3))
+  const lines = Array.from({ length: 7 }, (_, i): [string, THREE.BufferGeometry, number, number, number] => ['#8d97a3', new THREE.BoxGeometry(0.15 - (i % 3) * 0.03, 0.0006, 0.003), -(i % 3) * 0.015, 0.0078, 0.075 - i * 0.026])
+  const pen = made(hand, [['#23446f', new THREE.CylinderGeometry(0.0042, 0.0036, 0.13, 8), 0, 0.03, 0], ['#c9ced6', new THREE.ConeGeometry(0.0036, 0.014, 8).rotateX(Math.PI), 0, -0.042, 0]])
+  // Between thumb and index, its point just past their tips.
+  pen.position.set(u * 0.13, -u * 0.55, u * 0.12)
+  pen.rotation.set(-0.5, 0, 0.5)
+  const scanner = made(hand, [['#e0a321', slab(0.046, 0.12, 0.042, 0.014), 0, -0.1, 0.05], ['#22272e', slab(0.03, 0.036, 0.1, 0.01), 0, -0.065, -0.005], ['#c23b32', slab(0.036, 0.006, 0.03), 0, -0.161, 0.05]])
+  scanner.position.set(u * 0.09, -u * 0.12, 0)
+  return {
+    clipboard: made(group, [['#6b4a30', slab(0.23, 0.006, 0.31), 0, 0, 0], ['#eceae2', slab(0.205, 0.002, 0.27, 0.001), 0, 0.005, -0.008], ['#a9b0b8', slab(0.09, 0.014, 0.024), 0, 0.009, 0.14], ...lines]),
+    parcel: made(group, [['#b08a5a', slab(0.28, 0.18, 0.21, 0.006), 0, 0, 0], ['#c9ae82', new THREE.BoxGeometry(0.281, 0.181, 0.045), 0, 0, 0], ['#f1efe8', new THREE.BoxGeometry(0.09, 0.001, 0.06), -0.07, 0.0912, -0.055], ['#23262b', new THREE.BoxGeometry(0.06, 0.0012, 0.018), -0.07, 0.0914, -0.05]]),
+    pen, scanner,
+  }
 }
 
 /** Every person in a scene as the turns of their joints, so a test can see that they move. */
@@ -286,17 +321,17 @@ export function jointsNow(scene: THREE.Scene) {
 
 /** The story's twelve: the warehouse's, the clinic's and the security room's. */
 export const cast = {
-  priyaNair: { name: 'Priya Nair', height: 1.64, skin: '#9e6b4f', hair: '#1a1514', style: 'bun', top: '#2d5c8a', bottom: '#2c3440', shoes: '#1e1f24', vest: '#d9eb26', lanyard: '#1d69c2', belt: true },
-  efuaOsei: { name: 'Efua Osei', height: 1.68, skin: '#7a4c34', hair: '#1b1512', style: 'cropped', top: '#3b4a5e', bottom: '#2f3640', shoes: '#2a221c', vest: '#d9eb26', hardHat: '#e8e8e4', belt: true },
-  vicDoyle: { name: 'Vic Doyle', height: 1.81, skin: '#dfb497', hair: '#6d5e52', style: 'short', build: { shoulder: 2.1, chest: 1.8, waist: 1.64, hip: 1.54, arm: 0.23, thigh: 0.36 }, top: '#4c6648', bottom: '#3a424a', shoes: '#3c2c20', shortSleeves: true, belt: true, hardHat: '#ebb922' },
-  danaCole: { name: 'Dana Cole', height: 1.7, skin: '#e2b59a', hair: '#8d5330', style: 'ponytail', build: { shoulder: 1.72, chest: 1.4, waist: 1.16 }, top: '#6a4d7d', bottom: '#2d3b4e', shoes: '#2b2826', vest: '#f28c28', belt: true },
-  driver: { name: 'Visiting driver', height: 1.77, skin: '#c69374', hair: '#3b302a', style: 'cropped', build: { shoulder: 2.05, chest: 1.76, waist: 1.68, hip: 1.6, thigh: 0.36 }, top: '#7a828e', jacket: '#2c3d54', bottom: '#3b4a5e', shoes: '#2a221c', cap: '#1e3c68', belt: true },
-  okafor: { name: 'Dr. Amara Okafor', height: 1.73, skin: '#6a422b', hair: '#171210', style: 'bun', top: '#1f6e78', coat: '#eef1f5', bottom: '#2c3540', shoes: '#1f1d1c', stethoscope: true },
-  ana: { name: 'Ana Reyes', height: 1.62, skin: '#c8916d', hair: '#241c1a', style: 'bob', build: { shoulder: 1.7, chest: 1.46, hip: 1.5 }, top: '#8f3f58', bottom: '#2e333d', shoes: '#2b2022', lanyard: '#2b6cb0', glasses: '#4c382a' },
-  sam: { name: 'Sam Lee', height: 1.76, skin: '#e0bc96', hair: '#1c1d22', style: 'sidepart', build: { shoulder: 1.8, chest: 1.44, waist: 1.18, hip: 1.26, thigh: 0.3 }, top: '#3c8e91', bottom: '#2d686b', shoes: '#dde3e8', shortSleeves: true, stethoscope: true },
-  tomas: { name: 'Tomas', height: 1.79, skin: '#d5a88d', hair: '#4a3a2d', style: 'short', top: '#3d5a73', bottom: '#5e564a', shoes: '#2a2826', lanyard: '#d9721e', glasses: '#22262e', belt: true },
-  morgan: { name: 'J. Morgan', height: 1.71, skin: '#b57f5d', hair: '#382a22', style: 'wavy', build: { chest: 1.58, waist: 1.36 }, top: '#3f7351', bottom: '#2f3842', shoes: '#332922', shortSleeves: true, lanyard: '#2e7d47', belt: true },
-  itAdmin: { name: 'IT administrator', height: 1.76, skin: '#d8b096', hair: '#3f3228', style: 'short', top: '#4e5f73', jacket: '#243040', bottom: '#222830', shoes: '#1f1e1e', glasses: '#2c3440', lanyard: '#2d76e3' },
-  ibrahim: { name: 'Ibrahim Lindqvist', height: 1.84, skin: '#c99c7d', hair: '#5c4b3c', style: 'receding', top: '#6d8aa6', bottom: '#343c4a', shoes: '#3b261c', belt: true },
+  priyaNair: { name: 'Priya Nair', height: 1.64, skin: '#9e6b4f', hair: '#1a1514', style: 'bun', top: '#2d5c8a', bottom: '#2c3440', shoes: '#1e1f24', vest: '#d9eb26', lanyard: '#1d69c2', belt: true, build: { shoulder: 1.62, chest: 1.36, waist: 1.14, hip: 1.38, arm: 0.18, thigh: 0.31, bust: 0.8, neck: 0.17 }, face: { jaw: 0.93, chin: 0.88, nose: 0.95, cheek: 1.1, lips: 1.25, eyes: 1.06, brow: 1.1, age: 0 }, eyes: '#3a2415', lipstick: 0.45, earrings: '#d9b56a', way: { quick: 1.35, upright: 0.03 } },
+  efuaOsei: { name: 'Efua Osei', height: 1.68, skin: '#7a4c34', hair: '#1b1512', style: 'cropped', top: '#3b4a5e', bottom: '#2f3640', shoes: '#2a221c', vest: '#d9eb26', hardHat: '#e8e8e4', belt: true, build: { shoulder: 1.92, chest: 1.62, waist: 1.42, hip: 1.52, arm: 0.225, thigh: 0.36, bust: 0.7, neck: 0.2 }, face: { jaw: 1.04, chin: 1.05, nose: 1.15, cheek: 1.5, lips: 1.6, eyes: 0.98, brow: 0.9, age: 0.4 }, eyes: '#2f1d12', wide: 1.05, way: { tempo: 0.95, sway: 1.3 } },
+  vicDoyle: { name: 'Vic Doyle', height: 1.81, skin: '#dfb497', style: 'short', top: '#4c6648', bottom: '#3a424a', shoes: '#3c2c20', shortSleeves: true, belt: true, hardHat: '#ebb922', build: { shoulder: 2.06, chest: 1.9, waist: 1.86, hip: 1.62, belly: 1, arm: 0.24, thigh: 0.37, neck: 0.25 }, hair: '#9a948c', face: { jaw: 1.14, chin: 1.2, nose: 1.4, cheek: 1.6, lips: 0.7, eyes: 0.9, brow: 1.5, age: 1.6 }, eyes: '#5f7d8c', moustache: true, stubble: 0.12, wide: 1.08, way: { tempo: 1.16, sway: 2, heavy: 1.5 } },
+  danaCole: { name: 'Dana Cole', height: 1.7, skin: '#e2b59a', hair: '#8d5330', style: 'ponytail', top: '#6a4d7d', bottom: '#2d3b4e', shoes: '#2b2826', vest: '#f28c28', belt: true, build: { shoulder: 1.8, chest: 1.42, waist: 1.16, hip: 1.4, arm: 0.205, thigh: 0.34, bust: 0.7, neck: 0.18 }, face: { jaw: 1, chin: 1.05, nose: 0.8, cheek: 1.3, lips: 0.95, eyes: 1.02, brow: 0.8, age: 0 }, eyes: '#5d7a4a', way: { tempo: 0.9, quick: 1.2 } },
+  driver: { name: 'Visiting driver', height: 1.77, skin: '#c69374', hair: '#3b302a', style: 'cropped', top: '#7a828e', jacket: '#2c3d54', bottom: '#3b4a5e', shoes: '#2a221c', cap: '#1e3c68', belt: true, build: { shoulder: 1.98, chest: 1.74, waist: 1.68, hip: 1.56, belly: 0.55, arm: 0.23, thigh: 0.36, neck: 0.24 }, face: { jaw: 1.1, chin: 1.12, nose: 1.25, cheek: 1.2, lips: 0.9, eyes: 0.92, brow: 1.45, age: 0.8 }, eyes: '#4a3524', beard: 1.1, wide: 1.05, way: { tempo: 1.1, sway: 1.6, heavy: 1.2, upright: -0.05 } },
+  okafor: { name: 'Dr. Amara Okafor', height: 1.73, skin: '#6a422b', top: '#1f6e78', coat: '#eef1f5', bottom: '#2c3540', shoes: '#1f1d1c', stethoscope: true, style: 'cropped', hair: '#3d3834', build: { shoulder: 1.76, chest: 1.42, waist: 1.22, hip: 1.46, arm: 0.195, thigh: 0.33, bust: 0.9, neck: 0.172 }, face: { jaw: 0.95, chin: 0.95, nose: 1.1, cheek: 1.6, lips: 1.5, eyes: 1.02, brow: 0.9, age: 0.6 }, eyes: '#2a1a10', lipstick: 0.6, earrings: '#d6d2c8', long: 1.05, way: { upright: 0.06, tempo: 1.05 } },
+  ana: { name: 'Ana Reyes', height: 1.62, skin: '#c8916d', hair: '#241c1a', top: '#8f3f58', bottom: '#2e333d', shoes: '#2b2022', lanyard: '#2b6cb0', glasses: '#4c382a', style: 'curls', build: { shoulder: 1.66, chest: 1.46, waist: 1.32, hip: 1.56, arm: 0.2, thigh: 0.35, bust: 1.1, neck: 0.176 }, face: { jaw: 1.08, chin: 1.02, nose: 0.85, cheek: 1.7, lips: 1.2, eyes: 1.1, brow: 1.05, age: 0 }, eyes: '#4a2f1c', lipstick: 0.5, wide: 1.05, long: 0.97, way: { two: true, sway: 1.3 } },
+  sam: { name: 'Sam Lee', height: 1.76, skin: '#e0bc96', hair: '#1c1d22', style: 'sidepart', top: '#3c8e91', bottom: '#2d686b', shoes: '#dde3e8', shortSleeves: true, stethoscope: true, build: { shoulder: 1.84, chest: 1.4, waist: 1.16, hip: 1.22, arm: 0.19, thigh: 0.29, neck: 0.185 }, face: { jaw: 0.96, chin: 0.95, nose: 0.9, cheek: 0.8, lips: 0.95, eyes: 0.97, brow: 1.25, age: 0 }, eyes: '#2c1c12', long: 1.04, wide: 0.97, way: { tempo: 0.92, quick: 1.4, upright: -0.04 } },
+  tomas: { name: 'Tomas', height: 1.79, skin: '#d5a88d', hair: '#4a3a2d', style: 'short', top: '#3d5a73', bottom: '#5e564a', shoes: '#2a2826', lanyard: '#d9721e', glasses: '#22262e', belt: true, build: { shoulder: 1.96, chest: 1.56, waist: 1.36, hip: 1.34, arm: 0.215, thigh: 0.33, neck: 0.21 }, face: { jaw: 1.02, chin: 1.05, nose: 1.2, cheek: 0.9, lips: 0.85, eyes: 0.95, brow: 1.3, age: 0.3 }, eyes: '#5b6f7c', beard: 0.55, way: { quick: 1.1, upright: -0.05 } },
+  morgan: { name: 'J. Morgan', height: 1.71, skin: '#b57f5d', hair: '#382a22', style: 'wavy', top: '#3f7351', bottom: '#2f3842', shoes: '#332922', shortSleeves: true, lanyard: '#2e7d47', belt: true, build: { shoulder: 1.8, chest: 1.56, waist: 1.4, hip: 1.46, arm: 0.21, thigh: 0.345, bust: 0.6, neck: 0.19 }, face: { jaw: 1, chin: 0.95, nose: 1.05, cheek: 1.3, lips: 1.1, eyes: 1, brow: 1.15, age: 0.3 }, eyes: '#46301f', long: 1.03, way: { sway: 1.4 } },
+  itAdmin: { name: 'IT administrator', height: 1.76, skin: '#d8b096', top: '#4e5f73', jacket: '#243040', bottom: '#222830', shoes: '#1f1e1e', glasses: '#2c3440', lanyard: '#2d76e3', style: 'bald', hair: '#4a3626', build: { shoulder: 1.9, chest: 1.6, waist: 1.5, hip: 1.42, arm: 0.21, thigh: 0.34, neck: 0.22 }, face: { jaw: 1.08, chin: 1.1, nose: 1.1, cheek: 0.8, lips: 0.8, eyes: 0.93, brow: 1.35, age: 0.5 }, eyes: '#4f6a78', beard: 1.4, way: { quick: 1.25, upright: -0.07 } },
+  ibrahim: { name: 'Ibrahim Lindqvist', height: 1.84, skin: '#c99c7d', style: 'receding', top: '#6d8aa6', bottom: '#343c4a', shoes: '#3b261c', belt: true, hair: '#8b857d', build: { shoulder: 1.8, chest: 1.42, waist: 1.3, hip: 1.26, arm: 0.19, thigh: 0.29, neck: 0.19 }, face: { jaw: 0.94, chin: 1.02, nose: 1.45, cheek: 1.1, lips: 0.75, eyes: 0.92, brow: 1.5, age: 1.8 }, eyes: '#4b3a28', moustache: true, long: 1.08, wide: 0.96, way: { two: true, tempo: 1.18, upright: 0.05 } },
   manager: { name: 'Office manager', height: 1.66, open: true, face: { jaw: 0.98, chin: 0.92, nose: 0.9, cheek: 1, lips: 1, eyes: 1.04, brow: 0.85, age: 0 }, eyes: '#5a4330', lipstick: 0.6, earrings: '#d9b56a', skin: '#e2bda2', hair: '#8c7e74', style: 'bob', build: { shoulder: 1.68, chest: 1.4, waist: 1.24, hip: 1.44, bust: 1, neck: 0.186, arm: 0.2 }, top: '#cdd8e6', jacket: '#483440', bottom: '#2d282e', shoes: '#221e20', lanyard: '#a63852', glasses: '#7a5248' },
 } satisfies Record<string, Spec>

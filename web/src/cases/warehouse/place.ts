@@ -50,9 +50,9 @@ const dispatch = workstation([-5.05, -3.2], 0.8, Math.PI)
 
 const staff: { who: keyof typeof cast; id: Who; at: [number, number]; turn: number; pose: Pose; seat?: number }[] = [
   { who: 'priyaNair', id: 'priya', at: dispatch.person, turn: Math.PI, pose: 'type', seat: 0.53 },
-  { who: 'vicDoyle', id: 'vic', at: [2.2, 0.25], turn: -0.5, pose: 'armsCrossed' },
-  { who: 'danaCole', id: 'dana', at: [6.75, 4.45], turn: Math.PI, pose: 'stand' },
-  { who: 'driver', id: 'rui', at: [4.95, -4.4], turn: 0, pose: 'sit', seat: 0.53 },
+  { who: 'vicDoyle', id: 'vic', at: [2.2, 0.25], turn: -0.5, pose: 'write' },
+  { who: 'danaCole', id: 'dana', at: [6.75, 4.45], turn: Math.PI, pose: 'scan' },
+  { who: 'driver', id: 'rui', at: [4.95, -4.4], turn: 0, pose: 'note', seat: 0.53 },
 ]
 
 /** The switch and the patch panel: port n of the switch and socket n of the panel, on the cabinet's face. */

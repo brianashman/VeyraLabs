@@ -627,7 +627,7 @@ export function makeRoom(bay: boolean) {
       scene.add(one.group)
       return one
     }
-    const people = [seated(cast.manager, post.person[0], post.person[1], 'type'), seated(cast.morgan, 3.2, 5.75, 'sit')]
+    const people = [seated(cast.manager, post.person[0], post.person[1], 'type'), seated(cast.morgan, 3.2, 5.75, 'note')]
     people[0].typeOn(post.hands, [post.keyboard[0] + 0.32, post.keyboard[1] + 0.03, post.keyboard[2]])
     manager = people[0]
     morgan = people[1]
@@ -724,9 +724,9 @@ export function makeRoom(bay: boolean) {
       // Beside them and a little ahead, on the side towards the middle of the room.
       const side = x < 0 ? 1 : -1
       const eye = standing ? new THREE.Vector3(x - 0.95, 1.55, z + 0.7) : new THREE.Vector3(x + side * 0.95, 1.45, z - 0.7)
-      talking = { person, pose: standing ? 'armsCrossed' : who === 'elena' ? 'type' : 'sit', turned: person.group.rotation.y }
+      talking = { person, pose: standing ? 'armsCrossed' : who === 'elena' ? 'type' : 'note', turned: person.group.rotation.y }
       if (standing) person.group.rotation.y = Math.atan2(eye.x - x, eye.z - z)
-      person.setPose(standing ? 'stand' : 'sit')
+      person.setPose(standing ? 'stand' : who === 'elena' ? 'sit' : 'note')
       person.address(eye)
       person.group.updateMatrixWorld(true)
       const face = person.face(new THREE.Vector3())

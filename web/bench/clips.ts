@@ -51,7 +51,7 @@ export function clips(person: THREE.Object3D, solids: { name: string; mesh: THRE
  */
 export function arms(spec: Spec) {
   const worst = new Map<string, number>()
-  for (const pose of ['stand', 'armsCrossed', 'phone', 'sit'] as Pose[]) {
+  for (const pose of ['stand', 'armsCrossed', 'phone', 'sit', 'write', 'note', 'scan', 'lift', 'drive'] as Pose[]) {
     const person = createPerson(spec, { pose })
     for (let i = 0; i < 8; i++) {
       const angle = (i / 8) * Math.PI * 2, eye = new THREE.Vector3(Math.sin(angle) * 1.3, 1.5, Math.cos(angle) * 1.3)

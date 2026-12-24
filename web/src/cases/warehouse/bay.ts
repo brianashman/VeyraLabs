@@ -38,7 +38,7 @@ export function createBay(scene: THREE.Scene, camera: THREE.Camera) {
 
   // The forklift and its driver, who shuttles parcels to the belt while there are any to take.
   const truck = createForklift(), lift = truck.group
-  const efua = createPerson(cast.efuaOsei, { pose: 'sit', seat: 0.5 })
+  const efua = createPerson(cast.efuaOsei, { pose: 'drive', seat: 0.5 })
   efua.group.position.set(0, 0.47, 0.18)
   efua.group.rotation.y = Math.PI
   lift.add(efua.group)

@@ -87,7 +87,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
   const iris = spec.eyes ?? ['#5b3a22', '#46301f', '#4f6a78', '#5d6b45'][Math.floor(own() * 4)]
   const shape = sculpt(traits)
   const inner = new THREE.Group()
-  inner.scale.setScalar(u * 1.05)
+  inner.scale.set(u * 1.05 * (spec.wide ?? 1), u * 1.05 * (spec.long ?? 1), u * 1.05)
   inner.position.set(0, u * 0.035, u * 0.07)
   head.add(inner)
 
@@ -110,7 +110,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
   }
   const brow = hair.clone().multiplyScalar(0.8).lerp(skin, 0.28)
   const whose = JSON.stringify(spec)
-  const face = new THREE.Mesh(keep(`${whose} face`, () => faceShape(shape, traits, tone, { skin, lip, brow, lash: new THREE.Color('#1d1411') })), material)
+  const face = new THREE.Mesh(keep(`${whose} face`, () => faceShape(shape, traits, tone, { skin, lip, brow, lash: new THREE.Color('#1d1411') }, spec.beard || spec.moustache ? { color: new THREE.Color(spec.hair), full: spec.beard ?? 0, lip: !!spec.moustache || !!spec.beard } : undefined)), material)
   face.receiveShadow = true
   // Wide enough for every expression, so it is never worked out again.
   face.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 0.7)

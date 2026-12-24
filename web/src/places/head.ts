@@ -6,6 +6,7 @@
 import * as THREE from 'three'
 
 /** What makes one face differ from another, each about 1. */
+export type Beard = { color: THREE.Color; full: number; lip: boolean }
 export type Traits = { jaw: number; chin: number; nose: number; cheek: number; lips: number; eyes: number; brow: number; age: number }
 
 export const moves = ['jaw', 'smile', 'sad', 'press', 'round', 'worry', 'frown', 'raise', 'half', 'shut'] as const
@@ -132,7 +133,7 @@ export function moved(move: Move, p: THREE.Vector3, side: number, into: THREE.Ve
 type Tone = (p: THREE.Vector3, into: THREE.Color) => THREE.Color
 
 /** The face as one mesh, with a morph for each expression. */
-export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: THREE.Color; lip: THREE.Color; brow: THREE.Color; lash: THREE.Color }) {
+export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: THREE.Color; lip: THREE.Color; brow: THREE.Color; lash: THREE.Color }, beard?: Beard) {
   const spots: THREE.Vector3[] = [], shades: THREE.Color[] = [], sides: number[] = [], index: number[] = []
   /** Where lids go when half shut and shut, and how much a point follows the skin. */
   const lids = new Map<number, [THREE.Vector3, THREE.Vector3]>(), follow = new Map<number, number>()
@@ -205,7 +206,7 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
       if (k > 0 && !skins.has(id)) skins.set(id, shape.front(s * (EYE.x + x), EYE.y + y) - 0.0006)
       const skin = k > 0 ? skins.get(id)! : ball
       const crease = up > 0 ? -0.002 * Math.exp(-(((k - 0.5) / 0.14) ** 2)) * (1 - shut * 0.8) * (1 - v * v) : 0
-      return into.set(s * (EYE.x + x), EYE.y + y, Math.max(lerp(ball, skin, far) + crease, k > 0 ? skin - socket(EYE.x + x, EYE.y + y) + 0.0035 : -1))
+      return into.set(s * (EYE.x + x), EYE.y + y, Math.max(lerp(ball, skin, far) + crease, k > 0 ? skin - socket(EYE.x + x, EYE.y + y) + 0.0045 : -1))
     }
     const rows = [-1, 0, 0.12, 0.28, 0.42, 0.56, 0.74, 1], first = spots.length, q = new THREE.Vector3()
     for (const k of rows) for (let i = 0; i < COLS; i++) {
@@ -241,6 +242,36 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
       put(p.set(s * x, yy, shape.front(s * x, yy) + 0.006 * (1 - k * k) - 0.0015), colors.brow)
     }
     sheet(first, 5, STEPS, s < 0)
+  }
+
+  if (beard) {
+    const N = 41, deep = beard.color, UP = [0.36, 0.42]
+    if (beard.full > 0) {
+      // From in front of one ear round the jaw to the other, under the lip and down over the chin.
+      const first = spots.length, rows = 15, out = new THREE.Vector3()
+      for (let j = 0; j < rows; j++) for (let i = 0; i < N; i++) {
+        const a = lerp(-1.62, 1.62, i / (N - 1)), side = Math.abs(a), t = lerp(-0.07, 0.42, j / (rows - 1))
+        shape.at(a, Math.max(0, t), p)
+        if (t < 0) p.set(p.x * (1 + t * 4), p.y + t * 0.25, p.z * (1 + t * 3.2) - 0.004)
+        // Its upper edge: below the lower lip in front, rising past the mouth's corners to the ears.
+        const top = lerp(0.158, UP[0] + 0.05, smoothstep(side, 0.2, 1.1)), inside = smoothstep(top - p.y, -0.03, 0.045) * smoothstep(1.66 - side, 0, 0.12)
+        out.set(p.x, 0, p.z + 0.05).normalize()
+        const fuzz = 1 + 0.1 * Math.sin(i * 2.7 + j * 1.9)
+        p.addScaledVector(out, lerp(-0.02, 0.03 * beard.full * fuzz, inside))
+        p.y -= 0.02 * beard.full * inside * (1 - smoothstep(p.y, -0.02, 0.1))
+        put(p, c.copy(deep).multiplyScalar(0.8 + 0.2 * fuzz * inside), -1)
+      }
+      sheet(first, rows, N)
+    }
+    if (beard.lip) {
+      const first = spots.length, STEPS = 17
+      for (const k of [-1, -0.5, 0, 0.5, 1]) for (let i = 0; i < STEPS; i++) {
+        const v = (i / (STEPS - 1)) * 2 - 1, x = v * 0.1, half = 0.017 * (1 - 0.5 * v * v) * (1 - 0.35 * Math.exp(-((v / 0.12) ** 2)))
+        const y = 0.263 - 0.03 * v * v + k * half
+        put(p.set(x, y, shape.front(x, y) + 0.017 * (1 - k * k) - 0.002), c.copy(deep).multiplyScalar(0.92 + 0.1 * Math.sin(i * 2.3)), 1)
+      }
+      sheet(first, 5, STEPS)
+    }
   }
 
   // Behind the lips: a dark hollow, and teeth.
