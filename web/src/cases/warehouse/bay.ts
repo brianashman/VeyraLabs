@@ -82,7 +82,10 @@ export function createBay(scene: THREE.Scene, camera: THREE.Camera) {
   })
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 0.96), screenMaterial(board.texture, 0.95))
   screen.position.set(3.2, 2.24, -0.36)
-  scene.add(screen)
+  // Its casing, which reaches back to the wall.
+  const casing = new THREE.Mesh(new THREE.BoxGeometry(2.51, 1.02, 0.065), new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.6 }))
+  casing.position.set(3.2, 2.24, -0.3975)
+  scene.add(screen, casing)
   let painting = ''
 
   // Red lamps that blink where something is dead: on the printer, the scanner charging table and the pillar's access point.
