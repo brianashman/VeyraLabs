@@ -39,7 +39,8 @@ export type Device = {
 }
 
 export type Port = { vlan: number; mode: 'access' | 'trunk'; up: boolean; secure: boolean; name?: string }
-export type Config = { vlans: Record<number, string>; ports: Port[] }
+/** `stp` is spanning tree, which shuts off one side of a loop. */
+export type Config = { vlans: Record<number, string>; ports: Port[]; stp?: boolean }
 export type Switch = {
   name: string
   running: Config
@@ -101,6 +102,8 @@ export type Gear = {
 export type Site = {
   devices: Record<string, Device>
   switch?: Switch
+  /** The ports the two ends of a spare lead are in, if anybody has plugged one in. */
+  spare?: number[]
   /** Which switch port each device's lead is in; 0 while it is out. */
   cables: Record<string, number>
   subnets: Record<number, Subnet>
@@ -229,10 +232,28 @@ export const setAddress = (site: Site, id: string, address: Addressing) =>
 
 export const resolve = (site: Site, name: string): string | undefined => site.dns[name.toLowerCase()]
 
+/** The two ports of a spare lead that loops back on itself: both ends up and on the same network. */
+export function looped(site: Site): [number, number] | undefined {
+  const [a, b] = site.spare ?? []
+  if (!a || !b || !portUp(site, a) || !portUp(site, b) || (site.power && !site.power.switchOn)) return
+  const p = site.switch!.running.ports[a - 1], q = site.switch!.running.ports[b - 1]
+  return p.mode === 'trunk' || q.mode === 'trunk' || p.vlan === q.vlan ? [a, b] : undefined
+}
+
+/** The network a loop is flooding, with no spanning tree to stop it. Nothing on it gets through. */
+export function storm(site: Site): number | 'trunk' | undefined {
+  const loop = looped(site)
+  if (!loop || site.switch!.running.stp) return
+  const p = site.switch!.running.ports[loop[0] - 1], q = site.switch!.running.ports[loop[1] - 1]
+  return p.mode === 'trunk' && q.mode === 'trunk' ? 'trunk' : p.mode === 'trunk' ? q.vlan : p.vlan
+}
+
 /** Whether one device can open a connection to another: on the same VLAN, or routed where the firewall allows it. */
 export function reaches(site: Site, from: string, to: string, port?: number) {
   const x = vlanOf(site, from), y = vlanOf(site, to)
   if (x === undefined || y === undefined || addressFault(site, from) || addressFault(site, to)) return false
+  const flood = storm(site)
+  if (flood !== undefined && (flood === 'trunk' || x === flood || y === flood)) return false
   if (x === y) return true
   const routed = Object.values(site.devices).some((d) => (d.kind === 'router' || d.kind === 'firewall') && vlanOf(site, d.id) === 'trunk')
   return routed && site.firewall.between.some((r) => r.from === x && r.to === y && (r.port === undefined || r.port === port))
