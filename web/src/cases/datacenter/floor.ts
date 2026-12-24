@@ -9,6 +9,7 @@ import { screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
 import { slidingDoor } from '../fittings'
 import * as small from '../smallprops'
+import { machines } from './gemini/machines'
 import { blue, green } from './front'
 
 /** How far the hall reaches, for walking. */
@@ -28,7 +29,7 @@ export type Parts = {
   leds: Led[]
 }
 
-const steel = 0x8a98a5, dark = 0x46535f, white = 0xe9eef2
+const steel = 0x8a98a5, dark = 0x46535f
 
 export function build(scene: THREE.Scene, kit: Kit, { wall, pane, stops, leds }: Parts) {
   const rng = random(17)
@@ -150,16 +151,7 @@ export function build(scene: THREE.Scene, kit: Kit, { wall, pane, stops, leds }:
   wall(-11.2, -13, 3.6, 0.14)
   wall(-8.2, -13, 0.01, 0.14)
   kit.box(-10, 3.6, -17, 6.1, 0.1, 8.1, 0xb9c2ca)
-  for (let i = 0; i < 5; i++) {
-    const x = -12.3 + i * 0.82
-    kit.box(x, 0, -20.6, 0.78, 1.8, 0.6, white, { surface: 'satin' })
-    for (let y = 0.25; y < 1.4; y += 0.09) kit.box(x, y, -20.296, 0.6, 0.035, 0.008, dark)
-    kit.box(x, 1.52, -20.294, 0.24, 0.1, 0.012, 0x10151b, { surface: 'satin' })
-    leds.push({ x: x + 0.2, y: 1.57, z: -20.296, turn: 0, color: green, phase: i })
-    stops.push([x, -20.6, 0.82, 0.62])
-  }
-  kit.box(-10.66, 2.05, -20.91, 1.9, 0.36, 0.04, dark, { surface: 'metal' })
-  board(1.84, 0.3, 'UPS A · UPS B · BATTERIES', '#e8edf1', '#24343f', -10.66, 2.23, -20.884)
+  stops.push(...machines(scene, -12.93, -7.07, NORTH + 0.07, -13.07))
   for (const z of [-19, -15]) tray(-10, z, 5.9)
 
   // The north wall's cooling runs the width of the hall.
