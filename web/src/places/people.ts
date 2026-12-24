@@ -6,7 +6,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { builder, cloth, frontOf, hand, ribbon, tube, type Ring } from './body'
-import { makeFace, moodOf, skinMaterial, type Mood } from './face'
+import { makeFace, moodOf, people, type Mood } from './face'
 import { tinted } from './hair'
 import type { Traits } from './head'
 
@@ -31,12 +31,14 @@ export type Spec = {
   shortSleeves?: boolean
   /** False for a round neck without a collar. */
   collar?: boolean
+  /** The top button undone. */
+  open?: boolean
   glasses?: string; lanyard?: string; stethoscope?: boolean; belt?: boolean; hardHat?: string; cap?: string
 }
 
 /** `palm` is how far the hands are turned from facing the body to facing back. */
 type Stance = { palm: number; torso: V; head: V; arm: [V, V]; elbow: [V, V]; hip: [V, V]; knee: [V, V] }
-const still: Stance = { palm: 0.35, torso: [0, 0, 0], head: [0, 0, 0], arm: [[0.03, 0, -0.07], [0.03, 0, 0.07]], elbow: [[-0.14, 0, 0], [-0.14, 0, 0]], hip: [[0, 0, 0], [0, 0, 0]], knee: [[0, 0, 0], [0, 0, 0]] }
+const still: Stance = { palm: 0.35, torso: [0, 0, 0], head: [0, 0, 0], arm: [[0.03, 0, -0.06], [0.03, 0, 0.06]], elbow: [[-0.14, 0, 0], [-0.14, 0, 0]], hip: [[0, 0, 0], [0, 0, 0]], knee: [[0, 0, 0], [0, 0, 0]] }
 // Left comes first in every pair. The legs of the seated poses are worked out from the height of the seat.
 const poses: Record<Pose, Stance> = {
   stand: still,
@@ -72,15 +74,16 @@ export type Person = {
 const shadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false })
 
 export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number } = {}): Person {
+  // Everything is measured in heads: an adult is about seven of them tall.
   const u = spec.height / 7.05, b = spec.build ?? {}
-  const shoulder = u * (b.shoulder ?? 1.8), chest = u * (b.chest ?? 1.5), waist = u * (b.waist ?? 1.26), hipW = u * (b.hip ?? 1.36), bust = b.bust ?? 0
-  const armR = u * (b.arm ?? 0.2), thighR = u * (b.thigh ?? 0.33)
+  const shoulder = u * (b.shoulder ?? 1.8) * 1.1, chest = u * (b.chest ?? 1.5) * 0.86, waist = u * (b.waist ?? 1.26) * 0.86, hipW = u * (b.hip ?? 1.36), bust = b.bust ?? 0
+  const armR = u * (b.arm ?? 0.2) * 1.06, thighR = u * (b.thigh ?? 0.33)
   const depth = u * 0.98, torsoH = u * 2.15, neck = u * 0.13
-  const upper = u * 1.22, fore = u * 1.1, thigh = u * 1.62, shin = u * 1.56, foot = u * 0.3
+  const upper = u * 1.38, fore = u * 1.1, thigh = u * 1.62, shin = u * 1.56, foot = u * 0.3
   const stood = foot + shin + thigh
   const { smoothstep, lerp } = THREE.MathUtils
 
-  const material = skinMaterial()
+  const material = people()
   const group = new THREE.Group()
   group.name = spec.name
   // Not part of the room: placement and physics leave people out.
@@ -91,14 +94,14 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const waistY = where(torso).y, up = (part: number) => waistY + torsoH * part
   const shades = (color: string, by: number) => `#${new THREE.Color(color).multiplyScalar(by).getHexString()}`
 
+  const joint = { x: shoulder * 0.5 - armR * 1.16, y: up(0.838) }
   // The trunk from the seat to the neck, in the body's own space.
   const trunk: Ring[] = [
     [stood - u * 0.24, hipW * 0.4, depth * 0.34, depth * 0.38], [stood - u * 0.06, hipW * 0.475, depth * 0.41, depth * 0.47], [stood + u * 0.14, hipW * 0.485, depth * 0.42, depth * 0.47],
-    [up(0.06), waist * 0.52, depth * 0.4, depth * 0.39], [up(0.24), (waist * 0.62 + chest * 0.38) * 0.5, depth * 0.41, depth * 0.38], [up(0.5), chest * 0.49, depth * (0.45 + bust * 0.08), depth * 0.43],
-    [up(0.63), chest * 0.52, depth * (0.47 + bust * 0.1), depth * 0.46], [up(0.76), (chest + shoulder) * 0.262, depth * (0.43 + bust * 0.03), depth * 0.47], [up(0.86), shoulder * 0.462, depth * 0.35, depth * 0.43],
-    [up(0.925), shoulder * 0.36, depth * 0.27, depth * 0.36], [up(0.97), shoulder * 0.21, depth * 0.23, depth * 0.31], [up(1.01), u * 0.21, u * 0.17, u * 0.23],
+    [up(0.06), waist * 0.52, depth * 0.4, depth * 0.39], [up(0.24), (waist * 0.6 + chest * 0.4) * 0.5, depth * 0.41, depth * 0.38], [up(0.5), chest * 0.49, depth * (0.45 + bust * 0.08), depth * 0.43],
+    [up(0.63), chest * 0.52, depth * (0.47 + bust * 0.1), depth * 0.46], [up(0.75), chest * 0.55, depth * (0.43 + bust * 0.03), depth * 0.47], [up(0.855), joint.x * 1.1, depth * 0.35, depth * 0.43],
+    [up(0.925), joint.x * 0.88, depth * 0.27, depth * 0.36], [up(0.97), joint.x * 0.5, depth * 0.23, depth * 0.31], [up(1.01), u * 0.21, u * 0.17, u * 0.23],
   ]
-  const joint = { x: shoulder * 0.5 - armR * 0.98, y: up(0.848) }
   const arms = ([-1, 1] as const).map((s) => {
     const arm = bone(torso, s * joint.x, joint.y - waistY, -u * 0.03), elbow = bone(arm, 0, -upper), wrist = bone(elbow, 0, -fore)
     return { arm, elbow, wrist }
@@ -115,11 +118,13 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     return [[hips, 1 - high], [torso, high * (1 - give)], [arms[p.x < 0 ? 0 : 1].arm, high * give]]
   }
   /** Darker where cloth lies in its own shade: under the arms and down at the waist. */
+  const seam = joint.x - armR * 0.72
   const dyed = (color: string, by = 1) => {
     const base = new THREE.Color(color).multiplyScalar(by)
-    return (p: THREE.Vector3, into: THREE.Color) => into.copy(base).multiplyScalar(1 - 0.28 * smoothstep(Math.abs(p.x), joint.x - armR * 2.4, joint.x) * smoothstep(joint.y - p.y, -u * 0.05, u * 0.5) * (1 - smoothstep(joint.y - p.y, u * 0.9, u * 1.7)))
+    return (p: THREE.Vector3, into: THREE.Color) => into.copy(base).multiplyScalar(1 - 0.28 * smoothstep(Math.abs(p.x), joint.x - armR * 2.4, joint.x) * smoothstep(joint.y - p.y, -u * 0.05, u * 0.5) * (1 - smoothstep(joint.y - p.y, u * 0.9, u * 1.7))
+      - 0.3 * Math.exp(-(((Math.abs(p.x) - seam) / 0.012) ** 2)) * smoothstep(p.y, joint.y - u * 0.7, joint.y - u * 0.3))
   }
-  const wrap = (color: string, off: number, from: number, to: number, open?: (y: number) => number, fold = 0) => skin(cloth(trunk, off, from, to, open, fold), dyed(color), onTrunk)
+  const wrap = (color: string, off: number | ((y: number) => number), from: number, to: number, open?: (y: number) => number, fold = 0) => skin(cloth(trunk, off, from, to, open, fold), dyed(color), onTrunk)
   /** A strip on the chest: points are across as part of the chest's width, up as part of the trunk's height. */
   const strip = (color: string, path: [number, number, number][], off: number, thick?: number) =>
     skin(ribbon(trunk, path.map(([x, y, wide]) => [x * chest, up(y), wide * chest]), off, thick), color, onTrunk)
@@ -127,17 +132,17 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const outer = spec.coat ?? spec.jacket, shirt = outer ? spec.inner ?? spec.top : spec.top
   wrap(spec.bottom, 0, stood - u * 0.24, waistY + u * 0.06)
   // A plain neckline is open in a small V, with the skin of the chest in it.
-  const plain = spec.collar === false
+  const plain = spec.collar === false || spec.open
   if (plain) wrap(spec.skin, -0.002, up(0.66), up(1.01))
-  wrap(shirt, spec.belt || outer ? 0.003 : 0.008, spec.belt ? waistY : stood + u * 0.16, up(plain ? 0.975 : 1.01), plain ? (y) => 0.52 * smoothstep(y, up(0.8), up(0.985)) : undefined, 0.0035)
+  wrap(shirt, spec.belt || outer ? 0.003 : 0.008, spec.belt ? waistY : stood + u * 0.16, up(plain ? 0.975 : 1.01), plain ? (y) => 0.52 * smoothstep(y, up(0.8), up(0.985)) : undefined, 0.002)
   let over = 0.004
   // A collar stands round the neck, higher behind, with two points in front.
-  const collar = (color: string, r: number, tall: number, gap: number, lean: number, base = 0) => {
+  const collar = (color: string, r: number, tall: number, gap: number, lean: number) => {
     const spots: number[] = [], index: number[] = [], N = 25
     for (const k of [0, 0.55, 1]) for (let i = 0; i < N; i++) {
-      const a = lerp(gap, Math.PI * 2 - gap, i / (N - 1)), c = Math.cos(a), high = tall * (base ? smoothstep(Math.min(a, Math.PI * 2 - a), gap, gap + 0.7) : 1), y = up(0.955) + base + u * 0.085 * (0.5 - c * 0.5)
+      const a = lerp(gap, Math.PI * 2 - gap, i / (N - 1)), c = Math.cos(a), y = up(0.955) + u * 0.085 * (0.5 - c * 0.5)
       const out = r + (k === 1 ? lean : k ? lean * 0.35 : 0)
-      spots.push(Math.sin(a) * out * 1.04, y + (k === 1 ? high * 0.55 : k ? high : 0) - (k === 1 ? high * 0.7 * smoothstep(c, 0.2, 0.8) : 0), c * out * (c > 0 ? 0.95 : 1.08) - u * 0.01)
+      spots.push(Math.sin(a) * out * 1.04, y + (k === 1 ? tall * 0.55 : k ? tall : 0) - (k === 1 ? tall * 0.7 * smoothstep(c, 0.2, 0.8) : 0), c * out * (c > 0 ? 0.95 : 1.08) - u * 0.01)
     }
     for (let j = 0; j < 2; j++) for (let i = 0; i < N - 1; i++) { const p = j * N + i; index.push(p, p + 1, p + N, p + 1, p + N + 1, p + N) }
     const g = new THREE.BufferGeometry()
@@ -146,21 +151,22 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     g.computeVertexNormals()
     skin(g, color, () => [[torso, 1]])
   }
-  if (spec.collar !== false) collar(shades(shirt, 1.06), u * 0.236, u * 0.12, outer ? 0.42 : 0.3, u * 0.055)
+  if (spec.collar !== false) collar(shades(shirt, 1.06), u * 0.236, u * 0.12, spec.open ? 0.62 : outer ? 0.42 : 0.3, u * 0.055)
   if (outer) {
     over = 0.02
     const low = spec.coat ? 0.46 : 0.3, hem = stood - u * (spec.coat ? 0.1 : 0.3)
     // The gap at the front: a V down to the button, closed there, falling open again towards the hem.
     const edge = (y: number) => y > up(low) ? 0.115 * smoothstep(y, up(low), up(0.8)) - 0.012 : -0.012 + 0.09 * smoothstep(up(low) - y, u * 0.55, u * 1.3)
     const gap = (y: number) => Math.atan2(edge(y) * chest, frontOf(trunk, 0, y))
-    wrap(outer, 0.017, hem, up(1), gap, 0.005)
+    wrap(outer, 0.017, hem, up(1), gap, 0.002)
     for (const s of [-1, 1]) {
       // The lapel lies folded back along the edge, with its notch below the collar.
       strip(shades(outer, 1.16), [[s * 0.022, low, 0.01], [s * 0.115, 0.6, 0.13], [s * 0.19, 0.795, 0.2]], 0.028, 0.008)
       strip(shades(outer, 1.24), [[s * 0.185, 0.815, 0.13], [s * 0.172, 0.9, 0.105], [s * 0.165, 0.985, 0.085]], 0.031, 0.008)
       strip(shades(outer, 0.82), [[s * 0.27, 0.16, 0.2], [s * 0.27, 0.185, 0.2]], 0.024)
     }
-    collar(shades(outer, 1.2), u * 0.262, u * 0.105, 0.8, u * 0.05, u * 0.035)
+    // Behind the neck the collar lies on the shoulders and runs down into the lapels.
+    wrap(shades(outer, 1.2), (y) => 0.027 - 0.03 * smoothstep(y, up(0.975), up(1)), up(0.938), up(1), (y) => gap(y) + 0.3)
     for (const y of [low - 0.03, low - 0.17]) add(torso, new THREE.SphereGeometry(u * 0.045, 10, 8).scale(1, 1, 0.45), shades(outer, 0.45), chest * 0.03, torsoH * y, frontOf(trunk, 0, up(y)) + 0.021)
   } else if (spec.top && !spec.vest) strip(shades(spec.top, 0.86), [[0, 0.08, 0.03], [0, 0.93, 0.03]], 0.013)
   if (spec.vest) {
@@ -223,10 +229,10 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
       return [[arm, 1 - k], [elbow, k]]
     }
     // Thick at the shoulder, bent cloth at the elbow, narrow at the wrist.
-    const girth = (d: number) => armR * (d < upper ? lerp(1.08, 0.93, smoothstep(d, u * 0.1, upper)) : lerp(0.93, 0.62, smoothstep(d, upper + u * 0.15, long)))
-    const rounded: [number, number, number][] = [0, 0.3, 0.6, 0.85].map((k) => [-armR * 0.5 * Math.cos(k * Math.PI / 2), armR * 1.08 * loose * Math.sin(k * Math.PI / 2) + 1e-4, armR * 1.12 * loose * Math.sin(k * Math.PI / 2) + 1e-4])
+    const girth = (d: number) => armR * (d < upper ? lerp(1.02, 0.93, smoothstep(d, u * 0.1, upper)) : lerp(0.93, 0.72, smoothstep(d, upper + u * 0.15, long)))
+    const rounded: [number, number, number][] = [0, 0.3, 0.6, 0.85].map((k) => [-armR * 0.72 * Math.cos(k * Math.PI / 2), armR * 1.02 * loose * Math.sin(k * Math.PI / 2) + 1e-4, armR * 1.06 * loose * Math.sin(k * Math.PI / 2) + 1e-4])
     const down = (from: number, to: number, by: number, n: number) => Array.from({ length: n }, (_, k) => { const d = lerp(from, to, k / (n - 1)); return [d, girth(d) * by, girth(d) * by * 1.04] as [number, number, number] })
-    const crumple = (d: number, a: number) => 0.05 * Math.exp(-(((d - upper) / (u * 0.34)) ** 2)) * Math.sin(d * 95 + Math.cos(a) * 2) + 0.022 * Math.sin(d * 48 + a * 2)
+    const crumple = (d: number, a: number) => 0.03 * Math.exp(-(((d - upper) / (u * 0.34)) ** 2)) * Math.sin(d * 95 + Math.cos(a) * 2) + 0.01 * Math.sin(d * 48 + a * 2)
     const end = spec.shortSleeves ? upper * 0.62 : long
     if (spec.shortSleeves) {
       skin(tube(at, [...down(upper * 0.4, long, 0.94, 16)]), (p, into) => into.copy(throat).multiplyScalar(lerp(0.8, 1, smoothstep(at[1] - p.y, end * 0.95, end * 1.15))), bends)
@@ -237,8 +243,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
       skin(tube(at, [...rounded, ...down(armR * 0.1, long - u * 0.1, loose, 22), [long - u * 0.03, cuff, cuff], [long, cuff * 0.99, cuff * 0.99], [long - u * 0.04, cuff * 0.82, cuff * 0.82]], crumple), dyed(sleeve), bends)
       if (outer) skin(tube([at[0], at[1], at[2]], [[long - u * 0.05, cuff * 0.84, cuff * 0.84], [long + u * 0.05, cuff * 0.86, cuff * 0.86], [long + u * 0.02, cuff * 0.7, cuff * 0.7]]), shirt, () => [[elbow, 1]])
     }
-    add(wrist, new THREE.CylinderGeometry(armR * 0.5, armR * 0.46, u * 0.2, 12), spec.skin, 0, u * 0.03, 0)
-    hand(s, u, (shape, x, y, z, turn, shade = 1) => add(wrist, shape, shades(spec.skin, shade), x, y, z, turn))
+    add(wrist, new THREE.CylinderGeometry(armR * 0.56, armR * 0.56, u * 0.26, 14).scale(0.86, 1, 1.1), spec.skin, 0, u * 0.03, 0)
+    hand(s, u * 1.18, (shape, x, y, z, turn, shade = 1) => add(wrist, shape, shades(spec.skin, shade), x, y, z, turn))
     if (s === 1) {
       phone = new THREE.Group()
       const box = (color: string, w: number, h: number, d: number, x: number) => {
@@ -248,7 +254,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
       }
       box('#1e242b', 0.01, 0.145, 0.072, 0)
       box('#5fa4e8', 0.003, 0.13, 0.064, -0.005)
-      phone.position.set(-u * 0.12, -u * 0.32, u * 0.05)
+      phone.position.set(-u * 0.15, -u * 0.42, u * 0.05)
       wrist.add(phone)
     }
   })
@@ -278,7 +284,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     const sole = new THREE.CylinderGeometry(1, 1, foot * 0.13, 20).scale(thighR * 0.6, 1, u * 0.55)
     add(ankle, sole, shades(spec.shoes, 0.5), 0, -foot * 0.93, u * 0.2, [0, out, 0])
   })
-  finish(material)
+  finish(material, spec)
 
   const blob = new THREE.Mesh(new THREE.CircleGeometry(u * 1.05, 16).rotateX(-Math.PI / 2), shadeMaterial)
   blob.position.y = 0.016
@@ -299,12 +305,12 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     on.rotation.set(v.x + x, v.y + y, v.z)
   }
   let keys: [V, V] | undefined
-  const reachTo = new THREE.Vector3(), aside = new THREE.Vector3(), end = new THREE.Vector3()
+  const reachTo = new THREE.Vector3(), aside = new THREE.Vector3(), swivel = new THREE.Quaternion(), end = new THREE.Vector3()
   // Two bones to a point: the elbow opens to the distance, then the shoulder turns the whole arm onto it.
   /** Sitting with nothing to do, the hands lie on the desk where they were typing, or on the thighs. */
   const lap = [new THREE.Vector3(), new THREE.Vector3()]
   const reach = () => {
-    const lower = fore + u * 0.5
+    const lower = fore + u * 0.6
     group.updateMatrixWorld(true)
     arms.forEach(({ arm, elbow }, i) => {
       if (keys && pose === 'sit') reachTo.set(...keys[i]).add(aside.set((i ? 0.05 : -0.05), 0.006, 0).applyQuaternion(group.quaternion))
@@ -317,6 +323,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
       const bend = Math.PI - Math.acos(THREE.MathUtils.clamp((upper * upper + lower * lower - far * far) / (2 * upper * lower), -1, 1))
       end.set(0, -upper - lower * Math.cos(bend), lower * Math.sin(bend)).normalize()
       arm.quaternion.setFromUnitVectors(end, reachTo.normalize())
+      // Elbows stand out a little from the sides.
+      arm.quaternion.premultiply(swivel.setFromAxisAngle(reachTo, (i ? 1 : -1) * 0.32))
       elbow.rotation.set(-bend, 0, 0)
     })
   }
@@ -351,7 +359,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   // For the placement check: what they are doing, and where their fingertips are.
   group.userData.typist = () => {
     group.updateMatrixWorld(true)
-    return { pose, tips: arms.map(({ elbow }) => elbow.localToWorld(new THREE.Vector3(0, -fore - u * 0.5, 0)).toArray()) }
+    return { pose, tips: arms.map(({ elbow }) => elbow.localToWorld(new THREE.Vector3(0, -fore - u * 0.6, 0)).toArray()) }
   }
 
   const made: Person = {
@@ -408,7 +416,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
 export function jointsNow(scene: THREE.Scene) {
   const found: number[][] = []
   scene.traverse((o) => {
-    if (!o.userData.person) return
+    if (!o.userData.person || !o.visible) return
     const joints: number[] = [...o.position.toArray()]
     o.traverse((j) => { if (j !== o && (j.type === 'Group' || j.type === 'Bone')) joints.push(j.quaternion.x, j.quaternion.y, j.quaternion.z) })
     found.push(joints)
@@ -430,5 +438,5 @@ export const cast = {
   morgan: { name: 'J. Morgan', height: 1.71, skin: '#b57f5d', hair: '#382a22', style: 'wavy', build: { chest: 1.58, waist: 1.36 }, top: '#3f7351', bottom: '#2f3842', shoes: '#332922', shortSleeves: true, lanyard: '#2e7d47', belt: true },
   itAdmin: { name: 'IT administrator', height: 1.76, skin: '#d8b096', hair: '#3f3228', style: 'short', top: '#4e5f73', jacket: '#243040', bottom: '#222830', shoes: '#1f1e1e', glasses: '#2c3440', lanyard: '#2d76e3' },
   ibrahim: { name: 'Ibrahim Lindqvist', height: 1.84, skin: '#c99c7d', hair: '#5c4b3c', style: 'receding', top: '#6d8aa6', bottom: '#343c4a', shoes: '#3b261c', belt: true },
-  manager: { name: 'Office manager', height: 1.66, collar: false, face: { jaw: 1.05, chin: 0.92, nose: 0.82, cheek: 0.95, lips: 1, eyes: 1.13, brow: 0.8, age: 0.5 }, eyes: '#5a4330', lipstick: 0.6, earrings: '#d9b56a', skin: '#e2bda2', hair: '#8c7e74', style: 'bob', build: { shoulder: 1.74, chest: 1.5, waist: 1.36, hip: 1.56, bust: 1, neck: 0.172, arm: 0.19 }, top: '#cdd8e6', jacket: '#483440', bottom: '#2d282e', shoes: '#221e20', lanyard: '#a63852', glasses: '#7a5248' },
+  manager: { name: 'Office manager', height: 1.66, open: true, face: { jaw: 0.98, chin: 0.92, nose: 0.9, cheek: 1, lips: 1, eyes: 1.04, brow: 0.85, age: 0 }, eyes: '#5a4330', lipstick: 0.6, earrings: '#d9b56a', skin: '#e2bda2', hair: '#8c7e74', style: 'bob', build: { shoulder: 1.68, chest: 1.4, waist: 1.24, hip: 1.44, bust: 1, neck: 0.168, arm: 0.2 }, top: '#cdd8e6', jacket: '#483440', bottom: '#2d282e', shoes: '#221e20', lanyard: '#a63852', glasses: '#7a5248' },
 } satisfies Record<string, Spec>

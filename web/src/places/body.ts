@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { keep } from './face'
 
 const { lerp, smoothstep, clamp } = THREE.MathUtils
 
@@ -60,14 +61,14 @@ function closed(g: THREE.BufferGeometry, rows: number, cols: number) {
  * Cloth round the trunk between two heights, standing `off` out from it all round. `open` is half the gap left at the
  * front there, as an angle; `fold` is how much it ripples.
  */
-export function cloth(rings: Ring[], off: number, from: number, to: number, open?: (y: number) => number, fold = 0) {
+export function cloth(rings: Ring[], off: number | ((y: number) => number), from: number, to: number, open?: (y: number) => number, fold = 0) {
   const rows = Math.max(4, Math.round((to - from) / 0.028)), cols = 41, spots: number[] = []
   for (let j = 0; j < rows; j++) {
     const y = lerp(from, to, j / (rows - 1)), [, w, front, back] = ringAt(rings, y), gap = open?.(y) ?? 0
     for (let i = 0; i < cols; i++) {
       const a = lerp(gap, Math.PI * 2 - gap, i / (cols - 1)), s = Math.sin(a), c = Math.cos(a), d = c >= 0 ? front : back
       const r = (Math.abs(s / w) ** SQUARE + Math.abs(c / d) ** SQUARE) ** (-1 / SQUARE)
-      const out = r + off + fold * (Math.sin(y * 70 + a * 3) * 0.5 + Math.sin(y * 41 - a * 5) * 0.5) * (1 - smoothstep(y, from + 0.12, to))
+      const out = r + (typeof off === 'number' ? off : off(y)) + fold * (Math.sin(y * 70 + a * 3) * 0.5 + Math.sin(y * 41 - a * 5) * 0.5) * (1 - smoothstep(y, from + 0.12, to))
       spots.push(s * out, y, c * out)
     }
   }
@@ -140,8 +141,8 @@ export function builder(group: THREE.Group) {
     shape.translate(x + at.x, y + at.y, z + at.z)
     skin(shape, color, () => [[on, 1]])
   }
-  const finish = (material: THREE.Material) => {
-    const mesh = new THREE.SkinnedMesh(mergeGeometries(pieces), material)
+  const finish = (material: THREE.Material, whose: object) => {
+    const mesh = new THREE.SkinnedMesh(keep(`${JSON.stringify(whose)} body`, () => mergeGeometries(pieces)), material)
     pieces.forEach((g) => g.dispose())
     group.updateMatrixWorld(true)
     group.add(mesh)

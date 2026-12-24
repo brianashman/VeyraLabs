@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import type { Shape } from './head'
 
 const { lerp, smoothstep } = THREE.MathUtils
-const MID = new THREE.Vector3(0, 0.585, -0.023), SIZE = new THREE.Vector3(0.318, 0.415, 0.402), N = 2.25
+const MID = new THREE.Vector3(0, 0.585, -0.023), SIZE = new THREE.Vector3(0.335, 0.415, 0.402), N = 2.25
 
 export type Piece = { shape: THREE.BufferGeometry }
 type Put = (shape: THREE.BufferGeometry) => void

@@ -12,7 +12,7 @@ export type Mood = 'calm' | 'busy' | 'worried' | 'angry'
 
 /** How each mood sits on a face, and how far the chin is held down. */
 const looks: Record<Mood, Partial<Record<Move, number>> & { lid: number; chin: number }> = {
-  calm: { smile: 0.36, lid: 0.04, chin: 0 },
+  calm: { smile: 0.62, raise: 0.3, lid: 0.02, chin: 0 },
   busy: { frown: 0.5, press: 0.35, lid: 0.2, chin: 0.05 },
   worried: { worry: 1, sad: 0.75, jaw: 0.1, lid: 0, chin: 0.02 },
   angry: { frown: 1.15, press: 0.7, sad: 0.6, lid: 0.16, chin: 0.09 },
@@ -34,8 +34,8 @@ const sounds: Record<string, [number, number, number, number]> = {
 const other: [number, number, number, number] = [0.22, 0.1, 0, 0.15], shutUp: [number, number, number, number] = [0, 0, 0, 0]
 const PER_SECOND = 14
 
-export const skinMaterial = () => {
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide })
+const made = (wet: boolean) => {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: wet ? 0.18 : 0.72, side: wet ? THREE.FrontSide : THREE.DoubleSide })
   // People stay below what makes a place's lamps glow, however bright the lamp over them.
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  float most = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));\n  if (most > 0.5) gl_FragColor.rgb *= (0.5 + (most - 0.5) / (1.0 + (most - 0.5) * 3.2)) / most;')
@@ -43,14 +43,27 @@ export const skinMaterial = () => {
   material.customProgramCacheKey = () => 'person'
   return material
 }
+// Everybody is drawn with the same two, whatever they wear.
+let dry: THREE.Material | undefined, wet: THREE.Material | undefined
+export const people = () => (dry ??= made(false))
+
+/** Shapes that were made before, by whose they are: coming back into a room costs nothing. */
+const kept = new Map<string, THREE.BufferGeometry>()
+export function keep(key: string, make: () => THREE.BufferGeometry) {
+  const had = kept.get(key)
+  if (had) return had
+  const shape = make()
+  kept.set(key, shape)
+  return shape
+}
 
 export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: THREE.Material, seed: number) {
   const own = chance(seed), about = (by: number) => 1 + (own() - 0.5) * 2 * by
-  const traits: Traits = { jaw: about(0.07), chin: about(0.14), nose: about(0.14), cheek: about(0.5), lips: about(0.2), eyes: about(0.04), brow: about(0.2), age: 0, ...spec.face }
+  const traits: Traits = { jaw: about(0.07), chin: about(0.14), nose: about(0.14), cheek: about(0.5), lips: about(0.2), eyes: about(0.05), brow: about(0.2), age: 0, ...spec.face }
   const iris = spec.eyes ?? ['#5b3a22', '#46301f', '#4f6a78', '#5d6b45'][Math.floor(own() * 4)]
   const shape = sculpt(traits)
   const inner = new THREE.Group()
-  inner.scale.setScalar(u * 1.0)
+  inner.scale.setScalar(u * 1.05)
   inner.position.set(0, u * 0.035, u * 0.07)
   head.add(inner)
 
@@ -62,17 +75,18 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     into.copy(skin)
     if (p.z < 0.02) return into
     const fade = THREE.MathUtils.smoothstep(p.z, 0.02, 0.16)
-    into.lerp(blood, fade * 0.13 * near((ax - 0.17) / 0.075, (p.y - 0.36) / 0.07) + fade * 0.14 * near(ax / 0.05, (p.y - 0.335) / 0.035))
-    into.lerp(deep, 0.32 * near((ax - 0.115) / 0.07, (p.y - 0.488) / 0.045) + 0.12 * near(ax / 0.06, (p.y - 0.298) / 0.012) + 0.18 * near(ax / 0.05, (p.y - 0.165) / 0.014))
+    into.lerp(blood, fade * 0.12 * near((ax - 0.2) / 0.075, (p.y - 0.33) / 0.06) + fade * 0.14 * near(ax / 0.05, (p.y - 0.335) / 0.035))
+    into.lerp(deep, 0.08 * near((ax - EYE.x) / 0.09, (p.y - EYE.y - 0.03) / 0.05))
     if (spec.stubble) into.lerp(hair, spec.stubble * THREE.MathUtils.smoothstep(p.y, 0.33, 0.22) * (1 - near(ax / 0.07, (p.y - 0.215) / 0.02)))
     const across = Math.max(0, 1 - (ax / MOUTH.half) ** 2), over = p.y - MOUTH.y
-    const top = (0.024 - 0.005 * near(ax / 0.014, 0)) * across ** 0.65, bottom = 0.029 * across ** 0.6
+    const top = (0.017 - 0.003 * near(ax / 0.014, 0)) * across ** 0.65, bottom = 0.023 * across ** 0.6
     const inside = over >= 0 ? 1 - THREE.MathUtils.smoothstep(over, top - 0.003, top + 0.003) : 1 - THREE.MathUtils.smoothstep(-over, bottom - 0.003, bottom + 0.003)
     if (across > 0) into.lerp(lip, inside * (over >= 0 ? 1 : 0.88))
     return into
   }
   const brow = hair.clone().multiplyScalar(0.7)
-  const face = new THREE.Mesh(faceShape(shape, traits, tone, { skin, lip, brow, lash: new THREE.Color('#1d1411') }), material)
+  const whose = JSON.stringify(spec)
+  const face = new THREE.Mesh(keep(`${whose} face`, () => faceShape(shape, traits, tone, { skin, lip, brow, lash: new THREE.Color('#1d1411') })), material)
   face.receiveShadow = true
   // Wide enough for every expression, so it is never worked out again.
   face.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 0.7)
@@ -80,6 +94,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
   const by = face.morphTargetInfluences!
 
   // What keeps still.
+  const calmParts = () => {
   const still: THREE.BufferGeometry[] = []
   const put = (g: THREE.BufferGeometry) => { g.deleteAttribute('uv'); still.push(g.index ? g.toNonIndexed() : g) }
   const paint = (g: THREE.BufferGeometry, color: string | THREE.Color, x: number, y: number, z: number, turn?: [number, number, number], shade = 1) => {
@@ -88,7 +103,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
   }
   const ear = skin.clone().lerp(blood, 0.12)
   for (const s of [-1, 1]) {
-    const turn: [number, number, number] = [-0.16, s * 0.42, s * -0.1], x = s * 0.302
+    const turn: [number, number, number] = [-0.16, s * 0.42, s * -0.1], x = s * 0.318
     paint(new THREE.SphereGeometry(1, 12, 10).scale(0.016, 0.082, 0.045), ear, x, 0.425, -0.028, turn, 0.86)
     paint(new THREE.TorusGeometry(0.043, 0.0125, 7, 18, Math.PI * 1.45).rotateZ(-0.5).rotateY(-Math.PI / 2).scale(1, 1.45, 1), ear, x + s * 0.014, 0.447, -0.03, turn)
     paint(new THREE.SphereGeometry(0.02, 8, 8).scale(0.55, 1.1, 1), ear, x + s * 0.004, 0.36, -0.006, turn)
@@ -107,28 +122,29 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     paint(new THREE.SphereGeometry(0.016, 8, 6), spec.cap, 0, 1.06, -0.025)
   }
   if (spec.glasses) {
-    const z = shape.front(EYE.x, EYE.y) + 0.034, rim = 0.074
+    const z = shape.front(EYE.x, EYE.y) + 0.03, rim = 0.094
     for (const s of [-1, 1]) {
       paint(new THREE.TorusGeometry(rim, 0.0065, 7, 30).scale(1.08, 0.86, 1), spec.glasses, s * EYE.x * 1.02, EYE.y - 0.004, z, [0, s * 0.14, 0])
       const from = new THREE.Vector3(s * (EYE.x * 1.02 + rim * 1.06), EYE.y + 0.016, z - 0.012)
-      const arm = new THREE.CatmullRomCurve3([from, new THREE.Vector3(s * 0.298, EYE.y + 0.018, z - 0.07), new THREE.Vector3(s * 0.324, EYE.y + 0.016, 0), new THREE.Vector3(s * 0.318, EYE.y - 0.03, -0.075)])
+      const arm = new THREE.CatmullRomCurve3([from, new THREE.Vector3(s * 0.322, EYE.y + 0.018, z - 0.1), new THREE.Vector3(s * 0.342, EYE.y + 0.016, 0), new THREE.Vector3(s * 0.336, EYE.y - 0.03, -0.075)])
       paint(new THREE.TubeGeometry(arm, 14, 0.0065, 6), spec.glasses, 0, 0, 0)
     }
-    const over = new THREE.CatmullRomCurve3([-1, 0, 1].map((s) => new THREE.Vector3(s * 0.062, EYE.y + (s ? 0.008 : 0.02), z + (s ? 0.008 : 0.014))))
+    const over = new THREE.CatmullRomCurve3([-1, 0, 1].map((s) => new THREE.Vector3(s * 0.054, EYE.y + (s ? 0.01 : 0.02), z + (s ? 0.012 : 0.018))))
     paint(new THREE.TubeGeometry(over, 8, 0.0065, 6), spec.glasses, 0, 0, 0)
   }
-  const rest = new THREE.Mesh(mergeGeometries(still), material)
+  const all = mergeGeometries(still)
+  still.forEach((g) => g.dispose())
+  return all
+  }
+  const rest = new THREE.Mesh(keep(`${whose} head`, calmParts), material)
   rest.receiveShadow = true
   inner.add(rest)
-  still.forEach((g) => g.dispose())
 
-  const wet = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18 })
-  wet.onBeforeCompile = material.onBeforeCompile
-  wet.customProgramCacheKey = material.customProgramCacheKey
-  const ball = eyeShape(shape.eyeR, iris)
+  wet ??= made(true)
+  const ball = keep(`${shape.eyeR} ${iris}`, () => eyeShape(shape.eyeR, iris))
   const glint = new THREE.CircleGeometry(shape.eyeR * 0.1, 8), white = tinted(glint, new THREE.Color('#ffffff'), 0.95)
   const eyes = [-1, 1].map((s) => {
-    const eye = new THREE.Mesh(ball, wet)
+    const eye = new THREE.Mesh(ball, wet!)
     eye.position.set(s * EYE.x, EYE.y, shape.eyeZ)
     // The light caught in an eye keeps its place while the eye turns under it.
     const spark = new THREE.Mesh(white, material)
@@ -145,7 +161,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
   const apply = () => {
     const since = clock - blinkAt, blink = since > 0 ? Math.max(0, since < 0.07 ? since / 0.07 : 1 - (since - 0.09) / 0.13) : 0
     // The lids go with the eyes: down when they look down.
-    const shut = THREE.MathUtils.clamp(Math.max(Math.min(1, blink), lid - gaze.y * 0.9), 0, 1)
+    const shut = THREE.MathUtils.clamp(Math.max(Math.min(1, blink), lid - gaze.y * 0.6), 0, 1)
     moves.forEach((move, i) => { by[i] = now.get(move)! })
     const set = (move: Move, value: number) => { by[moves.indexOf(move)] = value }
     const [jaw, round, press, wide] = mouth

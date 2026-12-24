@@ -28,14 +28,14 @@ function curve(points: [number, number][]) {
 }
 
 const TOP = 0.66
-const width = curve([[0, 0.125], [0.05, 0.18], [0.13, 0.232], [0.23, 0.264], [0.35, 0.284], [0.46, 0.3], [0.56, 0.312], [TOP, 0.318]])
-const ahead = curve([[0, 0.3], [0.05, 0.345], [0.13, 0.352], [0.22, 0.358], [0.32, 0.364], [0.45, 0.366], [0.56, 0.378], [TOP, 0.378]])
+const width = curve([[0, 0.13], [0.05, 0.19], [0.13, 0.25], [0.23, 0.295], [0.35, 0.325], [0.46, 0.335], [0.56, 0.336], [TOP, 0.335]])
+const ahead = curve([[0, 0.29], [0.05, 0.338], [0.13, 0.36], [0.22, 0.37], [0.32, 0.374], [0.45, 0.374], [0.56, 0.378], [TOP, 0.378]])
 const behind = curve([[0, 0.13], [0.1, 0.21], [0.22, 0.29], [0.35, 0.37], [0.5, 0.415], [TOP, 0.425]])
-const noseOut = curve([[0.25, 0], [0.28, 0.014], [0.305, 0.05], [0.334, 0.092], [0.362, 0.086], [0.42, 0.058], [0.48, 0.028], [0.53, 0.012], [0.58, 0]])
-const noseWide = curve([[0.29, 0.034], [0.335, 0.041], [0.4, 0.031], [0.5, 0.027], [0.58, 0.04]])
+const noseOut = curve([[0.262, 0], [0.3, 0.02], [0.338, 0.048], [0.365, 0.053], [0.4, 0.036], [0.46, 0.014], [0.53, 0]])
+const noseWide = curve([[0.3, 0.042], [0.35, 0.044], [0.42, 0.034], [0.53, 0.036]])
 
-export const EYE = { x: 0.133, y: 0.478, r: 0.06 }
-export const MOUTH = { y: 0.216, half: 0.083 }
+export const EYE = { x: 0.146, y: 0.46, r: 0.08 }
+export const MOUTH = { y: 0.216, half: 0.074 }
 
 export function sculpt(f: Traits) {
   const eyeR = EYE.r * f.eyes
@@ -59,19 +59,16 @@ export function sculpt(f: Traits) {
   const features = (x: number, y: number) => {
     const ax = Math.abs(x)
     const lipTaper = Math.max(0, 1 - (ax / (MOUTH.half * 1.02)) ** 2)
+    // Few, soft forms: a small nose, a little fullness in the cheeks, a mouth and a round chin.
     return noseOut(y) * f.nose * Math.exp(-((x / noseWide(y)) ** 2))
-      + 0.02 * f.nose * bump((ax - 0.045) / 0.019, (y - 0.32) / 0.02)
-      + 0.015 * f.brow * bump((ax - 0.11) / 0.08, (y - 0.57) / 0.032)
-      - 0.016 * bump((ax - 0.115) / 0.075, (y - 0.49) / 0.045)
-      - 0.012 * bump(ax / 0.05, (y - 0.5) / 0.03)
-      + 0.02 * f.cheek * bump((ax - 0.185) / 0.07, (y - 0.375) / 0.06)
-      - 0.012 * f.age * bump((ax - 0.19) / 0.05, (y - 0.24) / 0.06)
-      + 0.02 * bump(ax / 0.09, (y - 0.215) / 0.06)
-      + 0.014 * f.lips * lipTaper ** 0.7 * Math.exp(-(((y - 0.2325) / 0.012) ** 2))
-      + 0.017 * f.lips * lipTaper * Math.exp(-(((y - 0.198) / 0.014) ** 2))
-      - 0.008 * lipTaper * Math.exp(-(((y - MOUTH.y) / 0.005) ** 2))
-      - 0.007 * bump(ax / 0.055, (y - 0.163) / 0.016)
-      + 0.024 * bump(ax / (0.06 * f.chin), (y - 0.095) / 0.045)
+      + 0.008 * f.brow * bump((ax - 0.12) / 0.1, (y - 0.6) / 0.05)
+      + 0.012 * f.cheek * bump((ax - 0.19) / 0.09, (y - 0.31) / 0.08)
+      - 0.008 * f.age * bump((ax - 0.15) / 0.03, (y - 0.26) / 0.05)
+      + 0.01 * bump(ax / 0.1, (y - 0.215) / 0.06)
+      + 0.008 * f.lips * lipTaper * Math.exp(-(((y - 0.228) / 0.011) ** 2))
+      + 0.011 * f.lips * lipTaper * Math.exp(-(((y - 0.2) / 0.013) ** 2))
+      - 0.005 * lipTaper * Math.exp(-(((y - MOUTH.y) / 0.005) ** 2))
+      + 0.014 * bump(ax / (0.075 * f.chin), (y - 0.1) / 0.05)
   }
   const spare = new THREE.Vector3()
   const at = (a: number, t: number, into: THREE.Vector3) => {
@@ -93,7 +90,7 @@ export function sculpt(f: Traits) {
     }
     return spare.z + features(x, y) * smoothstep(Math.cos(low), 0.1, 0.45)
   }
-  const eyeZ = front(EYE.x, EYE.y) - eyeR * 0.98
+  const eyeZ = front(EYE.x, EYE.y) - eyeR * 0.93
   return { at, front, eyeR, eyeZ }
 }
 export type Shape = ReturnType<typeof sculpt>
@@ -104,7 +101,7 @@ export function moved(move: Move, p: THREE.Vector3, side: number, into: THREE.Ve
   const ax = Math.abs(p.x), s = Math.sign(p.x), ahead = smoothstep(p.z, -0.02, 0.16)
   if (!ahead) return into
   const lip = Math.max(0, 1 - (ax / MOUTH.half) ** 2), below = p.y - MOUTH.y
-  const corner = bump((ax - 0.088) / 0.045, below / 0.05)
+  const corner = bump((ax - MOUTH.half) / 0.045, below / 0.05)
   if (move === 'jaw') {
     // The chin takes the lower lip with it; the upper lip stays where it is.
     const chin = 1 - smoothstep(p.y, 0.12, 0.31)
@@ -125,7 +122,7 @@ export function moved(move: Move, p: THREE.Vector3, side: number, into: THREE.Ve
     const by = bump(ax / 0.12, below / 0.05)
     return into.set(-p.x * 0.42 * by, 0, 0.022 * by).multiplyScalar(ahead)
   }
-  const brow = Math.exp(-(((p.y - 0.572) / 0.05) ** 2))
+  const brow = Math.exp(-(((p.y - 0.592) / 0.05) ** 2))
   if (move === 'worry') return into.set(-s * 0.008 * brow * bump((ax - 0.06) / 0.04, 0), 0.03 * brow * bump((ax - 0.055) / 0.055, 0) - 0.012 * brow * bump((ax - 0.2) / 0.05, 0), 0.003 * brow).multiplyScalar(ahead)
   if (move === 'frown') return into.set(-s * 0.012 * brow * bump((ax - 0.07) / 0.05, 0), -0.03 * brow * bump((ax - 0.06) / 0.07, 0) + 0.006 * brow * bump((ax - 0.2) / 0.045, 0), 0.008 * brow * bump((ax - 0.05) / 0.05, 0)).multiplyScalar(ahead)
   if (move === 'raise') return into.set(0, 0.026 * brow * smoothstep(0.26 - ax, 0, 0.08), 0).multiplyScalar(ahead)
@@ -164,8 +161,10 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
   const angles: number[] = []
   for (let i = -44; i <= 44; i++) { const v = i / 44; angles.push(Math.PI * (0.42 * v + 0.58 * v ** 3)) }
   const cols = angles.length, UNDER = 5
+  /** How deep each point was pushed in behind the eyes. The skin beside it is lit as if it were not. */
+  const hollows: number[] = []
   const socket = (x: number, y: number) => {
-    const far = Math.hypot((Math.abs(x) - EYE.x) / 0.07, (y - EYE.y - 0.0055) / 0.046)
+    const far = Math.hypot((Math.abs(x) - EYE.x) / 0.091, (y - EYE.y - 0.007) / 0.06)
     return 0.075 * (1 - smoothstep(far, 0.55, 0.9))
   }
   for (let j = 0; j < UNDER + heights.length; j++) for (const a of angles) {
@@ -178,7 +177,9 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
     }
     tone(p, c)
     if (j < UNDER) c.multiplyScalar(0.9 - 0.06 * (UNDER - j))
-    if (p.z > 0) p.z -= socket(p.x, p.y)
+    const hollow = p.z > 0 ? socket(p.x, p.y) : 0
+    p.z -= hollow
+    hollows.push(hollow)
     put(p, c, j - UNDER <= slit ? -1 : 1)
   }
   sheet(0, UNDER + slit + 1, cols)
@@ -190,17 +191,21 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
     const edge = (v: number, shut: number, into: THREE.Vector2) => {
       // v runs from the inner corner to the outer.
       const arch = Math.max(0, 1 - Math.abs(v + (up > 0 ? lerp(0.12, -0.15, shut) : -0.15) * (1 - v * v)) ** 2.3)
-      const open = up > 0 ? 0.0235 * f.eyes : -0.0225 * f.eyes, closed = -0.0205 * f.eyes
-      return into.set(v * 0.0545 * f.eyes, lerp(open, closed, up > 0 ? shut : shut * 0.12) * arch + v * 0.0035)
+      const open = up > 0 ? 0.034 * f.eyes : -0.032 * f.eyes, closed = -0.029 * f.eyes
+      return into.set(v * 0.069 * f.eyes, lerp(open, closed, up > 0 ? shut : shut * 0.12) * arch + v * 0.004)
     }
+    const skins = new Map<number, number>()
     const place = (v: number, k: number, shut: number, into: THREE.Vector3) => {
       const e = edge(v, shut, new THREE.Vector2())
-      const rim = new THREE.Vector2(v * 0.078, (up > 0 ? 0.054 : -0.043) * Math.sqrt(Math.max(0, 1 - v * v * 0.96)))
+      const rim = new THREE.Vector2(v * 0.101, (up > 0 ? 0.07 : -0.057) * Math.sqrt(Math.max(0, 1 - v * v * 0.96)))
       const kk = Math.max(0, k), x = lerp(e.x, rim.x, kk), y = lerp(e.y, rim.y, kk)
       const ball = shape.eyeZ + Math.sqrt(Math.max(0.0001, R * R - x * x - y * y)) + (k < 0 ? -0.008 : 0)
-      const skin = shape.front(s * (EYE.x + x), EYE.y + y) - 0.0006
-      const crease = up > 0 ? -0.006 * Math.exp(-(((k - 0.5) / 0.14) ** 2)) * (1 - shut * 0.8) * (1 - v * v) : 0
-      return into.set(s * (EYE.x + x), EYE.y + y, lerp(ball, skin, smoothstep(kk, 0.25, 1)) + crease)
+      // The skin hardly differs from open to shut, so it is looked up once.
+      const id = v * 100 + k, far = up > 0 ? smoothstep(kk, 0.25, 1) : smoothstep(kk, 0.1, 0.85)
+      if (k > 0 && !skins.has(id)) skins.set(id, shape.front(s * (EYE.x + x), EYE.y + y) - 0.0006)
+      const skin = k > 0 ? skins.get(id)! : ball
+      const crease = up > 0 ? -0.004 * Math.exp(-(((k - 0.5) / 0.14) ** 2)) * (1 - shut * 0.8) * (1 - v * v) : 0
+      return into.set(s * (EYE.x + x), EYE.y + y, Math.max(lerp(ball, skin, far) + crease, k > 0 ? skin - socket(EYE.x + x, EYE.y + y) + 0.0035 : -1))
     }
     const rows = [-1, 0, 0.12, 0.28, 0.42, 0.56, 0.74, 1], first = spots.length, q = new THREE.Vector3()
     for (const k of rows) for (let i = 0; i < COLS; i++) {
@@ -217,7 +222,7 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
     // The lashes stand off the lid's edge, longest outside.
     const lash = spots.length
     for (const k of [0, 1]) for (let i = 0; i < COLS; i++) {
-      const v = (i / (COLS - 1)) * 2 - 1, long = k * (0.004 + 0.009 * smoothstep(v, -0.6, 1)) * f.lips
+      const v = (i / (COLS - 1)) * 2 - 1, long = k * (0.006 + 0.012 * smoothstep(v, -0.6, 1)) * f.lips
       const put1 = (shut: number, into: THREE.Vector3) => { place(v, 0, shut, into); into.y += long * lerp(0.7, -0.5, shut); into.x += s * long * 0.5 * Math.max(0, v); into.z += 0.0025 + long * 0.7; return into }
       put1(0, p)
       const id = put(p, colors.lash)
@@ -231,9 +236,9 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
   for (const s of [-1, 1]) {
     const first = spots.length, STEPS = 13
     for (const k of [-1, -0.5, 0, 0.5, 1]) for (let i = 0; i < STEPS; i++) {
-      const t = i / (STEPS - 1), x = lerp(0.052, 0.208, t), y = 0.556 + 0.022 * Math.sin(Math.min(1, t * 1.25) * 1.9) - 0.022 * t * t
-      const half = 0.0125 * f.brow * (1 - 0.72 * t ** 1.8) * Math.min(1, 0.55 + t * 3), yy = y + k * half
-      put(p.set(s * x, yy, shape.front(s * x, yy) + 0.0085 * (1 - k * k) - 0.0015), colors.brow)
+      const t = i / (STEPS - 1), x = lerp(0.062, 0.226, t), y = 0.578 + 0.022 * Math.sin(Math.min(1, t * 1.25) * 1.9) - 0.022 * t * t
+      const half = 0.016 * f.brow * (1 - 0.72 * t ** 1.8) * Math.min(1, 0.55 + t * 3), yy = y + k * half
+      put(p.set(s * x, yy, shape.front(s * x, yy) + 0.01 * (1 - k * k) - 0.0015), colors.brow)
     }
     sheet(first, 5, STEPS, s < 0)
   }
@@ -248,47 +253,55 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
   }
   sheet(bag, 7, 11)
   const teeth = spots.length
-  for (const y of [0.213, 0.236]) for (let i = 0; i < 11; i++) {
-    const x = lerp(-0.058, 0.058, i / 10)
+  for (const y of [0.213, 0.234]) for (let i = 0; i < 11; i++) {
+    const x = lerp(-0.05, 0.05, i / 10)
     follow.set(put(p.set(x, y, lipZ - 0.026 - x * x * 5), tooth), 0)
   }
   sheet(teeth, 2, 11)
 
   const made = new THREE.BufferGeometry()
-  const flat = (list: THREE.Vector3[]) => new THREE.Float32BufferAttribute(list.flatMap((v) => [v.x, v.y, v.z]), 3)
-  /** Corner normals, with the mouth's slit closed so that no line shows beside it. */
-  const normals = (list: THREE.Vector3[]) => {
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', flat(list))
-    g.setIndex(index)
-    g.computeVertexNormals()
-    const n = g.attributes.normal as THREE.BufferAttribute, one = new THREE.Vector3(), two = new THREE.Vector3()
-    const join = (a: number, b: number) => {
-      one.fromBufferAttribute(n, a).add(two.fromBufferAttribute(n, b)).normalize()
-      n.setXYZ(a, one.x, one.y, one.z)
-      n.setXYZ(b, one.x, one.y, one.z)
+  const total = spots.length, first = new Float32Array(total * 3)
+  spots.forEach((v, i) => v.toArray(first, i * 3))
+  /** Corners that are one place, on either side of the back seam or of the mouth's slit outside the lips. */
+  const pairs: [number, number][] = []
+  for (let j = 0; j < UNDER + heights.length; j++) pairs.push([j * cols, j * cols + cols - 1])
+  for (let i = 0; i < cols; i++) if (Math.abs(spots[(UNDER + slit) * cols + i].x) > MOUTH.half || Math.abs(angles[i]) > 1) pairs.push([(UNDER + slit) * cols + i, (UNDER + slit + 1) * cols + i])
+  const moving: number[] = []
+  for (let i = 0; i < index.length; i += 3) if (spots[index[i]].z > -0.06 || spots[index[i + 1]].z > -0.06 || spots[index[i + 2]].z > -0.06) moving.push(index[i], index[i + 1], index[i + 2])
+  const normals = (from: Float32Array, faces: number[]) => {
+    const at = from.slice()
+    hollows.forEach((deep, i) => { at[i * 3 + 2] += deep })
+    const n = new Float32Array(total * 3)
+    for (let i = 0; i < faces.length; i += 3) {
+      const a = faces[i] * 3, b = faces[i + 1] * 3, c = faces[i + 2] * 3
+      const ux = at[b] - at[a], uy = at[b + 1] - at[a + 1], uz = at[b + 2] - at[a + 2], vx = at[c] - at[a], vy = at[c + 1] - at[a + 1], vz = at[c + 2] - at[a + 2]
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx
+      n[a] += x; n[a + 1] += y; n[a + 2] += z
+      n[b] += x; n[b + 1] += y; n[b + 2] += z
+      n[c] += x; n[c + 1] += y; n[c + 2] += z
     }
-    for (let j = 0; j < UNDER + heights.length; j++) join(j * cols, j * cols + cols - 1)
-    for (let i = 0; i < cols; i++) if (Math.abs(spots[(UNDER + slit) * cols + i].x) > MOUTH.half || Math.abs(angles[i]) > 1) join((UNDER + slit) * cols + i, (UNDER + slit + 1) * cols + i)
+    for (const [p, q] of pairs) for (let k = 0; k < 3; k++) n[p * 3 + k] = n[q * 3 + k] = n[p * 3 + k] + n[q * 3 + k]
+    for (let i = 0; i < n.length; i += 3) {
+      const long = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1
+      n[i] /= long; n[i + 1] /= long; n[i + 2] /= long
+    }
     return n
   }
-  made.setAttribute('position', flat(spots))
+  made.setAttribute('position', new THREE.BufferAttribute(first, 3))
   made.setIndex(index)
-  const rest = normals(spots)
-  made.setAttribute('normal', rest)
+  made.setAttribute('normal', new THREE.BufferAttribute(normals(first, index), 3))
   made.setAttribute('color', new THREE.Float32BufferAttribute(shades.flatMap((x) => [x.r, x.g, x.b]), 3))
   made.morphTargetsRelative = true
-  const steps: THREE.BufferAttribute[] = [], turns: THREE.BufferAttribute[] = []
+  const still = normals(first, moving), steps: THREE.BufferAttribute[] = [], turns: THREE.BufferAttribute[] = [], by = new THREE.Vector3()
   for (const move of moves) {
-    const by = spots.map((q, i) => {
-      const lid = lids.get(i)
-      if (move === 'half' || move === 'shut') return lid ? lid[move === 'half' ? 0 : 1].clone() : new THREE.Vector3()
-      return moved(move, q, sides[i], new THREE.Vector3()).multiplyScalar(follow.get(i) ?? 1)
-    })
-    steps.push(flat(by))
-    const n = normals(spots.map((q, i) => q.clone().add(by[i])))
-    for (let i = 0; i < n.array.length; i++) n.array[i] -= rest.array[i]
-    turns.push(n)
+    const step = new Float32Array(total * 3), there = first.slice(), lidMove = move === 'half' ? 0 : move === 'shut' ? 1 : -1
+    if (lidMove >= 0) lids.forEach((to, i) => to[lidMove as 0 | 1].toArray(step, i * 3))
+    else for (let i = 0; i < total; i++) if (spots[i].z > -0.02) moved(move, spots[i], sides[i], by).multiplyScalar(follow.get(i) ?? 1).toArray(step, i * 3)
+    for (let i = 0; i < step.length; i++) there[i] += step[i]
+    const turn = normals(there, moving)
+    for (let i = 0; i < turn.length; i++) turn[i] -= still[i]
+    steps.push(new THREE.BufferAttribute(step, 3))
+    turns.push(new THREE.BufferAttribute(turn, 3))
   }
   made.morphAttributes.position = steps
   made.morphAttributes.normal = turns
