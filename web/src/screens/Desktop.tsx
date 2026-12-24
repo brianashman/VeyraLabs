@@ -29,7 +29,11 @@ const systemOf = (text: string): System => /rocky|alma|rhel/i.test(text) ? 'rock
 const SIZE = 'veyralabs.screen.size'
 type Place = { x: number; y: number; w?: number; h?: number; full?: boolean }
 
-export function Desktop({ name, note, programs, close, system }: { name: string; note: string; programs: Program[]; close: () => void; system?: System }) {
+export function Desktop({ name, note, programs, close, system, ask }: {
+  name: string; note: string; programs: Program[]; close: () => void; system?: System
+  /** A window to bring up now, such as one that a link in another window asked for. A new object asks again. */
+  ask?: { id: string }
+}) {
   const root = useRef<HTMLElement>(null)
   const [size, setSize] = useState(() => sizes.includes(Number(localStorage.getItem(SIZE))) ? Number(localStorage.getItem(SIZE)) : START)
   const [shut, setShut] = useState<string[]>(() => programs.filter((p) => p.closed).map((p) => p.id))
@@ -37,6 +41,11 @@ export function Desktop({ name, note, programs, close, system }: { name: string;
   const [places, setPlaces] = useState<Record<string, Place>>({})
   const [leaving, setLeaving] = useState(false)
   useEffect(() => { root.current?.focus() }, [])
+  useEffect(() => {
+    if (!ask) return
+    setShut((all) => all.filter((s) => s !== ask.id))
+    setFront(ask.id)
+  }, [ask])
   useEffect(() => { localStorage.setItem(SIZE, String(size)) }, [size])
   const step = (by: number) => setSize(sizes[Math.min(sizes.length - 1, Math.max(0, sizes.indexOf(size) + by))])
   const leave = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? close() : setLeaving(true)
@@ -81,7 +90,7 @@ export function Desktop({ name, note, programs, close, system }: { name: string;
   return (
     <TextScale value={size / START}>
       <section ref={root} tabIndex={-1} aria-label={name} className={cn('desk', `desk-${system ?? systemOf(`${note} ${name}`)}`, leaving && 'desk-leaving')}
-        onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) close() }}>
+        onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) { setLeaving(false); close() } }}>
         <header className="desk-top">
           <b>{name}</b><span>{note}</span>
           <span className="desk-size" role="group" aria-label="Text size">
