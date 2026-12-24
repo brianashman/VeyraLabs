@@ -60,7 +60,7 @@ export function reply(w: World, who: string, said: Reply): World {
   return note(w, { [`trust:${who}`]: Math.max(0, Math.min(100, trustIn(w, who) + said.trust)), ...(said.fact ? { [`knows:${said.fact}`]: 1 } : {}) })
 }
 
-export const answerCall = (w: World, id: string, said: Reply) => note(reply(w, allCalls.find((c) => c.id === id)!.who, said), { [`answered:${id}`]: 1 })
+export const answerCall = (w: World, id: string, said: Reply) => note(reply(w, allCalls.find((c) => c.id === id)!.who, said), { [`answered:${id}`]: 1, [`missed:${id}`]: 0 })
 
 /** Calls still waiting for an answer. */
 export const ringing = (w: World) => w.record.flatMap((e) => {
@@ -68,13 +68,16 @@ export const ringing = (w: World) => w.record.flatMap((e) => {
   return call && !w.tally[`answered:${call.id}`] ? [{ call, since: e.at }] : []
 })
 
+/** Calls that rang out, which can still be returned. */
+export const missedCalls = (w: World) => allCalls.filter((c) => w.tally[`missed:${c.id}`])
+
 /** A call left ringing too long is noticed. */
 export function ignored(w: World): World {
   let next = w
   for (const { call, since } of ringing(w)) {
     if (w.at - since < 60) continue
     const who = people[call.who], said = fitting(w, call.who, 'playerIgnoredMe')[0]
-    next = note(next, { [`answered:${call.id}`]: 1, [`trust:${call.who}`]: Math.max(0, trustIn(next, call.who) - 5) })
+    next = note(next, { [`answered:${call.id}`]: 1, [`missed:${call.id}`]: 1, [`trust:${call.who}`]: Math.max(0, trustIn(next, call.who) - 5) })
     if (said) next = { ...next, record: [...next.record, { id: next.record.length + 1, at: next.at, kind: 'people', from: who.name, text: said.text, cause: [] }] }
   }
   return next

@@ -8,6 +8,7 @@ import { inHand, items } from '../cases/datacenter/items'
 import { prompt } from '../places/hands'
 import * as power from '../site/feed'
 import * as shift from '../site/night'
+import { CALLS } from '../site/night-texts'
 import { Desk, Dial, Manual, Note, Phone, Report } from '../cases/datacenter/NightSheets'
 import { papers } from '../site/night-notes'
 import { SoundLevels } from '../places/SoundLevels'
@@ -18,7 +19,7 @@ import { post, request, type Attempt, type Lab } from '../lib/api'
 import { preloaded } from '../lib/preload'
 import { useFill } from '../lib/useFill'
 import { reached } from '../places/progress'
-import { Hud } from '../places/ui'
+import { Hud, TaskCard } from '../places/ui'
 
 const Terminal = preloaded(() => import('../components/Terminal'))
 type Health = { status: string; healthy: boolean; ticket?: string }
@@ -305,7 +306,12 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
       {!running && (
-        <Hud sound={(next) => scene.current?.sound(next)} title={title} locked={locked} open={!!open} notebook={() => setOpen('desk')}
+        <Hud task={{
+            goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server in the basement that needs work.',
+            next: aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.',
+            careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
+            items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
+          }} sound={(next) => scene.current?.sound(next)} title={title} locked={locked} open={!!open} notebook={() => setOpen('desk')}
           prompt={aim && (aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name)}
           sub={<>{line}{place === 'hall' && (inHand(held) || held.feed.key) && <p className="font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}</>} />
       )}
@@ -320,10 +326,18 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           {place === 'hall' && (inHand(held) || held.feed.key) && <p className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}
           {/* One thin line in the corner: the clock stays, news fades, so signs and lamps are never covered. */}
           {night && running && (
-            <div className="absolute top-2 left-2 flex max-w-[60%] items-center gap-2 text-xs">
+            <div className="absolute top-2 left-2 flex max-w-[min(22rem,48%)] flex-col items-start gap-2">
+            <div className="flex max-w-full items-center gap-2 text-xs">
               <b className="bg-surface/80 px-2 py-1">{shift.clock(night.state.night.t)}</b>
               <span key={night.state.night.log.length} className="night-news truncate bg-surface/80 px-2 py-1">{night.state.night.log.filter((l) => !l.you).at(-1)?.text}</span>
               {night.state.night.ringing && <span className="bg-surface/80 px-2 py-1 text-warn">Your work phone is buzzing · P to answer</span>}
+            </div>
+            <TaskCard task={{
+              goal: 'Keep the servers and their data safe until the morning shift arrives.',
+              next: night.state.night.ringing ? 'Answer the phone (P).' : 'Check the alerts at the control desk, then deal with the most urgent one.',
+              careful: 'The shop depends on these servers. Read before you change anything.',
+              missed: night.state.night.missed?.map((id) => ({ from: CALLS[id].from, back: () => { keep((was) => shift.callBack(was, id)); setOpen('phone') } })),
+            }} />
             </div>
           )}
           <div className="absolute top-4 right-4 flex gap-2">

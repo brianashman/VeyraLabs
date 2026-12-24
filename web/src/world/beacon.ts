@@ -188,7 +188,7 @@ export const book: Book = {
 }
 
 export const start = (seed: number) => begin(site(seed), seed, book, 'The DNS watch shows STO-RDS01 asking for a name nobody knows.')
-export const tick = (w: World) => missedCalls(promises(step(w, book)))
+export const tick = (w: World) => ringOut(promises(step(w, book)))
 
 const note = (w: World, from: string, text: string): World => ({ ...w, record: [...w.record, { id: w.record.length + 1, at: w.at, kind: 'people', from, text, cause: [] }] })
 const moved = (w: World, who: string, by: number) => Math.max(0, Math.min(100, trustIn(w, who) + by))
@@ -210,12 +210,12 @@ export function ring(w: World, who: 'elena' | 'ibrahim'): World {
 }
 
 /** What happens when a call is left ringing: the thing the person does instead. */
-export function missedCalls(w: World): World {
+export function ringOut(w: World): World {
   let next = w
   for (const { call, since } of ringing(w)) {
     if (w.at - since < 60) continue
     const extra = calls.find((c) => c.id === call.id)
-    next = { ...next, tally: { ...next.tally, [`answered:${call.id}`]: 1, [`trust:${call.who}`]: moved(next, call.who, -5) } }
+    next = { ...next, tally: { ...next.tally, [`answered:${call.id}`]: 1, [`missed:${call.id}`]: 1, [`trust:${call.who}`]: moved(next, call.who, -5) } }
     next = note(next, person(call.who), extra ? extra.ifIgnored : 'I could not reach you. I will remember that.')
     // Some of what they do instead changes the job.
     if (call.id === 'call_01' || call.id === 'call_03') next = { ...next, tally: { ...next.tally, atDoor: 1 } }
@@ -397,7 +397,7 @@ export function say(w: World, who: string, said: Said): World {
 export function answer(w: World, id: string, index: number): World {
   const call = beaconCalls.find((c) => c.id === id)!
   let next = say(w, call.who, call.replies[index])
-  next = { ...next, tally: { ...next.tally, [`answered:${id}`]: 1 } }
+  next = { ...next, tally: { ...next.tally, [`answered:${id}`]: 1, [`missed:${id}`]: 0 } }
   // Clients told it was only maintenance, and a copy put back onto a server that may not be clean.
   if (id === 'call_05' && index === 0) next = { ...next, tally: { ...next.tally, toldMaintenance: 1 } }
   if (id === 'call_14' && index === 1 && present(next.site)) next = note({ ...next, tally: { ...next.tally, copied: Math.min(99, (next.tally.copied ?? 0) + 14) } }, person('ibrahim'), 'I have put my copy back on the server. It is sending something.')

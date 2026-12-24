@@ -26,6 +26,8 @@ export type Night = {
   over: number
   /** The call ringing now, those waiting behind it, all that have rung, and since when this one has. */
   ringing: string | null
+  /** Calls that rang out, which can be returned. */
+  missed?: string[]
   waiting: string[]
   rung: string[]
   since: number
@@ -176,7 +178,9 @@ export function tick(s: State): State {
     night = ring(night, 'c_46')
   }
   if (night.ringing && t - night.since > PATIENCE) {
-    night = hungUp(note(trusts(night, CALLS[night.ringing].who, -5), `A call from ${CALLS[night.ringing].from} rang out unanswered.`))
+    const was = night.ringing
+    night = hungUp(note(trusts(night, CALLS[night.ringing].who, -5), `A call from ${CALLS[night.ringing].from} rang out unanswered. They wanted to say: “${CALLS[night.ringing].says}”`))
+      night.missed = [...(night.missed ?? []), was]
   }
   if (night.guard && t >= night.guard.back) {
     const { errand } = night.guard
@@ -258,6 +262,9 @@ export function backup(s: State, what: Copy): State {
   if (s.night.copying || dark(s.feed) || s.night.health === 0) return s
   return { ...s, night: note({ ...s.night, copying: { what, done: 0 } }, `You started a backup of ${what === 'all' ? 'everything' : 'the important folders'}.`, true) }
 }
+
+export const callBack = (s: State, id: string): State =>
+  s.night.ringing ? s : { ...s, night: { ...s.night, ringing: id, since: s.night.t, missed: s.night.missed?.filter((x) => x !== id) } }
 
 export function answer(s: State, which: number): State {
   const id = s.night.ringing

@@ -7,7 +7,7 @@ import type { Spot } from '../cases/warehouse/place'
 import { prompt as handPrompt } from '../places/hands'
 import { inHand, upsItems } from '../cases/warehouse/upsItems'
 import { CallSheet, MorningBar, PersonSheet, ReportSheet } from '../cases/warehouse/MorningSheets'
-import { keepBehind, moved, PEOPLE, RATE, report_in, restart, signOff, site as morningSite, start, tick, type Morning, type Variation, type Who } from '../site/morning'
+import { keepBehind, moved, PEOPLE, RATE, report_in, restart, signOff, site as morningSite, start, tick, type Morning, type Variation, type Who, call, callBack } from '../site/morning'
 import { createWarehouse } from '../cases/warehouse/scene'
 import { read, type ReadId } from '../cases/warehouse/story'
 import { Button } from '../components/ui'
@@ -250,7 +250,17 @@ export default function WarehousePage() {
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D warehouse.</p>}
       {said && <p role="status" className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
-      <Hud notices={morning && open?.sheet !== 'brief' && !morning.ended && <MorningBar m={morning} answerPhone={() => setOpen({ sheet: 'call' })} />} sound={(next) => scene.current?.sound(next)} title={JOBS[job].title} locked={locked} open={!!open} prompt={prompt || undefined} notebook={() => setOpen({ sheet: 'job' })}
+      <Hud task={open?.sheet === 'brief' || morning?.ended ? undefined : {
+        goal: MORNINGS.find(([v]) => job === 'outage' && v === morning?.variation)?.[2] ?? JOBS[job].brief,
+        next: morning?.ringing ? 'Answer the call (C).'
+          : checked && done === results.length ? (morning ? 'Everything passes. Sign off the morning in the notebook (Tab).' : 'Everything passes. The job is done.')
+            : checked ? 'Some tests still fail. Read them in the notebook (Tab) and find out why.'
+              : found.length === 0 && net.events.length === 0 ? 'Find out what is not working. Start at the network cabinet and the benches.'
+                : 'Fix the fault, then test the network from the notebook (Tab).',
+        careful: 'People are working on this network. Change only what the fault needs.',
+        items: checked ? results : undefined,
+        missed: morning?.missed?.map((id) => ({ from: PEOPLE[call(id).person].name, back: () => { setMorning(callBack(morning, id)); setOpen({ sheet: 'call' }) } })),
+      }} notices={morning && open?.sheet !== 'brief' && !morning.ended && <MorningBar m={morning} answerPhone={() => setOpen({ sheet: 'call' })} />} sound={(next) => scene.current?.sound(next)} title={JOBS[job].title} locked={locked} open={!!open} prompt={prompt || undefined} notebook={() => setOpen({ sheet: 'job' })}
         sub={<>Simulated network · {net.power && !net.power.switchOn ? 'switch has no power' : net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}{held && <p className="font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}{tool.inHand && <p className="font-semibold text-warn">Cable tracer{tool.sender ? `: sender on the ${device(tool.sender).name.toLowerCase()} socket` : ''}</p>}{inHand(net) && <p className="font-semibold text-warn">In your hand: {inHand(net)!.name}</p>}</>} />
       {open?.sheet === 'brief' && (
         <Sheet label="Choose a job" title="Kestrel Freight">

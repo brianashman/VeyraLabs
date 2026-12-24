@@ -9,8 +9,10 @@ type App = 'job' | 'messages' | 'people' | 'sound'
  * The job phone, the same in every place: what was asked, hints one at a time, a check of the work, what people send
  * while you work, and the sound where the room has it here. H asks for a hint, C checks, P or Escape puts it away.
  */
-export function Phone({ title, task, hints, messages, check, sound, close, people, first = 'job' }: {
+export function Phone({ title, task, hints, messages, check, sound, close, people, first = 'job', answer }: {
   title: string; task: string; hints: string[]; messages: Message[]; check: () => ReactNode; sound?: (next: Levels) => void; close: () => void; people?: ReactNode; first?: App
+  /** Set while somebody is ringing: P then answers instead of putting the phone away. */
+  answer?: () => void
 }) {
   const [app, setApp] = useState<App>(first)
   const [given, setGiven] = useState(0)
@@ -19,13 +21,13 @@ export function Phone({ title, task, hints, messages, check, sound, close, peopl
     const press = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target instanceof HTMLInputElement) return
       const key = e.key.toLowerCase()
-      if (key === 'p') close()
+      if (key === 'p') (answer ?? close)()
       else if (key === 'h') { setApp('job'); setGiven((n) => Math.min(hints.length, n + 1)) }
       else if (key === 'c') { setApp('job'); setChecked(true) }
     }
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
-  }, [close, hints.length])
+  }, [close, answer, hints.length])
 
   const tab = (id: App, name: string) => (
     <button type="button" aria-pressed={app === id} onClick={() => setApp(id)} className="grow cursor-pointer border-t-2 border-transparent py-2 text-sm text-muted aria-pressed:border-accent aria-pressed:text-ink">{name}</button>

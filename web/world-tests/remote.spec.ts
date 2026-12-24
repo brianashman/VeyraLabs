@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { run as typed, type Console } from '../src/secops/sim'
 import { outside, run, step, type World } from '../src/world/engine'
-import { answerCall, ringing, trustIn } from '../src/world/people'
+import { answerCall, missedCalls, ringing, trustIn } from '../src/world/people'
 import { book, goals, home, overnight, report, start, stranger, tick } from '../src/world/remote'
 
 const seeds = Array.from({ length: 300 }, (_, i) => i + 1)
@@ -160,4 +160,18 @@ test('people ring, can be answered, and notice when they are not', () => {
   expect(trustIn(answerCall(world, first.call.id, first.call.replies[0]), 'elena')).toBeGreaterThan(before)
   for (let i = 0; i < 80; i++) world = tick(world)
   expect(trustIn(world, 'elena')).toBeLessThan(before)
+})
+
+test('let every call ring out: each stays readable, can be returned, and the job can still be finished', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    let w = start(seed)
+    for (let i = 0; i < 400; i++) w = tick(w)
+    const missed = missedCalls(w)
+    expect(missed.length).toBeGreaterThan(0)
+    for (const call of missed) {
+      expect(w.record.some((e) => e.rule === call.id && e.text === call.text)).toBe(true)
+      w = answerCall(w, call.id, call.replies[0])
+    }
+    expect(missedCalls(w)).toHaveLength(0)
+  }
 })

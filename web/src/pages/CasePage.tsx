@@ -15,7 +15,7 @@ import { useApi, type Exercise } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
 import { useFill } from '../lib/useFill'
 import { reached } from '../places/progress'
-import { Sheet, Corner } from '../places/ui'
+import { Sheet, Corner, TaskCard } from '../places/ui'
 import { Desktop, type Program } from '../screens/Desktop'
 import { Graded, ServerScreen, TryIt } from './CaseMachine'
 
@@ -139,7 +139,13 @@ function Room({ story }: { story: Case }) {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <Corner notices={!open && messages.length > seen && <button type="button" onClick={() => setOpen('phone')} className="cursor-pointer border-l-3 border-accent bg-surface px-3 py-2 text-left text-sm"><strong>New message from {messages[messages.length - 1].from}</strong> <kbd>P</kbd></button>}>
+      <Corner notices={<>{open !== 'brief' && <TaskCard task={{
+        goal: story.brief,
+        next: done ? 'Done. Nothing else is needed here.'
+          : story.questions.length ? (found.length < story.enough ? 'Find out what is wrong. Read what outlines, and talk to people.' : 'Give your theory in the notebook (Tab).')
+            : 'Find the fault, fix it, then check your work on the phone (P).',
+        careful: 'People are working here. Change only what the fault needs.',
+      }} />}{!open && messages.length > seen && <button type="button" onClick={() => setOpen('phone')} className="cursor-pointer border-l-3 border-accent bg-surface px-3 py-2 text-left text-sm"><strong>New message from {messages[messages.length - 1].from}</strong> <kbd>P</kbd></button>}</>}>
         <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
         {done
           ? <p className="text-sm font-semibold text-good">Job done, and nothing opened up.</p>

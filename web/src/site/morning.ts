@@ -20,6 +20,8 @@ export type Morning = {
   t: number
   trust: Record<Who, number>
   ringing: string | null
+  /** Calls that rang out, which can be returned. */
+  missed?: string[]
   waiting: string[]
   rang: string[]
   since: number
@@ -155,7 +157,8 @@ export function tick(was: Morning, net: Site, seconds = RATE): Morning {
 
   if (m.ringing && m.t - m.since > PATIENCE) {
     const c = call(m.ringing)
-    m = note(trusts(m, c.person, -4), `A call from ${PEOPLE[c.person].name} rang out.`)
+    m = note(trusts(m, c.person, -4), `A call from ${PEOPLE[c.person].name} rang out. They wanted to say: “${c.text}”`)
+    m.missed = [...(m.missed ?? []), c.id]
     m = { ...m, ringing: m.waiting[0] ?? null, waiting: m.waiting.slice(1), since: m.t }
   }
   for (const c of texts.calls) {
@@ -167,6 +170,9 @@ export function tick(was: Morning, net: Site, seconds = RATE): Morning {
   if (m.t >= LAST) m.ended = true
   return m
 }
+
+export const callBack = (m: Morning, id: string): Morning =>
+  m.ringing ? m : { ...m, ringing: id, since: m.t, missed: m.missed?.filter((x) => x !== id) }
 
 export function answer(m: Morning, which: number): Morning {
   if (!m.ringing) return m

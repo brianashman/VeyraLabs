@@ -11,11 +11,11 @@ import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
 import { Phone } from '../places/Phone'
 import { reached } from '../places/progress'
-import { Hud, Sheet, useRoomKeys } from '../places/ui'
+import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
-import { answerCall, greeting, learned, met, reply, ringing, tell } from '../world/people'
+import { answerCall, greeting, learned, met, missedCalls, reply, ringing, tell } from '../world/people'
 import { book, failed, goals, overnight, report, start, tick } from '../world/remote'
 import { makeRoom } from './room'
 import { consoles, run, type Console } from './sim'
@@ -177,8 +177,21 @@ export default function AccessJob() {
   const spot = tool === 'phone'
   useEffect(() => { if (spot) answering.current() }, [spot])
   useEffect(() => { if (open !== 'talk') scene.current?.attend() }, [open])
+  const missed = missedCalls(world)
+  const task: Task = {
+    goal: 'Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home.',
+    next: !picked ? 'Answer the ringing phone (P).'
+      : world.holds.inside ? 'Somebody from outside is on STO-RDS01. Get them off and stop them coming back.'
+        : !now[0].ok || !now[1].ok ? 'Find Ibrahim’s home address, then let only that address in at the firewall in the rack room.'
+          : !now[4].ok ? 'Stop the it.admin password from being guessed, at the domain controller.'
+            : now.every((g) => g.ok) ? 'Every goal holds. Press End the shift.' : 'Some goals do not hold yet. Press J to see which.',
+    happened: 'Ibrahim needs remote desktop (port 3389) to STO-RDS01 from home tonight. It is closed to everyone outside now.',
+    careful: 'Do not open it to everyone: strangers will guess passwords. Keep the server in service.',
+    items: now,
+    missed: missed.map((c) => ({ from: people[c.who].name, back: () => setOpen('phone') })),
+  }
   const messages = world.record.filter((e) => e.from).map((e) => {
-    const call = waitingCalls.find((c) => c.call.id === e.rule)?.call
+    const call = waitingCalls.find((c) => c.call.id === e.rule)?.call ?? missed.find((c) => c.id === e.rule)
     return { from: e.from!, text: e.text, replies: call?.replies.map((r) => ({ text: r.text, pick: () => change((w) => answerCall(w, call.id, r)) })) }
   }).reverse()
   const last = over ? report(after) : undefined
@@ -186,7 +199,7 @@ export default function AccessJob() {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <Hud notices={<>
+      <Hud task={over ? undefined : task} notices={<>
           {latest && open !== 'phone' && !over && (
             <button type="button" role="status" onClick={() => setOpen('phone')} className="max-w-80 cursor-pointer border-l-3 border-warn bg-surface/95 px-3 py-2 text-left text-sm">
               <strong className="block">{latest.from ?? 'Alert'}</strong>{latest.text}
@@ -231,7 +244,7 @@ export default function AccessJob() {
       )}
       {open === 'phone' && !over && (
         <Phone title="Home by remote desktop" task="Ibrahim, and nobody else, reaches STO-RDS01 by remote desktop from home." hints={hints} messages={messages}
-          first={messages.length ? 'messages' : 'job'} close={() => setOpen(undefined)}
+          first={waitingCalls.length || missed.length ? 'messages' : 'job'} close={() => setOpen(undefined)}
           people={<ul className="flex flex-col gap-2">{byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />
       )}

@@ -5,17 +5,17 @@ import type { Levels } from './sound'
  * the dot and prompt, the sheets, and one set of keys. W A S D or the arrows walk, E uses, Tab opens the notebook,
  * Esc steps back.
  */
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Button, cn } from '../components/ui'
 
-export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound, notices }:
-  { title: string; sub: ReactNode; prompt?: string; locked: boolean; open: boolean; notebook: () => void; actions?: ReactNode; sound?: (next: Levels) => void; notices?: ReactNode }) {
+export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound, notices, task }:
+  { title: string; sub: ReactNode; prompt?: string; locked: boolean; open: boolean; notebook: () => void; actions?: ReactNode; sound?: (next: Levels) => void; notices?: ReactNode; task?: Task }) {
   const navigate = useNavigate()
   return (
     <>
       {/* Notices stack under the title, on the side that has no controls, so they never cover one. */}
-      <Corner notices={notices}>
+      <Corner notices={<>{task && <TaskCard task={task} />}{notices}</>}>
         <h1 className="font-serif text-lg font-semibold">{title}</h1>
         <div className="text-sm text-muted">{sub}</div>
       </Corner>
@@ -35,6 +35,46 @@ export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound
         </>
       )}
     </>
+  )
+}
+
+/** What the player is doing, in words that do not depend on having heard anybody say it. */
+export type Task = {
+  goal: string
+  /** The next thing to find out or get done, never the command that does it. */
+  next: string
+  happened?: string
+  careful?: string
+  items?: { name: string; ok: boolean }[]
+  /** Calls that rang out, each with a way to ring back. */
+  missed?: { from: string; back: () => void }[]
+}
+
+/** The goal and the next step, always on screen. J shows the rest. */
+export function TaskCard({ task }: { task: Task }) {
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
+      if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && e.key.toLowerCase() === 'j') setFull((was) => !was)
+    }
+    window.addEventListener('keydown', press)
+    return () => window.removeEventListener('keydown', press)
+  }, [])
+  return (
+    <section aria-label="Your task" className="pointer-events-auto flex max-h-[55vh] flex-col gap-1 overflow-y-auto border border-line bg-surface/92 px-3 py-2 text-sm" data-lenis-prevent>
+      <p className={full ? '' : 'line-clamp-2'}><b>Goal:</b> {task.goal}</p>
+      <p><b className="text-accent">Next:</b> {task.next}</p>
+      {task.missed?.map((m, i) => <button key={i} type="button" onClick={m.back} className="cursor-pointer border border-warn px-2 py-1 text-left">Missed call from {m.from}. <b>Call back</b></button>)}
+      {full && (
+        <>
+          {task.happened && <p><b>What happened:</b> {task.happened}</p>}
+          {task.careful && <p><b>Be careful:</b> {task.careful}</p>}
+          {task.items && <ul aria-label="Done and left">{task.items.map((i) => <li key={i.name} className={i.ok ? 'text-good' : ''}>{i.ok ? '✓' : '○'} {i.name}</li>)}</ul>}
+        </>
+      )}
+      <button type="button" aria-expanded={full} onClick={() => setFull(!full)} className="link cursor-pointer self-start">{full ? 'Show less' : 'Full task'} <kbd>J</kbd></button>
+    </section>
   )
 }
 

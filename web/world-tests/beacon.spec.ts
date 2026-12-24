@@ -4,7 +4,7 @@ import { run as typed, type Console } from '../src/secops/sim'
 import { aftermath, answer, book, ring, ending, finish, goals, handle, judge, report, shadow, start, stillWeak, surprise, talkLine, tick, used, way, ways, type Thing } from '../src/world/beacon'
 import type { Way } from '../src/world/callsOutText'
 import { leftBehind, remember } from '../src/world/legacy'
-import { trustIn } from '../src/world/people'
+import { missedCalls, trustIn } from '../src/world/people'
 import { outside, step, type World } from '../src/world/engine'
 import type { Site } from '../src/site/model'
 
@@ -194,4 +194,16 @@ test('a call left ringing has its result', () => {
   let w = lead(wait(start(9), 20), false)
   for (let i = 0; i < 200; i++) w = tick(w)
   expect(w.record.some((e) => e.text.includes('glares through the doorway'))).toBe(true)
+})
+
+test('let every call ring out: each stays readable and can be returned', () => {
+  let w = lead(wait(start(9), 20), false)
+  for (let i = 0; i < 600; i++) w = tick(w)
+  const missed = missedCalls(w)
+  expect(missed.length).toBeGreaterThan(0)
+  for (const call of missed) {
+    expect(w.record.some((e) => e.rule === call.id && e.text === call.text)).toBe(true)
+    w = answer(w, call.id, 0)
+  }
+  expect(missedCalls(w)).toHaveLength(0)
 })
