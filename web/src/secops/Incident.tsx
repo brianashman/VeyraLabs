@@ -11,6 +11,7 @@ import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
 import { Notice, Phone } from '../places/Phone'
+import { Inbox } from '../places/Inbox'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
@@ -370,6 +371,7 @@ export default function Incident() {
               </div>
             ) },
           { id: 'log', title: 'Live log', closed: true, body: <SiteLog events={s.events} /> },
+          { id: 'messages', title: 'Messages', closed: true, body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
         ]} />
       )}
       {tool === 'console' && !over && (

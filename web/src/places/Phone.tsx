@@ -3,61 +3,13 @@ import PhoneShell, { type PhoneApp } from './PhoneShell'
 import { Words } from './Help'
 import { keyName, keyOf, walkNames, roomKeys } from './feel'
 import { usePrefs } from '../lib/prefs'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Inbox, useUnread, type Message } from './Inbox'
+import { useEffect, useState, type ReactNode } from 'react'
 import { SoundControls, ViewControls } from './SoundLevels'
 import type { Levels } from './sound'
 
-/** One thing on the phone, oldest first: from somebody, or with `mine` the player's own words to them. */
-export type Message = { from: string; text: string; mine?: boolean; note?: string; replies?: { text: string; pick: () => void }[] }
-
-/** A new message: who and how it starts. It goes by itself, and opening it shows the conversation. */
-export function Notice({ from, text, open }: { from: string; text: string; open: () => void }) {
-  const [gone, setGone] = useState(false)
-  useEffect(() => {
-    const timer = setTimeout(() => setGone(true), 8000)
-    return () => clearTimeout(timer)
-  }, [])
-  return gone ? null : (
-    <button type="button" role="status" onClick={open} className="max-w-80 cursor-pointer border-l-3 border-accent bg-surface/95 px-3 py-2 text-left text-sm">
-      <strong className="block">{from}</strong><span className="line-clamp-1">{text}</span>
-    </button>
-  )
-}
-
-/** One conversation: everything said both ways. An answer to the player shows after a moment, as if typed. */
-function Thread({ who, lines, back }: { who: string; lines: Message[]; back: () => void }) {
-  const [shown, setShown] = useState(lines.length)
-  useEffect(() => {
-    if (shown >= lines.length) return
-    const timer = setTimeout(() => setShown(shown + 1), lines[shown].mine ? 0 : 1200)
-    return () => clearTimeout(timer)
-  }, [shown, lines])
-  const end = useRef<HTMLDivElement>(null)
-  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [shown])
-  return (
-    <>
-      <div className="flex items-center gap-2"><button type="button" onClick={back} className="link cursor-pointer">All messages</button><h2 className="font-semibold">{who}</h2></div>
-      <ul aria-label={`Conversation with ${who}`} className="flex flex-col gap-2">{lines.slice(0, shown).map((m, i) => (
-        <li key={i} className={m.mine ? 'ml-6 rounded-lg bg-accent/20 p-2' : 'mr-6 rounded-lg border border-line p-2'}>
-          {m.note && <span className="block text-xs text-muted">{m.note}</span>}{m.mine && <span className="sr-only">You: </span>}{m.text}
-          {m.replies?.map((r) => <button key={r.text} type="button" onClick={r.pick} className="mt-1 block w-full cursor-pointer border border-line px-2 py-1 text-left hover:text-accent">{r.text}</button>)}
-        </li>
-      ))}</ul>
-      {shown < lines.length && <p className="text-muted">{who} is typing…</p>}
-      <div ref={end} />
-    </>
-  )
-}
-
-/** How many of each person's messages have been read, kept while the page is open. */
-function useRead(messages: Message[], open: string | undefined) {
-  const [read, setRead] = useState<Record<string, number>>({})
-  const count = (who: string) => messages.filter((m) => m.from === who && !m.mine).length
-  const now = open ? count(open) : 0
-  useEffect(() => { if (open) setRead((had) => had[open] === now ? had : { ...had, [open]: now }) }, [open, now])
-  return (who: string) => Math.max(0, count(who) - (who === open ? now : read[who] ?? 0))
-}
 type App = 'job' | 'messages' | 'people' | 'sound' | 'settings'
+export { Notice, type Message } from './Inbox'
 
 /**
  * The job phone, the same in every place: what was asked, hints one at a time, a check of the work, what people send
@@ -73,16 +25,12 @@ export function Phone({ title, task, hints: offered, messages, check, sound, clo
   const { prefs } = usePrefs()
   const hints = prefs.placeHints === false ? [] : offered
   const [app, setApp] = useState<App>(from ? 'messages' : first)
-  const [who, setWho] = useState(from)
-  const unread = useRead(messages, app === 'messages' ? who : undefined)
-  // Newest conversation first.
-  const threads = [...new Set([...messages].reverse().map((m) => m.from))]
-  const fresh = threads.reduce((sum, t) => sum + unread(t), 0)
+  const unread = useUnread(messages)
   const [given, setGiven] = useState(0)
   const [checked, setChecked] = useState(false)
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target instanceof HTMLInputElement) return
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       const key = keyOf(e)
       if (key === 'p') (answer ?? close)()
       else if (key === 'h') { setApp('job'); setGiven((n) => Math.min(hints.length, n + 1)) }
@@ -110,25 +58,9 @@ export function Phone({ title, task, hints: offered, messages, check, sound, clo
       </div>
     </>
   )
-  const inbox = who ? <Thread who={who} lines={messages.filter((m) => m.from === who)} back={() => setWho(undefined)} />
-    : (
-      <>
-        <h2 className="hud-title">Messages</h2>
-        {threads.length === 0 ? <p className="text-muted">No messages yet.</p>
-          : <ul className="flex flex-col gap-2">{threads.map((t) => {
-            const last = messages.findLast((m) => m.from === t)!
-            return (
-              <li key={t}><button type="button" onClick={() => setWho(t)} className="phone-card w-full cursor-pointer text-left">
-                <strong className="block">{t}{unread(t) > 0 && <span className="ml-2 rounded-full bg-accent px-1.5 text-xs text-on-accent">{unread(t)} new</span>}</strong>
-                <span className="line-clamp-2 text-muted">{last.mine ? 'You: ' : ''}{last.text}</span>
-              </button></li>
-            )
-          })}</ul>}
-      </>
-    )
   const apps: PhoneApp[] = [
     { id: 'job', name: 'Task', icon: Ticket, page: task_ },
-    { id: 'messages', name: 'Messages', icon: MessageSquare, page: inbox, unread: fresh > 0 },
+    { id: 'messages', name: 'Messages', icon: MessageSquare, page: <Inbox messages={messages} from={from} shown={app === 'messages'} />, unread: unread.all > 0 },
     ...(people ? [{ id: 'people', name: 'Call', icon: PhoneCall, page: <><h2 className="hud-title">Call</h2>{people}</> }] : []),
     ...(sound ? [
       { id: 'sound', name: 'Music', icon: Music, page: <><h2 className="hud-title">Music and sound</h2><SoundControls change={sound} /></> },

@@ -11,6 +11,7 @@ import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
 import { Notice, Phone } from '../places/Phone'
+import { Inbox } from '../places/Inbox'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
@@ -169,7 +170,6 @@ export default function AccessJob() {
   const person = tool === 'talk' && open && typeof open !== 'string' ? open.id : undefined
   useEffect(() => { if (person) talkTo(person) }, [person])
   const at = tool === 'fw' || tool === 'dc' || tool === 'rds' ? tool : undefined
-  const close = <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Step back <kbd>Esc</kbd></Button>
   const waitingCalls = ringing(world)
   const line = onTheLine(world)
   useRing(!over && (!picked && open !== 'brief' ? 'start' : open !== 'phone' && line[0]?.call.id), room, scene)
@@ -265,13 +265,14 @@ export default function AccessJob() {
               </div>
             ) },
           { id: 'log', title: 'Live log', closed: true, body: <SiteLog events={s.events} /> },
+          { id: 'messages', title: 'Messages', closed: true, body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
         ]} />
       )}
       {tool === 'console' && !over && (
-        <Sheet label="Analyst console" size="wide">
-          <div className="flex items-center justify-between gap-3"><h2 className="font-serif text-xl font-semibold">Live log</h2>{close}</div>
-          <SiteLog events={s.events} />
-        </Sheet>
+        <Desktop name="Your computer" note="Simulated" close={() => setOpen(undefined)} programs={[
+          { id: 'log', title: 'Live log', wide: true, body: <SiteLog events={s.events} /> },
+          { id: 'messages', title: 'Messages', body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
+        ]} />
       )}
       {last && (
         <Sheet label="How it went" size="wide">

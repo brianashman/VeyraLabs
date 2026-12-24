@@ -68,8 +68,8 @@ export function keyOf(e: KeyboardEvent) {
   return bound ? bound.letter : actions.some((a) => a.letter === pressed) ? '' : pressed
 }
 
-/** Focus is somewhere that is not the room: the lab partner, the search, the bar along the top. */
-export const elsewhere = (target: EventTarget | null) => target instanceof HTMLElement && target !== document.body && !target.closest('main')
+/** Focus is somewhere that is not the room: the lab partner, the search, the bar along the top, a chat on the phone. */
+export const elsewhere = (target: EventTarget | null) => target instanceof HTMLElement && target !== document.body && (!target.closest('main') || !!target.closest('textarea, [data-own-keys]'))
 
 /**
  * Every key a 3D place acts on comes through here. While the focus is outside the room nothing reaches it, and Escape

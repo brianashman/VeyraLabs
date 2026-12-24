@@ -294,7 +294,7 @@ export default function LabPartner() {
           <Button size="sm" variant="secondary" className="mt-2" onClick={dismissTip}>Got it</Button>
         </div>
       )}
-      <aside ref={surface} className="partner" data-mode={mode} style={hidden ? { visibility: 'hidden' } : undefined} aria-label="Lab partner" data-lenis-prevent
+      <aside ref={surface} className="partner" data-mode={mode} style={hidden || mode === 'closed' && /^\/(secops|case|datacenter|basement)\b/.test(pathname) ? { visibility: 'hidden' } : undefined} aria-label="Lab partner" data-lenis-prevent
         onKeyDown={(e) => { if (e.key === 'Escape' && isOpen) close() }}>
         <button type="button" className="partner-tab" onClick={() => open()} aria-expanded={isOpen} title={shortcut ? `Lab partner (${shortcut})` : 'Lab partner'} tabIndex={isOpen ? -1 : 0} inert={isOpen}>
           <MessageCircleQuestion size={15} aria-hidden />
