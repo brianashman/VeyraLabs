@@ -38,9 +38,10 @@ export default function FlatView({ servers, describe, things, still, onRack, onT
   useEffect(() => office.current?.still(still), [still])
 
   return (
-    // A narrow window scrolls across the drawing instead of shrinking it past reading.
+    // A phone scrolls across the drawing instead of shrinking it past reading. Wider windows show all of it, racks
+    // included, beside an open screen.
     <div className="absolute inset-0 overflow-x-auto overflow-y-hidden" data-lenis-prevent>
-      <div className="relative h-full w-full min-w-[56rem]">
+      <div className="relative h-full w-full max-md:min-w-[56rem]">
         <div ref={host} className="absolute inset-0" />
         {fit && spots(servers, look).map((spot) => {
           const server = servers.find((s) => s.name === spot.id)
