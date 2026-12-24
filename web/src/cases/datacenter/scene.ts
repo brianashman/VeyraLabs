@@ -20,7 +20,7 @@ export function createDataCenter(name: PlaceName, host: HTMLElement, on: { aim: 
     set = place.set
     const extra = 'shift' in place ? place as unknown as ReturnType<typeof build> : undefined
     if (extra) { shift = extra.shift; use = extra.use }
-    return { spots: place.spots, start: places[name].start, tick: place.tick, dispose: 'dispose' in place ? place.dispose as () => void : undefined, active: extra?.active, finish: extra?.finish, mood: extra?.mood, bounds: extra?.bounds, shut: extra?.shut, sound: places[name].sound,
+    return { spots: place.spots, start: places[name].start, tick: place.tick, dispose: 'dispose' in place ? place.dispose as () => void : undefined, active: extra?.active, finish: 'finish' in place ? place.finish : undefined, mood: 'mood' in place ? place.mood : undefined, bounds: extra?.bounds, shut: extra?.shut, sound: places[name].sound,
       noise: (s) => s.kind === 'hand' ? undefined : 'computer' }
   }, on)
   return { ...walk, sound: walk.sound, silence: walk.silence, heard: walk.heard, set: (next: Record<string, Shown>) => set(next), shift: (next: Shift) => shift(next), use: (id: string) => use(id) }

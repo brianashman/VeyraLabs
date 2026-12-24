@@ -12,6 +12,7 @@ const help = `Pictures of the 3D places, headless.
      --out <folder>             where the pictures go (.play/shots/latest)
      --before <folder>          also write a sheet with these beside the new ones
      --sheet <file.png>         write a labelled sheet of the pictures
+     --time                     also say how long one frame takes to draw at that size
      --quality high|medium|low  --size 1280x800  --job "One good copy"  --seed 7  --skip <seconds of the shift>
   .\\vl shots --serve            keep the app, the browser and the loaded place open; later calls use them
 
@@ -25,7 +26,7 @@ const door = `http://127.0.0.1:${port + 2}`
 /** The arguments as a list of pictures to take. */
 function wanted(args) {
   const flags = {}, rest = []
-  for (let i = 0; i < args.length; i++) args[i].startsWith('--') ? flags[args[i].slice(2)] = args[++i] : rest.push(args[i])
+  for (let i = 0; i < args.length; i++) args[i] === '--time' ? flags.time = true : args[i].startsWith('--') ? flags[args[i].slice(2)] = args[++i] : rest.push(args[i])
   const shots = rest.flatMap((what) => {
     if (what.endsWith('.json')) return JSON.parse(readFileSync(what, 'utf8'))
     if (what === 'all') return Object.entries(named).flatMap(([place, p]) => Object.keys(p.views).map((v) => ({ view: `${place}/${v}` })))
@@ -40,7 +41,7 @@ function wanted(args) {
     return { quality: 'high', size: '1280x800', ...spot, ...shot, ...own, place, name: shot.name ?? (view ? `${place}-${view}` : `${place}-${shot.at.join('_')}`) }
   })
   if (!shots.length) throw new Error(help)
-  return { shots, out: resolve(flags.out ?? join(work, 'shots/latest')), before: flags.before && resolve(flags.before), sheet: flags.sheet && resolve(flags.sheet) }
+  return { shots, out: resolve(flags.out ?? join(work, 'shots/latest')), before: flags.before && resolve(flags.before), time: flags.time, sheet: flags.sheet && resolve(flags.sheet) }
 }
 
 /** When the newest source file changed, so a place loaded before an edit is loaded again. */
@@ -93,11 +94,11 @@ async function studio() {
   }
 
   return {
-    async take({ shots, out, before, sheet }) {
+    async take({ shots, out, before, sheet, time }) {
       const started = Date.now()
       mkdirSync(out, { recursive: true })
       errors.length = 0
-      const files = []
+      const files = [], times = []
       for (const shot of shots) {
         const [width, height] = shot.size.split('x').map(Number)
         await page.setViewportSize({ width, height })
@@ -109,9 +110,10 @@ async function studio() {
         const file = join(out, `${shot.name}.png`)
         await page.screenshot({ path: file })
         files.push({ name: shot.name, file })
+        if (time && named[shot.place].kind !== 'night') times.push(`${shot.name} ${await page.evaluate(() => { const r = (window.__datacenter ?? window.__warehouse ?? [...document.querySelectorAll('*')].find((e) => e.stand)).bench(30); return (r.ms ?? r).toFixed(1) })} ms`)
       }
       if (sheet || before) await label(browser, files, before, sheet ?? join(out, 'sheet.png'))
-      return `${files.length} picture(s) in ${out}${sheet || before ? `, sheet ${sheet ?? join(out, 'sheet.png')}` : ''}, ${((Date.now() - started) / 1000).toFixed(1)} s${errors.length ? `\nErrors on the page:\n${[...new Set(errors)].slice(0, 5).join('\n')}` : ''}`
+      return `${files.length} picture(s) in ${out}${sheet || before ? `, sheet ${sheet ?? join(out, 'sheet.png')}` : ''}, ${((Date.now() - started) / 1000).toFixed(1)} s${times.length ? `\nOne frame: ${times.join(', ')}` : ''}${errors.length ? `\nErrors on the page:\n${[...new Set(errors)].slice(0, 5).join('\n')}` : ''}`
     },
     close: async () => { await browser.close(); vite.kill(); app.stop() },
   }

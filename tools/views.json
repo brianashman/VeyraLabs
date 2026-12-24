@@ -10,7 +10,12 @@
   },
   "basement": {
     "path": "/basement", "kind": "walk", "enter": ["Walk the floor"],
-    "views": {}
+    "views": {
+      "lobby": { "at": [6.9, 6.3], "look": [3, 1.3, 6.4] },
+      "aisle": { "at": [1.8, 0.15], "look": [-4, 1.2, 0.15] },
+      "workshop": { "at": [3.4, 6.2], "look": [-3, 1, 8] },
+      "cage": { "at": [5.6, 0.4], "look": [6.4, 0.9, -3.6] }
+    }
   },
   "warehouse": {
     "path": "/case/warehouse", "kind": "walk", "enter": ["Go in"],
