@@ -199,11 +199,14 @@ api.MapPost("/storage/open", (StorageRequest r, StorageView storage) =>
 api.MapPost("/storage/remove", (StorageRequest r, StorageView storage) => storage.Remove(r.Id, r.Confirmed));
 // Appearance choices live with the app's data, so they survive a cleared or different browser.
 api.MapGet("/preferences", (Store store) => Results.Content(store.Preferences(), "application/json"));
-api.MapPut("/preferences", (JsonElement preferences, Store store) =>
+api.MapPut("/preferences", async (JsonElement preferences, SettingsService settings, CancellationToken cancel) =>
 {
-    var json = preferences.GetRawText();
-    if (preferences.ValueKind != JsonValueKind.Object || json.Length > 16_000) throw new LabException("Those are not preferences.");
-    store.SavePreferences(json);
+    await settings.SavePagesAsync(preferences, false, cancel);
+    return Results.NoContent();
+});
+api.MapPatch("/preferences", async (JsonElement preferences, SettingsService settings, CancellationToken cancel) =>
+{
+    await settings.SavePagesAsync(preferences, true, cancel);
     return Results.NoContent();
 });
 

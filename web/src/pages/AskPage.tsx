@@ -92,7 +92,7 @@ export default function AskPage() {
       // A real VM is chosen and approved on the Problems page, which shows one system at a time.
       if (prefs.system !== lab.system) {
         set({ system: lab.system })
-        await request('/api/preferences', 'PUT', { ...prefs, system: lab.system })
+        await request('/api/preferences', 'PATCH', { system: lab.system })
         window.location.assign(`/problems?start=${encodeURIComponent(lab.exerciseId)}`)
         return
       }

@@ -140,6 +140,30 @@ public sealed class SettingsService(Store store, Provisioner vms, Updates update
         finally { _one.Release(); }
     }
 
+    /// <summary>
+    /// What the pages keep for themselves: all of it, or with <paramref name="merge"/> only the keys they changed, so an
+    /// older copy in one browser cannot undo a newer choice made elsewhere.
+    /// </summary>
+    public async Task SavePagesAsync(JsonElement preferences, bool merge, CancellationToken cancel)
+    {
+        if (preferences.ValueKind != JsonValueKind.Object) throw new LabException("Those are not preferences.");
+        await _one.WaitAsync(cancel);
+        try
+        {
+            var json = preferences.GetRawText();
+            if (merge)
+            {
+                var saved = Saved();
+                foreach (var key in preferences.EnumerateObject()) saved[key.Name] = JsonNode.Parse(key.Value.GetRawText());
+                saved["version"] ??= 2;
+                json = saved.ToJsonString();
+            }
+            if (json.Length > 16_000) throw new LabException("Those are not preferences.");
+            store.SavePreferences(json);
+        }
+        finally { _one.Release(); }
+    }
+
     private JsonObject Saved()
     {
         try { return JsonNode.Parse(store.Preferences()) as JsonObject ?? []; }

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { request } from './api'
+import { prefsSync } from './prefsSync'
 import { applyCursor } from './cursor'
 import { settings } from './settings'
 import { onAsked, setFeel, type Feel } from '../places/feel'
@@ -122,9 +123,9 @@ type Value = {
 const Context = createContext<Value>({ prefs: defaults, theme: 'dark', set: () => {}, reload: async () => {}, saved: async () => {} })
 
 // The app's own data is what counts, so choices survive restarts and other browsers. The browser keeps a copy to draw
-// the first screen with, and remembers if a change has not reached the app yet.
+// the first screen with, and any change that has not reached the app yet.
 const KEY = 'veyralabs.prefs'
-const UNSAVED = 'veyralabs.prefs.unsaved'
+const app = prefsSync(() => localStorage, (method, body) => request('/api/preferences', method, body))
 
 function complete(saved: Partial<Prefs>): Prefs {
   // The terminal was dark unless changed; it now follows the theme unless changed.
@@ -140,13 +141,6 @@ function load(): Prefs {
   }
 }
 
-let saving: Promise<unknown> = Promise.resolve()
-/** Saves in the order the changes were made. */
-const save = (prefs: Prefs) => {
-  localStorage.setItem(UNSAVED, '1')
-  saving = saving.then(() => request('/api/preferences', 'PUT', prefs).then(() => localStorage.removeItem(UNSAVED), () => {}))
-}
-
 const rootSize = { small: '93.75%', standard: '', large: '112.5%', larger: '125%' }
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
@@ -154,7 +148,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
   const theme: ThemeId = prefs.theme === 'system' ? (systemDark ? prefs.darkTheme : prefs.lightTheme) : prefs.theme in themes ? prefs.theme : 'dark'
   const current = useRef(prefs)
-  const changed = useRef(false)
+  const changed = useRef<Partial<Prefs>>({})
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -164,16 +158,15 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const reload = useCallback(async () => {
-    if (localStorage.getItem(UNSAVED)) return save(current.current)
-    await request<Partial<Prefs>>('/api/preferences').then((saved) => {
-      if (localStorage.getItem(UNSAVED)) return
-      if (!Object.keys(saved).length) return save(current.current)
-      const next = complete(saved)
-      // Unchanged choices keep the same object, so an open terminal is left alone.
-      setPrefs((p) => (Object.entries(next).every(([k, v]) => p[k as keyof Prefs] === v) ? p : next))
-    }, () => {})
+    const saved = await app.pull(current.current)
+    if (!saved) return
+    // Choices from an early version are written back once in their present form.
+    if (!saved.version) app.save(complete(saved))
+    const next = complete(saved)
+    // Unchanged choices keep the same object, so an open terminal is left alone.
+    setPrefs((p) => (Object.entries(next).every(([k, v]) => p[k as keyof Prefs] === v) ? p : next))
   }, [])
-  const saved = useCallback(() => saving, [])
+  const saved = useCallback(() => app.saved(), [])
 
   // Read what the app has saved, at start and when returning to this window after changing it in another.
   useEffect(() => {
@@ -185,13 +178,13 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => setFeel(prefs as unknown as Partial<Feel>), [prefs])
   // The places change their own sound with the keys, so those come back here to be kept.
-  useEffect(() => onAsked((patch) => { changed.current = true; setPrefs((p) => ({ ...p, ...patch })) }), [])
+  useEffect(() => onAsked((patch) => { Object.assign(changed.current, patch); setPrefs((p) => ({ ...p, ...patch })) }), [])
 
   useEffect(() => {
     current.current = prefs
     localStorage.setItem(KEY, JSON.stringify(prefs))
-    if (changed.current) save(prefs)
-    changed.current = false
+    if (Object.keys(changed.current).length) app.save(changed.current)
+    changed.current = {}
   }, [prefs])
 
   useEffect(() => {
@@ -211,7 +204,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, [prefs, theme])
 
   return (
-    <Context.Provider value={{ prefs, theme, set: (patch) => { changed.current = true; setPrefs((p) => ({ ...p, ...patch })) }, reload, saved }}>
+    <Context.Provider value={{ prefs, theme, set: (patch) => { Object.assign(changed.current, patch); setPrefs((p) => ({ ...p, ...patch })) }, reload, saved }}>
       {children}
     </Context.Provider>
   )

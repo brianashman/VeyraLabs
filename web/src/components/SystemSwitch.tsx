@@ -8,7 +8,7 @@ import { cn } from './ui'
 
 /** Which operating system the pages beside it are about. */
 export default function SystemSwitch() {
-  const { prefs, set } = usePrefs()
+  const { set } = usePrefs()
   const [choice, setChoice] = useState({ current: 'linux', ready: ['linux'] })
   useEffect(() => {
     request<typeof choice>('/api/systems').then(setChoice, () => {})
@@ -18,7 +18,7 @@ export default function SystemSwitch() {
   async function choose(id: string) {
     set({ system: id })
     // Saved first, then loaded again, so that every page asks for the new system's content.
-    await request('/api/preferences', 'PUT', { ...prefs, system: id })
+    await request('/api/preferences', 'PATCH', { system: id })
     // Someone standing in one of the places goes to the new system's place.
     const place = /^\/(night|case|datacenter|basement)/.test(window.location.pathname) && placeOf(id)
     if (place) window.location.assign(place)
