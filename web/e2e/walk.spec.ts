@@ -15,6 +15,11 @@ test('one scene, the walker stays put through a terminal, 2D and a reload, and a
   await page.mouse.click(640, 400)
   await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true)
   await expect(page.getByRole('heading', { name: 'Server console' })).toBeHidden()
+  // The keys work with the mouse held.
+  const music = page.getByRole('group', { name: 'Music' }).getByRole('button', { name: /Music (on|off)/ })
+  const was = await music.getAttribute('aria-pressed')
+  await page.keyboard.press('m')
+  await expect(music).not.toHaveAttribute('aria-pressed', was!)
   await page.evaluate(() => document.exitPointerLock())
 
   await page.getByLabel('Go to').selectOption('web-01')
@@ -28,6 +33,10 @@ test('one scene, the walker stays put through a terminal, 2D and a reload, and a
   await page.keyboard.press('e')
   await expect(page.getByText('Connected', { exact: true })).toBeVisible()
   await expect(host).toHaveAttribute('data-at', stood!)
+  // Typing in a terminal is only typing.
+  const set = await music.getAttribute('aria-pressed')
+  await page.locator('.xterm-helper-textarea').press('m')
+  await expect(music).toHaveAttribute('aria-pressed', set!)
   await page.keyboard.press('Control+.')
   await expect(host).toBeFocused()
   await expect(host).toHaveAttribute('data-at', stood!)

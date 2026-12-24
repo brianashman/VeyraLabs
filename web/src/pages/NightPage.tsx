@@ -5,7 +5,9 @@ import { Alert, Button, Page, cn } from '../components/ui'
 import { usePrefs } from '../lib/prefs'
 import type { Open } from '../night/devices'
 import FlatView from '../office2d/FlatView'
-import { rooms } from '../night/floor'
+import Hud, { type HudHandle } from '../night/Hud'
+import HudMusic from '../night/HudMusic'
+import { rooms, type Room } from '../night/floor'
 import type { Quality } from '../night/quality'
 import { machines, realMachines } from '../night/rackList'
 import type { NightScene, ViewName } from '../night/scene'
@@ -91,7 +93,7 @@ export default function NightPage() {
     view = <Flat servers={servers} open={!!open} large={large} still={still} drawer={screen} onRack={openRack} onThing={openThing}
       slow={!able} onScene={toScene} onPlain={() => set({ nightView: 'plain' })} />
   } else {
-    view = <Office key={restarts} onRestart={() => setRestarts((n) => n + 1)} servers={servers} open={!!open} large={large} onRack={openRack} onThing={openThing}
+    view = <Office key={restarts} onRestart={() => setRestarts((n) => n + 1)} servers={servers} open={!!open} focus={open?.server} large={large} onRack={openRack} onThing={openThing}
     onFlat={() => set({ nightView: 'flat' })} onPlain={() => set({ nightView: 'plain' })} still={still} drawer={screen}
     quality={prefs.nightQuality} fps={prefs.nightFps} onQuality={(nightQuality) => set({ nightQuality })} onFps={(nightFps) => set({ nightFps })} />
   }
@@ -163,8 +165,8 @@ function headline(servers: Server[], weather: string) {
   return `${down.length} alerts: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(down.map((s) => s.name))}.`
 }
 
-function Office({ servers, open, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onFlat, onPlain, onRestart }: {
-  servers: Server[]; open: boolean; large: boolean; still: boolean; drawer: React.ReactNode
+function Office({ servers, open, focus, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onFlat, onPlain, onRestart }: {
+  servers: Server[]; open: boolean; focus: string | undefined; large: boolean; still: boolean; drawer: React.ReactNode
   onRack: (name: string) => void; onThing: (id: string) => void; onFlat: () => void; onPlain: () => void
   quality: Quality; fps: boolean; onQuality: (quality: Quality) => void; onFps: (show: boolean) => void; onRestart: () => void
 }) {
@@ -180,15 +182,18 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
   const sound = useRef<OfficeSound>(undefined)
   const [volume, setVolume] = useState(soundChoice)
   const choose = (next: SoundChoice) => { setVolume(next); sound.current?.choose(next) }
+  const [track, setTrack] = useState(0)
+  const hud = useRef<HudHandle>(null)
+  // The mouse help is for arriving; after a while it leaves the view clear.
+  const [helped, setHelped] = useState(false)
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState('')
   const [over, setOver] = useState<{ id: string; x: number; y: number; label?: { name: string; tip: string } }>()
   const [printed, setPrinted] = useState(false)
-  const [wing, setWing] = useState<{ id: string; name: string }[]>([])
+  const [wing, setWing] = useState<Room[]>([])
   const [weather, setWeather] = useState('')
   const [at, setAt] = useState<ViewName>('start')
   const healthy = Object.fromEntries(servers.map((s) => [s.name, s.healthy]))
-  const allWell = servers.every((s) => s.healthy)
   // The scene is built once and calls whatever these are now.
   const latest = useRef({ healthy, still, quality, onRack, onThing })
   latest.current = { healthy, still, quality, onRack, onThing }
@@ -196,7 +201,15 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
   const down = servers.filter((s) => !s.healthy)
   const views: [ViewName, string][] = [['overview', 'Whole building'], ...[...rooms, ...wing].map((r): [ViewName, string] => [r.id, r.name]),
     ...realMachines.map((m): [ViewName, string] => [m.name, m.name]), ['desk', 'On-call desk'], ['window', 'Window']]
+  const aimed = servers.find((s) => s.name === over?.id)
   const thing = over?.label
+  const aim = aimed ? { name: aimed.name, tip: 'Open its terminal' } : thing
+  const walking = at !== 'overview'
+  useEffect(() => {
+    if (!ready) return
+    const done = setTimeout(() => setHelped(true), 15000)
+    return () => clearTimeout(done)
+  }, [ready])
   useEffect(() => {
     if (!printed) return
     const away = setTimeout(() => setPrinted(false), 12000)
@@ -205,13 +218,15 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
 
   useEffect(() => {
     let gone = false
-    sound.current = createOfficeSound()
+    const office = createOfficeSound(setTrack)
+    sound.current = office
     void import('../night/scene').then(({ createNightScene }) => {
       if (gone) return
       scene.current = createNightScene(host.current!, {
         healthy: latest.current.healthy,
         still: latest.current.still,
-        sound: sound.current,
+        // The map is told where you are as the sound is, every frame.
+        sound: { ...office, listen: (at, facing, walking = false) => { office.listen(at, facing, walking); hud.current?.where(at, facing, walking) } },
         quality: latest.current.quality,
         onStats: (fps, level) => setStats({ fps, level }),
         onStruggle: () => setStruggling(true),
@@ -219,7 +234,8 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
         onLost: () => setLost(true),
         onSelect: (name) => latest.current.onRack(name),
         onOpen: (id) => (id === 'printout' ? setPrinted(true) : latest.current.onThing(id)),
-        onHover: (id, x, y, label) => setOver(id ? { id, x, y, label } : undefined),
+        // Told every frame while something is aimed at; only a change is worth drawing again.
+        onHover: (id, x, y, label) => setOver((was) => (!id ? undefined : was?.id === id && was.x === x && was.y === y ? was : { id, x, y, label })),
         onLabel: (name, x, y, visible) => {
           const tag = labels.current[name]
           if (!tag) return
@@ -299,7 +315,7 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
             {s.healthy ? <Check size={14} strokeWidth={3} aria-hidden className="text-good" /> : <TriangleAlert size={14} aria-hidden className="text-warn" />}
             {s.name} is {s.healthy ? s.real.well : s.real.trouble}
           </span>
-          {over?.id === s.name && <span className="block text-muted">Open its terminal</span>}
+          {!walking && over?.id === s.name && <span className="block text-muted">Open its terminal</span>}
         </button>
       ))}
 
@@ -311,12 +327,6 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
         </button>
       )}
 
-      {at !== 'overview' && !open && (
-        <>
-          <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 border border-black/60 bg-white/80" />
-          <p className="pointer-events-none absolute top-4 right-4 border border-line bg-surface/85 px-3 py-1.5 text-sm text-muted max-lg:hidden">WASD to walk · click to look around · E to use · Esc frees the mouse</p>
-        </>
-      )}
       {printed && !open && (
         <section aria-label="Printout" className="absolute top-16 right-4 w-72 border border-[#b9b7ac] bg-[#e8e6da] p-4 text-sm text-[#1b1e1b]">
           <h2 className="font-serif text-base font-semibold">Open tickets</h2>
@@ -328,20 +338,26 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
         </section>
       )}
 
-      {thing && over && (
-        <p className="pointer-events-none absolute border border-line bg-surface/95 px-2.5 py-1 text-sm whitespace-nowrap" style={{ left: over.x + 14, top: over.y + 16 }}>
+      {!walking && thing && over && (
+        <p className="night-hud pointer-events-none absolute border border-line bg-surface/95 px-2.5 py-1 text-sm whitespace-nowrap" style={{ left: over.x + 14, top: over.y + 16 }}>
           <span className="block font-semibold">{thing.name}</span>
-          <span className="block text-muted">{at !== 'overview' && 'E or click · '}{thing.tip}</span>
+          <span className="block text-muted">{thing.tip}</span>
         </p>
       )}
 
-      <header className={cn('pointer-events-none absolute top-4 left-4 border-l-3 bg-surface/85 py-2 pr-4 pl-3 sm:left-6', allWell ? 'border-good' : 'border-warn')}>
-        <h1 className="font-serif text-xl leading-tight font-semibold">The office at night</h1>
-        <p role="status" className="text-sm text-muted">{headline(servers, weather)}</p>
-        {hint(servers) && <p className="mt-1 max-w-xs text-sm">{hint(servers)}</p>}
-      </header>
+      <h1 className="sr-only">The office at night</h1>
+      <p role="status" className="sr-only">{headline(servers, weather)}</p>
+      <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} walking={walking} covered={open} aim={aim}
+        allWell={headline(servers, weather)} />
 
-      <nav aria-label="Places to look" className="absolute bottom-4 left-4 flex flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 2rem)' : 'calc(100% - 13rem)' }}>
+      <div className="pointer-events-none absolute bottom-4 left-4 flex flex-col items-start gap-2 *:pointer-events-auto sm:left-6" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 2rem)' : 'calc(100% - 13rem)' }}>
+      {walking && !open && (
+        <p className={cn('night-hud pointer-events-none! border border-line bg-surface/90 px-3 py-1.5 text-sm text-muted night-fade max-lg:hidden', helped && 'night-gone')}>
+          <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk · click to look around · <kbd>E</kbd> use · <kbd>T</kbd> ticket · <kbd>M</kbd> music · <kbd>Esc</kbd> frees the mouse
+        </p>
+      )}
+      <div className="flex flex-wrap items-end gap-2">
+      <nav aria-label="Places to look" className="night-hud flex flex-wrap items-center gap-x-1 border border-line bg-surface/90 px-1">
         {([['start', 'Walk'], ['overview', 'Map']] as const).map(([name, text]) => (
           <button key={name} type="button" aria-pressed={(at === 'overview') === (name === 'overview')} onClick={() => { go(name); host.current?.focus() }}
             className={cn('cursor-pointer border-b-2 px-2.5 py-1.5 text-sm font-semibold', (at === 'overview') === (name === 'overview') ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
@@ -371,22 +387,17 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
               <input type="checkbox" checked={fps} onChange={(e) => onFps(e.target.checked)} />
               Frame rate
             </label>
-            <button type="button" aria-pressed={volume.muted} onClick={() => choose({ ...volume, muted: !volume.muted })} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">
-              {volume.muted ? 'Sound off' : 'Sound on'}
+            <button type="button" aria-pressed={!volume.muted} onClick={() => choose({ ...volume, muted: !volume.muted })} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">
+              Sound effects {volume.muted ? 'off' : 'on'}
             </button>
-            <span className="w-24"><input type="range" aria-label="Volume" min={0} max={100} value={Math.round(volume.volume * 100)} onChange={(e) => choose({ ...volume, volume: Number(e.target.value) / 100, muted: false })} /></span>
-            <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
-              <input type="checkbox" checked={volume.music} onChange={(e) => choose({ ...volume, music: e.target.checked })} />
-              Music
-            </label>
-            {volume.music && <>
-              <span className="w-24"><input type="range" aria-label="Music volume" min={0} max={100} value={Math.round(volume.musicVolume * 100)} onChange={(e) => choose({ ...volume, musicVolume: Number(e.target.value) / 100 })} /></span>
-              <span className="px-2 text-xs text-muted">Music: Stable Audio</span>
-            </>}
+            <span className="w-24 px-2.5"><input type="range" aria-label="Sound effects volume" min={0} max={100} value={Math.round(volume.volume * 100)} onChange={(e) => choose({ ...volume, volume: Number(e.target.value) / 100, muted: false })} /></span>
           </div>
         </details>
         {fps && stats && <span className="px-2 py-1 font-mono text-sm">{stats.fps} fps · {stats.level}</span>}
       </nav>
+      <HudMusic choice={volume} choose={choose} track={track} skip={() => sound.current?.skip()} />
+      </div>
+      </div>
       {struggling && (
         <div role="alert" className="absolute bottom-28 left-4 max-w-sm border border-warn bg-surface px-4 py-3 text-sm sm:left-6">
           <p>This computer is struggling to draw the office, even at its lowest quality. The 2D office does the same things and is far lighter.</p>

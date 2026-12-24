@@ -82,7 +82,7 @@ export type Sky = { rain: number; lightning: boolean }
 
 export type OfficeSound = ReturnType<typeof createOfficeSound>
 
-export function createOfficeSound() {
+export function createOfficeSound(onTrack: (index: number) => void = () => {}) {
   let choice = soundChoice()
   let ctx: AudioContext | undefined, master: GainNode, noise: AudioBuffer
   let rainGain: GainNode | undefined, rainTone: BiquadFilterNode
@@ -93,12 +93,16 @@ export function createOfficeSound() {
   const well = new Map<string, boolean>()
 
   let player: HTMLAudioElement | undefined, track = 0, gestured = false
+  const advance = () => {
+    onTrack((track = (track + 1) % tracks.length))
+    if (player) player.src = tracks[track]
+  }
   const music = () => {
     if (!choice.music || !gestured || document.hidden) return player?.pause()
     if (!player) {
       player = new Audio(tracks[track])
       player.onended = () => {
-        player!.src = tracks[(track = (track + 1) % tracks.length)]
+        advance()
         void player!.play().catch(() => {})
       }
     }
@@ -281,6 +285,13 @@ export function createOfficeSound() {
       well.set(name, ok)
       if (before === undefined || before === ok || performance.now() - born < 5000) return
       once(ok ? [beep(523, 0.12, 0, 0.5), beep(784, 0.12, 0.18, 0.8)] : [beep(587, 0.12, 0, 0.35), beep(440, 0.12, 0.4, 0.5)], [rackX(name), 1.8, -2])
+    },
+    /** The next music track, if music is on. */
+    skip() {
+      if (!choice.music) return
+      gestured = true
+      advance()
+      music()
     },
     choose(next: SoundChoice) {
       choice = next
