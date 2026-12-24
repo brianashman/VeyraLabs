@@ -76,7 +76,7 @@ function Room({ story }: { story: Case }) {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <Hud title={story.title} sub={<>{found.length} of {clues} clues read</>} prompt={aim && `${aim.id === 'console' ? 'Use' : 'Read'}: ${aim.name}`} locked={locked} open={!!open} notebook={() => setOpen('notebook')} />
+      <Hud title={story.title} sub={<>{found.length} of {clues} clues read</>} prompt={aim && `${aim.id === 'console' ? 'Use' : 'Read'}: ${aim.name}`} locked={locked} open={!!open} notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)} />
       {open === 'brief' && (
         <Sheet label="The call" title={story.title}>
           <p>{story.brief}</p>

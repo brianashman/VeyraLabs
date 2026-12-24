@@ -135,7 +135,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
-      <Hud title={title} sub={line} prompt={aim?.name} locked={locked} open={!!open} notebook={() => setOpen('desk')} />
+      <Hud sound={(next) => scene.current?.sound(next)} title={title} sub={line} prompt={aim?.name} locked={locked} open={!!open} notebook={() => setOpen('desk')} />
       {(open === 'desk' || open === 'brief') && (
         <section aria-label="Job list" className={`${sheet} w-[min(38rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold">Jobs on the floor</h2>

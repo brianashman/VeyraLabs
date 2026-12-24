@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { EYE, floorPlan } from '../night/walk'
+import { createPlaceSound, type Deed, type Scape } from '../places/sound'
 
 /** Something in a place that can be aimed at and used. */
 export type Aimable = { at: [number, number, number]; box: [number, number, number] }
@@ -14,6 +15,9 @@ export type Walkable<S extends Aimable> = {
   framed?: (spot: S) => boolean
   /** Called every frame, for what blinks. */
   tick?: (now: number) => void
+  scape?: Scape
+  /** What using a spot sounds like. */
+  deed?: (spot: S) => Deed
 }
 
 /** Draws a place and lets it be walked through. The page is told what is in front of the eye and what was used. */
@@ -30,6 +34,12 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   const place = make(scene)
   const start = place.start, active = place.active ?? (() => true)
   // What is solid enough to hide a thing from the eye, and to stop the walker.
+  const sound = createPlaceSound(place.scape ?? { floor: () => 'tile', beds: [], events: [] })
+  const facing = new THREE.Vector3()
+  const take = (spot: S) => {
+    if (place.deed) sound.did(place.deed(spot), spot.at)
+    on.use(spot)
+  }
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.seeThrough)
   const plan = floorPlan(scene)
   const boxes = place.spots.map((spot) => ({ spot, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...spot.at), new THREE.Vector3(...spot.box)) }))
@@ -61,13 +71,13 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   const down = () => {
     if (paused) return
     dragging = true
-    if (locked()) { if (aimed) on.use(aimed) } else void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
+    if (locked()) { if (aimed) take(aimed) } else void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
   }
   const up = () => { dragging = false }
   const key = (e: KeyboardEvent) => {
     if (paused || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
     const name = e.key.toLowerCase()
-    if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); on.use(aimed) }
+    if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); take(aimed) }
     else if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
   }
   const release = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
@@ -101,6 +111,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       }
     }
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    camera.getWorldDirection(facing)
+    sound.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
     // The nearest thing under the middle of the view, within an arm and a step.
     ray.setFromCamera(ahead, camera)
     let best: (typeof boxes)[number] | undefined, far = 2.7
@@ -121,6 +133,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   })
 
   return {
+    /** How loud the place is. */
+    sound: sound.choose,
     /** After the place has changed: which dots show, all bright again. */
     redot: () => {
       for (const dot of dots.values()) {
@@ -155,6 +169,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     },
     dispose: () => {
       renderer.setAnimationLoop(null)
+      sound.dispose()
       resize.disconnect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)

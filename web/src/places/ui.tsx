@@ -1,3 +1,5 @@
+import { SoundLevels } from './SoundLevels'
+import type { Levels } from './sound'
 /**
  * What every place shows over its 3D room, so moving between places feels the same: the title corner, the two buttons,
  * the dot and prompt, the sheets, and one set of keys. W A S D or the arrows walk, E uses, Tab opens the notebook,
@@ -7,8 +9,8 @@ import { useEffect, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Button, cn } from '../components/ui'
 
-export function Hud({ title, sub, prompt, locked, open, notebook, actions }:
-  { title: string; sub: ReactNode; prompt?: string; locked: boolean; open: boolean; notebook: () => void; actions?: ReactNode }) {
+export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound }:
+  { title: string; sub: ReactNode; prompt?: string; locked: boolean; open: boolean; notebook: () => void; actions?: ReactNode; sound?: (next: Levels) => void }) {
   const navigate = useNavigate()
   return (
     <>
@@ -27,6 +29,7 @@ export function Hud({ title, sub, prompt, locked, open, notebook, actions }:
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
             <Button size="sm" variant="secondary" onClick={notebook}>Notebook</Button>
             {actions}
+            {sound && <SoundLevels change={sound} />}
           </div>
         </>
       )}

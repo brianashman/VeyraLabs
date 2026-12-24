@@ -449,6 +449,18 @@ export function makeRoom(bay: boolean) {
 
   return {
     place: { start: { x: 0, z: 6.6, yaw: 0 },
+      scape: {
+        floor: (x: number, z: number) => (x > 3.6 && z < 1.5 ? 'metal' as const : z > 6.8 ? 'wood' as const : 'tile' as const),
+        beds: [
+          { at: [6.3, 1.2, -3.4] as const, kind: 'fan' as const, level: 0.45 }, { at: [6.3, 1.2, -0.8] as const, kind: 'fan' as const, level: 0.4 },
+          { at: [5.7, 1.7, 8.4] as const, kind: 'street' as const, level: 0.25 },
+        ],
+        events: [
+          { at: [-6.4, 0.9, -2.4] as const, sound: 'typing' as const, every: [8, 20] as [number, number] },
+          { at: [6.5, 1.1, 2.8] as const, sound: 'cooler' as const, every: [40, 90] as [number, number] },
+          { at: [-3.9, 2.35, -4.4] as const, sound: 'tick' as const, every: [1, 1] as [number, number] },
+        ],
+      },
       look: { background: 0x0d121b, exposure: 0.95, sky: 0xaec2e0, ground: 0x4a433a, fill: 1.35, reflect: 0.16, floor: { area: [-7, -4.5, 7, 8] as [number, number, number, number], y: 0.004, dark: 0.5 } }, build },
     setWatch: (next: Watch) => { watch = next; dns.paint() },
     setPins: (next: Pinned[]) => { pinned = next; cork.paint() },

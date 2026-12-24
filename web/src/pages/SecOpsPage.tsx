@@ -98,7 +98,10 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   // A change after a night means that night no longer describes the building.
   useEffect(() => { setEnded(false) }, [site])
   // Walking up to the rack room door is a badge read like any other.
-  useEffect(() => { room.onDoor(() => setSite((s) => s.premises?.player ? swipe(s, 'rack', s.premises.player).site : s)) }, [room])
+  useEffect(() => { room.onDoor((opened) => {
+    scene.current?.did(opened ? 'door' : 'refused', [3.5, 1.25, 1.5])
+    setSite((s) => s.premises?.player ? swipe(s, 'rack', s.premises.player).site : s)
+  }) }, [room])
   const pass = () => {
     const before = bay ? site : { ...site, events: [...week, ...site.events] }
     setResult(grade(incident, incident.night!(before)))
@@ -153,7 +156,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <Hud title={incident.title} locked={locked} open={!!open} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`} notebook={() => setOpen('notebook')}
+      <Hud title={incident.title} locked={locked} open={!!open} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`} notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{found.length} of {sheets.length} things read{bay ? '' : ` · ${board.pins.length} records pinned`}</>}
         actions={<Button size="sm" disabled={!bay && !week.length} onClick={pass}>Let the night pass</Button>} />
       {open === 'brief' && (

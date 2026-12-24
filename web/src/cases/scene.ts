@@ -3,6 +3,7 @@ import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints, spare } from '../places/look'
 import { painted, screenMaterial } from '../night/textures'
 import { EYE, floorPlan } from '../night/walk'
+import { createPlaceSound } from '../places/sound'
 import type { Evidence, Place } from './types'
 
 const SANS = '"Source Sans 3 Variable", sans-serif'
@@ -32,6 +33,12 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   host.append(renderer.domElement)
   const scene = new THREE.Scene()
   dress(renderer, scene, place.look)
+  const sound = createPlaceSound(place.scape)
+  const facing = new THREE.Vector3()
+  const take = (item: Evidence) => {
+    sound.did(item.id === 'console' || item.id === 'screen' ? 'computer' : 'paper', item.at)
+    on.use(item)
+  }
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
   const kit = new Kit()
   const people = place.build(kit, scene) ?? []
@@ -66,13 +73,13 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const down = () => {
     if (paused) return
     dragging = true
-    if (locked()) { if (aimed) on.use(aimed) } else void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
+    if (locked()) { if (aimed) take(aimed) } else void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
   }
   const up = () => { dragging = false }
   const key = (e: KeyboardEvent) => {
     if (paused || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
     const name = e.key.toLowerCase()
-    if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); on.use(aimed) }
+    if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); take(aimed) }
     else if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
   }
   const release = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
@@ -162,6 +169,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       }
     }
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    camera.getWorldDirection(facing)
+    sound.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
     for (const one of people) {
       // Someone close by looks up.
       one.lookAt(one.group.position.distanceToSquared(camera.position) < 9 ? camera.position : undefined)
@@ -173,6 +182,10 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   })
 
   return {
+    /** How loud the place is. */
+    sound: sound.choose,
+    /** Something that happens without a spot being used, such as a door. */
+    did: sound.did,
     /** While something is being read the walker stands still and the mouse is free. */
     pause: (yes: boolean) => {
       paused = yes
@@ -189,6 +202,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     read: (id: Evidence['id']) => { (dots.get(id)?.material as THREE.MeshBasicMaterial | undefined)?.color.set(0x55606f) },
     dispose: () => {
       renderer.setAnimationLoop(null)
+      sound.dispose()
       resize.disconnect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
