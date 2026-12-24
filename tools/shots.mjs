@@ -81,7 +81,7 @@ async function studio() {
 
   async function load(shot) {
     const place = named[shot.place]
-    const key = JSON.stringify([shot.place, place, shot.job, shot.seed, shot.skip, changed()])
+    const key = JSON.stringify([shot.place, place, shot.job, shot.seed, shot.skip, shot.run, changed()])
     if (key === loaded) return
     loaded = ''
     await page.goto(url + place.path + (shot.seed ? `?seed=${shot.seed}` : ''))
@@ -109,6 +109,8 @@ async function studio() {
         await page.evaluate(async (q) => { (await import('/src/places/feel.ts')).feel.nightQuality = q }, shot.quality)
         await stand({ ...shot, kind: named[shot.place].kind })
         // Close racks are built a few at a time as the walker comes near.
+        // A state the room would take a while to get into, set from the view's own line.
+        if (shot.run) await page.evaluate(shot.run)
         await frames(30)
         const file = join(out, `${shot.name}.png`)
         await page.screenshot({ path: file })

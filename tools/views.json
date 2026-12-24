@@ -38,7 +38,13 @@
   },
   "security": {
     "path": "/secops", "kind": "case", "enter": ["Go in"],
-    "views": {}
+    "views": {
+      "wall": { "at": [0, 4], "turn": 0, "up": 0 },
+      "window": { "at": [-2.6, 4], "turn": 1.25, "up": -0.05 },
+      "desks": { "at": [1.8, 7], "turn": 0.55, "up": -0.15 },
+      "racks": { "at": [2.2, 0.6], "turn": -0.85, "up": -0.05 },
+      "in": { "at": [0, 4], "turn": 0, "up": 0, "run": "window.__room.setTrouble({ tries: 9, inside: '203.0.113.50', renamed: false, note: false, dark: false, lost: false, thrown: false }); window.__room.setAlarm(26)" }
+    }
   },
   "office": {
     "path": "/night", "kind": "night", "enter": [],
