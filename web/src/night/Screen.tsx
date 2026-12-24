@@ -6,6 +6,7 @@ import { Alert, Button, cn } from '../components/ui'
 import { request } from '../lib/api'
 import { preloaded } from '../lib/preload'
 import Chooser from './Chooser'
+import Security from './Security'
 import { apps, devices, type AppId, type Open } from './devices'
 import type { Server } from './useServer'
 
@@ -34,7 +35,7 @@ export default function Screen({ open, servers, onShow, onClose, large, onLarge 
   const App = views[open.app]
   // Which rack is being chosen for, if any.
   const [choosing, setChoosing] = useState('')
-  const perServer = open.app !== 'alerts' && open.app !== 'tickets'
+  const perServer = open.app !== 'alerts' && open.app !== 'tickets' && open.app !== 'security'
 
   return (
     // Enlarging only restyles it, so a terminal keeps its session.
@@ -178,6 +179,7 @@ function Shell({ server }: AppProps) {
 const views: Record<AppId, (props: AppProps) => ReactNode> = {
   alerts: Alerts,
   tickets: Tickets,
+  security: () => <Security />,
   terminal: Shell,
   status: (p) => <Look {...p} view="status" />,
   services: (p) => <Look {...p} view="services" />,
