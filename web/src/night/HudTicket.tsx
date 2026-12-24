@@ -16,30 +16,29 @@ function next(server: Server) {
 }
 
 /**
- * The current ticket at the top left. T opens it, H reveals a hint and C checks the fix, without leaving the view.
- * After a while with nothing new it shrinks to one line.
+ * The current ticket at the top left, one line until T opens it. H reveals a hint and C checks the fix, without
+ * leaving the view.
  */
-export default function HudTicket({ servers, current, onPick, covered, allWell }: {
-  servers: Server[]; current: Server; onPick: (name: string) => void; covered: boolean; allWell: string
+export default function HudTicket({ servers, current, onPick, open, setOpen, covered, allWell }: {
+  servers: Server[]; current: Server; onPick: (name: string) => void; open: boolean; setOpen: (open: boolean) => void
+  covered: boolean; allWell: string
 }) {
-  const [open, setOpen] = useState(false)
-  const [settled, setSettled] = useState(false)
   const [note, setNote] = useState('')
   const [armed, setArmed] = useState(false)
   // What came back from asking for a hint, by attempt: the rack's own copy does not hear of it.
   const [asked, setAsked] = useState<Record<string, Attempt>>({})
-  const down = servers.filter((s) => !s.healthy).length
   const { name, attempt, healthy, real } = current
-  const hinted = asked[attempt?.id ?? ''] ?? attempt
-  const hints = hinted?.hints ?? []
+  const hints = (asked[attempt?.id ?? ''] ?? attempt)?.hints ?? []
   const left = attempt?.status === 'active' ? attempt.hintCount - hints.length : 0
+  const shut = () => { setOpen(false); setArmed(false); setNote('') }
 
   useEffect(() => { setNote(''); setArmed(false) }, [name, attempt?.id])
+  // Beside the one line, an answer is only there for a while.
   useEffect(() => {
-    setSettled(false)
-    const later = setTimeout(() => setSettled(true), 12000)
-    return () => clearTimeout(later)
-  }, [name, healthy, attempt?.id, open, note])
+    if (open || !note) return
+    const away = setTimeout(() => setNote(''), 8000)
+    return () => clearTimeout(away)
+  }, [open, note])
 
   const check = async () => {
     setArmed(false)
@@ -74,61 +73,68 @@ export default function HudTicket({ servers, current, onPick, covered, allWell }
   useKeys((key) => {
     // An open screen shows all this itself.
     if (covered) return
-    if (key === 't') { setOpen(!open); setArmed(false); setNote('') }
-    else if (key === 'escape') { setOpen(false); setArmed(false); setNote('') }
+    if (key === 't') { if (open) shut(); else setOpen(true) }
+    else if (key === 'escape') shut()
     else if (key === 'h') void hint()
     else if (key === 'c') void check()
     else if (open && servers[Number(key) - 1]) onPick(servers[Number(key) - 1].name)
   })
 
-  const small = settled && !open && !note
-  const action = 'flex cursor-pointer items-center gap-1.5 py-0.5 text-muted hover:text-ink'
   if (covered) return null
-  if (down === 0 && !open && !note) {
+  const mark = healthy
+    ? <Check size={15} strokeWidth={3} aria-hidden className="shrink-0 text-good" />
+    : <TriangleAlert size={15} aria-hidden className="shrink-0 text-warn" />
+  const action = 'flex cursor-pointer items-center gap-1.5 text-muted hover:text-ink'
+  const place = 'night-hud absolute top-5 left-6'
+  // A click here leaves the keys with the view, so walking carries on.
+  const hold = (e: React.MouseEvent) => e.preventDefault()
+
+  if (!open) {
+    const well = servers.every((s) => s.healthy)
     return (
-      <div className={cn('night-hud pointer-events-none absolute top-4 left-4 flex max-w-sm items-center gap-2 border border-l-3 border-line border-l-good bg-surface/90 px-3 py-1.5 text-sm night-fade sm:left-6', settled && 'opacity-55')}>
-        <Check size={14} strokeWidth={3} aria-hidden className="text-good" /> {allWell}
-      </div>
+      <section aria-label="Current ticket" onMouseDown={hold} className={cn(place, 'flex max-w-[min(40rem,calc(100%-3rem))] flex-col items-start gap-3')}>
+        <button type="button" aria-expanded={false} onClick={() => setOpen(true)} className="hud-veil flex max-w-full cursor-pointer items-center gap-2 text-left whitespace-nowrap">
+          {well ? <><Check size={15} strokeWidth={3} aria-hidden className="text-good" /> <span className="truncate">{allWell}</span></> : (
+            <>
+              {mark}
+              <span className="font-mono font-semibold">{name}</span>
+              <span className="truncate font-semibold">{healthy ? 'Fixed: write it up' : attempt?.title ?? capital(real.trouble)}</span>
+              <kbd>T</kbd>
+            </>
+          )}
+        </button>
+        <p role="status" className={note ? 'hud-veil' : 'sr-only'}>{note}</p>
+      </section>
     )
   }
   return (
-    // A click here leaves the keys with the view, so walking carries on.
-    <section aria-label="Current ticket" onMouseDown={(e) => e.preventDefault()} className={cn('night-hud absolute top-4 left-4 max-h-[calc(100%-9rem)] w-[min(24rem,calc(100%-2rem))] overflow-y-auto border border-l-3 border-line bg-surface/90 px-3 py-1.5 text-sm sm:left-6', healthy ? 'border-l-good' : 'border-l-warn', small && 'w-auto')}>
-      <p className="flex items-center gap-1.5 font-semibold">
-        {healthy ? <Check size={14} strokeWidth={3} aria-hidden className="text-good" /> : <TriangleAlert size={14} aria-hidden className="text-warn" />}
-        <span className="font-mono">{name}</span>
-        <span className="font-normal">{healthy ? real.well : real.trouble}</span>
-        {small && <span className="ml-2 font-normal text-muted"><kbd>T</kbd> ticket{down > 1 && ` · ${down} open`}</span>}
-      </p>
-      {!small && (
-        <>
-          <h2 className="mt-0.5 font-serif text-lg leading-snug font-semibold">{attempt?.title ?? `${capital(real.thing)} on ${name}`}</h2>
-          {open && attempt && <p className="mt-1 leading-snug">{attempt.ticket}</p>}
-          <p className="text-muted">{next(current)}</p>
-          {open && hints.length > 0 && (
-            <ol aria-label="Hints" className="mt-2 flex flex-col gap-1 border-t border-line pt-2">
-              {hints.map((h) => <li key={h.level}><span className="font-semibold">Hint {h.level}.</span> {h.text}</li>)}
-            </ol>
-          )}
-          <p role="status" className={note ? 'mt-2 border-t border-line pt-2 font-semibold' : 'sr-only'}>{note}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-1">
-            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={action}><kbd>T</kbd> {open ? 'Less' : 'Ticket'}</button>
-            {left > 0 && <button type="button" onClick={() => void hint()} className={action}><kbd>H</kbd> Hint {hints.length + 1}/{attempt!.hintCount}</button>}
-            {attempt?.status === 'active' && <button type="button" onClick={() => void check()} className={action}><kbd>C</kbd> Check my fix</button>}
-          </div>
-          {open && (
-            <div role="group" aria-label="Servers" className="mt-1 flex flex-wrap gap-1">
-              {servers.map((s, i) => (
-                <button key={s.name} type="button" aria-pressed={s.name === name} onClick={() => onPick(s.name)}
-                  className={cn('flex cursor-pointer items-center gap-1 border px-1.5 py-0.5', s.name === name ? 'border-accent' : 'border-line text-muted hover:text-ink')}>
-                  <kbd>{i + 1}</kbd> <span className="font-mono">{s.name}</span>
-                  {!s.healthy && <TriangleAlert size={12} aria-label="needs you" className="text-warn" />}
-                </button>
-              ))}
-            </div>
-          )}
-        </>
+    <section aria-label="Current ticket" onMouseDown={hold} className={cn(place, 'flex max-h-[calc(100%-8rem)] w-[min(32rem,calc(100%-3rem))] flex-col gap-4 overflow-y-auto rounded-lg bg-surface/96 px-6 py-5 shadow-[0_8px_40px_rgb(0_0_0/0.55)]')}>
+      <div>
+        <p className="hud-small flex items-center gap-2 text-muted">{mark} <span className="font-mono font-semibold text-ink">{name}</span> {healthy ? real.well : real.trouble}</p>
+        <h2 className="hud-title mt-1">{attempt?.title ?? `${capital(real.thing)} on ${name}`}</h2>
+      </div>
+      {attempt && <p className="leading-relaxed">{attempt.ticket}</p>}
+      <p className="text-muted">{next(current)}</p>
+      {hints.length > 0 && (
+        <ol aria-label="Hints" className="flex flex-col gap-2">
+          {hints.map((h) => <li key={h.level}><span className="font-semibold text-accent">Hint {h.level}.</span> {h.text}</li>)}
+        </ol>
       )}
+      <p role="status" className={note ? 'font-semibold' : 'sr-only'}>{note}</p>
+      <div className="hud-small flex flex-wrap items-center gap-x-5 gap-y-2">
+        <button type="button" aria-expanded onClick={shut} className={action}><kbd>T</kbd> Close</button>
+        {left > 0 && <button type="button" onClick={() => void hint()} className={action}><kbd>H</kbd> Hint {hints.length + 1} of {attempt!.hintCount}</button>}
+        {attempt?.status === 'active' && <button type="button" onClick={() => void check()} className={action}><kbd>C</kbd> Check my fix</button>}
+      </div>
+      <div role="group" aria-label="Servers" className="hud-small flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3">
+        {servers.map((s, i) => (
+          <button key={s.name} type="button" aria-pressed={s.name === name} onClick={() => onPick(s.name)}
+            className={cn('flex cursor-pointer items-center gap-1.5 border-b-2 pb-0.5', s.name === name ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
+            <span aria-hidden className="text-muted">{i + 1}</span> <span className="font-mono">{s.name}</span>
+            {!s.healthy && <span role="img" aria-label="needs you" className="h-1.5 w-1.5 rounded-full bg-warn" />}
+          </button>
+        ))}
+      </div>
     </section>
   )
 }
