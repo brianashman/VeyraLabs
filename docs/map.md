@@ -8,7 +8,7 @@ in TypeScript (`web/src`). A second repository next to this one, `Veyra`, holds 
 | Folder or file | What it does |
 |---|---|
 | `Mine` | **Your own code.** Problems, questions, lessons and API addresses you add |
-| `Program.cs` | Starts the app. Every `api.MapGet` or `MapPost` line is one address the pages call |
+| `Program.cs` | Starts the app. Its `api.Map...` lines lead to the addresses the pages call, which live beside the code they use (`AttemptApi.cs`, `LabApi.cs`) |
 | `Exercises` | The problems: one file each in `Content`, and the C# that loads them |
 | `Services` | What happens with a problem: start, check, hint, score, walk through |
 | `Questions`, `Learning` | Multiple-choice questions and lessons |
