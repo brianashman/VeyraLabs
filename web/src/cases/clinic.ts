@@ -96,7 +96,9 @@ function build(kit: Kit, scene: THREE.Scene) {
     kit.box(x, 1.5, 1.598, 0.4, 0.36, 0.006, color)
     for (let i = 0; i < 3; i++) kit.box(x, 1.31 + i * 0.05, 1.598, 0.38 - i * 0.05, 0.018, 0.006, dark)
   }
-  panel(scene, 0.4, 0.4, screenMaterial(clockFace().texture, 0.9), new THREE.Vector3(1.4, 2.4, 1.58))
+  const face = screenMaterial(clockFace().texture, 0.9)
+  face.transparent = true
+  panel(scene, 0.4, 0.4, face, new THREE.Vector3(1.4, 2.4, 1.58))
 
   // Ceiling panels and the light they give.
   for (const [x, z, color, power] of [[-2.5, 4.5, 0xffe3bd, 22], [3, 5, 0xffe3bd, 16], [-2.8, -1.5, 0xf2f6ff, 20], [3.2, -1.8, 0xcfe0ff, 16]]) {
