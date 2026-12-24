@@ -1,3 +1,7 @@
+import { Ending, ShiftReport } from '../places/Ending'
+import { useKept } from '../places/reports'
+import { Told } from '../places/Told'
+import { usePrefs } from '../lib/prefs'
 /**
  * "The server that calls out": the security room with somebody already inside. The rules are in world/beacon.ts; this
  * shows them and passes on what is typed, handled, pinned and said.
@@ -86,6 +90,8 @@ export default function Incident() {
   const [back, setBack] = useState<{ name: string; words: string }>()
   const [failedDraw, setFailedDraw] = useState(false)
   const [ended, setEnded] = useState<{ world: World; said: string[] }>()
+  const [opened, setReading] = useState(false)
+  const { prefs } = usePrefs()
   const [said, setSaid] = useState<string[]>([])
   const [refused, setRefused] = useState<string>()
   const [filter, setFilter] = useState('')
@@ -246,6 +252,7 @@ export default function Incident() {
     setSaved(from)
     setPicked(from.world.at > 0)
     setEnded(undefined)
+    setReading(false)
     setSaid([])
     setOpen(undefined)
   }
@@ -284,6 +291,29 @@ export default function Incident() {
   const last = over ? report(after) : undefined
   const judged = over ? judge(after, ended?.said ?? [], { pins, found }) : []
   const how = over ? ending(after, judged) : undefined
+  const again = last ? <>
+    {!worked && <Button size="sm" variant="secondary" onClick={() => restart({ world: calm, calm, logs, pins, found })}>Go back to before they noticed</Button>}
+    <Button size="sm" variant="secondary" onClick={() => restart(fresh())}>Start over</Button>
+    <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
+  </> : undefined
+  // What the report says, put together as the ending begins.
+  const trust = over ? trustIn(after, 'marcus') : 0
+  const shift = last ? {
+    title: how!.title, job: 'The server that calls out', results: goals(after),
+    summary: [
+      `${goals(after).filter((g) => g.ok).length} of ${goals(after).length} goals held.`,
+      judged.length ? `You told the partners three things, and ${judged.filter((x) => x.right).length} of them you could show.` : 'You did not report to the partners.',
+      ...last.advice.slice(0, 1).map((a) => `Next time: ${a}`),
+    ],
+    said: [
+      ...judged.map((x) => `You said: “${x.text}” ${x.right ? 'You showed it.' : x.blames ? 'Nothing shows that. Marcus will remember who said it.' : x.honest ? `True, but you could not show it: it needs ${x.needs}.` : 'That is not what happened here.'}`),
+      trust >= 55 ? 'Marcus offers to write down every other shortcut in the building.' : trust < 25 ? 'Marcus has stopped answering your calls. Whatever else Marcus knows stays unsaid.' : 'Marcus is wary of you, and says no more than asked.',
+      ...aftermath(after), ...stillWeak(after).map((x) => `Still lying around: ${x}`),
+    ],
+    timeline: last.story.map((e) => ({ at: e.at, text: e.kind === 'you' ? e.text : e.from ? `${e.from}: ${e.text}` : e.text, tone: e.kind === 'you' ? 'you' as const : undefined })),
+    stopped: last.advice, commands: after.record.filter((e) => e.kind === 'you' && !e.to).map((e) => e.text),
+  } : undefined
+  const keptId = useKept(shift)
   const shown = [...s.events].reverse().filter((e) => `${when(e.time)} ${raw(e)} ${plain(e)}`.toLowerCase().includes(filter.toLowerCase())).slice(0, 200)
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
@@ -421,48 +451,12 @@ export default function Incident() {
           <p className="text-sm text-muted">Telling them ends the incident. Whatever you left open goes on for ten more minutes.</p>
         </Sheet>
       )}
-      {last && (
-        <Sheet label="How it went" size="wide">
-          <h2 className="font-serif text-xl font-semibold">{how!.title}</h2>
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" data-lenis-prevent tabIndex={0} aria-label="The report">
-            <p className="font-serif text-lg">{how!.text}</p>
-            <ul className="flex flex-col gap-1 text-sm">{goals(after).map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} <b>{g.name}.</b> {g.detail}</li>)}</ul>
-            {judged.length > 0 && (
-              <>
-                <h3 className="font-serif font-semibold">What you told the partners</h3>
-                <ul className="flex flex-col gap-1 text-sm">{judged.map((x) => <li key={x.id} className={x.right ? 'text-good' : 'text-warn'}>{x.right ? '✓' : '✗'} “{x.text}” {x.right ? 'You showed it.' : x.blames ? 'Nothing shows that. Marcus will remember who said it.' : x.honest ? `True, but you could not show it: it needs ${x.needs}.` : 'That is not what happened here.'}</li>)}</ul>
-              </>
-            )}
-            <p className="text-sm">{trustIn(after, 'marcus') >= 55 ? 'Marcus offers to write down every other shortcut in the building.' : trustIn(after, 'marcus') < 25 ? 'Marcus has stopped answering your calls. Whatever else Marcus knows stays unsaid.' : 'Marcus is wary of you, and says no more than asked.'}</p>
-            {aftermath(after).length > 0 && (
-              <>
-                <h3 className="font-serif font-semibold">What came of your word</h3>
-                <ul className="list-disc pl-5 text-sm">{aftermath(after).map((x) => <li key={x}>{x}</li>)}</ul>
-              </>
-            )}
-            {stillWeak(after).length > 0 && (
-              <>
-                <h3 className="font-serif font-semibold">Old weak spots still lying around</h3>
-                <ul className="list-disc pl-5 text-sm">{stillWeak(after).map((x) => <li key={x}>{x}</li>)}</ul>
-              </>
-            )}
-            {last.story.length > 0 && (
-              <>
-                <h3 className="font-serif font-semibold">How it came about</h3>
-                <ol aria-label="How it came about" className="flex flex-col gap-1 border-l-2 border-line pl-3 text-sm">
-                  {last.story.map((e) => <li key={e.id}><span className="font-mono text-muted">+{Math.floor(e.at / 60)}:{String(e.at % 60).padStart(2, '0')}</span> {e.kind === 'you' ? <b>You: {e.text}</b> : e.from ? `${e.from}: ${e.text}` : e.text}</li>)}
-                </ol>
-              </>
-            )}
-            {last.advice.length > 0 && <ul className="list-disc pl-5 text-sm">{last.advice.map((a) => <li key={a}>{a}</li>)}</ul>}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {!worked && <Button size="sm" onClick={() => restart({ world: calm, calm, logs, pins, found })}>Go back to before they noticed</Button>}
-            <Button size="sm" variant="secondary" onClick={() => restart(fresh())}>Start over</Button>
-            <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
-          </div>
-        </Sheet>
+      {last && !opened && (
+        <Ending wait={prefs.reduceMotion ? 1500 : 4000} bad={goals(after).slice(0, 3).some((g) => !g.ok)} stamp="Shift over" title={how!.title} sentence={how!.text}
+          points={goals(after).filter((g) => !g.ok).concat(goals(after).filter((g) => g.ok)).slice(0, 3).map((g) => ({ ...g, detail: `${g.name}: ${g.detail}` }))}
+          actions={<><Button size="sm" onClick={() => setReading(true)}>Read the report</Button>{again}</>} />
       )}
+      {last && opened && <ShiftReport {...shift!} ai={<Told id={keptId} />} close={() => setReading(false)} actions={again} />}
     </main>
   )
 }

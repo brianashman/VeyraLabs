@@ -58,8 +58,8 @@ export function ShiftReport({ title, job, results, summary, timeline, stopped, c
           <p className="text-muted">{job} · {results.filter((r) => r.ok).length} of {results.length} goals held</p>
           <div className="flex max-w-2xl flex-col gap-1.5">{summary.map((s) => <p key={s}>{s}</p>)}</div>
           {ai}
-          {part('Timeline', <ol aria-label="Timeline" className="flex flex-col gap-1.5 border-l-2 border-line pl-4">{timeline.map((f, i) => (
-            <li key={i} className={f.tone === 'harm' ? 'text-bad' : f.tone === 'sign' ? 'text-warn' : ''}><span className="mr-2 font-mono text-muted">{f.stamp ?? when(f.at)}{f.to !== undefined && ` to ${when(f.to)}`}</span>{f.tone === 'you' ? <b>You: {f.text}</b> : f.text}</li>
+          {timeline.length > 0 && part('Timeline', <ol aria-label="Timeline" className="flex flex-col gap-1.5 border-l-2 border-line pl-4">{timeline.map((f, i) => (
+            <li key={i} className={f.tone === 'harm' ? 'text-bad' : f.tone === 'sign' ? 'text-warn' : ''}><span className="mr-2 font-mono text-muted">{f.stamp ?? when(f.at)}{f.to !== undefined && ` to ${when(f.to)}`}</span>{f.tone === 'you' ? <b>{f.text.startsWith('You ') ? f.text : `You: ${f.text}`}</b> : f.text}</li>
           ))}</ol>, true)}
           {part('What held and what did not', <ul className="flex flex-col gap-1">{results.map((r) => <li key={r.name}><span aria-hidden className={r.ok ? 'text-good' : 'text-bad'}>{r.ok ? '✓' : '✕'} </span><span className="sr-only">{r.ok ? 'Held: ' : 'Lost: '}</span><b>{r.name}.</b> <span className="text-muted">{r.detail}</span></li>)}</ul>)}
           {said.length > 0 && part('What people said', <ul className="flex flex-col gap-1">{said.map((s) => <li key={s}>{s}</li>)}</ul>)}

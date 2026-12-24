@@ -1,6 +1,7 @@
 /** Finished jobs' reports, kept in this browser, and the model's telling of them when one is loaded. */
 import { useEffect, useSyncExternalStore } from 'react'
 import { request } from '../lib/api'
+import type { ModelState } from '../lib/models'
 import type { Fact, Result } from './Ending'
 
 export type Report = { title: string; job: string; results: Result[]; summary: string[]; timeline: Fact[]; stopped: string[]; commands: string[]; said?: string[] }
@@ -25,14 +26,15 @@ export function idOf(report: Report) {
 }
 
 const asking = new Set<string>()
-/** Asks the loaded model to tell the job from the fact list alone. Says nothing if there is no model or it fails. */
-export async function tell(id: string) {
+/** Asks the model to tell the job from the fact list alone. Says nothing if it fails. By itself it only asks a model that
+ * is already in memory, so finishing a job never loads one; `asked` is the player pressing the button. */
+export async function tell(id: string, asked = false) {
   const report = all().find((r) => r.id === id)
   if (!report || report.ai || asking.has(id)) return
   asking.add(id)
   try {
-    const status = await request<{ connected: boolean }>('/api/ai/status')
-    if (!status.connected) return
+    const models = await request<ModelState>('/api/ai/models')
+    if (!(models.managed && !asked ? models.models.some((m) => !m.embedding && m.instances.length) : models.ready)) return
     const facts = [...report.summary, ...report.results.map((r) => `${r.ok ? 'Held' : 'Lost'}: ${r.name}. ${r.detail}`),
       ...report.timeline.map((f) => `${f.stamp ?? `${f.at}s`} ${f.tone === 'you' ? 'You: ' : ''}${f.text}`)]
     const response = await fetch('/api/places/summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: report.title, facts }), signal: AbortSignal.timeout(180_000) })
