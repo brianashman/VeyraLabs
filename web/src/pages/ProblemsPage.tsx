@@ -36,6 +36,11 @@ export default function ProblemsPage() {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
   const navigate = useNavigate()
+  useEffect(() => {
+    if (localStorage.getItem('veyralabs.problem.where') !== '2d') return
+    localStorage.setItem('veyralabs.problem.where', 'page')
+    navigate('/places', { replace: true })
+  }, [navigate])
   // Create links here with ?start=id to open the new exercise straight away.
   const [search, setSearch] = useSearchParams()
   const wanted = search.get('start')
@@ -96,7 +101,7 @@ export default function ProblemsPage() {
       }
       if (!walk && machine && where !== 'page') {
         localStorage.setItem(`veyralabs.night.${machine.name}`, attempt.id)
-        set({ nightView: where === '2d' ? 'flat' : 'scene' })
+        set({ nightView: 'scene' })
         navigate('/night')
       } else navigate(`/attempts/${attempt.id}`)
     } catch (e) {
@@ -269,7 +274,7 @@ export default function ProblemsPage() {
             <fieldset className="text-sm">
               <legend className="mb-1.5 font-semibold">Where to work on it</legend>
               <div className="flex flex-wrap gap-x-5 gap-y-1">
-                {[['page', 'This app’s terminal page'], ['3d', `3D office, at ${machine.name}`], ['2d', '2D office']].map(([value, text]) => (
+                {[['page', 'This app’s terminal page'], ['3d', `3D office, at ${machine.name}`]].map(([value, text]) => (
                   <label key={value} className="flex cursor-pointer items-center gap-2">
                     <input type="radio" name="where" checked={where === value} onChange={() => { setWhere(value); localStorage.setItem('veyralabs.problem.where', value) }} /> {text}
                   </label>
