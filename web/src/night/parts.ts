@@ -445,8 +445,10 @@ export function bin(d: Draw, at: Kit) {
 }
 
 export function floorLamp(d: Draw, at: Kit) {
-  at.box(0, 0, 0, 0.32, 0.035, 0.32, 0x1d2023, { surface: 'metal' })
-  at.box(0, 0.035, 0, 0.032, 1.5, 0.032, 0x1d2023, { surface: 'metal' })
+  at.box(0, 0, 0, 0.38, 0.05, 0.38, 0x8a7448, { surface: 'metal' })
+  at.box(0, 0.05, 0, 0.065, 1.5, 0.065, 0x8a7448, { surface: 'metal' })
+  at.box(0, 1.5, 0, 0.32, 0.025, 0.035, 0x8a7448, { surface: 'metal' })
+  at.box(0, 1.5, 0, 0.035, 0.025, 0.32, 0x8a7448, { surface: 'metal' })
   for (const [x, z, w, depth] of [[0, 0.16, 0.34, 0.018], [0, -0.16, 0.34, 0.018], [0.16, 0, 0.018, 0.3], [-0.16, 0, 0.018, 0.3]]) at.box(x, 1.45, z, w, 0.28, depth, 0xd9a566, { surface: 'glow', power: 0.85 })
   light(d, at, 0.05, 1.55, 0.05, 0xffa552, 6, 6)
 }

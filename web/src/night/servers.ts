@@ -252,7 +252,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls, extra: 
   for (const x of [6.7, 6.9, 7.1]) back.box(x, 2.05, wallZ + 0.07, 0.05, 1.2, 0.05, 0x6b7173, { surface: 'metal' })
   for (const x of [2.1, 2.3]) back.box(x, 0.4, wallZ + 0.05, 0.035, 2.9, 0.035, 0x6b7173, { surface: 'metal' })
   back.build(walls.back)
-  panel(walls.back, 1.5, 0.3, new THREE.MeshStandardMaterial({ map: sign('SERVER ROOM', '#1c2226', '#c9d1c6', 640, 128, 64), roughness: 0.7 }), new THREE.Vector3(4.5, 2.98, wallZ + 0.02))
+  panel(walls.back, 1.25, 0.25, new THREE.MeshStandardMaterial({ map: sign('SERVER ROOM', '#1c2226', '#c9d1c6', 640, 128, 64), roughness: 0.7 }), new THREE.Vector3(2.9, 2.98, wallZ + 0.11))
   // The light fittings hang where a ceiling would be.
   for (const x of [3.3, 5.7]) {
     kit.box(x, 3.22, 0.35, 1.5, 0.06, 0.16, 0x2a2e33, { surface: 'metal' })
