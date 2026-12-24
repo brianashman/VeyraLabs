@@ -268,6 +268,8 @@ export default function Incident() {
       <div ref={host} className="absolute inset-0" />
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
       <Hud task={over ? undefined : task} notices={<>
+          {world.site.gear!.imager === 'server' && !open && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">Copying the server’s disk. Leave the blank disk in for about a minute.</p>}
+          {world.site.gear!.imager === 'copied' && !open && <p role="status" className="border-l-3 border-good bg-surface/95 px-3 py-2 text-sm">The copy is ready. Take the disk out and put it in the evidence locker.</p>}
           {picked && !open && waitingCalls[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[waitingCalls[1].call.who].name} is waiting on the line. {waitingCalls.length > 2 ? 'More are in your messages.' : ''}</p>}
           {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
               {picked && call && open !== 'call' && !over && <p role="status" className="max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer.</p>}

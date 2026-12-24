@@ -270,8 +270,9 @@ const claims: Record<string, Claim> = {
 /** Which statements are so in this game. */
 const trueIn = (w: World, id: string, claimed: Way | 'any') => {
   if (!claims[id]) return false
-  if (claimed !== 'any' && claimed !== way(w.seed)) return false
+  // What the player did with the firewall is so however the intruder first got in.
   if (id === 'stmt_04') return homeWorks(w.site) && forward(w.site) !== 'any'
+  if (claimed !== 'any' && claimed !== way(w.seed)) return false
   if (id === 'stmt_10' || id === 'stmt_14') return rotated(w)
   if (id === 'stmt_08') return w.record.some((e) => e.rule === 'signBack')
   return true
