@@ -45,7 +45,7 @@ public sealed record Setting(string Id, string Group, string Name, string Descri
     {
         "toggle" => value.ValueKind == JsonValueKind.True ? "On" : "Off",
         "choice" => Options.FirstOrDefault(o => SettingsRegistry.Same(o.Value, value))?.Label ?? value.ToString(),
-        _ => Unit.Length == 0 ? value.ToString() : Unit == "%" ? $"{value}%" : $"{value} {Unit}",
+        _ => Unit.Length == 0 ? value.ToString() : Unit is "%" or "×" ? $"{value}{Unit}" : $"{value} {Unit}",
     };
 }
 

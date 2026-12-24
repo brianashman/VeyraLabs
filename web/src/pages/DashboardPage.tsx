@@ -1,6 +1,7 @@
 import { Check, RotateCcw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import office from '../assets/office.webp'
 import ConfirmButton from '../components/ConfirmButton'
 import { Hint } from '../components/disclosure'
 import GettingStarted from '../components/GettingStarted'
@@ -75,6 +76,14 @@ export default function DashboardPage() {
               <p className="mt-3 text-sm text-muted">{instead.why} <Link to={stepLink(instead)} className="link">{instead.title}</Link></p>
             )}
           </article>
+
+          <Link to="/night" className="group relative block border border-line bg-[#0a0f19]">
+            <img src={office} alt="" width={1440} height={560} fetchPriority="high" className="block aspect-[18/7] w-full object-cover" />
+            <span className="absolute bottom-0 left-0 border-l-3 border-accent bg-surface/90 px-4 py-2">
+              <span className="block font-serif text-lg font-semibold group-hover:underline">The office at night</span>
+              <span className="block text-sm text-muted">Walk round the company, find what is broken and fix it from its own screens.</span>
+            </span>
+          </Link>
 
           <GettingStarted solved={data.resolved > 0} />
 

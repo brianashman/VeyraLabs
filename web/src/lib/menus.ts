@@ -25,6 +25,10 @@ export const sections = [
     ],
   },
   {
+    label: 'Office', to: '/night', paths: ['/night'],
+    items: [{ to: '/night', label: 'The office at night', note: 'Walk round and fix what is broken' }],
+  },
+  {
     label: 'Learn', to: '/learn', paths: ['/learn', '/rooms'],
     items: [
       { to: '/learn', label: 'Lessons', note: 'Read, try, check, then fix one' },

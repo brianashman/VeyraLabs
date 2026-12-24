@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ModelNeeded } from '../components/ModelPicker'
 import SettingChanges from '../components/SettingChanges'
 import { SettingsTabs } from '../components/settings'
@@ -12,6 +12,7 @@ import { askSettings, preview, settings, type Proposal, type Setting, type Value
 import { useSettingChanges } from '../lib/useSettingChanges'
 
 const FILE = 'veyraLabsSettings'
+const anchor = (group: string) => group.toLowerCase().replace(/[^a-z]+/g, '-')
 const matches = (s: Setting, query: string) => {
   const text = `${s.id} ${s.group} ${s.name} ${s.description} ${s.keywords ?? ''}`.toLowerCase()
   return query.toLowerCase().split(/\s+/).every((word) => text.includes(word))
@@ -106,6 +107,8 @@ export default function AllSettingsPage() {
 
   return (
     <Page title="Settings" subtitle="Everything you can change, in one place." actions={<SettingsTabs />}>
+      {/* Room on the right, so the lab partner button floating there covers no control. */}
+      <div className="max-sm:pr-11 sm:max-[104rem]:pr-36">
       <div className="mb-7 space-y-4">
         <form onSubmit={ask} className="flex flex-wrap items-end gap-2">
           <label className="min-w-0 flex-1">Ask your AI model to change something
@@ -131,9 +134,14 @@ export default function AllSettingsPage() {
         </div>
       </div>
 
+      {!query && (
+        <nav aria-label="Groups of settings" className="mb-7 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
+          {groups.map((group) => <Link key={group} className="link" to={{ hash: anchor(group) }}>{group}</Link>)}
+        </nav>
+      )}
       {groups.length === 0 && <p className="text-muted" role="status">No setting matches “{query}”.</p>}
       {groups.map((group) => (
-        <Section key={group} title={group}>
+        <Section key={group} id={anchor(group)} title={group}>
           <ul className="divide-y divide-line">
             {found.filter((s) => s.group === group).map((s) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 first:pt-0">
@@ -149,6 +157,7 @@ export default function AllSettingsPage() {
           </ul>
         </Section>
       ))}
+      </div>
     </Page>
   )
 }

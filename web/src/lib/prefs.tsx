@@ -49,7 +49,7 @@ export type Prefs = {
   /** Whether a problem started now asks for a hypothesis and an explanation. */
   writing: 'required' | 'optional'
   /** Each of these is described in settings.json, with what it may be. */
-  startPage: 'today' | 'learn' | 'problems' | 'projects' | 'soc' | 'progress'
+  startPage: 'today' | 'learn' | 'problems' | 'projects' | 'soc' | 'progress' | 'night'
   findShortcut: 'k' | 'p' | 'off'
   partnerShortcut: 'j' | '.' | 'off'
   terminalLineHeight: number
@@ -60,6 +60,20 @@ export type Prefs = {
   partnerButton: boolean
   askAboutSelection: boolean
   notices: 'all' | 'failures' | 'none'
+  /** The night office as a 3D scene, a drawn one, or the same servers as a list. */
+  nightView: 'scene' | 'flat' | 'plain'
+  /** How much the 3D office draws; auto steps down while frames are slow. */
+  nightQuality: 'auto' | 'high' | 'medium' | 'low'
+  nightFps: boolean
+  /** Where the 3D office opens: on foot at the door, the map, or a room. */
+  nightStart: 'start' | 'overview' | 'office' | 'servers' | 'reception' | 'desk' | 'window'
+  nightSound: boolean
+  nightVolume: number
+  nightMusic: boolean
+  nightMusicVolume: number
+  /** Times the usual speed of turning with the mouse, and of walking. */
+  nightLook: number
+  nightWalk: number
   version: number
 }
 

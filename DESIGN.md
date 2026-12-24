@@ -109,6 +109,14 @@ Appearance, the learner can choose standard scrolling, how long the glide is, an
 Paths, commands, addresses and key fingerprints have a copy button that says when it has copied. Secrets, such as a
 saved API key, never do.
 
+## The office at night
+
+One page draws the simulated company as a 3D miniature (`web/src/night/`): everything is boxes and canvas textures made
+in code. It stays muted and behaves like a place, not a game screen: the only bright thing is what needs attention.
+Amber and green on the real racks are always said in words too. It has a plain list view, used by itself where the browser has no
+graphics card, and reduced motion stops the rain, blinking and camera moves. The page and three.js are downloaded only
+when someone opens it.
+
 ## Libraries
 
 A library has to do something the browser cannot do simply, and its cost is measured before it is added. Sizes are
@@ -118,6 +126,7 @@ compressed JavaScript, measured in December 2026.
 |---|---|---|
 | Radix (dialog, slot) | Kept | Focus handling and accessibility that are easy to get wrong by hand |
 | Lucide | Kept | About 3 KB for the icons used |
+| three.js | The office at night only | About 275 KB with the scene, downloaded when that page is opened |
 | Lenis | Kept | About 7 KB, loaded only when smooth scrolling is on |
 | Motion | Removed | About 65 KB for effects that CSS does as well |
 | shadcn/ui | Not added | It is code to copy, and the parts in `ui.tsx` already follow its pattern |
