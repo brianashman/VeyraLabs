@@ -57,9 +57,8 @@ public sealed class ProvisioningTests : IDisposable
             .Where(f => !f.StartsWith(Path.Combine(_root, "vms"), StringComparison.OrdinalIgnoreCase) && f.EndsWith(".building", StringComparison.Ordinal));
         Assert.Single(notes);
 
-        // Another start of the app while this one is still building must leave the VM alone.
-        await _provisioner.CleanUpAsync();
-        Assert.True(File.Exists(vmx));
+        // Another start of the app while this one is still building does not call it half built.
+        Assert.Empty(_provisioner.HalfBuilt());
 
         stop.Cancel();
         _vm.Release.SetCanceled();
@@ -68,22 +67,50 @@ public sealed class ProvisioningTests : IDisposable
     }
 
     [Fact]
-    public async Task AHalfBuiltVmLeftByAClosedAppIsRemovedAtTheNextStart()
+    public void AHalfBuiltVmLeftByAClosedAppIsReportedAndNeverRemoved()
     {
+        // The worst case: what is at that path now is a VM somebody registered and uses.
         var folder = Path.Combine(_root, "vms", "web-proxy");
         var vmx = Path.Combine(folder, "web-proxy.vmx");
         Directory.CreateDirectory(folder);
         File.WriteAllText(vmx, "");
+        File.WriteAllText(Path.Combine(folder, "mine.txt"), "mine");
+        _store.SaveLab(new("lab-1", "web-proxy", vmx, "192.168.69.200", 22, "me", "key", "SHA256:x", "machine", "uuid", DateTimeOffset.UtcNow));
         Directory.CreateDirectory(Path.Combine(_root, "building"));
-        File.WriteAllText(Path.Combine(_root, "building", "web-proxy.building"), vmx);
-        var other = Path.Combine(_root, "vms", "mine");
-        Directory.CreateDirectory(other);
+        var note = Path.Combine(_root, "building", "web-proxy.building");
+        File.WriteAllText(note, vmx);
 
-        await _provisioner.CleanUpAsync();
+        var item = new StorageView(_root, _store, _provisioner).Report().Items.Single(i => i.Id == vmx);
 
-        Assert.False(Directory.Exists(folder));
-        Assert.True(Directory.Exists(other));
-        Assert.Empty(Directory.GetFiles(Path.Combine(_root, "building")));
+        Assert.Contains("Half built", item.Tags);
+        Assert.False(item.Removable);
+        Assert.True(File.Exists(vmx));
+        Assert.True(File.Exists(Path.Combine(folder, "mine.txt")));
+        Assert.Single(_store.Labs());
+
+        // Once its folder is gone there is nothing left to report.
+        Directory.Delete(folder, true);
+        Assert.Empty(_provisioner.HalfBuilt());
+        Assert.False(File.Exists(note));
+    }
+
+    [Fact]
+    public void AVmWhoseDiskWasStillBeingCopiedIsReportedToo()
+    {
+        var folder = Path.Combine(_root, "elsewhere", "web-proxy");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "web-proxy.vmdk"), "half a disk");
+        Directory.CreateDirectory(Path.Combine(_root, "building"));
+        File.WriteAllText(Path.Combine(_root, "building", "web-proxy.building"), Path.Combine(folder, "web-proxy.vmx"));
+        // A note the app closed on before writing anything into it.
+        File.WriteAllText(Path.Combine(_root, "building", "other.building"), "");
+        MadeFiles.Add(_root, Path.Combine(_root, "an-earlier-vm.vmx"));
+
+        var item = new StorageView(_root, _store, _provisioner).Report().Items.Single(i => i.Tags.Contains("Half built"));
+
+        Assert.Equal(folder, item.Folder);
+        Assert.True(item.Bytes > 0);
+        Assert.True(File.Exists(Path.Combine(folder, "web-proxy.vmdk")));
     }
 
     [Fact]

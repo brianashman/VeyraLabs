@@ -186,10 +186,14 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
         File.Delete(note.Name);
     }
 
-    /// <summary>Removes any VM that a closed app left half built, as a failed build would have.</summary>
-    public async Task CleanUpAsync()
+    /// <summary>
+    /// The VMs that were being built when an app closed. They are only reported: a note holds nothing but a path, and
+    /// somebody may have used the VM, or put another one there, since.
+    /// </summary>
+    public IReadOnlyList<string> HalfBuilt()
     {
-        if (!Directory.Exists(Notes)) return;
+        var found = new List<string>();
+        if (!Directory.Exists(Notes)) return found;
         foreach (var path in Directory.GetFiles(Notes, "*.building"))
         {
             string vmx;
@@ -199,14 +203,11 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
                 vmx = new StreamReader(note).ReadToEnd();
             }
             catch (IOException) { continue; } // still being built
-            var folder = Path.GetDirectoryName(vmx);
-            // A finished VM, or one somebody has since taken a snapshot of, is left as it is.
-            if (folder is { Length: > 0 } && Directory.Exists(folder) && !MadeFiles.Contains(dataDirectory, vmx)
-                && Directory.GetFiles(folder, "*.vmsn").Length == 0)
-                await DiscardAsync(vmx, folder, store.Labs().FirstOrDefault(l => l.VmxPath.Equals(vmx, StringComparison.OrdinalIgnoreCase)));
-            // Kept while the folder could not be removed, so the next start tries again.
-            if (folder is null || !Directory.Exists(folder) || MadeFiles.Contains(dataDirectory, vmx)) File.Delete(path);
+            // The note is forgotten once the VM was finished after all, or its folder is gone.
+            if (vmx.Length == 0 || MadeFiles.Contains(dataDirectory, vmx) || !Directory.Exists(Path.GetDirectoryName(vmx))) File.Delete(path);
+            else found.Add(vmx);
         }
+        return found;
     }
 
     private async Task WaitForPowerOffAsync(string vmx, CancellationToken cancel)

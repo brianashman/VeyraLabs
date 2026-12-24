@@ -115,8 +115,11 @@ public sealed class StorageView(string dataDirectory, Store store, Provisioner v
     private void AddMachines(List<StorageItem> items, string vmFolder)
     {
         var labs = store.Labs().ToList();
+        var halfBuilt = vms.HalfBuilt().Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var found = Below(vmFolder, ".vmx")
             .Concat(labs.Select(l => l.VmxPath).Where(File.Exists))
+            // Also without a .vmx: a build can stop while the disk is still being copied.
+            .Concat(halfBuilt)
             .Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase);
         foreach (var vmx in found)
         {
@@ -126,8 +129,10 @@ public sealed class StorageView(string dataDirectory, Store store, Provisioner v
             if (MadeFiles.Contains(dataDirectory, vmx)) tags.Add("Made by Veyra Labs");
             if (lab is not null) tags.Add("Registered lab");
             if (File.Exists(Path.Combine(folder, "veyra-setup.iso"))) tags.Add("Set up for Veyra Labs");
+            if (halfBuilt.Contains(vmx)) tags.Add("Half built");
             var snapshots = Snapshots(Path.ChangeExtension(vmx, ".vmsd"));
-            var use = lab is not null ? "Its exercises need it." : tags.Count > 0 ? "Needed only if you use it for exercises." : "Veyra Labs does not use it.";
+            var use = halfBuilt.Contains(vmx) ? "Veyra Labs closed while it was building a VM here. It may still be running."
+                : lab is not null ? "Its exercises need it." : tags.Count > 0 ? "Needed only if you use it for exercises." : "Veyra Labs does not use it.";
             var count = snapshots == 0 ? "" : $" Includes {snapshots} snapshot{(snapshots == 1 ? "" : "s")}.";
             // A .vmx that sits directly in the VM folder shares it with others, so only the folder's own files count.
             var bytes = string.Equals(folder, Path.GetFullPath(vmFolder is { Length: > 0 } ? vmFolder : folder), StringComparison.OrdinalIgnoreCase)
