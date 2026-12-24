@@ -612,7 +612,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       if (keys && placed.distanceTo(group.position) > 0.3) apply(1, 0)
       group.updateMatrixWorld(true)
       const miss = Math.max(...arms.map(({ wrist }, i) => (jobs.has(pose) ? group.worldToLocal(wrist.localToWorld(new THREE.Vector3(0, -palm * 0.86, 0))).distanceTo(hands[i]) : 0)))
-      return { eyes: focus, miss, pose, tips: arms.filter((_, i) => i || toMouse < 0.02).map(({ wrist }) => wrist.localToWorld(new THREE.Vector3(0, -palm * 0.92, 0)).setY(wrist.localToWorld(new THREE.Vector3(0, -palm * 0.92, 0)).y - CURL).toArray()) }
+      return { eyes: focus, miss, pose, tips: arms.filter((_, i) => i || (toMouse < 0.02 && time > mouseEnds + 1.2)).map(({ wrist }) => wrist.localToWorld(new THREE.Vector3(0, -palm * 0.92, 0)).setY(wrist.localToWorld(new THREE.Vector3(0, -palm * 0.92, 0)).y - CURL).toArray()) }
     },
   }
 }
