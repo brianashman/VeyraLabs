@@ -3,6 +3,20 @@ import { inputOf } from '../src/night/input'
 
 test.use({ launchOptions: { args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] } })
 
+// A stand-in for capturing the mouse. The real thing takes hold of the pointer of whoever's computer this is, even from
+// a browser with no window.
+test.beforeEach(({ page }) => page.addInitScript(() => {
+  let holder: Element | null = null
+  const change = (next: Element | null) => {
+    if (next === holder) return
+    holder = next
+    setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')))
+  }
+  Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get: () => holder })
+  Document.prototype.exitPointerLock = () => change(null)
+  Element.prototype.requestPointerLock = function (this: Element) { change(this); return Promise.resolve() }
+}))
+
 test('one scene, the walker stays put through a terminal, 2D and a reload, and a first click only takes the mouse', async ({ page }) => {
   await page.goto('/night?seed=7')
   await page.getByRole('button', { name: 'No, I will check myself' }).click({ timeout: 3000 }).catch(() => {})
@@ -17,10 +31,8 @@ test('one scene, the walker stays put through a terminal, 2D and a reload, and a
   await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true)
   await expect(page.getByRole('heading', { name: 'Server console' })).toBeHidden()
   // The keys work with the mouse held.
-  const music = page.getByRole('group', { name: 'Music' }).getByRole('button', { name: /Music (on|off)/ })
-  const was = await music.getAttribute('aria-pressed')
   await page.keyboard.press('m')
-  await expect(music).not.toHaveAttribute('aria-pressed', was!)
+  await expect(page.getByRole('status').filter({ hasText: /^Music (on|off)$/ })).toBeVisible()
   await page.evaluate(() => document.exitPointerLock())
 
   await page.getByLabel('Go to').selectOption('web-01')
@@ -35,9 +47,10 @@ test('one scene, the walker stays put through a terminal, 2D and a reload, and a
   await expect(page.getByText('Connected', { exact: true })).toBeVisible()
   await expect(host).toHaveAttribute('data-at', stood!)
   // Typing in a terminal is only typing.
-  const set = await music.getAttribute('aria-pressed')
+  const music = () => page.evaluate(() => JSON.parse(localStorage.getItem('veyralabs.night.sound')!).music as boolean)
+  const set = await music()
   await page.locator('.xterm-helper-textarea').press('m')
-  await expect(music).toHaveAttribute('aria-pressed', set!)
+  expect(await music()).toBe(set)
   await page.keyboard.press('Control+.')
   await expect(host).toBeFocused()
   await expect(host).toHaveAttribute('data-at', stood!)
@@ -167,4 +180,83 @@ test('one thing has the input at a time: walking, a terminal or screen, paused',
   await expect(host).toHaveAttribute('data-at', left!)
   await page.keyboard.up('s')
   await expect(prompt).toBeVisible()
+})
+
+test('the phone takes the input from walking and from paused, and gives it back without moving the view', async ({ page }) => {
+  await page.goto('/night?seed=7')
+  await page.getByRole('button', { name: 'No, I will check myself' }).click({ timeout: 3000 }).catch(() => {})
+  const show = page.getByRole('button', { name: 'Show the office' })
+  const host = page.locator('[data-at]')
+  await expect(host.or(show).first()).toBeVisible({ timeout: 30_000 })
+  if (await show.isVisible()) await show.click()
+  await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
+  const locked = () => page.evaluate(() => !!document.pointerLockElement)
+  const up = page.locator('.phone-up')
+  const prompt = page.getByText('Click to look around', { exact: true })
+  const press = (key: string) => page.keyboard.press(key)
+
+  await page.getByLabel('Go to').selectOption('web-01')
+  await host.focus()
+  await page.mouse.click(200, 400)
+  await expect.poll(locked).toBe(true)
+
+  // walking: the phone's keys do nothing.
+  const stood = await host.getAttribute('data-at')
+  for (const key of ['h', 'c', 'n', '2']) await press(key)
+  await expect(up).toHaveCount(0)
+
+  // walking -> phone -> walking, by Tab and by Escape.
+  for (const away of ['Tab', 'Escape']) {
+    await press('Tab')
+    await expect(up).toHaveCount(1)
+    await expect.poll(locked).toBe(false)
+    await expect(prompt).toBeHidden()
+    for (const key of ['s', 'w', 'e']) await press(key)
+    await expect(host).toHaveAttribute('data-at', stood!)
+    await expect(page.getByRole('heading', { name: 'Server console' })).toBeHidden()
+    await press(away)
+    await expect(up).toHaveCount(0)
+    await expect.poll(locked).toBe(true)
+    await expect(host).toHaveAttribute('data-at', stood!)
+  }
+
+  // Fast repeats end where they should: an even number walking, an odd number on the phone.
+  for (let i = 0; i < 8; i++) await press('Tab')
+  await expect(up).toHaveCount(0)
+  await expect.poll(locked).toBe(true)
+  for (let i = 0; i < 5; i++) await press('Tab')
+  await expect(up).toHaveCount(1)
+  await expect.poll(locked).toBe(false)
+
+  // phone -> walking with a click beside it.
+  await page.mouse.click(200, 400)
+  await expect(up).toHaveCount(0)
+  await expect.poll(locked).toBe(true)
+
+  // walking -> screen: no phone over a terminal, and Tab does not raise it there.
+  await page.waitForTimeout(300)
+  await press('e')
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible()
+  await press('Tab')
+  await expect(up).toHaveCount(0)
+
+  // screen -> paused -> phone -> paused: the mouse was not held, so it is not taken.
+  await page.getByRole('button', { name: /Close/ }).click()
+  await expect(prompt).toBeVisible()
+  await host.focus()
+  await press('Tab')
+  await expect(up).toHaveCount(1)
+  await press('Tab')
+  await expect(up).toHaveCount(0)
+  await expect(prompt).toBeVisible()
+  expect(await locked()).toBe(false)
+
+  // losing the window with the phone up leaves it up, and the mouse free.
+  await page.mouse.click(200, 400)
+  await expect.poll(locked).toBe(true)
+  await press('Tab')
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await expect(up).toHaveCount(1)
+  await press('Tab')
+  await expect(up).toHaveCount(0)
 })

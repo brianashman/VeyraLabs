@@ -83,7 +83,7 @@ export default function HudMap({ ref, servers, target, wing, doors, low, hidden 
       <svg viewBox={`${-X - 0.3} ${B - 0.3} ${X + E + 0.6} ${F - B + 0.6}`} aria-hidden className="block w-full">
         <rect x={-X} y={B} width={X + E} height={F - B} fill="rgb(255 255 255 / 0.07)" />
         <g stroke="var(--muted)" strokeWidth="0.2" strokeLinecap="square">
-          {walls.map(([x1, y1, x2, y2]) => <line key={`${x1} ${y1} ${x2} ${y2}`} x1={x1} y1={y1} x2={x2} y2={y2} />)}
+          {walls.map(([x1, y1, x2, y2]) => <line key={`${x1} ${y1} ${x2} ${y2}`} pathLength={1} x1={x1} y1={y1} x2={x2} y2={y2} />)}
           {dividers(doors).map((z) => (
             <g key={z}>
               <line x1={X} y1={z} x2={E - 2.3} y2={z} />

@@ -18,7 +18,7 @@ export function State({ server }: { server: Server }) {
   return (
     <span className={cn('inline-flex items-center gap-1.5 font-semibold', server.healthy ? 'text-good' : 'text-warn')}>
       {server.healthy ? <Check size={14} strokeWidth={3} aria-hidden /> : <TriangleAlert size={14} aria-hidden />}
-      {capital(server.healthy ? server.real.well : server.real.trouble)}
+      {server.ticket || capital(server.healthy ? server.real.well : server.real.trouble)}
     </span>
   )
 }

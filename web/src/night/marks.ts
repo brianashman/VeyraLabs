@@ -44,8 +44,8 @@ export function buildMarks(scene: THREE.Scene, sight: (ray: THREE.Ray, distance:
     scene.add(points)
     return points
   }
-  const plain = layer(0xe6eef6, 11, shape((c) => c.arc(32, 32, 16, 0, Math.PI * 2)))
-  const ticket = layer(0xffb445, 17, shape((c) => { c.moveTo(32, 8); c.lineTo(56, 32); c.lineTo(32, 56); c.lineTo(8, 32) }))
+  const plain = layer(0xedf2fb, 11, shape((c) => c.arc(32, 32, 16, 0, Math.PI * 2)))
+  const ticket = layer(0xefb85f, 17, shape((c) => { c.moveTo(32, 8); c.lineTo(56, 32); c.lineTo(32, 56); c.lineTo(8, 32) }))
   const ray = new THREE.Ray(), ahead = new THREE.Vector3(), to = new THREE.Vector3()
 
   return {

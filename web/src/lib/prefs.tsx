@@ -53,6 +53,8 @@ export type Prefs = {
   nightQuality: 'auto' | 'high' | 'medium' | 'low'
   /** Whether it shows frames a second. */
   nightFps: boolean
+  /** Whether the night office answers back: a second ticket for a server taken down, and fixes that do not last. */
+  consequences: 'on' | 'off'
   version: number
 }
 
@@ -61,7 +63,7 @@ export const defaults: Prefs = {
   worksheetSide: 'left', worksheetWidth: 'standard', showTimer: true,
   terminalColours: 'theme', terminalFontSize: 13.5, terminalCursor: 'block', terminalBlink: true, terminalSuggestions: true, terminalScrollback: 5000,
   reduceMotion: false, celebrations: true, pointer: 'lab', scrolling: 'smooth', scrollFeel: 'medium', backToTop: true,
-  socCompanies: 4, socMix: 'some', socHardest: 3, socAlerts: 0, socHints: true, socGuidance: true, socSkip: '', socAi: true, system: 'linux', writing: 'required', nightView: 'scene', nightQuality: 'auto', nightFps: false, version: 2,
+  socCompanies: 4, socMix: 'some', socHardest: 3, socAlerts: 0, socHints: true, socGuidance: true, socSkip: '', socAi: true, system: 'linux', writing: 'required', nightView: 'scene', nightQuality: 'auto', nightFps: false, consequences: 'on', version: 2,
 }
 const Context = createContext<{ prefs: Prefs; theme: ThemeId; set: (patch: Partial<Prefs>) => void }>({ prefs: defaults, theme: 'dark', set: () => {} })
 

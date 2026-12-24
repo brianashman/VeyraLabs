@@ -552,7 +552,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       over = id
       renderer.domElement.style.cursor = over ? 'pointer' : ''
       for (const a of answers) a.outline.visible = marks !== 'off' && a.id === over
-      edge.color.set(ticketed(byUse.get(over ?? '')?.server ?? over) ? 0xffb445 : 0xe6eef6)
+      edge.color.set(ticketed(byUse.get(over ?? '')?.server ?? over) ? 0xefb85f : 0xedf2fb)
     } else if (!over || walking) return
     options.onHover(over, x, y, labelled.get(over ?? ""))
   }

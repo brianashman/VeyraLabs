@@ -3,8 +3,8 @@ import { useKeys } from './hudKeys'
 
 const SEEN = 'veyralabs.night.keys'
 const keys: [string[], string][] = [
-  [['W', 'A', 'S', 'D'], 'walk'], [['E'], 'use what is in front of you'], [['T'], 'open the ticket'], [['H'], 'hint'],
-  [['C'], 'check your fix'], [['M'], 'music'], [['N'], 'next track'], [[',', '.'], 'music volume'], [['Esc'], 'free the mouse'], [['?'], 'these keys'],
+  [['W', 'A', 'S', 'D'], 'walk'], [['E'], 'use what is in front of you'], [['Tab'], 'the phone'], [['M'], 'music'],
+  [['H'], 'hint, on the phone'], [['C'], 'check, on the phone'], [['N'], 'next track, on the phone'], [['Esc'], 'free the mouse'], [['?'], 'these keys'],
 ]
 
 /** Every key, for a few seconds on a first visit and after that when asked for with ?. */

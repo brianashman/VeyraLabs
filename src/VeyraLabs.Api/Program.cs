@@ -182,6 +182,8 @@ api.MapGet("/attempts", (AttemptService attempts) => attempts.History());
 api.MapGet("/attempts/{id}", (string id, AttemptService attempts) => attempts.Get(id));
 api.MapPost("/attempts", (StartRequest r, AttemptService attempts) => attempts.StartAsync(r.ExerciseId, r.LabId, r.Seed, r.Confirmed));
 api.MapGet("/attempts/{id}/health", (string id, AttemptService attempts) => attempts.HealthAsync(id));
+api.MapPost("/attempts/{id}/power", (string id, PowerRequest r, AttemptService attempts) => attempts.PowerAsync(id, r.On));
+api.MapPost("/attempts/{id}/leave", (string id, AttemptService attempts) => attempts.LeaveAsync(id));
 api.MapGet("/attempts/{id}/look/{view}", (string id, string view, string unit, AttemptService attempts) => attempts.LookAsync(id, view, unit));
 api.MapPost("/attempts/{id}/hypothesis", (string id, TextRequest r, AttemptService attempts) => attempts.SetHypothesis(id, r.Text));
 api.MapPost("/attempts/{id}/check", (string id, AttemptService attempts) => attempts.CheckProgressAsync(id));
@@ -554,6 +556,8 @@ namespace VeyraLabs.Api
 [JsonSerializable(typeof(RunTuning))]
 [JsonSerializable(typeof(TuningResult))]
 [JsonSerializable(typeof(ServerHealth))]
+[JsonSerializable(typeof(PowerRequest))]
+[JsonSerializable(typeof(RackState))]
 [JsonSerializable(typeof(ScreenText))]
 [JsonSerializable(typeof(Dictionary<string, string[]>))]
     [JsonSerializable(typeof(string))]
