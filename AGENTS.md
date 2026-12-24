@@ -21,6 +21,9 @@ are approximate (exports only). Open the whole file when you edit it or `outline
 .\vl check      # only what your changes can break; .\vl alone lists new, copy, play and ui
 ```
 
+For pictures of the 3D places, use `.\vl shots` (`--help`; named spots in `tools/views.json`) rather than a script of your own.
+Start `.\vl shots --serve` in the background first: later pictures then take about a second.
+
 [docs/agents/testing.md](docs/agents/testing.md) has the details.
 
 Run the app with `.\start.ps1 -NoBrowser` (port 5180). That port and `%LOCALAPPDATA%\VeyraLabs` are the owner's: to

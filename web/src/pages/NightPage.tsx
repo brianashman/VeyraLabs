@@ -364,6 +364,8 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
           tag.style.visibility = visible ? 'visible' : 'hidden'
         },
       })
+      // For ".vl shots": stand anywhere without walking there.
+      if (import.meta.env.DEV) (window as unknown as { __night?: object }).__night = scene.current
       setWing(scene.current.wing)
       setDoors(scene.current.doors)
       setWeather(scene.current.weather)
