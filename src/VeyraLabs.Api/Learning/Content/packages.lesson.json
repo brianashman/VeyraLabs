@@ -24,13 +24,13 @@
       ],
       "walk": [
         {
-          "command": "dpkg -S /usr/bin/ls",
-          "output": "coreutils: /usr/bin/ls",
-          "note": "This file came from the coreutils package."
+          "command": "dpkg -S /usr/bin/grep",
+          "output": "grep: /usr/bin/grep",
+          "note": "This file came from the grep package."
         },
         {
           "command": "apt-cache policy bash",
-          "output": "bash:\n  Installed: 5.2.21-2ubuntu4\n  Candidate: 5.2.21-2ubuntu4",
+          "output": "bash:\n  Installed: 5.3-2ubuntu1\n  Candidate: 5.3-2ubuntu1",
           "note": "Installed is what you have. Candidate is what an install or upgrade would give you."
         }
       ]

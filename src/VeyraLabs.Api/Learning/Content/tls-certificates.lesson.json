@@ -25,7 +25,7 @@
       "walk": [
         {
           "command": "openssl x509 -in server.crt -noout -subject -issuer -dates",
-          "output": "subject=CN = inventory.lab\nissuer=CN = Lab Root\nnotBefore=Dec 23 15:52:43 2026 GMT\nnotAfter=Mar 23 15:52:43 2027 GMT",
+          "output": "subject=CN=inventory.lab\nissuer=CN=Lab Root\nnotBefore=Dec 23 15:52:43 2026 GMT\nnotAfter=Mar 23 15:52:43 2027 GMT",
           "note": "Who it is for, who signed it, and when it is valid."
         },
         {
@@ -43,7 +43,7 @@
       "walk": [
         {
           "command": "openssl verify server.crt",
-          "output": "CN = inventory.lab\nerror 20 at 0 depth lookup: unable to get local issuer certificate\nerror server.crt: verification failed",
+          "output": "CN=inventory.lab\nerror 20 at 0 depth lookup: unable to get local issuer certificate\nerror server.crt: verification failed",
           "note": "This machine does not know the lab's CA."
         },
         {
@@ -53,7 +53,7 @@
         },
         {
           "command": "openssl verify -CAfile ca.crt -verify_hostname shop.lab server.crt",
-          "output": "CN = inventory.lab\nerror 62 at 0 depth lookup: hostname mismatch\nerror server.crt: verification failed",
+          "output": "CN=inventory.lab\nerror 62 at 0 depth lookup: hostname mismatch\nerror server.crt: verification failed",
           "note": "A genuine certificate, for another name."
         }
       ]
