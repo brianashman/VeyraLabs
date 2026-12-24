@@ -41,7 +41,7 @@ person has one thing they tell only when trusted. Calls are ordinary rules. One 
 
 ## The second: the server that calls out (`/secops?job=beacon`)
 
-`beacon.ts`. Somebody is already on the server, through the old contractor's account and a port opened "for two weeks".
+`beacon.ts`. Somebody is already on the server, through a port opened "for two weeks".
 Nothing moves for about a quarter of an hour unless the player half-does something: stopping only the program, blocking
 one address or closing one thing tips them off, and they add a task, sometimes an account, sign back in and send files
 out. Cutting the server off stops all of it. Clean-up is by hand and console: network lead, a blank disk into the server
@@ -49,7 +49,10 @@ and then the evidence locker, a backup looked through before it is restored (the
 asks whether it was Marcus, and the answer moves his trust. It ends with three statements to the partners, each needing
 evidence. `legacy.ts` saves what was left open and who trusts whom, for a later scenario; nothing reads it yet.
 
-Only the contractor way in exists. The mailed password and the open forward are to come, with their texts.
+All three ways in exist (the open port with a guessed password, the emailed password, the contractor’s account): the
+firm has all three weak spots in every game and the seed picks which was used. Papers show a weak spot exists; only the
+log shows it was used, so a statement needs both. There are ten endings. The words are in `callsOutText.ts`, written from
+the project’s text file.
 
 ## Not done
 

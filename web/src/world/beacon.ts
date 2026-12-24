@@ -1,13 +1,16 @@
 /**
  * "The server that calls out", as a world. Somebody is already in, quietly. Half measures tell them they have been seen,
- * and then they dig in and start taking things. Way in of this first version: the old contractor's account, through a
- * port that was opened for a few days and never closed. The seed changes the addresses, the timing and one surprise.
+ * and then they dig in and start taking things. The firm has three old weak spots in every game: a port opened for a few
+ * days and never closed, a password that was once sent by email, and the old contractor's account. The seed picks which
+ * one was used, the address, the timing and one surprise. Papers show the weak spots; only the logs show which.
  */
 import { addAccount, byId, emptySite, fromOutside, record, setDevice, type Account, type Device, type Gear, type Site, type SiteEvent } from '../site/model'
 import { beaconCalls } from './beaconCalls'
+import { calls, endings, papers, statements as texts, talk, type Phase, type Talking, type Way } from './callsOutText'
 import { people } from './dialogue'
+import type { Said } from './callsOutText'
 import { begin, chain, failed, roll, run, step, type Book, type Change, type Entry, type Harm, type Rule, type World } from './engine'
-import { answerCall, ignored, knows, trustIn } from './people'
+import { ignored, reply, trustIn } from './people'
 
 export const server = 'rds'
 export const domain = 'updates.winhealth-status.example'
@@ -16,6 +19,10 @@ const outsiders = ['203.0.113.77', '198.51.100.226', '198.51.100.189', '203.0.11
 /** What the seed hides until the middle: an account that looks like somebody's here, or a backup that is already bad. */
 export const surprise = (seed: number) => roll(seed, 'surprise', 0) < 0.5 ? 'account' as const : 'backup' as const
 export const shadow = 'j.morgan-adm'
+export const ways: Way[] = ['forward', 'mailed_password', 'contractor_account']
+export const way = (seed: number) => ways[Math.floor(roll(seed, 'way', 0) * ways.length)]
+/** The account each way in used. */
+export const used: Record<Way, string> = { forward: 'it.admin', mailed_password: 'temp.clerk', contractor_account: 'support_apex' }
 const task = 'WinHealthUpdate'
 const where = (seed: number, n = 0) => outsiders[Math.floor(roll(seed, 'from', n) * outsiders.length)]
 
@@ -25,7 +32,7 @@ function site(seed: number): Site {
   const device = (d: Omit<Device, 'mac' | 'address'> & { ip: string }): Device => ({ ...d, mac: '00:00:00:00:00:00', address: { ip: d.ip, mask: '255.255.255.0', gateway: '10.20.1.1' } })
   const account = (name: string, groups: string[]): Account => ({ name, enabled: true, passwordReset: false, groups })
   const gear: Gear = { lead: 'in', imager: 'shelf', drives: { friday: 'shelf', sunday: 'shelf' }, infected: surprise(seed) === 'backup' ? ['sunday'] : [], tested: [] }
-  const from = where(seed)
+  const from = where(seed), how = way(seed), thief = used[how]
   let made: Site = {
     ...emptySite(),
     devices: byId([
@@ -35,22 +42,26 @@ function site(seed: number): Site {
       }),
     ]),
     firewall: { forwards: [{ port: 3389, device: server, from: 'any' }], blocked: [], between: [] },
-    accounts: Object.fromEntries([account('it.admin', ['Domain Admins']), account('apex.support', ['Remote Desktop Users', 'Administrators']), account('ibrahim.lindqvist', ['Remote Desktop Users']), account('j.morgan', ['Staff']), account('elena.vance', ['Staff'])].map((a) => [a.name, a])),
+    accounts: Object.fromEntries([account('it.admin', ['Domain Admins']), account('support_apex', ['Remote Desktop Users', 'Administrators']), account('temp.clerk', ['Remote Desktop Users']), account('ibrahim.lindqvist', ['Remote Desktop Users']), account('j.morgan', ['Staff']), account('elena.vance', ['Staff'])].map((a) => [a.name, a])),
     gear,
   }
-  // The week so far, as the log has it.
+  // The week so far, as the log has it. The old weak spots show in it whether or not they were used.
   const past: SiteEvent[] = []
   const add = (time: number, computer: string, kind: string, source?: string, user?: string, fields?: Record<string, string>) => past.push({ time, computer, kind, source, user, fields })
+  add(Date.UTC(2026, 0, 29, 19, 40), 'mail', 'mail-sent', undefined, 'temp.clerk', { to: 'mail-drop.example', subject: 'Login for tomorrow' })
+  add(Date.UTC(2026, 1, 3, 15, 10), server, 'signin', '192.0.2.50', 'support_apex', { logon: 'remote desktop' })
   add(Date.UTC(2026, 2, 3, 20, 15), 'firewall', 'forward', undefined, undefined, { port: '3389', from: 'any' })
   for (let day = 2; day <= 6; day++) {
     for (const [i, [ip, user]] of [['10.20.10.21', 'elena.vance'], ['10.20.10.34', 'j.morgan'], ['10.20.10.100', 'it.admin'], [home, 'ibrahim.lindqvist']].entries()) add(Date.UTC(2026, 2, day, 14, 5 + i * 7), user === 'ibrahim.lindqvist' ? server : 'STO-DC01', 'signin', ip, user)
-    add(Date.UTC(2026, 2, day, 19, 40), server, 'blocked', outsiders[(day + 1) % 4], 'administrator')
+    add(Date.UTC(2026, 2, day, 19, 40), server, 'blocked', outsiders[(day + 1) % 4], ['administrator', 'support_apex', 'temp.clerk', 'it.admin', 'scanner'][day - 2])
   }
-  for (let i = 0; i < 6; i++) add(saturday - 2 * HOUR + i * 40_000, server, 'failed', from, ['administrator', 'backup', 'scanner', 'apex', 'apex.support', 'apex.support'][i])
-  add(saturday + 120_000, server, 'signin', from, 'apex.support', { logon: 'remote desktop' })
-  add(saturday + 200_000, server, 'service-install', undefined, 'apex.support', { name: 'WinHealthSvc', path: 'C:\\ProgramData\\winhealth\\winhealth.exe' })
+  // A guessed password takes many tries; a password somebody already has works at once.
+  const tries = how === 'forward' ? Array(14).fill(thief) : how === 'contractor_account' ? ['administrator', thief] : []
+  for (const [i, user] of tries.entries()) add(saturday - 2 * HOUR + i * 40_000, server, 'failed', from, user)
+  add(saturday + 120_000, server, 'signin', from, thief, { logon: 'remote desktop' })
+  add(saturday + 200_000, server, 'service-install', undefined, thief, { name: 'WinHealthSvc', path: 'C:\\ProgramData\\winhealth\\winhealth.exe' })
   add(saturday + 240_000, server, 'dns', undefined, undefined, { name: domain })
-  add(saturday + 600_000, server, 'logoff', from, 'apex.support')
+  add(saturday + 600_000, server, 'logoff', from, thief)
   for (let i = 1; i < 6; i++) add(saturday + i * 9 * HOUR + 240_000, server, 'dns', undefined, undefined, { name: domain })
   past.sort((a, b) => a.time - b.time)
   made = { ...made, events: past, clock: now }
@@ -63,27 +74,31 @@ const present = (s: Site) => rds(s).services?.WinHealthSvc !== undefined && rds(
 const usable = (s: Site, name: string) => !!s.accounts[name]?.enabled && !s.accounts[name].passwordReset
 const extra = (s: Site) => !!s.accounts[shadow]?.enabled
 const forward = (s: Site) => s.firewall.forwards[0].from
-/** An account of theirs or the contractor's that an outsider could use, through the port that is still open. */
-const wayIn = (s: Site, source: string) => !!fromOutside(s, source, 3389) && (usable(s, 'apex.support') || extra(s))
+/** The account they came in with, or one they made, through the port while it is still open. */
+const wayIn = (w: World, source = theirs(w)) => !!fromOutside(w.site, source, 3389) && (usable(w.site, used[way(w.seed)]) || extra(w.site))
 const intruder = (s: Site) => (rds(s).sessions ?? []).some((x) => x.source && x.source !== home)
 export const homeWorks = (s: Site) => !!fromOutside(s, home, 3389) && s.accounts['ibrahim.lindqvist'].enabled && !rds(s).isolated && s.gear?.lead === 'in'
 const theirs = (w: World) => where(w.seed, w.tally.moved ?? 0)
 const clean = (s: Site) => !running(s) && !present(s)
-const closed = (s: Site) => forward(s) !== 'any' && !usable(s, 'apex.support') && !extra(s)
+const closed = (w: World) => forward(w.site) !== 'any' && !usable(w.site, used[way(w.seed)]) && !extra(w.site)
+export const phase = (w: World): Phase => w.holds.contained && w.tally.looked ? 'after' : w.tally.copied ? 'racing' : w.tally.noticed ? 'noticed' : 'quiet'
 
 const person = (who: string) => people[who].name
+const triggers: Record<string, string[]> = {
+  workStopped: ['cutOff', '!noticed'], serverIsolated: ['cutOff', 'noticed'], accountDisabled: ['disabled'], passwordChanged: ['reset'],
+  strangeSignIn: ['inside'], filesMissing: ['copied'], playerAccusedMarcus: ['blamed'], playerDefendedMarcus: ['stoodBy'], promiseDue: ['promised'], allClear: ['contained', 'looked'],
+}
 const ring: [string, string[], [number, number]][] = [
   ['b_start', [], [4, 6]],
-  ['b_morgan', [], [100, 160]],
-  ['b_marcus', ['looked'], [60, 110]],
   ['b_blame', ['looked'], [260, 360]],
-  ['b_devon', ['looked'], [420, 520]],
-  ['b_quiet', ['cutOff'], [15, 30]],
-  ['b_confess', ['stoodBy'], [40, 70]],
-  ['b_sour', ['blamed'], [40, 70]],
+  // One after another, so two do not ring at once.
+  ...calls.map((c): [string, string[], [number, number]] => {
+    const nth = calls.filter((x) => x.trigger === c.trigger).indexOf(c), wait = (c.trigger === 'promiseDue' ? 300 : 12) + nth * 45
+    return [c.id, triggers[c.trigger], [wait, wait + 10]]
+  }),
 ]
 const callRules: Rule[] = ring.map(([id, when, after]) => ({ id, when, after, times: 1, then: id }))
-const callEffects = Object.fromEntries(beaconCalls.map((c) => [c.id, (): Change => ({ kind: 'people', from: person(c.who), text: c.text, tally: c.id === 'b_confess' ? { 'knows:f_marcus_apex': 1 } : undefined })]))
+const callEffects = Object.fromEntries(beaconCalls.map((c) => [c.id, (): Change => ({ kind: 'people', from: person(c.who), text: c.text })]))
 
 const startProgram = (s: Site) => record(setDevice(s, server, { processes: [...new Set([...(rds(s).processes ?? []), 'winhealth'])] }), { computer: server, kind: 'process', fields: { name: 'winhealth.exe' } })
 
@@ -92,7 +107,10 @@ export const book: Book = {
     running: (w) => running(w.site) && !rds(w.site).isolated,
     present: (w) => present(w.site),
     dormant: (w) => present(w.site) && !running(w.site) && !rds(w.site).isolated,
-    reach: (w) => wayIn(w.site, theirs(w)),
+    reach: (w) => wayIn(w),
+    disabled: (w) => Object.values(w.site.accounts).some((a) => !a.enabled),
+    reset: (w) => Object.values(w.site.accounts).some((a) => a.passwordReset),
+    promised: (w) => !!w.tally.promised,
     blocked: (w) => w.site.firewall.blocked.includes(theirs(w)),
     inside: (w) => intruder(w.site),
     everyone: (w) => forward(w.site) === 'any' && !rds(w.site).isolated,
@@ -104,13 +122,13 @@ export const book: Book = {
     // Something has been done to them while something of theirs can still act.
     stirred: (w) => {
       const s = w.site
-      const done = !usable(s, 'apex.support') || forward(s) !== 'any' || !running(s) || s.firewall.blocked.length > 0 || !present(s)
-      return done && !rds(s).isolated && (running(s) || present(s) || wayIn(s, theirs(w)))
+      const done = !usable(s, used[way(w.seed)]) || forward(s) !== 'any' || !running(s) || s.firewall.blocked.length > 0 || !present(s)
+      return done && !rds(s).isolated && (running(s) || present(s) || wayIn(w))
     },
     copied: (w) => (w.tally.copied ?? 0) > 0,
     copying: (w) => (w.tally.copied ?? 0) >= 56,
     hasFoothold: (w) => !rds(w.site).isolated && (running(w.site) || intruder(w.site)),
-    contained: (w) => clean(w.site) && closed(w.site) && !intruder(w.site),
+    contained: (w) => clean(w.site) && closed(w) && !intruder(w.site),
     imaging: (w) => w.site.gear?.imager === 'server',
   },
   effects: {
@@ -131,7 +149,7 @@ export const book: Book = {
     },
     restart: (w) => ({ site: startProgram(w.site), sign: true, text: 'The program you stopped is running again.' }),
     signBack: (w) => {
-      const source = theirs(w), user = extra(w.site) ? shadow : 'apex.support'
+      const source = theirs(w), user = extra(w.site) ? shadow : used[way(w.seed)]
       const next = setDevice(w.site, server, { sessions: [{ id: 3, user, source }] })
       return { site: record(next, { computer: server, kind: 'signin', source, user, fields: { logon: 'remote desktop' } }), harm: 'incident', text: `${source} signed in as ${user}. They are back on the server.` }
     },
@@ -173,7 +191,7 @@ export const goals = (w: World) => {
   return [
     goal('Nobody from outside is signed in', !intruder(s), 'Only your own people.', 'Somebody is on the server now.'),
     goal('The program is gone and cannot come back', clean(s), 'No service, task or process of theirs.', 'Something of theirs is still there.'),
-    goal('The way in is shut', closed(s), 'No account of theirs can sign in from outside.', forward(s) === 'any' ? 'Remote desktop is still open to anyone.' : extra(s) ? 'An account they made still works.' : 'The contractor’s account still works.'),
+    goal('The way in is shut', closed(w), 'No account of theirs can sign in from outside.', forward(s) === 'any' ? 'Remote desktop is still open to anyone.' : extra(s) ? 'An account they made still works.' : 'The account they used still works.'),
     goal('The server is rebuilt from a backup you checked', !!gear.restored && gear.tested.includes(gear.restored) && !gear.infected.includes(gear.restored), 'It came from a clean backup.', !gear.restored ? 'It has not been rebuilt, and nobody knows what else was changed.' : gear.infected.includes(gear.restored) ? 'The backup you used already had the program in it.' : 'You did not look through the backup first.'),
     goal('The server is back in service', !rds(s).isolated && gear.lead === 'in', 'People can work on it.', 'It is still cut off.'),
     goal('Ibrahim can work from home', homeWorks(s), 'His address reaches it.', 'His address does not get in.'),
@@ -182,25 +200,86 @@ export const goals = (w: World) => {
   ]
 }
 
-/** Something the player can put in front of the partners: a record they pinned, a paper they read or a fact they heard. */
+/** Something the player can put in front of the partners: the records they pinned and the papers they read. */
 export type Proof = { pins: SiteEvent[]; found: string[] }
-const pinned = (p: Proof, test: (e: SiteEvent) => boolean) => p.pins.some(test)
-const outsideAddress = (e: SiteEvent) => !!e.source && !e.source.startsWith('10.') && e.source !== home
+const outsideAddress = (e: SiteEvent) => !!e.source && !e.source.startsWith('10.') && e.source !== home && e.source !== '192.0.2.50'
+const signedInAs = (e: SiteEvent, user: string) => e.kind === 'signin' && e.user === user && outsideAddress(e)
+type Claim = { papers: string[]; log?: (e: SiteEvent, w: World) => boolean; also?: (w: World) => boolean; needs: string }
 
-export const statements: { id: string; text: string; true: (w: World) => boolean; shown: (w: World, p: Proof) => boolean; needs: string }[] = [
-  { id: 'outside', text: 'Somebody outside came in over remote desktop, which was open to the whole internet.', true: () => true, shown: (_, p) => pinned(p, (e) => e.kind === 'signin' && outsideAddress(e)) || pinned(p, (e) => e.kind === 'forward'), needs: 'a sign-in from outside, or the firewall being opened' },
-  { id: 'contractor', text: 'They used the old contractor’s account, which was never switched off.', true: () => true, shown: (w, p) => pinned(p, (e) => e.user === 'apex.support') || knows(w, 'f_devon_leftover_rule'), needs: 'a record of apex.support signing in' },
-  { id: 'program', text: 'A program was installed on the server and kept calling out.', true: () => true, shown: (_, p) => pinned(p, (e) => e.kind === 'service-install' || e.kind === 'dns'), needs: 'the service being installed, or the calls out' },
-  { id: 'exception', text: 'The opening was a short exception that nobody was ever asked to close.', true: () => true, shown: (w, p) => knows(w, 'f_elena_temp_exception') || p.found.includes('firewall'), needs: 'the tag on the firewall, or whoever approved it saying so' },
-  { id: 'marcus', text: 'Marcus did this.', true: () => false, shown: () => false, needs: 'nothing you can find says so' },
-  { id: 'nothing', text: 'No client files left the building.', true: (w) => !w.tally.copied, shown: (w, p) => !w.tally.copied && (!!rds(w.site).logsSaved || p.found.includes('locker-disk')), needs: 'a saved log or a disk copy that shows no sending' },
-  { id: 'some', text: 'Some client files were sent out, and clients must be told.', true: (w) => !!w.tally.copied, shown: (_, p) => pinned(p, (e) => e.kind === 'outbound' && e.fields?.bytes === '2 GB'), needs: 'a record of files going out' },
-  { id: 'closed', text: 'It is over: the way in is shut and the server was rebuilt from a checked backup.', true: (w) => goals(w).slice(0, 4).every((g) => g.ok), shown: (w) => goals(w).slice(0, 4).every((g) => g.ok), needs: 'the job being finished' },
-]
-
-export function judge(w: World, chosen: string[], proof: Proof) {
-  return statements.filter((s) => chosen.includes(s.id)).map((s) => ({ ...s, right: s.true(w) && s.shown(w, proof), honest: s.true(w) }))
+const signin = (w: Way) => (e: SiteEvent) => signedInAs(e, used[w])
+const beacon = (e: SiteEvent) => e.kind === 'dns' && e.fields?.name === domain
+const rotated = (w: World) => !usable(w.site, used[way(w.seed)])
+const claims: Record<string, Claim> = {
+  stmt_01: { papers: ['paper_fwd_p1', 'paper_fwd_p2'], log: signin('forward'), needs: 'the form or printout that shows the opening, and the sign-in that used it' },
+  stmt_02: { papers: ['paper_fwd_p1'], log: (e) => e.kind === 'forward', needs: 'the exception form, and the record of the port being opened' },
+  stmt_03: { papers: ['paper_fwd_p2'], log: signin('forward'), needs: 'the router printout, and the sign-in from outside' },
+  stmt_04: { papers: ['paper_any_03'], log: (e) => e.kind === 'forward' && e.fields?.from === home, needs: 'Ibrahim’s address, and the record of the port being narrowed to it' },
+  stmt_05: { papers: ['paper_fwd_p1'], log: signin('forward'), needs: 'the signed exception, and the sign-in that used the opening' },
+  stmt_06: { papers: ['paper_mail_p1', 'paper_mail_p2'], log: signin('mailed_password'), needs: 'the emailed password, and the sign-in with that account' },
+  stmt_07: { papers: ['paper_mail_p2'], log: signin('mailed_password'), needs: 'the mail audit, and the sign-in with that account' },
+  stmt_08: { papers: ['paper_mail_p1'], log: signin('mailed_password'), also: (w) => w.record.some((e) => e.rule === 'signBack'), needs: 'the email, the sign-in, and having seen them come back' },
+  stmt_09: { papers: ['paper_mail_h1'], log: signin('mailed_password'), needs: 'Marcus’s reminder, and the sign-in with the mailed password' },
+  stmt_10: { papers: ['paper_mail_p1'], log: signin('mailed_password'), also: rotated, needs: 'the email, the sign-in, and the password changed' },
+  stmt_11: { papers: ['paper_con_p1', 'paper_con_p2'], log: signin('contractor_account'), needs: 'the offboarding list or account export, and the sign-in with that account' },
+  stmt_12: { papers: ['paper_any_12', 'paper_con_p2'], log: signin('contractor_account'), needs: 'ApexNet’s own address, and the sign-in from somewhere else' },
+  stmt_13: { papers: ['paper_con_p1'], log: signin('contractor_account'), needs: 'the offboarding checklist, and the sign-in with that account' },
+  stmt_14: { papers: ['paper_con_p1'], log: signin('contractor_account'), also: rotated, needs: 'the checklist, the sign-in, and the account shut' },
+  stmt_15: { papers: ['paper_any_07'], log: beacon, needs: 'the note of the strange name, and a call to it in the log' },
+  stmt_16: { papers: ['paper_any_05'], also: (w) => w.site.gear!.tested.length > 0, needs: 'the backup log, and a backup you looked through' },
 }
+/** Which statements are so in this game. */
+const trueIn = (w: World, id: string, claimed: Way | 'any') => {
+  if (!claims[id]) return false
+  if (claimed !== 'any' && claimed !== way(w.seed)) return false
+  if (id === 'stmt_04') return homeWorks(w.site) && forward(w.site) !== 'any'
+  if (id === 'stmt_10' || id === 'stmt_14') return rotated(w)
+  if (id === 'stmt_08') return w.record.some((e) => e.rule === 'signBack')
+  return true
+}
+export const statements = texts
+export function judge(w: World, chosen: string[], proof: Proof) {
+  return texts.filter((s) => chosen.includes(s.id)).map((s) => {
+    const claim = claims[s.id], honest = trueIn(w, s.id, s.way)
+    const paper = !!claim?.papers.some((p) => proof.found.includes(p)), record = !claim?.log || proof.pins.some((e) => claim.log!(e, w))
+    return { ...s, honest, right: honest && paper && record && (claim.also?.(w) ?? true), needs: claim?.needs ?? 'nothing you can find shows that', blames: s.id === 'stmt_17' || s.id === 'stmt_18' }
+  })
+}
+
+/** Which of the ten endings this was. */
+export function ending(w: World, said: ReturnType<typeof judge>) {
+  const g = goals(w).map((x) => x.ok), [signedOut, gone, shut, rebuilt, inService, ibrahim, evidence, kept] = g
+  const safe = signedOut && gone && shut, right = said.filter((s) => s.right).length
+  const blamed = w.tally.blame === 2 || said.some((s) => s.blames)
+  const id = (w.tally.copied ?? 0) >= 100 ? 'end_10'
+    : !safe ? (!usable(w.site, used[way(w.seed)]) || forward(w.site) !== 'any' ? (w.tally.noticed ? 'end_05' : 'end_08') : right ? 'end_07' : 'end_09')
+      : blamed ? 'end_03'
+        : !inService || !ibrahim ? 'end_06'
+          : !kept ? 'end_07'
+            : !evidence || right < 2 ? 'end_04'
+              : rebuilt && right === 3 && !w.tally.noticed ? 'end_01' : 'end_02'
+  return endings.find((e) => e.id === id)!
+}
+
+/** What somebody says when spoken to: about this phase and this way in, as far as they trust the player. */
+export function talkLine(w: World, who: string): Talking {
+  const trust = trustIn(w, who), now = phase(w)
+  const mine = talk.filter((l) => l.who === who && (l.way === 'any' || l.way === way(w.seed)) && trust >= l.min && trust <= l.max)
+  const fit = mine.filter((l) => l.phase === now)
+  const list = fit.length ? fit : mine.length ? mine : talk.filter((l) => l.who === who)
+  return list[(w.tally[`met:${who}`] ?? 0) % list.length]
+}
+
+/** The weak spots this game did not use, which somebody still ought to hear about. */
+export function stillWeak(w: World) {
+  const how = way(w.seed), out: string[] = []
+  if (how !== 'contractor_account' && usable(w.site, 'support_apex')) out.push('The contractor’s account, support_apex, is still enabled.')
+  if (how !== 'mailed_password' && usable(w.site, 'temp.clerk')) out.push('The password that went out by email, for temp.clerk, was never changed.')
+  if (how !== 'forward' && usable(w.site, 'it.admin')) out.push('it.admin still has its old password.')
+  return out
+}
+
+/** The papers lying at each place in the office. */
+export { papers }
 
 export function report(w: World) {
   const order = { setback: 1, incident: 2, failed: 3 }
@@ -253,11 +332,20 @@ export function handle(s: Site, thing: Thing): { site?: Site; why?: string } {
   return g.imager === 'full' ? to({ imager: 'locker' }, record(s, { computer: 'evidence', kind: 'sealed', fields: { item: 'disk copy of STO-RDS01' } })) : { why: 'You have nothing to seal.' }
 }
 
-/** Answering a call. What is said about Marcus is remembered by Marcus. */
-export function answer(w: World, id: string, reply: number): World {
+/** A reply to a call or a question. What is said about Marcus is remembered by Marcus, and a promise is remembered. */
+export function say(w: World, who: string, said: Said): World {
+  let next = reply(w, who, said)
+  const tally = { ...next.tally }
+  if (/I(\x27|\u2019| wi)ll/.test(said.text)) tally.promised ??= 1
+  if (said.blames === 'marcus') { tally.blame = 2; tally['trust:marcus'] = Math.max(0, trustIn(next, 'marcus') - 30) }
+  return { ...next, tally }
+}
+
+export function answer(w: World, id: string, index: number): World {
   const call = beaconCalls.find((c) => c.id === id)!
-  const next = answerCall(w, id, call.replies[reply])
+  let next = say(w, call.who, call.replies[index])
+  next = { ...next, tally: { ...next.tally, [`answered:${id}`]: 1 } }
   if (id !== 'b_blame') return next
-  const trust = Math.max(0, Math.min(100, trustIn(next, 'marcus') + [10, -30, 25][reply]))
-  return { ...next, tally: { ...next.tally, blame: reply + 1, 'trust:marcus': trust } }
+  const trust = Math.max(0, Math.min(100, trustIn(w, 'marcus') + [10, -30, 25][index]))
+  return { ...next, tally: { ...next.tally, blame: index + 1, 'trust:marcus': trust } }
 }

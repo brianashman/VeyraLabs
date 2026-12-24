@@ -13,7 +13,7 @@ import { Phone } from '../places/Phone'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
-import { people } from '../world/dialogue'
+import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { answerCall, greeting, learned, met, reply, ringing, tell } from '../world/people'
 import { book, failed, goals, overnight, report, start, tick } from '../world/remote'
@@ -57,7 +57,7 @@ export default function AccessJob() {
   // The job starts when the ringing phone is picked up.
   const [picked, setPicked] = useState(() => world.at > 0)
   const [found, setFound] = useState<string[]>([])
-  const [talking, setTalking] = useState<{ who: string; line?: string; said?: boolean }>()
+  const [talking, setTalking] = useState<{ who: string; words: string; replies?: Reply[] }>()
   const [failedDraw, setFailedDraw] = useState(false)
   const [ended, setEnded] = useState<World>()
   const [seen, setSeen] = useState(() => world.record.length)
@@ -163,7 +163,8 @@ export default function AccessJob() {
   /** Starts a talk: what they say is settled now, so it does not change while it is read. */
   const talkTo = (who: string) => {
     scene.current?.attend(faces[who])
-    setTalking({ who, line: greeting(world, who).id })
+    const line = greeting(world, who)
+    setTalking({ who, words: line.text, replies: line.replies })
     change((w) => met(w, who))
     setOpen('talk')
   }
@@ -234,9 +235,9 @@ export default function AccessJob() {
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />
       )}
       {open === 'talk' && talking && !over && (
-        <Talk world={world} who={talking.who} line={talking.line!} said={talking.said} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
-          say={(text) => setTalking({ ...talking, line: text, said: false })}
-          answer={(r) => { setTalking({ ...talking, said: true }); change((w) => reply(w, talking.who, r)) }} />
+        <Talk world={world} who={talking.who} words={talking.words} replies={talking.replies} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
+          say={(words, replies) => setTalking({ ...talking, words, replies })}
+          answer={(r) => { setTalking({ who: talking.who, words: r.followUp ?? talking.words }); change((w) => reply(w, talking.who, r)) }} />
       )}
       {at && !over && (
         <Desktop name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[

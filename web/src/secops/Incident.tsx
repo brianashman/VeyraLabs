@@ -15,12 +15,12 @@ import { Hud, Sheet, useRoomKeys } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import type { Gear, SiteEvent } from '../site/model'
 import { beaconCalls } from '../world/beaconCalls'
-import { answer, book, carrying, failed, finish, goals, judge, report, start, statements, tick } from '../world/beacon'
-import { people } from '../world/dialogue'
+import { answer, book, carrying, ending, failed, finish, goals, judge, papers, report, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
+import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { keep, leftBehind } from '../world/legacy'
-import { greeting, learned, met, reply, ringing, tell, trustIn } from '../world/people'
-import { beaconSpots } from './beaconStory'
+import { learned, met, ringing, tell, trustIn } from '../world/people'
+import { beaconSpots, papersAt } from './beaconStory'
 import { makeGear } from './gear'
 import { clock, faces, Speech, Talk, useRing, Wire } from './live'
 import { makeRoom } from './room'
@@ -68,7 +68,9 @@ export default function Incident() {
   const [aim, setAim] = useState<Spot>()
   const [locked, setLocked] = useState(false)
   const [open, setOpen] = useState<Spot | 'notebook' | 'phone' | 'end' | 'talk' | 'call'>()
-  const [talking, setTalking] = useState<{ who: string; line: string; said?: boolean }>()
+  const [talking, setTalking] = useState<{ who: string; words: string; replies?: Reply[] }>()
+  // What they answered back, until the player hangs up.
+  const [back, setBack] = useState<{ name: string; words: string }>()
   const [failedDraw, setFailedDraw] = useState(false)
   const [ended, setEnded] = useState<{ world: World; said: string[] }>()
   const [said, setSaid] = useState<string[]>([])
@@ -133,7 +135,8 @@ export default function Incident() {
 
   const talkTo = (who: string) => {
     scene.current?.attend(faces[who])
-    setTalking({ who, line: greeting(world, who).id })
+    const line = talkLine(world, who)
+    setTalking({ who, words: line.text, replies: line.replies })
     change((w) => met(w, who))
     setOpen('talk')
   }
@@ -156,7 +159,7 @@ export default function Incident() {
         if (item.id === 'locker') { setSaved((had) => ({ ...had, found: [...new Set([...had.found, 'locker-disk'])] })); scene.current?.did('card', item.at) }
       } else {
         room.openUp(item.id)
-        if (!item.tool) setSaved((had) => had.found.includes(item.id) ? had : { ...had, found: [...had.found, item.id] })
+        if (!item.tool) setSaved((had) => had.found.includes(item.id) ? had : { ...had, found: [...had.found, item.id, ...papersAt(item.id).map((x) => x.id)] })
       }
     }
   })
@@ -203,7 +206,7 @@ export default function Incident() {
     setEnded({ world: done, said })
     setOpen('end')
     const open = goals(done).filter((g) => !g.ok).map((g) => `${g.name}: ${g.detail}`)
-    keep('stonebridge', leftBehind('calls-out', done, report(done).outcome, open, done.tally.blame === 2 ? ['Told Elena it looked like Marcus'] : []))
+    keep('stonebridge', leftBehind('calls-out', done, report(done).outcome, [...open, ...stillWeak(done)], done.tally.promised ? ['Promised to give warning before changing things'] : []))
   }
   const restart = (from: Saved) => {
     setSaved(from)
@@ -218,6 +221,7 @@ export default function Incident() {
   const messages = world.record.filter((e) => e.from).map((e) => ({ from: e.from!, text: e.text })).reverse()
   const last = over ? report(after) : undefined
   const judged = over ? judge(after, ended?.said ?? [], { pins, found }) : []
+  const how = over ? ending(after, judged) : undefined
   const shown = [...s.events].reverse().filter((e) => `${when(e.time)} ${words(e)}`.toLowerCase().includes(filter.toLowerCase())).slice(0, 200)
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
@@ -232,11 +236,21 @@ export default function Incident() {
       {picked && call && open !== 'call' && !over && <p role="status" className="absolute top-20 right-4 max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>P</kbd> to answer.</p>}
       {open === 'call' && call && !over && (
         <Speech name={people[call.who].name} note="on the duty phone" text={call.text}>
-          {call.replies.map((r, i) => <Button key={r.text} size="sm" onClick={() => { change((w) => answer(w, call.id, i)); setOpen(undefined) }}>{r.text}</Button>)}
+          {call.replies.map((r, i) => <Button key={r.text} size="sm" onClick={() => { change((w) => answer(w, call.id, i)); const after = (r as Reply).followUp; setBack(after ? { name: people[call.who].name, words: after } : undefined); setOpen(undefined) }}>{r.text}</Button>)}
           <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Let it ring</Button>
         </Speech>
       )}
-      {spot && !spot.tool && spot.id !== 'locker' && (
+      {back && !open && !over && (
+        <Speech name={back.name} note="on the duty phone" text={back.words}><Button size="sm" variant="secondary" onClick={() => setBack(undefined)}>Hang up</Button></Speech>
+      )}
+      {spot?.id.startsWith('p_') && (
+        <Sheet label={spot.title} size="broad">
+          <h2 className="font-serif text-xl font-semibold">{spot.title}</h2>
+          <ul className="flex flex-col gap-2">{papersAt(spot.id).map((x) => <li key={x.id} className="border border-line bg-[#f4f1e8] px-4 py-2 text-[#1c211f]"><span className="block text-xs font-semibold uppercase opacity-70">{x.kind} · {x.place}</span>{x.text}</li>)}</ul>
+          <Button onClick={() => setOpen(undefined)}>Put them back <kbd>E</kbd></Button>
+        </Sheet>
+      )}
+      {spot && !spot.tool && spot.id !== 'locker' && !spot.id.startsWith('p_') && (
         <Sheet label={spot.title}>
           <h2 className="font-serif text-xl font-semibold">{spot.title}</h2>
           {spot.lines.length > 0 && <div className="border border-line bg-[#f4f1e8] px-4 py-3 font-mono text-base leading-relaxed whitespace-pre-wrap text-[#1c211f]">{spot.lines.join('\n')}</div>}
@@ -256,7 +270,7 @@ export default function Incident() {
         <Sheet label="Notebook">
           <h2 className="font-serif text-xl font-semibold">Notebook</h2>
           {found.length === 0 && <p className="text-muted">Nothing yet. Look for amber dots.</p>}
-          <ul className="list-disc pl-5 text-sm">{beaconSpots.filter((x) => found.includes(x.id) && x.clue).map((x) => <li key={x.id}>{x.clue}</li>)}</ul>
+          <ul className="list-disc pl-5 text-sm">{beaconSpots.filter((x) => found.includes(x.id) && x.clue).map((x) => <li key={x.id}>{x.clue}</li>)}{papers.filter((x) => found.includes(x.id)).map((x) => <li key={x.id}><b>{x.place}:</b> {x.text}</li>)}</ul>
           {learned(world).length > 0 && (
             <>
               <h3 className="font-serif font-semibold">What people told you</h3>
@@ -273,9 +287,9 @@ export default function Incident() {
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />
       )}
       {open === 'talk' && talking && !over && (
-        <Talk world={world} who={talking.who} line={talking.line} said={talking.said} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
-          say={(line) => setTalking({ ...talking, line, said: false })}
-          answer={(r) => { setTalking({ ...talking, said: true }); change((w) => reply(w, talking.who, r)) }} />
+        <Talk world={world} who={talking.who} words={talking.words} replies={talking.replies} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
+          say={(words, replies) => setTalking({ ...talking, words, replies })}
+          answer={(r) => { setTalking({ who: talking.who, words: r.followUp ?? talking.words }); change((w) => sayIt(w, talking.who, r)) }} />
       )}
       {at && !over && (
         <Desktop name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
@@ -308,10 +322,10 @@ export default function Incident() {
         </Sheet>
       )}
       {tool === 'report' && !over && (
-        <Sheet label="Report to the partners" size="broad">
+        <Sheet label="Report to the partners" size="wide">
           <h2 className="font-serif text-xl font-semibold">What will you tell the partners?</h2>
-          <p className="text-sm">Choose three. Each has to be true, and you have to be able to show it: {pins.length} records pinned, {found.length} things read. The job now: {holding} of {now.length} hold.</p>
-          <ul className="flex flex-col gap-1">
+          <p className="text-sm">Choose three. Each has to be true, and you have to be able to show it, with a paper and a record in the log: {pins.length} records pinned, {papers.filter((x) => found.includes(x.id)).length} papers read. The job now: {holding} of {now.length} hold.</p>
+          <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto text-sm" data-lenis-prevent tabIndex={0} aria-label="What you could say">
             {statements.map((x) => (
               <li key={x.id}><label className="flex cursor-pointer items-baseline gap-2"><input type="checkbox" checked={said.includes(x.id)} disabled={said.length >= 3 && !said.includes(x.id)}
                 onChange={() => setSaid(said.includes(x.id) ? said.filter((i) => i !== x.id) : [...said, x.id])} />{x.text}</label></li>
@@ -326,18 +340,23 @@ export default function Incident() {
       )}
       {last && (
         <Sheet label="How it went" size="wide">
-          <h2 className="font-serif text-xl font-semibold">
-            {last.outcome === 'failed' ? 'The client files are gone' : worked ? (after.tally.copied ? 'Stopped, with some files lost' : 'Shut out, and proven') : last.outcome === 'safe' ? 'Not finished' : 'An incident, not yet over'}
-          </h2>
+          <h2 className="font-serif text-xl font-semibold">{how!.title}</h2>
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" data-lenis-prevent tabIndex={0} aria-label="The report">
+            <p className="font-serif text-lg">{how!.text}</p>
             <ul className="flex flex-col gap-1 text-sm">{goals(after).map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} <b>{g.name}.</b> {g.detail}</li>)}</ul>
             {judged.length > 0 && (
               <>
                 <h3 className="font-serif font-semibold">What you told the partners</h3>
-                <ul className="flex flex-col gap-1 text-sm">{judged.map((x) => <li key={x.id} className={x.right ? 'text-good' : 'text-warn'}>{x.right ? '✓' : '✗'} “{x.text}” {x.right ? 'You showed it.' : x.honest ? `True, but you could not show it: ${x.needs}.` : x.id === 'marcus' ? 'Nothing shows that. Marcus will remember who said it.' : 'It is not so.'}</li>)}</ul>
+                <ul className="flex flex-col gap-1 text-sm">{judged.map((x) => <li key={x.id} className={x.right ? 'text-good' : 'text-warn'}>{x.right ? '✓' : '✗'} “{x.text}” {x.right ? 'You showed it.' : x.blames ? 'Nothing shows that. Marcus will remember who said it.' : x.honest ? `True, but you could not show it: it needs ${x.needs}.` : 'That is not what happened here.'}</li>)}</ul>
               </>
             )}
             <p className="text-sm">{trustIn(after, 'marcus') >= 55 ? 'Marcus offers to write down every other shortcut in the building.' : trustIn(after, 'marcus') < 25 ? 'Marcus has stopped answering your calls. Whatever else Marcus knows stays unsaid.' : 'Marcus is wary of you, and says no more than asked.'}</p>
+            {stillWeak(after).length > 0 && (
+              <>
+                <h3 className="font-serif font-semibold">Old weak spots still lying around</h3>
+                <ul className="list-disc pl-5 text-sm">{stillWeak(after).map((x) => <li key={x}>{x}</li>)}</ul>
+              </>
+            )}
             {last.story.length > 0 && (
               <>
                 <h3 className="font-serif font-semibold">How it came about</h3>

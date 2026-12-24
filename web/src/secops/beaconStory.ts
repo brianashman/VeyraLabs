@@ -1,6 +1,22 @@
 /** What can be read, handled and spoken to in the security room during "The server that calls out". */
+import { papers } from '../world/callsOutText'
 import { gearSpots } from './gear'
 import { accessSpots, spots, type Spot } from './story'
+
+/** The piles of paper about the office, and which of the texts' places each one is. */
+const piles: { id: string; name: string; at: [number, number, number]; turn?: number; match: RegExp }[] = [
+  { id: 'p_cabinet', name: 'Folders on the filing cabinet', at: [6.55, 1.17, 0.9], turn: -Math.PI / 2, match: /filing cabinet|welcome packet/i },
+  { id: 'p_closet', name: 'Papers in the rack room', at: [4.45, 0.47, 0.95], match: /closet (shelf|binder|door|safe)/i },
+  { id: 'p_marcus', name: 'Marcus’s old desk', at: [-6.5, 0.82, -3.35], turn: Math.PI / 2, match: /marcus/i },
+  { id: 'p_reception', name: 'Papers at the front desk', at: [2.35, 1.12, 5.0], match: /reception|front desk|morgan/i },
+  { id: 'p_elena', name: 'Elena’s desk', at: [-5.45, 0.82, 6.0], match: /elena/i },
+  { id: 'p_ibrahim', name: 'Ibrahim’s things on the bench', at: [-2.4, 0.54, 7.6], match: /ibrahim/i },
+  { id: 'p_break', name: 'The break table', at: [4.95, 1.1, 6.85], match: /breakroom/i },
+  { id: 'p_table', name: 'The meeting table', at: [0.34, 0.8, 2.05], match: /conference/i },
+  { id: 'p_printer', name: 'The copier tray', at: [-6.35, 0.93, 4.2], turn: Math.PI / 2, match: /copier/i },
+  { id: 'p_shelf', name: 'The supply shelves', at: [-5.7, 1.16, -4.18], match: /supply|hallway/i },
+]
+export const papersAt = (pile: string) => papers.filter((x) => piles.find((p) => p.match.test(x.place))?.id === pile)
 
 const from = (list: Spot[], id: string, change: Partial<Spot> = {}): Spot => ({ ...list.find((s) => s.id === id)!, ...change })
 const all = (id: string, change?: Partial<Spot>) => from(spots, id, change)
@@ -19,9 +35,9 @@ export const beaconSpots: Spot[] = [
   all('note', { name: 'Note by the IT screen', title: 'A note by the IT screen', lines: ['Backups run', 'Fri and Sun night.', 'Disks on the', 'trolley. LOOK', 'before you restore!'],
     text: ['“Backups run Friday and Sunday night. Disks on the trolley. LOOK before you restore!”'], clue: 'There are backups from Friday and Sunday night. Look through one before restoring it.' }),
   other('form'),
-  { id: 'invoice', name: 'Folder on the filing cabinet', at: [6.55, 1.2, 0.9], box: [0.3, 0.16, 0.3], sheet: { at: [6.55, 1.12, 0.9], flat: true, turn: -Math.PI / 2, w: 0.24, h: 0.3, size: 30 },
-    lines: ['APEXNET', 'Invoice 2291', 'Remote support', 'account set up:', '"apex.support"', 'Paid'], title: 'ApexNet invoice',
-    text: ['ApexNet Consulting, invoice 2291: “Remote support account set up (apex.support).” No invoice or letter ever closes it.'],
-    clue: 'ApexNet had an account called apex.support, and nothing shows it was ever closed.' },
   ...gearSpots,
+  ...piles.map((p): Spot => ({
+    id: p.id, name: p.name, at: p.at, box: [0.36, 0.14, 0.32], sheet: { at: [p.at[0], p.at[1] - 0.045, p.at[2]], flat: true, turn: p.turn, w: 0.24, h: 0.3, size: 34, paper: '#f4f1e8' },
+    lines: ['PAPERS', `${papersAt(p.id).length} to read`], title: p.name, text: [], clue: '',
+  })),
 ]

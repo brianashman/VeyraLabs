@@ -2,7 +2,7 @@
 import { useEffect, type RefObject } from 'react'
 import { Button } from '../components/ui'
 import type { createCaseScene } from '../cases/scene'
-import { lines, people, type Reply } from '../world/dialogue'
+import { people, type Reply } from '../world/dialogue'
 import type { World } from '../world/engine'
 import { asked, secret, trustIn } from '../world/people'
 import type { makeRoom } from './room'
@@ -37,20 +37,18 @@ export function Speech({ name, note, text, children }: { name: string; note?: st
 }
 
 /** Somebody, in person or on the phone: what they say, what to answer, and what else to ask. */
-export function Talk({ world, who, line, said, say, answer, tell, close }: {
-  world: World; who: string; line: string; said?: boolean; say: (line: string) => void; answer: (r: Reply) => void; tell: (fact: string) => void; close: () => void
+export function Talk({ world, who, words, replies, say, answer, tell, close }: {
+  world: World; who: string; words: string; replies?: Reply[]; say: (words: string, replies?: Reply[]) => void; answer: (r: Reply) => void; tell: (fact: string) => void; close: () => void
 }) {
   const person = people[who], trust = trustIn(world, who)
-  // A line is either one of theirs by its id, or something they are telling the player.
-  const known = lines.find((l) => l.id === line)
   const hidden = secret(world, who)
   const ask = (when: 'askAboutServer' | 'askAboutPast', label: string) => {
     const found = asked(world, who, when)
-    return found && <Button size="sm" variant="secondary" onClick={() => say(found.id)}>{label}</Button>
+    return found && <Button size="sm" variant="secondary" onClick={() => say(found.text, found.replies)}>{label}</Button>
   }
   return (
-    <Speech name={person.name} note={`${person.role} · trusts you ${trust >= 65 ? 'well' : trust >= 45 ? 'a fair amount' : 'very little'}`} text={known?.text ?? line}>
-      {!said && known?.replies.map((r) => <Button key={r.text} size="sm" onClick={() => answer(r)}>{r.text}</Button>)}
+    <Speech name={person.name} note={`${person.role} · trusts you ${trust >= 65 ? 'well' : trust >= 45 ? 'a fair amount' : 'very little'}`} text={words}>
+      {replies?.map((r) => <Button key={r.text} size="sm" onClick={() => answer(r)}>{r.text}</Button>)}
       {ask('askAboutServer', 'About the server')}
       {ask('askAboutPast', 'About how it was done before')}
       {hidden && <Button size="sm" variant="secondary" onClick={() => { tell(hidden); say(person.facts[hidden]) }}>Anything you have not told me?</Button>}

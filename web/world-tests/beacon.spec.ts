@@ -1,9 +1,10 @@
 /** "The server that calls out" played over many seeds, with no drawing. */
 import { expect, test } from '@playwright/test'
 import { run as typed, type Console } from '../src/secops/sim'
-import { answer, book, finish, goals, handle, judge, report, shadow, start, surprise, tick, type Thing } from '../src/world/beacon'
+import { answer, book, ending, finish, goals, handle, judge, report, shadow, start, stillWeak, surprise, talkLine, tick, used, way, ways, type Thing } from '../src/world/beacon'
+import type { Way } from '../src/world/callsOutText'
 import { leftBehind, remember } from '../src/world/legacy'
-import { knows, trustIn } from '../src/world/people'
+import { trustIn } from '../src/world/people'
 import { outside, step, type World } from '../src/world/engine'
 import type { Site } from '../src/site/model'
 
@@ -23,7 +24,7 @@ function careful(w: World) {
   next = gear(next, { imager: 'server' })
   next = until(next, (x) => x.site.gear!.imager === 'copied', 90)
   next = gear(next, { imager: 'locker' })
-  next = type(next, 'dc', 'Set-ADAccountPassword apex.support -Reset')
+  next = type(next, 'dc', `Set-ADAccountPassword ${used[way(w.seed)]} -Reset`)
   if (next.site.accounts[shadow]) next = type(next, 'dc', `Remove-ADUser ${shadow}`)
   next = type(next, 'fw', 'forward 3389 only 192.0.2.61')
   for (const drive of ['sunday', 'friday'] as const) {
@@ -82,12 +83,50 @@ test('rebuilding from the backup that already has the program in it does not cle
   expect(missed(w)).toContain('The server is rebuilt from a backup you checked')
 })
 
-test('a statement is only backed by what was pinned, and blame is never backed', () => {
-  const w = start(5)
-  const signin = w.site.events.find((e) => e.kind === 'signin' && e.user === 'apex.support')!
-  const [outsideIn, marcus, contractor] = ['outside', 'marcus', 'contractor'].map((id) => judge(w, [id], { pins: [signin], found: [] })[0])
-  expect([outsideIn.right, marcus.right, contractor.right]).toEqual([true, false, true])
-  expect(judge(w, ['contractor'], { pins: [], found: [] })[0].right).toBe(false)
+const of = (how: Way) => seeds.find((x) => way(x) === how)!
+
+test('the seeds use all three ways in, and only the used account signed in on Saturday', () => {
+  for (const how of ways) {
+    const w = start(of(how))
+    const inside = w.site.events.filter((e) => e.kind === 'signin' && e.source?.startsWith('203.') || e.kind === 'signin' && e.source?.startsWith('198.'))
+    expect(inside.map((e) => e.user), how).toEqual([used[how]])
+  }
+})
+
+test('a statement needs the paper and the record, and only what was used is true', () => {
+  const papersFor = ['paper_fwd_p1', 'paper_mail_p1', 'paper_con_p1']
+  for (const [how, id] of [['forward', 'stmt_01'], ['mailed_password', 'stmt_06'], ['contractor_account', 'stmt_11']] as const) {
+    const w = start(of(how))
+    const signin = w.site.events.find((e) => e.kind === 'signin' && e.user === used[how] && !e.source!.startsWith('10.') && e.source !== '192.0.2.50')!
+    expect(judge(w, [id], { pins: [signin], found: papersFor })[0].right, how).toBe(true)
+    expect(judge(w, [id], { pins: [signin], found: [] })[0].right, how).toBe(false)
+    expect(judge(w, [id], { pins: [], found: papersFor })[0].right, how).toBe(false)
+    for (const other of ['stmt_01', 'stmt_06', 'stmt_11'].filter((x) => x !== id)) expect(judge(w, [other], { pins: [signin], found: papersFor })[0].right, how).toBe(false)
+  }
+})
+
+test('blame is never backed, and there is an ending for winning, for blaming and for watching too long', () => {
+  const seed = of('contractor_account')
+  const won = careful(wait(start(seed), 100))
+  const all = won.site.events
+  const pins = all.filter((e) => e.kind === 'signin' || e.kind === 'dns')
+  const proof = { pins, found: ['paper_con_p1', 'paper_con_p2', 'paper_any_07', 'paper_any_12'] }
+  const good = judge(won, ['stmt_11', 'stmt_12', 'stmt_15'], proof)
+  expect(good.map((x) => x.right)).toEqual([true, true, true])
+  expect(ending(won, good).id).toBe('end_01')
+  const unfair = judge(won, ['stmt_17', 'stmt_11', 'stmt_15'], proof)
+  expect(unfair.find((x) => x.id === 'stmt_17')!.right).toBe(false)
+  expect(ending(won, unfair).id).toBe('end_03')
+  expect(ending(until(start(seed), (x) => x.record.some((e) => e.harm === 'failed'), 3000), []).id).toBe('end_10')
+  expect(stillWeak(won).length).toBeGreaterThan(0)
+})
+
+test('every person has something to say in every phase and way, and calls ring for what happens', () => {
+  for (const how of ways) for (const who of ['elena', 'ibrahim', 'marcus', 'morgan', 'devon']) expect(talkLine(start(of(how)), who).text.length).toBeGreaterThan(10)
+  let w = lead(wait(start(of('forward')), 30), false)
+  w = wait(w, 200)
+  expect(w.record.some((e) => e.rule === 'call_01')).toBe(true)
+  expect(w.record.some((e) => e.rule === 'call_02')).toBe(true)
 })
 
 test('the same seed tells the same story, and ending the shift settles it', () => {
@@ -114,7 +153,7 @@ test('the whole clean-up can be done by hand', () => {
   w = byHand(w, 'bay', 'locker', 'friday', 'bay')
   w = type(type(w, 'rds', 'Test-Backup'), 'rds', 'Restore-Backup')
   w = byHand(w, 'bay', 'friday', 'lead')
-  w = type(type(w, 'dc', 'Disable-ADAccount apex.support'), 'fw', 'forward 3389 only 192.0.2.61')
+  w = type(type(w, 'dc', `Disable-ADAccount ${used[way(21)]}`), 'fw', 'forward 3389 only 192.0.2.61')
   expect(missed(w)).toEqual([])
   expect(handle(w.site, 'bay').why).toBeDefined()
 })
@@ -127,9 +166,8 @@ test('blaming Marcus loses Marcus, and standing by the evidence wins him', () =>
   const blamed = wait(answer(w, 'b_blame', 1), 100), stood = wait(answer(w, 'b_blame', 2), 100)
   expect(trustIn(blamed, 'marcus')).toBeLessThan(before)
   expect(trustIn(stood, 'marcus')).toBeGreaterThan(before)
-  expect(blamed.record.some((e) => e.rule === 'b_sour')).toBe(true)
-  expect(knows(stood, 'f_marcus_apex')).toBe(true)
-  const left = leftBehind('beacon', blamed, 'safe', ['port open'])
+  expect(blamed.record.some((e) => e.rule === 'call_17' || e.rule === 'call_16')).toBe(true)
+    const left = leftBehind('beacon', blamed, 'safe', ['port open'])
   expect(left.trust.marcus).toBeLessThan(before)
   expect(remember([left], leftBehind('beacon', stood, 'safe', []))).toHaveLength(1)
 })

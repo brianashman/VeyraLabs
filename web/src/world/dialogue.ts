@@ -2,7 +2,7 @@
  * What the people at Stonebridge say: everyone and everything here is made up. Written from the project's dialogue file,
  * edited to agree with this world. `when` is a situation; see world/people.ts.
  */
-export type Reply = { text: string; trust: number; fact?: string }
+export type Reply = { text: string; trust: number; fact?: string; blames?: string; followUp?: string }
 export type Line = { id: string; who: string; when: string; min: number; max: number; text: string; replies: Reply[] }
 export type Call = { id: string; who: string; when: string; delay: number; text: string; replies: Reply[] }
 export type Person = { name: string; role: string; trust: number; facts: Record<string, string>; secret: { needs: number; fact: string } }
