@@ -37,6 +37,8 @@ He tested only that the office PC was online.
 | Printer's test label | Press the button, packing bench | Its address is 192.168.20.x | It is on the guest network |
 | Access point | Column in the bay | Light off | No power from its port |
 | Driver's phone | Reception | Guest Wi-Fi shows the stock sign-in page | The security hole nobody reported |
+| Visitor book | Reception | A haulier saw the stock page at 07:25 | A second witness to the hole |
+| Handheld scanner | Charging table | No network | What the bay staff see |
 
 ## Tools
 - **Cable tracer.** Some patch panel labels have faded. Clip the tracer on a device's wall socket and its panel
