@@ -1,5 +1,5 @@
 /** The simulated switch's command line: a small part of Cisco's IOS, enough to configure this network. */
-import { inPort, portUp, settle, unsaved, type Config, type Net, type Port } from './net'
+import { configure, inPort, portUp, reload, save, unsaved, type Config, type Port, type Site, type Switch } from '../../site/model'
 
 export type Mode = { at: 'exec' } | { at: 'config' } | { at: 'if'; ports: number[] } | { at: 'vlan'; vlan: number }
 
@@ -30,13 +30,13 @@ function portsIn(words: string[]): number[] | undefined {
   return found.length && (range || found.length === 1) ? found : undefined
 }
 
-const setPorts = (net: Net, ports: number[], change: (p: Port) => Port): Net =>
-  ({ ...net, running: { ...net.running, ports: net.running.ports.map((p, i) => ports.includes(i + 1) ? change(p) : p) } })
+const setPorts = (running: Config, ports: number[], change: (p: Port) => Port): Config =>
+  ({ ...running, ports: running.ports.map((p, i) => ports.includes(i + 1) ? change(p) : p) })
 
-const status = (net: Net, n: number) => net.tripped.includes(n) ? 'err-disabled' : !net.running.ports[n - 1].up ? 'disabled' : inPort(net, n) ? 'connected' : 'notconnect'
+const status = (site: Site, n: number) => site.switch!.tripped.includes(n) ? 'err-disabled' : !site.switch!.running.ports[n - 1].up ? 'disabled' : inPort(site, n) ? 'connected' : 'notconnect'
 
-export const interfaceTable = (net: Net) => ['Port     Status        VLAN   Name', ...net.running.ports.map((p, i) =>
-  `Gi0/${i + 1}`.padEnd(9) + status(net, i + 1).padEnd(14) + String(p.mode === 'trunk' ? 'trunk' : p.vlan).padEnd(7) + (p.name ?? ''))]
+export const interfaceTable = (site: Site) => ['Port     Status        VLAN   Name', ...site.switch!.running.ports.map((p, i) =>
+  `Gi0/${i + 1}`.padEnd(9) + status(site, i + 1).padEnd(14) + String(p.mode === 'trunk' ? 'trunk' : p.vlan).padEnd(7) + (p.name ?? ''))]
 
 function configText(config: Config) {
   const lines: string[] = []
@@ -58,12 +58,12 @@ const HELP: Record<Mode['at'], string[]> = {
   vlan: ['name PACKING', 'exit', 'end'],
 }
 
-export function run(before: Net, mode: Mode, line: string): { net: Net; mode: Mode; out: string[] } {
+export function run(before: Site, mode: Mode, line: string): { site: Site; mode: Mode; out: string[] } {
+  const sw: Switch = before.switch!
   const raw = line.trim().split(/\s+/), words = raw.map((w) => w.toLowerCase())
-  const done = (net: Net = before, next: Mode = mode, out: string[] = []) => {
-    const settled = settle(net)
-    const shut = settled.tripped.filter((n) => !before.tripped.includes(n))
-    return { net: settled, mode: next, out: [...out, ...shut.map((n) => `%PORT_SECURITY: unknown device on Gi0/${n}, port is now err-disabled`)] }
+  const done = (site: Site = before, next: Mode = mode, out: string[] = []) => {
+    const shut = site.switch!.tripped.filter((n) => !sw.tripped.includes(n))
+    return { site, mode: next, out: [...out, ...shut.map((n) => `%PORT_SECURITY: unknown device on Gi0/${n}, port is now err-disabled`)] }
   }
   const bad = () => done(before, mode, ['% Invalid input. Type ? for the commands here.'])
   if (!words[0]) return done()
@@ -81,28 +81,28 @@ export function run(before: Net, mode: Mode, line: string): { net: Net; mode: Mo
     if (match(words, 'enable')) return done()
     if (match(words, 'configure terminal') || (words.length === 1 && words[0].length >= 4 && match(words, 'configure'))) return done(before, { at: 'config' }, ['Enter configuration commands, one per line.'])
     if (match(words, 'write') || match(words, 'write memory') || match(words, 'copy running-config startup-config') || (words[0] === 'wr')) {
-      return done({ ...before, startup: structuredClone(before.running) }, mode, ['Building configuration...', '[OK]'])
+      return done(save(before), mode, ['Building configuration...', '[OK]'])
     }
     if (match(words, 'reload')) {
-      return done({ ...before, running: structuredClone(before.startup), learnt: {}, tripped: [] }, mode, [unsaved(before) ? 'Reloading. Unsaved changes are gone.' : 'Reloading.', '[up]'])
+      return done(reload(before), mode, [unsaved(before) ? 'Reloading. Unsaved changes are gone.' : 'Reloading.', '[up]'])
     }
     if (match(words, 'show interfaces status') || match(words, 'show interface status')) return done(before, mode, interfaceTable(before))
     if (match(words, 'show vlan brief') || match(words, 'show vlan')) {
-      return done(before, mode, ['VLAN  Name        Ports', ...Object.entries(before.running.vlans).map(([id, name]) =>
-        id.padEnd(6) + name.padEnd(12) + before.running.ports.flatMap((p, i) => p.mode === 'access' && p.vlan === Number(id) ? [i + 1] : []).join(', '))])
+      return done(before, mode, ['VLAN  Name        Ports', ...Object.entries(sw.running.vlans).map(([id, name]) =>
+        id.padEnd(6) + name.padEnd(12) + sw.running.ports.flatMap((p, i) => p.mode === 'access' && p.vlan === Number(id) ? [i + 1] : []).join(', '))])
     }
     if (match(words, 'show mac address-table')) {
-      return done(before, mode, ['VLAN   MAC address      Port', ...before.running.ports.flatMap((p, i) => {
+      return done(before, mode, ['VLAN   MAC address      Port', ...sw.running.ports.flatMap((p, i) => {
         const there = inPort(before, i + 1)
         return there && portUp(before, i + 1) ? [`${String(p.mode === 'trunk' ? 'trunk' : p.vlan).padEnd(7)}${there.mac}   Gi0/${i + 1}`] : []
       }), 'Makers: 4b10 stock kit, 4b20 guest Wi-Fi, 4b30 cameras, 4b00 router.'])
     }
     if (match(words, 'show port-security')) {
-      const secure = before.running.ports.flatMap((p, i) => p.secure ? [`Gi0/${i + 1}`.padEnd(9) + (before.learnt[i + 1] ?? '(nothing yet)').padEnd(17) + (before.tripped.includes(i + 1) ? 'SHUT: saw another device' : 'ok')] : [])
+      const secure = sw.running.ports.flatMap((p, i) => p.secure ? [`Gi0/${i + 1}`.padEnd(9) + (sw.learnt[i + 1] ?? '(nothing yet)').padEnd(17) + (sw.tripped.includes(i + 1) ? 'SHUT: saw another device' : 'ok')] : [])
       return done(before, mode, secure.length ? ['Port     Remembers        State', ...secure] : ['Port security is off on every port.'])
     }
-    if (match(words, 'show running-config')) return done(before, mode, configText(before.running))
-    if (match(words, 'show startup-config')) return done(before, mode, configText(before.startup))
+    if (match(words, 'show running-config')) return done(before, mode, configText(sw.running))
+    if (match(words, 'show startup-config')) return done(before, mode, configText(sw.startup))
     if (match(words, 'show')) return done(before, mode, ['% Try: ' + HELP.exec.filter((h) => h.startsWith('show')).join(' | ')])
     return bad()
   }
@@ -117,32 +117,32 @@ export function run(before: Net, mode: Mode, line: string): { net: Net; mode: Mo
   if ((rest = match(words, 'vlan')) && mode.at !== 'if') {
     const id = Number(rest[0])
     if (!Number.isInteger(id) || id < 2 || id > 4094 || rest.length !== 1) return bad()
-    const vlans = before.running.vlans[id] ? before.running.vlans : { ...before.running.vlans, [id]: `VLAN${String(id).padStart(4, '0')}` }
-    return done({ ...before, running: { ...before.running, vlans } }, { at: 'vlan', vlan: id })
+    const vlans = sw.running.vlans[id] ? sw.running.vlans : { ...sw.running.vlans, [id]: `VLAN${String(id).padStart(4, '0')}` }
+    return done(configure(before, { ...sw.running, vlans }), { at: 'vlan', vlan: id })
   }
   if (no && (rest = match(no, 'vlan')) && mode.at !== 'if') {
     const id = Number(rest[0])
-    if (id < 2 || !before.running.vlans[id]) return bad()
-    const vlans = { ...before.running.vlans }
+    if (id < 2 || !sw.running.vlans[id]) return bad()
+    const vlans = { ...sw.running.vlans }
     delete vlans[id]
-    return done({ ...before, running: { ...before.running, vlans } }, { at: 'config' })
+    return done(configure(before, { ...sw.running, vlans }), { at: 'config' })
   }
   if (mode.at === 'vlan') {
-    if ((rest = match(words, 'name')) && rest.length === 1) return done({ ...before, running: { ...before.running, vlans: { ...before.running.vlans, [mode.vlan]: raw[raw.length - 1].slice(0, 11) } } })
+    if ((rest = match(words, 'name')) && rest.length === 1) return done(configure(before, { ...sw.running, vlans: { ...sw.running.vlans, [mode.vlan]: raw[raw.length - 1].slice(0, 11) } }))
     return bad()
   }
   if (mode.at !== 'if') return bad()
 
-  const change = (c: (p: Port) => Port, out: string[] = []) => done(setPorts(before, mode.ports, c), mode, out)
+  const change = (c: (p: Port) => Port, out: string[] = []) => done(configure(before, setPorts(sw.running, mode.ports, c)), mode, out)
   if (is(words, 'switchport mode access')) return change((p) => ({ ...p, mode: 'access' }))
   if (is(words, 'switchport mode trunk')) return change((p) => ({ ...p, mode: 'trunk' }))
   if ((rest = match(words, 'switchport access vlan')) && rest.length === 1) {
     const id = Number(rest[0])
     if (!Number.isInteger(id) || id < 1 || id > 4094) return bad()
-    if (before.running.vlans[id]) return change((p) => ({ ...p, vlan: id }))
+    if (sw.running.vlans[id]) return change((p) => ({ ...p, vlan: id }))
     // As on the real thing, naming a VLAN that does not exist creates it.
-    const made = { ...before, running: { ...before.running, vlans: { ...before.running.vlans, [id]: `VLAN${String(id).padStart(4, '0')}` } } }
-    return done(setPorts(made, mode.ports, (p) => ({ ...p, vlan: id })), mode, [`% Access VLAN does not exist. Creating vlan ${id}`])
+    const made = { ...sw.running, vlans: { ...sw.running.vlans, [id]: `VLAN${String(id).padStart(4, '0')}` } }
+    return done(configure(before, setPorts(made, mode.ports, (p) => ({ ...p, vlan: id }))), mode, [`% Access VLAN does not exist. Creating vlan ${id}`])
   }
   if (is(words, 'switchport port-security')) return change((p) => ({ ...p, secure: true }), ['Port security on: the port remembers the first device it sees.'])
   if (is(words, 'switchport port-security mac-address sticky')) return change((p) => ({ ...p, secure: true }))

@@ -35,5 +35,5 @@ Port security remembers the first device on a port and shuts the port if a diffe
 
 ## What is simulated
 Everything on the network. Veyra has no engine for switches, so the switch, its commands and the devices are a model in
-the browser (`net.ts`, `cli.ts`). Grading reads the state of that model, so any arrangement that works passes. No real
+the browser (`web/src/site/`, `cli.ts`; see `docs/site-model.md`). Grading reads the state of that model, so any arrangement that works passes. No real
 machine is involved.

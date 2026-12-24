@@ -1,23 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { interfaceTable, prompt as promptOf, run, type Mode } from '../cases/warehouse/cli'
-import { addressFault, addressOf, check, device, devices, devicesOf, inPort, linked, reaches, settle, startOf, vlanName, vlanOf, type Address, type DeviceId, type Job, type Net } from '../cases/warehouse/net'
+import { device, devices, JOBS, type DeviceId, type Job } from '../cases/warehouse/site'
 import type { Spot } from '../cases/warehouse/place'
 import { createWarehouse } from '../cases/warehouse/scene'
 import { read, type ReadId } from '../cases/warehouse/story'
 import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
+import { addressFault, addressOf, cable, inPort, linked, reaches, setAddress, vlanName, vlanOf, type Site, type Static } from '../site/model'
+import { grade } from '../site/scenario'
 
-const JOBS: Record<Job, { title: string; brief: string }> = {
-  outage: { title: 'Morning outage', brief: 'Tuesday 07:40. No labels will print and the loading-bay scanners are dead. An electrician was in the comms room last night. Get the bay working before the 08:30 lorry, and leave the network safe.' },
-  bench: { title: 'Build packing bench 2', brief: 'A second packing bench needs a printer, a scanner access point and a camera. Patch them in, configure their switch ports, give them addresses, secure it all and save. The work order and address plan are in the building.' },
-}
-type Saved = { net: Net; held?: DeviceId; found: ReadId[]; traced: DeviceId[] }
-const keyOf = (job: Job) => `veyralabs.case.warehouse.v2.${job}`
-const fresh = (job: Job): Saved => ({ net: startOf(job), found: [], traced: [] })
+type Saved = { site: Site; held?: DeviceId; found: ReadId[]; traced: DeviceId[] }
+const keyOf = (job: Job) => `veyralabs.case.warehouse.v3.${job}`
+const fresh = (job: Job): Saved => ({ site: JOBS[job].site(), found: [], traced: [] })
 function stored(job: Job): Saved {
   try {
     const saved = JSON.parse(localStorage.getItem(keyOf(job)) ?? 'null') as Saved | null
-    return saved && saved.net?.job === job && saved.net.running?.ports.length === 12 && devices.every((d) => typeof saved.net.cabling?.[d.id] === 'number') ? saved : fresh(job)
+    const ids = Object.keys(JOBS[job].site().devices)
+    return saved?.site?.switch?.running.ports.length === 12 && ids.every((id) => id in saved.site.devices && typeof saved.site.cables[id] === 'number') ? saved : fresh(job)
   } catch { return fresh(job) }
 }
 
@@ -29,6 +28,7 @@ export default function WarehousePage() {
   const host = useRef<HTMLDivElement>(null)
   const main = useFill()
   const scene = useRef<ReturnType<typeof createWarehouse>>(undefined)
+  const [job, setJob] = useState<Job>('outage')
   const [state, setState] = useState(() => stored('outage'))
   const [open, setOpen] = useState<Open | undefined>({ sheet: 'brief' })
   const [terminal, setTerminal] = useState(newTerminal)
@@ -37,17 +37,15 @@ export default function WarehousePage() {
   const [failed, setFailed] = useState(false)
   const [said, setSaid] = useState('')
   const [checked, setChecked] = useState(false)
-  const { net, held, found, traced } = state
-  const job = net.job
+  const { site: net, held, found, traced } = state
 
-  /** Every change to the network goes through here, so port security sees it and old results are dropped. */
-  const change = (next: Net, more: Partial<Saved> = {}) => {
-    const settled = settle(next)
-    setState((s) => ({ ...s, ...more, net: settled }))
+  /** Every change to the site goes through here, so old results are dropped. Says which ports security has just shut. */
+  const change = (next: Site, more: Partial<Saved> = {}) => {
+    setState((s) => ({ ...s, ...more, site: next }))
     setChecked(false)
-    return settled.tripped.filter((n) => !net.tripped.includes(n))
+    return next.switch!.tripped.filter((n) => !net.switch!.tripped.includes(n))
   }
-  const take = (id: DeviceId, how: string) => { change({ ...net, cabling: { ...net.cabling, [id]: 0 } }, { held: id }); setSaid(how) }
+  const take = (id: DeviceId, how: string) => { change(cable(net, id, 0), { held: id }); setSaid(how) }
   const lead = (id: DeviceId) => `lead A${device(id).panel}`
 
   // The scene is made once, so what a use does is read from the newest render.
@@ -66,19 +64,19 @@ export default function WarehousePage() {
       const d = device(spot.device)
       if (held === d.id) { setState((s) => ({ ...s, held: undefined })); setSaid(`You leave ${lead(d.id)} hanging.`) }
       else if (held) setSaid(`Put down ${lead(held)} first.`)
-      else if (net.cabling[d.id]) setSaid(`${lead(d.id)} is already in port ${net.cabling[d.id]}.`)
-      else take(d.id, `You take the lead from socket A${d.panel} (${d.name.toLowerCase()}).`)
+      else if (net.cables[d.id]) setSaid(`${lead(spot.device)} is already in port ${net.cables[d.id]}.`)
+      else take(spot.device, `You take the lead from socket A${d.panel} (${d.name.toLowerCase()}).`)
     } else if (held) {
       const there = inPort(net, spot.port)
       if (there && there.id !== held) setSaid(`Port ${spot.port} already has a lead in it.`)
       else {
-        const shut = change({ ...net, cabling: { ...net.cabling, [held]: spot.port } }, { held: undefined })
+        const shut = change(cable(net, held, spot.port), { held: undefined })
         setSaid(shut.length ? `Click. Port security saw a different device and shut port ${spot.port}.` : `Click. Lead A${device(held).panel} is in port ${spot.port}.`)
       }
     } else {
       const there = inPort(net, spot.port)
       if (!there) setSaid(`Port ${spot.port} is empty.`)
-      else take(there.id, `You pull ${lead(there.id)} out of port ${spot.port}.`)
+      else take(there.id as DeviceId, `You pull ${lead(there.id as DeviceId)} out of port ${spot.port}.`)
     }
   } })
 
@@ -113,13 +111,14 @@ export default function WarehousePage() {
   }, [open])
 
   const choose = (next: Job, restart = false) => {
+    setJob(next)
     setState(restart ? fresh(next) : stored(next))
     setTerminal(newTerminal)
     setChecked(false)
     setSaid('')
     setOpen(undefined)
   }
-  const results = check(net)
+  const results = grade(JOBS[job], net)
   const prompt = !aim ? '' : aim.kind === 'read' ? `Look: ${read(aim.id, net).name}` : aim.kind === 'console' ? 'Use the switch console'
     : aim.kind === 'setup' ? `Set up and test the ${device(aim.device).name.toLowerCase()}`
     : aim.kind === 'jack' ? `Clip the cable tracer on the ${device(aim.device).name.toLowerCase()} socket`
@@ -137,7 +136,7 @@ export default function WarehousePage() {
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D warehouse.</p>}
       <header className="pointer-events-none absolute top-4 left-4 border-l-3 border-warn bg-surface/85 py-2 pr-4 pl-3">
         <h1 className="font-serif text-lg font-semibold">{JOBS[job].title}</h1>
-        <p className="text-sm text-muted">Simulated network · {net.tripped.length ? `port ${net.tripped.join(', ')} shut by security` : 'switch up'}</p>
+        <p className="text-sm text-muted">Simulated network · {net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}</p>
         {held && <p className="text-sm font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}
       </header>
       {said && <p role="status" className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
@@ -172,10 +171,10 @@ export default function WarehousePage() {
       )}
       {open?.sheet === 'console' && <Console net={net} terminal={terminal} close={() => setOpen(undefined)} send={(line) => {
         const out = run(net, terminal.mode, line)
-        change(out.net)
+        change(out.site)
         setTerminal({ mode: out.mode, lines: [...terminal.lines, `${promptOf(terminal.mode)} ${line}`, ...out.out].slice(-300) })
       }} />}
-      {open?.sheet === 'setup' && <Setup key={open.id} net={net} id={open.id} close={() => setOpen(undefined)} apply={(a) => change({ ...net, addresses: { ...net.addresses, [open.id]: a } })} />}
+      {open?.sheet === 'setup' && <Setup key={open.id} net={net} id={open.id} close={() => setOpen(undefined)} apply={(a) => change(setAddress(net, open.id, a))} />}
       {open?.sheet === 'job' && (
         <section aria-label="Job sheet" className={sheet}>
           <h2 className="font-serif text-xl font-semibold">{JOBS[job].title}</h2>
@@ -190,7 +189,7 @@ export default function WarehousePage() {
                 {done === results.length && <p role="status" className="border-t border-line pt-3 font-semibold text-good">Job done. {job === 'outage' ? 'Labels print, the scanners sync, and visitors are off the stock network.' : 'Bench 2 is in service, secured and saved.'}</p>}
               </>}
           {found.length > 0 && <ul className="list-disc pl-5 text-sm text-muted">{found.map((id) => <li key={id}>{read(id, net).note}</li>)}</ul>}
-          {traced.length > 0 && <p className="text-sm text-muted">Traced: {devicesOf(job).filter((d) => traced.includes(d.id)).map((d) => `A${d.panel} ${d.name.toLowerCase()}`).join(', ')}.</p>}
+          {traced.length > 0 && <p className="text-sm text-muted">Traced: {devices.filter((d) => traced.includes(d.id as DeviceId)).map((d) => `A${d.panel} ${d.name.toLowerCase()}`).join(', ')}.</p>}
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => setOpen(undefined)}>Close</Button>
             <Button variant="secondary" onClick={() => setOpen({ sheet: 'brief' })}>Other job</Button>
@@ -202,8 +201,8 @@ export default function WarehousePage() {
   )
 }
 
-function Setup({ net, id, apply, close }: { net: Net; id: DeviceId; apply: (a: Address) => void; close: () => void }) {
-  const [a, setA] = useState<Address>(() => net.addresses[id] ?? { ip: '', mask: '', gateway: '' })
+function Setup({ net, id, apply, close }: { net: Site; id: DeviceId; apply: (a: Static) => void; close: () => void }) {
+  const [a, setA] = useState<Static>(() => net.devices[id].address as Static)
   const [tested, setTested] = useState(false)
   const up = linked(net, id), camera = id === 'bcam'
   const fault = addressFault(net, id)
@@ -229,7 +228,7 @@ function Setup({ net, id, apply, close }: { net: Net; id: DeviceId; apply: (a: A
   )
 }
 
-function Console({ net, terminal, send, close }: { net: Net; terminal: Terminal; send: (line: string) => void; close: () => void }) {
+function Console({ net, terminal, send, close }: { net: Site; terminal: Terminal; send: (line: string) => void; close: () => void }) {
   const [typed, setTyped] = useState('')
   const back = useRef(0)
   const end = useRef<HTMLDivElement>(null)
