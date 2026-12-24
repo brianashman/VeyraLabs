@@ -159,10 +159,10 @@ function furnish(kit: Kit, scene: THREE.Scene) {
  * The sun through one window. A light far outside, shaped by a picture of the window's panes and slats, whose
  * shadows start just inside the wall, so the wall itself does not stop it.
  */
-function sunThrough(scene: THREE.Scene, [x, z]: [number, number], wall: 'south' | 'east') {
-  const away = new THREE.Vector3(0.55, 0.5, 0.67).normalize(), at = new THREE.Vector3(x, 1.72, z), far = 9, angle = 0.14
+function sunThrough(scene: THREE.Scene, [x, z]: [number, number], wall: 'south' | 'east' | 'north', blind: number) {
+  const away = new THREE.Vector3(0.55, 0.5, wall === 'north' ? -0.67 : 0.67).normalize(), at = new THREE.Vector3(x, 1.72, z), far = 9, angle = 0.14
   // The window as the sun sees it: narrower than it is, because it is seen from the side and from above.
-  const across = 1.6 * (wall === 'south' ? away.z / Math.hypot(away.x, away.z) : away.x / Math.hypot(away.x, away.z))
+  const across = 1.6 * Math.abs(wall === 'east' ? away.x : away.z) / Math.hypot(away.x, away.z)
   const up = 1.15 * Math.hypot(away.x, away.z), whole = 2 * far * Math.tan(angle)
   const shape = painted(256, 256, (g) => {
     g.fillStyle = '#000'
@@ -172,9 +172,9 @@ function sunThrough(scene: THREE.Scene, [x, z]: [number, number], wall: 'south' 
     g.fillRect(128 - w / 2, 128 - h / 2, w, h)
     g.fillStyle = '#000'
     g.fillRect(126, 128 - h / 2, 4, h)
-    for (let y = 0; y < h * 0.3; y += 7) g.fillRect(128 - w / 2, 128 - h / 2 + y, w, 3)
+    for (let y = 0; y < h * blind; y += (h * 0.055) / 1.15) g.fillRect(128 - w / 2, 128 - h / 2 + y, w, (h * 0.035) / 1.15)
   }).texture
-  const sun = new THREE.SpotLight(0xffc178, 10, 0, angle, 0, 0)
+  const sun = new THREE.SpotLight(0xffc178, 8, 0, angle, 0, 0)
   sun.position.copy(at).addScaledVector(away, far)
   sun.target.position.copy(at)
   sun.map = shape
@@ -397,12 +397,22 @@ function build(kit: Kit, scene: THREE.Scene) {
     const tile = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.5), glow)
     tile.position.set(x, 2.98, z)
     scene.add(tile)
-    return { light: lamp(scene, x, 2.6, z, color, power * 0.4), power: power * 0.4 }
+    // A material has room for only so many shadow pictures: the suns have most, the waiting room's lamps the rest.
+    return { light: lamp(scene, x, 2.6, z, color, power * 0.4, z > 1.5), power: power * 0.4 }
   })
   // Low sun from the south-east, through the three windows it can reach.
-  sunThrough(scene, [2.6, 6.93], 'south')
-  sunThrough(scene, [-3.4, 6.93], 'south')
-  sunThrough(scene, [5.93, 4.2], 'east')
+  // Each patch of light has the stripes of that window's own blind.
+  sunThrough(scene, [2.6, 6.93], 'south', 0.22)
+  sunThrough(scene, [-3.4, 6.93], 'south', 0.22)
+  sunThrough(scene, [5.93, 4.2], 'east', 0.15)
+  // The consulting room's window gets its share too, whatever a compass would say.
+  sunThrough(scene, [-2.6, -4.43], 'north', 0.4)
+  // The records room has no window: its desk lamp and one over the shelves give it pools of warm light.
+  for (const [x, y, z, power] of [[3.55, 1.12, -0.42, 2.4], [2.2, 2.3, -2.8, 4]]) {
+    const pool = new THREE.PointLight(0xffb060, power, 3.4, 1.6)
+    pool.position.set(x, y, z)
+    scene.add(pool)
+  }
   // The lamp on the front desk.
   const reading = new THREE.PointLight(0xffb060, 2.2, 2.6, 1.6)
   reading.position.set(3.02, 1.05, 3.05)
