@@ -94,7 +94,8 @@ function Tickets({ servers, show }: AppProps) {
       {servers.map((s) => (
         <article key={s.name} className="border-b border-line py-3 first:pt-0">
           <p className="text-sm"><span className="font-mono">{s.name}</span> · <State server={s} /></p>
-          <h3 className="mt-1 font-serif text-lg font-semibold">{s.attempt?.title ?? 'Setting it up…'}</h3>
+          <h3 className="mt-1 font-serif text-lg font-semibold">{s.attempt?.title ?? 'Not looked at yet'}</h3>
+          {!s.attempt && <p className="mt-2"><Button size="sm" onClick={() => show('terminal', s.name)}>Open the terminal</Button></p>}
           {s.attempt && (
             <>
               <p className="reading mt-1">{s.attempt.ticket}</p>
@@ -112,7 +113,7 @@ function Tickets({ servers, show }: AppProps) {
 }
 
 /** One fixed command on a copy of the server, repeated while the screen is open. */
-function Look({ server, view }: AppProps & { view: string }) {
+function Look({ server, show, view }: AppProps & { view: string }) {
   const [text, setText] = useState<{ command: string; output: string }>()
   const [failure, setFailure] = useState('')
   const id = server.attempt?.id
@@ -126,6 +127,7 @@ function Look({ server, view }: AppProps & { view: string }) {
     void ask()
     return () => { gone = true; clearTimeout(timer) }
   }, [id, view, unit])
+  if (!id) return <p className="p-4 text-sm"><Button size="sm" onClick={() => show('terminal')}>Open the terminal of {server.name}</Button></p>
   return (
     <div className="min-h-0 flex-1 overflow-auto bg-[#0c1210] p-4 font-mono text-[0.8rem] leading-relaxed text-[#cfe0d3]" tabIndex={0}>
       {failure ? <p role="alert">{failure}</p> : !text ? <p className="delayed">Reading…</p> : (

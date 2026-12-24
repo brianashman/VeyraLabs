@@ -34,14 +34,13 @@ export default function NightPage() {
   // oxlint-disable-next-line react-hooks/rules-of-hooks
   const servers = realMachines.map((machine) => useServer(machine, open?.server === machine.name))
 
-  // A screen shows real state, so the servers behind it are set up once one is opened.
-  const loaded = servers.every((s) => s.loaded)
-  const missing = open && loaded ? servers.filter((s) => !s.attempt && !s.failure).map((s) => s.name).join(' ') : ''
+  // Looking round starts nothing: a server's problem is only set up once its terminal is opened.
+  const wanted = open?.app === 'terminal' ? servers.find((s) => s.name === open.server && s.loaded && !s.attempt && !s.failure)?.name : undefined
   useEffect(() => {
-    for (const server of servers) if (missing.split(' ').includes(server.name)) void server.start()
-    // Only when which servers are missing changes; the list itself is new every time.
+    void servers.find((s) => s.name === wanted)?.start()
+    // Only when the server that needs one changes; the list itself is new every time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missing])
+  }, [wanted])
 
   const firstDown = () => (servers.find((s) => !s.healthy) ?? servers[0]).name
   const openRack = (name: string) => setOpen({ device: 'console', app: 'terminal', server: name })
