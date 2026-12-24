@@ -16,6 +16,8 @@ export type Attempt = {
 }
 export type Review = { verdict: string; causeScore: number; strengths: string; gaps: string; nextStep: string; model: string }
 export type Exercise = {
+  /** Has a simulation although its system mostly does not. */
+  simulated?: boolean
   id: string; title: string; category: string; difficulty: number; estimatedMinutes: number; ticket: string
   prerequisites: string[]; attempts: number; solved: boolean; bestScore: number | null; custom: boolean; tools: string[]; skills: string[]
 }
