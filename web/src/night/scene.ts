@@ -40,6 +40,8 @@ const viewOf = (name: ViewName, all: Room[]): View =>
 
 export type NightScene = {
   view: (name: ViewName) => void
+  /** Takes hold of the mouse; call from a click. */
+  lock: () => Promise<void>
   /** The rooms that are different this visit, and what the night is like. */
   wing: Room[]
   doors: Through[]
@@ -436,7 +438,10 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     camera.fov = fov
     camera.updateProjectionMatrix()
   }
+  /** Where the walker was on going out to the map, to come back to. */
+  let parked: { x: number; z: number; yaw: number; pitch: number } | undefined
   const view = (name: ViewName, length = 1.5) => {
+    if (walking && name === 'overview' && current !== 'overview') parked = { x: me.x, z: me.z, yaw, pitch }
     current = name
     walking = name !== 'overview'
     controls.enabled = !walking
@@ -444,6 +449,11 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (walking) {
       flight = undefined
       travel(name)
+      if (name === 'start' && parked) {
+        me.set(parked.x, EYE, parked.z)
+        yaw = parked.yaw
+        pitch = parked.pitch
+      }
       camera.clearViewOffset()
       lens(THREE.MathUtils.clamp(64 * Math.max(1, 1.2 / open()), 64, 82))
       return
@@ -891,6 +901,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
 
   return {
     view: (name) => view(name),
+    lock: () => lock(),
     wing: annex.rooms,
     doors: [...through, ...annex.through],
     /** For the measuring scripts: stand somewhere at eye height, facing a heading. */

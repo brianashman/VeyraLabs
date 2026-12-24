@@ -6,8 +6,10 @@ import { usePrefs } from '../lib/prefs'
 import type { Open } from '../night/devices'
 import FlatView from '../office2d/FlatView'
 import Hud, { type HudHandle } from '../night/Hud'
+import HudKeyList from '../night/HudKeyList'
 import HudMusic from '../night/HudMusic'
-import { rooms, type Room } from '../night/floor'
+import { rooms, type Room, type Through } from '../night/floor'
+import { eggNames } from '../night/eggNames'
 import type { Quality } from '../night/quality'
 import { machines, realMachines } from '../night/rackList'
 import type { NightScene, ViewName } from '../night/scene'
@@ -184,8 +186,18 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const choose = (next: SoundChoice) => { setVolume(next); sound.current?.choose(next) }
   const [track, setTrack] = useState(0)
   const hud = useRef<HudHandle>(null)
-  // The mouse help is for arriving; after a while it leaves the view clear.
-  const [helped, setHelped] = useState(false)
+  // With the mouse captured the office has the whole window; freeing it brings the app and the controls back.
+  const [locked, setLocked] = useState(false)
+  useEffect(() => {
+    const changed = () => setLocked(!!document.pointerLockElement && !!host.current?.contains(document.pointerLockElement))
+    document.addEventListener('pointerlockchange', changed)
+    return () => document.removeEventListener('pointerlockchange', changed)
+  }, [])
+  const [keys, setKeys] = useState(false)
+  const [ticket, setTicket] = useState(false)
+  const [doors, setDoors] = useState<Through[]>([])
+  const [map, setMap] = useState(() => localStorage.getItem('veyralabs.night.map') !== 'off')
+  const chooseMap = (next: boolean) => { setMap(next); localStorage.setItem('veyralabs.night.map', next ? 'on' : 'off') }
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState('')
   const [over, setOver] = useState<{ id: string; x: number; y: number; label?: { name: string; tip: string } }>()
@@ -205,11 +217,14 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const thing = over?.label
   const aim = aimed ? { name: aimed.name, tip: 'Open its terminal' } : thing
   const walking = at !== 'overview'
-  useEffect(() => {
-    if (!ready) return
-    const done = setTimeout(() => setHelped(true), 15000)
-    return () => clearTimeout(done)
-  }, [ready])
+  /** Back into the view with the mouse captured, from wherever you were standing. */
+  const resume = () => {
+    if (!walking) go('start')
+    host.current?.focus()
+    // Refused for a moment just after Escape; a click in the view still captures it.
+    void scene.current?.lock()
+  }
+  const tagless = locked || ticket
   useEffect(() => {
     if (!printed) return
     const away = setTimeout(() => setPrinted(false), 12000)
@@ -244,6 +259,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
         },
       })
       setWing(scene.current.wing)
+      setDoors(scene.current.doors)
       setWeather(scene.current.weather)
       setReady(true)
     }).catch((e: Error) => { if (!gone) setFailure(e.message) })
@@ -288,7 +304,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const main = useFill()
 
   return (
-    <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0a0f19]">
+    <main ref={main} id="main" data-lenis-prevent className={cn('relative overflow-hidden bg-[#0a0f19]', locked && 'fixed inset-0 z-50 h-dvh!')}>
       <div ref={host} tabIndex={0} aria-label="The office at night, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
         className="absolute inset-0 outline-offset-[-3px]" />
       {!ready && !failure && <p className="delayed absolute inset-0 grid place-items-center font-serif text-[#aab3bf] italic">Switching the lights on…</p>}
@@ -310,7 +326,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
 
       {servers.map((s) => (
         <button key={s.name} ref={(tag) => { labels.current[s.name] = tag }} type="button" onClick={() => { onRack(s.name); if (at === 'overview') go(s.name) }}
-          className={cn('invisible absolute top-0 left-0 cursor-pointer border bg-surface/90 px-2.5 py-1 text-left text-sm whitespace-nowrap', s.healthy ? 'border-good/70' : 'border-warn', open && 'md:hidden')}>
+          className={cn('invisible absolute top-0 left-0 cursor-pointer border bg-surface/90 px-2.5 py-1 text-left text-sm whitespace-nowrap', s.healthy ? 'border-good/70' : 'border-warn', open && 'md:hidden', tagless && 'hidden')}>
           <span className="flex items-center gap-1.5 font-semibold">
             {s.healthy ? <Check size={14} strokeWidth={3} aria-hidden className="text-good" /> : <TriangleAlert size={14} aria-hidden className="text-warn" />}
             {s.name} is {s.healthy ? s.real.well : s.real.trouble}
@@ -321,7 +337,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
 
       {down.length > 0 && (
         <button ref={(tag) => { labels.current[''] = tag }} type="button" onClick={() => go('servers')}
-          className={cn('invisible absolute top-0 left-0 flex cursor-pointer items-center gap-1.5 border border-warn bg-surface/90 px-2.5 py-1 text-sm font-semibold whitespace-nowrap', open && 'md:hidden')}>
+          className={cn('invisible absolute top-0 left-0 flex cursor-pointer items-center gap-1.5 border border-warn bg-surface/90 px-2.5 py-1 text-sm font-semibold whitespace-nowrap', open && 'md:hidden', tagless && 'hidden')}>
           <TriangleAlert size={14} aria-hidden className="text-warn" />
           {down.length === 1 ? '1 server needs you' : `${down.length} servers need you`}
         </button>
@@ -338,7 +354,8 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
         </section>
       )}
 
-      {!walking && thing && over && (
+      {/* From across the building, what is hidden stays unnamed. */}
+      {!walking && thing && over && !eggNames.includes(thing.name) && (
         <p className="night-hud pointer-events-none absolute border border-line bg-surface/95 px-2.5 py-1 text-sm whitespace-nowrap" style={{ left: over.x + 14, top: over.y + 16 }}>
           <span className="block font-semibold">{thing.name}</span>
           <span className="block text-muted">{thing.tip}</span>
@@ -347,57 +364,47 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
 
       <h1 className="sr-only">The office at night</h1>
       <p role="status" className="sr-only">{headline(servers, weather)}</p>
-      <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} walking={walking} covered={open} aim={aim}
-        allWell={headline(servers, weather)} />
+      <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={open}
+        map={map} open={ticket} setOpen={setTicket} aim={aim} allWell={headline(servers, weather)} />
+      <HudKeyList ready={ready} shown={keys} setShown={setKeys} />
 
-      <div className="pointer-events-none absolute bottom-4 left-4 flex flex-col items-start gap-2 *:pointer-events-auto sm:left-6" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 2rem)' : 'calc(100% - 13rem)' }}>
-      {walking && !open && (
-        <p className={cn('night-hud pointer-events-none! border border-line bg-surface/90 px-3 py-1.5 text-sm text-muted night-fade max-lg:hidden', helped && 'night-gone')}>
-          <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk · click to look around · <kbd>E</kbd> use · <kbd>T</kbd> ticket · <kbd>M</kbd> music · <kbd>Esc</kbd> frees the mouse
-        </p>
+      {locked ? (
+        <div className="night-hud hud-veil absolute bottom-5 left-6">
+          <HudMusic choice={volume} choose={choose} track={track} skip={() => sound.current?.skip()} small />
+        </div>
+      ) : (
+        <nav aria-label="Places to look" className="night-hud absolute bottom-4 left-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg bg-surface/94 px-4 py-2.5 shadow-[0_8px_40px_rgb(0_0_0/0.55)]" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 3rem)' : 'calc(100% - 13rem)' }}>
+          <Button size="sm" onClick={resume}>{walking ? 'Resume' : 'Walk'}</Button>
+          <label className="flex items-center gap-2 whitespace-nowrap text-muted">
+            Go to
+            <select value={at === 'overview' || at === 'start' ? '' : at} onChange={(e) => { go(e.target.value as ViewName); host.current?.focus() }} className="max-w-40 rounded border-0 bg-sunk px-2 py-1 text-ink">
+              <option value="" disabled>a room or server</option>
+              {views.slice(1).map(([name, text]) => <option key={name} value={name}>{text}</option>)}
+            </select>
+          </label>
+          {walking && <button type="button" onClick={() => go('overview')} className="cursor-pointer whitespace-nowrap text-muted hover:text-ink">Map view</button>}
+          <button type="button" onClick={onFlat} className="cursor-pointer whitespace-nowrap text-muted hover:text-ink">2D office</button>
+          <button type="button" onClick={onPlain} className="cursor-pointer whitespace-nowrap text-muted hover:text-ink">Plain view</button>
+          <button type="button" aria-pressed={keys} onClick={() => setKeys(!keys)} className="flex items-center gap-1.5 cursor-pointer whitespace-nowrap text-muted hover:text-ink">Keys <kbd>?</kbd></button>
+          <details className="relative">
+            <summary className="cursor-pointer whitespace-nowrap text-muted hover:text-ink">Settings</summary>
+            <div className="absolute bottom-full left-0 mb-4 flex w-64 flex-col items-start gap-3 rounded-lg bg-surface px-4 py-3 shadow-[0_8px_40px_rgb(0_0_0/0.55)]">
+              <label className="flex items-center gap-2 text-muted">
+                Quality
+                <select value={quality} onChange={(e) => onQuality(e.target.value as Quality)} className="rounded border-0 bg-sunk px-2 py-1 text-ink">
+                  <option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={map} onChange={(e) => chooseMap(e.target.checked)} /> Map while walking</label>
+              <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={fps} onChange={(e) => onFps(e.target.checked)} /> Frame rate</label>
+              <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={!volume.muted} onChange={(e) => choose({ ...volume, muted: !e.target.checked })} /> Sound effects</label>
+              <span className="w-full"><input type="range" aria-label="Sound effects volume" min={0} max={100} value={Math.round(volume.volume * 100)} onChange={(e) => choose({ ...volume, volume: Number(e.target.value) / 100, muted: false })} /></span>
+            </div>
+          </details>
+          <HudMusic choice={volume} choose={choose} track={track} skip={() => sound.current?.skip()} small={false} />
+          {fps && stats && <span className="hud-small font-mono">{stats.fps} fps · {stats.level}</span>}
+        </nav>
       )}
-      <div className="flex flex-wrap items-end gap-2">
-      <nav aria-label="Places to look" className="night-hud flex flex-wrap items-center gap-x-1 border border-line bg-surface/90 px-1">
-        {([['start', 'Walk'], ['overview', 'Map']] as const).map(([name, text]) => (
-          <button key={name} type="button" aria-pressed={(at === 'overview') === (name === 'overview')} onClick={() => { go(name); host.current?.focus() }}
-            className={cn('cursor-pointer border-b-2 px-2.5 py-1.5 text-sm font-semibold', (at === 'overview') === (name === 'overview') ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
-            {text}
-          </button>
-        ))}
-        <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm whitespace-nowrap text-muted">
-          Go to
-          <select value={at === 'overview' || at === 'start' ? '' : at} onChange={(e) => { go(e.target.value as ViewName); host.current?.focus() }} className="max-w-40 border border-line bg-surface px-1 text-ink">
-            <option value="" disabled>a room or server</option>
-            {views.slice(1).map(([name, text]) => <option key={name} value={name}>{text}</option>)}
-          </select>
-        </label>
-        <span aria-hidden className="mx-1 h-4 w-px bg-line" />
-        <button type="button" onClick={onFlat} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">2D office</button>
-        <button type="button" onClick={onPlain} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">Plain view</button>
-        <details className="relative">
-          <summary className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">Settings</summary>
-          <div className="absolute bottom-full left-0 mb-2 flex w-56 flex-col items-start gap-1 border border-line bg-surface py-2">
-            <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
-              Quality
-              <select value={quality} onChange={(e) => onQuality(e.target.value as Quality)} className="border border-line bg-surface px-1 text-ink">
-                <option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
-              </select>
-            </label>
-            <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
-              <input type="checkbox" checked={fps} onChange={(e) => onFps(e.target.checked)} />
-              Frame rate
-            </label>
-            <button type="button" aria-pressed={!volume.muted} onClick={() => choose({ ...volume, muted: !volume.muted })} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">
-              Sound effects {volume.muted ? 'off' : 'on'}
-            </button>
-            <span className="w-24 px-2.5"><input type="range" aria-label="Sound effects volume" min={0} max={100} value={Math.round(volume.volume * 100)} onChange={(e) => choose({ ...volume, volume: Number(e.target.value) / 100, muted: false })} /></span>
-          </div>
-        </details>
-        {fps && stats && <span className="px-2 py-1 font-mono text-sm">{stats.fps} fps · {stats.level}</span>}
-      </nav>
-      <HudMusic choice={volume} choose={choose} track={track} skip={() => sound.current?.skip()} />
-      </div>
-      </div>
       {struggling && (
         <div role="alert" className="absolute bottom-28 left-4 max-w-sm border border-warn bg-surface px-4 py-3 text-sm sm:left-6">
           <p>This computer is struggling to draw the office, even at its lowest quality. The 2D office does the same things and is far lighter.</p>

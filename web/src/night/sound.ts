@@ -53,6 +53,7 @@ export const clicks: Record<string, Burst[]> = {
   vending: [knock(900), hiss(400, 0.1, 0.5, 0.1), sample('can', 0.7, 0.75)],
   aquarium: [{ tone: 'sine', at: 300, to: 700, level: 0.1, for: 0.09 }, { tone: 'sine', at: 350, to: 800, level: 0.08, for: 0.09, after: 0.22 }],
   whiteboard: [hiss(3200, 0.07, 0.18)],
+  duck: [{ tone: 'triangle', at: 520, to: 880, level: 0.12, for: 0.11, rise: 0.02 }, { tone: 'triangle', at: 760, to: 480, level: 0.1, for: 0.14, after: 0.13 }],
   cooler: [0, 0.22, 0.5, 0.95].map((after): Burst => ({ tone: 'sine', at: 180, to: 420, level: 0.16, for: 0.12, after })),
   bookshelf: [hiss(900, 0.14, 0.35)],
   bell: [beep(2093, 0.14, 0, 1.4), beep(5274, 0.04, 0, 0.7)],

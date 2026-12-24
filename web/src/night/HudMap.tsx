@@ -1,6 +1,7 @@
 import { ArrowUp } from 'lucide-react'
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
-import { cells, FLOOR, rooms, type Room } from './floor'
+import { cells, FLOOR, rooms, type Room, type Through } from './floor'
+import { cn } from '../components/ui'
 import { rackX } from './rackList'
 import type { Server } from './useServer'
 
@@ -11,6 +12,22 @@ export type MapHandle = { where: (at: Point, facing: Point, walking: boolean) =>
 const ROW = -1.15
 /** The front passage and the corridor of the east wing, from annex.ts. */
 const PASSAGE = FLOOR.front - 1.3, CORRIDOR = FLOOR.east - 1.4
+
+/** The main floor's walls, each a line with the doorways left out, as room.ts and annex.ts build them. */
+const { x: X, back: B, front: F, wing: W, partition: P, east: E } = FLOOR
+const walls: [number, number, number, number][] = [
+  [-X, B, E, B], [E, B, E, F], [E, F, -X, F], [-X, F, -X, B],
+  // Between the office and the server room, with the sliding door.
+  [P, B, P, 0.6], [P, 2.4, P, W],
+  // Between the working floor and the front rooms.
+  [-X, W, -2.75, W], [-1.25, W, 2.35, W], [3.85, W, X, W],
+  [P, W, P, F],
+  // The old outer wall, with the door to the east wing.
+  [X, B, X, PASSAGE + 0.1], [X, F - 0.15, X, F],
+]
+
+/** The glass between the wing's rooms, which the scene lists as lines seen through; it differs from visit to visit. */
+const dividers = (doors: Through[]) => doors.filter((d) => d.a.startsWith('wing-') && d.b.startsWith('wing-')).map((d) => d.from[1])
 
 function roomAt(x: number, z: number, wing: Room[]) {
   if (x <= FLOOR.x) {
@@ -28,7 +45,9 @@ function roomAt(x: number, z: number, wing: Room[]) {
  * The floor from above with where you stand, and the way to the server of the current ticket. It is moved every frame,
  * so it writes to the page itself and React does not draw it again.
  */
-export default function HudMap({ ref, servers, target, wing, hidden }: { ref: Ref<MapHandle>; servers: Server[]; target: string; wing: Room[]; hidden: boolean }) {
+export default function HudMap({ ref, servers, target, wing, doors, low, hidden }: {
+  ref: Ref<MapHandle>; servers: Server[]; target: string; wing: Room[]; doors: Through[]; low: boolean; hidden: boolean
+}) {
   const box = useRef<HTMLDivElement>(null), you = useRef<SVGGElement>(null), room = useRef<HTMLSpanElement>(null)
   const arrow = useRef<HTMLSpanElement>(null), far = useRef<HTMLSpanElement>(null)
   const last = useRef<[number, number, number, boolean]>(undefined)
@@ -60,20 +79,26 @@ export default function HudMap({ ref, servers, target, wing, hidden }: { ref: Re
   useEffect(() => { if (last.current) draw(...last.current) }, [target, wing])
 
   return (
-    <div ref={box} data-walking="true" className={`night-hud pointer-events-none absolute right-4 bottom-20 w-48 border border-line bg-surface/90 p-2 text-sm data-[walking=false]:invisible max-md:hidden ${hidden ? 'invisible' : ''}`}>
-      <svg viewBox={`${-FLOOR.x - 0.3} ${FLOOR.back - 0.3} ${FLOOR.x + FLOOR.east + 0.6} ${FLOOR.front - FLOOR.back + 0.6}`} aria-hidden className="block w-full">
-        <g fill="none" stroke="var(--line)" strokeWidth="0.18">
-          {cells.map((c) => <rect key={c.id} x={c.minX} y={c.minZ} width={c.maxX - c.minX} height={c.maxZ - c.minZ} />)}
-          <rect x={FLOOR.x} y={FLOOR.back} width={FLOOR.east - FLOOR.x} height={FLOOR.front - FLOOR.back} />
+    <div ref={box} data-walking="true" className={cn('night-hud hud-veil pointer-events-none absolute right-6 w-52 data-[walking=false]:invisible max-md:hidden', low ? 'bottom-5' : 'bottom-24', hidden && 'invisible')}>
+      <svg viewBox={`${-X - 0.3} ${B - 0.3} ${X + E + 0.6} ${F - B + 0.6}`} aria-hidden className="block w-full">
+        <rect x={-X} y={B} width={X + E} height={F - B} fill="rgb(255 255 255 / 0.07)" />
+        <g stroke="var(--muted)" strokeWidth="0.2" strokeLinecap="square">
+          {walls.map(([x1, y1, x2, y2]) => <line key={`${x1} ${y1} ${x2} ${y2}`} x1={x1} y1={y1} x2={x2} y2={y2} />)}
+          {dividers(doors).map((z) => (
+            <g key={z}>
+              <line x1={X} y1={z} x2={E - 2.3} y2={z} />
+              <line x1={CORRIDOR} y1={z - 0.25} x2={CORRIDOR} y2={z + 0.25} />
+            </g>
+          ))}
         </g>
         {servers.map((s) => (
           <rect key={s.name} x={rackX(s.name) - 0.3} y={ROW - 0.6} width="0.6" height="1.2" fill={s.healthy ? 'var(--good)' : 'var(--warn)'} opacity={s.name === target ? 1 : 0.5} />
         ))}
         <circle cx={rackX(target)} cy={ROW} r="1.1" fill="none" stroke="var(--ink)" strokeWidth="0.18" />
-        <g ref={you}><path d="M0 -0.9 L0.55 0.6 L0 0.25 L-0.55 0.6 Z" fill="var(--ink)" /></g>
+        <g ref={you}><path d="M0 -0.9 L0.55 0.6 L0 0.25 L-0.55 0.6 Z" fill="var(--accent)" stroke="#000" strokeWidth="0.08" /></g>
       </svg>
       <p className="mt-1 font-semibold"><span ref={room} /></p>
-      <p className="flex items-center gap-1.5 text-muted"><span ref={arrow} className="inline-block"><ArrowUp size={14} aria-hidden /></span><span ref={far} /></p>
+      <p className="hud-small flex items-center gap-1.5 text-muted"><span ref={arrow} className="inline-block"><ArrowUp size={14} aria-hidden /></span><span ref={far} /></p>
     </div>
   )
 }
