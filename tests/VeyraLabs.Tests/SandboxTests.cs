@@ -42,3 +42,24 @@ public sealed class SandboxTests : IDisposable
         Assert.Matches("^box-[a-z0-9]{4,32}$", VmwareLabs.SandboxName(lab.Id)); // the form lab-box.sh accepts
     }
 }
+
+public sealed class VmPathTests
+{
+    private sealed class Lists(string path) : VeyraLabs.Api.Labs.Vmware.IVmrun
+    {
+        public bool Available => true;
+        public Task<string> RunAsync(CancellationToken cancel, params string[] args) => Task.FromResult($"Total running VMs: 1\n{path}\n");
+    }
+
+    [Fact]
+    public async Task A_running_vm_is_recognised_however_its_path_was_typed()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "Lab VMs");
+        var listed = Path.Combine(folder, "lab.vmx");
+        var labs = new VeyraLabs.Api.Labs.Vmware.VmwareLabs(new Lists(listed), null!, null!, _ => true);
+
+        Assert.True(await labs.IsRunningAsync(folder.Replace('\\', '/') + "/lab.vmx", default));
+        Assert.True(await labs.IsRunningAsync(Path.Combine(folder, ".", "LAB.vmx"), default));
+        Assert.False(await labs.IsRunningAsync(Path.Combine(folder, "other.vmx"), default));
+    }
+}
