@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Check, Copy, RotateCcw, Square } from 'lucide-react
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../../lib/api'
 import { readTerminal } from '../../lib/labContext'
+import { asksAboutScreen, hasPicture, screenPicture, screenText } from '../../lib/screen'
 import { useAiReady } from '../../lib/models'
 import { ModelNeeded } from '../ModelPicker'
 import { formatted } from '../Debrief'
@@ -18,7 +19,9 @@ import { useSettingChanges } from '../../lib/useSettingChanges'
 import SettingChanges from '../SettingChanges'
 import type { Explain } from './LabPartner'
 
-type Msg = { id: string; role: 'user' | 'assistant'; text: string; running?: boolean; mode?: string; used?: string[]; settings?: Proposal; wish?: string }
+type Msg = { id: string; role: 'user' | 'assistant'; text: string; running?: boolean; mode?: string; used?: string[]; settings?: Proposal; wish?: string; sent?: Sent }
+/** What went with a question about the screen: shown under it, and never stored. */
+type Sent = { text: string; picture: string; note: string }
 type Context = { server: string; local: boolean; phase: 'none' | 'open' | 'finished'; title: string; ticket: string; hypothesis: string; hints: string[] }
 type Include = { ticket: boolean; hypothesis: boolean; terminal: boolean; records?: boolean; succinct?: boolean }
 
@@ -72,7 +75,7 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
   }, [include.succinct]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Kept for this browser tab only. A reply still being written is saved once it ends.
-  useEffect(() => { if (!running) sessionStorage.setItem(THREADS, JSON.stringify(threads)) }, [threads, running])
+  useEffect(() => { if (!running) sessionStorage.setItem(THREADS, JSON.stringify(threads, (name, value) => (name === 'sent' ? undefined : value))) }, [threads, running])
   useEffect(() => localStorage.setItem(INCLUDE, JSON.stringify(include)), [include])
   useEffect(() => localStorage.setItem(ALLOWED, JSON.stringify(allowed)), [allowed])
 
@@ -89,15 +92,17 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
 
   const update = (thread: string, change: (list: Msg[]) => Msg[]) => setThreads((all) => ({ ...all, [thread]: change(all[thread] ?? []).slice(-40) }))
 
-  const send = async (question: string, mode: 'ask' | 'stuck' = 'ask', earlier = messages) => {
+  const send = async (question: string, mode: 'ask' | 'stuck' | 'screen' = 'ask', earlier = messages) => {
+    if (mode === 'ask' && asksAboutScreen(question)) mode = 'screen'
     if (controller.current) return
     if (!ai.ready) { setFailure(ai.reason); return }
     const abort = (controller.current = new AbortController())
     const thread = key
     const reply = crypto.randomUUID()
+    const asked = crypto.randomUUID()
     setFailure('')
     setRunning(thread)
-    update(thread, () => [...earlier, { id: crypto.randomUUID(), role: 'user', text: question, mode },
+    update(thread, () => [...earlier, { id: asked, role: 'user', text: question, mode },
       { id: reply, role: 'assistant', text: '', running: true }])
     let answer = ''
     try {
@@ -123,10 +128,25 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
       }
       const lines = include.terminal && screenAllowed ? readTerminal() : ''
       setTerminal(lines)
+      let sent: Sent | undefined
+      if (mode === 'screen') {
+        if (!screenAllowed) throw new Error('Your AI server is not on this computer. Allow sending screen text to it first, under Reading.')
+        sent = { text: screenText(), picture: '', note: '' }
+        if (hasPicture()) {
+          const model = await request<{ vision: boolean }>('/api/ai/capabilities').catch(() => null)
+          if (!model?.vision) sent.note = 'The loaded model cannot read pictures, so it only gets the words.'
+          else {
+            sent.picture = await screenPicture()
+            if (!sent.picture) sent.note = 'The view could not be pictured, so it only gets the words.'
+          }
+        }
+        const shown = sent
+        update(thread, (list) => list.map((m) => (m.id === asked ? { ...m, sent: shown } : m)))
+      }
       const response = await fetch('/api/helper/chat', {
         method: 'POST', signal: abort.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mode, question, attemptId, lessonId, page, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis, records, succinct: prefs.aiSuccinct,
+          mode: mode === 'screen' ? 'ask' : mode, screen: sent?.text, picture: sent?.picture || undefined, question, attemptId, lessonId, page, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis, records, succinct: prefs.aiSuccinct,
           appearance: `theme ${prefs.theme}, accent ${prefs.accent}, text size ${prefs.textSize}, pointer ${prefs.pointer}, scrolling ${prefs.scrolling}, motion ${prefs.reduceMotion ? 'reduced' : 'full'}`,
           allowRemote: remote && screenAllowed,
           history: earlier.map((m) => ({ role: m.role, content: m.text })),
@@ -167,7 +187,7 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
     onReload: async () => {
       const last = messages.findLastIndex((m) => m.role === 'user')
       const asked = messages[last]
-      if (asked) await send(asked.text, asked.mode === 'stuck' ? 'stuck' : 'ask', messages.slice(0, last))
+      if (asked) await send(asked.text, asked.mode === 'stuck' || asked.mode === 'screen' ? asked.mode : 'ask', messages.slice(0, last))
     },
   })
 
@@ -249,8 +269,8 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
           )}
           <ThreadPrimitive.Messages>
             {({ message }) => {
-              if (message.role === 'user') return <Asked />
               const found = messages.find((m) => m.id === message.id)
+              if (message.role === 'user') return <Asked sent={found?.sent} />
               if (!found?.settings) return <Answered used={found?.used} />
               return (
                 <div className="appear border-l-3 border-accent pl-3" aria-live="polite">
@@ -275,6 +295,7 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
           )}
           <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             <Button size="sm" variant="secondary" disabled={!!running || needsHypothesis || !ai.ready} onClick={() => void send('I’m stuck.', 'stuck')}>I’m stuck</Button>
+            <Button size="sm" variant="secondary" disabled={!!running || !ai.ready} onClick={() => void send('What’s on my screen?', 'screen')}>What’s on my screen?</Button>
             {needsHypothesis && <span className="text-sm text-muted">Save a hypothesis first.</span>}
             {messages.length > 0 && !running && (
               <Button size="sm" variant="ghost" className="ml-auto px-0" onClick={() => update(key, () => [])}>Clear</Button>
@@ -311,11 +332,19 @@ function Switch({ label, on, set, preview }: { label: string; on: boolean; set: 
   )
 }
 
-function Asked() {
+function Asked({ sent }: { sent?: Sent }) {
   return (
     <MessagePrimitive.Root className="appear border-l-3 border-line pl-3">
       <p className="label">You</p>
       <p className="whitespace-pre-wrap"><MessagePrimitive.Parts>{({ part }) => (part.type === 'text' ? part.text : null)}</MessagePrimitive.Parts></p>
+      {sent && (
+        <details className="mt-1 text-sm text-muted">
+          <summary className="cursor-pointer">Sent with it: {sent.text.split('\n').length} lines from your screen{sent.picture && ' and a picture'}</summary>
+          <pre tabIndex={0} className="mt-1 max-h-32 overflow-auto bg-sunk p-2 font-mono text-xs whitespace-pre-wrap">{sent.text || 'No words on the screen.'}</pre>
+        </details>
+      )}
+      {sent?.picture && <img src={sent.picture} alt="The picture of the view that was sent" className="mt-1 w-40 border border-line" />}
+      {sent?.note && <p className="text-sm text-muted">{sent.note}</p>}
     </MessagePrimitive.Root>
   )
 }
