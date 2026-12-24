@@ -10,9 +10,9 @@ const { lerp, smoothstep, clamp } = THREE.MathUtils
 
 /** A ring of the trunk: its height, half its width, and how far it goes forward and back. */
 export type Ring = [y: number, w: number, front: number, back: number]
-const SQUARE = 2.35
+export const SQUARE = 2.35
 
-function ringAt(rings: Ring[], y: number): Ring {
+export function ringAt(rings: Ring[], y: number): Ring {
   const n = rings.length - 1, i = clamp(rings.findIndex((r) => r[0] >= y), 1, n)
   if (y >= rings[n][0]) return rings[n]
   const [a, b] = [rings[i - 1], rings[i]], [o, c] = [rings[i - 2] ?? a, rings[i + 1] ?? b]
@@ -61,14 +61,14 @@ function closed(g: THREE.BufferGeometry, rows: number, cols: number) {
  * Cloth round the trunk between two heights, standing `off` out from it all round. `open` is half the gap left at the
  * front there, as an angle; `fold` is how much it ripples.
  */
-export function cloth(rings: Ring[], off: number | ((y: number) => number), from: number, to: number, open?: (y: number) => number, fold = 0) {
+export function cloth(rings: Ring[], off: number | ((y: number, ahead: number) => number), from: number, to: number, open?: (y: number) => number, fold = 0) {
   const rows = Math.max(4, Math.round((to - from) / 0.028)), cols = 41, spots: number[] = []
   for (let j = 0; j < rows; j++) {
     const y = lerp(from, to, j / (rows - 1)), [, w, front, back] = ringAt(rings, y), gap = open?.(y) ?? 0
     for (let i = 0; i < cols; i++) {
       const a = lerp(gap, Math.PI * 2 - gap, i / (cols - 1)), s = Math.sin(a), c = Math.cos(a), d = c >= 0 ? front : back
       const r = (Math.abs(s / w) ** SQUARE + Math.abs(c / d) ** SQUARE) ** (-1 / SQUARE)
-      const out = r + (typeof off === 'number' ? off : off(y)) + fold * (Math.sin(y * 70 + a * 3) * 0.5 + Math.sin(y * 41 - a * 5) * 0.5) * (1 - smoothstep(y, from + 0.12, to))
+      const out = r + (typeof off === 'number' ? off : off(y, c)) + fold * (Math.sin(y * 70 + a * 3) * 0.5 + Math.sin(y * 41 - a * 5) * 0.5) * (1 - smoothstep(y, from + 0.12, to))
       spots.push(s * out, y, c * out)
     }
   }

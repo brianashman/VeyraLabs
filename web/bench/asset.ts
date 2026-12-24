@@ -7,6 +7,7 @@ import type { Mood } from '../src/places/face'
 import { createFinish } from '../src/places/finish'
 import { dress } from '../src/places/look'
 import { cast, createPerson } from '../src/places/people'
+import { clips } from './clips'
 
 const host = document.getElementById('host')!, panel = document.getElementById('panel')!, said = document.getElementById('line')!
 const renderer = new THREE.WebGLRenderer({ antialias: true })
@@ -30,22 +31,25 @@ put(new THREE.HemisphereLight(0xffffff, 0x9a948c, 1.7), 0, 3, 0, plain)
 put(new THREE.DirectionalLight(0xffffff, 1.7), 1.6, 3, 2.6, plain)
 const finish = createFinish(renderer, scene, camera, { bloom: { strength: 0.32, radius: 0.4, threshold: 1 }, shade: 1.2, vignette: 0.26, exposure: 1.1 })
 
-const box = (into: THREE.Object3D, color: number, w: number, h: number, d: number, x: number, y: number, z: number, round = 0.015) => {
+const solids: { name: string; mesh: THREE.Mesh }[] = []
+const box = (into: THREE.Object3D, color: number, w: number, h: number, d: number, x: number, y: number, z: number, round = 0.015, name = '') => {
   const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(round, w / 3, h / 3, d / 3)), new THREE.MeshStandardMaterial({ color, roughness: 0.7 }))
   m.position.set(x, y, z)
   into.add(m)
+  if (name) solids.push({ name, mesh: m })
 }
 const floor = new THREE.Mesh(new THREE.CircleGeometry(5, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4a5464, roughness: 0.9 }))
 scene.add(floor)
-const desk = new THREE.Group()
+const desk = new THREE.Group(), chair = new THREE.Group()
 scene.add(desk)
-box(desk, 0x9a6a42, 1.5, 0.045, 0.7, 0, 0.745, 0.6)
+desk.add(chair)
+box(desk, 0x9a6a42, 1.5, 0.045, 0.7, 0, 0.745, 0.6, 0.015, 'desk')
 for (const x of [-0.7, 0.7]) box(desk, 0x2a313c, 0.05, 0.72, 0.62, x, 0.36, 0.6)
 box(desk, 0x39424f, 0.42, 0.022, 0.15, 0, 0.779, 0.43, 0.006)
 for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) box(desk, 0x8b96a6, 0.026, 0.01, 0.026, (key - 5.5) * 0.033, 0.793, 0.378 + row * 0.033, 0.003)
 box(desk, 0xe6e4dd, 0.21, 0.003, 0.29, 0.5, 0.77, 0.55, 0.001)
-box(desk, 0x44608f, 0.48, 0.07, 0.46, 0, 0.455, 0, 0.03)
-box(desk, 0x44608f, 0.44, 0.5, 0.06, 0, 0.8, -0.27, 0.03)
+box(chair, 0x44608f, 0.48, 0.07, 0.46, 0, 0.455, 0, 0.03, 'seat')
+box(chair, 0x44608f, 0.4, 0.44, 0.05, 0, 0.83, -0.27, 0.024, 'chair back')
 box(desk, 0x2a313c, 0.05, 0.4, 0.05, 0, 0.23, 0)
 for (let i = 0; i < 5; i++) {
   const leg = new THREE.Group()
@@ -57,7 +61,7 @@ for (let i = 0; i < 5; i++) {
 const spec = cast.manager
 type Show = 'stand' | 'sit' | 'type' | 'walk'
 const lines = ['Good evening. The server has been slow all night, and I have four returns due on Friday.', 'Somebody got in from outside, and I need to know how before the morning shift.', 'Thank you. That is the first good news I have had today.']
-let person: ReturnType<typeof createPerson>, walk: ReturnType<typeof mover> | undefined, show: Show = 'stand', mood: Mood = 'calm', lit = true, looks = true, next = 0, until = 0
+let person: ReturnType<typeof createPerson>, walk: ReturnType<typeof mover> | undefined, show: Show = 'stand', mood: Mood = 'calm', lit = true, next = 0, until = 0, talking = false, script: { at: number; act: () => void }[] = []
 const orbit = new OrbitControls(camera, renderer.domElement)
 orbit.enableDamping = true
 orbit.enablePan = false
@@ -77,11 +81,17 @@ function pose(to: Show) {
   show = to
   desk.visible = to === 'sit' || to === 'type'
   walk = undefined
+  const halfway = talking || chair.rotation.y !== 0
+  chair.rotation.y = 0
+  chair.position.set(0, 0, 0)
   said.textContent = ''
-  if (!person || desk.visible !== (before === 'sit' || before === 'type')) {
+  script = []
+  talking = false
+  if (!person || halfway || desk.visible !== (before === 'sit' || before === 'type')) {
     if (person) scene.remove(person.group)
     person = createPerson(spec, { pose: to === 'walk' ? 'stand' : to, seat: 0.49 })
     person.typeOn([[-0.12, 0.8, 0.43], [0.12, 0.8, 0.43]])
+    person.sitIn(chair)
     scene.add(person.group)
   }
   person.group.position.set(0, 0, 0)
@@ -102,6 +112,7 @@ function light(on: boolean) {
 }
 
 panel.innerHTML = '<h1>Elena</h1><p>Drag to turn. Scroll to zoom.</p>'
+const repaint: (() => void)[] = [], refresh = () => repaint.forEach((paint) => paint())
 /** A group of buttons of which one is on. */
 function choice<T>(title: string, options: [string, T][], now: () => T, choose: (to: T) => void) {
   const set = document.createElement('fieldset')
@@ -115,6 +126,7 @@ function choice<T>(title: string, options: [string, T][], now: () => T, choose: 
   })
   const paint = () => buttons.forEach(({ b, value }) => b.setAttribute('aria-pressed', String(now() === value)))
   paint()
+  repaint.push(paint)
   panel.append(set)
 }
 function action(title: string, options: [string, () => void][]) {
@@ -133,16 +145,29 @@ light(true)
 frame()
 choice<Show>('What Elena is doing', [['Standing', 'stand'], ['Sitting', 'sit'], ['Typing', 'type'], ['Walking', 'walk']], () => show, (to) => { pose(to); frame() })
 choice<Mood>('Mood', [['Calm', 'calm'], ['Busy', 'busy'], ['Worried', 'worried'], ['Angry', 'angry']], () => mood, (to) => { mood = to; person.setMood(to) })
-choice('Where Elena looks', [['At you', true], ['Around', false]], () => looks, (to) => { looks = to; if (!to) { person.address(undefined); person.setMood(mood) } })
 choice('Light', [['Night office', true], ['Plain', false]], () => lit, light)
-action('Try', [['Say something', () => {
-  const text = lines[next++ % lines.length]
+const speak = (text: string) => {
   person.say(text)
-  person.setMood(mood)
+  if (mood !== 'calm') person.setMood(mood)
   said.textContent = text
   until = performance.now() + 900 + text.length * 72
-}]])
-action('View', [['Whole body', () => frame()], ['Face', () => { if (show === 'walk') pose('stand'); frame(true) }]])
+}
+/** What happens when you walk up in a place: they stop, turn, talk, and go back to what they were doing. */
+const talk = (words: string[]) => {
+  if (talking || show === 'walk') { if (show !== 'walk') return; pose('stand'); refresh() }
+  const from = show
+  talking = true
+  if (from === 'type') person.setPose('sit')
+  let at = performance.now() + 1900
+  script = words.map((text) => {
+    const step = { at, act: () => speak(text) }
+    at += 2100 + text.length * 72
+    return step
+  })
+  script.push({ at, act: () => { talking = false; person.address(undefined); person.setPose(from) } })
+}
+action('Try', [['Walk up and talk', () => talk(['Good evening. The server has been slow all night, and I have four returns due on Friday.', 'Somebody got in from outside, and I need to know how before the morning shift.', 'Thank you. That is good news.'])], ['Say one line', () => talk([lines[next++ % lines.length]])]])
+action('View', [['Whole body', () => frame()], ['Face', () => { if (show === 'walk') { pose('stand'); refresh() } frame(true) }]])
 const more = document.createElement('details')
 more.innerHTML = '<summary>Numbers</summary><span></span>'
 panel.append(more)
@@ -158,13 +183,24 @@ const size = () => {
 addEventListener('resize', size)
 size()
 
+const turnTo = (to: number, seconds: number) => {
+  const left = Math.atan2(Math.sin(to - person.group.rotation.y), Math.cos(to - person.group.rotation.y))
+  if (Math.abs(left) > 0.5) turning = true
+  if (Math.abs(left) < 0.05) turning = false
+  if (turning) person.group.rotation.y += Math.max(-2.4 * seconds, Math.min(2.4 * seconds, left * (1 - Math.exp(-seconds * 5))))
+}
+let turning = false
 let last = performance.now(), frames = 0, since = last
 renderer.setAnimationLoop((time) => {
   const seconds = Math.min(0.05, Math.max(0, (time - last) / 1000))
   last = time
   walk?.(seconds, undefined)
-  if (show === 'walk') person.address(undefined)
-  else person.address(looks ? camera.position : undefined)
+  // As in the places: whoever stands near may be noticed, and is looked at while talking.
+  if (talking) person.address(camera.position)
+  // Standing, they step round to whoever talks to them, as mover() has them do in the places.
+  if (talking && !desk.visible) turnTo(Math.atan2(camera.position.x, camera.position.z), seconds)
+  person.lookAt(camera.position.distanceTo(person.group.position) < 3 ? camera.position : undefined)
+  while (script.length && time > script[0].at) script.shift()!.act()
   person.update(seconds)
   if (said.textContent && performance.now() > until) said.textContent = ''
   orbit.update()
@@ -176,4 +212,27 @@ renderer.setAnimationLoop((time) => {
     since = time
   }
 })
-Object.assign(window, { __elena: { person: () => person, camera, orbit } })
+/** Every pose and mood with the player all the way round, a step at a time, looking for arms where they cannot be. */
+const check = () => {
+  const bad: Record<string, string[]> = {}
+  let looked = 0
+  renderer.setAnimationLoop(null)
+  for (const doing of ['stand', 'armsCrossed', 'phone', 'lean', 'sit', 'type'] as const) for (const feeling of ['calm', 'busy', 'worried', 'angry'] as Mood[]) for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI * 2, seated = doing === 'sit' || doing === 'type'
+    pose(doing === 'type' ? 'type' : seated ? 'sit' : 'stand')
+    person.setPose(doing)
+    const eye = new THREE.Vector3(Math.sin(angle) * 1.3, 1.5, Math.cos(angle) * 1.3)
+    for (let k = 0; k < 330; k++) {
+      // Talked to for a while, then left alone.
+      if (k === 40) { if (doing === 'type') person.setPose('sit'); person.address(eye); person.say('I need to know how before the morning shift.'); person.setMood(feeling) }
+      if (k === 230) { person.address(undefined); person.setPose(doing) }
+      if (k >= 40 && k < 230 && !seated) turnTo(angle, 1 / 30)
+      person.update(1 / 30)
+      if (k % 6 || k < 20) continue
+      looked++
+      for (const [what, deep] of Object.entries(clips(person.group, seated ? solids : []))) (bad[`${doing} in ${what}`] ??= []).push(`${Math.round((angle * 180) / Math.PI)}° ${feeling} ${(k / 30).toFixed(1)}s ${deep}`)
+    }
+  }
+  return { looked, bad: Object.fromEntries(Object.entries(bad).map(([k, v]) => [k, [`${v.length} times`, v.reduce((a, b) => (+a.split(' ')[3] > +b.split(' ')[3] ? a : b))]])) }
+}
+Object.assign(window, { __elena: { person: () => person, camera, orbit, check } })

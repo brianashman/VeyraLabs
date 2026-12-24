@@ -88,7 +88,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     return (p: THREE.Vector3, into: THREE.Color) => into.copy(base).multiplyScalar(1 - 0.28 * smoothstep(Math.abs(p.x), joint.x - armR * 2.4, joint.x) * smoothstep(joint.y - p.y, -u * 0.05, u * 0.5) * (1 - smoothstep(joint.y - p.y, u * 0.9, u * 1.7))
       - 0.1 * Math.exp(-(((Math.abs(p.x) - seam) / 0.012) ** 2)) * smoothstep(p.y, joint.y - u * 0.7, joint.y - u * 0.3))
   }
-  const wrap = (color: string, off: number | ((y: number) => number), from: number, to: number, open?: (y: number) => number, fold = 0) => skin(cloth(trunk, off, from, to, open, fold), dyed(color), onTrunk)
+  const wrap = (color: string, off: number | ((y: number, ahead: number) => number), from: number, to: number, open?: (y: number) => number, fold = 0) => skin(cloth(trunk, off, from, to, open, fold), dyed(color), onTrunk)
   /** A strip on the chest: points are across as part of the chest's width, up as part of the trunk's height. */
   const strip = (color: string, path: [number, number, number][], off: number, thick?: number) =>
     skin(ribbon(trunk, path.map(([x, y, wide]) => [x * chest, up(y), wide * chest]), off, thick), color, onTrunk)
@@ -97,8 +97,10 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   wrap(spec.bottom, 0, stood - u * 0.24, waistY + u * 0.06)
   // A plain neckline is open in a small V, with the skin of the chest in it.
   const plain = spec.collar === false || spec.open
-  if (plain) wrap(spec.skin, -0.002, up(0.66), up(1.01))
-  wrap(shirt, spec.belt || outer ? 0.003 : 0.008, spec.belt || outer ? waistY : stood + u * 0.16, up(plain ? 0.975 : 1.01), plain ? (y) => 0.52 * smoothstep(y, up(0.8), up(0.985)) : undefined, 0.002)
+  // Under a jacket the back is never seen, so it is drawn in, well clear of the jacket's own.
+  const under = (off: number) => (outer ? (_: number, ahead: number) => off - 0.022 * smoothstep(-ahead, -0.25, 0.15) : off)
+  if (plain) wrap(spec.skin, under(-0.002), up(0.66), up(1.01))
+  wrap(shirt, under(spec.belt || outer ? 0.003 : 0.008), spec.belt || outer ? waistY : stood + u * 0.16, up(plain ? 0.975 : 1.01), plain ? (y) => 0.52 * smoothstep(y, up(0.8), up(0.985)) : undefined, 0.002)
   let over = 0.004
   const neckR = u * (b.neck ?? 0.2), neckTop = where(head).y + u * 0.32
   /** How thick the neck is, from inside the head (0) to down in the shoulders (1). */
@@ -164,7 +166,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
 
   // The neck leans forward out of the shoulders and turns with the head.
   const throat = new THREE.Color(spec.skin)
-  skin(tube([0, neckTop, 0], [0, 0.18, 0.36, 0.54, 0.7, 0.84, 1].map((k) => {
+  skin(tube([0, neckTop, 0], [0, 0.18, 0.36, 0.52, 0.66, 0.78].map((k) => {
     const wide = neckAt(k)
     return [k * u * 0.8, wide, wide * 1.02, lerp(u * 0.035, -u * 0.05, k)] as [number, number, number, number]
   })), (p, into) => into.copy(throat).multiplyScalar(lerp(0.96, 0.66, smoothstep(p.y, neckTop - u * 0.6, neckTop - u * 0.2))), (p) => {
@@ -260,6 +262,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const mover = move({ group, hips, torso, head, arms, legs }, { upper, fore, palm: u * 0.65, thigh, shin, foot, thick: thighR, eyes: u * 0.5, seat: options.seat ?? 0.49 }, face, seed, options.pose ?? 'stand', (pose) => { if (phone) phone.visible = pose === 'phone' })
   const made: Person = Object.assign(mover, { group })
   group.userData.typist = made.typist
+  // For the check that arms stay out of the body: its rings, and what they are measured from.
+  group.userData.trunk = { rings: trunk, waist: waistY, hips, torso, arms }
   group.userData.actor = made
   return made
 }

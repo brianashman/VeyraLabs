@@ -306,7 +306,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       const noise = heard && heard.until > now ? heard.at : undefined
       moves[i](delta, talking === who.id ? camera.position : noise)
       // Someone close by looks up.
-      who.person.lookAt(noise ?? (group.position.distanceToSquared(camera.position) < 9 ? camera.position : undefined))
+      who.person.lookAt(noise ?? (group.position.distanceToSquared(camera.position) < 9 ? camera.position : undefined), !!noise)
       const stride = strides[i]
       stride.far += Math.hypot(group.position.x - stride.x, group.position.z - stride.z)
       stride.x = group.position.x

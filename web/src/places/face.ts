@@ -12,7 +12,7 @@ export type Mood = 'calm' | 'busy' | 'worried' | 'angry'
 
 /** How each mood sits on a face, and how far the chin is held down. */
 const looks: Record<Mood, Partial<Record<Move, number>> & { lid: number; chin: number }> = {
-  calm: { smile: 0.62, raise: 0.3, lid: 0.02, chin: 0 },
+  calm: { raise: 0.12, lid: 0.05, chin: 0 },
   busy: { frown: 0.5, press: 0.35, lid: 0.2, chin: 0.05 },
   worried: { worry: 1, sad: 0.75, jaw: 0.1, lid: 0, chin: 0.02 },
   angry: { frown: 1.15, press: 0.7, sad: 0.6, lid: 0.16, chin: 0.09 },
@@ -155,11 +155,13 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     return { eye, spark }
   })
 
-  let mood: Mood = 'calm', clock = own() * 10, blinkAt = clock + 1 + own() * 3, twice = false, line = '', began = -99, lid = 0
+  let mood: Mood = 'calm', clock = own() * 10, blinkAt = clock + 1 + own() * 3, twice = false, warm = 0, line = '', began = -99, lid = 0
+  let glad = 0
   const now = new Map<Move, number>(moves.map((m) => [m, 0]))
   const mouth: [number, number, number, number] = [0, 0, 0, 0]
+  let jump = 0
+  const drift = new THREE.Vector2()
   const gaze = new THREE.Vector2(), aim = new THREE.Vector3()
-  const beats = Array.from({ length: 24 }, own)
   const apply = () => {
     const since = clock - blinkAt, blink = since > 0 ? Math.max(0, since < 0.07 ? since / 0.07 : 1 - (since - 0.09) / 0.13) : 0
     // The lids go with the eyes: down when they look down.
@@ -171,7 +173,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     set('jaw', Math.max(now.get('jaw')!, jaw * 0.9))
     set('round', round * 0.8)
     set('press', Math.max(now.get('press')! * (1 - talking * 0.8), press * 0.9))
-    set('smile', now.get('smile')! * (1 - round * 0.6) + wide * 0.35)
+    set('smile', (now.get('smile')! + glad) * (1 - round * 0.6) + wide * 0.35)
     set('half', shut < 0.5 ? shut * 2 : 2 - shut * 2)
     set('shut', shut < 0.5 ? 0 : shut * 2 - 1)
     for (const { eye, spark } of eyes) {
@@ -189,7 +191,12 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
   return {
     setMood(next: Mood) { mood = next },
     /** Moves the mouth through the sounds of a line. */
-    say(text: string) { line = text.toLowerCase(); began = clock },
+    say(text: string) {
+      line = text.toLowerCase()
+      began = clock
+      // A smile is an answer to something, and it passes.
+      if (/\b(hello|hi|good (morning|afternoon|evening)|thank|thanks|good news|well done|welcome)\b/.test(line) && (mood === 'calm' || mood === 'busy')) warm = clock + 1.4
+    },
     mood: () => mood,
     /** How far the chin is held down, for the head's own nod. */
     chin: () => looks[mood].chin,
@@ -200,26 +207,26 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     update(seconds: number, point: THREE.Vector3 | undefined) {
       clock += seconds
       if (clock > blinkAt + 0.24) {
-        // Now and then two close together.
-        twice = !twice && Math.sin(clock * 3.7) > 0.7
-        blinkAt = clock + (twice ? 0.08 : 1.8 + ((Math.sin(clock * 7.31) + 1) / 2) * 3.8)
+        // Never on a beat: mostly a few seconds, sometimes long, now and then two close together.
+        twice = !twice && own() < 0.14
+        blinkAt = clock + (twice ? 0.06 + own() * 0.1 : 0.9 + own() ** 2 * 7 + own() * 1.6)
       }
       settle(1 - Math.exp(-seconds * 6))
+      glad += ((clock < warm ? 0.6 : 0) - glad) * (1 - Math.exp(-seconds * (clock < warm ? 5 : 1.6)))
       let x: number, y: number
-      const beat = Math.floor(clock / 1.3)
+      // Small jumps, as eyes make even when they rest on one thing.
+      if (clock > jump) { jump = clock + 0.35 + own() * 1.5; drift.set((own() - 0.5) * 0.07, (own() - 0.5) * 0.04) }
       if (point) {
         inner.worldToLocal(aim.copy(point))
-        // Nobody stares: the eyes go from one of yours to the other, and leave for a moment while thinking of words.
-        const away = beats[beat % 24] > 0.86 && clock - began < line.length / PER_SECOND
-        x = Math.atan2(aim.x, aim.z) + (away ? 0.22 : (beats[(beat + 5) % 24] - 0.5) * 0.05)
-        y = Math.atan2(aim.y - EYE.y, Math.hypot(aim.x, aim.z)) - (away ? 0.12 : 0)
+        x = Math.atan2(aim.x, aim.z) + drift.x
+        y = Math.atan2(aim.y - EYE.y, Math.hypot(aim.x, aim.z)) + drift.y
       } else {
-        x = (beats[beat % 24] - 0.5) * 0.5
-        y = (beats[(beat + 7) % 24] - 0.6) * 0.2
+        x = drift.x * 6
+        y = drift.y * 4
       }
       const quick = 1 - Math.exp(-seconds * 24)
       gaze.x += (THREE.MathUtils.clamp(x, -0.5, 0.5) - gaze.x) * quick
-      gaze.y += (THREE.MathUtils.clamp(y, -0.3, 0.3) - gaze.y) * quick
+      gaze.y += (THREE.MathUtils.clamp(y, -0.4, 0.3) - gaze.y) * quick
       const letter = line[Math.floor((clock - began) * PER_SECOND)], to = !letter || /[.,;:?!]/.test(letter) ? shutUp : sounds[letter] ?? other
       const form = 1 - Math.exp(-seconds * 20)
       for (let i = 0; i < 4; i++) mouth[i] += (to[i] - mouth[i]) * form
