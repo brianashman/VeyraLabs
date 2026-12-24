@@ -16,7 +16,9 @@ JSON by file and line.
 
 Ports and data folders are chosen per copy, so copies run side by side. Only one whole browser run goes at a time on the
 computer (the others wait their turn), and `.\vl ui` does nothing if the whole suite already passed at this commit
-(`--again` runs it anyway). 32 GB holds one whole run and about two of single places.
+(`--again` runs it anyway). 32 GB holds one whole run and about two of single places. Within a run, the spec files are shared out over up to three apps side by side
+when there is memory for it (`tools/lib/suite.mjs`), each with its own port and database: run them with `.\vl ui`, which
+builds once first. A new spec file needs its seconds added to `takes` there.
 
 `ui` includes an accessibility check (`web/e2e/wcag.spec.ts`, using axe) of every page and the main working screens,
 in both themes and at phone width. Add a new page to its list.

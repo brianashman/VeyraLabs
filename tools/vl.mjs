@@ -4,7 +4,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSyn
 import { basename, join, relative, resolve } from 'node:path'
 import { root, veyraRoot, work } from './lib/app.mjs'
 import { items, mark, record, why } from './lib/checked.mjs'
-import { assetsChanged, wordsChanged, placeWith, turn, passedAlready, remember, specsFor, uiEnv } from './lib/suite.mjs'
+import { assetsChanged, wordsChanged, placeWith, turn, passedAlready, remember, specsFor, runSpecs, uiEnv } from './lib/suite.mjs'
 
 const help = `Veyra Labs tool
 
@@ -265,9 +265,15 @@ async function check() {
   if (specs && words?.specs.length) specs = [...new Set([...specs, ...words.specs])]
   if (words?.files.length) console.log(`     Only wording changed in ${words.files.join(', ')}. See it with .\\vl drive; run .\\vl ui before handing a copy over.`)
   if (!specs || specs.length) {
-    await turn(!specs)
-    run(`browser tests: ${specs?.join(', ') ?? 'all'}`, `npx playwright test ${(specs ?? []).map(s => s + '.spec').join(' ')} --reporter=../tools/lib/e2e-reporter.mjs --trace off`, [],
-      lines => lines.filter(l => /^FAIL|Error|browser:/.test(l)), { cwd: join(root, 'web'), shell: true, env: { ...env(), ...uiEnv() } })
+    // Several files side by side are as heavy as the whole suite.
+    await turn(!specs || specs.length > 1)
+    const began = Date.now(), done = await runSpecs(specs, env())
+    appendFileSync(log, `\n## browser tests\n${done.output}`)
+    console.log(`${done.status === 0 ? 'ok  ' : 'FAIL'} browser tests: ${specs?.join(', ') ?? 'all'} (${Math.round((Date.now() - began) / 1000)}s)`)
+    if (done.status !== 0) {
+      failed = true
+      for (const line of done.output.split('\n').filter(l => /^FAIL|Error|browser:/.test(l)).slice(0, 12)) console.log('     ' + line.slice(0, 240))
+    }
   }
   if (!tests.size && !simulator && !problems.length && !specs?.length && !files.some(f => f.startsWith('web/'))) console.log('Nothing to test for these changes.')
   if (failed) console.log(`Full output: ${log}`)
@@ -283,8 +289,16 @@ async function ui() {
     const at = !again && !rest.length && passedAlready()
     if (at) return console.log(`The whole suite already passed at ${at}. Run it anyway with --again.`)
   }
-  await turn(whole)
-  const status = spawnSync(`npx playwright test --reporter=../tools/lib/e2e-reporter.mjs --trace off ${rest.join(' ')}`, [], { cwd: join(root, 'web'), shell: true, stdio: 'inherit', env: { ...env(), ...uiEnv() } }).status ?? 1
+  // Plain spec names (or none) can be shared out; anything else goes to Playwright as it is.
+  const names = rest.map(a => a.replace(/\.spec(\.ts)?$/, ''))
+  const plain = names.every(n => existsSync(join(root, `web/e2e/${n}.spec.ts`)))
+  await turn(whole || (plain && names.length > 1))
+  let status
+  if (plain) {
+    const done = await runSpecs(names.length ? names : null, env())
+    console.log(done.output)
+    status = done.status
+  } else status = spawnSync(`npx playwright test --reporter=../tools/lib/e2e-reporter.mjs --trace off ${rest.join(' ')}`, [], { cwd: join(root, 'web'), shell: true, stdio: 'inherit', env: { ...env(), ...uiEnv() } }).status ?? 1
   if (status === 0 && whole && !rest.length) remember()
   process.exit(status)
 }

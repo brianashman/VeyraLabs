@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
-const log = join(dirname(fileURLToPath(import.meta.url)), '../../.play/e2e.log')
+const log = process.env.E2E_LOG ?? join(dirname(fileURLToPath(import.meta.url)), '../../.play/e2e.log')
 const plain = text => text.replace(/\x1b\[[0-9;]*m/g, '')
 
 export default class Short {
