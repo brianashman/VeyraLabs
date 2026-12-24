@@ -3,6 +3,7 @@
  * aisle, tidy trays overhead, and a small glass control room by the entrance.
  */
 import * as THREE from 'three'
+import type { Scape } from '../../places/sound'
 import { Kit, panel, random } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
 import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
@@ -15,6 +16,14 @@ import * as hardware from './hardware'
 import { FAILED, progress, type Hall } from '../../site/hall'
 
 export const start = { x: 0.2, z: 8.2, yaw: 0 }
+
+// Loud, cool fans: the cooling units along the back and the two aisles.
+export const sound: Scape = {
+  floor: (x) => x > 8 ? 'tile' : 'metal',
+  beds: [...[-4.8, -2.3, 2.7, 5.2].map((x) => ({ at: [x, 1.6, -4.6] as const, kind: 'fan' as const, level: 0.55 })),
+    ...[-3.45, 3.85].map((x) => ({ at: [x, 1.4, -1] as const, kind: 'fan' as const, level: 0.4 }))],
+  events: [{ at: [6.3, 0.8, 4.4], sound: 'typing', every: [9, 25] }],
+}
 
 export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & ({ kind: 'job'; id: string } | { kind: 'desk' } | { kind: 'thing'; thing: hardware.Thing })
 

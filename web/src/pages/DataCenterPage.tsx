@@ -5,6 +5,7 @@ import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
 import { check, FAILED, hall, openDoor, slide, atBay, toBin, atShelf, type Hall } from '../site/hall'
 import { words as thingWords, type Thing } from '../cases/datacenter/hardware'
+import { SoundLevels } from '../places/SoundLevels'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
 import { Button } from '../components/ui'
@@ -167,7 +168,10 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             {locked ? 'W A S D walk · E use · Tab job list · Esc free the mouse' : 'Click to look around · Tab opens the job list'}
           </p>
           {site.hand && place === 'hall' && <p className="pointer-events-none absolute bottom-24 left-1/2 -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">In your hand: {site.hand.size} drive</p>}
-          <Button size="sm" className="absolute top-4 right-4" onClick={() => setOpen('desk')}>Job list</Button>
+          <div className="absolute top-4 right-4 flex gap-2">
+            <Button size="sm" onClick={() => setOpen('desk')}>Job list</Button>
+            <SoundLevels change={(next) => scene.current?.sound(next)} />
+          </div>
         </>
       )}
       {(open === 'desk' || open === 'brief') && (

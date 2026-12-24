@@ -2,10 +2,11 @@ import { createWalk } from '../walker'
 import type { Shown } from './jobs'
 import { build, start, type Spot } from './place'
 import * as basement from './basement'
+import { sound as hallSound } from './place'
 
 import type { Hall } from '../../site/hall'
 
-export const places = { hall: { build, start }, basement }
+export const places = { hall: { build, start, sound: hallSound }, basement }
 export type PlaceName = keyof typeof places
 
 /** A data center, walkable. */
@@ -18,7 +19,8 @@ export function createDataCenter(name: PlaceName, host: HTMLElement, on: { aim: 
     set = place.set
     const extra = 'hardware' in place ? place as ReturnType<typeof build> : undefined
     if (extra) hardware = extra.hardware
-    return { spots: place.spots, start: places[name].start, dot: () => undefined, tick: place.tick, active: extra?.active, framed: (s) => s.kind === 'thing' }
+    return { spots: place.spots, start: places[name].start, dot: () => undefined, tick: place.tick, active: extra?.active, framed: (s) => s.kind === 'thing', sound: places[name].sound,
+      noise: (s) => s.kind !== 'thing' ? 'computer' : s.thing.is === 'door' || s.thing.is === 'server' ? 'door' : s.thing.is === 'bay' ? 'unplug' : 'plug' }
   }, on)
-  return { ...walk, set: (next: Record<string, Shown>) => set(next), hardware: (next: Hall) => hardware(next) }
+  return { ...walk, sound: walk.sound, set: (next: Record<string, Shown>) => set(next), hardware: (next: Hall) => hardware(next) }
 }
