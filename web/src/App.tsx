@@ -16,7 +16,8 @@ import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
 import ProblemsPage from './pages/ProblemsPage'
 import SkillsPage from './pages/SkillsPage'
-import { sections, within } from './lib/menus'
+import { placeOf, sections, within } from './lib/menus'
+import { usePrefs } from './lib/prefs'
 import { preloadAll, preloaded } from './lib/preload'
 import { myPages } from './mine/pages'
 import { jumpToTop, useLinkedSection, useSmoothScrolling } from './lib/scroll'
@@ -40,9 +41,11 @@ const NightPage = lazy(() => import('./pages/NightPage'))
 const BuildingPage = lazy(() => import('./pages/BuildingPage'))
 const CasePage = lazy(() => import('./pages/CasePage'))
 const WarehousePage = lazy(() => import('./pages/WarehousePage'))
+const DataCenterPage = lazy(() => import('./pages/DataCenterPage'))
 
 export default function App() {
   const location = useLocation()
+  const { system } = usePrefs().prefs
   useSmoothScrolling()
   useEffect(preloadAll, [])
   // Create keeps one page while moving between its sessions, so the list beside them does not blink.
@@ -69,7 +72,8 @@ export default function App() {
             return (
               <Fragment key={section.label}>
                 {section.label === 'Settings' && <span aria-hidden className="mr-3 h-5 w-px shrink-0 self-center bg-line sm:mr-5" />}
-                <Link to={section.to} aria-current={here ? 'page' : undefined}
+                {/* On Ubuntu the Office tab leads to the hosting hall. */}
+                <Link to={section.label === 'Office' && system === 'linux' ? placeOf(system)! : section.to} aria-current={here ? 'page' : undefined}
                   className={cn('flex items-center font-semibold whitespace-nowrap', here ? 'text-ink' : 'text-muted hover:text-ink')}>
                   {section.label}
                 </Link>
@@ -102,6 +106,7 @@ export default function App() {
           <Route path="/building" element={<BuildingPage />} />
           <Route path="/case/:id" element={<CasePage />} />
           <Route path="/case/warehouse" element={<WarehousePage />} />
+          <Route path="/datacenter" element={<DataCenterPage />} />
           <Route path="/soc" element={<SocPage />} />
           <Route path="/create/:id" element={<CreatePage />} />
           <Route path="/attempts/:id" element={<AttemptPage />} />
