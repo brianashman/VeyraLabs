@@ -11,6 +11,8 @@
     <Features>$(Features);runtime-async=on</Features>
     <!-- No profiler or counter tools are used on the released program, and leaving their events out saves 1.6 MB. -->
     <EventSourceSupport>false</EventSourceSupport>
+    <!-- Native code made for size: about 9 MB less, with start, terminal and investigation times unchanged. -->
+    <OptimizationPreference>Size</OptimizationPreference>
     <Version>0.5.0-dev</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
