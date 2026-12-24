@@ -9,6 +9,8 @@
          reflection-based JSON is off, so a type missing from the JSON contexts fails in development too. -->
     <PublishAot>true</PublishAot>
     <Features>$(Features);runtime-async=on</Features>
+    <!-- No profiler or counter tools are used on the released program, and leaving their events out saves 1.6 MB. -->
+    <EventSourceSupport>false</EventSourceSupport>
     <Version>0.5.0-dev</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
