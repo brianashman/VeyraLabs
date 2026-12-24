@@ -207,3 +207,24 @@ test('let every call ring out: each stays readable and can be returned', () => {
   }
   expect(missedCalls(w)).toHaveLength(0)
 })
+
+const hands = (w: World, thing: Thing) => act(w, handle(w.site, thing).site!, thing)
+
+test('a server with its cable out stays out of reach, whatever is typed', () => {
+  for (const seed of seeds) {
+    let w = wait(type(wait(start(seed), 120), 'rds', 'Stop-Process -Name winhealth'), 100)
+    w = hands(w, 'lead')
+    w = type(w, 'fw', `restore ${w.site.devices.rds.name}`)
+    const before = w.record.length
+    w = wait(w, 300)
+    expect(w.record.slice(before).filter((e) => e.rule === 'signBack' || e.rule === 'copy'), `seed ${seed}`).toEqual([])
+  }
+})
+
+test('plugging the cable back in does not undo a typed isolation', () => {
+  let w = type(start(seeds[0]), 'fw', 'isolate STO-RDS01')
+  w = hands(hands(w, 'lead'), 'lead')
+  expect(w.site.devices.rds.isolated).toBe(true)
+  w = type(w, 'fw', 'restore STO-RDS01')
+  expect(w.site.devices.rds.isolated).toBe(false)
+})

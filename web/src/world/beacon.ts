@@ -371,7 +371,8 @@ export function handle(s: Site, thing: Thing): { site?: Site; why?: string } {
   const full = { why: 'Your hands are full. Put that down first.' }
   if (thing === 'lead') {
     const out = g.lead === 'in', device = rds(s)
-    const next = record(setDevice(s, server, { isolated: out, sessions: out ? [] : device.sessions }), { computer: server, kind: 'cable', fields: { lead: out ? 'pulled' : 'plugged in' } })
+    const off = out || !!device.held
+    const next = record(setDevice(s, server, { isolated: off, sessions: off ? [] : device.sessions }), { computer: server, kind: 'cable', fields: { lead: out ? 'pulled' : 'plugged in' } })
     return to({ lead: out ? 'out' : 'in' }, next)
   }
   if (thing === 'imager') return g.imager === 'hand' ? to({ imager: 'shelf' }) : g.imager !== 'shelf' ? { why: 'The blank disk is not on the shelf.' } : hand ? full : to({ imager: 'hand' })
