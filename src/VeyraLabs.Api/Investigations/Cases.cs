@@ -14,6 +14,12 @@ public sealed record InvestigationKind(string Id, string Title, string Teaser, i
     /// <summary>What the machines record, as a Veyra sensor posture. Null is the recommended baseline.</summary>
     public string? Posture { get; init; }
 
+    /// <summary>
+    /// The detection rule whose alert the request is about, so the logs open on it. Only for a request that already says
+    /// what the rule would: opening on anything else would give part of the answer away.
+    /// </summary>
+    public string? Opens { get; init; }
+
     /// <summary>A Linux server's logs. Alert shifts and their rules read Windows records only.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool Linux => Id.StartsWith("linux-", StringComparison.Ordinal);
@@ -39,10 +45,10 @@ public sealed record InvestigationKind(string Id, string Title, string Teaser, i
             ["q-attacker-address", "q-operator-address", "q-compromised-account"]),
         new("stale-mobile-lockouts", "The account that keeps locking",
             "An employee's account keeps getting locked out. The help desk has unlocked it more than once.",
-            2, 20, ["log-analysis", "authentication"], 10, 5),
+            2, 20, ["log-analysis", "authentication"], 10, 5) { Opens = "repeated-lockouts" },
         new("admin-discovery-troubleshooting", "An alert on the server",
             "A detection rule fired on commands run on the remote desktop server. Does this need an incident response?",
-            1, 15, ["log-analysis", "incident-response"], 8, 3),
+            1, 15, ["log-analysis", "incident-response"], 8, 3) { Opens = "discovery-commands" },
         new("linux-web-server-morning", "A name nobody recognises",
             "A Linux web server has an account nobody remembers asking for. Did anything happen to it?",
             2, 25, ["log-analysis", "authentication", "incident-response"], 0, 3,

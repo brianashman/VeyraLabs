@@ -37,7 +37,7 @@ export default function SkillsPage() {
                   s.lessons > 0 && `${s.read} of ${s.lessons} lessons completed`,
                   s.work > 0 && `${s.solved} of ${s.work} problems, projects and investigations solved`,
                   s.bank > 0 && `${s.known} of ${s.bank} questions known`,
-                  s.hints > 0 && `${s.hints} hints used`,
+                  s.hints > 0 && `${s.hints} ${s.hints === 1 ? 'hint' : 'hints'} used`,
                   s.lastPracticed && `last ${when(s.lastPracticed)}`,
                 ].filter(Boolean).join(' · ')}
               </p>

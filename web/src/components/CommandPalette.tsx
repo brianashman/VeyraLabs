@@ -38,6 +38,19 @@ const sources: (() => Promise<Entry[]>)[] = [
 
 const MOST = 40
 
+/** Whether two words differ by no more than one letter added, left out, changed or swapped. */
+function near(a: string, b: string) {
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  const rest = (x: number, y: number) => a.slice(i + x) === b.slice(i + y)
+  return rest(1, 1) || rest(1, 0) || rest(0, 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(2, 2))
+}
+
+/** A typed word against the start of each word of a title, forgiving one slip in words of five letters or more. */
+const roughly = (title: string, word: string) =>
+  title.split(/[^\p{L}\p{N}]+/u).some((t) => word.length < 5 ? t.startsWith(word)
+    : [-1, 0, 1].some((d) => near(word, t.slice(0, word.length + d))))
+
 /** Entries holding every word typed. A title that starts with them comes first, then one that contains them. */
 function matching(entries: Entry[], query: string) {
   const typed = query.trim().toLowerCase()
@@ -47,8 +60,11 @@ function matching(entries: Entry[], query: string) {
     const title = e.title.toLowerCase()
     return title.startsWith(typed) ? 0 : title.includes(typed) ? 1 : words.every((w) => title.includes(w)) ? 2 : 3
   }
-  return entries.filter((e) => words.every((w) => `${e.title} ${e.note} ${e.kind} ${e.words ?? ''}`.toLowerCase().includes(w)))
-    .sort((a, b) => rank(a) - rank(b)).slice(0, MOST)
+  const all = (e: Entry) => `${e.title} ${e.note} ${e.kind} ${e.words ?? ''}`.toLowerCase()
+  const exact = entries.filter((e) => words.every((w) => all(e).includes(w)))
+  // Only when nothing has the words as typed is a slip in the spelling forgiven.
+  const found = exact.length ? exact : entries.filter((e) => words.every((w) => roughly(all(e), w)))
+  return found.sort((a, b) => rank(a) - rank(b)).slice(0, MOST)
 }
 
 /** Ctrl+K, or the chosen key: type a few letters and press Enter to open any page, problem, question, lesson, project or investigation. */

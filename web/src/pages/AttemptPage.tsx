@@ -105,7 +105,7 @@ export default function AttemptPage() {
             {!attempt.labId && realMachines.some((m) => suits(m, attempt.exerciseId)) && <Link to="/night" className="link text-sm" onClick={() => localStorage.setItem(`veyralabs.night.${realMachines.find((m) => suits(m, attempt.exerciseId))!.name}`, attempt.id)}>See it in the office</Link>}
             {attempt.exerciseId.startsWith('win-') && <Link to={`/case/${attempt.exerciseId}`} className="link text-sm">Investigate it in the clinic</Link>}
           </span>
-          {active ? prefs.showTimer && <Timer since={attempt.startedAt} /> : <Badge className="ml-auto capitalize">{attempt.status}</Badge>}
+          {active ? prefs.showTimer && <Timer since={attempt.startedAt} /> : <Badge className="ml-auto capitalize">{attempt.status === 'completed' ? 'Submitted' : attempt.status}</Badge>}
         </div>
         <h1 className="mt-3 font-serif text-2xl leading-tight font-semibold">{attempt.title}</h1>
         <div className="mt-4 border-y border-ink py-4">
@@ -140,12 +140,12 @@ export default function AttemptPage() {
             )}
             </>}
 
-            <h3 className="label mt-6 border-b border-line pb-1">Checked on the machine<Hint about="a side effect">Checks marked "side effect" confirm your fix did not break anything else.</Hint></h3>
+            <h3 className="label mt-6 border-b border-line pb-1">Checked on the machine<Hint about="must still hold">Checks marked “must still hold” already passed when you started. They show your work broke nothing.</Hint></h3>
             <ul>
               {card.checks.map((c, i) => (
                 <li key={c.id} style={{ animationDelay: `${100 + i * 60}ms` }} className="fade-in flex gap-2.5 border-b border-line py-2">
                   {c.passed ? <Check size={18} strokeWidth={3} aria-hidden className="mt-0.5 shrink-0 text-good" /> : <X size={18} strokeWidth={3} aria-hidden className="mt-0.5 shrink-0 text-bad" />}
-                  <span>{c.label}<span className="sr-only">{c.passed ? ': passed' : ': failed'}</span>{c.collateral && <span className="text-muted"> · side effect</span>}</span>
+                  <span>{c.label}<span className="sr-only">{c.passed ? ': passed' : ': failed'}</span>{c.collateral && <span className="text-muted"> · must still hold</span>}</span>
                 </li>
               ))}
             </ul>
@@ -218,7 +218,7 @@ export default function AttemptPage() {
                   onClick={() => act('hint', 'hints')}>
                   Get a hint
                 </Button>
-                <span className="text-sm text-muted">{!free && !attempt.hypothesis ? 'Save your hypothesis in step 1 to unlock hints.' : `${attempt.hints.length} of ${attempt.hintCount} used · −10 points each`}</span>
+                <span className="text-sm text-muted">{!free && !attempt.hypothesis ? `Save your ${project ? 'plan' : 'hypothesis'} in step 1 to unlock hints.` : `${attempt.hints.length} of ${attempt.hintCount} used · −10 points each`}</span>
               </div>
             </Step>
 
