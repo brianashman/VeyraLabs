@@ -1,3 +1,4 @@
+import { keyName } from '../places/feel'
 import { Check, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -466,7 +467,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
       <HudKeyList ready={ready} shown={keys} setShown={setKeys} />
       {locked && !phone && !keys && (
         <p aria-hidden className="night-hud hud-veil hud-small pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-4 whitespace-nowrap text-muted max-md:hidden">
-          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span><kbd>E</kbd> use</span><span><kbd>Tab</kbd> phone and settings</span><span><kbd>?</kbd> all keys</span><span><kbd>Esc</kbd> mouse</span>
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span><kbd>E</kbd> use</span><span><kbd>{keyName('p')}</kbd> phone and settings</span><span><kbd>?</kbd> all keys</span><span><kbd>Esc</kbd> mouse</span>
         </p>
       )}
 

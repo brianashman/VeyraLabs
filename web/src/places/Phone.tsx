@@ -1,3 +1,5 @@
+import { MessageSquare, Music, PhoneCall, Settings, Ticket } from 'lucide-react'
+import PhoneShell, { type PhoneApp } from './PhoneShell'
 import { Words } from './Help'
 import { keyName, keyOf, walkNames, roomKeys } from './feel'
 import { usePrefs } from '../lib/prefs'
@@ -55,7 +57,7 @@ function useRead(messages: Message[], open: string | undefined) {
   useEffect(() => { if (open) setRead((had) => had[open] === now ? had : { ...had, [open]: now }) }, [open, now])
   return (who: string) => Math.max(0, count(who) - (who === open ? now : read[who] ?? 0))
 }
-type App = 'job' | 'messages' | 'people' | 'sound'
+type App = 'job' | 'messages' | 'people' | 'sound' | 'settings'
 
 /**
  * The job phone, the same in every place: what was asked, hints one at a time, a check of the work, what people send
@@ -68,7 +70,8 @@ export function Phone({ title, task, hints: offered, messages, check, sound, clo
   /** The conversation to open at, from a notification or a ringing call. */
   from?: string
 }) {
-  const hints = usePrefs().prefs.placeHints === false ? [] : offered
+  const { prefs } = usePrefs()
+  const hints = prefs.placeHints === false ? [] : offered
   const [app, setApp] = useState<App>(from ? 'messages' : first)
   const [who, setWho] = useState(from)
   const unread = useRead(messages, app === 'messages' ? who : undefined)
@@ -88,45 +91,55 @@ export function Phone({ title, task, hints: offered, messages, check, sound, clo
     return roomKeys(press)
   }, [close, answer, hints.length])
 
-  const tab = (id: App, name: string) => (
-    <button type="button" aria-pressed={app === id} onClick={() => setApp(id)} className="grow cursor-pointer border-t-2 border-transparent py-2 text-sm text-muted aria-pressed:border-accent aria-pressed:text-ink">{name}</button>
-  )
-  return (
-    <section aria-label="Work phone" className="absolute right-4 bottom-16 flex h-[min(34rem,calc(100%-5rem))] w-80 flex-col overflow-hidden rounded-[1.75rem] border-4 border-[#0b0f16] bg-surface shadow-2xl">
-      <header className="flex items-center justify-between px-4 pt-3 pb-1 text-xs text-muted">
-        <span>Work phone</span>
-        <button type="button" onClick={close} className="link cursor-pointer">Put away <kbd>{keyName('p')}</kbd></button>
-      </header>
-      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 py-2 text-sm">
-        {app === 'job' && (
-          <>
-            <h2 className="font-serif text-lg font-semibold">{title}</h2>
-            <p>{task}</p>
-            <Words text={`${title} ${task} ${hints.slice(0, given).join(' ')}`} />
-            {given > 0 && <ol aria-label="Hints" className="flex flex-col gap-2">{hints.slice(0, given).map((h, i) => <li key={h} className="border-l-2 border-accent pl-2"><strong>Hint {i + 1}.</strong> {h}</li>)}</ol>}
-            {checked && check()}
-            <div className="mt-auto flex gap-2 pt-2">
-              {given < hints.length && <button type="button" onClick={() => setGiven(given + 1)} className="grow cursor-pointer border border-line px-2 py-1.5">Hint {given + 1} of {hints.length} <kbd>{keyName('h')}</kbd></button>}
-              <button type="button" onClick={() => setChecked(true)} className="grow cursor-pointer bg-accent px-2 py-1.5 font-semibold text-[#0d121b]">Check my fix <kbd>{keyName('c')}</kbd></button>
-            </div>
-          </>
-        )}
-        {app === 'messages' && (who ? <Thread who={who} lines={messages.filter((m) => m.from === who)} back={() => setWho(undefined)} />
-          : threads.length === 0 ? <p className="text-muted">No messages yet.</p>
-            : <ul className="flex flex-col gap-2">{threads.map((t) => {
-              const last = messages.findLast((m) => m.from === t)!
-              return (
-                <li key={t}><button type="button" onClick={() => setWho(t)} className="w-full cursor-pointer rounded-lg border border-line p-2 text-left">
-                  <strong className="block">{t}{unread(t) > 0 && <span className="ml-2 rounded-full bg-accent px-1.5 text-xs text-[#0d121b]">{unread(t)} new</span>}</strong>
-                  <span className="line-clamp-2 text-muted">{last.mine ? 'You: ' : ''}{last.text}</span>
-                </button></li>
-              )
-            })}</ul>)}
-        {app === 'people' && people}
-        {app === 'sound' && sound && <><SoundControls change={sound} /><hr className="my-3 border-line" /><ViewControls /></>}
+  const [up, setUp] = useState(false)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setUp(true))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  const task_ = (
+    <>
+      <h2 className="hud-title">{title}</h2>
+      <p>{task}</p>
+      <Words text={`${title} ${task} ${hints.slice(0, given).join(' ')}`} />
+      {given > 0 && <ol aria-label="Hints" className="flex flex-col gap-2">{hints.slice(0, given).map((h, i) => <li key={h} className="phone-card phone-in"><strong className="text-accent">Hint {i + 1}.</strong> {h}</li>)}</ol>}
+      {checked && check()}
+      <div className="mt-auto flex gap-2 pt-2 [&>button]:flex-1">
+        {given < hints.length && <button type="button" onClick={() => setGiven(given + 1)} className="phone-button">Hint {given + 1} of {hints.length} <kbd>{keyName('h')}</kbd></button>}
+        <button type="button" onClick={() => setChecked(true)} className="phone-button phone-primary">Check my fix <kbd>{keyName('c')}</kbd></button>
       </div>
-      <nav aria-label="Phone apps" className="flex border-t border-line">{tab('job', 'Job')}{tab('messages', `Messages${fresh ? ` (${fresh})` : ''}`)}{people && tab('people', 'Call')}{sound && tab('sound', 'Settings')}</nav>
-    </section>
+    </>
+  )
+  const inbox = who ? <Thread who={who} lines={messages.filter((m) => m.from === who)} back={() => setWho(undefined)} />
+    : (
+      <>
+        <h2 className="hud-title">Messages</h2>
+        {threads.length === 0 ? <p className="text-muted">No messages yet.</p>
+          : <ul className="flex flex-col gap-2">{threads.map((t) => {
+            const last = messages.findLast((m) => m.from === t)!
+            return (
+              <li key={t}><button type="button" onClick={() => setWho(t)} className="phone-card w-full cursor-pointer text-left">
+                <strong className="block">{t}{unread(t) > 0 && <span className="ml-2 rounded-full bg-accent px-1.5 text-xs text-on-accent">{unread(t)} new</span>}</strong>
+                <span className="line-clamp-2 text-muted">{last.mine ? 'You: ' : ''}{last.text}</span>
+              </button></li>
+            )
+          })}</ul>}
+      </>
+    )
+  const apps: PhoneApp[] = [
+    { id: 'job', name: 'Task', icon: Ticket, page: task_ },
+    { id: 'messages', name: 'Messages', icon: MessageSquare, page: inbox, unread: fresh > 0 },
+    ...(people ? [{ id: 'people', name: 'Call', icon: PhoneCall, page: <><h2 className="hud-title">Call</h2>{people}</> }] : []),
+    ...(sound ? [
+      { id: 'sound', name: 'Music', icon: Music, page: <><h2 className="hud-title">Music and sound</h2><SoundControls change={sound} /></> },
+      { id: 'settings', name: 'Settings', icon: Settings, page: <><h2 className="hud-title">Settings</h2><ViewControls /></> },
+    ] : []),
+  ]
+  return (
+    <>
+      <div aria-hidden className="absolute inset-0 bg-black/45" onClick={close} />
+      <PhoneShell up={up} className="phone-read" title="Work phone" apps={apps} app={app} setApp={(id) => setApp(id as App)} put={{ key: keyName('p'), away: close }} still={prefs.reduceMotion} />
+    </>
   )
 }
 
