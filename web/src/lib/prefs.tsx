@@ -99,6 +99,7 @@ export type Prefs = {
   roomVolume: number
   callVolume: number
   incidentPace: 'calm' | 'normal' | 'fast'
+  jobEnds?: boolean
   pauseHidden: boolean
   placeHints: boolean
   /** Whether the night office answers back: a second ticket for a server taken down, and fixes that do not last. */

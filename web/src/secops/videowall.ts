@@ -11,6 +11,10 @@ const amber = '#ffb65c', red = '#ff8a78', green = '#8fe0a8', pale = '#dbe6ef', d
 const worrying = ['failed', 'outbound', 'log-cleared', 'task-created', 'account-created', 'service-install']
 const services: Record<number, string> = { 3389: 'Remote desktop', 443: 'Secure web', 22: 'SSH', 445: 'File sharing' }
 
+/** How far an intrusion has got, which the wall and the server's screen show as it happens. */
+export type Trouble = { tries: number; inside?: string; renamed: boolean; note: boolean; dark: boolean; lost: boolean; thrown: boolean }
+export const calm: Trouble = { tries: 0, renamed: false, note: false, dark: false, lost: false, thrown: false }
+
 type Line = { text: string; color?: string; size?: number; bold?: boolean; gap?: number }
 
 /** Words on as many lines as they need, never wider than the panel and never past its foot. */
@@ -35,13 +39,15 @@ function write(g: CanvasRenderingContext2D, left: number, wide: number, foot: nu
  * `quiet` is when a job began: of what happened before then, the wall shows only the symptom (the name lookups) and
  * what the player has pinned. The rest is theirs to find in the log.
  */
-export function drawWall(g: CanvasRenderingContext2D, w: number, h: number, site: Site | undefined, quiet = 0, pinned: { host: string; summary: string }[] = []) {
+export function drawWall(g: CanvasRenderingContext2D, w: number, h: number, site: Site | undefined, quiet = 0, pinned: { host: string; summary: string }[] = [], trouble: Trouble = calm) {
   const third = w / 3, wide = third - 56
   g.textBaseline = 'middle'
+  // The panels turn red one after another as more of the system is lost.
+  const reds = trouble.lost ? 3 : trouble.renamed ? 2 : trouble.inside ? 1 : 0
   const panel = (i: number, title: string, lines: Line[]) => {
-    g.fillStyle = '#0d1a28'
+    g.fillStyle = i < reds ? '#3a1217' : '#0d1a28'
     g.fillRect(i * third + 10, 12, third - 20, h - 24)
-    g.fillStyle = amber
+    g.fillStyle = i < reds ? red : amber
     g.font = `700 44px ${SANS}`
     g.fillText(title, i * third + 28, 50, wide)
     write(g, i * third + 28, wide, h - 18, lines)
@@ -50,6 +56,8 @@ export function drawWall(g: CanvasRenderingContext2D, w: number, h: number, site
   const { forwards, blocked } = site.firewall, outside = connections(site)
 
   const access: Line[] = []
+  if (trouble.inside) access.push({ text: 'SOMEBODY IS IN', color: red, bold: true, size: 56 })
+  if (trouble.tries >= 4) access.push({ text: `Wrong passwords: ${trouble.tries}`, color: red, bold: true, size: trouble.tries >= 20 ? 50 : 40 })
   for (const f of forwards) {
     const device = site.devices[f.device]
     access.push({ text: `${services[f.port] ?? 'Port ' + f.port} on ${device?.name ?? f.device}`, bold: true, gap: 10 })
@@ -79,6 +87,8 @@ export function drawWall(g: CanvasRenderingContext2D, w: number, h: number, site
 
   const systems = Object.values(site.devices).filter((d) => d.kind === 'server' || d.kind === 'firewall' || d.kind === 'router')
   const wallOf: Line[] = [{ text: 'Firewall', bold: true, gap: 10 }, { text: `Running, ${blocked.length ? `${blocked.length} address${blocked.length > 1 ? 'es' : ''} blocked` : 'nothing blocked'}`, color: green, size: 35 }]
+  if (trouble.renamed) wallOf.unshift({ text: trouble.lost ? 'RECORDS LOST' : 'Files are being renamed', color: red, bold: true, size: 44 })
+  if (trouble.thrown) wallOf.push({ text: 'Staff account locked: elena.vance', color: amber, size: 35 })
   panel(2, 'MAIN SYSTEMS', [...wallOf, ...systems.filter((d) => d.kind !== 'firewall').slice(0, 4).flatMap((d): Line[] => {
     const here = d.sessions?.length ?? 0, far = d.sessions?.filter((s) => s.source).length ?? 0
     return [{ text: d.name, bold: true, gap: 10 }, d.isolated ? { text: 'Cut off from the network', color: amber, size: 35 }

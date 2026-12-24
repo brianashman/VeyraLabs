@@ -15,10 +15,12 @@ import { Inbox } from '../places/Inbox'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
+import { Ending, ShiftReport } from '../places/Ending'
+import { usePrefs } from '../lib/prefs'
 import { calls as allCalls, people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { answerCall, greeting, learned, met, missedCalls, isCall, onTheLine, reply, ringing, tell } from '../world/people'
-import { book, failed, goals, overnight, report, start, tick } from '../world/remote'
+import { book, failed, goals, home, overnight, report, start, tick } from '../world/remote'
 import { makeRoom } from './room'
 import { consoles, run, type Console } from './sim'
 import { clock, faces, Speech, Talk, useRing, Wire } from './live'
@@ -70,13 +72,17 @@ export default function AccessJob() {
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify({ world, calm: kept, logs } satisfies Saved)) }, [world, kept, logs])
 
+  const { prefs } = usePrefs()
+  const practice = useRef(false)
+  useEffect(() => { practice.current = prefs.jobEnds === false }, [prefs.jobEnds])
+  const [reading_, setReading] = useState(false)
   // The world goes on once a second, except before the job starts, on the last page, and in a tab nobody is looking at.
   const waiting = !picked || over
   useEffect(() => {
     if (waiting) return
     return everyBeat(() => {
       setSaved((had) => {
-        const next = tick(had.world)
+        const next = tick({ ...had.world, tally: { ...had.world.tally, noEnd: practice.current ? 1 : 0 } })
         return { ...had, world: next, calm: calm(next) ? next : had.calm }
       })
     })
@@ -98,6 +104,7 @@ export default function AccessJob() {
   const alarm = world.holds.inside ? 2 : 0
   useEffect(() => {
     room.setSite(world.site)
+    room.setTrouble({ tries: world.tally.tries ?? 0, inside: world.holds.inside ? (world.site.devices.rds.sessions ?? []).find((x) => x.source && x.source !== home)?.source : undefined, renamed: !!world.tally.renamed && !!world.holds.inside, note: !!world.tally.note && !!world.holds.inside, dark: !!world.tally.dark && !!world.holds.inside, lost: failed(world), thrown: !!world.tally.thrown })
     room.setAlarm(alarm && (world.at % 2 ? 26 : 9))
     const signedIn = world.site.devices.rds.sessions ?? []
     room.setLive({ night: false, rows: [
@@ -117,6 +124,8 @@ export default function AccessJob() {
 
   useEffect(() => {
     scene.current?.pause(!!open || over)
+    // The room plays the ending: the player is turned to the wall, or to the person who speaks.
+    if (over) scene.current?.attend(failed(world) ? [0, 1.9, -4.38] : faces.elena)
     if (open && typeof open !== 'string') {
       room.openUp(open.id)
       if (!open.tool) setFound((had) => had.includes(open.id) ? had : [...had, open.id])
@@ -153,6 +162,7 @@ export default function AccessJob() {
     setSaved(from)
     setSeen(from.world.record.length)
     setEnded(undefined)
+    setReading(false)
     setOpen(undefined)
   }
 
@@ -200,6 +210,25 @@ export default function AccessJob() {
     }
   })
   const last = over ? report(after) : undefined
+  const worst = !!last && (last.outcome === 'failed' || last.outcome === 'incident' && !last.contained)
+  const headline = !last ? '' : last.contained ? 'Contained' : { safe: worked ? 'A quiet night' : 'Nothing happened, this time', setback: 'A setback', incident: 'An incident', failed: 'The records are gone' }[last.outcome]
+  // What somebody says as the shift ends.
+  const spoken = !last ? '' : last.outcome === 'failed' ? '“The records are out of the building. Step away from the keyboard. Somebody else is taking this over.”'
+    : worst ? '“We are not through this yet. Tomorrow we go over what happened, line by line.”'
+      : worked ? '“Ibrahim is in and nobody else is. That is what I asked for. Go home.”' : '“It could have been worse. Look at what is still open before you go.”'
+  const ending = over ? [...goals(after)].sort((a, b) => Number(a.ok) - Number(b.ok)) : []
+  // The summary is put together from the record itself, so it is there at once and needs no AI.
+  const summary = !last ? [] : (() => {
+    const did = after.record.filter((e) => e.kind === 'you' && !e.to)
+    const sign = after.record.find((e) => e.sign)
+    const hurt = [...after.record].reverse().find((e) => e.harm && e.harm !== 'setback' && !e.from)
+    return [
+      did.length ? `You made ${did.length} change${did.length > 1 ? 's' : ''} at the consoles.` : 'You changed nothing at the consoles.',
+      sign ? `The first sign came at ${Math.floor(sign.at / 60)}:${String(sign.at % 60).padStart(2, '0')}: ${sign.from ? `${sign.from} said, ${sign.text}` : sign.text}` : 'Nothing went wrong that could be seen.',
+      hurt ? `In the end: ${hurt.text}` : worked ? 'Every goal held.' : `${ending.filter((g) => !g.ok).length} of the goals did not hold.`,
+      last.advice[0] ? `Next time: ${last.advice[0]}` : 'Keep doing what you did.',
+    ]
+  })()
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
@@ -274,35 +303,25 @@ export default function AccessJob() {
           { id: 'messages', title: 'Messages', body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
         ]} />
       )}
-      {last && (
-        <Sheet label="How it went" size="wide">
-          <h2 className="font-serif text-xl font-semibold">
-            {last.contained ? 'Contained' : { safe: worked ? 'A quiet night' : 'Nothing happened, this time', setback: 'A setback', incident: 'An incident', failed: 'The records are gone' }[last.outcome]}
-          </h2>
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" data-lenis-prevent tabIndex={0} aria-label="The report">
-          <ul className="flex flex-col gap-1 text-sm">{goals(after).map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} <b>{g.name}.</b> {g.detail}</li>)}</ul>
-          {last.story.length > 0 && (
-            <>
-              <h3 className="font-serif font-semibold">How it came about</h3>
-              <ol aria-label="How it came about" className="flex flex-col gap-1 border-l-2 border-line pl-3 text-sm">
-                {last.story.map((e) => <li key={e.id}><span className="font-mono text-muted">+{Math.floor(e.at / 60)}:{String(e.at % 60).padStart(2, '0')}</span> {e.kind === 'you' ? <b>You: {e.text}</b> : e.from ? `${e.from}: ${e.text}` : e.text}</li>)}
-              </ol>
-              {last.warned !== undefined && <p className="text-sm">The first warning came {last.warned} seconds before the harm.</p>}
-            </>
-          )}
-          {last.advice.length > 0 && (
-            <>
-              <h3 className="font-serif font-semibold">What would have prevented it</h3>
-              <ul className="list-disc pl-5 text-sm">{last.advice.map((a) => <li key={a}>{a}</li>)}</ul>
-            </>
-          )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(!worked) && <Button size="sm" onClick={() => restart({ world: kept, calm: kept, logs })}>Go back to the last calm moment</Button>}
+      {last && !reading_ && (
+        <Ending wait={prefs.reduceMotion ? 1500 : worst ? 9000 : 4000} bad={last.outcome !== 'safe' && !last.contained} stamp={`${clock(after.site.clock).slice(0, 5)} · Shift over`} title={headline}
+          sentence={spoken} points={ending.slice(0, 3)}
+          actions={<>
+            {!worked && <Button size="sm" onClick={() => restart({ world: kept, calm: kept, logs })}>Go back to the last calm moment</Button>}
+            <Button size="sm" variant={worked ? 'primary' : 'secondary'} onClick={() => setReading(true)}>Read the report</Button>
             <Button size="sm" variant="secondary" onClick={() => restart(fresh())}>Start over</Button>
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
-          </div>
-        </Sheet>
+          </>} />
+      )}
+      {last && reading_ && (
+        <ShiftReport title={headline} job="Home by remote desktop" results={goals(after)} summary={summary} close={() => setReading(false)}
+          timeline={after.record.filter((e) => e.kind === 'you' && !e.to || e.sign || e.harm).map((e) => ({ at: e.at, text: e.from ? `${e.from}: ${e.text}` : e.text, tone: e.kind === 'you' ? 'you' : e.harm && e.harm !== 'setback' ? 'harm' : 'sign' }))}
+          stopped={last.advice} commands={after.record.filter((e) => e.kind === 'you' && !e.to).map((e) => e.text)}
+          actions={<>
+            {!worked && <Button size="sm" onClick={() => restart({ world: kept, calm: kept, logs })}>Go back to the last calm moment</Button>}
+            <Button size="sm" variant="secondary" onClick={() => restart(fresh())}>Start over</Button>
+            <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
+          </>} />
       )}
     </main>
   )
