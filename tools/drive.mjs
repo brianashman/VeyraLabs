@@ -201,6 +201,8 @@ const send = (steps) => fetch(door, { method: 'POST', body: JSON.stringify(steps
 async function start() {
   mkdirSync(out, { recursive: true })
   const log = join(out, 'server.log'), to = openSync(log, 'w')
+  // Detached, the server has no console of its own, so everything it starts must say windowsHide or Windows opens a
+  // terminal window for it (tools/lib).
   const server = spawn(process.execPath, [fileURLToPath(import.meta.url), '--serve'], { detached: true, stdio: ['ignore', to, to], windowsHide: true })
   server.unref()
   for (let i = 0; i < 600; i++) {
