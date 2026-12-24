@@ -294,7 +294,8 @@ export default function Incident() {
               : !now[1].ok ? 'Remove what the intruder left on STO-RDS01.'
               : !now[2].ok ? `Shut the way in. ${now[2].detail}`
               : !now[3].ok ? restoreStep(world.site)
-                : !now[4].ok || !now[5].ok ? 'Put the server back in service, so Ibrahim can work from home.'
+                : !now[4].ok ? (world.site.gear!.lead === 'out' ? 'Plug STO-RDS01’s network lead back in.' : 'Put STO-RDS01 back on the network. At the firewall, type: restore STO-RDS01')
+                : !now[5].ok ? 'Let Ibrahim in from home. Check the port forward with: show rules'
                   : 'Brief the partners at the round table.',
     happened: 'Since Saturday, STO-RDS01 (the remote desktop server) has kept contacting an internet domain nobody here recognizes. About every ten minutes it makes a DNS lookup (asking for the address behind a domain name). This is called beaconing: a hidden program calling its owner.',
     careful: 'Staff are using the server, so find out what is wrong before you isolate it (cut it off from the network). If you close only one way in, the intruder notices and acts.',
@@ -440,7 +441,7 @@ export default function Incident() {
       {tool === 'report' && !over && (
         <Sheet label="Report to the partners" size="wide">
           <h2 className="font-serif text-xl font-semibold">What will you tell the partners?</h2>
-          <p className="text-sm">Choose three. Each has to be true, and you have to be able to show it, with a paper and a record in the log: {pins.length} records pinned, {papers.filter((x) => found.includes(x.id)).length} papers read. The job now: {holding} of {now.length} hold.</p>
+          <p className="text-sm">Choose three. Each has to be true, and you have to be able to show it, with a paper and a record in the log: records pinned: {pins.length}, papers read: {papers.filter((x) => found.includes(x.id)).length}. The job now: {holding} of {now.length} hold.</p>
           <div role="group" aria-label="Questions" className="flex flex-wrap gap-2">
             {questions.map((q, i) => {
               const chosen = q.ids.filter((id) => said.includes(id)).length
