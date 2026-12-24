@@ -42,19 +42,33 @@ export function cyl(into: THREE.Object3D, r: number, h: number, material: THREE.
   return mesh
 }
 
-/** Join a group's own plain meshes, one per material. Groups inside it (the parts that move) are left alone. */
+// Every plain opaque colour is baked into the corners of its pieces, so a group costs one draw for its painted parts
+// and one for its metal, however many colours it has.
+const painted = (roughness: number, metalness: number) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness, flatShading: true })
+const matte = painted(0.6, 0.18), shiny = painted(0.42, 0.55)
+const bakes = (m_: THREE.Material): m_ is THREE.MeshStandardMaterial => m_ instanceof THREE.MeshStandardMaterial && !m_.transparent && !m_.map
+
+/** Join a group's own plain meshes. Groups inside it (the parts that move) are left alone. */
 export function fuse<T extends THREE.Object3D>(group: T): T {
   const by = new Map<THREE.Material, THREE.Mesh[]>()
   for (const child of group.children) {
     if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || child.userData.keep) continue
-    const material = child.material as THREE.Material
-    by.set(material, [...(by.get(material) ?? []), child])
+    const own = child.material as THREE.Material
+    const into = own === matte || own === shiny || !bakes(own) ? own : own.metalness > 0.3 ? shiny : matte
+    by.set(into, [...(by.get(into) ?? []), child])
   }
   for (const [material, meshes] of by) {
+    // A piece on its own keeps its own material.
     if (meshes.length < 2) continue
     const parts = meshes.map((mesh) => {
       mesh.updateMatrix()
       const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()
+      const own = mesh.material as THREE.MeshStandardMaterial
+      if ((material === matte || material === shiny) && own !== material) {
+        const colors = new Float32Array(g.attributes.position.count * 3)
+        for (let i = 0; i < colors.length; i += 3) own.color.toArray(colors, i)
+        g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+      }
       return g.applyMatrix4(mesh.matrix)
     })
     group.add(new THREE.Mesh(mergeGeometries(parts), material))
@@ -160,13 +174,44 @@ export function socket(into: THREE.Object3D, x: number, y: number, z: number, s 
   for (const [a, b] of [[-0.007, -0.003], [0.007, -0.003], [0, 0.004]]) box(into, [0.003 * s, 0.007 * s, 0.002], m.gold, x + a * s, y + b * s, z + 0.007)
 }
 
-const labels = new Map<string, THREE.MeshBasicMaterial>()
-/** A printed label. The same words at the same shape share one picture. */
+const SHEET = 1024
+const labels = new Map<string, THREE.PlaneGeometry>()
+let sheet: { g: CanvasRenderingContext2D; material: THREE.MeshBasicMaterial; x: number; y: number; row: number } | undefined
+/** A place for a picture of this size on the shared sheet, as texture coordinates of a plane. */
+function onSheet(w: number, h: number, picture: CanvasImageSource) {
+  if (!sheet) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = SHEET
+    const map = new THREE.CanvasTexture(canvas)
+    map.colorSpace = THREE.SRGBColorSpace
+    map.anisotropy = 4
+    sheet = { g: canvas.getContext('2d')!, material: new THREE.MeshBasicMaterial({ map }), x: 0, y: 0, row: 0 }
+  }
+  if (sheet.x + w > SHEET) { sheet.x = 0; sheet.y += sheet.row; sheet.row = 0 }
+  if (sheet.y + h > SHEET) return
+  const { x, y } = sheet
+  sheet.g.drawImage(picture, x, y, w, h)
+  sheet.material.map!.needsUpdate = true
+  sheet.x += w + 2
+  sheet.row = Math.max(sheet.row, h + 2)
+  const plane = new THREE.PlaneGeometry(1, 1), uv = plane.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * w) / SHEET, 1 - (y + (1 - uv.getY(i)) * h) / SHEET)
+  return plane
+}
+/** A printed label. The same words at the same shape share one place on the sheet. */
 export function label(into: THREE.Object3D, w: number, h: number, lines: string[], x: number, y: number, z: number, back = '#e8ecf0', ink = '#2a3038') {
   const tall = Math.max(24, Math.round((256 * h) / w)), key = [tall, back, ink, ...lines].join('|')
-  let material = labels.get(key)
-  if (!material) labels.set(key, (material = new THREE.MeshBasicMaterial({ map: words(256, tall, lines, back, ink) })))
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material)
+  let plane = labels.get(key)
+  if (!plane) {
+    const picture = words(256, tall, lines, back, ink)
+    plane = onSheet(256, tall, picture.image as HTMLCanvasElement)
+    // The sheet is full: this one has a picture to itself.
+    if (!plane) return face(into, w, h, picture, x, y, z)
+    labels.set(key, plane)
+    picture.dispose()
+  }
+  const mesh = new THREE.Mesh(plane, sheet!.material)
+  mesh.scale.set(w, h, 1)
   mesh.position.set(x, y, z)
   into.add(mesh)
   return mesh
@@ -201,18 +246,47 @@ function slide(apply: (v: number) => void, seconds = 0.4) {
   }
 }
 
-export type Openable = { group: THREE.Group; setOpen: (v: number) => void; tick: (dt: number) => void }
-const openable = (group: THREE.Group, apply: (v: number) => void): Openable => {
-  const s = slide(apply)
-  return { group, setOpen: s.set, tick: s.tick }
+export type MoveKind = 'hinge' | 'slide' | 'turn' | 'press' | 'spin'
+/**
+ * A part that moves. `object` has its origin on the hinge (or where the part rests) and carries this as
+ * `userData.mover`. `from` and `to` are radians or metres from rest along `axis`; for a spin, `to` is radians a second
+ * at full speed. `set` takes 0 to 1 from outside, and the owning prop's `tick` moves it there.
+ */
+export type Mover = {
+  name: string; object: THREE.Object3D; kind: MoveKind; axis: 'x' | 'y' | 'z'; from: number; to: number
+  set: (v: number) => void; value: () => number; tick: (dt: number) => void
 }
+export type Movers = Record<string, Mover>
+export function mover(movers: Movers, name: string, object: THREE.Object3D, kind: MoveKind, axis: 'x' | 'y' | 'z', from: number, to: number, seconds = 0.25, apply?: (v: number) => void): Mover {
+  const home = kind === 'slide' || kind === 'press' ? object.position[axis] : object.rotation[axis]
+  let speed = 1
+  const move = apply ?? ((v: number) => {
+    const at = home + from + (to - from) * v
+    if (kind === 'slide' || kind === 'press') object.position[axis] = at
+    else object.rotation[axis] = at
+  })
+  const s = kind === 'spin'
+    ? { set: (v: number) => { speed = v }, get: () => speed, tick: (dt: number) => { object.rotation[axis] += dt * to * speed } }
+    : slide(move, seconds)
+  const made: Mover = { name, object, kind, axis, from, to, set: s.set, value: s.get, tick: s.tick }
+  object.name = name
+  object.userData.mover = made
+  return (movers[name] = made)
+}
+const run = (movers: Movers, dt: number) => { for (const k in movers) movers[k].tick(dt) }
+
+export type Openable = { group: THREE.Group; movers?: Movers; setOpen: (v: number) => void; tick: (dt: number) => void }
+/** A prop whose `setOpen` works the named movers together. */
+const openable = (group: THREE.Group, movers: Movers, ...opens: string[]): Openable =>
+  ({ group, movers, setOpen: (v) => opens.forEach((n) => movers[n].set(v)), tick: (dt) => run(movers, dt) })
 /** A door on a left-hand hinge at x = `left`, swinging towards +z. */
-export function hinged(group: THREE.Group, left: number, z: number, angle: number, make: (leaf: THREE.Group) => void) {
-  const leaf = sub(group, left, 0, z)
-  make(leaf)
+export function hinged(group: THREE.Group, left: number, z: number, angle: number, make: (leaf: THREE.Group, movers: Movers) => void, name = 'door') {
+  const leaf = sub(group, left, 0, z), movers: Movers = {}
+  make(leaf, movers)
   fuse(leaf)
   fuse(group)
-  return openable(group, (v) => (leaf.rotation.y = -v * angle))
+  mover(movers, name, leaf, 'hinge', 'y', 0, -angle, 0.4)
+  return openable(group, movers, name)
 }
 
 /** Unit numbers, one above another, at the pitch `serverStack` fills a rack with. */
@@ -255,7 +329,7 @@ export function glassRack(): Openable {
   }
   for (const x of [-0.2435, 0.2435]) unitNumbers(g, x - Math.sign(x) * 0.0005, 0.2825)
   const dw = w - t * 2, dh = h - t * 2
-  return hinged(g, -w / 2 + t, d / 2 + 0.006, 1.65, (leaf) => {
+  return hinged(g, -w / 2 + t, d / 2 + 0.006, 1.65, (leaf, movers) => {
     for (const x of [0.019, dw - 0.019]) bev(leaf, [0.038, dh, 0.022], m.graphite, x, h / 2, 0.011)
     for (const y of [h / 2 + dh / 2 - 0.019, h / 2 - dh / 2 + 0.019]) bev(leaf, [dw - 0.076, 0.038, 0.022], m.graphite, dw / 2, y, 0.011)
     box(leaf, [dw - 0.084, dh - 0.084, 0.008], m.tinted, dw / 2, h / 2, 0.011)
@@ -264,7 +338,10 @@ export function glassRack(): Openable {
     for (const y of [0.22, h / 2, h - 0.22]) cyl(leaf, 0.01, 0.09, m.bright, 0.004, y, 0.022)
     // A swing handle on its plate, with the key above it.
     bev(leaf, [0.032, 0.2, 0.008], m.frame, dw - 0.019, h / 2, 0.026)
-    bev(leaf, [0.022, 0.15, 0.018], m.bright, dw - 0.019, h / 2 - 0.02, 0.038)
+    const latch = sub(leaf, dw - 0.019, h / 2 + 0.05, 0.038)
+    bev(latch, [0.022, 0.15, 0.018], m.bright, 0, -0.07, 0)
+    fuse(latch)
+    mover(movers, 'latch', latch, 'turn', 'z', 0, -1.4)
     cyl(leaf, 0.008, 0.008, m.gold, dw - 0.019, h / 2 + 0.078, 0.032, Math.PI / 2)
     label(leaf, 0.11, 0.03, ['RACK A3'], dw / 2, h - 0.055, 0.0225)
   })
@@ -273,6 +350,7 @@ export function glassRack(): Openable {
 export type DriveState = 'ok' | 'busy' | 'failed' | 'empty'
 export type Server = {
   group: THREE.Group
+  movers: Movers
   pullDrive: (i: number) => void
   insertDrive: (i: number) => void
   setDrive: (i: number, state: DriveState) => void
@@ -310,7 +388,10 @@ function server(width: number, height: number, depth: number, body: THREE.Materi
   slots(g, 0, height + 0.0006, front - bayD - 0.07, 16, 4, (width - 0.08) / 16, 0.016, 0.012, 0.007, 'y')
   for (const x of [-width / 2 + 0.03, width / 2 - 0.03]) screw(g, x, height + 0.001, front - bayD - 0.02, 'y', 0.006)
   // Power button and lamps on the strip, a pull-out tag with the asset number on top.
-  cyl(g, 0.0095, 0.004, m.shade, strip - 0.008, height / 2 - (rows > 1 ? 0.03 : 0), front + 0.001, Math.PI / 2, 0, 10)
+  const movers: Movers = {}
+  const press = sub(g, strip - 0.008, height / 2 - (rows > 1 ? 0.03 : 0), front + 0.002)
+  cyl(press, 0.0095, 0.005, m.shade, 0, 0, 0, Math.PI / 2, 0, 10)
+  mover(movers, 'powerButton', press, 'press', 'z', 0, -0.002, 0.08)
   if (rows > 1) {
     slots(g, strip, 0.028, front + 0.0006, 7, 2, 0.008, 0.008, 0.004, 0.004)
     for (const x of [-0.018, 0, 0.018]) box(g, [0.01, 0.004, 0.002], m.shade, strip + x, 0.085, front + 0.001)
@@ -347,18 +428,26 @@ function server(width: number, height: number, depth: number, body: THREE.Materi
     for (const z of [-0.035, -0.11]) for (const s of [-1, 1]) screw(sled, s * (wide / 2 - 0.0025), 0, z, 'x', 0.003, m.white)
     if (old) {
       // A wire loop to pull by, and vents above it.
-      for (const s of [-1, 1]) box(sled, [0.006, 0.006, 0.02], m.shade, s * wide * 0.22, -tall * 0.18, 0.02)
-      cyl(sled, 0.004, wide * 0.44 + 0.006, m.shade, 0, -tall * 0.18, 0.03, 0, Math.PI / 2)
+      const loop = sub(sled, 0, -tall * 0.18, 0.012)
+      for (const s of [-1, 1]) box(loop, [0.006, 0.006, 0.02], m.shade, s * wide * 0.22, 0, 0.008)
+      cyl(loop, 0.004, wide * 0.44 + 0.006, m.shade, 0, 0, 0.018, 0, Math.PI / 2)
+      fuse(loop)
+      mover(movers, `latch${i + 1}`, loop, 'hinge', 'x', 0, 0.9, 0.15)
       slots(sled, -wide * 0.08, tall * 0.2, 0.0125, 6, 2, wide * 0.1, 0.008, wide * 0.06, 0.004)
     } else {
       slots(sled, -wide * 0.06, tall * 0.14, 0.0125, 7, 2, wide * 0.095, tall * 0.24, wide * 0.055, tall * 0.13)
       // The latch lever, a little proud and tilted, with its release button.
-      bev(sled, [wide * 0.62, tall * 0.26, 0.006], m.graphite, -wide * 0.1, -tall * 0.28, 0.015, 0.002).rotation.x = -0.18
+      // Its hinge is at the left end, so the lever swings out towards the hand.
+      const lever = sub(sled, -wide * 0.41, -tall * 0.28, 0.013)
+      bev(lever, [wide * 0.62, tall * 0.26, 0.006], m.graphite, wide * 0.31, 0, 0.002, 0.002)
+      mover(movers, `latch${i + 1}`, lever, 'hinge', 'y', 0, -0.9, 0.15)
       bev(sled, [wide * 0.14, tall * 0.3, 0.007], m.blue, wide * 0.3, -tall * 0.27, 0.015, 0.002)
     }
     fuse(sled)
     const lamp = box(sled, [0.007, 0.007, 0.004], m.lampOk, wide / 2 - 0.009, tall / 2 - 0.007, 0.0135)
-    return { sled, lamp, out: slide((v) => (sled.position.z = front + v * 0.15), 0.3) }
+    lamp.name = `light-drive${i + 1}`
+    mover(movers, `sled${i + 1}`, sled, 'slide', 'z', 0, 0.15, 0.3)
+    return { sled, lamp }
   })
   let on = true, clock = 0
   const light = () => {
@@ -370,15 +459,17 @@ function server(width: number, height: number, depth: number, body: THREE.Materi
     })
   }
   light()
+  power.name = 'light-power'
   return {
     group: g,
-    pullDrive: (i) => sleds[i]?.out.set(1),
-    insertDrive: (i) => sleds[i]?.out.set(0),
+    movers,
+    pullDrive: (i) => movers[`sled${i + 1}`]?.set(1),
+    insertDrive: (i) => movers[`sled${i + 1}`]?.set(0),
     setDrive: (i, state) => { if (sleds[i]) { states[i] = state; light() } },
     setPower: (yes) => { on = yes; light() },
     tick(dt) {
       clock += dt
-      for (const s of sleds) s.out.tick(dt)
+      run(movers, dt)
       light()
     },
   }
@@ -426,7 +517,9 @@ export function aisleDoor(width = 1.6, height = 2.05): Openable {
     return fuse(l)
   })
   fuse(g)
-  return openable(g, (v) => leaves.forEach((l, i) => (l.position.x = (i ? 1 : -1) * (leaf / 2 + v * leaf * 0.92))))
+  const movers: Movers = {}
+  leaves.forEach((l, i) => mover(movers, i ? 'leafRight' : 'leafLeft', l, 'slide', 'x', 0, (i ? 1 : -1) * leaf * 0.92, 0.4))
+  return openable(g, movers, 'leafLeft', 'leafRight')
 }
 
 /** 4. A cable ladder hung at `y`, with its cables lying in runs along x and tied down. */
@@ -516,7 +609,7 @@ export function oldCabinet(label_ = 'Old DB - do not unplug'): Openable {
     cable(g, [[x, 0.14, 0.12], [0.2 + i * 0.018, 0.22 + i * 0.05, 0.22 - i * 0.02], [0.275 - i * 0.012, y - 0.14, 0.27], [0.16, y - 0.012, 0.28], [0.1 - i * 0.03, y, 0.24]], i % 2 ? m.blue : m.rubber, 0.007)
     plug(g, 0.1 - i * 0.03, y, 0.232, i % 2 ? m.blue : m.rubber, 1.4)
   }
-  return hinged(g, -w / 2, d / 2 - 0.009, 1.5, (leaf) => {
+  return hinged(g, -w / 2, d / 2 - 0.009, 1.5, (leaf, movers) => {
     bev(leaf, [w, h, 0.028], m.tan, w / 2, h / 2, 0.014, 0.008)
     bev(leaf, [w - 0.09, h - 0.12, 0.006], m.tan, w / 2, h / 2, 0.029)
     slots(leaf, w / 2, 0.55, 0.033, 2, 9, 0.21, 0.038, 0.18, 0.016)
@@ -524,7 +617,9 @@ export function oldCabinet(label_ = 'Old DB - do not unplug'): Openable {
     for (const y of [0.18, h / 2, h - 0.18]) { cyl(leaf, 0.012, 0.11, m.brass, 0.008, y, 0.034); box(leaf, [0.03, 0.09, 0.004], m.brass, 0.03, y, 0.033) }
     bev(leaf, [0.045, 0.16, 0.012], m.brass, w - 0.055, 1.02, 0.036)
     cyl(leaf, 0.014, 0.05, m.brass, w - 0.055, 1.03, 0.058, Math.PI / 2)
-    bev(leaf, [0.022, 0.095, 0.02], m.brass, w - 0.055, 0.995, 0.078)
+    const knob = sub(leaf, w - 0.055, 1.03, 0.078)
+    bev(knob, [0.022, 0.095, 0.02], m.brass, 0, -0.035, 0)
+    mover(movers, 'latch', knob, 'turn', 'z', 0, -1.5)
     cyl(leaf, 0.008, 0.008, m.shade, w - 0.055, 1.075, 0.044, Math.PI / 2)
     face(leaf, 0.3, 0.11, words(384, 140, [label_], '#e5dcc5', '#2a3038'), w / 2, 1.55, 0.0335)
     for (const s of [-1, 1]) box(leaf, [0.055, 0.022, 0.001], m.cream, w / 2 + s * 0.135, 1.6, 0.0345).rotation.z = -s * 0.7
@@ -623,7 +718,9 @@ export function floorTile(): Openable {
   slots(tile, 0, 0.0808, 0, 9, 7, 0.046, 0.055, 0.028, 0.016, 'y')
   for (const x of [-0.25, 0.25]) for (const z of [-0.25, 0.25]) screw(tile, x, 0.081, z, 'y', 0.012)
   fuse(tile)
-  return openable(g, (v) => { tile.position.set(v * 0.5, v * 0.05, 0); tile.rotation.z = -v * 0.12 })
+  const movers: Movers = {}
+  mover(movers, 'tile', tile, 'slide', 'x', 0, 0.5, 0.4, (v) => { tile.position.set(v * 0.5, v * 0.05, 0); tile.rotation.z = -v * 0.12 })
+  return openable(g, movers, 'tile')
 }
 
 /** 10. A wire gate in a frame, padlocked. Its hinge is on the left. */
@@ -636,7 +733,7 @@ export function cageGate(width = 1.4, height = 1.9): Openable {
   }
   bev(g, [width, 0.05, 0.05], m.graphite, 0, height)
   const inner = width - 0.08
-  return hinged(g, -width / 2 + 0.03, 0, 1.45, (leaf) => {
+  return hinged(g, -width / 2 + 0.03, 0, 1.45, (leaf, movers) => {
     for (const y of [0.08, height / 2, height - 0.1]) bev(leaf, [inner, 0.04, 0.035], m.graphite, inner / 2, y)
     for (const x of [0.012, inner - 0.012]) bev(leaf, [0.024, height - 0.14, 0.03], m.graphite, x, height / 2 - 0.01)
     for (let x = 0.02; x <= inner; x += (inner - 0.04) / 16) cyl(leaf, 0.004, height - 0.18, m.steel, x, height / 2 - 0.01, 0, 0, 0, 5)
@@ -648,8 +745,11 @@ export function cageGate(width = 1.4, height = 1.9): Openable {
     shackle.position.set(inner - 0.04, 0.985, 0.042)
     leaf.add(shackle)
     for (const x of [-0.022, 0.022]) cyl(leaf, 0.006, 0.02, m.bright, inner - 0.04 + x, 0.976, 0.042)
-    bev(leaf, [0.07, 0.06, 0.03], m.brass, inner - 0.04, 0.94, 0.042, 0.008)
-    cyl(leaf, 0.007, 0.004, m.shade, inner - 0.04, 0.935, 0.059, Math.PI / 2)
+    const lock = sub(leaf, inner - 0.04, 0.94, 0.042)
+    bev(lock, [0.07, 0.06, 0.03], m.brass, 0, 0, 0, 0.008)
+    cyl(lock, 0.007, 0.004, m.shade, 0, -0.005, 0.017, Math.PI / 2)
+    fuse(lock)
+    mover(movers, 'padlock', lock, 'slide', 'y', 0, -0.014, 0.15)
     label(leaf, 0.24, 0.08, ['AUTHORISED', 'STAFF ONLY'], inner / 2, height / 2 + 0.16, 0.02, '#d4a93f', '#2a2416')
   })
 }
@@ -720,7 +820,7 @@ export function workbench() {
 
 /** 12. A floor-standing cooling unit: a fan turning behind a ring guard, its controls and temperature. */
 export function coolingUnit(body: THREE.Material = m.tan, temperature = '19.5°C') {
-  const g = new THREE.Group()
+  const g = new THREE.Group(), movers: Movers = {}
   bev(g, [0.84, 1.8, 0.56], body, 0, 0.98, 0, 0.016)
   bev(g, [0.82, 0.08, 0.54], m.graphite, 0, 0.04)
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.032, 6, 24), m.frame)
@@ -738,14 +838,20 @@ export function coolingUnit(body: THREE.Material = m.tan, temperature = '19.5°C
   // Control panel.
   bev(g, [0.46, 0.2, 0.014], m.graphite, 0, 0.75, 0.283)
   face(g, 0.22, 0.11, words(256, 128, [temperature], '#20262d', '#9ad1ad'), -0.08, 0.76, 0.2905)
-  for (let i = 0; i < 3; i++) bev(g, [0.04, 0.032, 0.012], i === 0 ? m.cream : m.frame, 0.09 + (i % 2) * 0.06, 0.785 - Math.floor(i / 2) * 0.052, 0.294, 0.006)
+  for (let i = 0; i < 3; i++) {
+    const key = sub(g, 0.09 + (i % 2) * 0.06, 0.785 - Math.floor(i / 2) * 0.052, 0.294)
+    bev(key, [0.04, 0.032, 0.012], i === 0 ? m.cream : m.frame, 0, 0, 0, 0.006)
+    mover(movers, `key${i + 1}`, key, 'press', 'z', 0, -0.005, 0.08)
+  }
   box(g, [0.014, 0.014, 0.004], m.lampOk, 0.15, 0.733, 0.291)
   label(g, 0.2, 0.034, ['ROOM UNIT'], 0, 1.74, 0.2815)
   // Service door edge with its two quarter-turn latches, and screws at the corners.
   box(g, [0.76, 0.004, 0.002], m.shade, 0, 0.895, 0.281)
   for (const x of [-0.36, 0.36]) {
-    cyl(g, 0.018, 0.008, m.bright, x, 0.75, 0.283, Math.PI / 2, 0, 10)
-    box(g, [0.022, 0.005, 0.003], m.shade, x, 0.75, 0.288)
+    const turn = sub(g, x, 0.75, 0.283)
+    cyl(turn, 0.018, 0.008, m.bright, 0, 0, 0, Math.PI / 2, 0, 10)
+    box(turn, [0.022, 0.005, 0.003], m.shade, 0, 0, 0.005)
+    mover(movers, x < 0 ? 'latch1' : 'latch2', turn, 'turn', 'z', 0, Math.PI / 2, 0.2)
     for (const y of [0.11, 1.84]) screw(g, x * 1.08, y, 0.281, 'z', 0.008)
   }
   slots(g, 0.421, 1.4, 0, 8, 10, 0.05, 0.045, 0.032, 0.014, 'x')
@@ -772,7 +878,8 @@ export function coolingUnit(body: THREE.Material = m.tan, temperature = '19.5°C
   }
   for (let i = 0; i < 4; i++) box(g, [0.58, 0.008, 0.008], m.graphite, 0, 1.3, 0.337).rotation.z = (i * Math.PI) / 4
   cyl(g, 0.04, 0.01, m.bright, 0, 1.3, 0.341, Math.PI / 2, 0, 10)
-  return { group: fuse(g), tick: (dt: number) => { fan.rotation.z -= dt * 4.5 } }
+  mover(movers, 'fan', fan, 'spin', 'z', 0, -4.5)
+  return { group: fuse(g), movers, tick: (dt: number) => run(movers, dt) }
 }
 
 export type ReaderState = 'idle' | 'granted' | 'denied' | 'offline'
@@ -848,7 +955,7 @@ export function securityDoor(glass = true): Openable {
   box(g, [0.3, 0.012, 0.014], m.bright, -0.02, h - 0.042, 0.075)
   box(g, [0.004, 0.11, 0.03], m.bright, w / 2 - 0.032, 1.02, 0)
   const dw = w - 0.06
-  return hinged(g, -w / 2 + 0.03, 0, 1.55, (leaf) => {
+  return hinged(g, -w / 2 + 0.03, 0, 1.55, (leaf, movers) => {
     const slab = glass ? m.glass : m.brown
     if (glass) {
       box(leaf, [dw - 0.14, h - 0.22, 0.012], slab, dw / 2, h / 2)
@@ -865,8 +972,11 @@ export function securityDoor(glass = true): Openable {
     for (const y of [0.24, h / 2, h - 0.24]) cyl(leaf, 0.013, 0.11, m.bright, 0.002, y, 0.028)
     bev(leaf, [0.045, 0.17, 0.008], m.bright, dw - 0.07, 1.02, 0.025)
     cyl(leaf, 0.026, 0.008, m.steel, dw - 0.07, 1.05, 0.033, Math.PI / 2, 0, 10)
-    cyl(leaf, 0.011, 0.045, m.bright, dw - 0.07, 1.05, 0.052, Math.PI / 2)
-    cyl(leaf, 0.012, 0.13, m.bright, dw - 0.125, 1.05, 0.072, 0, Math.PI / 2)
+    const lever = sub(leaf, dw - 0.07, 1.05, 0.052)
+    cyl(lever, 0.011, 0.045, m.bright, 0, 0, 0, Math.PI / 2)
+    cyl(lever, 0.012, 0.13, m.bright, -0.055, 0, 0.02, 0, Math.PI / 2)
+    fuse(lever)
+    mover(movers, 'latch', lever, 'turn', 'z', 0, 0.7, 0.15)
     cyl(leaf, 0.012, 0.008, m.shade, dw - 0.07, 0.975, 0.031, Math.PI / 2)
     box(leaf, [0.16, 0.014, 0.012], m.bright, 0.24, h - 0.075, 0.04).rotation.z = -0.18
   })
@@ -960,7 +1070,7 @@ export function doorController(): Openable {
     box(leaf, [0.003, 0.014, 0.002], m.shade, 0.315, 0, 0.029)
     label(leaf, 0.2, 0.06, ['DOOR 1', 'CONTROLLER'], 0.17, 0.13, 0.0195)
     for (const x of [0.04, 0.32]) for (const y of [-0.18, 0.18]) screw(leaf, x, y, 0.02, 'z', 0.006)
-  })
+  }, 'lid')
 }
 
 /** 18. Six screens on a floor stand, each showing its own texture. */

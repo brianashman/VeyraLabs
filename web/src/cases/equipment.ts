@@ -6,12 +6,14 @@
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { bev, box, cable, cyl, drawn, face, fuse, label, m, plug, port, screw, slots, socket } from './dataprops'
+import { bev, box, cable, cyl, drawn, face, fuse, label, m, mover, type Movers, plug, port, screw, slots, socket } from './dataprops'
 
 type V = [number, number, number]
 export type Where = 'in' | 'out' | 'gone'
 export type Machine<S extends string> = {
   group: THREE.Group
+  /** Every part that moves in place, by name; `setOpen` is the same as `movers[name].set`. */
+  movers: Movers
   setState: (state: S) => void
   setOpen: (name: string, v: number) => void
   setPart: (name: string, where: Where) => void
@@ -54,9 +56,10 @@ function shell(g: THREE.Object3D, w: number, h: number, d: number, y: number, t 
 }
 
 type Light = 'ok' | 'warn' | 'fail' | 'off'
-function lamp(into: THREE.Object3D, x: number, y: number, z: number, r = 0.011, up = false) {
+function lamp(into: THREE.Object3D, x: number, y: number, z: number, r = 0.011, up = false, name = 'light') {
   const mesh = cyl(into, r, 0.01, m.lampOff, x, y, z, up ? 0 : Math.PI / 2, 0, 10)
   mesh.userData.keep = true
+  mesh.name = name
   return (light: Light) => {
     mesh.material = light === 'ok' ? m.lampOk : light === 'warn' ? m.lampWarn : light === 'fail' ? m.lampFail : m.lampOff
   }
@@ -95,19 +98,16 @@ type Spec<S> = {
   first: S
   /** Parts that come out, and the way each travels to be clear of the machine. */
   parts?: Record<string, { object: THREE.Object3D; travel: V; door?: string }>
-  doors?: Record<string, (v: number) => void>
+  movers?: Movers
   show: (now: { state: S; blink: boolean; time: number; dt: number; has: (part: string) => boolean; open: (door: string) => number; text: string }) => void
 }
 function machine<S extends string>(group: THREE.Group, spec: Spec<S>): Machine<S> {
   const parts = Object.entries(spec.parts ?? {}).map(([name, p]) => ({ name, ...p, home: p.object.position.clone(), where: 'in' as Where, now: 0 }))
-  const doors = new Map(Object.entries(spec.doors ?? {}).map(([name, apply]) => [name, { apply, now: 0, want: 0 }]))
+  const movers = spec.movers ?? {}
   let state = spec.first, text = '', time = 0
   const run = (dt: number) => {
     time += dt
-    for (const d of doors.values()) {
-      d.now = step(d.now, d.want, dt / 0.35)
-      d.apply(ease(d.now))
-    }
+    for (const k in movers) movers[k].tick(dt)
     for (const p of parts) {
       p.now = step(p.now, p.where === 'in' ? 0 : 1, dt / 0.35)
       p.object.position.set(...p.travel).multiplyScalar(ease(p.now)).add(p.home)
@@ -116,16 +116,14 @@ function machine<S extends string>(group: THREE.Group, spec: Spec<S>): Machine<S
     spec.show({
       state, time, dt, text, blink: Math.sin(time * 7) > 0,
       has: (name) => (parts.find((p) => p.name === name)?.where ?? 'in') === 'in',
-      open: (name) => doors.get(name)?.now ?? 0,
+      open: (name) => movers[name]?.value() ?? 0,
     })
   }
-  const setOpen = (name: string, v: number) => {
-    const door = doors.get(name)
-    if (door) door.want = clamp(v)
-  }
+  const setOpen = (name: string, v: number) => movers[name]?.set(clamp(v))
   run(0)
   return {
     group,
+    movers,
     setState: (s) => { state = s; run(0) },
     setOpen,
     setPart: (name, where) => {
@@ -217,6 +215,7 @@ export function conveyor(shape: 'straight' | 'corner' = 'straight', name = shape
   for (const x of [-0.042, 0.042]) for (const up of [-0.042, 0.042]) screw(stop, x, y + 0.1 + up, 0.036)
   cyl(stop, 0.038, 0.008, deep, 0, y + 0.1, 0.038, Math.PI / 2, 0, 12)
   // The mushroom head: a wide domed cap on the travelling stem.
+  const movers: Movers = {}
   const button = cyl(stop, 0.032, 0.035, red, 0, y + 0.1, 0.05, Math.PI / 2, 0, 12)
   button.geometry = new THREE.CylinderGeometry(0.026, 0.038, 0.035, 12)
   button.userData.keep = true
@@ -243,7 +242,7 @@ export function conveyor(shape: 'straight' | 'corner' = 'straight', name = shape
   fuse(g)
   return machine<ConveyorState>(g, {
     first: 'ok',
-    doors: { estop: (v) => (button.position.z = 0.05 - v * 0.022) },
+    movers: (mover(movers, 'estop', button, 'press', 'z', 0, -0.022, 0.12), movers),
     show: ({ state, blink, time, dt, open }) => {
       const speed = open('estop') > 0.5 ? 0 : state === 'ok' ? 1 : state === 'warning' ? 0.45 : 0
       fan.rotation.x += dt * 8 * speed
@@ -307,18 +306,20 @@ export function networkCabinet(map = ['PORT MAP', 'P3 CAMERA?', 'P6 SCANNERS', '
   for (const x of [-0.228, 0.228]) screw(hub, x, 0, 0.153, 'z', 0.007)
   slots(hub, 0, 0.0405, 0, 18, 6, 0.022, 0.028, 0.014, 0.008, 'y')
   sign(hub, 0.026, 0.013, 'SW1', -0.211, -0.024, 0.1545)
-  const ports = Array.from({ length: 8 }, (_, i) => lamp(hub, px(i), -0.022, 0.153, 0.007))
+  const ports = Array.from({ length: 8 }, (_, i) => lamp(hub, px(i), -0.022, 0.153, 0.007, false, `light-port${i + 1}`))
   for (const x of [-0.236, 0.236]) box(hub, [0.008, 0.012, 0.19], pale, x, -0.038, -0.14)
   fuse(hub)
   // Leads from the panel down to the switch, bowed out towards the door.
-  const leads = sub(g)
-  for (let i = 0; i < 8; i++) {
+  const movers: Movers = {}
+  const leads = Array.from({ length: 8 }, (_, i) => {
+    const lead = sub(g)
     const colour = i % 3 ? yellow : blue, x = px(i)
-    const top = plug(leads, x, y + 1.254, 0.19, colour, 1.2)
-    const low = plug(leads, x, y + 1.078, 0.192, colour, 1.2)
-    cable(leads, [top, [x, y + 1.235, 0.25], [x + (i % 2 ? 0.008 : -0.008), y + 1.17, 0.262 + (i % 3) * 0.008], [x, y + 1.098, 0.25], low], colour, 0.0045)
-  }
-  fuse(leads)
+    const top = plug(lead, x, y + 1.254, 0.19, colour, 1.2)
+    const low = plug(lead, x, y + 1.078, 0.192, colour, 1.2)
+    cable(lead, [top, [x, y + 1.235, 0.25], [x + (i % 2 ? 0.008 : -0.008), y + 1.17, 0.262 + (i % 3) * 0.008], [x, y + 1.098, 0.25], low], colour, 0.0045)
+    lead.name = `lead${i + 1}`
+    return fuse(lead)
+  })
 
   const psu = sub(g, 0, y + 0.48, 0.04)
   bev(psu, [0.46, 0.1, 0.28], body, 0, 0, 0, 0.006)
@@ -327,10 +328,12 @@ export function networkCabinet(map = ['PORT MAP', 'P3 CAMERA?', 'P6 SCANNERS', '
   for (const x of [-0.064, 0.064]) box(psu, [0.012, 0.012, 0.022], orange, x, 0, 0.151)
   socket(psu, -0.17, 0, 0.142, 1.3)
   bev(psu, [0.028, 0.04, 0.008], deep, -0.11, 0, 0.145)
-  box(psu, [0.018, 0.016, 0.006], red, -0.11, 0.006, 0.15)
+  const rocker = sub(psu, -0.11, 0, 0.15)
+  box(rocker, [0.018, 0.028, 0.006], red).rotation.x = 0.14
+  mover(movers, 'powerSwitch', rocker, 'hinge', 'x', 0, -0.28, 0.1)
   slots(psu, 0.11, -0.012, 0.143, 7, 3, 0.012, 0.016, 0.006, 0.01)
   sign(psu, 0.08, 0.018, '48 V  300 W', 0.11, 0.028, 0.1435)
-  const psuLamp = lamp(psu, 0.19, 0.02, 0.143)
+  const psuLamp = lamp(psu, 0.19, 0.02, 0.143, 0.011, false, 'light-psu')
   for (const x of [-0.234, 0.234]) box(psu, [0.008, 0.012, 0.19], pale, x, -0.046, -0.13)
   fuse(psu)
   cable(g, [[0.18, y + 0.46, -0.1], [0.24, y + 0.38, -0.2], [0.2, y + 0.14, -0.23], [0.08, y + 0.04, -0.24]], rubber, 0.012)
@@ -341,19 +344,24 @@ export function networkCabinet(map = ['PORT MAP', 'P3 CAMERA?', 'P6 SCANNERS', '
   box(leaf, [w - 0.1, h - 0.14, 0.006], m.glass, w / 2, h / 2)
   for (const at of [0.2, h / 2, h - 0.2]) cyl(leaf, 0.011, 0.09, pale, 0.002, at, 0.012)
   bev(leaf, [0.034, 0.18, 0.008], deep, w - 0.028, h * 0.52, 0.015)
-  bev(leaf, [0.02, 0.13, 0.018], pale, w - 0.028, h * 0.52 - 0.018, 0.028)
+  const latch = sub(leaf, w - 0.028, h * 0.52 + 0.035, 0.028)
+  bev(latch, [0.02, 0.13, 0.018], pale, 0, -0.053, 0)
+  mover(movers, 'latch', latch, 'turn', 'z', 0, -1.4)
   cyl(leaf, 0.008, 0.008, m.brass, w - 0.028, h * 0.52 + 0.068, 0.022, Math.PI / 2)
   label(leaf, 0.24, 0.16, map, w / 2, 0.34, 0.016)
   fuse(leaf)
-  const power = lamp(g, -0.22, y + h - 0.015, d / 2 + 0.005), net = lamp(g, -0.17, y + h - 0.015, d / 2 + 0.005)
+  const power = lamp(g, -0.22, y + h - 0.015, d / 2 + 0.005, 0.011, false, 'light-power'), net = lamp(g, -0.17, y + h - 0.015, d / 2 + 0.005, 0.011, false, 'light-network')
   fuse(g)
   return machine<CabinetState>(g, {
     first: 'ok',
-    parts: { switch: { object: hub, travel: [0, 0, 0.36], door: 'door' }, psu: { object: psu, travel: [0, 0, 0.36], door: 'door' } },
-    doors: { door: (v) => (leaf.rotation.y = -v * 1.95) },
+    parts: {
+      switch: { object: hub, travel: [0, 0, 0.36], door: 'door' }, psu: { object: psu, travel: [0, 0, 0.36], door: 'door' },
+      ...Object.fromEntries(leads.map((object, i) => [`lead${i + 1}`, { object, travel: [0, 0, 0.06] as V, door: 'door' }])),
+    },
+    movers: (mover(movers, 'door', leaf, 'hinge', 'y', 0, -1.95, 0.45), movers),
     show: ({ state, blink, time, has }) => {
       const on = has('psu') && state !== 'off' && state !== 'failed', linked = on && has('switch')
-      leads.visible = has('switch')
+      leads.forEach((lead, i) => (lead.visible &&= has('switch') && has(`lead${i + 1}`) !== false))
       psuLamp(on ? 'ok' : state === 'failed' && blink ? 'fail' : 'off')
       power(on ? 'ok' : state === 'failed' && blink ? 'fail' : 'off')
       net(!on ? 'off' : !linked || state === 'noNetwork' ? (blink ? 'warn' : 'off') : 'ok')
@@ -383,8 +391,8 @@ export function ups() {
     return bar
   })
   // The power button, a part of its own: a ring, the cap and its mark.
+  const movers: Movers = {}
   const button = sub(g, -0.08, y + h - 0.165, d / 2 + 0.004)
-  button.name = 'powerButton'
   cyl(button, 0.02, 0.006, pale, 0, 0, 0, Math.PI / 2, 0, 16)
   cyl(button, 0.015, 0.014, paint(0x3c945c), 0, 0, 0.005, Math.PI / 2, 0, 12)
   box(button, [0.0025, 0.009, 0.001], m.white, 0, 0.003, 0.0125)
@@ -393,6 +401,7 @@ export function ups() {
   ring.rotation.z = Math.PI * 0.7
   button.add(ring)
   fuse(button)
+  mover(movers, 'powerButton', button, 'press', 'z', 0, -0.007, 0.08)
   // Vents and screws down the sides, a seam round the case.
   for (const s of [-1, 1]) {
     slots(g, s * (w / 2 + 0.001), y + 0.13, -0.04, 9, 7, 0.034, 0.02, 0.022, 0.007, 'x')
@@ -407,7 +416,10 @@ export function ups() {
   for (let i = 0; i < 4; i++) socket(back, i % 2 ? 0.055 : -0.055, y + 0.29 - Math.floor(i / 2) * 0.06, 0.006, 1.4)
   socket(back, -0.055, y + 0.11, 0.006, 1.6)
   port(back, 0.05, y + 0.12, 0.007)
-  plug(back, -0.055, y + 0.11, 0.008, rubber, 1.8)
+  const mains = sub(back)
+  plug(mains, -0.055, y + 0.11, 0.008, rubber, 1.8)
+  fuse(mains)
+  mover(movers, 'mains', mains, 'slide', 'z', 0, 0.04, 0.2)
   cable(back, [[-0.055, y + 0.11, 0.06], [-0.05, y + 0.06, 0.09], [-0.02, y, 0.08], [0.06, 0.008, 0.07]], rubber, 0.01)
   fuse(back)
 
@@ -424,7 +436,6 @@ export function ups() {
   sign(battery, 0.13, 0.03, '12 V  9 Ah', 0, -0.045, 0.1615)
   fuse(battery)
   const flap = sub(g, 0, y + 0.02, d / 2 + 0.005)
-  flap.name = 'door'
   bev(flap, [w - 0.036, 0.21, 0.018], side, 0, 0.105, 0, 0.006)
   for (const at of [0.055, 0.082, 0.109, 0.136]) box(flap, [0.17, 0.009, 0.003], deep, 0, at, 0.0095)
   bev(flap, [0.08, 0.024, 0.008], deep, 0, 0.182, 0.01, 0.003)
@@ -435,7 +446,7 @@ export function ups() {
   return machine<UpsState>(g, {
     first: 'ok',
     parts: { battery: { object: battery, travel: [0, 0, 0.36], door: 'door' } },
-    doors: { door: (v) => (flap.rotation.x = v * 1.55) },
+    movers: (mover(movers, 'door', flap, 'hinge', 'x', 0, 1.55, 0.35), movers),
     show: ({ state, blink, has, text }) => {
       const full = has('battery')
       const [ink, head, foot] = state === 'off' ? ['#76828e', 'OFF', ''] : !full ? [BAD, 'NO BATTERY', '0%  ERROR']
@@ -473,15 +484,18 @@ export function loadingDoor() {
   }
   const bx = w / 2 + 0.25, by = 1.25
   bev(g, [0.2, 0.3, 0.1], pale, bx, by, 0.08, 0.016)
+  const movers: Movers = {}
   for (const [i, colour] of [0x3c945c, 0xb83c3c, 0x3a70a8].entries()) {
     const at = by + 0.075 - i * 0.075
     cyl(g, 0.03, 0.008, deep, bx - 0.035, at, 0.132, Math.PI / 2, 0, 12)
-    cyl(g, 0.022, 0.024, paint(colour), bx - 0.035, at, 0.142, Math.PI / 2, 0, 12)
+    const press = sub(g, bx - 0.035, at, 0.142)
+    cyl(press, 0.022, 0.024, paint(colour), 0, 0, 0, Math.PI / 2, 0, 12)
+    mover(movers, ['up', 'stop', 'down'][i], press, 'press', 'z', 0, -0.012, 0.08)
     sign(g, 0.07, 0.028, ['UP', 'STOP', 'DOWN'][i], bx + 0.04, at, 0.131)
   }
   cable(g, [[bx, by + 0.15, 0.08], [bx + 0.01, 1.7, 0.05], [bx - 0.02, 2.15, 0.05], [w / 2 + 0.1, h + 0.14, 0.06]], deep, 0.014)
   cyl(g, 0.04, 0.02, deep, bx, by + 0.165, 0.09, 0, 0, 10)
-  const beacon = lamp(g, bx, by + 0.18, 0.09, 0.034, true)
+  const beacon = lamp(g, bx, by + 0.18, 0.09, 0.034, true, 'light-beacon')
   const tall = h / 10
   // Each slat is two ribbed halves; the lowest carries the rubber seal's colour and the lift handle.
   const half = new THREE.BoxGeometry(w - 0.02, tall / 2 - 0.012, 0.045)
@@ -501,16 +515,14 @@ export function loadingDoor() {
   let lift = 0, stuck = false
   const door = machine<ShutterState>(g, {
     first: 'ok',
-    doors: {
-      door: (v) => {
-        lift = stuck ? Math.min(v, 0.35) : v
-        slats.forEach((slat, i) => {
-          const at = (i + 0.5) * tall + lift * (h - 0.12)
-          slat.position.y = Math.min(h, at)
-          slat.visible = at < h + 0.02
-        })
-      },
-    },
+    movers: (mover(movers, 'door', slats[0], 'slide', 'y', 0, h - 0.12, 1.4, (v) => {
+      lift = stuck ? Math.min(v, 0.35) : v
+      slats.forEach((slat, i) => {
+        const at = (i + 0.5) * tall + lift * (h - 0.12)
+        slat.position.y = Math.min(h, at)
+        slat.visible = at < h + 0.02
+      })
+    }), movers),
     show: ({ state, blink }) => {
       stuck = state === 'obstructed'
       beacon(state === 'off' ? 'off' : state === 'failed' ? (blink ? 'fail' : 'off') : state === 'ok' ? 'ok' : blink ? 'warn' : 'off')
@@ -535,13 +547,18 @@ export function printer(address = '192.168.20.31') {
   bev(g, [0.3, 0.09, 0.012], side, -0.02, y + h + 0.035, -d / 2 + 0.045, 0.005).rotation.x = -0.25
   // Control panel: a tilted pod with the display and its keys.
   bev(g, [0.24, 0.05, 0.12], side, 0.12, y + h - 0.012, d / 2 - 0.06, 0.012).rotation.x = 0.35
+  const movers: Movers = {}
   const keys = sub(g, 0.12, y + h - 0.012, d / 2 - 0.06)
   keys.rotation.x = 0.35
-  for (let i = 0; i < 3; i++) cyl(keys, 0.007, 0.006, i === 2 ? paint(0x3c945c) : pale, 0.098, 0.027, -0.03 + i * 0.026, 0, 0, 10)
+  for (let i = 0; i < 3; i++) {
+    const key = sub(keys, 0.098, 0.027, -0.03 + i * 0.026)
+    cyl(key, 0.007, 0.006, i === 2 ? paint(0x3c945c) : pale, 0, 0, 0, 0, 0, 10)
+    mover(movers, `key${i + 1}`, key, 'press', 'y', 0, -0.003, 0.08)
+  }
   bev(keys, [0.174, 0.004, 0.072], deep, -0.008, 0.025, 0, 0.001)
   fuse(keys)
   const write = screen(g, 0.158, 0.062, 0.113, y + h + 0.0158, d / 2 - 0.05, 0.35 - Math.PI / 2)
-  const light = lamp(g, -0.02, y + h - 0.005, d / 2 - 0.04, 0.012, true)
+  const light = lamp(g, -0.02, y + h - 0.005, d / 2 - 0.04, 0.012, true, 'light-status')
   // Side vents, the back's network and power, and a model badge.
   for (const s of [-1, 1]) slots(g, s * (w / 2 + 0.001), y + 0.12, -0.08, 9, 6, 0.024, 0.02, 0.012, 0.01, 'x')
   const back = sub(g, 0, 0, -d / 2)
@@ -588,7 +605,7 @@ export function printer(address = '192.168.20.31') {
   const made = machine<PrinterState>(g, {
     first: 'ok',
     parts: { toner: { object: toner, travel: [0, 0, 0.3], door: 'tonerDoor' }, jam: { object: sheet, travel: [0, 0.06, 0.2] } },
-    doors: { tray: (v) => (tray.position.z = v * 0.24), tonerDoor: (v) => (flap.rotation.x = v * 1.45) },
+    movers: (mover(movers, 'tray', tray, 'slide', 'z', 0, 0.24, 0.35), mover(movers, 'tonerDoor', flap, 'hinge', 'x', 0, 1.45, 0.35), movers),
     show: ({ state, blink, has, text }) => {
       const jam = state === 'jammed' && has('jam'), none = !has('toner')
       sheet.visible &&= state === 'jammed'
@@ -614,11 +631,16 @@ export function workstation() {
   // Front: a face plate with an optical drive, two USB sockets and an air intake.
   bev(g, [w - 0.02, h - 0.03, 0.006], deep, 0, y + h / 2, d / 2 + 0.001, 0.002)
   bev(g, [0.16, 0.04, 0.004], side, 0, y + h - 0.11, d / 2 + 0.005, 0.001)
-  box(g, [0.13, 0.004, 0.001], rubber, -0.005, y + h - 0.105, d / 2 + 0.0075)
+  const movers: Movers = {}
+  const optical = sub(g, -0.005, y + h - 0.105, d / 2 + 0.001)
+  box(optical, [0.13, 0.005, 0.012], rubber)
+  mover(movers, 'tray', optical, 'slide', 'z', 0, 0.11, 0.4)
   box(g, [0.014, 0.006, 0.003], pale, 0.06, y + h - 0.12, d / 2 + 0.0075)
   for (const x of [-0.045, -0.015]) { box(g, [0.022, 0.009, 0.002], pale, x, y + h - 0.16, d / 2 + 0.005); box(g, [0.017, 0.004, 0.001], paint(0x3a70a8), x, y + h - 0.16, d / 2 + 0.0065) }
   slots(g, 0, y + 0.13, d / 2 + 0.0045, 9, 9, 0.018, 0.02, 0.011, 0.01)
-  cyl(g, 0.016, 0.006, pale, -0.04, y + h - 0.06, d / 2 + 0.004, Math.PI / 2, 0, 14)
+  const press = sub(g, -0.04, y + h - 0.06, d / 2 + 0.006)
+  cyl(press, 0.016, 0.008, pale, 0, 0, 0, Math.PI / 2, 0, 14)
+  mover(movers, 'powerButton', press, 'press', 'z', 0, -0.003, 0.08)
   // The board and what is soldered to it.
   box(g, [0.006, 0.3, 0.3], board, -w / 2 + 0.023, y + 0.27, -0.03)
   for (const at of [0.14, 0.4]) for (const z of [-0.165, 0.105]) screw(g, -w / 2 + 0.027, y + at, z, 'x', 0.005)
@@ -638,7 +660,7 @@ export function workstation() {
   for (let i = 0; i < 4; i++) box(back, [0.13, 0.014, 0.003], pale, 0, y + 0.24 - i * 0.026, 0.001)
   socket(back, 0.05, y + 0.07, 0.001, 1.3)
   fuse(back)
-  const power = lamp(g, -0.04, y + h - 0.06, d / 2 + 0.01, 0.009), fault = lamp(g, 0.01, y + h - 0.06, d / 2 + 0.006)
+  const power = lamp(g, -0.04, y + h - 0.06, d / 2 + 0.014, 0.006, false, 'light-power'), fault = lamp(g, 0.01, y + h - 0.06, d / 2 + 0.006, 0.011, false, 'light-fault')
 
   const ram = sub(g, -0.055, y + 0.29, 0.03)
   box(ram, [0.03, 0.118, 0.005], paint(0x3c945c))
@@ -692,14 +714,19 @@ export function workstation() {
   bev(panel, [0.004, h - 0.1, d - 0.09], side, 0.017, 0, d / 2 - 0.01, 0.002)
   slots(panel, 0.0195, -0.08, d / 2 - 0.01, 10, 7, 0.022, 0.02, 0.012, 0.009, 'x')
   bev(panel, [0.012, 0.09, 0.024], pale, 0.024, 0, d - 0.06, 0.004)
-  for (const up of [-0.17, 0.17]) { cyl(panel, 0.012, 0.01, pale, 0.02, up, 0.025, 0, Math.PI / 2, 8); box(panel, [0.002, 0.003, 0.016], deep, 0.0255, up, 0.025) }
+  for (const [i, up] of [-0.17, 0.17].entries()) {
+    const thumb = sub(panel, 0.02, up, 0.025)
+    cyl(thumb, 0.012, 0.01, pale, 0, 0, 0, 0, Math.PI / 2, 8)
+    box(thumb, [0.002, 0.003, 0.016], deep, 0.0055)
+    mover(movers, `screw${i + 1}`, thumb, 'turn', 'x', 0, Math.PI * 2, 0.6)
+  }
   fuse(panel)
   fuse(g)
   const out: V = [0.24, 0, 0]
   return machine<TowerState>(g, {
     first: 'ok',
     parts: Object.fromEntries(Object.entries({ ram, drive, psu, fan }).map(([name, object]) => [name, { object, travel: out, door: 'sidePanel' }])),
-    doors: { sidePanel: (v) => (panel.rotation.y = v * 1.9) },
+    movers: (mover(movers, 'sidePanel', panel, 'hinge', 'y', 0, 1.9, 0.45), movers),
     show: ({ state, blink, dt, has }) => {
       const on = state !== 'off' && has('psu')
       for (const [name, held] of Object.entries(leads)) held.visible = has(name)
@@ -741,11 +768,14 @@ export function fileServer(label_ = 'C: 61% FREE') {
   const backup = sub(g, 0, y + 0.23, 0.05)
   bev(backup, [0.16, 0.07, 0.22], side, 0, 0, 0, 0.006)
   bev(backup, [0.152, 0.062, 0.006], deep, 0, 0, 0.112, 0.002)
-  bev(backup, [0.082, 0.012, 0.012], orange, 0, -0.004, 0.134, 0.004)
+  const movers: Movers = {}
+  const grip = sub(backup, 0, -0.004, 0.122)
+  bev(grip, [0.082, 0.012, 0.012], orange, 0, 0, 0.012, 0.004)
+  mover(movers, 'latch', grip, 'hinge', 'x', 0, 0.8, 0.15)
   for (const x of [-0.035, 0.035]) box(backup, [0.01, 0.012, 0.02], orange, x, -0.004, 0.122)
   slots(backup, -0.01, 0.022, 0.1155, 9, 1, 0.009, 0, 0.004, 0.012)
   sign(backup, 0.09, 0.018, 'BACKUP', -0.012, -0.022, 0.1155)
-  const busy = lamp(backup, 0.058, 0.018, 0.114, 0.008)
+  const busy = lamp(backup, 0.058, 0.018, 0.114, 0.008, false, 'light-drive')
   fuse(backup)
   const door = sub(g, -w / 2 + 0.01, y + 0.02, d / 2 + 0.006)
   bev(door, [w - 0.02, h - 0.04, 0.018], deep, (w - 0.02) / 2, (h - 0.04) / 2, 0, 0.008)
@@ -753,15 +783,17 @@ export function fileServer(label_ = 'C: 61% FREE') {
   slots(door, (w - 0.02) / 2, 0.165, 0.0125, 9, 6, 0.018, 0.016, 0.011, 0.007)
   sign(door, 0.17, 0.052, label_, (w - 0.02) / 2, 0.066, 0.0125)
   for (const at of [0.05, h - 0.09]) cyl(door, 0.007, 0.05, pale, 0, at, 0.008)
-  cyl(door, 0.01, 0.008, m.brass, w - 0.04, (h - 0.04) / 2, 0.015, Math.PI / 2, 0, 10)
-  box(door, [0.002, 0.01, 0.001], rubber, w - 0.04, (h - 0.04) / 2, 0.02)
-  const power = lamp(door, 0.04, h - 0.07, 0.014), net = lamp(door, 0.075, h - 0.07, 0.014)
+  const lock = sub(door, w - 0.04, (h - 0.04) / 2, 0.015)
+  cyl(lock, 0.01, 0.008, m.brass, 0, 0, 0, Math.PI / 2, 0, 10)
+  box(lock, [0.002, 0.01, 0.001], rubber, 0, 0, 0.005)
+  mover(movers, 'lock', lock, 'turn', 'z', 0, -Math.PI / 2, 0.2)
+  const power = lamp(door, 0.04, h - 0.07, 0.014, 0.011, false, 'light-power'), net = lamp(door, 0.075, h - 0.07, 0.014, 0.011, false, 'light-network')
   fuse(door)
   fuse(g)
   return machine<FileServerState>(g, {
     first: 'ok',
     parts: { backupDrive: { object: backup, travel: [0, 0, 0.28], door: 'bayDoor' } },
-    doors: { bayDoor: (v) => (door.rotation.y = -v * 1.9) },
+    movers: (mover(movers, 'bayDoor', door, 'hinge', 'y', 0, -1.9, 0.4), movers),
     show: ({ state, blink, has }) => {
       const on = state !== 'off'
       power(!on ? 'off' : state === 'failed' ? 'fail' : 'ok')
@@ -781,8 +813,11 @@ export function deskPhone(extension = 'EXT 204') {
   for (const z of [-0.075, 0.065]) bev(g, [0.062, 0.03, 0.03], side, -0.082, z < 0 ? 0.095 : 0.058, z, 0.008)
   for (const x of [-0.094, -0.07]) box(g, [0.008, 0.006, 0.008], rubber, x, 0.074, 0.065)
   // Twelve keys, each printed, then the line keys and a speaker.
+  const movers: Movers = {}
   for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
-    bev(g, [0.025, 0.012, 0.018], pale, 0.015 + c * 0.034, 0.048, 0.026 + r * 0.021, 0.004)
+    const key = sub(g, 0.015 + c * 0.034, 0.048, 0.026 + r * 0.021), k = '123456789*0#'[r * 3 + c]
+    bev(key, [0.025, 0.012, 0.018], pale, 0, 0, 0, 0.004)
+    mover(movers, `key-${k === '*' ? 'star' : k === '#' ? 'hash' : k}`, key, 'press', 'y', 0, -0.004, 0.08)
   }
   drawn(g, 0.102, 0.084, 256, (c, W, H) => {
     c.fillStyle = '#2a3038'
@@ -795,7 +830,7 @@ export function deskPhone(extension = 'EXT 204') {
   slots(g, -0.028, 0.0455, 0.086, 7, 3, 0.007, 0.006, 0.004, 0.003, 'y')
   cable(g, [[0.05, 0.02, -0.1], [0.07, 0.012, -0.16], [0.14, 0.008, -0.17]], side, 0.004)
   const write = screen(g, 0.11, 0.05, 0.048, 0.106, -0.028, 0.35 - Math.PI / 2)
-  const light = lamp(g, 0.104, 0.098, -0.005, 0.007, true)
+  const light = lamp(g, 0.104, 0.098, -0.005, 0.007, true, 'light-message')
   const handset = sub(g, -0.082, 0.11, -0.005)
   handset.rotation.x = 0.26
   bev(handset, [0.04, 0.022, 0.15], rubber, 0, 0.008, 0, 0.009)
@@ -822,6 +857,7 @@ export function deskPhone(extension = 'EXT 204') {
   return machine<PhoneState>(g, {
     first: 'ok',
     parts: { handset: { object: handset, travel: [-0.05, 0.14, 0.04] } },
+    movers,
     show: ({ state, blink, text, has }) => {
       resting.visible = has('handset')
       stretched.visible = !has('handset')
@@ -847,7 +883,7 @@ export function evidenceLocker() {
     slots(g, s * (w / 2 + 0.001), y + h - 0.24, -0.04, 6, 7, 0.04, 0.022, 0.026, 0.008, 'x')
   }
   for (const r of [1, 2]) box(g, [w - 0.05, 0.018, d - 0.04], pale, 0, y + t + r * ch, -0.01)
-  const doors: Record<string, (v: number) => void> = {}
+  const movers: Movers = {}
   for (let i = 0; i < 6; i++) {
     const col = i % 2, row = 2 - Math.floor(i / 2), floor = y + t + row * ch
     bev(g, [0.22, 0.09, 0.22], i % 2 ? cream : card, (col - 0.5) * cw, floor + 0.055, -0.02, 0.008)
@@ -858,18 +894,20 @@ export function evidenceLocker() {
     slots(leaf, cw / 2, 0.09, 0.0115, 1, 5, 0, 0.018, cw * 0.55, 0.007)
     for (const at of [0.08, ch - 0.08]) cyl(leaf, 0.008, 0.06, pale, 0.004, at, 0.012)
     bev(leaf, [0.036, 0.11, 0.006], deep, cw - 0.045, ch / 2, 0.012, 0.002)
-    bev(leaf, [0.016, 0.07, 0.02], pale, cw - 0.045, ch / 2 - 0.012, 0.026, 0.005)
+    const latch = sub(leaf, cw - 0.045, ch / 2 + 0.012, 0.026)
+    bev(latch, [0.016, 0.07, 0.02], pale, 0, -0.024, 0, 0.005)
+    mover(movers, `latch${i + 1}`, latch, 'turn', 'z', 0, -1.3, 0.2)
     cyl(leaf, 0.01, 0.008, m.brass, cw - 0.045, ch / 2 + 0.037, 0.018, Math.PI / 2, 0, 10)
     box(leaf, [0.002, 0.009, 0.001], rubber, cw - 0.045, ch / 2 + 0.037, 0.0225)
     sign(leaf, 0.075, 0.056, `0${i + 1}`, 0.075, ch - 0.08, 0.012)
     fuse(leaf)
-    doors[`door${i + 1}`] = (v) => (leaf.rotation.y = -v * 1.85)
+    mover(movers, `door${i + 1}`, leaf, 'hinge', 'y', 0, -1.85, 0.4)
   }
-  const light = lamp(g, 0, y + h + 0.005, d / 2 - 0.06, 0.018, true)
+  const light = lamp(g, 0, y + h + 0.005, d / 2 - 0.06, 0.018, true, 'light-alarm')
   fuse(g)
   return machine<LockerState>(g, {
     first: 'ok',
-    doors,
+    movers,
     show: ({ state, blink }) =>
       light(state === 'off' ? 'off' : state === 'ok' ? 'ok' : !blink ? 'off' : state === 'tampered' || state === 'failed' ? 'fail' : 'warn'),
   })
@@ -907,15 +945,18 @@ export function keyCabinet(tags = ['RACK', 'BAY', 'MED', 'SEC']) {
   bev(leaf, [w - 0.05, h - 0.05, 0.004], side, w / 2, 0, 0.0085, 0.001)
   for (const up of [-h / 2 + 0.08, h / 2 - 0.08]) cyl(leaf, 0.008, 0.08, pale, 0.002, up, 0.012)
   cyl(leaf, 0.022, 0.006, pale, w - 0.05, 0, 0.014, Math.PI / 2, 0, 12)
-  cyl(leaf, 0.016, 0.018, m.brass, w - 0.05, 0, 0.018, Math.PI / 2, 0, 10)
-  box(leaf, [0.003, 0.016, 0.001], rubber, w - 0.05, 0, 0.0275)
+  const movers: Movers = {}
+  const lock = sub(leaf, w - 0.05, 0, 0.018)
+  cyl(lock, 0.016, 0.018, m.brass, 0, 0, 0, Math.PI / 2, 0, 10)
+  box(lock, [0.003, 0.016, 0.001], rubber, 0, 0, 0.0095)
+  mover(movers, 'lock', lock, 'turn', 'z', 0, -Math.PI / 2, 0.2)
   sign(leaf, 0.18, 0.06, 'KEYS', w / 2, h / 2 - 0.1, 0.012)
-  const light = lamp(leaf, w - 0.05, h / 2 - 0.04, 0.014)
+  const light = lamp(leaf, w - 0.05, h / 2 - 0.04, 0.014, 0.011, false, 'light-alarm')
   fuse(leaf)
   return machine<KeyState>(g, {
     first: 'ok',
     parts: keys,
-    doors: { door: (v) => (leaf.rotation.y = -v * 1.95) },
+    movers: (mover(movers, 'door', leaf, 'hinge', 'y', 0, -1.95, 0.45), movers),
     show: ({ state, blink, has }) => {
       const missing = [1, 2, 3, 4].some((i) => !has(`key${i}`))
       const bad = state === 'openAlarm' || state === 'failed', watch = state === 'warning' || state === 'missingKey' || missing
