@@ -125,6 +125,7 @@ function Flat({ servers, open, large, still, drawer, slow, onRack, onThing, onSc
       <header className={cn('pointer-events-none absolute top-4 left-4 border-l-3 bg-surface/85 py-2 pr-4 pl-3 sm:left-6', allWell ? 'border-good' : 'border-warn')}>
         <h1 className="font-serif text-xl leading-tight font-semibold">The office at night</h1>
         <p role="status" className="text-sm text-muted">{headline(servers, '')}</p>
+        {servers.every((x) => !x.attempt) && <p className="mt-1 max-w-xs text-sm">Click a server with a warning to open its terminal and fix it.</p>}
       </header>
       <nav aria-label="Other views" className="absolute bottom-4 left-4 flex max-w-[calc(100%-13rem)] flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6">
         <button type="button" onClick={onScene} className="cursor-pointer px-2.5 py-1.5 text-sm font-semibold text-muted hover:text-ink">3D office</button>
@@ -250,15 +251,21 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
       <header className={cn('pointer-events-none absolute top-4 left-4 border-l-3 bg-surface/85 py-2 pr-4 pl-3 sm:left-6', allWell ? 'border-good' : 'border-warn')}>
         <h1 className="font-serif text-xl leading-tight font-semibold">The office at night</h1>
         <p role="status" className="text-sm text-muted">{headline(servers, weather)}</p>
+        {servers.every((x) => !x.attempt) && <p className="mt-1 max-w-xs text-sm">Click a server with a warning to open its terminal and fix it.</p>}
       </header>
 
-      <nav aria-label="Places to look" className="absolute bottom-4 left-4 flex max-w-[calc(100%-13rem)] flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6">
-        {views.map(([name, text]) => (
-          <button key={name} type="button" aria-pressed={at === name} onClick={() => go(name)}
-            className={cn('cursor-pointer border-b-2 px-2.5 py-1.5 text-sm font-semibold', at === name ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
-            {text}
-          </button>
-        ))}
+      <nav aria-label="Places to look" className="absolute bottom-4 left-4 flex flex-wrap items-center gap-x-1 border border-line bg-surface/85 px-1 sm:left-6" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 2rem)' : 'calc(100% - 13rem)' }}>
+        <button type="button" aria-pressed={at === 'overview'} onClick={() => go('overview')}
+          className={cn('cursor-pointer border-b-2 px-2.5 py-1.5 text-sm font-semibold', at === 'overview' ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
+          Whole building
+        </button>
+        <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
+          Go to
+          <select value={at === 'overview' ? '' : at} onChange={(e) => go(e.target.value as ViewName)} className="max-w-40 border border-line bg-surface px-1 text-ink">
+            <option value="" disabled>a room or server</option>
+            {views.slice(1).map(([name, text]) => <option key={name} value={name}>{text}</option>)}
+          </select>
+        </label>
         <span aria-hidden className="mx-1 h-4 w-px bg-line" />
         <button type="button" onClick={onFlat} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">2D office</button>
         <button type="button" onClick={onPlain} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">Plain view</button>

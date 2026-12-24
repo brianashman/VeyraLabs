@@ -36,13 +36,15 @@ export default function Screen({ open, servers, onShow, onClose, large, onLarge 
   return (
     // Enlarging only restyles it, so a terminal keeps its session.
     <section aria-label={device.name} className={cn('flex min-h-0 flex-col', large ? 'fixed inset-0 z-40 bg-surface' : 'h-full')}
-      onKeyDown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('.xterm')) (large ? onLarge : onClose)() }}>
+      onKeyDown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('.xterm')) (large ? onLarge : onClose)() }}
+      // A terminal keeps Escape for itself, so there is a second way out.
+      onKeyDownCapture={(e) => { if (e.ctrlKey && e.key === '.') { e.preventDefault(); onClose() } }}>
       <header className="flex items-center gap-2 border-b border-line px-4 py-2">
         <h2 className="min-w-0 flex-1 font-serif text-lg leading-tight font-semibold">{device.name}</h2>
         <Button size="sm" variant="ghost" aria-label={large ? 'Make the screen smaller' : 'Enlarge the screen'} onClick={onLarge} className="max-md:hidden">
           {large ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
         </Button>
-        <Button size="sm" variant="ghost" aria-label="Close the screen" onClick={onClose}><X size={18} /></Button>
+        <Button size="sm" variant="ghost" aria-label="Close the screen" title="Close (Ctrl and full stop)" onClick={onClose}><X size={18} /> Close <kbd className="font-mono text-xs text-muted max-md:hidden">Ctrl+.</kbd></Button>
       </header>
       <nav aria-label="Apps" className="flex flex-wrap gap-x-1 border-b border-line px-2">
         {device.apps.map((app) => (
