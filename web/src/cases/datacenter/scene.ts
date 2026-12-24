@@ -18,7 +18,7 @@ export function createDataCenter(name: PlaceName, host: HTMLElement, on: { aim: 
   const walk = createWalk<Spot>(host, (scene, body) => {
     const place = places[name].build(scene, body)
     set = place.set
-    const extra = 'hardware' in place ? place as unknown as ReturnType<typeof build> : undefined
+    const extra = 'shift' in place ? place as unknown as ReturnType<typeof build> : undefined
     if (extra) { shift = extra.shift; use = extra.use }
     return { spots: place.spots, start: places[name].start, tick: place.tick, active: extra?.active, bounds: extra?.bounds, shut: extra?.shut, sound: places[name].sound,
       noise: (s) => s.kind === 'hand' ? undefined : 'computer' }
