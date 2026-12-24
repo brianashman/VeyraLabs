@@ -10,7 +10,9 @@ import { post, useApi, type Attempt } from '../lib/api'
 import { stamp, type Case, type LogPage } from '../lib/investigation'
 import { useFill } from '../lib/useFill'
 import { makeRoom } from '../secops/room'
+import { devices, night, start, type Check, type State } from '../secops/sim'
 import { investigation, seed, spots, unknownName, type Spot } from '../secops/story'
+import { RuleEditor, Terminal, weekOf } from '../secops/Tools'
 
 const key = 'veyralabs.secops'
 let starting: Promise<string> | undefined
@@ -26,6 +28,7 @@ function open(fresh: boolean): Promise<string> {
     const next = await post<Attempt>('/api/investigations', { id: investigation, seed })
     localStorage.setItem(`${key}.attempt`, next.id)
     localStorage.removeItem(`${key}.read`)
+    localStorage.removeItem(`${key}.state`)
     return next.id
   })().finally(() => { starting = undefined })
 }
@@ -55,12 +58,39 @@ function Room({ attempt, story, onChanged, reload, again }:
   const scene = useRef<ReturnType<typeof createCaseScene>>(undefined)
   const [aim, setAim] = useState<Spot>()
   const [locked, setLocked] = useState(false)
-  const [open, setOpen] = useState<Spot | 'notebook' | 'brief' | undefined>('brief')
+  const [open, setOpen] = useState<Spot | 'notebook' | 'brief' | 'night' | undefined>('brief')
   const [found, setFound] = useState(() => stored(`${key}.read`))
   const [failed, setFailed] = useState(false)
   const board = useBoard(attempt.id)
   const navigate = useNavigate()
   const sheets = spots.filter((s) => !s.tool)
+  const [state, setState] = useState<State>(() => {
+    try { return { ...start(), ...JSON.parse(localStorage.getItem(`${key}.state`) ?? '{}') as Partial<State> } } catch { return start() }
+  })
+  const [logs, setLogs] = useState<Record<string, string[]>>({})
+  const [week, setWeek] = useState<Awaited<ReturnType<typeof weekOf>>>([])
+  const [result, setResult] = useState<Check[]>()
+  const [calls, setCalls] = useState(0)
+  const [ended, setEnded] = useState(false)
+  useEffect(() => { void weekOf(attempt.id).then(setWeek).catch(() => {}) }, [attempt.id])
+  useEffect(() => { localStorage.setItem(`${key}.state`, JSON.stringify(state)) }, [state])
+  const calling = state.process
+  useEffect(() => {
+    if (!calling) return
+    // Sped up: the real beacon is every ten minutes.
+    const beat = setInterval(() => setCalls((n) => n + 1), 6000)
+    return () => clearInterval(beat)
+  }, [calling])
+  useEffect(() => {
+    room.setLive({
+      session: state.session, service: state.service, calling, calls,
+      port: state.forward === 'any' ? 'open to anyone' : state.forward === 'off' ? 'closed' : `only ${state.allowed.join(', ')}`,
+      night: ended && result ? result.map((c) => `${c.ok ? '+' : '-'} ${c.text}`) : undefined,
+    })
+  }, [state, calls, calling, ended, result, room])
+  // A change after a night means that night no longer describes the building.
+  useEffect(() => { setEnded(false) }, [state])
+  const pass = () => { setResult(night(state, week)); setEnded(true); setOpen('night') }
 
   useEffect(() => {
     try {
@@ -122,13 +152,14 @@ function Room({ attempt, story, onChanged, reload, again }:
       {!open && (
         <>
           <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {aim && <p className="pointer-events-none absolute top-[calc(50%+4rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> {aim.tool ? 'Use' : 'Read'}: {aim.name}</p>}
+          {aim && <p className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> {aim.tool ? 'Use' : 'Read'}: {aim.name}</p>}
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
             {locked ? 'W A S D walk · E use · Tab notebook · Esc free the mouse' : 'Click to look around · Tab opens the notebook'}
           </p>
           <div className="absolute top-4 right-4 flex gap-2">
             <Button size="sm" variant="secondary" onClick={() => navigate('/building')}>Leave the room</Button>
-            <Button size="sm" onClick={() => setOpen('notebook')}>Notebook</Button>
+            <Button size="sm" variant="secondary" onClick={() => setOpen('notebook')}>Notebook</Button>
+            <Button size="sm" disabled={!week.length} onClick={pass}>Let the night pass</Button>
           </div>
         </>
       )}
@@ -137,13 +168,18 @@ function Room({ attempt, story, onChanged, reload, again }:
           <h2 className="font-serif text-xl font-semibold">The server that calls out</h2>
           <p>{story.briefing}</p>
           <p className="text-sm">You are in {story.organization}’s security room. The logs on the console are UTC; the office is six hours behind.</p>
-          <p className="text-sm text-muted">Read what people left, search the logs at the console, pin the records that prove your case, then file the incident report on the round table.</p>
+          <p className="text-sm"><b>First, find out what happened:</b> search the logs, check what people left, and file the report on the round table.</p>
+          <p className="text-sm"><b>Then stop it:</b> the firewall and server consoles are in the rack room, the domain controller is on the IT desk, and detection rules are written at the left analyst desk. Keep people able to work.</p>
+          <p className="text-sm text-muted">When you think it is safe, let the night pass. The logs are Veyra’s; the devices and the night are simulated.</p>
           <Button onClick={() => setOpen(undefined)}>Go in</Button>
         </section>
       )}
       {open && typeof open !== 'string' && !open.tool && (
         <section aria-label={open.title} className={sheet}>
           <h2 className="font-serif text-xl font-semibold">{open.title}</h2>
+          {open.lines.length > 0 && (
+            <div className="border border-line bg-[#f4f1e8] px-4 py-3 font-mono text-base leading-relaxed whitespace-pre-wrap text-[#1c211f]">{open.lines.join('\n')}</div>
+          )}
           {open.text.map((line) => <p key={line}>{line}</p>)}
           <p className="text-sm text-muted">Added to your notebook.</p>
           <Button onClick={() => setOpen(undefined)}>Put it back <kbd>E</kbd></Button>
@@ -168,6 +204,36 @@ function Room({ attempt, story, onChanged, reload, again }:
                 </Button>
               )} />
           </div>
+        </section>
+      )}
+      {(tool === 'fw' || tool === 'dc' || tool === 'rds') && (
+        <section aria-label={devices[tool].title} className={`${sheet} w-[min(46rem,94%)]`}>
+          <h2 className="font-serif text-xl font-semibold">{devices[tool].title}</h2>
+          <Terminal key={tool} device={tool} state={state} onState={setState} lines={logs[tool] ?? []} onLines={(lines) => setLogs((all) => ({ ...all, [tool]: lines }))} />
+          {close}
+        </section>
+      )}
+      {tool === 'rule' && (
+        <section aria-label="Detection rule" className={sheet}>
+          <h2 className="font-serif text-xl font-semibold">Detection rule</h2>
+          <p className="text-sm text-muted">Catch the next attempt without flagging the people who work here.</p>
+          <RuleEditor week={week} saved={state.rule} onSave={(rule) => setState((s) => ({ ...s, rule }))} />
+          {close}
+        </section>
+      )}
+      {open === 'night' && result && (
+        <section aria-label="The morning after" className={`${sheet} w-[min(46rem,94%)]`}>
+          <h2 className="font-serif text-xl font-semibold">{result.every((c) => c.ok) ? 'A quiet night' : 'The morning after'} · {result.filter((c) => c.ok).length} of {result.length}</h2>
+          <ul className="flex flex-col gap-2">
+            {result.map((c) => (
+              <li key={c.text} className="border-b border-line pb-2">
+                <p className={c.ok ? 'font-semibold text-good' : 'font-semibold text-warn'}>{c.ok ? '✓' : '✗'} {c.text}</p>
+                <p className="text-sm">{c.night}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted">Graded on how you left the firewall, the accounts, the server and your rule. Simulated; it adds no XP. Change anything and let another night pass.</p>
+          <div className="flex gap-2">{close}<Button size="sm" variant="secondary" onClick={() => { setState(start()); setLogs({}); setResult(undefined); setOpen(undefined) }}>Reset the devices</Button></div>
         </section>
       )}
       {tool === 'board' && (
