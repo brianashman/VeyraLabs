@@ -251,7 +251,7 @@ function cmdlet(site: Site, name: string, { named, loose }: Args, show: Show, va
     const asked = `${named.logname ?? named.filterhashtable ?? loose[0] ?? ''}`
     if (!/security/i.test(asked)) return fail('Only the Security log is kept on this server: -LogName Security')
     const ids = named.instanceid ?? /\bid\s*=\s*([\d,\s]+)/i.exec(named.filterhashtable ?? '')?.[1]
-    const wanted = ids?.split(/[,\u0001\s]+/).filter(Boolean).map(Number)
+    const wanted = ids && list(ids).join(' ').split(/[,\s]+/).filter(Boolean).map(Number)
     const found = securityLog(site.events).filter(([id]) => !wanted || wanted.includes(id)).slice(0, Number(named.maxevents ?? named.newest) || 20)
     return found.length ? say(table(['Id', 'Message'], found.map(([id, message]) => [String(id), message]))) : fail('No events were found that match the specified selection criteria.')
   }
