@@ -92,7 +92,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   camera.position.set(place.start.x, EYE, place.start.z)
   let yaw = place.start.yaw, pitch = -0.08, aimed: Aimed | undefined, paused = false
   const held = new Set<string>()
-  const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3(), size = new THREE.Vector3()
+  const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3(), size = new THREE.Vector3(), mouth = new THREE.Vector3()
   const locked = () => document.pointerLockElement === renderer.domElement
   const look = (dx: number, dy: number) => {
     yaw -= dx * 0.0022
@@ -129,6 +129,21 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   })
   resize.observe(host)
 
+  /** Turns gently to whoever is speaking and steps back, so their face stays above the words at the foot of the view. */
+  const attend = (who: Actor, delta: number) => {
+    const face = who.person.face(mouth)
+    const dx = face.x - camera.position.x, dz = face.z - camera.position.z, far = Math.hypot(dx, dz)
+    const ease = 1 - Math.exp(-delta * 5)
+    if (far > 0.01 && far < 1.7) {
+      const back = Math.min(1.7 - far, delta * 1.6) / far
+      plan.step(camera.position, -dx * back, -dz * back)
+    }
+    const turn = Math.atan2(-dx, -dz) - yaw
+    yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease
+    // The face sits a third of the way from the middle of the view to its top.
+    const up = Math.atan2(face.y - camera.position.y, far) - Math.atan(0.35 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
+    pitch += (THREE.MathUtils.clamp(up, -1.3, 1.3) - pitch) * ease
+  }
   /** What can be read from where the eye is now: the nearest thing under the middle of the view, within reach. */
   const aimAt = () => {
     ray.setFromCamera(ahead, camera)
@@ -198,6 +213,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
         plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
       }
     }
+    const speaker = talking ? people.find((p) => p.id === talking) : undefined
+    if (speaker) attend(speaker, delta)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.getWorldDirection(facing)
     sound.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
