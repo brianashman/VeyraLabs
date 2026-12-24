@@ -42,7 +42,7 @@ export function levels(): Levels {
     }
   }
   const one = saved(SHARED)
-  return { effects: level(one.volume, 0.5), ambience: level(saved(ROOM).ambience, 0.6), muted: one.muted === true, music: one.music === true, musicVolume: level(one.musicVolume, 0.3) }
+  return { effects: level(one.volume, 0.5), ambience: level(saved(ROOM).ambience, 0.6), muted: one.muted === true, music: one.music !== false, musicVolume: level(one.musicVolume, 0.18) }
 }
 
 function keep(next: Levels) {

@@ -230,13 +230,15 @@ export default function Incident() {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <Hud title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={aim && aim.id !== (atDoor ? 'elena' : 'elena_door') ? `${aim.tool === 'hand' ? '' : aim.tool ? 'Use: ' : 'Read: '}${aim.name}` : undefined}
+      <Hud notices={<>
+          {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>P</kbd> to answer it.</p>}
+              {picked && call && open !== 'call' && !over && <p role="status" className="max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>P</kbd> to answer.</p>}
+        </>}
+        title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={aim && aim.id !== (atDoor ? 'elena' : 'elena_door') ? `${aim.tool === 'hand' ? '' : aim.tool ? 'Use: ' : 'Read: '}${aim.name}` : undefined}
         notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}{rds.isolated ? ' · server cut off' : ''}{s.gear!.imager === 'server' ? ' · copying the disk' : ''}</>}
         actions={<Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>P</kbd></Button>} />
       {refused && <p role="alert" className="absolute bottom-24 left-1/2 -translate-x-1/2 border border-warn bg-surface/95 px-3 py-1.5 text-sm">{refused}</p>}
-      {!picked && !open && <p role="status" className="absolute top-20 right-4 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>P</kbd> to answer it.</p>}
-      {picked && call && open !== 'call' && !over && <p role="status" className="absolute top-20 right-4 max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>P</kbd> to answer.</p>}
       {open === 'call' && call && !over && (
         <Speech name={people[call.who].name} note="on the duty phone" text={call.text}>
           {call.replies.map((r, i) => <Button key={r.text} size="sm" onClick={() => { change((w) => answer(w, call.id, i)); const after = (r as Reply).followUp; setBack(after ? { name: people[call.who].name, words: after } : undefined); setOpen(undefined) }}>{r.text}</Button>)}

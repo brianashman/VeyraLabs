@@ -15,7 +15,7 @@ import { useApi, type Exercise } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
 import { useFill } from '../lib/useFill'
 import { reached } from '../places/progress'
-import { Sheet } from '../places/ui'
+import { Sheet, Corner } from '../places/ui'
 import { Desktop, type Program } from '../screens/Desktop'
 import { Graded, ServerScreen, TryIt } from './CaseMachine'
 
@@ -139,22 +139,21 @@ function Room({ story }: { story: Case }) {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <header className="pointer-events-none absolute top-4 left-4 border-l-3 border-warn bg-surface/85 py-2 pr-4 pl-3">
+      <Corner notices={!open && messages.length > seen && <button type="button" onClick={() => setOpen('phone')} className="cursor-pointer border-l-3 border-accent bg-surface px-3 py-2 text-left text-sm"><strong>New message from {messages[messages.length - 1].from}</strong> <kbd>P</kbd></button>}>
         <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
         {done
           ? <p className="text-sm font-semibold text-good">Job done, and nothing opened up.</p>
           : <p className="text-sm text-muted">{story.questions.length ? `${found.length} of ${clues} clues read` : 'P shows the job on your phone'}</p>}
-      </header>
+      </Corner>
       {!open && (
         <>
           <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
           {aim && <p className="pointer-events-none absolute top-[calc(50%+11rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> {'deed' in aim || 'who' in aim ? aim.name : `Read: ${aim.name}`}</p>}
           {said && <p role="status" className="pointer-events-none absolute top-[calc(50%+8rem)] left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
-          {messages.length > seen && <button type="button" onClick={() => setOpen('phone')} className="absolute right-4 bottom-14 cursor-pointer border-l-3 border-accent bg-surface px-3 py-2 text-left text-sm"><strong>New message from {messages[messages.length - 1].from}</strong> <kbd>P</kbd></button>}
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
             {locked ? 'W A S D walk · E use · P phone · Tab notebook · ? keys' : 'Click to look around · P phone · ? keys'}
           </p>
-          <div className="absolute top-4 right-4 flex gap-2">
+          <div className="absolute top-4 right-4 flex max-w-[48%] flex-wrap justify-end gap-2">
             <Button size="sm" variant="secondary" className="bg-surface" onClick={() => navigate('/building')}>Leave the clinic</Button>
             <Button size="sm" onClick={() => setOpen('notebook')}>Notebook</Button>
             <Button size="sm" variant="secondary" className="bg-surface" onClick={() => setOpen('phone')}>Phone</Button>
