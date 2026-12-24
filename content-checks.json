@@ -1,6 +1,17 @@
 {
   "newest": {"linux":"Ubuntu 26.04","rocky":"Rocky Linux 10","windows":"Windows Server 2025"},
   "checked": {
+    "lesson/rocky-denials": {"version":"Rocky Linux 10","on":"2026-12-23","source":"commands and behaviour checked on a Rocky Linux 10.3 VM","hash":"8ff8cac529"},
+    "lesson/rocky-dnf": {"version":"Rocky Linux 10","on":"2026-12-23","source":"commands and behaviour checked on a Rocky Linux 10.3 VM","hash":"535dd43858"},
+    "lesson/rocky-firewalld": {"version":"Rocky Linux 10","on":"2026-12-23","source":"commands and behaviour checked on a Rocky Linux 10.3 VM","hash":"2009d5bf18"},
+    "lesson/rocky-lvm": {"version":"Rocky Linux 10","on":"2026-12-23","source":"commands and behaviour checked on a Rocky Linux 10.3 VM","hash":"8503e8bc68"},
+    "lesson/rocky-mounts": {"version":"Rocky Linux 10","on":"2026-12-23","source":"commands and behaviour checked on a Rocky Linux 10.3 VM","hash":"fcaf4f817f"},
+    "lesson/rocky-reachable": {"version":"Rocky Linux 10","on":"2026-12-23","source":"commands and behaviour checked on a Rocky Linux 10.3 VM","hash":"80474eed08"},
+    "lesson/rocky-rpm": {"version":"Rocky Linux 10","on":"2026-12-23","source":"commands and behaviour checked on a Rocky Linux 10.3 VM","hash":"82e3b3480f"},
+    "lesson/rocky-selinux": {"version":"Rocky Linux 10","on":"2026-12-23","source":"commands and behaviour checked on a Rocky Linux 10.3 VM","hash":"668dcbb6f5"},
+    "lesson/rocky-selinux-ports": {"version":"Rocky Linux 10","on":"2026-12-23","source":"commands and behaviour checked on a Rocky Linux 10.3 VM","hash":"d61d48e6b8"},
+    "lesson/rocky-web-server": {"version":"Rocky Linux 10","on":"2026-12-23","source":"commands and behaviour checked on a Rocky Linux 10.3 VM","hash":"51078abf12"},
+    "lesson/rocky-who-did-what": {"version":"Rocky Linux 10","on":"2026-12-23","source":"commands and behaviour checked on a Rocky Linux 10.3 VM","hash":"05d5475171"},
     "problem/account-back-from-leave": {"version":"Ubuntu 26.04","on":"2026-12-23","source":"VM run of the written solutions, version 0.4.0","hash":"827afd3a19"},
     "problem/account-expired": {"version":"Ubuntu 26.04","on":"2026-12-23","source":"VM run of the written solutions, version 0.4.0","hash":"c1b960a480"},
     "problem/account-group": {"version":"Ubuntu 26.04","on":"2026-12-23","source":"VM run of the written solutions, version 0.4.0","hash":"f2f2e79f7e"},

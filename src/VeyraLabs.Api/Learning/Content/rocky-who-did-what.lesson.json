@@ -29,9 +29,9 @@
       ],
       "walk": [
         {
-          "command": "sudo tail -1 /var/log/secure",
-          "output": "Dec 23 15:52:12 rocky-lab sudo[2267]: veyralab : PWD=/home/veyralab ; USER=root ; COMMAND=/sbin/blkid",
-          "note": "veyralab ran blkid as root."
+          "command": "sudo grep 'blkid$' /var/log/secure | tail -1",
+          "output": "Dec 23 19:34:40 rocky-lab sudo[2635]: veyralab : PWD=/home/veyralab ; USER=root ; COMMAND=/sbin/blkid",
+          "note": "veyralab ran blkid as root. The search itself is logged too, so it asks for lines that end in blkid."
         }
       ]
     },
