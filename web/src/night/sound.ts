@@ -74,7 +74,7 @@ const steps: Record<Floor, Burst[]> = {
 export const floorAt = (x: number, z: number): Floor => (z > 5.5 ? 'tile' : x > 1.35 ? 'metal' : 'wood')
 
 /** One is fetched only when it is its turn to play. */
-const tracks = [3, 1, 2, 4].map((n) => `/night/music/track-${n}.m4a`)
+const tracks = [3, 1, 2, 4].map((n) => `/night/music/track-${n}.ogg`)
 
 /** The middle of each window, from room.ts. */
 const windows: Point[] = [[-5.9, 1.8, -5.5], [-0.55, 1.8, -5.5], [-8, 1.8, -2.55], [-8, 1.8, 2], [-3.4, 1.6, 9.5]]
