@@ -30,6 +30,9 @@ var keyPath = Path.Combine(dataDirectory, "ssh", "veyralabs_ed25519");
 // The one-file build has no settings file beside it, and is started by opening it.
 if (SingleFile.Active)
 {
+    if (await SecondCopy.StopsHereAsync(builder.Configuration["Urls"] ?? "http://localhost:5180", Console.WriteLine,
+        builder.Configuration.GetValue("OpenBrowser", true) ? address => TryOpen(address) : null))
+        return;
     VeyraAdapter.ScenarioFolder = SingleFile.Unpack(dataDirectory);
     if (builder.Configuration["Urls"] is null) builder.WebHost.UseUrls("http://localhost:5180");
     // (A test build has already set its own.)
@@ -241,13 +244,22 @@ if (app.Configuration.GetValue("OpenBrowser", SingleFile.Active))
     app.Lifetime.ApplicationStarted.Register(() =>
     {
         var url = app.Urls.FirstOrDefault() ?? "http://localhost:5180";
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception e) when (e is System.ComponentModel.Win32Exception or PlatformNotSupportedException)
-        {
-            app.Logger.LogWarning("Open {Url} in your browser.", url);
-        }
+        if (!TryOpen(url)) app.Logger.LogWarning("Open {Url} in your browser.", url);
     });
 app.Run();
+
+static bool TryOpen(string url)
+{
+    try
+    {
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        return true;
+    }
+    catch (Exception e) when (e is System.ComponentModel.Win32Exception or PlatformNotSupportedException)
+    {
+        return false;
+    }
+}
 
 namespace VeyraLabs.Api
 {
