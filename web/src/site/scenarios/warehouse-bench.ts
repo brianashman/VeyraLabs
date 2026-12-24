@@ -28,7 +28,7 @@ const sparesShut: Task = {
 export const packingBench: Scenario = {
   id: 'warehouse-bench',
   title: 'Build packing bench 2',
-  brief: 'A second packing bench needs a printer, a scanner access point and a camera. Patch them in, configure their switch ports, give them addresses, secure it all and save. The work order and address plan are in the building.',
+  brief: 'A second packing bench needs a printer, a scanner access point (the wireless point the scanners connect to) and a camera. Connect each one to the switch, set up its switch port and IP address, secure the ports and save the switch settings. Start by reading the work order and the address plan.',
   // The warehouse in working order, with three new devices standing unplugged and unaddressed.
   site: () => {
     const site = warehouse()

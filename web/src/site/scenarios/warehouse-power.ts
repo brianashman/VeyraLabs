@@ -4,7 +4,7 @@ import { onCameras, port, reachesStock, saved, warehouse } from '../warehouse'
 export const powerCut: Scenario = {
   id: 'warehouse-ups',
   title: 'The cabinet that goes dark',
-  brief: 'Thursday 09:15. The comms room has lost power three times this week, and the network drops with it. Find out why, put it right and bring everything back. Nothing should lose power while it is still running. Vic moved the camera to another port this morning.',
+  brief: 'Thursday 09:15. The comms room has lost power three times this week, and the network goes down each time. Find out why, fix it and get everything working again. Do not cut power to anything that is still running. Vic moved the camera to another switch port this morning.',
   // The camera's move from port 9 to 10 is running but was never saved.
   site: () => {
     const site = warehouse()

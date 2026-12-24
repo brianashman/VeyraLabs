@@ -29,7 +29,7 @@ const cannotSave: Case = {
     { after: 20, from: 'Ana', text: 'Still cannot save. I have a referral that has to go before lunch.' },
     { after: 90, from: 'Sam', text: 'Just so you know, I am only covering today. I should not be able to see Projects.' },
   ],
-  brief: 'Tuesday morning. The team can open the Projects share on the clinic’s Windows server, but every save is refused. Look around, read what people left, and work out why before you touch the server.',
+  brief: 'Tuesday morning. Staff can open files in the Projects share (a shared folder) on the clinic’s Windows server, but they cannot save. Find out why before you change anything on the server. Start at the front desk: read the notes and talk to people.',
   exercise: { id: 'win-share-cannot-save', system: 'windows', name: 'The team can open the share but cannot save' },
   enough: 4,
   clues: {
@@ -70,7 +70,7 @@ const cannotSignIn: Case = {
     { after: 20, from: 'J. Morgan', text: 'I am at the sign-in screen. The stock count is Friday.' },
     { after: 90, from: 'Dr. Okafor', text: 'If it is quicker to make them an administrator, please do not.' },
   ],
-  brief: 'J. Morgan is back from leave and cannot sign in, and needs to manage stock again as a member of Inventory Operators. Find everything that stands in the way, not only the first thing.',
+  brief: 'J. Morgan is back from leave and cannot sign in. J. Morgan also needs to manage stock again, as a member of the group Inventory Operators. There may be more than one thing wrong with the account, so check all of it.',
   exercise: { id: 'win-account-blocked', system: 'windows', name: 'J. Morgan cannot sign in' },
   enough: 4,
   clues: {
@@ -108,7 +108,7 @@ const newStarter: Case = {
   messages: [{ after: 25, from: 'Ana', text: 'Grace is here. I have given them the chair and a coffee. No rush, but a bit of rush.' }],
   machine: 'starter',
   title: 'A new starter on Monday',
-  brief: 'Grace Mbeki, a nurse, starts on Monday. She needs an account on the server, and her new laptop needs to reach the team’s files and the printer. The form is at the front desk.',
+  brief: 'Grace Mbeki, a nurse, starts on Monday. Create a user account for her on the server, and make her new laptop reach the team’s shared files and the printer. Start with the form at the front desk.',
   enough: 0,
   clues: {
     console: { lines: ['Server Manager', 'New user'], title: 'The server', text: ['You are signed in as the practice administrator.'], clue: '' },
@@ -131,7 +131,7 @@ export const fromTicket = (exercise: { id: string; title: string; ticket: string
   const ticket = exercise.ticket.replace(/\{\w+\}/g, 'A colleague')
   return {
     title: exercise.title,
-    brief: 'Someone at the clinic left a ticket at the front desk. Read it, look round, then take it to the server.',
+    brief: 'There is a ticket (a written request for help) at the front desk. Read it, look around for clues, then fix the problem at the server.',
     exercise: { id: exercise.id, system: 'windows', name: exercise.title },
     enough: 1,
     clues: { note: { lines: ['TICKET', exercise.title], title: 'The ticket', text: [ticket], clue: ticket } },

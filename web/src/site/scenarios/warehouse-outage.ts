@@ -4,7 +4,7 @@ import { internet, onCameras, port, reachesStock, saved, visitorsApart, warehous
 export const outage: Scenario = {
   id: 'warehouse-outage',
   title: 'Morning outage',
-  brief: 'Tuesday 07:40. No labels will print and the loading-bay scanners are dead. An electrician was in the comms room last night. Get the bay working before the 08:30 lorry, and leave the network safe.',
+  brief: 'Tuesday 07:40. In the loading bay, no parcel labels print and the scanners cannot connect. An electrician worked in the comms room (where the network switch is) last night. Fix it before the lorry leaves at 08:30, and keep the network secure. Start at the network cabinet.',
   // Four leads went back in the wrong ports, over a tidy switch with a few spare ports left up.
   site: () => {
     const site = warehouse()
