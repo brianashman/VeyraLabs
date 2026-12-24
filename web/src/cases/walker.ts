@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { EYE, floorPlan } from '../night/walk'
 import { loose } from '../places/loose'
-import { settle, snug } from '../stage/stage'
+import { settle, snug, unseen } from '../stage/stage'
 import { createPlaceSound, type Deed, type Levels, type Scape } from '../places/sound'
 
 /** Something in a place that can be aimed at and used. */
@@ -158,6 +158,14 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
 
   return {
     stage,
+    /** Usable spots with nothing to see at them, for tools/stage-check.mjs. */
+    unseen: () => {
+      const was = frame.visible
+      frame.visible = false
+      const found = unseen(scene, place.spots.filter((spot) => active(spot)).map((spot) => ({ name: `${"name" in spot && spot.name ? spot.name : JSON.stringify(spot).slice(0, 60)}`, at: spot.at, box: spot.box })))
+      frame.visible = was
+      return found
+    },
     /** While something is being read the walker stands still and the mouse is free. */
     pause: (yes: boolean) => {
       paused = yes

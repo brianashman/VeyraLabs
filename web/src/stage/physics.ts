@@ -61,6 +61,7 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
   }
   const put = (id: string) => {
     const { rigid, body } = moving.get(id)!
+    rigid.setEnabledRotations(true, true, true, false)
     rigid.setTranslation({ x: body.pos[0], y: body.pos[1], z: body.pos[2] }, false)
     rigid.setRotation(quat(body.q), false)
     rigid.setLinvel({ x: 0, y: 0, z: 0 }, false)
@@ -100,6 +101,7 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
     grab(id: string, at: V3) {
       held = { id, at }
       const r = moving.get(id)!.rigid
+      r.setEnabledRotations(true, true, true, true)
       r.enableCcd(true)
       r.wakeUp()
     },
@@ -116,6 +118,8 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
     /** A shove along the floor, from walking into something. */
     push(id: string, vx: number, vz: number) {
       const r = moving.get(id)!.rigid, v = r.linvel()
+      // Walked into, a chair rolls or slides along. It does not go over.
+      r.setEnabledRotations(false, true, false, true)
       r.setLinvel({ x: vx, y: v.y, z: vz }, true)
     },
     /** Puts everything back where the layout stood it. */

@@ -5,7 +5,7 @@ import { painted, screenMaterial } from '../night/textures'
 import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound, type Deed } from '../places/sound'
 import { loose } from '../places/loose'
-import { settle, snug } from '../stage/stage'
+import { settle, snug, unseen } from '../stage/stage'
 import type { Thing } from '../places/things'
 import { mover, type Actor } from '../places/actors'
 import type { Evidence, Place } from './types'
@@ -13,7 +13,9 @@ import type { Evidence, Place } from './types'
 const SANS = '"Source Sans 3 Variable", sans-serif'
 
 function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]) {
-  const width = 512, height = Math.round((width * p.h) / p.w), size = p.size
+  const width = 512, height = Math.round((width * p.h) / p.w)
+  // Smaller writing where the sheet is too short for all of it, so no line is cut off.
+  const size = Math.min(p.size, Math.floor((height - 30) / (1.35 * lines.length - 0.2)))
   const drawn = painted(width, height, (g) => {
     g.fillStyle = p.paper ?? '#eeece0'
     g.fillRect(0, 0, width, height)
@@ -170,10 +172,13 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     pitch += (THREE.MathUtils.clamp(up, -1.3, 1.3) - pitch) * ease
   }
   /** What can be read from where the eye is now: the nearest thing under the middle of the view, within reach. */
+  /** A spot with nothing to see at it just now, such as where somebody stands only some of the time. */
+  let away: string | undefined
   const aimAt = () => {
     ray.setFromCamera(ahead, camera)
     let best: Aimed | undefined, far = 2.6
     for (const { item, box } of boxes) {
+      if (item.id === away) continue
       if (!ray.ray.intersectBox(box, hit)) continue
       const d = hit.distanceTo(camera.position)
       if (d >= far) continue
@@ -218,7 +223,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
     return (performance.now() - from) / frames
   }
-  Object.assign(host, { see, stand, bench, stage, loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
+  Object.assign(host, { see, stand, bench, stage, unseen: () => unseen(scene, boxes.filter((b) => b.item.id !== away).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() }))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
   // Timed once the view has its size. The first frames build the shaders, so they are not counted.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bench(2)
@@ -285,6 +290,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     /** How loud the place is. */
     sound: sound.choose,
     /** Looks at whoever is speaking until called with nothing. */
+    /** Takes one spot away until another is named. */
+    without: (id?: string) => { away = id },
     attend: (face?: [number, number, number]) => { attending = face && new THREE.Vector3(...face) },
     /** Something that happens without a spot being used, such as a door. */
     did: sound.did,

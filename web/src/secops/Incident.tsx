@@ -134,7 +134,11 @@ export default function Incident() {
   useEffect(() => { answering.current = answerPhone })
 
   const atDoor = !!world.tally.atDoor
-  useEffect(() => { room.setManager(atDoor) }, [room, atDoor])
+  useEffect(() => {
+    room.setManager(atDoor)
+    // Elena is at the desk or at the door, and only that place lights up.
+    scene.current?.without(atDoor ? 'elena' : 'elena_door')
+  }, [room, atDoor])
   const talkTo = (who: string) => {
     scene.current?.attend(who === 'elena' && atDoor ? [2.97, 1.55, 1.85] : faces[who])
     const line = talkLine(world, who)

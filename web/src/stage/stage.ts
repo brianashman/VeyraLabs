@@ -125,6 +125,59 @@ function partsOf(root: THREE.Object3D): Part[] {
   return out.filter((p) => [...p.c, ...p.h, ...p.q].every(Number.isFinite) && Math.max(...p.h) > 0)
 }
 
+/** A place the eye can use something: the box it has to be on. */
+export type Usable = { name: string; at: readonly [number, number, number]; box: readonly [number, number, number] }
+export type Unseen = { name: string; at: number[]; box: number[]; why: string }
+
+/**
+ * Usable places with nothing to see there: no visible thing in the box, only a scrap of one far smaller than the
+ * box, or only a loose thing that could be carried off and leave the outline behind.
+ */
+export function unseen(scene: THREE.Scene, spots: Usable[]): Unseen[] {
+  scene.updateMatrixWorld(true)
+  const cache = new Map<THREE.BufferGeometry, THREE.Box3[]>(), seen: { box: THREE.Box3; loose: boolean }[] = []
+  const matrix = new THREE.Matrix4()
+  scene.traverseVisible((o) => {
+    if (!(o instanceof THREE.Mesh)) return
+    const material = o.material as THREE.Material | THREE.Material[]
+    if (!Array.isArray(material) && (!material.visible || (material.transparent && material.opacity < 0.05))) return
+    let loose = false
+    for (let up: THREE.Object3D | null = o; up; up = up.parent) {
+      if (up.userData.held) return
+      loose ||= !!up.userData.loose
+    }
+    let own = cache.get(o.geometry)
+    if (!own) cache.set(o.geometry, (own = pieces(o.geometry)))
+    const many = o instanceof THREE.InstancedMesh ? o.count : 1
+    for (let i = 0; i < many; i++) {
+      if (o instanceof THREE.InstancedMesh) { o.getMatrixAt(i, matrix); matrix.premultiply(o.matrixWorld) } else matrix.copy(o.matrixWorld)
+      for (const piece of own) seen.push({ box: piece.clone().applyMatrix4(matrix), loose })
+    }
+  })
+  const out: Unseen[] = []
+  for (const spot of spots) {
+    const aim = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...spot.at), new THREE.Vector3(...spot.box))
+    // What is mostly inside the box, or runs through it, is what the box is about.
+    const grown = aim.clone().expandByScalar(0.02), all = new THREE.Box3(), still = new THREE.Box3()
+    const size = new THREE.Vector3(), part = new THREE.Vector3()
+    for (const { box, loose } of seen) {
+      if (!box.intersectsBox(aim)) continue
+      const inside = box.clone().intersect(grown)
+      box.getSize(size)
+      inside.getSize(part)
+      const share = [0, 1, 2].reduce((s, i) => s * (size.getComponent(i) > 1e-4 ? part.getComponent(i) / size.getComponent(i) : 1), 1)
+      if (share < 0.5) continue
+      all.union(inside)
+      if (!loose) still.union(inside)
+    }
+    const longest = (b: THREE.Box3) => (b.isEmpty() ? 0 : Math.max(...b.getSize(size).toArray()))
+    const asked = Math.max(...spot.box)
+    const why = longest(all) === 0 ? 'nothing there' : longest(all) < asked * 0.35 ? `only ${longest(all).toFixed(2)} m of something in a ${asked.toFixed(2)} m box` : longest(still) < asked * 0.35 ? 'only a thing that can be carried off' : ''
+    if (why) out.push({ name: spot.name, at: [...spot.at], box: [...spot.box], why })
+  }
+  return out
+}
+
 function draw(spec: Described): Drawn {
   const kit = new Kit(), group = new THREE.Group()
   spec.draw(kit, group)

@@ -57,7 +57,8 @@ export const report = (stage: Stage, rel: Relation) => stage.thing('incident rep
 /** The duty phone. Returns its lamp, which the room lights while it rings. */
 export function dutyPhone(stage: Stage, rel: Relation) {
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), new THREE.MeshBasicMaterial({ color: 0x3a2a20 }))
-  stage.thing('duty phone', { rel, mass: 0.9, name: 'the duty phone' }, (_, group) => {
+  // It is rung and answered where it lies, so it is not there to be carried off.
+  stage.thing('duty phone', { rel, kind: 'fixed' }, (_, group) => {
     block(group, 0.24, 0.06, 0.2, 0x23282e, 0, 0.03, 0)
     block(group, 0.07, 0.05, 0.22, 0x2f353d, -0.07, 0.085, 0)
     block(group, 0.1, 0.012, 0.07, 0x86b8a0, 0.04, 0.066, -0.04)

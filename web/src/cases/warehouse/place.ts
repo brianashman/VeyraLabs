@@ -39,7 +39,7 @@ export type Spot = { name: string; at: [number, number, number]; box: [number, n
 
 /** The people at work, and the ground each takes up. */
 const staff: { who: keyof typeof cast; id: Who; at: [number, number]; turn: number; pose: Pose; seat?: number }[] = [
-  { who: 'priyaNair', id: 'priya', at: [-4.9, -2.7], turn: Math.PI, pose: 'type', seat: 0.53 },
+  { who: 'priyaNair', id: 'priya', at: [-4.9, -2.64], turn: Math.PI, pose: 'type', seat: 0.53 },
   { who: 'vicDoyle', id: 'vic', at: [2.2, 0.25], turn: -0.5, pose: 'armsCrossed' },
   { who: 'danaCole', id: 'dana', at: [6.75, 4.45], turn: Math.PI, pose: 'stand' },
   { who: 'driver', id: 'rui', at: [4.95, -4.4], turn: 0, pose: 'sit', seat: 0.53 },
@@ -216,10 +216,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   kit.box(-4.15, 0.8, -3.45, 0.36, 0.004, 0.28, 0x3a3f44, { surface: 'metal' })
   kit.box(-5.55, 0, -3.7, 0.22, 0.45, 0.45, 0x4f5860, { surface: 'satin' })
   for (let i = 0; i < 3; i++) filingCabinet(kit.at(-6.62, 0, -1.3 - i * 0.55, Math.PI / 2))
-  const seat = (kit: Kit, x: number, z: number, color: number) => { kit.box(x, 0, z, 0.4, 0.035, 0.4, steel, { surface: 'metal' }); kit.box(x, 0.035, z, 0.07, 0.415, 0.07, steel, { surface: 'metal' }); kit.box(x, 0.45, z, 0.46, 0.08, 0.46, color, { surface: 'satin' }); kit.box(x, 0.53, z + 0.22, 0.46, 0.5, 0.05, color, { surface: 'satin' }) }
+  const seat = (kit: Kit, x: number, z: number, color: number) => { kit.box(x, 0, z, 0.4, 0.035, 0.4, steel, { surface: 'metal' }); kit.box(x, 0.035, z, 0.07, 0.415, 0.07, steel, { surface: 'metal' }); kit.box(x, 0.45, z, 0.46, 0.08, 0.46, color, { surface: 'satin' }); kit.box(x, 0.53, z - 0.22, 0.46, 0.5, 0.05, color, { surface: 'satin' }) }
   const stage = stageOf(scene)
   // Someone is sitting on this one, and on the second seat by reception, so neither is there to be shoved about.
-  stage.thing('dispatch chair', { rel: { fixed: [-4.9, 0, -2.7], yaw: Math.PI }, kind: 'static' }, (k) => officeChair(k))
+  stage.thing('dispatch chair', { rel: { fixed: [-4.9, 0, -2.64], yaw: Math.PI }, kind: 'static' }, (k) => officeChair(k))
   coatStand(kit.at(-2.45, 0, -0.95, Math.PI))
 
   // Comms room: the open wall cabinet, the server and router, the console laptop, shelves.

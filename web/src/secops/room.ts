@@ -340,15 +340,23 @@ export function makeRoom(bay: boolean) {
     kit.box(0, 3.1, 1.75, 14.2, 0.1, 12.7, 0x2a3038)
 
     // Glass round the rack room, with a doorway: low solid base, posts and a pane one can see through.
-    const glass = new THREE.MeshStandardMaterial({ color: 0x9fc4d6, transparent: true, opacity: 0.12, roughness: 0.1, depthWrite: false })
+    const glass = new THREE.MeshStandardMaterial({ color: 0x9fc4d6, transparent: true, opacity: 0.3, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide })
+    // The band across a glass wall that stops people walking into it, like the one on the door.
+    const band = new THREE.MeshStandardMaterial({ color: 0xb9c6d6, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })
     const pane = (x: number, z: number, w: number, turn: number) => {
       const p = kit.at(x, 0, z, turn)
       p.box(0, 0, 0, w, 0.9, 0.08, foot, { surface: 'satin' })
       for (const u of [-w / 2 + 0.03, w / 2 - 0.03]) p.box(u, 0.9, 0, 0.06, 1.75, 0.08, frame, { surface: 'metal' })
       p.box(0, 2.62, 0, w, 0.06, 0.09, frame, { surface: 'metal' })
       panel(scene, w - 0.1, 1.72, glass, at(x, 1.76, z), turn)
+      if (w > 0.5) panel(scene, w - 0.1, 0.09, band, at(x, 1.26, z), turn)
     }
     pane(3.6, -2.15, 4.7, Math.PI / 2); pane(3.6, 1.45, 0.1, Math.PI / 2); pane(4.45, 1.5, 1.7, 0); pane(6.15, 1.5, 1.7, 0)
+    // The light over the door: a fixed pane above where it slides.
+    panel(scene, 1.25, 0.4, glass, at(3.6, 2.475, 0.8), Math.PI / 2)
+    // Solid from the top of the frames to the ceiling, over the doorway too.
+    kit.box(3.6, 2.68, -1.5, 0.08, 0.42, 6, wall)
+    kit.box(5.32, 2.68, 1.5, 3.36, 0.42, 0.08, wall)
     card(scene, 'Rack room', 0.9, 3.553, 2.62, 0.55, -Math.PI / 2)
 
     // The video wall.
@@ -405,15 +413,15 @@ export function makeRoom(bay: boolean) {
 
     // Rack room: the firewall in front of the servers, a small bench with the paperwork.
     rack(kit, -3.4, 11); rack(kit, -2.0, 12); rack(kit, -0.6, 13)
-    kit.box(6.02, 1.14, -2.0, 0.14, 0.14, 0.62, 0xb4472f, { surface: 'satin' })
+    kit.box(6.02, 1.04, -2.0, 0.14, 0.14, 0.62, 0xb4472f, { surface: 'satin' })
     slidingDoor(scene, 3.6, 0.8, 1.2, rackOpen, (open) => doorRead?.(open))
     reader = badgeReader(scene, 3.548, 1.25, 1.52, -Math.PI / 2)
     reader.set(rackOpen())
     kit.box(3.35, 2.9, 1.7, 0.03, 0.2, 0.03, steel, { surface: 'metal' })
     securityCamera(scene, 3.35, 2.75, 1.7, -Math.PI / 2 - 0.5).set(true)
-    card(scene, bay ? 'sw-bay' : 'fw-edge-01', 0.45, 6.047, 1.62, -2.0, -Math.PI / 2)
-    card(scene, bay ? 'STOCK' : 'STO-RDS01', 0.45, 6.047, 1.62, -0.6, -Math.PI / 2)
-    card(scene, 'STO-DC01', 0.45, 6.047, 1.62, -3.4, -Math.PI / 2)
+    card(scene, bay ? 'sw-bay' : 'fw-edge-01', 0.45, 6.035, 1.62, -2.0, -Math.PI / 2)
+    card(scene, bay ? 'STOCK' : 'STO-RDS01', 0.45, 6.035, 1.62, -0.6, -Math.PI / 2)
+    card(scene, 'STO-DC01', 0.45, 6.035, 1.62, -3.4, -Math.PI / 2)
     for (let i = 0; i < 26; i++) kit.box(6.028 - (i % 3) * 0.006, 1.2 - i * 0.048, -1.55 + Math.sin(i * 0.5) * 0.05, 0.018, 0.05, 0.018, 0x2f6fb0)
     // The bench with the laptop on the firewall's console cable, and a cart with the server's.
     desk(kit, 4.6, -3.85, 0, 1.2, [scene, 'bench'])
