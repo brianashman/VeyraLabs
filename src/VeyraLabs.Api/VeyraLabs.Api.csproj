@@ -29,8 +29,7 @@
     <Using Include="Veyra.Labs.Simulated" />
   </ItemGroup>
   <Target Name="RequireVeyra" BeforeTargets="ResolveProjectReferences">
-    <Error Condition="!Exists('$(VeyraRoot)/src/Veyra.Labs/Veyra.Labs.csproj')"
-           Text="Veyra Labs needs a Veyra checkout with src/Veyra.Labs at '$(VeyraRoot)'. Get https://github.com/vylera/Veyra (see README.md for the version) or set the VeyraRoot property." />
+    <Error Condition="!Exists('$(VeyraRoot)/src/Veyra.Labs/Veyra.Labs.csproj')" Text="Veyra Labs needs a Veyra checkout with src/Veyra.Labs at '$(VeyraRoot)'. Get https://github.com/vylera/Veyra (see README.md for the version) or set the VeyraRoot property." />
   </Target>
 
   <!-- The license and the notices its terms require go wherever a build goes. -->
@@ -42,6 +41,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageReference Include="SSH.NET" Version="2026.0.1" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -67,8 +67,7 @@
     <Content Remove="Investigations\Scenarios\**\lab.json" />
     <EmbeddedResource Include="Investigations\Scenarios\**\lab.json" LogicalName="investigation/%(RecursiveDir)lab.json" />
     <None Remove="Investigations\Scenarios\**\*.yaml" />
-    <None Include="Investigations\Scenarios\**\*.yaml" Link="scenarios\%(RecursiveDir)%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="Investigations\Scenarios\**\*.yaml" Link="scenarios\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- One file: dotnet publish -c Release -p:SingleFile=true (build the web app first). See SingleFile.cs. -->

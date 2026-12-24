@@ -6,6 +6,8 @@ import ModelAbilities from './ModelAbilities'
 import { Alert, Button, Section } from './ui'
 
 type Settings = { endpoint: string; model: string; temperature: number; maxTokens: number; timeoutSeconds: number; hasApiKey: boolean }
+type Report = { ok: boolean; problem: string; message: string; models: string[] }
+type Found = { name: string; endpoint: string; needsKey: boolean; models: number }
 
 /** Connection settings by default; `advanced` shows the generation limits instead. Saving either keeps the other. */
 export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
@@ -16,8 +18,9 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
   const [busy, setBusy] = useState('')
   const [failure, setFailure] = useState('')
   const [notice, setNotice] = useState('')
+  const [found, setFound] = useState<Found[]>()
   useEffect(() => setForm(saved.data), [saved.data])
-  const title = advanced ? 'AI generation' : 'AI model'
+  const title = advanced ? 'AI generation' : 'Local AI server'
   if (!form) return <Section title={title}><Alert>{saved.error}</Alert></Section>
 
   // A blank key field means "keep the saved key".
@@ -26,6 +29,7 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
     setBusy(name)
     setFailure('')
     setNotice('')
+    setFound(undefined)
     try {
       await action()
     } catch (e) {
@@ -57,17 +61,17 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
       <p className="max-w-[68ch]">
         {advanced
           ? 'Limits sent with each request to the model. The defaults suit most local models.'
-          : 'LM Studio by default: start its local server. Any OpenAI-compatible endpoint works. A remote one receives your explanations and questions.'}
+          : 'LM Studio by default: start its local server and there is nothing to set up. Unsloth, Ollama and other servers that speak the OpenAI format work too. A remote one receives your explanations and questions.'}
       </p>
       <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-3">
         {!advanced && <>
         <div className="sm:col-span-3">
-          <label htmlFor="ai-endpoint">Endpoint</label><Hint about="the endpoint">The web address of the AI server. LM Studio shows it on its Developer tab.</Hint>
+          <label htmlFor="ai-endpoint">Server address</label><Hint about="the server address">LM Studio shows it on its Developer tab and usually uses port 1234. Unsloth usually uses 8888 or 8000, and Ollama 11434.</Hint>
           <input id="ai-endpoint" required type="url" placeholder="http://localhost:1234/v1" className="mt-1" value={form.endpoint} onChange={(e) => setForm({ ...form, endpoint: e.target.value })} />
         </div>
         {remote && (
           <p className="note text-sm [--note:var(--warn)] sm:col-span-3">
-            This endpoint is not on this computer. Your explanations and tutor questions will be sent to it, so leave out anything private.
+            This server is not on this computer. Your explanations and tutor questions will be sent to it, so leave out anything private.
             {form.endpoint.trim().toLowerCase().startsWith('http:') && ' It also uses plain http, so they and any API key travel unencrypted.'}
           </p>
         )}
@@ -79,11 +83,13 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
         </label>
         <Button type="button" variant="secondary" className="self-end" disabled={!!busy}
           onClick={() => run('test', async () => {
-            const result = await post<{ models: string[] }>('/api/ai/test', body())
+            const result = await post<Report>('/api/ai/test', body())
             setModels(result.models)
-            setNotice(`Connected. ${result.models.length} chat models found.`)
+            if (result.ok) setNotice(result.message)
+            else setFailure(result.message)
+            if (result.problem === 'unreachable') setFound(await post<Found[]>('/api/ai/find'))
           })}>
-          {busy === 'test' && <Loader2 size={16} className="animate-spin" />} Test and list models
+          {busy === 'test' && <Loader2 size={16} className="animate-spin" />} Test connection
         </Button>
         </>}
         {advanced && <>
@@ -92,17 +98,40 @@ export default function AiSettingsCard({ advanced }: { advanced?: boolean }) {
         {number('timeoutSeconds', 'Timeout (seconds)', 'How long to wait for a reply before giving up.', 10, 900, 10)}
         </>}
         {!advanced && <>
-        <label className="sm:col-span-3">API key {form.hasApiKey && <span className="text-muted">(one is saved; leave blank to keep it)</span>}
+        <label className="sm:col-span-3">Key, if the server asks for one {form.hasApiKey && <span className="text-muted">(one is saved; leave blank to keep it)</span>}
           <input type="password" autoComplete="off" className="mt-1" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Not needed for LM Studio" />
         </label>
         </>}
-        <Button type="submit" className="justify-self-start" disabled={!!busy}>Save</Button>
+        <div className="flex flex-wrap gap-2 sm:col-span-3">
+          <Button type="submit" disabled={!!busy}>Save</Button>
+          {!advanced && <Button type="button" variant="ghost" disabled={!!busy}
+            onClick={() => run('find', async () => setFound(await post<Found[]>('/api/ai/find')))}>
+            {busy === 'find' && <Loader2 size={16} className="animate-spin" />} Find servers on this computer
+          </Button>}
+          {!advanced && saved.data?.hasApiKey && <Button type="button" variant="ghost" disabled={!!busy}
+            onClick={() => run('forget', async () => {
+              saved.setData(await request<Settings>('/api/ai/settings', 'PUT', { ...saved.data, apiKey: '' }))
+              setApiKey('')
+              setNotice('The saved key was removed.')
+            })}>Forget saved key</Button>}
+        </div>
       </form>
       <div className="mt-3 space-y-2">
         {!advanced && saved.data && <ModelAbilities key={`${saved.data.endpoint}|${saved.data.model}`} model={saved.data.model} />}
         <Alert>{failure}</Alert>
         {notice && <p role="status" className="flex items-center gap-2 text-sm text-good"><CheckCircle2 size={16} /> {notice}</p>}
       </div>
+      {found && (
+        <ul className="mt-3 space-y-1" aria-label="Servers found on this computer">
+          {found.length === 0 && <li className="text-sm text-muted">No server answered on the usual ports (1234, 8888, 8000 and 11434).</li>}
+          {found.map((server) => (
+            <li key={server.endpoint} className="flex flex-wrap items-center gap-2 text-sm">
+              <span>On {server.name}’s usual port: {server.endpoint}, {server.needsKey ? 'asks for a key' : `${server.models} chat model${server.models === 1 ? '' : 's'}`}</span>
+              <Button size="sm" variant="secondary" onClick={() => { setForm({ ...form, endpoint: server.endpoint, model: '' }); setModels([]); setFound(undefined); setFailure(''); setNotice('Address filled in. Test it, then save.') }}>Use this address</Button>
+            </li>
+          ))}
+        </ul>
+      )}
     </Section>
   )
 }

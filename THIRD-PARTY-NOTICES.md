@@ -473,6 +473,7 @@ SQLite itself is in the public domain.
 | SQLitePCLRaw.core | 3.0.5 | Apache-2.0 | Copyright 2014-2025 SourceGear, LLC |
 | SQLitePCLRaw.provider.e_sqlite3 | 3.0.5 | Apache-2.0 | Copyright 2014-2025 SourceGear, LLC |
 | SQLite | 3.53.4 | see below | Copyright 2014-2026 SourceGear, LLC |
+| System.Security.Cryptography.ProtectedData | 11.0.1 | MIT | © Microsoft Corporation. All rights reserved. |
 | SSH.NET | 2026.0.1 | MIT | Copyright © Renci 2010-2026 |
 | BouncyCastle.Cryptography | 2.7.0 | MIT | Copyright © Legion of the Bouncy Castle Inc. 2000-2026 |
 | Sep | 0.19.0 | MIT | Copyright © nietras A/S 2026 |

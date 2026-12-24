@@ -38,10 +38,17 @@ public sealed class LocalModels(AiClient ai, Store store, IVmHost host)
                 var (current, reason) = AiClient.Choose(models, chosen);
                 return new(true, local, models, "", chosen, current, current.Length > 0, reason, _loading);
             }
+            const string cannot = "This server cannot load or unload models from here. LM Studio 0.4 or newer can.";
+            if (await ai.KnownModelsAsync(settings, cancel) is { } reported)
+            {
+                var (current, _) = AiClient.Choose(reported, chosen);
+                return new(false, local, [], cannot, chosen, current, current.Length > 0,
+                    current.Length > 0 ? "" : "No usable model is loaded. Load one in your AI server.", "");
+            }
             // No loaded state to go by: usable whenever it lists a model.
             var listed = await ai.ListModelsAsync(settings, cancel);
             var first = chosen.Length > 0 ? chosen : listed.FirstOrDefault() ?? "";
-            return new(false, local, [], "This server cannot load or unload models. LM Studio 0.4 or newer can.",
+            return new(false, local, [], cannot,
                 chosen, first, first.Length > 0, first.Length > 0 ? "" : "The AI server has no chat model available.");
         }
         catch (LabException e) { return new(false, local, [], e.Message, chosen, "", false, e.Message); }

@@ -17,8 +17,21 @@ public sealed record AiSettings(string Endpoint = "http://localhost:1234/v1", st
         if (Temperature is < 0 or > 2) throw new LabException("Temperature must be between 0 and 2.");
         if (MaxTokens is < 200 or > 32000) throw new LabException("Maximum output tokens must be between 200 and 32000.");
         if (TimeoutSeconds is < 10 or > 900) throw new LabException("The timeout must be between 10 and 900 seconds.");
-        return this with { Endpoint = Endpoint!.Trim().TrimEnd('/'), Model = (Model ?? "").Trim(), ApiKey = (ApiKey ?? "").Trim() };
+        var key = (ApiKey ?? "").Trim();
+        if (key.Any(c => c is < '!' or > '~')) throw new LabException("The key holds a space or another character a key cannot have. Copy it again.");
+        // Every one of these servers keeps its OpenAI-style paths under /v1, so a bare address means that.
+        var address = uri.AbsolutePath == "/" && uri.Query.Length == 0 ? Endpoint!.Trim().TrimEnd('/') + "/v1" : Endpoint!.Trim().TrimEnd('/');
+        return this with { Endpoint = address, Model = (Model ?? "").Trim(), ApiKey = key };
     }
+
+    // A record prints all its parts, and the key must never reach a log that way.
+    public override string ToString() => $"AiSettings {{ Endpoint = {Endpoint}, Model = {Model} }}";
+}
+
+/// <summary>Answered is the server's status code, or 0 when nothing answered.</summary>
+public sealed class AiServerException(string message, int answered, int status = 502) : LabException(message, status)
+{
+    public int Answered { get; } = answered;
 }
 
 /// <summary>Image is a data URL. Only send one to a model that reports it can read pictures.</summary>
@@ -62,7 +75,7 @@ public sealed class AiClient(HttpMessageHandler handler)
     /// </summary>
     public async Task<string> ResolveModelAsync(AiSettings settings, CancellationToken cancel)
     {
-        if (await ManagedModelsAsync(settings, cancel) is { } models)
+        if (await KnownModelsAsync(settings, cancel) is { } models)
         {
             var (model, reason) = Choose(models, settings.Model);
             return model.Length > 0 ? model : throw new LabException(reason, 409);
@@ -74,7 +87,7 @@ public sealed class AiClient(HttpMessageHandler handler)
     public async Task<string> PreferredModelAsync(AiSettings settings, CancellationToken cancel)
     {
         if (settings.Model.Length > 0) return settings.Model;
-        if (await ManagedModelsAsync(settings, cancel) is { } models)
+        if (await KnownModelsAsync(settings, cancel) is { } models)
         {
             var chat = models.Where(m => !m.Embedding).ToArray();
             if ((chat.FirstOrDefault(m => m.Instances.Length > 0) ?? chat.FirstOrDefault()) is { } found) return found.Key;
@@ -93,12 +106,72 @@ public sealed class AiClient(HttpMessageHandler handler)
         return ("", $"{name} is not loaded. Load it from the model menu, or choose a loaded one.");
     }
 
-    // Checked again where the request is sent, so no caller can make the server load a model unasked.
-    private async Task RequireLoadedAsync(AiSettings settings, string model, CancellationToken cancel)
+    /// <summary>
+    /// Which models are loaded, from LM Studio's own list or from a server that marks them in its model list, as
+    /// Unsloth does, or lists the running ones, as Ollama does. Null when the server says neither.
+    /// </summary>
+    public async Task<ModelInfo[]?> KnownModelsAsync(AiSettings settings, CancellationToken cancel) =>
+        await ManagedModelsAsync(settings, cancel) ?? await ReportedModelsAsync(settings, cancel);
+
+    private async Task<ModelInfo[]?> ReportedModelsAsync(AiSettings settings, CancellationToken cancel)
     {
-        if (await ManagedModelsAsync(settings, cancel) is { } models && Choose(models, model) is { Model.Length: 0 } missing)
-            throw new LabException(missing.Reason, 409);
+        using var listed = await TryGetAsync(settings, "/models", cancel);
+        if (listed is null || Entries(listed, "data") is not { } data) return null;
+        static ModelInfo Info(string id, bool loaded) =>
+            new(id, id, 0, id.Contains("embed", StringComparison.OrdinalIgnoreCase), loaded ? [id] : [], 0);
+        static string Name(JsonElement e, string property) =>
+            e.TryGetProperty(property, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString()! : "";
+
+        if (data.Any(e => e.TryGetProperty("loaded", out var l) && l.ValueKind is JsonValueKind.True or JsonValueKind.False))
+            return data.Where(e => Name(e, "id").Length > 0)
+                .Select(e => Info(Name(e, "id"), e.TryGetProperty("loaded", out var l) && l.ValueKind == JsonValueKind.True)).ToArray();
+
+        using var running = await TryGetAsync(Root(settings), "/api/ps", cancel);
+        if (running is null || Entries(running, "models") is not { } models) return null;
+        var on = models.Select(e => Name(e, "name")).ToHashSet();
+        return data.Where(e => Name(e, "id").Length > 0).Select(e => Info(Name(e, "id"), on.Contains(Name(e, "id")))).ToArray();
     }
+
+    private static JsonElement[]? Entries(JsonDocument json, string name) =>
+        json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).ToArray() : null;
+
+    // A question a server may not know: anything but a JSON answer means no.
+    private async Task<JsonDocument?> TryGetAsync(AiSettings settings, string path, CancellationToken cancel)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        limit.CancelAfter(TimeSpan.FromSeconds(10));
+        using var response = await SendAsync(Request(settings, HttpMethod.Get, path), HttpCompletionOption.ResponseContentRead, limit.Token, cancel);
+        if (!response.IsSuccessStatusCode) return null;
+        try { return JsonDocument.Parse(await response.Content.ReadAsStringAsync(limit.Token)); }
+        catch (JsonException) { return null; }
+    }
+
+    // Checked again where the request is sent, so no caller can make the server load a model unasked.
+    // True when the server is one that only reports what is loaded, not LM Studio.
+    private async Task<bool> RequireLoadedAsync(AiSettings settings, string model, CancellationToken cancel)
+    {
+        var managed = await ManagedModelsAsync(settings, cancel);
+        var models = managed ?? await ReportedModelsAsync(settings, cancel);
+        if (models is not null && Choose(models, model) is { Model.Length: 0 } missing) throw new LabException(missing.Reason, 409);
+        return managed is null && models is not null;
+    }
+
+    // LM Studio is told with reasoning_effort. Servers built on llama.cpp, such as Unsloth, read these instead.
+    private static void NoThinking(JsonObject body, bool other)
+    {
+        body["reasoning_effort"] = "none";
+        if (!other) return;
+        body["enable_thinking"] = false;
+        body["chat_template_kwargs"] = new JsonObject { ["enable_thinking"] = false };
+    }
+
+    private const string ThoughtTooLong = "The model used its whole reply limit on thinking. Raise the longest reply in Settings, or pick a model that thinks less.";
+
+    private static bool Thought(JsonElement message) =>
+        message.TryGetProperty("reasoning_content", out var r) && r.ValueKind == JsonValueKind.String && r.GetString()!.Length > 0;
+    private static bool CutOff(JsonElement choice) =>
+        choice.TryGetProperty("finish_reason", out var f) && f.ValueKind == JsonValueKind.String && f.GetString() == "length";
 
     private static JsonNode Message(ChatMessage m) => new JsonObject
     {
@@ -255,12 +328,12 @@ public sealed class AiClient(HttpMessageHandler handler)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
-        await RequireLoadedAsync(settings, model, limit.Token);
+        var other = await RequireLoadedAsync(settings, model, limit.Token);
 
         foreach (var enforce in new[] { true, false })
         {
             var body = Body(settings, model, messages, stream: false);
-            if (!think) body["reasoning_effort"] = "none";
+            if (!think) NoThinking(body, other);
             if (enforce)
                 body["response_format"] = new JsonObject
                 {
@@ -276,6 +349,9 @@ public sealed class AiClient(HttpMessageHandler handler)
                        && choices[0].TryGetProperty("message", out var message) && message.TryGetProperty("content", out var content)
                 ? content.GetString() ?? "" : "";
             if (ExtractObject(text) is { } result) return result;
+            if (text.Length == 0 && choices.ValueKind == JsonValueKind.Array && choices.GetArrayLength() > 0 && CutOff(choices[0])
+                && choices[0].TryGetProperty("message", out var spent) && Thought(spent))
+                throw new LabException(ThoughtTooLong, 502);
             if (!enforce) break;
         }
         throw new LabException("The model did not return a usable answer. Try again, raise the output limit, or pick another model.", 502);
@@ -299,25 +375,37 @@ public sealed class AiClient(HttpMessageHandler handler)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
-        await RequireLoadedAsync(settings, model, limit.Token);
+        var other = await RequireLoadedAsync(settings, model, limit.Token);
         var body = Body(settings, model, messages, stream: true);
-        if (!think) body["reasoning_effort"] = "none";
+        if (!think) NoThinking(body, other);
         using var response = await SendAsync(Request(settings, HttpMethod.Post, "/chat/completions", body),
             HttpCompletionOption.ResponseHeadersRead, limit.Token, cancel);
         await RequireSuccessAsync(response, limit.Token);
         using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(limit.Token));
+        bool said = false, thought = false, cut = false;
         while (await reader.ReadLineAsync(limit.Token) is { } line)
         {
+            // The limit is on silence: a model that thinks before it answers is still sending.
+            limit.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
             if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
             var data = line[5..].Trim();
             if (data == "[DONE]") break;
             string? piece = null;
             using (var json = JsonDocument.Parse(data))
-                if (json.RootElement.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0
-                    && choices[0].TryGetProperty("delta", out var delta) && delta.TryGetProperty("content", out var content))
-                    piece = content.GetString();
-            if (!string.IsNullOrEmpty(piece)) yield return piece;
+                if (json.RootElement.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0)
+                {
+                    cut |= CutOff(choices[0]);
+                    if (choices[0].TryGetProperty("delta", out var delta))
+                    {
+                        thought |= Thought(delta);
+                        if (delta.TryGetProperty("content", out var content)) piece = content.GetString();
+                    }
+                }
+            if (string.IsNullOrEmpty(piece)) continue;
+            said = true;
+            yield return piece;
         }
+        if (!said && thought && cut) throw new LabException(ThoughtTooLong, 502);
     }
 
     private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, HttpCompletionOption option,
@@ -326,12 +414,12 @@ public sealed class AiClient(HttpMessageHandler handler)
         try { return await _http.SendAsync(request, option, limit); }
         catch (HttpRequestException e)
         {
-            throw new LabException($"Could not reach the AI server at {request.RequestUri?.GetLeftPart(UriPartial.Authority)}. " +
-                                   $"In LM Studio, start the local server. ({e.Message})", 502);
+            throw new AiServerException($"Could not reach the AI server at {request.RequestUri?.GetLeftPart(UriPartial.Authority)}. " +
+                                   $"Start the server (in LM Studio, its local server), or check the address in Settings. ({e.Message})", 0);
         }
         catch (OperationCanceledException) when (!caller.IsCancellationRequested)
         {
-            throw new LabException("The AI server took too long. Raise the timeout or pick a smaller model.", 504);
+            throw new AiServerException("The AI server took too long. Raise the timeout or pick a smaller model.", 0, 504);
         }
     }
 
@@ -339,7 +427,9 @@ public sealed class AiClient(HttpMessageHandler handler)
     {
         if (response.IsSuccessStatusCode) return;
         var detail = await response.Content.ReadAsStringAsync(cancel);
-        throw new LabException($"The AI server answered {(int)response.StatusCode}: {(detail.Length > 300 ? detail[..300] : detail)}", 502);
+        // Some servers quote the key back when they refuse it.
+        if (response.RequestMessage?.Headers.Authorization?.Parameter is { Length: > 0 } key) detail = detail.Replace(key, "(key)");
+        throw new AiServerException($"The AI server answered {(int)response.StatusCode}: {(detail.Length > 300 ? detail[..300] : detail)}", (int)response.StatusCode);
     }
 
     private static async Task<JsonDocument> ParseAsync(HttpResponseMessage response, CancellationToken cancel)

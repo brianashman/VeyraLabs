@@ -327,18 +327,14 @@ api.MapPut("/ai/settings", (AiRequest r, Store store) =>
     store.SaveAiSettings(next);
     return Show(next);
 });
-api.MapPost("/ai/test", async (AiRequest r, Store store, AiClient ai, CancellationToken cancel) =>
-    new AiModels(await ai.ListModelsAsync(Merge(r, store.AiSettings()), cancel)));
+api.MapPost("/ai/test", (AiRequest r, Store store, AiClient ai, CancellationToken cancel) =>
+    ServerCheck.RunAsync(ai, Merge(r, store.AiSettings()), cancel));
+api.MapPost("/ai/find", (AiClient ai, CancellationToken cancel) => ServerCheck.FindAsync(ai, cancel));
 
 api.MapGet("/ai/status", async (Store store, AiClient ai, CancellationToken cancel) =>
 {
-    var settings = store.AiSettings();
-    try
-    {
-        var models = await ai.ListModelsAsync(settings, cancel);
-        return new AiStatus(models.Length > 0, models.Length > 0 ? $"{models.Length} models available." : "Connected, but no chat model is available.");
-    }
-    catch (LabException e) { return new AiStatus(false, e.Message); }
+    var report = await ServerCheck.RunAsync(ai, store.AiSettings(), cancel);
+    return new AiStatus(report.Ok, report.Message);
 });
 api.MapPost("/attempts/{id}/review", (string id, Tutor tutor, CancellationToken cancel) => tutor.ReviewAsync(id, cancel));
 api.MapGet("/attempts/{id}/people", (string id, People people) => people.List(id));
@@ -465,7 +461,6 @@ namespace VeyraLabs.Api
     public sealed record AiStatus(bool Connected, string Message);
     public sealed record AiRequest(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, string? ApiKey = null);
     public sealed record AiView(string Endpoint, string Model, double Temperature, int MaxTokens, int TimeoutSeconds, bool HasApiKey);
-    public sealed record AiModels(string[] Models);
     public sealed record RegisterRequest(string Name, string VmxPath, string Host, int Port, string User, string? KeyPath = null);
     /// <summary>The system being shown, and those with content to choose from.</summary>
     public sealed record SystemChoice(string Current, string[] Ready);
@@ -517,7 +512,8 @@ namespace VeyraLabs.Api
     [JsonSerializable(typeof(AiSettings))]
     [JsonSerializable(typeof(AiRequest))]
     [JsonSerializable(typeof(AiView))]
-    [JsonSerializable(typeof(AiModels))]
+    [JsonSerializable(typeof(ServerReport))]
+    [JsonSerializable(typeof(FoundServer[]))]
     [JsonSerializable(typeof(Review))]
     [JsonSerializable(typeof(HelperRequest))]
     [JsonSerializable(typeof(HelperContext))]

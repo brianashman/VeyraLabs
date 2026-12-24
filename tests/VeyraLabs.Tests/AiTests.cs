@@ -124,7 +124,7 @@ public sealed class AiTests : IDisposable
         Assert.DoesNotContain("sk-test", await saved.Content.ReadAsStringAsync());
         await _http.PostAsJsonAsync("/api/ai/test", Settings("http://localhost:1234/v1", null));
         await _http.PostAsJsonAsync("/api/ai/test", Settings("http://other.example/v1", null));
-        Assert.Equal(["Bearer sk-test", null], _model.Requests.Select(r => r.Auth));
+        Assert.Equal(["Bearer sk-test", null], _model.Requests.Select(r => r.Auth).Distinct());
 
         var bad = await _http.PutAsJsonAsync("/api/ai/settings", Settings("file:///c:/secrets", null));
         Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
