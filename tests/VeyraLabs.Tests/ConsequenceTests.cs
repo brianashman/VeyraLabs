@@ -47,6 +47,18 @@ public sealed class ConsequenceTests : IDisposable
     }
 
     [Fact]
+    public async Task Starting_an_old_attempt_over_leaves_the_rack_to_the_attempt_that_has_it()
+    {
+        var older = await Start("inventory-offline");
+        var newer = await Start("inventory-offline");
+        await Type(newer, Started);
+        await _attempts.HealthAsync(newer);
+
+        await _attempts.ResetAsync(older, confirmed: false);
+        Assert.Equal(newer, _store.FindRack("web-01")?.Attempt);
+    }
+
+    [Fact]
     public async Task Closing_the_ticket_early_brings_the_fault_back()
     {
         var id = await Start("inventory-offline");

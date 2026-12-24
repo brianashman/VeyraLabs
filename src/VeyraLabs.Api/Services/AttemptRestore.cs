@@ -32,7 +32,7 @@ public sealed partial class AttemptService
                 foreach (var step in exercise.Operations) fresh.Machine.Apply(step);
                 var sim = Simulated(id) ?? Track(id, new SimulatedLab());
                 sim.Machine.Import(fresh.Machine.Export()); // in place, so an open terminal sees the fresh machine
-                if (Consequences.ServerOf(exercise.Id) is { } over) store.DeleteRack(over);
+                if (Consequences.ServerOf(exercise.Id) is { } over && store.FindRack(over)?.Attempt == id) store.DeleteRack(over);
                 store.SaveSim(id, sim.Machine.Export());
                 store.AddEvent(id, "Started over", "The simulated server was set up again with the fault.");
                 return View(attempt);

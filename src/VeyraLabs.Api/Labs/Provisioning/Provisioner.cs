@@ -57,7 +57,9 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
         if (folder.Equals(host.DefaultVmFolder, StringComparison.OrdinalIgnoreCase)) folder = "";
         next = next with { Folder = folder, ImageFolder = Full(next.ImageFolder) ?? saved.ImageFolder ?? "", Limits = (next.Limits ?? saved.Limits ?? new()).Validated() };
         Directory.CreateDirectory(dataDirectory);
-        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(next, ProvisionJson.Default.AutoVmSettings));
+        // Written beside and then moved over, so a crash cannot leave half a file, which would read as the defaults.
+        File.WriteAllText(SettingsPath + ".new", JsonSerializer.Serialize(next, ProvisionJson.Default.AutoVmSettings));
+        File.Move(SettingsPath + ".new", SettingsPath, overwrite: true);
         return Settings();
 
         static string? Full(string? path)

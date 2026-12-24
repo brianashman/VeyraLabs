@@ -15,6 +15,23 @@ public sealed class JobLogTests : IDisposable
     }
 
     [Fact]
+    public async Task A_log_that_cannot_be_written_does_not_hide_why_the_work_failed()
+    {
+        var path = Path.Combine(_directory, "broken.sqlite");
+        var log = new JobLog(new Store(path));
+        using (var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = "DROP TABLE jobs";
+            command.ExecuteNonQuery();
+        }
+        var failed = await Assert.ThrowsAsync<LabException>(() =>
+            log.TrackAsync("Download", "", keep: true, () => throw new LabException("The image did not download.", 502)));
+        Assert.Equal("The image did not download.", failed.Message);
+    }
+
+    [Fact]
     public async Task Work_shows_while_running_and_stays_with_its_result()
     {
         var log = new JobLog(new Store(Path.Combine(_directory, "jobs.sqlite")));

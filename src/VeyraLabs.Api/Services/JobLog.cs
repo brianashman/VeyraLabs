@@ -52,7 +52,9 @@ public sealed class JobLog
             _running.TryRemove(id, out var job);
             var ended = DateTimeOffset.UtcNow;
             if (job is not null && (worthKeeping || job.Step.Length > 0 || ended - job.StartedAt >= Quick))
-                _store.SaveJob(job with { EndedAt = ended, Error = error });
+                // A list that cannot be written must not take the place of the work's own failure.
+                try { _store.SaveJob(job with { EndedAt = ended, Error = error }); }
+                catch (Microsoft.Data.Sqlite.SqliteException) { }
         }
     }
 
