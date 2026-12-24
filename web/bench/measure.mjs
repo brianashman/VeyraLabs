@@ -26,7 +26,7 @@ const sample = async (label) => {
     const c = window.__count, a = { ...c }, t = performance.now()
     await new Promise((done) => setTimeout(done, ms))
     const frames = c.frames - a.frames
-    return { fps: +(frames / ((performance.now() - t) / 1000)).toFixed(1), calls: Math.round((c.calls - a.calls) / frames), ktris: Math.round((c.triangles - a.triangles) / frames / 1000), heapMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6), level: document.getElementById('host').dataset.quality }
+    return { fps: +(frames / ((performance.now() - t) / 1000)).toFixed(1), calls: Math.round((c.calls - a.calls) / frames), ktris: Math.round((c.triangles - a.triangles) / frames / 1000), heapMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6), renderer: JSON.parse(document.getElementById('host').dataset.stats ?? '{}') }
   }, soft ? 15000 : 4000)
   console.log(label, JSON.stringify(r))
 }
