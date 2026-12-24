@@ -27,7 +27,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.15
+  renderer.toneMappingExposure = 0.95
   renderer.domElement.className = 'block h-full w-full touch-none'
   host.append(renderer.domElement)
   const scene = new THREE.Scene()

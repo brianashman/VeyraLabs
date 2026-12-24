@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import type { Kit } from '../night/kit'
+import { panel, type Kit } from '../night/kit'
+import { clockFace, screenMaterial, sign } from '../night/textures'
 import type { Place } from './types'
 
 const wall = 0xd8d2c4, trim = 0x4f7d78, wood = 0x9a7552, dark = 0x2b3033, steel = 0x8b9197
@@ -80,6 +81,23 @@ function build(kit: Kit, scene: THREE.Scene) {
   kit.box(1.2, 0, 0.9, 0.32, 0.38, 0.32, 0x4a5258, { surface: 'metal' })
   for (let i = 0; i < 5; i++) kit.box(1.15 + i * 0.03, 0.36 + i * 0.012, 0.86 + i * 0.02, 0.14, 0.03, 0.14, 0xe8e6dc, { turn: i, roll: 0.3 })
 
+  // The ceiling, windows onto a bright morning, a sign, posters and a clock: a place people use.
+  kit.box(0, 3, 1.25, 12.2, 0.1, 11.7, 0xbdb9ae)
+  const pane = (x: number, z: number, turn: number) => {
+    const w = kit.at(x, 0, z, turn)
+    w.box(0, 1.15, 0, 1.6, 1.15, 0.04, 0xbfdcf0, { surface: 'glow', power: 0.9 })
+    for (const u of [-0.82, 0, 0.82]) w.box(u, 1.12, 0.03, 0.05, 1.21, 0.04, 0xf4f1e8, { surface: 'satin' })
+    for (const y of [1.11, 2.3]) w.box(0, y, 0.03, 1.69, 0.05, 0.08, 0xf4f1e8, { surface: 'satin' })
+  }
+  pane(-3.4, 6.91, Math.PI); pane(2.6, 6.91, Math.PI); pane(-2.6, -4.41, 0); pane(5.91, 4.2, -Math.PI / 2)
+  panel(scene, 1.8, 0.34, screenMaterial(sign('RIVERSIDE CLINIC', '#2f5c58', '#f4f1e8', 640, 120, 58), 0.9), new THREE.Vector3(-0.4, 2.35, 1.58))
+  for (const [x, color] of [[-5, 0x3a7ac0], [-4.3, 0xc0704a], [4.6, 0x4f8a52]]) {
+    kit.box(x, 1.25, 1.585, 0.52, 0.72, 0.02, 0xf4f1e8, { surface: 'satin' })
+    kit.box(x, 1.5, 1.598, 0.4, 0.36, 0.006, color)
+    for (let i = 0; i < 3; i++) kit.box(x, 1.31 + i * 0.05, 1.598, 0.38 - i * 0.05, 0.018, 0.006, dark)
+  }
+  panel(scene, 0.4, 0.4, screenMaterial(clockFace().texture, 0.9), new THREE.Vector3(1.4, 2.4, 1.58))
+
   // Ceiling panels and the light they give.
   for (const [x, z, color, power] of [[-2.5, 4.5, 0xffe3bd, 22], [3, 5, 0xffe3bd, 16], [-2.8, -1.5, 0xf2f6ff, 20], [3.2, -1.8, 0xcfe0ff, 16]]) {
     kit.box(x, 2.96, z, 0.9, 0.04, 0.5, 0xfff6e2, { surface: 'glow', power: 1.4 })
@@ -87,7 +105,7 @@ function build(kit: Kit, scene: THREE.Scene) {
     light.position.set(x, 2.6, z)
     scene.add(light)
   }
-  scene.add(new THREE.HemisphereLight(0xe8eef5, 0x5a4a3a, 1.1))
+  scene.add(new THREE.HemisphereLight(0xe8eef5, 0x5a4a3a, 0.75))
 }
 
 export const clinic: Place = {
@@ -101,7 +119,7 @@ export const clinic: Place = {
     log: { name: 'Change log on the wall', at: [3, 1.55, -4.4], box: [0.74, 0.94, 0.08], sheet: { at: [3, 1.55, -4.42], w: 0.7, h: 0.9, size: 32 } },
     printout: { name: 'Printout on the records desk', at: [2.75, 0.79, -0.2], box: [0.55, 0.1, 0.36], sheet: { at: [2.75, 0.775, -0.2], flat: true, turn: Math.PI, w: 0.5, h: 0.32, size: 27 } },
     bin: { name: 'Crumpled page in the bin', at: [1.2, 0.46, 0.9], box: [0.4, 0.2, 0.4], sheet: { at: [1.2, 0.46, 0.9], flat: true, turn: 0.4, w: 0.34, h: 0.24, size: 29 } },
-    board: { name: 'Staff board by the door', at: [-0.4, 1.7, 1.41], box: [0.74, 0.54, 0.1], sheet: { at: [-0.4, 1.7, 1.42], turn: Math.PI, w: 0.7, h: 0.5, size: 40 } },
+    board: { name: 'Staff board by the door', at: [-0.4, 1.6, 1.59], box: [0.74, 0.54, 0.1], sheet: { at: [-0.4, 1.6, 1.58], w: 0.7, h: 0.5, size: 40 } },
     label: { name: 'Label on the server', at: [2.2, 1.14, -4.02], box: [0.56, 0.4, 0.1], sheet: { at: [2.2, 1.14, -4.028], w: 0.26, h: 0.09, size: 44, paper: '#e9edf2' } },
   },
 }
