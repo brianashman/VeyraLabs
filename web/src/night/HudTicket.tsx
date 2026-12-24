@@ -23,6 +23,8 @@ export default function HudTicket({ servers, current, onPick, open, setOpen, cov
   servers: Server[]; current: Server; onPick: (name: string) => void; open: boolean; setOpen: (open: boolean) => void
   covered: boolean; allWell: string
 }) {
+  // Second tickets: a server taken down, or one that came back broken.
+  const tickets = servers.flatMap((s) => (s.ticket ? [{ name: s.name, ticket: s.ticket }] : []))
   const [note, setNote] = useState('')
   const [armed, setArmed] = useState(false)
   // What came back from asking for a hint, by attempt: the rack's own copy does not hear of it.
@@ -104,6 +106,9 @@ export default function HudTicket({ servers, current, onPick, open, setOpen, cov
           )}
         </button>
         <p role="status" className={note ? 'hud-veil' : 'sr-only'}>{note}</p>
+        <ul aria-label="New tickets" aria-live="polite" className={tickets.length ? 'hud-veil hud-small flex flex-col gap-1' : 'sr-only'}>
+          {tickets.map((t) => <li key={t.name} className="flex items-center gap-2"><TriangleAlert size={13} aria-hidden className="text-warn" /> {t.ticket}</li>)}
+        </ul>
       </section>
     )
   }
@@ -113,6 +118,7 @@ export default function HudTicket({ servers, current, onPick, open, setOpen, cov
         <p className="hud-small flex items-center gap-2 text-muted">{mark} <span className="font-mono font-semibold text-ink">{name}</span> {healthy ? real.well : real.trouble}</p>
         <h2 className="hud-title mt-1">{attempt?.title ?? `${capital(real.thing)} on ${name}`}</h2>
       </div>
+      {current.ticket && <p className="font-semibold text-warn">{current.ticket}</p>}
       {attempt && <p className="leading-relaxed">{attempt.ticket}</p>}
       <p className="text-muted">{next(current)}</p>
       {hints.length > 0 && (

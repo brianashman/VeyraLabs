@@ -49,6 +49,17 @@ export default function NightPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted])
 
+  // Going on to another server is walking away from the last one.
+  const last = useRef<string>(undefined)
+  useEffect(() => {
+    const now = open?.server
+    if (!now || now === last.current) return
+    servers.find((s) => s.name === last.current)?.leave()
+    last.current = now
+    // Only when the server looked at changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open?.server])
+
   const firstDown = () => (servers.find((s) => !s.healthy) ?? servers[0]).name
   const openRack = (name: string) => setOpen({ device: 'console', app: 'terminal', server: name })
   const openThing = (id: string) => {
@@ -77,12 +88,13 @@ export default function NightPage() {
                   <th scope="row" className={cn('py-2 text-left font-mono', !server && 'font-normal')}>{name}</th>
                   <td>{job}</td>
                   <td>{server ? <State server={server} /> : 'Quiet'}</td>
-                  <td className="text-right">{server && <Button size="sm" aria-label={`Open the terminal of ${name}`} onClick={() => openRack(name)}>Open terminal</Button>}</td>
+                  <td className="text-right whitespace-nowrap">{server && <PowerButton server={server} />} {server && <Button size="sm" aria-label={`Open the terminal of ${name}`} onClick={() => openRack(name)}>Open terminal</Button>}</td>
                 </tr>
               )
             })}
           </tbody>
         </table>
+        <p className="mt-3"><ConsequencesChoice /></p>
         <p className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onClick={() => openThing('laptop')}>Open the on-call laptop</Button>
           <Button size="sm" variant="secondary" onClick={() => openThing('switch')}>Open the network switch</Button>
@@ -99,6 +111,36 @@ export default function NightPage() {
     quality={prefs.nightQuality} fps={prefs.nightFps} onQuality={(nightQuality) => set({ nightQuality })} onFps={(nightFps) => set({ nightFps })} />
   }
   return <>{view}{contents}</>
+}
+
+function ConsequencesChoice() {
+  const { prefs, set } = usePrefs()
+  return (
+    <label className="flex items-center gap-2 text-muted">
+      <input type="checkbox" checked={prefs.consequences !== 'off'} onChange={(e) => set({ consequences: e.target.checked ? 'on' : 'off' })} /> Consequences
+    </label>
+  )
+}
+
+/** The rack's power button, for the list. Switching a working server off asks first. */
+function PowerButton({ server }: { server: Server }) {
+  const { prefs } = usePrefs()
+  const [asked, setAsked] = useState(false)
+  const [failure, setFailure] = useState('')
+  if (prefs.consequences === 'off' || !(server.off || server.healthy)) return null
+  const press = async () => {
+    if (!server.off && !asked) return setAsked(true)
+    setAsked(false)
+    setFailure(await server.power(server.off))
+  }
+  return (
+    <>
+      {failure && <span role="alert" className="mr-2 text-sm">{failure}</span>}
+      <Button size="sm" variant="secondary" aria-label={`${server.off ? 'Turn on' : asked ? 'Really switch off' : 'Switch off'} ${server.name}`} onClick={() => void press()} onBlur={() => setAsked(false)}>
+        {server.off ? 'Turn on' : asked ? 'Really switch off?' : 'Switch off'}
+      </Button>
+    </>
+  )
 }
 
 /** It fills what is left of the window under the header, and under a notice if one is showing. */
@@ -207,6 +249,14 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   latest.current = { healthy, still, quality, onRack, onThing }
   const go = (name: ViewName) => { setAt(name); scene.current?.view(name) }
   const down = servers.filter((s) => !s.healthy)
+  // The desk phone rings when a second ticket arrives.
+  const heardOf = useRef(new Set<string>())
+  const tickets = servers.map((s) => s.ticket).filter(Boolean).join('\n')
+  useEffect(() => {
+    const now = tickets ? tickets.split('\n') : []
+    if (now.some((t) => !heardOf.current.has(t))) sound.current?.did('phone')
+    heardOf.current = new Set(now)
+  }, [tickets])
   const views: [ViewName, string][] = [['overview', 'Whole building'], ...[...rooms, ...wing].map((r): [ViewName, string] => [r.id, r.name]),
     ...realMachines.map((m): [ViewName, string] => [m.name, m.name]), ['desk', 'On-call desk'], ['window', 'Window']]
   const aimed = servers.find((s) => s.name === over?.id)
@@ -302,7 +352,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
           className={cn('invisible absolute top-0 left-0 cursor-pointer border bg-surface/90 px-2.5 py-1 text-left text-sm whitespace-nowrap', s.healthy ? 'border-good/70' : 'border-warn', open && 'md:hidden', tagless && 'hidden')}>
           <span className="flex items-center gap-1.5 font-semibold">
             {s.healthy ? <Check size={14} strokeWidth={3} aria-hidden className="text-good" /> : <TriangleAlert size={14} aria-hidden className="text-warn" />}
-            {s.name} is {s.healthy ? s.real.well : s.real.trouble}
+            {s.name} is {s.off ? 'switched off' : s.healthy ? s.real.well : s.real.trouble}
           </span>
           {!walking && over?.id === s.name && <span className="block text-muted">Open its terminal</span>}
         </button>
@@ -370,6 +420,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
               </label>
               <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={map} onChange={(e) => chooseMap(e.target.checked)} /> Map while walking</label>
               <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={fps} onChange={(e) => onFps(e.target.checked)} /> Frame rate</label>
+              <ConsequencesChoice />
               <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={!volume.muted} onChange={(e) => choose({ ...volume, muted: !e.target.checked })} /> Sound effects</label>
               <span className="w-full"><input type="range" aria-label="Sound effects volume" min={0} max={100} value={Math.round(volume.volume * 100)} onChange={(e) => choose({ ...volume, volume: Number(e.target.value) / 100, muted: false })} /></span>
             </div>

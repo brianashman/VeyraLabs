@@ -1,8 +1,9 @@
-import { useEffect, useState, type Ref } from 'react'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import { cn } from '../components/ui'
 import type { Room, Through } from './floor'
 import HudMap, { type MapHandle } from './HudMap'
 import HudTicket from './HudTicket'
+import { POWER } from './power'
 import type { Server } from './useServer'
 import './hud.css'
 
@@ -19,9 +20,32 @@ export default function Hud({ ref, servers, focus, wing, doors, walking, locked,
   const [picked, setPicked] = useState('')
   useEffect(() => { if (focus) setPicked(focus) }, [focus])
   const current = servers.find((s) => s.name === picked) ?? servers.find((s) => !s.healthy) ?? servers[0]
+
+  // One press turns a server back on. Turning a working one off takes a second press, with no hurry about it.
+  const [pressed, setPressed] = useState({ name: '', note: '' })
+  const latest = useRef({ servers, pressed })
+  latest.current = { servers, pressed }
+  useEffect(() => {
+    const press = (e: Event) => {
+      const { servers, pressed } = latest.current
+      const server = servers.find((s) => s.name === (e as CustomEvent<string>).detail)
+      if (!server) return
+      const say = (note: string, name = '') => setPressed({ name, note })
+      if (server.off) void server.power(true).then((failed) => say(failed || `${server.name} is starting again.`))
+      else if (!server.healthy) say(`${server.name} is already in trouble. Leave it running.`)
+      else if (pressed.name !== server.name) say(`${server.name} is working. Press again to switch it off.`, server.name)
+      else void server.power(false).then((failed) => say(failed))
+    }
+    window.addEventListener(POWER, press)
+    return () => window.removeEventListener(POWER, press)
+  }, [])
+  // Looking at something else puts the question away.
+  const facing = aim?.name
+  useEffect(() => { if (facing && facing !== `${latest.current.pressed.name} power button`) setPressed({ name: '', note: '' }) }, [facing])
   return (
     <>
       <HudTicket servers={servers} current={current} onPick={setPicked} open={open} setOpen={setOpen} covered={covered} allWell={allWell} />
+      <p role="status" className={pressed.note && !covered ? 'night-hud hud-veil pointer-events-none absolute top-[calc(50%+8rem)] left-1/2 -translate-x-1/2 whitespace-nowrap' : 'sr-only'}>{pressed.note}</p>
       <HudMap ref={ref} servers={servers} target={current.name} wing={wing} doors={doors} low={locked} hidden={!map || covered || !walking} />
       {walking && !covered && (
         <>

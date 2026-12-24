@@ -38,7 +38,8 @@ public sealed record AttemptView(string Id, string ExerciseId, string Title, int
 }
 
 /// <summary>Whether a simulated server does what its ticket asks right now. No labels, which would give the cause away.</summary>
-public sealed record ServerHealth(string Status, bool Healthy);
+public sealed record ServerHealth(string Status, bool Healthy, string Ticket = "", bool Off = false);
+public sealed record PowerRequest(bool On);
 public sealed record ScreenText(string Command, string Output);
 
 /// <summary>The lifecycle of one exercise attempt: prepare, investigate, hint, submit, restore.</summary>
@@ -113,6 +114,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var attempt = Active(id);
             var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
             if (!exercise.Project) throw new LabException("A problem is checked when you submit it.", 409);
+            RequirePower(attempt);
             var outcomes = await Recording(id, "Checking the work failed", () => RunChecksAsync(Environment(attempt), exercise));
             store.AddEvent(id, "Checked progress", $"{outcomes.Count(c => c.Passed)} of {outcomes.Length} requirements met.");
             return outcomes;
@@ -131,12 +133,129 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         {
             var attempt = Find(id);
             if (attempt.LabId is not null) throw new LabException("Only a simulated server can be watched this way.", 409);
-            if (attempt.Status != "active") return new(attempt.Status, attempt.Resolved);
-            var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
-            var outcomes = await RunChecksAsync(Environment(attempt), exercise with { Checks = exercise.Checks.Where(c => !c.Collateral).ToArray() });
-            return new(attempt.Status, outcomes.All(c => c.Passed));
+            return await ReadRackAsync(attempt);
         }
         finally { _gate.Release(); }
+    }
+
+    private async Task<ServerHealth> ReadRackAsync(AttemptRecord attempt)
+    {
+        var on = store.Consequences();
+        // A finished server can still be typed on, so with consequences it is still watched.
+        var watched = attempt.Status == "active" || on && attempt.Status == "completed" && Simulated(attempt.Id) is not null;
+        if (!watched) return new(attempt.Status, attempt.Resolved);
+        var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
+        var sim = (SimulatedLab)Environment(attempt);
+        var server = on ? Consequences.ServerOf(exercise.Id) : null;
+        var required = exercise with { Checks = exercise.Checks.Where(c => !c.Collateral).ToArray() };
+        if (server is null)
+        {
+            sim.Machine.CutOffFrom = null;
+            return new(attempt.Status, (await RunChecksAsync(sim, required)).All(c => c.Passed));
+        }
+
+        var rack = Rack(server, attempt.Id);
+        if (rack.Off) return new(attempt.Status, false, $"{server} is switched off. Please turn it back on.", true);
+        var needs = Consequences.Needs(server) is { } other && IsDown(other) ? other : null;
+        sim.Machine.CutOffFrom = needs;
+
+        var full = (await RunChecksAsync(sim, required)).All(c => c.Passed);
+        var seen = exercise with { Checks = Consequences.Seen(exercise) };
+        var running = seen.Checks.Length == 0 || (await RunChecksAsync(sim, seen)).All(c => c.Passed);
+        var up = needs is null && (full ? running || !rack.Ran : running && !rack.Returned && await BreaksAtStartAsync(seen));
+
+        var next = rack with { Quiet = up && !full, Ran = rack.Ran || running && seen.Checks.Length > 0 };
+        if (up) next = next with { WasUp = true, Ticket = "" };
+        else if (rack.WasUp && rack.Ticket.Length == 0 && needs is null) next = next with { Ticket = $"{server} is down. Please get it back." };
+        if (next != rack) store.SaveRack(server, next);
+        return new(attempt.Status, up, !up && needs is not null ? $"{server} cannot reach {needs}." : next.Ticket);
+    }
+
+    // Where the fault shows nothing until a restart, the rack must not start out green.
+    private static async Task<bool> BreaksAtStartAsync(ExerciseDefinition seen)
+    {
+        if (seen.Checks.Length == 0) return false;
+        var fresh = new SimulatedLab();
+        foreach (var step in seen.Operations) fresh.Machine.Apply(step);
+        return !(await RunChecksAsync(fresh, seen)).All(c => c.Passed);
+    }
+
+    private RackState Rack(string server, string attemptId) =>
+        store.FindRack(server) is { } saved && saved.Attempt == attemptId ? saved : new() { Attempt = attemptId };
+
+    private bool IsDown(string server) => store.FindRack(server) is { } rack && (rack.Off || rack.Ticket.Length > 0)
+        && store.FindAttempt(rack.Attempt) is { Status: "active" or "completed" } && store.FindSim(rack.Attempt) is not null;
+
+    /// <summary>The office's power button. Turning a server back on is a restart, so what was not made to last is gone.</summary>
+    public async Task<ServerHealth> PowerAsync(string id, bool on)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            var attempt = Find(id);
+            var server = Consequences.ServerOf(attempt.ExerciseId);
+            if (attempt.LabId is not null || server is null || !store.Consequences() || Simulated(id) is not { } sim)
+                throw new LabException("This server has no power button.", 409);
+            var rack = Rack(server, id);
+            if (!on)
+            {
+                if (!rack.WasUp || rack.Ticket.Length > 0) throw new LabException($"{server} is already in trouble. Leave it running.", 409);
+                store.SaveRack(server, rack with { Off = true, Ticket = $"{server} is switched off. Please turn it back on." });
+                store.AddEvent(id, "Switched off", $"{server} lost its power in the night office.");
+            }
+            else if (rack.Off)
+            {
+                var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
+                await RestartAsync(sim, exercise, server, rack with { Off = false, Ticket = "" });
+                store.AddEvent(id, "Switched on", $"{server} started again.");
+            }
+            return await ReadRackAsync(attempt);
+        }
+        finally { _gate.Release(); }
+    }
+
+    /// <summary>The learner has walked away from a server. If its fix would not last, this is when it comes undone.</summary>
+    public async Task<ServerHealth> LeaveAsync(string id)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            var attempt = Find(id);
+            await ReturnAsync(attempt);
+            return await ReadRackAsync(attempt);
+        }
+        finally { _gate.Release(); }
+    }
+
+    private async Task ReturnAsync(AttemptRecord attempt)
+    {
+        var server = Consequences.ServerOf(attempt.ExerciseId);
+        if (attempt.LabId is not null || server is null || !store.Consequences() || Simulated(attempt.Id) is not { } sim) return;
+        var rack = Rack(server, attempt.Id);
+        if (!rack.Quiet || rack.Off || rack.Returned) return;
+        var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
+        await RestartAsync(sim, exercise, server, rack with { Ticket = $"{server} is down again." });
+        store.AddEvent(attempt.Id, "Came back", $"{server} is down again.");
+    }
+
+    private async Task RestartAsync(SimulatedLab sim, ExerciseDefinition exercise, string server, RackState rack)
+    {
+        sim.Machine.CutOffFrom = null;
+        var outcomes = await RunChecksAsync(sim, exercise);
+        var lost = outcomes.Where(o => !o.Passed && !o.Collateral).Any();
+        Consequences.Restart(sim.Machine, exercise, outcomes);
+        sim.Changed?.Invoke();
+        store.SaveRack(server, rack with
+        {
+            Quiet = false, Returned = rack.Returned || lost,
+            Kept = lost ? [.. rack.Kept.Union(outcomes.Where(o => o.Passed).Select(o => o.Id))] : rack.Kept,
+        });
+    }
+
+    private void RequirePower(AttemptRecord attempt)
+    {
+        if (attempt.LabId is null && store.Consequences() && Consequences.ServerOf(attempt.ExerciseId) is { } server && Rack(server, attempt.Id).Off)
+            throw new LabException($"{server} is switched off. Turn it back on in the night office first.", 409);
     }
 
     /// <summary>
@@ -150,6 +269,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         {
             var attempt = Find(id);
             if (attempt.LabId is not null) throw new LabException("Only a simulated server can be read this way.", 409);
+            RequirePower(attempt);
             if (unit.Length > 64 || !unit.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.')) throw new LabException("Not a service name.", 400);
             var command = view switch
             {
@@ -338,7 +458,12 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         {
             var attempt = Active(id);
             var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
+            RequirePower(attempt);
+            // Another server being down is never graded.
+            if (attempt.LabId is null && Environment(attempt) is SimulatedLab own) own.Machine.CutOffFrom = null;
             var outcomes = await Recording(id, "Checking the work failed", () => RunChecksAsync(Environment(attempt), exercise));
+            if (Consequences.ServerOf(exercise.Id) is { } rackName && Rack(rackName, id) is { Returned: true } returned)
+                outcomes = [.. outcomes.Select(o => o with { Passed = o.Passed || returned.Kept.Contains(o.Id) })];
             // A hint or hypothesis can be saved while the VM is busy, so the row is read again before it is written.
             attempt = Find(id);
             var solvedBefore = store.Attempts().Any(a => a.ExerciseId == attempt.ExerciseId && a.Resolved);
@@ -358,6 +483,12 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             store.AddEvent(id, "Submitted for checking", $"{required.Count(c => c.Passed)} of {required.Length} conditions met. " +
                 (walked ? "Walked through, so it counts as practice." : $"Score {card.Score}, {card.Xp} XP."));
             if (attempt.Box.Length > 0) await DiscardBoxAsync(attempt);
+            // Closed with the cause still there: what only looked fixed comes back.
+            if (!card.Resolved && !walked)
+            {
+                await ReadRackAsync(attempt);
+                await ReturnAsync(attempt);
+            }
             return Get(id);
         }
         finally { _gate.Release(); }
@@ -373,6 +504,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             _simulated.TryRemove(id, out _);
             cases?.Delete(id);
             store.DeleteSim(id);
+            if (Consequences.ServerOf(attempt.ExerciseId) is { } left && store.FindRack(left)?.Attempt == id) store.DeleteRack(left);
             // A paused problem is not on the VM, so there is nothing to restore for it.
             store.SaveAttempt(attempt = attempt with { Status = "abandoned", EndedAt = DateTimeOffset.UtcNow, NeedsRestore = attempt.LabId is not null && attempt.Box.Length == 0 && attempt.Status == "active" });
             store.AddEvent(id, "Gave up", "The attempt ended. It does not change your skills or XP.");
@@ -401,6 +533,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
                 foreach (var step in exercise.Operations) fresh.Machine.Apply(step);
                 var sim = Simulated(id) ?? Track(id, new SimulatedLab());
                 sim.Machine.Import(fresh.Machine.Export()); // in place, so an open terminal sees the fresh machine
+                if (Consequences.ServerOf(exercise.Id) is { } over) store.DeleteRack(over);
                 store.SaveSim(id, sim.Machine.Export());
                 store.AddEvent(id, "Started over", "The simulated server was set up again with the fault.");
                 return View(attempt);
@@ -615,6 +748,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     public ILab Terminal(string attemptId)
     {
         var attempt = Find(attemptId);
+        RequirePower(attempt);
         return Available(attempt) ? Environment(attempt) : throw new LabException("This attempt has no open environment.", 409);
     }
 

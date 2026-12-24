@@ -6,6 +6,7 @@ import { FLOOR } from './floor'
 import type { Walls } from './room'
 import type { Variation } from './variants'
 import { eggs } from './eggs'
+import { powerButtons } from './power'
 
 /** The office half: desks, the on-call engineer's things, a coffee corner and somewhere to sleep. */
 export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy: (name: string) => boolean, vary: Variation) {
@@ -356,6 +357,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   panel(walls.back, 1.1, 0.27, new THREE.MeshStandardMaterial({ map: sign(`${vary.company.name} · NETWORK OPERATIONS`, ...vary.company.sign, 512, 128, 34), roughness: 0.7 }), new THREE.Vector3(-0.55, 3.02, wallZ + 0.02))
 
   eggs(scene, kit)
+  powerButtons(scene, kit)
 
   return { lampAt, floorLamp, steam, monitor, logs, clock, nextTip, watchClock }
 }

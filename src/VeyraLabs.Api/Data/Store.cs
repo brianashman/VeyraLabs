@@ -1,3 +1,4 @@
+using VeyraLabs.Api.Services;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
@@ -102,6 +103,7 @@ public sealed class Store
         // Apart from the labs table, so an earlier version of the app can still save and read its labs.
         Execute("CREATE TABLE IF NOT EXISTS lab_systems(lab_id TEXT PRIMARY KEY, os TEXT NOT NULL)");
         Execute("CREATE TABLE IF NOT EXISTS sim_states(attempt_id TEXT PRIMARY KEY, json TEXT NOT NULL)");
+        Execute("CREATE TABLE IF NOT EXISTS night_racks(server TEXT PRIMARY KEY, json TEXT NOT NULL)");
         Execute("""
             CREATE TABLE IF NOT EXISTS chat_sessions(id TEXT PRIMARY KEY, title TEXT NOT NULL, updated_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS chat_messages(seq INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL,
@@ -266,6 +268,18 @@ public sealed class Store
 
     public SimState? FindSim(string attemptId) => Query("SELECT json FROM sim_states WHERE attempt_id=$a",
         r => JsonSerializer.Deserialize(r.GetString(0), AppJson.Default.SimState), ("$a", attemptId)).FirstOrDefault();
+
+    /// <summary>The night office's consequences. On unless turned off.</summary>
+    public bool Consequences() => Preference("consequences") != "off";
+
+    public RackState? FindRack(string server) => Query("SELECT json FROM night_racks WHERE server=$s",
+        r => JsonSerializer.Deserialize(r.GetString(0), AppJson.Default.RackState), ("$s", server)).FirstOrDefault();
+
+    public void SaveRack(string server, RackState state) => Execute(
+        "INSERT INTO night_racks VALUES($s,$j) ON CONFLICT(server) DO UPDATE SET json=$j",
+        ("$s", server), ("$j", JsonSerializer.Serialize(state, AppJson.Default.RackState)));
+
+    public void DeleteRack(string server) => Execute("DELETE FROM night_racks WHERE server=$s", ("$s", server));
 
     public void DeleteSim(string attemptId) => Execute("DELETE FROM sim_states WHERE attempt_id=$a", ("$a", attemptId));
 

@@ -12,6 +12,11 @@ export function useServer(machine: Real, watching: boolean) {
   const [attempt, setAttempt] = useState<Attempt>()
   const [healthy, setHealthy] = useState(false)
   const [failure, setFailure] = useState('')
+  const [{ ticket, off }, setTrouble] = useState({ ticket: '', off: false })
+  const heard = useCallback((found: Health) => {
+    setHealthy(found.healthy)
+    setTrouble({ ticket: found.ticket ?? '', off: !!found.off })
+  }, [])
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
@@ -33,20 +38,34 @@ export function useServer(machine: Real, watching: boolean) {
 
   const id = attempt?.id
   useEffect(() => {
-    if (!id) return setHealthy(false)
+    if (!id) return heard({ status: '', healthy: false })
     let gone = false, timer = 0
-    const ask = () => request<{ status: string; healthy: boolean }>(`/api/attempts/${id}/health`)
+    const ask = () => request<Health>(`/api/attempts/${id}/health`)
       .then((found) => {
         if (gone) return
-        setHealthy(found.healthy)
-        if (found.status === 'active') timer = window.setTimeout(ask, watching ? 1500 : 5000)
+        heard(found)
+        // A finished server is still watched: it can be taken down again.
+        if (found.status === 'active' || found.status === 'completed') timer = window.setTimeout(ask, watching ? 1500 : 5000)
         // Given up elsewhere: the rack is free again.
-        else if (found.status !== 'completed') { localStorage.removeItem(stored); setAttempt(undefined) }
+        else { localStorage.removeItem(stored); setAttempt(undefined) }
       })
       .catch(() => { if (!gone) timer = window.setTimeout(ask, 8000) })
     void ask()
     return () => { gone = true; clearTimeout(timer) }
-  }, [id, watching])
+  }, [id, watching, heard])
+
+  /** The power button. Turning it back on is a restart. */
+  const power = async (on: boolean) => {
+    if (!id) return `${name} has not been started.`
+    try {
+      heard(await post<Health>(`/api/attempts/${id}/power`, { on }))
+      return ''
+    } catch (e) {
+      return (e as Error).message
+    }
+  }
+  /** Walking away from it: a fix that would not last comes undone now. */
+  const leave = () => { if (id) void post<Health>(`/api/attempts/${id}/leave`).then(heard).catch(() => {}) }
 
   const starting = useRef(false)
   /** Breaks the server in a new way. */
@@ -91,10 +110,11 @@ export function useServer(machine: Real, watching: boolean) {
     }
   }
 
-  return { name, job, real, attempt, healthy, failure, loaded, start, again, pick }
+  return { name, job, real, attempt, healthy, ticket, off, failure, loaded, start, again, pick, power, leave }
 }
 
 export type Server = ReturnType<typeof useServer>
+type Health = { status: string; healthy: boolean; ticket?: string; off?: boolean }
 
 /**
  * A problem from the app's own list that suits this rack: one not solved yet where there is one, as near as can be to
