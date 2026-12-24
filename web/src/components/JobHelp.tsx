@@ -43,7 +43,7 @@ export function JobHelp({ attempt, working, broke, changed }: {
         <>
           {asks && (
             <label className="flex flex-col gap-1">For a hint, first say what you think is wrong. A guess is enough, in a short sentence (20 letters or more).
-              <input value={guess} onChange={(e) => setGuess(e.target.value)} className="border border-line bg-surface px-2 py-1" />
+              <input value={guess} onChange={(e) => setGuess(e.target.value)} className="border border-current bg-transparent! px-2 py-1 text-inherit!" />
             </label>
           )}
           <button type="button" disabled={busy || asks && guess.trim().length < 20} onClick={() => void hint()} className="cursor-pointer self-start underline disabled:cursor-default disabled:opacity-50">

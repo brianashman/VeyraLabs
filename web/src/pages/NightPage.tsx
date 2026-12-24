@@ -52,7 +52,6 @@ export default function NightPage() {
   const plain = prefs.nightView === 'plain' || (!able && !anyway && asked !== '3d')
   const still = prefs.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches
   const [open, setOpen] = useState<Open>()
-  const [large, setLarge] = useState(false)
   const [restarts, setRestarts] = useState(0)
   // The list of real servers never changes, so these hooks run in the same order every time.
   // oxlint-disable-next-line react-hooks/rules-of-hooks
@@ -88,12 +87,12 @@ export default function NightPage() {
   const [panel] = useState(() => Object.assign(document.createElement('div'), { className: 'flex h-full min-h-0 flex-col' }))
   const slot = useCallback((place: HTMLDivElement | null) => { place?.appendChild(panel) }, [panel])
   const screen = open && <div ref={slot} className="h-full" />
-  const close = () => { setOpen(undefined); setLarge(false) }
+  const close = () => setOpen(undefined)
   // A closed terminal stays as it was, out of sight, with its session and what was typed.
   const [last, setLast] = useState<Open>()
   if (open && open !== last) setLast(open)
   const kept = open ?? (last?.app === 'terminal' ? last : undefined)
-  const contents = kept && createPortal(<Screen open={kept} servers={servers} onShow={setOpen} onClose={close} large={large} onLarge={() => setLarge(!large)} />, panel)
+  const contents = kept && createPortal(<Screen open={kept} servers={servers} onShow={setOpen} onClose={close} />, panel)
   useEffect(() => {
     if (!open) return
     const frame = requestAnimationFrame(() => panel.querySelector<HTMLElement>('.xterm-helper-textarea')?.focus())
@@ -129,11 +128,11 @@ export default function NightPage() {
           <Button size="sm" variant="secondary" onClick={() => openThing('laptop')}>Open the on-call laptop</Button>
           <Button size="sm" variant="secondary" onClick={() => openThing('switch')}>Open the network switch</Button>
         </p>
-        {screen && <div className="mt-6 h-[38rem] border border-line">{screen}</div>}
+        {screen && <div className="mt-6 h-[44rem] border border-line">{screen}</div>}
       </Page>
     )
   } else {
-    view = <Office key={restarts} onClose={close} onRestart={() => setRestarts((n) => n + 1)} servers={servers} open={!!open} focus={open?.server} large={large} onRack={openRack} onThing={openThing}
+    view = <Office key={restarts} onClose={close} onRestart={() => setRestarts((n) => n + 1)} servers={servers} open={!!open} focus={open?.server} onRack={openRack} onThing={openThing}
     onPlain={() => set({ nightView: 'plain' })} still={still} drawer={screen}
     quality={prefs.nightQuality} fps={prefs.nightFps} onQuality={(nightQuality) => set({ nightQuality })} onFps={(nightFps) => set({ nightFps })} />
   }
@@ -177,8 +176,8 @@ function headline(servers: Server[], weather: string) {
   return `${down.length} alerts: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(down.map((s) => s.name))}.`
 }
 
-function Office({ servers, open, focus, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onPlain, onRestart, onClose }: {
-  servers: Server[]; open: boolean; focus: string | undefined; large: boolean; still: boolean; drawer: React.ReactNode
+function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onPlain, onRestart, onClose }: {
+  servers: Server[]; open: boolean; focus: string | undefined; still: boolean; drawer: React.ReactNode
   onRack: (name: string) => void; onThing: (id: string) => void; onPlain: () => void
   quality: Quality; fps: boolean; onQuality: (quality: Quality) => void; onFps: (show: boolean) => void; onRestart: () => void; onClose: () => void
 }) {
@@ -359,11 +358,6 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
     setStruggling(false)
     scene.current?.quality(quality)
   }, [quality, ready])
-  useEffect(() => {
-    const wide = window.innerWidth >= 768
-    scene.current?.cover(open && wide && !large ? side.current?.offsetWidth ?? 0 : 0)
-  }, [open, large, ready])
-
   // Closing a terminal or a screen hands the keys back to the walker.
   const wasOpen = useRef(open)
   useEffect(() => {
@@ -474,7 +468,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
       )}
 
       {!locked && !phone && (
-        <nav aria-label="Places to look" className="night-hud absolute bottom-4 left-32 flex flex-wrap items-center gap-x-5 gap-y-2 rounded bg-surface/94 px-4 py-2.5 shadow-[0_8px_40px_rgb(0_0_0/0.55)]" style={{ maxWidth: open && !large ? 'calc(100% - min(44rem, 52%) - 9rem)' : 'calc(100% - 19rem)' }}>
+        <nav aria-label="Places to look" className="night-hud absolute bottom-4 left-32 flex flex-wrap items-center gap-x-5 gap-y-2 rounded bg-surface/94 px-4 py-2.5 shadow-[0_8px_40px_rgb(0_0_0/0.55)]" style={{ maxWidth: 'calc(100% - 19rem)' }}>
           <Button size="sm" onClick={resume}>{walking ? 'Resume' : 'Walk'}</Button>
           <label className="flex items-center gap-2 whitespace-nowrap text-muted">
             Go to
@@ -506,7 +500,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
         </div>
       )}
 
-      <div ref={side} className={cn('absolute inset-y-0 right-0 z-10 w-full border-l border-line bg-surface', !large && 'md:w-[min(44rem,52%)]', !open && 'invisible translate-x-full', 'transition-[translate] duration-200')}>
+      <div ref={side} className={cn('absolute inset-0 z-30', !open && 'invisible')}>
         {drawer}
       </div>
     </main>

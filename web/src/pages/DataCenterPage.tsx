@@ -440,6 +440,8 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         </section>
       )}
       {job && attempt && (
+        // The terminal and the ticket side by side on a laptop screen, so the help is in sight.
+        <div className="contents [&_.desk-wide]:w-[min(44rem,100%)]! [&_.desk-window:not(.desk-wide)]:w-[min(24rem,100%)]!">
         <Desktop key={attempt.id} name={job.server} note={`${attempt.labId ? attempt.environment : `Simulated ${real ? 'Rocky' : 'Ubuntu'} server`} · ${words[stateOf(job).look]}`} close={() => setOpen(undefined)} programs={[
           { id: 'terminal', title: 'Terminal', dark: true, wide: true, tabs: true, body: (
             <div className="h-[19rem]">
@@ -456,6 +458,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             </>
           ) },
         ]} />
+        </div>
       )}
       {job && !attempt && (
         <section aria-label={job.server} className={`${sheet} w-[min(34rem,94%)]`}>
