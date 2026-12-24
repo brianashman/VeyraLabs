@@ -41,11 +41,11 @@ function open(fresh: boolean): Promise<string> {
 }
 
 export default function SecOpsPage() {
+  const [asked] = useSearchParams()
   const [id, setId] = useState('')
   const [which, setWhich] = useState<IncidentKey>(() => (asked.get('job') ?? localStorage.getItem(`${key}.incident`)) === 'bay' ? 'bay' : 'beacon')
   const choose = (next: IncidentKey) => { localStorage.setItem(`${key}.incident`, next); setWhich(next) }
   const [error, setError] = useState('')
-  const [asked] = useSearchParams()
   useEffect(() => { open(false).then(setId, (e: Error) => setError(e.message)) }, [])
   if (!id) return <Loading error={error} />
   return <Ready key={`${id}.${which}`} id={id} which={which} choose={choose} again={() => open(true).then(setId, (e: Error) => setError(e.message))} />
