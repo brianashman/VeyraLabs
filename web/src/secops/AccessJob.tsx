@@ -37,10 +37,10 @@ const load = (): Saved => {
 const calm = (w: World) => !w.holds.reachable && !w.holds.inside && !w.tally.stolen
 
 const hints = [
-  'The job slip and the form on the manager’s desk say who needs to get in, and from where. The firewall console is in the rack room.',
-  'At the firewall, show rules and then forward 3389 only <home address>. “any” lets the whole internet knock.',
-  'The administrator password is old. At the domain controller, set a new one, or have wrong guesses lock the account.',
-  'If somebody is already in: keep a copy of the server’s log, isolate the server at the firewall, and change the password before restoring it.',
+  'Read the help slip and the form on the manager’s desk. They say who needs to get in, and from which address. The firewall console is in the rack room.',
+  'At the firewall, type show rules. Then type forward 3389 only <home address>. Do not use “any”: it lets the whole internet try to sign in.',
+  'The it.admin password is old, so it could be guessed. At the domain controller, set a new password, or lock the account after several wrong guesses.',
+  'If somebody is already signed in: first save a copy of the server’s log. Then isolate the server (cut it off) at the firewall. Change the password before you restore it.',
 ]
 const byPhone = ['ibrahim', 'marcus', 'devon']
 

@@ -43,11 +43,11 @@ const when = (ms: number) => `${new Date(ms).toISOString().slice(5, 10)} ${clock
 const words = (e: SiteEvent) => [e.computer, e.kind, e.source, e.user, ...Object.entries(e.fields ?? {}).map(([k, v]) => `${k}=${v}`)].filter(Boolean).join(' ')
 
 const hints = [
-  'Read before you touch. The analyst console has the week’s log: look for who signed in on Saturday, and from where.',
-  'Half measures warn them. Stopping the program, blocking one address or one password on its own lets them answer. Pulling the server’s network lead (or isolate at the firewall) stops everything at once.',
-  'Once it is cut off: copy the log, take a copy of the disk with the blank disk on the trolley, then close the account, the port and anything new.',
-  'The server is not clean until it is rebuilt. Plug a backup into it, Test-Backup, and only then Restore-Backup.',
-  'Pin records that prove what you will tell the partners. The report is on the round table.',
+  'Read before you change anything. The analyst console has this week’s log. Look for who signed in on Saturday, and from which address.',
+  'Do not close one thing at a time. If you only stop the program, block one address or change one password, the intruder notices and acts. Unplug the server’s network cable, or isolate it at the firewall, to stop everything at once.',
+  'After the server is cut off: save the log, and copy its disk with the blank disk on the trolley. Then disable the account the intruder used, close port 3389, and remove anything they added.',
+  'The server is only clean after it is rebuilt. Put a backup disk into it and type Test-Backup. Type Restore-Backup only if the test finds nothing.',
+  'For each thing you will tell the partners, pin a log record that proves it. The report is on the round table.',
 ]
 /** What the hands just did, as the report will tell it. */
 const did = (item: Spot, before: Gear, after: Gear) =>
