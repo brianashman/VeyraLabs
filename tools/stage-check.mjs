@@ -17,7 +17,7 @@ const places = [
   { path: '/case/new-starter', name: 'clinic-starter', views: [] },
   { path: '/datacenter', name: 'hall', hook: '__datacenter', views: [] },
   // The padlock hanging on the open cage gate.
-  { path: '/basement', name: 'basement', hook: '__datacenter', views: [], meant: ['at 3.68, 1, -0.92'] },
+  { path: '/basement', name: 'basement', hook: '__datacenter', views: [], meant: ['at 3.68, 1, -0.92', 'at 3.34, 1, -1.2', 'at 3.32, 1, -1.2'] },
   // The lip of the reception counter, and the forklift's pedals.
   { path: '/case/warehouse', name: 'warehouse', hook: '__warehouse', views: [], meant: ['at 6.1, 0.9, -2.17', 'at 3.13, 0.53, 7.54', 'at 2.98, 0.53, 7.46'] },
 ]
