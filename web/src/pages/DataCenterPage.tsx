@@ -3,9 +3,9 @@ import { Link } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
 import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
-import { check, FAILED, hall, openDoor, slide, atBay, toBin, atShelf, type Hall } from '../site/hall'
-import { words as thingWords, type Thing } from '../cases/datacenter/hardware'
-import { words as feedWords, type Thing as FeedThing } from '../cases/datacenter/feedroom'
+import { check, FAILED, hall, type Hall } from '../site/hall'
+import { inHand, items } from '../cases/datacenter/items'
+import { prompt } from '../places/hands'
 import * as power from '../site/feed'
 import { SoundLevels } from '../places/SoundLevels'
 import SessionControls from '../components/SessionControls'
@@ -46,14 +46,8 @@ function restoreFeed(): power.Feed {
   } catch { /* nothing saved yet */ }
   return power.feed()
 }
-const work = (f: power.Feed, thing: FeedThing): power.Feed =>
-  thing.is === 'key' ? power.takeKey(f) : thing.is === 'gate' ? power.gate(f) : thing.is === 'breaker' ? power.throwBreaker(f, thing.id)
-    : thing.is === 'cord' ? power.cord(f, thing.side, thing.server) : thing.is === 'supply' ? power.supplySlot(f) : thing.is === 'spare' ? power.takeSpare(f) : power.giveBack(f)
-
-/** One thing in the room, used. */
-const touch = (site: Hall, thing: Thing): Hall =>
-  thing.is === 'door' ? openDoor(site, !site.door) : thing.is === 'server' ? slide(site, thing.server)
-    : thing.is === 'bay' ? atBay(site, thing.server, thing.bay, Date.now()) : thing.is === 'shelf' ? atShelf(site, thing.at) : toBin(site)
+// Only the words are needed here; the moving parts are made with the room.
+const things = items()
 
 export default function DataCenterPage({ place }: { place: PlaceName }) {
   const { jobs, real, title, line, note } = about[place]
@@ -79,8 +73,18 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const [site, setSite] = useState(restore)
   const [now, setNow] = useState(() => Date.now())
   const [feed, setFeed] = useState(restoreFeed)
-  useEffect(() => { scene.current?.feed(feed); if (place === 'hall') localStorage.setItem(FEED, JSON.stringify(feed)) }, [feed, place])
-  useEffect(() => { scene.current?.hardware(site); if (place === 'hall') localStorage.setItem(SAVED, JSON.stringify(site)) }, [site, place])
+  const [said, setSaid] = useState('')
+  useEffect(() => {
+    scene.current?.shift({ drive: site, feed })
+    if (place !== 'hall') return
+    localStorage.setItem(SAVED, JSON.stringify(site))
+    localStorage.setItem(FEED, JSON.stringify(feed))
+  }, [site, feed, place])
+  useEffect(() => {
+    if (!said) return
+    const gone = setTimeout(() => setSaid(''), 4000)
+    return () => clearTimeout(gone)
+  }, [said])
   // The check is read while a rebuild runs.
   useEffect(() => {
     if (open !== 'drive' && open !== 'desk') return
@@ -132,9 +136,13 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
 
   useEffect(() => {
     try {
-      scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => s.kind === 'feed' ? setFeed((was) => work(was, s.thing)) : s.kind === 'thing' ? setSite((was) => touch(was, s.thing)) : setOpen(s.kind === 'job' ? s.id : 'desk'), locked: setLocked })
-      scene.current.hardware(restore())
-      scene.current.feed(restoreFeed())
+      scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => {
+        if (s.kind !== 'hand') return setOpen(s.kind === 'job' ? s.id : 'desk')
+        const { next, why } = scene.current!.use(s.id)
+        if (why) setSaid(why)
+        if (next) { setSite(next.drive); setFeed(next.feed); setSaid('') }
+      }, locked: setLocked })
+      scene.current.shift({ drive: restore(), feed: restoreFeed() })
       // For the headless playthrough only; left out of a release build.
       if (import.meta.env.DEV) (window as unknown as { __datacenter?: object }).__datacenter = scene.current
     } catch { setFailed(true) }
@@ -180,12 +188,12 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {!open && (
         <>
           <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>E</kbd> {aim.kind === 'thing' ? thingWords(aim.thing, site) : aim.kind === 'feed' ? feedWords(aim.thing, feed) : aim.name}</p>}
+          {aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>E</kbd> {aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, { drive: site, feed }) : aim.name}</p>}
           <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm text-muted">
             {locked ? 'W A S D walk · E use · Tab job list · Esc free the mouse' : 'Click to look around · Tab opens the job list'}
           </p>
-          {site.hand && place === 'hall' && <p className="pointer-events-none absolute bottom-24 left-1/2 -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">In your hand: {site.hand.size} drive</p>}
-          {(feed.hand || feed.key) && place === 'hall' && <p className="pointer-events-none absolute bottom-32 left-1/2 -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">You have: {[feed.key && 'the cage 2 key', feed.hand && `a ${feed.hand === 'new' ? 'spare' : 'failed'} power supply`].filter(Boolean).join(' and ')}</p>}
+          {place === 'hall' && (inHand({ drive: site, feed }) || feed.key) && <p className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">You have: {[inHand({ drive: site, feed })?.name, feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}
+          {said && <p role="status" className="pointer-events-none absolute bottom-36 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-warn bg-surface px-3 py-1.5 text-sm">{said}</p>}
           <div className="absolute top-4 right-4 flex gap-2">
             <Button size="sm" onClick={() => setOpen('desk')}>Job list</Button>
             <SoundLevels change={(next) => scene.current?.sound(next)} />

@@ -15,7 +15,9 @@ import { chair } from './lowpoly'
 import * as hardware from './hardware'
 import * as floor from './floor'
 import * as feedroom from './feedroom'
-import type { Feed } from '../../site/feed'
+import { createHands } from '../../places/hands'
+import type { Deed } from '../../places/sound'
+import { inHand, items, type Shift } from './items'
 import { FAILED, progress, type Hall } from '../../site/hall'
 
 export const start = { x: 0.2, z: 8.2, yaw: 0 }
@@ -29,7 +31,7 @@ export const sound: Scape = {
   events: [{ at: [6.3, 0.8, 4.4], sound: 'typing', every: [9, 25] }],
 }
 
-export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & ({ kind: 'job'; id: string } | { kind: 'desk' } | { kind: 'thing'; thing: hardware.Thing } | { kind: 'feed'; thing: feedroom.Thing })
+export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & ({ kind: 'job'; id: string } | { kind: 'desk' } | { kind: 'hand'; id: string })
 
 /** Where access control and cameras plug in: the door to the server floor, and the view down the main aisle. */
 export const security = { door: { x: 0.2, z: 3.2, width: 1.5 }, camera: { x: 0.2, y: 2.75, z: -4.6 } }
@@ -43,7 +45,7 @@ const HOME: Record<string, [number, number]> = { 'disk-deleted-log': [0, 4], 'we
 
 const white = 0xe9eef2, frame = 0x8a98a5, rackColor = 0x46535f
 
-export function build(scene: THREE.Scene) {
+export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }) {
   const kit = new Kit(), rng = random(5)
   const flat = (w: number, h: number, material: THREE.Material, x: number, y: number, z: number, turn = 0) => panel(scene, w, h, material, new THREE.Vector3(x, y, z), turn)
 
@@ -224,6 +226,7 @@ export function build(scene: THREE.Scene) {
 
   const parts = hardware.add(scene)
   const power = feedroom.add(scene)
+  const hands = createHands(scene, body.camera, body.play, items({ ...parts.movers, ...power.movers }), inHand)
   let site: Hall | undefined, painted2 = ''
   let shown: Record<string, Shown> = {}, last = 0
   const changing = fronts.map(({ job, at, turn }) => ({ job, ...jobFront(scene, job, at, turn) }))
@@ -312,19 +315,20 @@ export function build(scene: THREE.Scene) {
   const spots: Spot[] = [
     ...changing.map(({ job, spot }): Spot => ({ kind: 'job', id: job.id, name: `${job.server}: ${job.title}`, ...spot() })),
     { kind: 'desk', name: 'Control desk', at: [6.3, 1.2, 4.14], box: [2.1, 0.56, 0.14] },
-    ...parts.spots.map(({ thing, ...s }): Spot => ({ kind: 'thing', thing, ...s })),
-    ...power.spots.map(({ thing, ...s }): Spot => ({ kind: 'feed', thing, ...s })),
+    ...hands.spots.map(({ id, name, at, box }): Spot => ({ kind: 'hand', id, name, at, box })),
   ]
 
   return {
     spots,
-    active: (spot: Spot) => spot.kind === 'thing' ? parts.active(spot.thing) : spot.kind !== 'feed' || power.active(spot.thing),
+    active: (spot: Spot) => spot.kind !== 'hand' || hands.active(spot.id),
+    use: hands.use,
     bounds: floor.BOUNDS,
     shut: power.shut,
-    feed: (next: Feed) => power.set(next),
-    hardware(next: Hall) {
-      site = next
-      parts.set(next)
+    shift(next: Shift) {
+      site = next.drive
+      parts.set(next.drive)
+      power.set(next.feed)
+      hands.set(next)
     },
     set(next: Record<string, Shown>) {
       shown = next
@@ -342,6 +346,7 @@ export function build(scene: THREE.Scene) {
       for (const move of moving) move(dt)
       parts.tick(dt)
       power.tick(dt)
+      hands.tick(dt)
       const state = `${parts.health(Date.now())} ${site ? progress(site, Date.now()) : 0}`
       if (state !== painted2) { painted2 = state; board.paint() }
     },

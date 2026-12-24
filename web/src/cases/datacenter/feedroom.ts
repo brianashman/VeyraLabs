@@ -4,36 +4,16 @@ import type { Kit } from '../../night/kit'
 import { panel } from '../../night/kit'
 import { screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
-import { BREAKERS, fed, FAULTY, SERVERS, type Breaker, type Feed, type Server, type Side } from '../../site/feed'
+import { BREAKERS, fed, FAULTY, SERVERS, type Breaker, type Feed, type Server } from '../../site/feed'
 import { CAGE } from './floor'
 
-export type Thing =
-  | { is: 'key' } | { is: 'gate' } | { is: 'breaker'; id: Breaker } | { is: 'cord'; side: Side; server: Server }
-  | { is: 'supply' } | { is: 'spare' } | { is: 'tray' }
-export type Spot = { at: [number, number, number]; box: [number, number, number]; name: string; thing: Thing }
-
-/** What to say when a thing is aimed at. */
-export function words(thing: Thing, f: Feed): string {
-  if (thing.is === 'key') return f.key ? (f.gate ? 'Cage key: lock the cage first' : 'Hang the cage key back up') : 'Take the cage key'
-  if (thing.is === 'gate') return !f.key ? 'Cage 2 gate: locked, the key is in the control room' : f.gate ? 'Close and lock the gate' : 'Unlock and open the gate'
-  if (thing.is === 'breaker') return `Breaker ${thing.id}: ${f.breakers[thing.id] === 'tripped' ? 'tripped, push it fully off' : f.breakers[thing.id] === 'on' ? 'on, switch it off' : 'off, switch it on'}`
-  if (thing.is === 'cord') return `${f.cords[thing.side][thing.server] ? 'Unplug' : 'Plug in'} ${thing.server}, cord ${thing.side.toUpperCase()}${f.cords[thing.side][thing.server] ? (fed(f, thing.side, thing.server) ? ' (supply lamp green)' : ' (supply lamp dark)') : ''}`
-  if (thing.is === 'supply') {
-    if (f.cords.b[FAULTY]) return `${FAULTY} supply B: ${f.supply === 'faulty' ? 'amber lamp, smells burnt. Unplug its cord before pulling it' : 'in'}`
-    if (f.supply === 'none') return f.hand ? `Slide the ${f.hand} supply into ${FAULTY}` : 'Empty supply slot'
-    return f.hand ? 'Your hands are full' : `Pull supply B out of ${FAULTY}`
-  }
-  if (thing.is === 'spare') return f.spare ? (f.hand ? 'Spare supply: your hands are full' : 'Take the spare power supply') : f.hand === 'new' ? 'Put the spare supply back' : 'Where the spare supply was'
-  return f.hand === 'faulty' ? 'Put the failed supply in the returns tray' : 'Returns tray for failed supplies'
-}
-
 const BOARD = { x: -12.93, A: -18.1, B: -15.9 }
-const at = (id: Breaker): [number, number, number] => [BOARD.x + 0.13, 1.35, BOARD[id[0] as 'A' | 'B'] + (id[1] === '3' ? 0.35 : -0.35)]
-const RACK = { x: CAGE.x - 0.15, z: CAGE.z - 1.7 }
-const HIGH: Record<Server, number> = { 'shop-01': 1.42, 'shop-02': 1.08, 'shop-03': 0.74 }
-const KEY: [number, number, number] = [7.9, 1.35, 4.5]
-const SPARE: [number, number, number] = [9.35, 0.91, -1.66]
-const TRAY: [number, number, number] = [8.75, 0.91, -1.66]
+export const at = (id: Breaker): [number, number, number] => [BOARD.x + 0.13, 1.35, BOARD[id[0] as 'A' | 'B'] + (id[1] === '3' ? 0.35 : -0.35)]
+export const RACK = { x: CAGE.x - 0.15, z: CAGE.z - 1.7 }
+export const HIGH: Record<Server, number> = { 'shop-01': 1.42, 'shop-02': 1.08, 'shop-03': 0.74 }
+export const KEY: [number, number, number] = [7.9, 1.35, 4.5]
+export const SPARE: [number, number, number] = [9.35, 0.91, -1.66]
+export const TRAY: [number, number, number] = [8.75, 0.91, -1.66]
 
 /** The fixed parts go into the kit; call `add` once the kit is built. */
 export function fixtures(kit: Kit) {
@@ -100,41 +80,19 @@ export function add(scene: THREE.Scene) {
   for (const server of SERVERS) flat(0.13, 0.034, server, '#e8f4fb', '#14324a', RACK.x, HIGH[server] + 0.1, RACK.z + 0.362)
   // The faulty server's B supply, which slides out.
   const unit = box(0.175, 0.125, 0.03, 0x3a4650, RACK.x + 0.17, HIGH[FAULTY] + 0.1, RACK.z + 0.352)
-  const spare = box(0.2, 0.1, 0.16, 0x3f5f7f, SPARE[0], SPARE[1] + 0.05, SPARE[2])
-  const returned = box(0.2, 0.1, 0.16, 0x6a4a3a, TRAY[0], TRAY[1] + 0.062, TRAY[2])
   flat(0.3, 0.07, 'SPARE SUPPLY', '#f4f6f8', '#1b232b', SPARE[0], 0.87, SPARE[2] + 0.278)
   flat(0.3, 0.07, 'FAILED', '#f6d6a8', '#8a1f18', TRAY[0], 0.87, TRAY[2] + 0.278)
-  const key = new THREE.Group()
-  scene.add(key)
-  box(0.012, 0.05, 0.05, 0xc9a227, KEY[0] - 0.02, 1.4, KEY[2], key)
-  box(0.012, 0.11, 0.018, 0xc9a227, KEY[0] - 0.02, 1.32, KEY[2], key)
   flat(0.3, 0.06, 'CAGE 2', '#f4f6f8', '#1b232b', KEY[0] - 0.001, 1.47, KEY[2], -Math.PI / 2)
 
   const gate = props.put(scene, props.cageGate(CAGE.gate - 0.04, 2.3), CAGE.x, 0, CAGE.z)
 
-  const spots: Spot[] = [
-    { thing: { is: 'key' }, name: 'Cage key', at: [KEY[0] - 0.03, 1.35, KEY[2]], box: [0.08, 0.3, 0.3] },
-    { thing: { is: 'gate' }, name: 'Cage gate', at: [CAGE.x, 1.2, CAGE.z], box: [CAGE.gate - 0.1, 0.5, 0.1] },
-    ...BREAKERS.map((id): Spot => ({ thing: { is: 'breaker', id }, name: `Breaker ${id}`, at: at(id), box: [0.12, 0.26, 0.18] })),
-    ...supplies.map((s): Spot => ({ thing: { is: 'cord', side: s.side, server: s.server }, name: `${s.server} cord ${s.side}`, at: [s.x + 0.02, s.y - 0.02, s.z + 0.05], box: [0.08, 0.06, 0.06] })),
-    { thing: { is: 'supply' }, name: 'Supply', at: [RACK.x + 0.17, HIGH[FAULTY] + 0.13, RACK.z + 0.37], box: [0.18, 0.07, 0.04] },
-    { thing: { is: 'spare' }, name: 'Spare supply', at: [SPARE[0], 0.97, SPARE[2]], box: [0.26, 0.16, 0.22] },
-    { thing: { is: 'tray' }, name: 'Returns tray', at: [TRAY[0], 0.96, TRAY[2]], box: [0.34, 0.14, 0.26] },
-  ]
-
-  let site: Feed | undefined, clock = 0
+  let site: Feed | undefined, open = 0
   return {
-    spots,
-    active(thing: Thing) {
-      if (!site) return false
-      return thing.is !== 'cord' && thing.is !== 'supply' || site.gate
-    },
+    movers: { gate: { object: gate.group, value: () => open, set: (v: number) => gate.setOpen((open = v)) } },
     /** The closed gate stops the walker. */
     shut: (x: number, z: number) => !site?.gate && Math.abs(x - CAGE.x) < CAGE.gate / 2 + 0.2 && Math.abs(z - CAGE.z) < 0.26,
     set(next: Feed) {
       site = next
-      gate.setOpen(next.gate ? 1 : 0)
-      key.visible = !next.key
       for (const l of levers) {
         const state = next.breakers[l.id]
         l.lever.position.y = at(l.id)[1] + (state === 'on' ? 0.06 : state === 'off' ? -0.06 : 0)
@@ -143,20 +101,13 @@ export function add(scene: THREE.Scene) {
       for (const s of supplies) {
         const faulty = s.server === FAULTY && s.side === 'b'
         const on = fed(next, s.side, s.server)
-        const gone = faulty && next.supply === 'none'
-        s.lamp.visible = !gone
+        s.lamp.visible = !(faulty && next.supply === 'none')
         ;(s.lamp.material as THREE.MeshBasicMaterial).color.set(on ? 0x35c97a : faulty && next.supply === 'faulty' ? 0xffa21f : 0x3a4148)
         s.plug.visible = s.lead.visible = next.cords[s.side][s.server]
         s.hang.visible = !next.cords[s.side][s.server]
       }
       unit.visible = next.supply !== 'none'
-      spare.visible = next.spare
-      returned.visible = next.returned
     },
-    tick(dt: number) {
-      clock += dt
-      gate.tick(dt)
-    },
-    clock: () => clock,
+    tick: (dt: number) => gate.tick(dt),
   }
 }

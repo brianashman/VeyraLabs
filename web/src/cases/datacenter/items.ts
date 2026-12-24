@@ -1,0 +1,121 @@
+/** Everything worked by hand in the hall, as data for places/hands: the drive swap and the cage 2 power job. */
+import * as THREE from 'three'
+import type { Carried, Item, Mover, V3 } from '../../places/hands'
+import { panel } from '../../night/kit'
+import { screenMaterial, sign } from '../../night/textures'
+import * as power from '../../site/feed'
+import { atBay, atShelf, label, openDoor, slide, toBin, type Drive, type Hall } from '../../site/hall'
+import { BAY, BIN, HEIGHT, RACK, SHELF, SERVER_IDS } from './hardware'
+import { at as breakerAt, HIGH, KEY, RACK as CAGE_RACK, SPARE, TRAY } from './feedroom'
+import { CAGE } from './floor'
+
+/** One state for one pair of hands, so what is in them counts in both jobs. */
+export type Shift = { drive: Hall; feed: power.Feed }
+export type Movers = { door?: Mover; gate?: Mover; 'files-01'?: Mover; 'files-02'?: Mover }
+
+const box = (into: THREE.Object3D, w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0) => {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.2 }))
+  mesh.position.set(x, y, z)
+  into.add(mesh)
+}
+
+/** A drive in its sled, with its label on the face turned to the room. */
+const drive = (d: Drive): Carried => ({ name: `the ${d.size} drive (${d.id})`, weight: 'light', model: () => {
+  const g = new THREE.Group()
+  box(g, 0.18, 0.06, 0.18, d.size === '2 TB' ? 0x7b6a58 : 0x3a4650)
+  const text = screenMaterial(sign(d.failed ? `${d.size} · TAGGED` : `${d.size} · NEW`, d.failed ? '#f6d6a8' : '#f4f6f8', '#1b232b', 340, 100, 52), 0.95)
+  panel(g, 0.17, 0.05, text, new THREE.Vector3(-0.092, 0, 0), -Math.PI / 2)
+  return g
+} })
+const supply = (which: 'faulty' | 'new'): Carried => ({ name: which === 'new' ? 'the spare power supply' : 'the failed power supply', weight: 'medium', model: () => {
+  const g = new THREE.Group()
+  box(g, 0.2, 0.1, 0.16, which === 'new' ? 0x3f5f7f : 0x6a4a3a)
+  box(g, 0.05, 0.05, 0.012, 0x20262d, 0.05, 0, 0.086)
+  return g
+} })
+const key: Carried = { name: 'the cage 2 key', model: () => {
+  const g = new THREE.Group()
+  box(g, 0.012, 0.05, 0.05, 0xc9a227, 0, 0.04, 0)
+  box(g, 0.012, 0.11, 0.018, 0xc9a227, 0, -0.04, 0)
+  return g
+} }
+
+/** The key goes in a pocket; a drive or a supply fills the hands. */
+export const inHand = ({ drive: d, feed }: Shift): Carried | null => d.hand ? drive(d.hand) : feed.hand ? supply(feed.hand) : null
+
+const FULL = 'Your hands are full.'
+const full = (s: Shift) => s.drive.hand || s.feed.hand
+
+export function items(movers: Movers = {}): Item<Shift>[] {
+  const hall = (s: Shift, next: Hall): Shift => ({ ...s, drive: next })
+  const feed = (s: Shift, next: power.Feed): Shift => ({ ...s, feed: next })
+  const out = (s: Shift) => s.drive.out['files-01'] || s.drive.out['files-02']
+  return [
+    { id: 'rack-door', name: 'the rack door', verb: 'open', weight: 'medium', at: [RACK.x - 0.47, 1.66, RACK.z], box: [0.06, 0.4, 0.5], mover: movers.door,
+      is: (s) => s.drive.door,
+      refuse: (s) => s.drive.door && out(s) ? 'Slide the servers back in first.' : undefined,
+      use: (s) => hall(s, openDoor(s.drive, !s.drive.door)) },
+    ...SERVER_IDS.map((id): Item<Shift> => ({ id, name: `${id} on its rails`, verb: 'slide', weight: 'heavy', at: [RACK.x - 0.42, HEIGHT[id] + 0.1, RACK.z], box: [0.1, 0.09, 0.4], mover: movers[id],
+      is: (s) => s.drive.out[id], shown: (s) => s.drive.door,
+      use: (s) => hall(s, slide(s.drive, id)) })),
+    ...SERVER_IDS.flatMap((id) => [0, 1, 2, 3].map((bay): Item<Shift> => {
+      const there = (s: Shift) => s.drive.bays[id][bay]
+      const where = `${id} bay ${bay + 1}`
+      return { id: `${id}-${bay}`, name: where, verb: 'take', at: BAY(id, bay), box: [0.05, 0.06, 0.1],
+        shown: (s) => s.drive.door && s.drive.out[id],
+        say: (s) => there(s) ? `Pull the drive in ${where}${there(s)!.failed ? ' (red light)' : ''}` : s.drive.hand ? `Push your ${s.drive.hand.size} drive into ${where}` : `${where}: empty`,
+        refuse: (s) => there(s) ? (full(s) ? FULL : undefined) : s.drive.hand ? undefined : 'You have no drive to put in.',
+        use: (s) => hall(s, atBay(s.drive, id, bay, Date.now())) }
+    })),
+    ...[0, 1, 2].map((n): Item<Shift> => ({ id: `shelf-${n}`, name: 'the shelf', verb: 'take', at: SHELF(n), box: [0.22, 0.16, 0.3], rest: [11.28, SHELF(n)[1] - 0.05, SHELF(n)[2]],
+      holds: (s) => s.drive.shelf[n] ? drive(s.drive.shelf[n]!) : null,
+      shown: (s) => !!(s.drive.shelf[n] || s.drive.hand),
+      say: (s) => s.drive.shelf[n] ? `Take: ${label(s.drive.shelf[n]!)}` : `Put your ${s.drive.hand?.size} drive on the shelf`,
+      refuse: (s) => s.drive.shelf[n] && full(s) ? FULL : undefined,
+      use: (s) => hall(s, atShelf(s.drive, n)) })),
+    { id: 'bin', name: 'the returns bin', verb: 'put', at: [BIN[0], 0.52, BIN[2]], box: [0.55, 0.24, 0.4],
+      say: (s) => s.drive.hand ? `Drop the ${s.drive.hand.size} drive in the returns bin` : 'Returns bin for drives',
+      refuse: (s) => s.drive.hand ? undefined : 'You have no drive to return.',
+      use: (s) => hall(s, toBin(s.drive)) },
+
+    { id: 'key', name: 'the cage key', verb: 'take', at: [KEY[0] - 0.03, 1.35, KEY[2]], box: [0.08, 0.3, 0.3], rest: [KEY[0] - 0.02, 1.36, KEY[2]],
+      holds: (s) => s.feed.key ? null : key,
+      say: (s) => s.feed.key ? 'Hang the cage key back up' : 'Take the cage 2 key',
+      refuse: (s) => s.feed.gate ? 'Lock the cage first.' : undefined,
+      use: (s) => feed(s, power.takeKey(s.feed)) },
+    { id: 'gate', name: 'the cage gate', verb: 'open', weight: 'heavy', at: [CAGE.x, 1.2, CAGE.z], box: [CAGE.gate - 0.1, 0.5, 0.1], mover: movers.gate,
+      is: (s) => s.feed.gate,
+      say: (s) => !s.feed.key ? 'Cage 2 gate' : s.feed.gate ? 'Close and lock the gate' : 'Unlock and open the gate',
+      refuse: (s) => s.feed.key ? undefined : 'Locked. The key hangs in the control room.',
+      use: (s) => feed(s, power.gate(s.feed)) },
+    ...power.BREAKERS.map((id): Item<Shift> => ({ id: `breaker-${id}`, name: `breaker ${id}`, verb: 'turn', at: breakerAt(id), box: [0.12, 0.26, 0.18],
+      say: (s) => `Breaker ${id}: ${s.feed.breakers[id] === 'tripped' ? 'tripped, push it fully off' : s.feed.breakers[id] === 'on' ? 'switch it off' : 'switch it on'}`,
+      use: (s) => feed(s, power.throwBreaker(s.feed, id)) })),
+    ...power.SERVERS.flatMap((server) => (['a', 'b'] as const).map((side): Item<Shift> => {
+      const x = CAGE_RACK.x + (side === 'a' ? -0.17 : 0.17)
+      const at: V3 = [x + 0.02, HIGH[server] + 0.08, CAGE_RACK.z + 0.417]
+      return { id: `${server}-${side}`, name: `${server} cord ${side.toUpperCase()}`, verb: 'plug', at, box: [0.08, 0.06, 0.06],
+        is: (s) => s.feed.cords[side][server], shown: (s) => s.feed.gate,
+        say: (s) => s.feed.cords[side][server] ? `Unplug ${server}, cord ${side.toUpperCase()} (supply lamp ${power.fed(s.feed, side, server) ? 'green' : 'dark'})` : `Plug in ${server}, cord ${side.toUpperCase()}`,
+        use: (s) => feed(s, power.cord(s.feed, side, server)) }
+    })),
+    { id: 'supply', name: 'supply B', verb: 'take', weight: 'medium', at: [CAGE_RACK.x + 0.17, HIGH[power.FAULTY] + 0.13, CAGE_RACK.z + 0.37], box: [0.18, 0.07, 0.04],
+      shown: (s) => s.feed.gate,
+      say: (s) => s.feed.cords.b[power.FAULTY] ? `${power.FAULTY} supply B: ${s.feed.supply === 'faulty' ? 'amber lamp, smells burnt' : 'in'}`
+        : s.feed.supply !== 'none' ? `Pull supply B out of ${power.FAULTY}` : s.feed.hand ? `Slide ${inHand(s)!.name} into ${power.FAULTY}` : 'Empty supply slot',
+      refuse: (s) => s.feed.cords.b[power.FAULTY] ? 'Unplug its cord first: the supply is live.'
+        : s.feed.supply !== 'none' ? (full(s) ? FULL : undefined) : s.feed.hand ? undefined : 'You have no supply to put in.',
+      use: (s) => feed(s, power.supplySlot(s.feed)) },
+    { id: 'spare', name: 'the spare supply', verb: 'take', weight: 'medium', at: [SPARE[0], 0.97, SPARE[2]], box: [0.26, 0.16, 0.22], rest: [SPARE[0], SPARE[1] + 0.05, SPARE[2]],
+      holds: (s) => s.feed.spare ? supply('new') : null,
+      shown: (s) => s.feed.spare || s.feed.hand === 'new',
+      say: (s) => s.feed.spare ? 'Take the spare power supply' : 'Put the spare supply back',
+      refuse: (s) => s.feed.spare && full(s) ? FULL : undefined,
+      use: (s) => feed(s, power.takeSpare(s.feed)) },
+    { id: 'tray', name: 'the returns tray', verb: 'put', weight: 'medium', at: [TRAY[0], 0.96, TRAY[2]], box: [0.34, 0.14, 0.26], rest: [TRAY[0], TRAY[1] + 0.062, TRAY[2]],
+      holds: (s) => s.feed.returned ? supply('faulty') : null,
+      say: (s) => s.feed.hand === 'faulty' ? 'Put the failed supply in the returns tray' : 'Returns tray for failed supplies',
+      refuse: (s) => s.feed.hand === 'faulty' ? undefined : 'Nothing in your hands belongs here.',
+      use: (s) => feed(s, power.giveBack(s.feed)) },
+  ]
+}
