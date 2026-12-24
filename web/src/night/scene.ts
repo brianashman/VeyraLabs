@@ -704,9 +704,6 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     // Low draws straight to the screen at less than full size.
     if (next === 'low') ratio = l.ratio
     for (const lamp of lamps) lamp.light.visible = lamp.tier <= l.tier
-    moon.castShadow = l.shadows >= 1
-    deskLamp.castShadow = l.shadows >= 2
-    renderer.shadowMap.needsUpdate = true
     // What the missing lamps gave is put back as plain light.
     flat = next === 'low' ? 0.5 : 0
     if (next !== 'low') localStorage.setItem('veyralabs.night.level2', next)

@@ -4,11 +4,11 @@
  */
 export const levels = {
   /** Contact shadows, bloom and every lamp. */
-  high: { ratio: 2, occlusion: true, post: true, tier: 2, shadows: 2 },
-  /** Keep resolution; drop contact shadows and one shadow-casting lamp first. */
-  medium: { ratio: 2, occlusion: false, post: true, tier: 1, shadows: 1 },
-  /** Drop the finishing passes and remaining shadows before reducing resolution. */
-  low: { ratio: 1.5, occlusion: false, post: false, tier: 0, shadows: 0 },
+  high: { ratio: 1.5, occlusion: true, post: true, tier: 2 },
+  /** No contact shadows or small lamps, one pixel for each pixel. */
+  medium: { ratio: 1, occlusion: false, post: true, tier: 1 },
+  /** The lights that carry a meaning and little else, drawn smaller and scaled up, with no finishing passes. */
+  low: { ratio: 0.7, occlusion: false, post: false, tier: 0 },
 }
 export type Level = keyof typeof levels
 export type Quality = 'auto' | Level
@@ -30,10 +30,10 @@ const slow = 25, tooSlow = 34
 
 /** Watches frame times and says when to step down, or that even the lowest level is not enough. */
 export function governor(change: (level: Level) => void, struggle: () => void) {
-  let level: Level = 'high', auto = true, total = 0, count = 0, settling = 2, cool = 0
+  let level: Level = 'high', auto = true, total = 0, count = 0, settling = 2
   const set = (next: Level) => {
     level = next
-    total = count = cool = 0
+    total = count = 0
     // The frames after a change pay for building the new shaders.
     settling = 1
     change(next)
@@ -51,16 +51,10 @@ export function governor(change: (level: Level) => void, struggle: () => void) {
       total += seconds * 1000
       count++
       if (total < 2000 || count < 3) return
-      const elapsed = total
-      const average = elapsed / count
+      const average = total / count
       total = count = 0
-      if (!auto) return
-      if (average > slow && level !== 'low') set(order[order.indexOf(level) + 1])
+      if (auto && level !== 'low' && average > slow) set(order[order.indexOf(level) + 1])
       else if (level === 'low' && average > tooSlow) struggle()
-      else if (average < 16 && level !== 'high') {
-        cool += elapsed
-        if (cool >= 10000) set(order[order.indexOf(level) - 1])
-      } else cool = 0
     },
   }
 }
