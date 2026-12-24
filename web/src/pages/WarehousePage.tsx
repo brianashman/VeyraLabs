@@ -9,7 +9,7 @@ import { device, devices, JOBS, type DeviceId, type Job } from '../cases/warehou
 import type { Spot } from '../cases/warehouse/place'
 import { prompt as handPrompt } from '../places/hands'
 import { inHand, upsItems } from '../cases/warehouse/upsItems'
-import { CallSheet, MorningBar, PersonSheet, ReportSheet } from '../cases/warehouse/MorningSheets'
+import { CallSheet, MorningBar, PersonSheet, MorningEnd } from '../cases/warehouse/MorningSheets'
 import { keepBehind, moved, PEOPLE, RATE, report_in, restart, signOff, site as morningSite, start, tick, type Morning, type Variation, type Who, call, callBack } from '../site/morning'
 import { createWarehouse } from '../cases/warehouse/scene'
 import { read, type ReadId } from '../cases/warehouse/story'
@@ -157,7 +157,11 @@ export default function WarehousePage() {
     scene.current?.refresh(net, traced, held)
     localStorage.setItem(keyOf(job), JSON.stringify(state))
   }, [state, net, traced, held, found, job])
-  useEffect(() => { scene.current?.pause(!!open) }, [open])
+  const over = !!morning?.ended
+  useEffect(() => {
+    scene.current?.pause(!!open || over)
+    scene.current?.converse(open?.sheet === 'person' ? open.who : undefined)
+  }, [open, over])
   // The morning goes on while you read, talk and type. It waits only before you begin and once it is over.
   const running = !!morning && !morning.ended && open?.sheet !== 'brief'
   useEffect(() => {
@@ -297,7 +301,7 @@ export default function WarehousePage() {
       }} />}
       {open?.sheet === 'person' && morning && <PersonSheet key={open.who} who={open.who} m={morning} net={net} set={setMorning} close={() => setOpen(undefined)} />}
       {open?.sheet === 'call' && morning && <CallSheet m={morning} set={setMorning} close={() => setOpen(undefined)} />}
-      {morning?.ended && open?.sheet !== 'brief' && <ReportSheet m={morning} net={net} again={() => choose('outage', true, morning.variation)} other={() => setOpen({ sheet: 'brief' })} />}
+      {morning?.ended && open?.sheet !== 'brief' && <MorningEnd key={morning.variation} m={morning} net={net} again={() => choose('outage', true, morning.variation)} other={() => setOpen({ sheet: 'brief' })} />}
       {open?.sheet === 'setup' && <Setup key={open.id} net={net} id={open.id} close={() => setOpen(undefined)} apply={(a) => change(setAddress(net, open.id, a))} />}
       {open?.sheet === 'ups' && net.power && <UpsSheet net={net} close={() => setOpen(undefined)} />}
       {open?.sheet === 'job' && (

@@ -1,3 +1,4 @@
+import { talkEye } from '../places/converse'
 import * as THREE from 'three'
 import { jointsNow } from '../places/people'
 import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
@@ -359,20 +360,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       talking = id
       eyeAt = undefined
       if (!who) return
-      const face = who.person.face(new THREE.Vector3()), from = stoodAt ?? camera.position
-      const front = who.person.group.rotation.y
-      /** Nothing between two points, whichever side a wall is seen from. */
-      const clear = (a: THREE.Vector3, b: THREE.Vector3) => [[a, b], [b, a]].every(([x, y]) => {
-        ray.set(x, y.clone().sub(x).normalize())
-        const hit = ray.intersectObjects(solid, false)[0]
-        return !hit || hit.distance > x.distanceTo(y) - 0.2
-      })
-      // In front of them, a little to one side so that nothing on their desk is between; the player's side first.
-      const chest = face.clone().setY(face.y - 0.3)
-      const eye = [0.6, -0.6, 0.25, -0.25, 1, -1, 1.4, -1.4]
-        .map((off) => new THREE.Vector3(face.x + Math.sin(front + off) * 1.15, face.y + 0.25, face.z + Math.cos(front + off) * 1.15))
-        .sort((a, b) => a.distanceTo(from) - b.distanceTo(from))
-        .find((at) => clear(at, face) && clear(at, chest))
+      const eye = talkEye(who.person, stoodAt ?? camera.position, solid)
       if (!eye) return
       eyeAt = eye
       stoodAt ??= camera.position.clone()

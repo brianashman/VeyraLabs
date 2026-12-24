@@ -1,4 +1,5 @@
-import { jointsNow } from '../places/people'
+import { jointsNow, type Person } from '../places/people'
+import { talkEye } from '../places/converse'
 import * as THREE from 'three'
 import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
@@ -66,6 +67,9 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   camera.position.set(start.x, EYE, start.z)
   let yaw = start.yaw, pitch = -0.08, aimed: S | undefined, paused = false
   const held = new Set<string>()
+  /** While somebody is being talked to the eye goes where their face is clear to see, and afterwards back. */
+  let talking: Person | undefined, eyeAt: THREE.Vector3 | undefined, stoodAt: THREE.Vector3 | undefined
+  const mouth = new THREE.Vector3()
   const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3()
   const locked = () => document.pointerLockElement === renderer.domElement
   const look = (dx: number, dy: number) => {
@@ -142,6 +146,25 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
         else if (stage.bump(camera.position, x, z)) camera.position.set(x, EYE, z)
       }
     }
+    const goal = eyeAt ?? stoodAt
+    if (goal) {
+      camera.position.lerp(goal, 1 - Math.exp(-real * 5))
+      // Walking off, or having arrived, puts the player back on their own feet.
+      if (!eyeAt && (camera.position.distanceTo(goal) < 0.03 || !paused && ['w', 'a', 's', 'd'].some((k) => held.has(k)))) { camera.position.copy(goal); stoodAt = undefined }
+    }
+    const zoom = eyeAt ? 1.3 : 1
+    if (Math.abs(camera.zoom - zoom) > 0.002) {
+      camera.zoom += (zoom - camera.zoom) * (1 - Math.exp(-real * 4))
+      camera.updateProjectionMatrix()
+    }
+    if (talking && eyeAt) {
+      const face = talking.face(mouth), ease = 1 - Math.exp(-real * 5)
+      const turned = Math.atan2(camera.position.x - face.x, camera.position.z - face.z)
+      yaw += Math.atan2(Math.sin(turned - yaw), Math.cos(turned - yaw)) * ease
+      // The face sits above the words at the foot of the view.
+      const up = Math.atan2(face.y - camera.position.y, Math.hypot(face.x - camera.position.x, face.z - camera.position.z)) - Math.atan(0.35 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / camera.zoom)
+      pitch += (THREE.MathUtils.clamp(up, -1.3, 1.3) - pitch) * ease
+    }
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.getWorldDirection(facing)
     stage.update(real, camera, renderer, paused)
@@ -159,7 +182,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       best = entry
     }
     // What is aimed at is outlined, which is how a thing that can be used shows itself.
-    frame.visible = !!best && feel.aimOutline
+    frame.visible = !!best && feel.aimOutline && !eyeAt
     if (best) frame.box.copy(outline(best.box))
     if (best?.spot !== aimed) { aimed = best?.spot; on.aim(aimed) }
     place.tick?.(now)
@@ -170,6 +193,27 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     /** Every person's joints as they are now. */
     people: () => jointsNow(scene),
     stage,
+    /** Talk to whoever stands nearest a spot; with none, step back. */
+    converse: (at?: [number, number, number]) => {
+      talking?.address(undefined)
+      talking = undefined
+      eyeAt = undefined
+      if (!at) return
+      let near = 1.2
+      const nearby: Person[] = []
+      scene.traverse((o) => {
+        const actor = o.userData.actor as Person | undefined
+        if (!actor || !o.visible) return
+        const where = o.getWorldPosition(mouth), far = Math.hypot(where.x - at[0], where.z - at[2])
+        if (far < near) { near = far; nearby.unshift(actor) }
+      })
+      talking = nearby[0]
+      if (!talking) return
+      eyeAt = talkEye(talking, stoodAt ?? camera.position, solid)
+      if (!eyeAt) return
+      stoodAt ??= camera.position.clone()
+      talking.address(eyeAt)
+    },
     /** Usable spots with nothing to see at them, for tools/stage-check.mjs. */
     unseen: () => {
       const was = frame.visible

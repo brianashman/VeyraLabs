@@ -4,7 +4,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 /** The same green as the rest of the app, over the rooms' own lamp colour. */
 const green = { '--accent': '#86c5a0', '--on-accent': '#0f1b14' } as CSSProperties
 
-export type Fact = { at: number; to?: number; text: string; tone?: 'you' | 'sign' | 'harm' }
+export type Fact = { at: number; to?: number; stamp?: string; text: string; tone?: 'you' | 'sign' | 'harm' }
 export type Result = { ok: boolean; name: string; detail: string }
 
 const when = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -37,8 +37,8 @@ export function Ending({ wait, bad, stamp, title, sentence, points, actions }: {
 }
 
 /** The report, as a window on the player's computer. */
-export function ShiftReport({ title, job, results, summary, timeline, stopped, commands, actions, close }: {
-  title: string; job: string; results: Result[]; summary: string[]; timeline: Fact[]; stopped: string[]; commands: string[]; actions: ReactNode; close: () => void
+export function ShiftReport({ title, job, results, summary, timeline, stopped, commands, said = [], actions, close }: {
+  title: string; job: string; results: Result[]; summary: string[]; timeline: Fact[]; stopped: string[]; commands: string[]; said?: string[]; actions: ReactNode; close: () => void
 }) {
   const part = (name: string, body: ReactNode, open = false) => (
     <details open={open} className="border-t border-line py-2">
@@ -57,9 +57,10 @@ export function ShiftReport({ title, job, results, summary, timeline, stopped, c
           <p className="text-muted">{job} · {results.filter((r) => r.ok).length} of {results.length} goals held</p>
           <div className="flex max-w-2xl flex-col gap-1.5">{summary.map((s) => <p key={s}>{s}</p>)}</div>
           {part('Timeline', <ol aria-label="Timeline" className="flex flex-col gap-1.5 border-l-2 border-line pl-4">{timeline.map((f, i) => (
-            <li key={i} className={f.tone === 'harm' ? 'text-bad' : f.tone === 'sign' ? 'text-warn' : ''}><span className="mr-2 font-mono text-muted">{when(f.at)}{f.to !== undefined && ` to ${when(f.to)}`}</span>{f.tone === 'you' ? <b>You: {f.text}</b> : f.text}</li>
+            <li key={i} className={f.tone === 'harm' ? 'text-bad' : f.tone === 'sign' ? 'text-warn' : ''}><span className="mr-2 font-mono text-muted">{f.stamp ?? when(f.at)}{f.to !== undefined && ` to ${when(f.to)}`}</span>{f.tone === 'you' ? <b>You: {f.text}</b> : f.text}</li>
           ))}</ol>, true)}
           {part('What held and what did not', <ul className="flex flex-col gap-1">{results.map((r) => <li key={r.name}><span aria-hidden className={r.ok ? 'text-good' : 'text-bad'}>{r.ok ? '✓' : '✕'} </span><span className="sr-only">{r.ok ? 'Held: ' : 'Lost: '}</span><b>{r.name}.</b> <span className="text-muted">{r.detail}</span></li>)}</ul>)}
+          {said.length > 0 && part('What people said', <ul className="flex flex-col gap-1">{said.map((s) => <li key={s}>{s}</li>)}</ul>)}
           {stopped.length > 0 && part('What would have stopped it', <ul className="list-disc pl-5">{stopped.map((s) => <li key={s}>{s}</li>)}</ul>)}
           {commands.length > 0 && part('What you typed', <ul className="font-mono text-sm">{commands.map((c, i) => <li key={i}>{c}</li>)}</ul>)}
           <div className="flex flex-wrap gap-2 pt-3">{actions}</div>

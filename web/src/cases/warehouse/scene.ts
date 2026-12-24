@@ -18,5 +18,5 @@ export function createWarehouse(host: HTMLElement, on: { aim: (spot?: Spot) => v
   }, on)
   return { ...walk, sound: (next: Levels) => walk.sound(next), refresh: (...args: Parameters<typeof refresh>) => { refresh(...args) }, use: (id: string) => use(id),
     bay: (...args: Parameters<ReturnType<typeof build>['bay']>) => made?.bay(...args), trace: (...args: Parameters<ReturnType<typeof build>['trace']>) => made?.trace(...args),
-    spots: () => made!.spots, lift: () => made!.lift(), jack: (id: Parameters<ReturnType<typeof build>['jack']>[0]) => made!.jack(id) }
+    converse: (who?: string) => walk.converse(made?.spots.find((s) => s.kind === 'person' && s.who === who)?.at), spots: () => made!.spots, lift: () => made!.lift(), jack: (id: Parameters<ReturnType<typeof build>['jack']>[0]) => made!.jack(id) }
 }

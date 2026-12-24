@@ -314,7 +314,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     return { pose, tips: arms.map(({ elbow }) => elbow.localToWorld(new THREE.Vector3(0, -fore - u * 0.3, 0)).toArray()) }
   }
 
-  return {
+  const made: Person = {
     group,
     walkSpeed: (2 * (thigh + shin) * Math.sin(stride)) / (Math.PI / rate),
     face: (into) => head.localToWorld(into.set(0, u * 0.5, 0)),
@@ -352,6 +352,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
       apply(1 - Math.exp(-seconds * 9))
     },
   }
+  group.userData.actor = made
+  return made
 }
 
 /** Every person in a scene as the turns of their joints, so a test can see that they move. */
