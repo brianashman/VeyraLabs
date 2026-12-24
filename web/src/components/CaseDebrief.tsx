@@ -55,10 +55,14 @@ export default function CaseDebrief({ attempt, fresh, onChanged, reload, board }
       <h3 className="mt-7 font-serif text-lg font-semibold">What happened</h3>
       <p className="reading mt-1 whitespace-pre-line">{attempt.debrief.rootCause}</p>
       <AttackPath attemptId={attempt.id} fresh={fresh} found={check?.found} />
-      <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
-      <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
+      {attempt.explanation && (
+        <>
+          <h3 className="mt-6 font-serif text-lg font-semibold">Your explanation</h3>
+          <blockquote className="reading mt-1 border-l-3 border-line pl-4 whitespace-pre-wrap text-muted">{attempt.explanation}</blockquote>
+        </>
+      )}
       <SkillsLearned attempt={attempt} />
-      <ExplanationReview attempt={attempt} onReviewed={(review) => onChanged({ ...attempt, review })} />
+      {attempt.explanation && <ExplanationReview attempt={attempt} onReviewed={(review) => onChanged({ ...attempt, review })} />}
       <TutorChat attempt={attempt} onAnswered={reload} />
     </>
   )

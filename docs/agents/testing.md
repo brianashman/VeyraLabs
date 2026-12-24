@@ -14,6 +14,9 @@ One tool, from the repository's folder (without Windows: `node tools/vl.mjs`):
 step and only the failures; the full output is in `.play/check.log`. It also names leftover `TODO`s and unreadable
 JSON by file and line.
 
+`ui` includes an accessibility check (`web/e2e/wcag.spec.ts`, using axe) of every page and the main working screens,
+in both themes and at phone width. Add a new page to its list.
+
 ## Playing problems
 
 `play` starts its own copy of the app, never port 5180 or the owner's data. For each problem it starts it (the app

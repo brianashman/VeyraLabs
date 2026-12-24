@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
 using VeyraLabs.Api.Data;
 
 namespace VeyraLabs.Tests;
@@ -42,6 +43,21 @@ public sealed class ClearDataTests
         Assert.False(File.Exists(image));
         Assert.True(File.Exists(key) && File.Exists(notMine) && File.Exists(other));
         Assert.NotEqual("[]", await client.GetStringAsync("/api/studio/sessions"));
+    }
+
+    [Fact]
+    public async Task Deleting_history_leaves_no_row_about_an_attempt_behind()
+    {
+        using var app = new AppFactory();
+        var client = app.CreateClient();
+        await client.PutAsJsonAsync("/api/preferences", new { writing = "optional" });
+        Assert.True((await client.PostAsJsonAsync("/api/attempts", new { exerciseId = "inventory-offline" })).IsSuccessStatusCode);
+        var store = app.Services.GetRequiredService<Store>();
+        Assert.Equal(1, store.Measure("writing_optional").Rows);
+
+        Assert.Equal(HttpStatusCode.OK, (await Clear(client, DataCleaner.Phrase, "problems")).StatusCode);
+
+        Assert.Equal(0, store.Measure("writing_optional").Rows);
     }
 
     [Fact]

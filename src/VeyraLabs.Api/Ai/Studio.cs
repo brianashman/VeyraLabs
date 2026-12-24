@@ -162,13 +162,15 @@ public sealed partial class Studio(AiClient ai, Store store, ExerciseLibrary lib
             catch (InvalidDataException e) { throw new LabException($"That combination could not be made into a working exercise. {e.Message}", 502); }
         }
 
+        // The model can take minutes. A chat deleted meanwhile stays deleted.
+        var current = store.FindChatSession(id) ?? throw new LabException("That session no longer exists.", 404);
         store.AddChatMessage(id, new StoredMessage(0, "user", text, image, "", asked));
         store.AddChatMessage(id, new StoredMessage(0, "assistant", reply, "",
             draft is null ? "" : JsonSerializer.Serialize(draft, AppJson.Default.Draft), DateTimeOffset.UtcNow));
         // Only a session nobody has named yet takes a name from the conversation.
         var title = session.Title != NewTitle ? session.Title : draft?.Title ?? (text.Length > 48 ? text[..48].TrimEnd() + "…" : text);
         // Read again, so a rename made while the model was working is kept.
-        if (store.FindChatSession(id) is { } current && current.Title != session.Title) title = current.Title;
+        if (current.Title != session.Title) title = current.Title;
         store.SaveChatSession(session with { Title = title, UpdatedAt = DateTimeOffset.UtcNow });
         return Get(id);
     }
