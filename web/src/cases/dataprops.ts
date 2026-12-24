@@ -173,7 +173,7 @@ export function label(into: THREE.Object3D, w: number, h: number, lines: string[
 }
 
 /** A picture drawn by hand onto a face. */
-function drawn(into: THREE.Object3D, w: number, h: number, pixels: number, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void, x: number, y: number, z: number, clear = false) {
+export function drawn(into: THREE.Object3D, w: number, h: number, pixels: number, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void, x: number, y: number, z: number, clear = false) {
   const canvas = document.createElement('canvas')
   canvas.width = pixels
   canvas.height = Math.round((pixels * h) / w)
