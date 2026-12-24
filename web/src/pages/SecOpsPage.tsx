@@ -137,8 +137,9 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   }, [board.pins, story.stages, room])
   useEffect(() => {
     scene.current?.pause(!!open)
+    if (open && typeof open !== 'string') room.openUp(open.id)
     if (open && typeof open !== 'string' && !open.tool) setFound((had) => had.includes(open.id) ? had : [...had, open.id])
-  }, [open])
+  }, [open, room])
   useEffect(() => {
     localStorage.setItem(readKey, JSON.stringify(found))
     for (const f of found) scene.current?.read(f as Evidence['id'])

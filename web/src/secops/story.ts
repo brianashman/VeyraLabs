@@ -39,6 +39,16 @@ export const spots: Spot[] = [
   { id: 'board', name: 'Evidence board', tool: 'board', at: [-6.86, 1.55, 2], box: [0.12, 1.5, 2.6], sheet: unseen([-6.9, 1.55, 2], Math.PI / 2), lines: [], title: 'Evidence board', text: [], clue: '' },
   { id: 'report', name: 'Incident report', tool: 'report', at: [0, 0.86, 1.8], box: [0.5, 0.18, 0.4], sheet: unseen([0, 0.8, 1.8]), lines: [], title: 'Incident report', text: [], clue: '' },
   {
+    id: 'locker', name: 'Evidence locker', at: [6.66, 0.9, 4.6], box: [0.5, 1.6, 0.98], sheet: unseen([6.66, 0.9, 4.6]), lines: ['EVIDENCE LOCKER', 'Sign in everything you seal.', 'Date · item · where found · by whom'],
+    title: 'Evidence locker', text: ['The sign-in sheet on the door is blank since January. Anything unplugged during a case belongs in here, sealed, with where it was found and who took it.'],
+    clue: 'Anything taken as evidence gets sealed, signed in and locked away.',
+  },
+  {
+    id: 'keys', name: 'Key cabinet', at: [6.84, 1.45, 5.6], box: [0.22, 0.6, 0.48], sheet: unseen([6.84, 1.45, 5.6]), lines: [],
+    title: 'Key cabinet', text: ['Four tagged keys, all on their hooks: rack, bay, closet and roof. None is signed out.'],
+    clue: 'All four spare keys are in the cabinet, so nobody needed one.',
+  },
+  {
     id: 'ticket', name: 'Help desk slip', at: [2.55, 1.13, 5.0], box: [0.34, 0.14, 0.28], sheet: { at: [2.55, 1.108, 5.0], flat: true, w: 0.3, h: 0.22, size: 40, paper: '#f4f1e8' },
     lines: ['HELP DESK  Tue 3 Mar', '14:50  RDS server is', 'crawling. Can IT look?', '(front desk)'],
     title: 'Help desk slip', text: ['Tuesday 3 March, 14:50 office time: “The remote desktop server is crawling. Can IT look?”', 'The office is six hours behind the logs: 14:50 here is 20:50 UTC.'],

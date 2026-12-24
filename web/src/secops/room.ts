@@ -4,6 +4,9 @@ import { painted, screenMaterial, sign } from '../night/textures'
 import { badgeReader, securityCamera, slidingDoor } from '../cases/fittings'
 import { mayEnter } from '../site/physical'
 import { inPort, type Site } from '../site/model'
+import { evidenceLocker, keyCabinet } from '../cases/equipment'
+import { cast, createPerson, type Pose, type Spec } from '../places/people'
+import { windowOn } from '../places/room'
 import { coatStand, filingCabinet, laptop, networkSwitch, officeChair, wallClock } from '../cases/props'
 
 /**
@@ -287,6 +290,29 @@ export function makeRoom(bay: boolean) {
     if (pinned.length > 12) { g.fillStyle = '#fff3df'; g.fillText(`and ${pinned.length - 12} more`, w - 220, 46) }
   })
 
+  const locker = evidenceLocker(), keys = keyCabinet(['RACK', 'BAY', 'CLOSET', 'ROOF'])
+
+  /** The locker and the key cabinet, added at the first frame so the floor plan does not take their parts for walls. */
+  function furnish(scene: THREE.Scene) {
+    // An unseen box stops the walker at the locker.
+    const unseen = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ visible: false }), 1)
+    unseen.setMatrixAt(0, new THREE.Matrix4().makeScale(0.46, 1.6, 0.98).setPosition(6.66, 0.8, 4.6))
+    scene.add(unseen)
+    locker.group.position.set(6.68, 0, 4.6)
+    keys.group.position.set(6.91, 1.45, 5.6)
+    for (const thing of [locker.group, keys.group]) thing.rotation.y = -Math.PI / 2
+    const before = scene.onBeforeRender
+    let last = 0
+    scene.onBeforeRender = function (...args) {
+      before.apply(this, args)
+      if (!locker.group.parent) scene.add(locker.group, keys.group)
+      const now = performance.now(), delta = Math.min(0.05, (now - last) / 1000)
+      last = now
+      locker.tick(delta)
+      keys.tick(delta)
+    }
+  }
+
   function build(kit: Kit, scene: THREE.Scene) {
     // Floor: dark carpet tiles, a raised grey floor in the rack room, a warm mat by the door.
     for (let x = -6.75; x < 7; x += 0.5) for (let z = -4.25; z < 8; z += 0.5) {
@@ -426,6 +452,17 @@ export function makeRoom(bay: boolean) {
     }
 
     lived(kit, scene)
+    windowOn(kit, scene, { x: 5.6, z: 7.93, turn: Math.PI }, { view: 'city', seed: 7, blind: 0.3 })
+    furnish(scene)
+    // The night shift: the manager catching up, and somebody on the front desk.
+    const seated = (spec: Spec, x: number, z: number, pose: Pose) => {
+      const one = createPerson(spec, { pose })
+      one.group.position.set(x, 0, z)
+      one.group.rotation.y = Math.PI
+      scene.add(one.group)
+      return one
+    }
+    const people = [seated(cast.manager, -4.8, 6.75, 'type'), seated(cast.morgan, 3.2, 5.75, 'sit')]
 
     // Ceiling strips and light: cool over the consoles and racks, warm where people sit.
     for (const [x, z, color, power] of [[0, -2.6, 0x9cc4ff, 16], [5, -1.6, 0xbfd8ff, 14], [-4.6, -1.8, 0xffd9a8, 14], [-4.2, 3.6, 0xffe2bd, 18], [3.2, 4.6, 0xffe2bd, 18]]) {
@@ -445,9 +482,15 @@ export function makeRoom(bay: boolean) {
       light.position.set(x, y, z)
       scene.add(light)
     }
+    return people
   }
 
   return {
+    /** The doors of the locker or the key cabinet swing open when they are looked at. */
+    openUp: (id: string) => {
+      if (id === 'locker') { locker.setOpen('door1', 1); locker.setOpen('door3', 1) }
+      if (id === 'keys') keys.setOpen('door', 1)
+    },
     place: { start: { x: 0, z: 6.6, yaw: 0 },
       scape: {
         floor: (x: number, z: number) => (x > 3.6 && z < 1.5 ? 'metal' as const : z > 6.8 ? 'wood' as const : 'tile' as const),
