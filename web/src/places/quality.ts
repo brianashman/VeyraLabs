@@ -25,8 +25,19 @@ const least = { sharp: 0.35, finish: 'none' } as const
 /** Slower than about 45 frames a second is slow; 55 or better has room to spare. */
 const slow = 22, quick = 18.2
 
+/** The step this machine settled on, so that the next visit starts there. */
+const kept = 'veyralabs.places.level'
+const remembered = () => {
+  const at = Number(localStorage.getItem(kept) ?? NaN)
+  return Number.isInteger(at) && at >= 0 && at < steps.length ? at : undefined
+}
+const remember = (at: number) => localStorage.setItem(kept, String(at))
+
+/** The step to begin at, from the milliseconds one frame on High took the graphics chip. */
+const fitting = (ms: number) => ms > 45 ? 4 : ms > 28 ? 3 : ms > 19 ? 2 : 0
+
 export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, host: HTMLElement) {
-  let at = 0, total = 0, count = 0, settling = 2, bad = 0, good = 0, need = 3, since = 100, applied = '', lit = 'true true'
+  let at: number = remembered() ?? 0, total = 0, count = 0, settling = 2, bad = 0, good = 0, need = 3, since = 100, applied = '', lit = 'true true'
   const apply = () => {
     const step = thrifty() ? { ...steps[at], ...least } : steps[at], ratio = Math.min(window.devicePixelRatio, step.sharp), key = `${at} ${ratio} ${feel.placeShadows}`
     if (key === applied) return
@@ -57,6 +68,9 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
   return {
     /** How much is drawn after the room itself, at the step in use. */
     finish: () => (thrifty() ? least : steps[at]).finish,
+    /** True on the first visit on automatic, when nothing is known about the machine yet. */
+    unmeasured: () => feel.nightQuality === 'auto' && remembered() === undefined,
+    measured: (ms: number) => { at = fitting(ms); remember(at) },
     /** Called every frame with the milliseconds since the last. */
     frame: (gap: number) => {
       if (feel.nightQuality !== 'auto') at = chosen[feel.nightQuality]
@@ -78,10 +92,13 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
       if (bad >= 2 && at < steps.length - 1) {
         // Stepping up did not hold, so wait longer before trying again.
         if (since < 6) need = Math.min(need * 2, 24)
-        at++
+        // Far too slow is not worth going down one step at a time.
+        at = Math.min(at + (average > 45 ? 2 : 1), steps.length - 1)
+        remember(at)
       } else if (good >= need && at > 0) {
         at--
         since = 0
+        remember(at)
       }
     },
   }

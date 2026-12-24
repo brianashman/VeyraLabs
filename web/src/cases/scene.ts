@@ -3,8 +3,8 @@ import * as THREE from 'three'
 import { jointsNow } from '../places/people'
 import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
-import { warmShaders } from '../places/warm'
 import { everySoOften } from '../places/thrifty'
+import { prepareRoom } from '../places/warm'
 import { releaseRoom } from '../places/release'
 import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints } from '../places/look'
@@ -271,7 +271,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   // The lights and shadows of the chosen quality first: they are part of what the shaders are built for.
   drawing.frame(0)
   let ready = false
-  const warmed = warmShaders(renderer, scene, camera, !!finish && amount() !== 'none').then(() => { ready = true })
+  const warmed = prepareRoom(renderer, scene, camera, drawing, draw, !!finish).then(() => { ready = true })
   let last = performance.now()
   renderer.setAnimationLoop((now) => {
     if (!ready) { last = now; return }

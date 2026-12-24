@@ -3,8 +3,8 @@ import { talkEye } from '../places/converse'
 import * as THREE from 'three'
 import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
-import { warmShaders } from '../places/warm'
 import { everySoOften } from '../places/thrifty'
+import { prepareRoom } from '../places/warm'
 import { releaseRoom } from '../places/release'
 import { createFinish, type Mood } from '../places/finish'
 import { EYE, floorPlan } from '../night/walk'
@@ -142,7 +142,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   drawing.frame(0)
   camera.rotation.set(pitch, yaw, 0, 'YXZ')
   let ready = false
-  const warmed = warmShaders(renderer, scene, camera, !!finish && drawing.finish() !== 'none').then(() => { ready = true })
+  const warmed = prepareRoom(renderer, scene, camera, drawing, draw, !!finish).then(() => { ready = true })
   renderer.setAnimationLoop((now) => {
     if (!ready) { last = now; return }
     drawing.frame(now - last)
