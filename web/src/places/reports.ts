@@ -1,0 +1,57 @@
+/** Finished jobs' reports, kept in this browser, and the model's telling of them when one is loaded. */
+import { useEffect, useSyncExternalStore } from 'react'
+import { request } from '../lib/api'
+import type { Fact, Result } from './Ending'
+
+export type Report = { title: string; job: string; results: Result[]; summary: string[]; timeline: Fact[]; stopped: string[]; commands: string[]; said?: string[] }
+export type Kept = Report & { id: string; when: string; ai?: string }
+
+const KEY = 'veyralabs.reports'
+const listeners = new Set<() => void>()
+let cache: Kept[] | undefined
+const all = () => cache ??= (() => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as Kept[] } catch { return [] } })()
+function write(next: Kept[]) {
+  cache = next.slice(0, 20)
+  localStorage.setItem(KEY, JSON.stringify(cache))
+  for (const l of listeners) l()
+}
+export const useReports = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, all)
+
+/** The same job ending the same way is the same report. */
+export function idOf(report: Report) {
+  let hash = 0
+  for (const c of `${report.job}|${report.title}|${report.timeline.map((f) => `${f.stamp ?? f.at} ${f.text}`).join('|')}`) hash = (hash * 31 + c.charCodeAt(0)) | 0
+  return hash.toString(36)
+}
+
+const asking = new Set<string>()
+/** Asks the loaded model to tell the job from the fact list alone. Says nothing if there is no model or it fails. */
+export async function tell(id: string) {
+  const report = all().find((r) => r.id === id)
+  if (!report || report.ai || asking.has(id)) return
+  asking.add(id)
+  try {
+    const status = await request<{ connected: boolean }>('/api/ai/status')
+    if (!status.connected) return
+    const facts = [...report.summary, ...report.results.map((r) => `${r.ok ? 'Held' : 'Lost'}: ${r.name}. ${r.detail}`),
+      ...report.timeline.map((f) => `${f.stamp ?? `${f.at}s`} ${f.tone === 'you' ? 'You: ' : ''}${f.text}`)]
+    const response = await fetch('/api/places/summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: report.title, facts }), signal: AbortSignal.timeout(180_000) })
+    if (!response.ok) return
+    const text = (await response.text()).trim()
+    if (text) write(all().map((r) => r.id === id ? { ...r, ai: text } : r))
+  } catch { /* The app's own summary stands. */ }
+  finally { asking.delete(id) }
+}
+
+/** Keeps a finished job's report, and starts the model on it while the ending plays. */
+export function useKept(report: Report | undefined) {
+  const id = report && idOf(report)
+  useEffect(() => {
+    if (!report || !id) return
+    if (!all().some((r) => r.id === id)) write([{ ...report, id, when: new Date().toISOString() }, ...all()])
+    void tell(id)
+    // The id stands for the whole report.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id])
+  return id
+}

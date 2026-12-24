@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Button } from '../../components/ui'
 import { Ending, ShiftReport } from '../../places/Ending'
 import { TalkScreen } from '../../places/TalkScreen'
+import { useKept } from '../../places/reports'
+import { Told } from '../../places/Told'
 import Computer from '../../places/Computer'
 import { Desktop, type Program } from '../../screens/Desktop'
 import { LogView } from '../../screens/LogView'
@@ -180,22 +182,23 @@ export function ShiftEnd({ state, again, resume, close }: { state: State; again:
     <Button size="sm" variant="secondary" onClick={again}>Start the shift again</Button>
     <Button size="sm" variant="secondary" onClick={close}>Leave the shift</Button>
   </>
+  const mine = log.filter((l) => l.you).length, held = lines.filter((l) => l.ok).length
+  const told = {
+    title: ending.title, job: 'The hosting hall', results: lines, said: people.map((p) => `${p.name}: ${p.says}`), stopped: hints, commands: [],
+    summary: [
+      `${mine ? `You did ${mine} thing${mine === 1 ? '' : 's'} that changed the night` : 'You changed nothing all night'}, and ${held} of ${lines.length} goals held.`,
+      `It started like this: ${log[0].text}`,
+      ...next.length ? [] : ['You left no handover, so the next shift starts from nothing.'],
+      ...hints.length ? ['What would have helped most is listed below.'] : [],
+    ],
+    timeline: [...log.map((l) => ({ at: l.t, stamp: clock(l.t), text: l.text, tone: l.you ? 'you' as const : undefined })),
+      ...next.map((n) => ({ at: state.night.t, stamp: 'Handover', text: `${n.text} ${n.after}`, tone: n.ok ? undefined : 'harm' as const }))],
+  }
+  const kept = useKept(told)
   if (!reading) return (
     <Ending wait={4000} bad={bad} stamp={state.night.ended === 'lost' ? 'The shift ended early' : 'The morning shift is here'} title={ending.title} sentence={ending.text}
       points={lines.filter((l) => !l.ok).concat(lines.filter((l) => l.ok)).slice(0, 3).map((l) => ({ ...l, detail: `${l.name}: ${l.detail}` }))}
       actions={<><Button size="sm" onClick={() => setReading(true)}>Read the report</Button>{actions}</>} />
   )
-  const mine = log.filter((l) => l.you).length, held = lines.filter((l) => l.ok).length
-  return (
-    <ShiftReport title={ending.title} job="The hosting hall" results={lines} said={people.map((p) => `${p.name}: ${p.says}`)} stopped={hints} commands={[]} close={() => setReading(false)}
-      summary={[
-        `${mine ? `You did ${mine} thing${mine === 1 ? '' : 's'} that changed the night` : 'You changed nothing all night'}, and ${held} of ${lines.length} goals held.`,
-        `It started like this: ${log[0].text}`,
-        ...next.length ? [] : ['You left no handover, so the next shift starts from nothing.'],
-        ...hints.length ? ['What would have helped most is listed below.'] : [],
-      ]}
-      timeline={[...log.map((l) => ({ at: l.t, stamp: clock(l.t), text: l.text, tone: l.you ? 'you' as const : undefined })),
-        ...next.map((n) => ({ at: state.night.t, stamp: 'Handover', text: `${n.text} ${n.after}`, tone: n.ok ? undefined : 'harm' as const }))]}
-      actions={actions} />
-  )
+  return <ShiftReport {...told} ai={<Told id={kept} />} close={() => setReading(false)} actions={actions} />
 }

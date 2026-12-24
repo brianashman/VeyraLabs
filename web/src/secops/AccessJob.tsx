@@ -17,6 +17,8 @@ import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import { Ending, ShiftReport } from '../places/Ending'
 import { EventNote } from '../places/EventNote'
+import { useKept } from '../places/reports'
+import { Told } from '../places/Told'
 import { lines, summary, turningPoints } from './told'
 import { usePrefs } from '../lib/prefs'
 import { calls as allCalls, people, type Reply } from '../world/dialogue'
@@ -235,6 +237,11 @@ export default function AccessJob() {
       : worked ? '“Ibrahim is in and nobody else is. That is what I asked for. Go home.”' : '“It could have been worse. Look at what is still open before you go.”'
   // The summary is put together from the record itself, so it is there at once and needs no AI.
   const told = last ? summary(after, worked, last.advice[0]) : []
+  const shift = last ? {
+    title: headline, job: 'Home by remote desktop', results: goals(after), summary: told, timeline: turningPoints(after),
+    stopped: last.advice, commands: after.record.filter((e) => e.kind === 'you' && !e.to).map((e) => e.text),
+  } : undefined
+  const keptId = useKept(shift)
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
@@ -320,9 +327,7 @@ export default function AccessJob() {
           </>} />
       )}
       {last && reading_ && (
-        <ShiftReport title={headline} job="Home by remote desktop" results={goals(after)} summary={told} close={() => setReading(false)}
-          timeline={turningPoints(after)}
-          stopped={last.advice} commands={after.record.filter((e) => e.kind === 'you' && !e.to).map((e) => e.text)}
+        <ShiftReport {...shift!} ai={<Told id={keptId} />} close={() => setReading(false)}
           actions={<>
             {!worked && <Button size="sm" onClick={() => restart({ world: kept, calm: kept, logs })}>Go back to the last calm moment</Button>}
             <Button size="sm" variant="secondary" onClick={() => restart(fresh())}>Start over</Button>

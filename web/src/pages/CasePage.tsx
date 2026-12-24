@@ -8,6 +8,8 @@ import { cannotSaveTalk } from '../cases/talk/cannotSave'
 import { accountTalk, reports, starterTalk } from '../cases/talk/others'
 import { Talk } from '../places/TalkPanel'
 import { Ending, ShiftReport } from '../places/Ending'
+import { useKept } from '../places/reports'
+import { Told } from '../places/Told'
 import { changed, newLog, note, results, summary, type Log } from '../cases/told'
 import { Notice } from '../places/Phone'
 import type { PeopleState } from '../places/talk'
@@ -152,6 +154,8 @@ function Room({ story }: { story: Case }) {
     localStorage.setItem(`${key}.picked`, JSON.stringify(picked))
     if (found.length || tried) reached(story.exercise?.id ?? story.id!, done ? 'done' : 'started')
   }, [picked, found, tried, done, key, story])
+  const report = ending ? { title: story.title, job: place.name, results: outcome, summary: summary(log, found.length, clues), timeline: log.facts, stopped: [], commands: [] } : undefined
+  const kept = useKept(report)
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
@@ -180,7 +184,7 @@ function Room({ story }: { story: Case }) {
           </>} />
       )}
       {ending === 'report' && (
-        <ShiftReport title={story.title} job={place.name} results={outcome} summary={summary(log, found.length, clues)} timeline={log.facts} stopped={[]} commands={[]} close={() => setEnding(undefined)}
+        <ShiftReport {...report!} ai={<Told id={kept} />} close={() => setEnding(undefined)}
           actions={<>
             <Button size="sm" onClick={() => setEnding(undefined)}>Keep looking around</Button>
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>

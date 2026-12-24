@@ -1,5 +1,6 @@
 /** How a job ends, the same in every place: the room first, then a few plain lines, and the report if it is wanted. */
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import '../night/hud.css'
 
 /** The same green as the rest of the app, over the rooms' own lamp colour. */
 const green = { '--accent': '#86c5a0', '--on-accent': '#0f1b14' } as CSSProperties
@@ -37,8 +38,8 @@ export function Ending({ wait, bad, stamp, title, sentence, points, actions }: {
 }
 
 /** The report, as a window on the player's computer. */
-export function ShiftReport({ title, job, results, summary, timeline, stopped, commands, said = [], actions, close }: {
-  title: string; job: string; results: Result[]; summary: string[]; timeline: Fact[]; stopped: string[]; commands: string[]; said?: string[]; actions: ReactNode; close: () => void
+export function ShiftReport({ title, job, results, summary, timeline, stopped, commands, said = [], ai, actions, close }: {
+  title: string; job: string; results: Result[]; summary: string[]; timeline: Fact[]; stopped: string[]; commands: string[]; said?: string[]; ai?: ReactNode; actions: ReactNode; close: () => void
 }) {
   const part = (name: string, body: ReactNode, open = false) => (
     <details open={open} className="border-t border-line py-2">
@@ -56,6 +57,7 @@ export function ShiftReport({ title, job, results, summary, timeline, stopped, c
           <h2 className="font-serif text-2xl font-semibold">{title}</h2>
           <p className="text-muted">{job} · {results.filter((r) => r.ok).length} of {results.length} goals held</p>
           <div className="flex max-w-2xl flex-col gap-1.5">{summary.map((s) => <p key={s}>{s}</p>)}</div>
+          {ai}
           {part('Timeline', <ol aria-label="Timeline" className="flex flex-col gap-1.5 border-l-2 border-line pl-4">{timeline.map((f, i) => (
             <li key={i} className={f.tone === 'harm' ? 'text-bad' : f.tone === 'sign' ? 'text-warn' : ''}><span className="mr-2 font-mono text-muted">{f.stamp ?? when(f.at)}{f.to !== undefined && ` to ${when(f.to)}`}</span>{f.tone === 'you' ? <b>You: {f.text}</b> : f.text}</li>
           ))}</ol>, true)}

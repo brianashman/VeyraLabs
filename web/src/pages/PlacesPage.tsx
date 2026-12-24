@@ -1,3 +1,8 @@
+import { createPortal } from 'react-dom'
+import { ShiftReport } from '../places/Ending'
+import { useReports } from '../places/reports'
+import { Told } from '../places/Told'
+import { when } from '../lib/api'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Button, Page } from '../components/ui'
@@ -38,6 +43,26 @@ function Place({ place }: { place: PlaceEntry }) {
   )
 }
 
+/** The reports of jobs that have ended, newest first. */
+function Past() {
+  const reports = useReports()
+  const [open, setOpen] = useState<string>()
+  const report = reports.find((r) => r.id === open)
+  if (!reports.length) return null
+  return (
+    <section aria-label="Your reports" className="border-t border-line pt-4">
+      <h2 className="font-serif text-xl font-semibold">Your reports</h2>
+      <ul className="mt-2 flex flex-col gap-1">
+        {reports.map((r) => <li key={r.id}><button type="button" className="link cursor-pointer" onClick={() => setOpen(r.id)}>{r.title}</button> <span className="text-sm text-muted">{r.job} · {when(r.when)}</span></li>)}
+      </ul>
+      {report && createPortal(
+        <div className="fixed inset-0 z-50">
+          <ShiftReport {...report} ai={<Told id={report.id} />} close={() => setOpen(undefined)} actions={<Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>} />
+        </div>, document.body)}
+    </section>
+  )
+}
+
 export default function PlacesPage() {
   const { prefs } = usePrefs()
   const { hash } = useLocation()
@@ -55,6 +80,7 @@ export default function PlacesPage() {
         </nav>
       )}
       {list.map((place) => <Place key={place.id} place={place} />)}
+      <Past />
     </Page>
   )
 }
