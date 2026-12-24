@@ -4,7 +4,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSyn
 import { basename, join, relative, resolve } from 'node:path'
 import { root, veyraRoot, work } from './lib/app.mjs'
 import { items, mark, record, why } from './lib/checked.mjs'
-import { turn, passedAlready, remember, specsFor, uiEnv } from './lib/suite.mjs'
+import { assetsChanged, wordsChanged, placeWith, turn, passedAlready, remember, specsFor, runSpecs, uiEnv } from './lib/suite.mjs'
 
 const help = `Veyra Labs tool
 
@@ -19,6 +19,9 @@ const help = `Veyra Labs tool
   .\\vl copy <name>           a separate working copy of both repositories, with its own port and data
   .\\vl play [options]        play problems through the running app (--problem id, --vm ubuntu, --resume)
   .\\vl ui [names]            browser tests, headless: all of them, or those named (walk, app). One whole run at a time
+  .\\vl rules <module> <steps...>   a place's rules played with no browser (--help)
+  .\\vl sim <problem> [commands...]   a simulated server with that fault, your commands, then the checks
+  .\\vl asset <names...>     one person or object on its own, from fixed cameras, with its checks (--help)
   .\\vl shots <views...>      pictures of the 3D places from named spots (--help)
   .\\vl drive <steps...>      play the app headless in a kept-open browser: go, click, key, text, shot (--help)
   .\\vl due [--list]          content not checked against the newest system version
@@ -241,11 +244,36 @@ async function check() {
     run('simulated world, many seeds', 'npx playwright test -c playwright.world.config.ts', [], lines => lines.filter(l => /✘|Error|failed/.test(l)),
       { cwd: join(root, 'web'), shell: true })
   }
-  const specs = args.includes('--changed') && !all ? specsFor(files) : []
+  if (all || files.some(f => /^web\/(src\/stage|tests-stage)\//.test(f))) {
+    run('layout and physics, no picture', 'node --test tests-stage/*.test.ts', [], lines => lines.filter(l => /^not ok|Error/.test(l.trim())), { cwd: join(root, 'web'), shell: true })
+  }
+  // A change kept inside objects is proved by those objects' own checks and one look at them in a place.
+  const assets = args.includes('--changed') && !all ? assetsChanged(files, since) : null
+  const narrow = assets?.names.length ? assets : null
+  if (narrow) {
+    run(`objects: ${narrow.names.join(', ')}`, 'node', ['tools/asset.mjs', ...narrow.names, '--cam', 'front,side'], lines => lines.filter(l => /FAULT|Error|No asset|drew nothing/.test(l)))
+    const place = placeWith(narrow.names)
+    if (place) {
+      run(`a picture of the ${place}`, 'node', ['tools/drive.mjs', `go ${place}`, 'shot changed-object'], lines => lines.filter(l => /FAIL|Error/.test(l)))
+      console.log(`     Look at them: .play/asset/ and .play/drive/changed-object.png. Before handing a copy over, run .\\vl ui.`)
+    }
+  }
+  // Rewording a sentence can only break a test that quotes it.
+  const words = args.includes('--changed') && !all ? wordsChanged(files.filter(f => !narrow?.files.includes(f)), since) : null
+  const covered = [...narrow?.files ?? [], ...words?.files ?? []]
+  let specs = args.includes('--changed') && !all ? specsFor(files.filter(f => !covered.includes(f))) : []
+  if (specs && words?.specs.length) specs = [...new Set([...specs, ...words.specs])]
+  if (words?.files.length) console.log(`     Only wording changed in ${words.files.join(', ')}. See it with .\\vl drive; run .\\vl ui before handing a copy over.`)
   if (!specs || specs.length) {
-    await turn(!specs)
-    run(`browser tests: ${specs?.join(', ') ?? 'all'}`, `npx playwright test ${(specs ?? []).map(s => s + '.spec').join(' ')} --reporter=../tools/lib/e2e-reporter.mjs --trace off`, [],
-      lines => lines.filter(l => /^FAIL|Error|browser:/.test(l)), { cwd: join(root, 'web'), shell: true, env: { ...env(), ...uiEnv() } })
+    // Several files side by side are as heavy as the whole suite.
+    await turn(!specs || specs.length > 1)
+    const began = Date.now(), done = await runSpecs(specs, env())
+    appendFileSync(log, `\n## browser tests\n${done.output}`)
+    console.log(`${done.status === 0 ? 'ok  ' : 'FAIL'} browser tests: ${specs?.join(', ') ?? 'all'} (${Math.round((Date.now() - began) / 1000)}s)`)
+    if (done.status !== 0) {
+      failed = true
+      for (const line of done.output.split('\n').filter(l => /^FAIL|Error|browser:/.test(l)).slice(0, 12)) console.log('     ' + line.slice(0, 240))
+    }
   }
   if (!tests.size && !simulator && !problems.length && !specs?.length && !files.some(f => f.startsWith('web/'))) console.log('Nothing to test for these changes.')
   if (failed) console.log(`Full output: ${log}`)
@@ -261,8 +289,16 @@ async function ui() {
     const at = !again && !rest.length && passedAlready()
     if (at) return console.log(`The whole suite already passed at ${at}. Run it anyway with --again.`)
   }
-  await turn(whole)
-  const status = spawnSync(`npx playwright test --reporter=../tools/lib/e2e-reporter.mjs --trace off ${rest.join(' ')}`, [], { cwd: join(root, 'web'), shell: true, stdio: 'inherit', env: { ...env(), ...uiEnv() } }).status ?? 1
+  // Plain spec names (or none) can be shared out; anything else goes to Playwright as it is.
+  const names = rest.map(a => a.replace(/\.spec(\.ts)?$/, ''))
+  const plain = names.every(n => existsSync(join(root, `web/e2e/${n}.spec.ts`)))
+  await turn(whole || (plain && names.length > 1))
+  let status
+  if (plain) {
+    const done = await runSpecs(names.length ? names : null, env())
+    console.log(done.output)
+    status = done.status
+  } else status = spawnSync(`npx playwright test --reporter=../tools/lib/e2e-reporter.mjs --trace off ${rest.join(' ')}`, [], { cwd: join(root, 'web'), shell: true, stdio: 'inherit', env: { ...env(), ...uiEnv() } }).status ?? 1
   if (status === 0 && whole && !rest.length) remember()
   process.exit(status)
 }
@@ -277,6 +313,9 @@ else if (command === 'checked') checked(args)
 else if (command === 'new') create(...args)
 else if (command === 'copy') copy(args[0])
 else if (command === 'play') passOn('node', [join(root, 'tools/play.mjs'), ...args], { cwd: root })
+else if (command === 'rules') passOn('node', [join(root, 'tools/rules.mjs'), ...args], { cwd: root })
+else if (command === 'sim') passOn('dotnet', ['run', join(root, 'tools/sim.cs'), '--', ...args], { cwd: root })
+else if (command === 'asset') passOn('node', [join(root, 'tools/asset.mjs'), ...args], { cwd: root })
 else if (command === 'shots') passOn('node', [join(root, 'tools/shots.mjs'), ...args], { cwd: root })
 else if (command === 'drive') passOn('node', [join(root, 'tools/drive.mjs'), ...args], { cwd: root })
 else if (command === 'ui') ui()

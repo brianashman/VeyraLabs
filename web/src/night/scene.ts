@@ -18,6 +18,7 @@ import { buildOffice } from './office'
 import { disposeScreens } from './parts'
 import type { OfficeSound } from './sound'
 import { buildOutside, SKY } from './outside'
+import { everySoOften, thrifty } from '../places/thrifty'
 import { governor, startingLevel, levels, type Level, type Quality } from './quality'
 import { rackX, realMachines } from './rackList'
 import { blind } from './blind'
@@ -698,13 +699,14 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     lamps.push({ light: o, tier: o instanceof THREE.RectAreaLight || (o instanceof THREE.PointLight && o.intensity <= 5) ? 2 : 1 })
   })
   let flat = 0
-  const speed = governor((next) => {
+  const speed = governor((asked) => {
+    const next = thrifty() ? 'low' : asked
     level = next
     const l = levels[next]
     occlusion.enabled = l.occlusion
     ratio = Math.min(window.devicePixelRatio, l.ratio)
     // Low draws straight to the screen at less than full size.
-    if (next === 'low') ratio = l.ratio
+    if (next === 'low') ratio = thrifty() ? 0.35 : l.ratio
     for (const lamp of lamps) lamp.light.visible = lamp.tier <= l.tier
     // What the missing lamps gave is put back as plain light.
     flat = next === 'low' ? 0.5 : 0
@@ -715,6 +717,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const context = renderer.getContext(), named = context.getExtension('WEBGL_debug_renderer_info')
   const start3d = startingLevel(String(context.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : context.RENDERER)))
   speed.choose(options.quality, remembered() ?? start3d)
+  // A tool asks for the real picture for a moment, then lets it go again.
+  let wanted = options.quality, spare = thrifty()
 
   // Begin on your feet, inside.
   view(options.feel?.start ?? 'start', 0)
@@ -930,6 +934,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   }
   renderer.domElement.addEventListener('webglcontextlost', fail)
 
+  const due = everySoOften()
   const frame = (stamp: number) => {
     const frameStarted = performance.now()
     timer.update(stamp)
@@ -939,9 +944,12 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     // Counted over all the passes of a frame, and left on the page for the budget to be checked against.
     renderer.info.autoReset = false
     renderer.info.reset()
-    if (levels[level].post) composer.render()
-    else renderer.render(scene, camera)
+    if (due()) {
+      if (levels[level].post) composer.render()
+      else renderer.render(scene, camera)
+    }
     speed.frame(real)
+    if (spare !== thrifty()) { spare = !spare; speed.choose(wanted, start3d) }
     cpuMs += performance.now() - frameStarted
     frames++
     shown += real
@@ -1017,7 +1025,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       healed.set(name, next ? elapsed : Infinity)
       office.monitor.paint()
     },
-    quality: (next) => speed.choose(next, start3d),
+    quality: (next) => speed.choose(wanted = next, start3d),
     still: (next) => { still = next; if (next) { outside.flash.value = 0; moon.intensity = night.moonPower } },
     dispose: () => {
       keep()

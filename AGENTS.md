@@ -30,6 +30,9 @@ browser open, so after the first call a step takes about a second (`--help` list
 
 For many pictures or before-and-after sheets, use `.\vl shots` (`--help`; named spots in `tools/views.json`).
 
+To change one part, work in its own ground: `.\vl asset <name>` (a person or object), `.\vl rules <module> ...` (a place's
+rules) and `.\vl sim <problem> ...` (the simulated server). All are far quicker than the app.
+
 ## Do not wait
 
 Waiting on a browser or a test is where most agent time has gone.

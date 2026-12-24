@@ -16,10 +16,27 @@ JSON by file and line.
 
 Ports and data folders are chosen per copy, so copies run side by side. Only one whole browser run goes at a time on the
 computer (the others wait their turn), and `.\vl ui` does nothing if the whole suite already passed at this commit
-(`--again` runs it anyway). 32 GB holds one whole run and about two of single places.
+(`--again` runs it anyway). 32 GB holds one whole run and about two of single places. Within a run, the spec files are shared out over up to three apps side by side
+when there is memory for it (`tools/lib/suite.mjs`), each with its own port and database: run them with `.\vl ui`, which
+builds once first. A new spec file needs its seconds added to `takes` there.
 
 `ui` includes an accessibility check (`web/e2e/wcag.spec.ts`, using axe) of every page and the main working screens,
 in both themes and at phone width. Add a new page to its list.
+
+## Testing one part on its own
+
+Each part has a ground of its own, so most changes need no whole app:
+
+```powershell
+.\vl asset elena mug                 # people and objects: pictures from fixed cameras and checks of size, floating parts, glow
+.\vl rules world/beacon "w = start(5)" "w = wait(1000)" "report(w).outcome"      # a place's rules, no browser
+.\vl sim sudo-wrong-group "sudo -l"  # a simulated server with that fault, your commands, then which checks pass
+node --test tests-stage/*.test.ts    # layout and physics (in web/); vl check runs them when stage files change
+```
+
+`vl check --changed` picks among these by the files that changed. A change kept inside objects runs those objects' checks
+and takes one picture of a place; a change to the wording of sentences runs only the browser tests that quote the old
+wording; the browser tests still run once (`.\vl ui`) before a copy is handed over.
 
 ## Looking and playing by hand
 

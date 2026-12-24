@@ -19,10 +19,14 @@ export default defineConfig({
     // Windows already has Edge, so nothing needs downloading. Elsewhere: npx playwright install chromium.
     ...devices['Desktop Chrome'],
     channel: process.platform === 'win32' ? 'msedge' : undefined,
+    // The 3D places draw next to nothing: these tests read what happens, not how it looks (src/places/thrifty.ts).
+    // The "high quality" tests in e2e/people.spec.ts draw them as a user would, as must any test that reads pixels.
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${port}`, localStorage: [{ name: 'veyralabs.thrifty', value: '1' }] }] },
   },
   webServer: {
     // The pages are built to their own folder, so a copy of Veyra Labs that is running keeps the ones it has.
-    command: `npx vite build --outDir .e2e/wwwroot --emptyOutDir --logLevel warn && dotnet run --project ../src/VeyraLabs.Api --no-launch-profile -- --urls=http://localhost:${port} --webroot=${resolve(import.meta.dirname, '.e2e/wwwroot')}`,
+    // E2E_BUILT: vl has built both once and is running several of these side by side (tools/lib/suite.mjs).
+    command: `${process.env.E2E_BUILT ? 'dotnet run --no-build' : 'npx vite build --outDir .e2e/wwwroot --emptyOutDir --logLevel warn && dotnet run'} --project ../src/VeyraLabs.Api --no-launch-profile -- --urls=http://localhost:${port} --webroot=${resolve(import.meta.dirname, '.e2e/wwwroot')}`,
     url: `http://localhost:${port}/api/exercises`,
     env: { VEYRALABS_DATA: process.env.E2E_DATA },
     timeout: 180_000,

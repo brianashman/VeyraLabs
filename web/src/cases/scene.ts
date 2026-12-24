@@ -4,6 +4,7 @@ import { jointsNow } from '../places/people'
 import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { warmShaders } from '../places/warm'
+import { everySoOften } from '../places/thrifty'
 import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints } from '../places/look'
 import { createFinish } from '../places/finish'
@@ -264,6 +265,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   let wasLocked = false
 
   const drawing = keepDrawing(renderer, scene, host)
+  const due = everySoOften()
   amount = drawing.finish
   // The lights and shadows of the chosen quality first: they are part of what the shaders are built for.
   drawing.frame(0)
@@ -349,8 +351,10 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     frame.visible = !!best && !paused && feel.aimOutline
     if (best) frame.box.copy(outline(boxes.find((b) => b.item === best)!.box))
     if (best !== aimed) { aimed = best; on.aim(best) }
-    draw()
-    host.dataset.drawn = 'true'
+    if (due()) {
+      draw()
+      host.dataset.drawn = 'true'
+    }
   })
 
   return {
