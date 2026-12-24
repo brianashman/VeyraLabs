@@ -170,6 +170,7 @@ export function makeRoom(bay: boolean) {
   let site: Site | undefined
   // Where the incident goes on by itself: the wall shows its feed, and a red lamp answers to it.
   let feed: [string, boolean][] | undefined, alarm: THREE.PointLight | undefined
+  let bell: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial> | undefined
   // The rack room's door: it opens for a badge that may pass. Without badges in the incident it opens for you.
   let reader: ReturnType<typeof badgeReader> | undefined, doorRead: ((open: boolean) => void) | undefined
   const rackOpen = () => !site?.premises?.player || mayEnter(site, site.premises.player, 'rack')
@@ -496,6 +497,19 @@ export function makeRoom(bay: boolean) {
       light.position.set(x, y, z)
       scene.add(light)
     }
+    // The duty phone on the round table, with a lamp that blinks while it rings.
+    const plain = (w: number, h: number, d: number, color: number, x: number, y: number, z: number) => {
+      const part = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }))
+      part.position.set(x, y, z)
+      scene.add(part)
+      return part
+    }
+    plain(0.24, 0.06, 0.2, 0x23282e, -0.42, 0.8, 1.72)
+    plain(0.07, 0.05, 0.22, 0x2f353d, -0.49, 0.855, 1.72)
+    plain(0.1, 0.012, 0.07, 0x86b8a0, -0.38, 0.836, 1.68)
+    bell = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), new THREE.MeshBasicMaterial({ color: 0x3a2a20 }))
+    bell.position.set(-0.34, 0.85, 1.79)
+    scene.add(bell)
     alarm = new THREE.PointLight(0xff3b2f, 0, 12, 1.4)
     alarm.position.set(0, 2.7, -3.2)
     scene.add(alarm)
@@ -523,6 +537,8 @@ export function makeRoom(bay: boolean) {
       },
       look: { background: 0x0d121b, exposure: 0.95, sky: 0xaec2e0, ground: 0x4a433a, fill: 1.35, reflect: 0.16, floor: { area: [-7, -4.5, 7, 8] as [number, number, number, number], y: 0.004, dark: 0.5 } }, build },
     setFeed: (next: [string, boolean][]) => { feed = next; dns.paint() },
+    /** The lamp on the duty phone. */
+    setRinging: (lit: boolean) => { bell?.material.color.set(lit ? 0x66ff9a : 0x3a2a20) },
     /** 0 is quiet; more is brighter. */
     setAlarm: (level: number) => { if (alarm) alarm.intensity = level },
     setWatch: (next: Watch) => { watch = next; dns.paint() },

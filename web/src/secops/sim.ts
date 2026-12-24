@@ -1,11 +1,12 @@
 /** The security room's typed consoles: each line becomes changes to the shared site model. */
 import { setBadge } from '../site/physical'
-import { block, configure, connections, drop, endSession, inPort, removeFile, save, setAccount, setForward, setProcess, setService, type Port, type Site } from '../site/model'
+import { block, configure, connections, drop, endSession, inPort, record, removeAccount, removeFile, save, setAccount, setDevice, setForward, setProcess, setService, type Port, type Site } from '../site/model'
 
 export type Console = 'fw' | 'dc' | 'rds' | 'stock' | 'sw' | 'access'
 
 const serverHelp = ['quser                      who is signed in', 'logoff <id>                end a session', 'Get-Service    Stop-Service <name>    sc.exe delete <name>',
-  'Get-Process    Stop-Process -Name <name>', 'dir                        files that stand out', 'Remove-Item <file name>', 'wevtutil epl Security <file>   keep a copy of the security log']
+  'Get-Process    Stop-Process -Name <name>', 'dir                        files that stand out', 'Remove-Item <file name>', 'wevtutil epl Security <file>   keep a copy of the security log',
+  'Get-ScheduledTask    Unregister-ScheduledTask <name>', 'Test-Backup    Restore-Backup          the backup drive plugged in']
 
 export const consoles: Record<Console, { title: string; prompt: string; help: string[] }> = {
   fw: {
@@ -15,7 +16,7 @@ export const consoles: Record<Console, { title: string; prompt: string; help: st
       'isolate STO-RDS01          cut it off from every network    restore STO-RDS01'],
   },
   dc: { title: 'Domain controller', prompt: 'PS DC>', help: ['Get-ADUser <name>', 'Disable-ADAccount <name>', 'Enable-ADAccount <name>', 'Set-ADAccountPassword <name> -Reset', 'Unlock-ADAccount <name>',
-    'Get-ADDefaultDomainPasswordPolicy', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold <wrong tries>'] },
+    'Get-ADDefaultDomainPasswordPolicy', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold <wrong tries>', 'Get-ADUser -Filter *      every account    Remove-ADUser <name>'] },
   rds: { title: 'STO-RDS01 · remote desktop server', prompt: 'PS STO-RDS01>', help: serverHelp },
   stock: { title: 'Stock server', prompt: 'PS STOCK>', help: serverHelp },
   access: {
@@ -79,7 +80,9 @@ export function run(at: Console, line: string, site: Site): { out: string[]; sit
       if (!words.includes('-lockoutthreshold') || !Number.isInteger(many) || many < 0) return same(['Add -LockoutThreshold and a number, for example: -LockoutThreshold 5'])
       return to({ ...site, lockout: many || undefined }, [many ? `${many} wrong passwords now lock an account.` : 'Accounts are never locked.'])
     }
+    if (words[0] === 'get-aduser' && words[1] === '-filter') return same(Object.values(site.accounts).map((a) => `${a.enabled ? 'enabled ' : 'disabled'} ${a.name.padEnd(20)} ${a.groups.join(', ')}`))
     const name = words.find((w) => site.accounts[w])
+    if (words[0] === 'remove-aduser' && name) return to(removeAccount(site, name), [`${name} removed.`])
     if (!name) return /adaccount|aduser/.test(words[0]) ? same(['Cannot find an account with that name.']) : unknown()
     const account = site.accounts[name]
     if (words[0] === 'get-aduser') return same([`SamAccountName : ${account.name}`, `Enabled        : ${account.enabled ? 'True' : 'False'}`, `LockedOut      : ${account.locked ? 'True' : 'False'}`, `PasswordLastSet: ${account.passwordReset ? 'just now' : 'months ago'}`, `MemberOf       : ${account.groups.join(', ')}`])
@@ -114,6 +117,22 @@ export function run(at: Console, line: string, site: Site): { out: string[]; sit
       const next = setProcess(site, at, name, false)
       const owner = services.find(([n, s]) => s.state === 'running' && n.toLowerCase().startsWith(name))
       return to(owner ? setService(next, at, owner[0], { state: 'stopped' }) : next)
+    }
+    const tasks = device.tasks ?? []
+    if (words[0] === 'get-scheduledtask') return same(tasks.length ? ['  TaskName', ...tasks.map((t) => `  ${t}`)] : ['No tasks worth listing.'])
+    if (words[0] === 'unregister-scheduledtask') {
+      const task = tasks.find((t) => words.includes(t.toLowerCase()))
+      return task ? to(record(setDevice(site, at, { tasks: tasks.filter((t) => t !== task) }), { computer: at, kind: 'task-removed', fields: { name: task } }), [`${task} removed.`]) : same(['No task has that name.'])
+    }
+    if (words[0] === 'test-backup' || words[0] === 'restore-backup') {
+      const gear = site.gear, drive = gear && (['friday', 'sunday'] as const).find((d) => gear.drives[d] === 'server')
+      if (!gear || !drive) return same(['No backup drive is plugged into this server.'])
+      const bad = gear.infected.includes(drive)
+      if (words[0] === 'test-backup') return to({ ...site, gear: { ...gear, tested: [...new Set([...gear.tested, drive])] } }, [`Looking through the ${drive} backup…`, bad ? 'FOUND  C:\\ProgramData\\winhealth\\winhealth.exe   This backup already has the program in it.' : 'Nothing that should not be there.'])
+      if (!device.isolated) return same(['Refused: cut the server off before rebuilding it, or they watch you do it.'])
+      const clean = { ...device, services: bad ? device.services : {}, processes: bad ? device.processes : [], files: bad ? device.files : [], tasks: bad ? device.tasks : [], sessions: [] }
+      return to(record({ ...site, devices: { ...site.devices, [at]: clean }, gear: { ...gear, restored: drive } }, { computer: at, kind: 'restored', fields: { from: drive } }),
+        [`Rebuilt from the ${drive} backup.`, ...(gear.tested.includes(drive) ? [] : ['You did not look through it first.'])])
     }
     if (words[0] === 'wevtutil' && words[1] === 'epl') {
       if (words[2] !== 'security' || !words[3]) return same(['wevtutil epl Security <file>, for example: wevtutil epl Security E:\\evidence\\sec.evtx'])

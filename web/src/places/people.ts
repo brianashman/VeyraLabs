@@ -38,6 +38,8 @@ const poses: Record<Pose, Stance> = {
 export type Person = {
   group: THREE.Group
   walkSpeed: number
+  /** Where their face is now, in the world. */
+  face: (into: THREE.Vector3) => THREE.Vector3
   setPose: (pose: Pose) => void
   /** Turns the head towards a point in the scene, or lets it rest. */
   lookAt: (point?: THREE.Vector3) => void
@@ -273,6 +275,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   return {
     group,
     walkSpeed: (2 * (thigh + shin) * Math.sin(stride)) / (Math.PI / rate),
+    face: (into) => head.localToWorld(into.set(0, u * 0.5, 0)),
     setPose: (next) => { pose = next },
     lookAt: (point) => { target = point },
     update: (seconds) => {

@@ -1,0 +1,135 @@
+/** "The server that calls out" played over many seeds, with no drawing. */
+import { expect, test } from '@playwright/test'
+import { run as typed, type Console } from '../src/secops/sim'
+import { answer, book, finish, goals, handle, judge, report, shadow, start, surprise, tick, type Thing } from '../src/world/beacon'
+import { leftBehind, remember } from '../src/world/legacy'
+import { knows, trustIn } from '../src/world/people'
+import { outside, step, type World } from '../src/world/engine'
+import type { Site } from '../src/site/model'
+
+const seeds = Array.from({ length: 200 }, (_, i) => i * 13 + 5)
+const act = (w: World, site: Site, what: string) => outside(w, book, site, what)
+const type = (w: World, at: Console, line: string) => act(w, typed(at, line, w.site).site, `${at}: ${line}`)
+const wait = (w: World, seconds: number) => { let next = w; for (let i = 0; i < seconds; i++) next = step(next, book); return next }
+const until = (w: World, done: (w: World) => boolean, most = 2400) => { let next = w; for (let i = 0; i < most && !done(next); i++) next = step(next, book); return next }
+const gear = (w: World, change: Partial<NonNullable<Site['gear']>>) => act(w, { ...w.site, gear: { ...w.site.gear!, ...change } }, 'hands')
+const lead = (w: World, on: boolean) => act(w, { ...w.site, devices: { ...w.site.devices, rds: { ...w.site.devices.rds, isolated: !on, sessions: on ? w.site.devices.rds.sessions : [] } }, gear: { ...w.site.gear!, lead: on ? 'in' : 'out' } }, 'lead')
+const missed = (w: World) => goals(w).filter((g) => !g.ok).map((g) => g.name)
+
+/** Cut everything, keep evidence, clean up, rebuild from a backup that was looked through, and put it back. */
+function careful(w: World) {
+  let next = lead(w, false)
+  next = type(next, 'rds', 'wevtutil epl Security E:\\sec.evtx')
+  next = gear(next, { imager: 'server' })
+  next = until(next, (x) => x.site.gear!.imager === 'copied', 90)
+  next = gear(next, { imager: 'locker' })
+  next = type(next, 'dc', 'Set-ADAccountPassword apex.support -Reset')
+  if (next.site.accounts[shadow]) next = type(next, 'dc', `Remove-ADUser ${shadow}`)
+  next = type(next, 'fw', 'forward 3389 only 192.0.2.61')
+  for (const drive of ['sunday', 'friday'] as const) {
+    next = gear(next, { drives: { friday: 'shelf', sunday: 'shelf', [drive]: 'server' } })
+    next = type(next, 'rds', 'Test-Backup')
+    if (!next.site.gear!.infected.includes(drive)) break
+  }
+  next = type(next, 'rds', 'Restore-Backup')
+  return lead(next, true)
+}
+
+test('cutting early and doing the work wins on every seed', () => {
+  for (const seed of seeds) {
+    let w = wait(start(seed), 600)
+    w = careful(w)
+    w = wait(w, 120)
+    expect(missed(w), `seed ${seed}`).toEqual([])
+    expect(report(w).outcome, `seed ${seed}`).toBe('safe')
+  }
+})
+
+test('left alone, nothing moves for a quarter of an hour, then it takes about seven minutes to lose everything', () => {
+  for (const seed of seeds) {
+    const w = until(start(seed), (x) => x.record.some((e) => e.harm === 'failed'), 3000)
+    const noticed = w.record.find((e) => e.rule === 'impatient')!
+    const lost = w.record.find((e) => e.harm === 'failed')!
+    expect(noticed.at, `seed ${seed}`).toBeGreaterThanOrEqual(950)
+    expect(lost.at - noticed.at, `seed ${seed}`).toBeGreaterThanOrEqual(420)
+    expect(lost.at - noticed.at, `seed ${seed}`).toBeLessThanOrEqual(660)
+    expect(w.record.filter((e) => e.sign && e.at < w.record.find((x) => x.harm)!.at).length, `seed ${seed}`).toBeGreaterThanOrEqual(2)
+  }
+})
+
+test('a half measure tips them off, and they dig in and come back', () => {
+  for (const seed of seeds) {
+    let w = wait(start(seed), 120)
+    w = type(w, 'rds', 'Stop-Process -Name winhealth')
+    w = wait(w, 300)
+    expect(w.record.some((e) => e.rule === 'stirred'), `seed ${seed}`).toBe(true)
+    expect(w.record.some((e) => e.rule === 'restart'), `seed ${seed}`).toBe(true)
+    expect(w.record.some((e) => e.rule === 'dig'), `seed ${seed}`).toBe(true)
+    expect(!!w.site.accounts[shadow], `seed ${seed}`).toBe(surprise(seed) === 'account')
+    // Still recoverable.
+    w = careful(w)
+    w = type(w, 'rds', 'Unregister-ScheduledTask WinHealthUpdate')
+    expect(missed(w).filter((m) => m !== 'Client files stayed in the building'), `seed ${seed}`).toEqual([])
+  }
+})
+
+test('rebuilding from the backup that already has the program in it does not clean the server', () => {
+  const seed = seeds.find((s) => surprise(s) === 'backup')!
+  let w = lead(wait(start(seed), 60), false)
+  w = gear(w, { drives: { friday: 'shelf', sunday: 'server' } })
+  w = type(w, 'rds', 'Restore-Backup')
+  expect(missed(w)).toContain('The program is gone and cannot come back')
+  expect(missed(w)).toContain('The server is rebuilt from a backup you checked')
+})
+
+test('a statement is only backed by what was pinned, and blame is never backed', () => {
+  const w = start(5)
+  const signin = w.site.events.find((e) => e.kind === 'signin' && e.user === 'apex.support')!
+  const [outsideIn, marcus, contractor] = ['outside', 'marcus', 'contractor'].map((id) => judge(w, [id], { pins: [signin], found: [] })[0])
+  expect([outsideIn.right, marcus.right, contractor.right]).toEqual([true, false, true])
+  expect(judge(w, ['contractor'], { pins: [], found: [] })[0].right).toBe(false)
+})
+
+test('the same seed tells the same story, and ending the shift settles it', () => {
+  expect(finish(start(8)).record).toEqual(finish(start(8)).record)
+  for (let w = start(8), i = 0; i < 3; i++) expect(tick(w).at).toBe(1)
+})
+
+/** The same clean-up done with the hands' own rules. */
+function byHand(w: World, ...things: Thing[]) {
+  let next = w
+  for (const thing of things) {
+    const done = handle(next.site, thing)
+    expect(done.why, thing).toBeUndefined()
+    next = act(next, done.site!, thing)
+  }
+  return next
+}
+
+test('the whole clean-up can be done by hand', () => {
+  let w = wait(start(21), 60)
+  w = byHand(w, 'lead', 'imager', 'bay')
+  expect(handle(w.site, 'bay').why).toContain('Still copying')
+  w = until(w, (x) => x.site.gear!.imager === 'copied', 90)
+  w = byHand(w, 'bay', 'locker', 'friday', 'bay')
+  w = type(type(w, 'rds', 'Test-Backup'), 'rds', 'Restore-Backup')
+  w = byHand(w, 'bay', 'friday', 'lead')
+  w = type(type(w, 'dc', 'Disable-ADAccount apex.support'), 'fw', 'forward 3389 only 192.0.2.61')
+  expect(missed(w)).toEqual([])
+  expect(handle(w.site, 'bay').why).toBeDefined()
+})
+
+test('blaming Marcus loses Marcus, and standing by the evidence wins him', () => {
+  let w = until(act(start(3), start(3).site, 'looked'), () => false, 0)
+  w = { ...w, tally: { ...w.tally, looked: 1 } }
+  w = until(w, (x) => x.record.some((e) => e.rule === 'b_blame'), 600)
+  const before = trustIn(w, 'marcus')
+  const blamed = wait(answer(w, 'b_blame', 1), 100), stood = wait(answer(w, 'b_blame', 2), 100)
+  expect(trustIn(blamed, 'marcus')).toBeLessThan(before)
+  expect(trustIn(stood, 'marcus')).toBeGreaterThan(before)
+  expect(blamed.record.some((e) => e.rule === 'b_sour')).toBe(true)
+  expect(knows(stood, 'f_marcus_apex')).toBe(true)
+  const left = leftBehind('beacon', blamed, 'safe', ['port open'])
+  expect(left.trust.marcus).toBeLessThan(before)
+  expect(remember([left], leftBehind('beacon', stood, 'safe', []))).toHaveLength(1)
+})

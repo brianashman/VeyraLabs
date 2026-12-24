@@ -1,0 +1,360 @@
+/**
+ * "The server that calls out": the security room with somebody already inside. The rules are in world/beacon.ts; this
+ * shows them and passes on what is typed, handled, pinned and said.
+ */
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { createCaseScene } from '../cases/scene'
+import type { Evidence, Place } from '../cases/types'
+import { Button } from '../components/ui'
+import { useFill } from '../lib/useFill'
+import Computer from '../places/Computer'
+import { Phone } from '../places/Phone'
+import { reached } from '../places/progress'
+import { Hud, Sheet, useRoomKeys } from '../places/ui'
+import { Desktop } from '../screens/Desktop'
+import type { Gear, SiteEvent } from '../site/model'
+import { beaconCalls } from '../world/beaconCalls'
+import { answer, book, carrying, failed, finish, goals, judge, report, start, statements, tick } from '../world/beacon'
+import { people } from '../world/dialogue'
+import { outside, type World } from '../world/engine'
+import { keep, leftBehind } from '../world/legacy'
+import { greeting, learned, met, reply, ringing, tell, trustIn } from '../world/people'
+import { beaconSpots } from './beaconStory'
+import { makeGear } from './gear'
+import { clock, faces, Speech, Talk, useRing, Wire } from './live'
+import { makeRoom } from './room'
+import { consoles, run, type Console } from './sim'
+import type { Spot } from './story'
+import { SiteLog } from './Tools'
+
+const KEY = 'veyralabs.secops.calls-out'
+type Saved = { world: World; calm: World; logs: Record<string, string[]>; pins: SiteEvent[]; found: string[] }
+
+const fresh = (): Saved => {
+  const world = start(Math.floor(Math.random() * 1e6))
+  return { world, calm: world, logs: {}, pins: [], found: [] }
+}
+const load = (): Saved => {
+  try { return (JSON.parse(localStorage.getItem(KEY) ?? 'null') as Saved | null) ?? fresh() } catch { return fresh() }
+}
+const same = (a: SiteEvent, b: SiteEvent) => a.time === b.time && a.computer === b.computer && a.kind === b.kind && a.source === b.source && a.user === b.user
+const when = (ms: number) => `${new Date(ms).toISOString().slice(5, 10)} ${clock(ms)}`
+const words = (e: SiteEvent) => [e.computer, e.kind, e.source, e.user, ...Object.entries(e.fields ?? {}).map(([k, v]) => `${k}=${v}`)].filter(Boolean).join(' ')
+
+const hints = [
+  'Read before you touch. The analyst console has the week’s log: look for who signed in on Saturday, and from where.',
+  'Half measures warn them. Stopping the program, blocking one address or one password on its own lets them answer. Pulling the server’s network lead (or isolate at the firewall) stops everything at once.',
+  'Once it is cut off: copy the log, take a copy of the disk with the blank disk on the trolley, then close the account, the port and anything new.',
+  'The server is not clean until it is rebuilt. Plug a backup into it, Test-Backup, and only then Restore-Backup.',
+  'Pin records that prove what you will tell the partners. The report is on the round table.',
+]
+/** What the hands just did, as the report will tell it. */
+const did = (item: Spot, before: Gear, after: Gear) =>
+  item.id === 'lead' ? (after.lead === 'out' ? 'pulled the server’s network lead' : 'plugged the server’s network lead back in')
+    : item.id === 'locker' ? 'sealed the disk copy in the evidence locker'
+      : carrying(before) && !carrying(after) ? `put ${names[carrying(before)!]} ${item.id === 'bay' ? 'into the server' : 'back on the trolley'}` : `took ${item.name}`
+const names = { imager: 'the blank disk', friday: 'the Friday backup', sunday: 'the Sunday backup' }
+const byPhone = ['marcus', 'devon', 'ibrahim']
+
+export default function Incident() {
+  const host = useRef<HTMLDivElement>(null)
+  const main = useFill()
+  const navigate = useNavigate()
+  const [{ world, calm, logs, pins, found }, setSaved] = useState(load)
+  const [room] = useState(() => makeRoom(false))
+  const [gear] = useState(makeGear)
+  const scene = useRef<ReturnType<typeof createCaseScene>>(undefined)
+  const [aim, setAim] = useState<Spot>()
+  const [locked, setLocked] = useState(false)
+  const [open, setOpen] = useState<Spot | 'notebook' | 'phone' | 'end' | 'talk' | 'call'>()
+  const [talking, setTalking] = useState<{ who: string; line: string; said?: boolean }>()
+  const [failedDraw, setFailedDraw] = useState(false)
+  const [ended, setEnded] = useState<{ world: World; said: string[] }>()
+  const [said, setSaid] = useState<string[]>([])
+  const [refused, setRefused] = useState<string>()
+  const [filter, setFilter] = useState('')
+  // Time starts when the ringing phone is first picked up.
+  const [picked, setPicked] = useState(() => world.at > 0)
+  const over = failed(world) || !!ended
+  const after = ended?.world ?? world
+  const change = (next: (w: World) => World) => setSaved((had) => ({ ...had, world: next(had.world) }))
+
+  useEffect(() => { localStorage.setItem(KEY, JSON.stringify({ world, calm, logs, pins, found } satisfies Saved)) }, [world, calm, logs, pins, found])
+
+  const waiting = !picked || over
+  useEffect(() => {
+    if (waiting) return
+    const beat = setInterval(() => {
+      if (document.hidden) return
+      setSaved((had) => {
+        const next = tick(had.world)
+        return { ...had, world: next, calm: next.tally.noticed ? had.calm : next }
+      })
+    }, 1000)
+    return () => clearInterval(beat)
+  }, [waiting])
+
+  useEffect(() => {
+    try {
+      scene.current = createCaseScene(host.current!, room.place as unknown as Place, beaconSpots as unknown as Evidence[], {
+        aim: (item) => setAim(item as unknown as Spot | undefined),
+        use: (item) => setOpen(item as unknown as Spot),
+        locked: setLocked,
+      }, gear.attach)
+    } catch { setFailedDraw(true) }
+    return () => { scene.current?.dispose(); scene.current = undefined }
+  }, [room, gear])
+
+  // The room shows the world: the wall, the monitor, the pins, the lamp and the things on the trolley.
+  const s = world.site, rds = s.devices.rds, forward = s.firewall.forwards[0].from
+  const alarm = world.holds.inside || (world.holds.copied && world.holds.hasFoothold) ? 2 : 0
+  useEffect(() => {
+    gear.set(world.site)
+    room.setSite(world.site)
+    room.setAlarm(alarm && (world.at % 2 ? 26 : 9))
+    room.setFeed(world.site.events.slice(-8).map((e) => [`${when(e.time)}  ${words(e)}`.slice(0, 80), !['outbound', 'log-cleared', 'task-created', 'account-created', 'service-install'].includes(e.kind)]))
+    const session = world.site.devices.rds.sessions ?? []
+    room.setLive({ night: false, rows: [
+      [`3389: ${forward === 'any' ? 'open to anyone' : forward === 'off' ? 'closed' : forward.join(', ')}`, forward !== 'any'],
+      [`server: ${world.site.devices.rds.isolated ? 'cut off' : 'on the network'}`, true],
+      [session.length ? `signed in: ${session.map((x) => x.user).join(', ')}` : 'nobody signed in', !world.holds.inside],
+      [world.tally.copied ? `client files sent out: ${world.tally.copied}%` : 'nothing sent out', !world.tally.copied],
+    ] })
+  }, [world, room, gear, forward, alarm])
+  useEffect(() => { room.setPins(pins.map((e) => ({ when: when(e.time), host: e.computer, summary: words(e), shows: '' }))) }, [pins, room])
+
+  const waitingCalls = ringing(world)
+  useRing(!over && (!picked && open !== 'call' || waitingCalls.length > 0 && open !== 'phone' && open !== 'call'), room, scene)
+  const call = waitingCalls[0] && beaconCalls.find((c) => c.id === waitingCalls[0].call.id)
+  const answerPhone = () => { setPicked(true); setOpen(call ? 'call' : 'phone') }
+  const answering = useRef(answerPhone)
+  useEffect(() => { answering.current = answerPhone })
+
+  const talkTo = (who: string) => {
+    scene.current?.attend(faces[who])
+    setTalking({ who, line: greeting(world, who).id })
+    change((w) => met(w, who))
+    setOpen('talk')
+  }
+  const spot = open && typeof open !== 'string' ? open : undefined
+  const tool = spot?.tool
+
+  /** Looking, picking up and speaking, as soon as the thing is used. */
+  const used = useRef<(item: Spot) => void>(undefined)
+  useEffect(() => {
+    used.current = (item) => {
+      if (item.tool === 'talk') talkTo(item.id)
+      else if (item.tool === 'phone') { setOpen(undefined); answering.current() }
+      else if (item.tool === 'hand' || item.id === 'locker' && world.site.gear!.imager === 'full') {
+        setOpen(undefined)
+        const done = item.id === 'locker'
+          ? { next: { ...world.site, gear: { ...world.site.gear!, imager: 'locker' as const } }, why: undefined }
+          : gear.use(item.id)
+        setRefused(done.why)
+        if (done.next) change((w) => outside(w, book, done.next!, did(item, w.site.gear!, done.next!.gear!)))
+        if (item.id === 'locker') { setSaved((had) => ({ ...had, found: [...new Set([...had.found, 'locker-disk'])] })); scene.current?.did('card', item.at) }
+      } else {
+        room.openUp(item.id)
+        if (!item.tool) setSaved((had) => had.found.includes(item.id) ? had : { ...had, found: [...had.found, item.id] })
+      }
+    }
+  })
+  useEffect(() => { if (spot) used.current?.(spot) }, [spot])
+  useEffect(() => {
+    if (!refused) return
+    const gone = setTimeout(() => setRefused(undefined), 3500)
+    return () => clearTimeout(gone)
+  }, [refused])
+
+  const handled = tool === 'hand' || tool === 'talk' || tool === 'phone'
+  useEffect(() => { scene.current?.pause(!!open && !handled || over) }, [open, handled, over])
+  useEffect(() => { if (open !== 'talk') scene.current?.attend() }, [open])
+  useEffect(() => { for (const f of found) scene.current?.read(f as Evidence['id']) }, [found])
+  const reading = !!spot && !spot.tool
+  useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (!open && !e.ctrlKey && !e.metaKey && !e.repeat && e.key.toLowerCase() === 'p') answering.current()
+    }
+    window.addEventListener('keydown', press)
+    return () => window.removeEventListener('keydown', press)
+  }, [open])
+
+  const now = goals(world)
+  const holding = now.filter((g) => g.ok).length
+  const worked = ended ? goals(ended.world).every((g) => g.ok) : false
+  useEffect(() => { if (picked) reached('secops-beacon', worked ? 'done' : 'started') }, [picked, worked])
+
+  /** One line at a console: the console answers, and the world takes note of anything it changed. */
+  const type = (at: Console, line: string) => setSaved((had) => {
+    const result = run(at, line, had.world.site)
+    let next = result.site === had.world.site ? had.world : outside(had.world, book, result.site, `${consoles[at].title}: ${line}`)
+    if (at === 'rds' || at === 'dc' || at === 'fw') next = { ...next, tally: { ...next.tally, looked: 1 } }
+    return { ...had, world: next, logs: { ...had.logs, [at]: [...(had.logs[at] ?? []), `${consoles[at].prompt} ${line}`, ...result.out].slice(-300) } }
+  })
+  const pin = (e: SiteEvent) => setSaved((had) => ({
+    ...had, pins: had.pins.some((p) => same(p, e)) ? had.pins.filter((p) => !same(p, e)) : [...had.pins, e],
+    world: { ...had.world, tally: { ...had.world.tally, looked: 1 } },
+  }))
+
+  const present = () => {
+    const done = finish(world)
+    setEnded({ world: done, said })
+    setOpen('end')
+    const open = goals(done).filter((g) => !g.ok).map((g) => `${g.name}: ${g.detail}`)
+    keep('stonebridge', leftBehind('calls-out', done, report(done).outcome, open, done.tally.blame === 2 ? ['Told Elena it looked like Marcus'] : []))
+  }
+  const restart = (from: Saved) => {
+    setSaved(from)
+    setPicked(from.world.at > 0)
+    setEnded(undefined)
+    setSaid([])
+    setOpen(undefined)
+  }
+
+  const at = tool === 'fw' || tool === 'dc' || tool === 'rds' ? tool : undefined
+  const close = <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Step back <kbd>Esc</kbd></Button>
+  const messages = world.record.filter((e) => e.from).map((e) => ({ from: e.from!, text: e.text })).reverse()
+  const last = over ? report(after) : undefined
+  const judged = over ? judge(after, ended?.said ?? [], { pins, found }) : []
+  const shown = [...s.events].reverse().filter((e) => `${when(e.time)} ${words(e)}`.toLowerCase().includes(filter.toLowerCase())).slice(0, 200)
+  return (
+    <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
+      <div ref={host} className="absolute inset-0" />
+      {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
+      <Hud title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={aim && `${aim.tool === 'hand' ? '' : aim.tool ? 'Use: ' : 'Read: '}${aim.name}`}
+        notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
+        sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}{rds.isolated ? ' · server cut off' : ''}{s.gear!.imager === 'server' ? ' · copying the disk' : ''}</>}
+        actions={<Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>P</kbd></Button>} />
+      {refused && <p role="alert" className="absolute bottom-24 left-1/2 -translate-x-1/2 border border-warn bg-surface/95 px-3 py-1.5 text-sm">{refused}</p>}
+      {!picked && !open && <p role="status" className="absolute top-20 right-4 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>P</kbd> to answer it.</p>}
+      {picked && call && open !== 'call' && !over && <p role="status" className="absolute top-20 right-4 max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>P</kbd> to answer.</p>}
+      {open === 'call' && call && !over && (
+        <Speech name={people[call.who].name} note="on the duty phone" text={call.text}>
+          {call.replies.map((r, i) => <Button key={r.text} size="sm" onClick={() => { change((w) => answer(w, call.id, i)); setOpen(undefined) }}>{r.text}</Button>)}
+          <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Let it ring</Button>
+        </Speech>
+      )}
+      {spot && !spot.tool && spot.id !== 'locker' && (
+        <Sheet label={spot.title}>
+          <h2 className="font-serif text-xl font-semibold">{spot.title}</h2>
+          {spot.lines.length > 0 && <div className="border border-line bg-[#f4f1e8] px-4 py-3 font-mono text-base leading-relaxed whitespace-pre-wrap text-[#1c211f]">{spot.lines.join('\n')}</div>}
+          {spot.text.map((line) => <p key={line}>{line}</p>)}
+          <Button onClick={() => setOpen(undefined)}>Put it back <kbd>E</kbd></Button>
+        </Sheet>
+      )}
+      {spot?.id === 'locker' && world.site.gear!.imager !== 'full' && (
+        <Sheet label={spot.title}>
+          <h2 className="font-serif text-xl font-semibold">{spot.title}</h2>
+          {spot.text.map((line) => <p key={line}>{line}</p>)}
+          <p>{world.site.gear!.imager === 'locker' ? 'One sealed disk: the copy of STO-RDS01.' : 'It is empty.'}</p>
+          <Button onClick={() => setOpen(undefined)}>Close it <kbd>E</kbd></Button>
+        </Sheet>
+      )}
+      {open === 'notebook' && (
+        <Sheet label="Notebook">
+          <h2 className="font-serif text-xl font-semibold">Notebook</h2>
+          {found.length === 0 && <p className="text-muted">Nothing yet. Look for amber dots.</p>}
+          <ul className="list-disc pl-5 text-sm">{beaconSpots.filter((x) => found.includes(x.id) && x.clue).map((x) => <li key={x.id}>{x.clue}</li>)}</ul>
+          {learned(world).length > 0 && (
+            <>
+              <h3 className="font-serif font-semibold">What people told you</h3>
+              <ul className="list-disc pl-5 text-sm">{learned(world).map((x) => <li key={x}>{x}</li>)}</ul>
+            </>
+          )}
+          <Button variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
+        </Sheet>
+      )}
+      {open === 'phone' && !over && (
+        <Phone title="The server that calls out" task="Find how they got in, shut them out, get the server back, and be able to show what happened." hints={hints} messages={messages}
+          first={messages.length ? 'messages' : 'job'} close={() => setOpen(undefined)}
+          people={<ul className="flex flex-col gap-2">{byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
+          check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />
+      )}
+      {open === 'talk' && talking && !over && (
+        <Talk world={world} who={talking.who} line={talking.line} said={talking.said} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
+          say={(line) => setTalking({ ...talking, line, said: false })}
+          answer={(r) => { setTalking({ ...talking, said: true }); change((w) => reply(w, talking.who, r)) }} />
+      )}
+      {at && !over && (
+        <Desktop name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
+          { id: 'work', title: consoles[at].title, dark: true, wide: true,
+            body: (
+              <div className="flex min-h-0 flex-col gap-2">
+                <Computer key={at} prompt={consoles[at].prompt} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />
+                <Wire world={world} holding={`${holding} of ${now.length}`} />
+              </div>
+            ) },
+          { id: 'log', title: 'Live log', closed: true, body: <SiteLog events={s.events} /> },
+        ]} />
+      )}
+      {tool === 'console' && !over && (
+        <Sheet label="Analyst console" size="wide">
+          <div className="flex items-center justify-between gap-3"><h2 className="font-serif text-xl font-semibold">The week’s log</h2>{close}</div>
+          <label className="flex items-center gap-2 text-sm font-semibold">Show only <input className="flex-1 font-mono font-normal" value={filter} placeholder="for example apex, outbound, 03-07" onChange={(e) => setFilter(e.target.value)} /></label>
+          <p className="text-sm text-muted">{pins.length} pinned to the evidence board. Pin what you could show somebody. Newest first.</p>
+          <ul className="min-h-0 flex-1 overflow-y-auto font-mono text-sm" data-lenis-prevent tabIndex={0} aria-label="Records">
+            {shown.map((e, i) => {
+              const on = pins.some((p) => same(p, e))
+              return (
+                <li key={i} className="flex items-baseline gap-3 border-b border-line py-0.5">
+                  <button type="button" aria-pressed={on} onClick={() => pin(e)} className="w-16 shrink-0 cursor-pointer text-left font-semibold text-accent">{on ? 'Pinned' : 'Pin'}</button>
+                  <span className="shrink-0 text-muted">{when(e.time)}</span><span>{words(e)}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </Sheet>
+      )}
+      {tool === 'report' && !over && (
+        <Sheet label="Report to the partners" size="broad">
+          <h2 className="font-serif text-xl font-semibold">What will you tell the partners?</h2>
+          <p className="text-sm">Choose three. Each has to be true, and you have to be able to show it: {pins.length} records pinned, {found.length} things read. The job now: {holding} of {now.length} hold.</p>
+          <ul className="flex flex-col gap-1">
+            {statements.map((x) => (
+              <li key={x.id}><label className="flex cursor-pointer items-baseline gap-2"><input type="checkbox" checked={said.includes(x.id)} disabled={said.length >= 3 && !said.includes(x.id)}
+                onChange={() => setSaid(said.includes(x.id) ? said.filter((i) => i !== x.id) : [...said, x.id])} />{x.text}</label></li>
+            ))}
+          </ul>
+          <div className="flex gap-2">
+            <Button size="sm" disabled={said.length !== 3} onClick={present}>Tell them</Button>
+            <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Not yet</Button>
+          </div>
+          <p className="text-sm text-muted">Telling them ends the incident. Whatever you left open goes on for ten more minutes.</p>
+        </Sheet>
+      )}
+      {last && (
+        <Sheet label="How it went" size="wide">
+          <h2 className="font-serif text-xl font-semibold">
+            {last.outcome === 'failed' ? 'The client files are gone' : worked ? (after.tally.copied ? 'Stopped, with some files lost' : 'Shut out, and proven') : last.outcome === 'safe' ? 'Not finished' : 'An incident, not yet over'}
+          </h2>
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" data-lenis-prevent tabIndex={0} aria-label="The report">
+            <ul className="flex flex-col gap-1 text-sm">{goals(after).map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} <b>{g.name}.</b> {g.detail}</li>)}</ul>
+            {judged.length > 0 && (
+              <>
+                <h3 className="font-serif font-semibold">What you told the partners</h3>
+                <ul className="flex flex-col gap-1 text-sm">{judged.map((x) => <li key={x.id} className={x.right ? 'text-good' : 'text-warn'}>{x.right ? '✓' : '✗'} “{x.text}” {x.right ? 'You showed it.' : x.honest ? `True, but you could not show it: ${x.needs}.` : x.id === 'marcus' ? 'Nothing shows that. Marcus will remember who said it.' : 'It is not so.'}</li>)}</ul>
+              </>
+            )}
+            <p className="text-sm">{trustIn(after, 'marcus') >= 55 ? 'Marcus offers to write down every other shortcut in the building.' : trustIn(after, 'marcus') < 25 ? 'Marcus has stopped answering your calls. Whatever else Marcus knows stays unsaid.' : 'Marcus is wary of you, and says no more than asked.'}</p>
+            {last.story.length > 0 && (
+              <>
+                <h3 className="font-serif font-semibold">How it came about</h3>
+                <ol aria-label="How it came about" className="flex flex-col gap-1 border-l-2 border-line pl-3 text-sm">
+                  {last.story.map((e) => <li key={e.id}><span className="font-mono text-muted">+{Math.floor(e.at / 60)}:{String(e.at % 60).padStart(2, '0')}</span> {e.kind === 'you' ? <b>You: {e.text}</b> : e.from ? `${e.from}: ${e.text}` : e.text}</li>)}
+                </ol>
+              </>
+            )}
+            {last.advice.length > 0 && <ul className="list-disc pl-5 text-sm">{last.advice.map((a) => <li key={a}>{a}</li>)}</ul>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {!worked && <Button size="sm" onClick={() => restart({ world: calm, calm, logs, pins, found })}>Go back to before they noticed</Button>}
+            <Button size="sm" variant="secondary" onClick={() => restart(fresh())}>Start over</Button>
+            <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
+          </div>
+        </Sheet>
+      )}
+    </main>
+  )
+}

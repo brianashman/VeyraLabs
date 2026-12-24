@@ -3,7 +3,10 @@
  * they remember is a few counts in the world itself, so it is saved, replayed and tested with everything else.
  */
 import type { World } from './engine'
+import { beaconCalls } from './beaconCalls'
 import { calls, lines, people, type Line, type Reply } from './dialogue'
+
+const allCalls = [...calls, ...beaconCalls]
 
 export const trustIn = (w: World, who: string) => w.tally[`trust:${who}`] ?? people[who].trust
 export const knows = (w: World, fact: string) => !!w.tally[`knows:${fact}`]
@@ -57,11 +60,11 @@ export function reply(w: World, who: string, said: Reply): World {
   return note(w, { [`trust:${who}`]: Math.max(0, Math.min(100, trustIn(w, who) + said.trust)), ...(said.fact ? { [`knows:${said.fact}`]: 1 } : {}) })
 }
 
-export const answerCall = (w: World, id: string, said: Reply) => note(reply(w, calls.find((c) => c.id === id)!.who, said), { [`answered:${id}`]: 1 })
+export const answerCall = (w: World, id: string, said: Reply) => note(reply(w, allCalls.find((c) => c.id === id)!.who, said), { [`answered:${id}`]: 1 })
 
 /** Calls still waiting for an answer. */
 export const ringing = (w: World) => w.record.flatMap((e) => {
-  const call = calls.find((c) => c.id === e.rule)
+  const call = allCalls.find((c) => c.id === e.rule)
   return call && !w.tally[`answered:${call.id}`] ? [{ call, since: e.at }] : []
 })
 

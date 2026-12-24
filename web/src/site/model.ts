@@ -34,6 +34,8 @@ export type Device = {
   isolated?: boolean
   /** When its security log was last copied somewhere safe. */
   logsSaved?: number
+  /** Scheduled tasks. */
+  tasks?: string[]
 }
 
 export type Port = { vlan: number; mode: 'access' | 'trunk'; up: boolean; secure: boolean; name?: string }
@@ -80,6 +82,20 @@ export type Power = {
 export type SiteEvent = { time: number; computer: string; kind: string; source?: string; user?: string; fields?: Record<string, string> }
 export type DetectionRule = { id: string; signal: string; from: 'any' | 'outside'; except: string[]; count: number; minutes: number }
 
+export type Drive = 'friday' | 'sunday'
+export type Gear = {
+  /** Whether the server's network lead is in. */
+  lead: 'in' | 'out'
+  /** The blank disk used to take a copy of the server. */
+  imager: 'shelf' | 'hand' | 'server' | 'copied' | 'full' | 'locker'
+  drives: Record<Drive, 'shelf' | 'hand' | 'server'>
+  /** Backups with the program already in them, and those that have been looked through. */
+  infected: Drive[]
+  tested: Drive[]
+  /** What the server was last rebuilt from. */
+  restored?: Drive
+}
+
 export type Site = {
   devices: Record<string, Device>
   switch?: Switch
@@ -98,6 +114,8 @@ export type Site = {
   premises?: Premises
   /** Where the place's power can fail or be switched. */
   power?: Power
+  /** Things that can be carried about during an incident, and what has been done with them. */
+  gear?: Gear
   events: SiteEvent[]
   /** The site's time, in milliseconds. Events are stamped with it. */
   clock: number

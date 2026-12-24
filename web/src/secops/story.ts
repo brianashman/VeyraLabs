@@ -10,7 +10,7 @@ export type Spot = {
   id: string
   name: string
   /** Opens a tool instead of a sheet of paper. */
-  tool?: 'console' | 'board' | 'report' | 'fw' | 'dc' | 'rds' | 'sw' | 'rule' | 'badges' | 'cameras' | 'talk'
+  tool?: 'console' | 'board' | 'report' | 'fw' | 'dc' | 'rds' | 'sw' | 'rule' | 'badges' | 'cameras' | 'talk' | 'hand' | 'phone'
   at: [number, number, number]
   box: [number, number, number]
   sheet: { at: [number, number, number]; turn?: number; flat?: boolean; w: number; h: number; size: number; paper?: string }
@@ -112,6 +112,7 @@ export const accessSpots: Spot[] = (() => {
   const keep = (id: string, change: Partial<Spot> = {}): Spot => ({ ...spots.find((s) => s.id === id)!, ...change })
   const person = (id: string, name: string, x: number, z: number): Spot => ({ id, name, tool: 'talk', at: [x, 1.2, z], box: [0.6, 0.7, 0.5], sheet: unseen([x, 1.2, z], Math.PI), lines: [], title: name, text: [], clue: '' })
   return [
+    { id: 'phone', name: 'Duty phone', tool: 'phone' as const, at: [-0.42, 0.87, 1.72] as [number, number, number], box: [0.34, 0.2, 0.3] as [number, number, number], sheet: unseen([-0.42, 0.87, 1.72]), lines: [], title: 'Duty phone', text: [], clue: '' },
     person('elena', 'Elena Vance, office manager', -4.8, 6.75), person('morgan', 'J. Morgan, front desk', 3.2, 5.75),
     keep('fw'), keep('dc'), keep('rds'), keep('console'), keep('locker'), keep('keys'), keep('form'),
     keep('ticket', { name: 'Job slip', title: 'Job slip', lines: ['HELP DESK  Mon 9', 'Ibrahim needs remote', 'desktop to STO-RDS01', 'from home tonight.', 'Him. Nobody else.'],

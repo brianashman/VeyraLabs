@@ -3,7 +3,7 @@ import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints, spare } from '../places/look'
 import { painted, screenMaterial } from '../night/textures'
 import { EYE, floorPlan } from '../night/walk'
-import { createPlaceSound } from '../places/sound'
+import { createPlaceSound, type Deed } from '../places/sound'
 import { loose } from '../places/loose'
 import type { Evidence, Place } from './types'
 
@@ -27,7 +27,9 @@ function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]) {
 }
 
 /** Draws one case and lets it be walked through. The page is told what is in front of the eye and what was used. */
-export function createCaseScene(host: HTMLElement, place: Place, items: Evidence[], on: { aim: (item?: Evidence) => void; use: (item: Evidence) => void; locked: (yes: boolean) => void }) {
+export function createCaseScene(host: HTMLElement, place: Place, items: Evidence[], on: { aim: (item?: Evidence) => void; use: (item: Evidence) => void; locked: (yes: boolean) => void },
+  /** Adds things that move by themselves: returns what to run every frame. */
+  attach?: (scene: THREE.Scene, camera: THREE.Camera, play: (deed: Deed, at: [number, number, number]) => void) => (dt: number) => void) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
   renderer.domElement.className = 'block h-full w-full touch-none'
@@ -56,6 +58,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const dots = new Map(boxes.map(({ item }) => {
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xefb85f, depthTest: true }))
     dot.position.set(item.at[0], item.at[1] + item.box[1] / 2 + 0.09, item.at[2])
+    // People and things to handle need no mark: they are plain to see.
+    dot.visible = !['talk', 'hand'].includes((item as { tool?: string }).tool ?? '')
     scene.add(dot)
     return [item.id, dot]
   }))
@@ -64,6 +68,22 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   let yaw = place.start.yaw, pitch = -0.08, aimed: Evidence | undefined, paused = false
   const held = new Set<string>()
   const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3()
+  let attending: THREE.Vector3 | undefined
+  const moving = attach?.(scene, camera, sound.did)
+  /** Turns gently to whoever is speaking and steps back, so their face stays above the words at the foot of the view. */
+  const attend = (face: THREE.Vector3, delta: number) => {
+    const dx = face.x - camera.position.x, dz = face.z - camera.position.z, far = Math.hypot(dx, dz)
+    const ease = 1 - Math.exp(-delta * 5)
+    if (far > 0.01 && far < 2.1) {
+      const back = Math.min(2.1 - far, delta * 1.8) / far
+      plan.step(camera.position, -dx * back, -dz * back)
+    }
+    const turn = Math.atan2(-dx, -dz) - yaw
+    yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease
+    // The face sits a third of the way from the middle of the view to its top.
+    const up = Math.atan2(face.y - camera.position.y, far) - Math.atan(0.42 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
+    pitch += (THREE.MathUtils.clamp(up, -1.3, 1.3) - pitch) * ease
+  }
   const locked = () => document.pointerLockElement === renderer.domElement
   const look = (dx: number, dy: number) => {
     yaw -= dx * 0.0022
@@ -169,6 +189,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
         plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
       }
     }
+    if (attending) attend(attending, delta)
+    moving?.(delta)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.getWorldDirection(facing)
     sound.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
@@ -185,6 +207,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   return {
     /** How loud the place is. */
     sound: sound.choose,
+    /** Looks at whoever is speaking until called with nothing. */
+    attend: (face?: [number, number, number]) => { attending = face && new THREE.Vector3(...face) },
     /** Something that happens without a spot being used, such as a door. */
     did: sound.did,
     /** While something is being read the walker stands still and the mouse is free. */

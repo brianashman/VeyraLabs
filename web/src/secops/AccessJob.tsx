@@ -13,12 +13,13 @@ import { Phone } from '../places/Phone'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
-import { lines, people, type Reply } from '../world/dialogue'
+import { people } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
-import { answerCall, asked, greeting, learned, met, reply, ringing, secret, tell, trustIn } from '../world/people'
+import { answerCall, greeting, learned, met, reply, ringing, tell } from '../world/people'
 import { book, failed, goals, overnight, report, start, tick } from '../world/remote'
 import { makeRoom } from './room'
 import { consoles, run, type Console } from './sim'
+import { clock, faces, Speech, Talk, useRing, Wire } from './live'
 import { accessSpots, type Spot } from './story'
 import { SiteLog } from './Tools'
 
@@ -34,7 +35,6 @@ const load = (): Saved => {
 }
 /** A moment worth going back to: no stranger can get in, none has, and nobody has their password. */
 const calm = (w: World) => !w.holds.reachable && !w.holds.inside && !w.tally.stolen
-const clock = (ms: number) => new Date(ms).toISOString().slice(11, 19)
 
 const hints = [
   'The job slip and the form on the manager’s desk say who needs to get in, and from where. The firewall console is in the rack room.',
@@ -53,7 +53,9 @@ export default function AccessJob() {
   const scene = useRef<ReturnType<typeof createCaseScene>>(undefined)
   const [aim, setAim] = useState<Spot>()
   const [locked, setLocked] = useState(false)
-  const [open, setOpen] = useState<Spot | 'notebook' | 'brief' | 'phone' | 'end' | 'talk' | undefined>('brief')
+  const [open, setOpen] = useState<Spot | 'notebook' | 'brief' | 'phone' | 'end' | 'talk' | undefined>()
+  // The job starts when the ringing phone is picked up.
+  const [picked, setPicked] = useState(() => world.at > 0)
   const [found, setFound] = useState<string[]>([])
   const [talking, setTalking] = useState<{ who: string; line?: string; said?: boolean }>()
   const [failedDraw, setFailedDraw] = useState(false)
@@ -65,7 +67,7 @@ export default function AccessJob() {
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify({ world, calm: kept, logs } satisfies Saved)) }, [world, kept, logs])
 
   // The world goes on once a second, except before the job starts, on the last page, and in a tab nobody is looking at.
-  const waiting = open === 'brief' || over
+  const waiting = !picked || over
   useEffect(() => {
     if (waiting) return
     const beat = setInterval(() => {
@@ -125,7 +127,7 @@ export default function AccessJob() {
   useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
-      if (!open && !e.ctrlKey && !e.metaKey && !e.repeat && e.key.toLowerCase() === 'p') setOpen('phone')
+      if (!open && !e.ctrlKey && !e.metaKey && !e.repeat && e.key.toLowerCase() === 'p') answering.current()
     }
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
@@ -144,7 +146,12 @@ export default function AccessJob() {
     return { world: next, calm: calm(next) ? next : had.calm, logs: { ...had.logs, [at]: lines } }
   })
 
+  const answerPhone = () => setOpen(picked ? 'phone' : 'brief')
+  const answering = useRef(answerPhone)
+  useEffect(() => { answering.current = answerPhone })
+
   const restart = (from: Saved) => {
+    setPicked(from.world.at > 0)
     setSaved(from)
     setSeen(from.world.record.length)
     setEnded(undefined)
@@ -155,6 +162,7 @@ export default function AccessJob() {
   const change = (next: (w: World) => World) => setSaved((had) => ({ ...had, world: next(had.world) }))
   /** Starts a talk: what they say is settled now, so it does not change while it is read. */
   const talkTo = (who: string) => {
+    scene.current?.attend(faces[who])
     setTalking({ who, line: greeting(world, who).id })
     change((w) => met(w, who))
     setOpen('talk')
@@ -165,6 +173,10 @@ export default function AccessJob() {
   const at = tool === 'fw' || tool === 'dc' || tool === 'rds' ? tool : undefined
   const close = <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Step back <kbd>Esc</kbd></Button>
   const waitingCalls = ringing(world)
+  useRing(!over && (!picked && open !== 'brief' || waitingCalls.length > 0 && open !== 'phone'), room, scene)
+  const spot = tool === 'phone'
+  useEffect(() => { if (spot) answering.current() }, [spot])
+  useEffect(() => { if (open !== 'talk') scene.current?.attend() }, [open])
   const messages = world.record.filter((e) => e.from).map((e) => {
     const call = waitingCalls.find((c) => c.call.id === e.rule)?.call
     return { from: e.from!, text: e.text, replies: call?.replies.map((r) => ({ text: r.text, pick: () => change((w) => answerCall(w, call.id, r)) })) }
@@ -178,7 +190,7 @@ export default function AccessJob() {
         notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}</>}
         actions={<>
-          <Button size="sm" variant="secondary" onClick={() => setOpen('phone')}>Phone <kbd>P</kbd></Button>
+          <Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>P</kbd></Button>
           <Button size="sm" onClick={() => { setEnded(overnight(world)); setOpen('end') }}>End the shift</Button>
         </>} />
       {latest && open !== 'phone' && !over && (
@@ -186,16 +198,12 @@ export default function AccessJob() {
           <strong className="block">{latest.from ?? 'Alert'}</strong>{latest.text}
         </button>
       )}
+      {!picked && !open && <p role="status" className="absolute top-20 right-4 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>P</kbd> to answer it.</p>}
       {open === 'brief' && !over && (
-        <Sheet label="The job">
-          <h2 className="font-serif text-xl font-semibold">{world.at ? 'Home by remote desktop' : 'Ibrahim Lindqvist is ringing'}</h2>
-          <p className="font-serif text-lg">“I need remote desktop to STO-RDS01 from home tonight. Just me, nobody else. My address is on the form on Elena’s desk.”</p>
-          <p className="text-sm"><b>First:</b> the firewall console, in the rack room behind the glass. <kbd>P</kbd> is your phone.</p>
-          <p className="text-sm text-muted">Time goes on while you work. Everything here is made up and simulated in this page.</p>
-          <Button onClick={() => setOpen(undefined)}>{world.at ? 'Carry on' : 'On it'}</Button>
-          {world.at > 0 && <Button variant="secondary" onClick={() => restart(fresh())}>Start over</Button>}
-          <Button variant="secondary" onClick={() => navigate('/secops?job=beacon')}>Take another call</Button>
-        </Sheet>
+        <Speech name="Ibrahim Lindqvist" note="on the duty phone" text="I need remote desktop to STO-RDS01 from home tonight. Just me, nobody else. My address is on the form on Elena’s desk.">
+          <Button size="sm" onClick={() => { setPicked(true); setOpen(undefined) }}>I am on it</Button>
+          <p className="basis-full text-sm text-muted">First: the firewall console, in the rack room behind the glass. Time goes on once you hang up.</p>
+        </Speech>
       )}
       {open && typeof open !== 'string' && !open.tool && (
         <Sheet label={open.title}>
@@ -226,8 +234,8 @@ export default function AccessJob() {
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />
       )}
       {open === 'talk' && talking && !over && (
-        <Talk world={world} who={talking.who} line={talking.line} said={talking.said} close={() => setOpen(undefined)}
-          say={(text, next) => { setTalking({ ...talking, line: text, said: false }); change(next ?? ((w) => w)) }}
+        <Talk world={world} who={talking.who} line={talking.line!} said={talking.said} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
+          say={(text) => setTalking({ ...talking, line: text, said: false })}
           answer={(r) => { setTalking({ ...talking, said: true }); change((w) => reply(w, talking.who, r)) }} />
       )}
       {at && !over && (
@@ -279,46 +287,5 @@ export default function AccessJob() {
         </Sheet>
       )}
     </main>
-  )
-}
-
-/** Somebody, in person or on the phone: what they say, what to answer, and what else to ask. */
-function Talk({ world, who, line, said, say, answer, close }: {
-  world: World; who: string; line?: string; said?: boolean; say: (line: string, next?: (w: World) => World) => void; answer: (r: Reply) => void; close: () => void
-}) {
-  const person = people[who]
-  // A line is either one of theirs by its id, or something they are telling the player.
-  const known = lines.find((l) => l.id === line)
-  const hidden = secret(world, who)
-  const ask = (when: 'askAboutServer' | 'askAboutPast', label: string) => {
-    const found = asked(world, who, when)
-    return found && <Button size="sm" variant="secondary" onClick={() => say(found.id)}>{label}</Button>
-  }
-  return (
-    <Sheet label={`Talking with ${person.name}`}>
-      <h2 className="font-serif text-xl font-semibold">{person.name}</h2>
-      <p className="text-xs text-muted">{person.role} · trusts you {trustIn(world, who) >= 65 ? 'well' : trustIn(world, who) >= 45 ? 'a fair amount' : 'very little'}</p>
-      <p role="status" className="font-serif text-lg">{known?.text ?? line}</p>
-      {!said && known?.replies.map((r) => <Button key={r.text} size="sm" onClick={() => answer(r)}>{r.text}</Button>)}
-      <div className="flex flex-wrap gap-2 border-t border-line pt-2">
-        {ask('askAboutServer', 'About the server')}
-        {ask('askAboutPast', 'About how it was done before')}
-        {hidden && <Button size="sm" variant="secondary" onClick={() => say(person.facts[hidden], (w) => tell(w, hidden))}>Anything you have not told me?</Button>}
-        <Button size="sm" variant="secondary" onClick={close}>Leave it there</Button>
-      </div>
-    </Sheet>
-  )
-}
-
-/** What is happening while the console is in front: the newest records, the newest word, and how the job stands. */
-function Wire({ world, holding }: { world: World; holding: string }) {
-  const said = [...world.record].reverse().find((e) => e.from || e.harm)
-  return (
-    <section aria-label="Happening now" className="border-t border-line pt-2 font-mono text-xs">
-      <p className="font-semibold">Job: {holding} hold{world.holds.inside ? ' · SOMEONE IS INSIDE' : ''}</p>
-      <ol className="opacity-80">{world.site.events.slice(-6).map((e, i) => <li key={i}>{clock(e.time)} {e.computer} {e.kind} {e.source ?? ''} {e.user ?? ''}</li>)}</ol>
-      {!world.site.events.length && <p className="opacity-80">Nothing on the wire yet.</p>}
-      {said && <p role="status" className="text-warn">{said.from ? `${said.from}: ` : ''}{said.text}</p>}
-    </section>
   )
 }

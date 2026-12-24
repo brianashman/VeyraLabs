@@ -39,10 +39,22 @@ minutes at once. After a bad ending the player can go back to the last moment wh
 with this world. `people.ts` picks a line by the situation and by trust; answers move trust and can teach facts; each
 person has one thing they tell only when trusted. Calls are ordinary rules. One left unanswered for a minute costs trust.
 
+## The second: the server that calls out (`/secops?job=beacon`)
+
+`beacon.ts`. Somebody is already on the server, through the old contractor's account and a port opened "for two weeks".
+Nothing moves for about a quarter of an hour unless the player half-does something: stopping only the program, blocking
+one address or closing one thing tips them off, and they add a task, sometimes an account, sign back in and send files
+out. Cutting the server off stops all of it. Clean-up is by hand and console: network lead, a blank disk into the server
+and then the evidence locker, a backup looked through before it is restored (the seed may spoil the Sunday one). Elena
+asks whether it was Marcus, and the answer moves his trust. It ends with three statements to the partners, each needing
+evidence. `legacy.ts` saves what was left open and who trusts whom, for a later scenario; nothing reads it yet.
+
+Only the contractor way in exists. The mailed password and the open forward are to come, with their texts.
+
 ## Not done
 
 - Nobody walks in or moves; Elena and J. Morgan are spoken to where they sit, the rest by phone.
 - Lines for promises and warnings (`playerWarnedMe`, `playerKeptPromise`, `playerBrokePromise`) are not used.
-- The other two incidents in the security room do not use the world.
+- The warehouse incident in the security room does not use the world.
 - Veyra's simulated servers do not report to it.
 - Time only passes while the room is open and its tab is in front.

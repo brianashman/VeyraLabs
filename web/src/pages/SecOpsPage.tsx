@@ -17,6 +17,7 @@ import { baySpots, investigation, seed, spots, unknownName, type Spot } from '..
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
+import Incident from '../secops/Incident'
 import { CameraReplay, RuleEditor, SiteLog, Terminal, weekOf } from '../secops/Tools'
 import type { Site, SiteEvent } from '../site/model'
 import { swipe } from '../site/physical'
@@ -44,7 +45,8 @@ function open(fresh: boolean): Promise<string> {
 export default function SecOpsPage() {
   const [asked] = useSearchParams()
   // The remote access job goes on by itself and needs no case file, so it has a page of its own.
-  return asked.get('job') === 'access' ? <AccessJob /> : <Calls />
+  // So does the server that calls out. The warehouse's case is still the older, still one.
+  return asked.get('job') === 'access' ? <AccessJob /> : asked.get('job') === 'bay' ? <Calls /> : <Incident />
 }
 
 function Calls() {
