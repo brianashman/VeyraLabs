@@ -102,7 +102,7 @@ It needs Veyra and no VM.
 
 ## Local AI
 Words: ai model lm studio unsloth ollama local server address key endpoint load unload memory gpu vram connect test
-Start the local server in LM Studio, then Settings, General, Local AI server: Test connection, and pick a model. Unsloth, Ollama and other servers that speak the OpenAI format work too: give their address, and their key if they ask for one. Find servers on this computer looks on the usual ports. Models and memory
+Start the local server in LM Studio, then Settings, General, Local AI server: Test connection, and pick a model. For Unsloth, choose it in the Server list there and paste its key, which starts with sk-unsloth-. For Ollama and other servers that speak the OpenAI format, choose Other and give their address, and their key if they ask for one. Each choice keeps its own address and key. Find servers on this computer looks on the usual ports. Models and memory
 lists downloaded models with Load and Unload. The model never decides your score.
 
 ## Appearance and accessibility
