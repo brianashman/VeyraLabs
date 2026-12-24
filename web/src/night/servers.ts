@@ -1,34 +1,36 @@
 import * as THREE from 'three'
 import { Kit, panel, random } from './kit'
 import { screenMaterial, sign, logScreen } from './textures'
+import { machines, rackX } from './rackList'
 import { ROOM, type Walls } from './room'
 
-/** The server room. One rack, web-01, shows what the simulated server is really doing. */
+/** The server room. The real racks show what their simulated servers are really doing. */
 export type Led = {
   position: THREE.Vector3
   turn: number
   w: number
   h: number
-  /** Belongs to the watched rack. */
-  watched: boolean
+  /** The real server it belongs to, if it is on a real rack. */
+  rack?: string
   kind: 'power' | 'activity' | 'port' | 'fault'
   color: number
   phase: number
 }
 
-export const WATCHED = { x: 4.5, z: -1.15, width: 0.68, depth: 0.95, height: 2.24 }
+export const RACK = { z: -1.15, width: 0.68, depth: 0.95, height: 2.24 }
 
 export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls) {
   const rng = random(77)
   const leds: Led[] = []
   const dark = 0x15181b, frame = 0x24282c, face = 0x353b41
 
-  const rack = (x: number, z: number, name: string, watched = false) => {
+  const rack = (x: number, z: number, name: string, real = false) => {
+    const owner = real ? name : undefined
     const r = kit.at(x, 0, z)
-    const { width: w, depth: d, height: h } = WATCHED
+    const { width: w, depth: d, height: h } = RACK
     const front = d / 2
     const led = (lx: number, ly: number, kind: Led['kind'], color: number, lw = 0.018, lh = 0.012, lz = front + 0.004) =>
-      leds.push({ position: r.point(lx, ly, lz), turn: 0, w: lw, h: lh, watched, kind, color, phase: rng() * 100 })
+      leds.push({ position: r.point(lx, ly, lz), turn: 0, w: lw, h: lh, rack: owner, kind, color, phase: rng() * 100 })
 
     for (const sx of [-w / 2 + 0.025, w / 2 - 0.025]) for (const sz of [-d / 2 + 0.025, d / 2 - 0.025]) r.box(sx, 0.06, sz, 0.05, h - 0.06, 0.05, frame, { surface: 'metal' })
     for (const sx of [-w / 2 + 0.03, w / 2 - 0.03]) r.box(sx, 0, 0, 0.06, 0.06, d, 0x0e1012, { surface: 'metal' })
@@ -44,7 +46,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls) {
         for (let s = 0; s < 4; s++) r.box(fx, y + 0.014 + s * 0.025, -d / 2 + 0.032, 0.1, 0.008, 0.006, 0x08090a)
       }
       r.box(0.19, y + 0.02, -d / 2 + 0.04, 0.09, 0.06, 0.02, 0x41474d, { surface: 'metal' })
-      leds.push({ position: r.point(0.19, y + 0.09, -d / 2 + 0.035), turn: Math.PI, w: 0.016, h: 0.012, watched, kind: 'power', color: 0x4fd185, phase: rng() * 100 })
+      leds.push({ position: r.point(0.19, y + 0.09, -d / 2 + 0.035), turn: Math.PI, w: 0.016, h: 0.012, rack: owner, kind: 'power', color: 0x4fd185, phase: rng() * 100 })
     }
 
     const inner = w - 0.11
@@ -52,7 +54,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls) {
     let placedName = false
     while (y < h - 0.1) {
       let kind = Math.floor(rng() * 6)
-      if (watched && !placedName && y > 1.05) kind = 6
+      if (real && !placedName && y > 1.05) kind = 6
       const height = kind === 1 || kind === 6 ? 0.19 : 0.092
       if (y + height > h - 0.02) break
       const plate = (color: number, depth = 0.06) => r.box(0, y + 0.004, front - depth / 2 - 0.015, inner, height - 0.008, depth, color, { surface: 'metal', jitter: 0.12 })
@@ -118,23 +120,25 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls) {
     }
   }
 
-  const xs = [3.02, 3.76, WATCHED.x, 5.24, 5.98]
-  const names = ['dns-01', 'db-01', 'web-01', 'files-01', 'backup-01']
-  xs.forEach((x, i) => rack(x, WATCHED.z, names[i], x === WATCHED.x))
+  for (const machine of machines) rack(rackX(machine.name), RACK.z, machine.name, !!machine.real)
   for (const x of [3.02, 3.76, 4.5, 5.24, 5.98]) rack(x, -3.85, '')
 
-  // Name plates over the other front racks.
-  xs.forEach((x, i) => {
-    if (x === WATCHED.x) return
-    panel(scene, 0.3, 0.075, new THREE.MeshBasicMaterial({ map: sign(names[i], '#1c2226', '#b9c2b8', 384, 100, 62), fog: false }), new THREE.Vector3(x, WATCHED.height + 0.031, WATCHED.z + WATCHED.depth / 2 + 0.006))
-  })
-
-  // Status beacon on the watched rack.
-  kit.box(WATCHED.x, WATCHED.height + 0.06, WATCHED.z + 0.3, 0.16, 0.04, 0.16, 0x111315, { surface: 'metal' })
-  const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.11, 0.1), new THREE.MeshBasicMaterial({ fog: false }))
-  beacon.position.set(WATCHED.x, WATCHED.height + 0.155, WATCHED.z + 0.3)
-  scene.add(beacon)
-  kit.box(WATCHED.x, WATCHED.height + 0.21, WATCHED.z + 0.3, 0.12, 0.018, 0.12, 0x111315, { surface: 'metal' })
+  const beacons = new Map<string, THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>>()
+  for (const { name, real } of machines) {
+    const x = rackX(name)
+    if (!real) {
+      // A name plate over the rack.
+      panel(scene, 0.3, 0.075, new THREE.MeshBasicMaterial({ map: sign(name, '#1c2226', '#b9c2b8', 384, 100, 62), fog: false }), new THREE.Vector3(x, RACK.height + 0.031, RACK.z + RACK.depth / 2 + 0.006))
+      continue
+    }
+    // A real rack carries a status beacon instead.
+    kit.box(x, RACK.height + 0.06, RACK.z + 0.3, 0.16, 0.04, 0.16, 0x111315, { surface: 'metal' })
+    const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.11, 0.1), new THREE.MeshBasicMaterial({ fog: false }))
+    beacon.position.set(x, RACK.height + 0.155, RACK.z + 0.3)
+    scene.add(beacon)
+    beacons.set(name, beacon)
+    kit.box(x, RACK.height + 0.21, RACK.z + 0.3, 0.12, 0.018, 0.12, 0x111315, { surface: 'metal' })
+  }
 
   // Cable trays overhead with bundles, dropping into each rack.
   const tray = (z: number) => {
@@ -144,7 +148,8 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls) {
     colors.forEach((c, i) => {
       for (let x = 2.0; x < 7.2; x += 0.4) kit.box(x + 0.2, 2.68 + (i % 2) * 0.028 + Math.sin(x * 2.3 + i * 4) * 0.008, z - 0.12 + i * 0.048, 0.42, 0.026, 0.026, c, { turn: Math.sin(x * 3 + i) * 0.04 })
     })
-    for (let i = 0; i < 5; i++) {
+    // A drop for each rack below: the front row follows the list.
+    for (let i = 0; i < (z === -1.3 ? machines.length : 5); i++) {
       const x = 3.02 + i * 0.74
       for (let k = 0; k < 3; k++) kit.box(x - 0.08 + k * 0.05, 2.28, z - 0.05 - k * 0.04, 0.022, 0.42, 0.022, colors[(i + k) % 6])
     }
@@ -265,5 +270,5 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls) {
   lights.frustumCulled = false
   scene.add(lights)
 
-  return { leds, lights, beacon, rotor: fan }
+  return { leds, lights, beacons, rotor: fan }
 }

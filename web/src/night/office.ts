@@ -4,7 +4,7 @@ import { clockFace, codeScreen, logScreen, monitorScreen, painted, screenMateria
 import { ROOM, type Walls } from './room'
 
 /** The office half: desks, the on-call engineer's things, a coffee corner and somewhere to sleep. */
-export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy: () => boolean) {
+export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy: (name: string) => boolean) {
   const rng = random(53)
   const steam: THREE.Vector3[] = []
   const monitor = monitorScreen(healthy)

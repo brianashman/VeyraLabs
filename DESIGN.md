@@ -113,7 +113,7 @@ saved API key, never do.
 
 One page draws the simulated company as a 3D miniature (`web/src/night/`): everything is boxes and canvas textures made
 in code. It stays muted and behaves like a place, not a game screen: the only bright thing is what needs attention.
-Amber and green on web-01 are always said in words too. It has a plain list view, used by itself where the browser has no
+Amber and green on the real racks are always said in words too. It has a plain list view, used by itself where the browser has no
 graphics card, and reduced motion stops the rain, blinking and camera moves. The page and three.js are downloaded only
 when someone opens it.
 

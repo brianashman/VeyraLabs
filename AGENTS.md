@@ -52,6 +52,7 @@ $env:VEYRALABS_DATA="$env:TEMP\veyralabs-try"; dotnet run --project src/VeyraLab
 | An investigation | [investigation.md](docs/agents/investigation.md) |
 | A detection rule to tune | [tuning-rule.md](docs/agents/tuning-rule.md) |
 | An operating system | [operating-system.md](docs/agents/operating-system.md) |
+| A rack or furniture in the night office | [office.md](docs/agents/office.md) |
 | A page, tab or saved preference | [web-page.md](docs/agents/web-page.md) |
 | An API address | [api.md](docs/agents/api.md) |
 | A release (only when asked) | [release.md](docs/agents/release.md) |

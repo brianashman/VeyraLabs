@@ -8,9 +8,9 @@ proficiency estimates), History (every attempt) and Settings. Activity, at the t
 
 ## The office at night
 Words: office night server room rack web-01 3d scene plain view raining
-Problems has "The office at night": a 3D miniature of a small company at night. The rack web-01 is a real simulated server
-with a fault in its inventory service. Click it to read the ticket and open its terminal; its lights turn green when the
-service answers again, and "Write it up" scores it like any problem. Drag to look around, right-drag to move, scroll to
+Problems has "The office at night": a 3D miniature of a small company at night. The racks web-01 (inventory service) and backup-01 (nightly
+backup) are real simulated servers, each with a fault. Click one to read the ticket and open its terminal; its lights turn
+green when the fault is fixed, and "Write it up" scores it like any problem. Drag to look around, right-drag to move, scroll to
 zoom. "Plain view" shows the same servers as a list.
 
 ## Lessons

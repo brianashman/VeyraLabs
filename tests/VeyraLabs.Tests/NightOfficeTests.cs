@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Labs.Vmware;
@@ -12,21 +14,31 @@ public sealed class NightOfficeTests : IDisposable
 
     public void Dispose() => Directory.Delete(_directory, true);
 
+    /// <summary>Read from the office's own list, so a new rack is covered without touching this.</summary>
+    public static TheoryData<string> Faults()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "VeyraLabs.slnx"))) root = root.Parent;
+        var list = File.ReadAllText(Path.Combine(root!.FullName, "web", "src", "night", "rackList.ts"));
+        var faults = Regex.Matches(list, @"faults: \[([^\]]*)\]").SelectMany(m => Regex.Matches(m.Groups[1].Value, "'([^']+)'")).Select(m => m.Groups[1].Value);
+        return [.. faults];
+    }
+
     [Theory]
-    [InlineData("inventory-offline")]
-    [InlineData("inventory-port-taken")]
-    [InlineData("inventory-override")]
-    [InlineData("inventory-environment-file")]
+    [MemberData(nameof(Faults))]
     public async Task A_fault_reads_as_broken_until_it_is_fixed(string exercise)
     {
         var store = new Store(Path.Combine(_directory, "night.sqlite"));
         var library = new ExerciseLibrary();
         var attempts = new AttemptService(store, library, new VmwareLabs(null!, null!, store, _ => false));
         var id = (await attempts.StartAsync(exercise, null, 3, false)).Id;
+        var before = JsonSerializer.Serialize(store.FindSim(id));
         Assert.False((await attempts.HealthAsync(id)).Healthy);
+        // Looking changes nothing, even where the check is to run the backup.
+        Assert.Equal(before, JsonSerializer.Serialize(store.FindSim(id)));
 
         using var terminal = await attempts.Terminal(id).OpenTerminalAsync(80, 24, _ => { }, () => { }, CancellationToken.None);
-        terminal.Write(ExerciseLibrary.Instantiate(library.Find(exercise)!, 3).Solution[0] + "\r");
+        foreach (var command in ExerciseLibrary.Instantiate(library.Find(exercise)!, 3).Solution) terminal.Write(command + "\r");
 
         Assert.True((await attempts.HealthAsync(id)).Healthy);
         Assert.Equal("active", attempts.Get(id).Status);

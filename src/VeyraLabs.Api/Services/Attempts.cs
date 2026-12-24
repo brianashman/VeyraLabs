@@ -120,8 +120,8 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     }
 
     /// <summary>
-    /// For the night office, whose rack shows whether its service works. Only a simulated server is read: its checks cost
-    /// nothing and change nothing, and only the ones that must be solved are run, as when the fault is first set up.
+    /// For the night office, whose racks show whether their servers work. Only a simulated server is read, and on a copy of
+    /// it, because some checks act on the machine (the backup one runs the job). Only the ones that must be solved are run.
     /// </summary>
     public async Task<ServerHealth> HealthAsync(string id)
     {
@@ -132,7 +132,9 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             if (attempt.LabId is not null) throw new LabException("Only a simulated server can be watched this way.", 409);
             if (attempt.Status != "active") return new(attempt.Status, attempt.Resolved);
             var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
-            var outcomes = await RunChecksAsync(Environment(attempt), exercise with { Checks = exercise.Checks.Where(c => !c.Collateral).ToArray() });
+            var copy = new SimulatedLab();
+            copy.Machine.Import(((SimulatedLab)Environment(attempt)).Machine.Export());
+            var outcomes = await RunChecksAsync(copy, exercise with { Checks = exercise.Checks.Where(c => !c.Collateral).ToArray() });
             return new(attempt.Status, outcomes.All(c => c.Passed));
         }
         finally { _gate.Release(); }

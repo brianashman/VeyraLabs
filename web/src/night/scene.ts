@@ -10,39 +10,42 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { Kit, random } from './kit'
 import { buildOffice } from './office'
 import { buildOutside, SKY } from './outside'
+import { rackX, realMachines } from './rackList'
 import { buildRoom, ROOM, type Side } from './room'
-import { buildServers, WATCHED, type Led } from './servers'
+import { buildServers, RACK, type Led } from './servers'
 import { softDot } from './textures'
 
-export type ViewName = 'overview' | 'servers' | 'rack' | 'desk' | 'window'
+/** 'overview', 'servers', 'desk', 'window', or the name of a real server. */
+export type ViewName = string
 
 type View = { target: [number, number, number]; around: number; down: number; distance: number }
 
 // around: 0 looks from the front, positive from the right. down: angle from straight above.
-const views: Record<ViewName, View> = {
+const places: Record<string, View> = {
   overview: { target: [0.1, -0.1, 0.5], around: 0.55, down: 0.92, distance: 22.5 },
   servers: { target: [4.3, 1.1, -1.4], around: 0.3, down: 1.2, distance: 9.5 },
-  rack: { target: [WATCHED.x, 1.25, WATCHED.z], around: 0.16, down: 1.36, distance: 5.4 },
   desk: { target: [-4.4, 1.05, -3.3], around: 0.36, down: 1.17, distance: 6.2 },
   window: { target: [-4.6, 1.5, -4.2], around: 0.42, down: 1.42, distance: 7.6 },
 }
+
+const viewOf = (name: ViewName): View => places[name] ?? { target: [rackX(name), 1.25, RACK.z], around: 0.16, down: 1.36, distance: 5.4 }
 
 export type NightScene = {
   view: (name: ViewName) => void
   /** Pixels of the right edge covered by the terminal, so the rack stays in the open part. */
   cover: (pixels: number) => void
-  health: (healthy: boolean) => void
+  health: (name: string, healthy: boolean) => void
   still: (still: boolean) => void
   dispose: () => void
 }
 
 type Options = {
-  healthy: boolean
+  healthy: Record<string, boolean>
   still: boolean
-  onSelect: () => void
-  onHover: (over: boolean) => void
-  /** Where the top of the watched rack is on screen, every frame. */
-  onLabel: (x: number, y: number, visible: boolean) => void
+  onSelect: (name: string) => void
+  onHover: (name: string | undefined) => void
+  /** Where the top of each real rack is on screen, every frame. */
+  onLabel: (name: string, x: number, y: number, visible: boolean) => void
 }
 
 const amber = new THREE.Color(0xffa01e), green = new THREE.Color(0x35e08a)
@@ -85,8 +88,9 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const time = { value: 3 }
   const kit = new Kit()
   const walls = buildRoom(scene, kit, time)
-  let healthy = options.healthy
-  const office = buildOffice(scene, kit, walls, () => healthy)
+  // When each real server last came right; never, while it is broken.
+  const healed = new Map(realMachines.map((m) => [m.name, options.healthy[m.name] ? -100 : Infinity]))
+  const office = buildOffice(scene, kit, walls, (name) => healed.get(name) !== Infinity)
   const servers = buildServers(scene, kit, walls)
   const outside = buildOutside(scene, time, ROOM.x, ROOM.z)
   kit.build(scene)
@@ -143,7 +147,6 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   point(0xa9c8ff, 7, 4.5, 2.5, 0.9, 5)
   point(0xa9c8ff, 3, 6.6, 2.9, 2.6, 6)
   point(0x3f9fb0, 3.5, 4.5, 1.6, -2.75, 4)
-  const rackLight = point(0xffa01e, 4, WATCHED.x, 1.35, WATCHED.z + 1.05, 4.2)
   const screenGlow = (x: number, y: number, z: number, turn: number, power: number) => {
     const light = new THREE.RectAreaLight(0x8fd2c4, power, 1.3, 0.5)
     light.position.set(x, y, z)
@@ -167,13 +170,9 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     return { sprite, from, offset: i / 5 + source * 0.37 }
   }))
 
-  // ---- the watched rack: a target for the pointer, and corners that show it can be opened ----
-  const target = new THREE.Mesh(new THREE.BoxGeometry(WATCHED.width + 0.08, WATCHED.height + 0.35, WATCHED.depth + 0.12))
-  target.position.set(WATCHED.x, (WATCHED.height + 0.35) / 2, WATCHED.z)
-  target.visible = false
-  scene.add(target)
+  // ---- the real racks: a light, a target for the pointer, and corners that show it can be opened ----
+  const half = [RACK.width / 2 + 0.035, (RACK.height + 0.1) / 2, RACK.depth / 2 + 0.035]
   const corners: number[] = []
-  const half = [WATCHED.width / 2 + 0.035, (WATCHED.height + 0.1) / 2, WATCHED.depth / 2 + 0.035]
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
     const at = [x * half[0], y * half[1], z * half[2]]
     for (let axis = 0; axis < 3; axis++) {
@@ -182,11 +181,20 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       corners.push(...at, ...to)
     }
   }
-  const outline = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(corners, 3)),
-    new THREE.LineBasicMaterial({ color: 0xdfe8dc, transparent: true, opacity: 0.85 }))
-  outline.position.set(WATCHED.x, (WATCHED.height + 0.1) / 2, WATCHED.z)
-  outline.visible = false
-  scene.add(outline)
+  const edges = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(corners, 3))
+  const edge = new THREE.LineBasicMaterial({ color: 0xdfe8dc, transparent: true, opacity: 0.85 })
+  const racks = realMachines.map(({ name }) => {
+    const x = rackX(name)
+    const target = new THREE.Mesh(new THREE.BoxGeometry(RACK.width + 0.06, RACK.height + 0.35, RACK.depth + 0.12))
+    target.position.set(x, (RACK.height + 0.35) / 2, RACK.z)
+    target.visible = false
+    target.userData.rack = name
+    const outline = new THREE.LineSegments(edges, edge)
+    outline.position.set(x, (RACK.height + 0.1) / 2, RACK.z)
+    outline.visible = false
+    scene.add(target, outline)
+    return { name, x, target, outline, light: point(0xffa01e, 4, x, 1.35, RACK.z + 1.05, 4.2), beacon: servers.beacons.get(name)! }
+  })
 
   // ---- camera ----
   const camera = new THREE.PerspectiveCamera(30, 1, 0.2, 400)
@@ -213,7 +221,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   let flight: { from: THREE.Spherical; to: THREE.Spherical; fromTarget: THREE.Vector3; toTarget: THREE.Vector3; t: number; length: number } | undefined
   const view = (name: ViewName, length = 1.5) => {
     current = name
-    const v = views[name]
+    const v = viewOf(name)
     const to = new THREE.Spherical(distanceOf(v, name), v.down, v.around)
     const toTarget = new THREE.Vector3(...v.target)
     if (still || length === 0) {
@@ -237,7 +245,10 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const down = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const key = e.key.toLowerCase()
-    if (key === 'enter' || key === ' ') { e.preventDefault(); options.onSelect() }
+    if (key === 'enter' || key === ' ') {
+      e.preventDefault()
+      options.onSelect((racks.find((r) => healed.get(r.name) === Infinity) ?? racks[0]).name)
+    }
     else if (key === 'home') { e.preventDefault(); view('overview') }
     else if (keys.includes(key)) { e.preventDefault(); held.add(key); flight = undefined }
   }
@@ -250,23 +261,25 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   // ---- pointer ----
   const ray = new THREE.Raycaster()
   const pointer = new THREE.Vector2()
-  let over = false, pressed: { x: number; y: number } | undefined
-  const onRack = (e: PointerEvent) => {
+  let over: string | undefined, pressed: { x: number; y: number } | undefined
+  const rackAt = (e: PointerEvent): string | undefined => {
     const box = renderer.domElement.getBoundingClientRect()
     pointer.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1)
     ray.setFromCamera(pointer, camera)
-    return ray.intersectObject(target).length > 0
+    return ray.intersectObjects(racks.map((r) => r.target))[0]?.object.userData.rack
   }
   const move = (e: PointerEvent) => {
-    const now = onRack(e)
+    const now = rackAt(e)
     if (now === over) return
     over = now
     renderer.domElement.style.cursor = over ? 'pointer' : ''
+    for (const r of racks) r.outline.visible = r.name === over
     options.onHover(over)
   }
   const press = (e: PointerEvent) => { pressed = { x: e.clientX, y: e.clientY }; host.focus({ preventScroll: true }) }
   const click = (e: PointerEvent) => {
-    if (e.button === 0 && pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 6 && onRack(e)) options.onSelect()
+    const name = e.button === 0 && pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 6 ? rackAt(e) : undefined
+    if (name) options.onSelect(name)
     pressed = undefined
   }
   renderer.domElement.addEventListener('pointermove', move)
@@ -338,14 +351,13 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   // Arrive from a little further out.
   view('overview', 0)
   if (!still) {
-    camera.position.setFromSpherical(new THREE.Spherical(distanceOf(views.overview, 'overview') * 1.35, 0.72, 0.95)).add(controls.target)
+    camera.position.setFromSpherical(new THREE.Spherical(distanceOf(places.overview, 'overview') * 1.35, 0.72, 0.95)).add(controls.target)
     view('overview', 3.2)
   }
 
   // ---- every frame ----
   const rng = random(12)
   const color = new THREE.Color()
-  let healed = healthy ? -100 : Infinity
   let logged = 0, ticked = 0, strike = 18, slow = 0, frames = 0
   const blink = (led: Led, t: number, rate: number) => Math.sin(t * rate + led.phase) + Math.sin(t * rate * 2.7 + led.phase * 3.1) > 0.35
 
@@ -353,7 +365,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     const pulse = still ? 1 : 0.55 + 0.45 * Math.sin(t * 4.2)
     servers.leds.forEach((led, i) => {
       // After a fix the green climbs the rack from the floor.
-      const well = !led.watched || t - healed > led.position.y * 0.55
+      const since = led.rack ? t - healed.get(led.rack)! : Infinity
+      const well = since > led.position.y * 0.55
       let power: number
       if (!well) {
         color.copy(amber)
@@ -362,17 +375,19 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
         color.setHex(led.color)
         if (led.kind === 'fault') color.copy(green)
         power = led.kind === 'activity' || led.kind === 'port' ? (still || blink(led, t, 7) ? 2.1 : 0.25) : led.kind === 'fault' ? 2.2 : 1.6
-        if (led.watched && t - healed - led.position.y * 0.55 < 0.35) power = 4.5
+        if (led.rack && since - led.position.y * 0.55 < 0.35) power = 4.5
       }
       servers.lights.setColorAt(i, color.multiplyScalar(power))
     })
     servers.lights.instanceColor!.needsUpdate = true
-    const well = t - healed > WATCHED.height * 0.55
-    ;(servers.beacon.material as THREE.MeshBasicMaterial).color.copy(well ? green : amber).multiplyScalar(well ? 1.1 : 0.35 + 3 * pulse)
-    rackLight.color.copy(well ? green : amber)
-    // Gentler up close, where it would wash out the name plate.
-    const near = THREE.MathUtils.smoothstep(camera.position.distanceTo(rackLight.position), 3.5, 13)
-    rackLight.intensity = well ? 1 + near : 1.2 + near * 3 + (1.5 + near * 6) * pulse
+    for (const r of racks) {
+      const well = t - healed.get(r.name)! > RACK.height * 0.55
+      r.beacon.material.color.copy(well ? green : amber).multiplyScalar(well ? 1.1 : 0.35 + 3 * pulse)
+      r.light.color.copy(well ? green : amber)
+      // Gentler up close, where it would wash out the name plate.
+      const near = THREE.MathUtils.smoothstep(camera.position.distanceTo(r.light.position), 3.5, 13)
+      r.light.intensity = well ? 1 + near : 1.2 + near * 3 + (1.5 + near * 6) * pulse
+    }
   }
 
   const timer = new THREE.Timer()
@@ -449,9 +464,17 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     }
     if (t - ticked > 15) { ticked = t; office.clock.paint() }
 
-    const top = new THREE.Vector3(WATCHED.x, WATCHED.height + 0.42, WATCHED.z + 0.3).project(camera)
-    // Up close the top of the rack leaves the picture; the tag stays just inside it.
-    options.onLabel((top.x * 0.5 + 0.5) * width, Math.max(56, (-top.y * 0.5 + 0.5) * height), top.z < 1 && Math.abs(top.x) < 1 && top.y > -1)
+    // Up close the top of a rack leaves the picture, so its tag stays just inside. Tags that would cover each
+    // other are stacked.
+    const placed: { x: number; y: number }[] = []
+    for (const r of racks) {
+      const top = new THREE.Vector3(r.x, RACK.height + 0.42, RACK.z + 0.3).project(camera)
+      const x = (top.x * 0.5 + 0.5) * width
+      let y = Math.max(56, (-top.y * 0.5 + 0.5) * height)
+      for (const other of placed) if (Math.abs(other.x - x) < 230 && Math.abs(other.y - y) < 36) y = other.y + (other.y > 92 ? -36 : 36)
+      placed.push({ x, y })
+      options.onLabel(r.name, x, y, top.z < 1 && Math.abs(top.x) < 1 && top.y > -1)
+    }
   }
 
   // The first picture draws the shadows, with every wall up and the ceiling on.
@@ -482,12 +505,11 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     view: (name) => view(name),
     cover: (pixels) => {
       covered = pixels
-      if (current === 'rack' || current === 'overview') view(current, 1.1)
+      if (current === 'overview' || !places[current]) view(current, 1.1)
     },
-    health: (next) => {
-      if (next === healthy) return
-      healthy = next
-      healed = next ? elapsed : Infinity
+    health: (name, next) => {
+      if (next === (healed.get(name) !== Infinity)) return
+      healed.set(name, next ? elapsed : Infinity)
       office.monitor.paint()
     },
     still: (next) => { still = next; if (next) { outside.flash.value = 0; moon.intensity = 2.3 } },
