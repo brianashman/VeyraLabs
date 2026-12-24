@@ -40,6 +40,8 @@ export default function Computer({ prompt, lines, send, side, book: named, secre
 
   const say = (line: string, out: string[]) => setNotes((had) => [...had.slice(-100), { after: lines.length, lines: [`${prompt} ${line}`, ...out] }])
 
+  const look = name === 'server' || name === 'domain' || name === 'clinic' ? 'term-windows' : name === 'switch' || name === 'small-switch' ? 'term-switch' : 'term-appliance'
+
   const manual = (topic: string) => {
     if (!topic) return ['Commands here. Type man and a command for more.', ...book.map((c) => `  ${c.use}`), '  man <command>   history   clear']
     const found = book.filter((c) => c.use.toLowerCase().startsWith(topic.toLowerCase()) || c.use.toLowerCase().split(' ')[0] === topic.toLowerCase())
@@ -64,12 +66,14 @@ export default function Computer({ prompt, lines, send, side, book: named, secre
     if (word === 'history') return say(said, sent.map((s, i) => `${String(i + 1).padStart(4)}  ${s}`))
     if (said && !known(book, said, short)) {
       const near = closest(book, said)
-      // PowerShell knows ls as another name for dir.
-      if (elsewhere.includes(word) && !(word === 'ls' && name === 'clinic') && !book.some((c) => c.use.toLowerCase().split(' ')[0] === word)) {
+      // PowerShell knows ls and ps as other names for dir and Get-Process.
+      if (elsewhere.includes(word) && !(look === 'term-windows' && (word === 'ls' || word === 'ps')) && !book.some((c) => c.use.toLowerCase().split(' ')[0] === word)) {
         return say(said, [`${first} is not simulated on this console. Type man for what is.`])
       }
       // The machine still answers for itself; this only points the way.
-      if (near) setHint(`Did you mean ${near.use}? Type man ${near.use.replace(/ <.*$/, '')} to read about it.`)
+      // PowerShell takes quotes, pipes and more switches than the pages list: a known command name needs no hint.
+      const named = look === 'term-windows' && book.some((c) => c.use.toLowerCase().split(' ')[0] === word)
+      if (near && !named) setHint(`Did you mean ${near.use}? Type man ${near.use.replace(/ <.*$/, '')} to read about it.`)
     }
     send(line)
   }
@@ -123,7 +127,6 @@ export default function Computer({ prompt, lines, send, side, book: named, secre
     }
   }
 
-  const look = name === 'server' || name === 'domain' || name === 'clinic' ? 'term-windows' : name === 'switch' || name === 'small-switch' ? 'term-switch' : 'term-appliance'
   return (
     <div className={`desk-term term ${look}`} style={{ fontSize: `${0.875 * scale}rem` }}>
       <div className="term-main">

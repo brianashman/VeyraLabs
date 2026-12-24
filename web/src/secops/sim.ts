@@ -127,7 +127,7 @@ function command(at: Console, words: string[], site: Site): Result {
       return found ? as(`stop-process ${found}`) : same(['Cannot find a process with that name or number.'])
     }
     if (name === 'set-service') return set(value('startuptype'), value('status'))
-    if (name === 'net' && second === 'stop') return service ? as(`stop-service ${service[0]}`) : same(['The service name is invalid.'])
+    if (name === 'net' && second === 'stop') return !service ? same(['The service name is invalid.']) : service[1].state === 'stopped' ? same([`The ${service[0]} service is not started.`]) : as(`stop-service ${service[0]}`)
     if (name === 'sc') return same(['In PowerShell, sc means Set-Content. Type sc.exe to reach the service manager.'])
     if (name === 'sc.exe' && second !== 'delete') {
       if (!service) return same(['[SC] OpenService FAILED 1060: The specified service does not exist as an installed service.'])

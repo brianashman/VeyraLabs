@@ -66,7 +66,7 @@ export const books: Record<string, Command[]> = {
     cmd('icacls <folder>', 'Shows who the folder on the disk (NTFS) lets in.', 'icacls C:\\Shares\\Projects'),
     cmd('icacls <folder> /grant:r <who:rights>', 'Sets a folder entry. M is modify, R is read, F is full control.', 'icacls C:\\Shares\\Projects /grant:r "Project Team:(OI)(CI)M"'),
     cmd('icacls <folder> /remove <who>', 'Takes an entry off the folder.'),
-    cmd('Get-LocalUser <name>', 'Shows accounts: whether enabled, and when they expire. Leave the name out for all.'),
+    cmd('Get-LocalUser <name>', 'Shows whether accounts are enabled. Leave the name out for all. Add | Format-List * for the end date.', 'Get-LocalUser jmorgan | Format-List *'),
     cmd('New-LocalUser <name> -Password (Read-Host -AsSecureString)', 'Creates an account and asks for its password.'),
     cmd('Set-LocalUser <name> -AccountNeverExpires', 'Takes away an end date.'),
     cmd('Set-LocalUser <name> -Password (Read-Host -AsSecureString)', 'Sets a new password.'),
