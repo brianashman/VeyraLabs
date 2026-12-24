@@ -50,7 +50,11 @@ public sealed partial class AttemptService(Store store, ExerciseLibrary library,
 
     private readonly ConcurrentDictionary<string, SimulatedLab> _simulated = new();
     // One state change at a time: preparation and restore must never overlap on a VM.
-    private readonly SemaphoreSlim _gate = new(1, 1);
+    // One change at a time: one queue for work on real VMs, which can take minutes, and one for simulated servers, so
+    // that they never wait for it.
+    private readonly SemaphoreSlim _gate = new(1, 1), _simulatedGate = new(1, 1);
+    private SemaphoreSlim Gate(string? labId) => labId is null ? _simulatedGate : _gate;
+    private SemaphoreSlim GateOf(string attemptId) => Gate(store.FindAttempt(attemptId)?.LabId);
 
     /// <summary>Simulated machines live in memory, so their open attempts cannot survive a restart.</summary>
     public void CloseOrphans()
@@ -108,7 +112,8 @@ public sealed partial class AttemptService(Store store, ExerciseLibrary library,
     /// <summary>Runs a project's checks without submitting, so the learner can see what is left to build.</summary>
     public async Task<CheckOutcome[]> CheckProgressAsync(string id)
     {
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Active(id);
@@ -119,7 +124,7 @@ public sealed partial class AttemptService(Store store, ExerciseLibrary library,
             store.AddEvent(id, "Checked progress", $"{outcomes.Count(c => c.Passed)} of {outcomes.Length} requirements met.");
             return outcomes;
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 
     /// <summary>Whether the app played this attempt's solution for the learner, in part or in full.</summary>

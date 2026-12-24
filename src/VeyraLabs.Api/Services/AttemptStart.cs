@@ -23,7 +23,8 @@ public sealed partial class AttemptService
             LabId = labId, Status = "preparing", StartedAt = DateTimeOffset.UtcNow, WritingOptional = store.WritingOptional(),
         };
 
-        await _gate.WaitAsync();
+        var gate = Gate(labId);
+        await gate.WaitAsync();
         try
         {
             if (labId is null)
@@ -74,7 +75,7 @@ public sealed partial class AttemptService
             store.AddEvent(attempt.Id, "Started", $"{lab.Name} was set up with the fault, and checks confirmed it.");
             return View(attempt);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 
     // A box is new for every problem, so nothing needs restoring if this fails.

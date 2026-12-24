@@ -18,7 +18,8 @@ public sealed partial class AttemptService
     /// </summary>
     public async Task<AttemptView> ResetAsync(string id, bool confirmed)
     {
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Find(id);
@@ -75,7 +76,7 @@ public sealed partial class AttemptService
             store.AddEvent(id, "Started over", $"{lab.Name} went back to its baseline and the fault was set up again.");
             return View(attempt);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 
     private async Task<bool> RestoreBaselineKeeping(LabRecord lab, string attemptId, bool confirmed)
@@ -87,7 +88,8 @@ public sealed partial class AttemptService
 
     public async Task<AttemptView> RestoreAsync(string id, bool confirmed)
     {
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Find(id);
@@ -97,7 +99,7 @@ public sealed partial class AttemptService
             await Recording(id, "Restore failed", () => RestoreBaselineAsync(FindLab(attempt.LabId), confirmed));
             return Get(id);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 
     /// <summary>Puts a lab VM back to its baseline at any time, whether or not a problem is open on it.</summary>
@@ -155,7 +157,8 @@ public sealed partial class AttemptService
 
     public async Task<AttemptView> SaveProgressAsync(string id, bool confirmed)
     {
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Active(id);
@@ -169,13 +172,14 @@ public sealed partial class AttemptService
             store.AddEvent(id, "Saved progress", $"The disk was snapshotted with the VM off. The practice service was {(running ? "running" : "stopped")}.");
             return View(attempt);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 
     /// <summary>Loads a saved problem back onto its VM, or returns an open one to its last save.</summary>
     public async Task<AttemptView> ResumeAsync(string id, bool confirmed)
     {
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Find(id);
@@ -194,12 +198,13 @@ public sealed partial class AttemptService
             store.SaveAttempt(attempt = attempt with { Status = "active", NeedsRestore = false });
             return View(attempt);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 
     public async Task<AttemptView> DeleteSaveAsync(string id, bool confirmed)
     {
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Find(id);
@@ -215,6 +220,6 @@ public sealed partial class AttemptService
             });
             return View(attempt);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 }

@@ -18,14 +18,15 @@ public sealed partial class AttemptService
     /// </summary>
     public async Task<ServerHealth> HealthAsync(string id)
     {
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Find(id);
             if (attempt.LabId is not null) throw new LabException("Only a simulated server can be watched this way.", 409);
             return await ReadRackAsync(attempt);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 
     private async Task<ServerHealth> ReadRackAsync(AttemptRecord attempt)
@@ -91,7 +92,8 @@ public sealed partial class AttemptService
     /// <summary>The office's power button. Turning a server back on is a restart, so what was not made to last is gone.</summary>
     public async Task<ServerHealth> PowerAsync(string id, bool on)
     {
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Find(id);
@@ -113,20 +115,21 @@ public sealed partial class AttemptService
             }
             return await ReadRackAsync(attempt);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 
     /// <summary>The learner has walked away from a server. If its fix would not last, this is when it comes undone.</summary>
     public async Task<ServerHealth> LeaveAsync(string id)
     {
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Find(id);
             await ReturnAsync(attempt);
             return await ReadRackAsync(attempt);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 
     private async Task ReturnAsync(AttemptRecord attempt)
@@ -166,7 +169,8 @@ public sealed partial class AttemptService
     /// </summary>
     public async Task<ScreenText> LookAsync(string id, string view, string unit)
     {
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Find(id);
@@ -186,6 +190,6 @@ public sealed partial class AttemptService
             var output = await Environment(attempt).RunChecksAsync([$"{command} 2>&1"], CancellationToken.None);
             return new($"$ {command}", output[0]);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 }

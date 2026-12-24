@@ -17,7 +17,8 @@ public sealed partial class AttemptService
         var text = (explanation ?? "").Trim();
         if (text.Length > 8000 || (text.Length < MinimumExplanation && !Walked(id) && !Find(id).WritingOptional))
             throw new LabException($"Explain the cause and your fix in at least {MinimumExplanation} characters.");
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Active(id);
@@ -59,12 +60,13 @@ public sealed partial class AttemptService
             }
             return Get(id);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 
     public async Task<AttemptView> AbandonAsync(string id)
     {
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Find(id);
@@ -79,6 +81,6 @@ public sealed partial class AttemptService
             if (attempt.Box.Length > 0) await DiscardBoxAsync(attempt);
             return View(attempt);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 }
