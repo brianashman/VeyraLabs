@@ -1,6 +1,8 @@
 import { lead } from '../places/lead'
 import { workstation } from '../stage/typing'
 import * as THREE from 'three'
+import type { Mood } from '../places/finish'
+import { sunThrough } from '../places/look'
 import { Kit, panel, random } from '../night/kit'
 import { cableTray, fill, posts, sides, type Unit } from '../night/racktypes'
 import type { Draw } from '../night/parts'
@@ -632,7 +634,7 @@ export function makeRoom(bay: boolean) {
 
     // Pools of light under the hung lamps, cool by the screens and warm where people sit, with dusk between them.
     for (const [x, z] of [[-4.6, -0.2], [2.6, 0.2], [-2.4, 4.6], [1.6, 7]]) kit.box(x, 3.06, z, 1.1, 0.04, 0.16, 0xdfeaff, { surface: 'glow', power: 0.8 })
-    for (const [x, y, z, color, power, reach] of [[0, 2.55, -1.8, 0x9cc4ff, 15, 6], [5, 2.65, -1.6, 0xbfd8ff, 14, 9], [-5.6, 2.2, -2.4, 0xffd9a8, 12, 5], [0, 2.26, 1.95, 0xffe2bd, 19, 5.5], [-4.8, 2.26, 5.9, 0xffd9a8, 17, 5.5], [3, 2.26, 5.1, 0xffe2bd, 16, 5]]) {
+    for (const [x, y, z, color, power, reach] of [[0, 2.55, -1.8, 0x86b4ff, 9, 6], [5, 2.65, -1.6, 0xbfd8ff, 12, 9], [-5.6, 2.2, -2.4, 0xffb266, 16, 5], [0, 2.26, 1.95, 0xffc48a, 16, 5.5], [-4.8, 2.26, 5.9, 0xffb266, 19, 5.5], [3, 2.26, 5.1, 0xffc48a, 18, 5]]) {
       // Over a desk the lamp's shade throws the light down, which is what makes a pool of it.
       const pool = y < 2.3 || z > 1
       const light = pool ? new THREE.SpotLight(color, power * 3, reach, 0.85, 0.85, 1.6) : new THREE.PointLight(color, power, reach, 1.6)
@@ -656,20 +658,26 @@ export function makeRoom(bay: boolean) {
       scene.add(light)
     }
     // Small lights where people are, without shadows, so no corner is left black.
-    for (const [x, y, z, color, power] of [[-6.25, 1.35, -1.35, 0xffc98a, 2], [-1.4, 2.5, 6.9, 0xffe2bd, 5], [5.2, 2.3, 4.4, 0xffd9a8, 6], [-5.3, 2.4, -3.6, 0xbfd2ff, 3], [0, 1.9, -3.5, 0x5f9dff, 5], [-6.2, 2.2, 5.6, 0x7f9cd8, 4.5]]) {
+    for (const [x, y, z, color, power] of [[-6.25, 1.35, -1.35, 0xffc98a, 2], [-1.4, 2.5, 6.9, 0xffe2bd, 5], [5.2, 2.3, 4.4, 0xffd9a8, 6], [-5.3, 2.4, -3.6, 0xbfd2ff, 3], [0, 1.9, -3.5, 0x5f9dff, 9], [-6.2, 2.2, 5.6, 0x7f9cd8, 4],
+      // The screens on the desks light whoever sits at them, and the keys under them.
+      [-1.45, 1.12, -2.55, 0x4f9fff, 2.6], [1.45, 1.12, -2.55, 0x4f9fff, 2.6], [-6.2, 1.15, -2.4, 0x58c8b0, 1.2], [3.2, 1.2, 5.45, 0x6fb0ff, 1.4]]) {
       const light = new THREE.PointLight(color, power, 6, 1.6)
       light.position.set(x, y, z)
       scene.add(light)
     }
     // The duty phone on the round table, with a lamp that blinks while it rings.
     bell = loose.dutyPhone(stage, { on: 'round table', at: [-0.3, -0.08] })
+    // The city through the big window, broken by its bars and the rain on the glass, across the floor.
+    sunThrough(scene, [-6.9, 2.07, 5.65], [-0.62, 0.62, 0.2], { facing: 'x', w: 3.9, h: 1.62, power: 6, color: 0x7fa6ff })
     alarm = new THREE.PointLight(0xff3b2f, 0, 12, 1.4)
     alarm.position.set(0, 2.7, -3.2)
     scene.add(alarm)
+    // So a picture can be taken of a state that takes a while to play into.
+    if (import.meta.env.DEV) Object.assign(window, { __room: room })
     return { tick: life(people) }
   }
 
-  return {
+  const room = {
     /** The doors of the locker or the key cabinet swing open when they are looked at. */
     openUp: (id: string) => {
       if (id === 'locker') { locker.setOpen('door1', 1); locker.setOpen('door3', 1) }
@@ -688,7 +696,8 @@ export function makeRoom(bay: boolean) {
           { at: [-3.9, 2.35, -4.4] as const, sound: 'tick' as const, every: [1, 1] as [number, number] },
         ],
       },
-      look: { background: 0x0d121b, exposure: 0.95, sky: 0xaec2e0, ground: 0x4a433a, fill: 1.4, reflect: 0.18, floor: { area: [-7, -4.5, 7, 8] as [number, number, number, number], y: 0.004, dark: 0.5 } }, build },
+      mood: { bloom: { strength: 0.32, radius: 0.4, threshold: 1.0 }, shade: 1.2, vignette: 0.26, exposure: 1.1 } as Mood,
+      look: { background: 0x0d121b, exposure: 1.1, sky: 0x8fa8d4, ground: 0x3d342c, fill: 0.85, reflect: 0.12, floor: { area: [-7, -4.5, 7, 8] as [number, number, number, number], y: 0.004, dark: 0.5 } }, build },
     /** Moves the manager from the desk to the rack room door, and back. */
     setManager: (atDoor: boolean) => {
       if (!manager) return
@@ -744,4 +753,5 @@ export function makeRoom(bay: boolean) {
     setSite: (next: Site) => { site = next; reader?.set(rackOpen()); video.paint(); rules.paint() },
     onDoor: (heard: (open: boolean) => void) => { doorRead = heard },
   }
+  return room
 }

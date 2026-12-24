@@ -18,6 +18,10 @@ import { read, readable, type ReadId } from './story'
 import { BENCH, createBay, type BayView, type Tracer } from './bay'
 import { corners } from '../dressing'
 import { DOCK, dockLight, pallet, rollCage, wrap, yard } from './dock'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { cityWindow } from '../../places/cityWindow'
+import { contactShadows, sunThrough } from '../../places/look'
+import type { Mood } from '../../places/finish'
 import type { Who } from '../../site/morning'
 
 const PORTS = Array.from({ length: 12 }, (_, i) => i + 1)
@@ -172,7 +176,7 @@ function secondBench(kit: Kit) {
   kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
 }
 
-export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId) => void }
+export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId) => void; mood: Mood; finish: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void }
 
 export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }): Built {
   const kit = new Kit()
@@ -277,7 +281,9 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   wallClock(kit.at(-1.2, 1.9, -0.41), 7, 40)
   const notices = noticeBoard(kit.at(3.15, 1.2, -0.414))
   for (const x of [5, 7.4]) {
-    kit.box(x, 1.3, -4.92, 1.5, 1.1, 0.02, 0xcfe6f7, { surface: 'glow', power: 0.8 })
+    const out = cityWindow(1.5, 1.1, true)
+    out.position.set(x, 1.85, -4.905)
+    scene.add(out)
     for (const u of [-0.77, 0, 0.77]) kit.box(x + u, 1.27, -4.9, 0.05, 1.16, 0.04, 0xf4f1e8, { surface: 'satin' })
   }
 
@@ -316,15 +322,40 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     const y = z < -0.5 ? 3.3 : 3.35
     kit.box(x, y, z, 1.3, 0.06, 0.24, 0xf7fbff, { surface: 'glow', power: 1.3 })
     kit.box(x, y + 0.06, z, 0.05, 3.6 - y - 0.06, 0.05, dark)
-    const light = new THREE.PointLight(color, power, 10, 1.6)
+    const light = new THREE.PointLight(color, power * 0.25, 8, 1.6)
     light.position.set(x, y - 0.25, z)
     scene.add(light)
   }
-  scene.add(new THREE.HemisphereLight(0xe8eef5, 0x55504a, 0.8))
+  // Four high bays that cast real shadows, with dim floor between them.
+  for (const [x, z, color, power] of [[-3.4, 4.1, 0xffd9a0, 46], [2.4, 2.2, 0xffd9a0, 40], [6.4, 5.4, 0xffd9a0, 36], [0.7, -2.4, 0xffcf8a, 26]]) {
+    const light = new THREE.SpotLight(color, power, 8, 0.95, 0.7, 1.6)
+    light.position.set(x, 3.3, z)
+    light.target.position.set(x, 0, z + 0.05)
+    light.castShadow = true
+    light.shadow.mapSize.set(1024, 1024)
+    light.shadow.bias = -0.0008
+    light.shadow.normalBias = 0.02
+    light.shadow.radius = 4
+    scene.add(light, light.target)
+  }
+  scene.add(new THREE.HemisphereLight(0x9ab4e0, 0x4a3a2c, 0.24))
+  // Lamps where people work: the dispatch desk, the reception counter, and cold light on the network cabinet.
+  for (const [x, y, z, color, power, reach] of [[-4.6, 1.35, -3.2, 0xffa850, 3.5, 3], [6.1, 1.7, -2.2, 0xffb060, 4, 3.2], [0.75, 2.5, -4.1, 0x8fc0ff, 5, 3], [3.0, 1.6, -4.1, 0xffa850, 3, 2.6], [-6.2, 2.4, 6.2, 0xffa040, 6, 4]]) {
+    const light = new THREE.PointLight(color, power, reach, 1.6)
+    light.position.set(x, y, z)
+    scene.add(light)
+  }
+  // Low morning sun through the high windows, in long patches across the floor.
+  for (const x of [-3.2, 0.8, 4.8]) sunThrough(scene, [x, 2.85, 8.9], [0.45, 0.5, 0.72], { facing: 'z', w: 2.4, h: 0.8, power: 7 })
   // Low morning sun on the yard, which spills in through the open door.
-  const sun = new THREE.PointLight(0xffe2b0, 60, 14, 1.4)
-  sun.position.set(-9.4, 2.6, DOCK.z + 1)
-  scene.add(sun)
+  const sun = new THREE.SpotLight(0xffc178, 9, 0, 0.3, 0.3, 0)
+  sun.position.set(-15, 4.6, DOCK.z + 2.6)
+  sun.target.position.set(-6, 0.3, DOCK.z)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(1024, 1024)
+  sun.shadow.bias = -0.0004
+  sun.shadow.normalBias = 0.02
+  scene.add(sun, sun.target)
 
   // What two of the sockets are fixed to, and the box behind the switch's rocker.
   kit.box(6.9, 0.6, 4.0, 0.3, 0.398, 0.025, steel, { surface: 'metal' })
@@ -522,8 +553,24 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     return probing || (!!d && (isBench(net!) || out === d.id || !net!.cables[d.id]))
   }
 
+  const mood: Mood = { bloom: { strength: 0.3, radius: 0.4, threshold: 1.0 }, shade: 1.3, vignette: 0.25, exposure: 1.3 }
+
   return {
     spots,
+    mood,
+    finish(renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) {
+      const maker = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment()
+      scene.environment = maker.fromScene(room, 0.04).texture
+      scene.environmentIntensity = 0.1
+      room.dispose()
+      maker.dispose()
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = THREE.PCFShadowMap
+      renderer.shadowMap.autoUpdate = false
+      renderer.shadowMap.needsUpdate = true
+      for (const o of solid) if (o.visible) o.castShadow = o.receiveShadow = !((o as THREE.Mesh).material instanceof THREE.MeshBasicMaterial)
+      contactShadows(scene, solid.filter((o) => o.visible), { area: [-7, -5, 9, 9], y: 0.008, dark: 0.5 }, 48)
+    },
     bay: (view) => {
       morning = view.morning
       // Vic is on the phone from a van that morning, and only then is the driver waiting.

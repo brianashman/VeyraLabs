@@ -1,4 +1,5 @@
 import { keyName, keyOf, walkNames, everyBeat, roomKeys } from '../places/feel'
+import { dev } from '../lib/dev'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
@@ -131,6 +132,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const ended = !!night && night.state.night.ended !== 'no'
   const last = useRef(night)
   useEffect(() => { last.current = night })
+  useEffect(() => dev<shift.State | undefined>('night', { get: () => last.current?.state, set: (next) => keep((was) => next(was) ?? was), rules: () => import('../site/night') }), [keep])
   useEffect(() => {
     if (!ended) return
     setOpen('report')

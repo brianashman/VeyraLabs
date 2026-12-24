@@ -20,6 +20,9 @@ export function veyraRoot() {
 /** The test port of this copy: .play/env.json, written by "vl copy". */
 export const testPort = () => existsSync(join(work, 'env.json')) ? JSON.parse(readFileSync(join(work, 'env.json'), 'utf8')).port : 5311
 
+/** Ports for a tool that keeps servers running. Far from the test ports, which are one apart from copy to copy. */
+export const toolPort = first => 20000 + (testPort() - 5000) * 10 + first
+
 export async function startApp({ port = testPort(), data = join(work, 'data'), build = true } = {}) {
   if (port === 5180) throw new Error('Port 5180 belongs to the owner.')
   const url = `http://localhost:${port}`

@@ -4,6 +4,7 @@
  * Low ceiling, warm light, raised floor. Deliberately nothing like the hosting hall.
  */
 import * as THREE from 'three'
+import { nightStudio, type Mood } from '../../places/finish'
 import { stageOf } from '../../stage/stage'
 import { Kit, panel, random } from '../../night/kit'
 import { bakeLights, type Lamp } from '../../night/bake'
@@ -346,7 +347,40 @@ export function build(scene: THREE.Scene) {
     kit.box(x, HEIGHT - 0.075, z, 1.2, 0.075, 0.22, 0x3c3934, { surface: 'metal' })
     kit.box(x, HEIGHT - 0.092, z, 1.1, 0.018, 0.12, 0xffdfae, { surface: 'glow', power: power < 2.5 ? 0.55 : 1.35 })
     for (const s of [-0.6, 0.6]) kit.box(x + s, HEIGHT - 0.1, z, 0.04, 0.1, 0.23, 0x2a2723, { surface: 'metal' })
-    lamp(x, HEIGHT - 0.3, z, 0xffc57e, power * 1.6, 6.5)
+    lamp(x, HEIGHT - 0.3, z, 0xffb366, power * 0.45, 4.5)
+  }
+  // Amber work lamps over the main aisle, grazing the fronts of the cabinets as in the night office, and cold air low down.
+  const bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa850).multiplyScalar(3), fog: false })
+  const shaft = (x: number, z: number) => {
+    const light = new THREE.SpotLight(0xff9d40, 16, 4, 0.8, 0.7, 1.6)
+    light.position.set(x, 2.45, 0.15 + z * 0.15)
+    light.target.position.set(x, 0.9, 0.15 + z)
+    light.castShadow = true
+    light.shadow.mapSize.set(512, 512)
+    light.shadow.bias = -0.0008
+    light.shadow.normalBias = 0.02
+    light.shadow.radius = 3
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.035, 0.07), bulb)
+    head.position.set(x, 2.3, 0.15 + z * 0.8)
+    scene.add(light, light.target, head)
+  }
+  for (const x of [-3.6, -1.2]) for (const z of [-0.95, 0.95]) shaft(x, z)
+  for (const [x, z] of [[-4.4, 0.15], [-0.6, 0.15], [-2.8, -3.4]]) {
+    const light = new THREE.PointLight(0x5aa8ff, 2.2, 2.6, 1.6)
+    light.position.set(x, 0.25, z)
+    scene.add(light)
+  }
+  // The tubes that work best cast real shadows, in pools with dark between them.
+  for (const [x, z, power] of [[-3.8, 0.9, 30], [2.8, -0.6, 36], [-2.8, 7, 40], [6.2, 6, 34], [6.1, -2.4, 22]]) {
+    const light = new THREE.SpotLight(0xffac5c, power, 6.5, 1.15, 0.8, 1.6)
+    light.position.set(x, HEIGHT - 0.14, z)
+    light.target.position.set(x, 0, z + 0.05)
+    light.castShadow = true
+    light.shadow.mapSize.set(1024, 1024)
+    light.shadow.bias = -0.0008
+    light.shadow.normalBias = 0.02
+    light.shadow.radius = 4
+    scene.add(light, light.target)
   }
   lamp(-3.6, 1.45, 8.25, 0xffb45e, 1.8, 2.6)
   lamp(-2.6, 1.3, -3.55, 0x6fc3d6, 1.3, 3)
@@ -356,8 +390,8 @@ export function build(scene: THREE.Scene) {
   lamp(-5, 2, 2.9, 0x7f97c8, 1.6, 4)
   for (const x of [-3.6, -0.6]) lamp(x, 0.7, 0.2, 0x4fd185, 0.35, 2)
   // What spills down the aisles onto the fronts of the cabinets.
-  for (const [x, z] of [[-4.6, -0.7], [-2.6, -0.7], [-0.8, -0.7], [-3.6, 1], [-1.4, 1], [0.6, 1], [5.6, -2.5], [7, -2.5], [-5.7, -1.2], [-5.7, 1.2]]) lamp(x, 1.9, z, 0xffd2a0, 2.6, 2.8)
-  scene.add(new THREE.HemisphereLight(0xaab6d4, 0x453829, 1.75))
+  for (const [x, z] of [[-4.6, -0.7], [-2.6, -0.7], [-0.8, -0.7], [-3.6, 1], [-1.4, 1], [0.6, 1], [5.6, -2.5], [7, -2.5], [-5.7, -1.2], [-5.7, 1.2]]) lamp(x, 1.9, z, 0xffc080, 1.3, 2.4)
+  scene.add(new THREE.HemisphereLight(0x7890c4, 0x3d2c20, 0.5))
 
   kit.build(scene, false)
   const lit = new THREE.Group()
@@ -423,9 +457,21 @@ export function build(scene: THREE.Scene) {
     { kind: 'desk', name: 'About the Rocky VM', at: [door.x + 0.09, 1.5, door.z - 1.25], box: [0.1, 0.87, 0.82] },
   ]
 
+  const mood: Mood = { bloom: { strength: 0.45, radius: 0.35, threshold: 0.9 }, shade: 1.3, vignette: 0.3, exposure: 1.55 }
+
   return {
     spots,
     dispose: unbake,
+    mood,
+    finish(renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) {
+      scene.environment = nightStudio(renderer)
+      scene.environmentIntensity = 0.55
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = THREE.PCFShadowMap
+      renderer.shadowMap.autoUpdate = false
+      renderer.shadowMap.needsUpdate = true
+      for (const o of solid) if (o.visible) o.castShadow = o.receiveShadow = !((o as THREE.Mesh).material instanceof THREE.MeshBasicMaterial)
+    },
     set(next: Record<string, Shown>) {
       shown = next
       list.paint()

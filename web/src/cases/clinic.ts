@@ -1,11 +1,11 @@
 import { workstation } from '../stage/typing'
 import { stageOf } from '../stage/stage'
 import * as THREE from 'three'
-import { panel, type Kit } from '../night/kit'
+import { panel, random, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
 import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair, wallClock } from './props'
 import { cable } from './dataprops'
-import { daylight, lamp } from '../places/look'
+import { daylight, lamp, sunThrough } from '../places/look'
 import { bell, bin, coffee, cooler, duck, fishTank, handset, lights, oldServer } from '../places/things'
 import { cast, createPerson, type Spec } from '../places/people'
 import type { Actor, Stop } from '../places/actors'
@@ -154,6 +154,90 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   for (let i = 0; i < 4; i++) stage.thing(`box of forms ${i + 1}`, { rel: { rest: [5.6, 1.053, -3.9 + i * 0.85] }, mass: 3, friction: 0.8, name: 'the box of forms' }, (k) => k.box(0, 0, 0, 0.5, 0.24, 0.42, 0x8a6a45, { jitter: 0.2 }))
 }
 
+/** A desk lamp that is on: foot, stem, shade and the bulb under it. */
+/** The waiting room's floor: boards of uneven length, each its own shade, with grain and a little shine. */
+function planks(scene: THREE.Scene) {
+  const next = random(31), boards: { x: number; z: number; long: number }[] = []
+  for (let z = 1.5; z < 7; z += 0.2) for (let x = -6; x < 6; ) {
+    const long = Math.min(6 - x, 0.8 + next() * 1.4)
+    boards.push({ x: x + long / 2, z: z + 0.1, long })
+    x += long
+  }
+  const grain = painted(512, 64, (g, w, h) => {
+    g.fillStyle = '#e8e8e8'
+    g.fillRect(0, 0, w, h)
+    for (let i = 0; i < 70; i++) {
+      const y = next() * h, wave = next() * 6
+      g.strokeStyle = `rgba(70, 40, 20, ${0.05 + next() * 0.18})`
+      g.lineWidth = 0.5 + next() * 1.4
+      g.beginPath()
+      for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x / 90 + wave) * 2.5)
+      g.stroke()
+    }
+  }).texture
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ map: grain, roughness: 0.38 }), boards.length)
+  const at = new THREE.Matrix4(), shade = new THREE.Color()
+  boards.forEach((b, i) => {
+    mesh.setMatrixAt(i, at.makeScale(b.long - 0.008, 0.05, 0.192).setPosition(b.x, -0.025, b.z))
+    mesh.setColorAt(i, shade.set(0x9a7450).multiplyScalar(0.82 + next() * 0.4))
+  })
+  scene.add(mesh)
+}
+
+function deskLamp(kit: Kit, x: number, y: number, z: number, turn: number) {
+  const l = kit.at(x, y, z, turn)
+  l.box(0, 0, 0, 0.13, 0.018, 0.1, dark, { surface: 'metal' })
+  l.box(0, 0.018, -0.02, 0.016, 0.27, 0.016, steel, { surface: 'metal' })
+  l.box(0, 0.285, 0.03, 0.16, 0.055, 0.12, trim, { surface: 'satin' })
+  l.box(0, 0.278, 0.035, 0.12, 0.008, 0.085, 0xffe2b0, { surface: 'glow', power: 2.2 })
+}
+
+function pot(kit: Kit, x: number, y: number, z: number, seed: number) {
+  const p = kit.at(x, y, z)
+  p.box(0, 0, 0, 0.11, 0.09, 0.11, 0xb5653f, { surface: 'satin' })
+  p.box(0, 0.085, 0, 0.125, 0.018, 0.125, 0xc4744b, { surface: 'satin' })
+  for (let i = 0; i < 11; i++) p.box(Math.cos(i * 2.4 + seed) * 0.035, 0.1 + i * 0.012, Math.sin(i * 2.4 + seed) * 0.035, 0.09, 0.012, 0.038, i % 2 ? 0x4f8a52 : 0x67a35c, { turn: -i * 2.4 - seed, roll: 0.45 })
+}
+
+/** The small things that show a desk is somebody's, kept clear of what can be read. */
+function deskThings(kit: Kit) {
+  // Reception: a lamp over the keys, hand gel on the counter, a plant and a stand of leaflets.
+  deskLamp(kit, 3.02, 0.74, 3.02, 0.5)
+  kit.box(2.96, 1.1, 3.76, 0.07, 0.15, 0.05, 0xdcefe9, { surface: 'satin' })
+  kit.box(2.96, 1.25, 3.76, 0.025, 0.035, 0.025, dark)
+  kit.box(2.96, 1.28, 3.775, 0.025, 0.012, 0.055, dark)
+  pot(kit, 3.76, 1.1, 3.38, 1)
+  kit.box(1.45, 1.1, 3.38, 0.2, 0.02, 0.1, wood, { surface: 'satin' })
+  for (const [i, color] of [0x2f6fb0, 0xc0704a, 0x4f8a52].entries()) kit.box(1.39 + i * 0.06, 1.12, 3.37 + i * 0.004, 0.052, 0.16, 0.008, color, { tilt: -0.18 })
+  // The doctor's desk: a lamp, tissues and the notes she was writing.
+  deskLamp(kit, -1.95, 0.77, -4.05, 0.6)
+  kit.box(-1.13, 0.77, -3.55, 0.2, 0.08, 0.11, 0x7fb3ad, { surface: 'satin' })
+  kit.box(-1.13, 0.85, -3.55, 0.07, 0.04, 0.03, 0xf4f1e8, { roll: 0.2 })
+  kit.box(-1.93, 0.77, -3.6, 0.21, 0.006, 0.28, 0xf4f1e8, { turn: 0.25 })
+  kit.box(-1.86, 0.776, -3.58, 0.014, 0.012, 0.15, 0x2f6fb0, { turn: 0.55 })
+  // The records desk: a lamp, folders waiting to be filed and a mug.
+  deskLamp(kit, 3.55, 0.77, -0.42, -0.5)
+  for (const [i, color] of [0xd9a52e, 0x2f6fb0, 0xd9a52e, 0x8e3b30].entries()) kit.box(3.42, 0.77 + i * 0.024, -0.04, 0.26, 0.022, 0.34, color, { turn: -0.1 + i * 0.07 })
+  kit.box(2.34, 0.77, 0.02, 0.085, 0.1, 0.085, trim, { surface: 'satin' })
+  kit.box(2.285, 0.795, 0.02, 0.03, 0.05, 0.016, trim, { surface: 'satin' })
+  // Plants and a jar on the window sills.
+  pot(kit, -4.0, 1.11, 6.86, 2)
+  pot(kit, 3.2, 1.11, 6.86, 4)
+  pot(kit, -2.0, 1.11, -4.36, 5)
+  pot(kit, 5.86, 1.11, 3.6, 3)
+  kit.box(-2.9, 1.11, 6.86, 0.09, 0.13, 0.09, 0xa9c4d4, { surface: 'metal' })
+  // A shelf of bottles and dressings over the sink.
+  kit.box(-5.84, 1.42, 0.45, 0.18, 0.025, 0.62, wood, { surface: 'satin' })
+  for (const z of [0.2, 0.7]) kit.box(-5.88, 1.32, z, 0.1, 0.1, 0.02, steel, { surface: 'metal' })
+  for (const [i, color] of [0xf4f1e8, 0x8a5a2e, 0x3a7ac0, 0xf4f1e8].entries()) {
+    kit.box(-5.83, 1.445, 0.22 + i * 0.09, 0.055, 0.12 + (i % 2) * 0.04, 0.055, color, { surface: 'satin' })
+    kit.box(-5.83, 1.565 + (i % 2) * 0.04, 0.22 + i * 0.09, 0.028, 0.025, 0.028, dark)
+  }
+  kit.box(-5.83, 1.445, 0.66, 0.12, 0.09, 0.16, 0xe8e6dc, { surface: 'satin' })
+  kit.box(-5.766, 1.475, 0.66, 0.008, 0.035, 0.012, 0xc0453a)
+  kit.box(-5.766, 1.487, 0.66, 0.008, 0.012, 0.035, 0xc0453a)
+}
+
 /** Puts someone in the room, with where they go and what they do there. */
 function person(scene: THREE.Scene, id: string, spec: Spec, ...route: Stop[]): Actor {
   const one = createPerson(spec, { pose: route[0][3] })
@@ -196,9 +280,11 @@ function fittings(kit: Kit, scene: THREE.Scene) {
 
 function build(kit: Kit, scene: THREE.Scene) {
   // Floor: warm boards in the waiting room, pale squares where patients are seen, grey where the records are.
-  for (let x = -5.75; x < 6; x += 0.5) for (let z = -4.25; z < 7; z += 0.5) {
+  planks(scene)
+  kit.box(0, -0.056, 1.25, 12, 0.052, 11.5, 0x6d6257)
+  for (let x = -5.75; x < 6; x += 0.5) for (let z = -4.25; z < 1.5; z += 0.5) {
     const odd = (Math.round(x * 2) + Math.round(z * 2)) & 1
-    const color = z > 1.5 ? (odd ? 0x8d6a49 : 0x97734f) : x < 0.5 ? (odd ? 0xb9c4bd : 0xaab7b0) : (odd ? 0x6c6f6d : 0x64676a)
+    const color = x < 0.5 ? (odd ? 0xb9c4bd : 0xaab7b0) : (odd ? 0x6c6f6d : 0x64676a)
     kit.box(x, -0.05, z, 0.49, 0.05, 0.49, color, { surface: 'satin', jitter: 0.05 })
   }
   run(kit, -6, -4.5, 6, -4.5); run(kit, -6, 7, 6, 7); run(kit, -6, -4.5, -6, 7); run(kit, 6, -4.5, 6, 7)
@@ -260,35 +346,54 @@ function build(kit: Kit, scene: THREE.Scene) {
 
   // The ceiling, windows onto a bright morning, a sign, posters and a clock: a place people use.
   kit.box(0, 3, 1.25, 12.2, 0.1, 11.7, 0xd9d6cc)
-  windowOn(kit, scene, { x: -3.4, z: 6.93, turn: Math.PI }, { view: 'street', seed: 3, blind: 0.22 })
-  windowOn(kit, scene, { x: 2.6, z: 6.93, turn: Math.PI }, { view: 'street', seed: 8, blind: 0.22 })
-  windowOn(kit, scene, { x: -2.6, z: -4.43, turn: 0 }, { view: 'street', seed: 12, blind: 0.4 })
-  windowOn(kit, scene, { x: 5.93, z: 4.2, turn: -Math.PI / 2 }, { view: 'street', seed: 21, blind: 0.15 })
+  windowOn(kit, scene, { x: -3.4, z: 6.93, turn: Math.PI }, { view: 'street', seed: 3, blind: 0.22, deep: true })
+  windowOn(kit, scene, { x: 2.6, z: 6.93, turn: Math.PI }, { view: 'street', seed: 8, blind: 0.22, deep: true })
+  windowOn(kit, scene, { x: -2.6, z: -4.43, turn: 0 }, { view: 'street', seed: 12, blind: 0.4, deep: true })
+  windowOn(kit, scene, { x: 5.93, z: 4.2, turn: -Math.PI / 2 }, { view: 'street', seed: 21, blind: 0.15, deep: true })
   fittings(kit, scene)
   panel(scene, 1.8, 0.34, screenMaterial(sign('RIVERSIDE CLINIC', '#2f5c58', '#f4f1e8', 640, 120, 58), 0.9), new THREE.Vector3(-0.4, 2.35, 1.58))
   poster(scene, -5, 1.6, 1.58, 0, 0.6, 0.8, 'Be seen', ['Book online', 'or by phone'], '#3a7ac0')
   poster(scene, 4.6, 1.6, 1.58, 0, 0.6, 0.8, 'Quiet please', ['Patients resting'], '#4f8a52')
   wallClock(kit.at(1.4, 2.18, 1.6, 0))
   furnish(kit, scene)
+  deskThings(kit)
 
   // Ceiling panels and the light they give, softer now that the windows do their share.
   const glow = new THREE.MeshBasicMaterial({ color: 0xfff6e2, fog: false })
-  const ceiling = [[-2.5, 4.5, 0xffe3bd, 14], [3, 5, 0xffe3bd, 10], [-2.8, -1.5, 0xfff1de, 12], [3.2, -1.8, 0xe6eeff, 17]].map(([x, z, color, power]) => {
+  const ceiling = [[-2.5, 4.5, 0xffd6a0, 15], [3, 5, 0xffd6a0, 11], [-2.8, -1.5, 0xffe8cc, 12], [3.2, -1.8, 0xf0f0f5, 15]].map(([x, z, color, power]) => {
     const tile = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.5), glow)
     tile.position.set(x, 2.98, z)
     scene.add(tile)
-    return { light: lamp(scene, x, 2.6, z, color, power), power }
+    // A material has room for only so many shadow pictures: the suns have most, the waiting room's lamps the rest.
+    return { light: lamp(scene, x, 2.6, z, color, power * 0.4, z > 1.5), power: power * 0.4 }
   })
+  // Low sun from the south-east, through the three windows it can reach.
+  // Each patch of light has the stripes of that window's own blind.
+  sunThrough(scene, [2.6, 1.72, 6.93], [0.55, 0.5, 0.67], { facing: 'z', blind: 0.22 })
+  sunThrough(scene, [-3.4, 1.72, 6.93], [0.55, 0.5, 0.67], { facing: 'z', blind: 0.22 })
+  sunThrough(scene, [5.93, 1.72, 4.2], [0.55, 0.5, 0.67], { facing: 'x', blind: 0.15 })
+  // The consulting room's window gets its share too, whatever a compass would say.
+  sunThrough(scene, [-2.6, 1.72, -4.43], [0.55, 0.5, -0.67], { facing: 'z', blind: 0.4 })
+  // The records room has no window: its desk lamp and one over the shelves give it pools of warm light.
+  for (const [x, y, z, power] of [[3.55, 1.12, -0.42, 2.4], [2.2, 2.3, -2.8, 4]]) {
+    const pool = new THREE.PointLight(0xffb060, power, 3.4, 1.6)
+    pool.position.set(x, y, z)
+    scene.add(pool)
+  }
+  // The lamp on the front desk.
+  const reading = new THREE.PointLight(0xffb060, 2.2, 2.6, 1.6)
+  reading.position.set(3.02, 1.05, 3.05)
+  scene.add(reading)
   // The waiting room's switch works its two lamps.
   const switched = (on: boolean) => {
     for (const { light, power } of ceiling) light.intensity = on ? power : power * 0.08
     glow.color.set(on ? 0xfff6e2 : 0x8d8a80)
   }
   // Morning light through the four windows.
-  daylight(scene, -3.4, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xfff0d8, 6)
-  daylight(scene, 2.6, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xfff0d8, 6)
-  daylight(scene, -2.6, 1.72, -4.32, 0, 1.6, 1.15, 0xd8e8ff, 6)
-  daylight(scene, 5.82, 1.72, 4.2, -Math.PI / 2, 1.6, 1.15, 0xfff0d8, 5)
+  daylight(scene, -3.4, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xdce6f2, 2)
+  daylight(scene, 2.6, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xdce6f2, 2)
+  daylight(scene, -2.6, 1.72, -4.32, 0, 1.6, 1.15, 0xc8dcf8, 2.5)
+  daylight(scene, 5.82, 1.72, 4.2, -Math.PI / 2, 1.6, 1.15, 0xdce6f2, 1.8)
 
   // The people of the practice: Ana at the front desk, the doctor by her sink, the locum waiting on his phone.
   const people = [
@@ -316,7 +421,9 @@ function build(kit: Kit, scene: THREE.Scene) {
 export const clinic: Place = {
   id: 'clinic',
   name: 'The clinic',
-  look: { background: 0x2c3036, exposure: 0.92, sky: 0xeef4fc, ground: 0x8a735a, fill: 0.45, reflect: 0.22, floor: { area: [-6, -4.5, 6, 7], y: 0.013, dark: 0.62 } },
+  // Bright and friendly: a little glow round the lamps and windows, soft corners, hardly any darkening at the edges.
+  mood: { bloom: { strength: 0.25, radius: 0.4, threshold: 1.0 }, shade: 1.1, vignette: 0.18 },
+  look: { background: 0x2c3036, exposure: 1.08, sky: 0xcfdcf4, ground: 0x8a6a4e, fill: 0.34, reflect: 0.16, floor: { area: [-6, -4.5, 6, 7], y: 0.013, dark: 0.62 } },
   start: { x: 0, z: 6.2, yaw: 0 },
   // Ana leaves the desk, goes through to the consulting room's laptop, tries it and comes back.
   tries: {
