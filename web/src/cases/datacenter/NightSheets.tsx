@@ -2,6 +2,8 @@
 import { Help } from '../../places/Help'
 import { useState } from 'react'
 import { Button } from '../../components/ui'
+import { Ending, ShiftReport } from '../../places/Ending'
+import { TalkScreen } from '../../places/TalkScreen'
 import Computer from '../../places/Computer'
 import { Desktop, type Program } from '../../screens/Desktop'
 import { LogView } from '../../screens/LogView'
@@ -159,37 +161,41 @@ export function Note({ paper, close }: { paper: Paper; close: () => void }) {
   )
 }
 
-export function Phone({ call, say }: { call: string; say: (which: number) => void }) {
+export function Phone({ call, say, close }: { call: string; say: (which: number) => void; close: () => void }) {
   const c = CALLS[call]
   return (
-    <>
-      <h2 className="font-serif text-xl font-semibold">{c.from}</h2>
-      <p className="text-sm">“{c.says}”</p>
-      {c.replies.map((r, i) => <Button key={r.say} variant="secondary" onClick={() => say(i)}>{r.say}</Button>)}
-    </>
+    <TalkScreen name={c.from} note="on the phone" text={c.says} leave={close}>
+      {c.replies.map((r, i) => <Button key={r.say} size="sm" variant="secondary" onClick={() => say(i)}>{r.say}</Button>)}
+    </TalkScreen>
   )
 }
 
-export function Report({ state, again, resume, close }: { state: State; again: () => void; resume?: () => void; close: () => void }) {
+/** The shift's end: what happened first, then the report if it is wanted. */
+export function ShiftEnd({ state, again, resume, close }: { state: State; again: () => void; resume?: () => void; close: () => void }) {
+  const [reading, setReading] = useState(false)
   const { ending, lines, next, people, hints, log } = report(state)
+  const bad = state.night.ended === 'lost' || state.drive.lost || !!state.feed.dropped
+  const actions = <>
+    {resume && <Button size="sm" variant="secondary" onClick={resume}>Go back to the last calm moment</Button>}
+    <Button size="sm" variant="secondary" onClick={again}>Start the shift again</Button>
+    <Button size="sm" variant="secondary" onClick={close}>Leave the shift</Button>
+  </>
+  if (!reading) return (
+    <Ending wait={4000} bad={bad} stamp={state.night.ended === 'lost' ? 'The shift ended early' : 'The morning shift is here'} title={ending.title} sentence={ending.text}
+      points={lines.filter((l) => !l.ok).concat(lines.filter((l) => l.ok)).slice(0, 3).map((l) => ({ ...l, detail: `${l.name}: ${l.detail}` }))}
+      actions={<><Button size="sm" onClick={() => setReading(true)}>Read the report</Button>{actions}</>} />
+  )
+  const mine = log.filter((l) => l.you).length, held = lines.filter((l) => l.ok).length
   return (
-    <>
-      <h2 className="font-serif text-xl font-semibold">{ending.title}</h2>
-      <p className="text-sm">{ending.text}</p>
-      {lines.map((l) => <p key={l.name} className="text-sm"><b className={l.ok ? 'text-ok' : 'text-warn'}>{l.ok ? 'Good' : 'Not good'}</b> · {l.name}: {l.detail}</p>)}
-      <h3 className="font-serif font-semibold">What people make of it</h3>
-      {people.map((p) => <p key={p.name} className="text-sm"><b>{p.name}</b> {p.says}</p>)}
-      <h3 className="font-serif font-semibold">What the next shift will know</h3>
-      {next.length ? next.map((n) => <p key={n.text} className="text-sm"><b className={n.ok ? 'text-ok' : 'text-warn'}>{n.text}</b> {n.after}</p>) : <p className="text-sm text-warn">Nothing. You left no handover.</p>}
-      {hints.map((a) => <p key={a} className="border-l-3 border-warn pl-3 text-sm">{a}</p>)}
-      <ol className="max-h-40 shrink-0 overflow-y-auto border border-line p-3 text-xs">
-        {log.map((l, i) => <li key={i} className={l.you ? 'font-semibold' : 'text-muted'}>{clock(l.t)} · {l.text}</li>)}
-      </ol>
-      <div className="flex flex-wrap gap-2">
-        {resume && <Button onClick={resume}>Go back to the last calm moment</Button>}
-        <Button variant="secondary" onClick={again}>Start the shift again</Button>
-        <Button variant="secondary" onClick={close}>Leave the shift</Button>
-      </div>
-    </>
+    <ShiftReport title={ending.title} job="The hosting hall" results={lines} said={people.map((p) => `${p.name}: ${p.says}`)} stopped={hints} commands={[]} close={() => setReading(false)}
+      summary={[
+        `${mine ? `You did ${mine} thing${mine === 1 ? '' : 's'} that changed the night` : 'You changed nothing all night'}, and ${held} of ${lines.length} goals held.`,
+        `It started like this: ${log[0].text}`,
+        ...next.length ? [] : ['You left no handover, so the next shift starts from nothing.'],
+        ...hints.length ? ['What would have helped most is listed below.'] : [],
+      ]}
+      timeline={[...log.map((l) => ({ at: l.t, stamp: clock(l.t), text: l.text, tone: l.you ? 'you' as const : undefined })),
+        ...next.map((n) => ({ at: state.night.t, stamp: 'Handover', text: `${n.text} ${n.after}`, tone: n.ok ? undefined : 'harm' as const }))]}
+      actions={actions} />
   )
 }

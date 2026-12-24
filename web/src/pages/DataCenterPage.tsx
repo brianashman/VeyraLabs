@@ -10,7 +10,7 @@ import { prompt } from '../places/hands'
 import * as power from '../site/feed'
 import * as shift from '../site/night'
 import { CALLS } from '../site/night-texts'
-import { Desk, Dial, Manual, Note, Phone, Report } from '../cases/datacenter/NightSheets'
+import { Desk, Dial, Manual, Note, Phone, ShiftEnd } from '../cases/datacenter/NightSheets'
 import { papers } from '../site/night-notes'
 import { SoundLevels } from '../places/SoundLevels'
 import SessionControls from '../components/SessionControls'
@@ -393,7 +393,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       )}
       {night && open === 'console' && <Desk state={night.state} change={dial} lines={typed} setLines={setTyped}
         manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
-      {night && (open === 'manual' || open === 'phone' || open === 'report' || open === 'dial' || open === 'note') && (
+      {night && (open === 'manual' || open === 'dial' || open === 'note') && (
         <section aria-label="Night shift" className={`${sheet} w-[min(40rem,94%)]`}>
           {open === 'manual' && <Manual close={() => setOpen(undefined)} />}
           {open === 'note' && <Note paper={papers(night.state.night.kind).find((p) => p.id === paper)!} close={() => setOpen(undefined)} />}
@@ -404,13 +404,13 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
               <Button onClick={() => setOpen(undefined)}>Put it away</Button>
             </>
           )}
-          {open === 'phone' && night.state.night.ringing && <Phone call={night.state.night.ringing} say={(which) => { keep((was) => shift.answer(was, which)); setOpen(undefined) }} />}
-          {open === 'report' && <Report state={night.state}
-            resume={night.state.night.ended === 'lost' ? () => { setNight({ state: night.calm, calm: night.calm }); setOpen(undefined) } : undefined}
-            again={() => { const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }}
-            close={() => { setNight(null); setOpen('desk') }} />}
         </section>
       )}
+      {night && open === 'phone' && night.state.night.ringing && <Phone call={night.state.night.ringing} say={(which) => { keep((was) => shift.answer(was, which)); setOpen(undefined) }} close={() => setOpen(undefined)} />}
+      {night && open === 'report' && <ShiftEnd state={night.state}
+        resume={night.state.night.ended === 'lost' ? () => { setNight({ state: night.calm, calm: night.calm }); setOpen(undefined) } : undefined}
+        again={() => { const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }}
+        close={() => { setNight(null); setOpen('desk') }} />}
       {open === 'power' && (
         <section aria-label="Power job" className={`${sheet} w-[min(36rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold">Cage 2 · Power feed B is lost</h2>
