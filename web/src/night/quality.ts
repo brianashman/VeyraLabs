@@ -1,5 +1,5 @@
 /**
- * How much the 3D office draws. It starts high and steps down by itself while frames are slow; the budget every room
+ * How much the 3D office draws. It starts where the graphics chip suggests and steps down by itself while frames are slow; the budget every room
  * has to stay inside is in docs/agents/office.md.
  */
 export const levels = {
@@ -14,6 +14,17 @@ export type Level = keyof typeof levels
 export type Quality = 'auto' | Level
 
 const order: Level[] = ['high', 'medium', 'low']
+
+/**
+ * Where to start before any frame has been timed, from the name the browser gives the graphics chip. Only a separate
+ * graphics card starts high: built-in graphics, and anything not recognised, starts at medium.
+ */
+export function startingLevel(chip: string): Level {
+  if (/swiftshader|llvmpipe|software|basic render/i.test(chip)) return 'low'
+  // AMD names some built-in chips after its cards, such as "RX Vega 10 Graphics".
+  if (/vega \d+ graphics|radeon.*\b\d{3}m\b/i.test(chip)) return 'medium'
+  return /nvidia|geforce|quadro|radeon(\(tm\))? (rx|pro)\b|arc(\(tm\))? [ab]\d{3}/i.test(chip) ? 'high' : 'medium'
+}
 /** Milliseconds a frame: slower than about 40 a second steps down; slower than 30 at the lowest is too slow. */
 const slow = 25, tooSlow = 34
 
