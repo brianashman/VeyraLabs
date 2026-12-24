@@ -50,7 +50,7 @@ export function clips(person: THREE.Object3D, solids: { name: string; mesh: THRE
  * check, with moods and a desk, is tools/people-check.mjs.
  */
 export function arms(spec: Spec) {
-  const worst = new Map<string, number>()
+  const worst = new Map<string, number>(), missed = new Map<string, number>()
   for (const pose of ['stand', 'armsCrossed', 'phone', 'sit', 'write', 'note', 'scan', 'lift', 'drive'] as Pose[]) {
     const person = createPerson(spec, { pose })
     for (let i = 0; i < 8; i++) {
@@ -60,8 +60,12 @@ export function arms(spec: Spec) {
         person.update(1 / 20)
         if (k === 7 || k === 23) for (const deep of Object.values(clips(person.group, []))) worst.set(pose, Math.max(worst.get(pose) ?? 0, deep))
       }
+      // An arm that misses its work altogether would be clear of the body too.
+      const miss = person.typist().miss
+      if (miss > 0.06) missed.set(pose, Math.max(missed.get(pose) ?? 0, miss))
       person.address(undefined)
     }
   }
   return [...worst].map(([pose, deep]) => `an arm goes ${Math.round(deep * 1000)} mm into the body (${pose})`)
+    .concat([...missed].map(([pose, far]) => `a hand is ${Math.round(far * 100)} cm from its work (${pose})`))
 }

@@ -24,8 +24,8 @@ export type Skeleton = {
   arms: { arm: THREE.Object3D; elbow: THREE.Object3D; wrist: THREE.Object3D; fingers: THREE.Object3D[] }[]
   legs: { hip: THREE.Object3D; knee: THREE.Object3D; ankle: THREE.Object3D }[]
 }
-/** Lengths in metres. `palm` is from the wrist to the fingertips; `eyes` from the head's joint up to the eyes. */
-export type Size = { upper: number; fore: number; palm: number; thigh: number; shin: number; foot: number; thick: number; eyes: number; seat: number }
+/** Lengths in metres. `palm` is from the wrist to the fingertips; `eyes` from the head's joint up to the eyes, `front` how far the belly comes forward; `splay` is how far the arms hang out from the sides, as an angle. */
+export type Size = { upper: number; fore: number; palm: number; thigh: number; shin: number; foot: number; thick: number; eyes: number; seat: number; front: number; splay: number }
 
 /** `palm` is how far the hands are turned from facing the body to facing back. */
 type Stance = { palm: number; torso: V; head: V; arm: [V, V]; elbow: [V, V]; hip: [V, V]; knee: [V, V] }
@@ -67,8 +67,8 @@ export type Mover = {
   say: (text: string) => void
   /** The chair they sit in, if it can turn with them. */
   sitIn: (chair: THREE.Object3D) => void
-  /** What they are doing, and where the fingertips on the keys are, for the placement check. */
-  typist: () => { pose: Pose; tips: number[][]; eyes: Focus }
+  /** What they are doing, and where the fingertips on the keys are, for the placement check; `miss` is how far a hand is from where it should be. */
+  typist: () => { pose: Pose; tips: number[][]; eyes: Focus; miss: number }
 }
 
 /** How far a head turns on its shoulders, and the shoulders over the hips of somebody sitting. Further round, the chair turns or the feet step. */
@@ -136,20 +136,22 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
    * bones to a point: the elbow opens to the distance, then the shoulder turns the whole arm onto it.
    */
   const placed = new THREE.Vector3(), before1 = new THREE.Quaternion(), task = new THREE.Vector3(0, 1, 0.4), slant = new THREE.Euler(-0.55, 0, 0), spot = new THREE.Vector3()
-  const curl = [0, 0], raised = [0, 0]
+  const curl = [0, 0], raised = [0, 0], inward = [0, 0]
   /** Where a hand is for the work being done, into `reachTo` in the person's own space, and how its palm is turned. The thing worked on is put in place too. */
   const grip = (i: number) => {
     raised[i] = 0
+    inward[i] = 0.3
     const s = i ? 1 : -1, big = (thigh + shin) / 3.18, waist = hips.position.y + torso.position.y
     if (pose === 'write' || pose === 'note') {
       // Lines of writing, then a look up. The board rests on the left forearm, or on the knee of somebody sitting.
-      const at = pose === 'note' ? spot.set(0.05, waist + big * 0.28, big * 1.5) : spot.set(0.03, waist + big * 0.86, big * 1.3)
+      const at = pose === 'note' ? spot.set(0.05, waist + big * 0.3, size.front + 0.32) : spot.set(0.03, waist + big * 0.86, size.front + 0.275)
       const line = (jobTime * 0.42 * (way.quick ?? 1)) % 6, along = line % 1
       props.clipboard?.position.copy(at)
       props.clipboard?.rotation.copy(slant)
       task.copy(at)
       curl[i] = i ? 0.35 : 0.75
       raised[0] = 0.035
+      inward[i] = i ? 1.15 : 0.7
       if (i) reachTo.set(0.085, -0.03, -0.02)
       // Small quick strokes along the line, and back to start the next.
       else reachTo.set(lerp(-0.07, 0.05, along < 0.85 ? along / 0.85 : (1 - along) / 0.15) - 0.035, 0.03 + 0.002 * Math.sin(jobTime * 17), 0.06 - Math.floor(line) * 0.02 - 0.03 + 0.004 * Math.sin(jobTime * 23))
@@ -158,12 +160,13 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     }
     if (pose === 'scan') {
       const round = jobTime % 8, turning = smoothstep(round, 5.6, 6) * (1 - smoothstep(round, 7, 7.5)), quarter = Math.floor(jobTime / 8) + smoothstep(round, 5.9, 7.1)
-      const at = spot.set(0.07, waist + big * 0.42 + turning * 0.02, big * 1.42)
+      const at = spot.set(0.07, waist + big * 0.42 + turning * 0.02, size.front + 0.19)
       props.parcel?.position.copy(at)
       props.parcel?.rotation.set(0, -quarter * Math.PI, 0)
       task.copy(at)
       curl[i] = i ? 0.15 : lerp(0.95, 0.3, turning)
       raised[0] = 0.09 * (1 - turning)
+      inward[i] = i ? 1.1 : lerp(0.45, 0.8, turning)
       if (i) reachTo.set(at.x + 0.05, at.y - 0.105, at.z + 0.01)
       else reachTo.set(lerp(-0.13 + 0.03 * Math.sin(jobTime * 0.9), at.x - 0.16, turning), lerp(at.y + 0.24 + 0.012 * Math.sin(jobTime * 1.7), at.y + 0.02, turning), lerp(at.z - 0.01, at.z, turning))
       return i ? -1.5 : 0.15
@@ -172,11 +175,12 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       // Down for it with the knees, up close to the body, set down high, and a moment's rest.
       const t = (jobTime / (way.tempo ?? 1)) % 8, low = 1 - smoothstep(t, 1.2, 3) + smoothstep(t, 6.4, 8), high = smoothstep(t, 3.6, 4.8) * (1 - smoothstep(t, 5.4, 6.6))
       squat = low * big * 0.95
-      const at = spot.set(0, lerp(lerp(waist + big * 0.35, big * 1.5, low), waist + big * 1.05, high), big * lerp(lerp(1.35, 1.75, low), 1.75, high))
+      const at = spot.set(0, lerp(lerp(waist + big * 0.35, big * 1.68, low), waist + big * 1.05, high), size.front + lerp(lerp(0.17, 0.27, low), 0.27, high))
       props.parcel?.position.copy(at)
       props.parcel?.rotation.set(0, 0, 0)
       task.copy(at)
       curl[i] = 0.12
+      inward[i] = 0.35
       reachTo.set(s * 0.152, at.y - 0.05, at.z + 0.05)
       return 0
     }
@@ -184,7 +188,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     const steer = 0.28 * drift(0.8, 20) + 0.1 * drift(2.1, 21), a = steer + (i ? 0.25 : Math.PI - 0.25)
     task.set(0, waist + big * 1.2, 6)
     curl[i] = 0.9
-    reachTo.set(Math.cos(a) * 0.15, waist + big * 0.42 + Math.sin(a) * 0.15 * 0.55, big * 1.75 + Math.sin(a) * 0.15 * 0.8)
+    reachTo.set(Math.cos(a) * 0.15, waist + big * 0.42 + Math.sin(a) * 0.15 * 0.55, size.front + 0.3 + Math.sin(a) * 0.15 * 0.8)
     return 0.9
   }
   /** Typing, stroke by stroke: words of a few keys, runs of a few words, then a rest to read or a reach for the mouse. */
@@ -237,7 +241,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     group.updateMatrixWorld(true)
     arms.forEach(({ arm, elbow, wrist }, i) => {
       const s = i ? 1 : -1
-      const lap = (to: THREE.Vector3, along: number) => group.worldToLocal(legs[i].hip.localToWorld(to.set(s * size.thick * 0.4, -thigh * along, size.thick * 1.1)))
+      const lap = (to: THREE.Vector3, along: number) => group.worldToLocal(legs[i].hip.localToWorld(to.set(s * (size.thick * 0.4 + Math.max(0, size.front - 0.135) * 1.5), -thigh * along, size.thick * 1.1)))
       let twist = 1.5
       if (jobs.has(pose)) {
         twist = grip(i)
@@ -270,7 +274,9 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       if (!jobs.has(pose)) tips.y += CURL
       before1.copy(arm.quaternion)
       const bentBefore = elbow.rotation.x
-      goal.set(tips.x - s * 0.01, 0, 0).sub(tips).setY(0).normalize().multiplyScalar(palm * 0.86).add(tips)
+      if (jobs.has(pose)) goal.set(s * Math.sin(inward[i]), 0, -Math.cos(inward[i]))
+      else goal.set(tips.x - s * 0.01, 0, 0).sub(tips).setY(0).normalize()
+      goal.multiplyScalar(palm * 0.86).add(tips)
       goal.y += 0.01 + (jobs.has(pose) ? raised[i] : 0)
       group.localToWorld(goal)
       torso.worldToLocal(goal).sub(arm.position)
@@ -279,7 +285,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       end.set(0, -upper - lower * Math.cos(bend), lower * Math.sin(bend)).normalize()
       arm.quaternion.setFromUnitVectors(end, goal.normalize())
       // Elbows stand out a little from the sides.
-      arm.quaternion.premultiply(swivel.setFromAxisAngle(goal, s * lerp(lerp(0.32, 0.06, away), 0.42, lowered)))
+      arm.quaternion.premultiply(swivel.setFromAxisAngle(goal, s * (lerp(lerp(0.32, 0.06, away), 0.42, lowered) + size.splay * (1 - away) + Math.max(0, size.front - 0.135) * 3 + (jobs.has(pose) ? 0.12 : 0))))
       elbow.rotation.set(-bend, 0, 0)
       elbow.updateWorldMatrix(true, false)
       elbow.worldToLocal(group.localToWorld(goal.copy(tips))).sub(wrist.position).normalize()
@@ -365,7 +371,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       const s = i ? 1 : -1, swing = (i ? 1 : -1) * step
       const wave = telling * free * smoothstep(drift(1.6, i * 3), 0.05, 0.7) * (i ? 1 : 0.5) * (pose === 'stand' ? 1 : 0)
       set(wrist, [0, -s * p.palm, 0], ease, 0, wave * s * 0.5)
-      set(arm, p.arm[i], ease, swing * 0.3 + drift(0.6, i) * 0.014 - wave * 0.32 - over * s * 0.02, 0, s * (breath * 0.008 + 0.012))
+      set(arm, p.arm[i], ease, swing * 0.3 + drift(0.6, i) * 0.014 - wave * 0.32 - over * s * 0.02, 0, s * (breath * 0.008 + 0.012 + size.splay))
       set(elbow, p.elbow[i], ease, Math.min(0, swing * 0.16) - wave * 0.95 + drift(0.5, 4 + i) * 0.02 * free)
     })
     const across = over * 0.028 + Math.sin(cycle * Math.PI * 2) * 0.012 * (way.sway ?? 1) * walked
@@ -605,7 +611,8 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     typist: () => {
       if (keys && placed.distanceTo(group.position) > 0.3) apply(1, 0)
       group.updateMatrixWorld(true)
-      return { eyes: focus, pose, tips: arms.filter((_, i) => i || toMouse < 0.02).map(({ wrist }) => wrist.localToWorld(new THREE.Vector3(0, -palm * 0.92, 0)).setY(wrist.localToWorld(new THREE.Vector3(0, -palm * 0.92, 0)).y - CURL).toArray()) }
+      const miss = Math.max(...arms.map(({ wrist }, i) => (jobs.has(pose) ? group.worldToLocal(wrist.localToWorld(new THREE.Vector3(0, -palm * 0.86, 0))).distanceTo(hands[i]) : 0)))
+      return { eyes: focus, miss, pose, tips: arms.filter((_, i) => i || toMouse < 0.02).map(({ wrist }) => wrist.localToWorld(new THREE.Vector3(0, -palm * 0.92, 0)).setY(wrist.localToWorld(new THREE.Vector3(0, -palm * 0.92, 0)).y - CURL).toArray()) }
     },
   }
 }

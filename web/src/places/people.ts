@@ -45,7 +45,7 @@ const shadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent
 
 export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number } = {}): Person {
   // Everything is measured in heads: an adult is about seven of them tall.
-  const u = spec.height / 7.05, b = spec.build ?? {}
+  const u = (spec.height + 0.02) / (6.3 + 1.05 * (spec.long ?? 1)), b = spec.build ?? {}
   const shoulder = u * (b.shoulder ?? 1.8) * 1.1, chest = u * (b.chest ?? 1.5) * 0.86, waist = u * (b.waist ?? 1.26) * 0.86, hipW = u * (b.hip ?? 1.36), bust = b.bust ?? 0, belly = b.belly ?? 0
   const armR = u * (b.arm ?? 0.2) * 1.06, thighR = u * (b.thigh ?? 0.33)
   const depth = u * 0.98, torsoH = u * 2.15, neck = u * 0.06
@@ -241,7 +241,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     const at = where(hip).toArray() as V, long = thigh + shin
     const rings: [number, number, number, number][] = Array.from({ length: 24 }, (_, k) => {
       const d = lerp(-u * 0.12, long + u * 0.06, k / 23)
-      const r = d < thigh ? lerp(1.04, 0.72, smoothstep(d, 0, thigh * 1.05)) + 0.17 * (1 - smoothstep(d, 0, u * 0.55)) : lerp(0.72, 0.56, smoothstep(d, thigh, thigh + shin * 0.7))
+      const r = d < thigh ? lerp(1.04, 0.72, smoothstep(d, 0, thigh * 1.05)) + 0.17 * (1 - smoothstep(d, 0, u * 0.55)) - 0.32 * (1 - smoothstep(d, -u * 0.12, u * 0.12)) : lerp(0.72, 0.56, smoothstep(d, thigh, thigh + shin * 0.7))
       return [d, thighR * r, thighR * r * 1.06, -u * 0.04 * smoothstep(d, thigh, thigh + shin * 0.4) * (1 - smoothstep(d, thigh + shin * 0.5, long))]
     })
     const crumple = (d: number, a: number) => 0.03 * Math.exp(-(((d - thigh) / (u * 0.35)) ** 2)) * Math.sin(d * 80 + Math.cos(a) * 2) + 0.045 * smoothstep(d, long - u * 0.4, long) * Math.sin(d * 100 + a) + 0.014 * Math.sin(d * 37 + a)
@@ -268,9 +268,11 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   blob.position.y = 0.016
   group.add(blob)
 
+  // How far the belly comes forward, and how far the arms hang out to clear the sides.
+  const front = Math.max(...trunk.slice(0, 7).map((r) => r[2])), splay = 0.12 * belly + 0.6 * Math.max(0, (b.hip ?? 1.36) - 1.5)
   const props = things(group, arms[0].wrist, u, material)
   if (phone) props.phone = phone
-  const mover = move({ group, hips, torso, head, arms, legs }, { upper, fore, palm: u * 0.65, thigh, shin, foot, thick: thighR, eyes: u * 0.5, seat: options.seat ?? 0.49 }, face, seed, options.pose ?? 'stand', props, spec.way)
+  const mover = move({ group, hips, torso, head, arms, legs }, { upper, fore, palm: u * 0.65, thigh, shin, foot, thick: thighR, eyes: u * 0.5, front, splay, seat: options.seat ?? 0.49 }, face, seed, options.pose ?? 'stand', props, spec.way)
   const made: Person = Object.assign(mover, { group })
   group.userData.typist = made.typist
   // For the check that arms stay out of the body: its rings, and what they are measured from.
