@@ -1,4 +1,5 @@
 import type { JobId } from './clinicSite'
+import type { Look } from '../places/look'
 import type { Kit } from '../night/kit'
 import type * as THREE from 'three'
 
@@ -19,6 +20,7 @@ export type Place = {
   id: string
   name: string
   start: { x: number; z: number; yaw: number }
+  look: Look
   build: (kit: Kit, scene: THREE.Scene) => void
   spots: Record<SpotName, Spot>
 }
