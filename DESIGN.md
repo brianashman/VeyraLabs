@@ -178,3 +178,11 @@ there is a skip link to the content.
 | Smooth scrolling | `web/src/lib/scroll.ts` |
 | Lab partner | `web/src/components/partner/`, `web/src/lib/labContext.ts` |
 | Copy button | `web/src/components/CopyButton.tsx` |
+
+## The building
+
+`/building` is everything in the app as one office building at night (`web/src/building/`, data from `Building.cs`).
+A floor is a kind of content, a window is one item: lit when done, amber with the blind down when started, dark when
+not, always said in words as well. Past about 120 items a floor's window stands for several and fills by share. Opening
+a floor shows its own front, a room to each topic. It draws only when something changes. A new kind of content is one
+entry in `Building.View`. It has a list view, used by itself where there is no graphics card.
