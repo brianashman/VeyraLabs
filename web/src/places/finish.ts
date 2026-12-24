@@ -21,13 +21,30 @@ export type Mood = {
   shade: number
   /** How dark the corners of the picture are, 0 to 1. */
   vignette: number
+  /** Times the camera's own exposure, for a place that is opened up at night. */
+  exposure?: number
+}
+
+/** The night office's surroundings for surfaces to mirror: a dark room with a few dim coloured windows and lamps. */
+export function nightStudio(renderer: THREE.WebGLRenderer) {
+  const maker = new THREE.PMREMGenerator(renderer), studio = new THREE.Scene()
+  studio.background = new THREE.Color(0x0a0e14)
+  for (const [color, w, h, x, y, z] of [[0x6c86b8, 6, 3, -4, 3, -5], [0xc08a52, 2, 2, -5, 1, 3], [0x9fb8d8, 4, 1, 3, 5, 1]]) {
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }))
+    card.position.set(x, y, z)
+    card.lookAt(0, 0, 0)
+    studio.add(card)
+  }
+  const texture = maker.fromScene(studio, 0.04).texture
+  maker.dispose()
+  return texture
 }
 
 export function createFinish(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, mood: Mood) {
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }))
   composer.addPass(new RenderPass(scene, camera))
   const occlusion = new GTAOPass(scene, camera, 1, 1)
-  occlusion.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 })
+  occlusion.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 8, rings: 2, samples: 16 })
   // Worked out at half size, or a quarter for the cheaper kind: they are soft either way.
   let share = 0.5
   const sizeOcclusion = occlusion.setSize.bind(occlusion)
@@ -73,7 +90,7 @@ export function createFinish(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
   }
   const choose = (next: Amount) => {
     amount = next
-    share = next === 'full' ? 0.5 : 0.25
+    share = next === 'full' ? 0.75 : 0.25
     const samples = next === 'full' ? 16 : 6
     occlusion.updateGtaoMaterial({ radius: 0.42, distanceExponent: 1.4, thickness: 0.6, scale: mood.shade, samples })
     size()
@@ -92,12 +109,19 @@ export function createFinish(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
         ratio = renderer.getPixelRatio()
         size()
       }
-      if (next === 'none') return renderer.render(scene, camera)
+      const exposure = renderer.toneMappingExposure
+      renderer.toneMappingExposure = exposure * (mood.exposure ?? 1)
+      if (next === 'none') {
+        renderer.render(scene, camera)
+        renderer.toneMappingExposure = exposure
+        return
+      }
       // A place may change its mood as it goes, such as for the night.
       bloom.strength = mood.bloom.strength
       bloom.threshold = mood.bloom.threshold
       grade.uniforms.time.value = performance.now() / 1000
       composer.render()
+      renderer.toneMappingExposure = exposure
     },
     dispose() {
       for (const pass of composer.passes) pass.dispose()
