@@ -156,6 +156,9 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       if (yes && locked()) document.exitPointerLock()
     },
     sound: (next: Levels) => sound?.choose(next),
+    /** A made sound once, and one that goes on until told to stop. */
+    made: (name: string, at: [number, number, number], level?: number) => sound?.made(name, at, level),
+    loop: (id: string, name: string, at: [number, number, number] | null, on: boolean, level?: number) => sound?.loop(id, name, at, on, level),
     /** Parts of the place can lose their noise, and things nobody touched can be heard. */
     silence: (which: (at: [number, number, number] | readonly [number, number, number]) => boolean) => sound?.silence(which),
     heard: (deed: Deed, at?: [number, number, number]) => sound?.did(deed, at ?? [camera.position.x, camera.position.y, camera.position.z]),

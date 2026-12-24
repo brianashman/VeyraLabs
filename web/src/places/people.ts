@@ -280,6 +280,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
 /** The story's twelve: the warehouse's, the clinic's and the security room's. */
 export const cast = {
   priyaNair: { name: 'Priya Nair', height: 1.64, skin: '#9e6b4f', hair: '#1a1514', style: 'bun', top: '#2d5c8a', bottom: '#2c3440', shoes: '#1e1f24', vest: '#d9eb26', lanyard: '#1d69c2', belt: true },
+  efuaOsei: { name: 'Efua Osei', height: 1.68, skin: '#7a4c34', hair: '#1b1512', style: 'cropped', top: '#3b4a5e', bottom: '#2f3640', shoes: '#2a221c', vest: '#d9eb26', hardHat: '#e8e8e4', belt: true },
   vicDoyle: { name: 'Vic Doyle', height: 1.81, skin: '#dfb497', hair: '#6d5e52', style: 'short', build: { shoulder: 2.1, chest: 1.8, waist: 1.64, hip: 1.54, arm: 0.23, thigh: 0.36 }, top: '#4c6648', bottom: '#3a424a', shoes: '#3c2c20', shortSleeves: true, belt: true, hardHat: '#ebb922' },
   danaCole: { name: 'Dana Cole', height: 1.7, skin: '#e2b59a', hair: '#8d5330', style: 'ponytail', build: { shoulder: 1.72, chest: 1.4, waist: 1.16 }, top: '#6a4d7d', bottom: '#2d3b4e', shoes: '#2b2826', vest: '#f28c28', belt: true },
   driver: { name: 'Visiting driver', height: 1.77, skin: '#c69374', hair: '#3b302a', style: 'cropped', build: { shoulder: 2.05, chest: 1.76, waist: 1.68, hip: 1.6, thigh: 0.36 }, top: '#7a828e', jacket: '#2c3d54', bottom: '#3b4a5e', shoes: '#2a221c', cap: '#1e3c68', belt: true },
