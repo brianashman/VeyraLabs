@@ -55,7 +55,7 @@ export function createLorry() {
     box(long, high, 0.06, white, mid, high / 2, s * (wide / 2 - 0.03))
     for (const y of [0.72, 1.48]) box(long - 0.22, 0.08, 0.028, steel, mid, y, s * (wide / 2 - 0.076), { surface: 'metal' })
     box(long - 0.1, 0.22, 0.01, 0x3a70a8, mid, 0.55, s * (wide / 2 + 0.006))
-    box(0.1, high + 0.14, 0.09, silver, -0.03, high / 2, s * (wide / 2 - 0.045), { surface: 'metal' })
+    box(0.1, high + 0.15, 0.09, silver, -0.03, high / 2, s * (wide / 2 - 0.04), { surface: 'metal' })
     // The under-run bar hangs from the chassis on two brackets.
     box(0.1, 0.34, 0.08, dark, -0.06, -0.4, s * 0.46)
     box(0.04, 0.1, 0.24, 0xb83c3c, -0.01, -0.24, s * 0.9, { surface: 'glow', power: 1.2 })
@@ -63,7 +63,7 @@ export function createLorry() {
     wheel(kit, -1.85, -0.62, s * 1.04, 0.48, 0.28)
     wheel(kit, -6.25, -0.62, s * 1.04, 0.48, 0.28)
   }
-  box(0.1, 0.1, wide, silver, -0.03, high + 0.02, 0, { surface: 'metal' })
+  box(0.1, 0.1, wide, silver, -0.03, high + 0.025, 0, { surface: 'metal' })
   box(0.1, 0.1, wide, silver, -0.03, -0.09, 0, { surface: 'metal' })
   box(0.1, 0.14, 2.15, dark, -0.1, -0.56, 0)
   box(1.9, 1.6, 2.26, white, -6.45, 0.45, 0, { surface: 'satin' })
