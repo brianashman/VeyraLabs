@@ -4,6 +4,7 @@
  * something to reflect, contact shadows baked into one picture of the floor, and a faint glow on small lights.
  */
 import * as THREE from 'three'
+import { painted } from '../night/textures'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 
@@ -137,4 +138,39 @@ export function spare(renderer: THREE.WebGLRenderer, scene: THREE.Scene, frame: 
   renderer.setPixelRatio(1)
   for (const light of scene.children.filter((o) => o instanceof THREE.RectAreaLight)) scene.remove(light)
   for (const o of scene.children) if (o instanceof THREE.HemisphereLight) o.intensity *= 1.5
+}
+
+/**
+ * The sun through one window. A light far outside, shaped by a picture of the window's panes and slats, whose
+ * shadows start just inside the wall, so the wall itself does not stop it. `away` points from the window to the sun;
+ * `facing` is the axis the wall faces along.
+ */
+export function sunThrough(scene: THREE.Scene, at: [number, number, number], towards: [number, number, number], options: { facing: 'x' | 'z'; w?: number; h?: number; blind?: number; power?: number; color?: number }) {
+  const { facing, w: wide = 1.6, h: tall = 1.15, blind = 0, power = 8, color = 0xffc178 } = options
+  const away = new THREE.Vector3(...towards).normalize(), middle = new THREE.Vector3(...at), far = 9
+  // The window as the sun sees it: narrower than it is, because it is seen from the side and from above.
+  const across = wide * Math.abs(away[facing]) / Math.hypot(away.x, away.z), up = tall * Math.hypot(away.x, away.z)
+  const angle = Math.atan((Math.max(across, up) * 1.04) / (2 * far)), whole = 2 * far * Math.tan(angle)
+  const shape = painted(256, 256, (g) => {
+    g.fillStyle = '#000'
+    g.fillRect(0, 0, 256, 256)
+    const w = (across / whole) * 256, h = (up / whole) * 256
+    g.fillStyle = '#fff'
+    g.fillRect(128 - w / 2, 128 - h / 2, w, h)
+    g.fillStyle = '#000'
+    for (let u = 0.8; u < wide - 0.4; u += 0.8) g.fillRect(128 - w / 2 + (u / wide) * w - 2, 128 - h / 2, 4, h)
+    for (let y = 0; y < h * blind; y += (h * 0.055) / tall) g.fillRect(128 - w / 2, 128 - h / 2 + y, w, (h * 0.035) / tall)
+  }).texture
+  const sun = new THREE.SpotLight(color, power, 0, angle, 0, 0)
+  sun.position.copy(middle).addScaledVector(away, far)
+  sun.target.position.copy(middle)
+  sun.map = shape
+  sun.castShadow = true
+  sun.shadow.mapSize.set(1024, 1024)
+  sun.shadow.camera.near = far + wide * 0.44
+  sun.shadow.camera.far = far + 14
+  sun.shadow.bias = -0.0004
+  sun.shadow.normalBias = 0.02
+  sun.shadow.radius = 2
+  scene.add(sun, sun.target)
 }

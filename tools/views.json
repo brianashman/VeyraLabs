@@ -18,8 +18,14 @@
     }
   },
   "warehouse": {
-    "path": "/case/warehouse", "kind": "walk", "enter": ["Go in"],
-    "views": {}
+    "path": "/case/warehouse", "kind": "walk", "enter": ["The morning after the electrician"],
+    "views": {
+      "floor": { "at": [0.8, 8.2], "look": [0, 0.8, 0] },
+      "dock": { "at": [-2.5, 4.2], "look": [-7, 1, 6.4] },
+      "office": { "at": [-2.6, -1], "look": [-5.2, 0.9, -3.4] },
+      "reception": { "at": [4, -1.2], "look": [7, 1.1, -4.6] },
+      "cabinet": { "at": [0.8, -2.4], "look": [0.75, 1.4, -5] }
+    }
   },
   "clinic": {
     "path": "/case/win-share-cannot-save", "kind": "case", "enter": ["Go in"],

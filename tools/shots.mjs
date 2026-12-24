@@ -19,7 +19,9 @@ const help = `Pictures of the 3D places, headless.
 A list file is a JSON array of { view } or { place, at: [x, z], look: [x, y, z] | turn, up | heading }, each with
 any of: name, quality, size, job, seed, skip. Views and places are in tools/views.json.`
 
-const named = JSON.parse(readFileSync(join(root, 'tools/views.json'), 'utf8'))
+// Read each time, so a run that is kept open sees a view added since.
+const read = () => JSON.parse(readFileSync(join(root, 'tools/views.json'), 'utf8'))
+let named = read()
 const port = testPort() + 20
 const door = `http://127.0.0.1:${port + 2}`
 
@@ -79,7 +81,7 @@ async function studio() {
 
   async function load(shot) {
     const place = named[shot.place]
-    const key = JSON.stringify([shot.place, shot.job, shot.seed, shot.skip, changed()])
+    const key = JSON.stringify([shot.place, place, shot.job, shot.seed, shot.skip, changed()])
     if (key === loaded) return
     loaded = ''
     await page.goto(url + place.path + (shot.seed ? `?seed=${shot.seed}` : ''))
@@ -96,6 +98,7 @@ async function studio() {
   return {
     async take({ shots, out, before, sheet, time }) {
       const started = Date.now()
+      named = read()
       mkdirSync(out, { recursive: true })
       errors.length = 0
       const files = [], times = []
