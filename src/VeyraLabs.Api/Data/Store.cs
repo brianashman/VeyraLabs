@@ -143,6 +143,14 @@ public sealed class Store
         ("$failure", a.Failure),
         ("$save", a.SaveName), ("$savedAt", a.SavedAt is { } saved ? Text(saved) : null), ("$running", a.SavedRunning), ("$box", a.Box), ("$optional", a.WritingOptional));
 
+    // One column each, and only while the attempt is open: writing the whole row from an earlier read could reopen one that
+    // has just been finished.
+    public bool SaveHypothesis(string id, string hypothesis) =>
+        Execute("UPDATE attempts SET hypothesis=$h WHERE id=$id AND status='active'", ("$id", id), ("$h", hypothesis)) > 0;
+
+    public bool CountHints(string id) => Execute(
+        "UPDATE attempts SET hints=(SELECT COUNT(*) FROM hints WHERE attempt_id=$id) WHERE id=$id AND status='active'", ("$id", id)) > 0;
+
     public AttemptRecord? FindAttempt(string id) => Query("SELECT *, EXISTS(SELECT 1 FROM writing_optional w WHERE w.attempt_id = attempts.id) FROM attempts WHERE id=$id", ReadAttempt, ("$id", id)).FirstOrDefault();
 
     /// <summary>Oldest first, which is the order proficiency is computed in.</summary>
@@ -468,11 +476,11 @@ public sealed class Store
         return db;
     }
 
-    private void Execute(string sql, params (string, object?)[] args)
+    private int Execute(string sql, params (string, object?)[] args)
     {
         using var db = Open();
         using var command = Command(db, sql, args);
-        command.ExecuteNonQuery();
+        return command.ExecuteNonQuery();
     }
 
     private List<T> Query<T>(string sql, Func<SqliteDataReader, T> read, params (string, object?)[] args)

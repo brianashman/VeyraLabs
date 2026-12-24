@@ -159,9 +159,9 @@ public sealed partial class AttemptService(Store store, ExerciseLibrary library,
         var hypothesis = (text ?? "").Trim();
         if (hypothesis.Length is < MinimumHypothesis or > 4000)
             throw new LabException($"Describe what you suspect and why, in at least {MinimumHypothesis} characters.");
-        store.SaveAttempt(attempt = attempt with { Hypothesis = hypothesis });
+        if (!store.SaveHypothesis(id, hypothesis)) throw Ended();
         store.AddEvent(id, "Wrote a hypothesis", hypothesis);
-        return View(attempt);
+        return View(Find(id));
     }
 
     public AttemptView RequestHint(string id)
@@ -171,7 +171,8 @@ public sealed partial class AttemptService(Store store, ExerciseLibrary library,
         var ladder = Exercise(attempt).Hints.Length;
         if (attempt.Hints >= ladder) throw new LabException("There are no more hints for this exercise.", 409);
         store.SaveHint(new HintRecord(id, attempt.Hints + 1, DateTimeOffset.UtcNow));
-        store.SaveAttempt(attempt = attempt with { Hints = store.Hints(id).Count });
+        if (!store.CountHints(id)) throw Ended();
+        attempt = Find(id);
         store.AddEvent(id, $"Asked for hint {attempt.Hints}", $"{Scoring.HintPenalty} points off the score.");
         return View(attempt);
     }
@@ -217,8 +218,10 @@ public sealed partial class AttemptService(Store store, ExerciseLibrary library,
     private AttemptRecord Active(string id)
     {
         var attempt = Find(id);
-        return attempt.Status == "active" ? attempt : throw new LabException("This attempt is no longer active.", 409);
+        return attempt.Status == "active" ? attempt : throw Ended();
     }
+
+    private static LabException Ended() => new("This attempt is no longer active.", 409);
 
     public ExerciseDefinition Exercise(AttemptRecord a) => library.Find(a.ExerciseId)
         ?? throw new LabException("This attempt has no server to work on.", 409);
