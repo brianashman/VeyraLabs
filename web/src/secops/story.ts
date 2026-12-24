@@ -27,7 +27,7 @@ export const spots: Spot[] = [
   {
     id: 'wall', name: 'DNS watch on the video wall', at: [0, 1.95, -4.38], box: [4.4, 1.5, 0.1], sheet: unseen([0, 1.95, -4.42]), lines: [],
     title: 'DNS watch',
-    text: ['STO-RDS01 (10.20.1.15), the remote desktop server, keeps contacting an internet address nobody here recognizes. It does a DNS lookup (asking for the address behind a domain name) for updates.winhealth-status.example. It started on Saturday 7 March at 09:04 UTC and happens about every ten minutes.',
+    text: ['STO-RDS01 (10.20.1.15), the remote desktop server, keeps contacting an internet domain nobody here recognizes. It does a DNS lookup (asking for the address behind a domain name) for updates.winhealth-status.example. It started on Saturday 7 March at 09:04 UTC and happens about every ten minutes.',
       'Nobody at the firm knows this name, so a program on the server may be contacting an intruder. Find what put the program there and how somebody got in.'],
     clue: 'STO-RDS01 has looked up updates.winhealth-status.example since Saturday 09:04 UTC.',
   },
