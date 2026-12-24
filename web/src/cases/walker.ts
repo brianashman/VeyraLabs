@@ -19,7 +19,8 @@ export type Walkable<S extends Aimable> = {
 /** Draws a place and lets it be walked through. The page is told what is in front of the eye and what was used. */
 export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: THREE.Scene) => Walkable<S>, on: { aim: (spot?: S) => void; use: (spot: S) => void; locked: (yes: boolean) => void }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+  let ratio = Math.min(window.devicePixelRatio, 1.5)
+  renderer.setPixelRatio(ratio)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.92
   renderer.domElement.className = 'block h-full w-full touch-none'
@@ -88,7 +89,23 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   resize.observe(host)
 
   let last = performance.now()
+  // A machine that cannot keep up draws fewer pixels. It never goes back up, so the picture does not pump.
+  let gaps: number[] = [], settling = 30
+  const keepUp = (gap: number) => {
+    // A hidden tab's long gaps say nothing about the machine.
+    if (gap > 1000 || settling-- > 0) return
+    gaps.push(gap)
+    if (gaps.length < 40) return
+    const median = gaps.sort((a, b) => a - b)[20]
+    gaps = []
+    if (median < 24 || ratio <= 0.6) return
+    ratio = Math.max(0.6, ratio * (median > 40 ? 0.65 : 0.8))
+    renderer.setPixelRatio(ratio)
+    renderer.setSize(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight), false)
+    settling = 10
+  }
   renderer.setAnimationLoop((now) => {
+    keepUp(now - last)
     const delta = Math.min(0.05, (now - last) / 1000)
     last = now
     if (!paused) {
@@ -143,6 +160,34 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       yaw = Math.atan2(-(a - wx), -(c - wz))
       pitch = Math.atan2(b - EYE, Math.hypot(a - wx, c - wz))
       return Math.hypot(wx - x, wz - z)
+    },
+    /** For measuring: the heaviest view from anywhere walkable. Leaves the eye there. */
+    busiest: () => {
+      let worst = { calls: 0, triangles: 0, x: 0, z: 0, yaw: 0, score: -1 }
+      const tried = new Set<string>()
+      renderer.info.autoReset = false
+      for (let x = -20; x <= 20; x += 1.5) for (let z = -20; z <= 20; z += 1.5) {
+        const [wx, wz] = plan.nearest(x, z, [start.x, start.z])
+        const key = `${wx.toFixed(1)} ${wz.toFixed(1)}`
+        if (tried.has(key)) continue
+        tried.add(key)
+        camera.position.set(wx, EYE, wz)
+        for (let k = 0; k < 8; k++) {
+          camera.rotation.set(-0.08, (k * Math.PI) / 4, 0, 'YXZ')
+          renderer.info.reset()
+          renderer.render(scene, camera)
+          const { calls, triangles } = renderer.info.render
+          const score = calls * 1000 + triangles
+          if (score > worst.score) worst = { calls, triangles, x: wx, z: wz, yaw: (k * Math.PI) / 4, score }
+        }
+      }
+      renderer.info.autoReset = true
+      camera.position.set(worst.x, EYE, worst.z)
+      yaw = worst.yaw
+      pitch = -0.08
+      let meshes = 0, lights = 0
+      scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes++; if ((o as THREE.PointLight).isPointLight) lights++ })
+      return { ...worst, meshes, lights, shadows: renderer.shadowMap.enabled }
     },
     spots: place.spots,
     /** For screenshots: stand somewhere walkable and look at a point. */
