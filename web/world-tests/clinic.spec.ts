@@ -1,6 +1,7 @@
 /** The clinic's jobs, done by typing and judged by the same checks as the windows. */
 import { expect, test } from '@playwright/test'
 import { jobs, verdict, type JobId } from '../src/cases/clinicSite'
+import { beats, LAST, leftOpen } from '../src/cases/later'
 import { done, run, type Shell } from '../src/cases/powershell'
 import type { Site } from '../src/site/model'
 
@@ -50,4 +51,21 @@ test('every click has a command that does the same', () => {
 test('what is not a command says so', () => {
   expect(type('share', ['shutdown /r']).out).toContain('not recognised')
   expect(type('share', ['Grant-SmbShareAccess -Name Stuff']).out).toContain('No share')
+})
+
+test('a repair that leaves something open is warned about twice and then once more, well apart', () => {
+  const cases: [JobId, string[], string][] = [
+    ['share', ['icacls C:\\Shares\\Projects /grant "Everyone:(OI)(CI)F"', 'Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full'], 'sam'],
+    ['share', ['Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full'], 'everyone'],
+    ['account', ['Enable-LocalUser jmorgan', 'Set-LocalUser jmorgan -AccountNeverExpires', 'Add-LocalGroupMember Administrators jmorgan'], 'admin'],
+  ]
+  for (const [job, lines, open] of cases) {
+    const { site } = type(job, lines)
+    expect(leftOpen(job, site)).toBe(open)
+    const told = beats(open, job)
+    expect(told).toHaveLength(3)
+    expect(told[2].at).toBeGreaterThanOrEqual(told[0].at + 30)
+    expect(told[2].at).toBeLessThan(LAST)
+  }
+  for (const job of Object.keys(jobs) as JobId[]) expect(leftOpen(job, jobs[job].site())).toBeUndefined()
 })

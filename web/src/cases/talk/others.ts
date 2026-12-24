@@ -27,6 +27,11 @@ export const accountTalk: Record<string, Character<CaseWorld>> = {
       { id: 'needs', ask: 'What do they need to do the job?', say: 'Inventory Operators. It is on the staff board, which I wrote, and nobody reads.', mood: 1 },
     ],
   },
+  morgan: {
+    name: 'J. Morgan',
+    greet: (w) => canSignIn(w) ? (counts(w) ? 'In. The stock list opens. Thank you.' : 'I can sign in, but the stock list will not have me.') : 'Back one day, and the computer says no.',
+    topics: [{ id: 'screen', ask: 'What exactly does it say?', say: 'That my account is disabled. I have not tried anything else; it did not get that far.', once: true }],
+  },
   sam: {
     name: 'Sam Lee',
     greet: () => 'J. asked me if I could let them in. I can’t even let myself into the staff room.',

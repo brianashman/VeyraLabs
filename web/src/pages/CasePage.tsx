@@ -13,6 +13,7 @@ import { useKept } from '../places/reports'
 import { Told } from '../places/Told'
 import { bothWays, changed, newLog, note, results, summary, type Log } from '../cases/told'
 import { done as stepsBetween } from '../cases/powershell'
+import { beats, canSignIn, LAST, leftOpen, screenNow, slow, waiting } from '../cases/later'
 import { Notice } from '../places/Phone'
 import type { PeopleState } from '../places/talk'
 import { KeyHelp, Phone } from '../places/Phone'
@@ -94,7 +95,7 @@ function Room({ story }: { story: Case }) {
     return () => window.clearTimeout(gone)
   }, [said])
   useEffect(() => {
-    const due = (story.messages ?? []).map((m) => window.setTimeout(() => { setMessages((had) => [...had, m]); scene.current?.buzz() }, m.after * 1000))
+    const due = (story.messages ?? []).map((m) => window.setTimeout(() => { setMessages((had) => [...had, m]); scene.current?.message() }, m.after * 1000))
     return () => { for (const t of due) window.clearTimeout(t) }
   }, [story])
   if (open === 'phone' && seen !== messages.length) setSeen(messages.length)
@@ -115,7 +116,7 @@ function Room({ story }: { story: Case }) {
         reported.current = text
         setMessages((had) => [...had, { from: report.from, text }])
         setSaid(`${report.from}, at the laptop: “${text}”`)
-        scene.current?.buzz()
+        scene.current?.message()
       })
       if (sent) setTested(site)
     }, 1500)
@@ -151,9 +152,52 @@ function Room({ story }: { story: Case }) {
   // The ending comes once, when the job is done and the player has stepped back from whatever they were doing.
   const [ending, setEnding] = useState<'shown' | 'report'>()
   useEffect(() => {
-    if (done && !open && !log.ended) { setEnding('shown'); setLog((had) => ({ ...had, ended: true })) }
+    if (done && !open && !log.ended) { setLeft(false); setEnding('shown'); setLog((had) => ({ ...had, ended: true })) }
   }, [done, open, log.ended])
   const outcome = results(job, site, story.questions.map((q) => q.ask))
+  // Time passes while the player is in the room, and stands still while they are at a computer: nobody is hurried there.
+  const wrong = job && site ? leftOpen(job, site) : undefined
+  const [clock, setClock] = useState({ all: 0, open: 0, wrong })
+  const busy = computer || !!ending || open === 'brief'
+  useEffect(() => {
+    if (busy) return
+    const each = window.setInterval(() => setClock((c) => ({ all: c.all + 1, open: c.wrong === wrong ? c.open + 1 : 0, wrong })), 1000)
+    return () => window.clearInterval(each)
+  }, [busy, wrong])
+  const since = clock.wrong === wrong ? clock.open : 0
+  // What a person here has noticed: two warnings, then a last chance.
+  const noticed = useRef(new Set<string>())
+  const [seeing, setSeeing] = useState<{ wrong: string; screen?: string[] }>()
+  useEffect(() => {
+    if (!job) return
+    const tell = (from: string, text: string, key: string, walk?: 'sam', screen?: string[]) => {
+      if (noticed.current.has(key)) return
+      noticed.current.add(key)
+      const arrive = () => {
+        if (screen && wrong) setSeeing({ wrong, screen })
+        setMessages((had) => [...had, { from, text }])
+        setSaid(`${from}: “${text}”`)
+        scene.current?.message()
+      }
+      if (!walk || !scene.current?.send(arrive, walk)) arrive()
+    }
+    if (wrong) for (const b of beats(wrong, job)) if (since >= b.at) tell(b.from, b.text, `${wrong}:${b.at}`, b.walk, b.screen)
+    if (!done && !wrong && clock.all >= slow[job].at) tell(slow[job].from, slow[job].text, 'slow')
+  }, [job, wrong, since, clock.all, done])
+  // Left open past the last chance: the day goes on with it.
+  const [left, setLeft] = useState(false)
+  if (wrong && since >= LAST && !left && !open && !ending) { setLeft(true); setEnding('shown') }
+  if (!wrong && left) setLeft(false)
+  // The room shows how things stand.
+  useEffect(() => {
+    if (!job || !site) return
+    scene.current?.set({
+      waiting: done ? 0 : waiting(clock.all),
+      morgan: job === 'account' ? (canSignIn(site) ? 'laptop' : 'desk') : undefined,
+      grace: job === 'starter' ? (done || (site.devices.grace.vlan && Object.keys(site.accounts).length > 3) ? 'laptop' : 'chair') : undefined,
+    })
+    scene.current?.write('screen', seeing && seeing.wrong === wrong ? seeing.screen : screenNow(job, site))
+  }, [job, site, done, clock.all, seeing, wrong])
   const word = messages.length && reports[story.exercise?.id ?? story.id ?? ''] ? messages[messages.length - 1] : undefined
   useEffect(() => {
     localStorage.setItem(`${key}.picked`, JSON.stringify(picked))
@@ -189,12 +233,12 @@ function Room({ story }: { story: Case }) {
       </Corner>
       {!open && !ending && messages.length > seen && <Notice key={messages.length} from={messages[messages.length - 1].from} text={messages[messages.length - 1].text} open={() => setOpen('phone')} />}
       {ending === 'shown' && !open && (
-        <Ending wait={5000} bad={false} stamp="Job done" title={job ? 'Fixed, and nothing opened up' : 'You found the fault'}
+        <Ending wait={5000} bad={left} stamp={left ? 'Left open' : 'Job done'} title={left ? 'It works, but it was left open' : job ? 'Fixed, and nothing opened up' : 'You found the fault'}
           sentence={word ? `“${word.text}”` : job ? 'Every check passes. The people here can get on with their work.' : 'Your theory holds, and you have the evidence for it.'}
-          points={outcome.slice(0, 3).map((r) => ({ ...r, detail: r.name }))}
+          points={(left ? outcome.filter((r) => !r.ok) : outcome.slice(0, 3)).map((r) => ({ ...r, detail: left ? r.detail : r.name }))}
           actions={<>
             <Button size="sm" onClick={() => setEnding('report')}>Read the report</Button>
-            <Button size="sm" variant="secondary" onClick={() => setEnding(undefined)}>Keep looking around</Button>
+            <Button size="sm" variant="secondary" onClick={() => setEnding(undefined)}>{left ? 'Go back and close it' : 'Keep looking around'}</Button>
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
           </>} />
       )}
