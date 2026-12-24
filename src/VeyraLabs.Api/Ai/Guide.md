@@ -97,6 +97,7 @@ lists downloaded models with Load and Unload. The model never decides your score
 
 ## Appearance and accessibility
 Words: theme colour color dark light appearance font text size cursor pointer scroll scrolling motion animation contrast reading
+Settings, All settings: every setting in one place, with search, reset for one or all, and export and import. You can ask for a change there, or here in one line such as "make the terminal text bigger": the app shows what changes, with Undo, and changes to VMs or update checks wait for a yes. Ctrl+K also finds settings.
 Settings, Appearance: theme, accent, contrast, text size, reading typeface and line spacing, the exercise screen
 layout, terminal colours, font, cursor and history, pointer, scrolling and reduced motion. Choices apply at once.
 

@@ -13,9 +13,12 @@ import { Fold, Hint } from '../disclosure'
 import Working from '../Working'
 import { Alert, Button } from '../ui'
 import { usePrefs } from '../../lib/prefs'
+import { askSettings, mayBeSetting, type Proposal } from '../../lib/settings'
+import { useSettingChanges } from '../../lib/useSettingChanges'
+import SettingChanges from '../SettingChanges'
 import type { Explain } from './LabPartner'
 
-type Msg = { id: string; role: 'user' | 'assistant'; text: string; running?: boolean; mode?: string; used?: string[] }
+type Msg = { id: string; role: 'user' | 'assistant'; text: string; running?: boolean; mode?: string; used?: string[]; settings?: Proposal }
 type Context = { server: string; local: boolean; phase: 'none' | 'open' | 'finished'; title: string; ticket: string; hypothesis: string; hints: string[] }
 type Include = { ticket: boolean; hypothesis: boolean; terminal: boolean; records?: boolean; succinct?: boolean }
 
@@ -56,8 +59,17 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
   const controller = useRef<AbortController>(null)
   const messages = threads[key] ?? []
   const records = include.records ?? true
-  const { prefs } = usePrefs()
+  const { prefs, set } = usePrefs()
   const ai = useAiReady()
+  const { propose } = useSettingChanges()
+  // Text put in the box from the screen. A message holding any of it is never read as a wish to change a setting.
+  const fromScreen = useRef<string[]>([])
+  // Short answers used to be kept by this panel alone.
+  useEffect(() => {
+    if (include.succinct === undefined) return
+    if (include.succinct) set({ aiSuccinct: true })
+    setInclude((kept) => ({ ticket: kept.ticket, hypothesis: kept.hypothesis, terminal: kept.terminal, records: kept.records }))
+  }, [include.succinct]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Kept for this browser tab only. A reply still being written is saved once it ends.
   useEffect(() => { if (!running) sessionStorage.setItem(THREADS, JSON.stringify(threads)) }, [threads, running])
@@ -89,12 +101,23 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
       { id: reply, role: 'assistant', text: '', running: true }])
     let answer = ''
     try {
+      // Only a line the learner wrote now, and nothing else, goes to the model that chooses settings.
+      if (mode === 'ask' && earlier === messages && mayBeSetting(question) && !fromScreen.current.some((t) => question.includes(t))) {
+        const plan = await askSettings(question, abort.signal).catch(() => null)
+        abort.signal.throwIfAborted()
+        if (plan?.changes.length) {
+          const settings = await propose(plan)
+          answer = plan.changes.map((c) => `${c.name}: ${c.fromText} to ${c.toText}${settings.state[c.id] === 'done' ? '' : ' (waiting for your yes)'}.`).join('\n')
+          update(thread, (list) => list.map((m) => (m.id === reply ? { ...m, text: answer, settings } : m)))
+          return
+        }
+      }
       const lines = include.terminal && screenAllowed ? readTerminal() : ''
       setTerminal(lines)
       const response = await fetch('/api/helper/chat', {
         method: 'POST', signal: abort.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mode, question, attemptId, lessonId, page, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis, records, succinct: include.succinct,
+          mode, question, attemptId, lessonId, page, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis, records, succinct: prefs.aiSuccinct,
           appearance: `theme ${prefs.theme}, accent ${prefs.accent}, text size ${prefs.textSize}, pointer ${prefs.pointer}, scrolling ${prefs.scrolling}, motion ${prefs.reduceMotion ? 'reduced' : 'full'}`,
           allowRemote: remote && screenAllowed,
           history: earlier.map((m) => ({ role: m.role, content: m.text })),
@@ -144,6 +167,7 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
   useEffect(() => {
     if (!explain) return
     onExplained()
+    fromScreen.current.push(...explain.text.split('\n').map((line) => line.trim()).filter((line) => line.length > 2))
     const typed = runtime.thread.composer.getState().text.trimEnd()
     runtime.thread.composer.setText(`${typed ? `${typed}\n` : ''}${explain.text}\n`.slice(0, 2000))
     // Not cancelled on rerun: clearing the request above reruns this at once.
@@ -215,7 +239,17 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
             </div>
           )}
           <ThreadPrimitive.Messages>
-            {({ message }) => message.role === 'user' ? <Asked /> : <Answered used={messages.find((m) => m.id === message.id)?.used} />}
+            {({ message }) => {
+              if (message.role === 'user') return <Asked />
+              const found = messages.find((m) => m.id === message.id)
+              if (!found?.settings) return <Answered used={found?.used} />
+              return (
+                <div className="appear border-l-3 border-accent pl-3" aria-live="polite">
+                  <p className="label">Partner</p>
+                  <SettingChanges proposal={found.settings} onChange={(settings) => update(key, (list) => list.map((m) => (m.id === found.id ? { ...m, settings } : m)))} />
+                </div>
+              )
+            }}
           </ThreadPrimitive.Messages>
           <ThreadPrimitive.ScrollToBottom aria-label="Newest" className="sticky bottom-0 ml-auto grid h-8 w-8 cursor-pointer place-items-center border border-rule bg-surface disabled:invisible">
             <ArrowDown size={16} aria-hidden />
@@ -239,7 +273,7 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
           </div>
           <div className="mb-2 flex items-center text-sm">
             <label className="flex items-center gap-2 font-semibold">
-              <input type="checkbox" checked={include.succinct ?? false} onChange={(e) => setInclude({ ...include, succinct: e.target.checked })} />
+              <input type="checkbox" checked={prefs.aiSuccinct} onChange={(e) => set({ aiSuccinct: e.target.checked })} />
               Succinct answers
             </label>
             <Hint about="succinct answers">Saves tokens and gives shorter, to-the-point answers.</Hint>
