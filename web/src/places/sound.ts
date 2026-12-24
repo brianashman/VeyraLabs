@@ -6,6 +6,7 @@
  */
 import { keyOf, choose as remember, feel, onFeel, elsewhere } from './feel'
 import MadeSounds, { type MadeSound } from './madeSounds'
+import { createMusic } from '../night/playlist'
 
 type Point = readonly [number, number, number]
 export type Floor = 'wood' | 'tile' | 'metal'
@@ -42,9 +43,6 @@ const keep = (next: Levels) => remember({
   nightSound: !next.muted, nightMusic: next.music, nightMusicVolume: Math.round(next.musicVolume * 100),
 })
 
-/** One is fetched only when it is its turn to play. */
-const tracks = [3, 1, 2, 4].map((n) => `/night/music/track-${n}.ogg`)
-
 const five = (name: string) => [0, 1, 2, 3, 4].map((n) => `${name}-${n}`)
 const recordings = [...five('wood'), ...five('tile'), ...five('metal'), 'key-0', 'key-1', 'switch', 'door', 'tick']
 const any = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)]
@@ -65,20 +63,9 @@ export function createPlaceSound(scape: Scape) {
   let stopped: (at: Point) => boolean = () => false
   const loud = (n: number) => (choice.muted ? 0 : n * n * 2)
 
-  let player: HTMLAudioElement | undefined, track = 0, gestured = false
-  const music = () => {
-    if (!choice.music || !gestured || document.hidden) return player?.pause()
-    if (!player) {
-      player = new Audio(tracks[track])
-      player.onended = () => {
-        player!.src = tracks[(track = (track + 1) % tracks.length)]
-        void player!.play().catch(() => {})
-      }
-    }
-    player.volume = choice.musicVolume
-    // Refused without a gesture; the next one tries again.
-    if (player.paused) void player.play().catch(() => {})
-  }
+  const player = createMusic()
+  let gestured = false
+  const music = () => player.set(choice.music && gestured && !document.hidden, choice.musicVolume)
   const apply = (next: Levels) => {
     choice = next
     music()
@@ -356,8 +343,7 @@ export function createPlaceSound(scape: Scape) {
       window.removeEventListener('pointerdown', start)
       window.removeEventListener('keydown', start)
       window.removeEventListener('keydown', key)
-      player?.pause()
-      player = undefined
+      player.dispose()
       window.removeEventListener('keydown', typed, true)
       document.removeEventListener('visibilitychange', hidden)
       void ctx?.close()

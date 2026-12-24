@@ -2,6 +2,7 @@ import { Music, SkipForward } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '../components/ui'
 import { useKeys } from './hudKeys'
+import { tracks } from './playlist'
 import type { SoundChoice } from './sound'
 
 /**
@@ -31,7 +32,7 @@ export default function HudMusic({ choice, choose, track, skip, small }: {
   return (
     <div role="group" aria-label="Music" onMouseDown={(e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault() }} className="relative flex items-center gap-3">
       <p role="status" className={cn('hud-veil hud-small pointer-events-none absolute bottom-full left-0 mb-6 whitespace-nowrap transition-opacity duration-500', !named && 'opacity-0')}>
-        {on && <>Track {track + 1} of 4 · volume {Math.round(choice.musicVolume * 100)} · <span className="text-muted">Music: Stable Audio</span></>}
+        {on && <>Track {track + 1} of {tracks.length} · volume {Math.round(choice.musicVolume * 100)} · <span className="text-muted">Music: Stable Audio</span></>}
       </p>
       <button type="button" aria-pressed={on} aria-label={`Music ${on ? 'on' : 'off'}`} onClick={toggle} title="Music (M)" className={quiet}>
         <Music size={16} aria-hidden className={on ? 'text-accent' : ''} />
