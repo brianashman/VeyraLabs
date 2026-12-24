@@ -246,7 +246,9 @@ function Room({ story }: { story: Case }) {
           setLog((had) => ({ ...had, steps: [...(had.steps ?? []), ...stepsBetween(site, to).map((s) => ({ ...s, typed }))] }))
           setSite(to)
         }
+        // The shell comes first, so that on opening it is at the top, with its command line in view.
         const programs: Program[] = [
+          ...(serving ? [{ id: 'shell', title: 'Windows PowerShell', dark: true, wide: true, closed: true, body: <PowerShell site={site} change={change(true)} terminal={terminal} show={setTerminal} /> }] : []),
           serving
             ? { id: 'work', title: titles[job].server, body: <ServerScreen job={job} site={site} change={change(false)} /> }
             : { id: 'work', title: titles[job].user, body: <div className="contents" onClick={() => setTried(true)}><TryIt job={job} site={site} change={change(false)} /></div> },
@@ -257,7 +259,6 @@ function Room({ story }: { story: Case }) {
               {tried && <Graded job={job} site={site} />}
             </>
           ) },
-          ...(serving ? [{ id: 'shell', title: 'Windows PowerShell', dark: true, wide: true, closed: true, body: <PowerShell site={site} change={change(true)} terminal={terminal} show={setTerminal} /> }] : []),
         ]
         return <Desktop name={serving ? 'File server' : open.title} note="Simulated computer" programs={programs} close={() => setOpen(undefined)} />
       })()}
