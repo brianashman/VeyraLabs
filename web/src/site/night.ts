@@ -122,6 +122,8 @@ export function tick(s: State): State {
   if (t % 5 === 0) night.trace = [...night.trace, [night.load, amps(night, power, 'B4')] as [number, number]].slice(-90)
   if (t === EXPORT) night = note(night, night.paused ? 'The sales export did not start: the shop has it paused.' : night.load > LIMIT ? `The sales export started. A4 is at ${night.load.toFixed(1)} A: the board smells warm.` : `The sales export started. A4 is at ${night.load.toFixed(1)} A.`)
   night.over = night.load > LIMIT ? night.over + 1 : 0
+  // The last warning before the cage drops.
+  if (night.over === 45) night = note(night, 'A4 has been over 12 A for 45 seconds and is hot. It trips in about 45 seconds unless the load comes off: get feed B back.')
   if (night.over === 90) {
     power = { ...power, breakers: { ...power.breakers, A4: 'tripped' } }
     night = note(night, 'A4 tripped on overload.')
@@ -145,6 +147,12 @@ export function tick(s: State): State {
     night.health = Math.max(0, night.health - wear)
     if (s.night.health > 70 && night.health <= 70) night = note(night, 'files-02 log: bay 4 read error, sector moved.')
     if (s.night.health > 35 && night.health <= 35) night = ring(note(night, 'files-02 bay 4 is clicking. More read errors.'), 'c_22')
+    // The last warning before the data goes.
+    if (s.night.health > 15 && night.health <= 15 && night.health > 0 && !night.copied.includes('all')) {
+      night = note(night, night.copied.includes('important')
+        ? 'files-02 bay 4 keeps dropping out. It has about two minutes. The important folders are copied; the rest is not.'
+        : 'files-02 bay 4 keeps dropping out. It has about two minutes. Nothing is copied yet: at the desk, type backup important. It takes half a minute.')
+    }
     if (night.health === 0) {
       drive = { ...drive, lost: true, rebuilding: null, bays: { ...drive.bays, [FAILED.server]: drive.bays[FAILED.server].map((d, i) => i === PARTNER && d ? { ...d, failed: true } : d) } }
       night = note(night, 'files-02 bay 4 has died, the last good copy of that mirror.')

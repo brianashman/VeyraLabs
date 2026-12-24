@@ -16,7 +16,7 @@ import { painted, screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
 import * as small from '../smallprops'
-import { FONT, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
+import { FONT, INK, jobFront, jobRecess, off, shownBy } from './front'
 import { rockyJobs, type Shown } from './jobs'
 import { paint } from './lowpoly'
 import type { Spot } from './place'
@@ -432,13 +432,13 @@ export function build(scene: THREE.Scene) {
     g.textBaseline = 'top'
     g.fillStyle = '#e8e2cc'
     g.font = '700 46px ' + FONT
-    g.fillText('OPEN TICKETS', 34, 30)
+    g.fillText('WHAT PEOPLE CAN USE', 34, 30)
     rockyJobs.forEach((job, i) => {
       const look = shownBy(shown, job).look
       g.fillStyle = INK[look]
-      g.font = '700 46px ' + FONT
-      g.fillText(job.server, 34, 130 + i * 100)
-      g.fillText(STATE[look], 330, 130 + i * 100)
+      g.font = '700 40px ' + FONT
+      g.fillText(`${job.service} · ${job.server}`, 34, 130 + i * 100, 440)
+      g.fillText(look === 'healthy' ? 'UP' : job.down, 490, 130 + i * 100, 130)
     })
   })
   flat(0.64, 0.44, screenMaterial(list.texture, 0.85), bench.x, 1.25, 8.505, Math.PI)
