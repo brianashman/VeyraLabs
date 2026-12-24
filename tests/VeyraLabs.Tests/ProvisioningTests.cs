@@ -43,11 +43,13 @@ public sealed class ProvisioningTests : IDisposable
     [Fact]
     public async Task AHalfBuiltVmIsRememberedWhileItIsBeingBuilt()
     {
+        await _provisioner.DownloadImageAsync(CancellationToken.None);
         Plan();
         _vm.HangOnFirstStart = true;
         using var stop = new CancellationTokenSource();
         var building = _provisioner.CreateAsync("a small web proxy", stop.Token);
-        await _vm.Hanging.Task;
+        // A build that ends before it gets this far says why, instead of leaving the test waiting.
+        if (await Task.WhenAny(_vm.Hanging.Task, building).WaitAsync(TimeSpan.FromSeconds(30)) == building) await building;
         var vmx = Directory.GetFiles(Path.Combine(_root, "vms"), "*.vmx", SearchOption.AllDirectories).Single();
 
         // What a next start of the app would have to go on if this one were closed now.
