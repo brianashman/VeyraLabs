@@ -67,7 +67,7 @@
         "`journalctl NAME`",
         "`ps NAME`"
       ],
-      "why": "systemctl cat prints what systemd loaded from disk."
+      "why": "systemctl cat prints the unit file and every drop-in."
     },
     {
       "id": "fix",
