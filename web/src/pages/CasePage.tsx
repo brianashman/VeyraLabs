@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
-import { jobs, load, verdict } from '../cases/clinicSite'
+import { jobs, load, titles, verdict } from '../cases/clinicSite'
 import { createCaseScene } from '../cases/scene'
 import type { Case, Evidence } from '../cases/types'
 import type { Site } from '../site/model'
@@ -9,6 +9,7 @@ import { Button, Loading, Page } from '../components/ui'
 import { useApi, type Exercise } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
 import { useFill } from '../lib/useFill'
+import { Desktop, type Program } from '../screens/Desktop'
 import { Graded, ServerScreen, TryIt } from './CaseMachine'
 
 export default function CasePage() {
@@ -57,6 +58,8 @@ function Room({ story }: { story: Case }) {
     localStorage.setItem(key, JSON.stringify(found))
     for (const f of found) scene.current?.read(f)
   }, [found, key])
+  // The server and the user's computer are used full size; everything else is a sheet to read.
+  const computer = !!job && typeof open === 'object' && (open.id === 'console' || open.id === 'screen')
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
@@ -64,11 +67,11 @@ function Room({ story }: { story: Case }) {
       if (e.key !== 'Escape' && (e.target instanceof HTMLSelectElement || (e.target instanceof HTMLInputElement && e.target.type === 'text'))) return
       if (e.key === 'Escape') setOpen(undefined)
       else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen('notebook') }
-      else if (e.key.toLowerCase() === 'e' && open && open !== 'notebook') { e.stopImmediatePropagation(); setOpen(undefined) }
+      else if (e.key.toLowerCase() === 'e' && open && open !== 'notebook' && !computer) { e.stopImmediatePropagation(); setOpen(undefined) }
     }
     window.addEventListener('keydown', press, true)
     return () => window.removeEventListener('keydown', press, true)
-  }, [open])
+  }, [open, computer])
 
   const clues = items.filter((i) => i.id !== 'console').length
   const solved = story.questions.every((q, i) => q.choices[picked[i]]?.right)
@@ -103,20 +106,27 @@ function Room({ story }: { story: Case }) {
           <Button onClick={() => setOpen(undefined)}>Go in</Button>
         </section>
       )}
-      {open && typeof open !== 'string' && (
+      {computer && job && site && (() => {
+        const serving = open.id === 'console'
+        const programs: Program[] = [
+          serving
+            ? { id: 'work', title: titles[job].server, body: <ServerScreen job={job} site={site} change={setSite} /> }
+            : { id: 'work', title: titles[job].user, body: <div className="contents" onClick={() => setTried(true)}><TryIt job={job} site={site} change={setSite} /></div> },
+          { id: 'about', title: open.title, dark: true, body: (
+            <>
+              {open.text.map((line) => <p key={line} className="text-sm">{line}</p>)}
+              {serving && <p className="text-sm text-muted">Then try it from the computer in the consulting room. <button type="button" className="link cursor-pointer" onClick={() => setSite(jobs[job].site())}>Start the job again</button></p>}
+              {tried && <Graded job={job} site={site} />}
+            </>
+          ) },
+        ]
+        return <Desktop name={serving ? 'File server' : open.title} note="Simulated computer" programs={programs} close={() => setOpen(undefined)} />
+      })()}
+      {open && typeof open !== 'string' && !computer && (
         <section aria-label={open.title} className={sheet}>
           <h2 className="font-serif text-xl font-semibold">{open.title}</h2>
           {open.text.map((line) => <p key={line} className={line.includes('\\') && line.length < 60 ? 'font-mono text-sm' : ''}>{line}</p>)}
-          {open.id === 'screen' && job && site && <div onClick={() => setTried(true)}><TryIt job={job} site={site} change={setSite} /></div>}
-          {open.id === 'screen' && job && site && tried && <Graded job={job} site={site} />}
-          {open.id === 'console' && job && site ? (
-            <>
-              <ServerScreen job={job} site={site} change={setSite} />
-              <p className="flex items-center justify-between gap-3 text-sm text-muted">Now try it from the laptop in the consulting room.
-                <button type="button" className="link cursor-pointer" onClick={() => setSite(jobs[job].site())}>Start the job again</button>
-              </p>
-            </>
-          ) : <p className="text-sm text-muted">Added to your notebook.</p>}
+          <p className="text-sm text-muted">Added to your notebook.</p>
           <Button onClick={() => setOpen(undefined)}>Put it back <kbd>E</kbd></Button>
         </section>
       )}
