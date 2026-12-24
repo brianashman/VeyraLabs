@@ -49,6 +49,10 @@ export type Prefs = {
   writing: 'required' | 'optional'
   /** The night office as a 3D scene, or the same servers as a list. */
   nightView: 'scene' | 'plain'
+  /** How much the 3D office draws; auto steps down while frames are slow. */
+  nightQuality: 'auto' | 'high' | 'medium' | 'low'
+  /** Whether it shows frames a second. */
+  nightFps: boolean
   version: number
 }
 
@@ -57,7 +61,7 @@ export const defaults: Prefs = {
   worksheetSide: 'left', worksheetWidth: 'standard', showTimer: true,
   terminalColours: 'theme', terminalFontSize: 13.5, terminalCursor: 'block', terminalBlink: true, terminalSuggestions: true, terminalScrollback: 5000,
   reduceMotion: false, celebrations: true, pointer: 'lab', scrolling: 'smooth', scrollFeel: 'medium', backToTop: true,
-  socCompanies: 4, socMix: 'some', socHardest: 3, socAlerts: 0, socHints: true, socGuidance: true, socSkip: '', socAi: true, system: 'linux', writing: 'required', nightView: 'scene', version: 2,
+  socCompanies: 4, socMix: 'some', socHardest: 3, socAlerts: 0, socHints: true, socGuidance: true, socSkip: '', socAi: true, system: 'linux', writing: 'required', nightView: 'scene', nightQuality: 'auto', nightFps: false, version: 2,
 }
 const Context = createContext<{ prefs: Prefs; theme: ThemeId; set: (patch: Partial<Prefs>) => void }>({ prefs: defaults, theme: 'dark', set: () => {} })
 

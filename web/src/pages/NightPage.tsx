@@ -4,6 +4,7 @@ import { Alert, Button, Page, cn } from '../components/ui'
 import { usePrefs } from '../lib/prefs'
 import type { Open } from '../night/devices'
 import { rooms } from '../night/floor'
+import type { Quality } from '../night/quality'
 import { machines, realMachines } from '../night/rackList'
 import type { NightScene, ViewName } from '../night/scene'
 import Screen, { State } from '../night/Screen'
@@ -76,7 +77,8 @@ export default function NightPage() {
   }
 
   return <Office servers={servers} open={!!open} large={large} onRack={openRack} onThing={openThing} onPlain={() => set({ nightView: 'plain' })}
-    still={prefs.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches} drawer={screen} />
+    still={prefs.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches} drawer={screen}
+    quality={prefs.nightQuality} fps={prefs.nightFps} onQuality={(nightQuality) => set({ nightQuality })} onFps={(nightFps) => set({ nightFps })} />
 }
 
 function headline(servers: Server[]) {
@@ -86,10 +88,13 @@ function headline(servers: Server[]) {
   return `${down.length} alerts: ${down.map((s) => s.name).join(' and ')}.`
 }
 
-function Office({ servers, open, large, still, drawer, onRack, onThing, onPlain }: {
+function Office({ servers, open, large, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onPlain }: {
   servers: Server[]; open: boolean; large: boolean; still: boolean; drawer: React.ReactNode
   onRack: (name: string) => void; onThing: (id: string) => void; onPlain: () => void
+  quality: Quality; fps: boolean; onQuality: (quality: Quality) => void; onFps: (show: boolean) => void
 }) {
+  const [stats, setStats] = useState<{ fps: number; level: string }>()
+  const [struggling, setStruggling] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const labels = useRef<Record<string, HTMLButtonElement | null>>({})
   const side = useRef<HTMLDivElement>(null)
@@ -101,8 +106,8 @@ function Office({ servers, open, large, still, drawer, onRack, onThing, onPlain 
   const healthy = Object.fromEntries(servers.map((s) => [s.name, s.healthy]))
   const allWell = servers.every((s) => s.healthy)
   // The scene is built once and calls whatever these are now.
-  const latest = useRef({ healthy, still, onRack, onThing })
-  latest.current = { healthy, still, onRack, onThing }
+  const latest = useRef({ healthy, still, quality, onRack, onThing })
+  latest.current = { healthy, still, quality, onRack, onThing }
   const go = (name: ViewName) => { setAt(name); scene.current?.view(name) }
   const views: [ViewName, string][] = [['overview', 'Whole building'], ...rooms.map((r): [ViewName, string] => [r.id, r.name]),
     ...realMachines.map((m): [ViewName, string] => [m.name, m.name]), ['desk', 'On-call desk'], ['window', 'Window']]
@@ -115,6 +120,9 @@ function Office({ servers, open, large, still, drawer, onRack, onThing, onPlain 
       scene.current = createNightScene(host.current!, {
         healthy: latest.current.healthy,
         still: latest.current.still,
+        quality: latest.current.quality,
+        onStats: (fps, level) => setStats({ fps, level }),
+        onStruggle: () => setStruggling(true),
         onSelect: (name) => { latest.current.onRack(name); setAt(name); scene.current?.view(name) },
         onOpen: (id) => latest.current.onThing(id),
         onHover: (id, x, y) => setOver(id ? { id, x, y } : undefined),
@@ -139,6 +147,13 @@ function Office({ servers, open, large, still, drawer, onRack, onThing, onPlain 
     for (const [name, well] of Object.entries(latest.current.healthy)) scene.current?.health(name, well)
   }, [health, ready])
   useEffect(() => scene.current?.still(still), [still, ready])
+  const chosen = useRef(quality)
+  useEffect(() => {
+    if (chosen.current === quality) return
+    chosen.current = quality
+    setStruggling(false)
+    scene.current?.quality(quality)
+  }, [quality, ready])
   useEffect(() => {
     const wide = window.innerWidth >= 768
     scene.current?.cover(open && wide && !large ? side.current?.offsetWidth ?? 0 : 0)
@@ -194,7 +209,27 @@ function Office({ servers, open, large, still, drawer, onRack, onThing, onPlain 
         ))}
         <span aria-hidden className="mx-1 h-4 w-px bg-line" />
         <button type="button" onClick={onPlain} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">Plain view</button>
+        <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
+          Quality
+          <select value={quality} onChange={(e) => onQuality(e.target.value as Quality)} className="border border-line bg-surface px-1 text-ink">
+            <option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
+          <input type="checkbox" checked={fps} onChange={(e) => onFps(e.target.checked)} />
+          Frame rate
+        </label>
+        {fps && stats && <span className="px-2 py-1 font-mono text-sm">{stats.fps} fps · {stats.level}</span>}
       </nav>
+      {struggling && (
+        <div role="alert" className="absolute bottom-20 left-4 max-w-sm border border-warn bg-surface px-4 py-3 text-sm sm:left-6">
+          <p>This computer is struggling to draw the office, even at its lowest quality. The plain view does the same things.</p>
+          <p className="mt-2 flex gap-2">
+            <Button size="sm" onClick={onPlain}>Use the plain view</Button>
+            <Button size="sm" variant="ghost" onClick={() => setStruggling(false)}>Stay here</Button>
+          </p>
+        </div>
+      )}
 
       <div ref={side} className={cn('absolute inset-y-0 right-0 z-10 w-full border-l border-line bg-surface', !large && 'md:w-[min(44rem,52%)]', !open && 'invisible translate-x-full', 'transition-[translate] duration-200')}>
         {drawer}

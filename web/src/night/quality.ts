@@ -1,0 +1,49 @@
+/**
+ * How much the 3D office draws. It starts high and steps down by itself while frames are slow; the budget every room
+ * has to stay inside is in docs/agents/office.md.
+ */
+export const levels = {
+  /** Contact shadows, bloom and every lamp. */
+  high: { ratio: 1.5, occlusion: true, post: true, tier: 2 },
+  /** No contact shadows or small lamps, one pixel for each pixel. */
+  medium: { ratio: 1, occlusion: false, post: true, tier: 1 },
+  /** The lights that carry a meaning and little else, drawn smaller and scaled up, with no finishing passes. */
+  low: { ratio: 0.7, occlusion: false, post: false, tier: 0 },
+}
+export type Level = keyof typeof levels
+export type Quality = 'auto' | Level
+
+const order: Level[] = ['high', 'medium', 'low']
+/** Milliseconds a frame: slower than about 40 a second steps down; slower than 30 at the lowest is too slow. */
+const slow = 25, tooSlow = 34
+
+/** Watches frame times and says when to step down, or that even the lowest level is not enough. */
+export function governor(change: (level: Level) => void, struggle: () => void) {
+  let level: Level = 'high', auto = true, total = 0, count = 0, settling = 2
+  const set = (next: Level) => {
+    level = next
+    total = count = 0
+    // The frames after a change pay for building the new shaders.
+    settling = 1
+    change(next)
+  }
+  return {
+    choose: (quality: Quality, remembered: Level = 'high') => {
+      auto = quality === 'auto'
+      set(quality === 'auto' ? remembered : quality)
+    },
+    /** One frame's time in seconds. */
+    frame: (seconds: number) => {
+      // The timer drops time spent hidden, so a long frame really was that slow. One may not count for more than a second.
+      seconds = Math.min(seconds, 1)
+      if (settling > 0) { settling -= seconds; return }
+      total += seconds * 1000
+      count++
+      if (total < 2000 || count < 3) return
+      const average = total / count
+      total = count = 0
+      if (auto && level !== 'low' && average > slow) set(order[order.indexOf(level) + 1])
+      else if (level === 'low' && average > tooSlow) struggle()
+    },
+  }
+}
