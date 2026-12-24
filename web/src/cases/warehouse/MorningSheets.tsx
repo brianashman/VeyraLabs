@@ -5,6 +5,8 @@ import { unsaved, type Site } from '../../site/model'
 import { Button } from '../../components/ui'
 import { Ending, ShiftReport } from '../../places/Ending'
 import { TalkScreen } from '../../places/TalkScreen'
+import { useKept } from '../../places/reports'
+import { Told } from '../../places/Told'
 
 const mood = (trust: number) => trust >= 70 ? 'has time for you' : trust >= 50 ? 'is with you so far' : trust >= 35 ? 'is losing patience' : 'has had enough'
 
@@ -56,6 +58,16 @@ export function PersonSheet({ who, m, net, set, close }: { who: Who; m: Morning;
 export function MorningEnd({ m, net, again, other }: { m: Morning; net: Site; again: () => void; other: () => void }) {
   const [open, setOpen] = useState<'ending' | 'report' | 'room'>('ending')
   const r = report(m, net), full = r.lines[0].ok
+  const lorry = m.gone ? `The lorry left at ${clock(m.gone.at)} with ${m.gone.loaded} of ${PARCELS} parcels.` : 'The lorry was still at the door.'
+  const next = m.guessed ? 'Next time, trace each lead before you move it.' : m.wrongPulls ? 'Next time, leave a lead that is working where it is.'
+    : m.broken || m.promise ? 'Next time, only give a time you can keep, and go back to say how it went.' : unsaved(net) ? 'Next time, save the switch configuration before you leave.'
+    : !full ? 'Next time, get the label printer and the scanners working before the rest.' : ''
+  const told = {
+    title: r.ending.title, job: 'Kestrel Freight', results: r.lines, said: r.people.map((p) => `${p.name}: ${p.says}`), stopped: r.after, commands: [],
+    summary: [m.moves ? `You moved ${m.moves} lead${m.moves > 1 ? 's' : ''}${m.guessed ? `, ${m.guessed} of them on a guess` : ''}.` : 'You moved no leads.', lorry, `It started like this: ${r.log[0].text}`, next].filter(Boolean),
+    timeline: r.log.map((e) => ({ at: e.t, stamp: clock(e.t), text: e.text, tone: e.you ? 'you' as const : undefined })),
+  }
+  const kept = useKept(told)
   const actions = <>
     <Button size="sm" variant="secondary" onClick={again}>Play this morning again</Button>
     <Button size="sm" variant="secondary" onClick={other}>Other job</Button>
@@ -66,14 +78,5 @@ export function MorningEnd({ m, net, again, other }: { m: Morning; net: Site; ag
       points={r.lines.filter((l) => !l.ok).concat(r.lines.filter((l) => l.ok)).slice(0, 3).map((l) => ({ ...l, detail: `${l.name}: ${l.detail}` }))}
       actions={<><Button size="sm" onClick={() => setOpen('report')}>Read the report</Button>{actions}</>} />
   )
-  const lorry = m.gone ? `The lorry left at ${clock(m.gone.at)} with ${m.gone.loaded} of ${PARCELS} parcels.` : 'The lorry was still at the door.'
-  const next = m.guessed ? 'Next time, trace each lead before you move it.' : m.wrongPulls ? 'Next time, leave a lead that is working where it is.'
-    : m.broken || m.promise ? 'Next time, only give a time you can keep, and go back to say how it went.' : unsaved(net) ? 'Next time, save the switch configuration before you leave.'
-    : !full ? 'Next time, get the label printer and the scanners working before the rest.' : ''
-  return (
-    <ShiftReport title={r.ending.title} job="Kestrel Freight" results={r.lines} said={r.people.map((p) => `${p.name}: ${p.says}`)} stopped={r.after} commands={[]} close={() => setOpen('room')}
-      summary={[m.moves ? `You moved ${m.moves} lead${m.moves > 1 ? 's' : ''}${m.guessed ? `, ${m.guessed} of them on a guess` : ''}.` : 'You moved no leads.', lorry, `It started like this: ${r.log[0].text}`, next].filter(Boolean)}
-      timeline={r.log.map((e) => ({ at: e.t, stamp: clock(e.t), text: e.text, tone: e.you ? 'you' as const : undefined }))}
-      actions={actions} />
-  )
+  return <ShiftReport {...told} ai={<Told id={kept} />} close={() => setOpen('room')} actions={actions} />
 }

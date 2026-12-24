@@ -21,6 +21,24 @@ are approximate (exports only). Open the whole file when you edit it or `outline
 .\vl check      # only what your changes can break; .\vl alone lists new, copy, play and ui
 ```
 
+To look at or play the running app, use `.\vl drive`, never a browser script of your own. It keeps the app and a headless
+browser open, so after the first call a step takes about a second (`--help` lists the steps):
+
+```powershell
+.\vl drive "go hall" "view cold" "text" "shot"      # also: click <name>, key w 800, at x z, skip 60, apply <hook> <rule>
+```
+
+For many pictures or before-and-after sheets, use `.\vl shots` (`--help`; named spots in `tools/views.json`).
+
+## Do not wait
+
+Waiting on a browser or a test is where most agent time has gone.
+
+- Start a long check (`vl check`, `vl ui`, a playthrough) in the background and go on with the next independent piece.
+- Never run the whole browser suite twice for the same commit. While working, run only the file: `.\vl ui walk`.
+- Test a rule of a place without a browser where no picture or click is needed (`world-tests/`, `tests-stage/`).
+- To reach a late stage of a place, change its state through its own rules (`.\vl drive "hooks"`), do not play up to it.
+
 [docs/agents/testing.md](docs/agents/testing.md) has the details.
 
 To look at or play the running app, use `.\vl drive`, never a browser script of your own. It keeps the app and a headless

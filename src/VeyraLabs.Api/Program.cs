@@ -450,6 +450,7 @@ api.MapPost("/soc/shifts/{id}/alerts/{alert}/explain", (string id, string alert,
     StreamText(context, a.ExplainAlertAsync(id, alert, context.RequestAborted)));
 api.MapPost("/soc/shifts/{id}/report-check", (string id, ReportCheck r, SocAssistant a, HttpContext context) =>
     StreamText(context, a.CheckReportAsync(id, r, context.RequestAborted)));
+api.MapPost("/places/summary", (PlaceStory r, SocAssistant a, HttpContext context) => StreamText(context, a.TellJobAsync(r, context.RequestAborted)));
 api.MapPost("/soc/plan", (PlanShift r, SocAssistant a, CancellationToken cancel) => a.PlanAsync(r, cancel));
 VeyraLabs.Api.Mine.MyContent.Endpoints(api);
 
@@ -566,6 +567,7 @@ namespace VeyraLabs.Api
 [JsonSerializable(typeof(StartShift))]
 [JsonSerializable(typeof(AlertHint))]
 [JsonSerializable(typeof(ExplainRecord))]
+[JsonSerializable(typeof(PlaceStory))]
 [JsonSerializable(typeof(ReportCheck))]
 [JsonSerializable(typeof(PlanShift))]
 [JsonSerializable(typeof(ShiftPlan))]

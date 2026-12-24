@@ -9,6 +9,8 @@ import { cannotSaveTalk } from '../cases/talk/cannotSave'
 import { accountTalk, reports, starterTalk } from '../cases/talk/others'
 import { Talk } from '../places/TalkPanel'
 import { Ending, ShiftReport } from '../places/Ending'
+import { useKept } from '../places/reports'
+import { Told } from '../places/Told'
 import { changed, newLog, note, results, summary, type Log } from '../cases/told'
 import { Notice } from '../places/Phone'
 import type { PeopleState } from '../places/talk'
@@ -89,8 +91,9 @@ function Room({ story }: { story: Case }) {
     const gone = window.setTimeout(() => setSaid(''), 4000)
     return () => window.clearTimeout(gone)
   }, [said])
+  const finished = useRef(false)
   useEffect(() => {
-    const due = (story.messages ?? []).map((m) => window.setTimeout(() => { setMessages((had) => [...had, m]); scene.current?.buzz() }, m.after * 1000))
+    const due = (story.messages ?? []).map((m) => window.setTimeout(() => { if (finished.current) return; setMessages((had) => [...had, m]); scene.current?.buzz() }, m.after * 1000))
     return () => { for (const t of due) window.clearTimeout(t) }
   }, [story])
   if (open === 'phone' && seen !== messages.length) setSeen(messages.length)
@@ -138,6 +141,7 @@ function Room({ story }: { story: Case }) {
   const solved = story.questions.every((q, i) => q.choices[picked[i]]?.right)
   // A job fixed by hand is done when its checks pass; one that only asks for a theory, when the theory is right.
   const done = job && site ? verdict(job, site) === 'fixed' : story.questions.length > 0 && solved
+  useEffect(() => { finished.current = done }, [done])
   // What happens is noted as it goes, so the report is there the moment the job is done.
   const [log, setLog] = useState<Log>(() => { try { return (JSON.parse(localStorage.getItem(`${key}.log`) ?? 'null') as Log | null) ?? newLog(job, site) } catch { return newLog(job, site) } })
   useEffect(() => { localStorage.setItem(`${key}.log`, JSON.stringify(log)) }, [log, key])
@@ -150,11 +154,14 @@ function Room({ story }: { story: Case }) {
     if (done && !open && !log.ended) { setEnding('shown'); setLog((had) => ({ ...had, ended: true })) }
   }, [done, open, log.ended])
   const outcome = results(job, site, story.questions.map((q) => q.ask))
-  const word = messages.length && reports[story.exercise?.id ?? story.id ?? ''] ? messages[messages.length - 1] : undefined
+  const teller = reports[story.exercise?.id ?? story.id ?? '']
+  const word = teller && site ? `${teller.from}: “${teller.say({ site, read: [] })}”` : undefined
   useEffect(() => {
     localStorage.setItem(`${key}.picked`, JSON.stringify(picked))
     if (found.length || tried) reached(story.exercise?.id ?? story.id!, done ? 'done' : 'started')
   }, [picked, found, tried, done, key, story])
+  const report = ending ? { title: story.title, job: place.name, results: outcome, summary: summary(log, found.length, clues), timeline: log.facts, stopped: [], commands: [] } : undefined
+  const kept = useKept(report)
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
@@ -174,7 +181,7 @@ function Room({ story }: { story: Case }) {
       {!open && !ending && messages.length > seen && <Notice key={messages.length} from={messages[messages.length - 1].from} text={messages[messages.length - 1].text} open={() => setOpen('phone')} />}
       {ending === 'shown' && !open && (
         <Ending wait={5000} bad={false} stamp="Job done" title={job ? 'Fixed, and nothing opened up' : 'You found the fault'}
-          sentence={word ? `“${word.text}”` : job ? 'Every check passes. The people here can get on with their work.' : 'Your theory holds, and you have the evidence for it.'}
+          sentence={word ?? (job ? 'Every check passes. The people here can get on with their work.' : 'Your theory holds, and you have the evidence for it.')}
           points={outcome.slice(0, 3).map((r) => ({ ...r, detail: r.name }))}
           actions={<>
             <Button size="sm" onClick={() => setEnding('report')}>Read the report</Button>
@@ -183,7 +190,7 @@ function Room({ story }: { story: Case }) {
           </>} />
       )}
       {ending === 'report' && (
-        <ShiftReport title={story.title} job={place.name} results={outcome} summary={summary(log, found.length, clues)} timeline={log.facts} stopped={[]} commands={[]} close={() => setEnding(undefined)}
+        <ShiftReport {...report!} ai={<Told id={kept} />} close={() => setEnding(undefined)}
           actions={<>
             <Button size="sm" onClick={() => setEnding(undefined)}>Keep looking around</Button>
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>

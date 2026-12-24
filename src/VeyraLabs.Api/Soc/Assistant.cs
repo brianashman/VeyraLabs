@@ -9,6 +9,8 @@ using VeyraLabs.Api.Investigations;
 namespace VeyraLabs.Api.Soc;
 
 /// <summary>A record to explain. For an investigation the case is the attempt itself.</summary>
+/// <summary>A finished job in a 3D place, as the short list of facts the app noted.</summary>
+public sealed record PlaceStory(string Title, string[] Facts);
 public sealed record ExplainRecord(string AttemptId, string? CaseId, string Record);
 public sealed record ReportCheck(string Explanation);
 public sealed record PlanShift(string Request);
@@ -37,6 +39,10 @@ public sealed class SocAssistant(AiClient ai, Store store, CaseStore cases, SocS
         return Answer($"You explain one log record to someone learning security analysis: what kind of event it is, what its most useful fields mean here, and what to look up next.\n{Rules}",
             $"<data>\nSource: {record.Source}, event {record.EventId}, host {record.Host}, {record.Time}\n{fields}\n</data>", cancel);
     }
+
+    public IAsyncEnumerable<string> TellJobAsync(PlaceStory request, CancellationToken cancel) =>
+        Answer($"You tell someone learning IT how their finished job went, in one short paragraph of four or five plain sentences said to them: what they did, what it led to, the first sign of trouble, and one thing to do next time. Use only the facts given. Do not invent, grade or score.\n{Rules}",
+            $"<data>\nJob: {Cut(request.Title, 200)}\n{string.Join('\n', request.Facts.Take(60).Select(f => Cut(f, 300)))}\n</data>", cancel);
 
     public IAsyncEnumerable<string> ExplainAlertAsync(string attemptId, string alertId, CancellationToken cancel)
     {

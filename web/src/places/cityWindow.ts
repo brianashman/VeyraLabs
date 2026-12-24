@@ -1,5 +1,5 @@
 /**
- * A window onto a city at night in the rain, seen with depth, for any place that wants one. One flat pane, whose shader follows each
+ * A window onto a city, at night in the rain or on a sunny morning, seen with depth, for any place that wants one. One flat pane, whose shader follows each
  * line of sight out to three rows of buildings at different distances, so they slide past each other as you move.
  */
 import * as THREE from 'three'
@@ -9,7 +9,7 @@ import { painted } from '../night/textures'
 type Row = { wide: number; low: number; high: number; roofs: [number, number]; block: [number, number]; wall: string[]; lit: number; step: number }
 
 /** One row of buildings with nothing between the roofs and the sky. Sizes are in metres. */
-function row(seed: number, r: Row) {
+function row(seed: number, r: Row, day: boolean) {
   return painted(1024, 512, (g, w, h) => {
     const next = random(seed), px = w / r.wide, py = h / (r.high - r.low), up = (y: number) => h - (y - r.low) * py
     g.clearRect(0, 0, w, h)
@@ -21,7 +21,7 @@ function row(seed: number, r: Row) {
       g.fillRect(left + across * 0.15, top - 7, across * 0.22, 7)
       for (let u = left + 8; u < left + across - r.step * px * 0.6; u += r.step * px) for (let v = top + 10; v < h; v += r.step * py * 1.15) {
         const lit = next()
-        g.fillStyle = lit > 1 - r.lit ? (lit > 1 - r.lit / 4 ? '#8fd4f0' : '#ffd08a') : '#0d1320'
+        g.fillStyle = day ? (lit > 1 - r.lit ? '#cfe4f4' : '#4a5d70') : lit > 1 - r.lit ? (lit > 1 - r.lit / 4 ? '#8fd4f0' : '#ffd08a') : '#0d1320'
         g.fillRect(u, v, r.step * px * 0.55, r.step * py * 0.7)
       }
       x += width + (next() < 0.25 ? 0.6 : 0)
@@ -42,7 +42,7 @@ const vertex = /* glsl */ `
 `
 const fragment = /* glsl */ `
   uniform sampler2D far, middle, near;
-  uniform float time;
+  uniform float time, day;
   uniform vec2 size;
   varying vec2 pane;
   varying vec3 eye;
@@ -68,14 +68,21 @@ const fragment = /* glsl */ `
     vec3 ray = normalize(vec3(pane, 0.0) - eye);
     ray.z = min(ray.z, -0.05);
     float up = (ray.y / -ray.z);
-    vec3 air = vec3(0.045, 0.072, 0.135);
+    vec3 air = mix(vec3(0.045, 0.072, 0.135), vec3(0.62, 0.66, 0.72), day);
     vec3 colour = mix(air * 1.5, vec3(0.006, 0.012, 0.032), smoothstep(0.0, 0.55, up));
-    colour += vec3(0.02, 0.026, 0.045) * smoothstep(0.55, 1.0, sin(up * 17.0 + pane.x * 0.8 + ray.x * 4.0) * sin(ray.x * 6.0 - up * 5.0) + 0.6);
+    colour = mix(colour, mix(vec3(0.95, 0.72, 0.52), vec3(0.24, 0.45, 0.78), smoothstep(0.0, 0.4, up)), day);
+    colour += mix(vec3(0.02, 0.026, 0.045), vec3(0.14, 0.12, 0.11), day) * smoothstep(0.55, 1.0, sin(up * 17.0 + pane.x * 0.8 + ray.x * 4.0) * sin(ray.x * 6.0 - up * 5.0) + 0.6);
     colour = through(colour, far, ray, 40.0, 60.0, -9.0, 15.0, 0.55, air);
     colour = through(colour, middle, ray, 17.0, 30.0, -9.0, 6.0, 0.25, air);
-    colour += vec3(0.16, 0.2, 0.3) * rain(ray, 9.0, 9.0) * 0.5;
+    colour += vec3(0.16, 0.2, 0.3) * rain(ray, 9.0, 9.0) * 0.5 * (1.0 - day);
     colour = through(colour, near, ray, 7.0, 17.0, -8.0, 2.0, 0.04, air);
-    colour += vec3(0.3, 0.36, 0.5) * rain(ray, 2.5, 6.0) * 0.45;
+    colour += vec3(0.3, 0.36, 0.5) * rain(ray, 2.5, 6.0) * 0.45 * (1.0 - day);
+
+    if (day > 0.5) {
+      gl_FragColor = vec4(colour, 1.0);
+      #include <colorspace_fragment>
+      return;
+    }
 
     // On the glass: still drops that bend the light a little, and here and there one running down.
     vec2 cell = pane * 26.0, id = floor(cell);
@@ -94,14 +101,15 @@ const fragment = /* glsl */ `
 `
 
 /** The pane alone, `w` by `h`, facing +z until it is turned. Frame it with the room's own builder. */
-export function cityWindow(w: number, h: number) {
+export function cityWindow(w: number, h: number, day = false) {
+  const walls = (night: string[], sunny: string[]) => day ? sunny : night
   const material = new THREE.ShaderMaterial({
     vertexShader: vertex, fragmentShader: fragment,
     uniforms: {
-      far: { value: row(5, { wide: 60, low: -9, high: 15, roofs: [0, 11], block: [2.5, 6], wall: ['#1a2338', '#202a42'], lit: 0.12, step: 0.8 }) },
-      middle: { value: row(9, { wide: 30, low: -9, high: 6, roofs: [-1, 4.5], block: [2.5, 5.5], wall: ['#121a2a', '#182134', '#1c1f30'], lit: 0.2, step: 0.55 }) },
-      near: { value: row(14, { wide: 17, low: -8, high: 2, roofs: [-2.4, 0.9], block: [3, 5.5], wall: ['#0c1119', '#131722', '#171419'], lit: 0.24, step: 0.6 }) },
-      time: { value: 0 }, size: { value: new THREE.Vector2(w, h) },
+      far: { value: row(5, { wide: 60, low: -9, high: 15, roofs: [0, 11], block: [2.5, 6], wall: walls(['#1a2338', '#202a42'], ['#8c97ab', '#a39c9c']), lit: 0.12, step: 0.8 }, day) },
+      middle: { value: row(9, { wide: 30, low: -9, high: 6, roofs: [-1, 4.5], block: [2.5, 5.5], wall: walls(['#121a2a', '#182134', '#1c1f30'], ['#b0745a', '#c9a27e', '#8f6e66']), lit: 0.2, step: 0.55 }, day) },
+      near: { value: row(14, { wide: 17, low: -8, high: 2, roofs: [-2.4, 0.9], block: [3, 5.5], wall: walls(['#0c1119', '#131722', '#171419'], ['#7c4534', '#a8673f', '#5d5a52']), lit: 0.24, step: 0.6 }, day) },
+      day: { value: day ? 1 : 0 }, time: { value: 0 }, size: { value: new THREE.Vector2(w, h) },
     },
   })
   for (const name of ['far', 'middle', 'near'] as const) material.uniforms[name].value.wrapS = THREE.RepeatWrapping
