@@ -175,7 +175,7 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
   for (let x = -9.4; x < -7.1; x += 0.6) for (let z = -13; z < -5.8; z += 0.6) kit.box(x + 0.3, -0.05, z + 0.3, 0.588, 0.05, 0.588, 0x8b939b, { jitter: 0.05, surface: 'satin' })
   wall(-9.4, -9.4, 0.14, 7.2)
   wall(-8.2, -5.8, 2.4, 0.14)
-  kit.box(-8.2, 3.6, -9.4, 2.5, 0.1, 7.3, 0xb9c2ca)
+  kit.box(-8.2, 3.6, -9.4, 2.5, 0.1, 7.3, 0x5d6975)
   for (const [x, c] of [[-9.26, 0x9c4a37], [-9.13, 0x3c6f9c]] as const) {
     kit.box(x, 2.9, -9.4, 0.08, 0.08, 7.1, c, { surface: 'satin' })
     for (let z = -12.4; z < -6; z += 1.6) kit.box((x - 9.33) / 2, 2.92, z, Math.abs(x + 9.33), 0.04, 0.05, steel, { surface: 'metal' })
@@ -190,7 +190,7 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
   wall(-10, NORTH, 6, 0.14)
   wall(-11.2, -13, 3.6, 0.14)
   wall(-8.2, -13, 0.01, 0.14)
-  kit.box(-10, 3.6, -17, 6.1, 0.1, 8.1, 0xb9c2ca)
+  kit.box(-10, 3.6, -17, 6.1, 0.1, 8.1, 0x5d6975)
   stops.push(...machines(scene, -12.93, -7.07, NORTH + 0.07, -13.07))
   for (const z of [-19, -15]) tray(-10, z, 5.9)
 
