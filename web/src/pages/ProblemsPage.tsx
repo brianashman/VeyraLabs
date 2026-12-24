@@ -46,7 +46,7 @@ export default function ProblemsPage() {
     if (moved) navigate('/soc?view=investigations', { replace: true })
   }, [moved, navigate])
   useEffect(() => {
-    const exercise = data?.find((e) => e.id === asked)
+    const exercise = data?.find((e) => e.id === wanted)
     if (!exercise) return
     setChosen(exercise)
     setApproved(false)
@@ -69,7 +69,7 @@ export default function ProblemsPage() {
   const [query, setQuery] = useSearchParams()
   const asked = query.get('open')
   useEffect(() => {
-    const exercise = data?.find((e) => e.id === wanted)
+    const exercise = data?.find((e) => e.id === asked)
     if (!exercise) return
     setChosen(exercise)
     setQuery({}, { replace: true })

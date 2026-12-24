@@ -14,6 +14,10 @@ their ticket. Both cases were played through headless with a stand-in pointer lo
 Frame times there and in the office: 6.1 ms median, 6.4 ms worst (headless, RTX 4070 Ti SUPER, 1920x1080).
 `vl check --all` passed, browser tests 37 of 37.
 
+Each case can be fixed by hand: `machine.ts` is the simulated state and its grading, `pages/CaseMachine.tsx` the windows.
+To add a job: a machine kind with its checks, its two windows, and a case in `problems.ts` with an `id` and no exercise.
+The new starter job is the first one. Next could be the printer or a restore from backup.
+
 ## Not checked
 The fix on a real Windows Server VM (needs Brian's OK). Mouse feel on a real screen. Lamp, old server, vending machine,
 coat and doorway fixes by eye. Weak computers.

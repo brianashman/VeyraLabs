@@ -84,8 +84,13 @@ export default function App() {
           <ActivityCenter />
         </div>
       </header>
-      <RestartNotice />
-      <UpdateNotice />
+      {/* A case fills the window with its room; the notices wait for the next page. */}
+      {!location.pathname.startsWith('/case') && (
+        <>
+          <RestartNotice />
+          <UpdateNotice />
+        </>
+      )}
       <div className="partner-room min-w-0 flex-1" key={page}>
         <Suspense fallback={<Loading />}>
         <Routes location={location}>

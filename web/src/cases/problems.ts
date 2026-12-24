@@ -13,15 +13,18 @@ const quiet: Record<SpotName, Clue> = {
   bin: { lines: ['(a receipt)'], title: 'The bin', text: ['A sandwich receipt.'], clue: 'Nothing useful in the bin.' },
   board: { lines: ['FIRE EXIT', 'this way'], title: 'The board', text: ['Fire instructions.'], clue: 'The board has nothing on this.' },
   label: { lines: ['\\\\server'], title: 'The file server', text: ['A small tower, on and blinking.'], clue: 'The server is on.' },
+  console: { lines: ['Locked'], title: 'The server’s screen', text: ['The screen is locked.'], clue: '' },
   memo: { lines: ['Order more', 'gloves'], title: 'The doctor’s memo', text: ['“Order more gloves.”'], clue: 'The memo is about gloves.' },
 }
 
 const cannotSave: Case = {
+  machine: 'share',
   title: 'The clinic that cannot save',
   brief: 'Tuesday morning. The team can open the Projects share on the clinic’s Windows server, but every save is refused. Look around, read what people left, and work out why before you touch the server.',
   exercise: { id: 'win-share-cannot-save', system: 'windows', name: 'The team can open the share but cannot save' },
   enough: 4,
   clues: {
+    console: { lines: ['Server Manager', 'Sit down here'], title: 'The server', text: ['You are signed in as the practice administrator. What you change here stays changed until you put it back.'], clue: '' },
     note: { lines: ['Ana: opens fine,', 'SAVE says no.', 'Since Monday.'], title: 'Front desk note', text: ['“Ana: I can open Projects and read everything, but Save says no. Since Monday.”'], clue: 'Reading works, saving fails, since Monday.' },
     screen: { lines: ['Save As', 'You don’t have permission', 'to save in this location.', '\\\\server\\Projects'], title: 'On the consulting room laptop', text: ['A Save As box is still open:', '“You don’t have permission to save in this location.”', 'The location is \\\\server\\Projects, over the network.'], clue: 'The refusal is a permission error over the network.' },
     log: { lines: ['CHANGE LOG: server', 'Mon 18:10  Tidied share', 'permissions for the audit.', 'Took Everyone off.', 'Added Project Team.', 'Tested: opens fine. T.'], title: 'Server change log', text: ['Monday 18:10. “Tidied share permissions for the audit. Took Everyone off. Added Project Team. Tested: opens fine. T.”', 'He tested opening. He does not say he tried to save.'], clue: 'Share permissions were rewritten on Monday evening. Only opening was tested.' },
@@ -47,11 +50,13 @@ const cannotSave: Case = {
 }
 
 const cannotSignIn: Case = {
+  machine: 'account',
   title: 'Back from leave, locked out',
   brief: 'J. Morgan is back from leave and cannot sign in, and needs to manage stock again as a member of Inventory Operators. Find everything that stands in the way, not only the first thing.',
   exercise: { id: 'win-account-blocked', system: 'windows', name: 'J. Morgan cannot sign in' },
   enough: 4,
   clues: {
+    console: { lines: ['Server Manager', 'Sit down here'], title: 'The server', text: ['You are signed in as the practice administrator. What you change here stays changed until you put it back.'], clue: '' },
     note: { lines: ['J. Morgan is back!', 'Cannot sign in.', 'Stock count Friday.'], title: 'Front desk note', text: ['“J. Morgan is back from leave and cannot sign in. Stock count is Friday.”'], clue: 'jmorgan cannot sign in after leave, and has stock work to do.' },
     screen: { lines: ['jmorgan', 'Your account has been', 'disabled.'], title: 'The sign-in screen', text: ['“Your account has been disabled. Please see your system administrator.”', 'Windows shows one reason at a time.'], clue: 'The account is disabled. There may be more behind it.' },
     log: { lines: ['CHANGE LOG: accounts', 'jmorgan on long leave:', 'disabled, end date set,', 'taken out of', 'Inventory Operators.'], title: 'Accounts change log', text: ['“jmorgan on long leave: disabled the account, set an end date, took them out of Inventory Operators.”'], clue: 'Three changes were made when the leave began: disabled, end date, group removed.' },
@@ -74,7 +79,25 @@ const cannotSignIn: Case = {
   ],
 }
 
-export const cases: Record<string, Case> = { [cannotSave.exercise.id]: cannotSave, [cannotSignIn.exercise.id]: cannotSignIn }
+/** Ordinary work for the practice: nothing is broken, something has to be set up. */
+const newStarter: Case = {
+  id: 'new-starter',
+  machine: 'starter',
+  title: 'A new starter on Monday',
+  brief: 'Priya Nair, a nurse, starts on Monday. She needs an account on the server, and her new laptop needs to reach the team’s files and the printer. The form is at the front desk.',
+  enough: 0,
+  clues: {
+    console: { lines: ['Server Manager', 'New user'], title: 'The server', text: ['You are signed in as the practice administrator.'], clue: '' },
+    note: { lines: ['NEW STARTER', 'Priya Nair', 'nurse, Monday', 'Projects + printing'], title: 'New starter form', text: ['Priya Nair, nurse. Starts Monday.', 'User name: first initial and surname.', 'She needs the Projects folder and printing at the front desk.', 'Temporary password, changed at first sign-in. A.O.'], clue: 'pnair needs Projects and the front desk printer, with a temporary password she must change.' },
+    screen: { lines: ['Welcome', 'New laptop', 'Not set up'], title: 'Priya’s new laptop', text: ['Out of the box, on the consulting room desk.'], clue: 'The new laptop is in the consulting room.' },
+    board: { lines: ['PROJECT TEAM', 'ana ✓', 'priya from Mon', '', 'sam: not a member'], title: 'Staff board', text: ['Project Team: ana, and Priya from Monday.'], clue: 'Priya belongs in Project Team.' },
+    printout: { lines: ['WI-FI', 'Clinic-Staff: ours', 'Clinic-Guest:', 'patients only'], title: 'Wi-Fi card', text: ['Clinic-Staff is for practice computers.', 'Clinic-Guest is for patients and cannot reach the server.'], clue: 'Practice computers belong on Clinic-Staff.' },
+    log: { lines: ['CHANGE LOG: server', 'Printers shared:', 'Reception (front desk)', 'Records: broken,', 'do not use. T.'], title: 'Server change log', text: ['“Printers shared: Reception, at the front desk. Records is broken, do not use. T.”'], clue: 'Use the Reception printer.' },
+  },
+  questions: [],
+}
+
+export const cases: Record<string, Case> = { 'win-share-cannot-save': cannotSave, 'win-account-blocked': cannotSignIn, 'new-starter': newStarter }
 
 /**
  * A problem that has no clues of its own: its ticket is left on the desk, nothing gives the answer away, and the
@@ -94,4 +117,4 @@ export const fromTicket = (exercise: { id: string; title: string; ticket: string
 
 /** Every spot in the place, filled for one problem. */
 export const evidenceOf = (story: Case): Evidence[] =>
-  (Object.keys(place.spots) as SpotName[]).map((id) => ({ id, ...place.spots[id], ...(story.clues[id] ?? quiet[id]) }))
+  (Object.keys(place.spots) as SpotName[]).filter((id) => id !== 'console' || story.machine).map((id) => ({ id, ...place.spots[id], ...(story.clues[id] ?? quiet[id]) }))

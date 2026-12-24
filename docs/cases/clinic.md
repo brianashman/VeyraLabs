@@ -49,3 +49,15 @@ of Inventory Operators. Nobody undid it. The stock count is on Friday.
 
 **The fix.** `Enable-LocalUser jmorgan`, `Set-LocalUser jmorgan -AccountNeverExpires`,
 `Add-LocalGroupMember -Group 'Inventory Operators' -Member jmorgan`.
+
+## Doing the work by hand
+
+The server's screen (beside the server, records room) and the other computer are simulated; the case says so. The
+repair is graded on the state it ends in, so any repair that works passes, and one that opens things up is shown as
+working but unsafe.
+
+## A new starter on Monday
+
+Priya Nair, a nurse, needs an account (`pnair`), a place in Project Team, a strong temporary password she must change,
+and a laptop on the staff Wi-Fi with the Projects drive and the Reception printer. Guest Wi-Fi cannot reach the server,
+and the Records printer is broken. Page: `/case/new-starter`.
