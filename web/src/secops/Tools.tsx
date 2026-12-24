@@ -4,6 +4,7 @@ import type { LogPage } from '../lib/investigation'
 import { cameraOnline, footage } from '../site/physical'
 import { alerts, type DetectionRule, type Site, type SiteEvent } from '../site/model'
 import Computer from '../places/Computer'
+import { LogView } from '../screens/LogView'
 import { consoles, run, type Console } from './sim'
 
 /** A typed console on one simulated device. Its lines stay while the room is open. */
@@ -15,7 +16,7 @@ export function Terminal({ device, site, onSite, lines, onLines }:
     onSite(result.site)
     onLines([...lines, `${prompt} ${line}`, ...result.out].slice(-300))
   }
-  return <Computer prompt={prompt} lines={lines.length ? lines : ['Type help for the commands. Simulated.']} send={send} />
+  return <Computer prompt={prompt} book={device === 'sw' ? 'small-switch' : undefined} lines={lines.length ? lines : ['Type help for the commands. Simulated.']} send={send} />
 }
 
 /** The week's failed and remote sign-ins from the real records, as events a rule can be tried against. */
@@ -37,22 +38,10 @@ export async function weekOf(attemptId: string): Promise<SiteEvent[]> {
 
 /** The log of a simulated site, newest last. */
 export function SiteLog({ events }: { events: SiteEvent[] }) {
-  const [text, setText] = useState('')
   const lines = events.map((e) => [new Date(e.time).toISOString().slice(5, 19).replace('T', ' '), e.computer, e.kind, e.source ?? '', e.user ?? '',
     Object.entries(e.fields ?? {}).map(([k, v]) => `${k}=${v}`).join(' ')])
-  const shown = lines.filter((l) => text.toLowerCase().split(' ').every((w) => l.join(' ').toLowerCase().includes(w)))
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <input autoFocus aria-label="Search the log" placeholder="Search words" value={text} onChange={(e) => setText(e.target.value)} />
-      <div className="min-h-0 flex-1 overflow-auto">
-        <table className="w-full text-left font-mono text-xs leading-6">
-          <thead><tr className="border-b border-line text-muted">{['Time', 'Where', 'What', 'From', 'Who', 'Details'].map((h) => <th key={h} className="pr-3 font-semibold">{h}</th>)}</tr></thead>
-          <tbody>{shown.map((l, i) => <tr key={i} className="border-b border-line">{l.map((c, j) => <td key={j} className="pr-3 whitespace-nowrap">{c}</td>)}</tr>)}</tbody>
-        </table>
-      </div>
-      <p className="text-sm text-muted">{shown.length} of {lines.length} records. Simulated.</p>
-    </div>
-  )
+  return <LogView rows={lines} note="Simulated."
+    columns={[{ name: 'Time' }, { name: 'Machine', filter: true, machine: true }, { name: 'What', filter: true }, { name: 'From', filter: true }, { name: 'Who', filter: true }, { name: 'Details' }]} />
 }
 
 export function RuleEditor({ events, signals, saved, onSave }:

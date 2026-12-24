@@ -252,6 +252,6 @@ function Console({ net, terminal, send, close }: { net: Site; terminal: Terminal
   const side = ['Ports now', ...interfaceTable(net).map((l) => l.slice(0, 30))].join('\n')
   return (
     <Desktop name="Switch console" note="Simulated switch" close={close}
-      programs={[{ id: 'work', title: 'sw-bay', dark: true, wide: true, body: <Computer prompt={promptOf(terminal.mode)} lines={terminal.lines} send={send} side={side} /> }]} />
+      programs={[{ id: 'work', title: 'sw-bay', dark: true, wide: true, body: <Computer book="switch" prompt={promptOf(terminal.mode)} lines={terminal.lines} send={send} side={side} /> }]} />
   )
 }

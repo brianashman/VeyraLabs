@@ -205,7 +205,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       )}
       {job && attempt && (
         <Desktop key={attempt.id} name={job.server} note={`${attempt.labId ? attempt.environment : `Simulated ${real ? 'Rocky' : 'Ubuntu'} server`} · ${words[stateOf(job).look]}`} close={() => setOpen(undefined)} programs={[
-          { id: 'terminal', title: 'Terminal', dark: true, wide: true, body: (
+          { id: 'terminal', title: 'Terminal', dark: true, wide: true, tabs: true, body: (
             <div className="h-[19rem]">
               <Suspense fallback={<p className="p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal attemptId={attempt.id} /></Suspense>
             </div>

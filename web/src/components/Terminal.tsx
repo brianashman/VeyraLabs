@@ -4,10 +4,11 @@ import { SearchAddon } from '@xterm/addon-search'
 import { Terminal as Xterm } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import { ChevronDown, ChevronUp, RotateCcw, Search, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { registerTerminal, terminalSelectionChanged } from '../lib/labContext'
 import { usePrefs } from '../lib/prefs'
 import { terminalScheme } from '../lib/terminal'
+import { TextScale } from '../screens/scale'
 import { Button, cn } from './ui'
 
 type Status = 'connecting' | 'connected' | 'closed' | 'error'
@@ -24,6 +25,10 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
   const scheme = terminalScheme(prefs.terminalColours, theme)
   const { terminalBlink, terminalCursor, terminalFontSize, terminalScrollback, reduceMotion } = prefs
   const xterm = useRef<Xterm>(null)
+  const fitter = useRef<FitAddon>(null)
+  // A computer in a 3D place has its own text size.
+  const scale = useContext(TextScale)
+  const scaled = useRef(scale)
   const search = useRef<SearchAddon>(null)
   const [finding, setFinding] = useState(false)
   const [query, setQuery] = useState('')
@@ -48,18 +53,27 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
     if (xterm.current) xterm.current.options.theme = { ...scheme.theme, overviewRulerBorder: scheme.theme.background }
   }, [scheme.theme])
 
+  // The size changes in place too.
+  useEffect(() => {
+    scaled.current = scale
+    if (!xterm.current) return
+    xterm.current.options.fontSize = Math.round(terminalFontSize * scale)
+    fitter.current?.fit()
+  }, [scale, terminalFontSize])
+
   useEffect(() => {
     const term = new Xterm({
       cursorBlink: terminalBlink && !reduceMotion,
       cursorStyle: terminalCursor,
       fontFamily: MONO,
-      fontSize: terminalFontSize,
+      fontSize: Math.round(terminalFontSize * scaled.current),
       scrollback: terminalScrollback,
       theme: { ...colours.current, overviewRulerBorder: colours.current.background },
     })
     xterm.current = term
     const fit = new FitAddon()
     term.loadAddon(fit)
+    fitter.current = fit
     const finder = new SearchAddon()
     term.loadAddon(finder)
     search.current = finder
