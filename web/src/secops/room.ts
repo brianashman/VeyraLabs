@@ -1,7 +1,10 @@
 import { lead } from '../places/lead'
 import { workstation } from '../stage/typing'
 import * as THREE from 'three'
-import { panel, random, type Kit } from '../night/kit'
+import { Kit, panel, random } from '../night/kit'
+import { cableTray, fill, posts, sides, type Unit } from '../night/racktypes'
+import type { Draw } from '../night/parts'
+import { corners } from '../cases/dressing'
 import { stageOf } from '../stage/stage'
 import * as loose from './loose'
 import { painted, screenMaterial, sign } from '../night/textures'
@@ -76,17 +79,57 @@ function monitor(kit: Kit, scene: THREE.Scene, x: number, z: number, turn: numbe
   m.box(0.32, 0, keys, 0.06, 0.03, 0.1, 0x2b3137, { surface: 'satin' })
 }
 
-/** A rack of units with their fronts facing -x. */
-function rack(kit: Kit, z: number, seed: number) {
-  const r = kit.at(6.45, 0, z, -Math.PI / 2), rng = random(seed)
-  r.box(0, 0, -0.02, 0.78, 2.1, 0.8, 0x15191e, { surface: 'metal' })
-  for (const u of [-0.368, 0.368]) r.box(u, 0.05, 0.39, 0.04, 2.0, 0.03, steel, { surface: 'metal' })
-  for (let i = 0; i < 11; i++) {
-    const y = 0.14 + i * 0.17
-    r.box(0, y, 0.385, 0.68, 0.14, 0.03, 0x2a323b, { surface: 'metal', jitter: 0.25 })
-    for (let j = 0; j < 7; j++) r.box(-0.26 + j * 0.035, y + 0.05, 0.402, 0.012, 0.012, 0.006, rng() > 0.25 ? 0x49d987 : 0xd9a52e, { surface: 'glow', power: 1.6 })
-    for (let j = 0; j < 5; j++) r.box(0.1 + j * 0.045, y + 0.03, 0.401, 0.03, 0.08, 0.004, 0x0d1014)
+/** A builder for one column of the rack row: drawn facing +z, standing with its front to the west. */
+function column(z: number, seed: number) {
+  const kit = new Kit(), r = kit.at(6.45, 0, z, -Math.PI / 2)
+  const d: Draw = { kit, group: undefined as never, rng: random(seed), company: undefined as never, lights: [], leds: [] }
+  // Their lights are drawn as they stand, not blinked.
+  const lights = (into: Kit) => {
+    for (const l of d.leds) into.box(l.position.x, l.position.y - l.h / 2, l.position.z, l.w, l.h, 0.006, l.color, { surface: 'glow', power: 1.7, turn: l.turn })
+    d.leds.length = 0
   }
+  return { kit, r, d, lights }
+}
+
+/**
+ * A rack filled with the same equipment as the night office's. `shelves` are heights something else is set on, which
+ * the units stop short of.
+ */
+function rack(into: Kit, z: number, seed: number, mix: Unit[], shelves: [number, number][] = []) {
+  const { kit, r, d, lights } = column(z, seed)
+  posts(r, 0.74, 0.8, 2.05, 0x3a444f)
+  sides(r, 0.74, 0.8, 2.05, 0x1f262e)
+  let from = 0.13
+  for (const [under, above] of shelves) {
+    fill(d, r, from, under, 0.63, 0.41, 0.42, mix)
+    r.box(0, under, 0.2, 0.66, 0.012, 0.42, steel, { surface: 'metal' })
+    from = above
+  }
+  fill(d, r, from, 2.0, 0.63, 0.41, 0.42, mix)
+  for (let i = 0; i < 8; i++) r.box(0, 2.1, -0.26 + i * 0.075, 0.5, 0.006, 0.026, 0x0c0e10)
+  lights(into)
+  return kit
+}
+
+/** The narrow frame between two racks: patch strips, and the slack of every lead tied off in loops. */
+function cableManager(z: number, seed: number) {
+  const { kit, r } = column(z, seed), rng = random(seed)
+  const hues = [0x2f6fb0, 0xc8903d, 0x8b9197, 0x2f6fb0, 0x23262a, 0x9c3f2c]
+  posts(r, 0.56, 0.8, 2.05, 0x3a444f)
+  r.box(0, 0.1, -0.2, 0.5, 1.95, 0.02, 0x15181b, { surface: 'metal' })
+  for (const y of [0.62, 1.28, 1.9]) {
+    r.box(0, y, 0.34, 0.52, 0.09, 0.08, 0x23292f, { surface: 'metal' })
+    for (let i = 0; i < 10; i++) r.box(-0.2 + i * 0.044, y + 0.03, 0.383, 0.026, 0.028, 0.008, 0x0a0d10)
+    for (let i = 0; i < 7; i++) {
+      const x = -0.19 + i * 0.062 + (rng() - 0.5) * 0.02, drop = 0.2 + rng() * 0.3, hue = hues[Math.floor(rng() * hues.length)]
+      r.box(x, y + 0.038, 0.392, 0.018, 0.018, 0.016, 0x9aa0a6)
+      r.box(x, y + 0.045 - drop, 0.403, 0.008, drop, 0.008, hue)
+      r.box(x + 0.02, y + 0.045 - drop, 0.403, 0.05, 0.01, 0.01, hue)
+      r.box(x + 0.04, y + 0.045 - drop, 0.403, 0.008, drop * 0.7, 0.008, hue)
+    }
+    r.box(0, y - 0.2, 0.39, 0.52, 0.025, 0.04, steel, { surface: 'metal' })
+  }
+  return kit
 }
 
 function card(scene: THREE.Scene, text: string, w: number, x: number, y: number, z: number, turn: number) {
@@ -338,9 +381,12 @@ export function makeRoom(bay: boolean) {
     for (let x = -6.75; x < 7; x += 0.5) for (let z = -4.25; z < 8; z += 0.5) {
       const odd = (Math.round(x * 2) + Math.round(z * 2)) & 1
       const racks = x > 3.6 && z < 1.5
-      kit.box(x, -0.05, z, 0.495, 0.05, 0.495, racks ? (odd ? 0x8a9096 : 0x7d848a) : odd ? 0x2d333d : 0x323944, { surface: racks ? 'satin' : 'matte', jitter: 0.06 })
+      kit.box(x, -0.05, z, 0.495, 0.05, 0.495, racks ? (odd ? 0x626a73 : 0x59616a) : odd ? 0x2d333d : 0x323944, { surface: racks ? 'satin' : 'matte', jitter: 0.06 })
     }
     kit.box(0, 0.001, 7.3, 1.8, 0.008, 0.9, 0x55443a)
+    for (const z of [-3.4, -2.0, -0.6]) for (let i = 0; i < 6; i++) kit.box(5.72, 0.001, z - 0.18 + i * 0.072, 0.36, 0.002, 0.03, 0x1b2026)
+    // Shade where the walls meet the floor, the ceiling and each other.
+    for (const [x1, z1, x2, z2] of [[-6.93, -4.43, 6.93, -4.43], [6.93, 7.93, -6.93, 7.93], [-6.93, 7.93, -6.93, -4.43], [6.93, -4.43, 6.93, 7.93]]) corners(scene, 3.1, x1, z1, x2, z2, 0.5)
     run(kit, -7, -4.5, 7, -4.5); run(kit, -7, 8, 7, 8); run(kit, -7, -4.5, -7, 8); run(kit, 7, -4.5, 7, 8)
     kit.box(0, 3.1, 1.75, 14.2, 0.1, 12.7, 0x2a3038)
 
@@ -417,7 +463,26 @@ export function makeRoom(bay: boolean) {
     loose.chair(stage, 'other chair by the table', 0.85, 2.1, Math.PI / 2)
 
     // Rack room: the firewall in front of the servers, a small bench with the paperwork.
-    rack(kit, -3.4, 11); rack(kit, -2.0, 12); rack(kit, -0.6, 13)
+    // The row is its own builder, so that its fronts can be lifted out of the night without the room.
+    const row = [
+      rack(kit, -3.4, 11, ['server', 'server', 'storage', 'server', 'vent', 'blank']),
+      // The firewall's box and the switch each sit on a shelf.
+      rack(kit, -2.0, 12, ['switch', 'patch', 'switch', 'blank', 'vent', 'server'], [[1.088, 1.25], [1.808, 1.94]]),
+      rack(kit, -0.6, 13, ['server', 'storage', 'server', 'switch', 'vent', 'patch']),
+      cableManager(-2.7, 31), cableManager(-1.3, 32),
+    ]
+    for (const part of row) {
+      const made = new THREE.Group()
+      part.build(made)
+      for (const mesh of [...made.children] as THREE.InstancedMesh[]) {
+        if (mesh.material instanceof THREE.MeshStandardMaterial) mesh.material.color.setScalar(row.indexOf(part) < 3 ? 1.6 : 0.85)
+        scene.add(mesh)
+      }
+    }
+    // The tray over the row, on rods from the ceiling, dropping leads into each rack.
+    const over: Draw = { kit, group: undefined as never, rng: random(9), company: undefined as never, lights: [], leds: [] }
+    cableTray(over, kit.at(6.45, 0, -1.7, Math.PI / 2), 4.3, 2.505)
+    for (const z of [-3.4, -2.0, -0.6]) for (let i = 0; i < 5; i++) kit.box(6.34 + i * 0.05, 2.1, z - 0.12 + i * 0.06, 0.018, 0.42, 0.018, [0x2f6fb0, 0xc8903d, 0x8b9197, 0x2f6fb0, 0x23262a][i])
     kit.box(6.02, 1.1, -2.0, 0.14, 0.14, 0.62, 0xb4472f, { surface: 'satin' })
     slidingDoor(scene, 3.6, 0.8, 1.2, rackOpen, (open) => doorRead?.(open))
     reader = badgeReader(scene, 3.548, 1.25, 1.52, -Math.PI / 2)
@@ -520,6 +585,12 @@ export function makeRoom(bay: boolean) {
       light.shadow.bias = -0.002
       light.shadow.normalBias = 0.02
       light.shadow.radius = 4
+      scene.add(light)
+    }
+    // A soft light along the faces of the racks, so what is on them can be read.
+    for (const z of [-3.1, -0.9]) {
+      const light = new THREE.PointLight(0xffe3c2, 2.2, 3.2, 1.6)
+      light.position.set(4.9, 1.9, z)
       scene.add(light)
     }
     // Small lights where people are, without shadows, so no corner is left black.

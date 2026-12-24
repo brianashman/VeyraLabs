@@ -198,8 +198,11 @@ export function build(scene: THREE.Scene) {
     ['switch', 'patch', 'switch', 'server', 'blank', 'vent'],
     ['server', 'server', 'vent', 'gap', 'shelf', 'switch'],
   ]
+  // The cabinets have a builder of their own, so that their fronts can be lifted out of the dark without the room.
+  const faces = new Kit()
+  gear.kit = faces
   const cabinet = (x: number, z: number, turn: number, w: number, h: number, color: number, job: boolean) => {
-    const at = kit.at(x, 0, z, turn)
+    const at = faces.at(x, 0, z, turn)
     posts(at, w, 0.9, h - 0.05, color)
     sides(at, w, 0.9, h - 0.05, color)
     const mix = mixes[Math.floor(rng() * mixes.length)]
@@ -357,6 +360,13 @@ export function build(scene: THREE.Scene) {
   scene.add(new THREE.HemisphereLight(0xaab6d4, 0x453829, 1.75))
 
   kit.build(scene, false)
+  const lit = new THREE.Group()
+  faces.build(lit, false)
+  for (const mesh of [...lit.children] as THREE.InstancedMesh[]) {
+    const material = mesh.material as THREE.MeshStandardMaterial
+    if (material instanceof THREE.MeshStandardMaterial) material.color.setScalar(1.9)
+    scene.add(mesh)
+  }
   // There is no sky down here for bare metal to reflect, so it has to take some light of its own.
   scene.traverse((o) => {
     if (o instanceof THREE.InstancedMesh && o.material instanceof THREE.MeshStandardMaterial && o.material.metalness > 0.5) Object.assign(o.material, { metalness: 0.28, roughness: 0.42 })
