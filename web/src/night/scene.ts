@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { bakeLights } from './bake'
+import { roomCulling } from './cells'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
@@ -8,7 +9,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { buildAnnex, glow } from './annex'
-import { FLOOR, places, rooms, type Room, type View } from './floor'
+import { FLOOR, places, rooms, type Room, type View, cells, through } from './floor'
 import { Kit, random } from './kit'
 import { nightOf, seedOf } from './nights'
 import { buildOffice } from './office'
@@ -112,6 +113,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const servers = buildServers(scene, kit, walls, [...wings.leds, ...annex.leds], vary)
   glow(scene, vary.draw.lights)
   const outside = buildOutside(scene, time, night)
+  // Each room's things go in a group of their own, so rooms out of sight are not drawn.
+  const culling = roomCulling(scene, kit, [...cells, ...annex.cells], [...through, ...annex.through], FLOOR.height)
   kit.build(scene)
 
   // ---- light ----
@@ -740,13 +743,14 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
 
   // The first picture draws the shadows, with every wall up and the ceiling on.
   renderer.shadowMap.needsUpdate = true
-  renderer.render(scene, camera)
+  culling.warm(renderer, camera)
   lid.visible = false
 
   renderer.setAnimationLoop((stamp) => {
     timer.update(stamp)
     const real = timer.getDelta()
     update(Math.min(real, 0.05))
+    culling.update(camera)
     // Counted over all the passes of a frame, and left on the page for the budget to be checked against.
     renderer.info.autoReset = false
     renderer.info.reset()

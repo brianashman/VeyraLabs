@@ -10,7 +10,7 @@ const MARGIN = 0.14
  * boxes still in `kit` and objects directly under `scene` that lie wholly inside a room move into that room's group.
  * Call `update` every frame, and `warm` once before the first picture.
  */
-export function roomCulling(scene: THREE.Scene, kit: Kit, cells: Cell[], doors: Door[], shadows = true) {
+export function roomCulling(scene: THREE.Scene, kit: Kit, cells: Cell[], doors: Door[], ceiling: number, shadows = true) {
   const inside = (c: Cell, x: number, z: number, halfX: number, halfZ: number) =>
     x - halfX > c.minX + MARGIN && x + halfX < c.maxX - MARGIN && z - halfZ > c.minZ + MARGIN && z + halfZ < c.maxZ - MARGIN
 
@@ -65,8 +65,10 @@ export function roomCulling(scene: THREE.Scene, kit: Kit, cells: Cell[], doors: 
 
   return {
     update: (camera: THREE.PerspectiveCamera) => {
-      visibleCells(cells, doors, [camera.position.x, camera.position.z], wedgeOf(camera), seen)
-      for (const group of groups) group.visible = seen.has(group.name)
+      // From above the roof the walls are no guide: draw it all.
+      const above = camera.position.y > ceiling
+      if (!above) visibleCells(cells, doors, [camera.position.x, camera.position.z], wedgeOf(camera), seen)
+      for (const group of groups) group.visible = above || seen.has(group.name)
       return seen
     },
     /** Builds every shader and sends everything to the graphics card now, not the first time a room is walked into. */
