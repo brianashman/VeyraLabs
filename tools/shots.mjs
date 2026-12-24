@@ -1,10 +1,10 @@
 // Pictures of the 3D places from named spots, without walking there. See ".\vl shots --help".
-import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import { createRequire } from 'node:module'
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { root, sleep, startApp, testPort, work } from './lib/app.mjs'
+import { root, sleep, testPort, work } from './lib/app.mjs'
+import { enter, places as named, stand } from './lib/places.mjs'
+import { changed, serverChanged, studio } from './lib/studio.mjs'
 
 const help = `Pictures of the 3D places, headless.
 
@@ -19,7 +19,6 @@ const help = `Pictures of the 3D places, headless.
 A list file is a JSON array of { view } or { place, at: [x, z], look: [x, y, z] | turn, up | heading }, each with
 any of: name, quality, size, job, seed, skip. Views and places are in tools/views.json.`
 
-const named = JSON.parse(readFileSync(join(root, 'tools/views.json'), 'utf8'))
 const port = testPort() + 20
 const door = `http://127.0.0.1:${port + 2}`
 
@@ -44,52 +43,19 @@ function wanted(args) {
   return { shots, out: resolve(flags.out ?? join(work, 'shots/latest')), before: flags.before && resolve(flags.before), time: flags.time, sheet: flags.sheet && resolve(flags.sheet) }
 }
 
-/** When the newest source file changed, so a place loaded before an edit is loaded again. */
-const changed = (folder = join(root, 'web/src')) => readdirSync(folder, { withFileTypes: true })
-  .reduce((newest, f) => Math.max(newest, f.isDirectory() ? changed(join(folder, f.name)) : statSync(join(folder, f.name)).mtimeMs), 0)
-
-async function studio() {
-  const app = await startApp({ port, data: join(work, 'shots/data') })
-  const web = join(root, 'web'), url = `http://localhost:${port + 1}`
-  const vite = spawn('node', [join(web, 'node_modules/vite/bin/vite.js'), '--port', String(port + 1), '--strictPort'], { cwd: web, env: { ...process.env, VEYRALABS_BACKEND: app.url }, stdio: 'ignore' })
-  process.on('exit', () => vite.kill())
-  for (let i = 0; !await fetch(url).then((r) => r.ok, () => false); i++) {
-    if (i > 120 || vite.exitCode !== null) throw new Error('The web server did not start.')
-    await sleep(250)
-  }
-  const { chromium } = createRequire(join(web, 'package.json'))('@playwright/test')
-  const args = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
-  const browser = await chromium.launch({ channel: 'msedge', args }).catch(() => chromium.launch({ args }))
-  const page = await browser.newPage()
+async function shooter() {
+  const held = await studio({ port, data: join(work, 'shots/data') })
+  const { browser, url } = held
   const errors = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)))
-  // Looking round must never take the real mouse.
-  await page.addInitScript(() => { Element.prototype.requestPointerLock = () => Promise.resolve() })
+  const page = await held.page(errors)
   let loaded = ''
 
-  const frames = (n) => page.evaluate((n) => new Promise((done) => { const next = () => (--n ? requestAnimationFrame(next) : done()); requestAnimationFrame(next) }), n)
-  const press = (name, timeout = 600) => page.getByRole('button', { name }).first().click({ timeout }).catch(() => {})
-  // Each kind of place has its own way of being stood in.
-  const stand = (shot) => page.evaluate((s) => {
-    if (s.kind === 'night') return window.__night.stand(s.at[0], s.at[1], s.heading)
-    if (s.kind === 'case') return [...document.querySelectorAll('*')].find((e) => e.stand).stand(s.at[0], s.at[1], s.turn, s.up ?? -0.1)
-    return (window.__datacenter ?? window.__warehouse).stand(s.at[0], s.at[1], s.look)
-  }, shot)
-
   async function load(shot) {
-    const place = named[shot.place]
-    const key = JSON.stringify([shot.place, shot.job, shot.seed, shot.skip, changed()])
+    await held.fresh()
+    const key = JSON.stringify([shot.place, shot.job, shot.seed, shot.skip, changed(join(root, 'web/src')), serverChanged()])
     if (key === loaded) return
     loaded = ''
-    await page.goto(url + place.path + (shot.seed ? `?seed=${shot.seed}` : ''))
-    await page.waitForFunction((kind) => kind === 'night' ? window.__night : kind === 'case' ? [...document.querySelectorAll('*')].some((e) => e.stand) : window.__datacenter ?? window.__warehouse, place.kind, { timeout: 180000 })
-    await press('No, I will check myself', 800)
-    if (shot.job) await press(new RegExp(shot.job), 8000)
-    for (const name of place.enter ?? []) await press(name, 6000)
-    if (shot.job) for (const name of ['Back to the floor', 'Close', 'Hang up']) await press(name)
-    if (shot.skip) await page.evaluate((n) => window.__skip?.(n), Number(shot.skip))
-    await frames(60)
+    await enter(page, url, shot.place, shot)
     loaded = key
   }
 
@@ -102,11 +68,9 @@ async function studio() {
       for (const shot of shots) {
         const [width, height] = shot.size.split('x').map(Number)
         await page.setViewportSize({ width, height })
-        await load({ ...shot, kind: named[shot.place].kind })
+        await load(shot)
         await page.evaluate(async (q) => { (await import('/src/places/feel.ts')).feel.nightQuality = q }, shot.quality)
-        await stand({ ...shot, kind: named[shot.place].kind })
-        // Close racks are built a few at a time as the walker comes near.
-        await frames(30)
+        await stand(page, shot.place, shot)
         const file = join(out, `${shot.name}.png`)
         await page.screenshot({ path: file })
         files.push({ name: shot.name, file })
@@ -115,7 +79,7 @@ async function studio() {
       if (sheet || before) await label(browser, files, before, sheet ?? join(out, 'sheet.png'))
       return `${files.length} picture(s) in ${out}${sheet || before ? `, sheet ${sheet ?? join(out, 'sheet.png')}` : ''}, ${((Date.now() - started) / 1000).toFixed(1)} s${times.length ? `\nOne frame: ${times.join(', ')}` : ''}${errors.length ? `\nErrors on the page:\n${[...new Set(errors)].slice(0, 5).join('\n')}` : ''}`
     },
-    close: async () => { await browser.close(); vite.kill(); app.stop() },
+    close: () => held.close(),
   }
 }
 
@@ -132,7 +96,7 @@ async function label(browser, files, before, out) {
 const args = process.argv.slice(2)
 if (!args.length || args.includes('--help')) console.log(help)
 else if (args[0] === '--serve') {
-  const held = await studio()
+  const held = await shooter()
   let turn = Promise.resolve()
   createServer((request, response) => {
     let body = ''
@@ -153,7 +117,7 @@ else if (args[0] === '--serve') {
     const up = await fetch(door, { method: 'POST', body: JSON.stringify(list) }).catch(() => undefined)
     if (up) console.log(await up.text())
     else {
-      const once = await studio()
+      const once = await shooter()
       console.log(await once.take(list))
       await once.close()
     }

@@ -1,4 +1,5 @@
 import { keyName } from '../places/feel'
+import { dev } from '../lib/dev'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -102,6 +103,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   useEffect(() => { if (!bay) void weekOf(attempt.id).then(setWeek).catch(() => {}) }, [attempt.id, bay])
   const records = bay ? site.events : week
   useEffect(() => { localStorage.setItem(siteKey, JSON.stringify(site)) }, [site, siteKey])
+  useEffect(() => dev('site', { get: () => site, set: setSite, rules: () => import('../secops/incidents') }))
   useEffect(() => {
     room.setSite(site)
     room.setLive({ rows: ended && result ? result.map((c) => [`${c.ok ? '+' : '-'} ${c.name}`, c.ok]) : incident.live(site), night: ended })

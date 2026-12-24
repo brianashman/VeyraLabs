@@ -18,6 +18,7 @@ const help = `Veyra Labs tool
   .\\vl play [options]        play problems through the running app (--problem id, --vm ubuntu, --resume)
   .\\vl ui                    the browser tests, headless
   .\\vl shots <views...>      pictures of the 3D places from named spots (--help)
+  .\\vl drive <steps...>      play the app headless in a kept-open browser: go, click, key, text, shot (--help)
   .\\vl due [--list]          content not checked against the newest system version
   .\\vl checked <id...> --version "Rocky Linux 10" --source <link or how>   record a check; an id may end in *
 
@@ -254,5 +255,6 @@ else if (command === 'new') create(...args)
 else if (command === 'copy') copy(args[0])
 else if (command === 'play') passOn('node', [join(root, 'tools/play.mjs'), ...args], { cwd: root })
 else if (command === 'shots') passOn('node', [join(root, 'tools/shots.mjs'), ...args], { cwd: root })
+else if (command === 'drive') passOn('node', [join(root, 'tools/drive.mjs'), ...args], { cwd: root })
 else if (command === 'ui') passOn(`npx playwright test --reporter=../tools/lib/e2e-reporter.mjs --trace off ${args.join(' ')}`, [], { cwd: join(root, 'web'), shell: true })
 else console.log(help)

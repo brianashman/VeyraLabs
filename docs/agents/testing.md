@@ -17,6 +17,24 @@ JSON by file and line.
 `ui` includes an accessibility check (`web/e2e/wcag.spec.ts`, using axe) of every page and the main working screens,
 in both themes and at phone width. Add a new page to its list.
 
+## Looking and playing by hand
+
+`.\vl drive` keeps a private app, a dev server and a headless browser open (it starts them itself and closes after 30
+idle minutes). Each argument is one step, so one call can go somewhere, act, say what the screen says and take a picture.
+A step that fails stops the run and saves a picture of what was there.
+
+```powershell
+.\vl drive "go warehouse" "click The morning after the electrician" "skip 600" "text" "shot late"
+.\vl drive "go hall" "hooks" "get night" "apply night s => r.tick(s) 300"
+.\vl drive "go /learn" "click Read the lesson" "buttons"
+.\vl drive stop
+```
+
+Web edits show at once. After server or content edits the next call rebuilds the app. For something longer than a few
+steps, write a file exporting `default async ({ page, enter, stand, frames, shot }) => {}` and use `run file.mjs`, which
+reuses the open browser. A screen offers its state to `get`, `set` and `apply` with `dev()` from `web/src/lib/dev.ts`
+(development only); add one line there to a screen that lacks it.
+
 ## Playing problems
 
 `play` starts its own copy of the app, never port 5180 or the owner's data. For each problem it starts it (the app

@@ -1,4 +1,5 @@
 import { Help } from '../places/Help'
+import { dev } from '../lib/dev'
 import { HINTS } from '../cases/warehouse/story'
 import { keyName, keyOf as pressed, everyBeat } from '../places/feel'
 import * as THREE from 'three'
@@ -158,6 +159,7 @@ export default function WarehousePage() {
     localStorage.setItem(keyOf(job), JSON.stringify(state))
   }, [state, net, traced, held, found, job])
   useEffect(() => { scene.current?.pause(!!open) }, [open])
+  useEffect(() => dev('morning', { get: () => state, set: setState, rules: () => import('../site/morning') }))
   // The morning goes on while you read, talk and type. It waits only before you begin and once it is over.
   const running = !!morning && !morning.ended && open?.sheet !== 'brief'
   useEffect(() => {
