@@ -294,7 +294,7 @@ export default function WarehousePage() {
 
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
-      <div ref={host} className="absolute inset-0" />
+      <div ref={host} className="room-host absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D warehouse.</p>}
       {said && <p role="status" className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
       <Hud task={open?.sheet === 'brief' || morning?.ended ? undefined : {

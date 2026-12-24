@@ -264,7 +264,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   Object.assign(host, { people: () => jointsNow(scene), see, stand, where, spotAt, free: plan.free, bench, stage, unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away && !b.box.isEmpty()).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
   let wasLocked = false
 
-  const drawing = keepDrawing(renderer, scene, host)
+  const drawing = keepDrawing(renderer, scene, host, camera)
   amount = drawing.finish
   // The lights and shadows of the chosen quality first: they are part of what the shaders are built for.
   drawing.frame(0)

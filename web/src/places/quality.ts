@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three'
 import { feel } from './feel'
+import { warmShaders } from './warm'
 
 const steps = [
   { name: 'high', sharp: 1.5, window: true, shadows: true, finish: 'full' },
@@ -16,7 +17,9 @@ const steps = [
 const chosen = { high: 0, medium: 3, low: 4 }
 
 /** What is being drawn just now, for the settings panel. */
-export const inUse = { name: 'high', slowAt: -Infinity }
+export const inUse = { name: 'high', slowAt: -Infinity, lowered: false }
+/** On automatic, how often a visit may give something up, so that the picture does not keep changing. */
+const atMost = 2
 
 /** Slower than about 45 frames a second is slow; 55 or better has room to spare. */
 const slow = 22, quick = 18.2
@@ -32,8 +35,32 @@ const remember = (at: number) => localStorage.setItem(kept, String(at))
 /** The step to begin at, from the milliseconds one frame on High took the graphics chip. */
 const fitting = (ms: number) => ms > 45 ? 4 : ms > 28 ? 3 : ms > 19 ? 2 : 0
 
-export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, host: HTMLElement) {
-  let at: number = remembered() ?? 0, total = 0, count = 0, settling = 2, bad = 0, good = 0, need = 3, since = 100, applied = ''
+export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, host: HTMLElement, camera: THREE.Camera) {
+  let at: number = remembered() ?? 0, total = 0, count = 0, settling = 2, bad = 0, good = 0, need = 3, since = 100, applied = '', downs = 0, changing = false
+  inUse.lowered = false
+  const light = (step: (typeof steps)[number]) => scene.traverse((o) => {
+    if (o instanceof THREE.RectAreaLight) o.visible = step.window
+    // The light from everywhere makes up what the windows gave.
+    if (o instanceof THREE.HemisphereLight) o.intensity = (o.userData.base ??= o.intensity) * (step.window ? 1 : 1.5)
+    if (o instanceof THREE.Light && !(o instanceof THREE.RectAreaLight) && (o.castShadow || o.userData.shadow)) {
+      o.userData.shadow = true
+      o.castShadow = step.shadows && feel.placeShadows
+    }
+  })
+  /** Builds the next step's shaders while the present one is still drawn, and only then changes to it, without a stop. */
+  const change = (to: number) => {
+    changing = true
+    // Lit as it will be only while the shaders are asked for, which is over before this returns.
+    light(steps[to])
+    const built = warmShaders(renderer, scene, camera, steps[to].finish !== 'none')
+    light(steps[at])
+    void built.then(() => {
+      changing = false
+      inUse.lowered ||= to > at
+      at = to
+      remember(at)
+    })
+  }
   const apply = () => {
     const step = steps[at], ratio = Math.min(window.devicePixelRatio, step.sharp), key = `${at} ${ratio} ${feel.placeShadows}`
     if (key === applied) return
@@ -43,15 +70,7 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
       renderer.setPixelRatio(ratio)
       renderer.setSize(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight), false)
     }
-    scene.traverse((o) => {
-      if (o instanceof THREE.RectAreaLight) o.visible = step.window
-      // The light from everywhere makes up what the windows gave.
-      if (o instanceof THREE.HemisphereLight) o.intensity = (o.userData.base ??= o.intensity) * (step.window ? 1 : 1.5)
-      if (o instanceof THREE.Light && !(o instanceof THREE.RectAreaLight) && (o.castShadow || o.userData.shadow)) {
-        o.userData.shadow = true
-        o.castShadow = step.shadows && feel.placeShadows
-      }
-    })
+    light(step)
     renderer.shadowMap.needsUpdate = true
     total = count = bad = good = 0
     // The frames after a change pay for building the new shaders.
@@ -77,20 +96,21 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
       total = count = 0
       since++
       if (average > slow) inUse.slowAt = performance.now()
-      if (feel.nightQuality !== 'auto') return
+      if (feel.nightQuality !== 'auto' || changing) return
       bad = average > slow ? bad + 1 : 0
       good = average < quick ? good + 1 : 0
       // One bad stretch is a stutter; two in a row is the machine.
-      if (bad >= 2 && at < steps.length - 1) {
+      if (bad >= 2 && at < steps.length - 1 && downs < atMost) {
         // Stepping up did not hold, so wait longer before trying again.
         if (since < 6) need = Math.min(need * 2, 24)
-        // Far too slow is not worth going down one step at a time.
-        at = Math.min(at + (average > 45 ? 2 : 1), steps.length - 1)
-        remember(at)
-      } else if (good >= need && at > 0) {
-        at--
+        downs++
+        bad = 0
+        // Two goes have to reach the bottom from the top, and far too slow goes there at once.
+        change(average > 45 ? steps.length - 1 : Math.min(at + 2, steps.length - 1))
+      } else if (good >= need && at > 0 && downs < atMost) {
+        good = 0
+        change(at - 1)
         since = 0
-        remember(at)
       }
     },
   }
