@@ -98,7 +98,8 @@ function misplaced(scene: THREE.Object3D, boxes: THREE.Box3[]): Loose[] {
     const under = tops.filter((t) => Math.abs(item.min.y - t.max.y) < 0.012 && item.max.x > t.min.x + 0.01 && item.min.x < t.max.x - 0.01 && item.max.z > t.min.z + 0.01 && item.min.z < t.max.z - 0.01)
     if (!under.length || under.some((t) => (t.max.x - t.min.x) * (t.max.z - t.min.z) <= area)) continue
     const over = Math.min(...under.map((t) => Math.max(t.min.x - item.min.x, item.max.x - t.max.x, t.min.z - item.min.z, item.max.z - t.max.z)))
-    if (over > 0.01) found.push(fault(item, `hangs ${Math.round(over * 100)} cm over an edge`))
+    // A couple of centimetres is a handle or a lip, not a thing about to fall.
+    if (over > 0.02) found.push(fault(item, `hangs ${Math.round(over * 100)} cm over an edge`))
   }
   for (const door of (scene.userData.doorways ?? []) as Doorway[]) {
     const x = door.along === 'x'

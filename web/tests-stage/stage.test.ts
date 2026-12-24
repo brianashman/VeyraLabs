@@ -78,6 +78,22 @@ test('a top-heavy thing is reported before it can topple', () => {
   assert.ok(layout([lamp], [desk], statics).problems.some((p) => p.code === 'unstable'))
 })
 
+test('rests on whatever is under a point, clear of its edge', () => {
+  const set = layout([thing('mug', 0.1, 0.1, 0.1, { rest: [2.38, 0.8, -1] }), thing('bin', 0.3, 0.3, 0.3, { rest: [0, 0, 0] })], [desk], statics)
+  clean(set)
+  assert.ok(Math.abs(foot(set, 'mug').min[1] - 0.75) < 1e-9 && foot(set, 'mug').max[0] <= 2.4 + 1e-3)
+  assert.ok(Math.abs(foot(set, 'bin').min[1]) < 1e-9)
+})
+
+test('a chart is fixed to the wall behind it', () => {
+  const wall = box([0, 1.5, -2.07], [4, 3, 0.14])
+  for (const z of [-1.9, -2.01]) {
+    const set = layout([{ id: 'chart', kind: 'static', rel: { against: [0, 0.5, z] }, parts: [box([0, 0.75, 0], [0.22, 1.5, 0.02])] }], [], [wall])
+    clean(set)
+    assert.ok(Math.abs(foot(set, 'chart').min[2] + 2) < 0.006, String(foot(set, 'chart').min[2]))
+  }
+})
+
 test('physics takes over without a jump, lets things fall, and resets', async () => {
   const items = [
     thing('book', 0.2, 0.03, 0.26, { on: 'desk', at: [0.4, 0] }), thing('mug', 0.09, 0.1, 0.09, { on: 'book' }),

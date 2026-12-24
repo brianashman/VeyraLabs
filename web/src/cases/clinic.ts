@@ -1,3 +1,4 @@
+import { stageOf } from '../stage/stage'
 import * as THREE from 'three'
 import { panel, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
@@ -86,8 +87,12 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   kit.box(1.65, 1.1, 3.5, 0.22, 0.06, 0.18, 0x2a2e33, { surface: 'satin' })
   kit.box(1.62, 1.16, 3.5, 0.07, 0.035, 0.2, 0x2a2e33, { surface: 'satin', turn: 0.1 })
   kit.box(2.7, 1.1, 3.55, 0.36, 0.03, 0.26, 0x8e3b30, { turn: -0.15 })
-  kit.box(1.3, 1.1, 3.68, 0.08, 0.11, 0.08, 0x2f6fb0, { surface: 'satin' })
-  for (let i = 0; i < 4; i++) kit.box(1.28 + i * 0.015, 1.16, 3.66 + (i % 2) * 0.03, 0.01, 0.13, 0.01, [0xc0453a, dark, 0x3a7ac0, dark][i], { roll: -0.2 + i * 0.12 })
+  const stage = stageOf(scene)
+  stage.support('front desk', kit, 2.6, 1.1, 3.6, 2.55, 0.7)
+  stage.thing('pen pot', { rel: { rest: [1.3, 1.1, 3.68] }, mass: 0.3, name: 'the pen pot' }, (k) => {
+    k.box(0, 0, 0, 0.08, 0.11, 0.08, 0x2f6fb0, { surface: 'satin' })
+    for (let i = 0; i < 4; i++) k.box(-0.02 + i * 0.015, 0.06, -0.02 + (i % 2) * 0.03, 0.01, 0.13, 0.01, [0xc0453a, dark, 0x3a7ac0, dark][i], { roll: -0.2 + i * 0.12 })
+  })
   kit.box(3.72, 1.1, 3.7, 0.26, 0.07, 0.34, 0x8b9197, { surface: 'metal' })
   kit.box(3.72, 1.17, 3.7, 0.22, 0.012, 0.3, 0xf4f1e8)
   poster(scene, 2.6, 0.62, 3.882, 0, 1.1, 0.5, 'Reception', ['Please tell us you have arrived'], '#2f5c58')
@@ -109,17 +114,21 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   kit.box(-3.5, 0, -4.1, 0.34, 0.07, 0.4, 0x8b9197, { surface: 'metal' })
   kit.box(-3.5, 0.07, -4.27, 0.05, 1.05, 0.05, steel, { surface: 'metal' })
   kit.box(-3.5, 1.1, -4.27, 0.24, 0.12, 0.08, 0xe8e6dc, { surface: 'satin' })
-  kit.box(-4.6, 0.5, -4.41, 0.22, 1.5, 0.02, 0xf4f1e8, { surface: 'satin' })
-  for (let i = 0; i < 29; i++) kit.box(-4.56 - (i % 5 ? 0 : 0.02), 0.55 + i * 0.05, -4.397, i % 5 ? 0.05 : 0.09, 0.008, 0.004, dark)
+  stage.thing('height chart', { rel: { against: [-4.6, 0.5, -4.41] }, kind: 'static' }, (k) => {
+    k.box(0, 0, 0, 0.22, 1.5, 0.02, 0xf4f1e8, { surface: 'satin' })
+    for (let i = 0; i < 29; i++) k.box(0.04 - (i % 5 ? 0 : 0.02), 0.05 + i * 0.05, 0.012, i % 5 ? 0.05 : 0.09, 0.008, 0.004, dark)
+  })
   for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; kit.box(-2.02 + Math.cos(a) * 0.09, 0.775, -3.62 + Math.sin(a) * 0.12, 0.04, 0.016, 0.018, 0x23262a, { turn: -a + 1.57 }) }
   kit.box(-2.02, 0.775, -3.46, 0.06, 0.03, 0.06, steel, { surface: 'metal' })
-  kit.box(-1.0, 0.77, -3.75, 0.2, 0.06, 0.14, 0x2f5c8a, { surface: 'satin' })
-  kit.box(-0.87, 0.77, -4.0, 0.09, 0.11, 0.09, 0xf4f1e8, { surface: 'satin' })
+  stage.thing('blood pressure cuff', { rel: { rest: [-1.0, 0.77, -3.75] }, mass: 0.4, name: 'the cuff' }, (k) => k.box(0, 0, 0, 0.2, 0.06, 0.14, 0x2f5c8a, { surface: 'satin' }))
+  stage.thing('doctor’s cup', { rel: { rest: [-0.87, 0.77, -4.0] }, mass: 0.3, name: 'the cup' }, (k) => k.box(0, 0, 0, 0.09, 0.11, 0.09, 0xf4f1e8, { surface: 'satin' }))
   kit.box(-2.15, 0.77, -4.02, 0.16, 0.2, 0.02, wood, { tilt: -0.15, surface: 'satin' })
-  kit.box(-5.75, 1.0, 1.1, 0.14, 0.24, 0.2, 0xd9a52e, { surface: 'satin' })
-  kit.box(-5.75, 1.24, 1.1, 0.15, 0.04, 0.21, 0xc0453a, { surface: 'satin' })
+  stage.thing('sharps box', { rel: { against: [-5.75, 1.0, 1.1], yaw: Math.PI / 2 }, kind: 'static' }, (k) => {
+    k.box(0, 0, 0, 0.2, 0.24, 0.14, 0xd9a52e, { surface: 'satin' })
+    k.box(0, 0.24, 0, 0.21, 0.04, 0.15, 0xc0453a, { surface: 'satin' })
+  })
   for (let j = 0; j < 9; j++) kit.box(0.4, 1.55 - j * 0.11, -0.9, 0.08, 0.115, 0.34 + j * 0.018, 0xf4f1e8, { jitter: 0.04 })
-  kit.box(0.34, 1.35, -0.78, 0.02, 0.07, 0.1, 0x3a7ac0)
+  kit.box(0.352, 1.35, -0.78, 0.02, 0.07, 0.1, 0x3a7ac0)
   poster(scene, 0.42, 1.65, -2.6, -Math.PI / 2, 0.8, 1.0, 'The heart', ['Atria fill', 'Ventricles pump', '60 to 100 a minute'], '#8e3b30')
   poster(scene, -5.91, 1.7, -2.6, Math.PI / 2, 0.6, 0.75, 'Dr. A. Okafor', ['General practice', 'MBBS, MRCGP'], '#2f5c58')
 
@@ -136,7 +145,7 @@ function furnish(kit: Kit, scene: THREE.Scene) {
     kit.box(1.81 + i * 0.07, 1.31, -4.36, 0.016, 0.32, 0.016, [0x2f6fb0, 0xd9a52e, 0x8b9197][i % 3])
   }
   extinguisher(kit, scene, { x: 5.93, z: 1.0, turn: -Math.PI / 2 })
-  for (let i = 0; i < 4; i++) kit.box(5.6, 1.05, -3.9 + i * 0.85, 0.42, 0.24, 0.55, 0x8a6a45, { jitter: 0.2 })
+  for (let i = 0; i < 4; i++) stage.thing(`box of forms ${i + 1}`, { rel: { rest: [5.6, 1.053, -3.9 + i * 0.85] }, mass: 3, friction: 0.8, name: 'the box of forms' }, (k) => k.box(0, 0, 0, 0.5, 0.24, 0.42, 0x8a6a45, { jitter: 0.2 }))
 }
 
 /** Puts someone in the room, with where they go and what they do there. */
@@ -144,6 +153,12 @@ function person(scene: THREE.Scene, id: string, spec: Spec, ...route: Stop[]): A
   const one = createPerson(spec, { pose: route[0][3] })
   scene.add(one.group)
   return { id, name: spec.name, person: one, route }
+}
+
+/** A place on the front desk for something with its own script, kept inside the edges. */
+function onDesk(scene: THREE.Scene, at: [number, number], size: [number, number]) {
+  const [x, z] = stageOf(scene).within('front desk', at, size)
+  return { x, z }
 }
 
 /** The building's own fittings: the way out, the consulting room's door, heating, sockets and the ceiling. */
@@ -178,19 +193,25 @@ function build(kit: Kit, scene: THREE.Scene) {
   run(kit, -6, 1.5, -3.4, 1.5); run(kit, -2, 1.5, 2, 1.5); run(kit, 3.4, 1.5, 6, 1.5); run(kit, 0.5, -4.5, 0.5, 1.5)
 
   // Waiting room: a row of seats, the front desk, a low table and a plant.
-  for (let i = 0; i < 4; i++) chair(kit, -5.3, 3.2 + i * 0.75, -Math.PI / 2, i % 2 ? 0x3f7a72 : 0xc07a4a)
+  const stage = stageOf(scene)
+  for (let i = 0; i < 4; i++) stage.thing(`waiting chair ${i + 1}`, { rel: { floor: [-5.3, 3.2 + i * 0.75], yaw: -Math.PI / 2 }, mass: 6, friction: 0.5, name: 'the chair' }, (k) => chair(k, 0, 0, 0, i % 2 ? 0x3f7a72 : 0xc07a4a))
   kit.box(2.6, 0, 3.6, 2.4, 1.05, 0.55, trim, { surface: 'satin' })
   kit.box(2.6, 1.05, 3.6, 2.55, 0.05, 0.7, wood, { surface: 'satin' })
   officeChair(kit.at(2.6, 0, 2.8, 0))
   coatStand(kit.at(-5.55, 0, 2.2, Math.PI / 2))
   kit.box(-3.4, 0, 4.4, 0.9, 0.42, 0.6, wood, { surface: 'satin' })
-  for (let i = 0; i < 3; i++) kit.box(-3.55 + i * 0.16, 0.42 + i * 0.012, 4.4, 0.24, 0.012, 0.3, [0x2f6fb0, 0xc9791f, 0x8e3b30][i], { turn: i * 0.3 })
+  stage.thing('magazines', { rel: { rest: [-3.4, 0.42, 4.4] }, mass: 0.6, name: 'the magazines' }, (k) => {
+    for (let i = 0; i < 3; i++) k.box(-0.12 + i * 0.12, i * 0.012, 0, 0.24, 0.012, 0.3, [0x2f6fb0, 0xc9791f, 0x8e3b30][i], { turn: i * 0.3 })
+  })
   kit.box(5.4, 0, 6.4, 0.42, 0.4, 0.42, 0x8a5a3a)
   kit.box(5.4, 0.4, 6.4, 0.05, 0.93, 0.05, 0x5c6b3a)
   for (let i = 0; i < 26; i++) kit.box(5.4 + Math.cos(i * 2.4) * 0.09, 0.45 + i * 0.035, 6.4 + Math.sin(i * 2.4) * 0.09, 0.18, 0.012, 0.025, 0x5c6b3a, { turn: -i * 2.4 })
   for (let i = 0; i < 26; i++) kit.box(5.4 + Math.cos(i * 2.4) * 0.2, 0.45 + i * 0.035, 6.4 + Math.sin(i * 2.4) * 0.2, 0.26, 0.015, 0.09, 0x4f8a52, { turn: -i * 2.4, roll: 0.3, jitter: 0.25 })
   // Toy blocks left by a young patient.
-  for (let i = 0; i < 7; i++) kit.box(-2.2 + (i % 3) * 0.16, i > 4 ? 0.12 : 0, 5.6 + (i % 2) * 0.17, 0.12, 0.12, 0.12, [0xc0453a, 0x3a7ac0, 0xd9a52e][i % 3], { turn: i * 0.5 })
+  for (let i = 0; i < 7; i++) {
+    const x = -2.2 + (i % 3) * 0.18, z = 5.6 + (i % 2) * 0.19
+    stage.thing(`toy block ${i + 1}`, { rel: i > 4 ? { on: `toy block ${i - 4}`, yaw: i * 0.5, margin: -0.05 } : { floor: [x, z], yaw: i * 0.5 }, mass: 0.2, name: 'the toy block' }, (k) => k.box(0, 0, 0, 0.12, 0.12, 0.12, [0xc0453a, 0x3a7ac0, 0xd9a52e][i % 3]))
+  }
 
   // Consulting room: exam bed, curtain, desk with the doctor's laptop, sink.
   examBed(kit.at(-4.9, 0, -2.6, Math.PI / 2))
@@ -198,8 +219,8 @@ function build(kit: Kit, scene: THREE.Scene) {
   for (const z of [-3.75, -1.45]) kit.box(-4.1, 2.23, z, 0.015, 0.77, 0.015, steel, { surface: 'metal' })
   for (let i = 0; i < 9; i++) kit.box(-4.1 + (i % 2) * 0.05, 0.25, -3.7 + i * 0.11, 0.04, 1.95, 0.11, 0x7fb3ad, { jitter: 0.1 })
   desk(kit, -1.5, -3.8, 0)
-  officeChair(kit.at(-1.5, 0, -3.0, Math.PI))
-  chair(kit, -0.3, -2.2, -0.9, 0xc07a4a)
+  stage.thing('doctor’s chair', { rel: { floor: [-1.5, -3.0], yaw: Math.PI }, mass: 9, friction: 0.35, name: 'the chair' }, (k) => officeChair(k))
+  stage.thing('patient’s chair', { rel: { floor: [-0.3, -2.2], yaw: -0.9 }, mass: 6, friction: 0.5, name: 'the chair' }, (k) => chair(k, 0, 0, 0, 0xc07a4a))
   laptop(kit.at(-1.5, 0.77, -3.8))
   kit.box(-5.55, 0, 0.6, 0.6, 0.85, 0.7, 0xc9c6ba, { surface: 'satin' })
   kit.box(-5.55, 0.85, 0.6, 0.64, 0.04, 0.74, steel, { surface: 'metal' })
@@ -218,9 +239,11 @@ function build(kit: Kit, scene: THREE.Scene) {
   kit.box(2.86, 1.03, -4.255, 0.44, 0.28, 0.03, 0x3c4147, { surface: 'satin' })
   kit.box(2.84, 0.95, -4.06, 0.34, 0.018, 0.12, 0x3c4147, { surface: 'satin' })
   desk(kit, 3, -0.2, Math.PI)
-  officeChair(kit.at(3, 0, -1, 0))
-  kit.box(1.2, 0, 0.9, 0.32, 0.38, 0.32, 0x4a5258, { surface: 'metal' })
-  for (let i = 0; i < 5; i++) kit.box(1.15 + i * 0.03, 0.36 + i * 0.012, 0.86 + i * 0.02, 0.14, 0.03, 0.14, 0xe8e6dc, { turn: i, roll: 0.3 })
+  stage.thing('records chair', { rel: { floor: [3, -1] }, mass: 9, friction: 0.35, name: 'the chair' }, (k) => officeChair(k))
+  stage.thing('paper bin', { rel: { floor: [1.2, 0.9] }, mass: 1.5, name: 'the bin' }, (k) => {
+    k.box(0, 0, 0, 0.32, 0.38, 0.32, 0x4a5258, { surface: 'metal' })
+    for (let i = 0; i < 5; i++) k.box(-0.05 + i * 0.025, 0.36 + i * 0.012, -0.04 + i * 0.02, 0.14, 0.03, 0.14, 0xe8e6dc, { turn: i, roll: 0.3 })
+  })
 
   // The ceiling, windows onto a bright morning, a sign, posters and a clock: a place people use.
   kit.box(0, 3, 1.25, 12.2, 0.1, 11.7, 0xd9d6cc)
@@ -271,7 +294,7 @@ function build(kit: Kit, scene: THREE.Scene) {
     lights({ x: 0.36, y: 1.13, z: 6.9 }, switched),
     bin(kit, scene, { x: 1.0, z: 6.6, turn: Math.PI }),
     fishTank(kit, scene, { x: 5.72, z: 5.5, turn: -Math.PI / 2 }),
-    duck(scene, { x: 1.2, y: 1.1, z: 3.4, turn: 0.5 }),
+    duck(scene, { ...onDesk(scene, [1.2, 3.4], [0.14, 0.15]), y: 1.1, turn: 0.5 }),
     oldServer(kit, { x: 3.45, z: -4.2 }),
   ]
   return { people, things }

@@ -5,7 +5,7 @@ import { painted, screenMaterial } from '../night/textures'
 import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound, type Deed } from '../places/sound'
 import { loose } from '../places/loose'
-import { settle } from '../stage/stage'
+import { settle, snug } from '../stage/stage'
 import type { Thing } from '../places/things'
 import { mover, type Actor } from '../places/actors'
 import type { Evidence, Place } from './types'
@@ -92,6 +92,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   glints(scene, solid)
   const boxes = [...items, ...things, ...persons].map((item: Aimed) => ({ item, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...item.at), new THREE.Vector3(...item.box)) }))
   // Whatever the eye is on is outlined, which is how a thing that can be used shows itself.
+  const outline = snug(scene)
   const frame = new THREE.Box3Helper(new THREE.Box3(), 0xefb85f)
   frame.visible = false
   scene.add(frame)
@@ -275,7 +276,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     })
     const best = aimAt()
     frame.visible = !!best && !paused
-    if (best) frame.box.copy(boxes.find((b) => b.item === best)!.box)
+    if (best) frame.box.copy(outline(boxes.find((b) => b.item === best)!.box))
     if (best !== aimed) { aimed = best; on.aim(best) }
     renderer.render(scene, camera)
   })

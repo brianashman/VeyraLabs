@@ -11,6 +11,10 @@ export type Support = { id: string; at: V3; yaw: number; w: number; d: number }
 export type Relation =
   /** Standing on a named top, or on another thing. `at` is across and towards the front of it, from its middle. */
   | { on: string; at?: [number, number]; yaw?: number; margin?: number }
+  /** Standing on whatever top is under this place, at about this height, or on the floor when it is low. */
+  | { rest: [number, number, number]; yaw?: number }
+  /** Its back to whatever is behind it, from about this place: a chart on a wall, a box screwed to it. */
+  | { against: [number, number, number]; yaw?: number }
   /** Standing on the floor. */
   | { floor: [number, number]; yaw?: number; y?: number }
   /** On the floor before a top or a thing: along its front, this far from it, and turned to face it unless said. */
@@ -121,6 +125,34 @@ export function layout(items: Item[], supports: Support[], statics: Part[]): Lay
       placed.set(item.id, set)
       taken.push(...set.parts.map((p) => obstacle(p, item.id)))
       continue
+    } else if ('against' in rel) {
+      const [x, y, z] = rel.against, yaw = rel.yaw ?? 0
+      const back = rotate([0, 0, -1], yawQ(yaw))
+      const inside = (d: number) => hits(stand(item, x + back[0] * d, y, z + back[2] * d, yaw).parts, world)
+      // Out of the wall first if it starts in it, then back until the next step would be in it.
+      let d = 0
+      while (d > -0.3 && inside(d)) d -= 0.002
+      while (d < 0.3 && !inside(d + 0.002)) d += 0.002
+      if (d >= 0.3) fault(item.id, 'no-room', 'has nothing behind it to be fixed to')
+      tries = function* () { yield { x: x + back[0] * d, y, z: z + back[2] * d, yaw, off: Math.abs(d) } }
+    } else if ('rest' in rel) {
+      const [x, y, z] = rel.rest, yaw = rel.yaw ?? 0
+      const [hw, hd] = footprint(item, yaw)
+      const tops = [...world, ...taken].map((o) => o.bounds).filter((b) => b.max[1] > y - 0.25 && b.max[1] < y + 0.12)
+      const under = (px: number, pz: number) => tops.filter((b) => px >= b.min[0] - 1e-6 && px <= b.max[0] + 1e-6 && pz >= b.min[2] - 1e-6 && pz <= b.max[2] + 1e-6).map((b) => b.max[1])
+      tries = function* () {
+        for (const [dx, dz] of rings(0.6)) {
+          const cx = x + dx, cz = z + dz
+          const heights = under(cx, cz)
+          if (y < 0.25) heights.push(0)
+          if (!heights.length) continue
+          const h = Math.max(...heights)
+          // Every corner of its foot has to be over that top, not past an edge.
+          const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+          if (h > 0.03 && !corners.every(([u, v]) => under(cx + u * hw * 0.98, cz + v * hd * 0.98).some((t) => Math.abs(t - h) < TOUCH))) continue
+          yield { x: cx, y: h, z: cz, yaw, off: Math.hypot(dx, dz) }
+        }
+      }
     } else if ('on' in rel) {
       const below = placed.get(rel.on), top = tops.get(rel.on) ?? (below && topOf(below))
       if (!top) { fault(item.id, 'unknown-support', `there is nothing called ${rel.on}`); continue }
@@ -179,7 +211,7 @@ export function layout(items: Item[], supports: Support[], statics: Part[]): Lay
       if (!hit) { found = { ...stood, yaw: t.yaw, off: t.off }; break }
     }
     if (!found) {
-      fault(item.id, 'no-room', first ? `no clear place on ${on ?? 'the floor'}${blocker?.id ? `: ${blocker.id} is in the way` : ''}` : `is larger than ${on}`)
+      fault(item.id, 'no-room', first ? `no clear place on ${on ?? 'the floor'}${blocker?.id ? `: ${blocker.id} is in the way` : ''}` : `is larger than ${on ?? 'what is under it'}`)
       found = first
     }
     if (!found) continue
@@ -201,13 +233,13 @@ export function check(items: Item[], placed: Map<string, Placed>, supports: Map<
     if (!thing) continue
     const all = union(thing.parts)
     // What is fixed to a wall may sit into it; it only has to touch.
-    if ('fixed' in item.rel) {
+    if ('fixed' in item.rel || 'against' in item.rel) {
       const touches = [...world, ...others.filter((o) => o.id !== item.id)].some((o) => near(all, o.bounds, 0.01) && thing.parts.some((p) => depth({ ...p, h: [p.h[0] + 0.01, p.h[1] + 0.01, p.h[2] + 0.01] }, o.part) > 0))
       if (!touches && all.min[1] > 0.01) problems.push({ id: item.id, code: 'unsupported', detail: 'is fixed to nothing' })
       continue
     }
     const hit = hits(thing.parts, [...world, ...others.filter((o) => o.id !== item.id)])
-    if (hit) problems.push({ id: item.id, code: 'overlaps', detail: hit.id ? `is inside ${hit.id}` : `is inside something at ${hit.part.c.map((n) => n.toFixed(2)).join(', ')}` })
+    if (hit) problems.push({ id: item.id, code: 'overlaps', detail: hit.id ? `is inside ${hit.id}` : `is inside something at ${hit.part.c.map((n) => n.toFixed(2)).join(', ')}, ${hit.part.h.map((n) => (n * 2).toFixed(2)).join(' x ')}` })
     const foot = all.min[1]
     const rests = foot < 0.01 || [...world, ...others.filter((o) => o.id !== item.id)].some((o) => Math.abs(o.bounds.max[1] - foot) < TOUCH && near(all, o.bounds, TOUCH))
     if (!rests) problems.push({ id: item.id, code: 'unsupported', detail: `has nothing under it at ${foot.toFixed(3)} m` })
@@ -233,6 +265,14 @@ function balanced(parts: Part[]) {
     x += p.c[0] * v; z += p.c[2] * v; all += v
   }
   return x / all >= under.min[0] && x / all <= under.max[0] && z / all >= under.min[2] && z / all <= under.max[2]
+}
+
+/** A point on a top for something `w` by `d` that the room places itself, brought inside the edges. */
+export function within(top: Support, [x, z]: [number, number], [w, d]: [number, number], margin = MARGIN): [number, number] {
+  const local = rotate([x - top.at[0], 0, z - top.at[2]], yawQ(-top.yaw))
+  const clamp = (v: number, most: number) => Math.min(Math.max(0, most), Math.max(-Math.max(0, most), v))
+  const inside = rotate([clamp(local[0], top.w / 2 - w / 2 - margin), 0, clamp(local[2], top.d / 2 - d / 2 - margin)], yawQ(top.yaw))
+  return [top.at[0] + inside[0], top.at[2] + inside[2]]
 }
 
 export const box = (c: V3, size: V3, q = IDENTITY): Part => ({ c, h: [size[0] / 2, size[1] / 2, size[2] / 2], q })

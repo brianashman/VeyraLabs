@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import { Kit, type Surface } from '../night/kit'
 import { pieces } from '../places/loose'
 import { boundsOf, depth, move, union, yawQ, type Part, type Q, type V3 } from './geom'
-import { layout, type Item, type Kind, type Layout, type Relation, type Support } from './layout'
+import { layout, within, type Item, type Kind, type Layout, type Relation, type Support } from './layout'
 import { createPhysics, type Physics, type Pose } from './physics'
 import { debugView } from './debug'
 
@@ -24,6 +24,28 @@ const LIFT = 6
 const REACH = 2.2
 const WALKER = 0.22
 
+/**
+ * The outline for something that can be used, drawn to what is really there: the solid parts that lie wholly inside
+ * the box it is aimed by. Where nothing does, such as a sheet on a wall, the box itself.
+ */
+export function snug(scene: THREE.Scene) {
+  let parts: THREE.Box3[] | undefined
+  const found = new WeakMap<THREE.Box3, THREE.Box3>()
+  return (aim: THREE.Box3) => {
+    let out = found.get(aim)
+    if (out) return out
+    parts ??= partsOf(scene).map((p) => { const b = boundsOf(p); return new THREE.Box3(new THREE.Vector3(...b.min), new THREE.Vector3(...b.max)) })
+    const room = aim.clone().expandByScalar(0.04), all = new THREE.Box3()
+    for (const part of parts) if (room.containsBox(part)) all.union(part)
+    // A screw or a lamp alone is not the thing: it has to fill a fair share of the box in two directions.
+    const size = all.getSize(new THREE.Vector3()), whole = aim.getSize(new THREE.Vector3())
+    const fair = !all.isEmpty() && [0, 1, 2].filter((i) => size.getComponent(i) > whole.getComponent(i) * 0.35).length >= 2
+    out = fair ? all.expandByScalar(0.008) : aim
+    found.set(aim, out)
+    return out
+  }
+}
+
 export class Stage {
   readonly supports: Support[] = []
   readonly described: Described[] = []
@@ -35,8 +57,18 @@ export class Stage {
     this.supports.push({ id, at: [at.x, at.y, at.z], yaw: Math.atan2(-across.z, across.x), w, d })
   }
 
+  /** For something the room places itself, such as a thing with its own script: where on a top it can stand. */
+  within(id: string, at: [number, number], size: [number, number]) {
+    return within(this.supports.find((s) => s.id === id)!, at, size)
+  }
+
   thing(id: string, spec: ThingSpec, draw: Draw) {
     this.described.push({ ...spec, id, draw })
+  }
+
+  /** A ready-made prop, described by where it was meant to rest. */
+  prop(id: string, made: { group: THREE.Group }, at: [number, number, number], turn = 0, spec: Omit<ThingSpec, 'rel'> = {}) {
+    this.thing(id, { ...spec, rel: { rest: at, yaw: turn } }, (_, group) => { group.add(made.group) })
   }
 }
 
@@ -59,6 +91,9 @@ const asPart = (matrix: THREE.Matrix4, box?: THREE.Box3): Part => {
 /** Whether a mesh takes up room: not a person, not something held or already placed. */
 function solidMesh(o: THREE.Object3D): o is THREE.Mesh {
   if (!(o as THREE.Mesh).isMesh) return false
+  // Boxes that only keep the walker out, or catch the pointer, are not there to be seen or stood on.
+  const material = (o as THREE.Mesh).material
+  if (!o.visible || (!Array.isArray(material) && !material.visible)) return false
   for (let up: THREE.Object3D | null = o; up; up = up.parent) if (up.userData.person || up.userData.held || up.userData.loose || up.userData.door) return false
   return true
 }
@@ -122,6 +157,28 @@ type Live = Drawn & { pos: V3; q: Q; instances: { mesh: THREE.InstancedMesh; ind
 export type Running = ReturnType<typeof settle>
 
 /**
+ * Sheets meant to hang on a wall or a board that stand a little off it are brought back to it: a poster, a sign, a
+ * notice. One already touching, and one with nothing near behind it, is left alone.
+ */
+function hang(scene: THREE.Scene, statics: Part[]) {
+  const q = new THREE.Quaternion(), behind = new THREE.Vector3(), at = new THREE.Vector3()
+  for (const o of scene.children) {
+    if (!(o instanceof THREE.Mesh) || o.geometry.type !== 'PlaneGeometry') continue
+    const { width, height } = (o.geometry as THREE.PlaneGeometry).parameters
+    behind.set(0, 0, -1).applyQuaternion(o.getWorldQuaternion(q))
+    if (Math.abs(behind.y) > 0.1 || width > 2 || height > 1.5) continue
+    const gap = (d: number) => {
+      at.copy(o.position).addScaledVector(behind, d)
+      const probe: Part = { c: [at.x, at.y, at.z], h: [width / 4, height / 4, 0.001], q: [q.x, q.y, q.z, q.w] }
+      return statics.some((p) => depth(probe, p) > 0)
+    }
+    let d = 0
+    while (d <= 0.06 && !gap(d)) d += 0.002
+    if (d > 0.012 && d <= 0.06) o.position.addScaledVector(behind, d - 0.005)
+  }
+}
+
+/**
  * Places a built scene's things and starts their physics. Call after the room's own boxes are built and before the
  * walking plan and the floor shadows are worked out, so that fixed things count in both.
  */
@@ -129,6 +186,7 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
   const stage = stageOf(scene)
   const drawn = stage.described.map(draw)
   const statics = partsOf(scene)
+  hang(scene, statics)
   const result: Layout = layout(drawn.map((d) => d.item), stage.supports, statics)
   for (const problem of result.problems) console.warn(`placement: ${problem.id} ${problem.detail}`)
 

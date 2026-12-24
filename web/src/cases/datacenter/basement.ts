@@ -4,6 +4,7 @@
  * Low ceiling, warm light, raised floor. Deliberately nothing like the hosting hall.
  */
 import * as THREE from 'three'
+import { stageOf } from '../../stage/stage'
 import { Kit, panel, random } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
@@ -179,7 +180,9 @@ export function build(scene: THREE.Scene) {
 
   // A second bench: a server with its lid off, and an eight-drive one with a failed drive pulled out.
   props.put(scene, props.workbench(), -0.9, 0, 8.55, Math.PI)
-  const spare = props.put(scene, props.largeServer(), -0.3, 0.81, 8.55, Math.PI)
+  // The old server waits on the floor beside the bench, which has no room for it between the spare drives.
+  const spare = props.largeServer()
+  stageOf(scene).prop('spare server', spare, [0.35, 0, 8.6], Math.PI, { mass: 20, name: 'the old server' })
   moving.push(spare.tick)
   props.put(scene, props.badge('R. OKAFOR', 'ON CALL'), 1.1, 1.75, 8.993, Math.PI)
   stops.push([-0.9, 8.55, 1.5, 0.75])
@@ -204,24 +207,24 @@ export function build(scene: THREE.Scene) {
   piece(tube(0.012, 0.012, 0.45, 6), dark, bench.x + 1.4, 1.17, bench.z + 0.15, 0, 0, 0.3)
   piece(tube(0.05, 0.11, 0.13), 0x40544a, bench.x + 1.3, 1.4, bench.z + 0.08, -0.5, 0, -0.5)
   // A stool in front of it, and what people left about.
-  props.put(scene, small.stool(0x7a3b22, 0.52), bench.x + 0.5, 0, 7.75)
-  stops.push([bench.x + 0.5, 7.75, 0.4, 0.4])
+  const stage = stageOf(scene)
+  stage.prop('bench stool', small.stool(0x7a3b22, 0.52), [bench.x + 0.5, 0, 7.75], 0, { mass: 5, name: 'the stool' })
   const toolbox = props.put(scene, small.liddedBox(0x7a3b22, ['SPARES'], 0.34, 0.18, 0.2), bench.x - 0.55, 0.93, 8.45, 0.25)
   toolbox.setOpen(1)
   moving.push(toolbox.tick)
-  props.put(scene, small.mug(0x8a586a), bench.x + 0.55, 0.93, 8.3, 2)
-  props.put(scene, small.clipboard(['SPARES LOG', 'CHECK FRIDAY']), bench.x + 0.95, 0.93, 8.3, Math.PI + 0.2)
+  stage.prop('mug on the workbench', small.mug(0x8a586a), [bench.x + 0.55, 0.93, 8.3], 2, { mass: 0.35, name: 'the mug' })
+  stage.prop('spares log', small.clipboard(['SPARES LOG', 'CHECK FRIDAY']), [bench.x + 0.37, 0.93, 8.3], Math.PI + 0.2, { mass: 0.3, name: 'the clipboard' })
   props.put(scene, small.radio(), bench.x - 1.45, 0.93, 8.45, Math.PI + 0.3)
   props.put(scene, small.stickyNotes(['EDGE-01', 'ZONE?']), bench.x - 0.3, 0.93, 8.2, Math.PI)
   props.put(scene, small.hardHat(), -0.55, 2.09, 8.78, 2.4)
-  props.put(scene, small.cableReel(), -1.95, 0, 8.3)
-  props.put(scene, small.coiledLead(), -0.95, 0.805, 8.3)
+  stage.prop('cable reel', small.cableReel(), [-1.95, 0, 8.3], 0, { mass: 4, name: 'the cable reel' })
+  stage.prop('coiled lead', small.coiledLead(), [-0.75, 0.811, 8.62], 0, { mass: 0.3, name: 'the coiled lead' })
   for (const [i, name] of ['SERVERS', 'BACKUPS', 'NETWORK'].entries()) props.put(scene, small.binder(name, [0x5e7a99, 0x7a5258, 0x4d6078][i]), -5.72, 2.09, 6.1 + i * 0.075, Math.PI / 2)
-  const box1 = props.put(scene, small.parcel(['CAT6', 'SPARES']), 1.2, 0, 8.6, Math.PI)
-  props.put(scene, small.parcel(['RETURNS'], 0.3, 0.2, 0.24), 1.25, 0.24, 8.62, Math.PI - 0.3)
+  const box1 = small.parcel(['CAT6', 'SPARES'])
+  stage.prop('box of spares', box1, [1.2, 0, 8.6], Math.PI, { mass: 4, name: 'the box' })
+  stage.prop('returns parcel', small.parcel(['RETURNS'], 0.3, 0.2, 0.24), [1.65, 0, 8.62], Math.PI - 0.3, { mass: 2, name: 'the parcel' })
   moving.push(box1.tick)
-  props.put(scene, small.bin(), -5.6, 0, 8.6)
-  stops.push([1.2, 8.6, 0.4, 0.35], [-1.95, 8.3, 0.34, 0.34])
+  stage.prop('bin by the door', small.bin(), [-5.6, 0, 8.6], 0, { mass: 1.5, name: 'the bin' })
 
   // An old screen on the bench with the list of jobs.
   kit.box(bench.x, 0.93, 8.7, 0.3, 0.05, 0.26, beige, { surface: 'satin' })

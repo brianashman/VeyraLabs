@@ -11,6 +11,13 @@ const only = process.env.ONLY
 const places = [
   { path: '/secops?job=beacon', name: 'security', views: [[-1.3, 0.2, 0, -0.45], [1.3, 0.2, 0, -0.45], [-4.6, -2.0, 1.75, -0.5], [0.1, 3.4, 0, -0.55], [4.9, 3.0, -0.15, -0.5], [3.0, 3.4, Math.PI, -0.4], [5.0, 5.6, -2.6, -0.3], [-2.4, 5.9, Math.PI, -0.55]] },
   { path: '/secops?job=bay', name: 'security-bay', views: [] },
+  { path: '/secops?job=access', name: 'security-access', views: [] },
+  { path: '/case/win-share-cannot-save', name: 'clinic', views: [] },
+  { path: '/datacenter', name: 'hall', hook: '__datacenter', views: [] },
+  // The padlock hanging on the open cage gate.
+  { path: '/basement', name: 'basement', hook: '__datacenter', views: [], meant: ['at 3.68, 1, -0.92'] },
+  // The lip of the reception counter, and the forklift's pedals.
+  { path: '/case/warehouse', name: 'warehouse', hook: '__warehouse', views: [], meant: ['at 6.1, 0.9, -2.17', 'at 3.13, 0.53, 7.54', 'at 2.98, 0.53, 7.46'] },
 ]
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] })
 let failed = 0
@@ -22,12 +29,13 @@ for (const place of places) {
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|negotiation/.test(m.text())) errors.push(m.text()) })
   await page.goto(base + place.path)
   const host = 'main > div'
-  await page.waitForFunction((h) => document.querySelector(h)?.stage || [...document.querySelectorAll('button')].some((b) => b.textContent === 'Go in'), host, { timeout: 60000 })
+  const found = ([h, hook]) => (hook ? window[hook] : document.querySelector(h))?.stage
+  await page.waitForFunction(([h, hook]) => (hook ? window[hook] : document.querySelector(h))?.stage || [...document.querySelectorAll('button')].some((b) => b.textContent === 'Go in'), [host, place.hook], { timeout: 60000 })
   const enter = page.getByRole('button', { name: 'Go in' })
   if (await enter.count()) await enter.click()
-  await page.waitForFunction((h) => document.querySelector(h)?.stage, host, { timeout: 60000 })
-  const report = await page.evaluate(async (h) => {
-    const el = document.querySelector(h), stage = el.stage
+  await page.waitForFunction(found, [host, place.hook], { timeout: 60000 })
+  const report = await page.evaluate(async ([h, hook]) => {
+    const el = hook ? window[hook] : document.querySelector(h), stage = el.stage
     await stage.ready
     const before = stage.poses(), problems = stage.layout.problems.map((p) => `${p.id} ${p.detail}`)
     const moved = stage.layout.placed && [...stage.layout.placed.values()].filter((p) => p.shifted > 0.03).map((p) => `${p.id} ${Math.round(p.shifted * 100)} cm`)
@@ -38,7 +46,8 @@ for (const place of places) {
     const jumped = Object.keys(before).map((id) => [id, Math.hypot(...after[id].pos.map((n, i) => n - before[id].pos[i]))]).filter(([, d]) => d > 0.008).map(([id, d]) => `${id} ${(d * 100).toFixed(1)} cm`)
     const crossed = stage.crossed().map(([a, b, d]) => `${a} in ${b} by ${(d * 100).toFixed(1)} cm`)
     return { bodies: Object.keys(before).length, problems, moved, floating, jumped, crossed, stillAwake: stage.busy() }
-  }, host)
+  }, [host, place.hook])
+  report.floating = report.floating.filter((f) => !place.meant?.some((m) => f.startsWith(m)))
   const bad = report.problems.length + report.floating.length + report.jumped.length + report.crossed.length + errors.length + (report.stillAwake ? 1 : 0)
   failed += bad
   console.log(`${place.name}: ${report.bodies} bodies, ${bad ? 'FAULTS' : 'clean'}`)

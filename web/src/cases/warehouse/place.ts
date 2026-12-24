@@ -1,3 +1,4 @@
+import { stageOf } from '../../stage/stage'
 import * as THREE from 'three'
 import type { Scape } from '../../places/sound'
 import { Kit, panel } from '../../night/kit'
@@ -38,7 +39,7 @@ export type Spot = { name: string; at: [number, number, number]; box: [number, n
 
 /** The people at work, and the ground each takes up. */
 const staff: { who: keyof typeof cast; id: Who; at: [number, number]; turn: number; pose: Pose; seat?: number }[] = [
-  { who: 'priyaNair', id: 'priya', at: [-4.9, -2.75], turn: Math.PI, pose: 'type', seat: 0.53 },
+  { who: 'priyaNair', id: 'priya', at: [-4.9, -2.7], turn: Math.PI, pose: 'type', seat: 0.53 },
   { who: 'vicDoyle', id: 'vic', at: [2.2, 0.25], turn: -0.5, pose: 'armsCrossed' },
   { who: 'danaCole', id: 'dana', at: [6.75, 4.45], turn: Math.PI, pose: 'stand' },
   { who: 'driver', id: 'rui', at: [4.95, -4.4], turn: 0, pose: 'sit', seat: 0.53 },
@@ -194,9 +195,16 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   table(kit, 6.6, 3.6, 1.9, 0.85, 1, 0x8b6b45)
   labelPrinter(kit.at(6.05, 1, 3.45))
   kit.box(7.1, 1, 3.5, 0.4, 0.07, 0.34, steel, { surface: 'metal' })
-  kit.box(6.55, 1, 3.75, 0.2, 0.09, 0.07, 0xc23b32, { surface: 'satin', turn: 0.4 })
-  for (let i = 0; i < 9; i++) kit.box(8.2 + (i % 2) * 0.42 - 0.1, Math.floor(i / 4) * 0.34, 2 + (i % 4) * 0.5, 0.4, 0.34, 0.44, card, { jitter: 0.2, turn: (i % 3) * 0.08 })
-  for (let i = 0; i < 5; i++) kit.box(7.3, 1.07 + i * 0.001, 3.5, 0.3, 0.2 - i * 0.02, 0.26, card, { jitter: 0.2 })
+  stageOf(scene).thing('tape gun', { rel: { rest: [6.55, 1, 3.75], yaw: 0.4 }, mass: 0.5, name: 'the tape gun' }, (k) => k.box(0, 0, 0, 0.2, 0.09, 0.07, 0xc23b32, { surface: 'satin' }))
+  // Parcels waiting for labels, stacked by the bench: each stands on the one below it.
+  const stage0 = stageOf(scene)
+  for (let i = 0; i < 9; i++) {
+    const draw = (k: Kit) => k.box(0, 0, 0, 0.4, 0.34, 0.44, card, { jitter: 0.2 })
+    const rel = i < 4 ? { floor: [8.1 + (i % 2) * 0.42, 2 + i * 0.5] as [number, number], yaw: (i % 3) * 0.08 } : { on: `parcel ${i - 3}`, yaw: (i % 3) * 0.08, margin: -0.04 }
+    stage0.thing(`parcel ${i + 1}`, { rel, mass: 3, friction: 0.8, name: 'the parcel' }, draw)
+  }
+  stage0.support('packing bench', kit, 6.6, 1, 3.6, 1.9, 0.85)
+  stage0.thing('parcel on the bench', { rel: { on: 'packing bench', at: [0.7, 0.15] }, mass: 1.5, name: 'the parcel' }, (k) => k.box(0, 0, 0, 0.3, 0.2, 0.26, card, { jitter: 0.2 }))
 
   // Dispatch office: a desk with the stock screen, the work order in a tray, a PC underneath.
   table(kit, -4.8, -3.6, 1.9, 0.8, 0.8)
@@ -208,8 +216,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   kit.box(-4.15, 0.8, -3.45, 0.36, 0.004, 0.28, 0x3a3f44, { surface: 'metal' })
   kit.box(-5.55, 0, -3.7, 0.22, 0.45, 0.45, 0x4f5860, { surface: 'satin' })
   for (let i = 0; i < 3; i++) filingCabinet(kit.at(-6.62, 0, -1.3 - i * 0.55, Math.PI / 2))
-  const seat = (x: number, z: number, color: number) => { kit.box(x, 0, z, 0.07, 0.45, 0.07, steel, { surface: 'metal' }); kit.box(x, 0.45, z, 0.46, 0.08, 0.46, color, { surface: 'satin' }); kit.box(x, 0.53, z + 0.22, 0.46, 0.5, 0.05, color, { surface: 'satin' }) }
-  officeChair(kit.at(-4.9, 0, -2.75, Math.PI))
+  const seat = (kit: Kit, x: number, z: number, color: number) => { kit.box(x, 0, z, 0.4, 0.035, 0.4, steel, { surface: 'metal' }); kit.box(x, 0.035, z, 0.07, 0.415, 0.07, steel, { surface: 'metal' }); kit.box(x, 0.45, z, 0.46, 0.08, 0.46, color, { surface: 'satin' }); kit.box(x, 0.53, z + 0.22, 0.46, 0.5, 0.05, color, { surface: 'satin' }) }
+  const stage = stageOf(scene)
+  // Someone is sitting on this one, and on the second seat by reception, so neither is there to be shoved about.
+  stage.thing('dispatch chair', { rel: { fixed: [-4.9, 0, -2.7], yaw: Math.PI }, kind: 'static' }, (k) => officeChair(k))
   coatStand(kit.at(-2.45, 0, -0.95, Math.PI))
 
   // Comms room: the open wall cabinet, the server and router, the console laptop, shelves.
@@ -240,7 +250,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
 
   // Reception: a counter, the driver's things on it, a bench, the guest access point, windows.
   receptionDesk(kit.at(6.1, 0, -2.4), 2)
-  for (let i = 0; i < 3; i++) seat(4.2 + i * 0.75, -4.4, 0x3f7a72)
+  for (let i = 0; i < 3; i++) stage.thing(`reception seat ${i + 1}`, i === 1 ? { rel: { fixed: [4.95, 0, -4.4] }, kind: 'static' } : { rel: { floor: [4.2 + i * 0.75, -4.4] }, mass: 6, friction: 0.5, name: 'the seat' }, (k) => seat(k, 0, 0, 0x3f7a72))
   accessPoint(kit.at(8.9, 1.8, -2.5, -Math.PI / 2))
   floorLamp(kit.at(8.55, 0, -1.15))
   cableTester(kit.at(3.0, 0.95, -4.35, -0.35))

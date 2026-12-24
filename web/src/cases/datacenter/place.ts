@@ -15,6 +15,7 @@ import { flatten } from '../../night/flatten'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
 import * as small from '../smallprops'
 import { chair } from './lowpoly'
+import { stageOf } from '../../stage/stage'
 import * as hardware from './hardware'
 import * as floor from './floor'
 import * as feedroom from './feedroom'
@@ -174,11 +175,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     kit.box(x, 0.95, 4.1, 0.86, 0.5, 0.03, 0x10151b, { surface: 'satin' })
     kit.box(x, 0.77, 4.45, 0.46, 0.018, 0.16, 0x232b33, { surface: 'satin' })
   }
-  const before = scene.children.length
-  chair(scene, 5.6, 5.2, Math.PI - 0.3)
-  chair(scene, 7.1, 5.4, Math.PI + 0.5)
-  const chairs = scene.children.slice(before)
-  stops.push([5.6, 5.2, 0.45, 0.45], [7.1, 5.4, 0.45, 0.45])
+  const stage = stageOf(scene)
+  for (const [i, x, z, turn] of [[0, 5.6, 5.2, Math.PI - 0.3], [1, 7.1, 5.4, Math.PI + 0.5]]) {
+    stage.thing(i ? 'other control room chair' : 'control room chair', { rel: { floor: [x, z], yaw: turn }, mass: 9, friction: 0.35, name: 'the chair' }, (_, group) => chair(group as unknown as THREE.Scene, 0, 0, 0))
+  }
   // A plain bench to wait on by the entrance.
   kit.box(-5.6, 0.42, 8.45, 2, 0.08, 0.5, 0x2f7ea8, { surface: 'satin' })
   for (const x of [-6.45, -4.75]) kit.box(x, 0, 8.45, 0.08, 0.42, 0.44, frame, { surface: 'metal' })
@@ -363,18 +363,18 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   const phone = props.put(scene, deskPhone('NIGHT DESK'), 7.4, 0.77, 4.15)
   // The night shift's things on the desk, and a place to make coffee.
   const put = (made: Parameters<typeof props.put>[1] & { group: THREE.Group }, x: number, y: number, z: number, turn?: number) => prop(props.put(scene, made, x, y, z, turn))
-  put(small.mug(0x3a5f8a), 5.2, 0.77, 4.45, 0.6)
-  put(small.clipboard(['HANDOVER', 'THREE TICKETS']), 7.35, 0.77, 4.45, -0.2)
+  stage.prop('mug on the control desk', small.mug(0x3a5f8a), [5.2, 0.77, 4.45], 0.6, { mass: 0.35, name: 'the mug' })
+  stage.prop('clipboard', small.clipboard(['HANDOVER', 'THREE TICKETS']), [7.35, 0.77, 4.45], -0.2, { mass: 0.3, name: 'the clipboard' })
   put(small.stickyNotes(['db-01', 'FULL AGAIN']), 6.3, 0.77, 4.5)
-  put(small.bottle(0x4c789c, 0.12, 0.033), 6.2, 0.77, 4.15)
+  stage.prop('can', small.bottle(0x4c789c, 0.12, 0.033), [6.2, 0.77, 4.15], 0, { mass: 0.35, name: 'the can' })
   put(small.coffeeMachine(), 7.7, 0.9, 8.6, Math.PI)
-  put(small.kettle(), 7.35, 0.9, 8.55, Math.PI + 0.5)
-  put(small.bin(), 6.9, 0, 8.65)
+  stage.prop('kettle', small.kettle(), [7.35, 0.9, 8.55], Math.PI + 0.5, { mass: 1, name: 'the kettle' })
+  stage.prop('bin by the kettle', small.bin(), [6.9, 0, 8.65], 0, { mass: 1.5, name: 'the bin' })
   // By the way in, what a visitor is handed and told to wear.
   put(small.leafletRack('SITE RULES'), -1.9, 0, 8.7, Math.PI)
   for (const x of [-4.45, -4.1]) put(small.hardHat(0xdfe5ea), x, 1.54, 8.82, Math.PI)
-  stops.push([6.9, 8.65, 0.32, 0.32], [-1.9, 8.7, 0.34, 0.3])
-  flatten(scene, [...still, ...chairs])
+  stops.push([-1.9, 8.7, 0.34, 0.3])
+  flatten(scene, still)
   // Each camera's picture: a plain drawing of what it looks at, with its name and state.
   const view = (name: string, doorway = false) => painted(500, 340, (g) => {
     g.fillStyle = '#b9c6d1'
