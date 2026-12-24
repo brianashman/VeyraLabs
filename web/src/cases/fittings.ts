@@ -53,12 +53,14 @@ export function securityCamera(scene: THREE.Scene, x: number, y: number, z: numb
  */
 export function slidingDoor(scene: THREE.Scene, x: number, z: number, width: number, allowed: () => boolean, asked?: (open: boolean) => void) {
   let door: THREE.Group | undefined, near = false, slid = 0, last = 0
+  ;(scene.userData.doorways ??= []).push({ x, z, width, along: 'z' })
   const before = scene.onBeforeRender
   // Added at the first frame, after the floor plan has been read, so the plan does not take it for a wall.
   scene.onBeforeRender = function (...args) {
     before.apply(this, args)
     if (!door) {
       door = new THREE.Group()
+      door.userData.door = true
       door.position.set(x, 0, z)
       part(door, new THREE.BoxGeometry(0.03, 2.2, width - 0.04), new THREE.MeshStandardMaterial({ color: 0x5f93b4, transparent: true, opacity: 0.38, roughness: 0.15, metalness: 0.2, depthWrite: false }), 0, 1.12, 0)
       // A frame and a stripe, so that shut glass does not look like an open doorway.

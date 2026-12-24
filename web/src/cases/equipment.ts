@@ -927,7 +927,7 @@ export function keyCabinet(tags = ['RACK', 'BAY', 'MED', 'SEC']) {
   tags.slice(0, 4).forEach((tag, i) => {
     const x = i % 2 ? 0.1 : -0.1, at = i < 2 ? 0.11 : -0.09
     cyl(inside, 0.006, 0.032, m.brass, x, at, -0.022, Math.PI / 2, 0, 6)
-    sign(inside, 0.09, 0.04, tag, x, at + 0.045, -0.0495)
+    sign(inside, 0.09, 0.04, tag, x, at + 0.045, -0.049)
     const key = sub(inside, x, at - 0.01, -0.008)
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 6, 10), m.brass)
     key.add(ring)

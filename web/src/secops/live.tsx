@@ -9,7 +9,7 @@ import type { makeRoom } from './room'
 
 /** Where to look when somebody in the room speaks. The others are only voices. */
 export const faces: Record<string, [number, number, number]> = { elena: [-4.8, 1.26, 6.72], morgan: [3.2, 1.22, 5.72] }
-export const phoneAt: [number, number, number] = [-0.42, 0.87, 1.72]
+export const phoneAt: [number, number, number] = [-0.29, 0.87, 1.72]
 export const clock = (ms: number) => new Date(ms).toISOString().slice(11, 19)
 
 /** The phone's bell and lamp, for as long as somebody is waiting. */

@@ -122,7 +122,6 @@ export default function AccessJob() {
       if (!open.tool) setFound((had) => had.includes(open.id) ? had : [...had, open.id])
     }
   }, [open, over, room])
-  useEffect(() => { for (const f of found) scene.current?.read(f as Evidence['id']) }, [found])
   const reading = !!open && typeof open !== 'string' && !open.tool
   useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
   useEffect(() => {
@@ -217,7 +216,7 @@ export default function AccessJob() {
       {open === 'notebook' && (
         <Sheet label="Notebook">
           <h2 className="font-serif text-xl font-semibold">Notebook</h2>
-          {found.length === 0 && <p className="text-muted">Nothing yet. Look for amber dots.</p>}
+          {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
           <ul className="list-disc pl-5 text-sm">{accessSpots.filter((x) => found.includes(x.id)).map((x) => <li key={x.id}>{x.clue}</li>)}</ul>
           {learned(world).length > 0 && (
             <>

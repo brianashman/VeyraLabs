@@ -15,9 +15,9 @@ type V3 = [number, number, number]
 const places: Record<Exclude<Thing, 'locker'>, { name: string; at: V3; box: V3 }> = {
   lead: { name: 'STO-RDS01’s network lead', at: [6.0, 1.3, -0.35], box: [0.16, 0.16, 0.18] },
   bay: { name: 'STO-RDS01’s front drive socket', at: [6.0, 0.95, -0.62], box: [0.16, 0.18, 0.3] },
-  imager: { name: 'the blank disk', at: [4.05, 0.96, 0.3], box: [0.26, 0.16, 0.24] },
-  friday: { name: 'the Friday backup', at: [4.4, 0.96, 0.3], box: [0.26, 0.16, 0.24] },
-  sunday: { name: 'the Sunday backup', at: [4.75, 0.96, 0.3], box: [0.26, 0.16, 0.24] },
+  imager: { name: 'the blank disk', at: [3.95, 0.96, -1.75], box: [0.24, 0.16, 0.26] },
+  friday: { name: 'the Friday backup', at: [3.95, 0.96, -2.1], box: [0.24, 0.16, 0.26] },
+  sunday: { name: 'the Sunday backup', at: [3.95, 0.96, -2.45], box: [0.24, 0.16, 0.26] },
 }
 
 export const gearSpots: Spot[] = Object.entries(places).map(([id, p]) => ({
@@ -34,6 +34,8 @@ const block = (w: number, h: number, d: number, color: number, x = 0, y = 0, z =
 function disk(label: string, color: string) {
   const group = new THREE.Group()
   group.add(block(0.2, 0.055, 0.14, 0x2b3138))
+  // The label is read from inside the rack room.
+  group.rotation.y = Math.PI / 2
   panel(group as unknown as THREE.Scene, 0.17, 0.11, screenMaterial(sign(label, '#10181f', color, 512, 330, 120), 0.9), new THREE.Vector3(0, 0.029, 0), 0, -Math.PI / 2)
   return group
 }
@@ -47,18 +49,16 @@ export function makeGear() {
   let hands: ReturnType<typeof createHands<Site>> | undefined, state: Site | undefined
   return {
     attach(scene: THREE.Scene, camera: THREE.Camera, play: (deed: Deed, at: V3) => void) {
-      // The trolley the disks lie on, and the socket they go into.
-      scene.add(block(1.15, 0.04, 0.45, 0x9aa1a8, 4.4, 0.9, 0.3))
-      for (const x of [3.9, 4.9]) for (const z of [0.12, 0.48]) scene.add(block(0.04, 0.88, 0.04, 0x7d858d, x, 0.44, z))
-      panel(scene, 0.8, 0.12, screenMaterial(sign('DISKS AND BACKUPS', '#f4f1e8', '#23302e', 768, 120, 56), 0.85), new THREE.Vector3(4.4, 0.8, 0.53), 0)
+      // The socket the disks go into.
       scene.add(block(0.05, 0.09, 0.24, 0x11161c, 6.04, 0.92, -0.62))
       const plug = new THREE.Group()
       plug.add(block(0.08, 0.05, 0.06, 0x2f6fb0), block(0.06, 0.025, 0.035, 0xd9e2ea, 0.06, 0, 0))
-      for (let i = 0; i < 12; i++) plug.add(block(0.022, 0.06, 0.022, 0x2f6fb0, -0.03, -0.05 - i * 0.055, Math.sin(i * 0.6) * 0.03))
+      // The lead runs from the plug down to the floor.
+      for (let i = 0; i < 23; i++) plug.add(block(0.022, 0.06, 0.022, 0x2f6fb0, -0.03, -0.05 - i * 0.055, Math.sin(i * 0.6) * 0.03))
       plug.position.set(6.0, 1.3, -0.35)
       scene.add(plug)
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), new THREE.MeshBasicMaterial({ color: 0x49d987 }))
-      lamp.position.set(6.02, 1.38, -0.35)
+      lamp.position.set(6.02, 1.338, -0.35)
       scene.add(lamp)
 
       const item = (id: Exclude<Thing, 'locker'>, rest: Partial<Item<Site>>): Item<Site> => ({
