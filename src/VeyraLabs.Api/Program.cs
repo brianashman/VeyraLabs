@@ -104,6 +104,13 @@ app.Services.GetRequiredService<Studio>().LoadSaved(app.Logger);
 var settings = app.Services.GetRequiredService<Store>();
 app.Services.GetRequiredService<ExerciseLibrary>().Chosen = () => settings.ChosenSystem();
 app.Services.GetRequiredService<AttemptService>().CloseOrphans();
+// In the background: stopping a VM takes a while, and the app should not wait for it to open.
+var provisioner = app.Services.GetRequiredService<Provisioner>();
+_ = Task.Run(async () =>
+{
+    try { await provisioner.CleanUpAsync(); }
+    catch (Exception e) { app.Logger.LogWarning(e, "A half-built VM could not be removed."); }
+});
 
 // The app drives terminals and VMs, so only this computer's own pages may call it.
 app.Use(async (context, next) =>

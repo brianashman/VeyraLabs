@@ -102,6 +102,7 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
 
         VmPlan plan;
         LabRecord lab;
+        FileStream note;
         using (labs.Activity.Begin("Asking the AI model what this VM needs."))
         {
             var settings = Settings();
@@ -109,17 +110,18 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
             var request = await planner.PlanAsync(description, host.Memory(), host.Disk(folder), host.Processors, limits, cancel);
             // Loading the model takes memory too, so what is free is measured again after it has answered.
             plan = VmPolicy.Apply(request, host.Memory(), host.Disk(folder), host.Processors, limits, overrideLimits);
-            (plan, lab) = await BuildAsync(plan, cancel);
+            (plan, lab, note) = await BuildAsync(plan, cancel);
         }
 
         MadeFiles.Add(dataDirectory, lab.VmxPath);
+        Forget(note);
         var warning = "";
         try { await labs.CreateSnapshotAsync(lab, confirmed: true, cancel); }
         catch (LabException e) { warning = $"The VM is ready but its baseline snapshot failed. Create it from the list of labs. {e.Message}"; }
         return new(plan, lab.Id, lab.Name, warning);
     }
 
-    private async Task<(VmPlan, LabRecord)> BuildAsync(VmPlan plan, CancellationToken cancel)
+    private async Task<(VmPlan, LabRecord, FileStream)> BuildAsync(VmPlan plan, CancellationToken cancel)
     {
         var root = Settings().Folder!;
         var name = plan.Name;
@@ -127,6 +129,7 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
         plan = plan with { Name = name };
         var folder = Path.Combine(root, name);
         var vmx = Path.Combine(folder, name + ".vmx");
+        var note = Note(name, vmx);
         Directory.CreateDirectory(folder);
         LabRecord? lab = null;
         try
@@ -152,12 +155,55 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
             using var connection = await labs.ConnectVerifiedAsync(lab, cancel);
             if ((await connection.RunAsync($"test -f {CloudConfig.DoneMarker}", cancel)).ExitCode != 0)
                 throw new LabException("Ubuntu started, but not every package installed. Check this computer's internet connection and try again.");
-            return (plan, lab);
+            return (plan, lab, note);
         }
         catch
         {
             await DiscardAsync(vmx, folder, lab);
+            Forget(note);
             throw;
+        }
+    }
+
+    private string Notes => Path.Combine(dataDirectory, "building");
+
+    // A note of the VM being built, held open for as long as this app is building it. One that can be opened was left by
+    // an app that closed half way.
+    private FileStream Note(string name, string vmx)
+    {
+        Directory.CreateDirectory(Notes);
+        var note = new FileStream(Path.Combine(Notes, name + ".building"), FileMode.Create, FileAccess.Write, FileShare.None);
+        note.Write(Encoding.UTF8.GetBytes(vmx));
+        note.Flush(flushToDisk: true);
+        return note;
+    }
+
+    private static void Forget(FileStream note)
+    {
+        note.Dispose();
+        File.Delete(note.Name);
+    }
+
+    /// <summary>Removes any VM that a closed app left half built, as a failed build would have.</summary>
+    public async Task CleanUpAsync()
+    {
+        if (!Directory.Exists(Notes)) return;
+        foreach (var path in Directory.GetFiles(Notes, "*.building"))
+        {
+            string vmx;
+            try
+            {
+                using var note = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+                vmx = new StreamReader(note).ReadToEnd();
+            }
+            catch (IOException) { continue; } // still being built
+            var folder = Path.GetDirectoryName(vmx);
+            // A finished VM, or one somebody has since taken a snapshot of, is left as it is.
+            if (folder is { Length: > 0 } && Directory.Exists(folder) && !MadeFiles.Contains(dataDirectory, vmx)
+                && Directory.GetFiles(folder, "*.vmsn").Length == 0)
+                await DiscardAsync(vmx, folder, store.Labs().FirstOrDefault(l => l.VmxPath.Equals(vmx, StringComparison.OrdinalIgnoreCase)));
+            // Kept while the folder could not be removed, so the next start tries again.
+            if (folder is null || !Directory.Exists(folder) || MadeFiles.Contains(dataDirectory, vmx)) File.Delete(path);
         }
     }
 

@@ -41,6 +41,50 @@ public sealed class ProvisioningTests : IDisposable
     });
 
     [Fact]
+    public async Task AHalfBuiltVmIsRememberedWhileItIsBeingBuilt()
+    {
+        Plan();
+        _vm.HangOnFirstStart = true;
+        using var stop = new CancellationTokenSource();
+        var building = _provisioner.CreateAsync("a small web proxy", stop.Token);
+        await _vm.Hanging.Task;
+        var vmx = Directory.GetFiles(Path.Combine(_root, "vms"), "*.vmx", SearchOption.AllDirectories).Single();
+
+        // What a next start of the app would have to go on if this one were closed now.
+        var notes = Directory.GetFiles(_root, "*", SearchOption.AllDirectories)
+            .Where(f => !f.StartsWith(Path.Combine(_root, "vms"), StringComparison.OrdinalIgnoreCase) && f.EndsWith(".building", StringComparison.Ordinal));
+        Assert.Single(notes);
+
+        // Another start of the app while this one is still building must leave the VM alone.
+        await _provisioner.CleanUpAsync();
+        Assert.True(File.Exists(vmx));
+
+        stop.Cancel();
+        _vm.Release.SetCanceled();
+        await Assert.ThrowsAnyAsync<Exception>(() => building);
+        Assert.Empty(Directory.GetFiles(_root, "*.building", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task AHalfBuiltVmLeftByAClosedAppIsRemovedAtTheNextStart()
+    {
+        var folder = Path.Combine(_root, "vms", "web-proxy");
+        var vmx = Path.Combine(folder, "web-proxy.vmx");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(vmx, "");
+        Directory.CreateDirectory(Path.Combine(_root, "building"));
+        File.WriteAllText(Path.Combine(_root, "building", "web-proxy.building"), vmx);
+        var other = Path.Combine(_root, "vms", "mine");
+        Directory.CreateDirectory(other);
+
+        await _provisioner.CleanUpAsync();
+
+        Assert.False(Directory.Exists(folder));
+        Assert.True(Directory.Exists(other));
+        Assert.Empty(Directory.GetFiles(Path.Combine(_root, "building")));
+    }
+
+    [Fact]
     public void StorageRemovesOnlyWhatTheAppMadeAndOnlyFromItsList()
     {
         var images = Path.Combine(_root, "images");
@@ -299,12 +343,21 @@ public sealed class ProvisioningTests : IDisposable
         public List<string> Snapshots { get; } = [];
         public string UserData = "";
         public bool PackagesInstalled = true;
+        public bool HangOnFirstStart;
+        public readonly TaskCompletionSource Hanging = new();
+        public readonly TaskCompletionSource<string> Release = new();
         public bool Available => true;
         public string Fingerprint => "SHA256:fake";
 
         public Task<string> RunAsync(CancellationToken cancel, params string[] args)
         {
             var output = "";
+            if (HangOnFirstStart && args[0] == "start")
+            {
+                HangOnFirstStart = false;
+                Hanging.SetResult();
+                return Release.Task;
+            }
             switch (args[0])
             {
                 case "start":
