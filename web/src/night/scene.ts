@@ -730,9 +730,10 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       if (since >= 0 && since - delta < 0) options.sound?.thunder()
       if (since > 3) strike = night.lightning ? t + 6 + rng() * 10 : night.fall.length ? t + 25 + rng() * 40 : Infinity
     }
-    // Orbiting, the listener is at what is looked at, not out where the camera floats. Walking passes the eye.
+    // Orbiting, the listener is at what is looked at, not out where the camera floats; walking, at the eye.
     const ahead = camera.getWorldDirection(heading)
-    options.sound?.listen([controls.target.x, controls.target.y, controls.target.z], [ahead.x, ahead.y, ahead.z])
+    const ear = walking ? camera.position : controls.target
+    options.sound?.listen([ear.x, ear.y, ear.z], [ahead.x, ahead.y, ahead.z], walking)
     if (t - ticked > 15) { ticked = t; office.clock.paint() }
 
     // Up close the top of a rack leaves the picture, so its tag stays just inside. Tags that would cover each
