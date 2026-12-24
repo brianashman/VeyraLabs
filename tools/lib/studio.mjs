@@ -17,7 +17,7 @@ export async function studio({ port, data }) {
   let app = await startApp({ port, data }), built = serverChanged()
   const web = join(root, 'web'), url = `http://localhost:${port + 1}`
   const vite = spawn('node', [join(web, 'node_modules/vite/bin/vite.js'), '--port', String(port + 1), '--strictPort', '--bypass-lock'],
-    { cwd: web, env: { ...process.env, VEYRALABS_BACKEND: app.url }, stdio: ['ignore', 'pipe', 'pipe'] })
+    { cwd: web, env: { ...process.env, VEYRALABS_BACKEND: app.url }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   // Vite refuses a second dev server for one folder unless told, and shots and drive may both be open.
   let said = ''
   for (const out of [vite.stdout, vite.stderr]) out.on('data', (part) => (said = (said + part).slice(-600)))
