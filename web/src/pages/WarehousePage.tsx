@@ -127,7 +127,7 @@ export default function WarehousePage() {
   const reading = open?.sheet === 'reading' ? read(open.id, net) : undefined
   const done = results.filter((r) => r.ok).length
   useEffect(() => {
-    if (found.length || net.events.length) reached(JOBS[job].id, checked && done === results.length ? 'done' : 'started')
+    if (checked || found.length || net.events.length) reached(JOBS[job].id, checked && done === results.length ? 'done' : 'started')
   }, [found, net, checked, done, results.length, job])
 
   return (
