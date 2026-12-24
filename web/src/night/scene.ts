@@ -160,7 +160,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const moon = new THREE.DirectionalLight(night.moon, night.moonPower)
   moon.position.set(-8, 10, -13)
   moon.castShadow = true
-  moon.shadow.mapSize.set(4096, 4096)
+  moon.shadow.mapSize.set(2048, 2048)
   Object.assign(moon.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 52 })
   moon.shadow.bias = -0.0003
   moon.shadow.normalBias = 0.025
@@ -197,7 +197,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   spot(0xffac5c, 5.5, office.lampAt, office.lampAt.clone().add(new THREE.Vector3(0.25, -1, 0.2)), 1.2, 6)
   const deskLamp = scene.children.filter((o) => o instanceof THREE.SpotLight).at(-1)!
   const floor = point(0xffa552, 9, office.floorLamp.x + 0.05, office.floorLamp.y, office.floorLamp.z, 8)
-  floor.castShadow = true
+  // The moon and desk lamp carry the room's shadows. Point-light shadows cost six shadow views.
+  floor.castShadow = false
   floor.shadow.mapSize.set(512, 512)
   floor.shadow.bias = -0.004
   floor.shadow.normalBias = 0.03
@@ -205,7 +206,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   baked(point(0xffb877, 2.2, -FLOOR.x + 0.55, 1.62, -0.3, 2.6))
   // A pendant's worth of warmth over the meeting table.
   baked(spot(0xffc58a, 12, new THREE.Vector3(-1.45, 3.1, 2.55), new THREE.Vector3(-1.45, 0, 2.55), 0.75, 5, false))
-  spot(0xbcd6ff, 38, new THREE.Vector3(4.4, 3.2, 1.3), new THREE.Vector3(4.5, 0.2, -1), 1.05, 10)
+  spot(0xbcd6ff, 38, new THREE.Vector3(4.4, 3.2, 1.3), new THREE.Vector3(4.5, 0.2, -1), 1.05, 10, false)
   baked(point(0xa9c8ff, 5, 2.6, 2.9, 1.8, 6))
   // Moonlit air in the middle of the office, and warmth by the meeting table.
   baked(point(0x8ea6dc, 5, -2.8, 2.9, -1.2, 7))
@@ -703,6 +704,9 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     // Low draws straight to the screen at less than full size.
     if (next === 'low') ratio = l.ratio
     for (const lamp of lamps) lamp.light.visible = lamp.tier <= l.tier
+    moon.castShadow = l.shadows >= 1
+    deskLamp.castShadow = l.shadows >= 2
+    renderer.shadowMap.needsUpdate = true
     // What the missing lamps gave is put back as plain light.
     flat = next === 'low' ? 0.5 : 0
     if (next !== 'low') localStorage.setItem('veyralabs.night.level2', next)
@@ -732,7 +736,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const heading = new THREE.Vector3()
   // Snow falls without a sound.
   options.sound?.sky({ rain: night.fall.speed > 5 ? night.fall.amount : 0, lightning: night.lightning })
-  let logged = 0, ticked = 0, strike = night.lightning ? 5 : night.fall.length ? 18 : Infinity, shown = 0, frames = 0
+  let logged = 0, ticked = 0, strike = night.lightning ? 5 : night.fall.length ? 18 : Infinity, shown = 0, frames = 0, cpuMs = 0
   const blink = (led: Led, t: number, rate: number) => Math.sin(t * rate + led.phase) + Math.sin(t * rate * 2.7 + led.phase * 3.1) > 0.35
 
   // Converting a colour from its hex code is slow enough to matter for hundreds of lights every frame.
@@ -928,6 +932,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   renderer.domElement.addEventListener('webglcontextlost', fail)
 
   const frame = (stamp: number) => {
+    const frameStarted = performance.now()
     timer.update(stamp)
     const real = timer.getDelta()
     update(Math.min(real, 0.05))
@@ -938,22 +943,40 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (levels[level].post) composer.render()
     else renderer.render(scene, camera)
     speed.frame(real)
+    cpuMs += performance.now() - frameStarted
     frames++
     shown += real
     if (shown >= 1) {
       options.onStats(Math.round(frames / shown), level)
       const { render, memory } = renderer.info
-      host.dataset.stats = JSON.stringify({ level, calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures, lights: lamps.filter((l) => l.light.visible).length })
-      frames = shown = 0
+      const allLights: THREE.Light[] = []
+      scene.traverse((o) => { if (o instanceof THREE.Light && o.visible) allLights.push(o) })
+      const shadowCasters = allLights.filter((light) => light.castShadow) as (THREE.Light & { shadow: { mapSize: THREE.Vector2 } })[]
+      host.dataset.stats = JSON.stringify({
+        level, calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures,
+        lights: allLights.length, shadowCasters: shadowCasters.length,
+        shadowMaps: shadowCasters.map((light) => `${light.shadow.mapSize.x}x${light.shadow.mapSize.y}`),
+        passes: levels[level].post ? composer.passes.filter((pass) => pass.enabled).length : 1,
+        pixelRatio: renderer.getPixelRatio(), width, height, cpuFrameMs: +(cpuMs / frames).toFixed(2),
+      })
+      frames = shown = cpuMs = 0
     }
     host.dataset.ready = 'true'
   }
-  renderer.setAnimationLoop((stamp) => {
+  const draw = (stamp: number) => {
     try { frame(stamp) } catch (e) {
       console.error(e)
       fail()
     }
-  })
+  }
+  const visibility = () => {
+    if (document.hidden) {
+      held.clear()
+      renderer.setAnimationLoop(null)
+    } else renderer.setAnimationLoop(draw)
+  }
+  document.addEventListener('visibilitychange', visibility)
+  if (!document.hidden) renderer.setAnimationLoop(draw)
 
   // Text painted before the fonts arrived is painted again.
   void document.fonts.load("16px 'JetBrains Mono Variable'").then(() => office.monitor.paint())
@@ -1001,6 +1024,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       keep()
       window.removeEventListener('pagehide', keep)
       document.removeEventListener('pointerlockchange', looking)
+      document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('blur', away)
       renderer.domElement.removeEventListener('webglcontextlost', fail)
       renderer.setAnimationLoop(null)
