@@ -9,6 +9,8 @@ export type BayView = {
   labelled: number; loaded: number; arrived: boolean; left: boolean; loading: boolean; morning: boolean
   /** What the board over the floor says: the time, when the lorry goes, and what is not working. */
   clock: string; leaves: string; labels: boolean; scanners: boolean; lastCall: boolean
+  /** Dana has given up waiting and is coming to find you. */
+  fetching: boolean
   /** Parcels that have come down to the bench and have no label yet. */
   unlabelled: number
 }
@@ -43,7 +45,7 @@ export function createBay(scene: THREE.Scene, camera: THREE.Camera) {
   const waiting = Array.from({ length: 42 }, (_, i) => parcel(scene, -3.55 + (i % 7) * 0.24, 0.12 + Math.floor(i / 21) * 0.25, 5.72 + (Math.floor(i / 7) % 3) * 0.29))
   const riding = [0, 1, 2, 3].map((i) => parcel(scene, -4.8 - i * 0.45, 1.02, 6.6))
 
-  let view: BayView = { labelled: 0, loaded: 0, arrived: false, left: false, loading: false, morning: false, clock: '', leaves: '', labels: true, scanners: true, lastCall: false, unlabelled: 0 }
+  let view: BayView = { labelled: 0, loaded: 0, arrived: false, left: false, loading: false, morning: false, clock: '', leaves: '', labels: true, scanners: true, lastCall: false, unlabelled: 0, fetching: false }
 
   // What has no label heaps up in front of the bench, plain cardboard, and goes again as the printer catches up.
   const plain = new THREE.MeshStandardMaterial({ color: 0x8f6a40, roughness: 0.9 })
@@ -70,6 +72,12 @@ export function createBay(scene: THREE.Scene, camera: THREE.Camera) {
     line(`ABOARD ${Math.floor(v.loaded)}/42`, 276, v.scanners ? good : bad, 72)
     line(v.scanners ? 'SCANNERS OK' : 'SCANNERS OFFLINE', 276, v.scanners ? good : bad, 54, 560)
     const short = 42 - Math.floor(v.loaded)
+    if (v.left) {
+      g.fillStyle = short ? '#8e1f17' : '#1d5c38'
+      g.fillRect(0, 100, w, h - 100)
+      line('LORRY GONE', 236, '#fff', 132)
+      return line(short ? `${short} PARCELS LEFT BEHIND` : 'ALL PARCELS ABOARD', 348, '#fff', 66)
+    }
     line(v.left ? (short ? `${short} PARCELS LEFT BEHIND` : 'ALL PARCELS GONE') : v.unlabelled >= 1 ? `${Math.floor(v.unlabelled)} WAITING FOR A LABEL` : 'BENCH CLEAR', 366, v.left ? (short ? bad : good) : v.unlabelled >= 8 ? '#ffc34a' : ink, 54)
   })
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 0.96), screenMaterial(board.texture, 0.95))

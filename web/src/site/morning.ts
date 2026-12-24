@@ -264,7 +264,12 @@ const ASK: Record<string, [string, number]> = {
   req_010: ['Let the camera wait until the lorry is loaded', 1], req_011: ['Watch the printer’s light while I re-patch it', 2], req_012: ['Which colour lead did you use for the guest Wi-Fi?', 2],
   req_013: ['Clear the aisle by the comms room door', 2], req_014: ['Give the lorry driver an honest time', 1], req_015: ['Agree to redraw the port map after this', 2], req_016: ['Load a fresh label roll ready', 1],
 }
-export const requests = (m: Morning, who: Who): Request[] => texts.requests.filter((r) => r.person === who && !m.asked.includes(r.id)
+/** What there is no longer any reason to ask, once the thing it was about works. */
+function moot(id: string, net: Site) {
+  const f = facts(net)
+  return f.labels && ['req_002', 'req_006', 'req_011', 'req_016'].includes(id) || f.scanners && ['req_003', 'req_008'].includes(id) || f.allFixed && ['req_007', 'req_012'].includes(id)
+}
+export const requests = (m: Morning, who: Who, net: Site): Request[] => texts.requests.filter((r) => r.person === who && !m.asked.includes(r.id) && !moot(r.id, net)
   && !(m.variation !== 'original' && ['req_007', 'req_012', 'req_010'].includes(r.id))
   && !(m.gone && ['req_001', 'req_002', 'req_008', 'req_014', 'req_016'].includes(r.id)))
   .map((r) => ({ id: r.id, who, label: ASK[r.id][0], minutes: ASK[r.id][1] }))

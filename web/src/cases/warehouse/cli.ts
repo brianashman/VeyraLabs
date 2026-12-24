@@ -33,7 +33,7 @@ function portsIn(words: string[]): number[] | undefined {
 const setPorts = (running: Config, ports: number[], change: (p: Port) => Port): Config =>
   ({ ...running, ports: running.ports.map((p, i) => ports.includes(i + 1) ? change(p) : p) })
 
-const status = (site: Site, n: number) => site.switch!.tripped.includes(n) ? 'err-disabled' : !site.switch!.running.ports[n - 1].up ? 'disabled' : inPort(site, n) ? 'connected' : 'notconnect'
+const status = (site: Site, n: number) => site.switch!.tripped.includes(n) ? 'err-disabled' : !site.switch!.running.ports[n - 1].up ? 'disabled' : site.switch!.running.ports[n - 1].mode === 'access' && !site.switch!.running.vlans[site.switch!.running.ports[n - 1].vlan] ? 'inactive' : inPort(site, n) ? 'connected' : 'notconnect'
 
 export const interfaceTable = (site: Site) => ['Port     Status        VLAN   Name', ...site.switch!.running.ports.map((p, i) =>
   `Gi0/${i + 1}`.padEnd(9) + status(site, i + 1).padEnd(14) + String(p.mode === 'trunk' ? 'trunk' : p.vlan).padEnd(7) + (p.name ?? ''))]
@@ -100,6 +100,12 @@ export function run(before: Site, mode: Mode, line: string): { site: Site; mode:
     if (match(words, 'show port-security')) {
       const secure = sw.running.ports.flatMap((p, i) => p.secure ? [`Gi0/${i + 1}`.padEnd(9) + (sw.learnt[i + 1] ?? '(nothing yet)').padEnd(17) + (sw.tripped.includes(i + 1) ? 'SHUT: saw another device' : 'ok')] : [])
       return done(before, mode, secure.length ? ['Port     Remembers        State', ...secure] : ['Port security is off on every port.'])
+    }
+    if ((words.length > 2) && (match(words.slice(0, 3), 'show running-config interface') ?? match(words.slice(0, 3), 'show running-config int'))) {
+      const ports = portsIn(words.slice(3))
+      if (!ports) return done(before, mode, ['% No such interface. The ports are gi0/1 to gi0/12.'])
+      const all = configText(sw.running)
+      return done(before, mode, ports.flatMap((n) => { const from = all.indexOf(`interface GigabitEthernet0/${n}`), to = all.findIndex((l, i) => i > from && l.startsWith('interface')); return all.slice(from, to < 0 ? undefined : to) }))
     }
     if (match(words, 'show running-config')) return done(before, mode, configText(sw.running))
     if (match(words, 'show startup-config')) return done(before, mode, configText(sw.startup))

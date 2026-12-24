@@ -15,6 +15,7 @@ import { interfaceTable } from './cli'
 import { inPort, linked, portUp, reaches, vlanOf, type Site } from '../../site/model'
 import { bench, devices, isBench, type DeviceId, type Wired } from './site'
 import { read, readable, type ReadId } from './story'
+import { createPacker, type Errand } from './packer'
 import { BENCH, createBay, type BayView, type Tracer } from './bay'
 import { corners } from '../dressing'
 import { DOCK, dockLight, pallet, rollCage, wrap, yard } from './dock'
@@ -41,7 +42,7 @@ export const sound: Scape = {
     { at: [-4.6, 0.9, -3], sound: 'phone', every: [40, 100] }],
 }
 
-export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & (
+export type Spot = { name: string; at: [number, number, number]; box: [number, number, number]; moves?: boolean } & (
   { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'panel'; n: number } | { kind: 'person'; who: Who } | { kind: 'tracer' } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' } | { kind: 'hand'; id: string })
 
 /** The people at work, and the ground each takes up. */
@@ -518,8 +519,14 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     if (s.who === 'priyaNair') person.typeOn(dispatch.hands)
     return placed
   })
-  // What stops the walker: unseen blocks where a person or a machine stands.
-  const solids = [...staff.map((s) => [s.at[0], s.at[1], 0.4, 0.4]), [3, 7.6, 1.1, 1.5], [-5.6, 6.6, 1.85, 0.75], [DOCK.x + 0.1, DOCK.z, 0.2, DOCK.half * 2], [3.1, -1.3, 0.64, 0.74]]
+  const dana = staff.findIndex((s) => s.id === 'dana'), packer = createPacker(people[dana])
+  let errand: Errand = 'bench', left = false, lastCall = false, since = 0
+  // Seen from anywhere on the floor: amber while the driver's last minutes run, red as the lorry goes.
+  const warning = new THREE.PointLight(0xffa21f, 0, 14, 1.2)
+  warning.position.set(1, 3.1, 3.4)
+  scene.add(warning)
+  // What stops the walker: unseen blocks where a person or a machine stands. Dana moves about, so has none.
+  const solids = [...staff.filter((s) => s.id !== 'dana').map((s) => [s.at[0], s.at[1], 0.4, 0.4]), [3, 7.6, 1.1, 1.5], [-5.6, 6.6, 1.85, 0.75], [DOCK.x + 0.1, DOCK.z, 0.2, DOCK.half * 2], [3.1, -1.3, 0.64, 0.74]]
   const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), solids.length)
   solids.forEach(([x, z, w, d], i) => blocks.setMatrixAt(i, new THREE.Matrix4().makeScale(w, 1, d).setPosition(x, 0.5, z)))
   blocks.visible = false
@@ -545,6 +552,9 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     ...PORTS.map((n): Spot => ({ kind: 'port', port: n, name: `Switch port ${n}`, at: [portX(n), CAB.switchY, CAB.z], box: [CAB.pitch - 0.004, 0.13, 0.1] })),
     { kind: 'console', name: 'Laptop on the switch console', at: [2.45, 1.18, -4.6], box: [0.66, 0.44, 0.1] },
   ]
+
+  const spot = spots.find((s) => s.kind === 'person' && s.who === 'dana')!
+  spot.moves = true
 
   // A panel socket takes a lead when one is out, and the tracer’s probe whenever it is in the hand.
   let morning = false, probing = false, out: DeviceId | undefined
@@ -577,8 +587,14 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       staff.forEach((s, i) => { people[i].group.visible = s.id === 'vic' ? !morning : s.id === 'rui' ? morning : true })
       bay.show(view)
       // Once it has come, the door stays up, so a lorry that has gone leaves an empty yard to look at.
-      doors[1].setOpen('door', view.arrived ? 1 : 0.7)
+      // Door one comes down behind the lorry, and takes the morning sun off the floor with it.
+      doors[1].setOpen('door', view.left ? 0 : view.arrived ? 1 : 0.7)
+      sun.intensity = view.left ? 0.6 : 9
       signal(view.arrived && !view.left)
+      if (left !== view.left) since = 0
+      left = view.left
+      lastCall = view.lastCall && !view.left
+      errand = !view.morning ? 'bench' : view.fetching ? 'you' : view.unlabelled >= 8 && !view.labels ? 'heap' : 'bench'
     },
     trace: (tracer) => { probing = tracer.inHand; bay.trace(tracer) },
     lift: bay.lift,
@@ -590,6 +606,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       last = now
       for (const machine of [belt, cabinet, backup, ...doors]) machine.tick(dt)
       for (const person of people) person.update(dt)
+      packer(dt, errand, body.camera.position)
+      const at = people[dana].group.position
+      spot.at[0] = at.x
+      spot.at[2] = at.z
+      since += dt
+      warning.color.set(left ? 0xff3b2e : 0xffa21f)
+      warning.intensity = (lastCall || (left && since < 12)) && since % 1.2 < 0.7 ? 14 : 0
       bay.tick(dt)
       hands.tick(dt)
     },
@@ -612,7 +635,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       rockerLamp.material.color.set(on ? 0x5dd68a : 0x20262b)
       for (const n of PORTS) {
         const d = inPort(next, n)
-        portLamps[n - 1].color.set(!on || !d || d.id === held ? 0x20262b : next.switch!.tripped.includes(n) ? 0xe0453a : portUp(next, n) ? 0x5dd68a : 0xe09a30)
+        portLamps[n - 1].color.set(!on || !d || d.id === held ? 0x20262b : next.switch!.tripped.includes(n) ? 0xe0453a : portUp(next, n) && (next.switch!.running.ports[n - 1].mode === 'trunk' || next.switch!.running.vlans[next.switch!.running.ports[n - 1].vlan]) ? 0x5dd68a : 0xe09a30)
       }
       for (const [id, material] of traceLamps) material.color.set(found.includes(id) ? 0x59c2ff : 0x20262b)
       apLamp.color.set(linked(next, 'scanners') && held !== 'scanners' ? 0x5dd68a : 0x223028)
