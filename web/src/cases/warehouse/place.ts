@@ -16,6 +16,7 @@ import { inPort, linked, portUp, reaches, vlanOf, type Site } from '../../site/m
 import { bench, devices, isBench, type DeviceId, type Wired } from './site'
 import { read, readable, type ReadId } from './story'
 import { BENCH, createBay, type BayView, type Tracer } from './bay'
+import { corners } from '../dressing'
 import { DOCK, dockLight, pallet, rollCage, wrap, yard } from './dock'
 import type { Who } from '../../site/morning'
 
@@ -105,6 +106,17 @@ function racking(kit: Kit, x1: number, x2: number, z: number) {
       kit.box(x, y + 0.11 + h, z, 0.1, 0.004, 0.665, 0xc2a878)
       kit.box(x + 0.1, y + 0.2, z + 0.334, 0.2, 0.12, 0.004, 0xe6e2d4)
     }
+    // A location plate on the beam under each bay.
+    for (const u of [0.25, 0.75]) for (const v of [-0.433, 0.433]) kit.box(x1 + (x2 - x1) * u, y + 0.015, z + v, 0.3, 0.07, 0.005, 0xf1f0ea, { surface: 'satin' })
+  }
+  // Yellow guards round the feet, and the braces that tie each end frame together.
+  for (let x = x1; x <= x2 + 0.01; x += (x2 - x1) / 2) for (const v of [-0.4, 0.4]) {
+    kit.box(x, 0, z + v, 0.16, 0.3, 0.16, 0xd9a21f, { surface: 'satin', shape: 'soft' })
+    for (const y of [0.3, 0.18]) kit.box(x, y - 0.12, z + v, 0.165, 0.03, 0.165, 0x1b1f23)
+  }
+  for (const x of [x1, x2]) for (let i = 0; i < 4; i++) {
+    kit.box(x, 0.35 + i * 0.66, z, 0.035, 0.035, 0.8, blue, { surface: 'metal' })
+    kit.box(x, 0.35 + i * 0.66 + 0.33 - 0.015, z, 0.03, 0.03, 1.02, blue, { surface: 'metal', tilt: (i % 2 ? 1 : -1) * 0.69 })
   }
 }
 
@@ -274,6 +286,27 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   wrap(scene, wraps)
   const signal = dockLight(scene, kit, -6.72, 7.95)
   secondBench(kit)
+
+  // The morning comes in high up: windows along the south wall between its steel columns, and roof lights.
+  for (const x of [-5.2, -1.2, 2.8, 6.8]) {
+    kit.box(x, 0, 8.885, 0.2, 3.42, 0.09, 0x50575e, { surface: 'metal' })
+    kit.box(x, 0, 8.82, 0.3, 0.35, 0.05, 0xd9a21f, { surface: 'satin' })
+  }
+  for (const x of [-3.2, 0.8, 4.8]) {
+    kit.box(x, 2.45, 8.92, 2.4, 0.8, 0.012, 0xdff0ff, { surface: 'glow', power: 1.05 })
+    for (const u of [-1.2, -0.4, 0.4, 1.2]) kit.box(x + u, 2.42, 8.9, 0.05, 0.86, 0.03, 0xf4f1e8, { surface: 'satin' })
+    for (const y of [2.42, 3.25]) kit.box(x, y, 8.9, 2.45, 0.05, 0.04, 0xf4f1e8, { surface: 'satin' })
+  }
+  for (const z of [2.9, 6.1]) for (const x of [-3.6, 0.4, 4.4]) {
+    kit.box(x, 3.592, z, 2.6, 0.012, 0.9, 0xe8f3ff, { surface: 'glow', power: 1.1 })
+    for (const u of [-0.45, 0.45]) kit.box(x + u, 3.58, z, 0.05, 0.02, 0.92, 0x8d918f, { surface: 'metal' })
+  }
+  // Where the forklift's tyres have polished the floor black on its way to the belt.
+  for (const v of [-0.42, 0.42]) kit.box(0.6, 0.0005, 7.55 + v, 4.6, 0.001, 0.13, 0x6e6f6a)
+  corners(scene, 3.6, -7, -4.93, 9, -4.93, 0.4)
+  corners(scene, 3.6, 9, 8.93, -7, 8.93, 0.4)
+  corners(scene, 3.6, 8.93, -0.43, 8.93, 8.93, 0.4)
+  corners(scene, 3.6, -6.93, 4.9, -6.93, -0.43, 0.4)
 
   // Ceiling with beams, and strip lights.
   kit.box(1, 3.6, 2, 16.2, 0.1, 14.2, 0x8d918f)

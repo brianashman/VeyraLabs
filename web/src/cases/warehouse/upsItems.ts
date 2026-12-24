@@ -1,21 +1,28 @@
 /** The things worked by hand on the battery backup and beside it. All of it is data for places/hands. */
 import * as THREE from 'three'
 import { motion, type Carried, type Item, type V3 } from '../../places/hands'
+import { Kit } from '../../night/kit'
 import type { Site } from '../../site/model'
 import { batteryDoor, dropBattery, fitBattery, serverPower, switchPower, takeBattery, takeSpare, upsOutput } from '../../site/power'
 
-const box = (w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0, into?: THREE.Object3D) => {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.15 }))
-  mesh.position.set(x, y, z)
-  into?.add(mesh)
-  return mesh
-}
-
+/** A sealed battery after Gemini's model: a ribbed case, a lid seam, two spade terminals, a pull strap and its label. */
 function battery(worn: boolean) {
-  const g = new THREE.Group()
-  box(0.19, 0.18, 0.32, worn ? 0x3c434c : 0x4b5560, 0, 0, 0, g)
-  box(0.196, 0.025, 0.326, worn ? 0x8a3b2a : 0xd4a63a, 0, 0.04, 0, g)
-  for (const [x, c] of [[-0.05, 0xc23b32], [0.05, 0x16191d]] as const) box(0.03, 0.02, 0.03, c, x, 0.098, 0.12, g)
+  const g = new THREE.Group(), kit = new Kit()
+  const case_ = worn ? 0x3c434c : 0x4b5560, soft = { surface: 'satin', shape: 'soft' } as const
+  kit.box(0, -0.09, 0, 0.186, 0.138, 0.31, case_, soft)
+  kit.box(0, 0.048, 0, 0.19, 0.006, 0.314, 0x22272e)
+  kit.box(0, 0.054, 0, 0.19, 0.03, 0.314, 0x2a3038, soft)
+  for (const x of [-0.094, 0.094]) for (let i = -2; i <= 2; i++) kit.box(x, -0.08, i * 0.054, 0.006, 0.12, 0.012, 0x6b7480, { surface: 'satin' })
+  for (const [x, c] of [[-0.05, 0xc23b32], [0.05, 0x16191d]] as const) {
+    kit.box(x, 0.084, 0.11, 0.026, 0.012, 0.03, c, { surface: 'satin' })
+    kit.box(x, 0.096, 0.11, 0.014, 0.022, 0.004, 0xb89a4e, { surface: 'metal' })
+  }
+  for (const x of [-0.036, 0.036]) kit.box(x, 0.084, -0.1, 0.012, 0.016, 0.014, 0xd9731f)
+  kit.box(0, 0.1, -0.1, 0.084, 0.008, 0.014, 0xd9731f)
+  // A paper label on the lid: red across a worn one, amber across a good one.
+  kit.box(0, 0.084, 0.005, 0.13, 0.002, 0.11, 0xe0dbd0)
+  kit.box(0, 0.085, -0.035, 0.132, 0.002, 0.03, worn ? 0x8a3b2a : 0xd4a63a)
+  kit.build(g, false)
   return g
 }
 const dead: Carried = { name: 'the dead battery', weight: 'heavy', model: () => battery(true) }
