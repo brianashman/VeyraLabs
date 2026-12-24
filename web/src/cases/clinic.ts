@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { panel, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
 import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair, wallClock } from './props'
+import { daylight, lamp } from '../places/look'
 import type { Place } from './types'
 
 const SANS = '"Source Sans 3 Variable", sans-serif'
@@ -207,24 +208,22 @@ function build(kit: Kit, scene: THREE.Scene) {
   wallClock(kit.at(1.4, 2.18, 1.6, 0))
   furnish(kit, scene)
 
-  // Ceiling panels and the light they give.
-  for (const [x, z, color, power] of [[-2.5, 4.5, 0xffe3bd, 22], [3, 5, 0xffe3bd, 16], [-2.8, -1.5, 0xf2f6ff, 20], [3.2, -1.8, 0xdfe9ff, 24]]) {
-    kit.box(x, 2.96, z, 0.9, 0.04, 0.5, 0xfff6e2, { surface: 'glow', power: 1.4 })
-    const light = new THREE.PointLight(color, power, 9, 1.6)
-    light.position.set(x, 2.6, z)
-    // Nothing moves, so these shadows are worked out once.
-    light.castShadow = true
-    light.shadow.mapSize.set(1024, 1024)
-    light.shadow.bias = -0.002
-    light.shadow.radius = 4
-    scene.add(light)
+  // Ceiling panels and the light they give, softer now that the windows do their share.
+  for (const [x, z, color, power] of [[-2.5, 4.5, 0xffe3bd, 14], [3, 5, 0xffe3bd, 10], [-2.8, -1.5, 0xfff1de, 12], [3.2, -1.8, 0xe6eeff, 17]]) {
+    kit.box(x, 2.96, z, 0.9, 0.04, 0.5, 0xfff6e2, { surface: 'glow', power: 1.15 })
+    lamp(scene, x, 2.6, z, color, power)
   }
-  scene.add(new THREE.HemisphereLight(0xe8eef5, 0x5a4a3a, 0.75))
+  // Morning light through the four windows.
+  daylight(scene, -3.4, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xfff0d8, 6)
+  daylight(scene, 2.6, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xfff0d8, 6)
+  daylight(scene, -2.6, 1.72, -4.32, 0, 1.6, 1.15, 0xd8e8ff, 6)
+  daylight(scene, 5.82, 1.72, 4.2, -Math.PI / 2, 1.6, 1.15, 0xfff0d8, 5)
 }
 
 export const clinic: Place = {
   id: 'clinic',
   name: 'The clinic',
+  look: { background: 0x2c3036, exposure: 0.92, sky: 0xeef4fc, ground: 0x8a735a, fill: 0.45, reflect: 0.22, floor: { area: [-6, -4.5, 6, 7], y: 0.013, dark: 0.62 } },
   start: { x: 0, z: 6.2, yaw: 0 },
   build,
   spots: {

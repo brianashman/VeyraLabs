@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { Kit, panel } from '../night/kit'
+import { contactShadows, dress, glints, spare } from '../places/look'
 import { painted, screenMaterial } from '../night/textures'
 import { EYE, floorPlan } from '../night/walk'
 import type { Evidence, Place } from './types'
@@ -27,24 +28,21 @@ function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]) {
 export function createCaseScene(host: HTMLElement, place: Place, items: Evidence[], on: { aim: (item?: Evidence) => void; use: (item: Evidence) => void; locked: (yes: boolean) => void }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 0.95
   renderer.domElement.className = 'block h-full w-full touch-none'
   host.append(renderer.domElement)
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color(0x0d121b)
+  dress(renderer, scene, place.look)
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
   const kit = new Kit()
   place.build(kit, scene)
   kit.build(scene)
-  renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFShadowMap
-  renderer.shadowMap.autoUpdate = false
-  renderer.shadowMap.needsUpdate = true
   // What was built, to tell whether a wall or a cabinet is between the eye and a sheet.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh)
   for (const item of items) paper(scene, item.sheet, item.lines)
   const plan = floorPlan(scene)
+  // After the walking plan, which is made from the built boxes only.
+  contactShadows(scene, solid, place.look.floor)
+  glints(scene, solid)
   const boxes = items.map((item) => ({ item, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...item.at), new THREE.Vector3(...item.box)) }))
   // A small mark over each thing that can be read; it dims once it has been.
   const dots = new Map(boxes.map(({ item }) => {
@@ -134,7 +132,20 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     yaw = turn
     pitch = up
   }
-  Object.assign(host, { see, stand })
+  // And time it: the graphics card's milliseconds for one frame, with nothing waiting on the display.
+  const bench = (frames: number) => {
+    const gl = renderer.getContext(), pixel = new Uint8Array(4), from = performance.now()
+    for (let i = 0; i < frames; i++) renderer.render(scene, camera)
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+    return (performance.now() - from) / frames
+  }
+  Object.assign(host, { see, stand, bench })
+  // Timed once the view has its size. The first frames build the shaders, so they are not counted.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    bench(2)
+    spare(renderer, scene, bench(5))
+    renderer.setSize(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight), false)
+  }))
   let wasLocked = false
 
   let last = performance.now()
@@ -181,6 +192,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       document.removeEventListener('pointerlockchange', changed)
       if (locked()) document.exitPointerLock()
       scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
+      scene.environment?.dispose()
       renderer.dispose()
       renderer.domElement.remove()
     },

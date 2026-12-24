@@ -23,6 +23,11 @@ a restore from backup. A records-room door with a badge reader and a camera spot
 `web/src/screens/Desktop.tsx`: give it a name, a note, the windows (`programs`) and `close`. It grows out of the middle
 of the view and shrinks back, has draggable windows, a taskbar and text size. Esc is handled by the page that opens it.
 
+## Shared light
+`web/src/places/look.ts`: a place gives a `Look`; `dress`, `lamp`, `daylight`, then `contactShadows` and `glints` after
+the boxes are built and the walking plan is made, and `spare` for a slow graphics card (not tried on one). Clinic frame
+cost on an RTX 4070 Ti SUPER at 1080p: 0.3 ms before, 0.7 ms after.
+
 ## Traps in the night office (for the data center)
 - Never real pointer lock in browser tests: headless Edge grabs the owner's mouse. Replace it, as `e2e/walk.spec.ts` does.
 - Hiding or adding a light at run time rebuilds every shader, which stutters (`night/cells.ts`). Keep lights in place.
