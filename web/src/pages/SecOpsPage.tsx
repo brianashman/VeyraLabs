@@ -152,7 +152,6 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   }, [open, room])
   useEffect(() => {
     localStorage.setItem(readKey, JSON.stringify(found))
-    for (const f of found) scene.current?.read(f as Evidence['id'])
   }, [found, readKey])
   const reading = !!open && typeof open !== 'string' && !open.tool
   useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
@@ -208,7 +207,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
       {open === 'notebook' && (
         <Sheet label="Notebook">
           <h2 className="font-serif text-xl font-semibold">Notebook</h2>
-          {found.length === 0 && <p className="text-muted">Nothing yet. Look for amber dots.</p>}
+          {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
           <ul className="list-disc pl-5 text-sm">{sheets.filter((s) => found.includes(s.id)).map((s) => <li key={s.id}>{s.clue}</li>)}</ul>
           <Button variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
         </Sheet>

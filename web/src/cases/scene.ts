@@ -92,15 +92,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const frame = new THREE.Box3Helper(new THREE.Box3(), 0xefb85f)
   frame.visible = false
   scene.add(frame)
-  // A room with its own moving things also marks what can be read, with a small dot that dims once it has been.
-  const dots = new Map((attach ? items : []).map((item) => {
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xefb85f, depthTest: true }))
-    dot.position.set(item.at[0], item.at[1] + item.box[1] / 2 + 0.09, item.at[2])
-    // People and things to handle need no mark: they are plain to see.
-    dot.visible = !['talk', 'hand'].includes((item as { tool?: string }).tool ?? '')
-    scene.add(dot)
-    return [item.id, dot]
-  }))
+
   camera.position.set(place.start.x, EYE, place.start.z)
   let yaw = place.start.yaw, pitch = -0.08, aimed: Aimed | undefined, paused = false
   const held = new Set<string>()
@@ -221,7 +213,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
     return (performance.now() - from) / frames
   }
-  Object.assign(host, { see, stand, bench, loose: () => loose(scene) })
+  Object.assign(host, { see, stand, bench, loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
   // Timed once the view has its size. The first frames build the shaders, so they are not counted.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bench(2)
@@ -283,7 +275,6 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   return {
     /** How loud the place is. */
     sound: sound.choose,
-    read: (id: Evidence['id']) => { (dots.get(id)?.material as THREE.MeshBasicMaterial | undefined)?.color.set(0x55606f) },
     /** Looks at whoever is speaking until called with nothing. */
     attend: (face?: [number, number, number]) => { attending = face && new THREE.Vector3(...face) },
     /** Something that happens without a spot being used, such as a door. */

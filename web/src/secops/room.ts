@@ -115,11 +115,14 @@ function poster(scene: THREE.Scene, x: number, y: number, z: number, turn: numbe
 /** What shows people work here. Nothing here is a clue, and the middle of the floor is left clear for people. */
 function lived(kit: Kit, scene: THREE.Scene) {
   // IT desk: a lamp, a spare laptop part-way through a repair, loose cables.
-  kit.box(-6.62, 0.77, -1.38, 0.14, 0.02, 0.14, dark, { surface: 'metal' })
-  kit.box(-6.62, 0.79, -1.38, 0.025, 0.4, 0.025, steel, { surface: 'metal' })
-  kit.box(-6.5, 1.17, -1.38, 0.24, 0.08, 0.14, 0xd9a52e, { surface: 'satin' })
-  kit.box(-6.48, 1.165, -1.38, 0.16, 0.008, 0.1, 0xffe2b0, { surface: 'glow', power: 1.6 })
-  for (let i = 0; i < 18; i++) kit.box(-6.8 + Math.sin(i * 0.7) * 0.05, 0, -1.4 + i * 0.07, 0.02, 0.02, 0.09, 0x2f6fb0, { turn: Math.sin(i) * 0.5 })
+  kit.box(-6.66, 0.77, -1.56, 0.14, 0.02, 0.14, dark, { surface: 'metal' })
+  kit.box(-6.66, 0.79, -1.56, 0.025, 0.4, 0.025, steel, { surface: 'metal' })
+  kit.box(-6.54, 1.17, -1.56, 0.24, 0.08, 0.14, 0xd9a52e, { surface: 'satin' })
+  kit.box(-6.52, 1.165, -1.56, 0.16, 0.008, 0.1, 0xffe2b0, { surface: 'glow', power: 1.6 })
+  for (let i = 0; i < 18; i++) kit.box(-6.76 - (i / 17) * 0.15, 0, -1.48 + i * 0.075, 0.025, 0.02, 0.1, 0x2f6fb0)
+  kit.box(-6.915, 0, -0.205, 0.02, 0.26, 0.02, 0x2f6fb0)
+  kit.box(-6.92, 0.24, -0.205, 0.025, 0.09, 0.09, 0xd9dde0, { surface: 'satin' })
+  ;(scene.userData.cables ??= []).push({ min: [-6.93, 0, -1.53], max: [-6.745, 0.26, -0.19], ends: [[-6.76, 0.01, -1.5], [-6.915, 0.25, -0.205]] })
   poster(scene, -6.925, 1.7, -0.3, Math.PI / 2, 1.2, 0.85, 'OFFICE NETWORK', ['internet → fw-edge-01', 'servers  10.20.1.x', 'STO-DC01 · STO-RDS01', 'staff  10.20.10.x'], '#2c4a57')
   // North-west: shelves of binders and the response card.
   for (const u of [-0.8, 0.8]) kit.box(-5.7 + u, 0, -4.25, 0.05, 1.8, 0.34, steel, { surface: 'metal' })
@@ -160,7 +163,7 @@ function lived(kit: Kit, scene: THREE.Scene) {
   // Consoles: a night's worth of paper and a takeaway box.
   kit.box(-0.55, 0.782, -1.98, 0.21, 0.012, 0.29, 0xe8e5dc, { turn: -0.25 })
   kit.box(1.85, 0.77, -1.98, 0.22, 0.09, 0.18, 0xc9a36a, { turn: 0.35 })
-  for (const [x, z] of [[0.15, -2.55], [-0.45, -2.5]]) kit.box(x, 0.77, z, 0.07, 0.004, 0.07, 0xf2df7a, { turn: x })
+  for (const [x, z] of [[0.35, -2.55], [-0.45, -2.5]]) kit.box(x, 0.77, z, 0.07, 0.004, 0.07, 0xf2df7a, { turn: x })
 }
 
 export function makeRoom(bay: boolean) {
@@ -348,7 +351,7 @@ export function makeRoom(bay: boolean) {
       p.box(0, 2.62, 0, w, 0.06, 0.09, frame, { surface: 'metal' })
       panel(scene, w - 0.1, 1.72, glass, at(x, 1.76, z), turn)
     }
-    pane(3.6, -2.2, 4.6, Math.PI / 2); pane(3.6, 1.45, 0.1, Math.PI / 2); pane(4.45, 1.5, 1.7, 0); pane(6.15, 1.5, 1.7, 0)
+    pane(3.6, -2.15, 4.7, Math.PI / 2); pane(3.6, 1.45, 0.1, Math.PI / 2); pane(4.45, 1.5, 1.7, 0); pane(6.15, 1.5, 1.7, 0)
     card(scene, 'Rack room', 0.9, 3.553, 2.62, 0.55, -Math.PI / 2)
 
     // The video wall.
@@ -386,8 +389,8 @@ export function makeRoom(bay: boolean) {
     monitor(kit, scene, -6.55, -2.4, Math.PI / 2, screenText('STO-DC01 · PowerShell', ['PS STO-DC01> _', '', 'Press E to type']))
     kit.box(-6.45, 0.77, -3.0, 0.34, 0.42, 0.2, 0x252b31, { surface: 'metal' })
     kit.box(-6.27, 1.12, -3.0, 0.006, 0.02, 0.02, 0x49d987, { surface: 'glow', power: 2 })
-    mug(kit, -6.1, 0.77, -3.25, 0x2f6fb0)
-    for (let i = 0; i < 3; i++) kit.box(-6.55, 0.77 + i * 0.035, -1.65, 0.2, 0.034, 0.26, [0x8e3b30, 0x2f6fb0, 0x4f8a52][i], { turn: i * 0.12 })
+    mug(kit, -6.1, 0.77, -1.9, 0x2f6fb0)
+    for (let i = 0; i < 3; i++) kit.box(-6.34, 0.77 + i * 0.035, -1.68, 0.2, 0.034, 0.26, [0x8e3b30, 0x2f6fb0, 0x4f8a52][i], { turn: i * 0.12 })
     kit.box(-6.91, 1.7, -2.4, 0.04, 0.5, 1.3, 0x6b5033, { surface: 'satin' })
     card(scene, 'IT', 0.5, -6.927, 2.45, -2.4, Math.PI / 2)
 
@@ -414,7 +417,7 @@ export function makeRoom(bay: boolean) {
     card(scene, bay ? 'sw-bay' : 'fw-edge-01', 0.45, 6.047, 1.62, -2.0, -Math.PI / 2)
     card(scene, bay ? 'STOCK' : 'STO-RDS01', 0.45, 6.047, 1.62, -0.6, -Math.PI / 2)
     card(scene, 'STO-DC01', 0.45, 6.047, 1.62, -3.4, -Math.PI / 2)
-    for (let i = 0; i < 24; i++) kit.box(6.028 - (i % 3) * 0.006, 1.2 - i * 0.048, -1.55 + Math.sin(i * 0.5) * 0.05, 0.018, 0.05, 0.018, 0x2f6fb0)
+    for (let i = 0; i < 26; i++) kit.box(6.028 - (i % 3) * 0.006, 1.2 - i * 0.048, -1.55 + Math.sin(i * 0.5) * 0.05, 0.018, 0.05, 0.018, 0x2f6fb0)
     // The bench with the laptop on the firewall's console cable, and a cart with the server's.
     desk(kit, 4.6, -3.85, 0, 1.2)
     const bench = laptop(kit.at(4.6, 0.77, -3.85))!
@@ -428,11 +431,17 @@ export function makeRoom(bay: boolean) {
     filingCabinet(kit.at(6.6, 0, 0.9, -Math.PI / 2))
     wallClock(kit.at(-3.9, 2.35, -4.42), 8, 40)
     coatStand(kit.at(1.0, 0, 7.55, Math.PI))
-    for (let i = 0; i < 3; i++) kit.box(4.0 + i * 0.5, 0, 0.95, 0.42, 0.3 + (i % 2) * 0.12, 0.42, 0x8a6a45, { jitter: 0.2 })
+    // Spare boxes against the south glass, clear of the doorway.
+    for (let i = 0; i < 2; i++) kit.box(5.3 + i * 0.5, 0, 1.22, 0.42, 0.3 + i * 0.12, 0.42, 0x8a6a45, { jitter: 0.2 })
+    // The trolley for the disks, along the west glass: in the room itself, so that it stops the walker too.
+    kit.box(3.95, 0.88, -2.1, 0.45, 0.04, 1.15, 0x9aa1a8, { surface: 'metal' })
+    for (const x of [3.77, 4.13]) for (const z of [-2.6, -1.6]) kit.box(x, 0, z, 0.04, 0.88, 0.04, 0x7d858d, { surface: 'metal' })
+    kit.box(4.165, 0.76, -2.1, 0.02, 0.12, 0.9, 0x7d858d, { surface: 'metal' })
+    panel(scene, 0.8, 0.11, screenMaterial(sign('DISKS AND BACKUPS', '#f4f1e8', '#23302e', 768, 120, 56), 0.85), at(4.177, 0.82, -2.1), Math.PI / 2)
 
     // Manager's desk in the south-west, the whiteboard beside it.
     desk(kit, -4.8, 6.0, 0, 1.7)
-    chair(kit, -4.8, 6.75, 0)
+    chair(kit, -4.8, 6.95, 0)
     monitor(kit, scene, -5.2, 5.75, 0, bay ? screenText('Badges and doors', ['> Kestrel Freight', '4 badges, 3 doors', 'Press E to manage']) : screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']))
     mug(kit, -4.15, 0.77, 6.1, 0x8e3b30)
     kit.box(-6.91, 1.1, 5.9, 0.03, 1.0, 1.6, 0xd9dde0, { surface: 'satin' })
@@ -478,7 +487,7 @@ export function makeRoom(bay: boolean) {
       scene.add(one.group)
       return one
     }
-    const people = [seated(cast.manager, -4.8, 6.75, 'type'), seated(cast.morgan, 3.2, 5.75, 'sit')]
+    const people = [seated(cast.manager, -4.8, 6.95, 'type'), seated(cast.morgan, 3.2, 5.75, 'sit')]
     manager = people[0]
 
     // Ceiling strips and light: cool over the consoles and racks, warm where people sit.
@@ -506,11 +515,11 @@ export function makeRoom(bay: boolean) {
       scene.add(part)
       return part
     }
-    plain(0.24, 0.06, 0.2, 0x23282e, -0.42, 0.8, 1.72)
-    plain(0.07, 0.05, 0.22, 0x2f353d, -0.49, 0.855, 1.72)
-    plain(0.1, 0.012, 0.07, 0x86b8a0, -0.38, 0.836, 1.68)
+    plain(0.24, 0.06, 0.2, 0x23282e, -0.29, 0.8, 1.72)
+    plain(0.07, 0.05, 0.22, 0x2f353d, -0.36, 0.855, 1.72)
+    plain(0.1, 0.012, 0.07, 0x86b8a0, -0.25, 0.836, 1.68)
     bell = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), new THREE.MeshBasicMaterial({ color: 0x3a2a20 }))
-    bell.position.set(-0.34, 0.85, 1.79)
+    bell.position.set(-0.21, 0.85, 1.79)
     scene.add(bell)
     alarm = new THREE.PointLight(0xff3b2f, 0, 12, 1.4)
     alarm.position.set(0, 2.7, -3.2)
@@ -542,7 +551,8 @@ export function makeRoom(bay: boolean) {
     /** Moves the manager from the desk to the rack room door, and back. */
     setManager: (atDoor: boolean) => {
       if (!manager) return
-      manager.group.position.set(atDoor ? 2.95 : -4.8, 0, atDoor ? 0.8 : 6.75)
+      // Beside the door, not in it.
+      manager.group.position.set(atDoor ? 2.95 : -4.8, 0, atDoor ? 1.85 : 6.95)
       manager.group.rotation.y = atDoor ? Math.PI / 2 : Math.PI
       manager.setPose(atDoor ? 'armsCrossed' : 'type')
     },
