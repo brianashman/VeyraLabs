@@ -9,10 +9,14 @@
 
 `web/src/mine/` is the owner's own space: leave it alone.
 
-**A saved preference** (appearance and the like)
+**A setting**
 
-`web/src/lib/prefs.tsx`: a field in `Prefs` and its value in `defaults`. The server stores the whole object as it is,
-so no C# is needed. Read it with `usePrefs().prefs`. A setting the server acts on is an API address: [api.md](api.md).
+One entry in `web/src/lib/settings.json`: id, group, name, description, type (`toggle`, `number`, `choice`), default and
+limits. The All settings page, Ctrl+K, checking, export and the AI all read it. To use it in the web app, add the field
+to `Prefs` in `web/src/lib/prefs.tsx` and read it with `usePrefs().prefs`. The server reads it with
+`store.PreferenceNumber` and the like. Set `confirm` on anything that reaches VMs or the internet. A setting kept
+elsewhere names a `store`, which `Preferences/SettingsService.cs` reads and writes. Keys, addresses, grading, answers
+and progress are never entries.
 
 **Test**
 

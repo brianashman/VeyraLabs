@@ -7,11 +7,12 @@ const tabs = [
   { to: '/settings/appearance', label: 'Appearance' },
   { to: '/settings/advanced', label: 'Advanced' },
   { to: '/settings/storage', label: 'Storage' },
+  { to: '/settings/all', label: 'All settings' },
 ]
 
 export function SettingsTabs() {
   return (
-    <nav aria-label="Settings" className="tabs flex gap-5">
+    <nav aria-label="Settings" className="tabs flex flex-wrap gap-x-5 whitespace-nowrap">
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end className={({ isActive }) =>
           cn('pb-1.5 font-semibold', isActive ? 'text-ink' : 'text-muted hover:text-ink')}>

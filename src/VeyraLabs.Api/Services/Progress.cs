@@ -16,7 +16,12 @@ public sealed record SkillChange(string Skill, double Before, double After);
 public sealed record Achievement(string Id, string Title, string Description, bool Earned);
 public sealed record Recommendation(string ExerciseId, string Title, string Reason);
 public sealed record Dashboard(int Xp, int Level, int XpIntoLevel, int XpForLevel, int Resolved, int Completed, int StreakDays,
-    int MinutesPracticed, SkillState[] Skills, Achievement[] Achievements, Recommendation? Next, ContentTotals Totals, double Overall, NextStep? Path = null);
+    int MinutesPracticed, SkillState[] Skills, Achievement[] Achievements, Recommendation? Next, ContentTotals Totals, double Overall, NextStep? Path = null)
+{
+    /// <summary>Days with anything practiced, however far apart.</summary>
+    public int DaysPracticed { get; init; }
+    public TimeChoices? Time { get; init; }
+}
 
 /// <summary>Every number the learner sees comes from these rules, so it can be explained and tested.</summary>
 public static partial class Scoring
@@ -204,7 +209,7 @@ public static partial class Scoring
     }
 
     public static Dashboard Dashboard(List<AttemptRecord> attempts, ExerciseLibrary library, DateTimeOffset now,
-        IEnumerable<QuestionAnswer>? answers = null, IEnumerable<LessonRun>? lessons = null)
+        IEnumerable<QuestionAnswer>? answers = null, IEnumerable<LessonRun>? lessons = null, int due = 0)
     {
         var completed = attempts.Where(a => a.Status == "completed").ToList();
         var resolved = completed.Where(a => a.Resolved).ToList();
@@ -247,6 +252,11 @@ public static partial class Scoring
         var replay = Replay(attempts, library, answers, lessons);
         return new Dashboard(xp, level, xp - floor, 100 * level * level - floor, solvedIds.Count, completed.Count, streak, minutes,
             replay.Skills, achievements, next, Totals(library),
-            replay.Overall, LearningPath.Next(attempts, library, lessons ?? []));
+            replay.Overall, LearningPath.Next(attempts, library, lessons ?? []))
+        {
+            DaysPracticed = days.Concat((answers ?? []).Select(a => a.At.ToLocalTime().Date))
+                .Concat((lessons ?? []).Select(l => l.At.ToLocalTime().Date)).Distinct().Count(),
+            Time = LearningPath.ForTime(attempts, library, lessons ?? [], due),
+        };
     }
 }

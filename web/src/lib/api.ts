@@ -22,10 +22,10 @@ export type Exercise = {
   prerequisites: string[]; attempts: number; solved: boolean; bestScore: number | null; custom: boolean; tools: string[]; skills: string[]
 }
 export type Skill = { skill: string; proficiency: number; attempts: number; resolved: number; hints: number; lastPracticed: string | null; questions: number; questionsRight: number; solved: number; work: number; known: number; bank: number; ceiling: number; read: number; lessons: number }
-export type PathStep = { kind: 'lesson' | 'problem'; id: string; title: string; why: string }
+export type PathStep = { kind: 'lesson' | 'problem' | 'review'; id: string; title: string; why: string; minutes: number }
 export type Dashboard = {
   xp: number; level: number; xpIntoLevel: number; xpForLevel: number; resolved: number; completed: number
-  streakDays: number; minutesPracticed: number; path: { step: PathStep; instead: PathStep | null } | null; skills: Skill[]
+  streakDays: number; daysPracticed: number; time: { short: PathStep | null; long: PathStep | null } | null; minutesPracticed: number; path: { step: PathStep; instead: PathStep | null } | null; skills: Skill[]
   achievements: { id: string; title: string; description: string; earned: boolean }[]
   totals: { problems: number; projects: number; investigations: number; questions: number; points: number; lessons: number }
   overall: number

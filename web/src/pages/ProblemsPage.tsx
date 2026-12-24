@@ -17,13 +17,13 @@ import { simulationOf, systemName } from '../lib/systems'
 
 export default function ProblemsPage() {
   const { prefs, set } = usePrefs()
-  const system = prefs.system
+  const { system, problemLevel, hideSolved } = prefs
   const [where, setWhere] = useState(() => localStorage.getItem('veyralabs.problem.where') ?? 'page')
   const { data, error, reload } = useApi<Exercise[]>('/api/exercises')
   const { data: allLabs } = useApi<Lab[]>('/api/labs')
   const labs = allLabs?.filter((l) => l.os === system)
   const removed = useApi<{ id: string; title: string }[]>('/api/exercises/removed')
-  const [level, setLevel] = useState(0)
+  const [wantedLevel, setLevel] = useState(problemLevel)
   const [minutes, setMinutes] = useState(0)
   const [tool, setTool] = useState('')
   // Ids from a search, best first. Undefined while nothing has been searched for.
@@ -124,8 +124,10 @@ export default function ProblemsPage() {
   }
   const levels = [...new Set(data.map((e) => e.difficulty))].sort()
   const tools = [...new Set(data.flatMap((e) => e.tools))].sort()
+  // A difficulty this system has no problem of filters nothing.
+  const level = levels.includes(wantedLevel) ? wantedLevel : 0
   const match = (e: Exercise) => (!level || e.difficulty === level) && (!minutes || e.estimatedMinutes <= minutes) &&
-    (!tool || e.tools.includes(tool)) && (!found || found.includes(e.id))
+    (!tool || e.tools.includes(tool)) && (!found || found.includes(e.id)) && (!hideSolved || !e.solved || !!found)
   const filtering = !!(level || minutes || tool || found)
   // Numbers follow the full list, so a problem keeps its number when the list is filtered.
   const ordered = [...data].sort((a, b) => a.difficulty - b.difficulty)
@@ -172,6 +174,7 @@ export default function ProblemsPage() {
         </div>
       </div>
       <div key={`${level} ${minutes} ${tool} ${found?.join()}`} className="appear">
+      {hideSolved && !found && data.some((e) => e.solved) && <p className="pb-5 text-sm text-muted">Solved problems are hidden. <Link to="/settings/all?q=hideSolved" className="link">Change</Link></p>}
       {data.length === 0 && <p className="reading pb-7">No problems left. Add one, draft one in <Link to="/create" className="link">Create</Link>, or restore a deleted one below.</p>}
       {filtering && data.length > 0 && matching.length === 0 && <p className="pb-7 text-muted" role="status">No problem matches. Try other words in the search, or set the filters to Any. Investigations are under <Link to="/soc?view=investigations" className="link">SOC</Link>.</p>}
       {groups.map(({ title, entries }) => {

@@ -18,7 +18,7 @@ import type { NightScene, ViewName } from '../night/scene'
 import Screen, { State } from '../night/Screen'
 import { inputOf } from '../night/input'
 import { marksChoice, marksKey, type Marks } from '../night/marks'
-import { createOfficeSound, soundChoice, type OfficeSound, type SoundChoice } from '../night/sound'
+import { createOfficeSound, type OfficeSound, type SoundChoice } from '../night/sound'
 import { things } from '../night/things'
 import { useServer, type Server } from '../night/useServer'
 
@@ -232,8 +232,14 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const side = useRef<HTMLDivElement>(null)
   const scene = useRef<NightScene>(undefined)
   const sound = useRef<OfficeSound>(undefined)
-  const [volume, setVolume] = useState(soundChoice)
-  const choose = (next: SoundChoice) => { setVolume(next); sound.current?.choose(next) }
+  // Kept with the other settings; the sound is told whenever they change.
+  const { prefs, set } = usePrefs()
+  const volume: SoundChoice = { volume: prefs.nightVolume / 100, muted: !prefs.nightSound, music: prefs.nightMusic, musicVolume: prefs.nightMusicVolume / 100 }
+  const choose = (next: SoundChoice) => set({ nightVolume: Math.round(next.volume * 100), nightSound: !next.muted, nightMusic: next.music, nightMusicVolume: Math.round(next.musicVolume * 100) })
+  const { nightSound, nightVolume, nightMusic, nightMusicVolume, nightLook, nightWalk, nightStart } = prefs
+  // The scene reads these as it goes, so a change needs no new scene.
+  const [feel] = useState(() => ({ look: nightLook, walk: nightWalk, start: nightStart }))
+  useEffect(() => { Object.assign(feel, { look: nightLook, walk: nightWalk }) }, [feel, nightLook, nightWalk])
   const [track, setTrack] = useState(0)
   const hud = useRef<HudHandle>(null)
   // With the mouse captured the office has the whole window; freeing it brings the app and the controls back.
@@ -260,7 +266,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const [printed, setPrinted] = useState(false)
   const [wing, setWing] = useState<Room[]>([])
   const [weather, setWeather] = useState('')
-  const [at, setAt] = useState<ViewName>('start')
+  const [at, setAt] = useState<ViewName>(prefs.nightStart)
   const healthy = Object.fromEntries(servers.map((s) => [s.name, s.healthy]))
   // The scene is built once and calls whatever these are now.
   const navigate = useNavigate()
@@ -284,8 +290,8 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   // A screen takes the phone's place. A mouse that arrives late, asked for before the phone came up again, is let go.
   useEffect(() => { if (open) setPhone(false) }, [open])
   useEffect(() => { if (locked && phone) document.exitPointerLock?.() }, [locked, phone])
-  const latest = useRef({ healthy, still, quality, onRack, onThing, navigate, dismiss })
-  latest.current = { healthy, still, quality, onRack, onThing, navigate, dismiss }
+  const latest = useRef({ healthy, still, quality, onRack, onThing, navigate, dismiss, volume })
+  latest.current = { healthy, still, quality, onRack, onThing, navigate, dismiss, volume }
   useEffect(() => scene.current?.input(input), [input, ready])
   useEffect(() => scene.current?.marks(marks, about || undefined), [marks, about, ready])
   // Escape puts a screen away wherever the focus has got to; inside the screen it has its own say.
@@ -332,6 +338,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
     let gone = false
     const office = createOfficeSound(setTrack)
     sound.current = office
+    sound.current.choose(latest.current.volume)
     void import('../night/scene').then(({ createNightScene }) => {
       if (gone) return
       scene.current = createNightScene(host.current!, {
@@ -340,6 +347,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
         // The map is told where you are as the sound is, every frame.
         sound: { ...office, listen: (at, facing, walking = false) => { office.listen(at, facing, walking); hud.current?.where(at, facing, walking) } },
         quality: latest.current.quality,
+        feel,
         onStats: (fps, level) => setStats({ fps, level }),
         onStruggle: () => setStruggling(true),
         onLook: setLook,
@@ -369,6 +377,8 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
       sound.current = undefined
     }
   }, [])
+
+  useEffect(() => { sound.current?.choose(latest.current.volume) }, [nightSound, nightVolume, nightMusic, nightMusicVolume])
 
   const health = JSON.stringify(healthy)
   useEffect(() => {

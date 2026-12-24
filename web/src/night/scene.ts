@@ -85,6 +85,8 @@ type Options = {
   /** Where the top of each real rack is on screen, every frame. */
   onLabel: (name: string, x: number, y: number, visible: boolean) => void
   sound?: OfficeSound
+  /** Times the usual turning and walking speed, and where to open. Read as it goes. */
+  feel?: { look: number; walk: number; start: ViewName }
 }
 
 const amber = new THREE.Color(0xffa01e), green = new THREE.Color(0x35e08a)
@@ -568,8 +570,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       if (taken) return
       // With the mouse captured it looks around; otherwise a drag does.
       // Some browsers send one huge jump now and then.
-      if (locked()) { if (Math.abs(e.movementX) < 300 && Math.abs(e.movementY) < 300) turn(e.movementX * 0.0022, e.movementY * 0.0022) }
-      else if (pressed && e.buttons) turn((e.movementX / height) * -1.6, (e.movementY / height) * -1.6)
+      if (locked()) { if (Math.abs(e.movementX) < 300 && Math.abs(e.movementY) < 300) turn(e.movementX * 0.0022 * (options.feel?.look ?? 1), e.movementY * 0.0022 * (options.feel?.look ?? 1)) }
+      else if (pressed && e.buttons) turn((e.movementX / height) * -1.6 * (options.feel?.look ?? 1), (e.movementY / height) * -1.6 * (options.feel?.look ?? 1))
       return
     }
     const now = e.buttons ? { id: undefined, x: 0, y: 0 } : under(e)
@@ -714,7 +716,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   speed.choose(options.quality, remembered() ?? start3d)
 
   // Begin on your feet, inside.
-  view('start', 0)
+  view(options.feel?.start ?? 'start', 0)
   if (before?.seed === seed) {
     const [x, z] = plan.free(before.x, before.z) ? [before.x, before.z] : plan.nearest(before.x, before.z, start)
     me.set(x, EYE, z)
@@ -776,7 +778,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     turn(((down('arrowright') ? 1 : 0) - (down('arrowleft', 'q') ? 1 : 0)) * delta * 1.9, ((down('pagedown') ? 1 : 0) - (down('pageup') ? 1 : 0)) * delta * 1.2)
     const ahead = (down('w', 'arrowup') ? 1 : 0) - (down('s', 'arrowdown') ? 1 : 0), side = (down('d') ? 1 : 0) - (down('a') ? 1 : 0)
     if (ahead || side) {
-      const pace = (delta * (down('shift') ? 3.6 : 2.2)) / Math.hypot(ahead, side)
+      const pace = (delta * (down('shift') ? 3.6 : 2.2) * (options.feel?.walk ?? 1)) / Math.hypot(ahead, side)
       plan.step(me, (-Math.sin(yaw) * ahead + Math.cos(yaw) * side) * pace, (-Math.cos(yaw) * ahead - Math.sin(yaw) * side) * pace)
     }
     lift.gate(was, me)

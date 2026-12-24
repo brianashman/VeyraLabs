@@ -23,7 +23,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
   const [session, setSession] = useState(0)
   const { prefs, theme } = usePrefs()
   const scheme = terminalScheme(prefs.terminalColours, theme)
-  const { terminalBlink, terminalCursor, terminalFontSize, terminalScrollback, reduceMotion } = prefs
+  const { terminalBlink, terminalCursor, terminalFontSize, terminalLineHeight, terminalScrollback, reduceMotion } = prefs
   const xterm = useRef<Xterm>(null)
   const fitter = useRef<FitAddon>(null)
   // A computer in a 3D place has its own text size.
@@ -67,6 +67,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
       cursorStyle: terminalCursor,
       fontFamily: MONO,
       fontSize: Math.round(terminalFontSize * scaled.current),
+      lineHeight: terminalLineHeight,
       scrollback: terminalScrollback,
       theme: { ...colours.current, overviewRulerBorder: colours.current.background },
     })
@@ -168,7 +169,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
       xterm.current = null
       search.current = null
     }
-  }, [attemptId, session, terminalBlink, terminalCursor, terminalFontSize, terminalScrollback, reduceMotion])
+  }, [attemptId, session, terminalBlink, terminalCursor, terminalFontSize, terminalLineHeight, terminalScrollback, reduceMotion])
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden" style={{ background: scheme.theme.background }}>

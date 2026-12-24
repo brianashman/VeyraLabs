@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect } from 'react'
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
 import CommandPalette from './components/CommandPalette'
@@ -23,7 +23,10 @@ import { myPages } from './mine/pages'
 import { jumpToTop, useLinkedSection, useSmoothScrolling } from './lib/scroll'
 
 // The larger pages are fetched after the everyday ones, so those start sooner.
+const startPages = { today: '/', learn: '/learn', problems: '/problems', projects: '/projects', soc: '/soc', progress: '/skills', night: '/night' }
+
 const AdvancedSettingsPage = preloaded(() => import('./pages/AdvancedSettingsPage'))
+const AllSettingsPage = preloaded(() => import('./pages/AllSettingsPage'))
 const AppearancePage = preloaded(() => import('./pages/AppearancePage'))
 const AskPage = preloaded(() => import('./pages/AskPage'))
 const AttemptPage = preloaded(() => import('./pages/AttemptPage'))
@@ -50,6 +53,12 @@ export default function App() {
   const { system } = usePrefs().prefs
   useSmoothScrolling()
   useEffect(preloadAll, [])
+  // The chosen start page, when the app is opened at its front. Today stays where its tab leads.
+  const navigate = useNavigate()
+  const { startPage } = usePrefs().prefs
+  useEffect(() => {
+    if (window.location.pathname === '/' && !window.location.search && startPage !== 'today') navigate(startPages[startPage] ?? '/', { replace: true })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // Create keeps one page while moving between its sessions, so the list beside them does not blink.
   // A walked place fills the window, so the app's notices wait until it is left.
   const inRoom = /^\/(secops|case|datacenter|basement)\b/.test(location.pathname)
@@ -121,6 +130,7 @@ export default function App() {
           <Route path="/skills" element={<SkillsPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/all" element={<AllSettingsPage />} />
           <Route path="/settings/appearance" element={<AppearancePage />} />
           <Route path="/settings/advanced" element={<AdvancedSettingsPage />} />
           <Route path="/settings/storage" element={<StoragePage />} />
