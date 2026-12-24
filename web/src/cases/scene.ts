@@ -127,7 +127,12 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     return false
   }
   // Lets a test walk the case without a mouse.
-  Object.assign(host, { see })
+  const stand = (x: number, z: number, turn: number, up = -0.1) => {
+    ;[camera.position.x, camera.position.z] = plan.nearest(x, z, [place.start.x, place.start.z])
+    yaw = turn
+    pitch = up
+  }
+  Object.assign(host, { see, stand })
   let wasLocked = false
 
   let last = performance.now()

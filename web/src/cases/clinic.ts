@@ -187,10 +187,10 @@ function build(kit: Kit, scene: THREE.Scene) {
   }
   kit.box(2.4, 0.9, -4.2, 1.5, 0.05, 0.45, wood, { surface: 'satin' })
   for (const x of [1.75, 3.05]) kit.box(x, 0, -4.2, 0.05, 0.9, 0.4, dark, { surface: 'metal' })
-  kit.box(2.2, 0.95, -4.22, 0.55, 0.36, 0.36, 0x23282e, { surface: 'metal' })
-  for (let i = 0; i < 3; i++) kit.box(2.04 + i * 0.16, 1.02, -4.03, 0.12, 0.22, 0.01, 0x3a4046, { surface: 'metal' })
-  kit.box(2.41, 1.24, -4.03, 0.02, 0.02, 0.01, 0x5dd68a, { surface: 'glow', power: 2 })
-  for (let i = 0; i < 14; i++) kit.box(1.9 - i * 0.02, 0.94 - i * 0.065, -4.0, 0.02, 0.07, 0.02, 0x2f6fb0)
+  kit.box(2.2, 0.95, -4.22, 0.55, 0.38, 0.36, 0x6b747c, { surface: 'satin' })
+  for (let i = 0; i < 3; i++) kit.box(2.04 + i * 0.16, 0.98, -4.038, 0.12, 0.17, 0.01, 0x2b3137, { surface: 'metal' })
+  kit.box(2.44, 1.17, -4.038, 0.02, 0.02, 0.01, 0x5dd68a, { surface: 'glow', power: 2 })
+  kit.box(1.86, 0.03, -4.1, 0.02, 0.98, 0.02, 0x2f6fb0)
   desk(kit, 3, -0.2, Math.PI)
   chair(kit, 3, -1, Math.PI, dark)
   kit.box(1.2, 0, 0.9, 0.32, 0.38, 0.32, 0x4a5258, { surface: 'metal' })
@@ -215,7 +215,7 @@ function build(kit: Kit, scene: THREE.Scene) {
   furnish(kit, scene)
 
   // Ceiling panels and the light they give.
-  for (const [x, z, color, power] of [[-2.5, 4.5, 0xffe3bd, 22], [3, 5, 0xffe3bd, 16], [-2.8, -1.5, 0xf2f6ff, 20], [3.2, -1.8, 0xcfe0ff, 16]]) {
+  for (const [x, z, color, power] of [[-2.5, 4.5, 0xffe3bd, 22], [3, 5, 0xffe3bd, 16], [-2.8, -1.5, 0xf2f6ff, 20], [3.2, -1.8, 0xdfe9ff, 24]]) {
     kit.box(x, 2.96, z, 0.9, 0.04, 0.5, 0xfff6e2, { surface: 'glow', power: 1.4 })
     const light = new THREE.PointLight(color, power, 9, 1.6)
     light.position.set(x, 2.6, z)
@@ -238,10 +238,10 @@ export const clinic: Place = {
     note: { name: 'Sticky note on the front desk', at: [2.2, 1.11, 3.7], box: [0.34, 0.12, 0.26], sheet: { at: [2.2, 1.104, 3.7], flat: true, w: 0.3, h: 0.22, size: 44, paper: '#f2df7a' } },
     screen: { name: 'Laptop in the consulting room', at: [-1.5, 0.93, -3.93], box: [0.44, 0.3, 0.16], sheet: { at: [-1.5, 0.925, -3.937], w: 0.38, h: 0.24, size: 34, paper: '#e9edf2' } },
     log: { name: 'Change log on the wall', at: [3, 1.55, -4.4], box: [0.74, 0.94, 0.08], sheet: { at: [3, 1.55, -4.42], w: 0.7, h: 0.9, size: 32 } },
-    printout: { name: 'Printout on the records desk', at: [2.75, 0.79, -0.2], box: [0.55, 0.1, 0.36], sheet: { at: [2.75, 0.775, -0.2], flat: true, turn: Math.PI, w: 0.5, h: 0.32, size: 27 } },
+    printout: { name: 'Printout on the records desk', at: [2.75, 0.79, -0.2], box: [0.55, 0.1, 0.36], sheet: { at: [2.75, 0.775, -0.2], flat: true, w: 0.5, h: 0.32, size: 27 } },
     bin: { name: 'Crumpled page in the bin', at: [1.2, 0.46, 0.9], box: [0.4, 0.2, 0.4], sheet: { at: [1.2, 0.46, 0.9], flat: true, turn: 0.4, w: 0.34, h: 0.24, size: 29 } },
     board: { name: 'Staff board by the door', at: [-0.4, 1.6, 1.59], box: [0.74, 0.54, 0.1], sheet: { at: [-0.4, 1.6, 1.58], w: 0.7, h: 0.5, size: 40 } },
     memo: { name: 'Sticky note on the consulting room wall', at: [-0.3, 1.45, -4.41], box: [0.34, 0.34, 0.08], sheet: { at: [-0.3, 1.45, -4.42], w: 0.28, h: 0.28, size: 54, paper: '#f2b8a0' } },
-    label: { name: 'Label on the server', at: [2.2, 1.14, -4.02], box: [0.56, 0.4, 0.1], sheet: { at: [2.2, 1.14, -4.028], w: 0.26, h: 0.09, size: 44, paper: '#e9edf2' } },
+    label: { name: 'Label on the server', at: [2.17, 1.23, -4.02], box: [0.56, 0.3, 0.1], sheet: { at: [2.17, 1.235, -4.035], w: 0.42, h: 0.12, size: 40, paper: '#e9edf2' } },
   },
 }

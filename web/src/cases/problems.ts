@@ -29,7 +29,7 @@ const cannotSave: Case = {
     bin: { lines: ['Get-SmbShareAccess Projects', 'Administrators  Allow  Full', 'Project Team  Allow  Read'], title: 'Share permissions, thrown away', text: ['Get-SmbShareAccess -Name Projects', 'BUILTIN\\\\Administrators   Allow   Full', 'Project Team   Allow   Read', 'Over the network the share list and the folder list both apply, and the stricter one wins.'], clue: 'The share gives Project Team only Read.' },
     board: { lines: ['PROJECT TEAM', 'ana ✓', '', 'sam: not a member,', 'must not get in'], title: 'Who should be able to save', text: ['Project Team: ana.', 'sam is not a member and must not get in.'], clue: 'ana is in Project Team. sam being refused is correct.' },
     memo: { lines: ['Disk full', 'again,', 'I bet. A.O.'], title: 'The doctor’s memo', text: ['“Bet the server disk is full again. A.O.”', 'A guess. Is there anything that checks it?'], clue: 'Dr. Okafor guesses the disk is full. That is only a guess.' },
-    label: { lines: ['\\\\server  ·  C: 61% free'], title: 'The file server', text: ['A small tower, on and blinking. The label reads “C: 61% free”.'], clue: 'The disk is not full.' },
+    label: { lines: ['\\\\server', 'C: 61% free'], title: 'The file server', text: ['A small tower, on and blinking. The label reads “C: 61% free”.'], clue: 'The disk is not full.' },
   },
   questions: [
     { ask: 'Why is saving refused?', choices: [
