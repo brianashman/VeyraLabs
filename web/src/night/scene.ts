@@ -14,6 +14,7 @@ import { Kit, random } from './kit'
 import { nightOf, seedOf } from './nights'
 import { buildOffice } from './office'
 import { disposeScreens } from './parts'
+import type { OfficeSound } from './sound'
 import { buildOutside, SKY } from './outside'
 import { governor, levels, type Level, type Quality } from './quality'
 import { rackX, realMachines } from './rackList'
@@ -59,6 +60,7 @@ type Options = {
   onHover: (name: string | undefined, x: number, y: number) => void
   /** Where the top of each real rack is on screen, every frame. */
   onLabel: (name: string, x: number, y: number, visible: boolean) => void
+  sound?: OfficeSound
 }
 
 const amber = new THREE.Color(0xffa01e), green = new THREE.Color(0x35e08a)
@@ -341,6 +343,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (racks.some((r) => r.name === id) || things.find((t) => t.id === id)?.opens) document.exitPointerLock?.()
     if (racks.some((r) => r.name === id)) return options.onSelect(id)
     effects[id]?.run()
+    options.sound?.did(id)
     if (things.find((t) => t.id === id)?.opens) options.onOpen(id)
   }
 
@@ -590,6 +593,9 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   // ---- every frame ----
   const rng = random(12)
   const color = new THREE.Color()
+  const heading = new THREE.Vector3()
+  // Snow falls without a sound.
+  options.sound?.sky({ rain: night.fall.speed > 5 ? night.fall.amount : 0, lightning: night.lightning })
   let logged = 0, ticked = 0, strike = night.lightning ? 5 : night.fall.length ? 18 : Infinity, shown = 0, frames = 0
   const blink = (led: Led, t: number, rate: number) => Math.sin(t * rate + led.phase) + Math.sin(t * rate * 2.7 + led.phase * 3.1) > 0.35
 
@@ -724,8 +730,13 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       outside.flash.value = since < 0 ? 0 : Math.max(0, Math.exp(-since * 7) + (since > 0.22 ? 0.7 * Math.exp(-(since - 0.22) * 5) : 0))
       moon.intensity = night.moonPower + outside.flash.value * 5
       // Close and often in a storm, never under a clear sky.
+      if (since >= 0 && since - delta < 0) options.sound?.thunder()
       if (since > 3) strike = night.lightning ? t + 6 + rng() * 10 : night.fall.length ? t + 25 + rng() * 40 : Infinity
     }
+    // Orbiting, the listener is at what is looked at, not out where the camera floats; walking, at the eye.
+    const ahead = camera.getWorldDirection(heading)
+    const ear = walking ? camera.position : controls.target
+    options.sound?.listen([ear.x, ear.y, ear.z], [ahead.x, ahead.y, ahead.z], walking)
     if (t - ticked > 15) { ticked = t; office.clock.paint() }
 
     // Up close the top of a rack leaves the picture, so its tag stays just inside. Tags that would cover each
