@@ -14,6 +14,18 @@ their ticket. Both cases were played through headless with a stand-in pointer lo
 Frame times there and in the office: 6.1 ms median, 6.4 ms worst (headless, RTX 4070 Ti SUPER, 1920x1080).
 `vl check --all` passed, browser tests 37 of 37.
 
+Each case can be fixed by hand. `cases/clinicSite.ts` is the clinic on the shared site model (`web/src/site/`, see
+`docs/site-model.md`) with one job per starting state; `pages/CaseMachine.tsx` draws the windows. To add a job: tasks in
+`clinicSite.ts`, its two windows, and a case in `problems.ts` with an `id` and no exercise. Next could be the printer or
+a restore from backup. A records-room door with a badge reader and a camera spot waits for the shared door system.
+
+## Traps in the night office (for the data center)
+- Never real pointer lock in browser tests: headless Edge grabs the owner's mouse. Replace it, as `e2e/walk.spec.ts` does.
+- Hiding or adding a light at run time rebuilds every shader, which stutters (`night/cells.ts`). Keep lights in place.
+- Walking collision comes from instanced boxes (`night/walk.ts`); very thin ones are ignored, turned ones use their own
+  outline. A box left in a doorway blocks it.
+- The global CSS styles every `input` and `select`; a window drawn in another style must override it.
+
 ## Not checked
 The fix on a real Windows Server VM (needs Brian's OK). Mouse feel on a real screen. Lamp, old server, vending machine,
 coat and doorway fixes by eye. Weak computers.

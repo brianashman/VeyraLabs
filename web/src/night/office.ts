@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { coatStand } from '../cases/props'
 import { Kit, panel, random } from './kit'
 import { clockFace, codeScreen, logScreen, monitorScreen, painted, screenMaterial, sign, whiteboard } from './textures'
 import { foliage } from './parts'
@@ -303,24 +304,8 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   cooler.box(-0.06, 0.75, 0.185, 0.04, 0.05, 0.035, 0x2f6fb0)
   cooler.box(0.06, 0.75, 0.185, 0.04, 0.05, 0.035, 0xb04a34)
 
-  // Coat stand, coat, and an umbrella that is still dripping.
-  const coat = kit.at(-3.5, 0, 4.95)
-  coat.box(0, 0, 0, 0.5, 0.05, 0.07, 0x3a2b1f)
-  coat.box(0, 0, 0, 0.07, 0.05, 0.5, 0x3a2b1f)
-  coat.box(0, 0.05, 0, 0.055, 1.75, 0.055, 0x4a3727)
-  for (const t of [0, 1.57, 3.14, 4.71]) coat.at(0, 0, 0, t).box(0, 1.72, 0.09, 0.035, 0.035, 0.18, 0x4a3727)
-  // A raincoat on the front hook: collar, shoulders, a body that widens to the hem, and two sleeves hanging.
-  coat.box(0, 1.66, 0.12, 0.14, 0.08, 0.1, 0x4c4a30)
-  coat.box(0, 1.56, 0.13, 0.34, 0.11, 0.13, 0x5d5a3a)
-  for (let i = 0; i < 8; i++) coat.box(0, 1.47 - i * 0.09, 0.13 + (i % 2) * 0.006, 0.36 + i * 0.016, 0.092, 0.12 + i * 0.005, 0x5d5a3a, { jitter: 0.05 })
-  coat.box(0, 0.86, 0.204, 0.012, 0.68, 0.006, 0x3d3b26)
-  for (let i = 0; i < 4; i++) coat.box(0.035, 0.98 + i * 0.15, 0.205, 0.022, 0.022, 0.008, 0x2a2820)
-  for (const side of [-1, 1]) {
-    coat.box(side * 0.215, 1.02, 0.13, 0.085, 0.6, 0.095, 0x555235, { roll: side * 0.1 })
-    coat.box(side * 0.247, 0.96, 0.13, 0.09, 0.07, 0.1, 0x46442c, { roll: side * 0.1 })
-  }
-  coat.box(0.3, 0.1, -0.12, 0.08, 0.72, 0.08, 0x1d2a3a, { roll: -0.25 })
-  coat.box(0.39, 0.8, -0.12, 0.035, 0.2, 0.035, 0x8a6a45, { roll: -0.25 })
+  // Coat stand, coat, and an umbrella with the puddle it has dripped.
+  coatStand(kit.at(-3.5, 0, 4.95))
   kit.box(-3.12, 0.001, 4.8, 0.46, 0.004, 0.34, 0x20303a, { surface: 'metal' })
 
   // On the back wall: the whiteboard, the clock, notes and an exit sign.

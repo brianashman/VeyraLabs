@@ -7,10 +7,11 @@ export type PlaceEntry = { id: string; name: string; note: string; system?: 'lin
 
 export const places: PlaceEntry[] = [
   {
-    id: 'clinic', name: 'The clinic', note: 'Windows Server. Read the room, then fix it on a real machine.', system: 'windows',
+    id: 'clinic', name: 'The clinic', note: 'Windows Server. Read the room, then fix it at the server or on a real machine.', system: 'windows',
     jobs: [
       { id: 'win-share-cannot-save', title: 'The clinic that cannot save', brief: 'The team opens the share, but every save is refused.', to: '/case/win-share-cannot-save' },
       { id: 'win-account-blocked', title: 'Back from leave, locked out', brief: 'A colleague cannot sign in and has stock work to do.', to: '/case/win-account-blocked' },
+      { id: 'new-starter', title: 'A new starter on Monday', brief: 'Make the account, set up the laptop, and keep it safe.', to: '/case/new-starter' },
     ],
   },
   {

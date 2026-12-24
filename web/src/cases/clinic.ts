@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { panel, type Kit } from '../night/kit'
-import { clockFace, painted, screenMaterial, sign } from '../night/textures'
+import { painted, screenMaterial, sign } from '../night/textures'
+import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair, wallClock } from './props'
 import type { Place } from './types'
 
 const SANS = '"Source Sans 3 Variable", sans-serif'
@@ -103,9 +104,7 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   poster(scene, -5.91, 1.7, 4.4, Math.PI / 2, 0.7, 0.9, 'Wash hands', ['20 seconds', 'Warm water', 'Dry well'], '#c0704a')
 
   // Consulting room: cupboard of supplies, scales, height chart, stethoscope, cuff, sharps box, the doctor's coat.
-  kit.box(-5.7, 1.35, -0.6, 0.4, 0.75, 1.1, 0xe8e6dc, { surface: 'satin' })
-  for (const y of [1.55, 1.82]) for (let i = 0; i < 6; i++) kit.box(-5.48, y, -1.02 + i * 0.17, 0.07, 0.14 + (i % 3) * 0.03, 0.09, [0x3f7a72, 0xc0704a, 0x3a7ac0][i % 3], { surface: 'satin' })
-  kit.box(-5.46, 1.75, -0.6, 0.015, 0.02, 1.1, steel, { surface: 'metal' })
+  medicineCabinet(kit.at(-5.78, 1.2, -0.6, Math.PI / 2))
   kit.box(-3.5, 0, -4.1, 0.34, 0.07, 0.4, 0x8b9197, { surface: 'metal' })
   kit.box(-3.5, 0.07, -4.27, 0.05, 1.05, 0.05, steel, { surface: 'metal' })
   kit.box(-3.5, 1.1, -4.27, 0.24, 0.12, 0.08, 0xe8e6dc, { surface: 'satin' })
@@ -155,7 +154,8 @@ function build(kit: Kit, scene: THREE.Scene) {
   for (let i = 0; i < 4; i++) chair(kit, -5.3, 3.2 + i * 0.75, -Math.PI / 2, i % 2 ? 0x3f7a72 : 0xc07a4a)
   kit.box(2.6, 0, 3.6, 2.4, 1.05, 0.55, trim, { surface: 'satin' })
   kit.box(2.6, 1.05, 3.6, 2.55, 0.05, 0.7, wood, { surface: 'satin' })
-  chair(kit, 2.6, 2.8, Math.PI, dark)
+  officeChair(kit.at(2.6, 0, 2.8, 0))
+  coatStand(kit.at(-5.55, 0, 2.2, Math.PI / 2))
   kit.box(-3.4, 0, 4.4, 0.9, 0.42, 0.6, wood, { surface: 'satin' })
   for (let i = 0; i < 3; i++) kit.box(-3.55 + i * 0.16, 0.42 + i * 0.012, 4.4, 0.24, 0.012, 0.3, [0x2f6fb0, 0xc9791f, 0x8e3b30][i], { turn: i * 0.3 })
   kit.box(5.4, 0, 6.4, 0.42, 0.4, 0.42, 0x8a5a3a)
@@ -164,35 +164,31 @@ function build(kit: Kit, scene: THREE.Scene) {
   for (let i = 0; i < 7; i++) kit.box(-2.2 + (i % 3) * 0.16, i > 4 ? 0.12 : 0, 5.6 + (i % 2) * 0.17, 0.12, 0.12, 0.12, [0xc0453a, 0x3a7ac0, 0xd9a52e][i % 3], { turn: i * 0.5 })
 
   // Consulting room: exam bed, curtain, desk with the doctor's laptop, sink.
-  kit.box(-4.9, 0.55, -2.6, 0.8, 0.12, 2, 0x3f7a72, { surface: 'satin' })
-  for (const z of [-3.5, -1.7]) for (const x of [-5.2, -4.6]) kit.box(x, 0, z, 0.06, 0.55, 0.06, steel, { surface: 'metal' })
-  kit.box(-4.9, 0.67, -3.4, 0.6, 0.1, 0.35, 0xe8e6dc)
+  examBed(kit.at(-4.9, 0, -2.6, Math.PI / 2))
   kit.box(-4.1, 2.2, -2.6, 0.04, 0.03, 2.4, steel, { surface: 'metal' })
   for (let i = 0; i < 9; i++) kit.box(-4.1 + (i % 2) * 0.05, 0.25, -3.7 + i * 0.11, 0.04, 1.95, 0.11, 0x7fb3ad, { jitter: 0.1 })
   desk(kit, -1.5, -3.8, 0)
-  chair(kit, -1.5, -3.0, 0, dark)
+  officeChair(kit.at(-1.5, 0, -3.0, Math.PI))
   chair(kit, -0.3, -2.2, -0.9, 0xc07a4a)
-  kit.box(-1.5, 0.77, -3.8, 0.42, 0.02, 0.3, steel, { surface: 'metal' })
-  for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) kit.box(-1.66 + key * 0.029, 0.79, -3.79 + row * 0.033, 0.023, 0.004, 0.025, 0x23262a)
-  kit.box(-1.5, 0.785, -3.95, 0.42, 0.28, 0.014, steel, { surface: 'metal' })
+  laptop(kit.at(-1.5, 0.77, -3.8))
   kit.box(-5.55, 0, 0.6, 0.6, 0.85, 0.7, 0xc9c6ba, { surface: 'satin' })
   kit.box(-5.55, 0.85, 0.6, 0.64, 0.04, 0.74, steel, { surface: 'metal' })
   kit.box(-5.75, 0.89, 0.6, 0.05, 0.25, 0.05, steel, { surface: 'metal' })
 
   // Records room: cabinets, the little file server on its shelf, a patch panel, the bin.
-  for (let i = 0; i < 4; i++) {
-    const z = -3.9 + i * 0.85
-    kit.box(5.6, 0, z, 0.6, 1.35, 0.8, 0x7d8a86, { surface: 'metal', jitter: 0.08 })
-    for (let j = 0; j < 4; j++) kit.box(5.29, 0.16 + j * 0.32, z, 0.02, 0.04, 0.22, dark, { surface: 'metal' })
-  }
+  for (let i = 0; i < 4; i++) filingCabinet(kit.at(5.6, 0, -3.9 + i * 0.85, -Math.PI / 2), i === 2)
   kit.box(2.4, 0.9, -4.2, 1.5, 0.05, 0.45, wood, { surface: 'satin' })
   for (const x of [1.75, 3.05]) kit.box(x, 0, -4.2, 0.05, 0.9, 0.4, dark, { surface: 'metal' })
   kit.box(2.2, 0.95, -4.22, 0.55, 0.38, 0.36, 0x6b747c, { surface: 'satin' })
   for (let i = 0; i < 3; i++) kit.box(2.04 + i * 0.16, 0.98, -4.038, 0.12, 0.17, 0.01, 0x2b3137, { surface: 'metal' })
   kit.box(2.44, 1.17, -4.038, 0.02, 0.02, 0.01, 0x5dd68a, { surface: 'glow', power: 2 })
   kit.box(1.86, 0.03, -4.1, 0.02, 0.98, 0.02, 0x2f6fb0)
+  kit.box(2.86, 0.95, -4.27, 0.14, 0.02, 0.12, steel, { surface: 'satin' })
+  kit.box(2.86, 0.97, -4.27, 0.03, 0.08, 0.03, steel, { surface: 'satin' })
+  kit.box(2.86, 1.03, -4.255, 0.44, 0.28, 0.03, 0x3c4147, { surface: 'satin' })
+  kit.box(2.84, 0.95, -4.06, 0.34, 0.018, 0.12, 0x3c4147, { surface: 'satin' })
   desk(kit, 3, -0.2, Math.PI)
-  chair(kit, 3, -1, Math.PI, dark)
+  officeChair(kit.at(3, 0, -1, 0))
   kit.box(1.2, 0, 0.9, 0.32, 0.38, 0.32, 0x4a5258, { surface: 'metal' })
   for (let i = 0; i < 5; i++) kit.box(1.15 + i * 0.03, 0.36 + i * 0.012, 0.86 + i * 0.02, 0.14, 0.03, 0.14, 0xe8e6dc, { turn: i, roll: 0.3 })
 
@@ -208,10 +204,7 @@ function build(kit: Kit, scene: THREE.Scene) {
   panel(scene, 1.8, 0.34, screenMaterial(sign('RIVERSIDE CLINIC', '#2f5c58', '#f4f1e8', 640, 120, 58), 0.9), new THREE.Vector3(-0.4, 2.35, 1.58))
   poster(scene, -5, 1.6, 1.58, 0, 0.6, 0.8, 'Be seen', ['Book online', 'or by phone'], '#3a7ac0')
   poster(scene, 4.6, 1.6, 1.58, 0, 0.6, 0.8, 'Quiet please', ['Patients resting'], '#4f8a52')
-  const face = screenMaterial(clockFace().texture, 0.9)
-  face.transparent = true
-  panel(scene, 0.4, 0.4, face, new THREE.Vector3(1.4, 2.4, 1.58))
-
+  wallClock(kit.at(1.4, 2.18, 1.6, 0))
   furnish(kit, scene)
 
   // Ceiling panels and the light they give.
@@ -236,11 +229,12 @@ export const clinic: Place = {
   build,
   spots: {
     note: { name: 'Sticky note on the front desk', at: [2.2, 1.11, 3.7], box: [0.34, 0.12, 0.26], sheet: { at: [2.2, 1.104, 3.7], flat: true, w: 0.3, h: 0.22, size: 44, paper: '#f2df7a' } },
-    screen: { name: 'Laptop in the consulting room', at: [-1.5, 0.93, -3.93], box: [0.44, 0.3, 0.16], sheet: { at: [-1.5, 0.925, -3.937], w: 0.38, h: 0.24, size: 34, paper: '#e9edf2' } },
-    log: { name: 'Change log on the wall', at: [3, 1.55, -4.4], box: [0.74, 0.94, 0.08], sheet: { at: [3, 1.55, -4.42], w: 0.7, h: 0.9, size: 32 } },
+    screen: { name: 'Laptop in the consulting room', at: [-1.5, 0.93, -3.93], box: [0.44, 0.3, 0.16], sheet: { at: [-1.5, 0.898, -3.927], tilt: -0.2, w: 0.3, h: 0.182, size: 38, paper: '#e9edf2' } },
+    log: { name: 'Change log on the wall', at: [3, 1.85, -4.4], box: [0.74, 0.94, 0.08], sheet: { at: [3, 1.85, -4.42], w: 0.7, h: 0.9, size: 32 } },
     printout: { name: 'Printout on the records desk', at: [2.75, 0.79, -0.2], box: [0.55, 0.1, 0.36], sheet: { at: [2.75, 0.775, -0.2], flat: true, w: 0.5, h: 0.32, size: 27 } },
     bin: { name: 'Crumpled page in the bin', at: [1.2, 0.46, 0.9], box: [0.4, 0.2, 0.4], sheet: { at: [1.2, 0.46, 0.9], flat: true, turn: 0.4, w: 0.34, h: 0.24, size: 29 } },
     board: { name: 'Staff board by the door', at: [-0.4, 1.6, 1.59], box: [0.74, 0.54, 0.1], sheet: { at: [-0.4, 1.6, 1.58], w: 0.7, h: 0.5, size: 40 } },
+    console: { name: 'The server’s screen', at: [2.86, 1.17, -4.22], box: [0.46, 0.32, 0.12], sheet: { at: [2.86, 1.17, -4.232], w: 0.4, h: 0.25, size: 46, paper: '#dbe8f6' } },
     memo: { name: 'Sticky note on the consulting room wall', at: [-0.3, 1.45, -4.41], box: [0.34, 0.34, 0.08], sheet: { at: [-0.3, 1.45, -4.42], w: 0.28, h: 0.28, size: 54, paper: '#f2b8a0' } },
     label: { name: 'Label on the server', at: [2.17, 1.23, -4.02], box: [0.56, 0.3, 0.1], sheet: { at: [2.17, 1.235, -4.035], w: 0.42, h: 0.12, size: 40, paper: '#e9edf2' } },
   },

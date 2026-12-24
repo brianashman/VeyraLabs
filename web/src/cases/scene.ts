@@ -19,6 +19,7 @@ function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]) {
     })
   })
   const sheet = panel(scene, p.w, p.h, screenMaterial(drawn.texture, 0.85), new THREE.Vector3(...p.at), p.flat ? 0 : p.turn ?? 0)
+  if (p.tilt) sheet.rotation.x = p.tilt
   if (p.flat) sheet.rotation.set(-Math.PI / 2, 0, p.turn ?? 0)
 }
 

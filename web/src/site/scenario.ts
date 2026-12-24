@@ -3,7 +3,7 @@ import type { Site } from './model'
 
 export type Result = { ok: boolean; detail: string }
 /** One thing the job asks for, judged from the state of the site and never from what was typed or clicked. */
-export type Task = { name: string; check: (site: Site) => Result }
+export type Task = { name: string; check: (site: Site) => Result; safety?: boolean }
 export type Scenario = {
   id: string
   title: string
