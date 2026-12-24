@@ -42,6 +42,8 @@ public sealed class Tutor(AiClient ai, Store store, AttemptService attempts, Exe
     public async Task<Review> ReviewAsync(string attemptId, CancellationToken cancel)
     {
         var attempt = Finished(attemptId);
+        // Writing can be left out, and then there is nothing to grade.
+        if (attempt.Explanation.Length == 0) throw new LabException("There is no written explanation to review.", 409);
         var settings = Settings;
         var model = await ai.ResolveModelAsync(settings, cancel);
         ChatMessage[] messages =

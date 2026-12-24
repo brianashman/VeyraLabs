@@ -62,6 +62,24 @@ test('an investigation: hypothesis, a hint and a submitted answer', async ({ pag
   await expect(page.getByRole('button', { name: 'Submit my conclusions' })).toBeHidden({ timeout: 30_000 })
 })
 
+test('writing turned off: nothing typed, and no empty explanation afterwards', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.goto('/soc')
+  await page.getByRole('link', { name: /Investigations/ }).or(page.getByRole('tab', { name: /Investigations/ })).first().click()
+  const choice = page.getByRole('checkbox', { name: /Require a written/ })
+  await choice.uncheck()
+  await page.getByRole('button', { name: 'Investigate' }).first().click()
+  await page.waitForURL(/\/attempts\//)
+  await page.getByRole('button', { name: 'Submit my conclusions' }).click()
+  await expect(page.getByRole('heading', { name: 'What happened' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('heading', { name: 'Your explanation' })).toBeHidden()
+
+  // The other tests expect it to be asked for.
+  await page.goto('/soc')
+  await page.getByRole('link', { name: /Investigations/ }).or(page.getByRole('tab', { name: /Investigations/ })).first().click()
+  await choice.check()
+})
+
 test('a project: start it and see what is left to build', async ({ page }) => {
   await page.goto('/projects')
   await page.getByRole('button', { name: 'Start project' }).first().click()
