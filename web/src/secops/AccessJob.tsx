@@ -185,8 +185,8 @@ export default function AccessJob() {
         : !now[0].ok || !now[1].ok ? 'Find Ibrahim’s home address, then let only that address in at the firewall in the rack room.'
           : !now[4].ok ? 'Stop the it.admin password from being guessed, at the domain controller.'
             : now.every((g) => g.ok) ? 'Every goal holds. Press End the shift.' : 'Some goals do not hold yet. Press J to see which.',
-    happened: 'Ibrahim needs remote desktop (port 3389) to STO-RDS01 from home tonight. It is closed to everyone outside now.',
-    careful: 'Do not open it to everyone: strangers will guess passwords. Keep the server in service.',
+    happened: 'Ibrahim needs remote desktop (port 3389, the door remote desktop uses) to STO-RDS01 from home tonight. The firewall lets nobody in from outside now.',
+    careful: 'Do not open it to everyone: strangers would guess passwords until one works. Keep the server in service.',
     items: now,
     missed: missed.map((c) => ({ from: people[c.who].name, back: () => setOpen('phone') })),
   }
@@ -215,9 +215,9 @@ export default function AccessJob() {
           <Button size="sm" onClick={() => { setEnded(overnight(world)); setOpen('end') }}>End the shift</Button>
         </>} />
       {open === 'brief' && !over && (
-        <Speech name="Ibrahim Lindqvist" note="on the duty phone" text="I need remote desktop to STO-RDS01 from home tonight. Just me, nobody else. My address is on the form on Elena’s desk.">
+        <Speech name="Ibrahim Lindqvist" note="on the duty phone" text="I need to use remote desktop from home tonight, to the server STO-RDS01. Please let in my home connection and nobody else. My home address is on the form on Elena’s desk.">
           <Button size="sm" onClick={() => { setPicked(true); setOpen(undefined) }}>I am on it</Button>
-          <p className="basis-full text-sm text-muted">First: the firewall console, in the rack room behind the glass. Time goes on once you hang up.</p>
+          <p className="basis-full text-sm text-muted">Start at the firewall console, in the rack room behind the glass wall. The clock starts when you hang up.</p>
         </Speech>
       )}
       {open && typeof open !== 'string' && !open.tool && (
@@ -243,7 +243,7 @@ export default function AccessJob() {
         </Sheet>
       )}
       {open === 'phone' && !over && (
-        <Phone title="Home by remote desktop" task="Ibrahim, and nobody else, reaches STO-RDS01 by remote desktop from home." hints={hints} messages={messages}
+        <Phone title="Home by remote desktop" task="Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home." hints={hints} messages={messages}
           first={waitingCalls.length || missed.length ? 'messages' : 'job'} close={() => setOpen(undefined)}
           people={<ul className="flex flex-col gap-2">{byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />

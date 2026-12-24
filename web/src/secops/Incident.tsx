@@ -243,17 +243,17 @@ export default function Incident() {
     return { from: e.from!, text: e.text, replies: open?.replies.map((r, n) => ({ text: r.text, pick: () => change((w) => answer(w, open.id, n)) })) }
   }).reverse()
   const task: Task = {
-    goal: 'Find out what the server STO-RDS01 is doing, stop it, and get the server back safely.',
+    goal: 'Find out what is wrong with the server STO-RDS01, stop it, and put the server back in service.',
     next: !picked ? 'Answer the ringing phone (P).'
-      : !world.tally.looked ? 'Find the unknown internet name STO-RDS01 keeps asking for. Start at the video wall and the analyst console.'
+      : !world.tally.looked ? 'Find the unknown internet name STO-RDS01 keeps looking up. Read the video wall and the analyst console.'
         : !pins.length ? 'Find out how somebody got in. Pin the log lines that show it.'
           : !now[6].ok ? 'Keep evidence before you change the server: copy its disk with the blank disk on the trolley.'
             : !now[0].ok || !now[1].ok || !now[2].ok ? 'Cut the intruder off completely and remove what they left.'
               : !now[3].ok ? 'Check a backup, then rebuild the server from it.'
                 : !now[4].ok || !now[5].ok ? 'Put the server back in service, so Ibrahim can work from home.'
                   : 'Brief the partners at the round table.',
-    happened: 'Since Saturday the remote desktop server, STO-RDS01, has kept looking up an internet name nobody knows. Somebody else may be controlling it.',
-    careful: 'Staff are using the server. Find out what is going on before you cut it off. Changing one thing at a time can warn the intruder.',
+    happened: 'Since Saturday, STO-RDS01 (the remote desktop server) has made a DNS lookup (asking for the address behind a name) for an unknown name about every ten minutes. This is called beaconing: a hidden program calling its owner.',
+    careful: 'Staff are using the server, so find out what is wrong before you isolate it (cut it off from the network). If you close only one way in, the intruder notices and acts.',
     items: now,
     missed: missed.map((c) => ({ from: people[c.who].name, back: () => { setHeard(c.id); setOpen('call') } })),
   }
@@ -321,7 +321,7 @@ export default function Incident() {
         </Sheet>
       )}
       {open === 'phone' && !over && (
-        <Phone title="The server that calls out" task="Find how they got in, shut them out, get the server back, and be able to show what happened." hints={hints} messages={messages}
+        <Phone title="The server that calls out" task="STO-RDS01 keeps looking up an unknown internet name. Find out how somebody got in, cut them off, rebuild the server from a clean backup, and keep proof of what happened." hints={hints} messages={messages}
           first={waitingCalls.length || missed.length ? 'messages' : 'job'} answer={call ? answerPhone : undefined} close={() => setOpen(undefined)}
           people={<ul className="flex flex-col gap-2">
             <li><Button size="sm" variant="secondary" onClick={() => change((w) => ring(w, 'elena'))}>Warn Elena you are about to cut it off</Button></li>
