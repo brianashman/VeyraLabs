@@ -32,7 +32,7 @@ export type Parts = {
   leds: Led[]
 }
 
-const steel = 0x8a98a5, dark = 0x46535f, STRIP = 0xf4f9ff
+const steel = 0x8a98a5, dark = 0x29323b, STRIP = 0xf4f9ff
 
 export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }: Parts) {
   // Where the cabinets and cages go: the far floor is drawn apart, so it is skipped when out of view.
@@ -52,6 +52,7 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
       return
     }
     at.box(0, 0.05, -0.43, 0.575, 2.1, 0.02, 0x7b8894, { surface: 'satin' })
+    for (const s of [-0.268, 0.268]) at.box(s, 0.05, 0.44, 0.032, 2.1, 0.024, 0x9aa7b3, { surface: 'metal' })
     for (let y = 0.1; y < 2.05;) {
       const tall = fill === 'thin' ? 0.075 : fill === 'disks' ? 0.3 : [0.075, 0.15, 0.3][Math.floor(rng() * 3)]
       if (y + tall > 2.14) break
@@ -196,7 +197,7 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
   // Beyond the old north end: long rows running away from the door, then other customers' cages.
   kit = new Kit()
   blinking = false
-  for (let x = -13; x < 13.9; x += 1.2) for (let z = FAR; z < NORTH - 0.1; z += 1.2) kit.box(x + 0.6, -0.05, z + 0.6, 1.188, 0.05, 1.188, 0xc3c9ce, { jitter: 0.04, surface: 'satin' })
+  for (let x = -13; x < 13.9; x += 1.2) for (let z = FAR; z < NORTH - 0.1; z += 1.2) kit.box(x + 0.6, -0.05, z + 0.6, 1.188, 0.05, 1.188, 0x939da6, { jitter: 0.04, surface: 'satin' })
   for (const x of [-0.95, 1.35]) kit.box(x, 0.002, (FAR + NORTH) / 2, 0.06, 0.003, NORTH - FAR, blue, { surface: 'satin' })
   const rows: [number, number][] = [[-2, 1], [-4.5, -1], [-6.5, 1], [-9.5, -1], [-11.5, 1], [2.6, -1], [5.1, 1], [7.1, -1], [10.1, 1], [12.1, -1]]
   rows.forEach(([x, face], r) => {
@@ -215,7 +216,12 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
   kit.box(14, 0, (FAR + NORTH) / 2, 0.14, 3.6, NORTH - FAR, 0xe9eef2)
   kit.box(0.5, 0, FAR, 27.14, 3.6, 0.14, 0xe9eef2)
   kit.box(11, 0, NORTH, 6, 3.6, 0.14, 0xe9eef2)
-  kit.box(0.5, 3.6, (FAR + NORTH) / 2, 27.14, 0.1, NORTH - FAR, 0xb9c2ca)
+  kit.box(0.5, 3.6, (FAR + NORTH) / 2, 27.14, 0.1, NORTH - FAR, 0x5d6975)
+  for (let z = NORTH - 3; z > FAR + 1; z -= 3.6) kit.box(0.5, 3.4, z, 27, 0.2, 0.22, 0xc3ccd4)
+  // Columns down the far floor, and the same slate base to the walls as the front hall.
+  for (const x of [-12.9, -8, -3.3, 3.9, 8.6, 13.9]) for (let z = -29; z > -42; z -= 9) kit.box(x, 0, z, 0.26, 3.6, 0.26, 0xc3ccd4, { surface: 'satin' })
+  for (const x of [-13, 14]) kit.box(x, 0, (FAR + NORTH) / 2, 0.17, 1.05, NORTH - FAR, 0x52616f, { surface: 'satin' })
+  kit.box(0.5, 0, FAR, 27.14, 1.05, 0.17, 0x52616f, { surface: 'satin' })
   for (const x of [-10.5, -5.5, 0.2, 6.1, 11.1]) for (let z = -24; z > FAR + 2; z -= 5) kit.box(x, 3.56, z, 0.22, 0.04, 2.2, STRIP, { surface: 'glow', power: 1.4 })
   kit.build(scene, false)
   kit = main

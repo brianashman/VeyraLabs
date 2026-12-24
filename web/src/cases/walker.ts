@@ -24,6 +24,8 @@ export type Walkable<S extends Aimable> = {
   bounds?: Parameters<typeof floorPlan>[1]
   /** Where something that opens is shut just now. */
   shut?: (x: number, z: number) => boolean
+  /** What needs the renderer or the built boxes: reflections, and the darkening where things stand on the floor. */
+  finish?: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void
 }
 
 /** Draws a place and lets it be walked through. The page is told what is in front of the eye and what was used. */
@@ -46,6 +48,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   // What is solid enough to hide a thing from the eye, and to stop the walker.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.seeThrough && !o.userData.loose)
   const plan = floorPlan(scene, place.bounds)
+  place.finish?.(renderer, solid)
   sound = place.sound && createPlaceSound(place.sound)
   const facing = new THREE.Vector3()
   const act = (spot: S) => {

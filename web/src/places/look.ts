@@ -76,8 +76,8 @@ function boxesOf(solid: THREE.Object3D[], each: (box: THREE.Box3, color: THREE.C
 }
 
 /** The darkening where things stand on the floor and walls meet it, drawn once into a single picture. */
-export function contactShadows(scene: THREE.Scene, solid: THREE.Object3D[], { area: [west, north, east, south], y, dark }: Look['floor']) {
-  const scale = 64, width = Math.ceil((east - west) * scale), height = Math.ceil((south - north) * scale)
+export function contactShadows(scene: THREE.Scene, solid: THREE.Object3D[], { area: [west, north, east, south], y, dark }: Look['floor'], scale = 64) {
+  const width = Math.ceil((east - west) * scale), height = Math.ceil((south - north) * scale)
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
