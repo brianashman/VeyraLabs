@@ -7,9 +7,12 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
-import { FLOOR, places, rooms, type View } from './floor'
+import { buildAnnex } from './annex'
+import { FLOOR, places, rooms, type Room, type View } from './floor'
 import { Kit, random } from './kit'
+import { nightOf, seedOf } from './nights'
 import { buildOffice } from './office'
+import { disposeScreens } from './parts'
 import { buildOutside, SKY } from './outside'
 import { governor, levels, type Level, type Quality } from './quality'
 import { rackX, realMachines } from './rackList'
@@ -22,11 +25,14 @@ import { buildWings, loose, timed, type Effect } from './wings'
 /** A room's id, one of the other places, or the name of a real server. */
 export type ViewName = string
 
-const viewOf = (name: ViewName): View =>
-  places[name] ?? rooms.find((r) => r.id === name)?.view ?? { target: [rackX(name), 1.25, RACK.z], around: 0.16, down: 1.36, distance: 5.4 }
+const viewOf = (name: ViewName, all: Room[]): View =>
+  places[name] ?? all.find((r) => r.id === name)?.view ?? { target: [rackX(name), 1.25, RACK.z], around: 0.16, down: 1.36, distance: 5.4 }
 
 export type NightScene = {
   view: (name: ViewName) => void
+  /** The rooms that are different this visit, and what the night is like. */
+  wing: Room[]
+  weather: string
   /** Pixels of the right edge covered by the terminal, so the rack stays in the open part. */
   cover: (pixels: number) => void
   health: (name: string, healthy: boolean) => void
@@ -70,8 +76,10 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   host.appendChild(renderer.domElement)
 
   const scene = new THREE.Scene()
+  const seed = seedOf(location.search)
+  const night = nightOf(seed)
   scene.background = new THREE.Color(SKY)
-  scene.fog = new THREE.Fog(0x090e17, 34, 92)
+  scene.fog = new THREE.Fog(night.fog, 34, 92)
   const pmrem = new THREE.PMREMGenerator(renderer)
   // A dim box of light for metal to reflect.
   const studio = new THREE.Scene()
@@ -96,18 +104,20 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const healed = new Map(realMachines.map((m) => [m.name, options.healthy[m.name] ? -100 : Infinity]))
   const office = buildOffice(scene, kit, walls, (name) => healed.get(name) !== Infinity)
   const wings = buildWings(scene, kit, walls)
-  const servers = buildServers(scene, kit, walls, wings.leds)
-  const outside = buildOutside(scene, time)
+  const annex = buildAnnex(scene, kit, walls, seed, time)
+  const allRooms = [...rooms, ...annex.rooms]
+  const servers = buildServers(scene, kit, walls, [...wings.leds, ...annex.leds])
+  const outside = buildOutside(scene, time, night)
   kit.build(scene)
 
   // ---- light ----
   RectAreaLightUniformsLib.init()
-  scene.add(new THREE.HemisphereLight(0x7890c4, 0x3d2c20, 1.25))
-  const moon = new THREE.DirectionalLight(0x93afe8, 2.3)
+  scene.add(new THREE.HemisphereLight(night.skyLight, night.ground, 1.25))
+  const moon = new THREE.DirectionalLight(night.moon, night.moonPower)
   moon.position.set(-8, 10, -13)
   moon.castShadow = true
   moon.shadow.mapSize.set(4096, 4096)
-  Object.assign(moon.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 46 })
+  Object.assign(moon.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 52 })
   moon.shadow.bias = -0.0003
   moon.shadow.normalBias = 0.025
   moon.shadow.radius = 2
@@ -165,8 +175,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   screenGlow(-4.4, 1.15, 0.35, -Math.PI / 2, 2)
 
   // Only while the shadows are drawn: a lid, so the moon comes in through the windows alone.
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(FLOOR.x * 2 + 0.6, 0.1, FLOOR.front - FLOOR.back + 0.6), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))
-  lid.position.set(0, FLOOR.height + 0.16, (FLOOR.back + FLOOR.front) / 2)
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(FLOOR.x + FLOOR.east + 0.6, 0.1, FLOOR.front - FLOOR.back + 0.6), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))
+  lid.position.set((FLOOR.east - FLOOR.x) / 2, FLOOR.height + 0.16, (FLOOR.back + FLOOR.front) / 2)
   lid.castShadow = true
   scene.add(lid)
 
@@ -271,7 +281,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   controls.zoomToCursor = true
 
   let width = 1, height = 1, covered = 0, shift = 0, still = options.still
-  const isRoom = (name: ViewName) => rooms.some((r) => r.id === name)
+  const isRoom = (name: ViewName) => allRooms.some((r) => r.id === name)
   const open = () => Math.max(0.3, (width - covered) / height)
   /** A narrow window stands further back, so the whole floor stays in sight. In a room it widens the lens instead. */
   const distanceOf = (v: View, name: ViewName) => v.distance * (isRoom(name) ? 1 : Math.max(1, (name === 'overview' ? 1.62 : 1.25) / open()))
@@ -284,7 +294,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   }
   const view = (name: ViewName, length = 1.5) => {
     current = name
-    const v = viewOf(name)
+    const v = viewOf(name, allRooms)
     const to = new THREE.Spherical(distanceOf(v, name), v.down, v.around)
     const toTarget = new THREE.Vector3(...v.target)
     if (still || length === 0) {
@@ -451,7 +461,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   // ---- every frame ----
   const rng = random(12)
   const color = new THREE.Color()
-  let logged = 0, ticked = 0, strike = 18, shown = 0, frames = 0
+  let logged = 0, ticked = 0, strike = night.lightning ? 5 : night.fall.length ? 18 : Infinity, shown = 0, frames = 0
   const blink = (led: Led, t: number, rate: number) => Math.sin(t * rate + led.phase) + Math.sin(t * rate * 2.7 + led.phase * 3.1) > 0.35
 
   const lightLeds = (t: number) => {
@@ -520,17 +530,20 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (!flight) controls.update(delta)
     else camera.lookAt(controls.target)
     // The camera cannot wander off the floor.
-    const kept = controls.target.clone().clamp(new THREE.Vector3(-FLOOR.x, 0, FLOOR.back), new THREE.Vector3(FLOOR.x, 2.6, FLOOR.front))
+    const kept = controls.target.clone().clamp(new THREE.Vector3(-FLOOR.x, 0, FLOOR.back), new THREE.Vector3(FLOOR.east, 2.6, FLOOR.front))
     camera.position.add(kept.clone().sub(controls.target))
     controls.target.copy(kept)
     camera.position.y = Math.max(camera.position.y, 0.35)
 
     // A wall between the camera and the room steps out of the way; inside, there is a ceiling overhead.
     const at = camera.position
-    const behind: Record<Side, boolean> = { back: at.z < FLOOR.back, front: at.z > FLOOR.front, left: at.x < -FLOOR.x, right: at.x > FLOOR.x }
+    const behind: Record<Side, boolean> = { back: at.z < FLOOR.back, front: at.z > FLOOR.front, left: at.x < -FLOOR.x, right: at.x > FLOOR.east }
     for (const side of Object.keys(behind) as Side[]) walls[side].visible = !behind[side]
     const indoors = !Object.values(behind).some(Boolean) && at.y < FLOOR.height
     walls.ceiling.visible = indoors
+    // The wall between the floor and the wing stands while the camera is inside or west of it.
+    walls.right.visible = indoors || at.x <= FLOOR.x
+    annex.east.visible = !behind.right
     hemisphere.intensity += ((dark ? 0.55 : indoors ? 2.3 : 1.25) + flat - hemisphere.intensity) * (still ? 1 : Math.min(1, delta * 2.5))
     // Eyes adjust indoors.
     renderer.toneMappingExposure += ((indoors ? 1.55 : 1.25) - (dark ? 0.15 : 0) - renderer.toneMappingExposure) * (still ? 1 : Math.min(1, delta * 2.5))
@@ -559,8 +572,9 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       // Lightning, far off and not often.
       const since = t - strike
       outside.flash.value = since < 0 ? 0 : Math.max(0, Math.exp(-since * 7) + (since > 0.22 ? 0.7 * Math.exp(-(since - 0.22) * 5) : 0))
-      moon.intensity = 2.3 + outside.flash.value * 5
-      if (since > 3) strike = t + 25 + rng() * 40
+      moon.intensity = night.moonPower + outside.flash.value * 5
+      // Close and often in a storm, never under a clear sky.
+      if (since > 3) strike = night.lightning ? t + 6 + rng() * 10 : night.fall.length ? t + 25 + rng() * 40 : Infinity
     }
     if (t - ticked > 15) { ticked = t; office.clock.paint() }
 
@@ -608,6 +622,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
 
   return {
     view: (name) => view(name),
+    wing: annex.rooms,
+    weather: night.weather,
     cover: (pixels) => {
       covered = pixels
       view(current, 1.1)
@@ -618,7 +634,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       office.monitor.paint()
     },
     quality: (next) => speed.choose(next),
-    still: (next) => { still = next; if (next) { outside.flash.value = 0; moon.intensity = 2.3 } },
+    still: (next) => { still = next; if (next) { outside.flash.value = 0; moon.intensity = night.moonPower } },
     dispose: () => {
       renderer.setAnimationLoop(null)
       observer.disconnect()
@@ -637,6 +653,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
         }
         if (o instanceof THREE.Light) o.dispose()
       })
+      disposeScreens()
       environment.dispose()
       pmrem.dispose()
       for (const pass of composer.passes) pass.dispose()

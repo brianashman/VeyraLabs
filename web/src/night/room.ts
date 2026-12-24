@@ -65,7 +65,8 @@ export function buildRoom(scene: THREE.Scene, kit: Kit, time: { value: number })
     const upper = new THREE.Group()
     walls[side] = upper
     scene.add(upper)
-    wall(upper, kit, side, time)
+    // The east wing draws this wall itself, with its door.
+    if (side !== 'right') wall(upper, kit, side, time)
   }
 
   // Glass partition with a slid-open door.
