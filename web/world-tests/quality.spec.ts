@@ -2,7 +2,8 @@
 import { expect, test } from '@playwright/test'
 import * as THREE from 'three'
 import { feel } from '../src/places/feel'
-import { inUse, keepDrawing } from '../src/places/quality'
+import { inUse } from '../src/places/inUse'
+import { keepDrawing } from '../src/places/quality'
 
 const make = () => {
   Object.assign(globalThis, { window: { devicePixelRatio: 2 }, document: { hidden: false } })
