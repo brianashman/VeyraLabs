@@ -9,6 +9,7 @@ import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE
 import { jobs, type Shown } from './jobs'
 import * as props from '../dataprops'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
+import * as small from '../smallprops'
 import { chair } from './lowpoly'
 
 export const start = { x: 0.2, z: 8.2, yaw: 0 }
@@ -162,6 +163,8 @@ export function build(scene: THREE.Scene) {
     jobRecess(at)
     return { job, at, turn }
   })
+  kit.box(7.55, 0, 8.6, 0.8, 0.9, 0.5, 0xd5dce2, { surface: 'satin' })
+  kit.box(-4.2, 1.5, 8.85, 0.9, 0.04, 0.24, frame, { surface: 'metal' })
   kit.build(scene, false)
 
   const barrier = (list: [number, number, number, number, number, number][], material: THREE.Material) => {
@@ -221,8 +224,51 @@ export function build(scene: THREE.Scene) {
     g.fillText('A', 188, 484)
     g.fillText('B', 690, 484)
   })
+  // The night shift's things on the desk, and a place to make coffee.
+  props.put(scene, small.mug(0x3a5f8a), 5.2, 0.77, 4.45, 0.6)
+  props.put(scene, small.clipboard(['HANDOVER', 'THREE TICKETS']), 7.35, 0.77, 4.45, -0.2)
+  props.put(scene, small.stickyNotes(['db-01', 'FULL AGAIN']), 6.3, 0.77, 4.5)
+  props.put(scene, small.bottle(0x4c789c, 0.12, 0.033), 6.2, 0.77, 4.15)
+  props.put(scene, small.coffeeMachine(), 7.7, 0.9, 8.6, Math.PI)
+  props.put(scene, small.kettle(), 7.35, 0.9, 8.55, Math.PI + 0.5)
+  props.put(scene, small.bin(), 6.9, 0, 8.65)
+  // By the way in, what a visitor is handed and told to wear.
+  props.put(scene, small.leafletRack('SITE RULES'), -1.9, 0, 8.7, Math.PI)
+  for (const x of [-4.45, -4.1]) props.put(scene, small.hardHat(0xdfe5ea), x, 1.54, 8.82, Math.PI)
+  stops.push([6.9, 8.65, 0.32, 0.32], [-1.9, 8.7, 0.34, 0.3])
+  // Each camera's picture: a plain drawing of what it looks at, with its name and state.
+  const view = (name: string, doorway = false) => painted(500, 340, (g) => {
+    g.fillStyle = '#b9c6d1'
+    g.fillRect(0, 0, 500, 340)
+    const quad = (color: string, ...p: number[]) => {
+      g.fillStyle = color
+      g.beginPath()
+      g.moveTo(p[0], p[1])
+      for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1])
+      g.fill()
+    }
+    quad('#8d9aa6', 0, 340, 185, 190, 315, 190, 500, 340)
+    if (doorway) {
+      quad('#4a6a80', 185, 70, 315, 70, 315, 190, 185, 190)
+      quad('#cfe4f0', 196, 82, 246, 82, 246, 190, 196, 190)
+      quad('#cfe4f0', 254, 82, 304, 82, 304, 190, 254, 190)
+    } else for (const side of [-1, 1]) {
+      const x = (v: number) => 250 + side * v
+      quad('#35424f', x(250), 20, x(70), 110, x(70), 200, x(250), 320)
+      for (let i = 0; i < 5; i++) quad('#5f7283', x(232 - i * 34), 40 + i * 17, x(214 - i * 34), 49 + i * 17, x(214 - i * 34), 290 - i * 21, x(232 - i * 34), 303 - i * 21)
+    }
+    g.fillStyle = '#10202c'
+    g.fillRect(0, 0, 500, 62)
+    g.textBaseline = 'middle'
+    g.fillStyle = '#eef3f6'
+    g.font = '700 34px ' + FONT
+    g.fillText(name, 18, 32)
+    g.fillStyle = '#35c97a'
+    g.fillRect(378, 22, 18, 18)
+    g.fillText('LIVE', 408, 32)
+  }).texture
   // A wall of screens at the end of the control room: the board, the plan, and the views of the floor.
-  props.put(scene, props.monitorWall([board.texture, plan.texture]), 7.86, 0.25, 6.6, -Math.PI / 2)
+  props.put(scene, props.monitorWall([board.texture, plan.texture, view('AISLE A'), view('MAIN AISLE'), view('AISLE B'), view('ENTRANCE', true)]), 7.86, 0.25, 6.6, -Math.PI / 2)
   flat(0.82, 0.47, screenMaterial(board.texture, 0.92), 5.75, 1.2, 4.12)
   flat(0.82, 0.47, screenMaterial(plan.texture, 0.92), 6.85, 1.2, 4.12)
 

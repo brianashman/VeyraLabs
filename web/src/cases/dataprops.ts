@@ -22,14 +22,14 @@ type V = [number, number, number]
 const unit = new THREE.BoxGeometry(1, 1, 1)
 
 /** A box of the given size with its middle at the given place. */
-function box(into: THREE.Object3D, [w, h, d]: V, material: THREE.Material, x = 0, y = 0, z = 0) {
+export function box(into: THREE.Object3D, [w, h, d]: V, material: THREE.Material, x = 0, y = 0, z = 0) {
   const mesh = new THREE.Mesh(unit, material)
   mesh.scale.set(w, h, d)
   mesh.position.set(x, y, z)
   into.add(mesh)
   return mesh
 }
-function cyl(into: THREE.Object3D, r: number, h: number, material: THREE.Material, x = 0, y = 0, z = 0, rx = 0, rz = 0, sides = 8) {
+export function cyl(into: THREE.Object3D, r: number, h: number, material: THREE.Material, x = 0, y = 0, z = 0, rx = 0, rz = 0, sides = 8) {
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, sides), material)
   mesh.position.set(x, y, z)
   mesh.rotation.set(rx, 0, rz)
@@ -38,7 +38,7 @@ function cyl(into: THREE.Object3D, r: number, h: number, material: THREE.Materia
 }
 
 /** Join a group's own plain meshes, one per material. Groups inside it (the parts that move) are left alone. */
-function fuse<T extends THREE.Object3D>(group: T): T {
+export function fuse<T extends THREE.Object3D>(group: T): T {
   const by = new Map<THREE.Material, THREE.Mesh[]>()
   for (const child of group.children) {
     if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || child.userData.keep) continue
@@ -66,13 +66,13 @@ const sub = (into: THREE.Object3D, x = 0, y = 0, z = 0) => {
 }
 
 /** A flat face with something drawn on it, lit by itself. */
-function face(into: THREE.Object3D, w: number, h: number, map: THREE.Texture, x: number, y: number, z: number) {
+export function face(into: THREE.Object3D, w: number, h: number, map: THREE.Texture, x: number, y: number, z: number) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map }))
   mesh.position.set(x, y, z)
   into.add(mesh)
   return mesh
 }
-function words(w: number, h: number, lines: string[], back: string, ink: string) {
+export function words(w: number, h: number, lines: string[], back: string, ink: string) {
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
@@ -111,7 +111,7 @@ const openable = (group: THREE.Group, apply: (v: number) => void): Openable => {
   return { group, setOpen: s.set, tick: s.tick }
 }
 /** A door on a left-hand hinge at x = `left`, swinging towards +z. */
-function hinged(group: THREE.Group, left: number, z: number, angle: number, make: (leaf: THREE.Group) => void) {
+export function hinged(group: THREE.Group, left: number, z: number, angle: number, make: (leaf: THREE.Group) => void) {
   const leaf = sub(group, left, 0, z)
   make(leaf)
   fuse(leaf)

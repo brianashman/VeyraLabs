@@ -8,6 +8,7 @@ import { Kit, panel, random } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
+import * as small from '../smallprops'
 import { FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
 import { rockyJobs, type Shown } from './jobs'
 import { paint } from './lowpoly'
@@ -189,17 +190,31 @@ export function build(scene: THREE.Scene) {
   piece(tube(0.09, 0.11, 0.035), dark, bench.x + 1.45, 0.95, bench.z + 0.15)
   piece(tube(0.012, 0.012, 0.45, 6), dark, bench.x + 1.4, 1.17, bench.z + 0.15, 0, 0, 0.3)
   piece(tube(0.05, 0.11, 0.13), 0x40544a, bench.x + 1.3, 1.4, bench.z + 0.08, -0.5, 0, -0.5)
-  // A stool in front of it.
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.6
-    piece(tube(0.018, 0.022, 0.56, 6), dark, bench.x + 0.5 + Math.sin(a) * 0.14, 0.28, 7.75 + Math.cos(a) * 0.14, -Math.cos(a) * 0.14, 0, Math.sin(a) * 0.14)
-  }
-  piece(tube(0.19, 0.17, 0.07), 0x7a3b22, bench.x + 0.5, 0.58, 7.75)
+  // A stool in front of it, and what people left about.
+  props.put(scene, small.stool(0x7a3b22, 0.52), bench.x + 0.5, 0, 7.75)
   stops.push([bench.x + 0.5, 7.75, 0.4, 0.4])
+  const toolbox = props.put(scene, small.liddedBox(0x7a3b22, ['SPARES'], 0.34, 0.18, 0.2), bench.x - 0.55, 0.93, 8.45, 0.25)
+  toolbox.setOpen(1)
+  moving.push(toolbox.tick)
+  props.put(scene, small.mug(0x8a586a), bench.x + 0.55, 0.93, 8.3, 2)
+  props.put(scene, small.clipboard(['SPARES LOG', 'CHECK FRIDAY']), bench.x + 0.95, 0.93, 8.3, Math.PI + 0.2)
+  props.put(scene, small.radio(), bench.x - 1.45, 0.93, 8.45, Math.PI + 0.3)
+  props.put(scene, small.stickyNotes(['EDGE-01', 'ZONE?']), bench.x - 0.3, 0.93, 8.2, Math.PI)
+  props.put(scene, small.hardHat(), -0.55, 2.09, 8.6, 2.4)
+  props.put(scene, small.cableReel(), -1.95, 0, 8.3)
+  props.put(scene, small.coiledLead(), -0.95, 0.805, 8.3)
+  for (const [i, name] of ['SERVERS', 'BACKUPS', 'NETWORK'].entries()) props.put(scene, small.binder(name, [0x5e7a99, 0x7a5258, 0x4d6078][i]), -5.72, 2.09, 6.1 + i * 0.075, Math.PI / 2)
+  const box1 = props.put(scene, small.parcel(['CAT6', 'SPARES']), 1.2, 0, 8.6, Math.PI)
+  props.put(scene, small.parcel(['RETURNS'], 0.3, 0.2, 0.24), 1.25, 0.24, 8.62, Math.PI - 0.3)
+  moving.push(box1.tick)
+  props.put(scene, small.bin(), -5.6, 0, 8.6)
+  stops.push([1.2, 8.6, 0.4, 0.35], [-1.95, 8.3, 0.34, 0.34])
+
   // An old screen on the bench with the list of jobs.
   kit.box(bench.x, 0.93, 8.7, 0.3, 0.05, 0.26, beige, { surface: 'satin' })
   kit.box(bench.x, 0.98, 8.68, 0.74, 0.54, 0.34, beige, { surface: 'satin' })
   kit.box(bench.x, 0.93, 8.3, 0.5, 0.025, 0.18, 0x9d998f, { surface: 'satin' })
+  kit.box(-0.55, 2.05, 8.82, 0.5, 0.04, 0.34, steel, { surface: 'metal' })
   // Shelves of boxed spares by the west wall.
   for (const y of [0.1, 0.75, 1.4, 2.05]) kit.box(-5.75, y, 6.6, 0.45, 0.04, 1.9, steel, { surface: 'metal' })
   for (const z of [5.7, 7.5]) kit.box(-5.75, 0, z, 0.45, 2.1, 0.05, steel, { surface: 'metal' })
