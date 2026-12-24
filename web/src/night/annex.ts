@@ -78,10 +78,11 @@ export function buildAnnex(scene: THREE.Scene, kit: Kit, walls: Walls, seed: num
     scene.add(group)
 
     glow(scene, lights)
-    // One real light a room; the rest are painted on the floor.
+    // One light a room, baked so it costs nothing to draw; the rest are painted on the floor.
     const strongest = [...lights].sort((a, b) => b.power - a.power)[0]
     const real = new THREE.PointLight(strongest?.color ?? 0xffe6c4, 13, 8, 1.7)
     real.position.set(middle + 0.4, 2.55, centre)
+    real.userData.bake = true
     scene.add(real)
 
     const view: Room['view'] = template.aisle === undefined
