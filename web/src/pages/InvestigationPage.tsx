@@ -182,7 +182,7 @@ function Open({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (ne
       </section>
 
       <section aria-label="Logs" className="h-[36rem] min-w-0 bg-surface lg:h-auto lg:flex-1">
-        <LogExplorer explain={{ attemptId: attempt.id }} url={`/api/investigations/${attempt.id}/logs`} sources={data.sources} hosts={data.hosts}
+        <LogExplorer explain={{ attemptId: attempt.id }} url={`/api/investigations/${attempt.id}/logs`} sources={data.sources} hosts={data.hosts} alert={data.alert}
           actions={(event) => <>
             {active && (
               <Button size="sm" variant="secondary" className="mt-2 mr-2" disabled={board.full && !board.has(event.id)} onClick={() => board.has(event.id) ? board.remove(event.id) : board.pin(event)}>

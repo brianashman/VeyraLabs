@@ -1,4 +1,5 @@
 {
+  "opens": "log-cleared",
   "id": "log-cleared-for-space",
   "title": "A cleared log and an alarm",
   "teaser": "A rule reports a cleared Security log. Is someone covering their tracks, or is this housekeeping?",

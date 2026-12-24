@@ -12,18 +12,22 @@ const pageSize = 100
 const term = (name: string, value: string) => /\s/.test(value) ? `${name}="${value.replaceAll('"', '')}"` : `${name}=${value}`
 
 /** Every record of the incident on one timeline, with filtering, counting by field and the raw fields of each record. */
-export default function LogExplorer({ url, sources, hosts, initial, actions, explain }: {
+export default function LogExplorer({ url, sources, hosts, initial, alert, actions, explain }: {
   /** The search address of one case's records. */
   url: string; sources: string[]; hosts: string[]
   /** What the search starts with, such as what an alert is about. */
   initial?: { eventId?: string; text?: string }
+  /** An alert to open on: its computer's records from just before it, with its own records marked. */
+  alert?: { title: string; host: string; time: string; records: string[]; offset: number } | null
   /** What can be done with a record, shown under its fields. */
   actions?: (event: LogEvent) => ReactNode
   /** Whose logs these are, so a record can be explained by the model. */
   explain?: { attemptId: string; caseId?: string }
 }) {
   const { prefs } = usePrefs()
-  const [filter, setFilter] = useState({ source: '', host: '', eventId: initial?.eventId ?? '', text: initial?.text ?? '', groupBy: '', offset: 0 })
+  const around = { source: '', host: alert?.host ?? '', eventId: '', text: '', groupBy: '', offset: alert?.offset ?? 0 }
+  const everything = { source: '', host: '', eventId: '', text: '', groupBy: '', offset: 0 }
+  const [filter, setFilter] = useState(alert ? around : { ...everything, eventId: initial?.eventId ?? '', text: initial?.text ?? '' })
   const [page, setPage] = useState<LogPage>()
   const [error, setError] = useState('')
   const [open, setOpen] = useState('')
@@ -69,6 +73,13 @@ export default function LogExplorer({ url, sources, hosts, initial, actions, exp
         )}
       </form>
 
+      {alert && (
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-line bg-sunk px-3 py-2 text-sm">
+          <p className="min-w-0 flex-1"><b>The alert:</b> {alert.title}, on {alert.host} at {stamp(alert.time)}. Its records are marked.</p>
+          <button type="button" className="link cursor-pointer" onClick={() => setFilter(around)}>Go to the alert</button>
+          <button type="button" className="link cursor-pointer" onClick={() => setFilter(everything)}>All records</button>
+        </div>
+      )}
       <Alert>{error}</Alert>
       {page && filter.groupBy && (
         <div className="max-h-48 shrink-0 overflow-y-auto border-b border-line bg-sunk px-3 py-2 text-sm">
@@ -97,7 +108,7 @@ export default function LogExplorer({ url, sources, hosts, initial, actions, exp
           </thead>
           <tbody>
             {page?.events.map((event) => (
-              <Row key={event.id} event={event} open={open === event.id} toggle={() => setOpen(open === event.id ? '' : event.id)}
+              <Row key={event.id} event={event} marked={alert?.records.includes(event.id)} open={open === event.id} toggle={() => setOpen(open === event.id ? '' : event.id)}
                 addTerm={addTerm} actions={actions} explain={prefs.socAi ? explain : undefined} />
             ))}
           </tbody>
@@ -118,16 +129,16 @@ export default function LogExplorer({ url, sources, hosts, initial, actions, exp
   )
 }
 
-function Row({ event, open, toggle, addTerm, actions, explain }: {
-  event: LogEvent; open: boolean; toggle: () => void; addTerm: (name: string, value: string) => void
+function Row({ event, marked, open, toggle, addTerm, actions, explain }: {
+  event: LogEvent; marked?: boolean; open: boolean; toggle: () => void; addTerm: (name: string, value: string) => void
   actions?: (event: LogEvent) => ReactNode
   explain?: { attemptId: string; caseId?: string }
 }) {
   const Icon = open ? ChevronDown : ChevronRight
   return (
     <Fragment>
-      <tr className="border-b border-line align-top">
-        <td className="px-3 py-1 font-mono text-xs leading-5 whitespace-nowrap text-muted">{stamp(event.time)}</td>
+      <tr className={cn('border-b border-line align-top', marked && 'bg-sunk')}>
+        <td className={cn('border-l-3 py-1 pr-3 pl-2 font-mono text-xs leading-5 whitespace-nowrap text-muted', marked ? 'border-l-warn' : 'border-l-transparent')}>{stamp(event.time)}{marked && <span className="sr-only">, part of the alert</span>}</td>
         <td className="hidden truncate py-1 pr-2 sm:table-cell">{event.host}</td>
         <td className="hidden truncate py-1 pr-2 text-muted xl:table-cell">{event.source}{event.eventId > 0 && ` · ${event.eventId}`}</td>
         <td className="py-1 pr-3">

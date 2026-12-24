@@ -1,4 +1,5 @@
 {
+  "opens": "external-remote-logon",
   "id": "stolen-password",
   "title": "A sign-in in the small hours",
   "teaser": "An alert fired on the remote desktop server overnight. Who signed in, and should they have?",

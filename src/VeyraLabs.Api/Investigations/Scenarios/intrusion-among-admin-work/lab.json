@@ -1,4 +1,5 @@
 {
+  "opens": "discovery-commands",
   "id": "intrusion-among-admin-work",
   "title": "Two people running commands",
   "teaser": "Command alerts fired on the remote desktop server over a couple of days. Which of them matter?",

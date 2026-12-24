@@ -135,7 +135,7 @@ function Ticket({ exercise, take, remove, heading }: { exercise: Exercise; take:
         <Button onClick={() => take(exercise)}>{exercise.attempts ? 'Try again' : 'Take this ticket'}</Button>
         <Menu name={`More for ${exercise.title}`} label={<MoreHorizontal size={18} aria-label="More" />} arrow={false}
           className="p-2 text-muted hover:text-ink">
-          {() => <div className="p-1"><DeleteProblem title={exercise.title} action={() => remove(exercise.id)} /></div>}
+          {(close) => <div className="p-1" onClick={close}><DeleteProblem title={exercise.title} action={() => remove(exercise.id)} /></div>}
         </Menu>
       </div>
     </article>

@@ -12,7 +12,10 @@ public sealed record InvestigationList(bool Available, InvestigationSummary[] In
 
 public sealed record QuestionView(string Id, string Prompt, string Type, CaseOption[] Options, string[] Hints, int HintCount);
 public sealed record CaseView(string Briefing, string Organization, string Domain, string TimeZone, string WindowStart, int Days,
-    int Records, string[] Sources, string[] Hosts, QuestionView[] Questions, CaseOption[] Stages);
+    int Records, string[] Sources, string[] Hosts, QuestionView[] Questions, CaseOption[] Stages, AlertStart? Alert = null);
+
+/// <summary>Where the logs open: the alert the request is about, and how far down its computer's records it is.</summary>
+public sealed record AlertStart(string Title, string Host, string Time, string[] Records, int Offset);
 
 public sealed record LogQuery(string? Source, string? Host, int? EventId, string? Text, string? GroupBy, int Offset);
 public sealed record LogGroup(string Value, int Count);
@@ -66,7 +69,7 @@ public sealed partial class InvestigationService(Store store, CaseStore cases, I
 
     public CaseView Case(string attemptId)
     {
-        var (_, file) = Find(attemptId);
+        var (attempt, file) = Find(attemptId);
         var events = cases.Events(attemptId);
         var taken = store.Hints(attemptId).Select(h => h.Level).ToHashSet();
         return new CaseView(file.Briefing, file.Organization, file.Domain, file.TimeZone, file.WindowStart, file.Days, events.Length,
@@ -74,7 +77,17 @@ public sealed partial class InvestigationService(Store store, CaseStore cases, I
             events.Select(e => e.Host).Distinct().Order(StringComparer.Ordinal).ToArray(),
             file.Questions.Select((q, i) => new QuestionView(q.Id, q.Prompt, q.Type, q.Options,
                 q.Hints.Where((_, level) => taken.Contains(HintKey(i, level))).ToArray(), q.Hints.Length)).ToArray(),
-            Stages.All);
+            Stages.All, Alert(InvestigationKind.Find(attempt.ExerciseId), events));
+    }
+
+    /// <summary>The first alert of the kind the request is about, with a few earlier records of the same computer above it.</summary>
+    internal static AlertStart? Alert(InvestigationKind? kind, LogEvent[] events)
+    {
+        if (kind?.Opens is not { } rule) return null;
+        if (Soc.DetectionRules.Run("", events).FirstOrDefault(a => a.Rule == rule) is not { } alert) return null;
+        var marked = alert.Records.ToHashSet();
+        var first = events.Where(e => e.Host == alert.Host).TakeWhile(e => !marked.Contains(e.Id)).Count();
+        return new AlertStart(alert.Title, alert.Host, alert.Time, alert.Records, Math.Max(0, first - 5));
     }
 
     /// <summary>
