@@ -3,7 +3,8 @@ import type { Scape } from '../../places/sound'
 import { Kit, panel } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
 import { accessPoint, barcodeScanner, cableTester, coatStand, filingCabinet, floorLamp, labelPrinter, noticeBoard, officeChair, palletShelving, receptionDesk, wallClock } from '../props'
-import { conveyor, loadingDoor, networkCabinet, ups } from '../equipment'
+import { conveyor, deskPhone, loadingDoor, networkCabinet, ups } from '../equipment'
+import * as small from '../smallprops'
 import { cast, createPerson, type Pose } from '../../places/people'
 import { interfaceTable } from './cli'
 import { inPort, linked, portUp, reaches, vlanOf, type Site } from '../../site/model'
@@ -43,14 +44,14 @@ const portX = (n: number) => CAB.x + (n - 6.5) * CAB.pitch
 
 /** Where each thing that can be read lies, and the sheet drawn on it. */
 const sheets: Record<ReadId, { at: [number, number, number]; w: number; h: number; turn?: number; flat?: boolean; lean?: number; size: number; box?: [number, number, number] }> = {
-  sticky: { at: [-4.58, 1.04, -3.71], w: 0.23, h: 0.2, size: 68 },
+  sticky: { at: [-4.5, 0.803, -3.38], w: 0.2, h: 0.17, flat: true, size: 68 },
   system: { at: [-5.05, 1.2, -3.762], w: 0.62, h: 0.36, size: 33 },
   order: { at: [-4.15, 0.806, -3.45], w: 0.3, h: 0.22, flat: true, size: 34 },
   changes: { at: [3.42, 1.55, -2.6], w: 0.8, h: 0.6, turn: -Math.PI / 2, size: 36 },
-  portmap: { at: [-0.42, 1.6, -4.9], w: 0.58, h: 0.46, size: 40 },
+  portmap: { at: [-0.42, 1.6, -4.915], w: 0.58, h: 0.46, size: 40 },
   colours: { at: [-1.92, 1.55, -2.7], w: 0.6, h: 0.46, turn: Math.PI / 2, size: 52 },
   reel: { at: [-1.62, 1.14, -1.2], w: 0.26, h: 0.18, turn: Math.PI / 2, size: 52 },
-  label: { at: [6.05, 1.012, 3.79], w: 0.36, h: 0.27, flat: true, size: 56, box: [0.55, 0.4, 0.6] },
+  label: { at: [6.05, 1.003, 3.79], w: 0.36, h: 0.27, flat: true, size: 56, box: [0.55, 0.4, 0.6] },
   accesspoint: { at: [-0.04, 2.18, 3.732], w: 0.28, h: 0.13, size: 130, box: [0.46, 0.3, 0.24] },
   handheld: { at: [-5.6, 1.11, 0.22], w: 0.3, h: 0.21, lean: -0.5, size: 68, box: [0.36, 0.26, 0.24] },
   phone: { at: [5.55, 1.235, -2.2], w: 0.14, h: 0.26, lean: -0.35, size: 62, box: [0.2, 0.3, 0.14] },
@@ -62,7 +63,7 @@ const jacks: Partial<Record<DeviceId, { at: [number, number, number]; turn: numb
   server: { at: [-1.93, 0.75, -4.2], turn: Math.PI / 2 },
   router: { at: [-1.93, 1.45, -4.2], turn: Math.PI / 2 },
   office: { at: [-6.93, 0.95, -3.4], turn: Math.PI / 2 },
-  scanners: { at: [0, 1.25, 3.72], turn: 0 },
+  scanners: { at: [0, 1.25, 3.682], turn: 0 },
   printer: { at: [6.9, 0.72, 4.02], turn: 0 },
   camera: { at: [-6.93, 1.3, 4.25], turn: Math.PI / 2 },
   guest: { at: [8.93, 1.1, -2.5], turn: -Math.PI / 2 },
@@ -98,16 +99,15 @@ function racking(kit: Kit, x1: number, x2: number, z: number) {
 /** What makes each room a place somebody works in. Everything on the floor stands against a wall. */
 function dress(kit: Kit) {
   // Dispatch office: a week planner, box files on shelves, a bin and a mug.
-  kit.box(-4.6, 1.35, -4.9, 1.7, 0.95, 0.03, 0xf2f1ea, { surface: 'satin' })
-  for (let i = 1; i < 6; i++) kit.box(-5.45 + i * 0.283, 1.35, -4.88, 0.012, 0.95, 0.004, steel)
-  for (let i = 1; i < 4; i++) kit.box(-4.6, 1.35 + i * 0.237, -4.88, 1.7, 0.012, 0.004, steel)
-  for (let i = 0; i < 11; i++) kit.box(-5.3 + (i % 5) * 0.283 + (i % 3) * 0.04, 1.45 + Math.floor(i / 4) * 0.237, -4.875, 0.17, 0.09, 0.006, [0xd9b21f, 0x2a6fd6, 0xc23b32, 0x4f8a52][(i * 3) % 4], { surface: 'satin' })
+  kit.box(-4.6, 1.35, -4.915, 1.7, 0.95, 0.03, 0xf2f1ea, { surface: 'satin' })
+  for (let i = 1; i < 6; i++) kit.box(-5.45 + i * 0.283, 1.35, -4.895, 0.012, 0.95, 0.004, steel)
+  for (let i = 1; i < 4; i++) kit.box(-4.6, 1.35 + i * 0.237, -4.895, 1.7, 0.012, 0.004, steel)
+  for (let i = 0; i < 11; i++) kit.box(-5.3 + (i % 5) * 0.283 + (i % 3) * 0.04, 1.45 + Math.floor(i / 4) * 0.237, -4.89, 0.17, 0.09, 0.006, [0xd9b21f, 0x2a6fd6, 0xc23b32, 0x4f8a52][(i * 3) % 4], { surface: 'satin' })
   for (const y of [1.45, 1.95]) {
-    kit.box(-2.25, y, -2.3, 0.3, 0.035, 1.7, wood, { surface: 'satin' })
-    for (let i = 0; i < 9; i++) kit.box(-2.25, y + 0.035, -3 + i * 0.16, 0.26, 0.3 + (i % 3) * 0.02, 0.11, [blue, 0x8e3b30, green, dark][(i + Math.round(y)) % 4], { jitter: 0.2, roll: i === 8 ? 0.2 : 0 })
+    kit.box(-2.22, y, -2.3, 0.3, 0.035, 1.7, wood, { surface: 'satin' })
+    for (let i = 0; i < 9; i++) kit.box(-2.22, y + 0.035, -3 + i * 0.16, 0.26, 0.3 + (i % 3) * 0.02, 0.11, [blue, 0x8e3b30, green, dark][(i + Math.round(y)) % 4], { jitter: 0.2, roll: i === 8 ? 0.2 : 0 })
   }
   kit.box(-3.6, 0, -4.6, 0.3, 0.38, 0.3, 0x4a5258, { surface: 'metal' })
-  kit.box(-4.45, 0.8, -3.75, 0.08, 0.1, 0.08, 0xc23b32, { surface: 'satin' })
 
   // Comms room: a cable tray from the cabinet to the walls, conduit down to the sockets, a battery backup.
   kit.box(0.75, 2.55, -4.87, 5.3, 0.07, 0.16, steel, { surface: 'metal' })
@@ -122,14 +122,15 @@ function dress(kit: Kit) {
   kit.box(8.55, 1, -4.55, 0.26, 0.4, 0.26, 0x8fc3e0, { surface: 'satin' })
   kit.box(3.85, 0, -1.1, 0.36, 0.4, 0.36, 0x8a5a3a)
   for (let i = 0; i < 30; i++) kit.box(3.85 + Math.cos(i * 2.4) * 0.17, 0.42 + i * 0.032, -1.1 + Math.sin(i * 2.4) * 0.17, 0.24, 0.015, 0.09, 0x4f8a52, { turn: -i * 2.4, roll: 0.3, jitter: 0.25 })
-  for (let i = 0; i < 9; i++) kit.box(3.6, 1.2 + Math.floor(i / 3) * 0.3, -3.1 + (i % 3) * 0.24, 0.03, 0.26, 0.19, [blue, orange, green][i % 3], { jitter: 0.2 })
+  for (let i = 0; i < 9; i++) kit.box(3.585, 1.2 + Math.floor(i / 3) * 0.3, -3.1 + (i % 3) * 0.24, 0.03, 0.26, 0.19, [blue, orange, green][i % 3], { jitter: 0.2 })
   kit.box(6, 0.002, -0.95, 1.1, 0.008, 0.6, 0x3b332c)
 
   // The floor: wrapped pallets, a pallet truck, a roll cage, bollards by the doors and an extinguisher.
   for (const [x, z, high] of [[8.3, 7.9, 3], [6.9, 8.2, 2], [8.3, 6.4, 2], [-4.2, 8.3, 2], [-2.9, 8.35, 3]]) {
     for (const v of [-0.4, 0, 0.4]) kit.box(x, 0, z + v, 1, 0.12, 0.14, 0x9c7a4c, { jitter: 0.2 })
-    for (let i = 0; i < high; i++) for (const u of [-0.25, 0.25]) kit.box(x + u, 0.12 + i * 0.4, z, 0.48, 0.38, 0.92, card, { jitter: 0.25 })
+    for (let i = 0; i < high; i++) for (const u of [-0.25, 0.25]) kit.box(x + u, 0.12 + i * 0.38, z, 0.48, 0.38, 0.92, card, { jitter: 0.25 })
   }
+  for (const u of [-0.4, 0.4]) kit.box(5.2 + u, 0, 8.4, 0.1, 0.06, 0.44, 0x14161a)
   kit.box(5.2, 0.05, 8.4, 1, 0.1, 0.5, 0xc23b32, { surface: 'satin' })
   kit.box(4.65, 0.05, 8.4, 0.08, 1.05, 0.08, 0xc23b32, { surface: 'satin', roll: 0.25 })
   for (const u of [-0.35, 0.35]) for (const v of [-0.4, 0.4]) kit.box(8.45 + u, 0, 0.6 + v, 0.04, 1.6, 0.04, steel, { surface: 'metal' })
@@ -197,15 +198,16 @@ export function build(scene: THREE.Scene): Built {
   labelPrinter(kit.at(6.05, 1, 3.45))
   kit.box(7.1, 1, 3.5, 0.4, 0.07, 0.34, steel, { surface: 'metal' })
   kit.box(6.55, 1, 3.75, 0.2, 0.09, 0.07, 0xc23b32, { surface: 'satin', turn: 0.4 })
-  for (let i = 0; i < 9; i++) kit.box(8.2 + (i % 2) * 0.42 - 0.1, Math.floor(i / 4) * 0.36, 2 + (i % 4) * 0.5, 0.4, 0.34, 0.44, card, { jitter: 0.2, turn: (i % 3) * 0.08 })
+  for (let i = 0; i < 9; i++) kit.box(8.2 + (i % 2) * 0.42 - 0.1, Math.floor(i / 4) * 0.34, 2 + (i % 4) * 0.5, 0.4, 0.34, 0.44, card, { jitter: 0.2, turn: (i % 3) * 0.08 })
   for (let i = 0; i < 5; i++) kit.box(7.3, 1.07 + i * 0.001, 3.5, 0.3, 0.2 - i * 0.02, 0.26, card, { jitter: 0.2 })
 
   // Dispatch office: a desk with the stock screen, the work order in a tray, a PC underneath.
   table(kit, -4.8, -3.6, 1.9, 0.8, 0.8)
   kit.box(-5.05, 0.8, -3.84, 0.2, 0.02, 0.16, dark, { surface: 'metal' })
-  kit.box(-5.05, 0.82, -3.86, 0.05, 0.18, 0.03, dark, { surface: 'metal' })
+  kit.box(-5.05, 0.82, -3.815, 0.05, 0.18, 0.03, dark, { surface: 'metal' })
   kit.box(-5.05, 0.99, -3.785, 0.68, 0.42, 0.03, 0x121416, { surface: 'satin' })
-  kit.box(-5.05, 0.8, -3.45, 0.42, 0.02, 0.15, 0x1b1e21, { surface: 'satin' })
+  kit.box(-5.05, 0.8, -3.45, 0.42, 0.018, 0.15, 0x4a525c, { surface: 'satin' })
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 12; c++) kit.box(-5.235 + c * 0.0335, 0.818, -3.5 + r * 0.033, 0.026, 0.007, 0.024, 0xd5dbe2, { surface: 'satin' })
   kit.box(-4.15, 0.8, -3.45, 0.36, 0.004, 0.28, 0x3a3f44, { surface: 'metal' })
   kit.box(-5.55, 0, -3.7, 0.22, 0.45, 0.45, 0x4f5860, { surface: 'satin' })
   for (let i = 0; i < 3; i++) filingCabinet(kit.at(-6.62, 0, -1.3 - i * 0.55, Math.PI / 2))
@@ -270,6 +272,9 @@ export function build(scene: THREE.Scene): Built {
   }
   scene.add(new THREE.HemisphereLight(0xe8eef5, 0x55504a, 0.8))
 
+  // What two of the sockets are fixed to, and the box behind the switch's rocker.
+  kit.box(6.9, 0.6, 4.0, 0.3, 0.4, 0.025, steel, { surface: 'metal' })
+  kit.box(CAB.x + CAB.pitch * 6 + 0.24, CAB.switchY - 0.09, -4.89, 0.12, 0.18, 0.09, 0x3a4046, { surface: 'metal' })
   // The sockets the tracer clips to.
   const wired = devices.filter((d) => jacks[d.id])
   for (const d of wired) {
@@ -285,16 +290,16 @@ export function build(scene: THREE.Scene): Built {
   }
   place(3, 0.44, screenMaterial(sign('KESTREL FREIGHT · LOADING BAY', '#26363f', '#f4f1e8', 1360, 200, 82), 0.9), [3.2, 3.02, -0.42])
   place(1.5, 0.32, screenMaterial(sign('VISITOR Wi-Fi: KESTREL-GUEST', '#e9e6da', '#26363f', 768, 160, 52), 0.85), [3.58, 2.25, -2.6], Math.PI / 2)
-  place(1.6, 0.3, screenMaterial(sign('PLEASE SIGN THE VISITOR BOOK', '#e9e6da', '#26363f', 768, 144, 46), 0.85), [6.2, 2.7, -4.91])
-  place(1.7, 0.2, screenMaterial(sign('DISPATCH: WEEK 52', '#26363f', '#f4f1e8', 640, 76, 46), 0.9), [-4.6, 2.45, -4.91])
-  place(1.6, 0.24, screenMaterial(sign('NOTHING ON THE FLOOR', '#d9b21f', '#1b1f23', 768, 116, 56), 0.85), [8.91, 2.2, 0.8], -Math.PI / 2)
-  place(1.2, 0.3, screenMaterial(sign('PACKING', '#c9691f', '#fff7ea', 512, 128, 74), 0.9), [8.91, 2.2, 3.6], -Math.PI / 2)
+  place(1.6, 0.3, screenMaterial(sign('PLEASE SIGN THE VISITOR BOOK', '#e9e6da', '#26363f', 768, 144, 46), 0.85), [6.2, 2.7, -4.926])
+  place(1.7, 0.2, screenMaterial(sign('DISPATCH: WEEK 52', '#26363f', '#f4f1e8', 640, 76, 46), 0.9), [-4.6, 2.45, -4.926])
+  place(1.6, 0.24, screenMaterial(sign('NOTHING ON THE FLOOR', '#d9b21f', '#1b1f23', 768, 116, 56), 0.85), [8.926, 2.2, 0.8], -Math.PI / 2)
+  place(1.2, 0.3, screenMaterial(sign('PACKING', '#c9691f', '#fff7ea', 512, 128, 74), 0.9), [8.926, 2.2, 3.6], -Math.PI / 2)
 
   for (const [i, text] of ['EARLY SHIFT 06:00', 'FIRE POINT: DOOR 2', 'TEA FUND: PAY UP'].entries()) {
     place(notices[i].w * 0.95, notices[i].h * 0.4, screenMaterial(sign(text, i === 1 ? '#e6d29a' : '#dfdacd', '#1b2430', 384, 162, 44), 0.8), notices[i].at.toArray())
   }
 
-  place(1.3, 0.26, screenMaterial(sign('PACKING BENCH 2', '#2f5f8a', '#f4f1e8', 640, 128, 62), 0.9), [8.91, 1.75, 1.2], -Math.PI / 2)
+  place(1.3, 0.26, screenMaterial(sign('PACKING BENCH 2', '#2f5f8a', '#f4f1e8', 640, 128, 62), 0.9), [8.926, 1.75, 1.2], -Math.PI / 2)
 
   // Sheets and screens that say something, repainted when the network changes.
   let net: Site | undefined
@@ -334,7 +339,7 @@ export function build(scene: THREE.Scene): Built {
       g.textBaseline = 'middle'
       for (let n = 1; n <= 12; n++) draw(g, n, (n - 0.5) * 88)
     })
-    place(CAB.pitch * 12, 0.07, new THREE.MeshBasicMaterial({ map: drawn.texture, transparent: true }), [CAB.x, y, CAB.z - 0.008])
+    place(CAB.pitch * 12, 0.07, new THREE.MeshBasicMaterial({ map: drawn.texture, transparent: true }), [CAB.x, y, CAB.z - 0.026])
     return drawn.paint
   }
   const faded = new Set([3, 4, 5, 6])
@@ -347,8 +352,8 @@ export function build(scene: THREE.Scene): Built {
     g.font = `700 34px ${MONO}`
     g.fillText(known ? `A${n}` : '??', x, 30)
   })
-  for (const [text, y] of [['PATCH PANEL', 2.03], ['SWITCH', 1.17]] as const) place(0.34, 0.07, screenMaterial(sign(text, '#1b1f23', '#aab4bc', 320, 64, 40), 1), [CAB.x, y, CAB.z - 0.07])
-  place(0.16, 0.05, screenMaterial(sign('spare yellow', '#e9e6da', '#333', 256, 80, 38), 0.8), [-1.62, 1.33, -1.2], Math.PI / 2)
+  for (const [text, y] of [['PATCH PANEL', 2.03], ['SWITCH', 1.17]] as const) place(0.34, 0.07, screenMaterial(sign(text, '#1b1f23', '#aab4bc', 320, 64, 40), 1), [CAB.x, y, CAB.z - 0.085])
+  place(0.16, 0.05, screenMaterial(sign('spare yellow', '#e9e6da', '#333', 256, 80, 38), 0.8), [-1.515, 1.07, -1.2], Math.PI / 2)
 
   // The console laptop's screen.
   const laptop = painted(512, 340, (g, w, h) => {
@@ -368,8 +373,8 @@ export function build(scene: THREE.Scene): Built {
     scene.add(mesh)
     return material
   }
-  const portLamps = PORTS.map((n) => lamp(0.018, 0.012, [portX(n), CAB.switchY + 0.05, CAB.z - 0.005]))
-  const traceLamps = new Map(devices.map((d) => [d.id, lamp(0.03, 0.014, [portX(d.panel), CAB.panelY - 0.055, CAB.z - 0.005])]))
+  const portLamps = PORTS.map((n) => lamp(0.018, 0.012, [portX(n), CAB.switchY + 0.05, CAB.z - 0.026]))
+  const traceLamps = new Map(devices.map((d) => [d.id, lamp(0.03, 0.014, [portX(d.panel), CAB.panelY - 0.055, CAB.z - 0.026])]))
   const apLamp = lamp(0.025, 0.025, [0.13, 2.14, 3.735])
 
   // Patch leads: a plug at each end and a hanging curve between.
@@ -407,6 +412,8 @@ export function build(scene: THREE.Scene): Built {
   const belt = stand(conveyor('straight'), -5.6, 0, 6.6)
   const cabinet = stand(networkCabinet(['COMMS CABINET', 'SW + PSU', 'ON UPS', '']), 3.1, 0, -1.3, -Math.PI / 2)
   const backup = stand(ups(), 0.4, 0.36, -4.6)
+  stand(small.mug(0x3a5f8a), -4.45, 0.8, -3.75, 0.6)
+  stand(deskPhone('EXT 204'), -4.05, 0.8, -3.75, -0.3)
   const spare = new THREE.Group()
   for (const [w, h, d, color, y] of [[0.19, 0.18, 0.32, 0x4b5560, 0.09], [0.196, 0.025, 0.326, 0xd4a63a, 0.13]] as const) {
     const part = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }))

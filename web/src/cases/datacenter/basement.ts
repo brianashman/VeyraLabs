@@ -72,7 +72,7 @@ export function build(scene: THREE.Scene) {
     piece(tube(r, r, 10.3), c, -0.8, HEIGHT - 0.16, z, 0, 0, Math.PI / 2)
     for (let x = -5; x < 4; x += 1.8) kit.box(x, HEIGHT - 0.16, z, 0.03, 0.16, 0.03, dark)
   }
-  kit.box(-1, HEIGHT - 0.3, 0.1, 9.6, 0.28, 0.5, 0x9a958a, { surface: 'metal' })
+  kit.box(-1, HEIGHT - 0.28, 0.1, 9.6, 0.28, 0.5, 0x9a958a, { surface: 'metal' })
   for (let x = -5.4; x < 3.6; x += 1.2) kit.box(x, HEIGHT - 0.31, 0.1, 0.04, 0.3, 0.52, 0x7c776d, { surface: 'metal' })
 
   // Stairs up to the street, against the east wall.
@@ -109,7 +109,7 @@ export function build(scene: THREE.Scene) {
       const tall = [0.09, 0.14, 0.22][Math.floor(rng() * 3)]
       if (!job || y + tall < 0.9 || y > 1.76) {
         const face = [beige, 0x9d998f, 0x3b3a37, 0x596a73][Math.floor(rng() * 4)]
-        at.box(0, y, 0.2, w - 0.1, tall - 0.015, 0.46, face, { surface: 'satin', jitter: 0.04 })
+        at.box(0, y, 0.2, w - 0.078, tall - 0.015, 0.46, face, { surface: 'satin', jitter: 0.04 })
         for (let i = 0; i < 4; i++) at.box(-w / 2 + 0.14 + i * 0.07, y + 0.02, 0.432, 0.045, tall - 0.06, 0.004, dark)
         if (rng() < 0.75) leds.push({ at: at.point(w / 2 - 0.11, y + tall / 2, 0.436), turn, color: rng() < 0.7 ? green : 0xefa53a, phase: rng() * 100 })
       }
@@ -127,7 +127,9 @@ export function build(scene: THREE.Scene) {
   for (const [x, w, h, c] of [[-4.6, 1.1, 1.3, 0x8f8a7e], [-3.4, 0.8, 2.15, 0x35332f], [-2.35, 1.05, 1.95, beige], [0.2, 0.9, 2.2, 0x596a73], [1.2, 0.95, 1.5, 0x35332f]] as const) cabinet(x, 2, Math.PI, w, h, c, false)
   const jobAt = fronts.map(({ job, x, z, turn }, i) => {
     const at = cabinet(x, z, turn, 0.86, 2.1, [0x35332f, beige, 0x596a73][i], true)
-    jobRecess(at)
+    jobRecess(at, 0.79)
+    // The stalk under the beacon.
+    at.box(0, 2.09, 0.32, 0.05, 0.13, 0.05, dark, { surface: 'metal' })
     return { job, at, turn }
   })
   // What sits on the shorter ones.
@@ -141,7 +143,8 @@ export function build(scene: THREE.Scene) {
   const lib = { x: -2.6, z: -4.16 }
   const tapes = [props.put(scene, props.tapeLibrary(2), lib.x - 1.02, 0, lib.z), props.put(scene, props.tapeLibrary(2), lib.x + 1.02, 0, lib.z)]
   tapes.forEach((t, i) => { t.moveToSlot(i * 3); moving.push(t.tick) })
-  board(1.3, 0.2, 'TAPE LIBRARY', '#2a2723', '#ffd9a0', lib.x, 1.86, lib.z + 0.02)
+  board(1.3, 0.2, 'TAPE LIBRARY', '#2a2723', '#ffd9a0', lib.x, 1.86, lib.z + 0.03)
+  kit.box(lib.x, 1.5, lib.z, 1.34, 0.48, 0.05, dark, { surface: 'satin' })
   stops.push([lib.x, lib.z, 4.1, 0.62])
 
   // The cage: square bars with rails, its gate swung open into the room.
@@ -156,7 +159,8 @@ export function build(scene: THREE.Scene) {
   moving.push(gate.tick)
   kit.box(4.4, 0, -2.2, 0.09, 2.45, 0.09, 0xc9a227, { surface: 'metal' })
   kit.box(4.4, 0, -0.6, 0.09, 2.45, 0.09, 0xc9a227, { surface: 'metal' })
-  badgeReader(scene, 4.31, 1.28, -2.2, -Math.PI / 2).set(true)
+  badgeReader(scene, 4.34, 1.28, -2.2, -Math.PI / 2).set(true)
+  kit.box(4.39, 2.33, -1.4, 0.04, 0.36, 0.94, dark, { surface: 'metal' })
   board(0.9, 0.24, 'CAGE · EDGE', '#c9a227', '#201c12', 4.36, 2.55, -1.4, -Math.PI / 2)
   cabinet(5.2, -3.6, 0, 0.9, 1.8, 0x35332f, false)
   cabinet(7.4, -3.6, 0, 0.8, 1.4, beige, false)
@@ -165,7 +169,8 @@ export function build(scene: THREE.Scene) {
   const old = props.put(scene, props.oldCabinet(), 2.4, 0, -4.05)
   old.setOpen(0.85)
   const cooler = props.put(scene, props.coolingUnit(), 0.55, 0, -4.2)
-  const controller = props.put(scene, props.doorController(), 4.31, 1.4, -2.75, -Math.PI / 2)
+  kit.box(4.365, 1.2, -2.75, 0.07, 0.6, 0.5, dark, { surface: 'metal' })
+  const controller = props.put(scene, props.doorController(), 4.33, 1.4, -2.75, -Math.PI / 2)
   controller.setOpen(1)
   const tile = props.put(scene, props.floorTile(), -4.95, -0.075, 3.3)
   tile.setOpen(1)
@@ -175,9 +180,8 @@ export function build(scene: THREE.Scene) {
   // A second bench: a server with its lid off, and an eight-drive one with a failed drive pulled out.
   props.put(scene, props.workbench(), -0.9, 0, 8.55, Math.PI)
   const spare = props.put(scene, props.largeServer(), -0.3, 0.81, 8.55, Math.PI)
-  spare.pullDrive(3)
   moving.push(spare.tick)
-  props.put(scene, props.badge('R. OKAFOR', 'ON CALL'), 1.1, 1.75, 8.96, Math.PI)
+  props.put(scene, props.badge('R. OKAFOR', 'ON CALL'), 1.1, 1.75, 8.993, Math.PI)
   stops.push([-0.9, 8.55, 1.5, 0.75])
 
   // The workbench and its spare parts.
@@ -209,7 +213,7 @@ export function build(scene: THREE.Scene) {
   props.put(scene, small.clipboard(['SPARES LOG', 'CHECK FRIDAY']), bench.x + 0.95, 0.93, 8.3, Math.PI + 0.2)
   props.put(scene, small.radio(), bench.x - 1.45, 0.93, 8.45, Math.PI + 0.3)
   props.put(scene, small.stickyNotes(['EDGE-01', 'ZONE?']), bench.x - 0.3, 0.93, 8.2, Math.PI)
-  props.put(scene, small.hardHat(), -0.55, 2.09, 8.6, 2.4)
+  props.put(scene, small.hardHat(), -0.55, 2.09, 8.78, 2.4)
   props.put(scene, small.cableReel(), -1.95, 0, 8.3)
   props.put(scene, small.coiledLead(), -0.95, 0.805, 8.3)
   for (const [i, name] of ['SERVERS', 'BACKUPS', 'NETWORK'].entries()) props.put(scene, small.binder(name, [0x5e7a99, 0x7a5258, 0x4d6078][i]), -5.72, 2.09, 6.1 + i * 0.075, Math.PI / 2)
@@ -223,7 +227,7 @@ export function build(scene: THREE.Scene) {
   kit.box(bench.x, 0.93, 8.7, 0.3, 0.05, 0.26, beige, { surface: 'satin' })
   kit.box(bench.x, 0.98, 8.68, 0.74, 0.54, 0.34, beige, { surface: 'satin' })
   kit.box(bench.x, 0.93, 8.3, 0.5, 0.025, 0.18, 0x9d998f, { surface: 'satin' })
-  kit.box(-0.55, 2.05, 8.82, 0.5, 0.04, 0.34, steel, { surface: 'metal' })
+  kit.box(-0.55, 2.05, 8.83, 0.5, 0.04, 0.34, steel, { surface: 'metal' })
   // Shelves of boxed spares by the west wall.
   for (const y of [0.1, 0.75, 1.4, 2.05]) kit.box(-5.75, y, 6.6, 0.45, 0.04, 1.9, steel, { surface: 'metal' })
   for (const z of [5.7, 7.5]) kit.box(-5.75, 0, z, 0.45, 2.1, 0.05, steel, { surface: 'metal' })
@@ -233,7 +237,7 @@ export function build(scene: THREE.Scene) {
 
   // Warm light: bare tube fittings, and dimmer in the corners.
   for (const [x, z, power] of [[-3.8, 0.2, 11], [-0.4, 0.2, 11], [2.8, -0.4, 9], [6.1, -2.4, 9], [-2.8, 7, 12], [1.8, 6.6, 9], [6.2, 6, 11]]) {
-    kit.box(x, HEIGHT - 0.06, z, 1.1, 0.05, 0.16, 0xffe2b0, { surface: 'glow', power: 1.2 })
+    kit.box(x, HEIGHT - 0.05, z, 1.1, 0.05, 0.16, 0xffe2b0, { surface: 'glow', power: 1.2 })
     const light = new THREE.PointLight(0xffd29a, power, 9, 1.6)
     light.position.set(x, HEIGHT - 0.4, z)
     scene.add(light)

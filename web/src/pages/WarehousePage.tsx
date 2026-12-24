@@ -103,7 +103,6 @@ export default function WarehousePage() {
   }, [])
   useEffect(() => {
     scene.current?.refresh(net, traced, held)
-    for (const id of found) scene.current?.read(id)
     localStorage.setItem(keyOf(job), JSON.stringify(state))
   }, [state, net, traced, held, found, job])
   useEffect(() => { scene.current?.pause(!!open) }, [open])

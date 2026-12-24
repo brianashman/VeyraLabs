@@ -60,7 +60,7 @@ export function add(scene: THREE.Scene) {
   light.position.set(9.8, 3.1, 0.5)
   scene.add(light)
   slidingDoor(scene, 8, STORE.door, STORE.width, () => true)
-  flat(1.1, 0.24, 'PARTS STORE', '#1d5d85', '#f2f9ff', 7.91, 2.75, STORE.door, -Math.PI / 2)
+  flat(1.1, 0.24, 'PARTS STORE', '#1d5d85', '#f2f9ff', 7.925, 2.75, STORE.door, -Math.PI / 2)
   flat(0.5, 0.14, 'RETURNS: FAULTY', '#ffffff', '#8a1f18', BIN[0], 0.3, BIN[2] - 0.21, Math.PI)
 
   // The rack stands where one of the thin ones did, with its door on the cold aisle.
@@ -70,8 +70,8 @@ export function add(scene: THREE.Scene) {
     const made = props.put(scene, props.thinServer(['ok', 'ok', 'ok', 'ok']), RACK.x - IN, HEIGHT[id], RACK.z, -Math.PI / 2)
     made.group.scale.setScalar(SCALE)
     moving.push(made.tick)
-    const tag = flat(0.22, 0.05, id, '#e8f4fb', '#14324a', 0, 0, 0, -Math.PI / 2)
-    tag.position.set(RACK.x - IN - 0.33, HEIGHT[id] - 0.035, RACK.z)
+    const tag = flat(0.078, 0.022, id, '#e8f4fb', '#14324a', 0, 0, 0, -Math.PI / 2)
+    tag.position.set(RACK.x - IN - 0.329, HEIGHT[id] + 0.041, RACK.z + 0.217)
     // A fault light under each bay, large enough to see from the aisle.
     const faults = [0, 1, 2, 3].map((bay) => {
       const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.012, 0.006), new THREE.MeshBasicMaterial({ color: 0xff3b2f }))
@@ -134,7 +134,7 @@ export function add(scene: THREE.Scene) {
         const body = sled(d.size)
         body.scale.set(1.3, 1.5, 1.8)
         body.position.set(11.28, SHELF(s.at)[1] - 0.05, SHELF(s.at)[2])
-        const tag = flat(0.24, 0.07, d.failed ? `${d.size} · TAGGED` : `${d.size} · NEW`, d.failed ? '#f6d6a8' : '#f4f6f8', '#1b232b', 11.08, SHELF(s.at)[1] + 0.03, SHELF(s.at)[2], -Math.PI / 2)
+        const tag = flat(0.24, 0.07, d.failed ? `${d.size} · TAGGED` : `${d.size} · NEW`, d.failed ? '#f6d6a8' : '#f4f6f8', '#1b232b', 11.095, SHELF(s.at)[1] - 0.025, SHELF(s.at)[2], -Math.PI / 2)
         s.g.add(body, tag)
       }
     },
@@ -145,7 +145,7 @@ export function add(scene: THREE.Scene) {
         const want = site?.out[s.id] ? OUT : IN
         s.x += Math.sign(want - s.x) * Math.min(Math.abs(want - s.x), dt * 0.6)
         s.made.group.position.x = RACK.x - s.x
-        s.tag.position.x = RACK.x - s.x - 0.33
+        s.tag.position.x = RACK.x - s.x - 0.329
       }
       for (const move of moving) move(dt)
     },

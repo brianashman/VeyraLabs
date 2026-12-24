@@ -7,8 +7,6 @@ import * as THREE from 'three'
 const body = new THREE.MeshStandardMaterial({ color: 0x20262d, roughness: 0.55, metalness: 0.3 })
 const metal = new THREE.MeshStandardMaterial({ color: 0x8b95a0, roughness: 0.4, metalness: 0.6 })
 const lens = new THREE.MeshStandardMaterial({ color: 0x0a1016, roughness: 0.1, metalness: 0.8 })
-const glass = new THREE.MeshStandardMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.22, roughness: 0.1 })
-const frost = new THREE.MeshStandardMaterial({ color: 0xe8f2f8, transparent: true, opacity: 0.6, roughness: 0.6 })
 const lamp = () => new THREE.MeshBasicMaterial({ color: 0x3a4148 })
 const green = 0x4ee08a, red = 0xff5a48
 
@@ -62,13 +60,13 @@ export function slidingDoor(scene: THREE.Scene, x: number, z: number, width: num
     if (!door) {
       door = new THREE.Group()
       door.position.set(x, 0, z)
-      part(door, new THREE.BoxGeometry(0.03, 2.2, width - 0.04), glass, 0, 1.12, 0)
+      part(door, new THREE.BoxGeometry(0.03, 2.2, width - 0.04), new THREE.MeshStandardMaterial({ color: 0x5f93b4, transparent: true, opacity: 0.38, roughness: 0.15, metalness: 0.2, depthWrite: false }), 0, 1.12, 0)
+      // A frame and a stripe, so that shut glass does not look like an open doorway.
+      part(door, new THREE.BoxGeometry(0.05, 0.08, width - 0.04), metal, 0, 0.05, 0)
+      for (const s of [-1, 1]) part(door, new THREE.BoxGeometry(0.05, 2.2, 0.06), metal, 0, 1.12, s * (width / 2 - 0.05))
+      part(door, new THREE.BoxGeometry(0.036, 0.09, width - 0.14), new THREE.MeshStandardMaterial({ color: 0xdfe9f2, roughness: 0.7 }), 0, 1.25, 0)
       part(door, new THREE.BoxGeometry(0.05, 0.05, width), metal, 0, 2.24, 0)
-      part(door, new THREE.CylinderGeometry(0.014, 0.014, 0.3, 8), metal, -0.05, 1.05, width / 2 - 0.12)
-      // A frame round the pane and a frosted band, so that shut looks shut.
-      for (const y of [0.04, 2.19]) part(door, new THREE.BoxGeometry(0.05, 0.08, width - 0.04), metal, 0, y, 0)
-      for (const u of [-1, 1]) part(door, new THREE.BoxGeometry(0.05, 2.2, 0.07), metal, 0, 1.12, u * (width / 2 - 0.05))
-      for (const y of [0.98, 1.3]) part(door, new THREE.BoxGeometry(0.034, 0.07, width - 0.16), frost, 0, y, 0)
+      part(door, new THREE.CylinderGeometry(0.014, 0.014, 0.3, 8), metal, -0.028, 1.05, width / 2 - 0.12)
       scene.add(door)
       door.updateMatrixWorld()
     }
