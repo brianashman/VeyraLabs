@@ -13,13 +13,63 @@ function canvas(w: number, h: number, paint: (g: CanvasRenderingContext2D) => vo
 }
 
 export type Look = 'done' | 'begun' | 'new'
-export const variants = 4
+export const variants = 2
+
+/** What stands in a room, taken from the name of its topic. */
+export type Motif = 'desk' | 'rack' | 'network' | 'clock' | 'lock' | 'disk' | 'gear' | 'shield' | 'books'
+
+export function motif(group: string): Motif {
+  const g = group.toLowerCase()
+  if (/network|dns|firewall|port|address|ssh|remote/.test(g)) return 'network'
+  if (/schedul|timer|cron|time/.test(g)) return 'clock'
+  if (/permission|user|authent|account|selinux|access|group/.test(g)) return 'lock'
+  if (/storage|disk|lvm|backup|file/.test(g)) return 'disk'
+  if (/investigat|tuning|security|detect/.test(g)) return 'shield'
+  if (/service|process|boot|package|dnf|shell|script/.test(g)) return 'gear'
+  if (/server|linux|windows|rocky|web|log/.test(g)) return 'rack'
+  return 'desk'
+}
+
+/** The thing on the right of the room, in a box 22 wide and 40 high that stands on the floor line at y 0. */
+function prop(g: CanvasRenderingContext2D, kind: Motif, dark: string, bright: string) {
+  const fill = (x: number, y: number, w: number, h: number, colour = dark) => { g.fillStyle = colour; g.fillRect(x, y, w, h) }
+  const stroke = (width: number) => { g.strokeStyle = dark; g.lineWidth = width; g.stroke() }
+  const ring = (x: number, y: number, r: number, width: number) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); stroke(width) }
+  const line = (...points: number[]) => { g.beginPath(); g.moveTo(points[0], points[1]); for (let i = 2; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]); stroke(2) }
+  if (kind === 'rack') {
+    fill(3, -38, 17, 38)
+    for (let y = -34; y < -4; y += 6) { fill(5, y, 13, 3, 'rgba(255,255,255,0.14)'); fill(15, y + 1, 2, 1.5, bright) }
+  } else if (kind === 'network') {
+    fill(2, -12, 20, 8)
+    for (let x = 4; x < 20; x += 4) fill(x, -9, 2, 2, bright)
+    line(5, -12, 5, -30, 18, -38); line(11, -12, 13, -26, 4, -40); line(17, -12, 19, -28, 12, -44)
+  } else if (kind === 'clock') {
+    ring(11, -33, 9, 3); line(11, -39, 11, -33, 16, -31)
+  } else if (kind === 'lock') {
+    ring(11.5, -27, 6, 3); fill(3, -26, 17, 16); fill(10, -21, 3, 6, bright)
+  } else if (kind === 'disk') {
+    for (const y of [-34, -23, -12]) { fill(3, y, 17, 9); fill(16, y + 3, 2, 2, bright) }
+  } else if (kind === 'gear') {
+    ring(9, -30, 6, 4); ring(17, -15, 4, 3)
+    for (let a = 0; a < 8; a++) fill(9 + Math.cos(a * Math.PI / 4) * 9 - 1.5, -30 + Math.sin(a * Math.PI / 4) * 9 - 1.5, 3, 3)
+  } else if (kind === 'shield') {
+    g.fillStyle = dark; g.beginPath(); g.moveTo(3, -38); g.lineTo(20, -38); g.lineTo(20, -24); g.lineTo(11.5, -12); g.lineTo(3, -24); g.fill()
+    fill(10, -34, 3, 15, bright)
+  } else if (kind === 'books') {
+    for (const y of [-38, -26, -14]) {
+      fill(1, y + 10, 21, 2)
+      for (let x = 2; x < 20; x += 4) fill(x, y + 1 + ((x + y) & 3), 3, 9 - ((x + y) & 3))
+    }
+  } else {
+    fill(8, -16, 8, 16); fill(5, -22, 14, 8)
+  }
+}
 
 /**
  * What is behind a pane: a lit room with its desk, a room with one desk lamp and the blind half down, or dark glass.
  * The difference is in the shape as well as the colour.
  */
-export function windowTexture(look: Look, variant: number) {
+export function windowTexture(look: Look, kind: Motif, variant: number) {
   const rng = random(31 + variant * 7)
   return canvas(64, 80, (g) => {
     const fill = (x: number, y: number, w: number, h: number, colour: string) => { g.fillStyle = colour; g.fillRect(x, y, w, h) }
@@ -37,20 +87,28 @@ export function windowTexture(look: Look, variant: number) {
       g.fill()
     } else {
       const dark = look === 'done' ? 'rgba(70,45,30,0.75)' : 'rgba(40,18,6,0.85)'
-      // Desk, screen and one thing that differs from room to room.
-      fill(4, 62, 56, 4, dark)
+      // Desk and screen on the left, the topic's own thing on the right.
+      fill(4, 62, 38, 4, dark)
       fill(8, 66, 3, 14, dark)
-      fill(53, 66, 3, 14, dark)
-      const at = 12 + Math.floor(rng() * 16)
-      fill(at, 44, 22, 14, dark)
-      fill(at + 9, 58, 4, 4, dark)
-      fill(at + 2, 46, 18, 10, look === 'done' ? '#bfe0e8' : '#ffd08a')
-      if (variant === 1) { fill(48, 46, 8, 16, dark); fill(45, 40, 14, 8, dark) }
-      if (variant === 2) { fill(46, 30, 12, 3, dark); fill(51, 33, 2, 29, dark) }
-      if (variant === 3) { fill(2, 14, 14, 2, dark); fill(3, 6, 3, 8, dark); fill(8, 8, 3, 6, dark) }
+      fill(36, 66, 3, 14, dark)
+      const at = 8 + Math.floor(rng() * 6) + variant * 2
+      fill(at, 44, 20, 14, dark)
+      fill(at + 8, 58, 4, 4, dark)
+      fill(at + 2, 46, 16, 10, look === 'done' ? '#bfe0e8' : '#ffd08a')
+      g.save()
+      g.translate(39, 79)
+      prop(g, kind, dark, look === 'done' ? '#fff4cf' : '#ffc46a')
+      g.restore()
       // The blind.
       const drop = look === 'begun' ? 36 : 6 + variant * 3
       for (let y = 0; y < drop; y += 4) fill(0, y, 64, 3, look === 'done' ? 'rgba(150,105,60,0.55)' : 'rgba(60,28,8,0.8)')
+    }
+    if (look === 'new') {
+      // The same thing, barely to be made out in the dark.
+      g.save()
+      g.translate(39, 79)
+      prop(g, kind, 'rgba(120,145,195,0.22)', 'rgba(150,180,230,0.3)')
+      g.restore()
     }
     // The frame and its one upright.
     g.strokeStyle = look === 'new' ? '#2c3952' : '#2a211c'

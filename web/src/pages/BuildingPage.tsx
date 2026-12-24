@@ -126,8 +126,10 @@ function SceneView({ floors, list }: { floors: Floor[]; list: () => void }) {
     all.forEach((at, i) => {
       const name = names.current[i]
       if (!name) return
-      name.style.transform = `translate(${Math.max(8, at.x - name.offsetWidth)}px, ${at.y - name.offsetHeight / 2}px)`
-      name.style.visibility = 'visible'
+      // Where there is no room beside the building, the name lies on its own floor.
+      const left = window.innerWidth < 700 ? at.x + 6 : at.x - name.offsetWidth
+      name.style.transform = `translate(${Math.max(8, left)}px, ${at.y - name.offsetHeight / 2}px)`
+      name.style.opacity = '1'
     })
   }, [])
 
@@ -265,7 +267,7 @@ function SceneView({ floors, list }: { floors: Floor[]; list: () => void }) {
     <main ref={root} id="main" className="flex flex-col" onKeyDown={keys}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-line bg-surface px-5 py-2 sm:px-8">
         <h1 className="font-serif text-xl font-semibold">{opened ? opened.name : 'The building'}</h1>
-        <p className="text-sm text-muted">{count(opened ? opened.items : floors.flatMap((f) => f.items))}</p>
+        <p className="text-sm text-muted">{opened ? '' : 'All systems · '}{count(opened ? opened.items : floors.flatMap((f) => f.items))}</p>
         <ul aria-label="Key" className="ml-auto hidden gap-4 text-sm text-muted md:flex">
           {([['#f2cd8a', 'Lit: done'], ['#c9781f', 'Amber, blind down: in progress'], ['#17223a', 'Dark: not started']] as const).map(([colour, text]) => (
             <li key={text} className="flex items-center gap-1.5"><span aria-hidden className="h-3.5 w-2.5 border border-rule" style={{ background: colour }} />{text}</li>
@@ -289,9 +291,10 @@ function SceneView({ floors, list }: { floors: Floor[]; list: () => void }) {
                 onClick={(e) => { e.stopPropagation(); if (floor) enter(i - 1); else navigate('/night') }}
                 onFocus={() => scene.current?.mark(floor ? { kind: 'floor', floor: i - 1 } : { kind: 'lobby' })}
                 onBlur={() => scene.current?.mark(undefined)}
-                className="invisible absolute top-0 left-0 cursor-pointer border border-line bg-surface/90 px-2.5 py-0.5 text-right leading-tight hover:border-ink">
-                <span className="block text-sm font-semibold whitespace-nowrap">{floor?.name ?? 'On-call office'}</span>
-                <span className="block text-xs whitespace-nowrap text-muted">
+                className={cn('absolute opacity-0 top-0 left-0 cursor-pointer border border-line bg-surface/90 px-2.5 py-0.5 text-right leading-tight hover:border-ink max-[700px]:px-1.5 max-[700px]:py-0 max-[700px]:text-left',
+                  floor?.id === `problems-${prefs.system}` && 'border-r-3 border-r-accent')}>
+                <span className="block text-sm font-semibold whitespace-nowrap max-[700px]:text-[0.7rem]">{floor?.name ?? 'On-call office'}</span>
+                <span className="block text-xs whitespace-nowrap text-muted max-[700px]:sr-only">
                   {floor ? <>{tally(floor.items).done} of {floor.items.length}<span className="sr-only"> done. Open the floor</span></> : 'Walk in'}
                 </span>
               </button>
@@ -300,11 +303,11 @@ function SceneView({ floors, list }: { floors: Floor[]; list: () => void }) {
         )}
         {opened && laid && (
           <div ref={sheet} className="absolute top-0 left-0" style={{ transform: `translate(${laid.placed.left}px, ${laid.placed.top}px)` }}>
-            {laid.wall.headings.map((h) => (
-              <p key={h.text} className="absolute flex items-baseline gap-2 overflow-hidden px-1 whitespace-nowrap text-[#e4e9f4]"
-                style={{ left: h.x * laid.placed.scale, top: (h.y + 0.35) * laid.placed.scale, width: h.w * laid.placed.scale }}>
-                <span className="truncate text-sm font-semibold">{heading(h.text)}</span>
-                <span className="text-xs text-[#9aa6c0]">{h.done} of {h.total}</span>
+            {laid.wall.bays.map((bay) => (
+              <p key={bay.text} title={heading(bay.text)} className="absolute flex items-center justify-center gap-2 overflow-hidden px-2 whitespace-nowrap text-[#e4e9f4]"
+                style={{ left: (bay.x + 0.3) * laid.placed.scale, top: (bay.y + 0.22) * laid.placed.scale, width: (bay.w - 0.6) * laid.placed.scale, height: 0.6 * laid.placed.scale }}>
+                <span className="truncate text-sm font-semibold">{heading(bay.text)}</span>
+                <span className="text-xs text-[#9aa6c0]">{bay.done}/{bay.total}</span>
               </p>
             ))}
             {laid.wall.panes.map((p, i) => (

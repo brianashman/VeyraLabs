@@ -10,7 +10,12 @@ using VeyraLabs.Api.Soc;
 namespace VeyraLabs.Api;
 
 /// <summary>Whether something has not been started, has been started, or has been done.</summary>
-public enum BuildingState { New, Begun, Done }
+public enum BuildingState
+{
+    [JsonStringEnumMemberName("new")] New,
+    [JsonStringEnumMemberName("begun")] Begun,
+    [JsonStringEnumMemberName("done")] Done,
+}
 
 /// <summary>One window. <paramref name="To"/> is the page that opens it, and <paramref name="Os"/> the system to switch to first.</summary>
 public sealed record BuildingItem(string Title, string Group, int Difficulty, BuildingState State, string To, string? Os);

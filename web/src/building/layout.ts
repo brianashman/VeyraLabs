@@ -30,14 +30,16 @@ export function facade(floor: Floor, index: number): Pane[] {
   })
 }
 
-export type Heading = { text: string; done: number; total: number; x: number; y: number; w: number }
-export type Wall = { panes: Pane[]; headings: Heading[]; width: number; height: number }
+/** A topic's room on the opened floor, with its sign along the top. */
+export type Bay = { text: string; done: number; total: number; x: number; y: number; w: number; h: number }
+/** `floors` are the slabs between storeys, measured down from the top like everything else here. */
+export type Wall = { panes: Pane[]; bays: Bay[]; floors: number[]; width: number; height: number }
 
-const cellW = 1.5, cellH = 1.8, heading = 1.1, gap = 0.9
+const cellW = 1.5, cellH = 1.8, sign = 0.95, foot = 0.35, narrowest = 3
 
 /**
- * One floor opened out, every item its own window, under its topic. Topics sit side by side and wrap like words,
- * so that many small ones do not each take a row. The top left is 0, 0 and y runs downwards.
+ * One floor opened out, every item its own window, in a room for its topic. Rooms stand side by side on a storey and
+ * stretch to fill it, so a topic with one item leaves no hole. The top left is 0, 0 and y runs downwards.
  */
 export function wall(floor: Floor, cols: number): Wall {
   const groups = new Map<string, Item[]>()
@@ -46,24 +48,39 @@ export function wall(floor: Floor, cols: number): Wall {
     if (list) list.push(item)
     else groups.set(item.group, [item])
   }
-  const panes: Pane[] = [], headings: Heading[] = []
-  const full = cols * cellW
-  let x = 0, y = 0, tallest = 0
+  const storeys: { text: string; items: Item[]; cells: number }[][] = []
+  let used = cols + 1
   for (const [text, items] of groups) {
-    // A block is at least wide enough to read its name over it.
-    const wide = Math.min(cols, Math.max(4, items.length <= cols ? Math.min(items.length, 8) : cols))
-    const w = wide * cellW
-    if (x > 0 && x + w > full + 0.01) {
-      x = 0
-      y += tallest + gap
-      tallest = 0
+    const cells = Math.min(cols, Math.max(narrowest, items.length))
+    if (used + cells > cols) {
+      storeys.push([])
+      used = 0
     }
-    headings.push({ text, total: items.length, done: items.filter((i) => i.state === 'done').length, x, y, w })
-    items.forEach((item, i) => panes.push({ x: x + cellW * ((i % wide) + 0.5), y: y + heading + cellH * (Math.floor(i / wide) + 0.5), w: cellW * 0.74, h: cellH * 0.76, items: [item] }))
-    tallest = Math.max(tallest, heading + Math.ceil(items.length / wide) * cellH)
-    x += w + gap
+    storeys[storeys.length - 1].push({ text, items, cells })
+    used += cells
   }
-  return { panes, headings, width: full, height: y + tallest }
+  const panes: Pane[] = [], bays: Bay[] = [], floors = [0]
+  const full = cols * cellW
+  let y = 0
+  for (const storey of storeys) {
+    const cells = storey.reduce((sum, b) => sum + b.cells, 0)
+    const rows = Math.max(...storey.map((b) => Math.ceil(b.items.length / b.cells)))
+    const h = sign + rows * cellH + foot
+    let x = 0
+    for (const { text, items, cells: own } of storey) {
+      const w = (full * own) / cells
+      bays.push({ text, total: items.length, done: items.filter((i) => i.state === 'done').length, x, y, w, h })
+      const across = Math.min(own, items.length)
+      // Windows keep their size and spread evenly over a room wider than they need.
+      const step = Math.min(w / across, cellW * 2)
+      const inset = x + (w - step * across) / 2
+      items.forEach((item, i) => panes.push({ x: inset + step * ((i % across) + 0.5), y: y + sign + cellH * (Math.floor(i / across) + 0.5), w: cellW * 0.74, h: cellH * 0.76, items: [item] }))
+      x += w
+    }
+    y += h
+    floors.push(y)
+  }
+  return { panes, bays, floors, width: full, height: y }
 }
 
 export const stateName = { new: 'Not started', begun: 'In progress', done: 'Done' }
