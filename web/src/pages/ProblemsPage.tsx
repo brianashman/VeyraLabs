@@ -46,7 +46,7 @@ export default function ProblemsPage() {
     if (moved) navigate('/soc?view=investigations', { replace: true })
   }, [moved, navigate])
   useEffect(() => {
-    const exercise = data?.find((e) => e.id === wanted)
+    const exercise = data?.find((e) => e.id === asked)
     if (!exercise) return
     setChosen(exercise)
     setApproved(false)
@@ -65,6 +65,15 @@ export default function ProblemsPage() {
     return () => { current = false }
   }, [labId])
   const boxed = boxes?.labId === labId ? boxes.on : undefined
+  // A link can ask for one problem to be opened, as a case in the office does.
+  const [query, setQuery] = useSearchParams()
+  const asked = query.get('open')
+  useEffect(() => {
+    const exercise = data?.find((e) => e.id === wanted)
+    if (!exercise) return
+    setChosen(exercise)
+    setQuery({}, { replace: true })
+  }, [data, asked, setQuery])
   if (!data) return <Loading error={error} />
 
   const lab = labs?.find((l) => l.id === labId)

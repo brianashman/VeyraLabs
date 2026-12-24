@@ -1,10 +1,11 @@
 import { Check, TriangleAlert } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Alert, Button, Page, cn } from '../components/ui'
 import { usePrefs } from '../lib/prefs'
 import type { Open } from '../night/devices'
+import { useFill } from '../lib/useFill'
 import FlatView from '../office2d/FlatView'
 import Hud, { type HudHandle } from '../night/Hud'
 import HudKeyList from '../night/HudKeyList'
@@ -163,20 +164,6 @@ function PowerButton({ server }: { server: Server }) {
       </Button>
     </>
   )
-}
-
-/** It fills what is left of the window under the header, and under a notice if one is showing. */
-function useFill() {
-  const main = useRef<HTMLElement>(null)
-  useLayoutEffect(() => {
-    const fit = () => { if (main.current) main.current.style.height = `${Math.max(520, window.innerHeight - main.current.getBoundingClientRect().top - window.scrollY)}px` }
-    fit()
-    const watch = new ResizeObserver(fit)
-    watch.observe(document.body)
-    window.addEventListener('resize', fit)
-    return () => { watch.disconnect(); window.removeEventListener('resize', fit) }
-  }, [])
-  return main
 }
 
 function Flat({ servers, open, large, still, drawer, slow, onRack, onThing, onScene, onPlain }: {

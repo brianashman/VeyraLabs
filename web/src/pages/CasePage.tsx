@@ -1,0 +1,127 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { cases, evidenceOf, place } from '../cases/problems'
+import { createCaseScene } from '../cases/scene'
+import type { Case, Evidence } from '../cases/types'
+import { Button, Page } from '../components/ui'
+import { usePrefs } from '../lib/prefs'
+import { useFill } from '../lib/useFill'
+
+export default function CasePage() {
+  const { id = 'win-share-cannot-save' } = useParams()
+  const story = cases[id]
+  return story ? <Room key={id} story={story} /> : <Page title="No such case">There is no case by that name.</Page>
+}
+
+const stored = (key: string): Evidence['id'][] => { try { return JSON.parse(localStorage.getItem(key) ?? '[]') as Evidence['id'][] } catch { return [] } }
+
+function Room({ story }: { story: Case }) {
+  const host = useRef<HTMLDivElement>(null)
+  const main = useFill()
+  const [items] = useState(() => evidenceOf(story))
+  const scene = useRef<ReturnType<typeof createCaseScene>>(undefined)
+  const [aim, setAim] = useState<Evidence>()
+  const [locked, setLocked] = useState(false)
+  const [open, setOpen] = useState<Evidence | 'notebook' | 'brief' | undefined>('brief')
+  const key = `veyralabs.case.${story.exercise.id}`
+  const [found, setFound] = useState(() => stored(key))
+  // Which choice was made for each question.
+  const [picked, setPicked] = useState<number[]>([])
+  const [failed, setFailed] = useState(false)
+  const { set } = usePrefs()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    try {
+      scene.current = createCaseScene(host.current!, place, items, { aim: setAim, use: setOpen, locked: setLocked })
+    } catch { setFailed(true) }
+    return () => { scene.current?.dispose(); scene.current = undefined }
+  }, [items])
+  useEffect(() => {
+    scene.current?.pause(!!open)
+    if (open && typeof open !== 'string') setFound((had) => had.includes(open.id) ? had : [...had, open.id])
+  }, [open])
+  useEffect(() => {
+    localStorage.setItem(key, JSON.stringify(found))
+    for (const f of found) scene.current?.read(f)
+  }, [found, key])
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+      if (e.key === 'Escape') setOpen(undefined)
+      else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen('notebook') }
+      else if (e.key.toLowerCase() === 'e' && open && open !== 'notebook') { e.stopImmediatePropagation(); setOpen(undefined) }
+    }
+    window.addEventListener('keydown', press, true)
+    return () => window.removeEventListener('keydown', press, true)
+  }, [open])
+
+  const solved = story.questions.every((q, i) => q.choices[picked[i]]?.right)
+  const sheet = 'absolute top-1/2 left-1/2 flex max-h-[85%] w-[min(34rem,92%)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto border border-line bg-surface p-5'
+  return (
+    <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
+      <div ref={host} className="absolute inset-0" />
+      {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
+      <header className="pointer-events-none absolute top-4 left-4 border-l-3 border-warn bg-surface/85 py-2 pr-4 pl-3">
+        <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
+        <p className="text-sm text-muted">{found.length} of {items.length} clues read</p>
+      </header>
+      {!open && (
+        <>
+          <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
+          {aim && <p className="pointer-events-none absolute top-[calc(50%+4rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> Read: {aim.name}</p>}
+          <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
+            {locked ? 'W A S D walk · E read · Tab notebook · Esc free the mouse' : 'Click to look around · Tab opens the notebook'}
+          </p>
+          <Button size="sm" className="absolute top-4 right-4" onClick={() => setOpen('notebook')}>Notebook</Button>
+        </>
+      )}
+      {open === 'brief' && (
+        <section aria-label="The call" className={sheet}>
+          <h2 className="font-serif text-xl font-semibold">{story.title}</h2>
+          <p>{story.brief}</p>
+          <p className="text-sm">{Object.values(cases).filter((c) => c !== story).map((c) => <Link key={c.exercise.id} to={`/case/${c.exercise.id}`} className="link">Another call at {place.name.toLowerCase()}: {c.title}</Link>)}</p>
+          <p className="text-sm text-muted">Things with an amber dot can be read. Read at least {story.enough}, then give your theory in the notebook.</p>
+          <Button onClick={() => setOpen(undefined)}>Go in</Button>
+        </section>
+      )}
+      {open && typeof open !== 'string' && (
+        <section aria-label={open.title} className={sheet}>
+          <h2 className="font-serif text-xl font-semibold">{open.title}</h2>
+          {open.text.map((line) => <p key={line} className={line.includes('\\') && line.length < 60 ? 'font-mono text-sm' : ''}>{line}</p>)}
+          <p className="text-sm text-muted">Added to your notebook.</p>
+          <Button onClick={() => setOpen(undefined)}>Put it back <kbd>E</kbd></Button>
+        </section>
+      )}
+      {open === 'notebook' && (
+        <section aria-label="Notebook" className={sheet}>
+          <h2 className="font-serif text-xl font-semibold">Notebook</h2>
+          {found.length === 0 && <p className="text-muted">Nothing yet. Look for amber dots.</p>}
+          <ul className="list-disc pl-5 text-sm">{items.filter((e) => found.includes(e.id)).map((e) => <li key={e.id}>{e.clue}</li>)}</ul>
+          {found.length < story.enough ? <p className="text-sm text-muted">Read {story.enough - found.length} more before offering a theory.</p> : story.questions.map((q, i) => {
+            if (i > 0 && !story.questions[i - 1].choices[picked[i - 1]]?.right) return null
+            const choice = q.choices[picked[i]]
+            return (
+              <fieldset key={q.ask} className="flex flex-col gap-1.5">
+                <legend className="mb-1 font-semibold">{q.ask}</legend>
+                {q.choices.map((c, j) => (
+                  <label key={c.text} className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input type="radio" name={q.ask} checked={picked[i] === j} onChange={() => setPicked([...picked.slice(0, i), j])} /> {c.text}
+                  </label>
+                ))}
+                {choice && <p role="status" className={choice.right ? 'text-sm font-semibold text-good' : 'text-sm font-semibold text-warn'}>{choice.right ? 'Yes. ' : 'No. '}{choice.why}</p>}
+              </fieldset>
+            )
+          })}
+          {solved && (
+            <div className="flex flex-col gap-2 border-t border-line pt-3">
+              <p className="text-sm">Now prove it on a real machine. “{story.exercise.name}” breaks a server the same way; it needs your own lab VM.</p>
+              <Button onClick={() => { set({ system: story.exercise.system }); navigate(`/problems?open=${story.exercise.id}`) }}>Fix it on a server</Button>
+            </div>
+          )}
+          <Button variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
+        </section>
+      )}
+    </main>
+  )
+}

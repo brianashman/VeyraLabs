@@ -1,0 +1,46 @@
+import type { Kit } from '../night/kit'
+import type * as THREE from 'three'
+
+/** The fixed places in a building where something can be read. Every place has all of them. */
+export type SpotName = 'note' | 'screen' | 'log' | 'printout' | 'bin' | 'board' | 'label'
+
+/**
+ * Where a spot is: the box the eye must be on, and the sheet drawn there (its middle and size, which way it faces).
+ */
+export type Spot = {
+  name: string
+  at: [number, number, number]; box: [number, number, number]
+  sheet: { at: [number, number, number]; turn?: number; flat?: boolean; w: number; h: number; size: number; paper?: string }
+}
+
+/** A building that can be walked. It serves many problems; clinic.ts is the first. */
+export type Place = {
+  id: string
+  name: string
+  start: { x: number; z: number; yaw: number }
+  build: (kit: Kit, scene: THREE.Scene) => void
+  spots: Record<SpotName, Spot>
+}
+
+/** What one spot holds for one problem. `lines` is what shows in the room, `clue` what goes in the notebook. */
+export type Clue = { lines: string[]; title: string; text: string[]; clue: string }
+
+export type Choice = { text: string; right?: boolean; why: string }
+
+/**
+ * One problem in a place: a short data file. Every clue must agree with what the exercise really breaks. A spot left
+ * out says something harmless.
+ */
+export type Case = {
+  title: string
+  brief: string
+  /** The exercise that puts the same fault on a real machine. */
+  exercise: { id: string; system: 'linux' | 'windows' | 'rocky'; name: string }
+  clues: Partial<Record<SpotName, Clue>>
+  /** How many clues must be read before a conclusion can be offered. */
+  enough: number
+  questions: { ask: string; choices: Choice[] }[]
+}
+
+/** A spot as it is in the room for one problem. */
+export type Evidence = Spot & Clue & { id: SpotName }

@@ -1,0 +1,138 @@
+import * as THREE from 'three'
+import { Kit, panel } from '../night/kit'
+import { painted, screenMaterial } from '../night/textures'
+import { EYE, floorPlan } from '../night/walk'
+import type { Evidence, Place } from './types'
+
+const SANS = '"Source Sans 3 Variable", sans-serif'
+
+function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]) {
+  const width = 512, height = Math.round((width * p.h) / p.w), size = p.size
+  const drawn = painted(width, height, (g) => {
+    g.fillStyle = p.paper ?? '#eeece0'
+    g.fillRect(0, 0, width, height)
+    g.fillStyle = '#1c211f'
+    g.textBaseline = 'top'
+    lines.forEach((line, i) => {
+      g.font = `${i ? 500 : 700} ${size}px ${SANS}`
+      g.fillText(line, 22, 20 + i * size * 1.35, width - 40)
+    })
+  })
+  const sheet = panel(scene, p.w, p.h, screenMaterial(drawn.texture, 0.85), new THREE.Vector3(...p.at), p.flat ? 0 : p.turn ?? 0)
+  if (p.flat) sheet.rotation.set(-Math.PI / 2, 0, p.turn ?? 0)
+}
+
+/** Draws one case and lets it be walked through. The page is told what is in front of the eye and what was used. */
+export function createCaseScene(host: HTMLElement, place: Place, items: Evidence[], on: { aim: (item?: Evidence) => void; use: (item: Evidence) => void; locked: (yes: boolean) => void }) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.15
+  renderer.domElement.className = 'block h-full w-full touch-none'
+  host.append(renderer.domElement)
+  const scene = new THREE.Scene()
+  scene.background = new THREE.Color(0x0d121b)
+  const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
+  const kit = new Kit()
+  place.build(kit, scene)
+  kit.build(scene, false)
+  for (const item of items) paper(scene, item.sheet, item.lines)
+  const plan = floorPlan(scene)
+  const boxes = items.map((item) => ({ item, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...item.at), new THREE.Vector3(...item.box)) }))
+  // A small mark over each thing that can be read; it dims once it has been.
+  const dots = new Map(boxes.map(({ item }) => {
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xefb85f, depthTest: true }))
+    dot.position.set(item.at[0], item.at[1] + item.box[1] / 2 + 0.09, item.at[2])
+    scene.add(dot)
+    return [item.id, dot]
+  }))
+
+  camera.position.set(place.start.x, EYE, place.start.z)
+  let yaw = place.start.yaw, pitch = -0.08, aimed: Evidence | undefined, paused = false
+  const held = new Set<string>()
+  const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3()
+  const locked = () => document.pointerLockElement === renderer.domElement
+  const look = (dx: number, dy: number) => {
+    yaw -= dx * 0.0022
+    pitch = THREE.MathUtils.clamp(pitch - dy * 0.0022, -1.3, 1.3)
+  }
+  let dragging = false
+  const move = (e: PointerEvent) => { if (!paused && (locked() || dragging)) look(e.movementX, e.movementY) }
+  const down = () => {
+    if (paused) return
+    dragging = true
+    if (locked()) { if (aimed) on.use(aimed) } else void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
+  }
+  const up = () => { dragging = false }
+  const key = (e: KeyboardEvent) => {
+    if (paused || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
+    const name = e.key.toLowerCase()
+    if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); on.use(aimed) }
+    else if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
+  }
+  const release = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
+  const changed = () => on.locked(locked())
+  renderer.domElement.addEventListener('pointerdown', down)
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
+  window.addEventListener('keydown', key)
+  window.addEventListener('keyup', release)
+  document.addEventListener('pointerlockchange', changed)
+
+  const resize = new ResizeObserver(() => {
+    const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight)
+    renderer.setSize(w, h, false)
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+  })
+  resize.observe(host)
+
+  let last = performance.now()
+  renderer.setAnimationLoop((now) => {
+    const delta = Math.min(0.05, (now - last) / 1000)
+    last = now
+    if (!paused) {
+      const forward = Number(held.has('w') || held.has('arrowup')) - Number(held.has('s') || held.has('arrowdown'))
+      const side = Number(held.has('d')) - Number(held.has('a'))
+      yaw += (Number(held.has('arrowleft')) - Number(held.has('arrowright'))) * delta * 2
+      if (forward || side) {
+        const speed = (2.6 * delta) / Math.hypot(forward, side)
+        plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
+      }
+    }
+    camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    // The nearest thing under the middle of the view, within an arm and a step.
+    ray.setFromCamera(ahead, camera)
+    let best: Evidence | undefined, far = 2.6
+    for (const { item, box } of boxes) {
+      if (!ray.ray.intersectBox(box, hit)) continue
+      const d = hit.distanceTo(camera.position)
+      if (d < far) { far = d; best = item }
+    }
+    if (best !== aimed) { aimed = best; on.aim(best) }
+    renderer.render(scene, camera)
+  })
+
+  return {
+    /** While something is being read the walker stands still and the mouse is free. */
+    pause: (yes: boolean) => {
+      paused = yes
+      held.clear()
+      if (yes && locked()) document.exitPointerLock()
+    },
+    read: (id: Evidence['id']) => { (dots.get(id)?.material as THREE.MeshBasicMaterial | undefined)?.color.set(0x55606f) },
+    dispose: () => {
+      renderer.setAnimationLoop(null)
+      resize.disconnect()
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('keyup', release)
+      document.removeEventListener('pointerlockchange', changed)
+      if (locked()) document.exitPointerLock()
+      scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
+      renderer.dispose()
+      renderer.domElement.remove()
+    },
+  }
+}

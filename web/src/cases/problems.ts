@@ -1,0 +1,78 @@
+import { clinic } from './clinic'
+import type { Case, Clue, Evidence, SpotName } from './types'
+
+/** The place these problems happen in. */
+export const place = clinic
+
+/** What a spot says when a problem has nothing of its own to put there. */
+const quiet: Record<SpotName, Clue> = {
+  note: { lines: ['Milk is', 'in the fridge.'], title: 'A note', text: ['“Milk is in the fridge.”'], clue: 'The desk note has nothing on this.' },
+  screen: { lines: ['Locked'], title: 'A locked screen', text: ['The screen is locked.'], clue: 'The laptop shows nothing.' },
+  log: { lines: ['CHANGE LOG', '(no new entries)'], title: 'Change log', text: ['Nothing new has been written.'], clue: 'No change was logged.' },
+  printout: { lines: ['Appointments', 'for Tuesday'], title: 'A printout', text: ['A list of appointments.'], clue: 'The printout is not about the server.' },
+  bin: { lines: ['(a receipt)'], title: 'The bin', text: ['A sandwich receipt.'], clue: 'Nothing useful in the bin.' },
+  board: { lines: ['FIRE EXIT', 'this way'], title: 'The board', text: ['Fire instructions.'], clue: 'The board has nothing on this.' },
+  label: { lines: ['\\\\server'], title: 'The file server', text: ['A small tower, on and blinking.'], clue: 'The server is on.' },
+}
+
+const cannotSave: Case = {
+  title: 'The clinic that cannot save',
+  brief: 'Tuesday morning. The team can open the Projects share on the clinic’s Windows server, but every save is refused. Look around, read what people left, and work out why before you touch the server.',
+  exercise: { id: 'win-share-cannot-save', system: 'windows', name: 'The team can open the share but cannot save' },
+  enough: 4,
+  clues: {
+    note: { lines: ['Ana: opens fine,', 'SAVE says no.', 'Since Monday.'], title: 'Front desk note', text: ['“Ana: I can open Projects and read everything, but Save says no. Since Monday.”'], clue: 'Reading works, saving fails, since Monday.' },
+    screen: { lines: ['Save As', 'You don’t have permission', 'to save in this location.', '\\\\server\\Projects'], title: 'On the consulting room laptop', text: ['A Save As box is still open:', '“You don’t have permission to save in this location.”', 'The location is \\\\server\\Projects, over the network.'], clue: 'The refusal is a permission error over the network.' },
+    log: { lines: ['CHANGE LOG: server', 'Mon 18:10  Tidied share', 'permissions for the audit.', 'Took Everyone off.', 'Added Project Team.', '(not tested: saving)'], title: 'Server change log', text: ['Monday 18:10. “Tidied share permissions for the audit. Took Everyone off. Added Project Team.”', 'In the margin: “not tested: saving”.'], clue: 'Share permissions were rewritten on Monday evening and saving was not tested.' },
+    printout: { lines: ['icacls C:\\Shares\\Projects', 'SERVER\\Project Team:(OI)(CI)(M)', 'BUILTIN\\Administrators:(F)', 'NT AUTHORITY\\SYSTEM:(F)'], title: 'Folder permissions (NTFS)', text: ['icacls C:\\Shares\\Projects', 'SERVER\\Project Team:(OI)(CI)(M)', 'M means Modify: the folder itself lets the team change files.'], clue: 'The folder (NTFS) lets Project Team modify.' },
+    bin: { lines: ['Get-SmbShareAccess Projects', 'Project Team  Allow  Read'], title: 'Share permissions, thrown away', text: ['Get-SmbShareAccess -Name Projects', 'Project Team   Allow   Read', 'Over the network the share list and the folder list both apply, and the stricter one wins.'], clue: 'The share gives Project Team only Read.' },
+    board: { lines: ['PROJECT TEAM', 'ana ✓', '', 'sam: not a member,', 'must not get in'], title: 'Who should be able to save', text: ['Project Team: ana.', 'sam is not a member and must not get in.'], clue: 'ana is in Project Team. sam being refused is correct.' },
+    label: { lines: ['\\\\server  ·  C: 61% free'], title: 'The file server', text: ['A small tower, on and blinking. The label reads “C: 61% free”.'], clue: 'The disk is not full.' },
+  },
+  questions: [
+    { ask: 'Why is saving refused?', choices: [
+      { text: 'The disk is full', why: 'The server label shows plenty of free space.' },
+      { text: 'Ana is not in Project Team', why: 'The staff board says she is.' },
+      { text: 'The folder only allows reading', why: 'The folder printout shows Modify.' },
+      { text: 'The share only allows Project Team to read', right: true, why: 'The folder allows changes, the share does not, and the stricter one wins.' },
+    ] },
+    { ask: 'What is the right repair?', choices: [
+      { text: 'Give Everyone full control of the share', why: 'Saving would work, and so would people outside the team who reach the folder.' },
+      { text: 'Grant Project Team Change on the share', right: true, why: 'Grant-SmbShareAccess -Name Projects -AccountName ‘Project Team’ -AccessRight Change' },
+      { text: 'Make Ana an administrator', why: 'Far more than the job needs.' },
+    ] },
+  ],
+}
+
+const cannotSignIn: Case = {
+  title: 'Back from leave, locked out',
+  brief: 'J. Morgan is back from leave and cannot sign in, and needs to manage stock again as a member of Inventory Operators. Find everything that stands in the way, not only the first thing.',
+  exercise: { id: 'win-account-blocked', system: 'windows', name: 'J. Morgan cannot sign in' },
+  enough: 4,
+  clues: {
+    note: { lines: ['J. Morgan is back!', 'Cannot sign in.', 'Stock count Friday.'], title: 'Front desk note', text: ['“J. Morgan is back from leave and cannot sign in. Stock count is Friday.”'], clue: 'jmorgan cannot sign in after leave, and has stock work to do.' },
+    screen: { lines: ['jmorgan', 'Your account has been', 'disabled.'], title: 'The sign-in screen', text: ['“Your account has been disabled. Please see your system administrator.”', 'Windows shows one reason at a time.'], clue: 'The account is disabled. There may be more behind it.' },
+    log: { lines: ['CHANGE LOG: accounts', 'jmorgan on long leave:', 'disabled, end date set,', 'taken out of', 'Inventory Operators.'], title: 'Accounts change log', text: ['“jmorgan on long leave: disabled the account, set an end date, took them out of Inventory Operators.”'], clue: 'Three changes were made when the leave began: disabled, end date, group removed.' },
+    printout: { lines: ['Get-LocalUser jmorgan', 'Enabled        : False', 'AccountExpires : (past)'], title: 'Account details', text: ['Get-LocalUser jmorgan | Format-List *', 'Enabled: False', 'AccountExpires: a date that has passed'], clue: 'Disabled and expired are both set. Each blocks a sign-in by itself.' },
+    bin: { lines: ['Inventory Operators', 'members:', '(jmorgan is not listed)'], title: 'Group members, thrown away', text: ['Get-LocalGroupMember “Inventory Operators”', 'jmorgan is not on the list.'], clue: 'jmorgan is not in Inventory Operators.' },
+    board: { lines: ['ROLES', 'J. Morgan: stock', '(Inventory Operators)', 'Admins: IT only'], title: 'Who does what', text: ['J. Morgan: stock, through Inventory Operators.', 'Administrators: IT only.'], clue: 'The job needs Inventory Operators, not Administrators.' },
+  },
+  questions: [
+    { ask: 'What is stopping J. Morgan?', choices: [
+      { text: 'A forgotten password', why: 'The screen says the account is disabled.' },
+      { text: 'The account is disabled, and nothing else', why: 'The account details show an end date in the past too, and the group is gone.' },
+      { text: 'Disabled, expired and out of Inventory Operators', right: true, why: 'All three were done when the leave began.' },
+    ] },
+    { ask: 'What is the right repair?', choices: [
+      { text: 'Enable, remove the expiry, add to Inventory Operators', right: true, why: 'Enable-LocalUser, Set-LocalUser -AccountNeverExpires, Add-LocalGroupMember' },
+      { text: 'Add jmorgan to Administrators', why: 'Far more than stock work needs.' },
+      { text: 'Make a second account', why: 'It leaves the old one half shut and loses the history.' },
+    ] },
+  ],
+}
+
+export const cases: Record<string, Case> = { [cannotSave.exercise.id]: cannotSave, [cannotSignIn.exercise.id]: cannotSignIn }
+
+/** Every spot in the place, filled for one problem. */
+export const evidenceOf = (story: Case): Evidence[] =>
+  (Object.keys(place.spots) as SpotName[]).map((id) => ({ id, ...place.spots[id], ...(story.clues[id] ?? quiet[id]) }))
