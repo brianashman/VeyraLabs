@@ -201,6 +201,76 @@ export function typists(scene: THREE.Scene): Unseen[] {
   return out.concat(unseen(scene, keyboards.map((k) => ({ name: 'keyboard', at: [k.at[0], k.at[1] + 0.012, k.at[2]], box: [0.3, 0.05, 0.3] }))))
 }
 
+/**
+ * Faces of different colours lying in the same plane, which flicker against each other, and floor details that
+ * something solid stands on top of.
+ */
+export function flicker(scene: THREE.Scene): Unseen[] {
+  scene.updateMatrixWorld(true)
+  const boxes: { box: THREE.Box3; color: string; turned: boolean; sheet: boolean }[] = []
+  const matrix = new THREE.Matrix4(), color = new THREE.Color(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3()
+  const straight = () => [q.x, q.y, q.z, q.w].every((v) => [0, Math.SQRT1_2, 1].some((r) => Math.abs(Math.abs(v) - r) < 1e-3))
+  scene.traverseVisible((o) => {
+    if (!(o instanceof THREE.Mesh)) return
+    for (let up: THREE.Object3D | null = o; up; up = up.parent) if (up.userData.person || up.userData.held || up.userData.loose) return
+    const material = o.material as THREE.MeshStandardMaterial
+    if (!material.visible || material.transparent) return
+    if (o instanceof THREE.InstancedMesh && /^Box/.test(o.geometry.type)) {
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, matrix)
+        matrix.premultiply(o.matrixWorld).decompose(p, q, s)
+        if (o.instanceColor) o.getColorAt(i, color)
+        else color.copy(material.color)
+        boxes.push({ box: new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5)).applyMatrix4(matrix), color: color.getHexString(), turned: !straight(), sheet: false })
+      }
+    } else if (o.geometry.type === 'PlaneGeometry') {
+      o.matrixWorld.decompose(p, q, s)
+      o.geometry.computeBoundingBox()
+      boxes.push({ box: o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld), color: `sheet ${o.id}`, turned: !straight(), sheet: true })
+    }
+  })
+  const out: Unseen[] = [], seen = new Set<string>()
+  const report = (at: THREE.Vector3, why: string) => {
+    const key = at.toArray().map((n) => n.toFixed(1)).join()
+    if (!seen.has(key)) out.push({ name: 'surface', at: at.toArray(), box: [0, 0, 0], why })
+    seen.add(key)
+  }
+  const solid = boxes.filter((b) => !b.sheet)
+  for (let i = 0; i < boxes.length; i++) {
+    const a = boxes[i]
+    if (a.turned) continue
+    for (let j = i + 1; j < boxes.length; j++) {
+      const b = boxes[j]
+      if (b.turned || a.color === b.color || !a.box.intersectsBox(b.box)) continue
+      for (let axis = 0; axis < 3; axis++) for (const side of ['min', 'max'] as const) {
+        const d = a.box[side].getComponent(axis)
+        if (Math.abs(d - b.box[side].getComponent(axis)) > 0.0006) continue
+        const over = a.box.clone().intersect(b.box), size = over.getSize(new THREE.Vector3()).toArray()
+        const area = size.reduce((all, v, k) => (k === axis ? all : all * v), 1)
+        if (area < 0.004) continue
+        // A face with something against it is never seen.
+        const at = over.getCenter(new THREE.Vector3())
+        at.setComponent(axis, d + (side === 'max' ? 0.002 : -0.002))
+        if (at.y < 0 || solid.some((c) => !c.turned && c.box.containsPoint(at))) continue
+        { const of = (c: (typeof boxes)[number]) => `${c.box.getSize(new THREE.Vector3()).toArray().map((n) => n.toFixed(2)).join("x")} ${c.color}`; report(at, `two faces in one plane, ${area.toFixed(3)} m2: ${"xyz"[axis]} ${side}, ${of(a)} and ${of(b)}`) }
+      }
+    }
+    // A grate or a painted mark flat on the floor, with something standing on it.
+    const flat = a.box.max.y < 0.01 && a.box.max.y > -0.001 && a.box.max.y - a.box.min.y < 0.006 && a.box.max.x - a.box.min.x < 1.2
+    if (!flat) continue
+    const at = a.box.getCenter(new THREE.Vector3()).setY(0.02)
+    if (solid.some((c) => c.box.min.y < 0.01 && c.box.max.y > 0.1 && c.box.max.x - c.box.min.x > 0.15 && c.box.max.z - c.box.min.z > 0.15 && c.box.containsPoint(at))) report(at, 'a floor detail under something standing on it')
+  }
+  // A flight of steps has to arrive somewhere: a landing at its own height, with room to stand on it.
+  for (const stair of (scene.userData.stairs ?? []) as { landing: [number, number, number] }[]) {
+    const [x, y, z] = stair.landing, at = new THREE.Vector3(x, y - 0.02, z)
+    if (!solid.some((b) => b.box.containsPoint(at))) report(at, 'stairs with no landing at their top')
+    const room = new THREE.Box3(new THREE.Vector3(x - 0.25, y + 0.05, z - 0.25), new THREE.Vector3(x + 0.25, y + 1.8, z + 0.25))
+    if (solid.some((b) => b.box.intersectsBox(room))) report(at, 'stairs that end without headroom')
+  }
+  return out
+}
+
 function draw(spec: Described): Drawn {
   const kit = new Kit(), group = new THREE.Group()
   spec.draw(kit, group)

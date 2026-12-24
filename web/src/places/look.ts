@@ -44,6 +44,7 @@ export function lamp(scene: THREE.Scene, x: number, y: number, z: number, color:
     light.castShadow = true
     light.shadow.mapSize.set(1024, 1024)
     light.shadow.bias = -0.002
+    light.shadow.normalBias = 0.02
     light.shadow.radius = 5
   }
   scene.add(light)

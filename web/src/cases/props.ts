@@ -448,7 +448,7 @@ export function filingCabinet(k: Kit, open = false) {
     k.box(0, y + 0.085, z + 0.012, 0.086, 0.056, 0.004, c.steelLight, metal)
     k.box(0, y + 0.092, z + 0.0145, 0.068, 0.04, 0.001, c.paper)
     if (!out) continue
-    const mid = 0.262 + out / 2 - 0.012
+    const mid = 0.265 + out / 2 - 0.012
     k.box(0, y + 0.035, mid, 0.37, 0.012, out, c.steelDark, metal)
     for (const x of [-0.185, 0.185]) {
       k.box(x, y + 0.04, mid, 0.01, 0.17, out, c.steel, metal)

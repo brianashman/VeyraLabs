@@ -67,7 +67,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   }
 
   // A pale raised floor, cooler and perforated inside the aisles, with a line down the main one.
-  for (let x = -7; x < 8; x += 0.6) for (let z = floor.NORTH; z < 9; z += 0.6) {
+  for (let x = -7; x < 7.9; x += 0.6) for (let z = floor.NORTH; z < 9; z += 0.6) {
     const cold = z < 1.8 && z > -3.9 && AISLES.some((a) => Math.abs(x + 0.3 - a) < 0.95)
     kit.box(x + 0.3, -0.05, z + 0.3, 0.588, 0.05, 0.588, cold ? 0x8fb6d2 : 0xc3c9ce, { jitter: 0.03, surface: 'satin' })
     if (cold) for (let i = 0; i < 4; i++) kit.box(x + 0.3, 0.001, z + 0.12 + i * 0.12, 0.42, 0.002, 0.035, 0x3d5a70)

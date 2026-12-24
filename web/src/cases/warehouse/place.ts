@@ -286,7 +286,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   scene.add(new THREE.HemisphereLight(0xe8eef5, 0x55504a, 0.8))
 
   // What two of the sockets are fixed to, and the box behind the switch's rocker.
-  kit.box(6.9, 0.6, 4.0, 0.3, 0.4, 0.025, steel, { surface: 'metal' })
+  kit.box(6.9, 0.6, 4.0, 0.3, 0.398, 0.025, steel, { surface: 'metal' })
   kit.box(CAB.x + CAB.pitch * 6 + 0.24, CAB.switchY - 0.09, -4.89, 0.12, 0.18, 0.09, 0x3a4046, { surface: 'metal' })
   // The sockets the tracer clips to.
   const wired = devices.filter((d) => jacks[d.id])

@@ -48,14 +48,14 @@ export function build(scene: THREE.Scene) {
   // A raised floor of worn tiles, a few of them vented.
   for (let x = -6; x < 7.9; x += 0.6) for (let z = -4.5; z < 8.9; z += 0.6) {
     kit.box(x + 0.3, -0.05, z + 0.3, 0.585, 0.05, 0.585, 0x8d8575, { jitter: 0.07, surface: 'satin' })
-    if (rng() < 0.08 && z < 3.6) for (let i = 0; i < 5; i++) kit.box(x + 0.3, 0.001, z + 0.1 + i * 0.1, 0.44, 0.002, 0.04, dark)
+    if (rng() < 0.08 && z < 3.6 && !(x > 5.4 && z > 1)) for (let i = 0; i < 5; i++) kit.box(x + 0.3, 0.001, z + 0.1 + i * 0.1, 0.44, 0.002, 0.04, dark)
   }
 
   // Block walls, darker to hand height, under a low slab.
   const wall = (x: number, z: number, w: number, d: number) => {
     kit.box(x, 0, z, w, 1.05, d, dado)
     kit.box(x, 1.05, z, w - 0.004, HEIGHT - 1.05, d - 0.004, block)
-    for (let y = 1.25; y < HEIGHT; y += 0.3) kit.box(x, y, z, w + 0.002, 0.008, d + 0.002, 0x968770)
+    for (let y = 1.25; y < HEIGHT; y += 0.3) kit.box(x, y, z, w + 0.012, 0.01, d + 0.012, 0x968770)
   }
   wall(1, -4.57, 14.2, 0.14); wall(1, 9.07, 14.2, 0.14); wall(-6.07, 2.25, 0.14, 13.5); wall(8.07, 2.25, 0.14, 13.5)
   // The lobby's wall, with the door into the workshop.
@@ -76,10 +76,29 @@ export function build(scene: THREE.Scene) {
   kit.box(-1, HEIGHT - 0.28, 0.1, 9.6, 0.28, 0.5, 0x9a958a, { surface: 'metal' })
   for (let x = -5.4; x < 3.6; x += 1.2) kit.box(x, HEIGHT - 0.31, 0.1, 0.04, 0.3, 0.52, 0x7c776d, { surface: 'metal' })
 
-  // Stairs up to the street, against the east wall.
-  for (let i = 0; i < 9; i++) kit.box(6.2 + i * 0.2, 0, 2.6, 0.2, 0.18 * (i + 1), 1.9, i % 2 ? 0x77705f : 0x6e6757)
-  piece(tube(0.025, 0.025, 2.2, 6), 0x9c4a37, 7.05, 1.75, 3.5, 0, 0, Math.PI / 2 + 0.73)
-  for (const [x, y] of [[6.3, 0], [7.8, 1.3]]) piece(tube(0.02, 0.02, 1.05, 6), dark, x, y + 0.6, 3.5)
+  // The way up to the street: two steps to a landing against the east wall, and the fire door off it.
+  const rise = 0.17, up = rise * 3
+  for (let i = 0; i < 2; i++) kit.box(6.45 + i * 0.3, 0, 2.6, 0.3, rise * (i + 1), 1.9, i % 2 ? 0x77705f : 0x6e6757)
+  kit.box(7.45, 0, 2.6, 1.1, up, 1.9, 0x6e6757)
+  for (let i = 0; i < 3; i++) kit.box(6.318 + i * 0.3, rise * (i + 1) - 0.012, 2.6, 0.04, 0.016, 1.9, 0xd8b23a)
+  kit.box(7.98, up, 2.6, 0.04, 2.02, 1.12, 0x5d5a52, { surface: 'metal' })
+  kit.box(7.945, up, 2.6, 0.03, 1.95, 0.96, 0x8f3a2c, { surface: 'satin' })
+  kit.box(7.905, up + 0.98, 2.6, 0.035, 0.06, 0.7, 0xc9ced3, { surface: 'metal' })
+  for (const z of [2.3, 2.9]) kit.box(7.927, up + 0.99, z, 0.02, 0.04, 0.04, dark)
+  board(0.42, 0.13, 'EXIT', '#1f6b45', '#eafff2', 7.955, up + 2.09, 2.6, -Math.PI / 2)
+  // Handrails: on posts down the open side, on brackets along the wall.
+  const rail = (a: [number, number], b: [number, number], z: number) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1]
+    piece(tube(0.024, 0.024, Math.hypot(dx, dy) + 0.04, 8), 0x9c4a37, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z, 0, 0, Math.atan2(dy, dx) - Math.PI / 2)
+  }
+  const grip: [number, number][] = [[6.45, rise + 0.9], [7.05, up + 0.9], [7.85, up + 0.9]]
+  for (const z of [3.5, 1.63]) { rail(grip[0], grip[1], z); rail(grip[1], grip[2], z) }
+  for (const [x, y] of grip) {
+    kit.box(x, y - 0.9, 3.5, 0.04, 0.9, 0.04, dark, { surface: 'metal' })
+    kit.box(x, y - 0.03, 1.6, 0.03, 0.03, 0.07, dark, { surface: 'metal' })
+  }
+  stops.push([7.15, 2.6, 1.7, 1.9])
+  scene.userData.stairs = [{ landing: [7.45, up, 2.6] }]
 
   // The door, its reader, and what a visitor needs to know before going in.
   badgeReader(scene, door.x + 0.1, 1.28, door.z + 1, Math.PI / 2).set(true)
@@ -105,7 +124,7 @@ export function build(scene: THREE.Scene) {
     for (const s of [-1, 1]) at.box(s * (w / 2 - 0.02), 0, 0, 0.04, h, 0.9, color, { surface: 'satin' })
     at.box(0, 0, -0.43, w - 0.08, h, 0.04, color, { surface: 'satin' })
     at.box(0, h - 0.07, 0, w, 0.07, 0.92, color, { surface: 'satin' })
-    at.box(0, 0, 0, w, 0.09, 0.92, dark)
+    at.box(0, 0, 0, w - 0.004, 0.09, 0.92, dark)
     for (let y = 0.14; y < h - 0.2;) {
       const tall = [0.09, 0.14, 0.22][Math.floor(rng() * 3)]
       if (!job || y + tall < 0.9 || y > 1.76) {
@@ -157,11 +176,12 @@ export function build(scene: THREE.Scene) {
   for (let x = 4.5; x < 8; x += 0.16) kit.box(x, 0, 1.38, 0.025, 2.35, 0.025, steel, { surface: 'metal' })
   const gate = props.put(scene, props.cageGate(1.55, 2.3), 4.4, 0, -1.4, -Math.PI / 2)
   gate.setOpen(1)
+  gate.group.userData.door = true
   moving.push(gate.tick)
   kit.box(4.4, 0, -2.2, 0.09, 2.45, 0.09, 0xc9a227, { surface: 'metal' })
   kit.box(4.4, 0, -0.6, 0.09, 2.45, 0.09, 0xc9a227, { surface: 'metal' })
   badgeReader(scene, 4.34, 1.28, -2.2, -Math.PI / 2).set(true)
-  kit.box(4.39, 2.33, -1.4, 0.04, 0.36, 0.94, dark, { surface: 'metal' })
+  kit.box(4.39, 2.33, -1.4, 0.04, 0.37, 0.94, dark, { surface: 'metal' })
   board(0.9, 0.24, 'CAGE · EDGE', '#c9a227', '#201c12', 4.36, 2.55, -1.4, -Math.PI / 2)
   cabinet(5.2, -3.6, 0, 0.9, 1.8, 0x35332f, false)
   cabinet(7.4, -3.6, 0, 0.8, 1.4, beige, false)
@@ -170,7 +190,7 @@ export function build(scene: THREE.Scene) {
   const old = props.put(scene, props.oldCabinet(), 2.4, 0, -4.05)
   old.setOpen(0.85)
   const cooler = props.put(scene, props.coolingUnit(), 0.55, 0, -4.2)
-  kit.box(4.365, 1.2, -2.75, 0.07, 0.6, 0.5, dark, { surface: 'metal' })
+  kit.box(4.365, 1.202, -2.75, 0.07, 0.6, 0.5, dark, { surface: 'metal' })
   const controller = props.put(scene, props.doorController(), 4.33, 1.4, -2.75, -Math.PI / 2)
   controller.setOpen(1)
   const tile = props.put(scene, props.floorTile(), -4.95, -0.075, 3.3)

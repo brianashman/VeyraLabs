@@ -80,7 +80,7 @@ function monitor(kit: Kit, scene: THREE.Scene, x: number, z: number, turn: numbe
 function rack(kit: Kit, z: number, seed: number) {
   const r = kit.at(6.45, 0, z, -Math.PI / 2), rng = random(seed)
   r.box(0, 0, -0.02, 0.78, 2.1, 0.8, 0x15191e, { surface: 'metal' })
-  for (const u of [-0.37, 0.37]) r.box(u, 0.05, 0.39, 0.04, 2.0, 0.03, steel, { surface: 'metal' })
+  for (const u of [-0.368, 0.368]) r.box(u, 0.05, 0.39, 0.04, 2.0, 0.03, steel, { surface: 'metal' })
   for (let i = 0; i < 11; i++) {
     const y = 0.14 + i * 0.17
     r.box(0, y, 0.385, 0.68, 0.14, 0.03, 0x2a323b, { surface: 'metal', jitter: 0.25 })
@@ -459,7 +459,9 @@ export function makeRoom(bay: boolean) {
     monitor(kit, scene, -5.2, 5.75, 0, bay ? screenText('Badges and doors', ['> Kestrel Freight', '4 badges, 3 doors', 'Press E to manage']) : screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']), post.keyboard[2] - 5.75)
     loose.mug(stage, 'mug on the manager’s desk', 0x8e3b30, { on: 'manager desk', at: [0.6, -0.08] })
     kit.box(-6.91, 1.1, 5.9, 0.03, 1.0, 1.6, 0xd9dde0, { surface: 'satin' })
-    for (const [i, c] of [0x2f6fb0, 0xc0453a, 0x23282e].entries()) kit.box(-6.87, 1.07, 5.5 + i * 0.22, 0.03, 0.025, 0.14, c)
+    for (const [i, c] of [0x2f6fb0, 0xc0453a, 0x23282e].entries()) kit.box(-6.862, 1.105, 5.5 + i * 0.22, 0.03, 0.025, 0.14, c)
+    // The tray they lie on, along the bottom of the board.
+    kit.box(-6.87, 1.08, 5.72, 0.07, 0.025, 0.66, 0xb9bec4, { surface: 'metal' })
 
     // Front desk, and the door with its badge reader.
     kit.box(3.0, 0, 5.0, 1.8, 1.05, 0.55, 0x2c4a57, { surface: 'satin' })
@@ -516,6 +518,7 @@ export function makeRoom(bay: boolean) {
       light.castShadow = true
       light.shadow.mapSize.set(1024, 1024)
       light.shadow.bias = -0.002
+      light.shadow.normalBias = 0.02
       light.shadow.radius = 4
       scene.add(light)
     }

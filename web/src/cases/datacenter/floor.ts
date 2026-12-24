@@ -150,7 +150,7 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
   for (const x of [-3.5, -2.9]) kit.box(x, 0.18, -17.95, 0.07, 1.6, 0.09, steel, { surface: 'metal' })
   kit.box(-3.2, 1.76, -17.95, 0.67, 0.07, 0.11, steel, { surface: 'metal' })
   kit.box(-3.2, 0.86, -17.6, 0.62, 0.04, 0.66, dark, { surface: 'metal' })
-  kit.box(-3.2, 0.7, -17.92, 0.56, 0.2, 0.05, blueSteel, { surface: 'metal' })
+  kit.box(-3.2, 0.7, -17.92, 0.56, 0.198, 0.05, blueSteel, { surface: 'metal' })
   kit.box(-2.853, 1.05, -17.95, 0.03, 0.03, 0.22, steel, { surface: 'metal' })
   kit.box(-2.853, 0.96, -17.85, 0.04, 0.11, 0.04, tyre)
   // Tool cart: drawers, a rubber top and a push handle.
@@ -180,11 +180,11 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
     for (let z = -12.4; z < -6; z += 1.6) kit.box((x - 9.33) / 2, 2.92, z, Math.abs(x + 9.33), 0.04, 0.05, steel, { surface: 'metal' })
   }
   slidingDoor(scene, -7, CORRIDOR.z, CORRIDOR.width, () => true)
-  kit.box(-6.91, 2.45, CORRIDOR.z, 0.05, 0.34, 1.44, dark, { surface: 'metal' })
+  kit.box(-6.9, 2.45, CORRIDOR.z, 0.05, 0.34, 1.44, dark, { surface: 'metal' })
   board(1.36, 0.3, 'SERVICE · POWER ROOM', '#1d5d85', '#f2f9ff', -6.884, 2.62, CORRIDOR.z, Math.PI / 2)
 
   // The power room: its floor, walls and battery cabinets.
-  for (let x = -13; x < -7.1; x += 0.6) for (let z = -21; z < -13.1; z += 0.6) kit.box(x + 0.3, -0.05, z + 0.3, 0.588, 0.05, 0.588, 0x767f86, { jitter: 0.05, surface: 'satin' })
+  for (let x = -13; x < -7.1; x += 0.6) for (let z = -21; z < -13.1; z += 0.6) kit.box(x + 0.3, -0.052, z + 0.3, 0.588, 0.05, 0.588, 0x767f86, { jitter: 0.05, surface: 'satin' })
   wall(-13, -17, 0.14, 8)
   wall(-10, NORTH, 6, 0.14)
   wall(-11.2, -13, 3.6, 0.14)
