@@ -312,6 +312,8 @@ api.MapGet("/updates", (Updates updates, CancellationToken cancel) => updates.Op
 api.MapPost("/updates/check", (Updates updates, CancellationToken cancel) => updates.CheckAsync(cancel));
 api.MapPut("/updates", (UpdateChoice r, Updates updates, CancellationToken cancel) => updates.ChooseAsync(r.Automatic, cancel));
 
+// Asked for when the lab partner is opened, which is when a question is likely. Not waited for.
+api.MapPost("/ai/warm", (AiClient ai, Store store) => { _ = ai.WarmUpAsync(store.AiSettings()); return Results.Accepted(); });
 api.MapGet("/ai/settings", (Store store) => Show(store.AiSettings()));
 api.MapPut("/ai/settings", (AiRequest r, Store store) =>
 {
