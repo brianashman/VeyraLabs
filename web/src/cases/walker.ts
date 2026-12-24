@@ -13,6 +13,8 @@ export type Walkable<S extends Aimable> = {
   active?: (spot: S) => boolean
   /** Called every frame, for what blinks. */
   tick?: (now: number) => void
+  /** Frees what the place made for itself. */
+  dispose?: () => void
   /** What the place sounds like, and what using a spot sounds like. */
   sound?: Scape
   noise?: (spot: S) => Deed | undefined
@@ -199,6 +201,17 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       camera.visible = true
       return found
     },
+    /** For pictures taken from the same spot twice: stand here, look there, and count what was drawn. */
+    look: (x: number, z: number, tx: number, ty: number, tz: number) => {
+      camera.position.set(x, EYE, z)
+      yaw = Math.atan2(-(tx - x), -(tz - z))
+      pitch = Math.atan2(ty - EYE, Math.hypot(tx - x, tz - z))
+      camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      renderer.info.reset()
+      renderer.render(scene, camera)
+      const { calls, triangles } = renderer.info.render
+      return { calls, triangles }
+    },
     /** For measuring: the heaviest view from anywhere walkable. Leaves the eye there. */
     busiest: () => {
       let worst = { calls: 0, triangles: 0, x: 0, z: 0, yaw: 0, score: -1 }
@@ -240,6 +253,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       renderer.setAnimationLoop(null)
       sound?.dispose()
       stage.dispose()
+      place.dispose?.()
       resize.disconnect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
