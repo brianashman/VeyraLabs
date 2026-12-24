@@ -1,0 +1,53 @@
+{
+  "hall": {
+    "path": "/datacenter", "kind": "walk", "enter": ["Walk the floor"],
+    "views": {
+      "cold": { "at": [-3.45, 1.4], "look": [-3.45, 1.3, -3] },
+      "aisle": { "at": [0.2, 2.6], "look": [0.2, 1.4, -6] },
+      "entrance": { "at": [0.2, 8.2], "look": [0.2, 1.4, 0] },
+      "control": { "at": [4.2, 7.6], "look": [7, 1.1, 4.4] }
+    }
+  },
+  "basement": {
+    "path": "/basement", "kind": "walk", "enter": ["Walk the floor"],
+    "views": {
+      "lobby": { "at": [6.9, 6.3], "look": [3, 1.3, 6.4] },
+      "aisle": { "at": [1.8, 0.15], "look": [-4, 1.2, 0.15] },
+      "workshop": { "at": [3.4, 6.2], "look": [-3, 1, 8] },
+      "cage": { "at": [5.6, 0.4], "look": [6.4, 0.9, -3.6] }
+    }
+  },
+  "warehouse": {
+    "path": "/case/warehouse", "kind": "walk", "enter": ["The morning after the electrician"],
+    "views": {
+      "floor": { "at": [0.8, 8.2], "look": [0, 0.8, 0] },
+      "dock": { "at": [-2.5, 4.2], "look": [-7, 1, 6.4] },
+      "office": { "at": [-2.6, -1], "look": [-5.2, 0.9, -3.4] },
+      "reception": { "at": [4, -1.2], "look": [7, 1.1, -4.6] },
+      "cabinet": { "at": [0.8, -2.4], "look": [0.75, 1.4, -5] }
+    }
+  },
+  "clinic": {
+    "path": "/case/win-share-cannot-save", "kind": "case", "enter": ["Go in"],
+    "views": {
+      "reception": { "at": [-1.4, 4.0], "turn": -1.8, "up": -0.26 },
+      "consult": { "at": [-2.6, 0.4], "turn": 0.45, "up": -0.18 },
+      "records": { "at": [2.7, 0.6], "turn": -0.35, "up": -0.18 },
+      "waiting": { "at": [0, 6.3], "turn": 0.1, "up": -0.12 }
+    }
+  },
+  "security": {
+    "path": "/secops", "kind": "case", "enter": ["Go in"],
+    "views": {
+      "wall": { "at": [0, 4], "turn": 0, "up": 0 },
+      "window": { "at": [-2.6, 4], "turn": 1.25, "up": -0.05 },
+      "desks": { "at": [1.8, 7], "turn": 0.55, "up": -0.15 },
+      "racks": { "at": [2.2, 0.6], "turn": -0.85, "up": -0.05 },
+      "in": { "at": [0, 4], "turn": 0, "up": 0, "run": "window.__room.setTrouble({ tries: 9, inside: '203.0.113.50', renamed: false, note: false, dark: false, lost: false, thrown: false }); window.__room.setAlarm(26)" }
+    }
+  },
+  "office": {
+    "path": "/night", "kind": "night", "enter": [],
+    "views": { "servers": { "at": [4.5, 1.2], "heading": 0 } }
+  }
+}
