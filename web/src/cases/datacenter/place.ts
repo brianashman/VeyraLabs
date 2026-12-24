@@ -6,7 +6,8 @@ import * as THREE from 'three'
 import { Kit, panel, random } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
 import { jobs, type Job, type Look } from './jobs'
-import { camera, chair, handle, reader } from './lowpoly'
+import { badgeReader, securityCamera, slidingDoor } from '../fittings'
+import { chair, handle } from './lowpoly'
 
 export const start = { x: 0.2, z: 8.2, yaw: 0 }
 
@@ -69,8 +70,7 @@ export function build(scene: THREE.Scene) {
   kit.box(door.x + door.width / 2, 2.4, door.z + 0.09, door.width * 2.1, 0.09, 0.08, frame, { surface: 'metal' })
   handle(scene, door.x + door.width / 2 + 0.16, 1.05, door.z + 0.11, 0)
   kit.box(door.x - door.width / 2 - 0.16, 0, door.z + 0.12, 0.1, 1.2, 0.1, frame, { surface: 'metal' })
-  const doorLamp = reader(scene, door.x - door.width / 2 - 0.16, 1.28, door.z + 0.13, 0)
-  doorLamp.color.set(green)
+  badgeReader(scene, door.x - door.width / 2 - 0.16, 1.28, door.z + 0.19, 0).set(true)
 
   // The two aisles: a glass end wall with an open doorway, and a glass roof on slim frames.
   for (const a of AISLES) {
@@ -117,13 +117,15 @@ export function build(scene: THREE.Scene) {
     kit.box(x - 0.45, 1.6, -4.32, 0.34, 0.2, 0.012, 0x17222c, { surface: 'satin' })
     kit.box(x - 0.45, 1.67, -4.31, 0.16, 0.05, 0.004, blue, { surface: 'glow' })
   }
-  camera(scene, security.camera.x, security.camera.y, security.camera.z, 0)
+  securityCamera(scene, security.camera.x, security.camera.y, security.camera.z, 0).set(true)
   kit.box(security.camera.x, 2.97, -4.82, 0.16, 0.06, 0.4, frame, { surface: 'metal' })
 
   // The control room: glass on two sides with a doorway from the entrance, a desk under three screens.
   glass(3.2, 4.5, 0.04, 1.9)
   glass(3.2, 8, 0.04, 2)
   glass(5.6, 3.55, 4.7, 0.04)
+  // Its door opens to anyone for now; badges can decide once the hall has premises on the site model.
+  slidingDoor(scene, 3.2, 6.22, 1.55, () => true)
   kit.box(6.3, 0.72, 4.25, 2.6, 0.05, 0.8, 0xd5dce2, { surface: 'satin' })
   for (const x of [5.1, 7.5]) kit.box(x, 0, 4.25, 0.07, 0.72, 0.7, rackColor, { surface: 'metal' })
   for (const x of [5.75, 6.85]) {

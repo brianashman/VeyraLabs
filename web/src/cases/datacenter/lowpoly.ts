@@ -43,29 +43,6 @@ export function chair(into: THREE.Object3D, x: number, z: number, turn: number) 
   add(g, tube(0.23, 0.2, 0.06, 8), seat, 0, 0.93, -0.27, Math.PI / 2 - 0.14)
 }
 
-/** A ceiling camera on a short stalk, looking towards +z and down. */
-export function camera(into: THREE.Object3D, x: number, y: number, z: number, turn: number) {
-  const g = group(into, x, y, z, turn)
-  add(g, tube(0.07, 0.09, 0.04), metal, 0, 0.2, 0)
-  add(g, tube(0.018, 0.018, 0.18, 6), metal, 0, 0.09, 0)
-  const head = group(g, 0, 0, 0.02, 0)
-  head.rotation.x = 0.42
-  add(head, tube(0.075, 0.085, 0.24, 8), 0xe8edf1, 0, 0, 0.06, Math.PI / 2)
-  add(head, tube(0.055, 0.065, 0.04, 8), dark, 0, 0, 0.195, Math.PI / 2)
-  add(head, tube(0.028, 0.028, 0.015, 8), 0x0b1016, 0, 0, 0.22, Math.PI / 2)
-}
-
-/** A card reader on a wall or post, facing +z. Its lamp is returned, so access control can colour it. */
-export function reader(into: THREE.Object3D, x: number, y: number, z: number, turn: number) {
-  const g = group(into, x, y, z, turn)
-  add(g, tube(0.075, 0.085, 0.045, 6), dark, 0, 0, 0.022, Math.PI / 2)
-  add(g, tube(0.038, 0.038, 0.012, 6), metal, 0, -0.012, 0.05, Math.PI / 2)
-  const lamp: THREE.Mesh<THREE.BufferGeometry, THREE.Material> = add(g, tube(0.012, 0.012, 0.012, 6), 0x000000, 0, 0.048, 0.048, Math.PI / 2)
-  const material = new THREE.MeshBasicMaterial({ color: 0xe0453a })
-  lamp.material = material
-  return material
-}
-
 /** A bar handle, upright, standing off a door that faces +z. */
 export function handle(into: THREE.Object3D, x: number, y: number, z: number, turn: number) {
   const g = group(into, x, y, z, turn)
