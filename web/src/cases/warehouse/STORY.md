@@ -44,7 +44,7 @@ He tested only that the office PC was online.
 - **Cable tracer.** Some patch panel labels have faded. Clip the tracer on a device's wall socket and its panel
   port lights up.
 - **Patch leads.** Pull one out of the switch, carry it, push it into another port.
-- **Morning check.** Run it from the console. It tests what can reach what, so any arrangement that works passes.
+- **Morning check.** Run it from the notebook. It tests what can reach what, so any arrangement that works passes.
 
 ## Solving it
 The check must show: printer, scanners and office PC reach the stock server, the camera is on the camera network,
