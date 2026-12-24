@@ -135,9 +135,9 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const collar = (color: string, r: number, tall: number, gap: number, lean: number, base = 0) => {
     const spots: number[] = [], index: number[] = [], N = 25
     for (const k of [0, 0.55, 1]) for (let i = 0; i < N; i++) {
-      const a = lerp(gap, Math.PI * 2 - gap, i / (N - 1)), c = Math.cos(a), y = up(0.955) + base + u * 0.085 * (0.5 - c * 0.5)
+      const a = lerp(gap, Math.PI * 2 - gap, i / (N - 1)), c = Math.cos(a), high = tall * (base ? smoothstep(Math.min(a, Math.PI * 2 - a), gap, gap + 0.7) : 1), y = up(0.955) + base + u * 0.085 * (0.5 - c * 0.5)
       const out = r + (k === 1 ? lean : k ? lean * 0.35 : 0)
-      spots.push(Math.sin(a) * out * 1.04, y + (k === 1 ? tall * 0.55 : k ? tall : 0) - (k === 1 ? tall * 0.7 * smoothstep(c, 0.2, 0.8) : 0), c * out * (c > 0 ? 0.95 : 1.08) - u * 0.01)
+      spots.push(Math.sin(a) * out * 1.04, y + (k === 1 ? high * 0.55 : k ? high : 0) - (k === 1 ? high * 0.7 * smoothstep(c, 0.2, 0.8) : 0), c * out * (c > 0 ? 0.95 : 1.08) - u * 0.01)
     }
     for (let j = 0; j < 2; j++) for (let i = 0; i < N - 1; i++) { const p = j * N + i; index.push(p, p + 1, p + N, p + 1, p + N + 1, p + N) }
     const g = new THREE.BufferGeometry()
