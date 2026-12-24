@@ -4,10 +4,18 @@
  * office makes its own; footsteps and keys are the Kenney CC0 recordings it already carries (public/night/sfx).
  * Nothing starts until the first click or key press.
  */
+import HallSounds from './hallSounds'
+
 type Point = readonly [number, number, number]
 export type Floor = 'wood' | 'tile' | 'metal'
 /** What can be done that is heard. */
-export type Deed = 'paper' | 'computer' | 'door' | 'switch' | 'card' | 'refused' | 'plug' | 'unplug' | 'thud' | 'phone' | 'buzz'
+export type Deed = 'paper' | 'computer' | 'door' | 'switch' | 'card' | 'refused' | 'plug' | 'unplug' | 'thud' | 'phone' | 'buzz' | 'trip' | 'dark' | 'relay' | 'click' | 'alarm'
+
+// The hall's own sounds, and how much each is raised to sit with the rest (some were written very quiet).
+const HALL: Partial<Record<Deed, [string, number]>> = {
+  phone: ['createDeskPhoneRing', 1], buzz: ['createWorkPhoneMessage', 2.5], trip: ['createBreakerTrip', 1.2], dark: ['createCagePowerLoss', 1.4],
+  relay: ['createEmergencyLightRelay', 2], click: ['createFailingDriveClick', 8], alarm: ['createQuietAlarm', 3.5],
+}
 
 /** What a place sounds like. */
 export type Scape = {
@@ -55,6 +63,7 @@ export function createPlaceSound(scape: Scape) {
   let walked: Point | undefined, stride = 0, ear: Point = [0, 1.6, 0]
   const decoded = new Map<string, AudioBuffer>()
   const timers: number[] = []
+  let room: ConvolverNode
   // Each running noise, so that a part of a place can fall silent when its power goes.
   const running: { at: Point; gain: GainNode }[] = []
   let stopped: (at: Point) => boolean = () => false
@@ -177,6 +186,11 @@ export function createPlaceSound(scape: Scape) {
     actions = new GainNode(context, { gain: loud(choice.effects) })
     ambience = new GainNode(context, { gain: loud(choice.ambience) })
     actions.connect(limit)
+    // A large hard hall: a short tail of dying noise.
+    const tail = new AudioBuffer({ length: context.sampleRate * 1.4, numberOfChannels: 2, sampleRate: context.sampleRate })
+    for (let c = 0; c < 2; c++) tail.getChannelData(c).forEach((_, i, all) => { all[i] = (Math.random() * 2 - 1) * (1 - i / all.length) ** 3 })
+    room = new ConvolverNode(context, { buffer: tail })
+    room.connect(new GainNode(context, { gain: 0.25 })).connect(actions)
     ambience.connect(limit)
     noise = new AudioBuffer({ length: context.sampleRate * 3, sampleRate: context.sampleRate })
     const samples = noise.getChannelData(0)
@@ -242,6 +256,15 @@ export function createPlaceSound(scape: Scape) {
     did(what: Deed, at: Point) {
       start()
       const place = from(at, actions)
+      const hall = HALL[what]
+      if (hall) {
+        const made = HallSounds[hall[0]](ctx!), gain = new GainNode(ctx!, { gain: hall[1] })
+        made.output.connect(gain).connect(place)
+        gain.connect(room)
+        made.start()
+        window.setTimeout(() => { gain.disconnect(); place.disconnect() }, 4500)
+        return
+      }
       if (what === 'paper') {
         burst(place, 0.16, 0.22, 0, { noise: 3400, q: 0.7 })
         burst(place, 0.1, 0.18, 0.12, { noise: 2200, q: 0.9 })
@@ -263,9 +286,6 @@ export function createPlaceSound(scape: Scape) {
         burst(place, 0.12, 0.1, 0, { tone: 1320 })
         burst(place, 0.12, 0.16, 0.12, { tone: 1760 })
         play('switch', 0.4, place, 0.3)
-      } else if (what === 'phone') happenings.phone(place)
-      else if (what === 'buzz') {
-        for (const t of [0, 0.45]) burst(place, 0.1, 0.3, t, { tone: 150 })
       } else if (what === 'refused') {
         for (const t of [0, 0.18]) burst(place, 0.14, 0.14, t, { tone: 240 })
       } else {
@@ -273,7 +293,7 @@ export function createPlaceSound(scape: Scape) {
         play('tick', 0.7, place, what === 'plug' ? 0.08 : 0)
         burst(place, 0.1, 0.07, what === 'plug' ? 0 : 0.05, { noise: what === 'plug' ? 1400 : 900, q: 2 })
       }
-      window.setTimeout(() => place.disconnect(), what === 'phone' ? 2800 : 1200)
+      window.setTimeout(() => place.disconnect(), 1200)
     },
     choose,
     /** Which of the place's noises have stopped. They wind down and up over a few seconds. */

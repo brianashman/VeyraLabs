@@ -10,6 +10,7 @@ import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE
 import { jobs, type Shown } from './jobs'
 import * as props from '../dataprops'
 import { deskPhone } from '../equipment'
+import { papers } from '../../site/night-notes'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
 import * as small from '../smallprops'
 import { chair } from './lowpoly'
@@ -283,12 +284,12 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       g.fillText(night.ringing ? `${night.time}   PHONE RINGING` : night.trace.at(-1)![0] + night.trace.at(-1)![1] === 0 ? `${night.time}   CAGE 2: NO POWER` : `${night.time}   CAGE 2 LOAD`, 30, 20)
       g.strokeStyle = '#ff6b5f'
       g.lineWidth = 2
-      g.strokeRect(30, 120, 800, 1)
+      g.strokeRect(30, 128, 800, 1)
       for (const [i, ink] of [[0, '#6fb8ff'], [1, '#efb85f']] as const) {
         g.strokeStyle = ink
         g.lineWidth = 6
         g.beginPath()
-        night.trace.forEach((p, x) => g.lineTo(30 + (x / Math.max(1, night!.trace.length - 1)) * 800, 320 - Math.min(125, p[i]) * 2))
+        night.trace.forEach((p, x) => g.lineTo(30 + (x / Math.max(1, night!.trace.length - 1)) * 800, 320 - p[i] * 16))
         g.stroke()
       }
       g.fillStyle = '#b9d2e6'
@@ -306,6 +307,23 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     g.fillText('A', 188, 484)
     g.fillText('B', 690, 484)
   })
+  // The paper notes, each a slip where its item is, and the red tag once tied.
+  for (const p of papers('supply')) {
+    const slip = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.14), new THREE.MeshStandardMaterial({ color: p.flat ? 0xf1e08a : 0xf4f1e6, roughness: 0.9 }))
+    slip.position.set(...p.at)
+    slip.rotation.set(p.flat ? -Math.PI / 2 : 0, p.flat ? 0 : p.turn, p.flat ? p.turn : 0)
+    // Lines of writing on it.
+    for (let k = 0; k < 4; k++) {
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.13 - (k % 3) * 0.02, 0.008), new THREE.MeshBasicMaterial({ color: 0x24343f }))
+      line.position.set(-(k % 3) * 0.01, 0.038 - k * 0.025, 0.001)
+      slip.add(line)
+    }
+    scene.add(slip)
+  }
+  const tag = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.11, 0.008), new THREE.MeshBasicMaterial({ color: 0xd02b20 }))
+  tag.position.set(feedroom.RACK.x + 0.268, 0.42, feedroom.RACK.z + 0.42)
+  tag.visible = false
+  scene.add(tag)
   // The desk phone rings for the shift's calls.
   const phone = props.put(scene, deskPhone('NIGHT DESK'), 7.4, 0.77, 4.15)
   // The night shift's things on the desk, and a place to make coffee.
@@ -372,6 +390,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       site = next.drive
       night = next.screen
       cut = !!next.dark
+      tag.visible = !!next.tagged
       phone.setState(next.screen?.ringing ? 'ringing' : 'ok')
       const now = JSON.stringify(night ?? null)
       if (now !== shownNight) { shownNight = now; plan.paint() }

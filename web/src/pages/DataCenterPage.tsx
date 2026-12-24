@@ -8,7 +8,8 @@ import { inHand, items } from '../cases/datacenter/items'
 import { prompt } from '../places/hands'
 import * as power from '../site/feed'
 import * as shift from '../site/night'
-import { Desk, Manual, Phone, Report } from '../cases/datacenter/NightSheets'
+import { Desk, Dial, Manual, Note, Phone, Report } from '../cases/datacenter/NightSheets'
+import { papers } from '../site/night-notes'
 import { SoundLevels } from '../places/SoundLevels'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
@@ -59,7 +60,7 @@ type Saved = { state: shift.State; calm: shift.State }
 function restoreNight(): Saved | null {
   try {
     const saved = JSON.parse(localStorage.getItem(NIGHT) ?? '') as Saved
-    if (saved.state?.night?.log && saved.calm?.night) return saved
+    if (saved.state?.night?.trust && saved.calm?.night?.trust) return saved
   } catch { /* no shift running */ }
   return null
 }
@@ -92,6 +93,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const [now, setNow] = useState(() => Date.now())
   const [feed, setFeed] = useState(restoreFeed)
   const [said, setSaid] = useState('')
+  const [paper, setPaper] = useState('')
   const [typed, setTyped] = useState<string[]>(['Type man for what this console can do.'])
   const [night, setNight] = useState(() => place === 'hall' ? restoreNight() : null)
   /** Keeps the newest state, and remembers it as a place to come back to when nothing is urgent. */
@@ -100,9 +102,15 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const state = next(was.state)
     return { state, calm: shift.calm(state) ? state : was.calm }
   }), [])
+  // A call you place yourself opens at once.
+  const dial = (next: shift.State) => {
+    const placed = next.night.ringing
+    keep(() => next)
+    if (placed && placed !== night?.state.night.ringing && (placed === 'c_38' || placed === 'c_43' || placed === 'c_13')) setOpen('phone')
+  }
   const running = !!night && night.state.night.ended === 'no'
   // The clocks wait while the manual is read and while on the phone.
-  const waiting = open === 'manual' || open === 'phone' || open === 'brief' || open === 'desk'
+  const waiting = open === 'manual' || open === 'phone' || open === 'note' || open === 'brief' || open === 'desk'
   // For the headless playthrough only: lets the night run on without waiting for it.
   useEffect(() => {
     if (import.meta.env.DEV) (window as unknown as { __skip?: (n: number) => void }).__skip = (n) => keep((was) => { let s = was; for (let i = 0; i < n; i++) s = shift.tick(s); return s })
@@ -117,9 +125,15 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     else localStorage.removeItem(NIGHT)
   }, [night])
   const ended = !!night && night.state.night.ended !== 'no'
-  useEffect(() => { if (ended) setOpen('report') }, [ended])
+  const last = useRef(night)
+  useEffect(() => { last.current = night })
+  useEffect(() => {
+    if (!ended) return
+    setOpen('report')
+    if (last.current) shift.keepBehind(last.current.state)
+  }, [ended])
   // While a shift runs, the room shows the shift's drives and power.
-  const room = night ? { drive: night.state.drive, feed: night.state.feed, now: night.state.night.t * 1000, dark: shift.dark(night.state.feed),
+  const room = night ? { drive: night.state.drive, feed: night.state.feed, now: night.state.night.t * 1000, dark: shift.dark(night.state.feed), tagged: night.state.night.tagged,
     screen: { time: shift.clock(night.state.night.t), trace: night.state.night.trace, ringing: !!night.state.night.ringing,
       lines: night.state.night.log.filter((l) => !l.you).slice(-4).map((l) => `${shift.clock(l.t)}  ${l.text}`) } } : null
   const held = room ?? { drive: site, feed }
@@ -132,14 +146,30 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const timer = window.setInterval(ring, 4500)
     return () => clearInterval(timer)
   }, [ringing])
+  // Faults can be found by ear: a dying drive knocks where it is, an overloaded board warns at the board, a trip bangs.
+  const clicking = !!night && running && night.state.night.health <= 35 && night.state.night.health > 0
+  const overload = !!night && running && night.state.night.load > shift.LIMIT
+  useEffect(() => {
+    if (!clicking && !overload) return
+    const timer = window.setInterval(() => {
+      if (clicking) scene.current?.heard('click', [5.25, 1, -2.17])
+      if (overload) scene.current?.heard('alarm', [-12.9, 1.6, -18.1])
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [clicking, overload])
+  const trips = room ? Object.values(room.feed.breakers).filter((b) => b === 'tripped').length + room.feed.retrips : 0, tripped = useRef(trips)
+  useEffect(() => {
+    if (trips > tripped.current) scene.current?.heard('trip', [-12.9, 1.35, -16])
+    tripped.current = trips
+  }, [trips])
   // Losing the cage is heard: the breaker, an alarm, and the fans there winding down.
   const cut = !!room?.dark, wasCut = useRef(cut)
   useEffect(() => {
     const room3d = scene.current
     room3d?.silence((at) => cut && at[0] > 2 && at[2] > -12)
     if (cut !== wasCut.current) {
-      room3d?.heard('thud', [3.7, 1.6, -7.4])
-      if (cut) room3d?.heard('refused', [3.7, 2.4, -7.4])
+      room3d?.heard(cut ? 'dark' : 'trip', [3.7, 1.6, -7.4])
+      if (cut) room3d?.heard('relay', [3.7, 3.4, -8.6])
       wasCut.current = cut
     }
   }, [cut])
@@ -209,7 +239,13 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     try {
       scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => {
         if (s.kind !== 'hand') return setOpen(s.kind === 'job' ? s.id : inRoom.current ? 'console' : 'desk')
-        if (s.id === 'phone' && inRoom.current?.screen.ringing) return setOpen('phone')
+        if (s.id === 'phone' && inRoom.current) return setOpen(inRoom.current.screen.ringing ? 'phone' : 'dial')
+        if (s.id.startsWith('note-')) {
+          keep((was) => shift.read(was, s.id))
+          setPaper(s.id)
+          return setOpen('note')
+        }
+        if (s.id === 'tag') return keep(shift.tag)
         const { next, why } = scene.current!.use(s.id)
         if (why) setSaid(why)
         if (next) {
@@ -230,7 +266,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const press = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as Element).closest?.('.xterm')) return
       if (e.key === 'Escape') setOpen(undefined)
-      else if (e.key.toLowerCase() === 'p' && !open && inRoom.current?.screen.ringing && !(e.target as Element).closest?.('input, textarea')) setOpen('phone')
+      else if (e.key.toLowerCase() === 'p' && !open && inRoom.current && !(e.target as Element).closest?.('input, textarea')) setOpen(inRoom.current.screen.ringing ? 'phone' : 'dial')
       else if (e.key === 'Tab' && !open) { e.preventDefault(); if (inRoom.current) setSaid('The control desk is in the glass room by the entrance.'); else setOpen('desk') }
     }
     window.addEventListener('keydown', press, true)
@@ -334,12 +370,20 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           </div>
         </section>
       )}
-      {night && open === 'console' && <Desk state={night.state} change={(next) => keep(() => next)} lines={typed} setLines={setTyped}
+      {night && open === 'console' && <Desk state={night.state} change={dial} lines={typed} setLines={setTyped}
         manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
-      {night && (open === 'manual' || open === 'phone' || open === 'report') && (
+      {night && (open === 'manual' || open === 'phone' || open === 'report' || open === 'dial' || open === 'note') && (
         <section aria-label="Night shift" className={`${sheet} w-[min(40rem,94%)]`}>
           {open === 'manual' && <Manual close={() => setOpen(undefined)} />}
-          {open === 'phone' && night.state.night.ringing && <Phone call={night.state.night.ringing} say={(how) => { keep((was) => shift.answer(was, how)); setOpen(undefined) }} />}
+          {open === 'note' && <Note paper={papers(night.state.night.kind).find((p) => p.id === paper)!} close={() => setOpen(undefined)} />}
+          {open === 'dial' && (
+            <>
+              <h2 className="font-serif text-xl font-semibold">Work phone and radio · {shift.clock(night.state.night.t)}</h2>
+              <Dial state={night.state} change={dial} />
+              <Button onClick={() => setOpen(undefined)}>Put it away</Button>
+            </>
+          )}
+          {open === 'phone' && night.state.night.ringing && <Phone call={night.state.night.ringing} say={(which) => { keep((was) => shift.answer(was, which)); setOpen(undefined) }} />}
           {open === 'report' && <Report state={night.state}
             resume={night.state.night.ended === 'lost' ? () => { setNight({ state: night.calm, calm: night.calm }); setOpen(undefined) } : undefined}
             again={() => { const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }}

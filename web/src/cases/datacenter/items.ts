@@ -5,13 +5,15 @@ import type { Carried, Item, Mover, V3 } from '../../places/hands'
 import { panel } from '../../night/kit'
 import { screenMaterial, sign } from '../../night/textures'
 import * as power from '../../site/feed'
+import { papers } from '../../site/night-notes'
+const FAULTY_ID = power.FAULTY
 import { atBay, atShelf, label, openDoor, slide, toBin, type Drive, type Hall } from '../../site/hall'
 import { BAY, BIN, HEIGHT, RACK, SHELF, SERVER_IDS } from './hardware'
 import { at as breakerAt, HIGH, KEY, ODD, RIG, RACK as CAGE_RACK, SPARE, TRAY } from './feedroom'
 import { CAGE } from './floor'
 
 /** One state for one pair of hands, so what is in them counts in both jobs. */
-export type Shift = { drive: Hall; feed: power.Feed; /** Cage 2 and the file servers have lost both feeds. */ dark?: boolean; /** The shift's own clock, when one is running, and what the desk's screen shows. */ now?: number; screen?: { time: string; lines: string[]; trace: [number, number][]; ringing: boolean } }
+export type Shift = { drive: Hall; feed: power.Feed; /** The red tag has been tied. */ tagged?: boolean; /** Cage 2 and the file servers have lost both feeds. */ dark?: boolean; /** The shift's own clock, when one is running, and what the desk's screen shows. */ now?: number; screen?: { time: string; lines: string[]; trace: [number, number][]; ringing: boolean } }
 export type Movers = { door?: Mover; gate?: Mover; 'files-01'?: Mover; 'files-02'?: Mover }
 
 const box = (into: THREE.Object3D, w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0) => {
@@ -140,6 +142,12 @@ export function items(movers: Movers = {}): Item<Shift>[] {
     { id: 'phone', name: 'the desk phone', verb: 'press', at: [7.4, 0.83, 4.15], box: [0.28, 0.16, 0.24],
       shown: (s) => s.now !== undefined, say: (s) => s.screen?.ringing ? 'Answer the phone' : 'The desk phone',
       refuse: (s) => s.screen?.ringing ? undefined : 'Nobody is on the line.', use: (s) => s },
+    // The paper notes lying about, readable only during a shift.
+    ...papers('supply').map((p): Item<Shift> => ({ id: p.id, name: p.name, verb: 'look', at: p.at, box: p.flat ? [0.24, 0.08, 0.2] : p.turn % Math.PI ? [0.06, 0.24, 0.3] : [0.3, 0.24, 0.06],
+      shown: (s) => s.now !== undefined, say: () => `Read ${p.name}`, use: (s) => s })),
+    // A red tag for whichever lead turned out to be the bad one.
+    { id: 'tag', name: 'the bad lead', verb: 'put', at: [CAGE_RACK.x + 0.3, 0.42, CAGE_RACK.z + 0.42], box: [0.16, 0.16, 0.16],
+      shown: (s) => s.now !== undefined && s.feed.gate && (s.feed.rig === false || !s.feed.cords.b[FAULTY_ID]), say: () => 'Tie a red tag on the lead you pulled', use: (s) => ({ ...s, tagged: true }) },
     { id: 'tray', name: 'the returns tray', verb: 'put', weight: 'medium', at: [TRAY[0], 0.96, TRAY[2]], box: [0.34, 0.14, 0.26], rest: [TRAY[0], TRAY[1] + 0.062, TRAY[2]],
       holds: (s) => s.feed.returned ? supply('faulty') : null,
       say: (s) => s.feed.hand === 'faulty' ? 'Put the failed supply in the returns tray' : 'Returns tray for failed supplies',

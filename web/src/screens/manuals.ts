@@ -23,6 +23,7 @@ export const books: Record<string, Command[]> = {
     cmd('status', 'Shows both breakers for cage 2, the state of files-02 and any backup.'),
     cmd('smart <bay>', 'Reads a drive’s own health counters. A passing drive can still be failing.', 'smart 4'),
     cmd('log', 'The last things monitoring saw.'),
+    cmd('jobs', 'The backup server’s job log for files-02: what ran, and what did not finish.'),
     cmd('backup important', 'Copies the important folders off files-02. Half a minute of reading.'),
     cmd('backup all', 'Copies everything off files-02. About two and a half minutes of hard reading.'),
   ],
