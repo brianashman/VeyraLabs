@@ -17,6 +17,7 @@ const option = (name, or) => { const at = args.indexOf('--' + name); return at <
 const names = option('places', 'hall,basement,warehouse,clinic,security,office').split(',')
 const minutes = Number(option('minutes', 10))
 const outName = option('out', 'run')
+const profile = option('profile')
 const exe = option('exe', join(work, 'publish/VeyraLabs.Api.exe'))
 const parts = (args[0] ?? 'start,api,pages,load,frames,terminal').split(',')
 
@@ -40,6 +41,24 @@ function gpu() {
 }
 const ps = (script) => execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', windowsHide: true }).trim()
 const memoryOf = (pid) => Number(ps(`(Get-Process -Id ${pid}).WorkingSet64`)) / 1048576
+
+/** Where the time went: the functions that ran longest themselves, and with all they called. */
+function hot(name, p) {
+  const nodes = new Map(p.nodes.map((n) => [n.id, n])), own = new Map(), self = new Map(), all = new Map()
+  p.samples.forEach((id, i) => own.set(id, (own.get(id) ?? 0) + (p.timeDeltas[i] ?? 0) / 1000))
+  const walk = (id, above) => {
+    const n = nodes.get(id), key = `${n.callFrame.functionName || '(anonymous)'} ${n.callFrame.url.split('/').pop().split('-')[0]}:${n.callFrame.lineNumber + 1}`
+    let total = own.get(id) ?? 0
+    self.set(key, (self.get(key) ?? 0) + total)
+    const under = above.has(key) ? above : new Set([...above, key])
+    for (const child of n.children ?? []) total += walk(child, under)
+    if (!above.has(key)) all.set(key, (all.get(key) ?? 0) + total)
+    return total
+  }
+  walk(p.nodes[0].id, new Set())
+  const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${String(Math.round(v)).padStart(7)} ms  ${k}`).join('\n')
+  writeFileSync(join(outFolder, `profile-${name}.txt`), `${name}\nown time:\n${top(self, 30)}\nwith callees:\n${top(all, 70)}\n`)
+}
 
 let app
 async function start(fresh) {
@@ -112,6 +131,8 @@ async function open(page, name) {
   if (place.kind === 'night') await press(page, 'Show the office', 4000)
   await page.waitForFunction(built, place.kind, { timeout: 180000, polling: 50 })
   const sceneMs = performance.now() - from
+  // Where the room says when its first picture is out, that is waited for too.
+  if (place.kind !== 'night') await page.waitForSelector('[data-drawn=true]', { timeout: 60000 }).catch(() => {})
   await settled(page)
   const smoothMs = performance.now() - from
   const opening = await stutter(page)
@@ -212,7 +233,11 @@ if (parts.includes('load')) {
     const browser = await browserFor(false)
     const page = await pageIn(browser)
     const before = gpu()
+    // --profile 1 writes where the first opening spent the processor.
+    const cdp = profile && await page.context().newCDPSession(page)
+    if (cdp) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start') }
     const cold = await open(page, name)
+    if (cdp) hot(name, (await cdp.send('Profiler.stop')).profile)
     const warm = await open(page, name)
     result.places[name] = { cold, warm, gpuBefore: before, errors: page.errors.slice(0, 2) }
     say(name, result.places[name])
@@ -227,22 +252,25 @@ if (parts.includes('frames')) {
   for (const quality of ['low', 'medium', 'high']) {
     await setQuality(quality)
     for (const name of names) {
-      for (const [width, height] of [[1920, 1080], [2560, 1440]]) {
-        const page = await pageIn(browser, { width, height })
-        try {
-          await open(page, name)
+      // Each place is opened once and the window resized, since opening is the slow part.
+      const page = await pageIn(browser)
+      try {
+        await open(page, name)
+        for (const [width, height] of [[1920, 1080], [2560, 1440]]) {
+          await page.setViewportSize({ width, height })
+          await sleep(700)
           for (const [view, spot] of Object.entries(places[name].views)) {
             await stand(page, name, spot)
             if (spot.run) await page.evaluate(spot.run)
-            await sleep(700)
-            const row = { place: name, view, quality, height, ...(await frames(page, 2.5)), gpu: gpu() }
+            await sleep(400)
+            const row = { place: name, view, quality, height, ...(await frames(page, 2)), gpu: gpu() }
             result.frames.push(row)
             say(row)
           }
-        } catch (e) { say(name, quality, height, e.message.split('\n')[0]) }
-        await page.context().close()
-        save()
-      }
+        }
+      } catch (e) { say(name, quality, e.message.split('\n')[0]) }
+      await page.context().close()
+      save()
     }
   }
   await browser.close()
