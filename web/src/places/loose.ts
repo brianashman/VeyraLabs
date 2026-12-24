@@ -45,6 +45,8 @@ export function loose(scene: THREE.Object3D, gap = 0.01): Loose[] {
     const mesh = o as THREE.Mesh & { isInstancedMesh?: boolean }
     // A door is in its doorway on purpose.
     if (!mesh.isMesh) return
+    // A machine's travelling arm is wherever it happens to be when looked at, and is held by its own rail.
+    for (let up: THREE.Object3D | null = mesh; up; up = up.parent) if (up.userData.travels) return
     for (let up: THREE.Object3D | null = mesh; up; up = up.parent) if (up.userData.door) return
     // A typist's forearms reach over the desk. Where their hands are is checked against the keyboard instead.
     for (let up: THREE.Object3D | null = mesh; up; up = up.parent) if (up.userData.typist?.().pose === 'type') return

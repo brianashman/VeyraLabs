@@ -56,7 +56,7 @@ export function office(kit: Kit, scene: THREE.Scene) {
   panelled(kit, 4.6, 7.93, 0.62, 7.93)
   panelled(kit, 6.93, 1.58, 6.93, 7.93)
   // Slats that deaden the sound, left of the video wall.
-  for (let x = -3.1; x < -2.5; x += 0.09) kit.box(x, 1.12, -4.418, 0.045, 1.9, 0.025, 0x4a3a2c, { jitter: 0.2 })
+  for (let x = -2.66; x < -2.36; x += 0.09) kit.box(x, 1.12, -4.418, 0.045, 1.9, 0.025, 0x4a3a2c, { jitter: 0.2 })
 
   // High windows along the west wall: the city at night, in the rain.
   const wet = new THREE.MeshBasicMaterial({ map: rain(), transparent: true, depthWrite: false })
