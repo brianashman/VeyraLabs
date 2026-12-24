@@ -263,7 +263,9 @@ if (parts.includes('frames')) {
             await stand(page, name, spot)
             if (spot.run) await page.evaluate(spot.run)
             await sleep(400)
-            const row = { place: name, view, quality, height, ...(await frames(page, 2)), gpu: gpu() }
+            // The graphics chip's own time for a frame, which other programs disturb less than the frame rate.
+            const card = await page.evaluate(() => { const r = (window.__datacenter ?? window.__warehouse ?? [...document.querySelectorAll('*')].find((e) => e.stand))?.bench?.(20); return r && +(r.ms ?? r).toFixed(2) })
+            const row = { place: name, view, quality, height, ...(await frames(page, 2)), card, gpu: gpu() }
             result.frames.push(row)
             say(row)
           }
