@@ -35,7 +35,11 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
   const kit = new Kit()
   place.build(kit, scene)
-  kit.build(scene, false)
+  kit.build(scene)
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = true
   // What was built, to tell whether a wall or a cabinet is between the eye and a sheet.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh)
   for (const item of items) paper(scene, item.sheet, item.lines)
@@ -89,6 +93,43 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   })
   resize.observe(host)
 
+  /** What can be read from where the eye is now: the nearest thing under the middle of the view, within reach. */
+  const aimAt = () => {
+    ray.setFromCamera(ahead, camera)
+    let best: Evidence | undefined, far = 2.6
+    for (const { item, box } of boxes) {
+      if (!ray.ray.intersectBox(box, hit)) continue
+      const d = hit.distanceTo(camera.position)
+      if (d >= far) continue
+      const inFront = ray.intersectObjects(solid, false)[0]
+      // A sheet lies on what holds it, so something a few centimetres short of the box is not in the way.
+      if (inFront && inFront.distance < d - 0.12) continue
+      far = d
+      best = item
+    }
+    return best
+  }
+  /** Stands the eye somewhere a walker can get to and from which this can be read. False if there is no such place. */
+  const see = (id: string) => {
+    const item = items.find((i) => i.id === id)
+    if (!item) return false
+    for (const r of [1, 0.8, 1.3, 0.65, 1.6, 2]) for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2
+      const [x, z] = plan.nearest(item.at[0] + Math.sin(a) * r, item.at[2] + Math.cos(a) * r, [place.start.x, place.start.z])
+      const dx = item.at[0] - x, dz = item.at[2] - z
+      camera.position.set(x, EYE, z)
+      yaw = Math.atan2(-dx, -dz)
+      pitch = THREE.MathUtils.clamp(Math.atan2(item.at[1] - EYE, Math.hypot(dx, dz)), -1.3, 1.3)
+      camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      camera.updateMatrixWorld()
+      if (aimAt()?.id === id) return true
+    }
+    return false
+  }
+  // Lets a test walk the case without a mouse.
+  Object.assign(host, { see })
+  let wasLocked = false
+
   let last = performance.now()
   renderer.setAnimationLoop((now) => {
     const delta = Math.min(0.05, (now - last) / 1000)
@@ -103,19 +144,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       }
     }
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
-    // The nearest thing under the middle of the view, within an arm and a step.
-    ray.setFromCamera(ahead, camera)
-    let best: Evidence | undefined, far = 2.6
-    for (const { item, box } of boxes) {
-      if (!ray.ray.intersectBox(box, hit)) continue
-      const d = hit.distanceTo(camera.position)
-      if (d >= far) continue
-      const inFront = ray.intersectObjects(solid, false)[0]
-      // A sheet lies on what holds it, so something a few centimetres short of the box is not in the way.
-      if (inFront && inFront.distance < d - 0.12) continue
-      far = d
-      best = item
-    }
+    const best = aimAt()
     if (best !== aimed) { aimed = best; on.aim(best) }
     renderer.render(scene, camera)
   })
@@ -125,7 +154,14 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     pause: (yes: boolean) => {
       paused = yes
       held.clear()
-      if (yes && locked()) document.exitPointerLock()
+      if (yes && locked()) {
+        wasLocked = true
+        document.exitPointerLock()
+      } else if (!yes && wasLocked) {
+        // The mouse was taken to read, not let go by the reader, so it goes back.
+        wasLocked = false
+        void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
+      }
     },
     read: (id: Evidence['id']) => { (dots.get(id)?.material as THREE.MeshBasicMaterial | undefined)?.color.set(0x55606f) },
     dispose: () => {

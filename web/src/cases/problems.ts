@@ -13,6 +13,7 @@ const quiet: Record<SpotName, Clue> = {
   bin: { lines: ['(a receipt)'], title: 'The bin', text: ['A sandwich receipt.'], clue: 'Nothing useful in the bin.' },
   board: { lines: ['FIRE EXIT', 'this way'], title: 'The board', text: ['Fire instructions.'], clue: 'The board has nothing on this.' },
   label: { lines: ['\\\\server'], title: 'The file server', text: ['A small tower, on and blinking.'], clue: 'The server is on.' },
+  memo: { lines: ['Order more', 'gloves'], title: 'The doctor’s memo', text: ['“Order more gloves.”'], clue: 'The memo is about gloves.' },
 }
 
 const cannotSave: Case = {
@@ -23,10 +24,11 @@ const cannotSave: Case = {
   clues: {
     note: { lines: ['Ana: opens fine,', 'SAVE says no.', 'Since Monday.'], title: 'Front desk note', text: ['“Ana: I can open Projects and read everything, but Save says no. Since Monday.”'], clue: 'Reading works, saving fails, since Monday.' },
     screen: { lines: ['Save As', 'You don’t have permission', 'to save in this location.', '\\\\server\\Projects'], title: 'On the consulting room laptop', text: ['A Save As box is still open:', '“You don’t have permission to save in this location.”', 'The location is \\\\server\\Projects, over the network.'], clue: 'The refusal is a permission error over the network.' },
-    log: { lines: ['CHANGE LOG: server', 'Mon 18:10  Tidied share', 'permissions for the audit.', 'Took Everyone off.', 'Added Project Team.', '(not tested: saving)'], title: 'Server change log', text: ['Monday 18:10. “Tidied share permissions for the audit. Took Everyone off. Added Project Team.”', 'In the margin: “not tested: saving”.'], clue: 'Share permissions were rewritten on Monday evening and saving was not tested.' },
+    log: { lines: ['CHANGE LOG: server', 'Mon 18:10  Tidied share', 'permissions for the audit.', 'Took Everyone off.', 'Added Project Team.', 'Tested: opens fine. T.'], title: 'Server change log', text: ['Monday 18:10. “Tidied share permissions for the audit. Took Everyone off. Added Project Team. Tested: opens fine. T.”', 'He tested opening. He does not say he tried to save.'], clue: 'Share permissions were rewritten on Monday evening. Only opening was tested.' },
     printout: { lines: ['icacls C:\\Shares\\Projects', 'SERVER\\Project Team:(OI)(CI)(M)', 'BUILTIN\\Administrators:(F)', 'NT AUTHORITY\\SYSTEM:(F)'], title: 'Folder permissions (NTFS)', text: ['icacls C:\\Shares\\Projects', 'SERVER\\Project Team:(OI)(CI)(M)', 'M means Modify: the folder itself lets the team change files.'], clue: 'The folder (NTFS) lets Project Team modify.' },
-    bin: { lines: ['Get-SmbShareAccess Projects', 'Project Team  Allow  Read'], title: 'Share permissions, thrown away', text: ['Get-SmbShareAccess -Name Projects', 'Project Team   Allow   Read', 'Over the network the share list and the folder list both apply, and the stricter one wins.'], clue: 'The share gives Project Team only Read.' },
+    bin: { lines: ['Get-SmbShareAccess Projects', 'Administrators  Allow  Full', 'Project Team  Allow  Read'], title: 'Share permissions, thrown away', text: ['Get-SmbShareAccess -Name Projects', 'BUILTIN\\\\Administrators   Allow   Full', 'Project Team   Allow   Read', 'Over the network the share list and the folder list both apply, and the stricter one wins.'], clue: 'The share gives Project Team only Read.' },
     board: { lines: ['PROJECT TEAM', 'ana ✓', '', 'sam: not a member,', 'must not get in'], title: 'Who should be able to save', text: ['Project Team: ana.', 'sam is not a member and must not get in.'], clue: 'ana is in Project Team. sam being refused is correct.' },
+    memo: { lines: ['Disk full', 'again,', 'I bet. A.O.'], title: 'The doctor’s memo', text: ['“Bet the server disk is full again. A.O.”', 'A guess. Is there anything that checks it?'], clue: 'Dr. Okafor guesses the disk is full. That is only a guess.' },
     label: { lines: ['\\\\server  ·  C: 61% free'], title: 'The file server', text: ['A small tower, on and blinking. The label reads “C: 61% free”.'], clue: 'The disk is not full.' },
   },
   questions: [
@@ -55,6 +57,7 @@ const cannotSignIn: Case = {
     log: { lines: ['CHANGE LOG: accounts', 'jmorgan on long leave:', 'disabled, end date set,', 'taken out of', 'Inventory Operators.'], title: 'Accounts change log', text: ['“jmorgan on long leave: disabled the account, set an end date, took them out of Inventory Operators.”'], clue: 'Three changes were made when the leave began: disabled, end date, group removed.' },
     printout: { lines: ['Get-LocalUser jmorgan', 'Enabled        : False', 'AccountExpires : (past)'], title: 'Account details', text: ['Get-LocalUser jmorgan | Format-List *', 'Enabled: False', 'AccountExpires: a date that has passed'], clue: 'Disabled and expired are both set. Each blocks a sign-in by itself.' },
     bin: { lines: ['Inventory Operators', 'members:', '(jmorgan is not listed)'], title: 'Group members, thrown away', text: ['Get-LocalGroupMember “Inventory Operators”', 'jmorgan is not on the list.'], clue: 'jmorgan is not in Inventory Operators.' },
+    memo: { lines: ['JM forgot', 'password.', 'Reset it. A.O.'], title: 'The doctor’s memo', text: ['“JM has just forgotten the password. Reset it. A.O.”', 'A guess. What does the sign-in screen say?'], clue: 'Dr. Okafor guesses a forgotten password. That is only a guess.' },
     board: { lines: ['ROLES', 'J. Morgan: stock', '(Inventory Operators)', 'Admins: IT only'], title: 'Who does what', text: ['J. Morgan: stock, through Inventory Operators.', 'Administrators: IT only.'], clue: 'The job needs Inventory Operators, not Administrators.' },
   },
   questions: [

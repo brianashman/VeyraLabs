@@ -2,7 +2,7 @@ import type { Kit } from '../night/kit'
 import type * as THREE from 'three'
 
 /** The fixed places in a building where something can be read. Every place has all of them. */
-export type SpotName = 'note' | 'screen' | 'log' | 'printout' | 'bin' | 'board' | 'label'
+export type SpotName = 'note' | 'screen' | 'log' | 'printout' | 'bin' | 'board' | 'label' | 'memo'
 
 /**
  * Where a spot is: the box the eye must be on, and the sheet drawn there (its middle and size, which way it faces).

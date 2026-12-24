@@ -78,7 +78,10 @@ function Room({ story }: { story: Case }) {
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
             {locked ? 'W A S D walk · E read · Tab notebook · Esc free the mouse' : 'Click to look around · Tab opens the notebook'}
           </p>
-          <Button size="sm" className="absolute top-4 right-4" onClick={() => setOpen('notebook')}>Notebook</Button>
+          <div className="absolute top-4 right-4 flex gap-2">
+            <Button size="sm" variant="secondary" onClick={() => navigate('/building')}>Leave the clinic</Button>
+            <Button size="sm" onClick={() => setOpen('notebook')}>Notebook</Button>
+          </div>
         </>
       )}
       {open === 'brief' && (
