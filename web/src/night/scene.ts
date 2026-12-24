@@ -142,7 +142,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   point(0x8ea6dc, 5, -2.8, 2.9, -1.2, 7)
   point(0xa9c8ff, 7, 4.5, 2.5, 0.9, 5)
   point(0xa9c8ff, 3, 6.6, 2.9, 2.6, 6)
-  point(0x3f9fb0, 7, 4.5, 1.7, -2.5, 4.5)
+  point(0x3f9fb0, 3.5, 4.5, 1.6, -2.75, 4)
   const rackLight = point(0xffa01e, 4, WATCHED.x, 1.35, WATCHED.z + 1.05, 4.2)
   const screenGlow = (x: number, y: number, z: number, turn: number, power: number) => {
     const light = new THREE.RectAreaLight(0x8fd2c4, power, 1.3, 0.5)
