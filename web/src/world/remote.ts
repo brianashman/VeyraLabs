@@ -258,7 +258,7 @@ export function report(w: World): Report {
   if (w.tally.broke) tips.add('Once somebody is in: isolate the server or end their session, give the account a new password, and keep a copy of the log first.')
   // Thrown out before everything was gone.
   const contained = worst === 'incident' && !!w.holds.contained
-  return { contained, outcome: worst ?? 'safe', story, warned: sign && hit && sign !== hit ? hit.at - sign.at : undefined, advice: [...tips] }
+  return { contained, outcome: worst ?? 'safe', story, warned: sign && hit && sign !== hit ? hit.at - sign.at : undefined, advice: [...tips].map((t) => t.replace('<address>', home)) }
 }
 
 export { failed }

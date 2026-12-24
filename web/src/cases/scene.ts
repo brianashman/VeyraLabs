@@ -107,6 +107,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const held = new Set<string>()
   const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3(), size = new THREE.Vector3(), mouth = new THREE.Vector3()
   let attending: THREE.Vector3 | undefined
+  /** Whether the view also draws in on the face, as when talking to somebody. */
+  let closeUp = false
   const moving = attach?.(scene, camera, sound.did)
   /** The same for a face given as a point, in a room that moves its own people. */
   const attendAt = (face: THREE.Vector3, delta: number) => {
@@ -179,7 +181,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     const turn = Math.atan2(-dx, -dz) - yaw
     yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease
     // The face sits a third of the way from the middle of the view to its top.
-    const up = Math.atan2(face.y - camera.position.y, far) - Math.atan(0.35 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
+    const up = Math.atan2(face.y - camera.position.y, far) - Math.atan(0.35 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / camera.zoom)
     pitch += (THREE.MathUtils.clamp(up, -1.3, 1.3) - pitch) * ease
   }
   /** What can be read from where the eye is now: the nearest thing under the middle of the view, within reach. */
@@ -268,6 +270,12 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     }
     if (attending) attendAt(attending, delta)
     moving?.(delta)
+    // Drawing in is done with the lens, so a desk in the way does not stop it.
+    const zoom = attending && closeUp || talking ? 1.5 : 1
+    if (Math.abs(camera.zoom - zoom) > 0.002) {
+      camera.zoom += (zoom - camera.zoom) * (1 - Math.exp(-delta * 4))
+      camera.updateProjectionMatrix()
+    }
     const speaker = talking ? people.find((p) => p.id === talking) : undefined
     if (speaker) attend(speaker, delta)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
@@ -311,7 +319,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     /** Looks at whoever is speaking until called with nothing. */
     /** Takes one spot away until another is named. */
     without: (id?: string) => { away = id },
-    attend: (face?: [number, number, number]) => { attending = face && new THREE.Vector3(...face) },
+    attend: (face?: [number, number, number], close = false) => { attending = face && new THREE.Vector3(...face); closeUp = close },
     /** Something that happens without a spot being used, such as a door. */
     did: sound.did,
     /** The phone in the visitor's pocket. */

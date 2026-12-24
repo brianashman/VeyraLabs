@@ -14,7 +14,7 @@ export function Notice({ from, text, open }: { from: string; text: string; open:
     return () => clearTimeout(timer)
   }, [])
   return gone ? null : (
-    <button type="button" role="status" onClick={open} className="max-w-80 cursor-pointer border-l-3 border-accent bg-surface/95 px-3 py-2 text-left text-sm">
+    <button type="button" role="status" onClick={open} className="night-hud appear absolute right-4 bottom-4 z-10 max-w-80 cursor-pointer border-l-3 border-accent bg-surface/95 px-3 py-2 text-left text-sm">
       <strong className="block">{from}</strong><span className="line-clamp-1">{text}</span>
     </button>
   )

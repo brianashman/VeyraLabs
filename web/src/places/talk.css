@@ -1,0 +1,8 @@
+/* The talking screen: the person above, their line at the left, numbered answers beside it. */
+.talk.night-hud { --accent: #86c5a0; --on-accent: #0f1b14; }
+.talk { position: absolute; inset: auto 0 0 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem;
+  max-height: 46%; overflow-y: auto; padding: 2.5rem 4% 1.25rem; background: linear-gradient(to bottom, rgb(11 16 23 / 0), rgb(11 16 23 / 0.94) 2.5rem); }
+.talk-replies { display: flex; flex-direction: column; gap: 0.4rem; counter-reset: reply; align-self: center; }
+.talk-replies > button { justify-content: flex-start; text-align: left; height: auto; min-height: 2.5rem; white-space: normal; counter-increment: reply; }
+.talk-replies > button::before { content: counter(reply) / ""; min-width: 1.5rem; border: 1px solid currentColor; border-radius: 4px; padding: 0 0.35rem; margin-right: 0.6rem; font-size: 0.75rem; text-align: center; opacity: 0.75; }
+@media (max-width: 800px) { .talk { grid-template-columns: minmax(0, 1fr); max-height: 60%; } }

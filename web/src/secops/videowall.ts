@@ -56,8 +56,9 @@ export function drawWall(g: CanvasRenderingContext2D, w: number, h: number, site
   const { forwards, blocked } = site.firewall, outside = connections(site)
 
   const access: Line[] = []
-  if (trouble.inside) access.push({ text: 'SOMEBODY IS IN', color: red, bold: true, size: 56 })
-  if (trouble.tries >= 4) access.push({ text: `Wrong passwords: ${trouble.tries}`, color: red, bold: true, size: trouble.tries >= 20 ? 50 : 40 })
+  if (trouble.inside) access.push({ text: 'SOMEBODY IS IN', color: red, bold: true, size: 52 })
+  // One large number with a short label; once somebody is in, that is the news instead.
+  else if (trouble.tries >= 4) access.push({ text: String(trouble.tries), color: red, bold: true, size: 92 }, { text: 'wrong passwords', color: red, size: 32 })
   for (const f of forwards) {
     const device = site.devices[f.device]
     access.push({ text: `${services[f.port] ?? 'Port ' + f.port} on ${device?.name ?? f.device}`, bold: true, gap: 10 })

@@ -228,6 +228,9 @@ export function makeRoom(bay: boolean) {
   let trouble: Trouble = calm
   /** The screens on the floor, in the order they go dark. */
   const floor: THREE.Mesh[] = []
+  /** A screen that can be taken over: its own picture, and what it shows while something is wrong. */
+  let watched: { screen: THREE.Mesh; own: THREE.Material; taken: THREE.Material } | undefined
+  let elenas: typeof watched
   let live: Live = { rows: [], night: false }
   let quiet = 0
   let site: Site | undefined
@@ -476,6 +479,8 @@ export function makeRoom(bay: boolean) {
     floor.push(monitor(kit, scene, 0.55, -2.36, 0.25, screenText('Alert queue', bay ? ['HIGH  unknown name, every 10 min', 'MED   new device on stock', 'MED   failed sign-ins', 'LOW   printer toner'] : ['HIGH  unknown DNS name', 'MED   new service', 'MED   failed sign-ins', 'LOW   RDS slow (ticket)'], '#ffb65c')))
     floor.push(monitor(kit, scene, -1.0, -2.42, 0, screenText('Detection rules', ['> new rule', 'watch: ?', 'alert at: ?', 'Press E to write one'])))
     floor.push(monitor(kit, scene, -1.78, -2.36, 0.25, bay ? screenText('Camera recordings', ['> Bay camera', '> Closet door camera', 'Press E to watch']) : screenText('Hosts', ['CPU  RDS01   12%', 'MEM  RDS01   44%', 'DISK RDS01   58%', 'uptime 41 days'])))
+    // When somebody is in, this one shows their session, pointer and all.
+    if (!bay) watched = { screen: floor[floor.length - 1], own: floor[floor.length - 1].material as THREE.Material, taken: screenMaterial(serverScreen.texture, 1) }
     loose.mug(stage, 'mug on the right console', 0xc0704a, { on: 'right console', at: [0.85, 0.2] })
     loose.mug(stage, 'mug on the left console', 0x3f7a72, { on: 'left console', at: [-0.9, 0.15] })
     loose.paper(stage, 'notes on the left console', 0xf4f1e8, 0.22, 0.3, { on: 'left console', at: [0.82, 0.21], yaw: 0.2 })
@@ -567,6 +572,8 @@ export function makeRoom(bay: boolean) {
     chair(kit, post.chair[0], post.chair[1], 0)
     ;(scene.userData.keyboards ??= []).push({ at: post.keyboard, yaw: 0 })
     floor.push(monitor(kit, scene, -5.2, 5.75, 0, bay ? screenText('Badges and doors', ['> Kestrel Freight', '4 badges, 3 doors', 'Press E to manage']) : screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']), post.keyboard[2] - 5.75))
+    // Elena's own screen says so when her account is locked.
+    if (!bay) elenas = { screen: floor[floor.length - 1], own: floor[floor.length - 1].material as THREE.Material, taken: screenMaterial(screenText('Sign-in', ['', 'elena.vance', '', 'Your account is locked.', 'Too many wrong passwords.'], '#ff8a78'), 1) }
     loose.mug(stage, 'mug on the manager’s desk', 0x8e3b30, { on: 'manager desk', at: [0.6, -0.08] })
     kit.box(-5.9, 1.1, 7.91, 1.6, 1.0, 0.03, 0xd9dde0, { surface: 'satin' })
     for (const [i, c] of [0x2f6fb0, 0xc0453a, 0x23282e].entries()) kit.box(-5.5 - i * 0.22, 1.105, 7.862, 0.14, 0.025, 0.03, c)
@@ -700,6 +707,7 @@ export function makeRoom(bay: boolean) {
       floor.forEach((screen, i) => { screen.visible = !(next.lost || next.dark && i % 2 === 0) })
       video.paint()
       serverScreen.paint()
+      for (const [had, taken] of [[watched, !!next.inside], [elenas, next.thrown]] as const) if (had) had.screen.material = taken ? had.taken : had.own
       // Somebody thrown out gets up from the desk; so does everybody when it is lost.
       manager?.setPose(next.lost || next.thrown && next.inside === undefined ? 'armsCrossed' : 'type')
     },

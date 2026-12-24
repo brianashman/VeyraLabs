@@ -167,7 +167,7 @@ export default function Incident() {
     scene.current?.without(atDoor ? 'elena' : 'elena_door')
   }, [room, atDoor])
   const talkTo = (who: string) => {
-    scene.current?.attend(who === 'elena' && atDoor ? [2.97, 1.55, 1.85] : faces[who])
+    scene.current?.attend(who === 'elena' && atDoor ? [2.97, 1.55, 1.85] : faces[who], true)
     const line = talkLine(world, who)
     setTalking({ who, words: line.text, replies: line.replies })
     change((w) => met(w, who))
@@ -207,7 +207,7 @@ export default function Incident() {
 
   const handled = tool === 'hand' || tool === 'talk' || tool === 'phone'
   useEffect(() => { scene.current?.pause(!!open && !handled || over) }, [open, handled, over])
-  useEffect(() => { if (open !== 'talk') scene.current?.attend() }, [open])
+  useEffect(() => { if (open !== 'talk' && !(typeof open === 'object' && open.tool === 'talk')) scene.current?.attend() }, [open])
   const reading = !!spot && !spot.tool
   useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
   useEffect(() => {
@@ -288,8 +288,8 @@ export default function Incident() {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
+      {latest && open !== 'phone' && open !== 'talk' && !over && <Notice key={latest.id} from={latest.from!} text={latest.text} open={() => { setThread(latest.from); setOpen('phone') }} />}
       <Hud task={over ? undefined : task} notices={<>
-          {latest && open !== 'phone' && !over && <Notice key={latest.id} from={latest.from!} text={latest.text} open={() => { setThread(latest.from); setOpen('phone') }} />}
           {world.site.gear!.imager === 'server' && !open && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">Copying the server’s disk. Leave the blank disk in for about a minute.</p>}
           {world.site.gear!.imager === 'copied' && !open && <p role="status" className="border-l-3 border-good bg-surface/95 px-3 py-2 text-sm">The copy is ready. Take the disk out and put it in the evidence locker.</p>}
           {picked && !open && line[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[line[1].call.who].name} is waiting on the line.</p>}
@@ -303,7 +303,7 @@ export default function Incident() {
       {refused && <p role="alert" className="absolute bottom-24 left-1/2 -translate-x-1/2 border border-warn bg-surface/95 px-3 py-1.5 text-sm">{refused}</p>}
       {open === 'call' && call && !over && (
         <Speech name={people[call.who].name} note="on the duty phone" text={call.text}>
-          {call.replies.map((r, i) => <Button key={r.text} size="sm" onClick={() => { change((w) => answer(w, call.id, i)); const after = (r as Reply).followUp; setBack(after ? { name: people[call.who].name, words: after } : undefined); setOpen(undefined) }}>{r.text}</Button>)}
+          {call.replies.map((r, i) => <Button key={r.text} size="sm" variant="secondary" onClick={() => { change((w) => answer(w, call.id, i)); const after = (r as Reply).followUp; setBack(after ? { name: people[call.who].name, words: after } : undefined); setOpen(undefined) }}>{r.text}</Button>)}
           <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Let it ring</Button>
         </Speech>
       )}

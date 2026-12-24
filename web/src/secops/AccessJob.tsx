@@ -16,6 +16,8 @@ import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import { Ending, ShiftReport } from '../places/Ending'
+import { EventNote } from '../places/EventNote'
+import { lines, summary, turningPoints } from './told'
 import { usePrefs } from '../lib/prefs'
 import { calls as allCalls, people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
@@ -48,6 +50,15 @@ const hints = [
   "Only if a stranger is already signed in: keep the server’s log (wevtutil epl Security evidence.evtx on the server), then cut it off at the firewall (isolate STO-RDS01). Change the password, then type: restore STO-RDS01",
 ]
 const byPhone = ['ibrahim', 'marcus', 'devon']
+
+/** What a note says when the room changes: where to look, what it is, and one sentence. */
+const notes: Record<string, [string, string, string]> = {
+  guess: ['On the video wall', 'Somebody is guessing a password', 'Wrong passwords for it.admin from one outside address.'],
+  breakIn: ['On the server’s screen', 'Somebody is in', 'A stranger is signed in to STO-RDS01 as it.admin.'],
+  firstCopy: ['On the video wall', 'Files are leaving', 'The server is sending the records out.'],
+  rename: ['On the server’s screen', 'Files are being locked', 'Their names are changing, one after another.'],
+  screens: ['On the floor', 'Screens are going dark', 'People are losing their computers.'],
+}
 
 export default function AccessJob() {
   const host = useRef<HTMLDivElement>(null)
@@ -119,6 +130,10 @@ export default function AccessJob() {
   const news = world.record.slice(seen).filter((e) => e.kind === 'people' && !e.answer || e.harm)
   const latest = news[news.length - 1]
   useEffect(() => { if (latest) scene.current?.did(latest.harm ? 'refused' : 'card', [-4.8, 1.2, 6.75]) }, [latest?.id])
+  const message = [...news].reverse().find((e) => e.from)
+  // What the room shows, once each, the first time it happens.
+  const happened = [...world.record.slice(seen)].reverse().find((e) => e.rule && notes[e.rule] && world.record.find((x) => x.rule === e.rule) === e)
+  const happening = happened && { key: happened.rule!, where: `${clock(world.site.clock).slice(0, 5)} · ${notes[happened.rule!][0]}`, title: notes[happened.rule!][1], text: notes[happened.rule!][2] }
   const readPhone = open === 'phone'
   useEffect(() => { if (readPhone) setSeen(world.record.length) }, [readPhone, world.record.length])
 
@@ -170,7 +185,7 @@ export default function AccessJob() {
   const change = (next: (w: World) => World) => setSaved((had) => ({ ...had, world: next(had.world) }))
   /** Starts a talk: what they say is settled now, so it does not change while it is read. */
   const talkTo = (who: string) => {
-    scene.current?.attend(faces[who])
+    scene.current?.attend(faces[who], true)
     const line = greeting(world, who)
     setTalking({ who, words: line.text, replies: line.replies })
     change((w) => met(w, who))
@@ -186,7 +201,8 @@ export default function AccessJob() {
   const unread = world.record.slice(seen).filter((e) => e.from).length
   const spot = tool === 'phone'
   useEffect(() => { if (spot) answering.current() }, [spot])
-  useEffect(() => { if (open !== 'talk') scene.current?.attend() }, [open])
+  // Not while walking up to somebody, which is about to start a talk, and not while the room plays an ending.
+  useEffect(() => { if (open !== 'talk' && !person && !over) scene.current?.attend() }, [open])
   const missed = missedCalls(world)
   const task: Task = {
     goal: 'Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home.',
@@ -216,25 +232,15 @@ export default function AccessJob() {
   const spoken = !last ? '' : last.outcome === 'failed' ? '“The records are out of the building. Step away from the keyboard. Somebody else is taking this over.”'
     : worst ? '“We are not through this yet. Tomorrow we go over what happened, line by line.”'
       : worked ? '“Ibrahim is in and nobody else is. That is what I asked for. Go home.”' : '“It could have been worse. Look at what is still open before you go.”'
-  const ending = over ? [...goals(after)].sort((a, b) => Number(a.ok) - Number(b.ok)) : []
   // The summary is put together from the record itself, so it is there at once and needs no AI.
-  const summary = !last ? [] : (() => {
-    const did = after.record.filter((e) => e.kind === 'you' && !e.to)
-    const sign = after.record.find((e) => e.sign)
-    const hurt = [...after.record].reverse().find((e) => e.harm && e.harm !== 'setback' && !e.from)
-    return [
-      did.length ? `You made ${did.length} change${did.length > 1 ? 's' : ''} at the consoles.` : 'You changed nothing at the consoles.',
-      sign ? `The first sign came at ${Math.floor(sign.at / 60)}:${String(sign.at % 60).padStart(2, '0')}: ${sign.from ? `${sign.from} said, ${sign.text}` : sign.text}` : 'Nothing went wrong that could be seen.',
-      hurt ? `In the end: ${hurt.text}` : worked ? 'Every goal held.' : `${ending.filter((g) => !g.ok).length} of the goals did not hold.`,
-      last.advice[0] ? `Next time: ${last.advice[0]}` : 'Keep doing what you did.',
-    ]
-  })()
+  const told = last ? summary(after, worked, last.advice[0]) : []
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
+      {message && open !== 'phone' && open !== 'talk' && !over && <Notice key={message.id} from={message.from!} text={message.text} open={() => { setThread(message.from); setOpen('phone') }} />}
+      {happening && !over && !open && <EventNote key={happening.key} event={happening} />}
       <Hud task={over ? undefined : task} notices={<>
-          {latest && open !== 'phone' && !over && <Notice key={latest.id} from={latest.from ?? 'Alert'} text={latest.text} open={() => { setThread(latest.from); setOpen('phone') }} />}
               {picked && !open && line[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[line[1].call.who].name} is waiting on the line.</p>}
               {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
         </>}
@@ -246,9 +252,8 @@ export default function AccessJob() {
           <Button size="sm" onClick={() => { setEnded(overnight(world)); setOpen('end') }}>End the shift</Button>
         </>} />
       {open === 'brief' && !over && (
-        <Speech name="Ibrahim Lindqvist" note="on the duty phone" text="I need to use remote desktop from home tonight, to the server STO-RDS01. Please let in my home connection and nobody else. My home address is on the form on Elena’s desk. Start with that form, then use the firewall laptop in the rack room.">
+        <Speech name="Ibrahim Lindqvist" note="on the duty phone" hint="Start at the firewall console, in the rack room behind the glass wall. The clock starts when you hang up." text="I need to use remote desktop from home tonight, to the server STO-RDS01. Please let in my home connection and nobody else. My home address is on the form on Elena’s desk. Start with that form, then use the firewall laptop in the rack room.">
           <Button size="sm" onClick={() => { setPicked(true); setOpen(undefined) }}>I am on it</Button>
-          <p className="basis-full text-sm text-muted">Start at the firewall console, in the rack room behind the glass wall. The clock starts when you hang up.</p>
         </Speech>
       )}
       {open && typeof open !== 'string' && !open.tool && (
@@ -305,7 +310,7 @@ export default function AccessJob() {
       )}
       {last && !reading_ && (
         <Ending wait={prefs.reduceMotion ? 1500 : worst ? 9000 : 4000} bad={last.outcome !== 'safe' && !last.contained} stamp={`${clock(after.site.clock).slice(0, 5)} · Shift over`} title={headline}
-          sentence={spoken} points={ending.slice(0, 3)}
+          sentence={spoken} points={lines(after)}
           actions={<>
             {!worked && <Button size="sm" onClick={() => restart({ world: kept, calm: kept, logs })}>Go back to the last calm moment</Button>}
             <Button size="sm" variant={worked ? 'primary' : 'secondary'} onClick={() => setReading(true)}>Read the report</Button>
@@ -314,8 +319,8 @@ export default function AccessJob() {
           </>} />
       )}
       {last && reading_ && (
-        <ShiftReport title={headline} job="Home by remote desktop" results={goals(after)} summary={summary} close={() => setReading(false)}
-          timeline={after.record.filter((e) => e.kind === 'you' && !e.to || e.sign || e.harm).map((e) => ({ at: e.at, text: e.from ? `${e.from}: ${e.text}` : e.text, tone: e.kind === 'you' ? 'you' : e.harm && e.harm !== 'setback' ? 'harm' : 'sign' }))}
+        <ShiftReport title={headline} job="Home by remote desktop" results={goals(after)} summary={told} close={() => setReading(false)}
+          timeline={turningPoints(after)}
           stopped={last.advice} commands={after.record.filter((e) => e.kind === 'you' && !e.to).map((e) => e.text)}
           actions={<>
             {!worked && <Button size="sm" onClick={() => restart({ world: kept, calm: kept, logs })}>Go back to the last calm moment</Button>}
