@@ -1,3 +1,5 @@
+/* Nothing to aim at while somebody is being talked to. */
+body:has(.talk) .crosshair { display: none }
 /* The talking screen: the person above, their line at the left, numbered answers beside it. */
 .talk.night-hud { --accent: #86c5a0; --on-accent: #0f1b14; }
 .talk { position: absolute; inset: auto 0 0 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem;

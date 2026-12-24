@@ -323,7 +323,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       aim.box.setFromCenterAndSize(hit.set(group.position.x, 0.95, group.position.z), size.set(0.55, 1.6, 0.55))
     })
     const best = aimAt()
-    frame.visible = !!best && !paused && feel.aimOutline
+    frame.visible = !!best && !paused && !eyeAt && feel.aimOutline
     if (best) frame.box.copy(outline(boxes.find((b) => b.item === best)!.box))
     if (best !== aimed) { aimed = best; on.aim(best) }
     draw()

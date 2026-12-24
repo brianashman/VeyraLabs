@@ -4,18 +4,16 @@
  * with the rest of the head; what moves is its own few small pieces, swapped for two dots when seen from far off.
  */
 import * as THREE from 'three'
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Spec } from './people'
 
 export type Mood = 'calm' | 'busy' | 'worried' | 'angry'
 
 /** How each mood sits on a face: brows up and their inner ends down, lids lowered, mouth corners up. */
 const looks: Record<Mood, { brow: number; tilt: number; lid: number; smile: number; open: number; chin: number }> = {
-  calm: { brow: 0, tilt: 0.02, lid: 0.06, smile: 0.5, open: 0, chin: 0 },
-  busy: { brow: -0.015, tilt: 0.14, lid: 0.26, smile: 0.02, open: 0, chin: 0.05 },
-  worried: { brow: 0.035, tilt: -0.42, lid: 0.04, smile: -0.45, open: 0.12, chin: 0.02 },
-  angry: { brow: -0.03, tilt: 0.46, lid: 0.22, smile: -0.7, open: 0, chin: 0.1 },
+  calm: { brow: 0, tilt: 0.02, lid: 0.08, smile: 0.5, open: 0, chin: 0 },
+  busy: { brow: -0.015, tilt: 0.14, lid: 0.38, smile: 0.02, open: 0, chin: 0.05 },
+  worried: { brow: 0.035, tilt: -0.42, lid: 0, smile: -0.45, open: 0.12, chin: 0.02 },
+  angry: { brow: -0.03, tilt: 0.46, lid: 0.34, smile: -0.7, open: 0, chin: 0.1 },
 }
 
 /** What somebody is likely feeling from what they say. */
@@ -38,27 +36,43 @@ function painted(shape: THREE.BufferGeometry, color: string) {
   return shape
 }
 
+/** The skull: a rounded form, fuller than an egg, narrowing to the chin and flatter behind it there. */
+const FULL = 2.5
+function onSkull(n: THREE.Vector3, rx: number, ry: number, rz: number, jaw: number, into: THREE.Vector3) {
+  const far = (Math.abs(n.x) ** FULL + Math.abs(n.y) ** FULL + Math.abs(n.z) ** FULL) ** (-1 / FULL)
+  into.set(n.x * far * rx, n.y * far * ry, n.z * far * rz)
+  const low = Math.max(0, -into.y / ry)
+  into.x *= 1 - jaw * low ** 1.6
+  if (into.z < 0) into.z *= 1 - 0.4 * low
+  return into
+}
+
 /**
- * The hair as a shell over the skull, cut to a hairline: `front`, `side` and `back` are how far down it comes there,
- * from 1 (the crown) to -1 (under the chin). `puff` stands it off the head and `wave` ripples it.
+ * The hair as a skin over the skull, cut to a hairline: `front`, `side` and `back` are how far down it comes there,
+ * from 1 (the crown) to -1 (under the chin). It lies close along that edge and stands off above it by `puff`;
+ * `wave` ripples it, `flare` turns the ends out and `part` raises one side.
  */
-function shell(rx: number, ry: number, rz: number, line: { front: number; side: number; back: number; puff?: number; wave?: number; part?: number; lift?: number }) {
-  const shape = new THREE.SphereGeometry(1, 28, 20)
-  const at = shape.attributes.position, p = new THREE.Vector3()
-  const { puff = 1.08, wave = 0.012, part = 0, lift = 0 } = line
+type Line = { front: number; side: number; back: number; puff?: number; wave?: number; part?: number; lift?: number; flare?: number }
+function shell(rx: number, ry: number, rz: number, jaw: number, line: Line) {
+  const shape = new THREE.SphereGeometry(1, 56, 36)
+  const at = shape.attributes.position, n = new THREE.Vector3(), p = new THREE.Vector3()
+  const { puff = 1.08, wave = 0.012, part = 0, lift = 0, flare = 0 } = line
   for (let i = 0; i < at.count; i++) {
-    p.fromBufferAttribute(at, i)
-    const around = Math.atan2(p.x, p.z), ahead = Math.cos(around), across = Math.abs(Math.sin(around))
+    n.fromBufferAttribute(at, i)
+    const around = Math.atan2(n.x, n.z), ahead = Math.cos(around), across = Math.abs(Math.sin(around))
     // The hairline eases from the forehead over the ears to the nape.
-    const floor = ahead >= 0 ? line.front * ahead * ahead + line.side * across * across : line.back * ahead * ahead + line.side * across * across
-    if (p.y < floor) {
-      const flat = Math.sqrt(Math.max(0, 1 - floor * floor)) / Math.max(1e-4, Math.hypot(p.x, p.z))
-      p.set(p.x * flat * 0.97, floor, p.z * flat * 0.97)
+    const floor = (ahead >= 0 ? line.front : line.back) * ahead * ahead + line.side * across * across
+    if (n.y < floor) {
+      const flat = Math.sqrt(Math.max(0, 1 - floor * floor)) / Math.max(1e-4, Math.hypot(n.x, n.z))
+      n.set(n.x * flat, floor, n.z * flat)
     }
-    // Strands, the parting and the volume on top.
-    const rise = Math.max(0, p.y)
-    const size = puff * (1 + Math.sin(around * 13 + p.y * 9) * wave + Math.sin(around * 5 - p.y * 4) * wave * 0.8) + rise * rise * lift + part * Math.max(0, Math.sin(around)) * rise * 0.12
-    at.setXYZ(i, p.x * rx * size, p.y * ry * size, p.z * rz * size)
+    // Close to the head at the edge, full a little way above it.
+    const off = THREE.MathUtils.smoothstep(n.y - floor, 0, 0.3)
+    const rise = Math.max(0, n.y)
+    const strands = Math.sin(around * 13 + n.y * 9) * wave + Math.sin(around * 5 - n.y * 4) * wave * 0.8
+    const size = 1.012 + (puff - 1.012) * (0.25 + 0.75 * off) + strands * (0.3 + off) + rise * rise * lift + part * Math.max(0, Math.sin(around)) * rise * 0.12 + flare * Math.max(0, -n.y) * across
+    onSkull(n, rx, ry, rz, jaw, p).multiplyScalar(size)
+    at.setXYZ(i, p.x, p.y, p.z)
   }
   shape.computeVertexNormals()
   return shape
@@ -71,18 +85,10 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
   const own = (k: number) => ((Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1
   const jaw = 0.2 + own(1) * 0.16, nose = 0.85 + own(2) * 0.4, apart = 0.205 + own(3) * 0.03
 
-  // The skull: rounded, narrowing to the chin, with a flatter face than back.
-  // Its corners are joined up, so that it shades smoothly.
-  const box = new RoundedBoxGeometry(w, h, d, 7, w * 0.44)
-  box.deleteAttribute('uv')
-  box.deleteAttribute('normal')
-  const skull = mergeVertices(box, 1e-4)
-  const at = skull.attributes.position, p = new THREE.Vector3()
+  const skull = new THREE.SphereGeometry(1, 48, 36)
+  const at = skull.attributes.position, n = new THREE.Vector3(), p = new THREE.Vector3()
   for (let i = 0; i < at.count; i++) {
-    p.fromBufferAttribute(at, i)
-    const low = Math.max(0, -p.y / (h / 2))
-    p.x *= 1 - jaw * low ** 1.6
-    if (p.z < 0) p.z *= 1 - 0.4 * low
+    onSkull(n.fromBufferAttribute(at, i), w / 2, h / 2, d / 2, jaw, p)
     at.setXYZ(i, p.x, p.y, p.z)
   }
   skull.computeVertexNormals()
@@ -90,8 +96,8 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
   /** How far forward the face is at a place on it. */
   const front = (x: number, y: number) => {
     const low = Math.max(0, -(y - mid) / (h / 2))
-    const out = Math.abs(x) / ((w / 2) * (1 - jaw * low ** 1.6))
-    return d / 2 - (d * 0.16) * Math.max(0, out - 0.45) ** 2
+    const across = Math.abs(x) / ((w / 2) * (1 - jaw * low ** 1.6)), up = Math.abs(y - mid) / (h / 2)
+    return (d / 2) * Math.max(0, 1 - across ** FULL - up ** FULL) ** (1 / FULL)
   }
 
   // Nose: a bridge running into a rounded tip with a nostril either side.
@@ -111,8 +117,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
   }
 
   // Hair.
-  const rx = w / 2, ry = h / 2, rz = d / 2
-  const hair = (line: Parameters<typeof shell>[3], lower = 0) => add(shell(rx, ry, rz, line), spec.hair, 0, mid + lower, -d * 0.012)
+  const hair = (line: Line) => add(shell(w / 2, h / 2, d / 2, jaw, line), spec.hair, 0, mid, 0)
   const lump = (sx: number, sy: number, sz: number, x: number, y: number, z: number, turn?: [number, number, number]) => {
     const ball = new THREE.SphereGeometry(1, 14, 10)
     ball.scale(sx, sy, sz)
@@ -133,10 +138,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     if (spec.style === 'receding') {
       hair({ front: 0.92, side: 0.1, back: -0.45, puff: 1.04, wave: 0.008 })
     }
-    if (spec.style === 'sidepart') {
-      hair({ front: 0.6, side: 0.1, back: -0.45, puff: 1.09, part: 1, lift: 0.06 })
-      lump(w * 0.33, u * 0.075, d * 0.16, w * 0.14, u * 0.86, d * 0.34, [0.25, 0, -0.22])
-    }
+    if (spec.style === 'sidepart') hair({ front: 0.58, side: 0.1, back: -0.45, puff: 1.09, part: 1, lift: 0.06 })
     if (spec.style === 'bun') {
       hair({ front: 0.58, side: -0.05, back: -0.5, puff: 1.08 })
       lump(w * 0.26, u * 0.19, w * 0.25, 0, u * 0.78, -d * 0.57)
@@ -146,16 +148,8 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
       lump(w * 0.13, w * 0.12, w * 0.12, 0, u * 0.7, -d * 0.56)
       lump(w * 0.19, u * 0.36, w * 0.17, 0, u * 0.36, -d * 0.66, [0.28, 0, 0])
     }
-    if (spec.style === 'bob' || spec.style === 'wavy') {
-      const wavy = spec.style === 'wavy'
-      hair({ front: 0.52, side: -0.72, back: -0.85, puff: 1.14, wave: wavy ? 0.04 : 0.01, lift: 0.04 })
-      // Curtains beside the face and a sweep across the forehead.
-      for (const s of [-1, 1]) {
-        if (wavy) for (let i = 0; i < 4; i++) lump(w * 0.11, u * 0.15, d * 0.2, s * (w * 0.51 + Math.sin(i * 2.6) * w * 0.035), u * (0.62 - i * 0.16), -d * 0.02)
-        else lump(w * 0.095, u * 0.36, d * 0.25, s * w * 0.515, u * 0.46, -d * 0.1, [0, 0, s * 0.05])
-      }
-      lump(w * 0.27, u * 0.05, d * 0.09, -w * 0.13, u * 0.845, d * 0.38, [0.55, 0.2, 0.34])
-    }
+    if (spec.style === 'bob') hair({ front: 0.56, side: -0.7, back: -0.82, puff: 1.14, flare: 0.1, lift: 0.04, part: 0.6 })
+    if (spec.style === 'wavy') hair({ front: 0.56, side: -0.72, back: -0.85, puff: 1.15, wave: 0.045, flare: 0.06, lift: 0.04 })
     if (spec.cap) {
       const crown = new THREE.SphereGeometry(1, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2)
       crown.scale(w * 0.6, u * 0.3, d * 0.62)
@@ -165,17 +159,17 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     }
   }
 
-  const eyeY = u * 0.545, eyeX = w * apart, r = w * 0.092
+  const eyeY = u * 0.545, eyeX = w * apart, r = w * 0.079
   const eyeZ = front(eyeX, eyeY) - r * 0.45
   if (spec.glasses) {
     for (const s of [-1, 1]) {
-      const rim = new THREE.TorusGeometry(r * 1.55, r * 0.14, 6, 24)
+      const rim = new THREE.TorusGeometry(r * 1.8, r * 0.15, 6, 24)
       rim.scale(1.1, 0.86, 1)
       add(rim, spec.glasses, s * eyeX * 1.04, eyeY, eyeZ + r * 1.5)
       add(new THREE.BoxGeometry(r * 0.14, r * 0.16, d * 0.56), spec.glasses, s * (w / 2 + r * 0.05), eyeY + r * 0.3, d * 0.2)
-      add(new THREE.BoxGeometry(w / 2 - eyeX - r * 1.55, r * 0.16, r * 0.16), spec.glasses, s * (eyeX * 1.04 + r * 1.7 + (w / 2 - eyeX - r * 1.55) / 2), eyeY + r * 0.3, eyeZ + r * 1.45)
+      add(new THREE.BoxGeometry(w / 2 - eyeX - r * 1.8, r * 0.16, r * 0.16), spec.glasses, s * (eyeX * 1.04 + r * 1.95 + (w / 2 - eyeX - r * 1.8) / 2), eyeY + r * 0.3, eyeZ + r * 1.45)
     }
-    add(new THREE.BoxGeometry(eyeX * 2.08 - r * 3.2, r * 0.16, r * 0.16), spec.glasses, 0, eyeY + r * 0.35, eyeZ + r * 1.55)
+    add(new THREE.BoxGeometry(eyeX * 2.08 - r * 3.7, r * 0.16, r * 0.16), spec.glasses, 0, eyeY + r * 0.35, eyeZ + r * 1.55)
   }
 
   // What moves, seen near: eyes, lids, brows and mouth.
@@ -269,7 +263,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     for (const { ball, lid } of eyes) {
       ball.rotation.set(-gaze.y, gaze.x, 0)
       // Open, the cap sits back over the brow; shut, it has turned down to cover the eye.
-      lid.rotation.x = THREE.MathUtils.lerp(-0.42 + (now.lid + gaze.y * -0.25) * 0.75, 1.62, blink)
+      lid.rotation.x = THREE.MathUtils.lerp(-0.1 + (now.lid + gaze.y * -0.2) * 0.8, 1.62, blink)
     }
     for (const { brow, s } of brows) {
       brow.position.y = u * (0.66 + now.brow)

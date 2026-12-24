@@ -1,10 +1,12 @@
 /**
- * The people of the 3D places. Shaped heads with faces that move (face.ts), rounded eight-sided bodies, one
+ * The people of the 3D places. Shaped heads with faces that move (face.ts), softly lofted bodies (body.ts), one
  * material: every bone is one merged mesh with its colours in the corners.
  * The skeleton, the poses, the colours and the story's characters were first sketched with Gemini and rebuilt here.
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { frontOf, limb, loft, ribbon, type Ring } from './body'
 import { makeFace, moodOf, type Mood } from './face'
 
 /** The last line anybody said on screen: whoever is being talked to is the one saying it. */
@@ -72,6 +74,10 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const stood = foot + shin + thigh
 
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide })
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  float most = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));\n  if (most > 0.5) gl_FragColor.rgb *= (0.5 + (most - 0.5) / (1.0 + (most - 0.5) * 3.2)) / most;')
+  }
+  material.customProgramCacheKey = () => 'person'
   const parts = new Map<THREE.Object3D, THREE.BufferGeometry[]>()
   const bone = (into: THREE.Object3D, x = 0, y = 0, z = 0) => {
     const g = new THREE.Group()
@@ -94,12 +100,6 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   }
   const box = (on: THREE.Object3D, color: string, w: number, h: number, d: number, x = 0, y = 0, z = 0, turn?: V) =>
     add(on, new THREE.BoxGeometry(w, h, d), color, x, y, z, turn)
-  /** An eight-sided piece with a flat face to the front, from `y` up, `deep` times as deep as it is wide. */
-  const round = (on: THREE.Object3D, color: string, below: number, above: number, height: number, y: number, deep = 1, x = 0, z = 0) => {
-    const shape = new THREE.CylinderGeometry(above, below, height, 8, 1, false, Math.PI / 8)
-    shape.scale(1, 1, deep)
-    add(on, shape, color, x, y + height / 2, z)
-  }
 
   const group = new THREE.Group()
   group.name = spec.name
@@ -108,48 +108,53 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const hips = bone(group, 0, stood)
   const outer = spec.coat ?? spec.jacket
   const flat = depth / chest
-  round(hips, spec.coat ?? spec.bottom, hipW * 0.5 * (spec.coat ? 1.1 : 1), waist * 0.5 * (spec.coat ? 1.1 : 1), u * 0.6, -u * 0.12, flat)
+  const trunk: Ring[] = [[-0.02, waist * 0.5, depth * 0.4], [0.25, (waist + chest) * 0.25, depth * 0.45], [0.55, chest * 0.5, depth * 0.52], [0.74, chest * 0.52, depth * 0.52],
+    [0.86, shoulder * 0.46, depth * 0.47], [0.93, shoulder * 0.38, depth * 0.42], [0.98, shoulder * 0.24, depth * 0.33], [1.02, u * 0.27, u * 0.26]].map(([y, w, d]) => [y * torsoH, w, d] as Ring)
+  const worn = (color: string, grow: number, from = 0, to = 1.02) => add(torso, loft(trunk, grow, from * torsoH, to * torsoH), color)
+  /** A strip on the chest: points are across as part of the chest's width, up as part of the trunk's height. */
+  const strip = (color: string, path: [number, number, number][], off: number, grow = 1) =>
+    add(torso, ribbon(trunk, path.map(([x, y, wide]) => [x * chest, y * torsoH, wide * chest]), off, grow), color)
+  const wrap = spec.coat ? 1.08 : 1
+  add(hips, loft([[-u * 0.12, hipW * 0.43, depth * 0.37], [-u * 0.02, hipW * 0.47, depth * 0.41], [u * 0.16, hipW * 0.48, depth * 0.42], [u * 0.5, waist * 0.485, depth * 0.39]], wrap), spec.coat ?? spec.bottom)
   const torso = bone(hips, 0, u * 0.44)
-
-  // The body in three pieces; anything worn over it is the same shape, a little larger all round.
-  const body = (color: string, grow: number, from = 0, to = 1) => {
-    const at = [0, 0.55, 0.86, 1], wide = [waist, chest, shoulder * 0.94, shoulder * 0.5]
-    for (let i = 0; i < 3; i++) {
-      const a = Math.max(at[i], from), z = Math.min(at[i + 1], to)
-      if (z <= a) continue
-      const widthAt = (y: number) => wide[i] + (wide[i + 1] - wide[i]) * ((y - at[i]) / (at[i + 1] - at[i]))
-      round(torso, color, (widthAt(a) / 2) * grow, (widthAt(z) / 2) * grow, (z - a) * torsoH, a * torsoH, flat * (i === 2 ? 0.9 : 1))
-    }
-  }
-  body(spec.top, 1)
-  if (outer) body(outer, 1.09, 0, 0.98)
-  // The front of the chest, outside whatever is worn.
-  const front = (chest / 2) * (outer ? 1.09 : spec.vest ? 1.1 : 1) * flat * 0.93
+  worn(outer ?? spec.top, 1)
+  const clothes = outer ? 1.012 : 1
   if (outer) {
-    box(torso, spec.inner ?? spec.top, chest * 0.2, torsoH * (spec.coat ? 0.4 : 0.8), 0.012, 0, torsoH * (spec.coat ? 0.73 : 0.5), front)
-    for (const s of [-1, 1]) box(torso, outer, chest * 0.09, torsoH * 0.44, 0.014, s * chest * 0.14, torsoH * 0.74, front + 0.008, [0, 0, -s * 0.2])
-    if (spec.coat) for (let i = 0; i < 3; i++) box(torso, '#8a929c', 0.016, 0.016, 0.01, chest * 0.04, torsoH * (0.16 + i * 0.14), front + 0.004)
+    // Open at the front down a V, with the shirt in it and a lapel folded back along each edge.
+    const low = spec.coat ? 0.5 : 0.34
+    strip(spec.inner ?? spec.top, [[0, low, 0.02], [0, 0.82, 0.2], [0, 0.985, 0.22]], 0.004)
+    for (const s of [-1, 1]) {
+      strip(`#${new THREE.Color(outer).multiplyScalar(1.18).getHexString()}`, [[s * 0.012, low, 0.012], [s * 0.14, 0.8, 0.11], [s * 0.17, 0.86, 0.075], [s * 0.13, 0.985, 0.04]], 0.009)
+      strip(spec.inner ?? spec.top, [[s * 0.03, 0.9, 0.012], [s * 0.085, 0.985, 0.07]], 0.011)
+    }
+    for (let i = 0; i < 2; i++) add(torso, new THREE.SphereGeometry(0.011, 8, 6), '#c9ced6', chest * 0.012, torsoH * (low - 0.08 - i * 0.14), frontOf(trunk, chest * 0.012, torsoH * (low - 0.08 - i * 0.14)) + 0.006)
+  } else {
+    for (const s of [-1, 1]) strip(`#${new THREE.Color(spec.top).multiplyScalar(1.25).getHexString()}`, [[s * 0.01, 0.93, 0.02], [s * 0.11, 0.99, 0.08]], 0.006)
   }
   if (spec.vest) {
-    body(spec.vest, 1.12, 0.06, 0.84)
-    for (const y of [0.24, 0.48]) round(torso, '#d6dee8', (waist + (chest - waist) * (y / 0.55)) * 0.566, (waist + (chest - waist) * (y / 0.55)) * 0.566, 0.03, y * torsoH, flat)
+    worn(spec.vest, 1.06, 0.08, 0.86)
+    for (const y of [0.24, 0.46]) worn('#d6dee8', 1.07, y, y + 0.035)
+    // Open at the neck and zipped below it.
+    strip(spec.top, [[0, 0.62, 0.01], [0, 0.865, 0.24]], 0.006, 1.06)
+    strip('#3a414a', [[0, 0.09, 0.018], [0, 0.63, 0.018]], 0.008, 1.06)
   }
   if (spec.belt) {
-    round(torso, '#2b2119', waist * 0.54, waist * 0.54, 0.04, 0, flat)
-    box(torso, '#b8c0cc', 0.05, 0.04, 0.012, 0, 0.02, (waist / 2) * 0.54 * flat * 1.9)
+    worn('#2b2119', 1.03, -0.01, 0.045)
+    add(torso, new THREE.BoxGeometry(0.05, 0.035, 0.012), '#b8c0cc', 0, torsoH * 0.02, frontOf(trunk, 0, 0) * 1.03 + 0.006)
   }
   if (spec.lanyard) {
-    for (const s of [-1, 1]) box(torso, spec.lanyard, 0.014, torsoH * 0.4, 0.008, s * 0.042, torsoH * 0.74, front + 0.016, [0, 0, s * 0.2])
-    box(torso, '#eef2f6', 0.056, 0.078, 0.01, 0, torsoH * 0.5, front + 0.018)
+    // From round the neck down to the card, lying on whatever is worn.
+    const over = spec.vest ? 1.06 : clothes
+    for (const s of [-1, 1]) strip(spec.lanyard, [[s * 0.085, 1, 0.022], [s * 0.1, 0.84, 0.022], [s * 0.018, 0.56, 0.022]], 0.014, over)
+    strip('#eef2f6', [[0, 0.44, 0.13], [0, 0.56, 0.13]], 0.017, over)
+    strip(spec.lanyard, [[0, 0.525, 0.11], [0, 0.545, 0.11]], 0.019, over)
   }
   if (spec.stethoscope) {
-    for (const s of [-1, 1]) box(torso, '#2c323b', 0.016, torsoH * 0.3, 0.014, s * u * 0.3, torsoH * 0.82, front + 0.012, [0, 0, s * 0.12])
-    box(torso, '#c4cdd6', 0.04, 0.04, 0.016, u * 0.3, torsoH * 0.65, front + 0.014)
-    // Joined behind the neck.
-    add(torso, new THREE.TorusGeometry(u * 0.3, 0.008, 4, 10, Math.PI), '#2c323b', 0, torsoH * 0.97, 0, [-Math.PI / 2, 0, 0])
-    for (const s of [-1, 1]) box(torso, '#2c323b', 0.016, 0.014, front + 0.012, s * u * 0.3, torsoH * 0.97, (front + 0.012) / 2)
+    for (const s of [-1, 1]) strip('#2c323b', [[s * 0.1, 1.0, 0.026], [s * 0.19, 0.86, 0.026], [s * 0.17, 0.66, 0.026]], 0.016, clothes)
+    add(torso, new THREE.SphereGeometry(0.024, 10, 8).scale(1, 1, 0.45), '#c4cdd6', chest * 0.17, torsoH * 0.65, frontOf(trunk, chest * 0.17, torsoH * 0.65) + 0.022)
   }
-  round(torso, spec.skin, u * 0.17, u * 0.16, neck * 1.3, torsoH * 0.96)
+  // The neck, broad where it goes into the collar.
+  add(torso, new THREE.LatheGeometry([[u * 0.27, 0], [u * 0.19, u * 0.09], [u * 0.165, u * 0.22], [u * 0.175, u * 0.5]].map(([x, y]) => new THREE.Vector2(x, y)), 18), spec.skin, 0, torsoH * 0.98)
 
   const head = bone(torso, 0, torsoH + neck * 0.8)
   const seed = [...spec.name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
@@ -177,14 +182,17 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const sleeve = outer ?? spec.top
   let phone: THREE.Object3D | undefined
   const arms = ([-1, 1] as const).map((s) => {
-    const arm = bone(torso, s * (shoulder * 0.47 - armR * 0.45), torsoH * 0.84)
-    round(arm, sleeve, armR * 0.9, armR, upper + armR * 0.4, -upper)
+    const arm = bone(torso, s * (shoulder * 0.44 - armR * 0.25), torsoH * 0.845)
+    add(arm, limb(armR * 1.04, armR * 0.84, upper), sleeve)
     const elbow = bone(arm, 0, -upper)
     const skin = spec.shortSleeves ? spec.skin : sleeve
-    round(elbow, skin, foreR * 0.72, foreR, fore + foreR * 0.5, -fore)
+    add(elbow, limb(foreR, foreR * 0.68, fore), skin)
+    if (!spec.shortSleeves) add(elbow, new THREE.CylinderGeometry(foreR * 0.82, foreR * 0.8, u * 0.07, 14), spec.inner ?? spec.top, 0, -fore + u * 0.02)
     const hand = bone(elbow, 0, -fore)
-    box(hand, spec.skin, foreR * 1.2, u * 0.34, foreR * 0.7, 0, -u * 0.17)
-    box(hand, spec.skin, foreR * 0.34, u * 0.2, foreR * 0.5, -s * foreR * 0.72, -u * 0.12, foreR * 0.2)
+    // A palm, four fingers a little curled, and a thumb.
+    add(hand, new THREE.SphereGeometry(1, 12, 10).scale(foreR * 0.66, u * 0.11, foreR * 0.36), spec.skin, 0, -u * 0.09)
+    for (let i = 0; i < 4; i++) add(hand, new THREE.CapsuleGeometry(foreR * 0.14, u * (i === 0 || i === 3 ? 0.1 : 0.13), 3, 8), spec.skin, (i - 1.5) * foreR * 0.31, -u * 0.21, foreR * 0.08, [-0.28, 0, 0])
+    add(hand, new THREE.CapsuleGeometry(foreR * 0.17, u * 0.09, 3, 8), spec.skin, -s * foreR * 0.68, -u * 0.11, foreR * 0.18, [-0.3, 0, -s * 0.6])
     if (s === 1) {
       phone = bone(hand, -0.01, -u * 0.3, 0.035)
       box(phone, '#1e242b', 0.07, 0.14, 0.01)
@@ -195,11 +203,11 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
 
   const legs = ([-1, 1] as const).map((s) => {
     const hip = bone(hips, s * hipW * 0.28)
-    round(hip, spec.bottom, shinR * 1.05, thighR, thigh, -thigh)
+    add(hip, limb(thighR, shinR * 1.02, thigh), spec.bottom)
     const knee = bone(hip, 0, -thigh)
-    round(knee, spec.bottom, shinR * 0.76, shinR, shin + shinR * 0.6, -shin)
+    add(knee, limb(shinR, shinR * 0.74, shin), spec.bottom)
     const ankle = bone(knee, 0, -shin)
-    box(ankle, spec.shoes, shinR * 1.7, foot * 0.8, u * 1.05, 0, -foot * 0.52, u * 0.2)
+    add(ankle, new RoundedBoxGeometry(shinR * 1.7, foot * 0.8, u * 1.05, 3, foot * 0.3), spec.shoes, 0, -foot * 0.52, u * 0.2)
     box(ankle, '#1e1c1b', shinR * 1.8, foot * 0.22, u * 1.1, 0, -foot * 0.89, u * 0.2)
     return { hip, knee, ankle }
   })
