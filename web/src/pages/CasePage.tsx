@@ -85,14 +85,26 @@ function Room({ story }: { story: Case }) {
   }, [story])
   if (open === 'phone' && seen !== messages.length) setSeen(messages.length)
   const [tested, setTested] = useState(site)
+  const now = useRef(site)
+  const reported = useRef('')
+  useEffect(() => { now.current = site }, [site])
   useEffect(() => {
     const report = reports[story.exercise?.id ?? story.id ?? '']
     if (!report || !site || site === tested || sheetOpen?.id === 'console' || sheetOpen?.id === 'screen') return
     const due = window.setTimeout(() => {
-      setTested(site)
-      setMessages((had) => [...had, { from: report.from, text: report.say({ site, read: [] }) }])
-      scene.current?.buzz()
-    }, 5000)
+      if (report.say({ site, read: [] }) === reported.current) return setTested(site)
+      // Ana gets up and goes to try it. What is said is what is true when she gets there.
+      const sent = scene.current?.send(() => {
+        const at = now.current!
+        setTested(at)
+        const text = report.say({ site: at, read: [] })
+        reported.current = text
+        setMessages((had) => [...had, { from: report.from, text }])
+        setSaid(`${report.from}, at the laptop: “${text}”`)
+        scene.current?.buzz()
+      })
+      if (sent) setTested(site)
+    }, 1500)
     return () => window.clearTimeout(due)
   }, [site, tested, sheetOpen, story])
   // The server and the user's computer are used full size; everything else is a sheet to read.
@@ -112,6 +124,7 @@ function Room({ story }: { story: Case }) {
     return () => window.removeEventListener('keydown', press, true)
   }, [open, computer, sheetOpen])
 
+  const done = !!job && !!site && verdict(job, site) === 'fixed'
   const clues = items.filter((i) => i.id !== 'console').length
   const solved = story.questions.every((q, i) => q.choices[picked[i]]?.right)
   const sheet = 'absolute top-1/2 left-1/2 flex max-h-[85%] w-[min(34rem,92%)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto border border-line bg-surface p-5'
@@ -121,7 +134,9 @@ function Room({ story }: { story: Case }) {
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
       <header className="pointer-events-none absolute top-4 left-4 border-l-3 border-warn bg-surface/85 py-2 pr-4 pl-3">
         <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
-        <p className="text-sm text-muted">{found.length} of {clues} clues read</p>
+        {done
+          ? <p className="text-sm font-semibold text-good">Job done, and nothing opened up.</p>
+          : <p className="text-sm text-muted">{story.questions.length ? `${found.length} of ${clues} clues read` : 'P shows the job on your phone'}</p>}
       </header>
       {!open && (
         <>
@@ -144,7 +159,7 @@ function Room({ story }: { story: Case }) {
           <h2 className="font-serif text-xl font-semibold">{story.title}</h2>
           <p>{story.brief}</p>
           <p className="text-sm">{Object.values(cases).filter((c) => c !== story).map((c) => <Link key={c.title} to={`/case/${c.exercise?.id ?? c.id}`} className="link block">Also at {place.name.toLowerCase()}: {c.title}</Link>)}</p>
-          <p className="text-sm text-muted">What outlines when you look at it can be read or used, and people can be talked to. {story.questions.length ? `Read at least ${story.enough}, then give your theory in the notebook.` : 'The work is done at the server and on the laptop.'}</p>
+          <p className="text-sm text-muted">What outlines when you look at it can be read or used, people can be talked to, and P is your phone. {story.questions.length ? `Read at least ${story.enough}, then give your theory in the notebook.` : 'The work is done at the server and on the laptop.'}</p>
           <Button onClick={() => setOpen(undefined)}>Go in</Button>
         </section>
       )}
@@ -202,7 +217,7 @@ function Room({ story }: { story: Case }) {
               </fieldset>
             )
           })}
-          {job && site && tried && <Graded job={job} site={site} />}
+          {job && site && (tried || done) && <Graded job={job} site={site} />}
           {story.exercise && (solved || (job && site && verdict(job, site) === 'fixed')) && (
             <div className="flex flex-col gap-2 border-t border-line pt-3">
               <p className="text-sm">Now prove it on a real machine. “{story.exercise!.name}” breaks a server the same way; it needs your own lab VM.</p>

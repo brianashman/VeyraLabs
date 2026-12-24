@@ -279,6 +279,24 @@ export const clinic: Place = {
   name: 'The clinic',
   look: { background: 0x2c3036, exposure: 0.92, sky: 0xeef4fc, ground: 0x8a735a, fill: 0.45, reflect: 0.22, floor: { area: [-6, -4.5, 6, 7], y: 0.013, dark: 0.62 } },
   start: { x: 0, z: 6.2, yaw: 0 },
+  // Ana leaves the desk, goes through to the consulting room's laptop, tries it and comes back.
+  tries: {
+    who: 'ana',
+    path: [
+      [1.0, 2.6, 0, 'walk', 0], [-2.7, 2.3, 0, 'walk', 0], [-2.7, 0.7, 0, 'walk', 0], [-2.2, -1.9, 0, 'walk', 0],
+      [-2.15, -3.05, 2.43, 'lean', 3.5],
+      [-2.2, -1.9, 0, 'walk', 0], [-2.7, 0.7, 0, 'walk', 0], [-2.7, 2.3, 0, 'walk', 0], [1.0, 2.6, 0, 'walk', 0],
+      [2.6, 2.8, 0, 'type', 0],
+    ],
+  },
+  reactions: {
+    bell: ['ana', 'I am sitting right here.', 'Ring it again and it’s yours to answer.'],
+    coffee: ['sam', 'If you’re making one, milk, no sugar.', 'That’s your second. I’m counting.'],
+    fish: ['sam', 'They’ve been fed. Twice. They lie.', 'The orange one is called Printer. Don’t ask.'],
+    lights: ['okafor', 'I was reading that.', 'Thank you.'],
+    duck: ['ana', 'He’s our senior consultant.'],
+    'paper-bin': ['sam', 'Show-off.', 'Do it from the door.'],
+  },
   // Boards in the waiting room, tiles behind. The street is at the windows, the server hums in the records room.
   scape: {
     floor: (_, z) => (z > 1.5 ? 'wood' : 'tile'),

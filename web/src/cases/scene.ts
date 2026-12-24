@@ -42,11 +42,29 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const facing = new THREE.Vector3()
   // Whoever is being spoken to stands still and looks back.
   let talking: string | undefined
+  // Someone who has something to say about what was just done turns to it and says so, a moment later.
+  const startled = new Map<string, { at: THREE.Vector3; until: number }>()
+  const turns = new Map<string, number>()
+  let reaction: number | undefined
+  const react = (id: string, at: [number, number, number], line: string) => {
+    const found = place.reactions[id]
+    const who = found && people.find((p) => p.id === found[0])
+    if (!found || !who) return
+    const n = turns.get(id) ?? 0
+    turns.set(id, n + 1)
+    window.clearTimeout(reaction)
+    reaction = window.setTimeout(() => {
+      startled.set(who.id, { at: new THREE.Vector3(...at), until: performance.now() + 2500 })
+      on.said(`${line}  ·  ${who.name}: “${found[1 + (n % (found.length - 1))]}”`)
+    }, 900)
+  }
   const take = (item: Aimed) => {
     if ('who' in item) return on.talk(item.who.id)
     if ('deed' in item) {
       sound.did(item.deed, item.at)
-      return on.said(item.use())
+      const line = item.use()
+      react(item.id, item.at, line)
+      return on.said(line)
     }
     sound.did(item.id === 'console' || item.id === 'screen' ? 'computer' : 'paper', item.at)
     on.use(item)
@@ -56,6 +74,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const { people = [], things = [] } = place.build(kit, scene) ?? {}
   kit.build(scene)
   const moves = people.map((who) => mover(who))
+  // How far each has walked since their last footfall, and where they were.
+  const strides = people.map((who) => ({ far: 0, x: who.person.group.position.x, z: who.person.group.position.z }))
   const persons = people.map((who): Aimed => ({ id: `person:${who.id}`, name: `Talk to ${who.name}`, at: [who.person.group.position.x, 0.95, who.person.group.position.z], box: [0.55, 1.6, 0.55], who }))
   // What was built, to tell whether a wall or a cabinet is between the eye and a sheet.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh)
@@ -184,9 +204,19 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     for (const thing of things) thing.update?.(delta)
     people.forEach((who, i) => {
       const { group } = who.person
-      moves[i](delta, talking === who.id ? camera.position : undefined)
+      const heard = startled.get(who.id)
+      const noise = heard && heard.until > now ? heard.at : undefined
+      moves[i](delta, talking === who.id ? camera.position : noise)
       // Someone close by looks up.
-      who.person.lookAt(group.position.distanceToSquared(camera.position) < 9 ? camera.position : undefined)
+      who.person.lookAt(noise ?? (group.position.distanceToSquared(camera.position) < 9 ? camera.position : undefined))
+      const stride = strides[i]
+      stride.far += Math.hypot(group.position.x - stride.x, group.position.z - stride.z)
+      stride.x = group.position.x
+      stride.z = group.position.z
+      if (stride.far > 0.6) {
+        stride.far = 0
+        sound.did('step', [group.position.x, 0, group.position.z])
+      }
       who.person.update(delta)
       // Nobody is walked through.
       const dx = camera.position.x - group.position.x, dz = camera.position.z - group.position.z, near = Math.hypot(dx, dz)
@@ -219,10 +249,13 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
         void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
       }
     },
+    /** Sends someone to try things out. False if they are already on their way. */
+    send: (done: () => void) => moves[people.findIndex((p) => p.id === place.tries.who)]?.send(place.tries.path, done) ?? false,
     /** Says who is being spoken to, or nobody. */
     talk: (id?: string) => { talking = id },
     dispose: () => {
       renderer.setAnimationLoop(null)
+      window.clearTimeout(reaction)
       sound.dispose()
       resize.disconnect()
       window.removeEventListener('pointermove', move)

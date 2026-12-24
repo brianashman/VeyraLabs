@@ -57,8 +57,8 @@ A place returns `{ people, things }` from `build`; give each place its own few, 
 - `places/people.ts` people cast no shadow (shadows are worked out once); they carry a soft shade.
 
 ## What is next (clinic thread, 24 Dec)
-1. More of what people do by themselves: walk to a machine to test a fix, react to sounds and outages. (All three jobs
-   have talk, and `reports` in `cases/talk/others.ts` sends the phone how a change went.)
+1. A place gives `tries` (who walks to the computer after a change, and the path) and `reactions` (who says what when a
+   thing is used). Next: people reacting to outages, and calls to the phone.
 3. `tools/floating.mjs` on the clinic (needs the `loose` check from claude/night-basement).
 The printer job is on hold.
 

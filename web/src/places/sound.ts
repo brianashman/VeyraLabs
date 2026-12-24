@@ -7,7 +7,7 @@
 type Point = readonly [number, number, number]
 export type Floor = 'wood' | 'tile' | 'metal'
 /** What can be done that is heard. */
-export type Deed = 'paper' | 'computer' | 'door' | 'switch' | 'card' | 'refused' | 'plug' | 'unplug' | 'coffee' | 'pour' | 'bell' | 'ring' | 'splash' | 'squeak'
+export type Deed = 'paper' | 'computer' | 'door' | 'switch' | 'card' | 'refused' | 'plug' | 'unplug' | 'coffee' | 'pour' | 'bell' | 'ring' | 'splash' | 'squeak' | 'step'
 
 /** What a place sounds like. */
 export type Scape = {
@@ -245,7 +245,8 @@ export function createPlaceSound(scape: Scape) {
         play('switch', 0.4, place, 0.3)
       } else if (what === 'refused') {
         for (const t of [0, 0.18]) burst(place, 0.14, 0.14, t, { tone: 240 })
-      } else if (what === 'coffee') {
+      } else if (what === 'step') play(any(five(scape.floor(at[0], at[2]))), 0.3, place)
+      else if (what === 'coffee') {
         play('switch', 0.4, place)
         burst(place, 0.14, 1.2, 0.1, { noise: 500, q: 2 })
         burst(place, 0.09, 1.6, 1.2, { noise: 2600, q: 0.8 })

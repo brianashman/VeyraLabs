@@ -38,6 +38,8 @@ const poses: Record<Pose, Stance> = {
 export type Person = {
   group: THREE.Group
   walkSpeed: number
+  /** How briskly they walk: 1 is a stroll. */
+  pace: (times: number) => void
   setPose: (pose: Pose) => void
   /** Turns the head towards a point in the scene, or lets it rest. */
   lookAt: (point?: THREE.Vector3) => void
@@ -239,7 +241,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   group.add(blob)
 
   let pose: Pose = options.pose ?? 'stand', time = spec.height * 7, yaw = 0, nod = 0
-  let target: THREE.Vector3 | undefined
+  let target: THREE.Vector3 | undefined, brisk = 1
   const now = new Map<THREE.Object3D, THREE.Vector3>()
   const stride = 0.44, rate = 5
   const eye = new THREE.Vector3()
@@ -281,9 +283,10 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     group,
     walkSpeed: (2 * (thigh + shin) * Math.sin(stride)) / (Math.PI / rate),
     setPose: (next) => { pose = next },
+    pace: (times) => { brisk = times },
     lookAt: (point) => { target = point },
     update: (seconds) => {
-      time += seconds
+      time += seconds * (pose === 'walk' ? brisk : 1)
       let turn = 0, tip = 0
       if (target) {
         const local = group.worldToLocal(eye.copy(target))

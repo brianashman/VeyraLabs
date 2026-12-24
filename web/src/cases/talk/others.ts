@@ -65,6 +65,6 @@ export const starterTalk: Record<string, Character<CaseWorld>> = {
 /** Who tells you how it went when you leave a computer after changing something, and what they say. */
 export const reports: Record<string, { from: string; say: (world: CaseWorld) => string }> = {
   'win-share-cannot-save': { from: 'Ana', say: (w) => ({ change: 'Just tried it: saved! The referral is gone. You’re a marvel.', read: 'Tried again. “You don’t have permission.” Still.', none: 'Um. Now Projects won’t open at all.' })[reaches(w.site, 'ana', 'server') && access(w.site, 'ana', 'Projects') || 'none'] },
-  'win-account-blocked': { from: 'J. Morgan', say: (w) => !canSignIn(w) ? 'Tried. Still not letting me in.' : counts(w) ? 'I’m in and the stock system opens. Lovely.' : 'I’m in! But stock says I’m not allowed.' },
+  'win-account-blocked': { from: 'Ana', say: (w) => !canSignIn(w) ? 'Sat J. down to try. Still locked out.' : counts(w) ? 'J. is in and the stock system opens. Lovely.' : 'J. is in! But stock says they’re not allowed.' },
   'new-starter': { from: 'Ana', say: (w) => !grace(w) ? 'Grace still can’t sign in.' : ready(w) ? 'Grace can get to Projects. Nice work.' : 'Grace can sign in, but Projects isn’t there yet.' },
 }
