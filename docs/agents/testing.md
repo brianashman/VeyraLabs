@@ -21,6 +21,20 @@ computer (the others wait their turn), and `.\vl ui` does nothing if the whole s
 `ui` includes an accessibility check (`web/e2e/wcag.spec.ts`, using axe) of every page and the main working screens,
 in both themes and at phone width. Add a new page to its list.
 
+## Testing one part on its own
+
+Each part has a ground of its own, so most changes need no whole app:
+
+```powershell
+.\vl asset elena mug                 # people and objects: pictures from fixed cameras and checks of size, floating parts, glow
+.\vl rules world/beacon "w = start(5)" "w = wait(1000)" "report(w).outcome"      # a place's rules, no browser
+.\vl sim sudo-wrong-group "sudo -l"  # a simulated server with that fault, your commands, then which checks pass
+node --test tests-stage/*.test.ts    # layout and physics (in web/); vl check runs them when stage files change
+```
+
+`vl check --changed` picks among these by the files that changed. A change kept inside objects runs those objects' checks
+and takes one picture of a place; the browser tests still run once (`.\vl ui`) before a copy is handed over.
+
 ## Looking and playing by hand
 
 `.\vl drive` keeps a private app, a dev server and a headless browser open (it starts them itself and closes after 10
