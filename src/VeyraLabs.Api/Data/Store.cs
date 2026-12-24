@@ -87,16 +87,14 @@ public sealed class Store
                 role TEXT NOT NULL, content TEXT NOT NULL, at TEXT NOT NULL);
             """);
         // Added after the first release, so existing databases gain it here.
-        if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("failure"))
-            Execute("ALTER TABLE attempts ADD COLUMN failure TEXT NOT NULL DEFAULT ''");
-        if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("save_name"))
-            Execute("""
-                ALTER TABLE attempts ADD COLUMN save_name TEXT NOT NULL DEFAULT '';
-                ALTER TABLE attempts ADD COLUMN saved_at TEXT;
-                ALTER TABLE attempts ADD COLUMN saved_running INTEGER NOT NULL DEFAULT 0;
-                """);
-        if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("box"))
-            Execute("ALTER TABLE attempts ADD COLUMN box TEXT NOT NULL DEFAULT ''");
+        // Each column is looked for on its own, so an upgrade that was cut off is finished, and in the order they were added.
+        var columns = Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0));
+        foreach (var (name, type) in new[]
+        {
+            ("failure", "TEXT NOT NULL DEFAULT ''"), ("save_name", "TEXT NOT NULL DEFAULT ''"), ("saved_at", "TEXT"),
+            ("saved_running", "INTEGER NOT NULL DEFAULT 0"), ("box", "TEXT NOT NULL DEFAULT ''"),
+        })
+            if (!columns.Contains(name)) Execute($"ALTER TABLE attempts ADD COLUMN {name} {type}");
         // Apart from the attempts table: earlier versions add a row by position, and a new column would stop them.
         Execute("CREATE TABLE IF NOT EXISTS writing_optional(attempt_id TEXT PRIMARY KEY)");
         Execute("""
