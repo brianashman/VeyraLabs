@@ -7,6 +7,11 @@ using Xunit;
 
 namespace VeyraLabs.Tests;
 
+/// <summary>Timed, so it runs by itself: other tests filling every core would make a quick answer look slow.</summary>
+[CollectionDefinition("alone", DisableParallelization = true)]
+public sealed class Alone;
+
+[Collection("alone")]
 public sealed class ModelListTests : IDisposable
 {
     private readonly string _directory = Directory.CreateTempSubdirectory("veyralabs-models-").FullName;
