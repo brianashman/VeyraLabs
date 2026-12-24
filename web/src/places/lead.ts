@@ -1,0 +1,38 @@
+/**
+ * The one cable of the 3D places: a smooth round lead with a socket and a plug at each end. It always runs from one
+ * port to another, out of each plug along the way the port faces, and through any points it is led by.
+ */
+import * as THREE from 'three'
+import { box, cable, m, plug } from '../cases/dataprops'
+
+type V = [number, number, number]
+/** A port: where its face is, and the unit direction it faces. */
+export type Port = { at: V; out: V }
+
+const paints = new Map<number, THREE.MeshStandardMaterial>()
+const paint = (color: number) => {
+  let made = paints.get(color)
+  if (!made) paints.set(color, (made = new THREE.MeshStandardMaterial({ color, roughness: 0.6 })))
+  return made
+}
+const along = (port: Port, far: number) => port.at.map((n, i) => n + port.out[i] * far) as V
+
+/** One end: the socket, and the plug in it. */
+function end(into: THREE.Object3D, port: Port, boot: THREE.Material) {
+  const g = new THREE.Group()
+  g.position.set(...port.at)
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...port.out))
+  box(g, [0.022, 0.018, 0.006], m.rubber, 0, 0, -0.002)
+  plug(g, 0, 0, 0, boot)
+  into.add(g)
+}
+
+/** A cable from `from` to `to`. `thick` is its radius: 3 mm for a network lead, more for power. */
+export function lead(into: THREE.Object3D, from: Port, to: Port, color: number, via: V[] = [], thick = 0.0032) {
+  const g = new THREE.Group()
+  into.add(g)
+  end(g, from, paint(color))
+  end(g, to, paint(color))
+  cable(g, [along(from, 0.028), along(from, 0.065), ...via, along(to, 0.065), along(to, 0.028)], paint(color), thick)
+  return g
+}

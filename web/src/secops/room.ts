@@ -1,3 +1,4 @@
+import { lead } from '../places/lead'
 import { workstation } from '../stage/typing'
 import * as THREE from 'three'
 import { panel, random, type Kit } from '../night/kit'
@@ -426,7 +427,6 @@ export function makeRoom(bay: boolean) {
     card(scene, bay ? 'sw-bay' : 'fw-edge-01', 0.45, 6.035, 1.62, -2.0, -Math.PI / 2)
     card(scene, bay ? 'STOCK' : 'STO-RDS01', 0.45, 6.035, 1.62, -0.6, -Math.PI / 2)
     card(scene, 'STO-DC01', 0.45, 6.035, 1.62, -3.4, -Math.PI / 2)
-    for (let i = 0; i < 26; i++) kit.box(6.028 - (i % 3) * 0.006, 1.2 - i * 0.048, -1.55 + Math.sin(i * 0.5) * 0.05, 0.018, 0.05, 0.018, 0x2f6fb0)
     // The bench with the laptop on the firewall's console cable, and a cart with the server's.
     desk(kit, 4.6, -3.85, 0, 1.2, [scene, 'bench'])
     const bench = laptop(kit.at(4.6, 0.77, -3.85))!
@@ -436,7 +436,11 @@ export function makeRoom(bay: boolean) {
     kit.box(4.75, 0.86, -0.8, 0.5, 0.03, 0.6, steel, { surface: 'metal' })
     const cart = laptop(kit.at(4.75, 0.89, -0.8, -Math.PI / 2))!
     panel(scene, cart.w, cart.h, screenMaterial(screenText(bay ? 'STOCK SERVER' : 'STO-RDS01', ['PS> _', 'Press E'], '#ffb65c'), 1), cart.at, -Math.PI / 2, -0.2)
-    networkSwitch(kit.at(6.0, 1.82, -2.0, -Math.PI / 2), 5)
+    networkSwitch(kit.at(6.0, 1.82, -2.0, -Math.PI / 2))
+    // Two patch leads from the switch, each led down a post of the rack: to the firewall, and to the server beside it.
+    const faces: [number, number, number] = [-1, 0, 0]
+    lead(scene, { at: [5.876, 1.8315, -1.955], out: faces }, { at: [5.95, 1.17, -1.82], out: faces }, 0x2f6fb0, [[5.81, 1.62, -1.68], [5.84, 1.34, -1.66]])
+    lead(scene, { at: [5.876, 1.8315, -2.027], out: faces }, { at: [6.045, 0.99, -0.86], out: faces }, 0xc8903d, [[5.8, 1.72, -1.9], [5.93, 1.55, -1.64], [5.97, 1.15, -1.6], [5.96, 0.94, -1.25]])
     filingCabinet(kit.at(6.6, 0, 0.9, -Math.PI / 2))
     wallClock(kit.at(-3.9, 2.35, -4.42), 8, 40)
     coatStand(kit.at(1.0, 0, 7.55, Math.PI))
