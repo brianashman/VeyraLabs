@@ -248,7 +248,7 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
   }
   // A screen takes the phone's place. A mouse that arrives late, asked for before the phone came up again, is let go.
   useEffect(() => { if (open) setPhone(false) }, [open])
-  useEffect(() => { if (locked && phone) document.exitPointerLock?.() }, [locked, phone])
+  useEffect(() => { if (locked && (phone || open || printed || lost)) document.exitPointerLock?.() }, [locked, phone, open, printed, lost])
   const latest = useRef({ healthy, still, quality, onRack, onThing, navigate, dismiss, volume })
   latest.current = { healthy, still, quality, onRack, onThing, navigate, dismiss, volume }
   useEffect(() => scene.current?.input(input), [input, ready])

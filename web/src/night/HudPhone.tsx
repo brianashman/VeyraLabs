@@ -74,7 +74,8 @@ export default function HudPhone({ up, setUp, locked, still, servers, current, o
     const key = e.key.toLowerCase()
     const walking = !!document.pointerLockElement || !!(e.target instanceof Element && e.target.closest('[aria-label^="The office at night, on foot"]'))
     if (keyOf(e) === 'p' && (up || walking)) { e.preventDefault(); return setUp(!up) }
-    if (key === 'm' && (up || locked)) {
+    // Asked of the page, not of the last render: M can follow the click that took the mouse at once.
+    if (key === 'm' && (up || locked || document.pointerLockElement)) {
       choose({ ...choice, music: !on })
       return setSaid(on ? 'Music off' : 'Music on')
     }
