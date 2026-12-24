@@ -172,7 +172,7 @@ export const papers: Paper[] = [
 ]
 
 export const statements: Statement[] = [
-  {"id":"stmt_01","way":"forward","text":"The intruder reached STO-RDS01 through an old remote desktop forward on the router that stayed open past tax season."},
+  {"id":"stmt_01","way":"forward","text":"The intruder reached STO-RDS01 through an old port forward (a router rule that lets outsiders in to remote desktop) that stayed open past tax season."},
   {"id":"stmt_02","way":"forward","text":"A former partner approved keeping external port 3389 open to avoid extra steps, and the rule was never retired."},
   {"id":"stmt_03","way":"forward","text":"Traffic from outside addresses reached STO-RDS01 on port 3389 directly, and somebody signed in with a guessed password."},
   {"id":"stmt_04","way":"forward","text":"Letting only Ibrahim's address in stopped outside entry without locking Ibrahim out."},
