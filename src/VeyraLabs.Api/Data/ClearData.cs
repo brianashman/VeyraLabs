@@ -35,7 +35,7 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
 
     private const string Work = "Your work", Setup = "App setup", Files = "Downloads and keys";
 
-    private static readonly string[] AttemptTables = ["hints", "reviews", "tutor_messages", "sim_states", "events"];
+    private static readonly string[] AttemptTables = ["hints", "reviews", "tutor_messages", "sim_states", "events", "writing_optional"];
     private static readonly string[] QuestionTables = ["question_answers", "shown_questions", "model_questions"];
     private static readonly string[] LessonTables = ["lesson_runs"];
 
@@ -199,7 +199,7 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
             store.DeleteRows("removed_exercises");
         }
         if (chosen.Contains("ai")) store.DeleteRows("settings", "key", ["ai"]);
-        if (chosen.Contains("labs")) store.DeleteRows("labs");
+        if (chosen.Contains("labs")) { store.DeleteRows("labs"); store.DeleteRows("lab_systems"); }
         if (chosen.Contains("activity")) store.DeleteRows("jobs");
         // It describes the history, so it goes whenever any of the history does.
         if (chosen.Overlaps(["problems", "projects", "investigations", "questions", "lessons"]))
