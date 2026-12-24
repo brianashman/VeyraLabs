@@ -1,3 +1,4 @@
+import { roomKeys } from './feel'
 import { useEffect, useState } from 'react'
 import { answer, offered, stranger, type Character, type Memory } from './talk'
 
@@ -22,8 +23,7 @@ export function Talk<World>({ character, world, memory = stranger, remember, clo
       if (/^[1-4]$/.test(e.key)) ask(Number(e.key) - 1)
       else if (e.key === 'Escape') { e.stopImmediatePropagation(); leave() }
     }
-    window.addEventListener('keydown', press, true)
-    return () => window.removeEventListener('keydown', press, true)
+    return roomKeys(press, true)
   })
   return (
     <section aria-label={`Talking with ${character.name}`} className="absolute bottom-4 left-1/2 flex w-[min(36rem,92%)] -translate-x-1/2 flex-col gap-2 border border-line bg-surface/95 p-4">

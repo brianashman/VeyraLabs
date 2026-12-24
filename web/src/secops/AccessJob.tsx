@@ -2,7 +2,7 @@
  * The remote access job: the security room, with a world that goes on while you work. The rules are in world/remote.ts;
  * this only shows them and passes on what is typed.
  */
-import { keyName, keyOf, everyBeat } from '../places/feel'
+import { keyName, keyOf, everyBeat, roomKeys } from '../places/feel'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -127,8 +127,7 @@ export default function AccessJob() {
     const press = (e: KeyboardEvent) => {
       if (!open && !e.ctrlKey && !e.metaKey && !e.repeat && keyOf(e) === 'p') answering.current()
     }
-    window.addEventListener('keydown', press)
-    return () => window.removeEventListener('keydown', press)
+    return roomKeys(press)
   }, [open])
 
   const now = goals(world)

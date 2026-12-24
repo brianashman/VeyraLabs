@@ -1,5 +1,5 @@
 import { Words } from './Help'
-import { keyName, keyOf, walkNames } from './feel'
+import { keyName, keyOf, walkNames, roomKeys } from './feel'
 import { usePrefs } from '../lib/prefs'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { SoundControls, ViewControls } from './SoundLevels'
@@ -85,8 +85,7 @@ export function Phone({ title, task, hints: offered, messages, check, sound, clo
       else if (key === 'h') { setApp('job'); setGiven((n) => Math.min(hints.length, n + 1)) }
       else if (key === 'c') { setApp('job'); setChecked(true) }
     }
-    window.addEventListener('keydown', press)
-    return () => window.removeEventListener('keydown', press)
+    return roomKeys(press)
   }, [close, answer, hints.length])
 
   const tab = (id: App, name: string) => (

@@ -1,6 +1,6 @@
 import { Help } from '../places/Help'
 import { HINTS } from '../cases/warehouse/story'
-import { keyName, keyOf as pressed, everyBeat } from '../places/feel'
+import { keyName, keyOf as pressed, everyBeat, roomKeys } from '../places/feel'
 import * as THREE from 'three'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
@@ -216,8 +216,7 @@ export default function WarehousePage() {
     const press = (e: KeyboardEvent) => {
       if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && pressed(e) === 'c' && !open && morning?.ringing) setOpen({ sheet: 'call' })
     }
-    window.addEventListener('keydown', press, true)
-    return () => window.removeEventListener('keydown', press, true)
+    return roomKeys(press, true)
   }, [open, morning?.ringing])
 
   const choose = (next: Job, again = false, variation: Variation = 'original') => {

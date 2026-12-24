@@ -68,6 +68,22 @@ export function keyOf(e: KeyboardEvent) {
   return bound ? bound.letter : actions.some((a) => a.letter === pressed) ? '' : pressed
 }
 
+/** Focus is somewhere that is not the room: the lab partner, the search, the bar along the top. */
+export const elsewhere = (target: EventTarget | null) => target instanceof HTMLElement && target !== document.body && !target.closest('main')
+
+/**
+ * Every key a 3D place acts on comes through here. While the focus is outside the room nothing reaches it, and Escape
+ * gives the room back. Returns what stops listening.
+ */
+export function roomKeys(handler: (e: KeyboardEvent) => void, capture = false) {
+  const press = (e: KeyboardEvent) => {
+    if (!elsewhere(e.target)) handler(e)
+    else if (e.key === 'Escape') (e.target as HTMLElement).blur()
+  }
+  window.addEventListener('keydown', press, capture)
+  return () => window.removeEventListener('keydown', press, capture)
+}
+
 /** The key to show for an action, given its usual letter. */
 export const keyName = (letter: string) => feel[actions.find((a) => a.letter === letter)!.id].toUpperCase()
 export const walkNames = () => ['w', 'a', 's', 'd'].map(keyName).join(' ')

@@ -2,7 +2,7 @@
  * "The server that calls out": the security room with somebody already inside. The rules are in world/beacon.ts; this
  * shows them and passes on what is typed, handled, pinned and said.
  */
-import { keyName, keyOf, everyBeat } from '../places/feel'
+import { keyName, keyOf, everyBeat, roomKeys } from '../places/feel'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -213,8 +213,7 @@ export default function Incident() {
     const press = (e: KeyboardEvent) => {
       if (!open && !e.ctrlKey && !e.metaKey && !e.repeat && keyOf(e) === 'p') answering.current()
     }
-    window.addEventListener('keydown', press)
-    return () => window.removeEventListener('keydown', press)
+    return roomKeys(press)
   }, [open])
 
   const now = goals(world)

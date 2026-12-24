@@ -1,4 +1,4 @@
-import { keyName, keyOf, walkNames } from '../places/feel'
+import { keyName, keyOf, walkNames, roomKeys } from '../places/feel'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
@@ -125,8 +125,7 @@ function Room({ story }: { story: Case }) {
       else if (e.key === '?' && !open) setOpen('keys')
       else if (keyOf(e) === 'e' && sheetOpen && !computer) { e.stopImmediatePropagation(); setOpen(undefined) }
     }
-    window.addEventListener('keydown', press, true)
-    return () => window.removeEventListener('keydown', press, true)
+    return roomKeys(press, true)
   }, [open, computer, sheetOpen])
 
   const clues = items.filter((i) => i.id !== 'console').length

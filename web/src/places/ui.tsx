@@ -1,4 +1,4 @@
-import { keyName, keyOf, walkNames } from './feel'
+import { keyName, keyOf, walkNames, roomKeys } from './feel'
 import { SoundLevels } from './SoundLevels'
 import type { Levels } from './sound'
 /**
@@ -59,8 +59,7 @@ export function TaskCard({ task }: { task: Task }) {
       const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
       if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && keyOf(e) === 'j') setFull((was) => !was)
     }
-    window.addEventListener('keydown', press)
-    return () => window.removeEventListener('keydown', press)
+    return roomKeys(press)
   }, [])
   return (
     <section aria-label="Your task" className="pointer-events-auto flex max-h-[55vh] flex-col gap-1 overflow-y-auto border border-line bg-surface/92 px-3 py-2 text-sm" data-lenis-prevent>
@@ -129,7 +128,6 @@ export function useRoomKeys(open: boolean, reading: boolean, close: () => void, 
       else if (e.key === 'Tab' && !open) { e.preventDefault(); notebook() }
       else if (keyOf(e) === 'e' && reading && !typing) { e.stopImmediatePropagation(); close() }
     }
-    window.addEventListener('keydown', press, true)
-    return () => window.removeEventListener('keydown', press, true)
+    return roomKeys(press, true)
   }, [open, reading, close, notebook])
 }

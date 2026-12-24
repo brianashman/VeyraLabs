@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { jointsNow } from '../places/people'
-import { feel, keyOf } from '../places/feel'
+import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints } from '../places/look'
@@ -131,6 +131,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   let dragging = false
   const move = (e: PointerEvent) => { if (!paused && (locked() || dragging)) look(e.movementX, e.movementY) }
   const down = () => {
+    // A click in the room takes the keys back from whatever had them.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     if (paused) return
     dragging = true
     if (locked()) { if (aimed) take(aimed) } else void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
@@ -148,7 +150,12 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   renderer.domElement.addEventListener('pointerdown', down)
   window.addEventListener('pointermove', move)
   window.addEventListener('pointerup', up)
-  window.addEventListener('keydown', key)
+  const offKeys = roomKeys(key)
+  // Focus gone elsewhere: nobody keeps walking on a key that is still down.
+  const strayed = (e: FocusEvent) => { if (elsewhere(e.target)) held.clear() }
+  const lost = () => held.clear()
+  document.addEventListener('focusin', strayed)
+  window.addEventListener('blur', lost)
   window.addEventListener('keyup', release)
   document.addEventListener('pointerlockchange', changed)
 
@@ -334,7 +341,9 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       resize.disconnect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
-      window.removeEventListener('keydown', key)
+      offKeys()
+      document.removeEventListener('focusin', strayed)
+      window.removeEventListener('blur', lost)
       window.removeEventListener('keyup', release)
       document.removeEventListener('pointerlockchange', changed)
       if (locked()) document.exitPointerLock()
