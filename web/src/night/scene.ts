@@ -180,6 +180,10 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   baked(point(0xa9c8ff, 7, 4.5, 2.5, 0.9, 5))
   baked(point(0xa9c8ff, 3, 6.6, 2.9, 2.6, 6))
   baked(point(0x3f9fb0, 3.5, 4.5, 1.6, -2.75, 4))
+  // Enough to see the office and the coffee corner by, still a night.
+  baked(point(0xffb877, 7, -6.9, 2.4, 0.4, 4.5))
+  baked(point(0xb9c8e6, 10, -5, 3, -2.4, 7))
+  baked(point(0xc9c2b4, 10, -2.6, 3, 1.6, 8))
   // The front rooms: warm in reception, cool in the network closet.
   const ceilingLights = [point(0xffc58a, 9, -3.6, 2.9, 7.4, 9), point(0xa9c8ff, 7, 4, 2.9, 7.6, 7)]
   const screenGlow = (x: number, y: number, z: number, turn: number, power: number) => {
@@ -744,17 +748,26 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     options.sound?.listen([ear.x, ear.y, ear.z], [ahead.x, ahead.y, ahead.z], walking)
     if (t - ticked > 15) { ticked = t; office.clock.paint() }
 
-    // Up close the top of a rack leaves the picture, so its tag stays just inside. Tags that would cover each
-    // other are stacked.
+    // From across the building the racks are one tag (named ''); close up each has its own. A tag stays clear
+    // of the two panels at the top, and tags that would cover each other are stacked downwards.
+    const near = !walking || Math.hypot(me.x - THREE.MathUtils.clamp(me.x, racks[0].x, racks[racks.length - 1].x), me.z - RACK.z) < 3.6
+    const inSight = walking ? me.z < FLOOR.wing && me.x < FLOOR.x && Math.hypot(me.x - racks[2].x, me.z - RACK.z) < 9 : !current.startsWith('wing-')
     const placed: { x: number; y: number }[] = []
-    for (const r of racks) {
-      const top = new THREE.Vector3(r.x, RACK.height + 0.42, RACK.z + 0.3).project(camera)
+    const show = (name: string, at: THREE.Vector3, wanted: boolean) => {
+      const top = at.project(camera)
       const x = (top.x * 0.5 + 0.5) * width
-      let y = Math.max(56, (-top.y * 0.5 + 0.5) * height)
-      for (const other of placed) if (Math.abs(other.x - x) < 230 && Math.abs(other.y - y) < 36) y = other.y + (other.y > 92 ? -36 : 36)
-      placed.push({ x, y })
-      options.onLabel(r.name, x, y, (walking ? me.z < FLOOR.wing && me.x < FLOOR.x && Math.hypot(me.x - r.x, me.z - RACK.z) < 7 : !current.startsWith('wing-')) && top.z < 1 && Math.abs(top.x) < 1 && top.y > -1)
+      let y = Math.max(x < 510 ? 165 : x > width - 540 ? 90 : 40, (-top.y * 0.5 + 0.5) * height)
+      const visible = wanted && top.z < 1 && Math.abs(top.x) < 1 && top.y > -1
+      if (visible) {
+        for (let k = 0; k < placed.length; k++) {
+          if (Math.abs(placed[k].x - x) < 230 && Math.abs(placed[k].y - y) < 36) { y = placed[k].y + 36; k = -1 }
+        }
+        placed.push({ x, y })
+      }
+      options.onLabel(name, x, y, visible)
     }
+    for (const r of racks) show(r.name, new THREE.Vector3(r.x, RACK.height + 0.42, RACK.z + 0.3), inSight && near)
+    show('', new THREE.Vector3(racks[2].x, RACK.height + 0.42, RACK.z + 0.3), inSight && !near)
   }
 
   // The first picture draws the shadows, with every wall up and the ceiling on.

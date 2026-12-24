@@ -82,7 +82,7 @@ export const roomTemplates: RoomTemplate[] = [
       if (d.rng() < 0.7) battery(d, at.at(2.62, 0, 1.3, -Math.PI / 2))
       P.extinguisher(at.at(2.75, 0, 2.2))
       strip(d, at, -0.35, 0, 2.4)
-      P.plaque(d, at, `AISLE ${P.pick(d.rng, ['A', 'B', 'C', 'D'])}`, -0.35, 2.55, -2.46, 1.1, 0.28, '#1c2226', '#c9d1c6')
+      P.plaque(d, at, `AISLE ${P.pick(d.rng, ['A', 'B', 'C', 'D'])}`, -0.35, 2.3, -2.46, 1.1, 0.28, '#1c2226', '#c9d1c6')
     },
   },
   {

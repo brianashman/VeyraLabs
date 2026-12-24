@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { foliage } from './parts'
 import { Kit, panel, random } from './kit'
 import { FLOOR } from './floor'
 import { realMachines } from './rackList'
@@ -41,10 +42,8 @@ export function buildWings(scene: THREE.Scene, kit: Kit, walls: Walls) {
     const p = kit.at(x, 0, z)
     p.box(0, 0, 0, 0.42, 0.45, 0.42, 0x2d3236, { surface: 'satin' })
     p.box(0, 0.45, 0, 0.36, 0.02, 0.36, 0x2a1d14)
-    for (let i = 0; i < 110; i++) {
-      const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * 0.36, y = 0.55 + rng() * 0.95
-      p.box(Math.cos(a) * r, y, Math.sin(a) * r, 0.06, 0.2, 0.025, rng() < 0.3 ? 0x5a9460 : 0x35663f, { jitter: 0.35, turn: rng() * 3, tilt: (rng() - 0.5) * 0.8, roll: (rng() - 0.5) * 0.8 })
-    }
+    p.box(0, 0.45, 0, 0.05, 0.85, 0.05, 0x4c3a25)
+    foliage(p, rng, 1.45, 0.34)
   }
 
   // ---- reception ----
@@ -74,8 +73,8 @@ export function buildWings(scene: THREE.Scene, kit: Kit, walls: Walls) {
     for (const u of [-0.32, 0.32]) for (const v of [-0.26, 0.26]) chair.box(u, 0, v, 0.05, 0.16, 0.05, 0x23262a, { surface: 'metal' })
   }
   plant(-7.55, 5.95)
-  plant(0.85, 9.0)
-  plant(-0.9, 9.05)
+  plant(1.0, 9.0)
+  plant(-1.55, 9.05)
 
   // The lift, set into the left wall.
   const inside = new THREE.Group()

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { Kit, panel, random } from './kit'
 import { clockFace, codeScreen, logScreen, monitorScreen, painted, screenMaterial, sign, whiteboard } from './textures'
+import { foliage } from './parts'
 import { FLOOR } from './floor'
 import type { Walls } from './room'
 import type { Variation } from './variants'
@@ -210,11 +211,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
     p.box(0, 0.42, 0, 0.52, 0.06, 0.52, 0x7a4d33)
     p.box(0, 0.47, 0, 0.4, 0.02, 0.4, 0x2a1d14)
     p.box(0, 0.45, 0, 0.06, height * 0.55, 0.06, 0x4c3a25)
-    for (let i = 0; i < 150; i++) {
-      const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * 0.44, y = 0.7 + rng() * (height - 0.7)
-      const squeeze = 1 - Math.abs((y - (0.7 + height) / 2) / ((height - 0.7) / 2)) * 0.45
-      p.box(Math.cos(a) * r * squeeze, y, Math.sin(a) * r * squeeze, 0.13, 0.035, 0.09, rng() < 0.3 ? 0x5a9460 : 0x35663f, { jitter: 0.35, turn: rng() * 3, tilt: (rng() - 0.5) * 0.9, roll: (rng() - 0.5) * 0.9 })
-    }
+    foliage(p, rng, height)
   }
   plant(0.8, -4.85, 2.0)
   plant(-7.45, -5.0 + 8.25, 1.5)
@@ -344,7 +341,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
     g.textAlign = 'center'
     g.fillText('EXIT →', w / 2, 66)
   }).texture
-  panel(walls.left, 0.56, 0.21, screenMaterial(exit, 1.1), new THREE.Vector3(wallX + 0.02, 2.95, 4.3), Math.PI / 2)
+  panel(walls.left, 0.56, 0.21, screenMaterial(exit, 1.1), new THREE.Vector3(wallX + 0.02, 2.3, 4.3), Math.PI / 2)
   panel(walls.back, 1.1, 0.27, new THREE.MeshStandardMaterial({ map: sign(`${vary.company.name} · NETWORK OPERATIONS`, ...vary.company.sign, 512, 128, 34), roughness: 0.7 }), new THREE.Vector3(-0.55, 3.02, wallZ + 0.02))
 
   return { lampAt, floorLamp, steam, monitor, logs, clock, nextTip, watchClock }

@@ -188,6 +188,7 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
   const latest = useRef({ healthy, still, quality, onRack, onThing })
   latest.current = { healthy, still, quality, onRack, onThing }
   const go = (name: ViewName) => { setAt(name); scene.current?.view(name) }
+  const down = servers.filter((s) => !s.healthy)
   const views: [ViewName, string][] = [['overview', 'Whole building'], ...[...rooms, ...wing].map((r): [ViewName, string] => [r.id, r.name]),
     ...realMachines.map((m): [ViewName, string] => [m.name, m.name]), ['desk', 'On-call desk'], ['window', 'Window']]
   const thing = things.find((t) => t.id === over?.id)
@@ -268,6 +269,14 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
           {over?.id === s.name && <span className="block text-muted">Open its terminal</span>}
         </button>
       ))}
+
+      {down.length > 0 && (
+        <button ref={(tag) => { labels.current[''] = tag }} type="button" onClick={() => go('servers')}
+          className={cn('invisible absolute top-0 left-0 flex cursor-pointer items-center gap-1.5 border border-warn bg-surface/90 px-2.5 py-1 text-sm font-semibold whitespace-nowrap', open && 'md:hidden')}>
+          <TriangleAlert size={14} aria-hidden className="text-warn" />
+          {down.length === 1 ? '1 server needs you' : `${down.length} servers need you`}
+        </button>
+      )}
 
       {at !== 'overview' && !open && (
         <>

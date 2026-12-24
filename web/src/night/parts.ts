@@ -50,8 +50,53 @@ function once(key: string, make: () => THREE.Texture) {
   return texture
 }
 
+function page(name: string) {
+  return once(`page:${name}`, () => {
+    const texture = new THREE.TextureLoader().load(`/night/page-${name}.webp`)
+    texture.colorSpace = THREE.SRGBColorSpace
+    return texture
+  })
+}
+
+/** The app's mark, as in public/mark-dark.svg. */
+const MARK: [string, string][] = [
+  ['M5 14C25 14 32 26 38 44C44 63 47 73 53 90C40 90 33 82 27 65C20 44 18 27 5 14Z', '#f6f5f1'],
+  ['M5 14C25 14 32 26 38 44C44 63 47 73 53 90C44 74 38 62 32 46C25 28 18 18 5 14Z', '#86c2a2'],
+  ['M53 90C57 58 67 28 96 10C87 34 80 68 53 90Z', '#86c2a2'],
+  ['M53 90C60 70 70 38 96 10C87 34 80 68 53 90Z', '#63bd96'],
+]
+
+function signIn() {
+  return painted(384, 240, (g, w, h) => {
+    g.fillStyle = '#171a18'
+    g.fillRect(0, 0, w, h)
+    g.save()
+    g.translate(w / 2 - 36, 26)
+    g.scale(0.72, 0.72)
+    for (const [path, colour] of MARK) {
+      g.fillStyle = colour
+      g.fill(new Path2D(path))
+    }
+    g.restore()
+    g.textAlign = 'center'
+    g.fillStyle = '#f6f5f1'
+    g.font = "700 30px 'Source Sans 3 Variable', sans-serif"
+    g.fillText('Veyra Labs', w / 2, 138)
+    g.strokeStyle = '#4a524d'
+    g.strokeRect(w / 2 - 80, 158, 160, 26)
+    g.fillStyle = '#86c2a2'
+    g.fillRect(w / 2 - 80, 194, 160, 26)
+    g.fillStyle = '#12211a'
+    g.font = "700 16px 'Source Sans 3 Variable', sans-serif"
+    g.fillText('Sign in', w / 2, 213)
+  }).texture
+}
+
 export function screenTexture(rng: () => number) {
-  const n = Math.floor(rng() * 6)
+  const n = Math.floor(rng() * 10)
+  // Some idle screens are left on a page of the app, or waiting at its sign-in.
+  if (n === 6 || n === 7 || n === 8) return page(['today', 'skills', 'problems'][n - 6])
+  if (n === 9) return once('sign-in', signIn)
   if (n === 0) return once('code4', () => codeScreen(4).texture)
   if (n === 1) return once('code11', () => codeScreen(11).texture)
   if (n === 2) return once('log1', () => logScreen('journalctl -f', 2).texture)
@@ -351,6 +396,26 @@ export function stack(d: Draw, at: Kit, count = 3) {
 
 // ---------------------------------------------------------------- living things and comforts
 
+/** Long leaves in rings round a stem, drooping more the lower they hang: reads as a plant from an arm's length. */
+export function foliage(at: Kit, rng: () => number, height: number, spread = 0.4) {
+  const low = 0.62, rings = 9
+  for (let ring = 0; ring < rings; ring++) {
+    const up = ring / (rings - 1), y = low + (height - low) * up
+    const length = spread * (1 - up * 0.55)
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + ring * 0.9 + rng() * 0.4, long = length * (0.75 + rng() * 0.4)
+      const droop = 0.55 - up * 1.3 + (rng() - 0.5) * 0.3
+      const color = rng() < 0.3 ? 0x56905a : 0x35663f
+      // Narrow at the stem and at the tip, broad between.
+      for (const [from, to, w] of [[0, 0.35, 0.035], [0.3, 0.75, 0.095], [0.72, 1, 0.05]]) {
+        const reach = (from + to) / 2 * long
+        const out = 0.02 + reach * Math.cos(droop)
+        at.box(Math.sin(a) * out, y - reach * Math.sin(droop), Math.cos(a) * out, w, 0.012, (to - from) * long, color, { jitter: 0.25, turn: a, tilt: droop })
+      }
+    }
+  }
+}
+
 export function plant(d: Draw, at: Kit, height = 1.4) {
   const kind = Math.floor(d.rng() * 3)
   const pot = pick(d.rng, [0x8c5a3c, 0x3d4447, 0xa8a79e, d.company.accent])
@@ -359,11 +424,7 @@ export function plant(d: Draw, at: Kit, height = 1.4) {
   at.box(0, 0.405, 0, 0.33, 0.012, 0.33, 0x2a1d14)
   if (kind === 0) {
     at.box(0, 0.4, 0, 0.05, height * 0.55, 0.05, 0x4c3a25)
-    for (let i = 0; i < 110; i++) {
-      const a = d.rng() * Math.PI * 2, r = Math.sqrt(d.rng()) * 0.36, y = 0.65 + d.rng() * (height - 0.65)
-      const squeeze = 1 - Math.abs((y - (0.65 + height) / 2) / ((height - 0.65) / 2)) * 0.45
-      at.box(Math.cos(a) * r * squeeze, y, Math.sin(a) * r * squeeze, 0.12, 0.032, 0.085, d.rng() < 0.3 ? 0x5a9460 : 0x35663f, { jitter: 0.35, turn: d.rng() * 3, tilt: (d.rng() - 0.5) * 0.9, roll: (d.rng() - 0.5) * 0.9 })
-    }
+    foliage(at, d.rng, height, 0.34)
   } else if (kind === 1) {
     // Tall blades.
     for (let i = 0; i < 26; i++) {
