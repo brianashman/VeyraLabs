@@ -14,6 +14,7 @@ import { nightOf, seedOf } from './nights'
 import { buildOffice } from './office'
 import { disposeScreens } from './parts'
 import { buildOutside, SKY } from './outside'
+import { governor, levels, type Level, type Quality } from './quality'
 import { rackX, realMachines } from './rackList'
 import { buildRoom, type Side } from './room'
 import { buildServers, RACK, type Led } from './servers'
@@ -36,12 +37,18 @@ export type NightScene = {
   cover: (pixels: number) => void
   health: (name: string, healthy: boolean) => void
   still: (still: boolean) => void
+  quality: (quality: Quality) => void
   dispose: () => void
 }
 
 type Options = {
   healthy: Record<string, boolean>
   still: boolean
+  quality: Quality
+  /** Frames a second and the level being drawn, about once a second. */
+  onStats: (fps: number, level: Level) => void
+  /** Even the lowest level is too slow here. */
+  onStruggle: () => void
   onSelect: (name: string) => void
   /** A thing with a screen was clicked. */
   onOpen: (thing: string) => void
@@ -61,7 +68,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   renderer.shadowMap.type = THREE.PCFShadowMap
   // Nothing that casts a shadow moves, so the shadows are drawn once.
   renderer.shadowMap.autoUpdate = false
-  let ratio = Math.min(window.devicePixelRatio, 1.5)
+  let ratio = Math.min(window.devicePixelRatio, 1.5), level: Level = 'high'
   renderer.setPixelRatio(ratio)
   renderer.domElement.className = 'block h-full w-full touch-none'
   renderer.domElement.setAttribute('aria-label', 'A night view of the office and its server room. Drag to look around; the list of servers is in the plain view.')
@@ -419,6 +426,31 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const observer = new ResizeObserver(() => { resize(); if (current === 'overview' && !flight) view('overview', 0) })
   observer.observe(host)
 
+  // ---- quality ----
+  // The sky's two lights, the moon and the racks carry the picture; the rest can go on a weaker machine.
+  const lamps: { light: THREE.Light; tier: number }[] = []
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.Light) || o instanceof THREE.HemisphereLight || o instanceof THREE.DirectionalLight) return
+    if (racks.some((r) => r.light === o)) return
+    lamps.push({ light: o, tier: o instanceof THREE.RectAreaLight || (o instanceof THREE.PointLight && o.intensity <= 5) ? 2 : 1 })
+  })
+  let flat = 0
+  const speed = governor((next) => {
+    level = next
+    const l = levels[next]
+    occlusion.enabled = l.occlusion
+    ratio = Math.min(window.devicePixelRatio, l.ratio)
+    // Low draws straight to the screen at less than full size.
+    if (next === 'low') ratio = l.ratio
+    for (const lamp of lamps) lamp.light.visible = lamp.tier <= l.tier
+    // What the missing lamps gave is put back as plain light.
+    flat = next === 'low' ? 0.8 : 0
+    localStorage.setItem('veyralabs.night.level', next)
+    resize()
+  }, () => options.onStruggle())
+  const remembered = () => (Object.keys(levels) as Level[]).find((l) => l === localStorage.getItem('veyralabs.night.level'))
+  speed.choose(options.quality, remembered())
+
   // Arrive from a little further out.
   view('overview', 0)
   if (!still) {
@@ -429,7 +461,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   // ---- every frame ----
   const rng = random(12)
   const color = new THREE.Color()
-  let logged = 0, ticked = 0, strike = night.lightning ? 5 : night.fall.length ? 18 : Infinity, slow = 0, frames = 0
+  let logged = 0, ticked = 0, strike = night.lightning ? 5 : night.fall.length ? 18 : Infinity, shown = 0, frames = 0
   const blink = (led: Led, t: number, rate: number) => Math.sin(t * rate + led.phase) + Math.sin(t * rate * 2.7 + led.phase * 3.1) > 0.35
 
   const lightLeds = (t: number) => {
@@ -512,7 +544,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     // The wall between the floor and the wing stands while the camera is inside or west of it.
     walls.right.visible = indoors || at.x <= FLOOR.x
     annex.east.visible = !behind.right
-    hemisphere.intensity += ((dark ? 0.55 : indoors ? 2.3 : 1.25) - hemisphere.intensity) * (still ? 1 : Math.min(1, delta * 2.5))
+    hemisphere.intensity += ((dark ? 0.55 : indoors ? 2.3 : 1.25) + flat - hemisphere.intensity) * (still ? 1 : Math.min(1, delta * 2.5))
     // Eyes adjust indoors.
     renderer.toneMappingExposure += ((indoors ? 1.55 : 1.25) - (dark ? 0.15 : 0) - renderer.toneMappingExposure) * (still ? 1 : Math.min(1, delta * 2.5))
 
@@ -568,14 +600,19 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     timer.update(stamp)
     const real = timer.getDelta()
     update(Math.min(real, 0.05))
-    composer.render()
-    // On a machine that cannot keep up, the extras go first and then the sharpness.
-    if (frames < 240 && ++frames > 60) {
-      slow += real > 0.028 ? 1 : 0
-      if (slow > 90) {
-        if (occlusion.enabled) { occlusion.enabled = false; frames = 30; slow = 0 }
-        else if (ratio > 0.85) { ratio = 0.85; resize(); frames = 240 }
-      }
+    // Counted over all the passes of a frame, and left on the page for the budget to be checked against.
+    renderer.info.autoReset = false
+    renderer.info.reset()
+    if (levels[level].post) composer.render()
+    else renderer.render(scene, camera)
+    speed.frame(real)
+    frames++
+    shown += real
+    if (shown >= 1) {
+      options.onStats(Math.round(frames / shown), level)
+      const { render, memory } = renderer.info
+      host.dataset.stats = JSON.stringify({ level, calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures, lights: lamps.filter((l) => l.light.visible).length })
+      frames = shown = 0
     }
     host.dataset.ready = 'true'
   })
@@ -596,6 +633,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       healed.set(name, next ? elapsed : Infinity)
       office.monitor.paint()
     },
+    quality: (next) => speed.choose(next),
     still: (next) => { still = next; if (next) { outside.flash.value = 0; moon.intensity = night.moonPower } },
     dispose: () => {
       renderer.setAnimationLoop(null)

@@ -42,6 +42,7 @@ export function glass(time: { value: number }, width: number, height: number) {
         water += step(0.4, seed) * (run + trail * 0.55);
         vec3 color = mix(vec3(0.28, 0.4, 0.55), vec3(0.85, 0.93, 1.0), clamp(water, 0.0, 1.0));
         gl_FragColor = vec4(color, 0.03 + clamp(water, 0.0, 1.0) * 0.3);
+        #include <colorspace_fragment>
       }`,
   })
 }
@@ -79,7 +80,9 @@ function rain(time: { value: number }, fall: Night['fall']) {
         vAlpha = (0.1 + end * 0.2) * mix(1.0, 0.25, smoothstep(-6.0, 6.0, position.z + position.x * 0.5)) * smoothstep(70.0, 16.0, -view.z) * smoothstep(3.0, 7.0, -view.z) * smoothstep(-9.0, -4.0, p.y);
         gl_Position = projectionMatrix * view;
       }`,
-    fragmentShader: `uniform vec3 colour; varying float vAlpha; void main() { gl_FragColor = vec4(colour, vAlpha); }`,
+    fragmentShader: `uniform vec3 colour; varying float vAlpha; void main() { gl_FragColor = vec4(colour, vAlpha);
+      #include <colorspace_fragment>
+    }`,
   })
   const lines = new THREE.LineSegments(geometry, material)
   lines.frustumCulled = false
@@ -239,7 +242,9 @@ function snow(time: { value: number }, fall: Night['fall']) {
         gl_Position = projectionMatrix * view;
       }`,
     fragmentShader: `uniform vec3 colour; varying float vAlpha;
-      void main() { gl_FragColor = vec4(colour, vAlpha * smoothstep(0.5, 0.15, length(gl_PointCoord - 0.5))); }`,
+      void main() { gl_FragColor = vec4(colour, vAlpha * smoothstep(0.5, 0.15, length(gl_PointCoord - 0.5)));
+      #include <colorspace_fragment>
+    }`,
   })
   const points = new THREE.Points(geometry, material)
   points.frustumCulled = false
