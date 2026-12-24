@@ -252,7 +252,8 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const attempt = attemptOf(job)
     if (!attempt) return { look: 'broken', line: job.look }
     const now = health[attempt.id]
-    const healthy = attempt.status === 'completed' || !!now?.healthy && !now.broke?.length
+    // A marked job can still have something stopped by the fix, and then it is not healthy.
+    const healthy = !now?.broke?.length && (attempt.status === 'completed' || !!now?.healthy)
     return { look: healthy ? 'healthy' : 'broken', line: now?.broke?.length ? 'Fixed, but something else is wrong now.' : now?.ticket || (healthy ? 'Working.' : job.look) }
   }, [attemptOf, health])
 
