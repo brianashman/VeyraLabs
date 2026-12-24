@@ -279,7 +279,7 @@ export const roomTemplates: RoomTemplate[] = [
       P.picture(d, at, 0, 1.65, -1.92, 1.68, 0.94, P.screenGlowMaterial(d))
       P.whiteboard(d, at, -1.75, 1.6, -1.96, 1.1, 0.8)
       P.plant(d, at.at(2.1, 0, -1.55), 1.5)
-      P.cabinet(d, at.at(1.7, 0, -1.7), 0.8, 0.7, d.company.woodDark)
+      P.cabinet(d, at.at(1.42, 0, -1.7), 0.8, 0.7, d.company.woodDark)
     },
   },
   {
