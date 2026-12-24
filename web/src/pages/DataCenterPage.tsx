@@ -123,11 +123,20 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     screen: { time: shift.clock(night.state.night.t), trace: night.state.night.trace, ringing: !!night.state.night.ringing,
       lines: night.state.night.log.filter((l) => !l.you).slice(-4).map((l) => `${shift.clock(l.t)}  ${l.text}`) } } : null
   const held = room ?? { drive: site, feed }
+  // A call rings at the desk and buzzes in your pocket until it is answered.
+  const ringing = !!room?.screen.ringing && open !== 'phone'
+  useEffect(() => {
+    if (!ringing) return
+    const ring = () => { scene.current?.heard('phone', [7.4, 0.85, 4.15]); scene.current?.heard('buzz') }
+    ring()
+    const timer = window.setInterval(ring, 4500)
+    return () => clearInterval(timer)
+  }, [ringing])
   // Losing the cage is heard: the breaker, an alarm, and the fans there winding down.
   const cut = !!room?.dark, wasCut = useRef(cut)
   useEffect(() => {
     const room3d = scene.current
-    room3d?.silence((at) => cut && at[0] > 2)
+    room3d?.silence((at) => cut && at[0] > 2 && at[2] > -12)
     if (cut !== wasCut.current) {
       room3d?.heard('thud', [3.7, 1.6, -7.4])
       if (cut) room3d?.heard('refused', [3.7, 2.4, -7.4])
@@ -200,6 +209,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     try {
       scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => {
         if (s.kind !== 'hand') return setOpen(s.kind === 'job' ? s.id : inRoom.current ? 'console' : 'desk')
+        if (s.id === 'phone' && inRoom.current?.screen.ringing) return setOpen('phone')
         const { next, why } = scene.current!.use(s.id)
         if (why) setSaid(why)
         if (next) {
@@ -220,6 +230,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const press = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as Element).closest?.('.xterm')) return
       if (e.key === 'Escape') setOpen(undefined)
+      else if (e.key.toLowerCase() === 'p' && !open && inRoom.current?.screen.ringing && !(e.target as Element).closest?.('input, textarea')) setOpen('phone')
       else if (e.key === 'Tab' && !open) { e.preventDefault(); if (inRoom.current) setSaid('The control desk is in the glass room by the entrance.'); else setOpen('desk') }
     }
     window.addEventListener('keydown', press, true)
@@ -267,7 +278,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             <div className="absolute top-2 left-2 flex max-w-[60%] items-center gap-2 text-xs">
               <b className="bg-surface/80 px-2 py-1">{shift.clock(night.state.night.t)}</b>
               <span key={night.state.night.log.length} className="night-news truncate bg-surface/80 px-2 py-1">{night.state.night.log.filter((l) => !l.you).at(-1)?.text}</span>
-              {night.state.night.ringing && <Button size="sm" onClick={() => setOpen('phone')}>The phone is ringing. Answer</Button>}
+              {night.state.night.ringing && <span className="bg-surface/80 px-2 py-1 text-warn">Your work phone is buzzing · P to answer</span>}
             </div>
           )}
           <div className="absolute top-4 right-4 flex gap-2">
@@ -324,7 +335,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         </section>
       )}
       {night && open === 'console' && <Desk state={night.state} change={(next) => keep(() => next)} lines={typed} setLines={setTyped}
-        manual={() => setOpen('manual')} phone={() => setOpen('phone')} close={() => setOpen(undefined)} />}
+        manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
       {night && (open === 'manual' || open === 'phone' || open === 'report') && (
         <section aria-label="Night shift" className={`${sheet} w-[min(40rem,94%)]`}>
           {open === 'manual' && <Manual close={() => setOpen(undefined)} />}

@@ -158,7 +158,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     sound: (next: Levels) => sound?.choose(next),
     /** Parts of the place can lose their noise, and things nobody touched can be heard. */
     silence: (which: (at: [number, number, number] | readonly [number, number, number]) => boolean) => sound?.silence(which),
-    heard: (deed: Deed, at: [number, number, number]) => sound?.did(deed, at),
+    heard: (deed: Deed, at?: [number, number, number]) => sound?.did(deed, at ?? [camera.position.x, camera.position.y, camera.position.z]),
     /** For the playthrough: stand somewhere walkable and look at a spot. Returns how far the floor there is from where asked. */
     visit: (index: number, x: number, z: number) => {
       const [wx, wz] = plan.nearest(x, z, [start.x, start.z])
@@ -183,7 +183,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       let worst = { calls: 0, triangles: 0, x: 0, z: 0, yaw: 0, score: -1 }
       const tried = new Set<string>()
       renderer.info.autoReset = false
-      for (let x = -22; x <= 22; x += 1.5) for (let z = -22; z <= 22; z += 1.5) {
+      for (let x = -22; x <= 22; x += 1.5) for (let z = -46; z <= 22; z += 1.5) {
         const [wx, wz] = plan.nearest(x, z, [start.x, start.z])
         const key = `${wx.toFixed(1)} ${wz.toFixed(1)}`
         if (tried.has(key)) continue

@@ -7,7 +7,7 @@
 type Point = readonly [number, number, number]
 export type Floor = 'wood' | 'tile' | 'metal'
 /** What can be done that is heard. */
-export type Deed = 'paper' | 'computer' | 'door' | 'switch' | 'card' | 'refused' | 'plug' | 'unplug' | 'thud'
+export type Deed = 'paper' | 'computer' | 'door' | 'switch' | 'card' | 'refused' | 'plug' | 'unplug' | 'thud' | 'phone' | 'buzz'
 
 /** What a place sounds like. */
 export type Scape = {
@@ -263,6 +263,9 @@ export function createPlaceSound(scape: Scape) {
         burst(place, 0.12, 0.1, 0, { tone: 1320 })
         burst(place, 0.12, 0.16, 0.12, { tone: 1760 })
         play('switch', 0.4, place, 0.3)
+      } else if (what === 'phone') happenings.phone(place)
+      else if (what === 'buzz') {
+        for (const t of [0, 0.45]) burst(place, 0.1, 0.3, t, { tone: 150 })
       } else if (what === 'refused') {
         for (const t of [0, 0.18]) burst(place, 0.14, 0.14, t, { tone: 240 })
       } else {
@@ -270,7 +273,7 @@ export function createPlaceSound(scape: Scape) {
         play('tick', 0.7, place, what === 'plug' ? 0.08 : 0)
         burst(place, 0.1, 0.07, what === 'plug' ? 0 : 0.05, { noise: what === 'plug' ? 1400 : 900, q: 2 })
       }
-      window.setTimeout(() => place.disconnect(), 1200)
+      window.setTimeout(() => place.disconnect(), what === 'phone' ? 2800 : 1200)
     },
     choose,
     /** Which of the place's noises have stopped. They wind down and up over a few seconds. */

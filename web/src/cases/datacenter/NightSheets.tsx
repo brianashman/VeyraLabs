@@ -55,7 +55,7 @@ function Load({ trace }: { trace: [number, number][] }) {
 }
 
 /** The computer on the control desk. The player walks there and sits down at it; the room goes on around them. */
-export function Desk({ state, change, manual, phone, close, lines, setLines }: { state: State; change: (next: State) => void; manual: () => void; phone: () => void; close: () => void; lines: string[]; setLines: (next: string[]) => void }) {
+export function Desk({ state, change, manual, close, lines, setLines }: { state: State; change: (next: State) => void; manual: () => void; close: () => void; lines: string[]; setLines: (next: string[]) => void }) {
   const { night } = state
   const send = (line: string) => {
     if (!line.trim()) return
@@ -64,7 +64,6 @@ export function Desk({ state, change, manual, phone, close, lines, setLines }: {
     if (made.next) change(made.next)
   }
   const programs: Program[] = [
-    ...night.ringing ? [{ id: 'phone', title: 'Phone', dark: true, body: <Button onClick={phone}>The phone is ringing. Answer</Button> }] : [],
     { id: 'work', title: 'Console', dark: true, wide: true, body: <Computer book="nightdesk" prompt="desk>" lines={lines} send={send} /> },
     { id: 'log', title: 'Live log', dark: true, body: <LogView columns={[{ name: 'Time' }, { name: 'From', filter: true }, { name: 'Message' }]} rows={night.log.map((l) => [clock(l.t), l.you ? 'you' : 'monitoring', l.text])} /> },
     { id: 'load', title: 'Cage 2 load', dark: true, body: <Load trace={night.trace} /> },
@@ -89,7 +88,7 @@ export function Desk({ state, change, manual, phone, close, lines, setLines }: {
   // Four windows side by side on a laptop screen; each can be moved, resized or filled.
   return (
     <div className="contents [&_.desk-wide]:w-[min(40rem,100%)]! [&_.desk-window]:w-[min(30rem,100%)] [&_.logview-rows]:max-h-36! [&_.term]:h-72!">
-      <Desktop name={`Control desk · ${clock(night.t)}`} note={night.t < CALM ? 'A quiet minute to look round' : night.ringing ? 'The phone is ringing' : 'Night desk'} system="ubuntu" programs={programs} close={close} />
+      <Desktop name={`Control desk · ${clock(night.t)}`} note={night.t < CALM ? 'A quiet minute to look round' : night.ringing ? 'The desk phone is ringing: step back and pick it up' : 'Night desk'} system="ubuntu" programs={programs} close={close} />
     </div>
   )
 }

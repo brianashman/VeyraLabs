@@ -9,6 +9,7 @@ import { painted, screenMaterial, sign } from '../../night/textures'
 import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
 import { jobs, type Shown } from './jobs'
 import * as props from '../dataprops'
+import { deskPhone } from '../equipment'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
 import * as small from '../smallprops'
 import { chair } from './lowpoly'
@@ -26,7 +27,7 @@ const STRIP = 0xf4f9ff
 // Loud, cool fans: the cooling units along the back and the two aisles.
 export const sound: Scape = {
   floor: (x) => x > 8 ? 'tile' : 'metal',
-  beds: [...[-4.8, -2.3, 2.7, 5.2].map((x) => ({ at: [x, 1.6, floor.NORTH + 0.4] as const, kind: 'fan' as const, level: 0.55 })),
+  beds: [...[-7, -3.4, 3.8, 8].map((x) => ({ at: [x, 1.6, floor.FAR + 0.6] as const, kind: 'fan' as const, level: 0.55 })),
     ...[-3.45, 3.85].map((x) => ({ at: [x, 1.4, -1] as const, kind: 'fan' as const, level: 0.4 })),
     { at: [0.2, 1.4, -15.5] as const, kind: 'fan' as const, level: 0.6 }, { at: [-10, 1.4, -19] as const, kind: 'fan' as const, level: 0.45 }],
   events: [{ at: [6.3, 0.8, 4.4], sound: 'typing', every: [9, 25] }],
@@ -74,7 +75,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     kit.box(x, 0, z, w, 0.14, d, 0x56646f, { surface: 'satin' })
     kit.box(x, 0.14, z, w - 0.002, 3.46, d - 0.002, white)
   }
-  run(0.5, floor.NORTH, 15, 0.14); run(0.5, 9, 15, 0.14)
+  run(0.5, 9, 15, 0.14)
   // The west wall has a doorway into the service corridor.
   const way = floor.CORRIDOR
   run(-7, (floor.NORTH + way.z - way.width / 2) / 2, 0.14, way.z - way.width / 2 - floor.NORTH)
@@ -263,13 +264,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       const look = shownBy(shown, job).look
       g.fillStyle = INK[look]
       g.font = '700 56px ' + FONT
-      g.fillText(job.server, 36, 140 + i * 110)
-      g.fillText(STATE[look], 360, 140 + i * 110)
+      g.fillText(job.server, 36, 120 + i * 90)
+      g.fillText(STATE[look], 360, 120 + i * 90)
     })
     const state = parts.health(time())
     g.fillStyle = state === 'healthy' ? '#35c97a' : state === 'lost' ? '#ff6b5f' : '#efb85f'
-    g.fillText(FAILED.server, 36, 140 + jobs.length * 110)
-    g.fillText(state === 'rebuilding' && site ? `rebuild ${progress(site, time())}%` : state === 'healthy' ? 'Healthy' : state === 'lost' ? 'Data lost' : `bay ${FAILED.bay + 1} failed`, 360, 140 + jobs.length * 110)
+    g.fillText(FAILED.server, 36, 120 + jobs.length * 90)
+    g.fillText(state === 'rebuilding' && site ? `rebuild ${progress(site, time())}%` : state === 'healthy' ? 'Healthy' : state === 'lost' ? 'Data lost' : `bay ${FAILED.bay + 1} failed`, 360, 120 + jobs.length * 90)
   })
   let night: Shift['screen'], shownNight = ''
   const plan = painted(860, 500, (g) => {
@@ -305,6 +306,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     g.fillText('A', 188, 484)
     g.fillText('B', 690, 484)
   })
+  // The desk phone rings for the shift's calls.
+  const phone = props.put(scene, deskPhone('NIGHT DESK'), 7.4, 0.77, 4.15)
   // The night shift's things on the desk, and a place to make coffee.
   props.put(scene, small.mug(0x3a5f8a), 5.2, 0.77, 4.45, 0.6)
   props.put(scene, small.clipboard(['HANDOVER', 'THREE TICKETS']), 7.35, 0.77, 4.45, -0.2)
@@ -369,6 +372,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       site = next.drive
       night = next.screen
       cut = !!next.dark
+      phone.setState(next.screen?.ringing ? 'ringing' : 'ok')
       const now = JSON.stringify(night ?? null)
       if (now !== shownNight) { shownNight = now; plan.paint() }
       clock = next.now
@@ -409,6 +413,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       parts.tick(dt)
       power.tick(dt)
       hands.tick(dt)
+      phone.tick(dt)
       const state = `${parts.health(time())} ${site ? progress(site, time()) : 0}`
       if (state !== painted2) { painted2 = state; board.paint() }
     },
