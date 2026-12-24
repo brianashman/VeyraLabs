@@ -24,7 +24,7 @@ const other = (id: string, change?: Partial<Spot>) => from(accessSpots, id, chan
 
 export const beaconSpots: Spot[] = [
   other('phone'), other('elena'), other('elena', { id: 'elena_door', at: [2.95, 1.35, 1.85], box: [0.5, 0.9, 0.6] }), other('morgan'),
-  all('wall', { text: ['STO-RDS01 (10.20.1.15) keeps asking for updates.winhealth-status.example. It began on Saturday 7 March at about 09:04 UTC.', 'Nobody at the firm knows the name. Something on the server is calling out: find how it got there, and shut them out.'] }),
+  all('wall', { text: ['STO-RDS01 (10.20.1.15), the remote desktop server, keeps making a DNS lookup (asking for the address behind a name) for updates.winhealth-status.example. It started on Saturday 7 March at about 09:04 UTC.', 'Nobody at the firm knows this name, so a program on the server may be contacting an intruder. Find how it got there, and cut the intruder off.'] }),
   all('fw'), all('dc'), all('rds'), all('console'), all('report', { name: 'Report to the partners', title: 'Report to the partners', tool: 'report' }),
   all('locker', { text: ['Anything taken as evidence goes in here, sealed, with where it was found and who took it.'] }), all('keys'),
   all('ticket', { name: 'Help desk slip', lines: ['HELP DESK  Fri 6', '15:10  Server slow,', 'files take ages.', '(front desk)'],

@@ -27,9 +27,9 @@ export const spots: Spot[] = [
   {
     id: 'wall', name: 'DNS watch on the video wall', at: [0, 1.95, -4.38], box: [4.4, 1.5, 0.1], sheet: unseen([0, 1.95, -4.42]), lines: [],
     title: 'DNS watch',
-    text: ['STO-RDS01 (10.20.1.15) keeps asking for updates.winhealth-status.example. It began on Saturday 7 March at 09:04 UTC and has repeated about every ten minutes since.',
-      'Nobody at the firm knows the name. Something on the server is calling out: find what put it there, and how they got in.'],
-    clue: 'The server has asked for updates.winhealth-status.example since Saturday 09:04 UTC.',
+    text: ['STO-RDS01 (10.20.1.15), the remote desktop server, keeps making a DNS lookup (asking for the address behind a name) for updates.winhealth-status.example. It started on Saturday 7 March at 09:04 UTC and happens about every ten minutes.',
+      'Nobody at the firm knows this name, so a program on the server may be contacting an intruder. Find what put the program there and how somebody got in.'],
+    clue: 'STO-RDS01 has looked up updates.winhealth-status.example since Saturday 09:04 UTC.',
   },
   { id: 'fw', name: 'Firewall console', tool: 'fw', at: [4.6, 0.93, -3.9], box: [0.4, 0.3, 0.3], sheet: unseen([4.6, 0.9, -3.9]), lines: [], title: 'Firewall console', text: [], clue: '' },
   { id: 'rds', name: 'STO-RDS01 console', tool: 'rds', at: [4.75, 1.02, -0.8], box: [0.3, 0.3, 0.4], sheet: unseen([4.75, 1, -0.8], -Math.PI / 2), lines: [], title: 'Server console', text: [], clue: '' },
@@ -40,12 +40,12 @@ export const spots: Spot[] = [
   { id: 'report', name: 'Incident report', tool: 'report', at: [0, 0.86, 1.8], box: [0.5, 0.18, 0.4], sheet: unseen([0, 0.8, 1.8]), lines: [], title: 'Incident report', text: [], clue: '' },
   {
     id: 'locker', name: 'Evidence locker', at: [6.66, 0.9, 4.6], box: [0.5, 1.6, 0.98], sheet: unseen([6.66, 0.9, 4.6]), lines: ['EVIDENCE LOCKER', 'Sign in everything you seal.', 'Date · item · where found · by whom'],
-    title: 'Evidence locker', text: ['The sign-in sheet on the door is blank since January. Anything unplugged during a case belongs in here, sealed, with where it was found and who took it.'],
+    title: 'Evidence locker', text: ['Put anything you unplug as evidence in this locker. Seal it, and write down where you found it and who took it. Nothing has been written on the sheet since January.'],
     clue: 'Anything taken as evidence gets sealed, signed in and locked away.',
   },
   {
     id: 'keys', name: 'Key cabinet', at: [6.84, 1.45, 5.6], box: [0.22, 0.6, 0.48], sheet: unseen([6.84, 1.45, 5.6]), lines: [],
-    title: 'Key cabinet', text: ['Four tagged keys, all on their hooks: rack, bay, closet and roof. None is signed out.'],
+    title: 'Key cabinet', text: ['The spare keys for the rack, bay, closet and roof are all on their hooks. Nobody has signed one out.'],
     clue: 'All four spare keys are in the cabinet, so nobody needed one.',
   },
   {
@@ -69,13 +69,13 @@ export const spots: Spot[] = [
   {
     id: 'firewall', name: 'Tag on the firewall', at: [5.945, 1.36, -2.0], box: [0.1, 0.34, 0.66], sheet: { at: [5.945, 1.38, -2.0], turn: -Math.PI / 2, w: 0.6, h: 0.27, size: 46, paper: '#f2df7a' },
     lines: ['3389 → 10.20.1.15', 'for the contractor', 'REMOVE AFTER', '(Ibrahim uses it too!)'],
-    title: 'A tag on fw-edge-01', text: ['“3389 → 10.20.1.15, for the contractor. REMOVE AFTER.”', '3389 is remote desktop. 10.20.1.15 is STO-RDS01. Anyone on the internet can knock on it, and someone at home relies on it.'],
+    title: 'A tag on fw-edge-01', text: ['“3389 → 10.20.1.15, for the contractor. REMOVE AFTER.”', 'Port 3389 is remote desktop, and 10.20.1.15 is STO-RDS01. This firewall rule lets anyone on the internet try to sign in to the server. Ibrahim also uses it from home.'],
     clue: 'Remote desktop (3389) is forwarded from the internet to STO-RDS01, and was meant to be temporary.',
   },
   {
     id: 'form', name: 'Form on the manager’s desk', at: [-4.7, 0.82, 5.9], box: [0.4, 0.12, 0.34], sheet: { at: [-4.7, 0.776, 5.9], flat: true, w: 0.3, h: 0.38, size: 32 },
     lines: ['HOME WORKING', 'Ibrahim Lindqvist', 'Days: Mon Tue Fri', 'Home connection:', '192.0.2.61', 'Approved ✓'],
-    title: 'Home working form', text: ['Ibrahim Lindqvist works from home on Monday, Tuesday and Friday. Home connection: 192.0.2.61. Approved.', 'Not every address from outside is an intruder.'],
+    title: 'Home working form', text: ['Ibrahim Lindqvist works from home on Monday, Tuesday and Friday. Home connection: 192.0.2.61. Approved.', 'So a sign-in from 192.0.2.61 is expected. It is not an intruder.'],
     clue: '192.0.2.61 is Ibrahim working from home. It is expected.',
   },
   {
