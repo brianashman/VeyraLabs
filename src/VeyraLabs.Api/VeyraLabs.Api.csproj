@@ -83,7 +83,9 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(SingleFile)' == 'true'">
     <Content Remove="wwwroot\**;**\*.json" />
-    <EmbeddedResource Include="wwwroot\**" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Where the web build wrote a brotli copy beside a file, only the copy goes in (SingleFile.cs serves it). -->
+    <BrotliFile Include="wwwroot\**\*.br" />
+    <EmbeddedResource Include="wwwroot\**" Exclude="@(BrotliFile->'%(RelativeDir)%(Filename)')" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\LICENSE" LogicalName="web/LICENSE.txt" />
     <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" LogicalName="web/THIRD-PARTY-NOTICES.md" />
     <None Update="..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md;..\..\deploy\Start Veyra Labs.cmd;Investigations\Scenarios\**\*.yaml" CopyToPublishDirectory="Never" />
