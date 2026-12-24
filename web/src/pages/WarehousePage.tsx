@@ -31,7 +31,7 @@ const fresh = (job: Job, variation: Variation = 'original'): Saved => ({
 const FADED = [3, 4, 5, 6]
 const MORNINGS: [Variation, string, string][] = [
   ['original', 'The morning after the electrician', JOBS.outage.brief],
-  ['double', 'The overnight double swap', 'Last night, two shifts each plugged a loose network cable back in without being able to see. Three things now do not work, each for a different reason. Fix them before the lorry leaves at 08:30. Start at the network cabinet.'],
+  ['double', 'The overnight double swap', 'Last night, two people on different shifts each found a loose network cable and plugged it back in without checking where it belonged. Three things now do not work, each for a different reason. Fix them before the lorry leaves at 08:30. Start at the network cabinet.'],
   ['uplink', 'The loose uplink', 'A cleaner mopped around the network cabinet. Now parcel labels will not print and the booking system will not load. People blame the internet provider, but check the cables and switch first. Fix it before the lorry leaves at 08:30.'],
 ]
 function stored(job: Job): Saved {
