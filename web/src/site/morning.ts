@@ -44,6 +44,8 @@ export type Morning = {
   officeDown: number | null
   /** Leads moved without having traced or been told where they ran. */
   guessed: number
+  /** Leads pulled, right or wrong. */
+  moves?: number
   restarted: boolean
   log: { t: number; text: string; you?: boolean }[]
   ended: boolean
@@ -284,7 +286,7 @@ export function ask(was: Morning, net: Site, id: string): { morning: Morning; an
 /** What a move of a lead means to the people watching. `known` is whether it had been traced first. */
 export function moved(m: Morning, before: Site, device: string, known: boolean): Morning {
   const worked = device === 'router' || device === 'camera' ? false : device === 'guest' ? vlanOf(before, 'guest') === 20 : reaches(before, device, 'server')
-  let next = known ? m : { ...m, guessed: m.guessed + 1 }
+  let next = { ...m, moves: (m.moves ?? 0) + 1, guessed: m.guessed + (known ? 0 : 1) }
   if (worked) next = note(trusts({ ...next, wrongPulls: next.wrongPulls + 1 }, 'priya', -3), `You pulled a lead that was doing its job (${before.devices[device].name}).`, true)
   return next
 }
@@ -315,8 +317,8 @@ export function report(m: Morning, net: Site) {
   const lines = [
     { name: 'The lorry', ok: aboard >= PARCELS, detail: m.gone ? `left at ${clock(m.gone.at)} with ${aboard} of ${PARCELS}` : 'is still at the door' },
     ...grade(outage, net).map((r) => ({ name: r.name, ok: r.ok, detail: r.detail })),
-    { name: 'Nothing pulled that was working', ok: m.wrongPulls === 0, detail: m.wrongPulls ? `${m.wrongPulls} working lead${m.wrongPulls > 1 ? 's' : ''} pulled` : 'every lead you pulled needed moving' },
-    { name: 'Traced before moving', ok: m.guessed === 0, detail: m.guessed ? `${m.guessed} moved on a guess` : 'you knew where each one ran' },
+    { name: 'Nothing pulled that was working', ok: m.wrongPulls === 0, detail: m.wrongPulls ? `${m.wrongPulls} working lead${m.wrongPulls > 1 ? 's' : ''} pulled` : m.moves ? 'every lead you pulled needed moving' : 'you pulled no leads' },
+    { name: 'Traced before moving', ok: m.guessed === 0, detail: m.guessed ? `${m.guessed} moved on a guess` : m.moves ? 'you knew where each one ran' : 'you moved no leads' },
     { name: 'Your word', ok: m.broken === 0 && !m.promise, detail: m.broken ? 'a time you gave passed' : m.promise ? `${PEOPLE[m.promise.to].name} is still waiting to hear` : m.kept ? 'kept' : 'you promised nothing you missed' },
   ]
   const after = [
