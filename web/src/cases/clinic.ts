@@ -305,6 +305,7 @@ function visitors(scene: THREE.Scene) {
   const toLaptop: Walk = [[1.0, 2.6], [-2.7, 2.3], [-2.7, 0.7], [-2.2, -1.9], [-0.85, -3.0]]
 
   return {
+    callers: [{ id: 'morgan', name: cast.morgan.name, person: morgan.person, route: [] }],
     set: (visit: Visit) => {
       patients.forEach((p, i) => i < visit.waiting ? send(p, 'chair', toChair(i), Math.PI / 2, 'sit') : leave(p))
       if (visit.morgan === 'desk') send(morgan, 'desk', [door, [2.4, 5.4], [2.6, 4.3]], Math.PI, 'armsCrossed')
