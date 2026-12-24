@@ -48,7 +48,7 @@ export type Prefs = {
   /** Whether a problem started now asks for a hypothesis and an explanation. */
   writing: 'required' | 'optional'
   /** The night office as a 3D scene, or the same servers as a list. */
-  nightView: 'scene' | 'plain'
+  nightView: 'scene' | 'flat' | 'plain'
   /** How much the 3D office draws; auto steps down while frames are slow. */
   nightQuality: 'auto' | 'high' | 'medium' | 'low'
   /** Whether it shows frames a second. */
