@@ -15,8 +15,8 @@ type Line = { text: string; color?: string; size?: number; bold?: boolean; gap?:
 
 /** Words on as many lines as they need, never wider than the panel and never past its foot. */
 function write(g: CanvasRenderingContext2D, left: number, wide: number, foot: number, lines: Line[]) {
-  let y = 92
-  for (const { text, color = pale, size = 32, bold, gap = 0 } of lines) {
+  let y = 100
+  for (const { text, color = pale, size = 40, bold, gap = 0 } of lines) {
     y += gap
     g.font = `${bold ? 700 : 500} ${size}px ${SANS}`
     g.fillStyle = color
@@ -31,14 +31,18 @@ function write(g: CanvasRenderingContext2D, left: number, wide: number, foot: nu
   }
 }
 
-export function drawWall(g: CanvasRenderingContext2D, w: number, h: number, site: Site | undefined) {
+/**
+ * `quiet` is when a job began: of what happened before then, the wall shows only the symptom (the name lookups) and
+ * what the player has pinned. The rest is theirs to find in the log.
+ */
+export function drawWall(g: CanvasRenderingContext2D, w: number, h: number, site: Site | undefined, quiet = 0, pinned: { host: string; summary: string }[] = []) {
   const third = w / 3, wide = third - 56
   g.textBaseline = 'middle'
   const panel = (i: number, title: string, lines: Line[]) => {
     g.fillStyle = '#0d1a28'
     g.fillRect(i * third + 10, 12, third - 20, h - 24)
     g.fillStyle = amber
-    g.font = `700 38px ${SANS}`
+    g.font = `700 44px ${SANS}`
     g.fillText(title, i * third + 28, 50, wide)
     write(g, i * third + 28, wide, h - 18, lines)
   }
@@ -63,20 +67,21 @@ export function drawWall(g: CanvasRenderingContext2D, w: number, h: number, site
   const said = new Map<string, { at: number; times: number; kind: string }>()
   for (const e of site.events) {
     const text = plain(e), had = said.get(text)
+    if (e.time <= quiet && e.kind !== 'dns' && !pinned.some((p) => p.host === e.computer && p.summary === text)) continue
     said.delete(text)
     said.set(text, { at: e.time, times: (had?.times ?? 0) + 1, kind: e.kind })
   }
-  const recent = [...said].slice(-4).reverse()
+  const recent = [...said].slice(-3).reverse()
   panel(1, 'LATEST, newest first', recent.length ? recent.map(([text, e]) => ({
-    text: `${new Date(e.at).toUTCString().slice(0, 3)} ${new Date(e.at).toISOString().slice(11, 16)}  ${text}${e.times > 1 ? ` (${e.times} times)` : ''}`, size: 27, gap: 14,
+    text: `${new Date(e.at).toUTCString().slice(0, 3)} ${new Date(e.at).toISOString().slice(11, 16)}  ${text}${e.times > 1 ? ` (${e.times} times)` : ''}`, size: 34, gap: 16,
     color: worrying.includes(e.kind) ? red : e.kind === 'blocked' ? green : pale,
   })) : [{ text: 'No attempts yet.', color: dim }, { text: 'Sign-ins and refused connections show here as they happen.', color: dim, gap: 10 }])
 
   const systems = Object.values(site.devices).filter((d) => d.kind === 'server' || d.kind === 'firewall' || d.kind === 'router')
-  const wallOf: Line[] = [{ text: 'Firewall', bold: true, gap: 10 }, { text: `Running, ${blocked.length ? `${blocked.length} address${blocked.length > 1 ? 'es' : ''} blocked` : 'nothing blocked'}`, color: green, size: 28 }]
+  const wallOf: Line[] = [{ text: 'Firewall', bold: true, gap: 10 }, { text: `Running, ${blocked.length ? `${blocked.length} address${blocked.length > 1 ? 'es' : ''} blocked` : 'nothing blocked'}`, color: green, size: 35 }]
   panel(2, 'MAIN SYSTEMS', [...wallOf, ...systems.filter((d) => d.kind !== 'firewall').slice(0, 4).flatMap((d): Line[] => {
     const here = d.sessions?.length ?? 0, far = d.sessions?.filter((s) => s.source).length ?? 0
-    return [{ text: d.name, bold: true, gap: 10 }, d.isolated ? { text: 'Cut off from the network', color: amber, size: 28 }
-      : { text: `Running${here ? `, ${here} signed in` : ''}${far ? `, ${far} from outside` : ''}`, color: green, size: 28 }]
+    return [{ text: d.name, bold: true, gap: 10 }, d.isolated ? { text: 'Cut off from the network', color: amber, size: 35 }
+      : { text: `Running${here ? `, ${here} signed in` : ''}${far ? `, ${far} from outside` : ''}`, color: green, size: 35 }]
   })])
 }

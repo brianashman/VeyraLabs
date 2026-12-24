@@ -16,7 +16,7 @@ import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import type { Gear, SiteEvent } from '../site/model'
 import { beaconCalls } from '../world/beaconCalls'
-import { aftermath, answer, book, carrying, ending, ring, failed, finish, goals, judge, papers, report, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
+import { aftermath, answer, arrived, book, carrying, ending, ring, failed, finish, goals, judge, papers, report, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
 import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { keep, leftBehind } from '../world/legacy'
@@ -125,6 +125,7 @@ export default function Incident() {
   const alarm = world.holds.inside || (world.holds.copied && world.holds.hasFoothold) ? 2 : 0
   useEffect(() => {
     gear.set(world.site)
+    room.setQuiet(arrived)
     room.setSite(world.site)
     room.setAlarm(alarm && (world.at % 2 ? 26 : 9))
     const session = world.site.devices.rds.sessions ?? []

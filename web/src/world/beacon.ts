@@ -27,6 +27,8 @@ const task = 'WinHealthUpdate'
 const where = (seed: number, n = 0) => outsiders[Math.floor(roll(seed, 'from', n) * outsiders.length)]
 
 const HOUR = 3_600_000, saturday = Date.UTC(2026, 2, 7, 9, 0), now = Date.UTC(2026, 2, 9, 14, 0)
+/** When the player arrives: everything before this is in the log for them to find. */
+export const arrived = now
 
 function site(seed: number): Site {
   const device = (d: Omit<Device, 'mac' | 'address'> & { ip: string }): Device => ({ ...d, mac: '00:00:00:00:00:00', address: { ip: d.ip, mask: '255.255.255.0', gateway: '10.20.1.1' } })

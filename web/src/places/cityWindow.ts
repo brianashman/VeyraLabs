@@ -1,5 +1,5 @@
 /**
- * The security room's window: a city at night in the rain, seen with depth. One flat pane, whose shader follows each
+ * A window onto a city at night in the rain, seen with depth, for any place that wants one. One flat pane, whose shader follows each
  * line of sight out to three rows of buildings at different distances, so they slide past each other as you move.
  */
 import * as THREE from 'three'

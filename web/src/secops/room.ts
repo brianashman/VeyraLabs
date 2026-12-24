@@ -225,6 +225,7 @@ function lived(kit: Kit, scene: THREE.Scene) {
 export function makeRoom(bay: boolean) {
   let pinned: Pinned[] = []
   let live: Live = { rows: [], night: false }
+  let quiet = 0
   let site: Site | undefined
   // Where the incident goes on by itself, a red lamp answers to it.
   let alarm: THREE.PointLight | undefined
@@ -282,7 +283,7 @@ export function makeRoom(bay: boolean) {
     g.fillRect(0, 0, w, h)
     g.textBaseline = 'middle'
     if (bay) return portMap(g, w)
-    drawWall(g, w, h, site)
+    drawWall(g, w, h, site, quiet, pinned)
   })
 
   // The small screen beside it: the firewall's rules as they stand.
@@ -633,7 +634,9 @@ export function makeRoom(bay: boolean) {
     setRinging: (lit: boolean) => { bell?.material.color.set(lit ? 0x66ff9a : 0x3a2a20) },
     /** 0 is quiet; more is brighter. */
     setAlarm: (level: number) => { if (alarm) alarm.intensity = level },
-    setPins: (next: Pinned[]) => { pinned = next; cork.paint() },
+    setPins: (next: Pinned[]) => { pinned = next; cork.paint(); video.paint() },
+    /** When the job began: what happened before is for the player to find, not for the wall to tell. */
+    setQuiet: (before: number) => { quiet = before; video.paint() },
     setLive: (next: Live) => { live = next; monitorNow.paint() },
     setSite: (next: Site) => { site = next; reader?.set(rackOpen()); video.paint(); rules.paint() },
     onDoor: (heard: (open: boolean) => void) => { doorRead = heard },

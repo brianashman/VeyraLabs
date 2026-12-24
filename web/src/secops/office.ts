@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three'
 import { random, type Kit } from '../night/kit'
-import { cityWindow } from './window'
+import { cityWindow } from '../places/cityWindow'
 
 const panelling = 0x2b3644, rib = 0x222b36, rail = 0x6b7885, skirting = 0x161b21, steel = 0x7d858d, dark = 0x1d2228
 
