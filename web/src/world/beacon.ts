@@ -394,7 +394,8 @@ export function handle(s: Site, thing: Thing): { site?: Site; why?: string } {
 export function say(w: World, who: string, said: Said): World {
   let next = reply(w, who, said)
   const tally = { ...next.tally }
-  if (/I(\x27|\u2019| wi)ll/.test(said.text)) tally.promised ??= 1
+  // Offering to get back to somebody is a promise. Saying what you will do yourself is not.
+  if (/I(\x27|\u2019| wi)ll (ring|tell|ping|warn|give you|keep you|coordinate)|keep you posted|(two|five|ten|few)( more)? minutes/i.test(said.text)) tally.promised ??= 1
   if (who === 'elena' && /warn you|hear from me before/i.test(said.text)) tally.pElena ??= 1
   if (who === 'ibrahim' && /I(\x27|\u2019| wi)ll (ring|tell|ping)/i.test(said.text)) tally.pIbrahim ??= 1
   if (said.blames === 'marcus') { tally.blame = 2; tally['trust:marcus'] = Math.max(0, trustIn(next, 'marcus') - 30) }
