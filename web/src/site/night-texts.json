@@ -152,7 +152,7 @@
    "person": "p_security",
    "when": "pagesSlow",
    "mood": "calm",
-   "text": "Not sure if it matters, but the little amber lights on the cage 2 row are blinking solid now. Whole corridor sounds heavier.",
+   "text": "Not sure if it matters, but the amber lights on the cage 2 row are now blinking constantly, and the fans are louder.",
    "playerReplies": [
     {
      "text": "That matches heavy disk work. Thanks for telling me.",
@@ -320,7 +320,7 @@
    "person": "p_oncall",
    "when": "oneFeedOnly",
    "mood": "worried",
-   "text": "Single feed on cage 2? Remember why we keep A and B under fifty percent. One sneeze on A4 and the whole cage drops.",
+   "text": "Is cage 2 on one power feed? That is why we keep feeds A and B under fifty percent. If anything more goes wrong on A4, the whole cage loses power.",
    "playerReplies": [
     {
      "text": "I see the load meter sitting high on A4. Checking what knocked B4 out first.",
@@ -341,7 +341,7 @@
    "person": "p_dayshift",
    "when": "oneFeedOnly",
    "mood": "worried",
-   "text": "Wait—I left a note on the panel, did you see it? Feed B felt warm on Tuesday. I meant to swap the whip before Friday.",
+   "text": "Wait, did you see the note I left on the panel? Feed B felt warm on Tuesday. I meant to replace its power cable before Friday.",
    "playerReplies": [
     {
      "text": "Saw the note. Thanks for the heads up, checking the cords now.",
@@ -488,7 +488,7 @@
    "person": "p_security",
    "when": "driveClicking",
    "mood": "worried",
-   "text": "Passed cage 2 and heard a rhythmic tick-tick-tick inside the lower rack. Almost sounds like a wristwatch stuck in a blender.",
+   "text": "I passed cage 2 and heard a fast ticking sound inside the lower rack. It does not sound healthy.",
    "playerReplies": [
     {
      "text": "That sounds like bay 4 struggling. Thanks, Oskar.",
@@ -593,7 +593,7 @@
    "person": "p_security",
    "when": "backupRunning",
    "mood": "calm",
-   "text": "Those little blue lights on the backup shelf are running like a racetrack. That means the right kind of busy?",
+   "text": "The small blue lights on the backup shelf are flashing very fast. Is that normal while it copies?",
    "playerReplies": [
     {
      "text": "Yes, copying customer files to safety. Fingers crossed.",
@@ -719,7 +719,7 @@
    "person": "p_security",
    "when": "dataLost",
    "mood": "worried",
-   "text": "That red warning light on files-02 stopped blinking and went solid. Bad night?",
+   "text": "That red warning light on files-02 has stopped blinking and now stays lit. Is something wrong?",
    "playerReplies": [
     {
      "text": "Worst kind, Oskar. Data loss on the customer mirror.",
@@ -1013,7 +1013,7 @@
    "person": "p_security",
    "when": "noAnswer",
    "mood": "worried",
-   "text": "Tried your desk line twice. If you are stuck behind a hot rack, key the radio once so I know you are upright.",
+   "text": "I tried your desk line twice. If you are busy at a rack, press the radio button once so I know you are all right.",
    "playerReplies": [
     {
      "text": "Still upright, Oskar—just busy in cage 2.",
@@ -1034,7 +1034,7 @@
    "person": "p_oncall",
    "when": "noAnswer",
    "mood": "angry",
-   "text": "Missed callback from the hall desk. If you are juggling a trip and a failing disk, communicate before someone escalates over your head.",
+   "text": "You did not call the hall desk back. If you are dealing with a tripped breaker and a failing disk, tell someone, or they will go over your head.",
    "playerReplies": [
     {
      "text": "Heard you. Calling Maren back right after I check the load meter.",
