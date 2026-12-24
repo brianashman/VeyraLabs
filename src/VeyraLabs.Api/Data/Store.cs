@@ -93,8 +93,8 @@ public sealed class Store
                 """);
         if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("box"))
             Execute("ALTER TABLE attempts ADD COLUMN box TEXT NOT NULL DEFAULT ''");
-        if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("writing_optional"))
-            Execute("ALTER TABLE attempts ADD COLUMN writing_optional INTEGER NOT NULL DEFAULT 0");
+        // Apart from the attempts table: earlier versions add a row by position, and a new column would stop them.
+        Execute("CREATE TABLE IF NOT EXISTS writing_optional(attempt_id TEXT PRIMARY KEY)");
         Execute("""
             CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, title TEXT NOT NULL, detail TEXT NOT NULL, step TEXT NOT NULL,
                 started_at TEXT NOT NULL, ended_at TEXT NOT NULL, error TEXT NOT NULL)
@@ -127,7 +127,7 @@ public sealed class Store
     }
 
     public void SaveAttempt(AttemptRecord a) => Execute("""
-        INSERT INTO attempts VALUES($id,$ex,$ver,$seed,$lab,$status,$start,$end,$hyp,$exp,$hints,$score,$resolved,$xp,$result,$restore,$failure,$save,$savedAt,$running,$box,$optional)
+        INSERT INTO attempts VALUES($id,$ex,$ver,$seed,$lab,$status,$start,$end,$hyp,$exp,$hints,$score,$resolved,$xp,$result,$restore,$failure,$save,$savedAt,$running,$box)
         ON CONFLICT(id) DO UPDATE SET status=$status, ended_at=$end, hypothesis=$hyp, explanation=$exp, hints=$hints,
             score=$score, resolved=$resolved, xp=$xp, result_json=$result, needs_restore=$restore, failure=$failure, save_name=$save, saved_at=$savedAt, saved_running=$running, box=$box
         """,
@@ -135,12 +135,13 @@ public sealed class Store
         ("$start", Text(a.StartedAt)), ("$end", a.EndedAt is { } end ? Text(end) : null), ("$hyp", a.Hypothesis), ("$exp", a.Explanation),
         ("$hints", a.Hints), ("$score", a.Score), ("$resolved", a.Resolved), ("$xp", a.Xp), ("$result", a.ResultJson), ("$restore", a.NeedsRestore),
         ("$failure", a.Failure),
-        ("$save", a.SaveName), ("$savedAt", a.SavedAt is { } saved ? Text(saved) : null), ("$running", a.SavedRunning), ("$box", a.Box), ("$optional", a.WritingOptional));
+        ("$save", a.SaveName), ("$savedAt", a.SavedAt is { } saved ? Text(saved) : null), ("$running", a.SavedRunning), ("$box", a.Box));
+        if (a.WritingOptional) Execute("INSERT OR IGNORE INTO writing_optional VALUES($id)", ("$id", a.Id));
 
-    public AttemptRecord? FindAttempt(string id) => Query("SELECT * FROM attempts WHERE id=$id", ReadAttempt, ("$id", id)).FirstOrDefault();
+    public AttemptRecord? FindAttempt(string id) => Query("SELECT *, EXISTS(SELECT 1 FROM writing_optional w WHERE w.attempt_id = attempts.id) FROM attempts WHERE id=$id", ReadAttempt, ("$id", id)).FirstOrDefault();
 
     /// <summary>Oldest first, which is the order proficiency is computed in.</summary>
-    public List<AttemptRecord> Attempts() => Query("SELECT * FROM attempts ORDER BY started_at", ReadAttempt);
+    public List<AttemptRecord> Attempts() => Query("SELECT *, EXISTS(SELECT 1 FROM writing_optional w WHERE w.attempt_id = attempts.id) FROM attempts ORDER BY started_at", ReadAttempt);
 
     public void AddEvent(string attemptId, string action, string result, bool failed = false, DateTimeOffset? at = null) => Execute(
         "INSERT INTO events(attempt_id, at, action, result, failed) VALUES($a,$t,$n,$r,$f)",

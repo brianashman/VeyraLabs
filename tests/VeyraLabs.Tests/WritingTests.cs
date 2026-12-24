@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api;
@@ -35,5 +36,18 @@ public sealed class WritingTests : IDisposable
         var done = await attempts.SubmitAsync(started.Id, "");
         Assert.Equal("completed", done.Status);
         Assert.False(done.Debrief!.Card.Resolved);
+    }
+
+    // 0.4.0 adds a row by position, so a new column would stop it saving after this version has run.
+    [Fact]
+    public void The_attempts_table_keeps_the_columns_an_earlier_version_writes()
+    {
+        var path = Path.Combine(_directory, "old.sqlite");
+        _ = new Store(path);
+        using var db = new SqliteConnection($"Data Source={path};Pooling=False");
+        db.Open();
+        using var command = db.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM pragma_table_info('attempts')";
+        Assert.Equal(21L, command.ExecuteScalar());
     }
 }
