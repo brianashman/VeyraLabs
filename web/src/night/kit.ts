@@ -78,6 +78,18 @@ export class Kit {
     return new THREE.Vector3(x, y, z).applyMatrix4(this.frame)
   }
 
+  /** Moves the boxes that pass the test, by where their middle is, into a builder of their own. */
+  take(test: (x: number, y: number, z: number) => boolean) {
+    const taken = new Map<Surface, Box[]>()
+    for (const [surface, list] of this.boxes) {
+      const out = list.filter((b) => test(b.matrix.elements[12], b.matrix.elements[13], b.matrix.elements[14]))
+      if (!out.length) continue
+      taken.set(surface, out)
+      this.boxes.set(surface, list.filter((b) => !out.includes(b)))
+    }
+    return new Kit(taken)
+  }
+
   build(into: THREE.Object3D, shadows = true) {
     for (const [surface, list] of this.boxes) {
       const mesh = new THREE.InstancedMesh(cube, material(surface), list.length)

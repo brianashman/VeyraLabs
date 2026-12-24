@@ -22,6 +22,13 @@ shows five or six lines; the whiteboard drawing is painted by hand in `textures.
 - **A screen:** `devices.ts` lists each device's apps. A new app is a name there and a component in `Screen.tsx`. Apps
   show real state from the simulated server (`/api/attempts/{id}/look/{view}`), never made-up readouts.
 
+## The 2D view
+
+`web/src/office2d/draw.ts` draws the office flat on canvas and imports nothing, so it can be used on a plain page. Still
+things go in `paintStill`; something that moves is a `Mover` (its box, how often it repaints, how to draw it), and
+something clickable is an entry in `spots`. Racks follow `rackList.ts`; five fit beside the switch. `FlatView.tsx` puts a
+real button over each spot. Keep movers small: the slow computers this view is for pay for every repainted pixel.
+
 ## A room
 
 An entry in `floor.ts` (name and view from inside), its walls and floor in `room.ts`, and its furniture in a builder
