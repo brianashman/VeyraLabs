@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Alert, Button } from '../components/ui'
 import { difficultyName, post, useApi, type Attempt } from '../lib/api'
@@ -16,6 +16,9 @@ export default function Security() {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
   const navigate = useNavigate()
+  // A screen closed while its investigation is being set up must not pull the person away.
+  const shown = useRef(false)
+  useEffect(() => { shown.current = true; return () => { shown.current = false } }, [])
   const waiting = (data?.available ? data.investigations : [])
     .filter((i) => i.openAttemptId || !i.solved)
     .sort((a, b) => Number(!!b.openAttemptId) - Number(!!a.openAttemptId) || a.difficulty - b.difficulty)
@@ -24,7 +27,7 @@ export default function Security() {
     setBusy(true)
     setFailure('')
     post<Attempt>('/api/investigations', { id })
-      .then((attempt) => navigate(`/attempts/${attempt.id}`))
+      .then((attempt) => { if (shown.current) navigate(`/attempts/${attempt.id}`) })
       .catch((e: Error) => { setFailure(e.message); setBusy(false) })
   }
   return (
