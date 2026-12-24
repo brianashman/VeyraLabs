@@ -1,9 +1,11 @@
 import * as THREE from 'three'
 import { Kit, panel } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
-import { accessPoint, barcodeScanner, cableTester, coatStand, filingCabinet, floorLamp, labelPrinter, noticeBoard, officeChair, openRack, palletShelving, receptionDesk, wallClock } from '../props'
+import { accessPoint, barcodeScanner, cableTester, coatStand, filingCabinet, floorLamp, labelPrinter, noticeBoard, officeChair, palletShelving, receptionDesk, wallClock } from '../props'
+import { conveyor, loadingDoor, networkCabinet, ups } from '../equipment'
+import { cast, createPerson, type Pose } from '../../places/people'
 import { interfaceTable } from './cli'
-import { inPort, linked, portUp, type Site } from '../../site/model'
+import { inPort, linked, portUp, reaches, vlanOf, type Site } from '../../site/model'
 import { bench, device, devices, isBench, type DeviceId, type Wired } from './site'
 import { read, readable, type ReadId } from './story'
 
@@ -15,7 +17,15 @@ const leadColor = { blue: 0x2a6fd6, yellow: 0xd9b21f, red: 0xc23b32 }
 export const start = { x: 0.8, z: 8.2, yaw: 0.12 }
 
 export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & (
-  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'socket'; device: DeviceId } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' })
+  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'socket'; device: DeviceId } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' } | { kind: 'power'; part: PowerPart })
+export type PowerPart = 'ups' | 'switch' | 'server' | 'spare'
+
+/** The people at work, and the ground each takes up. */
+const staff: { who: keyof typeof cast; at: [number, number]; turn: number; pose: Pose; seat?: number }[] = [
+  { who: 'priyaNair', at: [-4.9, -2.75], turn: Math.PI, pose: 'type', seat: 0.53 },
+  { who: 'vicDoyle', at: [2.2, 0.25], turn: -0.5, pose: 'armsCrossed' },
+  { who: 'danaCole', at: [6.75, 4.45], turn: Math.PI, pose: 'stand' },
+]
 
 /** The switch and the patch panel: port n of the switch and socket n of the panel, on the cabinet's face. */
 const CAB = { x: 0.75, z: -4.78, pitch: 0.11, panelY: 1.86, switchY: 1.34 }
@@ -94,8 +104,8 @@ function dress(kit: Kit) {
   kit.box(0.75, 2.14, -4.9, 0.14, 0.41, 0.07, steel, { surface: 'metal' })
   for (let i = 0; i < 4; i++) kit.box(0.75, 2.62 + i * 0.012, -4.84 - i * 0.025, 5.2, 0.018, 0.018, [0x2a6fd6, 0x30353a, 0x2a6fd6, 0xd9b21f][i])
   for (const y of [0.75, 1.45]) kit.box(-1.945, y + 0.06, -4.2, 0.02, 2.6 - y - 0.06, 0.04, 0xd8d6cc, { surface: 'satin' })
-  kit.box(0.4, 0, -4.65, 0.55, 0.45, 0.45, 0x4f5860, { surface: 'satin' })
-  kit.box(0.4, 0.32, -4.42, 0.16, 0.05, 0.008, 0x5dd68a, { surface: 'glow' })
+  // A plinth for the battery backup.
+  kit.box(0.4, 0, -4.62, 0.5, 0.36, 0.55, 0x4f5860, { surface: 'satin' })
 
   // Reception: a water cooler, a plant, a rack of leaflets and a doormat.
   kit.box(8.55, 0, -4.55, 0.36, 1, 0.36, 0xe4e6e8, { surface: 'satin' })
@@ -115,8 +125,7 @@ function dress(kit: Kit) {
   for (const u of [-0.35, 0.35]) for (const v of [-0.4, 0.4]) kit.box(8.45 + u, 0, 0.6 + v, 0.04, 1.6, 0.04, steel, { surface: 'metal' })
   for (const y of [0.15, 0.6, 1.05, 1.55]) kit.box(8.45, y, 0.6, 0.74, 0.03, 0.84, steel, { surface: 'metal' })
   for (let i = 0; i < 6; i++) kit.box(8.45 + (i % 2) * 0.2 - 0.1, 0.18 + Math.floor(i / 2) * 0.45, 0.6 + (i % 3) * 0.12 - 0.12, 0.34, 0.28, 0.4, card, { jitter: 0.3, turn: i * 0.1 })
-  for (const z of [0.8, 3.9, 4.6, 7.7]) kit.box(-6.3, 0, z, 0.12, 0.8, 0.12, 0xd9b21f, { surface: 'satin' })
-  kit.box(1.75, 0.5, -0.36, 0.16, 0.5, 0.14, 0xc23b32, { surface: 'satin' })
+    kit.box(1.75, 0.5, -0.36, 0.16, 0.5, 0.14, 0xc23b32, { surface: 'satin' })
 }
 
 /** The second packing bench: where its three new devices stand, for the job that wires them in. */
@@ -132,7 +141,7 @@ function secondBench(kit: Kit) {
   kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
 }
 
-export type Built = { spots: Spot[]; active: (spot: Spot) => boolean; refresh: (net: Site, traced: DeviceId[], held?: DeviceId) => void }
+export type Built = { spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId) => void }
 
 export function build(scene: THREE.Scene): Built {
   const kit = new Kit()
@@ -147,12 +156,8 @@ export function build(scene: THREE.Scene): Built {
   for (const x of [-4.5, 0.75, 6]) kit.box(x, 2.3, -0.5, 1.4, 1.3, 0.14, wall)
   run(kit, -2, -5, -2, -0.5); run(kit, 3.5, -5, 3.5, -0.5)
 
-  // Loading doors: two half open, with daylight under the shutter.
-  for (const z of [2.3, 6.2]) {
-    kit.box(-6.92, 0, z, 0.02, 1.15, 2.3, 0xdcecf7, { surface: 'glow', power: 0.85 })
-    for (let i = 0; i < 11; i++) kit.box(-6.89, 1.15 + i * 0.16, z, 0.05, 0.15, 2.3, 0x9aa2a8, { surface: 'metal', jitter: 0.08 })
-    for (const s of [-1.2, 1.2]) kit.box(-6.88, 0, z + s, 0.1, 2.95, 0.1, orange, { surface: 'satin' })
-  }
+  // Daylight behind the two loading doors.
+  for (const z of [2.3, 6.2]) kit.box(-6.92, 0, z, 0.02, 2.2, 2.3, 0xdcecf7, { surface: 'glow', power: 0.85 })
   racking(kit, -4.8, -2, 2.6); racking(kit, -4.8, -2, 5.6)
 
   // A forklift parked by the front wall.
@@ -229,7 +234,6 @@ export function build(scene: THREE.Scene): Built {
   for (let i = 0; i < 3; i++) seat(4.2 + i * 0.75, -4.4, 0x3f7a72)
   accessPoint(kit.at(8.9, 1.8, -2.5, -Math.PI / 2))
   floorLamp(kit.at(8.55, 0, -1.15))
-  openRack(kit.at(3.1, 0, -1.3, -Math.PI / 2))
   cableTester(kit.at(3.0, 0.95, -4.35, -0.35))
   palletShelving(kit.at(8.45, 0, 5, -Math.PI / 2))
   wallClock(kit.at(-1.2, 1.9, -0.41), 7, 40)
@@ -381,7 +385,52 @@ export function build(scene: THREE.Scene): Built {
     }
   }
 
+  // The machines, which show what the site says.
+  const stand = <T extends { group: THREE.Group }>(made: T, x: number, y: number, z: number, turn = 0) => {
+    made.group.position.set(x, y, z)
+    made.group.rotation.y = turn
+    scene.add(made.group)
+    return made
+  }
+  const doors = [2.3, 6.2].map((z) => stand(loadingDoor(), -6.78, 0, z, Math.PI / 2))
+  for (const d of doors) d.setOpen('door', 0.45)
+  const belt = stand(conveyor('straight'), -5.6, 0, 6.6)
+  const cabinet = stand(networkCabinet(['COMMS CABINET', 'SW + PSU', 'ON UPS', '']), 3.1, 0, -1.3, -Math.PI / 2)
+  const backup = stand(ups(), 0.4, 0.36, -4.6)
+  const spare = new THREE.Group()
+  for (const [w, h, d, color, y] of [[0.19, 0.18, 0.32, 0x4b5560, 0.09], [0.196, 0.025, 0.326, 0xd4a63a, 0.13]] as const) {
+    const part = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }))
+    part.position.y = y
+    spare.add(part)
+  }
+  stand({ group: spare }, -1.72, 1.09, -1.54)
+  // The switch's own power rocker, on the side of the wall cabinet.
+  const rockerX = CAB.x + CAB.pitch * 6 + 0.24
+  const rocker = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.06), new THREE.MeshStandardMaterial({ color: 0x2a3038 }))
+  rocker.position.set(rockerX, CAB.switchY, CAB.z - 0.04)
+  const rockerLamp = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.012), new THREE.MeshBasicMaterial({ color: 0x5dd68a }))
+  rockerLamp.position.set(rockerX, CAB.switchY, CAB.z - 0.006)
+  scene.add(rocker, rockerLamp)
+
+  const people = staff.map((s) => {
+    const person = createPerson(cast[s.who], { pose: s.pose, seat: s.seat })
+    return stand(person, s.at[0], 0, s.at[1], s.turn)
+  })
+  // What stops the walker: unseen blocks where a person or a machine stands.
+  const solids = [...staff.map((s) => [s.at[0], s.at[1], 0.4, 0.4]), [-5.6, 6.6, 1.85, 0.75], [3.1, -1.3, 0.64, 0.74]]
+  const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), solids.length)
+  solids.forEach(([x, z, w, d], i) => blocks.setMatrixAt(i, new THREE.Matrix4().makeScale(w, 1, d).setPosition(x, 0.5, z)))
+  blocks.visible = false
+  blocks.userData.seeThrough = true
+  blocks.computeBoundingSphere()
+  scene.add(blocks)
+  let last = 0
+
   const spots: Spot[] = [
+    { kind: 'power', part: 'ups', name: 'Battery backup', at: [0.4, 0.6, -4.4], box: [0.34, 0.46, 0.12] },
+    { kind: 'power', part: 'switch', name: 'Switch power rocker', at: [rockerX, CAB.switchY, CAB.z], box: [0.14, 0.2, 0.12] },
+    { kind: 'power', part: 'server', name: 'Stock server', at: [-1.63, 1.28, -4.4], box: [0.3, 0.16, 0.42] },
+    { kind: 'power', part: 'spare', name: 'Spare battery', at: [-1.72, 1.19, -1.54], box: [0.22, 0.22, 0.34] },
     ...(Object.keys(sheets) as ReadId[]).map((id): Spot => {
       const s = sheets[id]
       const side = s.turn && Math.abs(Math.abs(s.turn) - Math.PI / 2) < 0.01
@@ -397,7 +446,13 @@ export function build(scene: THREE.Scene): Built {
 
   return {
     spots,
-    active: (spot) => !net ? false : spot.kind === 'read' ? readable(spot.id, net) : spot.kind === 'socket' || spot.kind === 'setup' ? isBench(net) : true,
+    active: (spot) => !net ? false : spot.kind === 'read' ? readable(spot.id, net) : spot.kind === 'socket' || spot.kind === 'setup' ? isBench(net) : spot.kind === 'power' ? !!net.power && (spot.part !== 'spare' || net.power.spare === 'shelf') : true,
+    tick: (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000 || 0)
+      last = now
+      for (const machine of [belt, cabinet, backup, ...doors]) machine.tick(dt)
+      for (const person of people) person.update(dt)
+    },
     refresh: (next, found, held) => {
       net = next
       traced = found
@@ -406,9 +461,18 @@ export function build(scene: THREE.Scene): Built {
       switchNumbers()
       panelNumbers()
       drawLeads(held)
+      const power = next.power, on = power ? power.switchOn : true
+      belt.setState(!on ? 'off' : reaches(next, 'printer', 'server') ? 'ok' : 'warning')
+      for (const d of doors) d.setState(!on ? 'off' : vlanOf(next, 'camera') === 30 && linked(next, 'camera') ? 'ok' : 'warning')
+      cabinet.setState(!on ? 'off' : reaches(next, 'office', 'server') ? 'ok' : 'noNetwork')
+      backup.setState(!power ? 'ok' : power.ups === 'off' ? 'off' : power.battery === 'worn' ? 'worn' : 'ok')
+      backup.setOpen('door', power?.door ? 1 : 0)
+      backup.setPart('battery', power?.battery === 'out' ? 'gone' : 'in')
+      spare.visible = !power || power.spare === 'shelf'
+      rockerLamp.material.color.set(on ? 0x5dd68a : 0x20262b)
       for (const n of PORTS) {
         const d = inPort(next, n)
-        portLamps[n - 1].color.set(!d || d.id === held ? 0x20262b : next.switch!.tripped.includes(n) ? 0xe0453a : portUp(next, n) ? 0x5dd68a : 0xe09a30)
+        portLamps[n - 1].color.set(!on || !d || d.id === held ? 0x20262b : next.switch!.tripped.includes(n) ? 0xe0453a : portUp(next, n) ? 0x5dd68a : 0xe09a30)
       }
       for (const [id, material] of traceLamps) material.color.set(found.includes(id) ? 0x59c2ff : 0x20262b)
       apLamp.color.set(linked(next, 'scanners') && held !== 'scanners' ? 0x5dd68a : 0x223028)

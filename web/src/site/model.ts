@@ -54,6 +54,20 @@ export type Firewall = {
   between: { from: number; to: number; port?: number }[]
 }
 
+/** A battery backup feeding one server and the switch. See power.ts. */
+export type Power = {
+  ups: 'on' | 'off'
+  battery: 'worn' | 'new' | 'out'
+  door: boolean
+  spare: 'shelf' | 'hand' | 'used'
+  server: 'up' | 'off'
+  /** Whether the server has ever been shut down properly. */
+  shutDown: boolean
+  switchOn: boolean
+  /** What has had its power taken away while running. */
+  lost: ('switch' | 'server')[]
+}
+
 export type SiteEvent = { time: number; computer: string; kind: string; source?: string; user?: string; fields?: Record<string, string> }
 export type DetectionRule = { id: string; signal: string; from: 'any' | 'outside'; except: string[]; count: number; minutes: number }
 
@@ -71,6 +85,8 @@ export type Site = {
   rules: DetectionRule[]
   /** Doors, badges and cameras, where the place has them. See physical.ts. */
   premises?: Premises
+  /** Where the place's power can fail or be switched. */
+  power?: Power
   events: SiteEvent[]
   /** The site's time, in milliseconds. Events are stamped with it. */
   clock: number
@@ -133,7 +149,7 @@ export const reload = (site: Site) => site.switch
 // Addresses, names and reachability.
 
 /** Whether the device has a working link at all. */
-export const linked = (site: Site, id: string) => !!site.devices[id] && (id in site.cables ? portUp(site, site.cables[id]) : site.devices[id].vlan !== undefined)
+export const linked = (site: Site, id: string) => !!site.devices[id] && !(site.power && (id === 'server' && site.power.server !== 'up' || id in site.cables && !site.power.switchOn)) && (id in site.cables ? portUp(site, site.cables[id]) : site.devices[id].vlan !== undefined)
 
 /** The VLAN a device's traffic is on, if it has any. */
 export function vlanOf(site: Site, id: string): number | 'trunk' | undefined {

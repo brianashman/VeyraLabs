@@ -9,7 +9,7 @@ export function createWarehouse(host: HTMLElement, on: { aim: (spot?: Spot) => v
     refresh = place.refresh
     return {
       ...place, start,
-      dot: (s) => s.kind === 'read' ? s.id : s.kind === 'setup' ? s.device : s.kind === 'console' ? 'console' : undefined,
+      dot: (s) => s.kind === 'read' ? s.id : s.kind === 'setup' ? s.device : s.kind === 'console' ? 'console' : s.kind === 'power' ? s.part : undefined,
       framed: (s) => s.kind === 'port' || s.kind === 'jack' || s.kind === 'socket',
     }
   }, on)

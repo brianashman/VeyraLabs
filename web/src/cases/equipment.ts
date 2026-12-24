@@ -263,7 +263,7 @@ export function networkCabinet(map = ['PORT MAP', 'P3 CAMERA?', 'P6 SCANNERS', '
   })
 }
 
-export type UpsState = 'ok' | 'off' | 'warning' | 'failed' | 'onBattery'
+export type UpsState = 'ok' | 'off' | 'warning' | 'failed' | 'onBattery' | 'worn'
 /** A battery backup with a screen, five load bars and a battery behind a flap. */
 export function ups() {
   const g = new THREE.Group(), w = 0.28, h = 0.44, d = 0.48, y = 0.02
@@ -295,12 +295,12 @@ export function ups() {
     show: ({ state, blink, has, text }) => {
       const full = has('battery')
       const [ink, head, foot] = state === 'off' ? ['#76828e', 'OFF', ''] : !full ? [BAD, 'NO BATTERY', '0%  ERROR']
-        : state === 'onBattery' ? [WATCH, 'ON BATTERY', '72%  11 min'] : state === 'warning' ? [WATCH, 'LOAD HIGH', '100%  230 V']
+        : state === 'worn' ? [WATCH, 'REPLACE BATT', 'runtime 0 min'] : state === 'onBattery' ? [WATCH, 'ON BATTERY', '72%  11 min'] : state === 'warning' ? [WATCH, 'LOAD HIGH', '100%  230 V']
           : state === 'failed' ? [BAD, 'FAULT', '100%  230 V'] : [GOOD, 'ONLINE', '100%  230 V']
       write(ink, state === 'off' ? head : text || head, foot)
-      const count = state === 'off' ? 0 : state === 'warning' ? 5 : state === 'onBattery' ? 3 : 2
+      const count = state === 'off' ? 0 : state === 'warning' ? 5 : state === 'onBattery' ? 3 : state === 'worn' ? 1 : 2
       const colour = state === 'failed' ? m.lampFail : state === 'ok' ? m.lampOk : m.lampWarn
-      bars.forEach((bar, i) => (bar.material = i < count && !(state === 'onBattery' && blink) ? colour : m.lampOff))
+      bars.forEach((bar, i) => (bar.material = i < count && !((state === 'onBattery' || state === 'worn') && blink) ? colour : m.lampOff))
     },
   })
 }

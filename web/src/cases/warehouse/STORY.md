@@ -37,3 +37,11 @@ Port security remembers the first device on a port and shuts the port if a diffe
 Everything on the network. Veyra has no engine for switches, so the switch, its commands and the devices are a model in
 the browser (`web/src/site/`, `cli.ts`; see `docs/site-model.md`). Grading reads the state of that model, so any arrangement that works passes. No real
 machine is involved.
+
+## Job three: the cabinet that goes dark
+
+The battery in the comms room backup is worn out, so every dip in the mains drops the switch and the stock server.
+The clean order: save the switch configuration (the camera moved to port 10 this morning and was not saved), shut the
+server down, switch the switch off, turn the output off, swap the battery, then bring output, switch and server back.
+Graded from the site: the end state, that the switch never lost power while on, and that the server was shut down first.
+The model is `site/power.ts` and the job `site/scenarios/warehouse-power.ts`.
