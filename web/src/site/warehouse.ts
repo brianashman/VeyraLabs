@@ -35,6 +35,8 @@ export function warehouse(): Site {
 
 /** Why a device is not where it should be, in words. */
 export function why(site: Site, id: string): string {
+  if (site.power && !site.power.switchOn) return 'the switch has no power'
+  if (id === 'server' && site.power?.server === 'off') return 'the server is off'
   const n = site.cables[id]
   if (!n) return 'no lead plugged in'
   if (site.switch!.tripped.includes(n)) return `port ${n} shut by port security`

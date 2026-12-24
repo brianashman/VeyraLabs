@@ -9,12 +9,13 @@ export type Reading = { name: string; title: string; lines: string[]; text: stri
 
 /** What stays blank while the second job is done: it belongs to the outage. */
 export const outageOnly: ReadId[] = ['sticky', 'changes', 'colours', 'reel', 'driver']
-export const readable = (id: ReadId, site: Site) => !isBench(site) || !outageOnly.includes(id)
+export const readable = (id: ReadId, site: Site) => !(isBench(site) || site.power) || !outageOnly.includes(id)
 
 export function read(id: ReadId, c: Site): Reading {
   const print = reaches(c, 'printer', 'server'), scan = reaches(c, 'scanners', 'server')
   if (isBench(c) && id === 'order') return { name: 'Work order in the tray', title: 'Work order: packing bench 2', lines: ['BENCH 2', 'A8 printer: STOCK', 'A9 access point: STOCK', 'A10 camera: CAMERAS', 'Secure, shut spares, save.'], text: ['Cable bench 2 from panel sockets A8 (printer), A9 (access point) and A10 (camera).', 'Printer and access point on STOCK, camera on CAMERAS. Give each a static address.', 'Port security on the three new ports. Shut every unused port. Visitors stay apart. Save the configuration.'], note: 'Bench 2: A8 printer and A9 access point on STOCK, A10 camera on CAMERAS, static addresses, port security, spares shut, saved.' }
   if (isBench(c) && id === 'portmap') return { name: 'Address plan on the cabinet door', title: 'Address plan', lines: ['ADDRESS PLAN', 'STOCK    192.168.10.0/24', 'CAMERAS  192.168.30.0/24', 'Gateway .1', 'Static .20 to .99'], text: ['STOCK is 192.168.10.0/24 and CAMERAS is 192.168.30.0/24. The gateway is .1.', 'Fixed addresses go in .20 to .99. DHCP hands out .100 to .199.', 'Taken: server .11, office PC .21, scanner AP .31, printer .41, bay camera .61.'], note: 'Static range .20 to .99, gateway .1, mask /24. Taken: .11 .21 .31 .41 (stock), .61 (cameras).' }
+  if (c.power && id === 'order') return { name: 'Work order in the tray', title: 'Work order: comms room power', lines: ['POWER, COMMS ROOM', 'Dark 3 times', 'this week.', 'UPS beeps first.', 'Spare on shelf.'], text: ['“The comms room has gone dark three times this week. The battery backup beeps just before.”', '“There is a spare battery on the shelf. Please do not just pull plugs: the stock server hated that last time.”'], note: 'The UPS beeps before the room goes dark. A spare battery is on the comms room shelf.' }
   switch (id) {
     case 'sticky': return { name: 'Sticky note on the monitor', title: 'Priya’s note', paper: '#f2df7a', lines: ['Server’s down', 'AGAIN.', 'Restart it?'], text: ['“Server’s down AGAIN. No labels, no scanners. Restart it? — P”'], note: 'Priya thinks the stock server crashed.' }
     case 'system': return { name: 'Stock system screen', title: 'Stock system', paper: '#dfe8ea', lines: ['STOCK SYSTEM   up', `Office PC      online`, `PACK-01 printer ${print ? 'online' : 'UNREACHABLE'}`, `Bay scanners    ${scan ? 'online' : 'OFFLINE'}`],

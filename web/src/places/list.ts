@@ -4,39 +4,43 @@
  */
 import { jobs, rockyJobs } from '../cases/datacenter/jobs'
 
-export type Job = { id: string; title: string; brief: string; to: string }
-export type PlaceEntry = { id: string; name: string; note: string; system?: 'linux' | 'windows' | 'rocky'; jobs: Job[] }
+/** `minutes` is a rough guess for someone who has not done the job before. */
+export type Job = { id: string; title: string; brief: string; to: string; minutes: number; vm?: 'needed' | 'optional' }
+export type PlaceEntry = { id: string; name: string; note: string; size: 'Small' | 'Medium' | 'Large'; system?: 'linux' | 'windows' | 'rocky'; jobs: Job[] }
 
 export const places: PlaceEntry[] = [
   {
-    id: 'clinic', name: 'The clinic', note: 'Windows Server. Read the room, then fix it at the server or on a real machine.', system: 'windows',
+    id: 'clinic', size: 'Medium', name: 'The clinic', note: 'Windows Server. Read the room, then fix it at the server or on a real machine.', system: 'windows',
     jobs: [
-      { id: 'win-share-cannot-save', title: 'The clinic that cannot save', brief: 'The team opens the share, but every save is refused.', to: '/case/win-share-cannot-save' },
-      { id: 'win-account-blocked', title: 'Back from leave, locked out', brief: 'A colleague cannot sign in and has stock work to do.', to: '/case/win-account-blocked' },
-      { id: 'new-starter', title: 'A new starter on Monday', brief: 'Make the account, set up the laptop, and keep it safe.', to: '/case/new-starter' },
+      { id: 'win-share-cannot-save', title: 'The clinic that cannot save', brief: 'The team opens the share, but every save is refused.', to: '/case/win-share-cannot-save', minutes: 10 },
+      { id: 'win-account-blocked', title: 'Back from leave, locked out', brief: 'A colleague cannot sign in and has stock work to do.', to: '/case/win-account-blocked', minutes: 10 },
+      { id: 'new-starter', title: 'A new starter on Monday', brief: 'Make the account, set up the laptop, and keep it safe.', to: '/case/new-starter', minutes: 20 },
     ],
   },
   {
-    id: 'warehouse', name: 'The warehouse', note: 'Networking: patch leads and a switch console. Simulated.',
+    id: 'warehouse', size: 'Large', name: 'The warehouse', note: 'Networking: patch leads and a switch console. Simulated.',
     jobs: [
-      { id: 'warehouse-outage', title: 'Morning outage', brief: 'Labels and scanners are dead after an electrician’s visit.', to: '/case/warehouse?job=outage' },
-      { id: 'warehouse-bench', title: 'Build packing bench 2', brief: 'Cable, address and secure a new bench.', to: '/case/warehouse?job=bench' },
+      { id: 'warehouse-outage', title: 'Morning outage', brief: 'Labels and scanners are dead after an electrician’s visit.', to: '/case/warehouse?job=outage', minutes: 15 },
+      { id: 'warehouse-bench', title: 'Build packing bench 2', brief: 'Cable, address and secure a new bench.', to: '/case/warehouse?job=bench', minutes: 20 },
+      { id: 'warehouse-ups', title: 'The cabinet that goes dark', brief: 'The comms room keeps losing power, and the network with it.', to: '/case/warehouse?job=power', minutes: 15 },
     ],
   },
   {
-    id: 'security', name: 'The security room', note: 'Logs, firewall, accounts, doors and cameras. Simulated response.',
+    id: 'security', size: 'Medium', name: 'The security room', note: 'Logs, firewall, accounts, doors and cameras. Simulated response.',
     jobs: [
-      { id: 'secops-beacon', title: 'The server that calls out', brief: 'Find how someone got in, then shut them out.', to: '/secops?job=beacon' },
-      { id: 'secops-bay-box', title: 'The box in the loading bay', brief: 'A lost badge, a gap in the footage and a strange device.', to: '/secops?job=bay' },
+      { id: 'secops-beacon', title: 'The server that calls out', brief: 'Find how someone got in, then shut them out.', to: '/secops?job=beacon', minutes: 30 },
+      { id: 'secops-bay-box', title: 'The box in the loading bay', brief: 'A lost badge, a gap in the footage and a strange device.', to: '/secops?job=bay', minutes: 30 },
     ],
   },
   {
-    id: 'hall', name: 'The hosting hall', note: 'Three Ubuntu servers with something wrong, on the app’s simulated servers.', system: 'linux',
-    jobs: jobs.map((j) => ({ id: j.id, title: j.title, brief: j.look, to: `/datacenter?job=${j.id}` })),
+    id: 'hall', size: 'Large', name: 'The hosting hall', note: 'Three Ubuntu servers with something wrong, on the app’s simulated servers.', system: 'linux',
+    jobs: jobs.map((j) => ({ id: j.id, title: j.title, brief: j.look, to: `/datacenter?job=${j.id}`, minutes: 10 })),
   },
   {
-    id: 'basement', name: 'The basement', note: 'Rocky Linux. The firewall job can be simulated; the other two need your own Rocky virtual machine.', system: 'rocky',
-    jobs: rockyJobs.map((j) => ({ id: j.id, title: j.title, brief: j.look, to: `/basement?job=${j.id}` })),
+    id: 'basement', size: 'Small', name: 'The basement', note: 'Rocky Linux in a small server room.', system: 'rocky',
+    // The ones anyone can play come first.
+    jobs: [...rockyJobs].sort((a, b) => Number(!!b.simulated) - Number(!!a.simulated))
+      .map((j) => ({ id: j.id, title: j.title, brief: j.look, to: `/basement?job=${j.id}`, minutes: 10, vm: j.simulated ? 'optional' as const : 'needed' as const })),
   },
 ]
 

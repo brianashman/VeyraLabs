@@ -10,7 +10,7 @@ using VeyraLabs.Api.Labs.Vmware;
 namespace VeyraLabs.Api.Services;
 
 public sealed record ExerciseSummary(string Id, string Title, string Category, int Difficulty, int EstimatedMinutes, string Ticket,
-    string[] Prerequisites, int Attempts, bool Solved, int? BestScore, bool Custom, string[] Tools, string[] Skills);
+    string[] Prerequisites, int Attempts, bool Solved, int? BestScore, bool Custom, string[] Tools, string[] Skills, bool Simulated);
 
 public sealed record HintView(int Level, string Text, DateTimeOffset RequestedAt);
 
@@ -26,7 +26,7 @@ public sealed record Debrief(ScoreCard Card, string RootCause, string[] Learning
 public sealed record ProjectBrief(string[] Deliverables, string[] Constraints, string[] Requirements);
 
 public sealed record ProjectSummary(string Id, string Title, string Category, int Difficulty, int EstimatedMinutes, string Brief,
-    string[] Prerequisites, int Requirements, string[] Skills, int Attempts, bool Completed, int? BestScore, string? OpenAttemptId, bool Custom, bool WholeVm, bool Simulated);
+    string[] Prerequisites, int Requirements, string[] Skills, int Attempts, bool Completed, int? BestScore, string? OpenAttemptId, bool Custom, bool WholeVm);
 
 public sealed record AttemptView(string Id, string ExerciseId, string Title, int Difficulty, string Ticket, int Seed,
     string Environment, string? LabId, string Status, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, string Hypothesis,
@@ -90,7 +90,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         // The ticket is previewed with the first variable values; each attempt gets its own.
         return library.All.Select(d => ExerciseLibrary.Instantiate(d, 0)).Select(d => new ExerciseSummary(d.Id, d.Title, d.Category,
             d.Difficulty, d.EstimatedMinutes, d.Ticket, d.Prerequisites, attempts[d.Id].Count(), attempts[d.Id].Any(a => a.Resolved),
-            attempts[d.Id].Max(a => a.Score), library.IsCustom(d.Id), Families.Tools(d), Families.Skills(d))).ToArray();
+            attempts[d.Id].Max(a => a.Score), library.IsCustom(d.Id), Families.Tools(d), Families.Skills(d), d.Simulated)).ToArray();
     }
 
     public ProjectSummary[] Projects()
@@ -101,7 +101,7 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             var done = attempts[d.Id].Where(a => a.Status == "completed").ToArray();
             return new ProjectSummary(d.Id, d.Title, d.Category, d.Difficulty, d.EstimatedMinutes, d.Ticket, d.Prerequisites,
                 d.Checks.Length, d.Skills, done.Length, done.Any(a => a.Resolved), done.Max(a => a.Score),
-                attempts[d.Id].LastOrDefault(a => a.Status == "active")?.Id, library.IsCustom(d.Id), d.WholeVm, d.Simulated);
+                attempts[d.Id].LastOrDefault(a => a.Status == "active")?.Id, library.IsCustom(d.Id), d.WholeVm);
         }).ToArray();
     }
 
