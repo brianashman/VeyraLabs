@@ -6,6 +6,7 @@ import { Alert, Button, cn } from '../components/ui'
 import { request } from '../lib/api'
 import { preloaded } from '../lib/preload'
 import Chooser from './Chooser'
+import Security from './Security'
 import { apps, devices, type AppId, type Open } from './devices'
 import type { Server } from './useServer'
 
@@ -34,7 +35,7 @@ export default function Screen({ open, servers, onShow, onClose, large, onLarge 
   const App = views[open.app]
   // Which rack is being chosen for, if any.
   const [choosing, setChoosing] = useState('')
-  const perServer = open.app !== 'alerts' && open.app !== 'tickets'
+  const perServer = open.app !== 'alerts' && open.app !== 'tickets' && open.app !== 'security'
 
   return (
     // Enlarging only restyles it, so a terminal keeps its session.
@@ -65,7 +66,7 @@ export default function Screen({ open, servers, onShow, onClose, large, onLarge 
               {s.name}
             </button>
           ))}
-          <button type="button" aria-expanded={choosing === server.name} onClick={() => setChoosing(choosing ? '' : server.name)} className="link cursor-pointer">
+          <button type="button" aria-expanded={choosing === server.name} onClick={() => setChoosing(choosing === server.name ? '' : server.name)} className="link cursor-pointer">
             {choosing === server.name ? 'Back' : 'Choose problem'}
           </button>
           <span role="status" className="ml-auto"><State server={server} /></span>
@@ -105,7 +106,7 @@ function Tickets({ servers, show }: AppProps) {
         <article key={s.name} className="border-b border-line py-3 first:pt-0">
           <p className="text-sm"><span className="font-mono">{s.name}</span> · <State server={s} /></p>
           <h3 className="mt-1 font-serif text-lg font-semibold">{s.attempt?.title ?? 'Not looked at yet'}</h3>
-          {!s.attempt && <p className="mt-2"><Button size="sm" onClick={() => show('terminal', s.name)}>Open the terminal</Button></p>}
+          {!s.attempt && <Button size="sm" className="mt-2" onClick={() => show('terminal', s.name)}>Open the terminal</Button>}
           {s.attempt && (
             <>
               <p className="reading mt-1">{s.attempt.ticket}</p>
@@ -137,7 +138,7 @@ function Look({ server, show, view }: AppProps & { view: string }) {
     void ask()
     return () => { gone = true; clearTimeout(timer) }
   }, [id, view, unit])
-  if (!id) return <p className="p-4 text-sm"><Button size="sm" onClick={() => show('terminal')}>Open the terminal of {server.name}</Button></p>
+  if (!id) return <p className="px-4 py-3 text-muted">Nothing to read yet. Open the terminal of {server.name} first.</p>
   return (
     <div className="min-h-0 flex-1 overflow-auto bg-[#0c1210] p-4 font-mono text-[0.8rem] leading-relaxed text-[#cfe0d3]" tabIndex={0}>
       {failure ? <p role="alert">{failure}</p> : !text ? <p className="delayed">Reading…</p> : (
@@ -182,6 +183,7 @@ function Shell({ server }: AppProps) {
 const views: Record<AppId, (props: AppProps) => ReactNode> = {
   alerts: Alerts,
   tickets: Tickets,
+  security: () => <Security />,
   terminal: Shell,
   status: (p) => <Look {...p} view="status" />,
   services: (p) => <Look {...p} view="services" />,

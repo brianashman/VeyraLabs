@@ -34,11 +34,12 @@ export default function NightPage() {
   // oxlint-disable-next-line react-hooks/rules-of-hooks
   const servers = realMachines.map((machine) => useServer(machine, open?.server === machine.name))
 
-  // Looking round starts nothing: a server's problem is only set up once its terminal is opened.
-  const wanted = open?.app === 'terminal' ? servers.find((s) => s.name === open.server && s.loaded && !s.attempt && !s.failure)?.name : undefined
+  // A rack's problem is set up when its terminal is first opened, and no other rack's with it.
+  const wanted = open?.app === 'terminal' ? servers.find((s) => s.name === open.server) : undefined
+  const missing = wanted?.loaded && !wanted.attempt && !wanted.failure ? wanted.name : ''
   useEffect(() => {
-    void servers.find((s) => s.name === wanted)?.start()
-    // Only when the server that needs one changes; the list itself is new every time.
+    void servers.find((s) => s.name === missing)?.start()
+    // Only when which server is missing changes; the list itself is new every time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted])
 
