@@ -1,16 +1,16 @@
 import { WritingChoice } from '../components/Written'
-import { Check, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import AddProblem from '../components/AddProblem'
-import DeleteProblem from '../components/DeleteProblem'
-import { Fold, Hint } from '../components/disclosure'
+import { Hint } from '../components/disclosure'
 import { realMachines, suits } from '../night/rackList'
 import ProblemSearch from '../components/ProblemSearch'
 import Networking from '../components/Networking'
 import Questions from '../components/Questions'
 import SectionTabs from '../components/SectionTabs'
-import { Alert, Button, Difficulty, Loading, Modal, Page, Section } from '../components/ui'
+import TicketList from '../components/TicketList'
+import { Alert, Button, Loading, Modal, Page, Section } from '../components/ui'
 import { difficultyName, post, request, skillName, useApi, type Attempt, type Exercise, type Lab } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
 import { simulationOf, systemName } from '../lib/systems'
@@ -184,42 +184,8 @@ export default function ProblemsPage() {
       {hideSolved && !found && data.some((e) => e.solved) && <p className="pb-5 text-sm text-muted">Solved problems are hidden. <Link to="/settings/all?q=hideSolved" className="link">Change</Link></p>}
       {data.length === 0 && <p className="reading pb-7">No problems left. Add one, draft one in <Link to="/create" className="link">Create</Link>, or restore a deleted one below.</p>}
       {filtering && data.length > 0 && matching.length === 0 && <p className="pb-7 text-muted" role="status">No problem matches. Try other words in the search, or set the filters to Any. Investigations are under <Link to="/soc?view=investigations" className="link">SOC</Link>.</p>}
-      {groups.map(({ title, entries }) => {
-        return (
-          <Section key={title} title={title} aside={`${entries.filter((e) => e.solved).length} of ${entries.length} solved`}>
-            <ol className="divide-y divide-line">
-              {entries.map((exercise) => (
-                <li key={exercise.id} className="grid grid-cols-[2.25rem_minmax(0,1fr)] py-6 first:pt-0 last:pb-0">
-                  <span className="font-serif text-xl text-muted tabular-nums" aria-hidden>{ordered.indexOf(exercise) + 1}</span>
-                  <article>
-                    <h3 className="font-serif text-xl leading-snug font-semibold">{exercise.title}</h3>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-4 text-sm text-muted">
-                      <span>{exercise.category}</span>
-                      <Difficulty level={exercise.difficulty} />
-                      <span>About {exercise.estimatedMinutes} minutes</span>
-                      {exercise.custom && <span className="font-semibold">Made by you</span>}
-                      {exercise.solved && <span className="inline-flex items-center gap-1 font-semibold text-good"><Check size={14} strokeWidth={3} aria-hidden /> Solved · best {exercise.bestScore}</span>}
-                    </p>
-                    <Fold id={`problem.${exercise.id}`} title="Description" titleClassName="text-sm" className="mt-2">
-                      <p className="reading">{exercise.ticket}</p>
-                    </Fold>
-                    <p className="mt-2 text-sm text-muted"><span className="font-semibold">Skills:</span> {exercise.skills.map(skillName).join(', ')}</p>
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                      <p className="text-sm text-muted"><span className="font-semibold">You should know:</span> {exercise.prerequisites.join(', ')}</p>
-                      <div className="flex flex-wrap gap-2">
-                        <DeleteProblem title={exercise.title} action={() => remove(exercise.id)} />
-                        <Button variant={exercise.solved ? 'secondary' : 'primary'} onClick={() => open(exercise)}>
-                          {exercise.attempts ? 'Try again' : 'Take this ticket'}
-                        </Button>
-                      </div>
-                    </div>
-                  </article>
-                </li>
-              ))}
-            </ol>
-          </Section>
-        )
-      })}
+      <TicketList all={data} groups={groups} number={(e) => ordered.indexOf(e) + 1} suggest={!filtering} take={open} remove={remove} />
+      {!filtering && !!deleted.length && <div className="mt-8" />}
       {!filtering && !!deleted.length && (
         <Section title="Deleted" aside="Past results and skills are kept." fold={{ id: 'deleted-problems', summary: `${deleted.length} deleted` }}>
           <ul className="divide-y divide-line">
@@ -287,7 +253,8 @@ export default function ProblemsPage() {
               </div>
             </fieldset>
           )}
-          {chosen?.id.startsWith('win-') && <Link to={`/case/${chosen.id}`} className="link text-sm">Investigate it in the clinic first</Link>}
+          {chosen?.id.startsWith('win-') && (lab ? <Link to={`/case/${chosen.id}`} className="link text-sm">Investigate it in the clinic first</Link>
+            : <Button asChild variant="secondary" className="w-full"><Link to={`/case/${chosen.id}`}>Investigate it in the clinic instead</Link></Button>)}
           <WritingChoice />
           <Alert>{failure}</Alert>
           {lab && boxed === false && !approved && <p className="text-sm text-muted">Tick the approval box above to start.</p>}

@@ -673,7 +673,7 @@ export function makeRoom(bay: boolean) {
     alarm.position.set(0, 2.7, -3.2)
     scene.add(alarm)
     // So a picture can be taken of a state that takes a while to play into.
-    if (import.meta.env.DEV) Object.assign(window, { __room: room })
+    if (import.meta.env.DEV || import.meta.env.VITE_HOOKS) Object.assign(window, { __room: room })
     return { tick: life(people) }
   }
 

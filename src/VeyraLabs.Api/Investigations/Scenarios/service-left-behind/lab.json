@@ -1,4 +1,5 @@
 {
+  "opens": "new-service",
   "id": "service-left-behind",
   "title": "A service nobody installed",
   "teaser": "A review found an unfamiliar service on the remote desktop server. When did it appear, and who put it there?",

@@ -50,7 +50,8 @@
   ],
   "rootCause": "One way: add Restart=on-failure to status-page.service and restart it. Create a system account that owns /var/log/health, write an executable script that appends curl's status code to the log, run it from a oneshot health-check.service under that account, and enable health-check.timer with OnCalendar=minutely.",
   "takeaways": [
-    "Restart= covers a process that dies. It does not notice one that runs but no longer answers, which is why you also check from outside.",
+    "Restart=on-failure ignores a clean stop, such as a plain kill (SIGTERM). Restart=always covers that too.",
+    "Restart= does not notice a process that runs but no longer answers. That is why you also check from outside.",
     "A health check that cannot report a failure is worse than none.",
     "A log that only grows will fill the disk one day; on a real server logrotate handles that."
   ]

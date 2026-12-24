@@ -8,7 +8,7 @@ import { nightStudio, type Mood } from '../../places/finish'
 import type { Scape } from '../../places/sound'
 import { Kit, panel, random } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
-import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
+import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy } from './front'
 import { jobs, type Shown } from './jobs'
 import * as props from '../dataprops'
 import { deskPhone } from '../equipment'
@@ -177,11 +177,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     for (const s of [-0.268, 0.268]) kit.box(front - face * 0.012, 0.05, z + s, 0.024, 2.11, 0.032, 0x9aa7b3, { surface: 'metal' })
     kit.box(front - face * 0.3, 0.05, z, 0.04, 2.11, 0.56, 0x10161c)
     const plate = front - face * 0.075
+    const units: [y: number, h: number][] = []
     for (let y = 0.1; y < 2.08;) {
       // A job's rack leaves room at eye height for its own screen and drives.
       if (job && y > 0.9 && y < 1.75) { y += 0.075; continue }
       const kind = rng(), tall = kind < 0.62 || y > 1.98 || (job && y > 0.75) ? 0.075 : 0.15, h = tall - 0.016
       const panelled = kind > 0.93
+      units.push([y, h])
       kit.box(plate - face * 0.12, y, z, 0.24, h, 0.5, panelled ? 0x20272e : tall > 0.1 ? 0x56626d : 0xaab4be, { surface: 'metal', jitter: 0.07 })
       if (!panelled) {
         // Ears with a handle each side.
@@ -205,7 +207,12 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       const y = 0.3 + patch() * 1.5, long = 0.08 + patch() * 0.14, off = -0.2 + patch() * 0.4, color = [blue, 0xf2c230, 0xd9503f, 0x4fae6a][Math.floor(patch() * 4)]
       if (job && y + long > 0.9 && y < 1.75) continue
       kit.box(plate + face * 0.04, y, z + off, 0.006, long, 0.006, color, { surface: 'satin' })
-      for (const end of [y, y + long - 0.012]) kit.box(plate + face * 0.026, end, z + off, 0.032, 0.006, 0.006, color, { surface: 'satin' })
+      // Each end plugs into the face of a unit, never into the gap between two.
+      for (const end of [y, y + long - 0.012]) {
+        const fit = units.map(([at, h]) => Math.min(Math.max(end, at + 0.004), at + h - 0.01)).reduce((best, v) => (Math.abs(v - end) < Math.abs(best - end) ? v : best))
+        kit.box(plate + face * 0.0215, fit, z + off, 0.043, 0.006, 0.006, color, { surface: 'satin' })
+        if (fit !== end) kit.box(plate + face * 0.04, Math.min(fit, end), z + off, 0.006, Math.abs(fit - end) + 0.006, 0.006, color, { surface: 'satin' })
+      }
     }
   }
   ROWS.forEach((row, r) => {
@@ -330,7 +337,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     head.position.set(x, 2.33, z)
     const hood = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.3), housing)
     hood.position.set(x - row.face * 0.01, 2.36, z)
-    scene.add(head, hood)
+    // It stands on a short stalk off the top of its rack.
+    const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.165, 0.02), housing)
+    stalk.position.set(row.x + row.face * 0.44, 2.28, z + 0.08)
+    scene.add(head, hood, stalk)
   }
   let gl: THREE.WebGLRenderer
   // Comes on when the cage loses power: red, slowly pulsing, over the cage and the file servers.
@@ -343,7 +353,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     scene.add(light, lamp)
     return { light, lens }
   })
-  let cut = false, dim = 0
+  let cut = false, warn = false, dim = 0
   const hue = new THREE.Color(), unlit = new THREE.Color(0x11161c)
 
   // Each job's rack front: a screen, a beacon on top, a strip of drive lights and one of fan lights.
@@ -417,18 +427,18 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     g.textBaseline = 'top'
     g.fillStyle = '#eef3f6'
     g.font = '700 52px ' + FONT
-    g.fillText('SERVERS WITH A TICKET', 36, 30)
+    g.fillText('CUSTOMER SERVICES', 36, 30)
     jobs.forEach((job, i) => {
       const look = shownBy(shown, job).look
       g.fillStyle = INK[look]
-      g.font = '700 56px ' + FONT
-      g.fillText(job.server, 36, 120 + i * 90)
-      g.fillText(STATE[look], 360, 120 + i * 90)
+      g.font = '700 50px ' + FONT
+      g.fillText(`${job.service} · ${job.server}`, 36, 120 + i * 90, 580)
+      g.fillText(look === 'healthy' ? 'UP' : job.down, 650, 120 + i * 90)
     })
     const state = parts.health(time())
     g.fillStyle = state === 'healthy' ? '#35c97a' : state === 'lost' ? '#ff6b5f' : '#efb85f'
-    g.fillText(FAILED.server, 36, 120 + jobs.length * 90)
-    g.fillText(state === 'rebuilding' && site ? `rebuild ${progress(site, time())}%` : state === 'healthy' ? 'Healthy' : state === 'lost' ? 'Data lost' : `bay ${FAILED.bay + 1} failed`, 360, 120 + jobs.length * 90)
+    g.fillText(`Shared files · ${FAILED.server}`, 36, 120 + jobs.length * 90, 580)
+    g.fillText(state === 'rebuilding' && site ? `${progress(site, time())}%` : state === 'healthy' ? 'UP' : state === 'lost' ? 'LOST' : 'AT RISK', 650, 120 + jobs.length * 90)
   })
   let night: Shift['screen'], shownNight = ''
   const plan = painted(860, 500, (g) => {
@@ -600,6 +610,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       site = next.drive
       night = next.screen
       cut = !!next.dark
+      warn = !!next.warn
       tag.visible = !!next.tagged
       phone.setState(next.screen?.ringing ? 'ringing' : 'ok')
       const now = JSON.stringify(night ?? null)
@@ -650,9 +661,14 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       }
       sky.intensity = 0.2 * (1 - dim * 0.8)
       const beat = dim * (0.65 + 0.35 * Math.sin(t * 3))
+      // Amber while a feed is overloaded: something to see before anything is lost. Red once it is. Only the lamps
+      // glow much, so the racks stay readable; the pulse is slow, and still with reduced motion.
+      const still = document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches
+      const amberBeat = !beat && warn ? still ? 1 : 0.65 + 0.35 * Math.sin(t * 2) : 0
       for (const e of emergency) {
-        e.light.intensity = 14 * beat
-        e.lens.color.set(0x3a1512).lerp(hue.set(0xff5a45), beat)
+        e.light.color.set(amberBeat ? 0xff7300 : 0xff3424)
+        e.light.intensity = 14 * beat + 2.5 * amberBeat
+        e.lens.color.set(0x3a1512).lerp(hue.set(amberBeat ? 0xff8c00 : 0xff5a45), beat || amberBeat)
       }
       if (ledMesh.instanceColor) ledMesh.instanceColor.needsUpdate = true
       for (const c of changing) c.tick(t)

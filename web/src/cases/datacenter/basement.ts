@@ -16,7 +16,7 @@ import { painted, screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
 import * as small from '../smallprops'
-import { FONT, INK, jobFront, jobRecess, off, shownBy, STATE } from './front'
+import { FONT, INK, jobFront, jobRecess, off, shownBy } from './front'
 import { rockyJobs, type Shown } from './jobs'
 import { paint } from './lowpoly'
 import type { Spot } from './place'
@@ -362,7 +362,10 @@ export function build(scene: THREE.Scene) {
     light.shadow.radius = 3
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.035, 0.07), bulb)
     head.position.set(x, 2.3, 0.15 + z * 0.8)
-    scene.add(light, light.target, head)
+    // Hung from the ceiling on a rod.
+    const rod = new THREE.Mesh(new THREE.BoxGeometry(0.016, HEIGHT - 2.315, 0.016), new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.5, metalness: 0.6 }))
+    rod.position.set(x, (HEIGHT + 2.315) / 2, 0.15 + z * 0.8)
+    scene.add(light, light.target, head, rod)
   }
   for (const x of [-3.6, -1.2]) for (const z of [-0.95, 0.95]) shaft(x, z)
   for (const [x, z] of [[-4.4, 0.15], [-0.6, 0.15], [-2.8, -3.4]]) {
@@ -432,13 +435,13 @@ export function build(scene: THREE.Scene) {
     g.textBaseline = 'top'
     g.fillStyle = '#e8e2cc'
     g.font = '700 46px ' + FONT
-    g.fillText('OPEN TICKETS', 34, 30)
+    g.fillText('WHAT PEOPLE CAN USE', 34, 30)
     rockyJobs.forEach((job, i) => {
       const look = shownBy(shown, job).look
       g.fillStyle = INK[look]
-      g.font = '700 46px ' + FONT
-      g.fillText(job.server, 34, 130 + i * 100)
-      g.fillText(STATE[look], 330, 130 + i * 100)
+      g.font = '700 40px ' + FONT
+      g.fillText(`${job.service} · ${job.server}`, 34, 130 + i * 100, 440)
+      g.fillText(look === 'healthy' ? 'UP' : job.down, 490, 130 + i * 100, 130)
     })
   })
   flat(0.64, 0.44, screenMaterial(list.texture, 0.85), bench.x, 1.25, 8.505, Math.PI)

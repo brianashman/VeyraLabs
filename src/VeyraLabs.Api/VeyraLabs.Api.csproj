@@ -9,6 +9,10 @@
          reflection-based JSON is off, so a type missing from the JSON contexts fails in development too. -->
     <PublishAot>true</PublishAot>
     <Features>$(Features);runtime-async=on</Features>
+    <!-- No profiler or counter tools are used on the released program, and leaving their events out saves 1.6 MB. -->
+    <EventSourceSupport>false</EventSourceSupport>
+    <!-- Native code made for size: about 9 MB less, with start, terminal and investigation times unchanged. -->
+    <OptimizationPreference>Size</OptimizationPreference>
     <Version>0.5.0-dev</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
@@ -81,7 +85,9 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(SingleFile)' == 'true'">
     <Content Remove="wwwroot\**;**\*.json" />
-    <EmbeddedResource Include="wwwroot\**" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Where the web build wrote a brotli copy beside a file, only the copy goes in (SingleFile.cs serves it). -->
+    <BrotliFile Include="wwwroot\**\*.br" />
+    <EmbeddedResource Include="wwwroot\**" Exclude="@(BrotliFile->'%(RelativeDir)%(Filename)')" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\LICENSE" LogicalName="web/LICENSE.txt" />
     <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" LogicalName="web/THIRD-PARTY-NOTICES.md" />
     <None Update="..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md;..\..\deploy\Start Veyra Labs.cmd;Investigations\Scenarios\**\*.yaml" CopyToPublishDirectory="Never" />

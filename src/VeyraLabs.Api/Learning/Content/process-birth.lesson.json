@@ -5,7 +5,7 @@
   "skill": "processes",
   "difficulty": 2,
   "minutes": 10,
-  "summary": "Every program is started by another process, and leaves a number behind when it ends.",
+  "summary": "Every program is started by another process, and reports a number when it ends.",
   "after": [
     "busy-processes"
   ],

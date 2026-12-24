@@ -7,10 +7,10 @@ import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair
 import { cable } from './dataprops'
 import { daylight, lamp, sunThrough } from '../places/look'
 import { bell, bin, coffee, cooler, duck, fishTank, handset, lights, oldServer } from '../places/things'
-import { cast, createPerson, type Spec } from '../places/people'
+import { cast, createPerson, type Pose, type Spec } from '../places/people'
 import type { Actor, Stop } from '../places/actors'
 import { ceilingTiles, doorFrame, doorLeaf, exitSign, extinguisher, radiator, wallPart, windowOn } from '../places/room'
-import type { Place } from './types'
+import type { Place, Visit } from './types'
 
 const SANS = '"Source Sans 3 Variable", sans-serif'
 const wall = 0xd8d2c4, trim = 0x4f7d78, wood = 0x9a7552, dark = 0x2b3033, steel = 0x8b9197
@@ -95,7 +95,7 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   kit.box(3.3, 1.1, 3.55, 0.36, 0.03, 0.26, 0x8e3b30, { turn: -0.15 })
   const stage = stageOf(scene)
   stage.support('front desk', kit, 2.6, 1.1, 3.6, 2.55, 0.7)
-  stage.thing('pen pot', { rel: { rest: [1.3, 1.1, 3.68] }, mass: 0.3, name: 'the pen pot' }, (k) => {
+  stage.thing('pen pot', { rel: { rest: [1.38, 1.1, 3.68] }, mass: 0.3, name: 'the pen pot' }, (k) => {
     k.box(0, 0, 0, 0.08, 0.11, 0.08, 0x2f6fb0, { surface: 'satin' })
     for (let i = 0; i < 4; i++) k.box(-0.02 + i * 0.015, 0.06, -0.02 + (i % 2) * 0.03, 0.01, 0.13, 0.01, [0xc0453a, dark, 0x3a7ac0, dark][i], { roll: -0.2 + i * 0.12 })
   })
@@ -129,7 +129,7 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   stage.thing('blood pressure cuff', { rel: { rest: [-1.0, 0.77, -3.75] }, mass: 0.4, name: 'the cuff' }, (k) => k.box(0, 0, 0, 0.2, 0.06, 0.14, 0x2f5c8a, { surface: 'satin' }))
   stage.thing('doctor’s cup', { rel: { rest: [-0.87, 0.77, -4.0] }, mass: 0.3, name: 'the cup' }, (k) => k.box(0, 0, 0, 0.09, 0.11, 0.09, 0xf4f1e8, { surface: 'satin' }))
   kit.box(-2.15, 0.77, -4.02, 0.16, 0.2, 0.02, wood, { tilt: -0.15, surface: 'satin' })
-  stage.thing('sharps box', { rel: { against: [-5.75, 1.0, 1.1], yaw: Math.PI / 2 }, kind: 'static' }, (k) => {
+  stage.thing('sharps box', { rel: { against: [-5.856, 1.0, 1.1], yaw: Math.PI / 2 }, kind: 'static' }, (k) => {
     k.box(0, 0, 0, 0.2, 0.24, 0.14, 0xd9a52e, { surface: 'satin' })
     k.box(0, 0.24, 0, 0.21, 0.04, 0.15, 0xc0453a, { surface: 'satin' })
   })
@@ -256,6 +256,89 @@ function atKeys(actor: Actor) {
 function onDesk(scene: THREE.Scene, at: [number, number], size: [number, number]) {
   const [x, z] = stageOf(scene).within('front desk', at, size)
   return { x, z }
+}
+
+type Walk = [x: number, z: number][]
+
+/** People who are not always here: they come in by the front door, go to their place and leave the same way. */
+function visitors(scene: THREE.Scene) {
+  const door: [number, number] = [-0.4, 6.5]
+  const make = (spec: Spec, seat: number) => {
+    const person = createPerson(spec, { pose: 'stand', seat })
+    person.group.visible = false
+    person.group.position.set(door[0], 0, door[1])
+    scene.add(person.group)
+    return { person, way: [] as Walk, turn: 0, pose: 'stand' as Pose, going: '' }
+  }
+  // Three patients, then the two people a job is about.
+  const patients = [
+    make({ name: 'Mrs Patel', height: 1.58, skin: '#a9724f', hair: '#8f8a86', style: 'bun', top: '#7a5c8e', coat: '#5a6b80', bottom: '#33363e', shoes: '#241f1e', glasses: '#3a2c20' }, 0.5),
+    make({ name: 'Mr Hughes', height: 1.8, skin: '#dcae90', hair: '#b9b4ac', style: 'receding', top: '#6b7f4a', jacket: '#4a3f36', bottom: '#40464f', shoes: '#2a221c' }, 0.5),
+    make({ name: 'A young patient', height: 1.69, skin: '#6e4630', hair: '#14100f', style: 'cropped', top: '#c9791f', bottom: '#2d4466', shoes: '#e4e4e0' }, 0.5),
+  ]
+  const morgan = make(cast.morgan, 0.5)
+  const grace = make({ name: 'Grace Mbeki', height: 1.66, skin: '#5f3b28', hair: '#120e0d', style: 'bob', top: '#2f6fb0', bottom: '#2f6fb0', shoes: '#f0f0ee', lanyard: '#2b6cb0' }, 0.5)
+  type Visitor = ReturnType<typeof make>
+
+  const send = (v: Visitor, going: string, way: Walk, turn: number, pose: Pose) => {
+    if (v.going === going) return
+    // On first sight they are simply there, as if they had been all along.
+    const fresh = v.going === '' && !started
+    Object.assign(v, { going, way: [...way], turn, pose })
+    v.person.group.visible = true
+    if (fresh) {
+      const [x, z] = way[way.length - 1]
+      v.way = []
+      v.person.group.position.set(x, 0, z)
+      v.person.group.rotation.y = turn
+      v.person.setPose(pose)
+    }
+  }
+  let started = false
+  const leave = (v: Visitor) => {
+    if (v.going === 'out' || !v.person.group.visible) return
+    const at = v.person.group.position
+    Object.assign(v, { going: 'out', way: at.x < -4 ? [[-4.6, at.z], [-4.6, 6.3], door] : [door], pose: 'stand' })
+  }
+  // Along the front of the chairs, clear of the low table.
+  const toChair = (i: number): Walk => [door, [-4.5, 6.3], [-4.5, 3.2 + i * 0.75], [-5.22, 3.2 + i * 0.75]]
+  const toLaptop: Walk = [[1.0, 2.6], [-2.7, 2.3], [-2.7, 0.7], [-2.2, -1.9], [-0.85, -3.0]]
+
+  return {
+    callers: [{ id: 'morgan', name: cast.morgan.name, person: morgan.person, route: [] }],
+    set: (visit: Visit) => {
+      patients.forEach((p, i) => i < visit.waiting ? send(p, 'chair', toChair(i), Math.PI / 2, 'sit') : leave(p))
+      if (visit.morgan === 'desk') send(morgan, 'desk', [door, [2.4, 5.4], [2.6, 4.3]], Math.PI, 'armsCrossed')
+      else if (visit.morgan === 'laptop') send(morgan, 'laptop', toLaptop, -2.39, 'lean')
+      else leave(morgan)
+      if (visit.grace === 'chair') send(grace, 'chair', toChair(3), Math.PI / 2, 'sit')
+      else if (visit.grace === 'laptop') send(grace, 'laptop', toLaptop, -2.39, 'lean')
+      else leave(grace)
+      started = true
+    },
+    tick: (seconds: number) => {
+      for (const v of [...patients, morgan, grace]) {
+        const { group } = v.person
+        if (!group.visible) continue
+        const next = v.way[0]
+        if (next) {
+          const dx = next[0] - group.position.x, dz = next[1] - group.position.z, far = Math.hypot(dx, dz), step = v.person.walkSpeed * seconds
+          v.person.setPose('walk')
+          if (far <= step) {
+            group.position.set(next[0], 0, next[1])
+            v.way.shift()
+            if (v.way.length) continue
+            if (v.going === 'out') { group.visible = false; v.going = 'gone' } else { group.rotation.y = v.turn; v.person.setPose(v.pose) }
+          } else {
+            group.position.x += (dx / far) * step
+            group.position.z += (dz / far) * step
+            group.rotation.y = Math.atan2(dx, dz)
+          }
+        }
+        v.person.update(seconds)
+      }
+    },
+  }
 }
 
 /** The building's own fittings: the way out, the consulting room's door, heating, sockets and the ceiling. */
@@ -415,7 +498,7 @@ function build(kit: Kit, scene: THREE.Scene) {
     duck(scene, { ...onDesk(scene, [1.2, 3.4], [0.14, 0.15]), y: 1.1, turn: 0.5 }),
     oldServer(kit, { x: 3.45, z: -4.2 }),
   ]
-  return { people, things }
+  return { people, things, ...visitors(scene) }
 }
 
 export const clinic: Place = {
@@ -433,6 +516,15 @@ export const clinic: Place = {
       [-2.15, -3.05, 2.43, 'lean', 3.5],
       [-2.2, -1.9, 0, 'walk', 0], [-2.7, 0.7, 0, 'walk', 0], [-2.7, 2.3, 0, 'walk', 0], [1.0, 2.6, 0, 'walk', 0],
       [ana.person[0], ana.person[1], 0, 'type', 0],
+    ],
+  },
+  // Sam's way to the consulting room's laptop and back, for when there is something to see that should not be.
+  errands: {
+    sam: [
+      [-3.6, 3.0, 0, 'walk', 0], [-2.7, 2.3, 0, 'walk', 0], [-2.7, 0.7, 0, 'walk', 0], [-2.2, -1.9, 0, 'walk', 0],
+      [-2.15, -3.05, 2.43, 'lean', 6],
+      [-2.2, -1.9, 0, 'walk', 0], [-2.7, 0.7, 0, 'walk', 0], [-2.7, 2.3, 0, 'walk', 0], [-3.6, 3.0, 0, 'walk', 0],
+      [-4.5, 5.6, 2.4, 'phone', 18],
     ],
   },
   reactions: {

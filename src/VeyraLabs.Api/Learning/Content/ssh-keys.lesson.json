@@ -5,7 +5,7 @@
   "skill": "authentication",
   "difficulty": 2,
   "minutes": 12,
-  "summary": "A key pair lets you sign in without sending a secret to the server, if both halves are looked after.",
+  "summary": "A key pair lets you sign in without sending a secret to the server, as long as you protect both keys.",
   "after": [
     "file-permissions",
     "users-and-groups"
@@ -90,11 +90,11 @@
     {
       "id": "test",
       "prompt": "You are about to turn password sign-in off. What protects you from locking yourself out?",
-      "answer": "Keeping one session open while testing a new one",
+      "answer": "Keep one session open while you test another",
       "wrong": [
-        "Deleting your public key first",
-        "Rebooting immediately",
-        "Turning off known_hosts"
+        "Delete your own public key from the server first",
+        "Restart the server straight after the change",
+        "Remove the server from your known_hosts file"
       ],
       "why": "The open session can undo the change."
     }

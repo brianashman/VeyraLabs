@@ -5,7 +5,7 @@
   "skill": "networking",
   "difficulty": 2,
   "minutes": 12,
-  "summary": "Why a running, listening service can still be unreachable, and how to open exactly one door.",
+  "summary": "Why a running, listening service can still be unreachable, and how to open only the port you need.",
   "after": [
     "ports"
   ],
@@ -20,7 +20,7 @@
         {
           "command": "curl -sS --max-time 5 http://127.0.0.1:8081/health",
           "output": "curl: (28) Failed to connect to 127.0.0.1 port 8081: Connection timed out",
-          "note": "Silence, not a refusal. Something is swallowing the packets."
+          "note": "Silence, not a refusal. Something is dropping the packets."
         },
         {
           "command": "sudo nft list ruleset",
@@ -32,13 +32,13 @@
     {
       "title": "The default decides",
       "text": [
-        "A chain has a **policy**: what happens to a packet no rule mentions. With `policy accept` you list what to block. With `policy drop` you list what to allow, and every service needs its own `accept` rule with the right port."
+        "A **chain** (a list of firewall rules) has a **policy**: what happens to a packet no rule mentions. With `policy accept` you list what to block. With `policy drop` you list what to allow, and every service needs its own `accept` rule with the right port."
       ]
     },
     {
       "title": "Now and after a restart",
       "text": [
-        "`nft` changes only the rules in force now. At boot they are read again from `/etc/nftables.conf`.",
+        "`nft` changes only the rules in force now. At boot the nftables service, if enabled, loads them again from `/etc/nftables.conf`.",
         "Put the change in that file, then load it with `sudo systemctl restart nftables`. Turning the firewall off would also make the request work, and would remove every other protection with it."
       ]
     }
@@ -69,11 +69,11 @@
     {
       "id": "boot",
       "prompt": "You remove a rule with `nft` and everything works. What happens at the next restart?",
-      "answer": "The rule comes back if it is still in the configuration file",
+      "answer": "The rule returns if the file still has it",
       "wrong": [
-        "The rule stays removed",
-        "The firewall stays off",
-        "The service is disabled"
+        "The rule stays removed for good after that",
+        "The firewall stays off until someone starts it",
+        "The service behind it is disabled at boot"
       ],
       "why": "The rules are loaded from `/etc/nftables.conf` at boot."
     },
@@ -82,9 +82,9 @@
       "prompt": "One service is blocked. What is the best fix?",
       "answer": "Change the one rule and keep the firewall on",
       "wrong": [
-        "Run `nft flush ruleset`",
-        "Disable nftables",
-        "Move the service to port 22"
+        "Remove every rule with `nft flush ruleset`",
+        "Disable the nftables service at boot",
+        "Move the service to listen on port 22"
       ],
       "why": "Give the narrowest access that does the job."
     }

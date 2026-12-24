@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { request } from '../lib/api'
-import { inUse } from '../places/quality'
+import { inUse } from '../places/inUse'
 import { Button } from './ui'
 
 /** A loaded AI model and a 3D place share the graphics card. Says so, once, when a place is drawing slowly. */

@@ -6,11 +6,11 @@
   "skill": "selinux",
   "difficulty": 2,
   "minutes": 12,
-  "summary": "A second lock behind the file permissions, and how to fix a refusal without switching it off.",
+  "summary": "An extra check on top of file permissions, and how to fix a refusal without switching it off.",
   "after": [],
   "parts": [
     {
-      "title": "A second lock",
+      "title": "A second check",
       "text": [
         "File permissions say which **users** may open a file. SELinux also says which **programs** may, using a **label** on every file, process and port. Both must agree.",
         "Red Hat systems run it in **enforcing** mode: what the policy does not allow is refused and logged. **Permissive** mode only logs. Leave it enforcing and fix the label or setting instead."

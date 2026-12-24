@@ -1,3 +1,7 @@
+import { usePrefs } from '../lib/prefs'
+import { Ending, ShiftReport } from '../places/Ending'
+import { useKept } from '../places/reports'
+import { Told } from '../places/Told'
 import { keyName } from '../places/feel'
 import { dev } from '../lib/dev'
 import { useEffect, useRef, useState } from 'react'
@@ -99,6 +103,8 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   const [week, setWeek] = useState<SiteEvent[]>([])
   const [result, setResult] = useState<Graded[]>()
   const [ended, setEnded] = useState(false)
+  const [full, setFull] = useState(false)
+  const { prefs } = usePrefs()
   // The warehouse's records are the simulated site's own; the first incident's are the investigation's.
   useEffect(() => { if (!bay) void weekOf(attempt.id).then(setWeek).catch(() => {}) }, [attempt.id, bay])
   const records = bay ? site.events : week
@@ -119,6 +125,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
     const before = bay ? site : { ...site, events: [...week, ...site.events] }
     setResult(grade(incident, incident.night!(before)))
     setEnded(true)
+    setFull(false)
     setOpen('night')
   }
 
@@ -150,12 +157,27 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
     if (found.length || site.events.length > incident.site().events.length) reached(incident.id, result?.every((c) => c.ok) ? 'done' : 'started')
   }, [found, site, result, incident])
 
+  // What the morning's report says, from the checks and what was typed at the consoles.
+  const shift = ended && result ? {
+    title: result.every((r) => r.ok) ? 'A quiet night' : 'Not everything held', job: incident.title,
+    results: result.map((r) => ({ ok: r.ok, name: r.name, detail: r.detail })),
+    summary: [
+      `${result.filter((r) => r.ok).length} of ${result.length} checks held overnight.`,
+      'Graded on how you left the network, the accounts, the server and your rule. It is simulated and adds no XP.',
+    ],
+    timeline: [], stopped: [], commands: Object.values(logs).flat().filter((l) => /^\S+[>#$] \S/.test(l)),
+  } : undefined
+  const keptId = useKept(shift)
+  const after = <>
+    <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Change something</Button>
+    <Button size="sm" variant="secondary" onClick={() => { setSite(incident.site()); setLogs({}); setResult(undefined); setOpen(undefined) }}>Reset the devices</Button>
+  </>
   const close = <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Step back <kbd>Esc</kbd></Button>
   const tool = open && typeof open !== 'string' ? open.tool : undefined
   const opened = tool ? incident.consoles[tool] : undefined
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
-      <div ref={host} className="absolute inset-0" />
+      <div ref={host} className="room-host absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
       <Hud title={incident.title} locked={locked} open={!!open} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`} notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{found.length} of {sheets.length} things read{bay ? '' : ` · ${board.pins.length} records pinned`}</>}
@@ -235,21 +257,13 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
           {close}
         </Sheet>
       )}
-      {open === 'night' && result && (
-        <Sheet label="The morning after" size="broad">
-          <h2 className="font-serif text-xl font-semibold">{result.every((c) => c.ok) ? 'A quiet night' : 'The morning after'} · {result.filter((c) => c.ok).length} of {result.length}</h2>
-          <ul className="flex flex-col gap-2">
-            {result.map((c) => (
-              <li key={c.name} className="border-b border-line pb-2">
-                <p className={c.ok ? 'font-semibold text-good' : 'font-semibold text-warn'}>{c.ok ? '✓' : '✗'} {c.name}</p>
-                <p className="text-sm">{c.detail}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm text-muted">Graded on how you left the network, the accounts, the server and your rule. Simulated; it adds no XP. Change anything and let another night pass.</p>
-          <div className="flex gap-2">{close}<Button size="sm" variant="secondary" onClick={() => { setSite(incident.site()); setLogs({}); setResult(undefined); setOpen(undefined) }}>Reset the devices</Button></div>
-        </Sheet>
+      {open === 'night' && shift && !full && (
+        <Ending wait={prefs.reduceMotion ? 1500 : 4000} bad={!shift.results.every((r) => r.ok)} stamp="The night has passed" title={shift.title}
+          sentence={shift.results.find((r) => !r.ok)?.detail ?? 'Every check held until morning.'}
+          points={[...shift.results].sort((x, y) => Number(x.ok) - Number(y.ok)).slice(0, 3).map((r) => ({ ...r, detail: `${r.name}: ${r.detail}` }))}
+          actions={<><Button size="sm" onClick={() => setFull(true)}>Read the report</Button>{after}</>} />
       )}
+      {open === 'night' && shift && full && <ShiftReport {...shift} ai={<Told id={keptId} />} close={() => setFull(false)} actions={after} />}
       {tool === 'board' && (
         <Sheet label="Evidence board">
           <h2 className="font-serif text-xl font-semibold">Evidence board</h2>

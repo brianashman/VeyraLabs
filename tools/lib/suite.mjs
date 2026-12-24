@@ -1,7 +1,7 @@
 // The browser tests: which a change needs, a port of this copy's own, and one full run at a time on this computer.
-import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { freemem, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { root, sleep, toolPort, veyraRoot, work } from './app.mjs'
 
@@ -63,6 +63,75 @@ export function placeWith(names) {
     const found = spawnSync('git', ['-C', root, 'grep', '-qwE', names.join('|'), '--', `web/src/${folder}*.ts`, `:!web/src/cases/datacenter/hardware.ts`, ':!web/src/cases/warehouse/yard.ts'])
     if (found.status === 0) return place
   }
+}
+
+const literal = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g
+
+/**
+ * The files whose only change is the wording of sentences (quoted text with a space in it, so not ids or keys), and
+ * the specs that quote the old wording; a change of anything else in a file leaves the file out.
+ */
+export function wordsChanged(files, since) {
+  const held = [], old = []
+  for (const file of files.filter(f => /^web\/src\/.*\.tsx?$/.test(f))) {
+    const lines = execFileSync('git', ['-C', root, 'diff', '-U0', since ?? 'HEAD', '--', file], { encoding: 'utf8' }).split(/\r?\n/)
+    const side = mark => lines.filter(l => l.startsWith(mark) && !l.startsWith(mark.repeat(3))).map(l => l.slice(1))
+    const before = side('-'), after = side('+'), bare = l => l.replace(literal, s => (s.includes(' ') ? '"…"' : s))
+    if (!before.length || before.length !== after.length || before.some((l, i) => bare(l) !== bare(after[i]))) continue
+    held.push(file)
+    before.forEach((l, i) => {
+      const now = after[i].match(literal) ?? []
+      ;(l.match(literal) ?? []).forEach((s, j) => { if (s !== now[j]) old.push(s.slice(1, -1)) })
+    })
+  }
+  const specs = [...new Set(old.flatMap(text => {
+    const found = spawnSync('git', ['-C', root, 'grep', '-lF', '-e', text, '--', 'web/e2e/*.spec.ts'], { encoding: 'utf8' }).stdout
+    return [...found.matchAll(/(\w+)\.spec\.ts/g)].map(m => m[1])
+  }))]
+  return { files: held, specs }
+}
+
+// What each file takes, in seconds, to share them out evenly. One not named here counts as 20.
+const takes = { wcag: 60, people: 62, focus: 48, walk: 22, night: 2, app: 40, paths: 15, partner: 10, preload: 10, settings: 20 }
+
+/**
+ * Runs these spec files (all when null), side by side where there is memory for it: each share has its own app, port,
+ * database and results, so every test meets what it would alone. The files of one share still run one test at a time.
+ */
+export async function runSpecs(specs, env) {
+  const web = join(root, 'web')
+  const names = specs ?? readdirSync(join(web, 'e2e')).flatMap(f => f.match(/^(\w+)\.spec\.ts$/)?.[1] ?? [])
+  const room = freemem() / 1e9, ways = Math.min(names.length, room > 6 ? 3 : room > 4 ? 2 : 1)
+  const shares = Array.from({ length: ways }, () => ({ names: [], load: 0 }))
+  for (const name of [...names].sort((a, b) => (takes[b] ?? 20) - (takes[a] ?? 20))) {
+    const least = shares.reduce((a, b) => (b.load < a.load ? b : a))
+    least.names.push(name)
+    least.load += takes[name] ?? 20
+  }
+  const started = (program, extra) => new Promise(done => {
+    let output = ''
+    const child = spawn(program, { cwd: web, shell: true, env: { ...env, ...extra }, windowsHide: true })
+    for (const pipe of [child.stdout, child.stderr]) pipe.on('data', d => (output += d))
+    child.on('close', status => done({ status, output }))
+  })
+  if (ways > 1) {
+    const built = await started('npx vite build --outDir .e2e/wwwroot --emptyOutDir --logLevel warn && dotnet build ../src/VeyraLabs.Api -nologo -v q', {})
+    if (built.status !== 0) return built
+  }
+  const port = Number(uiEnv().VEYRALABS_UI_PORT)
+  const results = await Promise.all(shares.map((share, i) => started(
+    `npx playwright test ${share.names.sort().map(n => n + '.spec').join(' ')} --reporter=../tools/lib/e2e-reporter.mjs --trace off --output=.e2e/results-${i}`,
+    { VEYRALABS_UI_PORT: String(port + i), E2E_LOG: join(work, `e2e-${i}.log`), ...(ways > 1 ? { E2E_BUILT: '1' } : {}) })))
+  let ok = 0, failed = 0, skipped = 0
+  const said = []
+  for (const r of results) {
+    const count = r.output.match(/browser: (\d+) ok, (\d+) failed, (\d+) skipped/)
+    if (!count) { said.push(r.output.trim().split('\n').slice(-15).join('\n')); continue }
+    ok += Number(count[1]); failed += Number(count[2]); skipped += Number(count[3])
+    said.push(...r.output.split(/\r?\n/).filter(l => /^FAIL/.test(l)))
+  }
+  said.push(`browser: ${ok} ok, ${failed} failed, ${skipped} skipped.${failed ? ` Details: ${join(work, 'e2e-*.log')}` : ''}`)
+  return { status: results.every(r => r.status === 0) ? 0 : 1, output: said.join('\n') }
 }
 
 const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }

@@ -1,4 +1,5 @@
 {
+  "opens": "discovery-commands",
   "id": "after-hours-maintenance",
   "title": "Commands after hours",
   "teaser": "An alert fired on commands run on the remote desktop server after eight in the evening. Does this need an incident response?",

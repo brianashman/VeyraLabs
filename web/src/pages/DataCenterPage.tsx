@@ -17,6 +17,7 @@ import { SoundLevels } from '../places/SoundLevels'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
 import { Button } from '../components/ui'
+import { JobHelp } from '../components/JobHelp'
 import { post, request, type Attempt, type Lab } from '../lib/api'
 import { preloaded } from '../lib/preload'
 import { useFill } from '../lib/useFill'
@@ -24,7 +25,15 @@ import { reached } from '../places/progress'
 import { Hud, TaskCard } from '../places/ui'
 
 const Terminal = preloaded(() => import('../components/Terminal'))
-type Health = { status: string; healthy: boolean; ticket?: string }
+type Health = { status: string; healthy: boolean; ticket?: string; broke?: string[] }
+/** What a step by hand has just broken for good, in words, or nothing. */
+function harm(before: Held, next: Held) {
+  if (next.drive.lost && !before.drive.lost) return 'files-02 has lost data. In a mirror of two, once one drive has failed the other holds the only copy, and that one came out.'
+  if (next.feed.dropped && !before.feed.dropped) return 'A customer server has gone down: it lost both its power feeds. Each server has two so that one can fail. Restore one, then the other.'
+  if (next.feed.retrips > before.feed.retrips) return 'The breaker tripped again as you closed it. The fault is still connected: find it and unplug it first.'
+  return ''
+}
+type Held = Pick<NonNullable<ReturnType<ReturnType<typeof createDataCenter>['held']>>, 'drive' | 'feed'>
 const words: Record<Look, string> = { broken: 'Needs work', healthy: 'Healthy' }
 const about = {
   hall: {
@@ -139,7 +148,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     if (last.current) shift.keepBehind(last.current.state)
   }, [ended])
   // While a shift runs, the room shows the shift's drives and power.
-  const room = night ? { drive: night.state.drive, feed: night.state.feed, now: night.state.night.t * 1000, dark: shift.dark(night.state.feed), tagged: night.state.night.tagged,
+  const room = night ? { drive: night.state.drive, feed: night.state.feed, now: night.state.night.t * 1000, dark: shift.dark(night.state.feed), warn: night.state.night.load > shift.LIMIT, tagged: night.state.night.tagged,
     screen: { time: shift.clock(night.state.night.t), trace: night.state.night.trace, ringing: !!night.state.night.ringing, board: shift.board(night.state),
       lines: night.state.night.log.filter((l) => !l.you).slice(-4).map((l) => `${shift.clock(l.t)}  ${l.text}`) } } : null
   const held = room ?? { drive: site, feed }
@@ -155,14 +164,16 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   // Faults can be found by ear: a dying drive knocks where it is, an overloaded board warns at the board, a trip bangs.
   const clicking = !!night && running && night.state.night.health <= 35 && night.state.night.health > 0
   const overload = !!night && running && night.state.night.load > shift.LIMIT
+  const failing = !!night && running && night.state.night.health <= 15 && night.state.night.health > 0 && night.state.night.kind !== 'overload'
   useEffect(() => {
     if (!clicking && !overload) return
     const timer = window.setInterval(() => {
       if (clicking) scene.current?.heard('click', [5.25, 1, -2.17])
       if (overload) scene.current?.heard('alarm', [-12.9, 1.6, -18.1])
+      if (failing) scene.current?.heard('alarm', [5.25, 1.4, -2.17])
     }, 5000)
     return () => clearInterval(timer)
-  }, [clicking, overload])
+  }, [clicking, overload, failing])
   const trips = room ? Object.values(room.feed.breakers).filter((b) => b === 'tripped').length + room.feed.retrips : 0, tripped = useRef(trips)
   useEffect(() => {
     if (trips > tripped.current) scene.current?.heard('trip', [-12.9, 1.35, -16])
@@ -189,7 +200,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   }, [site, feed, night, place])
   useEffect(() => {
     if (!said) return
-    const gone = setTimeout(() => setSaid(''), 4000)
+    const gone = setTimeout(() => setSaid(''), 3000 + said.length * 60)
     return () => clearTimeout(gone)
   }, [said])
   useEffect(() => {
@@ -241,8 +252,8 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const attempt = attemptOf(job)
     if (!attempt) return { look: 'broken', line: job.look }
     const now = health[attempt.id]
-    const healthy = attempt.status === 'completed' || !!now?.healthy
-    return { look: healthy ? 'healthy' : 'broken', line: now?.ticket || (healthy ? 'Working.' : job.look) }
+    const healthy = attempt.status === 'completed' || !!now?.healthy && !now.broke?.length
+    return { look: healthy ? 'healthy' : 'broken', line: now?.broke?.length ? 'Fixed, but something else is wrong now.' : now?.ticket || (healthy ? 'Working.' : job.look) }
   }, [attemptOf, health])
 
   useEffect(() => {
@@ -256,17 +267,20 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           return setOpen('note')
         }
         if (s.id === 'tag') return keep(shift.tag)
+        const before = scene.current!.held()
         const { next, why } = scene.current!.use(s.id)
         if (why) setSaid(why)
         if (next) {
-          setSaid('')
+          // What just went wrong, and why, said once the room has shown it.
+          setSaid(before ? harm(before, next) : '')
+          if (before && next.drive.lost && !before.drive.lost) scene.current!.heard('alarm', s.at)
           if (inRoom.current) keep((was) => shift.did(was, next.drive, next.feed))
           else { setSite(next.drive); setFeed(next.feed) }
         }
       }, locked: setLocked })
       scene.current.shift({ drive: restore(), feed: restoreFeed() })
       // For the headless playthrough only; left out of a release build.
-      if (import.meta.env.DEV) (window as unknown as { __datacenter?: object }).__datacenter = scene.current
+      if (import.meta.env.DEV || import.meta.env.VITE_HOOKS) (window as unknown as { __datacenter?: object }).__datacenter = scene.current
     } catch { setFailed(true) }
     return () => { scene.current?.dispose(); scene.current = undefined }
   }, [place])
@@ -304,7 +318,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
 
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
-      <div ref={host} className="absolute inset-0" />
+      <div ref={host} className="room-host absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
       {!running && (
         <Hud task={{
@@ -426,21 +440,25 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         </section>
       )}
       {job && attempt && (
+        // The terminal and the ticket side by side on a laptop screen, so the help is in sight.
+        <div className="contents [&_.desk-wide]:w-[min(44rem,100%)]! [&_.desk-window:not(.desk-wide)]:w-[min(24rem,100%)]!">
         <Desktop key={attempt.id} name={job.server} note={`${attempt.labId ? attempt.environment : `Simulated ${real ? 'Rocky' : 'Ubuntu'} server`} · ${words[stateOf(job).look]}`} close={() => setOpen(undefined)} programs={[
           { id: 'terminal', title: 'Terminal', dark: true, wide: true, tabs: true, body: (
-            <div className="h-[19rem]">
-              <Suspense fallback={<p className="p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal attemptId={attempt.id} /></Suspense>
+            <div className="h-[clamp(19rem,calc(100vh-22rem),30rem)]">
+              <Suspense fallback={<p className="p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal attemptId={attempt.id} host={job.server} /></Suspense>
             </div>
           ) },
-          { id: 'ticket', title: 'Ticket', body: (
+          { id: 'ticket', title: 'Ticket and help', body: (
             <>
               <p className="text-sm font-semibold">{job.title}</p>
               <p className="text-sm">{attempt.ticket}</p>
-              <Link className="text-sm font-semibold text-[#14508c] underline" to={`/attempts/${attempt.id}`}>{attempt.status === 'completed' ? 'See how it was marked' : 'Explain the cause and get it marked'}</Link>
+              <JobHelp attempt={attempt} working={stateOf(job).look === 'healthy'} broke={health[attempt.id]?.broke}
+                changed={(next) => setAttempts((all) => all.map((a) => a.id === next.id ? next : a))} />
               {attempt.labId && <div className="flex gap-2" style={{ colorScheme: 'dark' }}><SessionControls size="sm" attempt={attempt} onChanged={() => void reload()} /></div>}
             </>
           ) },
         ]} />
+        </div>
       )}
       {job && !attempt && (
         <section aria-label={job.server} className={`${sheet} w-[min(34rem,94%)]`}>
@@ -455,7 +473,11 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           {trouble && <p role="alert" className="text-sm text-warn">{trouble}</p>}
           {(!real || job.simulated) && <Button disabled={starting} onClick={() => void startJob(job, false)}>{starting ? 'Starting…' : real ? 'Start on a simulated server' : 'Start this job'}</Button>}
           {real && !job.simulated && rocky && !rocky.length && (
-            <p className="note text-sm [--note:var(--warn)]">This job needs your own Rocky Linux virtual machine. <Link to="/settings" className="link">Set one up in Settings</Link>.</p>
+            <>
+              <p className="note text-sm [--note:var(--warn)]">This job needs your own Rocky Linux virtual machine. <Link to="/settings" className="link">Set one up in Settings</Link>.</p>
+              <p className="text-sm">Without one, you can do the firewall job on edge-01: it runs on a simulated server.</p>
+              <Button variant="secondary" onClick={() => setOpen(jobs.find((j) => j.simulated)!.id)}>Open the job on edge-01</Button>
+            </>
           )}
           {real && lab && (
             <>

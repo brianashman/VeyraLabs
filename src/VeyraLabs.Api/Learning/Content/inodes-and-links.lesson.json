@@ -80,11 +80,11 @@
     {
       "id": "perm",
       "prompt": "What do you need in order to delete a file, in a directory without the sticky bit?",
-      "answer": "Write and search permission on the directory",
+      "answer": "Write and search rights on the directory",
       "wrong": [
-        "Write permission on the file",
-        "Ownership of the file",
-        "Read permission on the file"
+        "Write permission on the file itself",
+        "Ownership of the file you are deleting",
+        "Read permission on the file itself"
       ],
       "why": "Deleting changes the directory, not the file."
     }

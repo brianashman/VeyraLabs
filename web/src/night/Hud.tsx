@@ -51,7 +51,7 @@ export default function Hud({ ref, servers, focus, wing, doors, walking, locked,
     <>
       <HudTicket servers={servers} current={current} onOpen={() => setPhone(true)} covered={covered} allWell={allWell} />
       {walking && !covered && (
-        <HudPhone up={phone} setUp={setPhone} locked={locked} still={still} servers={servers} current={current} onPick={setPicked} sounds={sounds} settings={settings}
+        <HudPhone up={phone} setUp={setPhone} still={still} servers={servers} current={current} onPick={setPicked} sounds={sounds} settings={settings}
           map={<HudMap ref={held} servers={servers} target={current.name} wing={wing} doors={doors} low={false} hidden={false} />} />
       )}
       <p role="status" className={pressed.note && !covered ? 'night-hud hud-veil pointer-events-none absolute top-[calc(50%+8rem)] left-1/2 -translate-x-1/2 whitespace-nowrap' : 'sr-only'}>{pressed.note}</p>

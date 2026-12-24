@@ -55,11 +55,11 @@
     {
       "id": "command",
       "prompt": "Event 4688 shows a program started, but no command line. Why is that possible?",
-      "answer": "Command line capture is a separate setting that may be off",
+      "answer": "Command lines need a separate setting",
       "wrong": [
-        "The program had no file",
-        "Only failed starts record it",
-        "The System log holds command lines"
+        "The program had no file on the disk",
+        "Only failed starts record a command line",
+        "Command lines go to the System log"
       ],
       "why": "Process creation auditing and command line capture are turned on separately."
     },

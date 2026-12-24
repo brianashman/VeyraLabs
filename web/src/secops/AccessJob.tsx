@@ -244,7 +244,7 @@ export default function AccessJob() {
   const keptId = useKept(shift)
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
-      <div ref={host} className="absolute inset-0" />
+      <div ref={host} className="room-host absolute inset-0" />
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
       {message && open !== 'phone' && open !== 'talk' && !over && <Notice key={message.id} from={message.from!} text={message.text} open={() => { setThread(message.from); setOpen('phone') }} />}
       {happening && !over && !open && <EventNote key={happening.key} event={happening} />}

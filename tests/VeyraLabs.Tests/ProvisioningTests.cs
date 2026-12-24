@@ -41,6 +41,79 @@ public sealed class ProvisioningTests : IDisposable
     });
 
     [Fact]
+    public async Task AHalfBuiltVmIsRememberedWhileItIsBeingBuilt()
+    {
+        await _provisioner.DownloadImageAsync(CancellationToken.None);
+        Plan();
+        _vm.HangOnFirstStart = true;
+        using var stop = new CancellationTokenSource();
+        var building = _provisioner.CreateAsync("a small web proxy", stop.Token);
+        // A build that ends before it gets this far says why, instead of leaving the test waiting.
+        if (await Task.WhenAny(_vm.Hanging.Task, building).WaitAsync(TimeSpan.FromSeconds(30)) == building) await building;
+        var vmx = Directory.GetFiles(Path.Combine(_root, "vms"), "*.vmx", SearchOption.AllDirectories).Single();
+
+        // What a next start of the app would have to go on if this one were closed now.
+        var notes = Directory.GetFiles(_root, "*", SearchOption.AllDirectories)
+            .Where(f => !f.StartsWith(Path.Combine(_root, "vms"), StringComparison.OrdinalIgnoreCase) && f.EndsWith(".building", StringComparison.Ordinal));
+        Assert.Single(notes);
+
+        // Another start of the app while this one is still building does not call it half built.
+        Assert.Empty(_provisioner.HalfBuilt());
+
+        stop.Cancel();
+        _vm.Release.SetCanceled();
+        await Assert.ThrowsAnyAsync<Exception>(() => building);
+        Assert.Empty(Directory.GetFiles(_root, "*.building", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void AHalfBuiltVmLeftByAClosedAppIsReportedAndNeverRemoved()
+    {
+        // The worst case: what is at that path now is a VM somebody registered and uses.
+        var folder = Path.Combine(_root, "vms", "web-proxy");
+        var vmx = Path.Combine(folder, "web-proxy.vmx");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(vmx, "");
+        File.WriteAllText(Path.Combine(folder, "mine.txt"), "mine");
+        _store.SaveLab(new("lab-1", "web-proxy", vmx, "192.168.69.200", 22, "me", "key", "SHA256:x", "machine", "uuid", DateTimeOffset.UtcNow));
+        Directory.CreateDirectory(Path.Combine(_root, "building"));
+        var note = Path.Combine(_root, "building", "web-proxy.building");
+        File.WriteAllText(note, vmx);
+
+        var item = new StorageView(_root, _store, _provisioner).Report().Items.Single(i => i.Id == vmx);
+
+        Assert.Contains("Half built", item.Tags);
+        Assert.False(item.Removable);
+        Assert.True(File.Exists(vmx));
+        Assert.True(File.Exists(Path.Combine(folder, "mine.txt")));
+        Assert.Single(_store.Labs());
+
+        // Once its folder is gone there is nothing left to report.
+        Directory.Delete(folder, true);
+        Assert.Empty(_provisioner.HalfBuilt());
+        Assert.False(File.Exists(note));
+    }
+
+    [Fact]
+    public void AVmWhoseDiskWasStillBeingCopiedIsReportedToo()
+    {
+        var folder = Path.Combine(_root, "elsewhere", "web-proxy");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "web-proxy.vmdk"), "half a disk");
+        Directory.CreateDirectory(Path.Combine(_root, "building"));
+        File.WriteAllText(Path.Combine(_root, "building", "web-proxy.building"), Path.Combine(folder, "web-proxy.vmx"));
+        // A note the app closed on before writing anything into it.
+        File.WriteAllText(Path.Combine(_root, "building", "other.building"), "");
+        MadeFiles.Add(_root, Path.Combine(_root, "an-earlier-vm.vmx"));
+
+        var item = new StorageView(_root, _store, _provisioner).Report().Items.Single(i => i.Tags.Contains("Half built"));
+
+        Assert.Equal(folder, item.Folder);
+        Assert.True(item.Bytes > 0);
+        Assert.True(File.Exists(Path.Combine(folder, "web-proxy.vmdk")));
+    }
+
+    [Fact]
     public void StorageRemovesOnlyWhatTheAppMadeAndOnlyFromItsList()
     {
         var images = Path.Combine(_root, "images");
@@ -299,12 +372,21 @@ public sealed class ProvisioningTests : IDisposable
         public List<string> Snapshots { get; } = [];
         public string UserData = "";
         public bool PackagesInstalled = true;
+        public bool HangOnFirstStart;
+        public readonly TaskCompletionSource Hanging = new();
+        public readonly TaskCompletionSource<string> Release = new();
         public bool Available => true;
         public string Fingerprint => "SHA256:fake";
 
         public Task<string> RunAsync(CancellationToken cancel, params string[] args)
         {
             var output = "";
+            if (HangOnFirstStart && args[0] == "start")
+            {
+                HangOnFirstStart = false;
+                Hanging.SetResult();
+                return Release.Task;
+            }
             switch (args[0])
             {
                 case "start":

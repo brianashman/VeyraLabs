@@ -86,9 +86,9 @@
       "prompt": "Someone says an account cannot read a file. What shows it most directly?",
       "answer": "Read the file as that account with `sudo -u`",
       "wrong": [
-        "Read the file as root",
-        "Check the file’s size",
-        "Restart the server"
+        "Read the file while signed in as root",
+        "Check how large the file is with `ls -l`",
+        "Restart the server and then try again"
       ],
       "why": "Root passes permission checks, so reading as root proves nothing about anyone else."
     }

@@ -29,7 +29,7 @@ test('one scene, the walker stays put through a terminal and a reload, and a fir
   // The middle of the first view looks through glass at the racks. A click there takes the mouse and opens nothing.
   await page.mouse.click(640, 400)
   await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true)
-  await expect(page.getByRole('heading', { name: 'Server console' })).toBeHidden()
+  await expect(page.getByRole('region', { name: 'Server console' })).toBeHidden()
   // The keys work with the mouse held.
   await page.keyboard.press('m')
   await expect(page.getByRole('status').filter({ hasText: /^Music (on|off)$/ })).toBeVisible()
@@ -114,15 +114,17 @@ test('one thing has the input at a time: walking, a terminal or screen, paused',
   await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
   const locked = () => page.evaluate(() => !!document.pointerLockElement)
   const prompt = page.getByText('Click to look around', { exact: true })
-  const screen = page.getByRole('heading', { name: 'Server console' })
+  const screen = page.getByRole('region', { name: 'Server console' })
   const typed = page.locator('.xterm-rows')
   /** Opens what is aimed at, once the office has had a frame to aim. */
   const pick = async () => {
     await expect(page.getByText('Open its terminal', { exact: true })).toBeVisible()
     await page.keyboard.press('e')
   }
-  /** Beside the open screen, on the office. */
+  /** A click on the office, with no screen open. */
   const beside = () => page.mouse.click(200, 400)
+  /** Steps back from the open screen, then clicks the office. */
+  const away = async () => { await screen.getByRole('button', { name: /Step back/ }).click(); await expect(screen).toBeHidden(); await beside() }
 
   await page.getByLabel('Go to').selectOption('web-01')
   await host.focus()
@@ -137,9 +139,9 @@ test('one thing has the input at a time: walking, a terminal or screen, paused',
   await page.locator('.xterm-helper-textarea').pressSequentially('echo kept')
   await expect(typed).toContainText('echo kept')
 
-  // screen -> walking: the click only closes and takes the mouse, and the session is as it was.
+  // screen -> walking: step back, then a click takes the mouse, and the session is as it was.
   const stood = await host.getAttribute('data-at')
-  await beside()
+  await away()
   await expect(screen).toBeHidden()
   await expect.poll(locked).toBe(true)
   await expect(host).toHaveAttribute('data-at', stood!)
@@ -161,7 +163,7 @@ test('one thing has the input at a time: walking, a terminal or screen, paused',
   for (let i = 0; i < 4; i++) {
     await page.keyboard.press('e')
     await expect(screen).toBeVisible()
-    await beside()
+    await away()
     await expect(screen).toBeHidden()
     await expect.poll(locked).toBe(true)
   }
@@ -211,7 +213,7 @@ test('the phone takes the input from walking and from paused, and gives it back 
     await expect(prompt).toBeHidden()
     for (const key of ['s', 'w', 'e']) await press(key)
     await expect(host).toHaveAttribute('data-at', stood!)
-    await expect(page.getByRole('heading', { name: 'Server console' })).toBeHidden()
+    await expect(page.getByRole('region', { name: 'Server console' })).toBeHidden()
     await press(away)
     await expect(up).toHaveCount(0)
     await expect.poll(locked).toBe(true)
@@ -239,7 +241,7 @@ test('the phone takes the input from walking and from paused, and gives it back 
   await expect(up).toHaveCount(0)
 
   // screen -> paused -> phone -> paused: the mouse was not held, so it is not taken.
-  await page.getByRole('button', { name: /Close/ }).click()
+  await page.getByRole('button', { name: /Step back/ }).click()
   await expect(prompt).toBeVisible()
   await host.focus()
   await press('p')
@@ -257,4 +259,44 @@ test('the phone takes the input from walking and from paused, and gives it back 
   await expect(up).toHaveCount(1)
   await press('p')
   await expect(up).toHaveCount(0)
+})
+
+test('a mouse the browser would not give back is not taken by the phone later', async ({ page }) => {
+  await page.goto('/night?seed=7')
+  await page.getByRole('button', { name: 'No, I will check myself' }).click({ timeout: 3000 }).catch(() => {})
+  const show = page.getByRole('button', { name: 'Show the office' })
+  const host = page.locator('[data-at]')
+  await expect(host.or(show).first()).toBeVisible({ timeout: 30_000 })
+  if (await show.isVisible()) await show.click()
+  await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
+  const locked = () => page.evaluate(() => !!document.pointerLockElement)
+  const up = page.locator('.phone-up')
+  const phone = async (shown: number) => {
+    await page.keyboard.press('p')
+    await expect(up).toHaveCount(shown)
+  }
+
+  await page.getByLabel('Go to').selectOption('web-01')
+  await host.focus()
+  await page.mouse.click(200, 400)
+  await expect.poll(locked).toBe(true)
+
+  await phone(1)
+  await expect.poll(locked).toBe(false)
+  // The browser refuses the mouse once, as it does for a moment after Escape.
+  await page.evaluate(() => {
+    const real = Element.prototype.requestPointerLock
+    Element.prototype.requestPointerLock = function () {
+      Element.prototype.requestPointerLock = real
+      return Promise.reject(new Error('refused'))
+    }
+  })
+  await phone(0)
+
+  await phone(1)
+  await phone(0)
+  // Long enough for a capture asked for by mistake to arrive.
+  await page.waitForTimeout(500)
+  await expect(page.getByText(/Click to look around|did not give up the mouse/)).toBeVisible()
+  expect(await locked()).toBe(false)
 })

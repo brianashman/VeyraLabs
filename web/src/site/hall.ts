@@ -47,6 +47,16 @@ export function array(site: Hall, server: ServerId, now: number): Array {
 }
 export const progress = (site: Hall, now: number) => site.rebuilding === null ? 0 : Math.min(100, Math.floor((100 * (now - site.rebuilding)) / REBUILD))
 
+const last = (site: Hall, server: ServerId, bay: number) => !good(site.bays[server][bay ^ 1])
+/** What to ask before pulling a drive that is still working, or nothing when the pull is safe. */
+export function pullRisk(site: Hall, server: ServerId, bay: number): string | undefined {
+  const there = site.bays[server][bay]
+  if (!site.out[server] || site.hand || !there || there.failed) return
+  return last(site, server, bay)
+    ? `Bay ${bay + 1} has a green light and it is the only good copy of its mirror. Pull it and that data is gone for good. Use it again to pull it anyway.`
+    : `Bay ${bay + 1} has a green light: it is working. Pulling it leaves its mirror on one copy, and the job counts it. Use it again to pull it anyway.`
+}
+
 export const openDoor = (site: Hall, door: boolean): Hall => !door && (site.out['files-01'] || site.out['files-02']) ? site : { ...site, door }
 export const slide = (site: Hall, server: ServerId): Hall => site.door ? { ...site, out: { ...site.out, [server]: !site.out[server] } } : site
 

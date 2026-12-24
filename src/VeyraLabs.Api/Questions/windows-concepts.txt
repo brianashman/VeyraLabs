@@ -88,10 +88,10 @@ e Inheritable entries on a folder pass to the files and folders created inside i
 
 = win-perm-inherit 1
 ? What does (I) mean beside an entry in icacls output?
-+ The permission is inherited from a parent folder
-- The permission is denied
-- Only files get it
-- It is an integrity label
++ It is inherited from a parent folder
+- That permission is being denied
+- Only files get that permission
+- It is an integrity label on the file
 h The letter starts the word.
 e (I) marks an inherited entry.
 
@@ -201,10 +201,10 @@ e HKCU holds the current user's settings. HKLM holds the machine's.
 # windows-accounts
 = win-c-ou-access 2
 ? What is an organizational unit mainly for?
-+ Organizing objects, delegating control and linking policy
-- Granting permissions on files
-- Storing passwords
-- Sending mail to a department
++ Grouping objects to manage them and apply policy
+- Granting people permissions on files and folders
+- Storing the passwords of the accounts inside it
+- Sending one email to everyone in a department
 h It is a container, not something you put on an access list.
 e OUs hold objects for administration and Group Policy. Access is granted to accounts and security groups.
 = win-c-group-type 1
@@ -217,10 +217,10 @@ h One type exists for mail only.
 e Security groups can appear in access lists. Distribution groups cannot.
 = win-c-group-nesting 3
 ? In the usual pattern, where do you put the permission on a shared resource?
-+ On a domain local group that contains global groups
-- On each user account directly
-- On the organizational unit
-- On a distribution group
++ On a domain local group that holds global groups
+- On each user account that needs it, one by one
+- On the organizational unit that holds the users
+- On a distribution group that lists the users
 h Separate who people are from what a resource allows.
 e Users go into global groups, those into a domain local group, and the permission goes on that. Staff changes then touch one membership.
 = win-c-token 2

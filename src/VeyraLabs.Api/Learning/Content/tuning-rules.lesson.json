@@ -5,7 +5,7 @@
   "skill": "log-analysis",
   "difficulty": 2,
   "minutes": 8,
-  "summary": "A rule that catches everything also flags everyone. Learn what a threshold, a window and a condition cost.",
+  "summary": "A rule that catches every attack also flags normal work. Learn what a threshold, a window and a condition change.",
   "after": [],
   "parts": [
     {

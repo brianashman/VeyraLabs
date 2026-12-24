@@ -61,6 +61,19 @@ public sealed class ClearDataTests
     }
 
     [Fact]
+    public async Task Deleting_the_3D_places_forgets_the_office_servers()
+    {
+        using var app = new AppFactory();
+        var client = app.CreateClient();
+        var store = app.Services.GetRequiredService<Store>();
+        store.SaveRack("web-01", new() { Off = true });
+
+        Assert.Equal(HttpStatusCode.OK, (await Clear(client, DataCleaner.Phrase, "places")).StatusCode);
+
+        Assert.Null(store.FindRack("web-01"));
+    }
+
+    [Fact]
     public async Task Each_kind_of_history_goes_without_the_others()
     {
         using var app = new AppFactory();

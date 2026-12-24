@@ -80,11 +80,11 @@
     {
       "id": "swap",
       "prompt": "What is swap used for?",
-      "answer": "Holding pages of memory on disk when RAM is short",
+      "answer": "Holding memory pages on disk when RAM is short",
       "wrong": [
-        "Caching files to make them faster",
-        "Backing up the file system",
-        "Holding the kernel's program"
+        "Keeping copies of files to make reads faster",
+        "Backing up the file system while it is in use",
+        "Holding the program code of the kernel itself"
       ],
       "why": "It trades speed for room."
     }

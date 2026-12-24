@@ -2,6 +2,7 @@ import { Check, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useApi, type Lab } from '../lib/api'
+import { usePrefs } from '../lib/prefs'
 import { cn } from './ui'
 
 export const WELCOME_KEY = 'veyralabs.welcome-dismissed'
@@ -11,15 +12,19 @@ export default function GettingStarted({ solved }: { solved: boolean }) {
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(WELCOME_KEY) === 'yes')
   const ai = useApi<{ connected: boolean; message: string }>('/api/ai/status')
   const labs = useApi<Lab[]>('/api/labs')
+  const { system } = usePrefs().prefs
 
   const steps = [
-    { done: Object.keys(localStorage).some((k) => k.startsWith('veyralabs.night.')), title: 'Look round the office at night', detail: 'The flagship: a small company where the broken servers are yours to fix.', to: '/night' },
-    { done: solved, title: 'Solve your first problem', detail: 'Start on the simulated server. No VM needed.', to: '/problems' },
+    // The office and the simulated server are Ubuntu machines, so only Linux is offered them.
+    ...system === 'linux' ? [
+      { done: Object.keys(localStorage).some((k) => k.startsWith('veyralabs.night.')), title: 'Look round the office at night', detail: 'A small company where the broken servers are yours to fix.', to: '/night' },
+      { done: solved, title: 'Solve your first problem', detail: 'Start on the simulated server. No VM needed.', to: '/problems' },
+    ] : [],
     {
       done: ai.data?.connected ?? false, title: 'Connect your local AI (optional)',
       detail: ai.data ? (ai.data.connected ? ai.data.message : 'Start the server in LM Studio, then check Settings.') : 'Checking…', to: '/settings',
     },
-    { done: !!labs.data?.length, title: 'Add a real lab VM (optional)', detail: 'Your Linux distro in VMware, guided step by step.', to: '/settings' },
+    { done: !!labs.data?.length, title: 'Add a real lab VM (optional)', detail: 'Your own server in VMware, guided step by step.', to: '/settings' },
   ]
   if (dismissed || !labs.data || steps.every((s) => s.done)) return null
 

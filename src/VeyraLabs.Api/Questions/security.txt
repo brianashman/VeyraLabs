@@ -53,10 +53,10 @@ e Fixing permissions stops new reads. A secret that was exposed should be rotate
 # authentication
 = sec-encrypt-vs-hash 2
 ? Why is a password hash preferred over an encrypted password?
-+ There is no key that turns a hash back into the password
-- A hash is shorter to type
-- Encryption cannot handle text
-- A hash never needs protecting
++ No key can turn a hash back into the password
+- A hash is shorter and so is quicker to type in
+- Encryption cannot be used on text such as passwords
+- A stored hash never needs to be protected at all
 h Think about what a thief finds next to the database.
 e Encrypted passwords fall all at once if the key is taken. Hashes have to be guessed.
 = sec-salt-secret 2
@@ -93,18 +93,18 @@ h Does decoding need a key?
 e Base64 is a way to write bytes as text. It uses no key.
 = sec-pepper 3
 ? What is a pepper in password storage?
-+ A secret kept apart from the database and used in hashing
-- A salt printed next to each hash
-- The user's second password
-- A rule about symbols
++ A secret used in hashing, kept apart from the database
+- A random value stored next to each hash in the database
+- A second password that the user types after the first
+- A rule that every password must contain some symbols
 h It helps when only the database is stolen.
 e Without the pepper, the stolen hashes cannot be tested.
 = sec-length 2
 ? Which change does current NIST guidance favour?
-+ Longer passwords checked against breached lists
-- A symbol in every password
-- A new password every month
-- A maximum of 12 characters
++ Long passwords, checked against leaked ones
+- At least one symbol in every password
+- A new password at the start of each month
+- A limit of 12 characters at the most
 h Composition rules lead to predictable patterns.
 e SP 800-63B asks for length and a blocklist, and rules out composition rules.
 = sec-reuse 1
@@ -126,9 +126,9 @@ e Limits slow online guessing. Offline guessing against stolen hashes never touc
 = sec-phishing 3
 ? Why can a six-digit code from an app still be phished?
 + The user can be tricked into typing it on a fake page
-- The code never changes
-- Six digits can be decrypted
-- It is sent together with the salt
+- The code from the app never changes
+- Six digits are easy to decrypt
+- The code is sent along with the salt
 h Who receives what is typed?
 e A fake page can pass the code on at once. Passkeys and security keys are tied to the real site's name.
 = sec-ssh-proof 2
@@ -200,9 +200,9 @@ e Modern clients match the requested name against the subject alternative name e
 = sec-tls-self 3
 ? Why does a self-signed certificate fail verification on other machines?
 + No authority they already trust has signed it
-- It cannot encrypt
-- It has no public key
-- It is always expired
+- A self-signed one cannot encrypt
+- A self-signed one has no public key
+- A self-signed one is always expired
 h Trust has to start somewhere.
 e It vouches only for itself. Install it, or the CA that signed it, as trusted where that is intended.
 = sec-tls-k 2

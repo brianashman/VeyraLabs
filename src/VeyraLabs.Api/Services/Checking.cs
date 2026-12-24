@@ -41,6 +41,14 @@ public static partial class Scoring
         }
         return new ScoreCard(resolved, score, xp, checks, [.. breakdown]);
     }
+
+    /// <summary>An unsolved card never scores lower than the work already shown, and never higher than unsolved work can.</summary>
+    public static ScoreCard KeepShownWork(ScoreCard now, ScoreCard shown)
+    {
+        var score = Math.Min(shown.Score, UnresolvedCap);
+        return now.Resolved || score <= now.Score ? now
+            : now with { Score = score, Breakdown = [.. now.Breakdown, new("Work shown before the restart", score - now.Score)] };
+    }
 }
 
 public static class LabChecks

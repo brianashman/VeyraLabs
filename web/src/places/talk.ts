@@ -20,11 +20,29 @@ export type Topic<World> = {
   once?: boolean
 }
 
+/** Something they come out with themselves, once, when it is true. The player picks how to answer. */
+export type Moment<World> = {
+  id: string
+  when: (world: World, memory: Memory) => boolean
+  say: string
+  /** What the player says, what comes back, and what it does to their mood. */
+  replies: [ask: string, answer: string, mood: number][]
+}
+
 export type Character<World> = {
   name: string
   greet: (world: World, memory: Memory) => string
   topics: Topic<World>[]
+  /** In order of what matters most: the first that holds and has not been said is what they open with. */
+  moments?: Moment<World>[]
 }
+
+export const pending = <World>(character: Character<World>, world: World, memory: Memory) =>
+  character.moments?.find((m) => !memory.asked.includes(m.id) && m.when(world, memory))
+
+/** What is remembered once a moment has been heard, whether or not it was answered. */
+export const heard = <World>(moment: Moment<World>, memory: Memory, mood = 0): Memory =>
+  ({ met: true, asked: memory.asked.includes(moment.id) ? memory.asked : [...memory.asked, moment.id], mood: Math.max(-2, Math.min(2, memory.mood + mood)) })
 
 /** At most four, the ones not yet asked first. */
 export function offered<World>(character: Character<World>, world: World, memory: Memory) {

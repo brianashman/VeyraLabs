@@ -58,7 +58,7 @@ export function add(scene: THREE.Scene) {
     tag.position.set(RACK.x - IN - 0.329, HEIGHT[id] + 0.041, RACK.z + 0.217)
     // A fault light under each bay, large enough to see from the aisle.
     const faults = [0, 1, 2, 3].map((bay) => {
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.012, 0.006), new THREE.MeshBasicMaterial({ color: 0xff3b2f }))
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.022, 0.006), new THREE.MeshBasicMaterial({ color: 0xff1a0a, toneMapped: false }))
       lamp.position.set(-0.18 + (bay + 0.5) * 0.091, -0.005, 0.287)
       lamp.visible = false
       made.group.add(lamp)
@@ -87,7 +87,9 @@ export function add(scene: THREE.Scene) {
       site = next
       for (const s of servers) {
         next.bays[s.id].forEach((d, i) => {
-          const bad = !!d && (d.failed || d.size !== '4 TB')
+          // A lost mirror shows red on both its bays, not only on the drive that had failed.
+          const gone = next.lost && s.id === FAILED.server && i >> 1 === FAILED.bay >> 1
+          const bad = gone || !!d && (d.failed || d.size !== '4 TB')
           s.made.setDrive(i, !d ? 'empty' : bad ? 'failed' : 'ok')
           s.faults[i].on = bad
         })
@@ -95,7 +97,11 @@ export function add(scene: THREE.Scene) {
     },
     tick(dt: number) {
       clock += dt
-      for (const s of servers) for (const f of s.faults) f.lamp.visible = f.on && clock % 0.8 < 0.55
+      // Never fully off while the bay is bad, so a glance always finds it: the blink is bright and dim.
+      for (const s of servers) for (const f of s.faults) {
+        f.lamp.visible = f.on
+        f.lamp.material.color.set(clock % 0.8 < 0.55 ? 0xff1a0a : 0x8a0d05)
+      }
       for (const move of moving) move(dt)
     },
     health: (now: number) => site ? array(site, FAILED.server, now) : 'degraded',

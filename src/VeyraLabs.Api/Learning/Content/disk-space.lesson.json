@@ -68,22 +68,22 @@
     {
       "id": "empty",
       "prompt": "A backup file exists but is 0 bytes after a full-disk error. What does that mean?",
-      "answer": "The file was created but its contents never fitted",
+      "answer": "It was created, but the data did not fit",
       "wrong": [
-        "The backup succeeded",
-        "The source is empty for certain",
-        "The file is compressed"
+        "The backup worked and can be restored",
+        "The file it copied was certainly empty",
+        "It was compressed down to nothing"
       ],
       "why": "Creating a name can work when writing data cannot."
     },
     {
       "id": "careful",
       "prompt": "You find a large unknown file in a full backup folder. What is the careful move?",
-      "answer": "Find out what it is, and move it aside if unsure",
+      "answer": "Find out what it is, and move it if unsure",
       "wrong": [
-        "Delete everything in the folder",
-        "Reformat the filesystem",
-        "Turn the backup off"
+        "Delete everything that is in the folder",
+        "Format the filesystem and start again",
+        "Turn the backup job off for good"
       ],
       "why": "Deleting is the step you cannot undo."
     }

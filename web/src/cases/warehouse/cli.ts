@@ -1,5 +1,5 @@
 /** The simulated switch's command line: a small part of Cisco's IOS, enough to configure this network. */
-import { configure, inPort, portUp, reload, save, unsaved, type Config, type Port, type Site, type Switch } from '../../site/model'
+import { configure, inPort, looped, portUp, storm, reload, save, unsaved, type Config, type Port, type Site, type Switch } from '../../site/model'
 
 export type Mode = { at: 'exec' } | { at: 'config' } | { at: 'if'; ports: number[] } | { at: 'vlan'; vlan: number }
 
@@ -33,13 +33,13 @@ function portsIn(words: string[]): number[] | undefined {
 const setPorts = (running: Config, ports: number[], change: (p: Port) => Port): Config =>
   ({ ...running, ports: running.ports.map((p, i) => ports.includes(i + 1) ? change(p) : p) })
 
-const status = (site: Site, n: number) => site.switch!.tripped.includes(n) ? 'err-disabled' : !site.switch!.running.ports[n - 1].up ? 'disabled' : inPort(site, n) ? 'connected' : 'notconnect'
+const status = (site: Site, n: number) => site.switch!.tripped.includes(n) ? 'err-disabled' : !site.switch!.running.ports[n - 1].up ? 'disabled' : site.switch!.running.ports[n - 1].mode === 'access' && !site.switch!.running.vlans[site.switch!.running.ports[n - 1].vlan] ? 'inactive' : inPort(site, n) || site.spare?.length === 2 && site.spare.includes(n) ? 'connected' : 'notconnect'
 
 export const interfaceTable = (site: Site) => ['Port     Status        VLAN   Name', ...site.switch!.running.ports.map((p, i) =>
   `Gi0/${i + 1}`.padEnd(9) + status(site, i + 1).padEnd(14) + String(p.mode === 'trunk' ? 'trunk' : p.vlan).padEnd(7) + (p.name ?? ''))]
 
 function configText(config: Config) {
-  const lines: string[] = []
+  const lines: string[] = config.stp ? [] : ['no spanning-tree vlan 1-4094']
   for (const [id, name] of Object.entries(config.vlans)) if (id !== '1') lines.push(`vlan ${id}`, ` name ${name}`)
   config.ports.forEach((p, i) => {
     lines.push(`interface GigabitEthernet0/${i + 1}`)
@@ -51,9 +51,20 @@ function configText(config: Config) {
   return lines
 }
 
+/** What spanning tree is doing, and which ports it has had to block. */
+function tree(site: Site) {
+  if (!site.switch!.running.stp) return ['No spanning tree instance exists. (It is turned off on this switch.)']
+  const loop = looped(site)
+  return ['Port     Role   State', ...site.switch!.running.ports.flatMap((_, i) => {
+    const n = i + 1, up = portUp(site, n) && (inPort(site, n) || site.spare?.includes(n))
+    const blocked = loop && n === Math.max(...loop)
+    return up ? [`Gi0/${n}`.padEnd(9) + (blocked ? 'Altn   BLK (blocking a loop)' : 'Desg   FWD')] : []
+  })]
+}
+
 const HELP: Record<Mode['at'], string[]> = {
-  exec: ['configure terminal', 'show interfaces status', 'show vlan brief', 'show mac address-table', 'show port-security', 'show running-config', 'show startup-config', 'write memory', 'reload'],
-  config: ['interface gi0/3            (or: interface range gi0/5-6)', 'vlan 40', 'no vlan 40', 'exit', 'end'],
+  exec: ['configure terminal', 'show interfaces status', 'show vlan brief', 'show mac address-table', 'show port-security', 'show spanning-tree', 'show running-config', 'show startup-config', 'write memory', 'reload'],
+  config: ['interface gi0/3            (or: interface range gi0/5-6)', 'spanning-tree vlan 1-4094', 'vlan 40', 'no vlan 40', 'exit', 'end'],
   if: ['switchport mode access | trunk', 'switchport access vlan 10', 'switchport port-security', 'no switchport port-security', 'shutdown', 'no shutdown', 'description PACKING', 'exit', 'end'],
   vlan: ['name PACKING', 'exit', 'end'],
 }
@@ -63,7 +74,8 @@ export function run(before: Site, mode: Mode, line: string): { site: Site; mode:
   const raw = line.trim().split(/\s+/), words = raw.map((w) => w.toLowerCase())
   const done = (site: Site = before, next: Mode = mode, out: string[] = []) => {
     const shut = site.switch!.tripped.filter((n) => !sw.tripped.includes(n))
-    return { site, mode: next, out: [...out, ...shut.map((n) => `%PORT_SECURITY: unknown device on Gi0/${n}, port is now err-disabled`)] }
+    const flap = storm(site) !== undefined ? [`%MAC_FLAP: hosts are flapping between Gi0/${site.spare![0]} and Gi0/${site.spare![1]}. The CPU is at 99%.`] : []
+    return { site, mode: next, out: [...out, ...flap, ...shut.map((n) => `%PORT_SECURITY: unknown device on Gi0/${n}, port is now err-disabled`)] }
   }
   const bad = () => done(before, mode, ['% Invalid input. Type ? for the commands here.'])
   if (!words[0]) return done()
@@ -97,9 +109,16 @@ export function run(before: Site, mode: Mode, line: string): { site: Site; mode:
         return there && portUp(before, i + 1) ? [`${String(p.mode === 'trunk' ? 'trunk' : p.vlan).padEnd(7)}${there.mac}   Gi0/${i + 1}`] : []
       }), 'Makers: 4b10 stock kit, 4b20 guest Wi-Fi, 4b30 cameras, 4b00 router.'])
     }
+    if (match(words, 'show spanning-tree')) return done(before, mode, tree(before))
     if (match(words, 'show port-security')) {
       const secure = sw.running.ports.flatMap((p, i) => p.secure ? [`Gi0/${i + 1}`.padEnd(9) + (sw.learnt[i + 1] ?? '(nothing yet)').padEnd(17) + (sw.tripped.includes(i + 1) ? 'SHUT: saw another device' : 'ok')] : [])
       return done(before, mode, secure.length ? ['Port     Remembers        State', ...secure] : ['Port security is off on every port.'])
+    }
+    if ((words.length > 2) && (match(words.slice(0, 3), 'show running-config interface') ?? match(words.slice(0, 3), 'show running-config int'))) {
+      const ports = portsIn(words.slice(3))
+      if (!ports) return done(before, mode, ['% No such interface. The ports are gi0/1 to gi0/12.'])
+      const all = configText(sw.running)
+      return done(before, mode, ports.flatMap((n) => { const from = all.indexOf(`interface GigabitEthernet0/${n}`), to = all.findIndex((l, i) => i > from && l.startsWith('interface')); return all.slice(from, to < 0 ? undefined : to) }))
     }
     if (match(words, 'show running-config')) return done(before, mode, configText(sw.running))
     if (match(words, 'show startup-config')) return done(before, mode, configText(sw.startup))
@@ -127,6 +146,9 @@ export function run(before: Site, mode: Mode, line: string): { site: Site; mode:
     delete vlans[id]
     return done(configure(before, { ...sw.running, vlans }), { at: 'config' })
   }
+  // "spanning-tree vlan 1-4094", "spanning-tree mode rapid-pvst": either turns it back on.
+  if (mode.at === 'config' && match(words, 'spanning-tree') && words.length > 1) return done(configure(before, { ...sw.running, stp: true }), mode)
+  if (mode.at === 'config' && no && match(no, 'spanning-tree')) return done(configure(before, { ...sw.running, stp: false }), mode)
   if (mode.at === 'vlan') {
     if ((rest = match(words, 'name')) && rest.length === 1) return done(configure(before, { ...sw.running, vlans: { ...sw.running.vlans, [mode.vlan]: raw[raw.length - 1].slice(0, 11) } }))
     return bad()

@@ -14,7 +14,7 @@
       "title": "Signs of tampering",
       "text": [
         "In plain text logs such as `/var/log/auth.log` (Ubuntu) or `/var/log/secure` (Rocky Linux), emptying a file leaves it empty, or starting much later than it should, outside any rotation. Rotated copies stay unless the intruder removes them too. A deleted file is missing until the logging service creates it again.",
-        "In the journal, watch for sudden time gaps or missing boots. If Forward Secure Sealing (FSS) was set up with `journalctl --setup-keys`, `journalctl --verify --verify-key=KEY` can check whether the journal file was altered. Without FSS, `journalctl --verify` checks only internal consistency, not whether entries are genuine."
+        "In the journal, watch for sudden time gaps or missing boots. If Forward Secure Sealing (FSS), which seals the journal so that later changes show, was set up with `journalctl --setup-keys`, `journalctl --verify --verify-key=KEY` can check whether the journal file was altered. Without FSS, `journalctl --verify` checks only internal consistency, not whether entries are genuine."
       ]
     },
     {
@@ -36,11 +36,11 @@
     {
       "id": "rotation",
       "prompt": "Which observation looks like normal `logrotate` behaviour rather than tampering?",
-      "answer": "A small current log next to rotated files whose timestamps end right where the current log starts",
+      "answer": "Older rotated files end where the current log starts",
       "wrong": [
-        "A zero-byte `auth.log` with no rotated copies",
-        "A deleted `secure` file in the middle of the day",
-        "A three-hour gap inside the same journal file"
+        "`auth.log` is empty and there are no rotated copies",
+        "The `secure` file vanishes in the middle of the day",
+        "There is a three-hour gap inside one journal file"
       ],
       "why": "Normal rotation keeps previous files with continuous timestamps."
     },
@@ -60,9 +60,9 @@
       "prompt": "An intruder truncates `/var/log/auth.log` on a server that forwards logs. What can you still read?",
       "answer": "The entries the remote log collector already received",
       "wrong": [
-        "Nothing from before the truncation",
-        "Only failed password attempts",
-        "Only rotated files on the server"
+        "Nothing at all from before the file was emptied",
+        "Only the password attempts that had failed",
+        "Only the rotated files still on that server"
       ],
       "why": "Copies on a separate collector are out of reach of the compromised server."
     },

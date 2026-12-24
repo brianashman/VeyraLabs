@@ -1,8 +1,13 @@
 import { Download, Loader2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { bringBack, toExport } from '../lib/kept'
+import { usePrefs } from '../lib/prefs'
 import { Alert, Button } from './ui'
 
-type Result = { attempts: number; questions: number; lessons: number; alreadyHere: number; unknown: number }
+type Result = {
+  attempts: number; questions: number; lessons: number; alreadyHere: number; unknown: number
+  places?: Record<string, string> | null; settings: number
+}
 
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 
@@ -12,6 +17,23 @@ export default function ProgressTransfer() {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState('')
   const [failure, setFailure] = useState('')
+  const { reload } = usePrefs()
+
+  // The 3D places are kept in this browser, so it sends them along to be put in the file.
+  const save = async () => {
+    setFailure('')
+    try {
+      const response = await fetch('/api/progress/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(toExport()) })
+      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? `The export failed (${response.status}).`)
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(await response.blob())
+      link.download = `veyralabs-progress-${new Date().toLocaleDateString('en-CA')}.json`
+      link.click()
+      URL.revokeObjectURL(link.href)
+    } catch (e) {
+      setFailure((e as Error).message)
+    }
+  }
 
   const bring = async (file: File) => {
     setBusy(true)
@@ -23,8 +45,12 @@ export default function ProgressTransfer() {
       const body = await response.json().catch(() => null)
       if (!response.ok) throw new Error(body?.error ?? `The import failed (${response.status}). Nothing was changed.`)
       const r = body as Result
+      const places = bringBack(r.places ?? {})
+      if (r.settings > 0) await reload()
       setDone([
-        r.attempts + r.questions + r.lessons === 0 ? 'Nothing new to add.' : `Added ${count(r.attempts, 'attempt')}, ${count(r.questions, 'question answer')} and ${count(r.lessons, 'lesson check')}.`,
+        r.attempts + r.questions + r.lessons + places + r.settings === 0 ? 'Nothing new to add.' : `Added ${count(r.attempts, 'attempt')}, ${count(r.questions, 'question answer')} and ${count(r.lessons, 'lesson check')}.`,
+        places > 0 ? `Added ${count(places, 'saved item')} from the 3D places.` : '',
+        r.settings > 0 ? `Took ${count(r.settings, '3D setting')} from the file.` : '',
         r.alreadyHere > 0 ? `${count(r.alreadyHere, 'item')} already here, left as ${r.alreadyHere === 1 ? 'it was' : 'they were'}.` : '',
         r.unknown > 0 ? `${count(r.unknown, 'attempt')} left out: the problem is not in this copy of Veyra Labs.` : '',
       ].filter(Boolean).join(' '))
@@ -39,7 +65,7 @@ export default function ProgressTransfer() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <Button asChild variant="secondary"><a href="/api/progress/export" download><Download size={15} aria-hidden /> Export progress</a></Button>
+        <Button variant="secondary" onClick={() => void save()}><Download size={15} aria-hidden /> Export progress</Button>
         <Button variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
           {busy ? <Loader2 size={15} aria-hidden className="animate-spin" /> : <Upload size={15} aria-hidden />} Import progress
         </Button>
@@ -47,8 +73,9 @@ export default function ProgressTransfer() {
           onChange={(e) => { const file = e.target.files?.[0]; if (file) void bring(file) }} />
       </div>
       <p className="max-w-prose text-sm text-muted">
-        The file holds your finished problems and investigations, lesson checks and question answers, including what you wrote.
-        It has no settings, keys, VMs or problems you made. Importing adds what is missing and changes nothing already here.
+        The file holds your finished problems and investigations, lesson checks and question answers, including what you wrote,
+        and your progress, reports and settings in the 3D places. It has no other settings, no keys, VMs or problems you made.
+        Importing adds what is missing and keeps what is already here.
       </p>
       {done && <p role="status" className="note text-good [--note:var(--good)]">{done}</p>}
       <Alert>{failure}</Alert>

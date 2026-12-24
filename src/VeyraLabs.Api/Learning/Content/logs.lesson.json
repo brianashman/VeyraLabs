@@ -53,20 +53,20 @@
       "prompt": "A log shows “cannot connect to database”, then twenty “request failed” lines. Where do you start?",
       "answer": "The first error, the failed connection",
       "wrong": [
-        "The last line",
-        "The most frequent line",
-        "Restarting the service"
+        "The last line that was written to the log",
+        "The line that appears most often in the log",
+        "Restarting the service to see if it clears"
       ],
       "why": "The rest follow from it."
     },
     {
       "id": "priority",
       "prompt": "Why can `-p err` mislead you?",
-      "answer": "A program may print the reason without marking it as an error",
+      "answer": "A program may not mark its reason as an error",
       "wrong": [
-        "It shows only warnings",
-        "It changes the log",
-        "It works only after a reboot"
+        "It only ever shows warnings and no errors",
+        "It deletes the lower lines from the journal",
+        "It only works after the machine has restarted"
       ],
       "why": "Filtering by priority hides ordinary output, which is often where the reason is."
     },

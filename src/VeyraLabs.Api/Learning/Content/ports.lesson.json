@@ -51,11 +51,11 @@
     {
       "id": "local",
       "prompt": "A service listens on `127.0.0.1:8080`. Another computer cannot reach it. Why?",
-      "answer": "It accepts connections only from its own machine",
+      "answer": "It only accepts connections from its own machine",
       "wrong": [
-        "Port 8080 is reserved",
-        "It is not enabled at boot",
-        "HTTP needs port 80"
+        "Port 8080 is reserved for the system to use",
+        "The service is not enabled to start at boot",
+        "HTTP only works when the server uses port 80"
       ],
       "why": "The loopback address is not reachable from outside."
     },
@@ -86,9 +86,9 @@
       "prompt": "A health check returns 503. What do you know?",
       "answer": "The service is reachable but cannot do its job",
       "wrong": [
-        "Nothing is listening",
-        "The name did not resolve",
-        "A firewall blocked the request"
+        "That nothing is listening on the port",
+        "That the name of the server did not resolve",
+        "That a firewall has blocked the request"
       ],
       "why": "Only a running server can send a status code."
     }

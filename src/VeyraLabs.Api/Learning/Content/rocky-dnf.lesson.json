@@ -46,11 +46,11 @@
     {
       "id": "gpg",
       "prompt": "What does gpgcheck=1 protect against?",
-      "answer": "Installing a package that was not signed by a trusted key",
+      "answer": "Installing a package without a trusted signature",
       "wrong": [
-        "A full disk",
-        "A slow mirror",
-        "Removing a needed package"
+        "Running out of disk space during the install",
+        "Downloading from a mirror that is very slow",
+        "Removing a package that something else needs"
       ],
       "why": "The signature shows who published it and that it was not changed."
     }

@@ -20,7 +20,7 @@
     {
       "title": "What auditd adds",
       "text": [
-        "The Linux Audit framework (`auditd`) can record system calls such as `execve` (program execution) and watches on specific files. **Rocky Linux** installs and enables `auditd` by default, while **Ubuntu** requires installing it (`sudo apt install auditd`).",
+        "The Linux Audit framework (`auditd`) can record system calls (requests programs make to the kernel), such as `execve`, which starts a program, and watches on specific files. Do not assume it is there. `systemctl status auditd` shows whether it is running. On Ubuntu, `sudo apt install auditd` installs it.",
         "Even when `auditd` is installed, it records only what its rules ask for. You query its logs with `ausearch`, for example by syscall (`-sc execve`) or key (`-k`), with `-i` to decode IDs and text."
       ]
     },
@@ -38,31 +38,31 @@
       "prompt": "A Linux server has default logging and no `auditd` rules for file reads. The logs show no read of `/etc/app/secret.conf`. What does that prove?",
       "answer": "Nothing: file reads were not being recorded",
       "wrong": [
-        "Nobody read the file",
-        "Only root read the file",
-        "The log was wiped"
+        "That nobody has read the file at all",
+        "That only root has ever read the file",
+        "That someone has wiped the logs since"
       ],
       "why": "Absence of a record means nothing when that action was not being logged."
     },
     {
       "id": "distro",
-      "prompt": "How do Ubuntu and Rocky Linux differ for `auditd` out of the box?",
-      "answer": "Rocky Linux installs and enables `auditd` by default; Ubuntu does not",
+      "prompt": "You need to know whether `auditd` is running on a server. What do you do?",
+      "answer": "Run `systemctl status auditd`",
       "wrong": [
-        "Ubuntu installs and enables `auditd` by default; Rocky Linux does not",
-        "Neither distribution supports `auditd`",
-        "Both log every `execve` call by default"
+        "Guess from the name of the Linux distribution",
+        "Read `~/.bash_history`",
+        "Run `journalctl -u ssh`"
       ],
-      "why": "On Ubuntu you must install `auditd` yourself; on both systems you still need rules for `execve`."
+      "why": "It shows whether the service is there and running. It still records only what its rules ask for."
     },
     {
       "id": "history",
       "prompt": "Why is `~/.bash_history` not reliable proof of everything a user ran?",
-      "answer": "The user can edit it, turn it off, or run commands outside an interactive shell",
+      "answer": "The user can edit it, switch it off or bypass it",
       "wrong": [
-        "It only records failed commands",
-        "It is deleted every hour by systemd",
-        "Only root can read it"
+        "It only records the commands that have failed",
+        "systemd deletes it every hour while it runs",
+        "Only root is able to read what is in the file"
       ],
       "why": "Shell history is user-controlled and is not an audit log."
     },

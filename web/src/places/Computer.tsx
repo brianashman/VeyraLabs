@@ -9,8 +9,10 @@ import '../screens/desktop.css'
 
 type Note = { after: number; lines: string[] }
 
-export default function Computer({ prompt, lines, send, side, book: named }:
-  { prompt: string; lines: string[]; send: (line: string) => void; side?: string; book?: string }) {
+export default function Computer({ prompt, lines, send, side, book: named, secret }:
+  { prompt: string; lines: string[]; send: (line: string) => void; side?: string; book?: string
+    /** The next line is a password: it is not shown, kept or checked against the manual. */
+    secret?: boolean }) {
   const name = named ?? bookFor(prompt)
   const book = books[name] ?? []
   // A switch takes words cut short; the other consoles want them whole.
@@ -49,6 +51,7 @@ export default function Computer({ prompt, lines, send, side, book: named }:
   const enter = (line: string) => {
     const said = line.trim(), [first = '', ...rest] = said.split(/\s+/)
     setHint('')
+    if (secret) return send(line)
     if (said) {
       const next = [...sent.filter((s) => s !== said), said].slice(-200)
       setSent(next)
@@ -118,7 +121,7 @@ export default function Computer({ prompt, lines, send, side, book: named }:
     }
   }
 
-  const look = name === 'server' || name === 'domain' ? 'term-windows' : name === 'switch' || name === 'small-switch' ? 'term-switch' : 'term-appliance'
+  const look = name === 'server' || name === 'domain' || name === 'clinic' ? 'term-windows' : name === 'switch' || name === 'small-switch' ? 'term-switch' : 'term-appliance'
   return (
     <div className={`desk-term term ${look}`} style={{ fontSize: `${0.875 * scale}rem` }}>
       <div className="term-main">
@@ -133,13 +136,13 @@ export default function Computer({ prompt, lines, send, side, book: named }:
           <button type="button" onClick={() => void navigator.clipboard.writeText(shown.map((l) => l.text).join('\n'))}>Copy all</button>
         </div>
         <div className="term-log" role="log" data-lenis-prevent onMouseUp={() => { if (!String(getSelection())) input.current?.focus() }}>
-          {shown.map((l, i) => <div key={i} className={l.text.startsWith(`${prompt} `) ? 'term-said' : /^%|not recognised|not simulated|^Cannot|not found/.test(l.text) ? 'term-bad' : undefined}>{l.text || ' '}</div>)}
+          {shown.map((l, i) => <div key={i} className={l.text.startsWith(`${prompt} `) ? 'term-said' : /^%|not recognised|not simulated|^Cannot|not found|^[\w-]+ : /.test(l.text) ? 'term-bad' : undefined}>{l.text || ' '}</div>)}
           <div ref={end} />
         </div>
         <p className="term-hint" role="status">{hint}</p>
         <form className="term-line" onSubmit={submit}>
           <span>{prompt}</span>
-          <input ref={input} aria-label="Command" value={typed} spellCheck={false} autoComplete="off" autoCapitalize="off"
+          <input ref={input} aria-label={secret ? 'Password' : 'Command'} type={secret ? 'password' : 'text'} value={typed} spellCheck={false} autoComplete="off" autoCapitalize="off"
             onChange={(e) => { setTyped(e.target.value); setHint('') }} onKeyDown={key}
             onPaste={(e) => {
               const text = e.clipboardData.getData('text')

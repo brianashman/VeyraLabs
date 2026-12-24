@@ -87,16 +87,14 @@ public sealed class Store
                 role TEXT NOT NULL, content TEXT NOT NULL, at TEXT NOT NULL);
             """);
         // Added after the first release, so existing databases gain it here.
-        if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("failure"))
-            Execute("ALTER TABLE attempts ADD COLUMN failure TEXT NOT NULL DEFAULT ''");
-        if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("save_name"))
-            Execute("""
-                ALTER TABLE attempts ADD COLUMN save_name TEXT NOT NULL DEFAULT '';
-                ALTER TABLE attempts ADD COLUMN saved_at TEXT;
-                ALTER TABLE attempts ADD COLUMN saved_running INTEGER NOT NULL DEFAULT 0;
-                """);
-        if (!Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0)).Contains("box"))
-            Execute("ALTER TABLE attempts ADD COLUMN box TEXT NOT NULL DEFAULT ''");
+        // Each column is looked for on its own, so an upgrade that was cut off is finished, and in the order they were added.
+        var columns = Query("SELECT name FROM pragma_table_info('attempts')", r => r.GetString(0));
+        foreach (var (name, type) in new[]
+        {
+            ("failure", "TEXT NOT NULL DEFAULT ''"), ("save_name", "TEXT NOT NULL DEFAULT ''"), ("saved_at", "TEXT"),
+            ("saved_running", "INTEGER NOT NULL DEFAULT 0"), ("box", "TEXT NOT NULL DEFAULT ''"),
+        })
+            if (!columns.Contains(name)) Execute($"ALTER TABLE attempts ADD COLUMN {name} {type}");
         // Apart from the attempts table: earlier versions add a row by position, and a new column would stop them.
         Execute("CREATE TABLE IF NOT EXISTS writing_optional(attempt_id TEXT PRIMARY KEY)");
         Execute("""
@@ -142,6 +140,14 @@ public sealed class Store
         ("$hints", a.Hints), ("$score", a.Score), ("$resolved", a.Resolved), ("$xp", a.Xp), ("$result", a.ResultJson), ("$restore", a.NeedsRestore),
         ("$failure", a.Failure),
         ("$save", a.SaveName), ("$savedAt", a.SavedAt is { } saved ? Text(saved) : null), ("$running", a.SavedRunning), ("$box", a.Box), ("$optional", a.WritingOptional));
+
+    // One column each, and only while the attempt is open: writing the whole row from an earlier read could reopen one that
+    // has just been finished.
+    public bool SaveHypothesis(string id, string hypothesis) =>
+        Execute("UPDATE attempts SET hypothesis=$h WHERE id=$id AND status='active'", ("$id", id), ("$h", hypothesis)) > 0;
+
+    public bool CountHints(string id) => Execute(
+        "UPDATE attempts SET hints=(SELECT COUNT(*) FROM hints WHERE attempt_id=$id) WHERE id=$id AND status='active'", ("$id", id)) > 0;
 
     public AttemptRecord? FindAttempt(string id) => Query("SELECT *, EXISTS(SELECT 1 FROM writing_optional w WHERE w.attempt_id = attempts.id) FROM attempts WHERE id=$id", ReadAttempt, ("$id", id)).FirstOrDefault();
 
@@ -468,16 +474,43 @@ public sealed class Store
         return db;
     }
 
-    private void Execute(string sql, params (string, object?)[] args)
+    // The connection that everything inside <see cref="Atomically"/> shares.
+    private readonly AsyncLocal<SqliteConnection?> _shared = new();
+
+    /// <summary>Everything written by <paramref name="work"/> is kept together, or not at all.</summary>
+    public T Atomically<T>(Func<T> work)
     {
         using var db = Open();
-        using var command = Command(db, sql, args);
+        Execute(db, "BEGIN IMMEDIATE");
+        _shared.Value = db;
+        try
+        {
+            var result = work();
+            Execute(db, "COMMIT");
+            return result;
+        }
+        // Closing the connection without a commit undoes it all.
+        finally { _shared.Value = null; }
+    }
+
+    private void Execute(SqliteConnection db, string sql)
+    {
+        using var command = Command(db, sql, []);
         command.ExecuteNonQuery();
+    }
+
+    private int Execute(string sql, params (string, object?)[] args)
+    {
+        using var own = _shared.Value is null ? Open() : null;
+        var db = own ?? _shared.Value!;
+        using var command = Command(db, sql, args);
+        return command.ExecuteNonQuery();
     }
 
     private List<T> Query<T>(string sql, Func<SqliteDataReader, T> read, params (string, object?)[] args)
     {
-        using var db = Open();
+        using var own = _shared.Value is null ? Open() : null;
+        var db = own ?? _shared.Value!;
         using var command = Command(db, sql, args);
         using var reader = command.ExecuteReader();
         var rows = new List<T>();

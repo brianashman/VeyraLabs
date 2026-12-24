@@ -147,7 +147,7 @@ test('a saved 2D office view opens places and jobs', async ({ page }) => {
   await page.addInitScript(() => {
     const saved = JSON.parse(localStorage.getItem('veyralabs.prefs') ?? '{}')
     localStorage.setItem('veyralabs.prefs', JSON.stringify({ ...saved, nightView: 'flat' }))
-    localStorage.setItem('veyralabs.prefs.unsaved', '1')
+    localStorage.setItem('veyralabs.prefs.unsaved', JSON.stringify({ nightView: 'flat' }))
   })
   await page.goto('/night')
   await expect(page).toHaveURL(/\/places$/)

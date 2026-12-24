@@ -77,9 +77,9 @@
       "prompt": "What does `CPUQuota=20%` do?",
       "answer": "Limits the service to a fifth of one processor",
       "wrong": [
-        "Stops it after 20 seconds",
-        "Gives it 20 percent of memory",
-        "Lowers the disk use"
+        "Stops it after 20 seconds of work",
+        "Gives it 20 percent of the memory",
+        "Lowers its use of the disk by 20 percent"
       ],
       "why": "It is a ceiling on processor time."
     }

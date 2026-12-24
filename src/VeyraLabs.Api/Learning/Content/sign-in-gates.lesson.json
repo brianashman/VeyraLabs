@@ -5,13 +5,13 @@
   "skill": "users-groups",
   "difficulty": 2,
   "minutes": 10,
-  "summary": "A correct password is only one of the things an account needs. Check each gate.",
+  "summary": "A correct password is only one of the things an account needs. Check each one.",
   "after": [
     "users-and-groups"
   ],
   "parts": [
     {
-      "title": "Three gates",
+      "title": "Three checks",
       "text": [
         "A sign-in needs a **password** that is not locked, an **account** that has not expired, and a **shell** that lets the person stay. Each is stored separately and each is refused separately."
       ],
@@ -73,11 +73,11 @@
     {
       "id": "s",
       "prompt": "What is `/usr/sbin/nologin` for?",
-      "answer": "Accounts that should never have an interactive session",
+      "answer": "Accounts that should never get a shell",
       "wrong": [
-        "Locking a password",
-        "Expiring an account",
-        "Adding a user to a group"
+        "Locking the password of an account",
+        "Making an account expire on a date",
+        "Adding an account to another group"
       ],
       "why": "Service accounts use it."
     },

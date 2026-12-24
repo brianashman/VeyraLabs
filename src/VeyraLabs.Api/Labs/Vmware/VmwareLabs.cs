@@ -23,7 +23,11 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Skip(1).ToArray();
 
     public async Task<bool> IsRunningAsync(string vmxPath, CancellationToken cancel) =>
-        (await vmrun.RunAsync(cancel, "list")).Split('\n', StringSplitOptions.TrimEntries).Contains(vmxPath, StringComparer.OrdinalIgnoreCase);
+        (await vmrun.RunAsync(cancel, "list")).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Any(listed => SameFile(listed, vmxPath));
+
+    // One file can be written many ways: with either slash, or with "." in it.
+    private static bool SameFile(string a, string b) => string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
     public async Task<LabRecord> RegisterAsync(string name, string vmxPath, string host, int port, string user, string keyPath, CancellationToken cancel, string os = OperatingSystems.Linux)
     {
@@ -32,8 +36,9 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         if (!guest.ValidUser(user)) throw new LabException($"That is not a valid {OperatingSystems.Get(os).Name} user name.");
         if (port is < 1 or > 65535) throw new LabException("Port must be between 1 and 65535.");
         var inspection = RequireSafe(vmxPath, os);
+        vmxPath = Path.GetFullPath(vmxPath);
         var address = RequireHostOnly(host);
-        if (store.Labs().Any(l => l.VmxPath.Equals(vmxPath, StringComparison.OrdinalIgnoreCase)))
+        if (store.Labs().Any(l => SameFile(l.VmxPath, vmxPath)))
             throw new LabException("This VM is already registered. To register it again, Forget it first.", 409);
 
         using var connection = await ssh.ConnectAsync(new SshTarget(address, port, user, keyPath, null), cancel);

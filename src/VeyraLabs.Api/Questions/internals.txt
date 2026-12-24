@@ -11,10 +11,10 @@ h Think about what really has to differ right after the fork.
 e Linux uses copy-on-write, so a page is copied only when it is changed.
 = int-cd-builtin 2
 ? Why must cd be built into the shell instead of being a separate program?
-+ A child process cannot change its parent's working directory
-- Programs may not read directories
-- It would be too slow to start
-- Only root can change directory
++ A child cannot change its parent's directory
+- A separate program may not read directories
+- A separate program would be too slow to start
+- Only root can change to another directory
 h Ask which process needs to end up somewhere else.
 e Each process has its own working directory, so a child changing its own leaves the shell where it was.
 = int-env-child 2
@@ -27,10 +27,10 @@ h Consider which process the script ran in.
 e A child gets a copy of its parent's environment. Changes to the copy are never returned.
 = int-source 2
 ? What is different about running . ./vars.sh instead of ./vars.sh?
-+ The lines run in the current shell, so its variables can change
-- It runs as root
-- It runs in the background
-- It ignores errors
++ It runs in this shell, so variables can change
+- It runs the lines with the rights of root
+- It runs the file in the background
+- It carries on past any error in the file
 h The leading dot is the same as the source command.
 e Sourcing reads the file in the current shell without starting another process for it.
 = int-exec-wrapper 2
@@ -51,10 +51,10 @@ h Programs report this number to whoever started them.
 e By convention 0 is success and any other value is a kind of failure.
 = int-status-127 1
 ? A script fails with status 127 on one line. What should you check first?
-+ That the command named there exists on the PATH
-- That the disk has free space
-- That the script has a comment
-- That the network is up
++ That the command named there is on the PATH
+- That the disk has some free space left
+- That the script has a comment at the top
+- That the network connection is working
 h This status comes from the shell before anything is run.
 e The shell uses 127 for a command it could not find.
 = int-andand 1
@@ -67,20 +67,20 @@ h The second command depends on how the first ended.
 e && runs the next command only after success, and || only after failure.
 = int-zombie-state 2
 ? ps shows a process in state Z. What is it?
-+ An ended process whose parent has not collected its status
++ A finished process not yet collected
 - A process stuck waiting for the disk
 - A process frozen by SIGSTOP
-- A process using all of one processor
+- A process using a whole processor
 h It is no longer running any code.
 e The kernel keeps a small entry until a wait call reads the exit status.
 = int-orphan 2
 ? A parent process exits while its child is still running. What happens to the child?
-+ It keeps running and is adopted by process 1 or a subreaper
++ It keeps running and another process adopts it
 - It is killed at once
 - It becomes a zombie immediately
 - It takes over the parent's process ID
 h Every process needs someone to collect its status later.
-e Orphans are re-parented so that they can be waited for when they end.
+e Process 1, or a process set to do this job, becomes the new parent and collects the status when the child ends.
 = int-nohup 2
 ? A long job stops when you close the SSH session. Which signal is the usual cause?
 + SIGHUP
@@ -112,29 +112,29 @@ e SIGSTOP suspends the process without ending it, and SIGCONT resumes it.
 - Ignoring SIGKILL with a handler
 - Running a loop at full speed
 h No program can write a handler for this signal, so look elsewhere.
-e D is uninterruptible sleep, usually on a disk or network file system. The signal takes effect when the wait ends.
+e State D is a wait that signals cannot interrupt, usually on a disk or network file system. The signal takes effect when the wait ends.
 = int-load-wait 3
 ? Load average is high but the processors are mostly idle. What can explain it?
-+ Many tasks are waiting in uninterruptible sleep, often on a slow disk
-- Many zombies are using processor time
-- The page cache is large
-- Too many files have hard links
++ Tasks are stuck waiting, often on a slow disk
+- Finished zombie processes are using processor time
+- The page cache has grown too large for the machine
+- Too many files on the disk have hard links to them
 h On Linux the figure counts more than tasks wanting a processor.
-e Linux includes tasks in uninterruptible sleep in the load average.
+e Linux also counts tasks in state D, which are waiting and cannot be interrupted, in the load average.
 = int-cache-full 2
 ? free shows very little free memory but a large buff/cache. What should you conclude?
-+ Check available, since much of the cache can be reclaimed
-- Restart the server now
++ Look at available, as cache can be freed
+- Restart the server before it runs out
 - Add swap before doing anything else
-- Delete files to shrink the cache
+- Delete files to make the cache smaller
 h Unused memory does no work.
 e Linux fills spare memory with cached file data and gives it back when programs need it.
 = int-oom 2
 ? A service vanished and the kernel log mentions the OOM killer. What happened?
-+ Memory ran out, so the kernel killed a process to recover
-- The disk ran out of inodes
-- The service exited normally
-- A user sent SIGTERM
++ Memory ran out and the kernel killed it
+- The disk ran out of inodes and it stopped
+- The service finished its work and exited
+- A user asked it to stop with SIGTERM
 h Read the letters as out of something.
 e When memory cannot be freed any other way the kernel picks a process and kills it with SIGKILL.
 
@@ -215,10 +215,10 @@ h Consider what actually has to differ afterwards.
 e The rename points a new name at the same inode.
 = int-replace-atomic 3
 ? Why do programs often save by writing a new file and renaming it over the old one?
-+ Readers see either the old file or the new one, never half of each
-- It uses no extra disk space
-- It keeps the same inode number
-- It skips the page cache
++ Readers see the old file or the new one, never half
+- The new file then takes up no extra space on the disk
+- The file keeps the same inode number as it had before
+- The data is written without going through the page cache
 h Think about someone opening the file in the middle of a save.
 e On one file system, rename replaces the name in a single step.
 

@@ -61,9 +61,9 @@
       "prompt": "Remoting works until the server restarts. What do you check?",
       "answer": "That the WinRM service starts automatically",
       "wrong": [
-        "The wallpaper policy",
-        "The page file size",
-        "The DNS alias of the printer"
+        "That the wallpaper policy still applies",
+        "That the page file is large enough",
+        "That the printer's DNS alias still works"
       ],
       "why": "A service started by hand does not come back."
     },

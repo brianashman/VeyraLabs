@@ -50,6 +50,25 @@ public sealed class UpgradeTests : IDisposable
     }
 
     [Fact]
+    public void An_upgrade_that_stopped_half_way_is_finished_at_the_next_start()
+    {
+        var path = Path.Combine(_directory, "half.db");
+        _ = new Store(path);
+        // As left by 0.3.0 closing after the first of the three columns it added together.
+        Read(path, "ALTER TABLE attempts DROP COLUMN box");
+        Read(path, "ALTER TABLE attempts DROP COLUMN saved_running");
+        Read(path, "ALTER TABLE attempts DROP COLUMN saved_at");
+
+        var store = new Store(path);
+        var attempt = new AttemptRecord
+        {
+            Id = "a", ExerciseId = "inventory-offline", ExerciseVersion = 1, Seed = 1, Status = "active", StartedAt = DateTimeOffset.UtcNow,
+        };
+        store.SaveAttempt(attempt);
+        Assert.NotNull(store.FindAttempt("a"));
+    }
+
+    [Fact]
     public void The_previous_release_can_still_save_to_data_this_version_has_opened()
     {
         var path = Path.Combine(_directory, "veyralabs.db");

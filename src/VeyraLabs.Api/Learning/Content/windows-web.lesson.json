@@ -48,11 +48,11 @@
     {
       "id": "identity",
       "prompt": "Why is ApplicationPoolIdentity usually preferred to a named user account?",
-      "answer": "It needs no password and can be given access on its own",
+      "answer": "It has no password and can be granted access",
       "wrong": [
-        "It has administrator rights",
-        "It works without NTFS permissions",
-        "It makes the site faster"
+        "It has administrator rights on the whole server",
+        "It works without any NTFS permissions at all",
+        "It makes the site answer requests much faster"
       ],
       "why": "No password means none to expire or leak."
     },

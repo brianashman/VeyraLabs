@@ -56,9 +56,33 @@ public sealed class ProgressTransferTests : IDisposable
         Assert.Single(to.QuestionAnswers());
     }
 
+    [Fact]
+    public async Task An_import_that_is_cut_off_leaves_nothing_half_there()
+    {
+        var bytes = Exported();
+        var to = New("cut");
+        // Stands in for the app stopping between the rows of one attempt.
+        void Sql(string sql)
+        {
+            using var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(_folder, "cut.db")};Pooling=False");
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
+        Sql("CREATE TRIGGER stop BEFORE INSERT ON events BEGIN SELECT RAISE(ABORT, 'stopped'); END");
+        await Assert.ThrowsAnyAsync<Exception>(() => Import(to, _library, bytes));
+        Assert.Empty(to.Attempts());
+        Assert.Empty(to.Hints(new string('a', 32)));
+
+        Sql("DROP TRIGGER stop");
+        Assert.Equal(new ImportResult(1, 1, 1, 0, 0), await Import(to, _library, bytes));
+        Assert.Single(to.Events(new string('a', 32)));
+    }
+
     [Theory]
     [InlineData("\"format\":\"veyralabs-progress\"", "\"format\":\"something\"")]
-    [InlineData("\"version\":1", "\"version\":2")]
+    [InlineData("\"version\":2", "\"version\":3")]
     [InlineData("\"score\":100", "\"score\":101")]
     [InlineData("\"xp\":75", "\"xp\":999999")]
     [InlineData("\"status\":\"completed\"", "\"status\":\"active\"")]

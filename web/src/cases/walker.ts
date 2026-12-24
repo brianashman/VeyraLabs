@@ -4,6 +4,8 @@ import * as THREE from 'three'
 import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { everySoOften } from '../places/thrifty'
+import { prepareRoom } from '../places/warm'
+import { releaseRoom } from '../places/release'
 import { createFinish, type Mood } from '../places/finish'
 import { EYE, floorPlan } from '../night/walk'
 import { loose } from '../places/loose'
@@ -133,10 +135,16 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     camera.updateProjectionMatrix()
   }
   let last = performance.now()
-  const drawing = keepDrawing(renderer, scene, host)
+  const drawing = keepDrawing(renderer, scene, host, camera)
   const due = everySoOften()
   const draw = () => finish ? finish.render(drawing.finish()) : renderer.render(scene, camera)
+  // The lights and shadows of the chosen quality first: they are part of what the shaders are built for.
+  drawing.frame(0)
+  camera.rotation.set(pitch, yaw, 0, 'YXZ')
+  let ready = false
+  const warmed = prepareRoom(renderer, scene, camera, drawing, draw, !!finish).then(() => { ready = true })
   renderer.setAnimationLoop((now) => {
+    if (!ready) { last = now; return }
     drawing.frame(now - last)
     asSet()
     const delta = Math.min(0.05, (now - last) / 1000)
@@ -184,6 +192,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     ray.setFromCamera(ahead, camera)
     let best: (typeof boxes)[number] | undefined, far = 2.7
     for (const entry of boxes) {
+      // Somebody who walks about is aimed at where they are now.
+      if ((entry.spot as { moves?: boolean }).moves) entry.box.setFromCenterAndSize(new THREE.Vector3(...entry.spot.at), new THREE.Vector3(...entry.spot.box))
       if (!active(entry.spot) || !ray.ray.intersectBox(entry.box, hit)) continue
       const d = hit.distanceTo(camera.position)
       if (d >= far) continue
@@ -197,7 +207,10 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     if (best) frame.box.copy(outline(best.box))
     if (best?.spot !== aimed) { aimed = best?.spot; on.aim(aimed) }
     place.tick?.(now)
-    if (due()) draw()
+    if (due()) {
+      draw()
+      host.dataset.drawn = 'true'
+    }
   })
 
   return {
@@ -333,6 +346,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       finish?.dispose()
       place.dispose?.()
       resize.disconnect()
+      renderer.domElement.removeEventListener('pointerdown', down)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       offKeys()
@@ -341,9 +355,12 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       window.removeEventListener('keyup', release)
       document.removeEventListener('pointerlockchange', changed)
       if (locked()) document.exitPointerLock()
-      scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
-      renderer.dispose()
       renderer.domElement.remove()
+      // Not while shaders are still being built: the wait for them looks at what would be gone.
+      void warmed.then(() => {
+        releaseRoom(scene)
+        renderer.dispose()
+      })
     },
   }
 }

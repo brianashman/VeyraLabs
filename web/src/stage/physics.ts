@@ -10,8 +10,11 @@ export type Body = { id: string; parts: Part[]; pos: V3; q: Q; mass?: number; fr
 export type Pose = { pos: V3; q: Q }
 
 const STEP = 1 / 60
-/** Rapier is happier with nothing thinner than this; a thin part is thickened upwards, so its foot stays put. */
+/** Rapier is happier with nothing thinner than this; thinner parts are thickened (see `raised`). */
 const THIN = 0.004
+
+/** How far a thickened part's middle moves. One at the foot of its thing grows upwards, so the foot stays put; one higher up, such as the tape on a lid, grows downwards, so whatever rests on it is not lifted. */
+export const raised = (p: Part, h: number, foot: number) => (boundsOf(p).min[1] > foot + 0.003 ? p.h[1] - h : h - p.h[1])
 
 /** The boxes worth colliding with: not those buried inside another, nor the tiny ones that touch nothing first. */
 export function shapes(parts: Part[]): Part[] {
@@ -37,20 +40,20 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
   const world = new R.World({ x: 0, y: -9.81, z: 0 })
   world.timestep = STEP
   const quat = ([x, y, z, w]: Q) => ({ x, y, z, w })
-  const shaped = (p: Part) => {
+  const shaped = (p: Part, foot: number) => {
     const h: V3 = [Math.max(p.h[0], THIN), Math.max(p.h[1], THIN), Math.max(p.h[2], THIN)]
-    return R.ColliderDesc.cuboid(...h).setTranslation(p.c[0], p.c[1] + (h[1] - p.h[1]), p.c[2]).setRotation(quat(p.q))
+    return R.ColliderDesc.cuboid(...h).setTranslation(p.c[0], p.c[1] + raised(p, h[1], foot), p.c[2]).setRotation(quat(p.q))
   }
   // The floor, deep enough that nothing falls through it.
   world.createCollider(R.ColliderDesc.cuboid(200, 1, 200).setTranslation(0, -1, 0).setFriction(0.8))
-  for (const p of statics) if (boundsOf(p).max[1] > 0.03) world.createCollider(shaped(p).setFriction(0.7))
+  for (const p of statics) if (boundsOf(p).max[1] > 0.03) world.createCollider(shaped(p, 0).setFriction(0.7))
 
   const moving = new Map(bodies.map((body) => {
     const desc = R.RigidBodyDesc.dynamic().setTranslation(...body.pos).setRotation(quat(body.q)).setCanSleep(true).setSleeping(true).setLinearDamping(0.1).setAngularDamping(0.15)
     const rigid = world.createRigidBody(desc)
     const parts = shapes(body.parts)
     const volume = parts.reduce((sum, p) => sum + p.h[0] * p.h[1] * p.h[2], 0)
-    for (const p of parts) world.createCollider(shaped(p).setMass(((body.mass ?? 1) * p.h[0] * p.h[1] * p.h[2]) / volume).setFriction(body.friction ?? 0.7).setRestitution(0.05), rigid)
+    for (const p of parts) world.createCollider(shaped(p, union(parts).min[1]).setMass(((body.mass ?? 1) * p.h[0] * p.h[1] * p.h[2]) / volume).setFriction(body.friction ?? 0.7).setRestitution(0.05), rigid)
     return [body.id, { rigid, body }]
   }))
 

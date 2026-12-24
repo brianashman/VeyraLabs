@@ -44,11 +44,11 @@
     {
       "id": "past",
       "prompt": "Auditing of failed sign-ins is turned on today. What can it tell you about last week?",
-      "answer": "Nothing: events that were never recorded cannot be recovered",
+      "answer": "Nothing: what was not recorded is gone",
       "wrong": [
-        "Everything, once the log is refreshed",
-        "Only failures from administrators",
-        "Only the number of attempts"
+        "Everything, once the log has been refreshed",
+        "Only the failures made by administrators",
+        "Only how many attempts there were in total"
       ],
       "why": "An audit setting applies from the moment it is made."
     },
@@ -79,9 +79,9 @@
       "prompt": "A local audit setting keeps turning itself off on a domain server. What is the likely reason?",
       "answer": "A Group Policy sets it again at each refresh",
       "wrong": [
-        "auditpol only lasts one minute",
-        "The log is too large",
-        "The server clock is wrong"
+        "auditpol settings only last one minute",
+        "The Security log has grown too large",
+        "The clock on the server has drifted"
       ],
       "why": "Domain policy overrides local settings."
     }
