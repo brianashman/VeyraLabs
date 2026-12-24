@@ -10,7 +10,7 @@ export type Spot = {
   id: string
   name: string
   /** Opens a tool instead of a sheet of paper. */
-  tool?: 'console' | 'board' | 'report' | 'fw' | 'dc' | 'rds' | 'rule'
+  tool?: 'console' | 'board' | 'report' | 'fw' | 'dc' | 'rds' | 'sw' | 'rule'
   at: [number, number, number]
   box: [number, number, number]
   sheet: { at: [number, number, number]; turn?: number; flat?: boolean; w: number; h: number; size: number; paper?: string }
@@ -75,3 +75,20 @@ export const spots: Spot[] = [
     clue: 'The administrator was in on Tuesday afternoon. On Saturday the building was empty.',
   },
 ]
+
+/** The same room set to the warehouse's incident: the tools stay, the papers change. */
+export const baySpots: Spot[] = (() => {
+  const keep = (id: string, change: Partial<Spot> = {}): Spot => ({ ...spots.find((s) => s.id === id)!, ...change })
+  return [
+    keep('wall', { name: 'Switch ports on the video wall', title: 'sw-bay', clue: 'The wall shows every port of the warehouse switch.',
+      text: ['Each light is a port on the warehouse’s switch: green has something plugged in, amber is up with nothing in it, grey is shut.', 'The firm knows its own equipment: hardware addresses beginning 001a.4b are theirs.'] }),
+    keep('console'), keep('fw'), keep('dc'), keep('rds', { name: 'Stock server console' }), keep('rule'),
+    { id: 'sw', name: 'Switch console', tool: 'sw', at: [6.02, 1.86, -2.0], box: [0.14, 0.14, 0.5], sheet: unseen([6.02, 1.86, -2.0], -Math.PI / 2), lines: [], title: 'Switch', text: [], clue: '' },
+    keep('ticket', { name: 'Call-out slip', title: 'Call-out slip', lines: ['KESTREL FREIGHT', 'Cleaner: a small box', 'blinking under the', 'bay desk, Mon eve.'],
+      text: ['“A small box with a blinking light under the bay desk, Monday evening. It was not there on Friday.”'], clue: 'A box appeared in the loading bay on Monday evening.' }),
+    keep('note', { name: 'Sticky note', title: 'A note from the bay', lines: ['Mo types the', 'scanner PIN wrong', 'a few times a day.', 'Not a break-in!'],
+      text: ['“Mo types the scanner PIN wrong a few times a day. Not a break-in!”', 'A rule that fires on two or three mistakes will cry wolf.'], clue: 'Staff mistype now and then; a rule must allow for it.' }),
+    keep('form', { name: 'Equipment list', title: 'Equipment list', lines: ['ON THE SWITCH', '1 server  2 office', '3 scanners  4 printer', '7 guest Wi-Fi', '9 camera  11 router', 'All others: SPARE'],
+      text: ['Port 1 stock server, 2 office PC, 3 scanner access point, 4 label printer, 7 guest Wi-Fi, 9 bay camera, 11 internet router. All others are spare.'], clue: 'Only ports 1, 2, 3, 4, 7, 9 and 11 should have anything on them.' }),
+  ]
+})()

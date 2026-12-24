@@ -1,154 +1,118 @@
-/**
- * The response half of the security room: a simulated firewall, domain controller and server that take typed commands,
- * and the night that follows. What is graded is the state they are left in, never the commands used to get there.
- */
-export const attacker = '198.51.100.226', sprayer = '198.51.100.189', home = '192.0.2.61', nextAttacker = '203.0.113.77'
+/** The security room's typed consoles: each line becomes changes to the shared site model. */
+import { block, configure, connections, drop, endSession, inPort, removeFile, save, setAccount, setForward, setProcess, setService, type Port, type Site } from '../site/model'
 
-export type Device = 'fw' | 'dc' | 'rds'
-export type Rule = { watch: 'failed' | 'remote'; from: 'any' | 'outside'; except: string; count: number; minutes: number }
-export type State = {
-  forward: 'any' | 'listed' | 'off'
-  allowed: string[]
-  blocked: string[]
-  session: boolean
-  enabled: boolean
-  reset: boolean
-  service: 'running' | 'stopped' | 'gone'
-  process: boolean
-  files: boolean
-  rule?: Rule
-}
+export type Console = 'fw' | 'dc' | 'rds' | 'stock' | 'sw'
 
-export const start = (): State => ({ forward: 'any', allowed: [], blocked: [], session: true, enabled: true, reset: false, service: 'running', process: true, files: true })
+const serverHelp = ['quser                      who is signed in', 'logoff <id>                end a session', 'Get-Service    Stop-Service <name>    sc.exe delete <name>',
+  'Get-Process    Stop-Process -Name <name>', 'dir                        files that stand out', 'Remove-Item <file name>']
 
-export const devices: Record<Device, { title: string; prompt: string; help: string[] }> = {
+export const consoles: Record<Console, { title: string; prompt: string; help: string[] }> = {
   fw: {
-    title: 'fw-edge-01 · firewall', prompt: 'fw-edge-01>',
-    help: ['show rules                 the port forward and block list', 'show states                connections open now', 'forward 3389 off           close the port forward',
+    title: 'Firewall', prompt: 'firewall>',
+    help: ['show rules                 port forwards and the block list', 'show states                connections from outside', 'forward 3389 off           close a port forward',
       'forward 3389 only <ip>     let just this address use it', 'forward 3389 any           open it to everyone', 'block <ip>    unblock <ip>', 'kill <ip>                  drop connections from an address'],
   },
-  dc: {
-    title: 'STO-DC01 · domain controller', prompt: 'PS STO-DC01>',
-    help: ['Get-ADUser it.admin', 'Disable-ADAccount it.admin', 'Enable-ADAccount it.admin', 'Set-ADAccountPassword it.admin -Reset'],
-  },
-  rds: {
-    title: 'STO-RDS01 · remote desktop server', prompt: 'PS STO-RDS01>',
-    help: ['quser                      who is signed in', 'logoff <id>                end a session', 'Get-Service WinHealthSvc', 'Stop-Service WinHealthSvc', 'sc.exe delete WinHealthSvc',
-      'Get-Process winhealth      Stop-Process -Name winhealth', 'dir C:\\ProgramData\\WinHealth', 'Remove-Item -Recurse C:\\ProgramData\\WinHealth'],
+  dc: { title: 'Domain controller', prompt: 'PS DC>', help: ['Get-ADUser <name>', 'Disable-ADAccount <name>', 'Enable-ADAccount <name>', 'Set-ADAccountPassword <name> -Reset'] },
+  rds: { title: 'STO-RDS01 · remote desktop server', prompt: 'PS STO-RDS01>', help: serverHelp },
+  stock: { title: 'Stock server', prompt: 'PS STOCK>', help: serverHelp },
+  sw: {
+    title: 'sw-bay · switch', prompt: 'sw-bay#',
+    help: ['show ports                 state of every port', 'show mac                   which hardware address is on which port', 'shutdown <port>    no shutdown <port>',
+      'port-security <port>       let only the device on it now use it', 'write memory               keep the changes after a power cut'],
   },
 }
 
 const ip = /^(\d{1,3}\.){3}\d{1,3}$/
+const leaf = (path: string) => path.split('\\').pop()!.toLowerCase()
 
-/** One typed line on one device: what it prints, and the state after it. */
-export function run(device: Device, line: string, s: State): { out: string[]; state: State } {
+/** One typed line: what it prints, and the site after it. */
+export function run(at: Console, line: string, site: Site): { out: string[]; site: Site } {
   const said = line.trim().replace(/\s+/g, ' ')
   const low = said.toLowerCase().replace(/"/g, '')
   const words = low.split(' ')
-  const same = (out: string[]) => ({ out, state: s })
-  const changed = (next: Partial<State>, out: string[] = []) => ({ out, state: { ...s, ...next } })
+  const same = (out: string[]) => ({ out, site })
+  const to = (next: Site, out: string[] = []) => ({ out, site: next })
+  const unknown = () => same([`'${said}' is not recognised here. Type help.`])
   if (!said) return same([])
-  if (low === 'help' || low === '?') return same(devices[device].help)
+  if (low === 'help' || low === '?') return same(consoles[at].help)
 
-  if (device === 'fw') {
-    const forward = s.forward === 'off' ? 'none' : `wan tcp/3389 -> 10.20.1.15:3389   from ${s.forward === 'any' ? 'ANY' : s.allowed.join(', ')}`
-    if (low === 'show rules') return same(['Port forward:  ' + forward, 'Blocked:       ' + (s.blocked.join(', ') || 'none')])
+  if (at === 'fw') {
+    const { forwards, blocked } = site.firewall
+    if (low === 'show rules') {
+      return same([...forwards.map((f) => `forward tcp/${f.port} -> ${site.devices[f.device].name}   from ${f.from === 'any' ? 'ANY' : f.from === 'off' ? 'nobody (off)' : f.from.join(', ')}`),
+        ...(forwards.length ? [] : ['No port forwards.']), `blocked: ${blocked.join(', ') || 'none'}`])
+    }
     if (low === 'show states') {
-      return same(s.session ? [`tcp ${attacker}:56253 -> 10.20.1.15:3389  ESTABLISHED`] : ['No connections from outside to 3389.'])
+      const open = connections(site)
+      return same(open.length ? open.map((c) => `${c.source} -> ${site.devices[c.device].name}  ESTABLISHED (${c.user})`) : ['No connections from outside.'])
     }
-    if (low === 'forward 3389 off') return changed({ forward: 'off', allowed: [] }, ['Port forward removed. Open connections stay until killed.'])
-    if (low === 'forward 3389 any') return changed({ forward: 'any', allowed: [] }, ['3389 is open to the internet.'])
-    if (words[0] === 'forward' && words[1] === '3389' && words[2] === 'only' && ip.test(words[3] ?? '')) {
-      return changed({ forward: 'listed', allowed: [words[3]] }, [`3389 now accepts ${words[3]} only. Open connections stay until killed.`])
+    if (words[0] === 'forward' && forwards.some((f) => f.port === Number(words[1]))) {
+      const port = Number(words[1])
+      if (words[2] === 'off') return to(setForward(site, port, 'off'), ['Closed. Open connections stay until killed.'])
+      if (words[2] === 'any') return to(setForward(site, port, 'any'), [`${port} is open to the internet.`])
+      if (words[2] === 'only' && ip.test(words[3] ?? '')) return to(setForward(site, port, [words[3]]), [`${port} now accepts ${words[3]} only. Open connections stay until killed.`])
     }
-    if (words[0] === 'block' && ip.test(words[1] ?? '')) return changed({ blocked: [...new Set([...s.blocked, words[1]])] }, [`Blocking new connections from ${words[1]}.`])
-    if (words[0] === 'unblock' && ip.test(words[1] ?? '')) return changed({ blocked: s.blocked.filter((b) => b !== words[1]) }, ['Unblocked.'])
+    if ((words[0] === 'block' || words[0] === 'unblock') && ip.test(words[1] ?? '')) return to(block(site, words[1], words[0] === 'block'), [`${words[1]} ${words[0]}ed.`])
     if (words[0] === 'kill' && ip.test(words[1] ?? '')) {
-      return words[1] === attacker && s.session ? changed({ session: false }, ['1 state killed.']) : same(['0 states killed.'])
+      const had = connections(site).filter((c) => c.source === words[1]).length
+      return to(drop(site, words[1]), [`${had} connection(s) dropped.`])
     }
   }
 
-  if (device === 'dc') {
-    const account = words.includes('it.admin')
-    if (words[0] === 'get-aduser' && account) return same([`SamAccountName : it.admin`, `Enabled        : ${s.enabled ? 'True' : 'False'}`, `PasswordLastSet: ${s.reset ? 'just now' : '8 January 2026'}`, 'MemberOf       : Domain Admins'])
-    if (words[0] === 'disable-adaccount' && account) return changed({ enabled: false })
-    if (words[0] === 'enable-adaccount' && account) return changed({ enabled: true })
-    if (words[0] === 'set-adaccountpassword' && account) {
-      return words.includes('-reset') ? changed({ reset: true }, ['New password set and handed to the administrator by phone.']) : same(['Set-ADAccountPassword : add -Reset to set a new one without knowing the old one.'])
+  if (at === 'dc') {
+    const name = words.find((w) => site.accounts[w])
+    if (!name) return /adaccount|aduser/.test(words[0]) ? same(['Cannot find an account with that name.']) : unknown()
+    const account = site.accounts[name]
+    if (words[0] === 'get-aduser') return same([`SamAccountName : ${account.name}`, `Enabled        : ${account.enabled ? 'True' : 'False'}`, `PasswordLastSet: ${account.passwordReset ? 'just now' : 'months ago'}`, `MemberOf       : ${account.groups.join(', ')}`])
+    if (words[0] === 'disable-adaccount') return to(setAccount(site, name, { enabled: false }))
+    if (words[0] === 'enable-adaccount') return to(setAccount(site, name, { enabled: true }))
+    if (words[0] === 'set-adaccountpassword') {
+      return words.includes('-reset') ? to(setAccount(site, name, { passwordReset: true }), ['New password set.']) : same(['Add -Reset to set a new one without knowing the old one.'])
     }
   }
 
-  if (device === 'rds') {
-    const service = words.includes('winhealthsvc')
-    const missing = (verb: string) => [`${verb} : Cannot find any service with service name 'WinHealthSvc'.`]
-    if (low === 'quser') return same(s.session ? [' USERNAME    SESSIONNAME   ID  STATE   LOGON TIME', ' it.admin    rdp-tcp#3      3  Active  3/7/2026 2:58 AM'] : ['No User exists for *'])
-    if (words[0] === 'logoff') return words[1] === '3' && s.session ? changed({ session: false }) : same([`Session ${words[1] ?? ''} not found.`])
-    if (words[0] === 'get-service' && service) {
-      return same(s.service === 'gone' ? missing('Get-Service') : [`Status   Name          StartType`, `${s.service === 'running' ? 'Running' : 'Stopped'}  WinHealthSvc  Automatic`])
+  if (at === 'rds' || at === 'stock') {
+    const device = site.devices[at]
+    const sessions = device.sessions ?? [], services = Object.entries(device.services ?? {}), processes = device.processes ?? [], files = device.files ?? []
+    if (low === 'quser') return same(sessions.length ? [' USERNAME     ID   FROM', ...sessions.map((s) => ` ${s.user.padEnd(12)} ${s.id}    ${s.source ?? 'console'}`)] : ['No User exists for *'])
+    if (words[0] === 'logoff') return sessions.some((s) => s.id === Number(words[1])) ? to(endSession(site, at, Number(words[1]))) : same([`Session ${words[1] ?? ''} not found.`])
+    const service = services.find(([name]) => words.includes(name.toLowerCase()))
+    if (words[0] === 'get-service') {
+      const list = (service ? [service] : services).filter(([, s]) => s.state !== 'deleted')
+      return same(list.length ? list.map(([name, s]) => `${s.state.padEnd(8)} ${name}   ${s.start}`) : ['Nothing unusual is installed.'])
     }
-    if (words[0] === 'stop-service' && service) return s.service === 'gone' ? same(missing('Stop-Service')) : changed({ service: 'stopped', process: false })
-    if (words[0] === 'sc.exe' && words[1] === 'delete' && service) {
-      if (s.service === 'gone') return same(['[SC] OpenService FAILED 1060: The specified service does not exist.'])
-      return changed({ service: 'gone' }, s.process ? ['[SC] DeleteService SUCCESS', 'The program it started is still running.'] : ['[SC] DeleteService SUCCESS'])
+    if ((words[0] === 'stop-service' || (words[0] === 'sc.exe' && words[1] === 'delete')) && service) {
+      const [name, s] = service
+      if (s.state === 'deleted') return same([`There is no service called ${name}.`])
+      if (words[0] === 'stop-service') return to(setProcess(setService(site, at, name, { state: 'stopped' }), at, name.toLowerCase().replace('svc', ''), false))
+      return to(setService(site, at, name, { state: 'deleted' }), ['[SC] DeleteService SUCCESS'])
     }
-    if (words[0] === 'get-process' && low.includes('winhealth')) return same(s.process ? ['  Id  ProcessName', '4812  winhealth'] : ['Get-Process : Cannot find a process with the name "winhealth".'])
-    if (words[0] === 'stop-process' && low.includes('winhealth')) return changed({ process: false, service: s.service === 'running' ? 'stopped' : s.service })
-    if ((words[0] === 'dir' || words[0] === 'get-childitem') && low.includes('winhealth')) return same(s.files ? ['Mode   Name', '-a---  winhealth.exe'] : ['Cannot find path because it does not exist.'])
-    if (words[0] === 'remove-item' && low.includes('winhealth')) {
-      return s.process ? same(['Remove-Item : winhealth.exe is in use by another process.']) : changed({ files: false })
+    if (words[0] === 'get-process') return same(processes.length ? ['  Name', ...processes.map((p) => `  ${p}`)] : ['Nothing unusual is running.'])
+    if (words[0] === 'stop-process') {
+      const name = processes.find((p) => words.includes(p))
+      if (!name) return same(['Cannot find a process with that name.'])
+      const next = setProcess(site, at, name, false)
+      const owner = services.find(([n, s]) => s.state === 'running' && n.toLowerCase().startsWith(name))
+      return to(owner ? setService(next, at, owner[0], { state: 'stopped' }) : next)
+    }
+    if (words[0] === 'dir' || words[0] === 'get-childitem') return same(files.length ? files : ['Nothing unusual here.'])
+    if (words[0] === 'remove-item') {
+      const file = files.find((f) => low.includes(leaf(f)))
+      if (!file) return same(['Cannot find path because it does not exist.'])
+      return processes.some((p) => leaf(file).startsWith(p)) ? same([`${leaf(file)} is in use by a running process.`]) : to(removeFile(site, at, file))
     }
   }
-  return same([`'${said}' is not recognised here. Type help.`])
-}
 
-/** What one record of the week looks like to a rule. */
-export type Seen = { kind: 'failed' | 'remote'; from: string; time: number }
-
-const inside = (address: string) => /^(10\.|127\.|192\.168\.)/.test(address)
-
-/** The addresses a rule would raise an alert for. */
-export function alerts(rule: Rule, seen: Seen[]): string[] {
-  const skip = rule.except.split(/[\s,]+/).filter(Boolean)
-  const times = new Map<string, number[]>()
-  for (const e of seen) {
-    if (e.kind !== rule.watch || !e.from || e.from === '-' || skip.includes(e.from) || (rule.from === 'outside' && inside(e.from))) continue
-    let list = times.get(e.from)
-    if (!list) times.set(e.from, (list = []))
-    list.push(e.time)
+  if (at === 'sw' && site.switch) {
+    const sw = site.switch, ports = sw.running.ports
+    const port = (change: Partial<Port>, n: number) => configure(site, { ...sw.running, ports: ports.map((p, i) => i === n - 1 ? { ...p, ...change } : p) })
+    const n = Number(words[words.length - 1]), valid = Number.isInteger(n) && n >= 1 && n <= ports.length
+    if (low === 'show ports') return same(ports.map((p, i) => `${String(i + 1).padStart(2)}  ${p.mode === 'trunk' ? 'trunk ' : sw.running.vlans[p.vlan].padEnd(8)}  ${!p.up ? 'shut' : inPort(site, i + 1) ? 'connected' : 'up, empty'}${p.secure ? '  secured' : ''}`))
+    if (low === 'show mac') return same(ports.flatMap((p, i) => { const d = inPort(site, i + 1); return p.up && d ? [`${d.mac}   port ${i + 1}`] : [] }))
+    if (words[0] === 'shutdown' && valid) return to(port({ up: false }, n), [`Port ${n} shut.`])
+    if (words[0] === 'no' && words[1] === 'shutdown' && valid) return to(port({ up: true }, n), [`Port ${n} up.`])
+    if (words[0] === 'port-security' && valid) return to(port({ secure: true }, n), [`Port ${n} now accepts only one device.`])
+    if (low === 'write memory') return to(save(site), ['Configuration saved.'])
   }
-  return [...times].filter(([, t]) => {
-    t.sort((a, b) => a - b)
-    return t.some((_, i) => i + rule.count <= t.length && t[i + rule.count - 1] - t[i] <= rule.minutes * 60_000)
-  }).map(([from]) => from)
-}
-
-/** The next attempt, as the records would show it: a new address, a slow handful of guesses, then one sign-in. */
-export const nextAttempt: Seen[] = [
-  ...Array.from({ length: 12 }, (_, i): Seen => ({ kind: 'failed', from: nextAttacker, time: i * 45_000 })),
-  { kind: 'remote', from: nextAttacker, time: 12 * 45_000 },
-]
-
-export type Check = { text: string; ok: boolean; night: string }
-
-/** Grades the state that was left, and says what the night did with it. */
-export function night(s: State, week: Seen[]): Check[] {
-  const reachable = s.forward === 'any' && !s.blocked.includes(nextAttacker)
-  const ibrahim = s.forward !== 'off' && !s.blocked.includes(home) && (s.forward === 'any' || s.allowed.includes(home))
-  const caught = !!s.rule && alerts(s.rule, nextAttempt).includes(nextAttacker)
-  const noisy = s.rule ? alerts(s.rule, week).filter((a) => a !== attacker && a !== sprayer) : []
-  const check = (text: string, ok: boolean, good: string, bad: string): Check => ({ text, ok, night: ok ? good : bad })
-  return [
-    check('The intruder’s session is over', !s.session, 'Nobody was left signed in.', `The session from ${attacker} was still open. They made a second service before dawn.`),
-    check('The stolen password no longer works', s.reset || !s.enabled,
-      'The old password was tried once and refused.', reachable ? `${nextAttacker} signed in as it.admin with the same password.` : 'Nobody could reach it tonight, but the password still works.'),
-    check('The service is deleted', s.service === 'gone', 'No service came back after the restart.', 'The server restarted at 3 AM and the service was there again.'),
-    check('Its program is gone', !s.process && !s.files, 'Nothing called out.', s.process ? 'winhealth.exe kept calling out all night.' : 'winhealth.exe is still on the disk, ready to be started.'),
-    check('Strangers cannot reach remote desktop', !reachable && s.forward !== 'any',
-      `${nextAttacker} knocked on 3389 and got nothing.`, `3389 still answers the internet. A new address, ${nextAttacker}, started guessing at 2 AM.`),
-    check('Ibrahim can still work from home', ibrahim, 'Ibrahim signed in from home at 08:29.', 'Ibrahim rang at 08:35: the remote desktop does not answer.'),
-    check('The administrator can still work', s.enabled, 'The administrator signed in as usual.', 'The administrator’s account is disabled, so nobody can run the domain.'),
-    check('Your rule catches the next attempt', caught, `Your rule raised an alert for ${nextAttacker}.`, s.rule ? 'Your rule stayed silent while a new address tried.' : 'No rule was saved, so nobody was told.'),
-    check('Your rule leaves ordinary work alone', !!s.rule && noisy.length === 0,
-      'No alert for staff.', s.rule ? `It also flags ${noisy.join(', ')}.` : 'There is no rule.'),
-  ]
+  return unknown()
 }

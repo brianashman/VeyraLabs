@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { panel, random, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
+import { inPort, type Site } from '../site/model'
 import { coatStand, filingCabinet, laptop, networkSwitch, officeChair, wallClock } from '../cases/props'
 
 /**
@@ -15,7 +16,7 @@ const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 export type Pinned = { when: string; host: string; summary: string; shows: string }
 export type Watch = { names: [string, number][]; days: [string, number][]; total: number }
 /** What the monitoring screen reports right now. */
-export type Live = { session: boolean; service: string; calling: boolean; calls: number; port: string; night?: string[] }
+export type Live = { rows: [string, boolean][]; night: boolean }
 
 /** A wall from one point to another, along x or z, with a darker band at the foot. */
 function run(kit: Kit, x1: number, z1: number, x2: number, z2: number) {
@@ -157,10 +158,11 @@ function lived(kit: Kit, scene: THREE.Scene) {
   for (const [x, z] of [[0.15, -2.55], [-0.45, -2.5]]) kit.box(x, 0.772, z, 0.07, 0.004, 0.07, 0xf2df7a, { turn: x })
 }
 
-export function makeRoom() {
+export function makeRoom(bay: boolean) {
   let watch: Watch = { names: [], days: [], total: 0 }
   let pinned: Pinned[] = []
-  let live: Live = { session: true, service: 'running', calling: true, calls: 0, port: 'open to anyone' }
+  let live: Live = { rows: [], night: false }
+  let site: Site | undefined
 
   // The live monitor, which answers to what is done at the consoles.
   const monitorNow = painted(640, 400, (g, w, h) => {
@@ -169,25 +171,46 @@ export function makeRoom() {
     g.textBaseline = 'middle'
     g.fillStyle = '#6fd3b0'
     g.font = `700 30px ${SANS}`
-    g.fillText(live.night ? 'OVERNIGHT · simulated' : 'LIVE STO-RDS01 · simulated', 20, 30, w - 40)
-    const rows: [string, boolean][] = live.night?.map((n): [string, boolean] => [n.slice(2), n.startsWith('+')]) ?? [
-      [live.session ? 'Session it.admin from .226: ACTIVE' : 'No outside session', !live.session],
-      [`WinHealthSvc: ${live.service}`, live.service === 'gone'],
-      [live.calling ? `Calls out since you arrived: ${live.calls}` : 'No calls out', !live.calling],
-      [`Port 3389: ${live.port}`, live.port !== 'open to anyone'],
-    ]
-    rows.forEach(([text, good], i) => {
+    g.fillText(live.night ? 'OVERNIGHT · simulated' : 'LIVE · simulated', 20, 30, w - 40)
+    const tall = live.rows.length > 5
+    live.rows.forEach(([text, good], i) => {
       g.fillStyle = good ? '#8fe0a8' : '#ff8a78'
-      g.font = `600 ${live.night ? 24 : 30}px ${MONO}`
-      g.fillText(text, 20, 88 + i * (live.night ? 34 : 66), w - 40)
+      g.font = `600 ${tall ? 22 : 29}px ${MONO}`
+      g.fillText(text, 20, (tall ? 74 : 88) + i * (tall ? 30 : 66), w - 40)
     })
   })
+
+  /** The bay's switch as the wall shows it: a light for every port, following the simulation. */
+  function portMap(g: CanvasRenderingContext2D, w: number) {
+    g.fillStyle = '#ffb65c'
+    g.font = `700 46px ${SANS}`
+    g.fillText('KESTREL FREIGHT  ·  sw-bay', 40, 52)
+    const sw = site?.switch
+    if (!sw) return
+    sw.running.ports.forEach((p, i) => {
+      const x = 40 + (i % 6) * 245, y = 110 + Math.floor(i / 6) * 195, there = inPort(site!, i + 1), up = p.up && !sw.tripped.includes(i + 1)
+      g.fillStyle = '#152332'
+      g.fillRect(x, y, 228, 175)
+      g.fillStyle = !up ? '#4a5560' : there ? '#57d98a' : '#ffb65c'
+      g.beginPath(); g.arc(x + 30, y + 34, 15, 0, 7); g.fill()
+      g.fillStyle = '#c4d2de'
+      g.font = `700 30px ${SANS}`
+      g.fillText(`Port ${i + 1}`, x + 58, y + 34)
+      g.font = `500 24px ${MONO}`
+      g.fillText(p.mode === 'trunk' ? 'uplink' : sw.running.vlans[p.vlan] ?? '', x + 16, y + 84, 196)
+      g.fillText(!up ? 'shut' : there ? there.mac : 'empty', x + 16, y + 124, 196)
+      if (p.secure) g.fillText('secured', x + 16, y + 156)
+    })
+    g.fillStyle = '#8fa3b5'
+    g.fillText('green: in use   amber: up and empty   grey: shut', w - 640, 52)
+  }
 
   // The video wall: what the server keeps asking for, drawn from the records themselves.
   const dns = painted(1536, 520, (g, w, h) => {
     g.fillStyle = '#08111b'
     g.fillRect(0, 0, w, h)
     g.textBaseline = 'middle'
+    if (bay) return portMap(g, w)
     g.fillStyle = '#ffb65c'
     g.font = `700 44px ${SANS}`
     g.fillText('DNS WATCH  ·  STO-RDS01  10.20.1.15', 40, 48)
@@ -197,10 +220,6 @@ export function makeRoom() {
     g.fillStyle = '#c4d2de'
     g.font = `500 32px ${SANS}`
     g.fillText(`${watch.total} records  ·  first seen Sat 7 Mar 09:04 UTC  ·  about every 10 minutes`, 40, 188, 980)
-    // The wall answers to what is done to the server.
-    g.fillStyle = live.calling ? '#ff7b6b' : '#8fe0a8'
-    g.font = `700 32px ${SANS}`
-    g.fillText(live.calling ? '● STILL CALLING OUT' : '● CALLS STOPPED just now (simulated)', 40, 234, 980)
     const top = Math.max(1, ...watch.days.map(([, n]) => n))
     watch.days.forEach(([day, n], i) => {
       const x = 60 + i * 135, tall = (n / top) * 210
@@ -305,8 +324,8 @@ export function makeRoom() {
       desk(kit, x, -2.2, 0, 2.2)
       chair(kit, x, -1.35, 0)
     }
-    monitor(kit, scene, 1.3, -2.42, 0, screenText('LOG SEARCH', ['> source: all   host: all', '03-07 09:04  dns  10.20.1.15', '03-07 09:01  7045 STO-RDS01', '03-07 08:58  4624 STO-RDS01', '03-05 03:58  4624 STO-RDS01', '03-04 02:29  4625 STO-RDS01', 'Press E to search the logs']))
-    monitor(kit, scene, 0.55, -2.36, 0.25, screenText('Alert queue', ['HIGH  unknown DNS name', 'MED   new service', 'MED   failed sign-ins', 'LOW   RDS slow (ticket)'], '#ffb65c'))
+    monitor(kit, scene, 1.3, -2.42, 0, screenText('LOG SEARCH', bay ? ['> Kestrel Freight', 'sw-bay · firewall · stock', 'Press E to search the logs'] : ['> source: all   host: all', '03-07 09:04  dns  10.20.1.15', '03-07 09:01  7045 STO-RDS01', '03-07 08:58  4624 STO-RDS01', '03-05 03:58  4624 STO-RDS01', '03-04 02:29  4625 STO-RDS01', 'Press E to search the logs']))
+    monitor(kit, scene, 0.55, -2.36, 0.25, screenText('Alert queue', bay ? ['HIGH  unknown name, every 10 min', 'MED   new device on stock', 'MED   failed sign-ins', 'LOW   printer toner'] : ['HIGH  unknown DNS name', 'MED   new service', 'MED   failed sign-ins', 'LOW   RDS slow (ticket)'], '#ffb65c'))
     monitor(kit, scene, -1.0, -2.42, 0, screenText('Detection rules', ['> new rule', 'watch: ?', 'alert at: ?', 'Press E to write one']))
     monitor(kit, scene, -1.78, -2.36, 0.25, screenText('Hosts', ['CPU  RDS01   12%', 'MEM  RDS01   44%', 'DISK RDS01   58%', 'uptime 41 days']))
     mug(kit, 2.15, 0.77, -2.0, 0xc0704a); mug(kit, -2.2, 0.77, -2.05, 0x3f7a72)
@@ -341,8 +360,8 @@ export function makeRoom() {
     // Rack room: the firewall in front of the servers, a small bench with the paperwork.
     rack(kit, -3.4, 11); rack(kit, -2.0, 12); rack(kit, -0.6, 13)
     kit.box(6.02, 1.14, -2.0, 0.14, 0.14, 0.62, 0xb4472f, { surface: 'satin' })
-    card(scene, 'fw-edge-01', 0.45, 6.0, 1.62, -2.0, -Math.PI / 2)
-    card(scene, 'STO-RDS01', 0.45, 6.0, 1.62, -0.6, -Math.PI / 2)
+    card(scene, bay ? 'sw-bay' : 'fw-edge-01', 0.45, 6.0, 1.62, -2.0, -Math.PI / 2)
+    card(scene, bay ? 'STOCK' : 'STO-RDS01', 0.45, 6.0, 1.62, -0.6, -Math.PI / 2)
     card(scene, 'STO-DC01', 0.45, 6.0, 1.62, -3.4, -Math.PI / 2)
     for (let i = 0; i < 24; i++) kit.box(5.98 - (i % 3) * 0.015, 1.2 - i * 0.048, -1.55 + Math.sin(i * 0.5) * 0.05, 0.018, 0.05, 0.018, 0x2f6fb0)
     // The bench with the laptop on the firewall's console cable, and a cart with the server's.
@@ -353,7 +372,7 @@ export function makeRoom() {
     kit.box(4.75, 0.04, -0.8, 0.06, 0.82, 0.06, steel, { surface: 'metal' })
     kit.box(4.75, 0.86, -0.8, 0.5, 0.03, 0.6, steel, { surface: 'metal' })
     const cart = laptop(kit.at(4.75, 0.89, -0.8, -Math.PI / 2))!
-    panel(scene, cart.w, cart.h, screenMaterial(screenText('STO-RDS01', ['PS STO-RDS01> _', 'Press E'], '#ffb65c'), 1), cart.at, -Math.PI / 2, -0.2)
+    panel(scene, cart.w, cart.h, screenMaterial(screenText(bay ? 'STOCK SERVER' : 'STO-RDS01', ['PS> _', 'Press E'], '#ffb65c'), 1), cart.at, -Math.PI / 2, -0.2)
     networkSwitch(kit.at(6.0, 1.82, -2.0, -Math.PI / 2), 5)
     filingCabinet(kit.at(6.6, 0, 0.9, -Math.PI / 2))
     wallClock(kit.at(-3.9, 2.35, -4.42), 8, 40)
@@ -412,18 +431,19 @@ export function makeRoom() {
       scene.add(light)
     }
     // Small lights where people are, without shadows, so no corner is left black.
-    for (const [x, y, z, color, power] of [[-6.25, 1.35, -1.35, 0xffc98a, 3], [-5.2, 2.5, 1.2, 0xffe2bd, 7], [-5.4, 2.5, 4.6, 0xffd9a8, 6], [-1.4, 2.5, 6.9, 0xffe2bd, 7], [5.2, 2.3, 4.4, 0xffd9a8, 8], [-5.3, 2.4, -3.6, 0xbfd2ff, 4]]) {
+    for (const [x, y, z, color, power] of [[-6.25, 1.35, -1.35, 0xffc98a, 3], [-5.2, 2.5, 1.2, 0xffe2bd, 7], [-5.4, 2.5, 4.6, 0xffd9a8, 6], [-1.4, 2.5, 6.9, 0xffe2bd, 12], [2.6, 2.5, 7.0, 0xffe2bd, 8], [-6.2, 2.6, -0.2, 0xdfe8ff, 5], [5.2, 2.3, 4.4, 0xffd9a8, 8], [-5.3, 2.4, -3.6, 0xbfd2ff, 4]]) {
       const light = new THREE.PointLight(color, power, 6, 1.6)
       light.position.set(x, y, z)
       scene.add(light)
     }
-    scene.add(new THREE.HemisphereLight(0xaec2e0, 0x3a342e, 1.25))
+    scene.add(new THREE.HemisphereLight(0xaec2e0, 0x4a433a, 1.6))
   }
 
   return {
     place: { start: { x: 0, z: 6.6, yaw: 0 }, build },
     setWatch: (next: Watch) => { watch = next; dns.paint() },
     setPins: (next: Pinned[]) => { pinned = next; cork.paint() },
-    setLive: (next: Live) => { live = next; monitorNow.paint(); dns.paint() },
+    setLive: (next: Live) => { live = next; monitorNow.paint() },
+    setSite: (next: Site) => { site = next; if (bay) dns.paint() },
   }
 }

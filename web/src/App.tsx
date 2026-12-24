@@ -85,8 +85,8 @@ export default function App() {
           <ActivityCenter />
         </div>
       </header>
-      <RestartNotice />
-      <UpdateNotice />
+      {page !== '/secops' && <RestartNotice />}
+      {page !== '/secops' && <UpdateNotice />}
       <div className="partner-room min-w-0 flex-1" key={page}>
         <Suspense fallback={<Loading />}>
         <Routes location={location}>
