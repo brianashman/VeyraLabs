@@ -5,6 +5,7 @@ import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { warmShaders } from '../places/warm'
 import { everySoOften } from '../places/thrifty'
+import { releaseRoom } from '../places/release'
 import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints } from '../places/look'
 import { createFinish } from '../places/finish'
@@ -412,6 +413,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       stage.dispose()
       finish?.dispose()
       resize.disconnect()
+      renderer.domElement.removeEventListener('pointerdown', down)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       offKeys()
@@ -423,8 +425,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       renderer.domElement.remove()
       // Not while shaders are still being built: the wait for them looks at what would be gone.
       void warmed.then(() => {
-        scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
-        scene.environment?.dispose()
+        releaseRoom(scene)
         renderer.dispose()
       })
     },

@@ -5,6 +5,7 @@
  * prop costs a handful of draws. The shapes were sketched with Gemini and rebuilt here.
  */
 import * as THREE from 'three'
+import { shared } from '../places/release'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -12,7 +13,7 @@ const solid = (color: number, roughness = 0.6, metalness = 0.2) => new THREE.Mes
 const glassy = (color: number, opacity: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.12, metalness: 0.1, transparent: true, opacity, depthWrite: false })
 const lit = (color: number) => new THREE.MeshBasicMaterial({ color })
 
-export const m = {
+export const m = shared({
   dark: solid(0x2a3038), slate: solid(0x3f4a57), steel: solid(0x8b99a8, 0.4, 0.6), bright: solid(0xc2ccd6, 0.3, 0.7),
   white: solid(0xd0d7df), brown: solid(0x5c5349), tan: solid(0x9b8d7a), wood: solid(0x7a624a), glass: glassy(0x98b6cc, 0.28),
   warmGlass: glassy(0xaca496, 0.22), blue: solid(0x3c6f9c), amber: solid(0xc48a3a), green: solid(0x3f8f66), brass: solid(0xb89650, 0.4, 0.7),
@@ -21,7 +22,7 @@ export const m = {
   graphite: solid(0x596673, 0.5, 0.35), frame: solid(0x6b7784, 0.45, 0.45), shade: solid(0x39424c, 0.75, 0.15),
   rubber: solid(0x454d57, 0.85, 0.05), cream: solid(0xd8d0bd), gold: solid(0xd2ae5a, 0.35, 0.75),
   tinted: glassy(0x5f95c2, 0.42), red: solid(0xb4463e), orange: solid(0xcc7038), yellow: solid(0xd4a93f), pcb: solid(0x2f7a58, 0.65, 0.1),
-}
+})
 
 type V = [number, number, number]
 const unit = new THREE.BoxGeometry(1, 1, 1)
