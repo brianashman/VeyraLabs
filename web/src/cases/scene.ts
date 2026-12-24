@@ -36,6 +36,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const kit = new Kit()
   place.build(kit, scene)
   kit.build(scene, false)
+  // What was built, to tell whether a wall or a cabinet is between the eye and a sheet.
+  const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh)
   for (const item of items) paper(scene, item.sheet, item.lines)
   const plan = floorPlan(scene)
   const boxes = items.map((item) => ({ item, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...item.at), new THREE.Vector3(...item.box)) }))
@@ -107,7 +109,12 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     for (const { item, box } of boxes) {
       if (!ray.ray.intersectBox(box, hit)) continue
       const d = hit.distanceTo(camera.position)
-      if (d < far) { far = d; best = item }
+      if (d >= far) continue
+      const inFront = ray.intersectObjects(solid, false)[0]
+      // A sheet lies on what holds it, so something a few centimetres short of the box is not in the way.
+      if (inFront && inFront.distance < d - 0.12) continue
+      far = d
+      best = item
     }
     if (best !== aimed) { aimed = best; on.aim(best) }
     renderer.render(scene, camera)
