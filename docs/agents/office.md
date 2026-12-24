@@ -73,5 +73,5 @@ After adding a room or a rack, check the budget, with `npx vite --port 5231` run
 node bench/budget.mjs
 ```
 
-It counts draw calls, triangles, real lights and textures over twelve visits. `bench/compare.mjs <folder>` takes a
+It counts draw calls, triangles, real lights and textures over forty visits. `bench/compare.mjs <folder>` takes a
 picture and the frame rate of each level.
