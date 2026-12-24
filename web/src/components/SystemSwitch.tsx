@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { request } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
+import { placeOf } from '../lib/menus'
 import { systems } from '../lib/systems'
 import { Menu, menuRow } from './NavMenu'
 import { cn } from './ui'
@@ -18,7 +19,10 @@ export default function SystemSwitch() {
     set({ system: id })
     // Saved first, then loaded again, so that every page asks for the new system's content.
     await request('/api/preferences', 'PUT', { ...prefs, system: id })
-    window.location.reload()
+    // Someone standing in one of the places goes to the new system's place.
+    const place = /^\/(night|case|datacenter|basement)/.test(window.location.pathname) && placeOf(id)
+    if (place) window.location.assign(place)
+    else window.location.reload()
   }
 
   return (

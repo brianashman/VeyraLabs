@@ -445,11 +445,11 @@ export function makeRoom(bay: boolean) {
       light.position.set(x, y, z)
       scene.add(light)
     }
-    scene.add(new THREE.HemisphereLight(0xaec2e0, 0x4a433a, 1.6))
   }
 
   return {
-    place: { start: { x: 0, z: 6.6, yaw: 0 }, build },
+    place: { start: { x: 0, z: 6.6, yaw: 0 },
+      look: { background: 0x0d121b, exposure: 0.95, sky: 0xaec2e0, ground: 0x4a433a, fill: 1.35, reflect: 0.16, floor: { area: [-7, -4.5, 7, 8] as [number, number, number, number], y: 0.004, dark: 0.5 } }, build },
     setWatch: (next: Watch) => { watch = next; dns.paint() },
     setPins: (next: Pinned[]) => { pinned = next; cork.paint() },
     setLive: (next: Live) => { live = next; monitorNow.paint() },

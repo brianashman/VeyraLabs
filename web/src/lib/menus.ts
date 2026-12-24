@@ -11,6 +11,9 @@ export const tabs = {
 /** Whether a link has content for this system. The networking drills are about Linux tools. */
 export const offered = (to: string, system: string) => system === 'linux' || to !== '/problems?view=networking'
 
+/** The handmade place that suits a system, where one has been built. */
+export const placeOf = (system: string) => ({ linux: '/datacenter', rocky: '/basement', windows: '/case/win-share-cannot-save' } as Record<string, string | undefined>)[system]
+
 /**
  * The main tabs and what belongs with each, so related things are reached from one place. `paths` are the pages a tab
  * stays lit on; a `#` part of a link names a section on the page. Settings belongs to the app, the rest to the system.
@@ -25,8 +28,8 @@ export const sections = [
     ],
   },
   {
-    label: 'Office', to: '/night', paths: ['/night', '/building', '/places', '/case', '/secops'],
-    items: [{ to: '/building', label: 'The building', note: 'Everything at once, floor by floor' }, { to: '/night?view=3d', label: 'Office in 3D', note: 'Walk round and fix what is broken' }, { to: '/night?view=2d', label: 'Office in 2D', note: 'The same office drawn flat' }, { to: '/places', label: 'Places and jobs', note: 'The clinic, the warehouse and the security room' }],
+    label: 'Office', to: '/night', paths: ['/night', '/building', '/places', '/case', '/secops', '/datacenter', '/basement'],
+    items: [{ to: '/building', label: 'The building', note: 'Everything at once, floor by floor' }, { to: '/night?view=3d', label: 'Office in 3D', note: 'Walk round and fix what is broken' }, { to: '/night?view=2d', label: 'Office in 2D', note: 'The same office drawn flat' }, { to: '/places', label: 'Places and jobs', note: 'Clinic, warehouse, security room and two server rooms' }],
   },
   {
     label: 'Learn', to: '/learn', paths: ['/learn', '/rooms'],

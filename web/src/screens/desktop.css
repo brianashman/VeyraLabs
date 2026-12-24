@@ -16,4 +16,5 @@
 .desk-bar button { cursor: pointer; padding: 0 .5rem; }
 .desk-bar button:hover { background: #c42b1c; }
 .desk-body { display: flex; flex-direction: column; gap: .75rem; padding: .875rem; }
+.desk-wide { width: min(52rem, 100%); }
 .desk-dark { border-color: var(--rule); background: var(--surface); color: var(--ink); color-scheme: dark; }

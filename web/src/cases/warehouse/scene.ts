@@ -1,144 +1,17 @@
-import * as THREE from 'three'
-import { EYE, floorPlan } from '../../night/walk'
+import { createWalk } from '../walker'
 import { build, start, type Spot } from './place'
 
-/** Draws the warehouse and lets it be walked through. The page is told what is in front of the eye and what was used. */
+/** The warehouse, walkable. */
 export function createWarehouse(host: HTMLElement, on: { aim: (spot?: Spot) => void; use: (spot: Spot) => void; locked: (yes: boolean) => void }) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 0.92
-  renderer.domElement.className = 'block h-full w-full touch-none'
-  host.append(renderer.domElement)
-  const scene = new THREE.Scene()
-  scene.background = new THREE.Color(0x0d121b)
-  const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
-  const place = build(scene)
-  // What is solid enough to hide a thing from the eye, and to stop the walker.
-  const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh)
-  const plan = floorPlan(scene)
-  const boxes = place.spots.map((spot) => ({ spot, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...spot.at), new THREE.Vector3(...spot.box)) }))
-
-  // An amber mark over what can be read; it dims once it has been. The frame marks the port or socket aimed at.
-  const dots = new Map(boxes.filter(({ spot }) => spot.kind === 'read' || spot.kind === 'console' || spot.kind === 'setup').map(({ spot }) => {
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), new THREE.MeshBasicMaterial({ color: 0xefb85f }))
-    dot.position.set(spot.at[0], spot.at[1] + spot.box[1] / 2 + 0.07, spot.at[2])
-    scene.add(dot)
-    return [spot.kind === 'read' ? spot.id : spot.kind === 'setup' ? spot.device : 'console', Object.assign(dot, { userData: { spot } })]
-  }))
-  const frame = new THREE.Box3Helper(new THREE.Box3(), 0xffd27a)
-  frame.visible = false
-  scene.add(frame)
-
-  camera.position.set(start.x, EYE, start.z)
-  let yaw = start.yaw, pitch = -0.08, aimed: Spot | undefined, paused = false
-  const held = new Set<string>()
-  const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3()
-  const locked = () => document.pointerLockElement === renderer.domElement
-  const look = (dx: number, dy: number) => {
-    yaw -= dx * 0.0022
-    pitch = THREE.MathUtils.clamp(pitch - dy * 0.0022, -1.3, 1.3)
-  }
-  let dragging = false
-  const move = (e: PointerEvent) => { if (!paused && (locked() || dragging)) look(e.movementX, e.movementY) }
-  const down = () => {
-    if (paused) return
-    dragging = true
-    if (locked()) { if (aimed) on.use(aimed) } else void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
-  }
-  const up = () => { dragging = false }
-  const key = (e: KeyboardEvent) => {
-    if (paused || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
-    const name = e.key.toLowerCase()
-    if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); on.use(aimed) }
-    else if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
-  }
-  const release = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
-  const changed = () => on.locked(locked())
-  renderer.domElement.addEventListener('pointerdown', down)
-  window.addEventListener('pointermove', move)
-  window.addEventListener('pointerup', up)
-  window.addEventListener('keydown', key)
-  window.addEventListener('keyup', release)
-  document.addEventListener('pointerlockchange', changed)
-
-  const resize = new ResizeObserver(() => {
-    const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight)
-    renderer.setSize(w, h, false)
-    camera.aspect = w / h
-    camera.updateProjectionMatrix()
-  })
-  resize.observe(host)
-
-  let last = performance.now()
-  renderer.setAnimationLoop((now) => {
-    const delta = Math.min(0.05, (now - last) / 1000)
-    last = now
-    if (!paused) {
-      const forward = Number(held.has('w') || held.has('arrowup')) - Number(held.has('s') || held.has('arrowdown'))
-      const side = Number(held.has('d')) - Number(held.has('a'))
-      yaw += (Number(held.has('arrowleft')) - Number(held.has('arrowright'))) * delta * 2
-      if (forward || side) {
-        const speed = (2.8 * delta) / Math.hypot(forward, side)
-        plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
-      }
+  let refresh: ReturnType<typeof build>['refresh'] = () => {}
+  const walk = createWalk<Spot>(host, (scene) => {
+    const place = build(scene)
+    refresh = place.refresh
+    return {
+      ...place, start,
+      dot: (s) => s.kind === 'read' ? s.id : s.kind === 'setup' ? s.device : s.kind === 'console' ? 'console' : undefined,
+      framed: (s) => s.kind === 'port' || s.kind === 'jack' || s.kind === 'socket',
     }
-    camera.rotation.set(pitch, yaw, 0, 'YXZ')
-    // The nearest thing under the middle of the view, within an arm and a step.
-    ray.setFromCamera(ahead, camera)
-    let best: (typeof boxes)[number] | undefined, far = 2.7
-    for (const entry of boxes) {
-      if (!place.active(entry.spot) || !ray.ray.intersectBox(entry.box, hit)) continue
-      const d = hit.distanceTo(camera.position)
-      if (d >= far) continue
-      const inFront = ray.intersectObjects(solid, false)[0]
-      if (inFront && inFront.distance < d - 0.14) continue
-      far = d
-      best = entry
-    }
-    frame.visible = !!best && (best.spot.kind === 'port' || best.spot.kind === 'jack' || best.spot.kind === 'socket')
-    if (best) frame.box.copy(best.box)
-    if (best?.spot !== aimed) { aimed = best?.spot; on.aim(aimed) }
-    renderer.render(scene, camera)
-  })
-
-  return {
-    refresh: (...args: Parameters<typeof place.refresh>) => {
-      place.refresh(...args)
-      for (const dot of dots.values()) {
-        dot.visible = place.active(dot.userData.spot as Spot)
-        ;(dot.material as THREE.MeshBasicMaterial).color.set(0xefb85f)
-      }
-    },
-    /** While something is being read the walker stands still and the mouse is free. */
-    pause: (yes: boolean) => {
-      paused = yes
-      held.clear()
-      if (yes && locked()) document.exitPointerLock()
-    },
-    read: (id: string) => { (dots.get(id)?.material as THREE.MeshBasicMaterial | undefined)?.color.set(0x55606f) },
-    /** For the playthrough: stand somewhere walkable and look at a spot. Returns how far the floor there is from where asked. */
-    visit: (index: number, x: number, z: number) => {
-      const [wx, wz] = plan.nearest(x, z, [start.x, start.z])
-      camera.position.set(wx, EYE, wz)
-      const [a, b, c] = place.spots[index].at
-      yaw = Math.atan2(-(a - wx), -(c - wz))
-      pitch = Math.atan2(b - EYE, Math.hypot(a - wx, c - wz))
-      return Math.hypot(wx - x, wz - z)
-    },
-    spots: place.spots,
-    dispose: () => {
-      renderer.setAnimationLoop(null)
-      resize.disconnect()
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('keydown', key)
-      window.removeEventListener('keyup', release)
-      document.removeEventListener('pointerlockchange', changed)
-      if (locked()) document.exitPointerLock()
-      scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
-      renderer.dispose()
-      renderer.domElement.remove()
-    },
-  }
+  }, on)
+  return { ...walk, refresh: (...args: Parameters<typeof refresh>) => { refresh(...args); walk.redot() } }
 }

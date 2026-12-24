@@ -12,6 +12,8 @@ export type Program = {
   body: ReactNode
   /** Dark like the app around it, for notes from outside the computer. The computer's own windows are light. */
   dark?: boolean
+  /** A wide window at its own size, for a terminal, which measures itself and must not be zoomed. */
+  wide?: boolean
 }
 
 const sizes = [0.9, 1, 1.15, 1.3, 1.5]
@@ -52,8 +54,8 @@ export function Desktop({ name, note, programs, close }: { name: string; note: s
       </header>
       <div className="desk-space" data-lenis-prevent>
         {programs.filter((p) => !shut.includes(p.id)).map((p) => (
-          <article key={p.id} aria-label={p.title} className={cn('desk-window', p.dark && 'desk-dark')} onPointerDown={() => setFront(p.id)}
-            style={{ zoom: size, zIndex: front === p.id ? 2 : 1, translate: `${(moved[p.id]?.[0] ?? 0) / size}px ${(moved[p.id]?.[1] ?? 0) / size}px` }}>
+          <article key={p.id} aria-label={p.title} className={cn('desk-window', p.dark && 'desk-dark', p.wide && 'desk-wide')} onPointerDown={() => setFront(p.id)}
+            style={{ zoom: p.wide ? 1 : size, zIndex: front === p.id ? 2 : 1, translate: `${(moved[p.id]?.[0] ?? 0) / (p.wide ? 1 : size)}px ${(moved[p.id]?.[1] ?? 0) / (p.wide ? 1 : size)}px` }}>
             <h2 className="desk-bar" onPointerDown={drag(p.id)}>{p.title}
               <button type="button" aria-label={`Close ${p.title}`} onClick={() => setShut((all) => [...all, p.id])}>✕</button>
             </h2>

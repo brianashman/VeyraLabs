@@ -16,7 +16,8 @@ import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
 import ProblemsPage from './pages/ProblemsPage'
 import SkillsPage from './pages/SkillsPage'
-import { sections, within } from './lib/menus'
+import { placeOf, sections, within } from './lib/menus'
+import { usePrefs } from './lib/prefs'
 import { preloadAll, preloaded } from './lib/preload'
 import { myPages } from './mine/pages'
 import { jumpToTop, useLinkedSection, useSmoothScrolling } from './lib/scroll'
@@ -42,14 +43,16 @@ const CasePage = lazy(() => import('./pages/CasePage'))
 const PlacesPage = lazy(() => import('./pages/PlacesPage'))
 const WarehousePage = lazy(() => import('./pages/WarehousePage'))
 const SecOpsPage = lazy(() => import('./pages/SecOpsPage'))
+const DataCenterPage = lazy(() => import('./pages/DataCenterPage'))
 
 export default function App() {
   const location = useLocation()
+  const { system } = usePrefs().prefs
   useSmoothScrolling()
   useEffect(preloadAll, [])
   // Create keeps one page while moving between its sessions, so the list beside them does not blink.
   // A walked place fills the window, so the app's notices wait until it is left.
-  const inRoom = location.pathname === '/secops' || location.pathname.startsWith('/case/')
+  const inRoom = /^\/(secops|case|datacenter|basement)\b/.test(location.pathname)
   const page = location.pathname.startsWith('/create') ? '/create' : location.pathname
   useEffect(() => {
     jumpToTop()
@@ -73,7 +76,8 @@ export default function App() {
             return (
               <Fragment key={section.label}>
                 {section.label === 'Settings' && <span aria-hidden className="mr-3 h-5 w-px shrink-0 self-center bg-line sm:mr-5" />}
-                <Link to={section.to} aria-current={here ? 'page' : undefined}
+                {/* On Ubuntu and Rocky Linux the Office tab leads to their data center. */}
+                <Link to={section.label === 'Office' && (system === 'linux' || system === 'rocky') ? placeOf(system)! : section.to} aria-current={here ? 'page' : undefined}
                   className={cn('flex items-center font-semibold whitespace-nowrap', here ? 'text-ink' : 'text-muted hover:text-ink')}>
                   {section.label}
                 </Link>
@@ -108,6 +112,8 @@ export default function App() {
           <Route path="/case/warehouse" element={<WarehousePage />} />
           <Route path="/places" element={<PlacesPage />} />
           <Route path="/secops" element={<SecOpsPage />} />
+          <Route path="/datacenter" element={<DataCenterPage key="hall" place="hall" />} />
+          <Route path="/basement" element={<DataCenterPage key="basement" place="basement" />} />
           <Route path="/soc" element={<SocPage />} />
           <Route path="/create/:id" element={<CreatePage />} />
           <Route path="/attempts/:id" element={<AttemptPage />} />

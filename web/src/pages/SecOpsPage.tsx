@@ -212,7 +212,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
         </Sheet>
       )}
       {opened && (
-        <Desktop name={consoles[opened].title} note="Simulated" close={() => setOpen(undefined)} programs={[{ id: 'work', title: consoles[opened].title, dark: true,
+        <Desktop name={consoles[opened].title} note="Simulated" close={() => setOpen(undefined)} programs={[{ id: 'work', title: consoles[opened].title, dark: true, wide: true,
           body: <Terminal key={opened} device={opened} site={site} onSite={setSite} lines={logs[opened] ?? []} onLines={(lines) => setLogs((all) => ({ ...all, [opened]: lines }))} /> }]} />
       )}
       {tool === 'cameras' && (

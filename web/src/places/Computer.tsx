@@ -1,6 +1,5 @@
 /** The one window for using a computer, switch or console in a place: what it printed, and a line to type. */
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import './computer.css'
 
 export default function Computer({ prompt, lines, send, side }: { prompt: string; lines: string[]; send: (line: string) => void; side?: string }) {
   const [typed, setTyped] = useState('')

@@ -1,0 +1,214 @@
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
+import type { Spot } from '../cases/datacenter/place'
+import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
+import SessionControls from '../components/SessionControls'
+import { Desktop } from '../screens/Desktop'
+import { Button } from '../components/ui'
+import { post, request, type Attempt, type Lab } from '../lib/api'
+import { preloaded } from '../lib/preload'
+import { useFill } from '../lib/useFill'
+import { reached } from '../places/progress'
+import { Hud } from '../places/ui'
+
+const Terminal = preloaded(() => import('../components/Terminal'))
+type Health = { status: string; healthy: boolean; ticket?: string }
+const words: Record<Look, string> = { broken: 'Needs work', healthy: 'Healthy' }
+const about = {
+  hall: {
+    jobs, real: false, title: 'The hosting hall', line: 'Ubuntu · three servers with a ticket',
+    note: 'Each job is a server with something wrong. Walk to its rack, or open it here. The building is scenery, and the servers are the app’s simulated Ubuntu ones.',
+  },
+  basement: {
+    jobs: rockyJobs, real: true, title: 'The basement', line: 'Rocky Linux · needs your own Rocky VM',
+    note: 'Each job is a server with something wrong. Walk to its cabinet, or open it here. These jobs run on your own Rocky Linux virtual machine; without one you can still look around.',
+  },
+}
+
+export default function DataCenterPage({ place }: { place: PlaceName }) {
+  const { jobs, real, title, line, note } = about[place]
+  const [labs, setLabs] = useState<Lab[]>()
+  const [picked, setPicked] = useState('')
+  const rocky = labs?.filter((l) => l.os === 'rocky')
+  const lab = rocky?.find((l) => l.id === picked) ?? rocky?.[0]
+  // Whether the VM gives each problem its own container. Unknown (undefined) while it is being asked.
+  const [boxes, setBoxes] = useState<{ labId: string; on: boolean }>()
+  const boxed = boxes && boxes.labId === lab?.id ? boxes.on : undefined
+  const [approved, setApproved] = useState(false)
+  const host = useRef<HTMLDivElement>(null)
+  const main = useFill()
+  const scene = useRef<ReturnType<typeof createDataCenter>>(undefined)
+  const [asked] = useSearchParams()
+  const [open, setOpen] = useState<string | undefined>(() => asked.get('job') ?? 'brief')
+  const [aim, setAim] = useState<Spot>()
+  const [locked, setLocked] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [attempts, setAttempts] = useState<Attempt[]>([])
+  const [health, setHealth] = useState<Record<string, Health>>({})
+  const [trouble, setTrouble] = useState('')
+  const [starting, setStarting] = useState(false)
+
+  /** The attempt a job's server shows: the one being worked on, or else the last one finished well. */
+  const attemptOf = useCallback((job: Job) => {
+    const mine = attempts.filter((a) => a.exerciseId === job.id && !!a.labId === real)
+    return mine.find((a) => a.status === 'active') ?? mine.find((a) => a.status === 'completed' && a.debrief?.card.resolved)
+  }, [attempts, real])
+
+  const reload = useCallback(() => request<Attempt[]>('/api/attempts').then(setAttempts, (e: Error) => setTrouble(e.message)), [])
+  useEffect(() => { void reload() }, [reload])
+  useEffect(() => {
+    if (real) request<Lab[]>('/api/labs').then(setLabs, (e: Error) => setTrouble(e.message))
+  }, [real])
+  const labId = lab?.id
+  useEffect(() => {
+    if (!labId) return
+    let current = true
+    request<boolean>(`/api/labs/${labId}/boxes`).then((on) => current && setBoxes({ labId, on }), () => current && setBoxes({ labId, on: false }))
+    return () => { current = false }
+  }, [labId])
+
+  // The simulated servers are asked how they are doing. A real VM is only known to be fixed once it is marked.
+  useEffect(() => {
+    if (real) return
+    const watched = jobs.flatMap((j) => attemptOf(j) ?? [])
+    if (!watched.length) return
+    let gone = false, timer = 0
+    const ask = async () => {
+      const found = await Promise.all(watched.map((a) => request<Health>(`/api/attempts/${a.id}/health`).then((h) => [a.id, h] as const, () => undefined)))
+      if (gone) return
+      setHealth(Object.fromEntries(found.flatMap((f) => f ? [f] : [])))
+      timer = window.setTimeout(ask, 2000)
+    }
+    void ask()
+    return () => { gone = true; clearTimeout(timer) }
+  }, [attemptOf, jobs, real])
+
+  const stateOf = useCallback((job: Job): Shown => {
+    const attempt = attemptOf(job)
+    if (!attempt) return { look: 'broken', line: job.look }
+    const now = health[attempt.id]
+    const healthy = attempt.status === 'completed' || !!now?.healthy
+    return { look: healthy ? 'healthy' : 'broken', line: now?.ticket || (healthy ? 'Working.' : job.look) }
+  }, [attemptOf, health])
+
+  useEffect(() => {
+    try {
+      scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => setOpen(s.kind === 'job' ? s.id : 'desk'), locked: setLocked })
+      // For the headless playthrough only; left out of a release build.
+      if (import.meta.env.DEV) (window as unknown as { __datacenter?: object }).__datacenter = scene.current
+    } catch { setFailed(true) }
+    return () => { scene.current?.dispose(); scene.current = undefined }
+  }, [place])
+  useEffect(() => {
+    for (const j of jobs) if (attemptOf(j)) reached(j.id, stateOf(j).look === 'healthy' ? 'done' : 'started')
+  }, [jobs, attemptOf, stateOf])
+  useEffect(() => { scene.current?.set(Object.fromEntries(jobs.map((j) => [j.id, stateOf(j)]))) }, [jobs, stateOf])
+  useEffect(() => { scene.current?.pause(!!open) }, [open])
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as Element).closest?.('.xterm')) return
+      if (e.key === 'Escape') setOpen(undefined)
+      else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen('desk') }
+    }
+    window.addEventListener('keydown', press, true)
+    return () => window.removeEventListener('keydown', press, true)
+  }, [open])
+
+  const startJob = async (job: Job) => {
+    setStarting(true)
+    setTrouble('')
+    try {
+      await post<Attempt>('/api/attempts', real ? { exerciseId: job.id, labId: lab!.id, confirmed: approved || !!boxed } : { exerciseId: job.id })
+      setApproved(false)
+      await reload()
+    } catch (e) {
+      setTrouble((e as Error).message)
+    }
+    setStarting(false)
+  }
+
+  const job = jobs.find((j) => j.id === open)
+  const attempt = job && attemptOf(job)
+  const sheet = 'absolute top-1/2 left-1/2 flex max-h-[88%] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto border border-line bg-surface p-5'
+
+  return (
+    <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
+      <div ref={host} className="absolute inset-0" />
+      {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
+      <Hud title={title} sub={line} prompt={aim?.name} locked={locked} open={!!open} notebook={() => setOpen('desk')} />
+      {(open === 'desk' || open === 'brief') && (
+        <section aria-label="Job list" className={`${sheet} w-[min(38rem,94%)]`}>
+          <h2 className="font-serif text-xl font-semibold">Jobs on the floor</h2>
+          <p className="text-sm text-muted">{note}</p>
+          {real && rocky && !rocky.length && (
+            <p className="note text-sm [--note:var(--warn)]">No Rocky Linux virtual machine is set up yet. <Link to="/settings" className="link">Set one up in Settings</Link>.</p>
+          )}
+          <div className="flex flex-col gap-1.5">
+            {jobs.map((j) => (
+              <button key={j.id} type="button" onClick={() => setOpen(j.id)} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
+                <span><strong className="font-mono">{j.server}</strong> · {j.title}</span>
+                <span className="shrink-0 text-muted">{words[stateOf(j).look]}</span>
+              </button>
+            ))}
+          </div>
+          <Button onClick={() => setOpen(undefined)}>Walk the floor</Button>
+        </section>
+      )}
+      {job && attempt && (
+        <Desktop key={attempt.id} name={job.server} note={`${real ? attempt.environment : 'Simulated Ubuntu server'} · ${words[stateOf(job).look]}`} close={() => setOpen(undefined)} programs={[
+          { id: 'terminal', title: 'Terminal', dark: true, wide: true, body: (
+            <div className="h-[19rem]">
+              <Suspense fallback={<p className="p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal attemptId={attempt.id} /></Suspense>
+            </div>
+          ) },
+          { id: 'ticket', title: 'Ticket', body: (
+            <>
+              <p className="text-sm font-semibold">{job.title}</p>
+              <p className="text-sm">{attempt.ticket}</p>
+              <Link className="text-sm font-semibold text-[#14508c] underline" to={`/attempts/${attempt.id}`}>{attempt.status === 'completed' ? 'See how it was marked' : 'Explain the cause and get it marked'}</Link>
+              {real && <div className="flex gap-2" style={{ colorScheme: 'dark' }}><SessionControls size="sm" attempt={attempt} onChanged={() => void reload()} /></div>}
+            </>
+          ) },
+        ]} />
+      )}
+      {job && !attempt && (
+        <section aria-label={job.server} className={`${sheet} w-[min(34rem,94%)]`}>
+          <header className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-serif text-xl font-semibold"><span className="font-mono">{job.server}</span> · {job.title}</h2>
+              <p className="text-sm text-muted">{real ? 'Real Rocky Linux VM' : 'Simulated Ubuntu server'} · {words[stateOf(job).look]}</p>
+            </div>
+            <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
+          </header>
+          <p className="text-sm">{job.look}</p>
+          {trouble && <p role="alert" className="text-sm text-warn">{trouble}</p>}
+          {!real && <Button disabled={starting} onClick={() => void startJob(job)}>{starting ? 'Starting…' : 'Start this job'}</Button>}
+          {real && rocky && !rocky.length && (
+            <p className="note text-sm [--note:var(--warn)]">This job needs your own Rocky Linux virtual machine. <Link to="/settings" className="link">Set one up in Settings</Link>.</p>
+          )}
+          {real && lab && (
+            <>
+              {rocky!.length > 1 && (
+                <label className="block text-sm font-semibold">Virtual machine
+                  <select className="mt-1 font-normal" value={lab.id} disabled={starting} onChange={(e) => { setPicked(e.target.value); setApproved(false) }}>
+                    {rocky!.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.host})</option>)}
+                  </select>
+                </label>
+              )}
+              {boxed === undefined && <p className="text-sm text-muted">Checking {lab.name}…</p>}
+              {boxed && <p className="text-sm">This job gets its own container on <b>{lab.name}</b>. The VM and its snapshots are not changed.</p>}
+              {boxed === false && (
+                <label className="note flex gap-3 text-sm [--note:var(--warn)]">
+                  <input type="checkbox" checked={approved} disabled={starting} onChange={(e) => setApproved(e.target.checked)} />
+                  <span>I approve changing <b>{lab.name}</b>. Veyra Labs will install a practice service and deliberately break it. Restoring later reverts the whole VM to its baseline snapshot.</span>
+                </label>
+              )}
+              <Button disabled={starting || (!boxed && !approved)} onClick={() => void startJob(job)}>{starting ? 'Preparing the VM…' : 'Start this job'}</Button>
+            </>
+          )}
+        </section>
+      )}
+    </main>
+  )
+}

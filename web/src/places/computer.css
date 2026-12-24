@@ -1,2 +1,0 @@
-/* A terminal needs a wider window than the screens' forms do. */
-.desk-window:has(.desk-term) { width: min(62rem, 100%); }
