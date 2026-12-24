@@ -216,6 +216,35 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const boost = timed(8)
   let fan = 5
   effects.cooling = { run: boost.start, tick: (delta) => { fan = 5 + 22 * Math.sin(Math.min(1, boost.step(delta) * 1.4) * Math.PI / 2) } }
+  effects.whiteboard = { run: office.nextTip }
+  // Two bubbles rise through the cooler's bottle.
+  const bubbles = [-0.05, 0.05].map((dx) => loose(scene, [0.85 - 0.135, 1.0, -2.75 + dx], (k) => k.box(0, 0, 0, 0.012, 0.03, 0.03, 0xdcefff, { surface: 'glow', power: 0.7 })))
+  bubbles.forEach((b) => (b.visible = false))
+  const pour = timed(3)
+  effects.cooler = {
+    run: pour.start,
+    tick: (delta) => {
+      const k = pour.step(delta)
+      bubbles.forEach((b, i) => {
+        b.visible = k > 0
+        b.position.y = 1.0 + (((1 - k) * 3 + i * 0.5) % 1) * 0.3
+      })
+    },
+  }
+  const book = loose(scene, [-7.72, 0.91, -4.6], (k) => k.box(0, 0, 0, 0.27, 0.3, 0.06, 0x6a3b32, { surface: 'satin' }))
+  book.visible = false
+  const read = timed(5)
+  effects.bookshelf = {
+    run: () => { read.start(); book.visible = true },
+    tick: (delta) => {
+      const k = read.step(delta)
+      book.position.x = -7.72 + THREE.MathUtils.smoothstep(Math.min(k, 1 - k), 0, 0.2) * 0.14
+      if (k === 0) book.visible = false
+    },
+  }
+  const knob = loose(scene, [-2.54, 1.19, 8.45], (k) => k.box(0, 0, 0, 0.022, 0.035, 0.022, 0xc9a45a, { surface: 'metal' }))
+  const ring = timed(0.4)
+  effects.bell = { run: ring.start, tick: (delta) => { knob.position.y = 1.19 - Math.sin(ring.step(delta) * Math.PI) * 0.018 } }
   let dark = false
   const full = ceilingLights.map((l) => l.intensity)
   const hemisphere = scene.children.find((o): o is THREE.HemisphereLight => o instanceof THREE.HemisphereLight)!

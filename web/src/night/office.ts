@@ -302,7 +302,10 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   for (const [i, c] of [0x9c3f2c, 0x2f5c8a, 0x31513a].entries()) board.box(-3.6 + i * 0.2, 1.025, wallZ + 0.09, 0.13, 0.028, 0.028, c)
   for (let i = 0; i < 7; i++) board.box(-2.5 + (i % 4) * 0.16 + rng() * 0.02, 2.3 - Math.floor(i / 4) * 0.17, wallZ + 0.05, 0.13, 0.13, 0.006, [0xd9b94a, 0xd9b94a, 0x9cc47a, 0xd98f5a][i % 4], { roll: (rng() - 0.5) * 0.3 })
   board.build(walls.back)
-  const boardMaterial = new THREE.MeshStandardMaterial({ map: whiteboard().texture, roughness: 0.45 })
+  let boardPage = 0
+  const tips = whiteboard(() => boardPage)
+  const nextTip = () => { boardPage++; tips.paint() }
+  const boardMaterial = new THREE.MeshStandardMaterial({ map: tips.texture, roughness: 0.45 })
   panel(walls.back, 2.52, 1.38, boardMaterial, new THREE.Vector3(-3.2, 1.77, wallZ + 0.043))
   const clock = clockFace()
   panel(walls.back, 0.46, 0.46, new THREE.MeshStandardMaterial({ map: clock.texture, roughness: 0.6, transparent: true }), new THREE.Vector3(-3.2, 2.9, wallZ + 0.03))
@@ -325,5 +328,5 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   panel(walls.left, 0.56, 0.21, screenMaterial(exit, 1.1), new THREE.Vector3(wallX + 0.02, 2.95, 4.3), Math.PI / 2)
   panel(walls.back, 1.1, 0.27, new THREE.MeshStandardMaterial({ map: sign('VEYRA · NETWORK OPERATIONS', '#22302a', '#d5d9cc', 512, 128, 34), roughness: 0.7 }), new THREE.Vector3(-0.55, 3.02, wallZ + 0.02))
 
-  return { lampAt, floorLamp, steam, monitor, logs, clock }
+  return { lampAt, floorLamp, steam, monitor, logs, clock, nextTip }
 }
