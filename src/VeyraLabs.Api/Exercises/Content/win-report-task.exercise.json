@@ -44,7 +44,7 @@
     {
       "id": "written",
       "type": "win_report_written",
-      "label": "A new report has been written"
+      "label": "The task writes a new report"
     },
     {
       "id": "daily",
