@@ -37,6 +37,7 @@ One complete release. No new ideas are added to it.
 | Persona for everyone | Job, way of speaking, mood, what they know, what they hide. Useful without AI too |
 | People remember | Saved facts such as "restarted DNS without checking the configuration". Successes as well as mistakes |
 | AI summary at the end | Turns the app's own record into a short debrief. Never sets the grade |
+| Web search for the lab partner | Shown when the AI server offers it, such as Unsloth, with no code tied to one provider. Off by default, with a clear sign when something is sent out. Sources are always linked. Never used for grading, hints or the simulated company, and a searching AI can't run commands in the same step |
 | Adding a 3D job as easily as a problem | One recipe, so later levels cost less |
 | Weather outside, cheap backdrops | A full outside only in the few levels that go there |
 

@@ -272,7 +272,7 @@ export default function Incident() {
           {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
               {picked && call && open !== 'call' && !over && <p role="status" className="max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer.</p>}
         </>}
-        title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={aim && aim.id !== (atDoor ? 'elena' : 'elena_door') ? `${aim.tool === 'hand' ? '' : aim.tool ? 'Use: ' : 'Read: '}${aim.name}` : undefined}
+        title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={aim && aim.id !== (atDoor ? 'elena' : 'elena_door') ? `${aim.tool ? 'Use: ' : 'Read: '}${aim.name}` : undefined}
         notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}{rds.isolated ? ' · server cut off' : ''}{s.gear!.imager === 'server' ? ' · copying the disk' : ''}</>}
         actions={<Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>{keyName('p')}</kbd></Button>} />
