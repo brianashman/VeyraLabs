@@ -139,7 +139,8 @@ else if (args[0] === '--serve') {
     request.on('data', (part) => (body += part))
     request.on('end', () => {
       turn = turn.then(async () => {
-        if (body === '"stop"') { response.end('Stopped.'); await held.close(); process.exit(0) }
+        // Answered only once everything is closed, so a new one can be started at once.
+        if (body === '"stop"') { await held.close(); await sleep(1000); return response.end('Stopped.', () => process.exit(0)) }
         response.end(await held.take(JSON.parse(body)))
       }).catch((e) => { response.statusCode = 500; response.end(e.message) })
     })
