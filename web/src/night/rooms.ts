@@ -50,7 +50,7 @@ const fillers: Filler[] = [
   (d, at) => P.plant(d, at, 1.1 + d.rng() * 0.8),
   (d, at) => P.cabinet(d, at, 0.8, 0.8 + d.rng() * 0.6, P.pick(d.rng, [0x6b7173, d.company.woodDark, d.company.accent])),
   (_, at) => P.drawers(at, 0.45, 3 + Math.floor(_.rng() * 2)),
-  (d, at) => P.stack(d, at, 1 + Math.floor(d.rng() * 3)),
+  (d, at) => P.cabinet(d, at, 0.6, 0.75, d.company.woodDark),
   (d, at) => P.bookshelf(d, at, 0.9, 3 + Math.floor(d.rng() * 3)),
   (_, at) => P.cooler(at),
   (d, at) => P.floorLamp(d, at),
@@ -133,7 +133,6 @@ export const roomTemplates: RoomTemplate[] = [
       for (const x of [1.0, 1.28]) at.box(x, 0, -1.45, 0.07, 2.2, 0.06, 0x8d9290, { surface: 'satin' })
       const hue = P.pick(d.rng, [0x2f6fb0, 0xb08a2a, 0x9c3f2c])
       for (let i = 0; i < 24; i++) at.box(1.45, 1.3 + Math.sin((i / 24) * tau) * 0.22, -0.3 + Math.cos((i / 24) * tau) * 0.22, 0.04, 0.075, 0.025, hue, { tilt: (i / 24) * tau })
-      P.stack(d, at.at(0.95, 0, 0.3, 0.3), 2)
       if (d.rng() < 0.6) P.stool(at.at(0.1, 0, 0.35))
       at.box(0.1, 2.75, 0, 0.3, 0.06, 0.3, 0x2a2e33, { surface: 'metal' })
       at.box(0.1, 2.73, 0, 0.2, 0.03, 0.2, 0xffd9a0, { surface: 'glow', power: 1.6 })
@@ -152,7 +151,6 @@ export const roomTemplates: RoomTemplate[] = [
       P.desk(d, bench, 'bench', 1.4)
       P.stool(at.at(0.85, 0, 0.6))
       for (let i = 0; i < 40; i++) at.box(-0.5 + Math.cos(i * 0.55) * (0.2 + i * 0.006), 0.004 + i * 0.0006, 0.2 + Math.sin(i * 0.55) * (0.2 + i * 0.006), 0.12, 0.014, 0.014, 0x17191c, { turn: -i * 0.55 + 1.57 })
-      P.stack(d, at.at(-1.6, 0, 1.35, 0.2), 3)
       // A pipe along the wall and a bare bulb.
       at.box(0, 2.45, -1.82, 4.5, 0.11, 0.11, 0x7a4d33, { surface: 'metal' })
       at.box(1.9, 0, -1.8, 0.09, 2.5, 0.09, 0x7a4d33, { surface: 'metal' })
@@ -190,7 +188,8 @@ export const roomTemplates: RoomTemplate[] = [
       const style = P.pick<P.DeskStyle>(d.rng, ['plank', 'white', 'bench'])
       const centres = d.rng() < 0.5 ? [-1.45, 1.45] : [-1.3, 1.6]
       for (const cx of centres) {
-        for (const [z, turn] of [[-0.42, 0], [0.42, Math.PI]]) {
+        // Back to back across the screen between them, so each sitter is on the outside facing in.
+        for (const [z, turn] of [[-0.42, Math.PI], [0.42, 0]]) {
           const desk = at.at(cx, 0, z - 0.3, turn)
           P.desk(d, desk, style, 1.7)
           P.chair(d, desk.at((d.rng() - 0.5) * 0.5, 0, 0.72, (d.rng() - 0.5) * 1.2))
@@ -368,7 +367,6 @@ export const roomTemplates: RoomTemplate[] = [
       P.stool(at.at(-0.7 + d.rng() * 0.6, 0, -0.75))
       P.shelving(d, at.at(2.15, 0, -0.5, -Math.PI / 2), 1.6, 2.1)
       P.shelving(d, at.at(-2.15, 0, 0.3, Math.PI / 2), 1.4, 1.6)
-      P.stack(d, at.at(1.7, 0, 1.3, 0.4), 2)
       P.extinguisher(at.at(2.3, 0, 1.2))
       strip(d, at, -0.5, -0.6, 2.2, 0xdfe8ff, 5)
     },
@@ -403,7 +401,6 @@ export const roomTemplates: RoomTemplate[] = [
       P.table(d, sorting, 1.5, 0.75, 0.88)
       P.clutter(d, sorting, 0, 0.925, 0, 1.4)
       P.carton(d, sorting.at(-0.4, 0.925, 0, 0.2), 0.34, 0.18, 0.28)
-      P.stack(d, at.at(-1.4, 0, 0.9, 0.2), 3)
       P.bin(d, at.at(1.45, 0, 0.9))
       P.light(d, at, 0, 2.4, 0.2, 0xffe6c4, 5, 4.5)
     },
