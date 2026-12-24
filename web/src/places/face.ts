@@ -57,6 +57,8 @@ export function keep(key: string, make: () => THREE.BufferGeometry) {
   return shape
 }
 
+export type Face = Pick<ReturnType<typeof makeFace>, 'setMood' | 'say' | 'chin' | 'voice' | 'speaking' | 'update'>
+
 export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: THREE.Material, seed: number) {
   const own = chance(seed), about = (by: number) => 1 + (own() - 0.5) * 2 * by
   const traits: Traits = { jaw: about(0.07), chin: about(0.14), nose: about(0.14), cheek: about(0.5), lips: about(0.2), eyes: about(0.05), brow: about(0.2), age: 0, ...spec.face }
@@ -84,7 +86,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     if (across > 0) into.lerp(lip, inside * (over >= 0 ? 1 : 0.88))
     return into
   }
-  const brow = hair.clone().multiplyScalar(0.7)
+  const brow = hair.clone().multiplyScalar(0.8).lerp(skin, 0.28)
   const whose = JSON.stringify(spec)
   const face = new THREE.Mesh(keep(`${whose} face`, () => faceShape(shape, traits, tone, { skin, lip, brow, lash: new THREE.Color('#1d1411') })), material)
   face.receiveShadow = true

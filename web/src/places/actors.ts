@@ -8,24 +8,32 @@ export type Actor = { id: string; name: string; person: Person; route: Stop[] }
 
 export function mover(actor: Actor) {
   const { group } = actor.person
-  let at = 0, waited = 0, walking = false
+  let at = 0, waited = 0, walking = false, facing = actor.route[0][2]
+  /** Nobody spins on the spot: they come round to where they are heading. How far there is still to turn. */
+  const turn = (seconds: number) => {
+    const left = Math.atan2(Math.sin(facing - group.rotation.y), Math.cos(facing - group.rotation.y))
+    group.rotation.y += left * (1 - Math.exp(-seconds * 6))
+    return Math.abs(left)
+  }
   // An errand: there along a path, a moment at the end of it, and back.
   let errand: { path: Stop[]; step: number; done: () => void } | undefined
   const place = ([x, z, turn, pose]: Stop) => {
     group.position.set(x, 0, z)
-    group.rotation.y = turn
+    facing = turn
     actor.person.setPose(pose)
   }
   place(actor.route[0])
+  group.rotation.y = facing
   /** One frame towards a stop; true once there. */
   const towards = ([x, z]: Stop, seconds: number, pace: number) => {
     const dx = x - group.position.x, dz = z - group.position.z, far = Math.hypot(dx, dz)
-    const step = actor.person.walkSpeed * pace * seconds
+    facing = far > 0.001 ? Math.atan2(dx, dz) : facing
+    // Slow while still turning, so that nobody slides sideways.
+    const step = actor.person.walkSpeed * pace * seconds * Math.max(0.1, Math.cos(Math.min(1.5, turn(seconds))))
     if (far <= step) return true
     actor.person.pace(pace)
     group.position.x += (dx / far) * step
     group.position.z += (dz / far) * step
-    group.rotation.y = Math.atan2(dx, dz)
     return false
   }
   const run = (seconds: number, held: THREE.Vector3 | undefined) => {
@@ -33,11 +41,13 @@ export function mover(actor: Actor) {
     if (held) {
       // Spoken to or startled: they stop, turn and listen.
       if (walking) actor.person.setPose('stand')
-      if (goal[3] !== 'sit' && goal[3] !== 'type') group.rotation.y = Math.atan2(held.x - group.position.x, held.z - group.position.z)
-      else if (walking) group.rotation.y = Math.atan2(held.x - group.position.x, held.z - group.position.z)
+      if (goal[3] !== 'sit' && goal[3] !== 'type') facing = Math.atan2(held.x - group.position.x, held.z - group.position.z)
+      else if (walking) facing = Math.atan2(held.x - group.position.x, held.z - group.position.z)
+      turn(seconds)
       return
     }
     if (!walking) {
+      turn(seconds)
       if (!errand && actor.route.length < 2) return
       if ((waited += seconds) < goal[4]) return
       if (errand) {

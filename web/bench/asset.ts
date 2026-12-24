@@ -1,0 +1,179 @@
+/** A page to look at one person from the places: turn, zoom, moods, talking, sitting and walking, in two lights. */
+import * as THREE from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { mover, type Stop } from '../src/places/actors'
+import type { Mood } from '../src/places/face'
+import { createFinish } from '../src/places/finish'
+import { dress } from '../src/places/look'
+import { cast, createPerson } from '../src/places/people'
+
+const host = document.getElementById('host')!, panel = document.getElementById('panel')!, said = document.getElementById('line')!
+const renderer = new THREE.WebGLRenderer({ antialias: true })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+host.append(renderer.domElement)
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.05, 40)
+
+// The light of the security room at night: a warm lamp overhead, the blue city behind, and a dim sky.
+dress(renderer, scene, { background: 0x0d121b, exposure: 1.1, sky: 0x8fa8d4, ground: 0x3d342c, fill: 0.85, reflect: 0.12, floor: { area: [-4, -4, 4, 4], y: 0.004, dark: 0.5 } })
+const night: THREE.Light[] = scene.children.filter((o) => o instanceof THREE.Light)
+const put = <T extends THREE.Light>(light: T, x: number, y: number, z: number, into: THREE.Light[]) => {
+  light.position.set(x, y, z)
+  scene.add(light)
+  into.push(light)
+}
+put(new THREE.PointLight(0xffb266, 9, 7, 1.6), 0.7, 2.35, 1.1, night)
+put(new THREE.PointLight(0xffe2bd, 4, 7, 1.6), -1.9, 2.4, 1.6, night)
+put(new THREE.DirectionalLight(0x7fa6ff, 1.5), -3, 2.6, -2, night)
+const plain: THREE.Light[] = []
+put(new THREE.HemisphereLight(0xffffff, 0x9a948c, 1.7), 0, 3, 0, plain)
+put(new THREE.DirectionalLight(0xffffff, 1.7), 1.6, 3, 2.6, plain)
+const finish = createFinish(renderer, scene, camera, { bloom: { strength: 0.32, radius: 0.4, threshold: 1 }, shade: 1.2, vignette: 0.26, exposure: 1.1 })
+
+const box = (into: THREE.Object3D, color: number, w: number, h: number, d: number, x: number, y: number, z: number, round = 0.015) => {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(round, w / 3, h / 3, d / 3)), new THREE.MeshStandardMaterial({ color, roughness: 0.7 }))
+  m.position.set(x, y, z)
+  into.add(m)
+}
+const floor = new THREE.Mesh(new THREE.CircleGeometry(5, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4a5464, roughness: 0.9 }))
+scene.add(floor)
+const desk = new THREE.Group()
+scene.add(desk)
+box(desk, 0x9a6a42, 1.5, 0.045, 0.7, 0, 0.745, 0.6)
+for (const x of [-0.7, 0.7]) box(desk, 0x2a313c, 0.05, 0.72, 0.62, x, 0.36, 0.6)
+box(desk, 0x39424f, 0.42, 0.022, 0.15, 0, 0.779, 0.43, 0.006)
+for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) box(desk, 0x8b96a6, 0.026, 0.01, 0.026, (key - 5.5) * 0.033, 0.793, 0.378 + row * 0.033, 0.003)
+box(desk, 0xe6e4dd, 0.21, 0.003, 0.29, 0.5, 0.77, 0.55, 0.001)
+box(desk, 0x44608f, 0.48, 0.07, 0.46, 0, 0.455, 0, 0.03)
+box(desk, 0x44608f, 0.44, 0.5, 0.06, 0, 0.8, -0.27, 0.03)
+box(desk, 0x2a313c, 0.05, 0.4, 0.05, 0, 0.23, 0)
+for (let i = 0; i < 5; i++) {
+  const leg = new THREE.Group()
+  leg.rotation.y = (i / 5) * Math.PI * 2
+  desk.add(leg)
+  box(leg, 0x2a313c, 0.05, 0.03, 0.28, 0, 0.04, 0.14)
+}
+
+const spec = cast.manager
+type Show = 'stand' | 'sit' | 'type' | 'walk'
+const lines = ['Good evening. The server has been slow all night, and I have four returns due on Friday.', 'Somebody got in from outside, and I need to know how before the morning shift.', 'Thank you. That is the first good news I have had today.']
+let person: ReturnType<typeof createPerson>, walk: ReturnType<typeof mover> | undefined, show: Show = 'stand', mood: Mood = 'calm', lit = true, looks = true, next = 0, until = 0
+const orbit = new OrbitControls(camera, renderer.domElement)
+orbit.enableDamping = true
+orbit.enablePan = false
+orbit.minDistance = 0.55
+orbit.maxDistance = 6
+orbit.maxPolarAngle = 1.62
+
+function frame(close = false) {
+  const wide = show === 'walk', low = show === 'sit' || show === 'type'
+  // The panel covers the left, so the person is framed a little to the right of the middle.
+  orbit.target.set(0, close ? (low ? 1.2 : 1.5) : low ? 0.95 : wide ? 0.85 : 0.88, 0)
+  const far = close ? 1.05 : low ? 2.6 : wide ? 5.2 : 3.5
+  camera.position.set(Math.sin(0.45) * far, orbit.target.y + far * 0.1, Math.cos(0.45) * far)
+}
+function pose(to: Show) {
+  const before = show
+  show = to
+  desk.visible = to === 'sit' || to === 'type'
+  walk = undefined
+  said.textContent = ''
+  if (!person || desk.visible !== (before === 'sit' || before === 'type')) {
+    if (person) scene.remove(person.group)
+    person = createPerson(spec, { pose: to === 'walk' ? 'stand' : to, seat: 0.49 })
+    person.typeOn([[-0.12, 0.8, 0.43], [0.12, 0.8, 0.43]])
+    scene.add(person.group)
+  }
+  person.group.position.set(0, 0, 0)
+  person.group.rotation.y = 0
+  person.setPose(to === 'walk' ? 'stand' : to)
+  person.setMood(mood)
+  if (to === 'walk') {
+    const route: Stop[] = [[-1.5, 0.3, 0.6, 'stand', 1], [1.5, 0.3, -0.3, 'stand', 2.5], [0.4, -1.3, 0, 'stand', 2]]
+    walk = mover({ id: 'elena', name: 'Elena', person, route })
+  }
+}
+function light(on: boolean) {
+  lit = on
+  for (const l of night) l.visible = on
+  for (const l of plain) l.visible = !on
+  scene.background = new THREE.Color(on ? 0x0d121b : 0x8d97a5)
+  scene.environmentIntensity = on ? 0.12 : 0.2
+}
+
+panel.innerHTML = '<h1>Elena</h1><p>Drag to turn. Scroll to zoom.</p>'
+/** A group of buttons of which one is on. */
+function choice<T>(title: string, options: [string, T][], now: () => T, choose: (to: T) => void) {
+  const set = document.createElement('fieldset')
+  set.innerHTML = `<legend>${title}</legend>`
+  const buttons = options.map(([name, value]) => {
+    const b = document.createElement('button')
+    b.textContent = name
+    b.onclick = () => { choose(value); paint() }
+    set.append(b)
+    return { b, value }
+  })
+  const paint = () => buttons.forEach(({ b, value }) => b.setAttribute('aria-pressed', String(now() === value)))
+  paint()
+  panel.append(set)
+}
+function action(title: string, options: [string, () => void][]) {
+  const set = document.createElement('fieldset')
+  set.innerHTML = `<legend>${title}</legend>`
+  for (const [name, act] of options) {
+    const b = document.createElement('button')
+    b.textContent = name
+    b.onclick = act
+    set.append(b)
+  }
+  panel.append(set)
+}
+pose('stand')
+light(true)
+frame()
+choice<Show>('What Elena is doing', [['Standing', 'stand'], ['Sitting', 'sit'], ['Typing', 'type'], ['Walking', 'walk']], () => show, (to) => { pose(to); frame() })
+choice<Mood>('Mood', [['Calm', 'calm'], ['Busy', 'busy'], ['Worried', 'worried'], ['Angry', 'angry']], () => mood, (to) => { mood = to; person.setMood(to) })
+choice('Where Elena looks', [['At you', true], ['Around', false]], () => looks, (to) => { looks = to; if (!to) { person.address(undefined); person.setMood(mood) } })
+choice('Light', [['Night office', true], ['Plain', false]], () => lit, light)
+action('Try', [['Say something', () => {
+  const text = lines[next++ % lines.length]
+  person.say(text)
+  person.setMood(mood)
+  said.textContent = text
+  until = performance.now() + 900 + text.length * 72
+}]])
+action('View', [['Whole body', () => frame()], ['Face', () => { if (show === 'walk') pose('stand'); frame(true) }]])
+const more = document.createElement('details')
+more.innerHTML = '<summary>Numbers</summary><span></span>'
+panel.append(more)
+
+const size = () => {
+  const w = innerWidth, h = innerHeight
+  renderer.setSize(w, h)
+  camera.aspect = w / h
+  camera.setViewOffset(w + 250, h, 0, 0, w, h)
+  camera.updateProjectionMatrix()
+  finish.setSize(w, h)
+}
+addEventListener('resize', size)
+size()
+
+let last = performance.now(), frames = 0, since = last
+renderer.setAnimationLoop((time) => {
+  const seconds = Math.min(0.05, Math.max(0, (time - last) / 1000))
+  last = time
+  walk?.(seconds, undefined)
+  if (show === 'walk') person.address(undefined)
+  else person.address(looks ? camera.position : undefined)
+  person.update(seconds)
+  if (said.textContent && performance.now() > until) said.textContent = ''
+  orbit.update()
+  finish.render(lit ? 'full' : 'none')
+  frames++
+  if (time - since > 1000) {
+    if (more.open) more.querySelector('span')!.textContent = `${Math.round((frames * 1000) / (time - since))} pictures a second`
+    frames = 0
+    since = time
+  }
+})
+Object.assign(window, { __elena: { person: () => person, camera, orbit } })

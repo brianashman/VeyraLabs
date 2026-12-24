@@ -6,16 +6,13 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { builder, cloth, frontOf, hand, ribbon, tube, type Ring } from './body'
-import { makeFace, moodOf, people, type Mood } from './face'
+import { makeFace, people } from './face'
+import { move, type Mover, type Pose } from './motion'
+export { spoke, type Pose } from './motion'
 import { tinted } from './hair'
 import type { Traits } from './head'
 
-/** The last line anybody said on screen: whoever is being talked to is the one saying it. */
-let line = { text: '', at: 0 }
-export const spoke = (text: string) => { line = { text, at: performance.now() } }
-
 type V = [number, number, number]
-export type Pose = 'stand' | 'sit' | 'type' | 'lean' | 'phone' | 'armsCrossed' | 'walk'
 export type Spec = {
   name: string
   height: number
@@ -36,40 +33,7 @@ export type Spec = {
   glasses?: string; lanyard?: string; stethoscope?: boolean; belt?: boolean; hardHat?: string; cap?: string
 }
 
-/** `palm` is how far the hands are turned from facing the body to facing back. */
-type Stance = { palm: number; torso: V; head: V; arm: [V, V]; elbow: [V, V]; hip: [V, V]; knee: [V, V] }
-const still: Stance = { palm: 0.35, torso: [0, 0, 0], head: [0, 0, 0], arm: [[0.03, 0, -0.06], [0.03, 0, 0.06]], elbow: [[-0.14, 0, 0], [-0.14, 0, 0]], hip: [[0, 0, 0], [0, 0, 0]], knee: [[0, 0, 0], [0, 0, 0]] }
-// Left comes first in every pair. The legs of the seated poses are worked out from the height of the seat.
-const poses: Record<Pose, Stance> = {
-  stand: still,
-  sit: { ...still, palm: 1.5, torso: [0.02, 0, 0], arm: [[-0.46, 0, -0.04], [-0.46, 0, 0.04]], elbow: [[-0.94, 0, 0], [-0.94, 0, 0]] },
-  type: { ...still, palm: 1.5, torso: [0.14, 0, 0], head: [0.16, 0, 0], arm: [[-0.7, 0, -0.04], [-0.7, 0, 0.04]], elbow: [[-0.9, 0, 0.12], [-0.9, 0, -0.12]] },
-  lean: { ...still, torso: [0.14, 0.06, 0.02], head: [-0.08, -0.05, 0], arm: [[-0.28, 0, -0.1], [-0.36, 0, 0.12]], elbow: [[-0.46, 0, 0], [-0.7, 0, 0]], hip: [[-0.1, 0, -0.04], [0.1, 0, 0.03]], knee: [[0.12, 0, 0], [0.02, 0, 0]] },
-  phone: { ...still, torso: [0.04, 0, 0], head: [0.34, 0, 0], arm: [[-0.06, 0, -0.08], [-0.34, 0, 0.04]], elbow: [[-0.3, 0, 0], [-1.45, 0, -0.35]] },
-  armsCrossed: { ...still, torso: [-0.03, 0, 0], arm: [[-0.28, 0, -0.05], [-0.36, 0, 0.05]], elbow: [[-1.66, 0, 1.3], [-1.5, 0, -1.3]] },
-  walk: { ...still, torso: [0.05, 0, 0], head: [-0.03, 0, 0], elbow: [[-0.28, 0, 0], [-0.28, 0, 0]] },
-}
-
-export type Person = {
-  group: THREE.Group
-  walkSpeed: number
-  /** Where their face is now, in the world. */
-  face: (into: THREE.Vector3) => THREE.Vector3
-  /** How briskly they walk: 1 is a stroll. */
-  pace: (times: number) => void
-  setPose: (pose: Pose) => void
-  /** Where the hands go while typing, left then right, in the world. The arms are bent to reach. */
-  typeOn: (hands: [V, V]) => void
-  /** Turns the head towards a point in the scene, or lets it rest. */
-  lookAt: (point?: THREE.Vector3) => void
-  /** Turns head and shoulders to whoever is talking to them, until told otherwise. */
-  address: (point: THREE.Vector3 | undefined) => void
-  update: (seconds: number) => void
-  /** How they feel, on their face. */
-  setMood: (mood: Mood) => void
-  /** Moves their mouth for a line, and takes the mood it sounds like. */
-  say: (text: string) => void
-}
+export type Person = Mover & { group: THREE.Group }
 
 const shadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false })
 
@@ -171,7 +135,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
       strip(shades(outer, 0.82), [[s * 0.27, 0.16, 0.2], [s * 0.27, 0.185, 0.2]], 0.024)
     }
     // Behind the neck the collar lies on the shoulders and runs down into the lapels.
-    wrap(shades(outer, 1.2), (y) => 0.027 - 0.03 * smoothstep(y, up(0.975), up(1)), up(0.938), up(1), (y) => gap(y) + 0.3)
+    wrap(shades(outer, 1.2), (y) => 0.018 + 0.008 * smoothstep(y, up(0.95), up(0.965)) - 0.03 * smoothstep(y, up(0.98), up(1)), up(0.95), up(1), (y) => gap(y) + 0.3)
     for (const y of [low - 0.03, low - 0.17]) add(torso, new THREE.SphereGeometry(u * 0.045, 10, 8).scale(1, 1, 0.45), shades(outer, 0.45), chest * 0.03, torsoH * y, frontOf(trunk, 0, up(y)) + 0.021)
   } else if (spec.top && !spec.vest) strip(shades(spec.top, 0.86), [[0, 0.08, 0.03], [0, 0.93, 0.03]], 0.013)
   if (spec.vest) {
@@ -211,9 +175,6 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   const seed = [...spec.name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
   const face = makeFace(spec, u, head, material, seed)
 
-  // Seated, the thighs rest on the seat and slope to where the feet reach the floor.
-  const seatY = (options.seat ?? 0.49) + thighR * 0.8
-  const slope = Math.asin(THREE.MathUtils.clamp((seatY - shin - foot) / thigh, -0.5, 0.8))
   if (spec.coat) {
     // The coat's skirt hangs open at the front and goes with the thighs, so that it lies over the lap of somebody sitting.
     const long = thigh * 0.8, top = stood + u * 0.05
@@ -295,124 +256,10 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   blob.position.y = 0.016
   group.add(blob)
 
-  let pose: Pose = options.pose ?? 'stand', time = spec.height * 7, yaw = 0, nod = 0
-  let target: THREE.Vector3 | undefined, brisk = 1, heard = 0
-  /** Somebody being talked to turns head and shoulders to whoever it is. */
-  let spoken: THREE.Vector3 | undefined, lean = 0
-  const now = new Map<THREE.Object3D, THREE.Vector3>()
-  const stride = 0.44, rate = 5
-  const eye = new THREE.Vector3()
-
-  const set = (on: THREE.Object3D, to: V, ease: number, x = 0, y = 0) => {
-    let v = now.get(on)
-    if (!v) now.set(on, (v = new THREE.Vector3(...to)))
-    v.lerp(eye.set(...to), ease)
-    on.rotation.set(v.x + x, v.y + y, v.z)
-  }
-  let keys: [V, V] | undefined
-  const reachTo = new THREE.Vector3(), aside = new THREE.Vector3(), swivel = new THREE.Quaternion(), end = new THREE.Vector3()
-  // Two bones to a point: the elbow opens to the distance, then the shoulder turns the whole arm onto it.
-  /** Sitting with nothing to do, the hands lie on the desk where they were typing, or on the thighs. */
-  const lap = [new THREE.Vector3(), new THREE.Vector3()]
-  const reach = () => {
-    const lower = fore + u * 0.6
-    group.updateMatrixWorld(true)
-    arms.forEach(({ arm, elbow }, i) => {
-      if (keys && pose === 'sit') reachTo.set(...keys[i]).add(aside.set((i ? 0.05 : -0.05), 0.006, 0).applyQuaternion(group.quaternion))
-      else if (keys) reachTo.set(keys[i][0] + Math.sin(time * (2.3 + i * 0.7)) * 0.025, keys[i][1] + Math.max(0, Math.sin(time * 11 + i * Math.PI)) * 0.022, keys[i][2])
-      else legs[i].hip.localToWorld(reachTo.copy(lap[i].set((i ? -1 : 1) * thighR * 0.25, -thigh * 0.86, thighR * 1.12)))
-      // Fingers lift and fall a little, never below the keys.
-      // The hands drift along the keys as they type.
-      torso.worldToLocal(reachTo).sub(arm.position)
-      const far = THREE.MathUtils.clamp(reachTo.length(), Math.abs(upper - lower) + 0.001, upper + lower - 0.001)
-      const bend = Math.PI - Math.acos(THREE.MathUtils.clamp((upper * upper + lower * lower - far * far) / (2 * upper * lower), -1, 1))
-      end.set(0, -upper - lower * Math.cos(bend), lower * Math.sin(bend)).normalize()
-      arm.quaternion.setFromUnitVectors(end, reachTo.normalize())
-      // Elbows stand out a little from the sides.
-      arm.quaternion.premultiply(swivel.setFromAxisAngle(reachTo, (i ? 1 : -1) * 0.32))
-      elbow.rotation.set(-bend, 0, 0)
-    })
-  }
-  const apply = (ease: number) => {
-    const p = poses[pose], walking = pose === 'walk', step = Math.sin(time * rate)
-    const seated = pose === 'sit' || pose === 'type'
-    set(torso, p.torso, ease, Math.sin(time * 2.1) * 0.018, lean)
-    set(head, p.head, ease, nod + face.chin(), yaw)
-    arms.forEach(({ arm, elbow, wrist }, i) => {
-      set(wrist, [0, (i ? -1 : 1) * p.palm, 0], ease)
-      set(arm, p.arm[i], ease, walking ? (i ? 1 : -1) * step * 0.36 : 0)
-      set(elbow, p.elbow[i], ease, pose === 'type' ? Math.sin(time * 11 + i * 2) * 0.04 : 0)
-    })
-    legs.forEach(({ hip, knee, ankle }, i) => {
-      const swing = walking ? (i ? -1 : 1) * step * stride : 0
-      const bend = walking ? Math.max(0, (i ? 1 : -1) * Math.cos(time * rate)) * 0.56 : 0
-      set(hip, seated ? [slope - Math.PI / 2, 0, 0] : p.hip[i], ease, swing)
-      set(knee, seated ? [Math.PI / 2 - slope, 0, 0] : p.knee[i], ease, bend)
-      ankle.rotation.x = seated ? 0 : -(hip.rotation.x + knee.rotation.x)
-    })
-    if (phone) phone.visible = pose === 'phone'
-    if (seated) hips.position.y = seatY
-    else {
-      // The hips drop by however much the straighter leg has been bent, which keeps that foot on the floor.
-      const reach = (l: (typeof legs)[number]) => thigh * Math.cos(l.hip.rotation.x) + shin * Math.cos(l.hip.rotation.x + l.knee.rotation.x)
-      hips.position.y = foot + Math.max(reach(legs[0]), reach(legs[1]))
-    }
-    if (pose === 'sit' || (pose === 'type' && keys)) reach()
-  }
-  apply(1)
-
-  // For the placement check: what they are doing, and where their fingertips are.
-  group.userData.typist = () => {
-    group.updateMatrixWorld(true)
-    return { pose, tips: arms.map(({ elbow }) => elbow.localToWorld(new THREE.Vector3(0, -fore - u * 0.6, 0)).toArray()) }
-  }
-
-  const made: Person = {
-    group,
-    walkSpeed: (2 * (thigh + shin) * Math.sin(stride)) / (Math.PI / rate),
-    face: (into) => head.localToWorld(into.set(0, u * 0.5, 0)),
-    setPose: (next) => { pose = next },
-    typeOn: (hands) => { keys = hands; apply(1) },
-    pace: (times) => { brisk = times },
-    setMood: (mood) => { face.setMood(mood) },
-    say: (text) => { face.setMood(moodOf(text)); face.say(text) },
-    lookAt: (point) => { target = point },
-    address: (point) => {
-      // Left to themselves again, they calm down.
-      if (spoken && !point) face.setMood('calm')
-      spoken = point
-    },
-    update: (seconds) => {
-      time += seconds * (pose === 'walk' ? brisk : 1)
-      let turn = 0, tip = 0
-      // Nobody stands like a post: now and then the head turns and comes back.
-      if (!target && pose !== 'walk') turn = 0.45 * Math.sin(time * 0.9) * Math.max(0, Math.sin(time * 0.31))
-      if (target) {
-        const local = group.worldToLocal(eye.copy(target))
-        const angle = Math.atan2(local.x, local.z)
-        // Only someone in front is looked at; nobody's head goes round.
-        if (Math.abs(angle) < 1.9) {
-          turn = THREE.MathUtils.clamp(angle, -0.8, 0.8)
-          tip = THREE.MathUtils.clamp(-Math.atan2(local.y - (hips.position.y + u * 0.44 + torsoH + u), Math.hypot(local.x, local.z)), -0.3, 0.3)
-        }
-      }
-      const ease = 1 - Math.exp(-seconds * 4)
-      let round = 0
-      if (spoken) {
-        const local = group.worldToLocal(eye.copy(spoken))
-        const angle = Math.atan2(local.x, local.z)
-        round = THREE.MathUtils.clamp(angle * 0.6, -0.9, 0.9)
-        turn = THREE.MathUtils.clamp(angle - round, -0.9, 0.9)
-        tip = THREE.MathUtils.clamp(-Math.atan2(local.y - (hips.position.y + u * 0.44 + torsoH + u), Math.hypot(local.x, local.z)), -0.3, 0.3)
-      }
-      lean += (round - lean) * ease
-      yaw += (turn - yaw) * ease
-      nod += (tip - nod) * ease
-      apply(1 - Math.exp(-seconds * 9))
-      if (spoken && line.at !== heard && performance.now() - line.at < 1500) { heard = line.at; made.say(line.text) }
-      face.update(seconds, spoken ?? target)
-    },
-  }
+  if (phone) phone.visible = options.pose === 'phone'
+  const mover = move({ group, hips, torso, head, arms, legs }, { upper, fore, palm: u * 0.65, thigh, shin, foot, thick: thighR, eyes: u * 0.5, seat: options.seat ?? 0.49 }, face, seed, options.pose ?? 'stand', (pose) => { if (phone) phone.visible = pose === 'phone' })
+  const made: Person = Object.assign(mover, { group })
+  group.userData.typist = made.typist
   group.userData.actor = made
   return made
 }

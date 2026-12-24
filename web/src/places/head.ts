@@ -28,7 +28,7 @@ function curve(points: [number, number][]) {
 }
 
 const TOP = 0.66
-const width = curve([[0, 0.13], [0.05, 0.19], [0.13, 0.25], [0.23, 0.295], [0.35, 0.325], [0.46, 0.335], [0.56, 0.336], [TOP, 0.335]])
+const width = curve([[0, 0.145], [0.05, 0.212], [0.13, 0.272], [0.23, 0.31], [0.35, 0.33], [0.46, 0.335], [0.56, 0.336], [TOP, 0.335]])
 const ahead = curve([[0, 0.29], [0.05, 0.338], [0.13, 0.36], [0.22, 0.37], [0.32, 0.374], [0.45, 0.374], [0.56, 0.378], [TOP, 0.378]])
 const behind = curve([[0, 0.13], [0.1, 0.21], [0.22, 0.29], [0.35, 0.37], [0.5, 0.415], [TOP, 0.425]])
 const noseOut = curve([[0.262, 0], [0.3, 0.02], [0.338, 0.048], [0.365, 0.053], [0.4, 0.036], [0.46, 0.014], [0.53, 0]])
@@ -204,7 +204,7 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
       const id = v * 100 + k, far = up > 0 ? smoothstep(kk, 0.25, 1) : smoothstep(kk, 0.1, 0.85)
       if (k > 0 && !skins.has(id)) skins.set(id, shape.front(s * (EYE.x + x), EYE.y + y) - 0.0006)
       const skin = k > 0 ? skins.get(id)! : ball
-      const crease = up > 0 ? -0.004 * Math.exp(-(((k - 0.5) / 0.14) ** 2)) * (1 - shut * 0.8) * (1 - v * v) : 0
+      const crease = up > 0 ? -0.002 * Math.exp(-(((k - 0.5) / 0.14) ** 2)) * (1 - shut * 0.8) * (1 - v * v) : 0
       return into.set(s * (EYE.x + x), EYE.y + y, Math.max(lerp(ball, skin, far) + crease, k > 0 ? skin - socket(EYE.x + x, EYE.y + y) + 0.0035 : -1))
     }
     const rows = [-1, 0, 0.12, 0.28, 0.42, 0.56, 0.74, 1], first = spots.length, q = new THREE.Vector3()
@@ -212,7 +212,7 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
       const v = (i / (COLS - 1)) * 2 - 1
       place(v, k, 0, p)
       tone(q.set(p.x, p.y, 0.4), c).multiplyScalar(up > 0 ? lerp(0.86, 1, clamp(k, 0, 1)) : lerp(0.95, 1, clamp(k, 0, 1)))
-      if (k <= 0) c.lerp(up > 0 ? colors.lash : colors.lip, up > 0 ? 0.92 : 0.35)
+      if (k <= 0) c.lerp(up > 0 ? colors.lash : colors.lip, up > 0 ? 0.85 : 0.12)
       const id = put(p, c)
       follow.set(id, clamp(k, 0, 1))
       lids.set(id, [place(v, k, 0.5, new THREE.Vector3()).sub(p), place(v, k, 1, new THREE.Vector3()).sub(p)])
@@ -222,7 +222,7 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
     // The lashes stand off the lid's edge, longest outside.
     const lash = spots.length
     for (const k of [0, 1]) for (let i = 0; i < COLS; i++) {
-      const v = (i / (COLS - 1)) * 2 - 1, long = k * (0.006 + 0.012 * smoothstep(v, -0.6, 1)) * f.lips
+      const v = (i / (COLS - 1)) * 2 - 1, long = k * (0.004 + 0.008 * smoothstep(v, -0.6, 1)) * f.lips
       const put1 = (shut: number, into: THREE.Vector3) => { place(v, 0, shut, into); into.y += long * lerp(0.7, -0.5, shut); into.x += s * long * 0.5 * Math.max(0, v); into.z += 0.0025 + long * 0.7; return into }
       put1(0, p)
       const id = put(p, colors.lash)
@@ -237,8 +237,8 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
     const first = spots.length, STEPS = 13
     for (const k of [-1, -0.5, 0, 0.5, 1]) for (let i = 0; i < STEPS; i++) {
       const t = i / (STEPS - 1), x = lerp(0.062, 0.226, t), y = 0.578 + 0.022 * Math.sin(Math.min(1, t * 1.25) * 1.9) - 0.022 * t * t
-      const half = 0.016 * f.brow * (1 - 0.72 * t ** 1.8) * Math.min(1, 0.55 + t * 3), yy = y + k * half
-      put(p.set(s * x, yy, shape.front(s * x, yy) + 0.01 * (1 - k * k) - 0.0015), colors.brow)
+      const half = 0.0165 * f.brow * (1 - 0.75 * t ** 1.8) * Math.min(1, 0.25 + t * 4), yy = y + k * half
+      put(p.set(s * x, yy, shape.front(s * x, yy) + 0.006 * (1 - k * k) - 0.0015), colors.brow)
     }
     sheet(first, 5, STEPS, s < 0)
   }
@@ -310,7 +310,7 @@ export function faceShape(shape: Shape, f: Traits, tone: Tone, colors: { skin: T
 
 /** An eye looking along +z: white, iris with a dark edge, pupil. */
 export function eyeShape(r: number, iris: string) {
-  const tones: [number, string][] = [[0, '#070606'], [0.17, '#070606'], [0.18, iris], [0.36, iris], [0.42, '#1b1512'], [0.46, '#1b1512'], [0.49, '#d9d2ca'], [0.8, '#d3cac1'], [1.2, '#b39c90'], [1.7, '#8c7268']]
+  const tones: [number, string][] = [[0, '#070606'], [0.2, '#070606'], [0.21, iris], [0.36, iris], [0.44, iris], [0.47, '#ded8d0'], [0.8, '#d8d0c8'], [1.2, '#b39c90'], [1.7, '#8c7268']]
   const spots: number[] = [], shades: number[] = [], index: number[] = [], AROUND = 20, c = new THREE.Color()
   tones.forEach(([a, tone], j) => {
     for (let i = 0; i <= AROUND; i++) {
