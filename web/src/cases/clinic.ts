@@ -328,13 +328,15 @@ function visitors(scene: THREE.Scene) {
             group.position.set(next[0], 0, next[1])
             v.way.shift()
             if (v.way.length) continue
-            if (v.going === 'out') { group.visible = false; v.going = 'gone' } else { group.rotation.y = v.turn; v.person.setPose(v.pose) }
+            if (v.going === 'out') { group.visible = false; v.going = 'gone' } else v.person.setPose(v.pose)
           } else {
             group.position.x += (dx / far) * step
             group.position.z += (dz / far) * step
-            group.rotation.y = Math.atan2(dx, dz)
           }
         }
+        // They come round to where they are going, and then to their place.
+        const facing = v.way[0] ? Math.atan2(v.way[0][0] - group.position.x, v.way[0][1] - group.position.z) : v.turn, left = Math.atan2(Math.sin(facing - group.rotation.y), Math.cos(facing - group.rotation.y))
+        group.rotation.y += left * (1 - Math.exp(-seconds * 6))
         v.person.update(seconds)
       }
     },
