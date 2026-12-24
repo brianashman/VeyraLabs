@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { warmShaders } from '../places/warm'
+import { releaseRoom } from '../places/release'
 import { createFinish, type Mood } from '../places/finish'
 import { EYE, floorPlan } from '../night/walk'
 import { loose } from '../places/loose'
@@ -339,6 +340,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       finish?.dispose()
       place.dispose?.()
       resize.disconnect()
+      renderer.domElement.removeEventListener('pointerdown', down)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       offKeys()
@@ -350,7 +352,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       renderer.domElement.remove()
       // Not while shaders are still being built: the wait for them looks at what would be gone.
       void warmed.then(() => {
-        scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
+        releaseRoom(scene)
         renderer.dispose()
       })
     },
