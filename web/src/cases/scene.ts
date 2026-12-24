@@ -226,7 +226,9 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
     return (performance.now() - from) / frames
   }
-  Object.assign(host, { see, stand, bench, stage, unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
+  const where = () => [camera.position.x, camera.position.z, yaw, pitch]
+  const spotAt = (id: string) => boxes.find((b) => b.item.id === id)?.item.at
+  Object.assign(host, { see, stand, where, spotAt, free: plan.free, bench, stage, unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
   // The first frames build the shaders.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bench(2)
