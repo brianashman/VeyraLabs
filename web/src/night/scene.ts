@@ -7,7 +7,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
-import { buildAnnex } from './annex'
+import { buildAnnex, glow } from './annex'
 import { FLOOR, places, rooms, type Room, type View } from './floor'
 import { Kit, random } from './kit'
 import { nightOf, seedOf } from './nights'
@@ -19,6 +19,7 @@ import { rackX, realMachines } from './rackList'
 import { buildRoom, type Side } from './room'
 import { buildServers, RACK, type Led } from './servers'
 import { softDot } from './textures'
+import { varied } from './variants'
 import { things } from './things'
 import { buildWings, loose, timed, type Effect } from './wings'
 
@@ -99,14 +100,16 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
 
   const time = { value: 3 }
   const kit = new Kit()
-  const walls = buildRoom(scene, kit, time)
+  const vary = varied(seed, scene, kit)
+  const walls = buildRoom(scene, kit, time, vary.floor)
   // When each real server last came right; never, while it is broken.
   const healed = new Map(realMachines.map((m) => [m.name, options.healthy[m.name] ? -100 : Infinity]))
-  const office = buildOffice(scene, kit, walls, (name) => healed.get(name) !== Infinity)
+  const office = buildOffice(scene, kit, walls, (name) => healed.get(name) !== Infinity, vary)
   const wings = buildWings(scene, kit, walls)
   const annex = buildAnnex(scene, kit, walls, seed, time)
   const allRooms = [...rooms, ...annex.rooms]
-  const servers = buildServers(scene, kit, walls, [...wings.leds, ...annex.leds])
+  const servers = buildServers(scene, kit, walls, [...wings.leds, ...annex.leds], vary)
+  glow(scene, vary.draw.lights)
   const outside = buildOutside(scene, time, night)
   kit.build(scene)
 

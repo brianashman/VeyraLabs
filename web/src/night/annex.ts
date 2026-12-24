@@ -94,7 +94,7 @@ export function buildAnnex(scene: THREE.Scene, kit: Kit, walls: Walls, seed: num
 
 /** Pools of light where lamps would fall, without the cost of a light each. */
 const pools = new Map<number, THREE.MeshBasicMaterial>()
-function glow(scene: THREE.Scene, lights: Light[]) {
+export function glow(scene: THREE.Scene, lights: Light[]) {
   const dot = softDot()
   for (const light of lights) {
     let material = pools.get(light.color)
