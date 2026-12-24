@@ -107,7 +107,7 @@ export const roomTemplates: RoomTemplate[] = [
     },
   },
   {
-    id: 'closet', name: 'Network closet', kind: 'servers', w: 3, depth: 3, floor: 'concrete',
+    id: 'closet', name: 'Patch room', kind: 'servers', w: 3, depth: 3, floor: 'concrete',
     build: (d, at) => {
       rackType(P.pick(d.rng, ['frame', 'cabinet', 'meshed', 'pale'])).draw(d, at.at(-0.7, 0, -0.85))
       rackType('wallmount').draw(d, at.at(0.45, 0, -1.25))
