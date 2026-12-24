@@ -3,6 +3,7 @@ import { talkEye } from '../places/converse'
 import * as THREE from 'three'
 import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
+import { warmShaders } from '../places/warm'
 import { createFinish, type Mood } from '../places/finish'
 import { EYE, floorPlan } from '../night/walk'
 import { loose } from '../places/loose'
@@ -134,7 +135,13 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   let last = performance.now()
   const drawing = keepDrawing(renderer, scene, host)
   const draw = () => finish ? finish.render(drawing.finish()) : renderer.render(scene, camera)
+  // The lights and shadows of the chosen quality first: they are part of what the shaders are built for.
+  drawing.frame(0)
+  camera.rotation.set(pitch, yaw, 0, 'YXZ')
+  let ready = false
+  const warmed = warmShaders(renderer, scene, camera, !!finish && drawing.finish() !== 'none').then(() => { ready = true })
   renderer.setAnimationLoop((now) => {
+    if (!ready) { last = now; return }
     drawing.frame(now - last)
     asSet()
     const delta = Math.min(0.05, (now - last) / 1000)
@@ -198,6 +205,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     if (best?.spot !== aimed) { aimed = best?.spot; on.aim(aimed) }
     place.tick?.(now)
     draw()
+    host.dataset.drawn = 'true'
   })
 
   return {
@@ -341,9 +349,12 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       window.removeEventListener('keyup', release)
       document.removeEventListener('pointerlockchange', changed)
       if (locked()) document.exitPointerLock()
-      scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
-      renderer.dispose()
       renderer.domElement.remove()
+      // Not while shaders are still being built: the wait for them looks at what would be gone.
+      void warmed.then(() => {
+        scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
+        renderer.dispose()
+      })
     },
   }
 }

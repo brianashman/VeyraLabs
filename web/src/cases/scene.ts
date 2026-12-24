@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { jointsNow } from '../places/people'
 import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
+import { warmShaders } from '../places/warm'
 import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints } from '../places/look'
 import { createFinish } from '../places/finish'
@@ -259,16 +260,17 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const where = () => [camera.position.x, camera.position.z, yaw, pitch]
   const spotAt = (id: string) => boxes.find((b) => b.item.id === id)?.item.at
   Object.assign(host, { people: () => jointsNow(scene), see, stand, where, spotAt, free: plan.free, bench, stage, unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
-  // The first frames build the shaders.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    bench(2)
-  }))
   let wasLocked = false
 
   const drawing = keepDrawing(renderer, scene, host)
   amount = drawing.finish
+  // The lights and shadows of the chosen quality first: they are part of what the shaders are built for.
+  drawing.frame(0)
+  let ready = false
+  const warmed = warmShaders(renderer, scene, camera, !!finish && amount() !== 'none').then(() => { ready = true })
   let last = performance.now()
   renderer.setAnimationLoop((now) => {
+    if (!ready) { last = now; return }
     drawing.frame(now - last)
     renderer.toneMappingExposure = place.look.exposure * feel.brightness / 100
     if (camera.fov !== feel.fieldOfView) {
@@ -340,6 +342,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     if (best) frame.box.copy(outline(boxes.find((b) => b.item === best)!.box))
     if (best !== aimed) { aimed = best; on.aim(best) }
     draw()
+    host.dataset.drawn = 'true'
   })
 
   return {
@@ -405,10 +408,13 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       window.removeEventListener('keyup', release)
       document.removeEventListener('pointerlockchange', changed)
       if (locked()) document.exitPointerLock()
-      scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
-      scene.environment?.dispose()
-      renderer.dispose()
       renderer.domElement.remove()
+      // Not while shaders are still being built: the wait for them looks at what would be gone.
+      void warmed.then(() => {
+        scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
+        scene.environment?.dispose()
+        renderer.dispose()
+      })
     },
   }
 }
