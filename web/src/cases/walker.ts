@@ -240,6 +240,9 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       return { ...worst, meshes, lights, shadows: renderer.shadowMap.enabled }
     },
     spots: place.spots,
+    /** For checks: whether the walker may stand there, and the doors of the place. */
+    free: plan.free,
+    doorways: () => (scene.userData.doorways ?? []) as { x: number; z: number; width: number; along: 'x' | 'z' }[],
     /** For screenshots: stand somewhere walkable and look at a point. */
     stand: (x: number, z: number, [a, b, c]: [number, number, number]) => {
       const [wx, wz] = plan.nearest(x, z, [start.x, start.z])

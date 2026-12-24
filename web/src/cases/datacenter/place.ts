@@ -205,7 +205,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     }
   })
 
-  moving.push(...floor.build(scene, kit, { wall: run, pane: (x, y, z, w, h, d) => panes.push([x, y, z, w, h, d]), stops, leds }))
+  moving.push(...floor.build(scene, kit, { wall: run, pane: (x, y, z, w, h, d) => panes.push([x, y, z, w, h, d]), stops, leds, camera: body.camera }))
   feedroom.fixtures(kit)
   // Things that are only looked at are drawn together once they have settled into their poses.
   const still: THREE.Object3D[] = []
