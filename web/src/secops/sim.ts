@@ -97,7 +97,8 @@ export function run(at: Console, line: string, site: Site): { out: string[]; sit
     }
     if (words[0] === 'dir' || words[0] === 'get-childitem') return same(files.length ? files : ['Nothing unusual here.'])
     if (words[0] === 'remove-item') {
-      const file = files.find((f) => low.includes(leaf(f)))
+      // By its name, or by the folder it sits in.
+      const file = files.find((f) => low.includes(leaf(f)) || words.some((w) => w === f.slice(0, f.lastIndexOf('\\')).toLowerCase()))
       if (!file) return same(['Cannot find path because it does not exist.'])
       return processes.some((p) => leaf(file).startsWith(p)) ? same([`${leaf(file)} is in use by a running process.`]) : to(removeFile(site, at, file))
     }
