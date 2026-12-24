@@ -48,7 +48,7 @@ const hints = [
   "Check the papers on the desks and Ibrahim’s own address, so you know which sign-ins are normal.",
   "Do not stop one thing at a time, or the intruder notices and acts. Cut the server off first. At the firewall type: isolate STO-RDS01",
   "Keep the proof before cleaning. On the server type: wevtutil epl Security evidence.evtx   Then copy the disk with the blank disk on the trolley and put that copy in the evidence locker.",
-  "Close the way in. At the firewall type: forward 3389 only <Ibrahim’s home address>   At the domain controller type: Get-ADUser -Filter *   then Disable-ADAccount <name> for an account that should not exist, and Set-ADAccountPassword <name> -Reset for one whose password was used.",
+  "Close the way in. At the firewall type: forward 3389 only <Ibrahim’s home address>   The account on Saturday’s strange sign-in is the one that was used. At the domain controller type: Set-ADAccountPassword <name> -Reset   (or Disable-ADAccount <name> if nobody needs it). Type Get-ADUser -Filter * and also disable any account made this week.",
   "Look for what was left behind. On the server type: Get-Service, Get-Process and Get-ScheduledTask. Remove what nobody here installed with sc.exe delete <name>, Stop-Process -Name <name> and Unregister-ScheduledTask <name>.",
   "Restore from a clean backup. Put a backup disk into the server and type: Test-Backup   Type Restore-Backup only if the test finds nothing. Try the other disk if it does.",
   "Finish: at the firewall type: restore STO-RDS01   Then, for each thing you tell the partners, pin a log record that proves it. The report is on the round table.",

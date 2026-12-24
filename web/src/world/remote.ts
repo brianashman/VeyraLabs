@@ -165,7 +165,7 @@ export const book: Book = {
     { id: 'firstCopy', when: ['inside', '!copied'], after: [60, 90], then: 'copy' },
     { id: 'copy', when: ['inside', 'copied'], after: [30, 45], again: true, then: 'copy' },
     { id: 'wipe', when: ['inside', 'copying'], after: [10, 20], then: 'wipe' },
-    { id: 'cannot', when: ['!homeWorks'], after: [70, 90], then: 'cannot' },
+    { id: 'cannot', when: ['!homeWorks'], after: [240, 300], then: 'cannot' },
     { id: 'ibrahimIn', when: ['homeWorks', '!homeIn'], after: [15, 30], again: true, times: 3, then: 'ibrahimIn' },
     { id: 'dropped', when: ['homeIn', '!homeWorks'], after: [1, 2], again: true, then: 'dropped' },
   ],
