@@ -59,20 +59,20 @@
       "prompt": "What does `apt purge` do that `apt remove` does not?",
       "answer": "Deletes the package's configuration files",
       "wrong": [
-        "Deletes home directories",
-        "Removes the package lists",
-        "Blocks future installs"
+        "Deletes files in users' home directories",
+        "Removes the downloaded package lists",
+        "Blocks the package from being installed"
       ],
       "why": "remove keeps configuration for a later reinstall."
     },
     {
       "id": "owner",
       "prompt": "`dpkg -S` finds no package for a program in `/usr/bin`. What does that tell you?",
-      "answer": "It was not installed by the package manager",
+      "answer": "The package manager did not install it",
       "wrong": [
-        "It is certainly malware",
-        "It is part of the kernel",
-        "The package lists are empty"
+        "It is certainly a piece of malware",
+        "It is a part of the Linux kernel",
+        "The package lists are out of date"
       ],
       "why": "It needs explaining, but is not proof of anything bad."
     },

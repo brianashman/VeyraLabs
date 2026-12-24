@@ -37,11 +37,11 @@
     {
       "id": "first",
       "prompt": "A data volume is full. What do you do first?",
-      "answer": "Find which files and folders are using the space, and what writes them",
+      "answer": "Find what is using the space and what writes it",
       "wrong": [
-        "Format the volume",
-        "Delete the largest file",
-        "Restart the server"
+        "Format the volume and restore it from a backup",
+        "Delete the largest file that you can find on it",
+        "Restart the server and see whether space returns"
       ],
       "why": "The largest file may be the one that matters most."
     },

@@ -36,44 +36,44 @@
     {
       "id": "group",
       "prompt": "A `usermod` log line adds a user to the `wheel` group on Rocky Linux. What did that change do?",
-      "answer": "Gave the user administrative rights through `sudo`",
+      "answer": "Gave the user admin rights through `sudo`",
       "wrong": [
-        "Locked the account",
-        "Removed the user's SSH keys",
-        "Changed the user's login shell"
+        "Locked the account so it cannot sign in",
+        "Removed the SSH keys that the user had",
+        "Changed the user's login shell to another"
       ],
       "why": "On Rocky Linux, `wheel` is the default admin group for `sudo`; on Ubuntu, it is `sudo`."
     },
     {
       "id": "trace",
       "prompt": "How do you find which person ran `useradd` when the `useradd` line itself only shows root?",
-      "answer": "Check the `sudo` line just before it, then match the user and time to an SSH sign-in",
+      "answer": "Read the `sudo` line before it, then the SSH sign-in",
       "wrong": [
-        "Read the new account's username",
-        "Look at `/etc/shells`",
-        "Run `last reboot`"
+        "Read the new account's username and its home folder",
+        "Look up the new account's shell in `/etc/shells`",
+        "Run `last reboot` and read the newest line it prints"
       ],
       "why": "`sudo` records the calling user and command before `useradd` runs."
     },
     {
       "id": "keys",
       "prompt": "Why would an intruder add a line to `~/.ssh/authorized_keys` instead of making a new account?",
-      "answer": "To keep SSH access even if the password changes, without adding a visible user",
+      "answer": "To get in without adding a user anyone sees",
       "wrong": [
-        "To clear the systemd journal",
-        "To bypass the firewall",
-        "To shorten the hostname"
+        "To empty the systemd journal of old entries",
+        "To get past the rules of the firewall",
+        "To give the server a shorter hostname"
       ],
       "why": "Any matching public key in `authorized_keys` lets that account sign in without a password."
     },
     {
       "id": "judge",
       "prompt": "Which fact best separates a planned account change from an intrusion?",
-      "answer": "Who ran the change, from which session and address, and whether it was requested",
+      "answer": "Who did it, from where, and whether it was asked for",
       "wrong": [
-        "Whether the username sounds like a service",
-        "Whether `useradd` was used instead of `adduser`",
-        "Whether the command ran on a weekday"
+        "Whether the new username sounds like a service account",
+        "Whether `useradd` was used to do it instead of `adduser`",
+        "Whether the command was run on a weekday or a weekend"
       ],
       "why": "Administrators and intruders run the same tools; the session and reason tell them apart."
     }

@@ -13,7 +13,7 @@
     {
       "title": "Two outputs",
       "text": [
-        "A command writes results to **standard output** and complaints to **standard error**. Both show on your screen, which makes them look like one.",
+        "A command writes results to **standard output** and error messages to **standard error**. Both show on your screen, which makes them look like one.",
         "`>` sends standard output to a file and replaces what was there. `>>` adds to the end. `2>` does the same for errors."
       ],
       "walk": [
@@ -54,11 +54,11 @@
     {
       "id": "errors",
       "prompt": "You run `find /etc -name \"*.conf\" > list.txt` and still see `Permission denied` lines. Why?",
-      "answer": "Errors go to standard error, which was not redirected",
+      "answer": "`>` redirects output, but not errors",
       "wrong": [
-        "The file list.txt is full",
-        "`>` only takes the first line",
-        "find ignores redirection"
+        "The file list.txt has no room left",
+        "`>` only takes the first line of output",
+        "find does not allow its output to be moved"
       ],
       "why": "`>` moves standard output only."
     },
@@ -89,9 +89,9 @@
       "prompt": "Why does `... | sudo tee /etc/demo.conf` work where `sudo ... > /etc/demo.conf` fails?",
       "answer": "`tee` itself runs as root and opens the file",
       "wrong": [
-        "A pipe turns off permissions",
-        "`tee` ignores ownership",
-        "sudo only works after a pipe"
+        "A pipe switches the permission checks off",
+        "`tee` does not care who owns the file",
+        "sudo only has its effect after a pipe"
       ],
       "why": "Whoever opens the file needs the permission."
     }

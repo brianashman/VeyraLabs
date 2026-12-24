@@ -89,9 +89,9 @@
       "prompt": "What is `127.0.0.53` on an Ubuntu server?",
       "answer": "The local resolver that passes queries on",
       "wrong": [
-        "A public DNS server",
-        "The gateway",
-        "The database"
+        "A public DNS server run by Ubuntu",
+        "The router that leads off the network",
+        "The database server's own address"
       ],
       "why": "The real servers are shown by `resolvectl status`."
     }

@@ -6,7 +6,7 @@
   "skill": "log-analysis",
   "difficulty": 3,
   "minutes": 15,
-  "summary": "A few Windows event numbers tell most of the story of a break-in: who got in, from where, and what stayed behind.",
+  "summary": "A few Windows event numbers show who got in during a break-in, from where, and what they left behind.",
   "after": [],
   "parts": [
     {
@@ -27,7 +27,7 @@
     {
       "title": "Put them in order",
       "text": [
-        "Start from the thing that worries you and walk backwards: the service, then the session it was created in, then how that session began. Note each time, account and address. A story that fits every record beats a single alarming line."
+        "Start with what worries you and work back in time: the service, then the session that created it, then how that session began. Note each time, account and address. An explanation that fits every record is worth more than one alarming line."
       ]
     }
   ],
@@ -68,11 +68,11 @@
     {
       "id": "proof",
       "prompt": "A service appears that you do not recognise. What do you check first?",
-      "answer": "Who was signed in when it was installed, and from where",
+      "answer": "Who was signed in when it was installed",
       "wrong": [
-        "Delete it at once",
-        "Restart the server",
-        "Nothing, services are harmless"
+        "Delete the service and its program at once",
+        "Restart the server and see if it returns",
+        "Nothing, since new services are harmless"
       ],
       "why": "The same event can be an installer or an intruder."
     }

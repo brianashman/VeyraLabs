@@ -5,7 +5,7 @@
   "skill": "shell",
   "difficulty": 2,
   "minutes": 10,
-  "summary": "Programs read and write through numbered descriptors. Redirection and pipes change where the numbers lead.",
+  "summary": "Programs read and write through numbered descriptors. Redirection and pipes change where those numbers point.",
   "after": [
     "process-birth"
   ],
@@ -47,33 +47,33 @@
     {
       "id": "errors",
       "prompt": "`cmd | grep failed` still shows error messages that do not contain `failed`. Why?",
-      "answer": "A pipe carries standard output only, so errors go straight to the terminal",
+      "answer": "A pipe carries standard output, not errors",
       "wrong": [
-        "grep prints every line that came from an error",
-        "Errors are written after the pipe closes",
-        "The pipe is too small for them"
+        "grep prints every line that came from errors",
+        "Errors are written after the pipe has closed",
+        "The pipe is too small to hold error messages"
       ],
       "why": "Add 2>&1 before the pipe to send errors through it."
     },
     {
       "id": "order",
       "prompt": "Where do error messages go after `cmd 2>&1 >out.log`?",
-      "answer": "Where output was going before, such as the terminal",
+      "answer": "Where output went before, such as the terminal",
       "wrong": [
-        "Into out.log",
-        "Nowhere",
-        "Into a file named 1"
+        "Into out.log, together with the normal output",
+        "Nowhere, since they are thrown away unread",
+        "Into a file in this folder that is named 1"
       ],
       "why": "2 copies what 1 pointed at then, before 1 moved to the file."
     },
     {
       "id": "full",
       "prompt": "A program writing to a pipe seems frozen and uses no processor. What is a likely cause?",
-      "answer": "The reader is not reading and the pipe is full",
+      "answer": "The pipe is full and nothing is reading it",
       "wrong": [
-        "The disk under the pipe is full",
-        "The writer received SIGPIPE",
-        "The reader has exited"
+        "The disk that holds the pipe is full",
+        "The writer was ended by SIGPIPE",
+        "The reader has already exited"
       ],
       "why": "A write to a full pipe waits. If the reader had exited, the writer would be signalled instead."
     },

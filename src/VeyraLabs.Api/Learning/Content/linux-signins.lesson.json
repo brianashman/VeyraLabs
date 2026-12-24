@@ -70,11 +70,11 @@
     {
       "id": "method",
       "prompt": "You see `Accepted publickey` for an account you expected to use only a password. What does that tell you?",
-      "answer": "Someone signed in with an SSH key instead of the password",
+      "answer": "Someone signed in with a key, not the password",
       "wrong": [
-        "The sign-in failed",
-        "The server rebooted",
-        "The password expired"
+        "The sign-in was refused because of the key",
+        "The server had restarted just before it",
+        "The password on that account has expired"
       ],
       "why": "`Accepted publickey` means OpenSSH accepted a key matching `authorized_keys`."
     }

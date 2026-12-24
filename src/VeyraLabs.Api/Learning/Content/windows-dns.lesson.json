@@ -17,7 +17,7 @@
       ]
     },
     {
-      "title": "Old answers linger",
+      "title": "Old answers stay for a while",
       "text": [
         "Each record has a **time to live**. Until it runs out, a client or server may keep using the answer it already has. `Clear-DnsClientCache` empties a client's cache and `Clear-DnsServerCache` the server's.",
         "An entry in a machine's `hosts` file is used before DNS is asked. Editing one hosts file fixes one machine, and hides the real fault from everyone else."
@@ -46,22 +46,22 @@
     {
       "id": "ttl",
       "prompt": "You corrected a record and one client still gets the old address. What is a likely reason?",
-      "answer": "It is still holding the old answer until the time to live runs out",
+      "answer": "It keeps the old answer until its time runs out",
       "wrong": [
-        "DNS changes need a reboot of the whole domain",
-        "A records cannot be changed",
-        "The client ignores DNS servers"
+        "Every machine in the domain must be restarted",
+        "An A record cannot be changed once it is made",
+        "The client never asks any DNS server for names"
       ],
       "why": "Clearing its cache makes it ask again."
     },
     {
       "id": "hosts",
       "prompt": "Why is adding a hosts file entry a poor fix for a wrong record?",
-      "answer": "It changes the answer on that one machine only",
+      "answer": "It only changes the answer on that one machine",
       "wrong": [
-        "Hosts files are read after DNS",
-        "It breaks the DNS server",
-        "It is only for IPv6"
+        "The hosts file is only read after DNS answers",
+        "It stops the DNS server from working properly",
+        "The hosts file only works for IPv6 addresses"
       ],
       "why": "Everyone else still gets the wrong answer."
     },

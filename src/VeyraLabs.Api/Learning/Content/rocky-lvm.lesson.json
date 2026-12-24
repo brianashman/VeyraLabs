@@ -12,7 +12,7 @@
     {
       "title": "Three layers",
       "text": [
-        "A **physical volume** is a disk or partition given to LVM. Physical volumes are pooled into a **volume group**, and **logical volumes** are cut from the pool. A filesystem sits on a logical volume.",
+        "**LVM** (Logical Volume Manager) lets you share out disk space. A **physical volume** is a disk or partition given to LVM. Physical volumes are pooled into a **volume group**, and **logical volumes** are cut from the pool. A filesystem sits on a logical volume.",
         "So a filesystem can be full while its volume group still has room."
       ],
       "walk": [
@@ -44,9 +44,9 @@
       "prompt": "A filesystem on a logical volume is full and the volume group has free space. What now?",
       "answer": "Extend the logical volume and grow the filesystem",
       "wrong": [
-        "Format the volume again",
-        "Add a repository",
-        "Delete the volume group"
+        "Format the volume again with XFS",
+        "Add another repository that has more room",
+        "Delete the volume group and make a new one"
       ],
       "why": "The free space can be given to the volume without touching the files."
     },

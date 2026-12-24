@@ -46,11 +46,11 @@
     {
       "id": "fix",
       "prompt": "One application port is blocked. What is the best fix?",
-      "answer": "Fix the rules for that port and leave the firewall on",
+      "answer": "Fix that port's rules and keep the firewall on",
       "wrong": [
-        "Turn the firewall off",
-        "Allow every port",
-        "Restart the server"
+        "Turn the firewall off for all of the profiles",
+        "Add a rule that allows every port to connect",
+        "Restart the server so the rules load again"
       ],
       "why": "Change only what concerns that port."
     }

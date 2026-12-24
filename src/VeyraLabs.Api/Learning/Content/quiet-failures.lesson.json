@@ -72,11 +72,11 @@
     {
       "id": "fix",
       "prompt": "A job running as `reportsvc` cannot write to a folder owned by root. What is the narrow fix?",
-      "answer": "Give that account or its group write access to that folder",
+      "answer": "Give that account write access to the folder",
       "wrong": [
-        "Make the folder writable by everyone",
-        "Run the job as root",
-        "Delete the folder"
+        "Make the folder writable by every account",
+        "Run the job as root from now on instead",
+        "Delete the folder and let the job remake it"
       ],
       "why": "Only the account that needs it gets it."
     }

@@ -54,11 +54,11 @@
     {
       "id": "sort",
       "prompt": "Why is sort usually placed before uniq -c?",
-      "answer": "uniq only joins lines that are next to each other",
+      "answer": "uniq only joins equal lines that are adjacent",
       "wrong": [
-        "uniq cannot read from a pipe",
-        "sort removes empty lines",
-        "uniq needs numbers"
+        "uniq is not able to read its input from a pipe",
+        "sort removes the empty lines that uniq rejects",
+        "uniq only works on lines that are all numbers"
       ],
       "why": "Sorting brings equal lines together."
     },

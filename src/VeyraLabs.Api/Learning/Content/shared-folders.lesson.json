@@ -65,11 +65,11 @@
     {
       "id": "x",
       "prompt": "A directory is `drw-rw----` for its group. What happens when a member tries to open a file in it?",
-      "answer": "It is refused, as the group has no `x` to pass through",
+      "answer": "Refused, as the group has no `x` to get through",
       "wrong": [
-        "It opens, as the group can read",
-        "It opens read-only",
-        "Only the file’s permissions matter"
+        "It opens, since the group is allowed to read",
+        "It opens, but only so that it can be read",
+        "Only the permissions of the file are checked"
       ],
       "why": "Without `x` on a directory nothing inside it can be reached."
     },
@@ -78,9 +78,9 @@
       "prompt": "What decides whether you may delete a file?",
       "answer": "Write and execute on the directory holding it",
       "wrong": [
-        "Write on the file",
-        "Owning the file",
-        "Read on the directory"
+        "Write permission on the file itself",
+        "Being the owner of the file itself",
+        "Read permission on the directory"
       ],
       "why": "Deleting changes the directory’s list of names."
     },

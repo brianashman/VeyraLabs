@@ -16,7 +16,7 @@
       "text": [
         "**4720** says a user account was created. **4732** says a member was added to a local group; adding to **Administrators** gives full control of that computer.",
         "Both name the **Subject**, the account that did it, and its logon id. That id leads back to the sign-in (4624) with the same id, which says how and from where.",
-        "4732 often names the new member only by its **SID**, so match `MemberSid` with `TargetSid` of the 4720."
+        "4732 often names the new member only by its **SID** (the account’s ID number), so match `MemberSid` with `TargetSid` of the 4720."
       ]
     },
     {
@@ -44,9 +44,9 @@
       "prompt": "A 4732 names the group Administrators. What happened?",
       "answer": "An account gained full control of that computer",
       "wrong": [
-        "An account was locked out",
-        "A service was installed",
-        "Someone signed out"
+        "An account was locked after bad passwords",
+        "A new service was installed on the computer",
+        "Someone signed out of the computer"
       ],
       "why": "4732 adds a member to a local group."
     },
@@ -55,9 +55,9 @@
       "prompt": "How do you find how the person who created it had signed in?",
       "answer": "Match the logon id in the event to a 4624",
       "wrong": [
-        "Read the new account’s name",
-        "Count the 4720 events",
-        "Look for a DNS query"
+        "Read the new account's name and description",
+        "Count how many 4720 events came before it",
+        "Look for a DNS query made at the same time"
       ],
       "why": "The subject logon id ties actions to one sign-in."
     },

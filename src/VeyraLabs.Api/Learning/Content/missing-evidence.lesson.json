@@ -33,9 +33,9 @@
       "prompt": "A server has default audit settings and its log shows no 4688 events. What does that tell you about programs run there?",
       "answer": "Nothing: program starts were not being recorded",
       "wrong": [
-        "No programs were run",
-        "Someone deleted the events",
-        "Only Windows' own programs ran"
+        "That no programs were run on it at all",
+        "That someone deleted those events later",
+        "That only programs from Windows ran there"
       ],
       "why": "Process creation auditing is off by default."
     },
@@ -44,20 +44,20 @@
       "prompt": "A 4688 event shows net.exe with an empty command line. What is known?",
       "answer": "net.exe started, but not what it was asked to do",
       "wrong": [
-        "net.exe did nothing",
-        "The person only listed users",
-        "The event is damaged"
+        "net.exe started and then did nothing at all",
+        "The person only used it to list the users",
+        "The event is damaged and cannot be trusted"
       ],
       "why": "The command line is a separate policy."
     },
     {
       "id": "cmdline",
       "prompt": "What adds command lines to 4688 events?",
-      "answer": "The policy Include command line in process creation events",
+      "answer": "The \"Include command line\" policy",
       "wrong": [
-        "A larger Security log",
-        "Audit Logon",
-        "Restarting the Event Log service"
+        "A larger size limit on the Security log",
+        "The \"Audit Logon\" policy setting",
+        "A restart of the Event Log service"
       ],
       "why": "It applies only while process creation is audited."
     },

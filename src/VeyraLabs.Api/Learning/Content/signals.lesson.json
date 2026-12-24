@@ -64,11 +64,11 @@
     {
       "id": "first",
       "prompt": "Why try SIGTERM before SIGKILL on a database?",
-      "answer": "It lets the database finish writing and close properly",
+      "answer": "It lets the database finish writing and close",
       "wrong": [
-        "It is the only one root may send",
-        "SIGKILL is ignored by databases",
-        "It frees more memory"
+        "It is the only signal that root is able to send",
+        "SIGKILL is ignored by most database programs",
+        "It frees more memory than SIGKILL would free"
       ],
       "why": "SIGKILL gives the process no chance to run any code."
     },

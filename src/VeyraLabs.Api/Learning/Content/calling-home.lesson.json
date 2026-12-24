@@ -19,7 +19,7 @@
       ]
     },
     {
-      "title": "Rhythm",
+      "title": "Timing",
       "text": [
         "People are irregular. A program on a timer is not: the same name every ten minutes, at night, with nobody signed in. Sort one machine's queries for one name by time and look at the gaps.",
         "Real tools often add a little random delay, so expect the gaps to be close, not identical."
@@ -28,7 +28,7 @@
     {
       "title": "The harmless look-alike",
       "text": [
-        "Update checkers, monitoring agents and time clients also keep a steady rhythm. Rhythm only tells you a program is asking. Then ask which program, who installed it, when the first query appeared, and whether the name belongs to a vendor the organisation uses."
+        "Update checkers, monitoring agents and time clients also keep a steady pace. A steady pattern only tells you a program is asking. Then ask which program, who installed it, when the first query appeared, and whether the name belongs to a vendor the organisation uses."
       ]
     }
   ],
@@ -53,11 +53,11 @@
         "The server is certainly compromised",
         "The DNS server is broken"
       ],
-      "why": "Rhythm points to software, not to whether it is wanted."
+      "why": "A steady pattern points to software. It does not say whether the software is wanted."
     },
     {
       "id": "benign",
-      "prompt": "What can also produce a steady rhythm?",
+      "prompt": "What else can ask at a steady pace?",
       "answer": "A software update check",
       "wrong": [
         "A password typed wrong once",
@@ -68,12 +68,12 @@
     },
     {
       "id": "next",
-      "prompt": "What is the best next question after finding the rhythm?",
-      "answer": "What installed the program, and when did the queries start?",
+      "prompt": "What is the best next question after you find a steady pattern?",
+      "answer": "What installed the program, and when?",
       "wrong": [
-        "How long is the name?",
-        "Is the server new?",
-        "Which printer does it use?"
+        "How many letters are in the name?",
+        "Was the server installed recently?",
+        "Which printer does the server use?"
       ],
       "why": "The start time ties the queries to an event you can check."
     }

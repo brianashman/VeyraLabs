@@ -65,11 +65,11 @@
     {
       "id": "percent",
       "prompt": "Why does `date +%F` misbehave inside a crontab command?",
-      "answer": "An unescaped `%` is treated as a new line",
+      "answer": "A bare `%` means a new line there",
       "wrong": [
-        "cron has no date command",
-        "`%` starts a comment",
-        "Only root may use it"
+        "cron has no `date` command of its own",
+        "A bare `%` starts a comment there",
+        "Only root may use `%` in a crontab"
       ],
       "why": "Escape it as `\\%`."
     },

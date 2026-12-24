@@ -68,9 +68,9 @@
       "prompt": "Why can a file moved with mv be refused when a copied one is not?",
       "answer": "mv keeps the old label and cp gets the new folder's",
       "wrong": [
-        "mv removes the read permission",
-        "mv changes the owner to nobody",
-        "cp turns SELinux off for the file"
+        "mv removes the read permission from it",
+        "mv changes the file's owner to nobody",
+        "cp switches SELinux off for the new file"
       ],
       "why": "A new file takes its label from the folder it is created in."
     }

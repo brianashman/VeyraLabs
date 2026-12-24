@@ -14,7 +14,7 @@
     {
       "title": "Ports have types too",
       "text": [
-        "SELinux labels network ports as well as files. A confined web server may only listen on ports of certain types, such as **http_port_t**. If you move it to a port outside that list, the start fails with \"Permission denied\", even though it starts as root."
+        "SELinux labels network ports as well as files. A web server that SELinux restricts may only listen on ports of certain types, such as **http_port_t**. If you move it to a port outside that list, the start fails with \"Permission denied\", even though it starts as root."
       ],
       "walk": [
         {
@@ -55,7 +55,7 @@
         "Whether the DNS name resolves",
         "Whether the disk is full"
       ],
-      "why": "A confined service may only listen on ports of the types its policy lists."
+      "why": "SELinux only lets a restricted service listen on ports of the types its policy lists."
     },
     {
       "id": "lasting",

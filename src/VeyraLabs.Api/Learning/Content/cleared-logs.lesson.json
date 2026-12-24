@@ -15,7 +15,7 @@
       "title": "Event 1102",
       "text": [
         "Emptying the Security log writes **1102** into the new, empty log, whatever the audit settings. It names the account and its **logon id**, which leads back to the sign-in (4624) with the same id.",
-        "The command line is often `wevtutil cl Security`, visible in process records (4688, or Sysmon 1)."
+        "The command line is often `wevtutil cl Security`, visible in process records (4688, or event 1 from Sysmon, an extra Microsoft logging tool)."
       ]
     },
     {

@@ -63,11 +63,11 @@
     {
       "id": "persistent",
       "prompt": "What does `Persistent=true` add?",
-      "answer": "A missed run happens after the machine is next up",
+      "answer": "A missed run happens once the machine is up",
       "wrong": [
-        "The service keeps running",
-        "Old backups are kept",
-        "The timer survives being disabled"
+        "The service keeps running between the runs",
+        "The old backups are kept and never deleted",
+        "The timer keeps working after it is disabled"
       ],
       "why": "It covers times when the machine was off."
     },
@@ -76,9 +76,9 @@
       "prompt": "A script works when you run it but fails from its timer. What do you check first?",
       "answer": "What the service’s account may read, write and run",
       "wrong": [
-        "The colour of the terminal",
-        "Whether DNS has a timer record",
-        "The number of logged-in users"
+        "What colours the terminal is set to use",
+        "Whether DNS holds a record for the timer",
+        "How many users are signed in at that time"
       ],
       "why": "You and the service account usually have different access."
     },

@@ -5,7 +5,7 @@
   "skill": "networking",
   "difficulty": 3,
   "minutes": 15,
-  "summary": "Name, port, firewall, service: check the layers in order and the fault has nowhere to hide.",
+  "summary": "Name, port, firewall, service: check them in that order to find the fault.",
   "after": [
     "name-resolution",
     "ports",
@@ -54,9 +54,9 @@
       "prompt": "A request fails with `Name or service not known`. Which layer is it?",
       "answer": "Turning the name into an address",
       "wrong": [
-        "The firewall",
-        "The listening port",
-        "The service itself"
+        "The firewall that sits in between",
+        "The port that the service listens on",
+        "The service doing its own job"
       ],
       "why": "Nothing was sent: there was no address to send it to."
     },

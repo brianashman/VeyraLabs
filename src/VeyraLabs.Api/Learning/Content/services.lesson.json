@@ -102,11 +102,11 @@
     {
       "id": "reload",
       "prompt": "You edited a unit file. What must happen before systemd uses the change?",
-      "answer": "Run `systemctl daemon-reload`, then restart the service",
+      "answer": "`systemctl daemon-reload`, then a restart",
       "wrong": [
-        "Nothing, it is read on every command",
-        "Only enable it again",
-        "Delete the old logs"
+        "Nothing, as the file is read for every command",
+        "Only `systemctl enable` run one more time",
+        "Deleting the old logs that the service wrote"
       ],
       "why": "systemd keeps the unit files it has already read."
     }
