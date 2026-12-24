@@ -167,6 +167,7 @@ function Room({ story }: { story: Case }) {
   // Time passes while the player is in the room, and stands still while they are at a computer: nobody is hurried there.
   const wrong = job && site ? leftOpen(job, site) : undefined
   const [clock, setClock] = useState({ all: 0, open: 0, wrong })
+  useEffect(() => dev('clock', { get: () => clock, set: setClock }))
   const busy = computer || !!ending || open === 'brief'
   useEffect(() => {
     if (busy) return
