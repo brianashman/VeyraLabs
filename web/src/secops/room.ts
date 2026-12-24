@@ -9,6 +9,7 @@ import { cable } from '../cases/dataprops'
 import { flatten } from '../night/flatten'
 import { stageOf } from '../stage/stage'
 import * as loose from './loose'
+import { carpet, office } from './office'
 import { painted, screenMaterial, sign } from '../night/textures'
 import { badgeReader, securityCamera, slidingDoor } from '../cases/fittings'
 import { mayEnter } from '../site/physical'
@@ -396,7 +397,7 @@ export function makeRoom(bay: boolean) {
     for (let x = -6.75; x < 7; x += 0.5) for (let z = -4.25; z < 8; z += 0.5) {
       const odd = (Math.round(x * 2) + Math.round(z * 2)) & 1
       const racks = x > 3.6 && z < 1.5
-      kit.box(x, -0.05, z, 0.495, 0.05, 0.495, racks ? (odd ? 0x626a73 : 0x59616a) : odd ? 0x2d333d : 0x323944, { surface: racks ? 'satin' : 'matte', jitter: 0.06 })
+      kit.box(x, -0.05, z, 0.495, 0.05, 0.495, racks ? (odd ? 0x626a73 : 0x59616a) : carpet(x, z), { surface: racks ? 'satin' : 'matte', jitter: 0.06 })
     }
     kit.box(0, 0.001, 7.3, 1.8, 0.008, 0.9, 0x55443a)
     for (const z of [-3.4, -2.0, -0.6]) for (let i = 0; i < 6; i++) kit.box(5.72, 0.001, z - 0.18 + i * 0.072, 0.36, 0.002, 0.03, 0x1b2026)
@@ -576,6 +577,7 @@ export function makeRoom(bay: boolean) {
       for (let i = 0; i < 24; i++) kit.box(x + Math.cos(i * 2.4) * 0.17, 0.45 + i * 0.03, z + Math.sin(i * 2.4) * 0.17, 0.24, 0.015, 0.09, 0x3f7a4a, { turn: -i * 2.4, roll: 0.3, jitter: 0.25 })
     }
 
+    office(kit, scene)
     lived(kit, scene)
     windowOn(kit, scene, { x: 5.6, z: 7.93, turn: Math.PI }, { view: 'city', seed: 7, blind: 0.3 })
     furnish(scene)
@@ -591,11 +593,17 @@ export function makeRoom(bay: boolean) {
     people[0].typeOn(post.hands)
     manager = people[0]
 
-    // Ceiling strips and light: cool over the consoles and racks, warm where people sit.
-    for (const [x, z, color, power] of [[0, -2.6, 0x9cc4ff, 16], [5, -1.6, 0xbfd8ff, 14], [-4.6, -1.8, 0xffd9a8, 14], [-4.2, 3.6, 0xffe2bd, 18], [3.2, 4.6, 0xffe2bd, 18]]) {
-      kit.box(x, 3.06, z, 1.1, 0.04, 0.16, 0xdfeaff, { surface: 'glow', power: 1.3 })
-      const light = new THREE.PointLight(color, power, 9, 1.6)
-      light.position.set(x, 2.65, z)
+    // Pools of light under the hung lamps, cool by the screens and warm where people sit, with dusk between them.
+    for (const [x, z] of [[-4.6, -0.2], [2.6, 0.2], [-2.4, 4.6], [1.6, 7]]) kit.box(x, 3.06, z, 1.1, 0.04, 0.16, 0xdfeaff, { surface: 'glow', power: 0.8 })
+    for (const [x, y, z, color, power, reach] of [[0, 2.55, -1.8, 0x9cc4ff, 15, 6], [5, 2.65, -1.6, 0xbfd8ff, 14, 9], [-5.6, 2.2, -2.4, 0xffd9a8, 12, 5], [0, 2.26, 1.95, 0xffe2bd, 19, 5.5], [-4.8, 2.26, 5.9, 0xffd9a8, 17, 5.5], [3, 2.26, 5.1, 0xffe2bd, 16, 5]]) {
+      // Over a desk the lamp's shade throws the light down, which is what makes a pool of it.
+      const pool = y < 2.3 || z > 1
+      const light = pool ? new THREE.SpotLight(color, power * 3, reach, 0.85, 0.85, 1.6) : new THREE.PointLight(color, power, reach, 1.6)
+      light.position.set(x, y, z)
+      if (light instanceof THREE.SpotLight) {
+        light.target.position.set(x, 0, z)
+        scene.add(light.target)
+      }
       // Shadows are worked out once, and again only when something is moved.
       light.castShadow = true
       light.shadow.mapSize.set(1024, 1024)
@@ -611,7 +619,7 @@ export function makeRoom(bay: boolean) {
       scene.add(light)
     }
     // Small lights where people are, without shadows, so no corner is left black.
-    for (const [x, y, z, color, power] of [[-6.25, 1.35, -1.35, 0xffc98a, 3], [-5.2, 2.5, 1.2, 0xffe2bd, 7], [-5.4, 2.5, 4.6, 0xffd9a8, 6], [-1.4, 2.5, 6.9, 0xffe2bd, 12], [2.6, 2.5, 7.0, 0xffe2bd, 8], [-6.2, 2.6, -0.2, 0xdfe8ff, 5], [5.2, 2.3, 4.4, 0xffd9a8, 8], [-5.3, 2.4, -3.6, 0xbfd2ff, 4]]) {
+    for (const [x, y, z, color, power] of [[-6.25, 1.35, -1.35, 0xffc98a, 2], [-1.4, 2.5, 6.9, 0xffe2bd, 5], [5.2, 2.3, 4.4, 0xffd9a8, 6], [-5.3, 2.4, -3.6, 0xbfd2ff, 3], [0, 1.9, -3.5, 0x5f9dff, 5], [-6.2, 2.5, 3.2, 0x7f9cd8, 2]]) {
       const light = new THREE.PointLight(color, power, 6, 1.6)
       light.position.set(x, y, z)
       scene.add(light)
@@ -643,7 +651,7 @@ export function makeRoom(bay: boolean) {
           { at: [-3.9, 2.35, -4.4] as const, sound: 'tick' as const, every: [1, 1] as [number, number] },
         ],
       },
-      look: { background: 0x0d121b, exposure: 0.95, sky: 0xaec2e0, ground: 0x4a433a, fill: 1.35, reflect: 0.16, floor: { area: [-7, -4.5, 7, 8] as [number, number, number, number], y: 0.004, dark: 0.5 } }, build },
+      look: { background: 0x0d121b, exposure: 0.95, sky: 0xaec2e0, ground: 0x4a433a, fill: 0.95, reflect: 0.16, floor: { area: [-7, -4.5, 7, 8] as [number, number, number, number], y: 0.004, dark: 0.5 } }, build },
     setFeed: (next: [string, boolean][]) => { feed = next; dns.paint() },
     /** Moves the manager from the desk to the rack room door, and back. */
     setManager: (atDoor: boolean) => {
