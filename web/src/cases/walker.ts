@@ -182,6 +182,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     ray.setFromCamera(ahead, camera)
     let best: (typeof boxes)[number] | undefined, far = 2.7
     for (const entry of boxes) {
+      // Somebody who walks about is aimed at where they are now.
+      if ((entry.spot as { moves?: boolean }).moves) entry.box.setFromCenterAndSize(new THREE.Vector3(...entry.spot.at), new THREE.Vector3(...entry.spot.box))
       if (!active(entry.spot) || !ray.ray.intersectBox(entry.box, hit)) continue
       const d = hit.distanceTo(camera.position)
       if (d >= far) continue
