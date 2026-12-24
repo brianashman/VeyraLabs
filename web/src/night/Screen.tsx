@@ -124,7 +124,7 @@ function Tickets({ servers, show }: AppProps) {
 }
 
 /** One fixed command on a copy of the server, repeated while the screen is open. */
-function Look({ server, show, view }: AppProps & { view: string }) {
+function Look({ server, view }: AppProps & { view: string }) {
   const [text, setText] = useState<{ command: string; output: string }>()
   const [failure, setFailure] = useState('')
   const id = server.attempt?.id

@@ -241,20 +241,54 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       })
     },
   }
-  const book = loose(scene, [-7.72, 0.91, -4.6], (k) => k.box(0, 0, 0, 0.27, 0.3, 0.06, 0x6a3b32, { surface: 'satin' }))
+  const book = loose(scene, [-7.72, 0.91, -4.6], (k) => {
+    k.box(0, 0, 0, 0.27, 0.32, 0.065, 0xa8442f, { surface: 'satin' })
+    k.box(0.137, 0.22, 0, 0.004, 0.028, 0.055, 0xd9b94a, { surface: 'metal' })
+  })
   book.visible = false
   const read = timed(5)
   effects.bookshelf = {
     run: () => { read.start(); book.visible = true },
     tick: (delta) => {
       const k = read.step(delta)
-      book.position.x = -7.72 + THREE.MathUtils.smoothstep(Math.min(k, 1 - k), 0, 0.2) * 0.14
+      book.position.x = -7.72 + THREE.MathUtils.smoothstep(Math.min(k, 1 - k), 0, 0.2) * 0.2
       if (k === 0) book.visible = false
     },
   }
   const knob = loose(scene, [-2.54, 1.19, 8.45], (k) => k.box(0, 0, 0, 0.022, 0.035, 0.022, 0xc9a45a, { surface: 'metal' }))
   const ring = timed(0.4)
   effects.bell = { run: ring.start, tick: (delta) => { knob.position.y = 1.19 - Math.sin(ring.step(delta) * Math.PI) * 0.018 } }
+  effects.clock = { run: office.watchClock }
+  // The desk phone: the handset lifts and the line light comes on.
+  const handset = loose(scene, [-1.815, 0.84, -3.61], (k) => {
+    k.box(0, 0, 0, 0.05, 0.03, 0.22, 0x15171a, { surface: 'satin' })
+    for (const z of [-0.085, 0.085]) k.box(0, -0.02, z, 0.055, 0.025, 0.05, 0x15171a, { surface: 'satin' })
+  })
+  const line = loose(scene, [-1.71, 0.826, -3.55], (k) => k.box(0, 0, 0, 0.02, 0.008, 0.02, 0x5dd68a, { surface: 'glow', power: 1.8 }))
+  line.visible = false
+  const call = timed(5)
+  effects.phone = {
+    run: () => { call.start(); line.visible = true },
+    tick: (delta) => {
+      const k = call.step(delta)
+      handset.position.y = 0.84 + THREE.MathUtils.smoothstep(Math.min(k, 1 - k), 0, 0.2) * 0.09
+      if (k === 0) line.visible = false
+    },
+  }
+  handset.visible = vary.has.phone!
+  // A paper ball, thrown at the bin by the partition.
+  const ball = loose(scene, [-3.0, 0.9, -2.6], (k) => k.box(0, 0, 0, 0.07, 0.07, 0.07, 0xd5d3c8))
+  ball.visible = false
+  const toss = timed(1.1)
+  effects.bin = {
+    run: () => { toss.start(); ball.visible = true },
+    tick: (delta) => {
+      const k = toss.step(delta), t = 1 - k
+      ball.position.set(-3.0 - 0.55 * t, 0.9 - 0.62 * t + Math.sin(t * Math.PI) * 0.45, -2.6 - 0.5 * t)
+      ball.rotation.set(t * 7, t * 4, 0)
+      if (k === 0) ball.visible = false
+    },
+  }
   let dark = false
   const full = ceilingLights.map((l) => l.intensity)
   const hemisphere = scene.children.find((o): o is THREE.HemisphereLight => o instanceof THREE.HemisphereLight)!
@@ -297,7 +331,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       name, x, light: point(0xffa01e, 4, x, 1.35, RACK.z + 1.05, 4.2), beacon: servers.beacons.get(name)!,
     }
   })
-  const answers = [...racks, ...things.map((t) => answering(t.id, t.at, t.size))]
+  const answers = [...racks, ...things.filter((t) => vary.has[t.id] ?? true).map((t) => answering(t.id, t.at, t.size))]
   const act = (id: string) => {
     if (racks.some((r) => r.name === id)) return options.onSelect(id)
     effects[id]?.run()
