@@ -135,9 +135,9 @@ export const calls: Ringing[] = [
 export const papers: Paper[] = [
   {"id":"paper_fwd_p1","place":"Back filing cabinet (blue binder)","kind":"form","text":"Exception Form #114: Keep external port 3389 forwarded to 10.20.1.15 for remote partner access. Approved by former senior partner; review scheduled for spring, never signed off."},
   {"id":"paper_fwd_p2","place":"Server closet shelf (router printout)","kind":"notebook page","text":"Router NAT table export: Rule 1 forwards port 3389 from any address directly to STO-RDS01 (10.20.1.15)."},
-  {"id":"paper_fwd_h1","place":"Marcus's desk drawer","kind":"sticky note","text":"Check Rule 1 on the router before Friday. Partner hated the extra step: temporary opening, only until tax season ends."},
+  {"id":"paper_fwd_h1","place":"Marcus's desk drawer","kind":"sticky note","text":"Check Rule 1 on the router before Friday. A partner disliked the extra sign-in step, so the port was opened for a while: only until tax season ends."},
   {"id":"paper_fwd_h2","place":"Reception yellow logbook","kind":"notebook page","text":"Tuesday 2:10 PM: Caller asked if Stonebridge still answers remote desktop straight from outside. Hung up when asked for a name."},
-  {"id":"paper_fwd_h3","place":"Ibrahim's desk tray (old memo)","kind":"email printout","text":"Subject: Remote access down. Use the direct bookmark until the sleet clears. Please keep quiet about it until Monday."},
+  {"id":"paper_fwd_h3","place":"Ibrahim's desk tray (old memo)","kind":"email printout","text":"Subject: Remote access down. Until the bad weather ends, use the bookmark that connects straight to the server. Please keep quiet about it until Monday."},
   {"id":"paper_fwd_h4","place":"Conference room credenza","kind":"calendar","text":"Circled note three winters back: 'Remove temporary partner remote exception after April 15.' No checkmark or initials next to the line."},
   {"id":"paper_fwd_m1","place":"Elena's desk stack","kind":"sticky note","text":"Marcus's handwriting: 'Shortcut still up because people complain.' No date or rule number listed on the scrap."},
   {"id":"paper_fwd_m2","place":"Supply closet whiteboard photo","kind":"notebook page","text":"Old diagram shows STO-RDS01 at 10.20.1.15 with a crossed-out arrow labelled \"Closed to outside.\" Looks neat but undated."},
@@ -167,7 +167,7 @@ export const papers: Paper[] = [
   {"id":"paper_any_08","place":"Supply closet shelf","kind":"invoice","text":"Hardware invoice from two years ago for a replacement office router. Warranty expired; no security review included."},
   {"id":"paper_any_09","place":"Hallway bulletin board","kind":"form","text":"Updated staff roster: Twelve employees total, including Elena Vance, Ibrahim Lindqvist, Marcus Thorne, and J. Morgan."},
   {"id":"paper_any_10","place":"Elena's in-tray","kind":"email printout","text":"Subject: Re: Blame. Elena drafted a note naming Marcus Thorne as the 'single point of failure' before logs were even exported."},
-  {"id":"paper_any_11","place":"Ibrahim's desk","kind":"email printout","text":"Henderson audit status: Reconciliations on track; Excel auto-recover active. Last clean cloud-free snapshot copied Tuesday night."},
+  {"id":"paper_any_11","place":"Ibrahim's desk","kind":"email printout","text":"Henderson audit status: Reconciliations on track; Excel auto-recover active. The last clean copy of the files was saved to a disk, not to the cloud, on Tuesday night."},
   {"id":"paper_any_12","place":"Devon's old welcome packet","kind":"form","text":"ApexNet Consulting contact sheet: Remote support jump box listed as 192.0.2.50. Any other external IP is unauthorized."},
 ]
 
