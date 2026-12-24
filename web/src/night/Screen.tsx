@@ -133,7 +133,7 @@ function Look({ server, show, view }: AppProps & { view: string }) {
     let gone = false, timer = 0
     const ask = () => request<{ command: string; output: string }>(`/api/attempts/${id}/look/${view}?unit=${unit}`)
       .then((found) => { if (!gone) { setText(found); setFailure(''); timer = window.setTimeout(ask, 3000) } })
-      .catch((e: Error) => { if (!gone) setFailure(e.message) })
+      .catch((e: Error) => { if (!gone) { setFailure(e.message); timer = window.setTimeout(ask, 8000) } })
     void ask()
     return () => { gone = true; clearTimeout(timer) }
   }, [id, view, unit])

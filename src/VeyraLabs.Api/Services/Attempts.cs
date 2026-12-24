@@ -145,21 +145,26 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     /// </summary>
     public async Task<ScreenText> LookAsync(string id, string view, string unit)
     {
-        var attempt = Find(id);
-        if (attempt.LabId is not null) throw new LabException("Only a simulated server can be read this way.", 409);
-        if (unit.Length > 64 || !unit.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.')) throw new LabException("Not a service name.", 400);
-        var command = view switch
+        await _gate.WaitAsync();
+        try
         {
-            // A rack with no one service of its own is looked at as a whole.
-            "status" => unit.Length == 0 ? "systemctl list-units --failed --no-pager" : $"systemctl status {unit} --no-pager",
-            "services" => "systemctl list-units --type=service --no-pager",
-            "logs" => unit.Length == 0 ? "journalctl -n 60 --no-pager" : $"journalctl -u {unit} -n 60 --no-pager",
-            "disk" => "df -h",
-            "ports" => "ss -ltnp",
-            _ => throw new LabException("Unknown view.", 404),
-        };
-        var output = await Environment(attempt).RunChecksAsync([$"{command} 2>&1"], CancellationToken.None);
-        return new($"$ {command}", output[0]);
+            var attempt = Find(id);
+            if (attempt.LabId is not null) throw new LabException("Only a simulated server can be read this way.", 409);
+            if (unit.Length > 64 || !unit.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.')) throw new LabException("Not a service name.", 400);
+            var command = view switch
+            {
+                // A rack with no one service of its own is looked at as a whole.
+                "status" => unit.Length == 0 ? "systemctl list-units --failed --no-pager" : $"systemctl status {unit} --no-pager",
+                "services" => "systemctl list-units --type=service --no-pager",
+                "logs" => unit.Length == 0 ? "journalctl -n 60 --no-pager" : $"journalctl -u {unit} -n 60 --no-pager",
+                "disk" => "df -h",
+                "ports" => "ss -ltnp",
+                _ => throw new LabException("Unknown view.", 404),
+            };
+            var output = await Environment(attempt).RunChecksAsync([$"{command} 2>&1"], CancellationToken.None);
+            return new($"$ {command}", output[0]);
+        }
+        finally { _gate.Release(); }
     }
 
     public async Task<AttemptView> StartAsync(string exerciseId, string? labId, int? seed, bool confirmed)

@@ -40,6 +40,8 @@ export function useServer(machine: Real, watching: boolean) {
         if (gone) return
         setHealthy(found.healthy)
         if (found.status === 'active') timer = window.setTimeout(ask, watching ? 1500 : 5000)
+        // Given up elsewhere: the rack is free again.
+        else if (found.status !== 'completed') { localStorage.removeItem(stored); setAttempt(undefined) }
       })
       .catch(() => { if (!gone) timer = window.setTimeout(ask, 8000) })
     void ask()
@@ -65,7 +67,11 @@ export function useServer(machine: Real, watching: boolean) {
   }, [stored, machine])
 
   const again = async () => {
-    if (attempt?.status === 'active') await post(`/api/attempts/${attempt.id}/abandon`)
+    try {
+      if (attempt?.status === 'active') await post(`/api/attempts/${attempt.id}/abandon`)
+    } catch (e) {
+      return setFailure((e as Error).message)
+    }
     await start(attempt?.exerciseId)
   }
 
