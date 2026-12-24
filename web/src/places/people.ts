@@ -360,7 +360,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
 export function jointsNow(scene: THREE.Scene) {
   const found: number[][] = []
   scene.traverse((o) => {
-    if (!o.userData.person) return
+    if (!o.userData.person || !o.visible) return
     const joints: number[] = [...o.position.toArray()]
     o.traverse((j) => { if (j !== o && j.type === 'Group') joints.push(j.quaternion.x, j.quaternion.y, j.quaternion.z) })
     found.push(joints)
