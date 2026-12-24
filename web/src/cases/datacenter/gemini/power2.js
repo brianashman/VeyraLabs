@@ -753,7 +753,7 @@ export function createLargeUPS(THREE, options = {}) {
   const lcdInfo = makeCanvasLabel(256, 128, (ctx, w, h) => {
     ctx.fillStyle = '#2a3038'; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#6ee098'; ctx.font = 'bold 28px monospace'; ctx.fillText('ONLINE 98%', 16, 46);
-    ctx.fillStyle = '#d8dde3'; ctx.font = '20px monospace'; ctx.fillText('LOAD: 64%  160kW', 16, 90);
+    ctx.fillStyle = '#d8dde3'; ctx.font = '20px monospace'; ctx.fillText(`LOAD: ${options.load ?? 64}%`, 16, 90);
   });
   const lcdMesh = makeLabelMesh(0.38, 0.19, lcdInfo, true);
   lcdMesh.position.set(doorW / 2, doorH - 0.42, 0.018);
@@ -804,7 +804,7 @@ export function createLargeUPS(THREE, options = {}) {
       ctx.fillStyle = state === 'fault' ? '#f07070' : state === 'warning' ? '#f0c050' : '#6ee098';
       ctx.font = 'bold 26px monospace'; ctx.fillText(line1.slice(0, 15), 14, 46);
       ctx.fillStyle = '#d8dde3'; ctx.font = '20px monospace';
-      ctx.fillText(state === 'warning' ? 'BATT 74% ~18m' : state === 'fault' ? 'ALARM ACTIVE' : 'LOAD: 64% 160kW', 14, 92);
+      ctx.fillText(state === 'warning' ? 'BATT 74% ~18m' : state === 'fault' ? 'ALARM ACTIVE' : `LOAD: ${options.load ?? 64}%`, 14, 92);
     });
   }
 

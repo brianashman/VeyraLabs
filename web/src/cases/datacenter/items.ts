@@ -1,4 +1,5 @@
 /** Everything worked by hand in the hall, as data for places/hands: the drive swap and the cage 2 power job. */
+import { ROUND } from '../../site/round'
 import * as THREE from 'three'
 import type { Carried, Item, Mover, V3 } from '../../places/hands'
 import { panel } from '../../night/kit'
@@ -123,6 +124,19 @@ export function items(movers: Movers = {}): Item<Shift>[] {
       is: (s) => !!s.feed.rig, shown: (s) => s.feed.gate && s.feed.rig !== undefined,
       say: (s) => s.feed.rig ? 'Unplug the test rig: it is on feed B, drawing 3 kW' : 'Plug the test rig back in',
       use: (s) => feed(s, power.unplugRig(s.feed)) },
+    // The night round's readings: looked at, never changed.
+    ...([
+      ['ups1', 'the UPS 1 panel', [-12.03, 1.45, -20.3], [0.5, 0.4, 0.2], ROUND[0].shows],
+      ['ups2', 'the UPS 2 panel', [-10.53, 1.45, -20.3], [0.5, 0.4, 0.2], ROUND[1].shows],
+      ['cell', 'the battery rack', [-8.43, 1.2, -20.4], [1.4, 1.5, 0.2], ROUND[2].shows],
+    ] as const).map(([id, name, pos, box, shows]): Item<Shift> => ({ id, name, verb: 'look', at: [...pos], box: [...box],
+      shown: (s) => s.now !== undefined, say: () => `Read ${name}`, refuse: () => shows, use: (s) => s })),
+    { id: 'label-supply', name: 'the label in shop-02', verb: 'look', at: [CAGE_RACK.x + 0.12, HIGH['shop-02'] + 0.1, CAGE_RACK.z + 0.35], box: [0.16, 0.08, 0.1],
+      shown: (s) => s.now !== undefined && s.feed.gate, say: () => 'Read the part number of the supply in shop-02',
+      refuse: (s) => s.feed.supply === 'none' ? 'The slot is empty.' : `Label: ${s.feed.supply === 'odd' ? 'PS-550B' : 'PS-550A'}`, use: (s) => s },
+    { id: 'label-drive', name: 'the drive in the returns bin', verb: 'look', at: [BIN[0], BIN[1] + 0.35, BIN[2]], box: [0.3, 0.16, 0.3],
+      shown: (s) => s.now !== undefined && s.drive.bin.length > 0 && !s.drive.hand, say: () => 'Read the serial on the returned drive',
+      refuse: () => 'Label: serial f2-3', use: (s) => s },
     { id: 'tray', name: 'the returns tray', verb: 'put', weight: 'medium', at: [TRAY[0], 0.96, TRAY[2]], box: [0.34, 0.14, 0.26], rest: [TRAY[0], TRAY[1] + 0.062, TRAY[2]],
       holds: (s) => s.feed.returned ? supply('faulty') : null,
       say: (s) => s.feed.hand === 'faulty' ? 'Put the failed supply in the returns tray' : 'Returns tray for failed supplies',

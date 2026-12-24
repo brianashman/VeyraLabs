@@ -236,10 +236,12 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
-      <header className="pointer-events-none absolute top-4 left-4 border-l-3 border-warn bg-surface/85 py-2 pr-4 pl-3">
-        <h1 className="font-serif text-lg font-semibold">{title}</h1>
-        <p className="text-sm text-muted">{line}</p>
-      </header>
+      {!running && (
+        <header className="pointer-events-none absolute top-4 left-4 border-l-3 border-warn bg-surface/85 py-2 pr-4 pl-3">
+          <h1 className="font-serif text-lg font-semibold">{title}</h1>
+          <p className="text-sm text-muted">{line}</p>
+        </header>
+      )}
       {!open && (
         <>
           <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
@@ -249,9 +251,11 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           </p>
           {place === 'hall' && (inHand(held) || held.feed.key) && <p className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}
           {said && <p role="status" className="pointer-events-none absolute bottom-36 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-warn bg-surface px-3 py-1.5 text-sm">{said}</p>}
+          {/* One thin line in the corner: the clock stays, news fades, so signs and lamps are never covered. */}
           {night && running && (
-            <div className="absolute top-24 left-4 flex max-w-[22rem] flex-col items-start gap-2 border-l-3 border-warn bg-surface/85 py-2 pr-3 pl-3 text-sm">
-              <p><b>{shift.clock(night.state.night.t)}</b> · {night.state.night.log.filter((l) => !l.you).at(-1)?.text}</p>
+            <div className="absolute top-2 left-2 flex max-w-[60%] items-center gap-2 text-xs">
+              <b className="bg-surface/80 px-2 py-1">{shift.clock(night.state.night.t)}</b>
+              <span key={night.state.night.log.length} className="night-news truncate bg-surface/80 px-2 py-1">{night.state.night.log.filter((l) => !l.you).at(-1)?.text}</span>
               {night.state.night.ringing && <Button size="sm" onClick={() => setOpen('phone')}>The phone is ringing. Answer</Button>}
             </div>
           )}

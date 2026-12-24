@@ -3,6 +3,7 @@ import { Button } from '../../components/ui'
 import Computer from '../../places/Computer'
 import { Desktop, type Program } from '../../screens/Desktop'
 import { LogView } from '../../screens/LogView'
+import { ROUND } from '../../site/round'
 import { FAILED } from '../../site/hall'
 import { backup, CALM, clock, dark, handOver, report, type Call, type Kind, type State } from '../../site/night'
 
@@ -67,6 +68,16 @@ export function Desk({ state, change, manual, phone, close, lines, setLines }: {
     { id: 'work', title: 'Console', dark: true, wide: true, body: <Computer book="nightdesk" prompt="desk>" lines={lines} send={send} /> },
     { id: 'log', title: 'Live log', dark: true, body: <LogView columns={[{ name: 'Time' }, { name: 'From', filter: true }, { name: 'Message' }]} rows={night.log.map((l) => [clock(l.t), l.you ? 'you' : 'monitoring', l.text])} /> },
     { id: 'load', title: 'Cage 2 load', dark: true, body: <Load trace={night.trace} /> },
+    { id: 'round', title: 'Round sheet', dark: true, body: (
+      <>
+        <p className="text-sm">Read each one where it is, with your own eyes, and write it here.</p>
+        {ROUND.map((r) => (
+          <label key={r.id} className="flex flex-col gap-1 text-sm">{r.ask} <span className="text-muted">({r.where})</span>
+            <input value={night.round[r.id] ?? ''} onChange={(e) => change({ ...state, night: { ...night, round: { ...night.round, [r.id]: e.target.value } } })} className="border border-line bg-surface px-2 py-1" />
+          </label>
+        ))}
+      </>
+    ) },
     { id: 'notes', title: 'Handover', dark: true, body: (
       <>
         <p className="border-l-3 border-warn pl-3 text-sm italic">Day shift’s note: “{NOTES[night.kind]}”</p>
@@ -90,6 +101,7 @@ export function Manual({ close }: { close: () => void }) {
       <p className="text-sm"><b>Feeds.</b> Each cage has an A and a B breaker. With one off, the other carries everything. A breaker holds 100%. The file servers hang on the same pair as cage 2.</p>
       <p className="text-sm"><b>A tripped breaker.</b> Find the cause before closing it. Push it fully off, then on. A supply with an amber lamp is faulty: unplug its cord before pulling it.</p>
       <p className="text-sm"><b>Mirrors.</b> {FAILED.server} holds each file twice. A rebuild reads the surviving drive from end to end, and so does a backup. Check a drive with <code>smart</code> before trusting it. Losing power during a rebuild loses the mirror.</p>
+      <p className="text-sm"><b>The round.</b> Before handing over, walk the round sheet on the desk. Aim at a panel or a part and use it to read it.</p>
       <p className="text-sm"><b>Honesty.</b> Tell the customer what is true, including what is not fixed yet.</p>
       <Button onClick={close}>Close the manual</Button>
     </>

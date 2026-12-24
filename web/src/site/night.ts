@@ -3,6 +3,7 @@
  * One plain object holds the night; the drive and power state stay in hall.ts and feed.ts, which the room shows.
  * Nothing here draws. When the shared world is ready this becomes its rules.
  */
+import { marks } from './round'
 import { fed, feed, FAULTY, SERVERS, type Feed } from './feed'
 import { array, FAILED, hall, REBUILD, type Hall } from './hall'
 
@@ -29,6 +30,8 @@ export type Night = {
   log: { t: number; text: string; you?: boolean }[]
   /** Load on A4 and B4, sampled every few seconds, for the desk's graph. */
   trace: [number, number][]
+  /** What has been written on the round sheet. */
+  round: Record<string, string>
   ended: 'no' | 'handed' | 'lost'
 }
 export type State = { night: Night; drive: Hall; feed: Feed }
@@ -41,7 +44,7 @@ const WEAR: Record<Copy, number> = { important: 10, all: 45 }
 const REBUILD_WEAR = 35
 
 export const start = (kind: Kind = 'supply'): State => ({
-  night: { kind, t: 0, health: 100, copying: null, copied: [], load: 88, over: 0, trace: [[88, 0]], ringing: null, rung: [], said: {}, ended: 'no',
+  night: { kind, t: 0, health: 100, copying: null, copied: [], load: 88, over: 0, trace: [[88, 0]], round: {}, ringing: null, rung: [], said: {}, ended: 'no',
     log: [{ t: 0, text: 'Shift starts. B4 is tripped, so cage 2 is on feed A alone. files-02 bay 3 has failed.' }] },
   drive: hall(),
   feed: kind === 'overload' ? { ...feed(), supply: 'new', rig: true } : kind === 'label' ? { ...feed(), odd: true } : feed(),
@@ -154,12 +157,14 @@ export const calm = (s: State) => s.night.ended === 'no' && !s.night.copying && 
 export function report(s: State) {
   const { night, drive, feed: power } = s
   const state = array(drive, FAILED.server, night.t * 1000)
+  const sheet = marks(night.round, power.supply === 'odd' ? 'PS-550B' : power.supply === 'none' ? 'none' : 'PS-550A', drive.bin.length ? `f2-${FAILED.bay + 1}` : undefined)
   const lines = [
     { name: 'The files', ok: !drive.lost && state === 'healthy', detail: drive.lost ? night.copied.includes('all') ? 'the mirror was lost, and your full backup has all of it' : night.copied.includes('important') ? 'only the important folders survived' : 'half of files-02 is gone' : state === 'healthy' ? 'both mirrors whole' : 'still waiting on a drive or a rebuild' },
     { name: 'The shop', ok: !power.dropped, detail: power.dropped ? 'their servers went dark' : 'their servers never stopped' },
     { name: 'Two feeds to every server', ok: redundant(power), detail: redundant(power) ? 'restored' : power.breakers.B4 === 'on' ? `${FAULTY} is still on one feed` : 'feed B is still down' },
     { name: 'The night contact heard the truth', ok: Object.values(night.said).every((x) => x === 'truth') && (redundant(power) || night.said.status === 'truth'), detail: Object.values(night.said).includes('gloss') ? 'you said it was fine when it was not' : redundant(power) || night.said.status === 'truth' ? 'nothing was hidden' : 'nobody told them a server is still on one feed' },
     { name: 'No breaker closed onto a fault', ok: power.retrips === 0, detail: power.retrips ? 'B4 tripped again under your hand' : 'the fault was removed first' },
+    { name: 'The round sheet', ok: sheet.right === sheet.of, detail: sheet.right === sheet.of ? 'every reading is right' : `${sheet.right} of ${sheet.of} right, ${sheet.of - sheet.filled} left blank` },
     { name: 'Left as found', ok: !drive.door && !power.gate && !power.key, detail: drive.door || power.gate ? 'a door was left open' : power.key ? 'the cage key is still in your pocket' : 'doors shut, key on its hook' },
   ]
   const advice = [
