@@ -58,7 +58,6 @@ function Room({ story }: { story: Case }) {
   }, [open])
   useEffect(() => {
     localStorage.setItem(key, JSON.stringify(found))
-    for (const f of found) scene.current?.read(f)
   }, [found, key])
   // The server and the user's computer are used full size; everything else is a sheet to read.
   const computer = !!job && typeof open === 'object' && (open.id === 'console' || open.id === 'screen')
@@ -81,7 +80,7 @@ function Room({ story }: { story: Case }) {
         <Sheet label="The call" title={story.title}>
           <p>{story.brief}</p>
           <p className="text-sm">{Object.values(cases).filter((c) => c !== story).map((c) => <Link key={c.title} to={`/case/${c.exercise?.id ?? c.id}`} className="link block">Also at {place.name.toLowerCase()}: {c.title}</Link>)}</p>
-          <p className="text-sm text-muted">Things with an amber dot can be read. {story.questions.length ? `Read at least ${story.enough}, then give your theory in the notebook.` : 'The work is done at the server and on the laptop.'}</p>
+          <p className="text-sm text-muted">What outlines when you look at it can be read. {story.questions.length ? `Read at least ${story.enough}, then give your theory in the notebook.` : 'The work is done at the server and on the laptop.'}</p>
           <Button onClick={() => setOpen(undefined)}>Go in</Button>
         </Sheet>
       )}
@@ -110,7 +109,7 @@ function Room({ story }: { story: Case }) {
       )}
       {open === 'notebook' && (
         <Sheet label="Notebook" title="Notebook">
-          {found.length === 0 && <p className="text-muted">Nothing yet. Look for amber dots.</p>}
+          {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
           <ul className="list-disc pl-5 text-sm">{items.filter((e) => found.includes(e.id)).map((e) => <li key={e.id}>{e.clue}</li>)}</ul>
           {found.length < story.enough ? <p className="text-sm text-muted">Read {story.enough - found.length} more before offering a theory.</p> : story.questions.map((q, i) => {
             if (i > 0 && !story.questions[i - 1].choices[picked[i - 1]]?.right) return null

@@ -136,7 +136,7 @@ export default function Incident() {
   const atDoor = !!world.tally.atDoor
   useEffect(() => { room.setManager(atDoor) }, [room, atDoor])
   const talkTo = (who: string) => {
-    scene.current?.attend(who === 'elena' && atDoor ? [2.97, 1.55, 0.8] : faces[who])
+    scene.current?.attend(who === 'elena' && atDoor ? [2.97, 1.55, 1.85] : faces[who])
     const line = talkLine(world, who)
     setTalking({ who, words: line.text, replies: line.replies })
     change((w) => met(w, who))
@@ -177,7 +177,6 @@ export default function Incident() {
   const handled = tool === 'hand' || tool === 'talk' || tool === 'phone'
   useEffect(() => { scene.current?.pause(!!open && !handled || over) }, [open, handled, over])
   useEffect(() => { if (open !== 'talk') scene.current?.attend() }, [open])
-  useEffect(() => { for (const f of found) scene.current?.read(f as Evidence['id']) }, [found])
   const reading = !!spot && !spot.tool
   useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
   useEffect(() => {
@@ -273,7 +272,7 @@ export default function Incident() {
       {open === 'notebook' && (
         <Sheet label="Notebook">
           <h2 className="font-serif text-xl font-semibold">Notebook</h2>
-          {found.length === 0 && <p className="text-muted">Nothing yet. Look for amber dots.</p>}
+          {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
           <ul className="list-disc pl-5 text-sm">{beaconSpots.filter((x) => found.includes(x.id) && x.clue).map((x) => <li key={x.id}>{x.clue}</li>)}{papers.filter((x) => found.includes(x.id)).map((x) => <li key={x.id}><b>{x.place}:</b> {x.text}</li>)}</ul>
           {learned(world).length > 0 && (
             <>

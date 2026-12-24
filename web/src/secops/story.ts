@@ -61,13 +61,13 @@ export const spots: Spot[] = [
     clue: 'The administrator says they ran checks on Tuesday after 15:00, from their own desk.',
   },
   {
-    id: 'address', name: 'Label on the IT computer', at: [-6.45, 0.98, -3.0], box: [0.3, 0.3, 0.3], sheet: { at: [-6.268, 0.98, -3.0], turn: Math.PI / 2, w: 0.2, h: 0.09, size: 42, paper: '#e9edf2' },
+    id: 'address', name: 'Label on the IT computer', at: [-6.45, 0.98, -3.0], box: [0.3, 0.3, 0.3], sheet: { at: [-6.279, 0.98, -3.0], turn: Math.PI / 2, w: 0.2, h: 0.09, size: 42, paper: '#e9edf2' },
     lines: ['IT · 10.20.10.100'],
     title: 'Address label', text: ['The label on the administrator’s computer reads “IT · 10.20.10.100”.', 'Addresses beginning 10. are inside the firm.'],
     clue: 'The administrator’s own computer is 10.20.10.100.',
   },
   {
-    id: 'firewall', name: 'Tag on the firewall', at: [5.93, 1.36, -2.0], box: [0.1, 0.34, 0.66], sheet: { at: [5.925, 1.38, -2.0], turn: -Math.PI / 2, w: 0.6, h: 0.27, size: 46, paper: '#f2df7a' },
+    id: 'firewall', name: 'Tag on the firewall', at: [5.945, 1.36, -2.0], box: [0.1, 0.34, 0.66], sheet: { at: [5.945, 1.38, -2.0], turn: -Math.PI / 2, w: 0.6, h: 0.27, size: 46, paper: '#f2df7a' },
     lines: ['3389 → 10.20.1.15', 'for the contractor', 'REMOVE AFTER', '(Ibrahim uses it too!)'],
     title: 'A tag on fw-edge-01', text: ['“3389 → 10.20.1.15, for the contractor. REMOVE AFTER.”', '3389 is remote desktop. 10.20.1.15 is STO-RDS01. Anyone on the internet can knock on it, and someone at home relies on it.'],
     clue: 'Remote desktop (3389) is forwarded from the internet to STO-RDS01, and was meant to be temporary.',
@@ -112,8 +112,8 @@ export const accessSpots: Spot[] = (() => {
   const keep = (id: string, change: Partial<Spot> = {}): Spot => ({ ...spots.find((s) => s.id === id)!, ...change })
   const person = (id: string, name: string, x: number, z: number): Spot => ({ id, name, tool: 'talk', at: [x, 1.2, z], box: [0.6, 0.7, 0.5], sheet: unseen([x, 1.2, z], Math.PI), lines: [], title: name, text: [], clue: '' })
   return [
-    { id: 'phone', name: 'Duty phone', tool: 'phone' as const, at: [-0.42, 0.87, 1.72] as [number, number, number], box: [0.34, 0.2, 0.3] as [number, number, number], sheet: unseen([-0.42, 0.87, 1.72]), lines: [], title: 'Duty phone', text: [], clue: '' },
-    person('elena', 'Elena Vance, office manager', -4.8, 6.75), person('morgan', 'J. Morgan, front desk', 3.2, 5.75),
+    { id: 'phone', name: 'Duty phone', tool: 'phone' as const, at: [-0.29, 0.87, 1.72] as [number, number, number], box: [0.34, 0.2, 0.3] as [number, number, number], sheet: unseen([-0.29, 0.87, 1.72]), lines: [], title: 'Duty phone', text: [], clue: '' },
+    person('elena', 'Elena Vance, office manager', -4.8, 6.95), person('morgan', 'J. Morgan, front desk', 3.2, 5.75),
     keep('fw'), keep('dc'), keep('rds'), keep('console'), keep('locker'), keep('keys'), keep('form'),
     keep('ticket', { name: 'Job slip', title: 'Job slip', lines: ['HELP DESK  Mon 9', 'Ibrahim needs remote', 'desktop to STO-RDS01', 'from home tonight.', 'Him. Nobody else.'],
       text: ['“Ibrahim needs remote desktop to STO-RDS01 from home tonight. Him. Nobody else.”', 'Remote desktop is port 3389. His home address is on the form on the manager’s desk.'],

@@ -5,14 +5,14 @@ import { accessSpots, spots, type Spot } from './story'
 
 /** The piles of paper about the office, and which of the texts' places each one is. */
 const piles: { id: string; name: string; at: [number, number, number]; turn?: number; match: RegExp }[] = [
-  { id: 'p_cabinet', name: 'Folders on the filing cabinet', at: [6.55, 1.17, 0.9], turn: -Math.PI / 2, match: /filing cabinet|welcome packet/i },
-  { id: 'p_closet', name: 'Papers in the rack room', at: [4.45, 0.47, 0.95], match: /closet (shelf|binder|door|safe)/i },
-  { id: 'p_marcus', name: 'Marcus’s old desk', at: [-6.5, 0.82, -3.35], turn: Math.PI / 2, match: /marcus/i },
+  { id: 'p_cabinet', name: 'Folders on the filing cabinet', at: [6.55, 1.1, 0.9], turn: -Math.PI / 2, match: /filing cabinet|welcome packet/i },
+  { id: 'p_closet', name: 'Papers in the rack room', at: [5.8, 0.47, 1.22], match: /closet (shelf|binder|door|safe)/i },
+  { id: 'p_marcus', name: 'Marcus’s old desk', at: [-6.22, 0.815, -3.2], turn: Math.PI / 2, match: /marcus/i },
   { id: 'p_reception', name: 'Papers at the front desk', at: [2.35, 1.12, 5.0], match: /reception|front desk|morgan/i },
   { id: 'p_elena', name: 'Elena’s desk', at: [-5.45, 0.82, 6.0], match: /elena/i },
   { id: 'p_ibrahim', name: 'Ibrahim’s things on the bench', at: [-2.4, 0.54, 7.6], match: /ibrahim/i },
   { id: 'p_break', name: 'The break table', at: [4.95, 1.1, 6.85], match: /breakroom/i },
-  { id: 'p_table', name: 'The meeting table', at: [0.34, 0.8, 2.05], match: /conference/i },
+  { id: 'p_table', name: 'The meeting table', at: [0.31, 0.8, 1.98], match: /conference/i },
   { id: 'p_printer', name: 'The copier tray', at: [-6.35, 0.93, 4.2], turn: Math.PI / 2, match: /copier/i },
   { id: 'p_shelf', name: 'The supply shelves', at: [-5.7, 1.16, -4.18], match: /supply|hallway/i },
 ]
@@ -23,7 +23,7 @@ const all = (id: string, change?: Partial<Spot>) => from(spots, id, change)
 const other = (id: string, change?: Partial<Spot>) => from(accessSpots, id, change)
 
 export const beaconSpots: Spot[] = [
-  other('phone'), other('elena'), other('elena', { id: 'elena_door', at: [2.95, 1.35, 0.8], box: [0.5, 0.9, 0.6] }), other('morgan'),
+  other('phone'), other('elena'), other('elena', { id: 'elena_door', at: [2.95, 1.35, 1.85], box: [0.5, 0.9, 0.6] }), other('morgan'),
   all('wall', { text: ['STO-RDS01 (10.20.1.15) keeps asking for updates.winhealth-status.example. It began on Saturday 7 March at about 09:04 UTC.', 'Nobody at the firm knows the name. Something on the server is calling out: find how it got there, and shut them out.'] }),
   all('fw'), all('dc'), all('rds'), all('console'), all('report', { name: 'Report to the partners', title: 'Report to the partners', tool: 'report' }),
   all('locker', { text: ['Anything taken as evidence goes in here, sealed, with where it was found and who took it.'] }), all('keys'),

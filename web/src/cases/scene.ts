@@ -54,15 +54,10 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   contactShadows(scene, solid, place.look.floor)
   glints(scene, solid)
   const boxes = items.map((item) => ({ item, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...item.at), new THREE.Vector3(...item.box)) }))
-  // A small mark over each thing that can be read; it dims once it has been.
-  const dots = new Map(boxes.map(({ item }) => {
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xefb85f, depthTest: true }))
-    dot.position.set(item.at[0], item.at[1] + item.box[1] / 2 + 0.09, item.at[2])
-    // People and things to handle need no mark: they are plain to see.
-    dot.visible = !['talk', 'hand'].includes((item as { tool?: string }).tool ?? '')
-    scene.add(dot)
-    return [item.id, dot]
-  }))
+  // Whatever the eye is on is outlined, which is how a thing that can be used shows itself.
+  const frame = new THREE.Box3Helper(new THREE.Box3(), 0xefb85f)
+  frame.visible = false
+  scene.add(frame)
 
   camera.position.set(place.start.x, EYE, place.start.z)
   let yaw = place.start.yaw, pitch = -0.08, aimed: Evidence | undefined, paused = false
@@ -167,7 +162,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
     return (performance.now() - from) / frames
   }
-  Object.assign(host, { see, stand, bench, loose: () => loose(scene) })
+  Object.assign(host, { see, stand, bench, loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
   // Timed once the view has its size. The first frames build the shaders, so they are not counted.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bench(2)
@@ -200,6 +195,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       one.update(delta)
     }
     const best = aimAt()
+    frame.visible = !!best && !paused
+    if (best) frame.box.copy(boxes.find((b) => b.item === best)!.box)
     if (best !== aimed) { aimed = best; on.aim(best) }
     renderer.render(scene, camera)
   })
@@ -224,7 +221,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
         void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
       }
     },
-    read: (id: Evidence['id']) => { (dots.get(id)?.material as THREE.MeshBasicMaterial | undefined)?.color.set(0x55606f) },
+
     dispose: () => {
       renderer.setAnimationLoop(null)
       sound.dispose()
