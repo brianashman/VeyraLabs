@@ -515,6 +515,8 @@ export function createFlatOffice(host: HTMLElement, options: { servers: FlatServ
     if (!wanted && frame) { cancelAnimationFrame(frame); frame = 0 }
   }
 
+  // With nothing moving, the clock still has to tell the time.
+  const timer = setInterval(() => { if (still && !document.hidden && clock() !== minute) draw() }, 5000)
   const resize = new ResizeObserver(draw)
   resize.observe(host)
   const sight = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; run() })
@@ -537,6 +539,7 @@ export function createFlatOffice(host: HTMLElement, options: { servers: FlatServ
     dispose: () => {
       gone = true
       run()
+      clearInterval(timer)
       resize.disconnect()
       sight.disconnect()
       document.removeEventListener('visibilitychange', run)
