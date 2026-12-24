@@ -15,7 +15,7 @@ export function varied(seed: number, scene: THREE.Scene, kit: Kit) {
   const group = new THREE.Group()
   scene.add(group)
   const draw: P.Draw = { kit, group, rng, company: companies[choose(companies.length)], lights: [], leds: [] }
-  const at = { second: choose(4), third: choose(3), corner: choose(3), racks: choose(4), bench: choose(3), floor: choose(4) }
+  const at = { second: choose(4), third: choose(3), corner: choose(3), racks: choose(4), bench: choose(3), floor: choose(8) }
 
   return {
     draw,
