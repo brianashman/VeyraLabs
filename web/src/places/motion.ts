@@ -144,7 +144,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     const s = i ? 1 : -1, big = (thigh + shin) / 3.18, waist = hips.position.y + torso.position.y
     if (pose === 'write' || pose === 'note') {
       // Lines of writing, then a look up. The board rests on the left forearm, or on the knee of somebody sitting.
-      const at = pose === 'note' ? spot.set(0.05, waist + big * 0.3, size.front + 0.32) : spot.set(0.03, waist + big * 0.86, size.front + 0.275)
+      const at = pose === 'note' ? spot.set(0.05, waist + big * 0.3, size.front + 0.32) : spot.set(0.03, waist + big * 0.9, size.front + 0.275 + Math.max(0, size.front - 0.135) * 0.5)
       const line = (jobTime * 0.42 * (way.quick ?? 1)) % 6, along = line % 1
       props.clipboard?.position.copy(at)
       props.clipboard?.rotation.copy(slant)
@@ -285,7 +285,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       end.set(0, -upper - lower * Math.cos(bend), lower * Math.sin(bend)).normalize()
       arm.quaternion.setFromUnitVectors(end, goal.normalize())
       // Elbows stand out a little from the sides.
-      arm.quaternion.premultiply(swivel.setFromAxisAngle(goal, s * (lerp(lerp(0.32, 0.06, away), 0.42, lowered) + size.splay * (1 - away) + Math.max(0, size.front - 0.135) * 3 + (jobs.has(pose) ? 0.12 : 0))))
+      arm.quaternion.premultiply(swivel.setFromAxisAngle(goal, s * (lerp(lerp(0.32, 0.06, away), 0.42, lowered) + size.splay * (1 - away) + Math.max(0, size.front - 0.135) * 4.5 + (jobs.has(pose) ? 0.12 : 0))))
       elbow.rotation.set(-bend, 0, 0)
       elbow.updateWorldMatrix(true, false)
       elbow.worldToLocal(group.localToWorld(goal.copy(tips))).sub(wrist.position).normalize()

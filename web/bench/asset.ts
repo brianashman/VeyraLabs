@@ -6,7 +6,7 @@ import { mover, type Stop } from '../src/places/actors'
 import type { Mood } from '../src/places/face'
 import { createFinish } from '../src/places/finish'
 import { dress } from '../src/places/look'
-import { cast, createPerson } from '../src/places/people'
+import { cast, createPerson, type Pose } from '../src/places/people'
 import { clips } from './clips'
 
 const host = document.getElementById('host')!, panel = document.getElementById('panel')!, said = document.getElementById('line')!
@@ -68,9 +68,19 @@ for (let i = 0; i < 5; i++) {
   box(leg, 0x2a313c, 0.05, 0.03, 0.28, 0, 0.04, 0.14)
 }
 
-const spec = cast.manager
-type Show = 'stand' | 'sit' | 'type' | 'walk'
-const lines = ['Good evening. The server has been slow all night, and I have four returns due on Friday.', 'Somebody got in from outside, and I need to know how before the morning shift.', 'Thank you. That is the first good news I have had today.']
+/** Everybody, by the name shown, with what they do where they work. */
+const everyone: [name: string, who: keyof typeof cast, job: Pose, words: string][] = [
+  ['Elena', 'manager', 'type', 'Typing'], ['Priya', 'priyaNair', 'type', 'Typing'], ['Efua', 'efuaOsei', 'drive', 'Driving'], ['Vic', 'vicDoyle', 'write', 'Writing'], ['Dana', 'danaCole', 'scan', 'Scanning'],
+  ['Driver', 'driver', 'note', 'Writing'], ['Dr. Okafor', 'okafor', 'write', 'Writing'], ['Ana', 'ana', 'type', 'Typing'], ['Sam', 'sam', 'phone', 'On the phone'], ['Tomas', 'tomas', 'lift', 'Lifting'],
+  ['Morgan', 'morgan', 'note', 'Writing'], ['IT admin', 'itAdmin', 'type', 'Typing'], ['Ibrahim', 'ibrahim', 'type', 'Typing'],
+]
+let one = everyone[0]
+type Show = 'stand' | 'sit' | 'work' | 'walk'
+/** What somebody's body is doing for what is chosen. */
+const poseOf = (to: Show): Pose => (to === 'work' ? one[2] : to === 'walk' ? 'stand' : to)
+const seated = (to: Show) => ['sit', 'type', 'note', 'drive'].includes(poseOf(to))
+const lines = ['Good evening. It has been slow all day, and there is still a lot to do before Friday.', 'Can you look at it before the morning shift? I would like to know what happened.', 'Thank you. That is good news.']
+let shownPose: Pose = 'stand', drawn: typeof one | undefined
 let person: ReturnType<typeof createPerson>, walk: ReturnType<typeof mover> | undefined, show: Show = 'stand', mood: Mood = 'calm', lit = true, next = 0, until = 0, talking = false, script: { at: number; act: () => void }[] = []
 const orbit = new OrbitControls(camera, renderer.domElement)
 orbit.enableDamping = true
@@ -80,16 +90,19 @@ orbit.maxDistance = 6
 orbit.maxPolarAngle = 1.62
 
 function frame(close = false) {
-  const wide = show === 'walk', low = show === 'sit' || show === 'type'
+  const wide = show === 'walk', low = seated(show)
   // The panel covers the left, so the person is framed a little to the right of the middle.
   orbit.target.set(0, close ? (low ? 1.2 : 1.5) : low ? 0.95 : wide ? 0.85 : 0.88, 0)
   const far = close ? 1.05 : low ? 2.6 : wide ? 5.2 : 3.5
   camera.position.set(Math.sin(0.45) * far, orbit.target.y + far * 0.1, Math.cos(0.45) * far)
 }
 function pose(to: Show) {
-  const before = show
+  const before = shownPose
   show = to
-  desk.visible = to === 'sit' || to === 'type'
+  shownPose = poseOf(to)
+  desk.visible = seated(to)
+  // Only somebody who types needs the desk itself.
+  for (const part of desk.children) if (part !== chair) part.visible = shownPose === 'type' || shownPose === 'sit'
   walk = undefined
   const halfway = talking || chair.rotation.y !== 0
   chair.rotation.y = 0
@@ -97,20 +110,21 @@ function pose(to: Show) {
   said.textContent = ''
   script = []
   talking = false
-  if (!person || halfway || desk.visible !== (before === 'sit' || before === 'type')) {
+  if (!person || halfway || drawn !== one || before !== shownPose) {
     if (person) scene.remove(person.group)
-    person = createPerson(spec, { pose: to === 'walk' ? 'stand' : to, seat: 0.49 })
+    person = createPerson(cast[one[1]], { pose: poseOf(to), seat: 0.49 })
+    drawn = one
     person.typeOn([[-0.1, 0.798, 0.42], [0.1, 0.798, 0.42]], [-0.31, 0.796, 0.43])
     person.sitIn(chair)
     scene.add(person.group)
   }
   person.group.position.set(0, 0, 0)
   person.group.rotation.y = 0
-  person.setPose(to === 'walk' ? 'stand' : to)
+  person.setPose(poseOf(to))
   person.setMood(mood)
   if (to === 'walk') {
     const route: Stop[] = [[-1.5, 0.3, 0.6, 'stand', 1], [1.5, 0.3, -0.3, 'stand', 2.5], [0.4, -1.3, 0, 'stand', 2]]
-    walk = mover({ id: 'elena', name: 'Elena', person, route })
+    walk = mover({ id: one[1], name: one[0], person, route })
   }
 }
 function light(on: boolean) {
@@ -121,7 +135,7 @@ function light(on: boolean) {
   scene.environmentIntensity = on ? 0.12 : 0.2
 }
 
-panel.innerHTML = '<h1>Elena</h1><p>Drag to turn. Scroll to zoom.</p>'
+panel.innerHTML = '<h1>The people</h1><p>Drag to turn. Scroll to zoom.</p>'
 const repaint: (() => void)[] = [], refresh = () => repaint.forEach((paint) => paint())
 /** A group of buttons of which one is on. */
 function choice<T>(title: string, options: [string, T][], now: () => T, choose: (to: T) => void) {
@@ -153,7 +167,16 @@ function action(title: string, options: [string, () => void][]) {
 pose('stand')
 light(true)
 frame()
-choice<Show>('What Elena is doing', [['Standing', 'stand'], ['Sitting', 'sit'], ['Typing', 'type'], ['Walking', 'walk']], () => show, (to) => { pose(to); frame() })
+const who = document.createElement('fieldset')
+who.innerHTML = '<legend>Who</legend><select aria-label="Who"></select>'
+const list = who.querySelector('select')!
+for (const [i, [name]] of everyone.entries()) list.add(new Option(name, String(i)))
+panel.append(who)
+choice<Show>('Doing', [['Standing', 'stand'], ['Sitting', 'sit'], ['At work', 'work'], ['Walking', 'walk']], () => show, (to) => { pose(to); frame() })
+const workButton = [...panel.querySelectorAll('button')].find((b) => b.textContent === 'At work')!
+const nameWork = () => { workButton.textContent = one[3] }
+nameWork()
+list.onchange = () => { one = everyone[+list.value]; nameWork(); pose(show); frame() }
 choice<Mood>('Mood', [['Calm', 'calm'], ['Busy', 'busy'], ['Worried', 'worried'], ['Angry', 'angry']], () => mood, (to) => { mood = to; person.setMood(to) })
 choice('Light', [['Night office', true], ['Plain', false]], () => lit, light)
 const speak = (text: string) => {
@@ -167,16 +190,16 @@ const talk = (words: string[]) => {
   if (talking || show === 'walk') { if (show !== 'walk') return; pose('stand'); refresh() }
   const from = show
   talking = true
-  if (from === 'type') person.setPose('sit')
+  if (shownPose === 'type') person.setPose('sit')
   let at = performance.now() + 1900
   script = words.map((text) => {
     const step = { at, act: () => speak(text) }
     at += 2100 + text.length * 72
     return step
   })
-  script.push({ at, act: () => { talking = false; person.address(undefined); person.setPose(from) } })
+  script.push({ at, act: () => { talking = false; person.address(undefined); person.setPose(poseOf(from)) } })
 }
-action('Try', [['Walk up and talk', () => talk(['Good evening. The server has been slow all night, and I have four returns due on Friday.', 'Somebody got in from outside, and I need to know how before the morning shift.', 'Thank you. That is good news.'])], ['Say one line', () => talk([lines[next++ % lines.length]])]])
+action('Try', [['Walk up and talk', () => talk(['Good evening. It has been slow all day, and there is still a lot to do before Friday.', 'Can you look at it before the morning shift? I would like to know what happened.', 'Thank you. That is good news.'])], ['Say one line', () => talk([lines[next++ % lines.length]])]])
 action('View', [['Whole body', () => frame()], ['Face', () => { if (show === 'walk') { pose('stand'); refresh() } frame(true) }]])
 const more = document.createElement('details')
 more.innerHTML = '<summary>Numbers</summary><span></span>'
@@ -231,19 +254,19 @@ const check = () => {
   let looked = 0
   renderer.setAnimationLoop(null)
   for (const doing of ['stand', 'armsCrossed', 'phone', 'lean', 'sit', 'type'] as const) for (const feeling of ['calm', 'busy', 'worried', 'angry'] as Mood[]) for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2, seated = doing === 'sit' || doing === 'type'
-    pose(doing === 'type' ? 'type' : seated ? 'sit' : 'stand')
+    const angle = (i / 12) * Math.PI * 2, down = doing === 'sit' || doing === 'type'
+    pose(doing === 'type' ? 'work' : down ? 'sit' : 'stand')
     person.setPose(doing)
     const eye = new THREE.Vector3(Math.sin(angle) * 1.3, 1.5, Math.cos(angle) * 1.3)
     for (let k = 0; k < 330; k++) {
       // Talked to for a while, then left alone.
       if (k === 40) { if (doing === 'type') person.setPose('sit'); person.address(eye); person.say('I need to know how before the morning shift.'); person.setMood(feeling) }
       if (k === 230) { person.address(undefined); person.setPose(doing) }
-      if (k >= 40 && k < 230 && !seated) turnTo(angle, 1 / 30)
+      if (k >= 40 && k < 230 && !down) turnTo(angle, 1 / 30)
       person.update(1 / 30)
       if (k % 6 || k < 20) continue
       looked++
-      for (const [what, deep] of Object.entries(clips(person.group, seated ? solids : []))) (bad[`${doing} in ${what}`] ??= []).push(`${Math.round((angle * 180) / Math.PI)}° ${feeling} ${(k / 30).toFixed(1)}s ${deep}`)
+      for (const [what, deep] of Object.entries(clips(person.group, down ? solids : []))) (bad[`${doing} in ${what}`] ??= []).push(`${Math.round((angle * 180) / Math.PI)}° ${feeling} ${(k / 30).toFixed(1)}s ${deep}`)
     }
   }
   return { looked, bad: Object.fromEntries(Object.entries(bad).map(([k, v]) => [k, [`${v.length} times`, v.reduce((a, b) => (+a.split(' ')[3] > +b.split(' ')[3] ? a : b))]])) }

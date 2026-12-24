@@ -134,7 +134,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     over = 0.02
     const low = spec.coat ? 0.46 : 0.3, hem = stood - u * (spec.coat ? 0.1 : 0.3)
     // The gap at the front: a V down to the button, closed there, falling open again towards the hem.
-    const edge = (y: number) => y > up(low) ? 0.115 * smoothstep(y, up(low), up(0.8)) - 0.012 : -0.012 + 0.09 * smoothstep(up(low) - y, u * 0.85, u * 1.5)
+    const edge = (y: number) => y > up(low) ? 0.115 * smoothstep(y, up(low), up(0.8)) - 0.012 : -0.012 + (spec.coat ? 0 : 0.09) * smoothstep(up(low) - y, u * 0.85, u * 1.5)
     const gap = (y: number) => Math.atan2(edge(y) * chest, frontOf(trunk, 0, y))
     wrap(outer, 0.017, hem, up(1), gap, 0.002)
     for (const s of [-1, 1]) {
@@ -181,14 +181,16 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     return [[torso, 1 - k], [head, k]]
   })
 
+  // Hands have the tone of the face, which is a little warmer and darker than the plain skin.
+  const handSkin = `#${new THREE.Color(spec.skin).lerp(new THREE.Color('#d8664c'), 0.07).multiplyScalar(0.9).getHexString()}`
   const seed = [...spec.name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
   const face = makeFace(spec, u, head, material, seed)
 
   if (spec.coat) {
     // The coat's skirt hangs open at the front and goes with the thighs, so that it lies over the lap of somebody sitting.
-    const long = thigh * 0.8, top = stood + u * 0.05
-    const rings: Ring[] = [[top - long, hipW * 0.6, depth * 0.56, depth * 0.58], [top - long * 0.5, hipW * 0.56, depth * 0.5, depth * 0.54], [top, hipW * 0.5, depth * 0.43, depth * 0.48]]
-    skin(cloth(rings, 0.02, top - long, top, (y) => 0.1 + 0.16 * smoothstep(top - y, 0, long), 0.006), dyed(spec.coat, 0.96), (p) => {
+    const long = thigh * 0.8, top = stood + u * 0.12
+    const rings: Ring[] = [[top - long, hipW * 0.6, depth * 0.56, depth * 0.58], [top - long * 0.5, hipW * 0.56, depth * 0.5, depth * 0.54], [top, hipW * 0.495, depth * 0.43, depth * 0.48]]
+    skin(cloth(rings, 0.02, top - long, top, (y) => -0.05 + 0.24 * smoothstep(top - y, u * 0.1, long), 0.002), dyed(spec.coat), (p) => {
       const k = 0.85 * smoothstep(top - p.y, 0, u * 0.45), side = smoothstep(p.x, -hipW * 0.16, hipW * 0.16)
       return [[hips, 1 - k], [legs[0].hip, k * (1 - side)], [legs[1].hip, k * side]]
     })
@@ -218,10 +220,10 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
       skin(tube(at, [...rounded, ...down(armR * 0.1, long - u * 0.1, loose, 22), [long - u * 0.03, cuff, cuff], [long, cuff * 0.99, cuff * 0.99], [long - u * 0.04, cuff * 0.82, cuff * 0.82]], crumple), dyed(sleeve), bends)
       if (outer) skin(tube([at[0], at[1], at[2]], [[long - u * 0.05, cuff * 0.84, cuff * 0.84], [long + u * 0.05, cuff * 0.86, cuff * 0.86], [long + u * 0.02, cuff * 0.7, cuff * 0.7]]), shirt, () => [[elbow, 1]])
     }
-    add(wrist, new THREE.CylinderGeometry(armR * 0.56, armR * 0.56, u * 0.26, 14).scale(0.86, 1, 1.1), spec.skin, 0, u * 0.03, 0)
+    add(wrist, new THREE.CylinderGeometry(armR * 0.56, armR * 0.56, u * 0.26, 14).scale(0.86, 1, 1.1), handSkin, 0, u * 0.03, 0)
     hand(s, u * 1.18, (shape, x, y, z, turn, shade = 1, finger) => {
       const [down, ahead] = finger === undefined ? [0, 0] : knuckle(finger, u * 1.18)
-      add(finger === undefined ? wrist : fingers[finger], shape, shades(spec.skin, shade), x, y - down, z - ahead, turn)
+      add(finger === undefined ? wrist : fingers[finger], shape, shades(handSkin, shade), x, y - down, z - ahead, turn)
     })
     if (s === 1) {
       phone = new THREE.Group()
@@ -269,7 +271,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   group.add(blob)
 
   // How far the belly comes forward, and how far the arms hang out to clear the sides.
-  const front = Math.max(...trunk.slice(0, 7).map((r) => r[2])), splay = 0.12 * belly + 0.6 * Math.max(0, (b.hip ?? 1.36) - 1.5)
+  const front = Math.max(...trunk.slice(0, 7).map((r) => r[2])), splay = 0.03 * belly + 0.25 * Math.max(0, (b.hip ?? 1.36) - 1.5)
   const props = things(group, arms[0].wrist, u, material)
   if (phone) props.phone = phone
   const mover = move({ group, hips, torso, head, arms, legs }, { upper, fore, palm: u * 0.65, thigh, shin, foot, thick: thighR, eyes: u * 0.5, front, splay, seat: options.seat ?? 0.49 }, face, seed, options.pose ?? 'stand', props, spec.way)
@@ -325,7 +327,7 @@ export function jointsNow(scene: THREE.Scene) {
 export const cast = {
   priyaNair: { name: 'Priya Nair', height: 1.64, skin: '#9e6b4f', hair: '#1a1514', style: 'bun', top: '#2d5c8a', bottom: '#2c3440', shoes: '#1e1f24', vest: '#d9eb26', lanyard: '#1d69c2', belt: true, build: { shoulder: 1.62, chest: 1.36, waist: 1.14, hip: 1.38, arm: 0.18, thigh: 0.31, bust: 0.8, neck: 0.17 }, face: { jaw: 0.93, chin: 0.88, nose: 0.95, cheek: 1.1, lips: 1.25, eyes: 1.06, brow: 1.1, age: 0 }, eyes: '#3a2415', lipstick: 0.45, earrings: '#d9b56a', way: { quick: 1.35, upright: 0.03 } },
   efuaOsei: { name: 'Efua Osei', height: 1.68, skin: '#7a4c34', hair: '#1b1512', style: 'cropped', top: '#3b4a5e', bottom: '#2f3640', shoes: '#2a221c', vest: '#d9eb26', hardHat: '#e8e8e4', belt: true, build: { shoulder: 1.92, chest: 1.62, waist: 1.42, hip: 1.52, arm: 0.225, thigh: 0.36, bust: 0.7, neck: 0.2 }, face: { jaw: 1.04, chin: 1.05, nose: 1.15, cheek: 1.5, lips: 1.6, eyes: 0.98, brow: 0.9, age: 0.4 }, eyes: '#2f1d12', wide: 1.05, way: { tempo: 0.95, sway: 1.3 } },
-  vicDoyle: { name: 'Vic Doyle', height: 1.81, skin: '#dfb497', style: 'short', top: '#4c6648', bottom: '#3a424a', shoes: '#3c2c20', shortSleeves: true, belt: true, hardHat: '#ebb922', build: { shoulder: 2.06, chest: 1.9, waist: 1.86, hip: 1.62, belly: 1, arm: 0.24, thigh: 0.37, neck: 0.25 }, hair: '#9a948c', face: { jaw: 1.14, chin: 1.2, nose: 1.4, cheek: 1.6, lips: 0.7, eyes: 0.9, brow: 1.5, age: 1.6 }, eyes: '#5f7d8c', moustache: true, stubble: 0.12, wide: 1.08, way: { tempo: 1.16, sway: 2, heavy: 1.5 } },
+  vicDoyle: { name: 'Vic Doyle', height: 1.81, skin: '#dfb497', style: 'short', top: '#4c6648', bottom: '#3a424a', shoes: '#3c2c20', shortSleeves: true, belt: true, hardHat: '#ebb922', build: { shoulder: 2.2, chest: 1.84, waist: 1.7, hip: 1.62, belly: 1, arm: 0.24, thigh: 0.37, neck: 0.25 }, hair: '#9a948c', face: { jaw: 1.14, chin: 1.2, nose: 1.4, cheek: 1.6, lips: 0.7, eyes: 0.9, brow: 1.5, age: 1.6 }, eyes: '#5f7d8c', moustache: true, stubble: 0.12, wide: 1.08, way: { tempo: 1.16, sway: 2, heavy: 1.5 } },
   danaCole: { name: 'Dana Cole', height: 1.7, skin: '#e2b59a', hair: '#8d5330', style: 'ponytail', top: '#6a4d7d', bottom: '#2d3b4e', shoes: '#2b2826', vest: '#f28c28', belt: true, build: { shoulder: 1.8, chest: 1.42, waist: 1.16, hip: 1.4, arm: 0.205, thigh: 0.34, bust: 0.7, neck: 0.18 }, face: { jaw: 1, chin: 1.05, nose: 0.8, cheek: 1.3, lips: 0.95, eyes: 1.02, brow: 0.8, age: 0 }, eyes: '#5d7a4a', way: { tempo: 0.9, quick: 1.2 } },
   driver: { name: 'Visiting driver', height: 1.77, skin: '#c69374', hair: '#3b302a', style: 'cropped', top: '#7a828e', jacket: '#2c3d54', bottom: '#3b4a5e', shoes: '#2a221c', cap: '#1e3c68', belt: true, build: { shoulder: 1.98, chest: 1.74, waist: 1.68, hip: 1.56, belly: 0.55, arm: 0.23, thigh: 0.36, neck: 0.24 }, face: { jaw: 1.1, chin: 1.12, nose: 1.25, cheek: 1.2, lips: 0.9, eyes: 0.92, brow: 1.45, age: 0.8 }, eyes: '#4a3524', beard: 1.1, wide: 1.05, way: { tempo: 1.1, sway: 1.6, heavy: 1.2, upright: -0.05 } },
   okafor: { name: 'Dr. Amara Okafor', height: 1.73, skin: '#6a422b', top: '#1f6e78', coat: '#eef1f5', bottom: '#2c3540', shoes: '#1f1d1c', stethoscope: true, style: 'cropped', hair: '#3d3834', build: { shoulder: 1.76, chest: 1.42, waist: 1.22, hip: 1.46, arm: 0.195, thigh: 0.33, bust: 0.9, neck: 0.172 }, face: { jaw: 0.95, chin: 0.95, nose: 1.1, cheek: 1.6, lips: 1.5, eyes: 1.02, brow: 0.9, age: 0.6 }, eyes: '#2a1a10', lipstick: 0.6, earrings: '#d6d2c8', long: 1.05, way: { upright: 0.06, tempo: 1.05 } },
