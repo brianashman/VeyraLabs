@@ -214,6 +214,8 @@ export default function Incident() {
 
   const handled = tool === 'hand' || tool === 'talk' || tool === 'phone'
   useEffect(() => { scene.current?.pause(!!open && !handled || over) }, [open, handled, over])
+  // Reading the log is looking into it, so the next step moves on.
+  useEffect(() => { if (tool === 'console' && picked && !world.tally.looked) change((w) => ({ ...w, tally: { ...w.tally, looked: 1 } })) }, [tool, picked])
   useEffect(() => { if (open !== 'talk' && !(typeof open === 'object' && open.tool === 'talk')) { room.converse(); scene.current?.attend() } }, [open])
   const reading = !!spot && !spot.tool
   useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
