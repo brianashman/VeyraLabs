@@ -10,6 +10,7 @@ import type { Quality } from '../night/quality'
 import { machines, realMachines } from '../night/rackList'
 import type { NightScene, ViewName } from '../night/scene'
 import Screen, { State } from '../night/Screen'
+import { createOfficeSound, soundChoice, type OfficeSound, type SoundChoice } from '../night/sound'
 import { things } from '../night/things'
 import { useServer, type Server } from '../night/useServer'
 
@@ -172,6 +173,9 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
   const labels = useRef<Record<string, HTMLButtonElement | null>>({})
   const side = useRef<HTMLDivElement>(null)
   const scene = useRef<NightScene>(undefined)
+  const sound = useRef<OfficeSound>(undefined)
+  const [volume, setVolume] = useState(soundChoice)
+  const choose = (next: SoundChoice) => { setVolume(next); sound.current?.choose(next) }
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState('')
   const [over, setOver] = useState<{ id: string; x: number; y: number }>()
@@ -190,11 +194,13 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
 
   useEffect(() => {
     let gone = false
+    sound.current = createOfficeSound()
     void import('../night/scene').then(({ createNightScene }) => {
       if (gone) return
       scene.current = createNightScene(host.current!, {
         healthy: latest.current.healthy,
         still: latest.current.still,
+        sound: sound.current,
         quality: latest.current.quality,
         onStats: (fps, level) => setStats({ fps, level }),
         onStruggle: () => setStruggling(true),
@@ -216,6 +222,8 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
       gone = true
       scene.current?.dispose()
       scene.current = undefined
+      sound.current?.dispose()
+      sound.current = undefined
     }
   }, [])
 
@@ -223,6 +231,11 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
   useEffect(() => {
     for (const [name, well] of Object.entries(latest.current.healthy)) scene.current?.health(name, well)
   }, [health, ready])
+  // A server not yet asked about is not news.
+  const known = JSON.stringify(servers.filter((s) => s.loaded).map((s) => [s.name, s.healthy]))
+  useEffect(() => {
+    for (const [name, well] of JSON.parse(known) as [string, boolean][]) sound.current?.health(name, well)
+  }, [known])
   useEffect(() => scene.current?.still(still), [still, ready])
   const chosen = useRef(quality)
   useEffect(() => {
@@ -302,6 +315,18 @@ function Office({ servers, open, large, still, drawer, quality, fps, onQuality, 
           <input type="checkbox" checked={fps} onChange={(e) => onFps(e.target.checked)} />
           Frame rate
         </label>
+        <button type="button" aria-pressed={volume.muted} onClick={() => choose({ ...volume, muted: !volume.muted })} className="cursor-pointer px-2.5 py-1.5 text-sm text-muted hover:text-ink">
+          {volume.muted ? 'Sound off' : 'Sound on'}
+        </button>
+        <span className="w-24"><input type="range" aria-label="Volume" min={0} max={100} value={Math.round(volume.volume * 100)} onChange={(e) => choose({ ...volume, volume: Number(e.target.value) / 100, muted: false })} /></span>
+        <label className="flex items-center gap-1.5 px-2.5 py-1 text-sm text-muted">
+          <input type="checkbox" checked={volume.music} onChange={(e) => choose({ ...volume, music: e.target.checked })} />
+          Music
+        </label>
+        {volume.music && <>
+          <span className="w-24"><input type="range" aria-label="Music volume" min={0} max={100} value={Math.round(volume.musicVolume * 100)} onChange={(e) => choose({ ...volume, musicVolume: Number(e.target.value) / 100 })} /></span>
+          <span className="px-2 text-xs text-muted">Music: Stable Audio</span>
+        </>}
         {fps && stats && <span className="px-2 py-1 font-mono text-sm">{stats.fps} fps · {stats.level}</span>}
       </nav>
       {struggling && (
