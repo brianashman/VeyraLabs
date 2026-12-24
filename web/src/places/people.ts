@@ -44,6 +44,8 @@ export type Person = {
   update: (seconds: number) => void
 }
 
+const shadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false })
+
 export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number } = {}): Person {
   const u = spec.height / 7.05, b = spec.build ?? {}
   const shoulder = u * (b.shoulder ?? 1.8), chest = u * (b.chest ?? 1.5), waist = u * (b.waist ?? 1.26), hipW = u * (b.hip ?? 1.36)
@@ -226,10 +228,15 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
 
   for (const [on, list] of parts) {
     const mesh = new THREE.Mesh(mergeGeometries(list), material)
-    mesh.castShadow = mesh.receiveShadow = true
+    // The room's shadows are worked out once and people move, so they carry a soft shade of their own instead.
+    mesh.receiveShadow = true
     on.add(mesh)
     for (const g of list) g.dispose()
   }
+
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(u * 1.05, 16).rotateX(-Math.PI / 2), shadeMaterial)
+  blob.position.y = 0.016
+  group.add(blob)
 
   let pose: Pose = options.pose ?? 'stand', time = spec.height * 7, yaw = 0, nod = 0
   let target: THREE.Vector3 | undefined

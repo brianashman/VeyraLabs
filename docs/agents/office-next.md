@@ -48,11 +48,19 @@ computer, door, switch, card, refused, plug, unplug. `SoundLevels` is the button
 `web/src/places/things.ts`: coffee, cooler, bell, handset, lights, bin, fishTank, and the hidden duck and oldServer.
 A place returns `{ people, things }` from `build`; give each place its own few, and new ones of its own.
 
+## People and talk
+- A character is data: `places/talk.ts` (`greet`, `topics` with `when`, `mood`, `once`), shown by `places/TalkPanel.tsx`
+  (`<Talk character world memory remember close />`). Example: `cases/talk/cannotSave.ts`. `world` is whatever the place
+  passes, here the shared site and the notes read.
+- What people remember is `PeopleState`, one plain object in localStorage, to move into the shared world.
+- `places/actors.ts`: an `Actor` has a `route` of stops; `mover(actor)` walks it and stops them while spoken to.
+- `places/people.ts` people cast no shadow (shadows are worked out once); they carry a soft shade.
+
 ## What is next (clinic thread, 24 Dec)
-1. People and talk: dialogue as data, topics from the shared site's state, mood and memory (one small object, to move
-   into the security thread's shared world), walking and reacting. Proof: Ana, Dr. Okafor, Sam in "cannot save".
-2. Outline instead of amber dots, as on claude/night-basement (a1966de), and run tools/floating.mjs on the clinic.
-3. Phone: calls, and sound that follows the state. The printer job is on hold.
+1. More of what people do by themselves: walk to a machine and test a fix, react to sounds and outages, send calls.
+2. Talk for the clinic's other two jobs.
+3. `tools/floating.mjs` on the clinic (needs the `loose` check from claude/night-basement).
+The printer job is on hold.
 
 ## Traps in the night office (for the data center)
 - Never real pointer lock in browser tests: headless Edge grabs the owner's mouse. Replace it, as `e2e/walk.spec.ts` does.

@@ -59,7 +59,7 @@ export function Phone({ title, task, hints, messages, check, sound, close }: {
   )
 }
 
-const keys: [string, string][] = [['W A S D', 'Walk'], ['Mouse', 'Look (click first)'], ['E', 'Read or use what you look at'], ['P', 'Work phone'], ['H', 'A hint, on the phone'], ['C', 'Check your fix, on the phone'], ['Tab', 'Notebook'], ['M', 'Music on or off'], ['?', 'These keys'], ['Esc', 'Put down what you hold, free the mouse']]
+const keys: [string, string][] = [['W A S D', 'Walk'], ['Mouse', 'Look (click first)'], ['E', 'Read, use or talk to what you look at'], ['1 to 4', 'Say something, while talking'], ['P', 'Work phone'], ['H', 'A hint, on the phone'], ['C', 'Check your fix, on the phone'], ['Tab', 'Notebook'], ['M', 'Music on or off'], ['?', 'These keys'], ['Esc', 'Put down what you hold, free the mouse']]
 
 export function KeyHelp({ close }: { close: () => void }) {
   return (

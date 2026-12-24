@@ -1,10 +1,11 @@
 import * as THREE from 'three'
-import { cube, panel, type Kit } from '../night/kit'
+import { panel, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
 import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair, wallClock } from './props'
 import { daylight, lamp } from '../places/look'
 import { bell, bin, coffee, cooler, duck, fishTank, handset, lights, oldServer } from '../places/things'
-import { cast, createPerson, type Pose, type Spec } from '../places/people'
+import { cast, createPerson, type Spec } from '../places/people'
+import type { Actor, Stop } from '../places/actors'
 import { ceilingTiles, doorFrame, doorLeaf, exitSign, extinguisher, radiator, wallPart, windowOn } from '../places/room'
 import type { Place } from './types'
 
@@ -138,18 +139,11 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   for (let i = 0; i < 4; i++) kit.box(5.6, 1.05, -3.9 + i * 0.85, 0.42, 0.24, 0.55, 0x8a6a45, { jitter: 0.2 })
 }
 
-/** Puts someone in the room. One on their feet gets an unseen box, so they are walked round and cast a little contact shade. */
-function person(scene: THREE.Scene, spec: Spec, x: number, z: number, turn: number, pose: Pose) {
-  const one = createPerson(spec, { pose })
-  one.group.position.set(x, 0, z)
-  one.group.rotation.y = turn
+/** Puts someone in the room, with where they go and what they do there. */
+function person(scene: THREE.Scene, id: string, spec: Spec, ...route: Stop[]): Actor {
+  const one = createPerson(spec, { pose: route[0][3] })
   scene.add(one.group)
-  if (pose !== 'sit' && pose !== 'type') {
-    const unseen = new THREE.InstancedMesh(cube, new THREE.MeshStandardMaterial({ visible: false }), 1)
-    unseen.setMatrixAt(0, new THREE.Matrix4().makeScale(0.36, 1.2, 0.3).setPosition(x, 0.6, z))
-    scene.add(unseen)
-  }
-  return one
+  return { id, name: spec.name, person: one, route }
 }
 
 /** The building's own fittings: the way out, the consulting room's door, heating, sockets and the ceiling. */
@@ -259,9 +253,9 @@ function build(kit: Kit, scene: THREE.Scene) {
 
   // The people of the practice: Ana at the front desk, the doctor by her sink, the locum waiting on his phone.
   const people = [
-    person(scene, cast.ana, 2.6, 2.8, 0, 'type'),
-    person(scene, cast.okafor, -4.3, 0.1, 1.9, 'armsCrossed'),
-    person(scene, cast.sam, -4.5, 5.6, 2.4, 'phone'),
+    person(scene, 'ana', cast.ana, [2.6, 2.8, 0, 'type', 0]),
+    person(scene, 'okafor', cast.okafor, [-4.3, 0.1, 1.9, 'armsCrossed', 14], [-2.4, -1.7, 2.9, 'lean', 9]),
+    person(scene, 'sam', cast.sam, [-4.5, 5.6, 2.4, 'phone', 18], [-3.6, 6.15, 0, 'stand', 8]),
   ]
   // A coffee table by the records door, then the small things a surgery has.
   kit.box(4.55, 0.72, 1.82, 0.7, 0.04, 0.4, 0x9a7552, { surface: 'satin' })

@@ -1,6 +1,6 @@
 import type { JobId } from './clinicSite'
 import type { Thing } from '../places/things'
-import type { Person } from '../places/people'
+import type { Actor } from '../places/actors'
 import type { Scape } from '../places/sound'
 import type { Look } from '../places/look'
 import type { Kit } from '../night/kit'
@@ -25,7 +25,7 @@ export type Place = {
   start: { x: number; z: number; yaw: number }
   look: Look
   scape: Scape
-  build: (kit: Kit, scene: THREE.Scene) => { people?: Person[]; things?: Thing[] } | void
+  build: (kit: Kit, scene: THREE.Scene) => { people?: Actor[]; things?: Thing[] } | void
   spots: Record<SpotName, Spot>
 }
 
