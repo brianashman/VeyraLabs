@@ -6,6 +6,8 @@ export const tracks = [
   '/night/music/track-2.ogg',
   '/night/music/track-3.ogg',
   '/night/music/track-4.ogg',
+  '/night/music/track-5.ogg',
+  '/night/music/track-6.ogg',
 ]
 
 /** Seconds of quiet between two tracks, and of the soft start and end of each. */
