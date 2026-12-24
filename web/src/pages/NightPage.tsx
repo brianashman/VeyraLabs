@@ -1,6 +1,7 @@
 import { Check, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router'
 import { Alert, Button, Page, cn } from '../components/ui'
 import { usePrefs } from '../lib/prefs'
 import type { Open } from '../night/devices'
@@ -207,8 +208,9 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const [at, setAt] = useState<ViewName>('start')
   const healthy = Object.fromEntries(servers.map((s) => [s.name, s.healthy]))
   // The scene is built once and calls whatever these are now.
-  const latest = useRef({ healthy, still, quality, onRack, onThing })
-  latest.current = { healthy, still, quality, onRack, onThing }
+  const navigate = useNavigate()
+  const latest = useRef({ healthy, still, quality, onRack, onThing, navigate })
+  latest.current = { healthy, still, quality, onRack, onThing, navigate }
   const go = (name: ViewName) => { setAt(name); scene.current?.view(name) }
   const down = servers.filter((s) => !s.healthy)
   const views: [ViewName, string][] = [['overview', 'Whole building'], ...[...rooms, ...wing].map((r): [ViewName, string] => [r.id, r.name]),
@@ -248,7 +250,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
         onLook: setLook,
         onLost: () => setLost(true),
         onSelect: (name) => latest.current.onRack(name),
-        onOpen: (id) => (id === 'printout' ? setPrinted(true) : latest.current.onThing(id)),
+        onOpen: (id) => (id === 'printout' ? setPrinted(true) : id === 'building' ? void latest.current.navigate('/building') : latest.current.onThing(id)),
         // Told every frame while something is aimed at; only a change is worth drawing again.
         onHover: (id, x, y, label) => setOver((was) => (!id ? undefined : was?.id === id && was.x === x && was.y === y ? was : { id, x, y, label })),
         onLabel: (name, x, y, visible) => {

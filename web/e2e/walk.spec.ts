@@ -51,3 +51,40 @@ test('one scene, the walker stays put through a terminal, 2D and a reload, and a
   await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
   await expect(host).toHaveAttribute('data-at', stood!)
 })
+
+test('the lift: call it, step in, go to the building and come back into it', async ({ page }) => {
+  await page.goto('/night?seed=7')
+  await page.getByRole('button', { name: 'No, I will check myself' }).click({ timeout: 3000 }).catch(() => {})
+  const show = page.getByRole('button', { name: 'Show the office' })
+  const host = page.locator('[data-at]')
+  await expect(host.or(show).first()).toBeVisible({ timeout: 30_000 })
+  if (await show.isVisible()) await show.click()
+  await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
+  const at = async () => (await host.getAttribute('data-at'))!.split(',').map(Number)
+  const hold = async (key: string, ms: number) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key) }
+
+  await page.addInitScript(() => sessionStorage.setItem('veyralabs.night.place', JSON.stringify({ seed: 7, x: -5.5, z: 7.4, yaw: Math.PI / 2, pitch: -0.1 })))
+  await page.reload()
+  await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
+  await host.focus()
+
+  // Shut doors stop the walker.
+  await hold('w', 1200)
+  expect((await at())[0]).toBeGreaterThan(-6.45)
+  await page.keyboard.press('e')
+  await page.waitForTimeout(1600)
+  await hold('w', 500)
+  expect((await at())[0]).toBeLessThan(-6.75)
+
+  // Face the buttons, on the right, and press one.
+  await page.addInitScript(() => sessionStorage.setItem('veyralabs.night.place', JSON.stringify({ seed: 7, x: -7.2, z: 7.25, yaw: 0, pitch: -0.45 })))
+  await page.reload()
+  await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
+  await host.focus()
+  await page.screenshot({ path: 'test-results/lift-inside.png' })
+  await page.keyboard.press('e')
+  await expect(page).toHaveURL(/\/building/, { timeout: 15_000 })
+  await page.goBack()
+  await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
+  expect((await at())[0]).toBeLessThan(-6.75)
+})

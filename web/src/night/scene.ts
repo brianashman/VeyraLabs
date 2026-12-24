@@ -28,6 +28,7 @@ import { buildServers, RACK, type Led } from './servers'
 import { softDot } from './textures'
 import { varied } from './variants'
 import { things } from './things'
+import { buildLift } from './lift'
 import { buildTv } from './tv'
 import { EYE, floorPlan } from './walk'
 import { buildWings, loose, timed, type Effect } from './wings'
@@ -127,7 +128,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   // When each real server last came right; never, while it is broken.
   const healed = new Map(realMachines.map((m) => [m.name, options.healthy[m.name] ? -100 : Infinity]))
   const office = buildOffice(scene, kit, walls, (name) => healed.get(name) !== Infinity, vary)
-  const wings = buildWings(scene, kit, walls)
+  const wings = buildWings(scene, kit)
+  const lift = buildLift(walls, () => options.onOpen('building'))
   const annex = buildAnnex(scene, kit, walls, seed, time, usable)
   const allRooms = [...rooms, ...annex.rooms]
   const servers = buildServers(scene, kit, walls, [...wings.leds, ...annex.leds], vary)
@@ -234,7 +236,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   }))
 
   // ---- what a click does ----
-  const effects: Record<string, Effect> = { ...wings.effects }
+  const effects: Record<string, Effect> = { ...wings.effects, ...lift.effects }
   /** A switch for a light that is partly painted on: a dark cap goes over the bright part. */
   const lampSwitch = (light: THREE.Light & { intensity: number }, at: [number, number, number], size: [number, number, number]): Effect => {
     const cap = loose(scene, at, (k) => k.box(0, -size[1] / 2, 0, size[0], size[1], size[2], 0x2a2620))
@@ -380,7 +382,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     // A screen needs the mouse; the walker stays where they stand.
     if (server || opens || id === 'printer') document.exitPointerLock?.()
     effects[id]?.run()
-    options.sound?.did(use?.sound ?? id, use?.at)
+    options.sound?.did(use?.sound ?? (id === 'lift-floors' ? 'lift' : id), use?.at)
     if (server) options.onSelect(server)
     else if (use?.opens) options.onOpen(use.opens)
     else if (opens) options.onOpen(id)
@@ -406,6 +408,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const start: [number, number] = [-0.4, 1.0]
   const me = new THREE.Vector3(start[0], EYE, start[1])
   let walking = true, yaw = 0, pitch = 0, aimed: string | undefined
+  /** Where the walker was a frame ago. */
+  const was = me.clone()
   /** Where to stand, and what to look at from there, for each place that can be travelled to. */
   const spots: Record<string, [number, number, number, number, number]> = {
     start: [-0.4, 1.0, 4.4, 1.15, -1.6], office: [-1, 1.6, -4.4, 1, -3.2], servers: [4.6, 2.4, 4.3, 1.2, -2], reception: [-1.3, 6.5, -5.4, 1.1, 8.3],
@@ -511,8 +515,9 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const sight = sightOf(scene)
   /** The first thing along the ray that can be seen; on foot, only within an arm or two. */
   const picked = (): string | undefined => {
-    const hit = ray.intersectObjects(answers.map((a) => a.target))[0]
-    if (!hit || (walking && (hit.distance >= 3.4 || !sight(ray.ray, hit.distance)))) return
+    // Open doors are looked past, to what is in the lift.
+    const hit = ray.intersectObjects(answers.filter((a) => a.id !== 'lift' || !lift.open).map((a) => a.target))[0]
+    if (!hit || (walking && (hit.distance >= 3.4 || lift.hides(ray.ray, hit.distance) || !sight(ray.ray, hit.distance)))) return
     return hit.object.userData.id
   }
   const under = (e: PointerEvent) => {
@@ -672,6 +677,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     yaw = before.yaw
     pitch = before.pitch
   }
+  was.copy(me)
+  lift.standing(me)
   const keep = () => { if (walking) remember({ seed, x: me.x, z: me.z, yaw, pitch }) }
   window.addEventListener('pagehide', keep)
 
@@ -728,6 +735,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       const pace = (delta * (down('shift') ? 3.6 : 2.2)) / Math.hypot(ahead, side)
       plan.step(me, (-Math.sin(yaw) * ahead + Math.cos(yaw) * side) * pace, (-Math.cos(yaw) * ahead - Math.sin(yaw) * side) * pace)
     }
+    lift.gate(was, me)
+    was.copy(me)
     camera.position.copy(me)
     host.dataset.at = `${me.x.toFixed(2)},${me.z.toFixed(2)}`
     camera.rotation.set(pitch, yaw, 0, 'YXZ')

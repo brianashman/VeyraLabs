@@ -15,7 +15,7 @@ export function floorPlan(scene: THREE.Scene) {
   const box = new THREE.Box3(), matrix = new THREE.Matrix4(), unit = new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5))
   scene.updateMatrixWorld(true)
   scene.traverse((o) => {
-    if (!(o instanceof THREE.InstancedMesh) || o.geometry.type !== 'BoxGeometry') return
+    if (!(o instanceof THREE.InstancedMesh) || o.geometry.type !== 'BoxGeometry' || o.userData.gate) return
     for (let i = 0; i < o.count; i++) {
       o.getMatrixAt(i, matrix)
       box.copy(unit).applyMatrix4(matrix.premultiply(o.matrixWorld))
