@@ -3,24 +3,29 @@
 One tool, from the repository's folder (without Windows: `node tools/vl.mjs`):
 
 ```powershell
-.\vl check                  # build and test only what your changes can break
+.\vl check --changed        # build and test only what your changes can break, browser tests included
 .\vl new problem my-id      # also: question <id> <skill>, lesson <id>, investigation <id>
 .\vl copy my-task           # a second copy of both repositories, with its own branch, port and data
 .\vl play --problem sudo    # play problems through the running app
-.\vl ui                     # browser tests, headless
+.\vl ui                     # browser tests, headless: all of them, or those named (.\vl ui walk)
 ```
 
 `check` looks at uncommitted and new files. After committing, use `--since <branch or commit>`. It prints one line per
 step and only the failures; the full output is in `.play/check.log`. It also names leftover `TODO`s and unreadable
 JSON by file and line.
 
+Ports and data folders are chosen per copy, so copies run side by side. Only one whole browser run goes at a time on the
+computer (the others wait their turn), and `.\vl ui` does nothing if the whole suite already passed at this commit
+(`--again` runs it anyway). 32 GB holds one whole run and about two of single places.
+
 `ui` includes an accessibility check (`web/e2e/wcag.spec.ts`, using axe) of every page and the main working screens,
 in both themes and at phone width. Add a new page to its list.
 
 ## Looking and playing by hand
 
-`.\vl drive` keeps a private app, a dev server and a headless browser open (it starts them itself and closes after 30
-idle minutes). Each argument is one step, so one call can go somewhere, act, say what the screen says and take a picture.
+`.\vl drive` keeps a private app, a dev server and a headless browser open (it starts them itself and closes after 10
+idle minutes; stop it when done, since memory is what this computer runs short of). Each argument
+is one step, so one call can go somewhere, act, say what the screen says and take a picture.
 A step that fails stops the run and saves a picture of what was there.
 
 ```powershell
