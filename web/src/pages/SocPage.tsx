@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import Investigations from '../components/Investigations'
 import { ModelNeeded } from '../components/ModelPicker'
 import SectionTabs from '../components/SectionTabs'
+import { WritingChoice } from '../components/Written'
 import Tuning from '../components/Tuning'
 import { Alert, Button, Difficulty, Loading, Page, Section, cn } from '../components/ui'
 import { post, request, skillName, useApi, when, type Attempt } from '../lib/api'
@@ -57,6 +58,7 @@ export default function SocPage() {
         {story && !data.openAttemptId && <p className="reading mt-3 border-l-3 border-accent pl-4">{story}</p>}
         <Alert>{failure}</Alert>
         {!data.available && <p className="note mt-3 text-sm [--note:var(--warn)]">The alert queue needs Veyra, which this copy of Veyra Labs was built without. To add it, clone Veyra beside Veyra Labs and build again, as the README describes. Lessons and problems work without it.</p>}
+        {data.available && !data.openAttemptId && <div className="mt-4"><WritingChoice label="Require a written handover note" /></div>}
         <div className="mt-4">
           {data.openAttemptId ? (
             <Button asChild><Link to={`/attempts/${data.openAttemptId}`}>Continue your shift</Link></Button>

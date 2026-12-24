@@ -17,6 +17,8 @@ public sealed class FakeStudioServer : HttpMessageHandler
     public bool Vision = true;
     public bool Describes = true;
     public string Reply = "";
+    /// <summary>Runs while the model is "thinking".</summary>
+    public Func<Task>? Meanwhile;
 
     public void Answer(string reply, string title, string ticket, params string[] faults) =>
         Reply = JsonSerializer.Serialize(new { reply, faults, title, ticket });
@@ -35,6 +37,7 @@ public sealed class FakeStudioServer : HttpMessageHandler
                 : new(HttpStatusCode.NotFound);
         if (path.StartsWith("/api/")) return new(HttpStatusCode.NotFound);
         if (path.EndsWith("/models")) return Json("""{"data":[{"id":"tiny-model"}]}""");
+        if (Meanwhile is { } happens) await happens();
         return Json(JsonSerializer.Serialize(new { choices = new[] { new { message = new { content = Reply } } } }));
     }
 
@@ -61,6 +64,18 @@ public sealed class StudioTests : IDisposable
 
     private Task<HttpResponseMessage> Send(string id, string text, string? image = null, bool think = true) =>
         _http.PostAsJsonAsync($"/api/studio/sessions/{id}/messages", new { text, image, think });
+
+    [Fact]
+    public async Task A_chat_deleted_while_the_model_is_answering_stays_deleted()
+    {
+        var session = await Session();
+        _model.Answer("No idea yet.", "", "");
+        _model.Meanwhile = () => _http.DeleteAsync($"/api/studio/sessions/{session.Id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(session.Id, "something about printers")).StatusCode);
+
+        Assert.Equal("[]", await _http.GetStringAsync("/api/studio/sessions"));
+    }
 
     [Fact]
     public async Task Every_combination_of_faults_is_playable()

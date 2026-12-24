@@ -16,6 +16,9 @@ import { Timer, worksheetWidths } from './AttemptPage'
 const said: Record<Verdict, string> = { '': 'Open', escalate: 'Escalated', close: 'Closed' }
 
 /** A shift on the alert queue: the queue and the learner's notes beside the logs of the alert being worked. */
+/** The most records one company's timeline keeps, as the server does. */
+const MOST_PINS = 40
+
 export default function ShiftPage({ attempt, onChanged, reload }: { attempt: Attempt; onChanged: (next: Attempt) => void; reload: () => void }) {
   // A stopped shift's files are deleted, so there is nothing to ask for.
   if (attempt.status === 'abandoned') {
@@ -53,6 +56,7 @@ function Open({ shift: loaded, attempt, onChanged, reload }:
   const [graded, setGraded] = useState(false)
   const navigate = useNavigate()
   const { prefs } = usePrefs()
+  const free = !!attempt.writingOptional
 
   // Work is saved shortly after each change, and at once when the page is left.
   const pending = useRef<Work | null>(null)
@@ -193,10 +197,10 @@ function Open({ shift: loaded, attempt, onChanged, reload }:
             <textarea id="explanation" rows={5} className="mt-2" value={explanation} placeholder="At which company, what happened, and what to do now"
               onChange={(e) => { setExplanation(e.target.value); localStorage.setItem(`veyralabs.draft.${attempt.id}`, e.target.value) }} />
             <p className="text-sm text-muted">
-              {open ? `Decide the ${open} open ${open === 1 ? 'alert' : 'alerts'} first.` : 'At least 20 characters.'}
+              {open ? `Decide the ${open} open ${open === 1 ? 'alert' : 'alerts'} first.` : free ? 'Optional, and still good practice: a clear handover is part of the job.' : 'At least 20 characters.'}
             </p>
-            {prefs.socAi && <AskModel url={`${url}/report-check`} body={() => { void flush(); return { explanation } }} label="Ask my model to review the handover" />}
-            <Button className="mt-2" disabled={!!busy || open > 0 || explanation.trim().length < 20} onClick={submit}>
+            {prefs.socAi && (!free || !!explanation.trim()) && <AskModel url={`${url}/report-check`} body={() => { void flush(); return { explanation } }} label="Ask my model to review the handover" />}
+            <Button className="mt-2" disabled={!!busy || open > 0 || (!free && explanation.trim().length < 20)} onClick={submit}>
               {busy === 'submit' ? <><Loader2 size={16} className="animate-spin" /> Grading…</> : 'Submit the shift'}
             </Button>
           </section>
@@ -228,7 +232,9 @@ function Open({ shift: loaded, attempt, onChanged, reload }:
             initial={alert.search ? { eventId: alert.search.eventId ? String(alert.search.eventId) : '', text: alert.search.text } : undefined}
             actions={active ? (event) => sheet.timeline.some((p) => p.pin.record === event.id)
               ? <Button size="sm" variant="secondary" className="mt-2" onClick={() => unpin(event.id)}>Remove from the timeline</Button>
-              : <Button size="sm" variant="secondary" className="mt-2" onClick={() => pin(event)}>Add to the timeline</Button>
+              : sheet.timeline.length >= MOST_PINS
+                ? <p className="mt-2 text-sm text-muted">This timeline is full at {MOST_PINS} records. Remove one to add another.</p>
+                : <Button size="sm" variant="secondary" className="mt-2" onClick={() => pin(event)}>Add to the timeline</Button>
               : undefined} />
         </div>
       </section>

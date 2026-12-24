@@ -69,6 +69,8 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
     void request<Context>(`/api/helper/context${attemptId ? `?attemptId=${attemptId}` : ''}`).then(setContext, () => setContext(undefined))
   }
   useEffect(() => { setFailure(''); if (open) refresh() }, [attemptId, open]) // eslint-disable-line react-hooks/exhaustive-deps
+  // A loaded model that has been idle takes a moment to wake, so wake it while the question is being typed.
+  useEffect(() => { if (open) void request('/api/ai/warm', 'POST').catch(() => {}) }, [open])
 
   const remote = !!context && !context.local
   const screenAllowed = !remote || allowed === context!.server

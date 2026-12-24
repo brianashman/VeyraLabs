@@ -217,6 +217,26 @@ public sealed class AiClient(HttpMessageHandler handler)
         return null;
     }
 
+    /// <summary>
+    /// Has a model that is already loaded on this computer answer one token, so that the first real reply does not
+    /// wait for it to wake. Never loads a model, never calls another computer, and says nothing when it fails.
+    /// </summary>
+    public async Task WarmUpAsync(AiSettings settings)
+    {
+        try
+        {
+            if (!new Uri(settings.Endpoint).IsLoopback) return;
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            if (await ManagedModelsAsync(settings, limit.Token) is not { } models || Choose(models, settings.Model) is not { Model.Length: > 0 } found) return;
+            var body = Body(settings, found.Model, [new ChatMessage("user", "Hello")], stream: false);
+            body["max_tokens"] = 1;
+            body["reasoning_effort"] = "none";
+            using var response = await SendAsync(Request(settings, HttpMethod.Post, "/chat/completions", body),
+                HttpCompletionOption.ResponseContentRead, limit.Token, CancellationToken.None);
+        }
+        catch (Exception e) when (e is LabException or HttpRequestException or OperationCanceledException or JsonException or UriFormatException) { }
+    }
+
     private static JsonObject Body(AiSettings settings, string model, IEnumerable<ChatMessage> messages, bool stream) => new()
     {
         ["model"] = model,

@@ -62,6 +62,44 @@ test('an investigation: hypothesis, a hint and a submitted answer', async ({ pag
   await expect(page.getByRole('button', { name: 'Submit my conclusions' })).toBeHidden({ timeout: 30_000 })
 })
 
+test('writing turned off: nothing typed, and no empty explanation afterwards', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.goto('/soc')
+  await page.getByRole('link', { name: /Investigations/ }).or(page.getByRole('tab', { name: /Investigations/ })).first().click()
+  const choice = page.getByRole('checkbox', { name: /Require a written/ })
+  await choice.uncheck()
+  await page.getByRole('button', { name: 'Investigate' }).first().click()
+  await page.waitForURL(/\/attempts\//)
+  await page.getByRole('button', { name: 'Submit my conclusions' }).click()
+  await expect(page.getByRole('heading', { name: 'What happened' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('heading', { name: 'Your explanation' })).toBeHidden()
+
+  // The other tests expect it to be asked for.
+  await page.goto('/soc')
+  await page.getByRole('link', { name: /Investigations/ }).or(page.getByRole('tab', { name: /Investigations/ })).first().click()
+  await choice.check()
+})
+
+test('a full shift timeline says so, instead of dropping what is added', async ({ page, request }) => {
+  const shift = await (await request.post('/api/soc/shifts', { data: { seed: 7, options: { companies: 1 } } })).json()
+  const url = `/api/soc/shifts/${shift.id}`
+  const company = (await (await request.get(url)).json()).cases[0]
+  const logs = await (await request.get(`${url}/cases/${company.id}/logs`)).json()
+  const timeline = logs.events.slice(0, 40).map((e: { id: string }) => ({ record: e.id, note: '' }))
+  expect(timeline).toHaveLength(40)
+  await request.put(url, { data: { decisions: {}, work: { [company.id]: { timeline, address: '', account: '', host: '' } } } })
+
+  await page.goto(`/attempts/${shift.id}`)
+  // The log search starts on this alert's records, which are not among the first forty.
+  const logsRegion = page.getByRole('region', { name: 'Logs' })
+  await logsRegion.locator('tbody button').first().click()
+  await expect(logsRegion.getByText(/This timeline is full/)).toBeVisible()
+  await expect(logsRegion.getByRole('button', { name: 'Add to the timeline' })).toHaveCount(0)
+
+  // The other tests start their own shift.
+  await request.post(`/api/attempts/${shift.id}/abandon`, { data: {} })
+})
+
 test('a project: start it and see what is left to build', async ({ page }) => {
   await page.goto('/projects')
   await page.getByRole('button', { name: 'Start project' }).first().click()

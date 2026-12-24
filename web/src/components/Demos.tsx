@@ -82,7 +82,7 @@ function Service() {
   const act = (change: Partial<typeof state>) => setState((s) => ({ ...s, ...change }))
   return (
     <Frame verdict={<p>{state.last}</p>}>
-      <pre className="overflow-x-auto bg-sunk p-3 font-mono text-sm">
+      <pre tabIndex={0} className="overflow-x-auto bg-sunk p-3 font-mono text-sm">
         {`$ systemctl is-active web.service\n${state.active ? 'active' : 'inactive'}\n$ systemctl is-enabled web.service\n${state.enabled ? 'enabled' : 'disabled'}`}
       </pre>
       <div className="flex flex-wrap gap-2">
@@ -142,7 +142,7 @@ function Ports() {
       <p className="label pt-2">The request</p>
       <Choice label="Sent from" value={from} set={setFrom} options={[['here', 'the server itself'], ['there', 'another machine']]} />
       <Choice label="To port" value={asked} set={setAsked} options={[['8080', '8080'], ['80', '80']]} />
-      <pre className="overflow-x-auto bg-sunk p-3 font-mono text-sm">{`$ curl -i http://${address}:${asked}/`}</pre>
+      <pre tabIndex={0} className="overflow-x-auto bg-sunk p-3 font-mono text-sm">{`$ curl -i http://${address}:${asked}/`}</pre>
     </Frame>
   )
 }

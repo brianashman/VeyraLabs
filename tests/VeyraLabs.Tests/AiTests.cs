@@ -67,6 +67,16 @@ public sealed class AiTests : IDisposable
         Assert.Empty(_model.Requests);
     }
 
+    [Fact]
+    public async Task Nothing_written_is_not_sent_for_review()
+    {
+        await _http.PutAsJsonAsync("/api/preferences", new { writing = "optional" });
+        var started = await (await _http.PostAsJsonAsync("/api/attempts", new { exerciseId = "inventory-offline", seed = 1 })).Content.ReadFromJsonAsync<AttemptView>();
+        Assert.True((await _http.PostAsJsonAsync($"/api/attempts/{started!.Id}/submit", new { text = "" })).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _http.PostAsJsonAsync($"/api/attempts/{started.Id}/review", new { })).StatusCode);
+        Assert.Empty(_model.Requests);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
