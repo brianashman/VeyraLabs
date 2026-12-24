@@ -22,6 +22,8 @@ export type Prefs = {
   terminalFontSize: number
   terminalCursor: 'block' | 'bar' | 'underline'
   terminalBlink: boolean
+  /** The faint preview of what Tab would fill in, on the simulated server. */
+  terminalSuggestions: boolean
   terminalScrollback: number
   reduceMotion: boolean
   celebrations: boolean
@@ -51,7 +53,7 @@ export type Prefs = {
 export const defaults: Prefs = {
   theme: 'dark', lightTheme: 'light', darkTheme: 'dark', accent: 'aurora', highContrast: false, textSize: 'standard', readingFace: 'serif', lineSpacing: 'standard',
   worksheetSide: 'left', worksheetWidth: 'standard', showTimer: true,
-  terminalColours: 'theme', terminalFontSize: 13.5, terminalCursor: 'block', terminalBlink: true, terminalScrollback: 5000,
+  terminalColours: 'theme', terminalFontSize: 13.5, terminalCursor: 'block', terminalBlink: true, terminalSuggestions: true, terminalScrollback: 5000,
   reduceMotion: false, celebrations: true, pointer: 'lab', scrolling: 'smooth', scrollFeel: 'medium', backToTop: true,
   socCompanies: 4, socMix: 'some', socHardest: 3, socAlerts: 0, socHints: true, socGuidance: true, socSkip: '', socAi: true, system: 'linux', writing: 'required', version: 2,
 }

@@ -101,6 +101,12 @@ public sealed class TerminalHub(TerminalRegistry terminals, AttemptService attem
             var labId = free ? attemptId[4..] : store.FindAttempt(attemptId)?.LabId;
             await terminals.OpenAsync(Context.ConnectionId, target,
                 Clamp(columns, 20, 500), Clamp(rows, 5, 200), Context.ConnectionAborted, labId, free ? "" : attemptId);
+            // Read once for each terminal, not on every key.
+            if (terminals.Get(Context.ConnectionId) is Veyra.Labs.Simulated.SimTerminal simulated)
+            {
+                var suggest = store.TerminalSuggestions();
+                simulated.Suggest = () => suggest;
+            }
         }
         catch (LabException e) { throw new HubException(e.Message); }
     }

@@ -196,6 +196,13 @@ public sealed class Store
     /// <summary>Whether the learner chose, when starting, to leave the written parts out.</summary>
     public bool WritingOptional() => Preference("writing") == "optional";
 
+    /// <summary>The faint preview of what Tab would fill in, on the simulated server. On unless turned off.</summary>
+    public bool TerminalSuggestions()
+    {
+        using var saved = System.Text.Json.JsonDocument.Parse(Preferences());
+        return !saved.RootElement.TryGetProperty("terminalSuggestions", out var value) || value.ValueKind != System.Text.Json.JsonValueKind.False;
+    }
+
     private string? Preference(string name)
     {
         using var saved = System.Text.Json.JsonDocument.Parse(Preferences());
