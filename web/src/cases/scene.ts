@@ -107,14 +107,14 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const held = new Set<string>()
   const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3(), size = new THREE.Vector3(), mouth = new THREE.Vector3()
   let attending: THREE.Vector3 | undefined
-  /** Whether the view also draws in on the face, as when talking to somebody. */
-  let closeUp = false
+  /** While talking, the eye goes to where the face is best seen, and afterwards back to where the player stood. */
+  let eyeAt: THREE.Vector3 | undefined, stoodAt: THREE.Vector3 | undefined
   const moving = attach?.(scene, camera, sound.did)
   /** The same for a face given as a point, in a room that moves its own people. */
   const attendAt = (face: THREE.Vector3, delta: number) => {
     const dx = face.x - camera.position.x, dz = face.z - camera.position.z, far = Math.hypot(dx, dz)
     const ease = 1 - Math.exp(-delta * 5)
-    if (far > 0.01 && far < 2.1) {
+    if (!eyeAt && far > 0.01 && far < 2.1) {
       const back = Math.min(2.1 - far, delta * 1.8) / far
       plan.step(camera.position, -dx * back, -dz * back)
     }
@@ -268,10 +268,16 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
         if (stage.bump(camera.position, x, z)) camera.position.set(x, EYE, z)
       }
     }
+    const goal = eyeAt ?? stoodAt
+    if (goal) {
+      camera.position.lerp(goal, 1 - Math.exp(-delta * 5))
+      // Walking off, or having arrived, puts the player back on their own feet.
+      if (!eyeAt && (camera.position.distanceTo(goal) < 0.03 || !paused && ['w', 'a', 's', 'd'].some((k) => held.has(k)))) { camera.position.copy(goal); stoodAt = undefined }
+    }
     if (attending) attendAt(attending, delta)
     moving?.(delta)
     // Drawing in is done with the lens, so a desk in the way does not stop it.
-    const zoom = attending && closeUp || talking ? 1.5 : 1
+    const zoom = eyeAt ? 1.3 : talking ? 1.5 : 1
     if (Math.abs(camera.zoom - zoom) > 0.002) {
       camera.zoom += (zoom - camera.zoom) * (1 - Math.exp(-delta * 4))
       camera.updateProjectionMatrix()
@@ -319,7 +325,11 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     /** Looks at whoever is speaking until called with nothing. */
     /** Takes one spot away until another is named. */
     without: (id?: string) => { away = id },
-    attend: (face?: [number, number, number], close = false) => { attending = face && new THREE.Vector3(...face); closeUp = close },
+    attend: (face?: [number, number, number], from?: [number, number, number]) => {
+      attending = face && new THREE.Vector3(...face)
+      eyeAt = from && new THREE.Vector3(...from)
+      if (eyeAt && !stoodAt) stoodAt = camera.position.clone()
+    },
     /** Something that happens without a spot being used, such as a door. */
     did: sound.did,
     /** The phone in the visitor's pocket. */

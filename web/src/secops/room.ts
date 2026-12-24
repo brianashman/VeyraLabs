@@ -237,6 +237,9 @@ export function makeRoom(bay: boolean) {
   // Where the incident goes on by itself, a red lamp answers to it.
   let alarm: THREE.PointLight | undefined
   let manager: ReturnType<typeof createPerson> | undefined
+  let morgan: ReturnType<typeof createPerson> | undefined
+  let atDoorNow = false
+  let talking: { person: ReturnType<typeof createPerson>; pose: Pose; turned: number } | undefined
   let bell: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial> | undefined
   // The rack room's door: it opens for a badge that may pass. Without badges in the incident it opens for you.
   let reader: ReturnType<typeof badgeReader> | undefined, doorRead: ((open: boolean) => void) | undefined
@@ -419,7 +422,7 @@ export function makeRoom(bay: boolean) {
         // Each has a rhythm of their own: a few seconds at the work, then a look somewhere.
         const turn = time + i * 4.7, away = turn % (i ? 7 : 11) > (i ? 3 : 8)
         const near = person.group.position.distanceTo(eye.clone().setY(0)) < 2.6
-        person.lookAt(near ? eye : away ? views[Math.floor(turn / (i ? 7 : 11)) % views.length] : undefined)
+        if (person !== talking?.person) person.lookAt(near ? eye : away ? views[Math.floor(turn / (i ? 7 : 11)) % views.length] : undefined)
         person.update(seconds)
       })
     }
@@ -625,6 +628,7 @@ export function makeRoom(bay: boolean) {
     const people = [seated(cast.manager, post.person[0], post.person[1], 'type'), seated(cast.morgan, 3.2, 5.75, 'sit')]
     people[0].typeOn(post.hands)
     manager = people[0]
+    morgan = people[1]
 
     // Pools of light under the hung lamps, cool by the screens and warm where people sit, with dusk between them.
     for (const [x, z] of [[-4.6, -0.2], [2.6, 0.2], [-2.4, 4.6], [1.6, 7]]) kit.box(x, 3.06, z, 1.1, 0.04, 0.16, 0xdfeaff, { surface: 'glow', power: 0.8 })
@@ -688,10 +692,36 @@ export function makeRoom(bay: boolean) {
     /** Moves the manager from the desk to the rack room door, and back. */
     setManager: (atDoor: boolean) => {
       if (!manager) return
+      atDoorNow = atDoor
       // Beside the door, not in it.
       manager.group.position.set(atDoor ? 2.95 : post.person[0], 0, atDoor ? 1.85 : post.person[1])
       manager.group.rotation.y = atDoor ? Math.PI / 2 : Math.PI
       manager.setPose(atDoor ? 'armsCrossed' : 'type')
+    },
+    /**
+     * Somebody in the room is being talked to: they stop, turn and look. Gives where their face is and where to
+     * look at it from, with no screen in between. Call with nobody to let them get back to work.
+     */
+    converse: (who?: string) => {
+      if (talking) {
+        talking.person.address(undefined)
+        talking.person.setPose(talking.pose)
+        talking.person.group.rotation.y = talking.turned
+        talking = undefined
+      }
+      const person = who === 'elena' ? manager : who === 'morgan' ? morgan : undefined
+      if (!person) return
+      const { x, z } = person.group.position, standing = who === 'elena' && atDoorNow
+      // Beside them and a little ahead, on the side towards the middle of the room.
+      const side = x < 0 ? 1 : -1
+      const eye = standing ? new THREE.Vector3(x - 0.95, 1.55, z + 0.7) : new THREE.Vector3(x + side * 0.95, 1.45, z - 0.7)
+      talking = { person, pose: standing ? 'armsCrossed' : who === 'elena' ? 'type' : 'sit', turned: person.group.rotation.y }
+      if (standing) person.group.rotation.y = Math.atan2(eye.x - x, eye.z - z)
+      person.setPose(standing ? 'stand' : 'sit')
+      person.address(eye)
+      person.group.updateMatrixWorld(true)
+      const face = person.face(new THREE.Vector3())
+      return { face: face.toArray(), eye: eye.toArray() }
     },
     /** The lamp on the duty phone. */
     setRinging: (lit: boolean) => { bell?.material.color.set(lit ? 0x66ff9a : 0x3a2a20) },

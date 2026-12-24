@@ -25,7 +25,7 @@ import { learned, met, isCall, onTheLine, ringing, tell, trustIn, missedCalls } 
 import { beaconSpots, papersAt } from './beaconStory'
 import { makeGear } from './gear'
 import { plain, raw } from '../world/plain'
-import { clock, faces, Speech, Talk, useRing, Wire } from './live'
+import { clock, Speech, Talk, useRing, Wire } from './live'
 import { makeRoom } from './room'
 import { consoles, run, type Console } from './sim'
 import type { Spot } from './story'
@@ -167,7 +167,8 @@ export default function Incident() {
     scene.current?.without(atDoor ? 'elena' : 'elena_door')
   }, [room, atDoor])
   const talkTo = (who: string) => {
-    scene.current?.attend(who === 'elena' && atDoor ? [2.97, 1.55, 1.85] : faces[who], true)
+    const at = room.converse(who)
+    scene.current?.attend(at?.face, at?.eye)
     const line = talkLine(world, who)
     setTalking({ who, words: line.text, replies: line.replies })
     change((w) => met(w, who))
@@ -207,7 +208,7 @@ export default function Incident() {
 
   const handled = tool === 'hand' || tool === 'talk' || tool === 'phone'
   useEffect(() => { scene.current?.pause(!!open && !handled || over) }, [open, handled, over])
-  useEffect(() => { if (open !== 'talk' && !(typeof open === 'object' && open.tool === 'talk')) scene.current?.attend() }, [open])
+  useEffect(() => { if (open !== 'talk' && !(typeof open === 'object' && open.tool === 'talk')) { room.converse(); scene.current?.attend() } }, [open])
   const reading = !!spot && !spot.tool
   useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
   useEffect(() => {

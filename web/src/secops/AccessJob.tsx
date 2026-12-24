@@ -185,7 +185,8 @@ export default function AccessJob() {
   const change = (next: (w: World) => World) => setSaved((had) => ({ ...had, world: next(had.world) }))
   /** Starts a talk: what they say is settled now, so it does not change while it is read. */
   const talkTo = (who: string) => {
-    scene.current?.attend(faces[who], true)
+    const at = room.converse(who)
+    scene.current?.attend(at?.face, at?.eye)
     const line = greeting(world, who)
     setTalking({ who, words: line.text, replies: line.replies })
     change((w) => met(w, who))
@@ -202,7 +203,7 @@ export default function AccessJob() {
   const spot = tool === 'phone'
   useEffect(() => { if (spot) answering.current() }, [spot])
   // Not while walking up to somebody, which is about to start a talk, and not while the room plays an ending.
-  useEffect(() => { if (open !== 'talk' && !person && !over) scene.current?.attend() }, [open])
+  useEffect(() => { if (open !== 'talk' && !person) { room.converse(); if (!over) scene.current?.attend() } }, [open])
   const missed = missedCalls(world)
   const task: Task = {
     goal: 'Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home.',
