@@ -1,5 +1,5 @@
 import { Fragment, Suspense, useEffect } from 'react'
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
 import CommandPalette from './components/CommandPalette'
@@ -19,10 +19,14 @@ import SkillsPage from './pages/SkillsPage'
 import { sections, within } from './lib/menus'
 import { preloadAll, preloaded } from './lib/preload'
 import { myPages } from './mine/pages'
+import { usePrefs } from './lib/prefs'
 import { jumpToTop, useLinkedSection, useSmoothScrolling } from './lib/scroll'
 
 // The larger pages are fetched after the everyday ones, so those start sooner.
+const startPages = { today: '/', learn: '/learn', problems: '/problems', projects: '/projects', soc: '/soc', progress: '/skills' }
+
 const AdvancedSettingsPage = preloaded(() => import('./pages/AdvancedSettingsPage'))
+const AllSettingsPage = preloaded(() => import('./pages/AllSettingsPage'))
 const AppearancePage = preloaded(() => import('./pages/AppearancePage'))
 const AskPage = preloaded(() => import('./pages/AskPage'))
 const AttemptPage = preloaded(() => import('./pages/AttemptPage'))
@@ -40,6 +44,12 @@ export default function App() {
   const location = useLocation()
   useSmoothScrolling()
   useEffect(preloadAll, [])
+  // The chosen start page, when the app is opened at its front. Today stays where its tab leads.
+  const navigate = useNavigate()
+  const { startPage } = usePrefs().prefs
+  useEffect(() => {
+    if (window.location.pathname === '/' && !window.location.search && startPage !== 'today') navigate(startPages[startPage] ?? '/', { replace: true })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // Create keeps one page while moving between its sessions, so the list beside them does not blink.
   const page = location.pathname.startsWith('/create') ? '/create' : location.pathname
   useEffect(() => {
@@ -100,6 +110,7 @@ export default function App() {
           <Route path="/skills" element={<SkillsPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/all" element={<AllSettingsPage />} />
           <Route path="/settings/appearance" element={<AppearancePage />} />
           <Route path="/settings/advanced" element={<AdvancedSettingsPage />} />
           <Route path="/settings/storage" element={<StoragePage />} />

@@ -70,6 +70,7 @@ export const sections = [
     label: 'Settings', to: '/settings', paths: ['/settings'],
     items: [
       { to: '/settings', label: 'General', note: 'AI model and lab machines' },
+      { to: '/settings/all', label: 'All settings', note: 'Search, reset, export, or ask the AI' },
       { to: '/settings#labs', label: 'Lab VMs', note: 'Register and check real machines' },
       { to: '/settings/appearance', label: 'Appearance', note: 'Themes, reading, terminal, scrolling' },
       { to: '/settings/advanced', label: 'Advanced', note: 'Limits, history and reset' },
