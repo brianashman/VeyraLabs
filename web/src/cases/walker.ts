@@ -3,6 +3,7 @@ import { talkEye } from '../places/converse'
 import * as THREE from 'three'
 import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
 import { keepDrawing } from '../places/quality'
+import { everySoOften } from '../places/thrifty'
 import { createFinish, type Mood } from '../places/finish'
 import { EYE, floorPlan } from '../night/walk'
 import { loose } from '../places/loose'
@@ -133,6 +134,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   }
   let last = performance.now()
   const drawing = keepDrawing(renderer, scene, host)
+  const due = everySoOften()
   const draw = () => finish ? finish.render(drawing.finish()) : renderer.render(scene, camera)
   renderer.setAnimationLoop((now) => {
     drawing.frame(now - last)
@@ -195,7 +197,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     if (best) frame.box.copy(outline(best.box))
     if (best?.spot !== aimed) { aimed = best?.spot; on.aim(aimed) }
     place.tick?.(now)
-    draw()
+    if (due()) draw()
   })
 
   return {

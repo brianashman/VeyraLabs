@@ -48,7 +48,12 @@ async function driver() {
 
   const shot = async (name = `shot-${++shots}`) => {
     const file = join(out, `${name}.png`)
+    // The places draw next to nothing until a picture is wanted.
+    const look = (spare) => page.evaluate((v) => localStorage.setItem('veyralabs.thrifty', v), spare ? '1' : '0').catch(() => {})
+    await look(false)
+    await frames(page, 12)
     await page.screenshot({ path: file })
+    await look(true)
     return file
   }
   const go = async (what, options) => {

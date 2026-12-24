@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three'
 import { feel } from './feel'
+import { thrifty } from './thrifty'
 
 const steps = [
   { name: 'high', sharp: 1.5, window: true, shadows: true, finish: 'full' },
@@ -14,6 +15,11 @@ const steps = [
   { name: 'low', sharp: 0.7, window: false, shadows: false, finish: 'none' },
 ] as const
 const chosen = { high: 0, medium: 3, low: 4 }
+/**
+ * For tools that do not look at the picture (thrifty.ts). Shadows stay as they are: they are worked out once, and turning
+ * them off and on again can ask the hall for more textures than the card gives.
+ */
+const least = { sharp: 0.35, finish: 'none' } as const
 
 /** What is being drawn just now, for the settings panel. */
 export const inUse = { name: 'high', slowAt: -Infinity }
@@ -22,9 +28,9 @@ export const inUse = { name: 'high', slowAt: -Infinity }
 const slow = 22, quick = 18.2
 
 export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, host: HTMLElement) {
-  let at = 0, total = 0, count = 0, settling = 2, bad = 0, good = 0, need = 3, since = 100, applied = ''
+  let at = 0, total = 0, count = 0, settling = 2, bad = 0, good = 0, need = 3, since = 100, applied = '', lit = 'true true'
   const apply = () => {
-    const step = steps[at], ratio = Math.min(window.devicePixelRatio, step.sharp), key = `${at} ${ratio} ${feel.placeShadows}`
+    const step = thrifty() ? { ...steps[at], ...least } : steps[at], ratio = Math.min(window.devicePixelRatio, step.sharp), key = `${at} ${ratio} ${feel.placeShadows}`
     if (key === applied) return
     applied = key
     inUse.name = step.name
@@ -32,7 +38,10 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
       renderer.setPixelRatio(ratio)
       renderer.setSize(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight), false)
     }
-    scene.traverse((o) => {
+    // Lamps are only touched when what is drawn of them changes: a place may have turned one off itself, and turning
+    // them all back on can ask for more shadow textures than the card gives.
+    const lamps = `${step.window} ${step.shadows && feel.placeShadows}`
+    if (lamps !== lit) scene.traverse((o) => {
       if (o instanceof THREE.RectAreaLight) o.visible = step.window
       // The light from everywhere makes up what the windows gave.
       if (o instanceof THREE.HemisphereLight) o.intensity = (o.userData.base ??= o.intensity) * (step.window ? 1 : 1.5)
@@ -41,6 +50,7 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
         o.castShadow = step.shadows && feel.placeShadows
       }
     })
+    lit = lamps
     renderer.shadowMap.needsUpdate = true
     total = count = bad = good = 0
     // The frames after a change pay for building the new shaders.
@@ -48,7 +58,7 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
   }
   return {
     /** How much is drawn after the room itself, at the step in use. */
-    finish: () => steps[at].finish,
+    finish: () => (thrifty() ? least : steps[at]).finish,
     /** Called every frame with the milliseconds since the last. */
     frame: (gap: number) => {
       if (feel.nightQuality !== 'auto') at = chosen[feel.nightQuality]

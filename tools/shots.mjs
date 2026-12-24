@@ -47,7 +47,7 @@ async function shooter() {
   const held = await studio({ port, data: join(work, 'shots/data') })
   const { browser, url } = held
   const errors = []
-  const page = await held.page(errors)
+  const page = await held.page(errors, true)
   let loaded = ''
 
   async function load(shot) {

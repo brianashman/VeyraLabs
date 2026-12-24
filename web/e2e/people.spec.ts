@@ -5,6 +5,9 @@ const places = [['the security room', '/secops?job=access'], ['the security inci
 
 for (const [name, path] of places) {
   for (const quality of ['low', 'high']) {
+    test.describe(() => {
+    // The other tests draw next to nothing (playwright.config.ts); on high this one draws as a user would see it.
+    if (quality === 'high') test.use({ storageState: { cookies: [], origins: [] } })
     test(`people move in ${name} on ${quality} quality`, async ({ page }) => {
       await page.request.put('/api/preferences', { data: { nightQuality: quality } })
       await page.goto(path)
@@ -22,6 +25,7 @@ for (const [name, path] of places) {
         // Everybody, not just somebody: a joint that has turned a degree or so.
         return now.every((person, i) => person.some((v, j) => Math.abs(v - before[i][j]) > 0.01))
       }, { timeout: 30_000 }).toBe(true)
+    })
     })
   }
 }
