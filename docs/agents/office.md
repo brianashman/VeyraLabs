@@ -8,12 +8,24 @@ first: it stays muted, and only what needs attention is bright.
 `web/src/night/rackList.ts` is the only file. Racks stand left to right in list order, and there is room for six.
 
 - **Scenery:** add `{ name, job, check }`.
-- **A real server:** add `real` with `faults` (ids of simulated Linux problems that are not projects), `thing`,
-  `trouble` and `well`. Its lights, label, camera view, panel and plain view follow from that.
+- **A real server:** add `real` with `faults` (ids of existing simulated Linux problems, never ones written only for
+  the office), `unit`, `thing`, `trouble` and `well`. Its lights, label, camera view, panel and plain view follow from that.
 
 Choose faults whose checks can fail and then pass on the simulated server, and whose ticket suits the rack's job.
 `NightOfficeTests` reads the list, so `.\vl check` proves each fault without editing the test. The monitoring screen
 shows five or six lines; the whiteboard drawing is painted by hand in `textures.ts`.
+
+## A thing to click, or a screen
+
+- **A thing:** an entry in `things.ts` (where it is, what to call it). If it does something in the room, give it an
+  effect with the same id in `wings.ts` or `scene.ts`. If it opens a screen, set `opens`.
+- **A screen:** `devices.ts` lists each device's apps. A new app is a name there and a component in `Screen.tsx`. Apps
+  show real state from the simulated server (`/api/attempts/{id}/look/{view}`), never made-up readouts.
+
+## A room
+
+An entry in `floor.ts` (name and view from inside), its walls and floor in `room.ts`, and its furniture in a builder
+like `wings.ts`. Keep light count low: every light costs on every pixel.
 
 ## A piece of furniture
 

@@ -39,6 +39,7 @@ public sealed record AttemptView(string Id, string ExerciseId, string Title, int
 
 /// <summary>Whether a simulated server does what its ticket asks right now. No labels, which would give the cause away.</summary>
 public sealed record ServerHealth(string Status, bool Healthy);
+public sealed record ScreenText(string Command, string Output);
 
 /// <summary>The lifecycle of one exercise attempt: prepare, investigate, hint, submit, restore.</summary>
 public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareLabs vmware, CaseStore? cases = null)
@@ -120,8 +121,8 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
     }
 
     /// <summary>
-    /// For the night office, whose racks show whether their servers work. Only a simulated server is read, and on a copy of
-    /// it, because some checks act on the machine (the backup one runs the job). Only the ones that must be solved are run.
+    /// For the night office, whose racks show whether their servers work. Only a simulated server is read; its checks run on
+    /// a copy of it, so looking changes nothing. Only the ones that must be solved are run, as when the fault is first set up.
     /// </summary>
     public async Task<ServerHealth> HealthAsync(string id)
     {
@@ -132,12 +133,32 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
             if (attempt.LabId is not null) throw new LabException("Only a simulated server can be watched this way.", 409);
             if (attempt.Status != "active") return new(attempt.Status, attempt.Resolved);
             var exercise = ExerciseLibrary.Instantiate(Exercise(attempt), attempt.Seed);
-            var copy = new SimulatedLab();
-            copy.Machine.Import(((SimulatedLab)Environment(attempt)).Machine.Export());
-            var outcomes = await RunChecksAsync(copy, exercise with { Checks = exercise.Checks.Where(c => !c.Collateral).ToArray() });
+            var outcomes = await RunChecksAsync(Environment(attempt), exercise with { Checks = exercise.Checks.Where(c => !c.Collateral).ToArray() });
             return new(attempt.Status, outcomes.All(c => c.Passed));
         }
         finally { _gate.Release(); }
+    }
+
+    /// <summary>
+    /// What a screen in the night office shows about a server: one fixed command for each view, run on a copy of the
+    /// simulated server, so the text is what its terminal would print.
+    /// </summary>
+    public async Task<ScreenText> LookAsync(string id, string view, string unit)
+    {
+        var attempt = Find(id);
+        if (attempt.LabId is not null) throw new LabException("Only a simulated server can be read this way.", 409);
+        if (unit.Length is 0 or > 64 || !unit.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.')) throw new LabException("Not a service name.", 400);
+        var command = view switch
+        {
+            "status" => $"systemctl status {unit} --no-pager",
+            "services" => "systemctl list-units --type=service --no-pager",
+            "logs" => $"journalctl -u {unit} -n 60 --no-pager",
+            "disk" => "df -h",
+            "ports" => "ss -ltnp",
+            _ => throw new LabException("Unknown view.", 404),
+        };
+        var output = await Environment(attempt).RunChecksAsync([$"{command} 2>&1"], CancellationToken.None);
+        return new($"$ {command}", output[0]);
     }
 
     public async Task<AttemptView> StartAsync(string exerciseId, string? labId, int? seed, bool confirmed)

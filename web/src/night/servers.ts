@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { Kit, panel, random } from './kit'
 import { screenMaterial, sign, logScreen } from './textures'
 import { machines, rackX } from './rackList'
-import { ROOM, type Walls } from './room'
+import { FLOOR } from './floor'
+import type { Walls } from './room'
 
 /** The server room. The real racks show what their simulated servers are really doing. */
 export type Led = {
@@ -19,9 +20,10 @@ export type Led = {
 
 export const RACK = { z: -1.15, width: 0.68, depth: 0.95, height: 2.24 }
 
-export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls) {
+/** `extra` are lights elsewhere that follow a server, such as its port on the switch. */
+export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls, extra: Led[] = []) {
   const rng = random(77)
-  const leds: Led[] = []
+  const leds: Led[] = [...extra]
   const dark = 0x15181b, frame = 0x24282c, face = 0x353b41
 
   const rack = (x: number, z: number, name: string, real = false) => {
@@ -162,7 +164,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls) {
   for (let k = 0; k < 4; k++) kit.box(2.11 + k * 0.05, 2.69, -2.62, 0.024, 0.024, 2.5, [0x2f6fb0, 0xb08a2a, 0x17191c, 0x8b9197][k])
 
   // Cooling unit against the right wall.
-  const cooling = kit.at(ROOM.x - 0.45, 0, -3.6, -Math.PI / 2)
+  const cooling = kit.at(FLOOR.x - 0.45, 0, -3.6, -Math.PI / 2)
   cooling.box(0, 0, 0, 1.7, 2.1, 0.75, 0x9aa09f, { surface: 'satin' })
   cooling.box(0, 2.1, 0, 1.5, 0.08, 0.62, 0x6b7173, { surface: 'metal' })
   for (let i = 0; i < 16; i++) cooling.box(0, 0.16 + i * 0.062, 0.38, 1.45, 0.028, 0.012, 0x2a3033, { surface: 'metal' })
@@ -181,7 +183,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls) {
   scene.add(rotor)
 
   // Battery cabinet.
-  const ups = kit.at(ROOM.x - 0.45, 0, -0.9, -Math.PI / 2)
+  const ups = kit.at(FLOOR.x - 0.45, 0, -0.9, -Math.PI / 2)
   ups.box(0, 0, 0, 0.9, 1.25, 0.7, 0x1f2428, { surface: 'metal' })
   ups.box(0, 0.92, 0.355, 0.5, 0.18, 0.01, 0x0d1412, { surface: 'satin' })
   ups.box(-0.1, 0.99, 0.362, 0.2, 0.04, 0.004, 0x4fd185, { surface: 'glow', power: 1.8 })
@@ -238,7 +240,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls) {
   ext.box(0, 0.22, 0.112, 0.16, 0.18, 0.004, 0xc9c5b8)
 
   // Back wall of the server room: electrical cabinet, conduits and the sign.
-  const wallZ = -ROOM.z + 0.005
+  const wallZ = FLOOR.back + 0.005
   const back = new Kit()
   back.box(6.9, 0.9, wallZ + 0.1, 0.8, 1.15, 0.2, 0x8d9290, { surface: 'satin' })
   back.box(6.9, 0.96, wallZ + 0.205, 0.7, 1.03, 0.012, 0x7d8280, { surface: 'satin' })

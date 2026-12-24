@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { Kit, panel, random } from './kit'
 import { clockFace, codeScreen, logScreen, monitorScreen, painted, screenMaterial, sign, whiteboard } from './textures'
-import { ROOM, type Walls } from './room'
+import { FLOOR } from './floor'
+import type { Walls } from './room'
 
 /** The office half: desks, the on-call engineer's things, a coffee corner and somewhere to sleep. */
 export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy: (name: string) => boolean) {
@@ -134,7 +135,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   for (let i = 0; i < 7; i++) kit.box(-3.55 + (rng() - 0.5) * 0.18, 0.16 + rng() * 0.13, -3.1 + (rng() - 0.5) * 0.18, 0.09, 0.08, 0.09, 0xb9b8ae, { turn: rng() * 3, tilt: rng() * 3 })
 
   // Coffee corner on the left wall.
-  const bar = kit.at(-ROOM.x + 0.42, 0, -0.3, Math.PI / 2)
+  const bar = kit.at(-FLOOR.x + 0.42, 0, -0.3, Math.PI / 2)
   bar.box(0, 0, 0, 1.9, 0.86, 0.6, 0x2c3a34, { surface: 'satin' })
   bar.box(0, 0.86, 0.02, 2.0, 0.06, 0.68, 0x8d8577, { surface: 'satin', jitter: 0.03 })
   for (const u of [-0.48, 0.48]) {
@@ -163,12 +164,12 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   for (const [u, v, c] of [[0.77, 0.06, 0xc9791f], [0.88, 0.1, 0x9b2f23], [0.81, 0.16, 0x8fa13a]]) bar.box(u, 0.98, v, 0.09, 0.08, 0.09, c, { surface: 'satin', turn: rng() })
   // Shelf of cups above.
   const shelf = new Kit()
-  shelf.box(-ROOM.x + 0.14, 1.72, -0.3, 0.22, 0.04, 1.6, 0x80603f)
-  for (let i = 0; i < 9; i++) mug(shelf.at(-ROOM.x + 0.14, 0, -0.95 + i * 0.165), 0, 1.76, 0, [0xc9c5b8, 0x3b6478, 0x9c3f2c, 0x3f6b4f][i % 4])
+  shelf.box(-FLOOR.x + 0.14, 1.72, -0.3, 0.22, 0.04, 1.6, 0x80603f)
+  for (let i = 0; i < 9; i++) mug(shelf.at(-FLOOR.x + 0.14, 0, -0.95 + i * 0.165), 0, 1.76, 0, [0xc9c5b8, 0x3b6478, 0x9c3f2c, 0x3f6b4f][i % 4])
   shelf.build(walls.left)
 
   // Bookshelf in the corner.
-  const books = kit.at(-ROOM.x + 0.26, 0, -4.6, Math.PI / 2)
+  const books = kit.at(-FLOOR.x + 0.26, 0, -4.6, Math.PI / 2)
   for (const u of [-0.72, 0.72]) books.box(u, 0, 0, 0.05, 2.15, 0.4, 0x5d452f)
   books.box(0, 0, -0.19, 1.44, 2.15, 0.025, 0x3f2f22)
   for (let level = 0; level < 5; level++) {
@@ -294,7 +295,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   kit.box(-3.12, 0.001, 4.8, 0.46, 0.004, 0.34, 0x20303a, { surface: 'metal' })
 
   // On the back wall: the whiteboard, the clock, notes and an exit sign.
-  const wallZ = -ROOM.z + 0.005
+  const wallZ = FLOOR.back + 0.005
   const board = new Kit()
   board.box(-3.2, 1.02, wallZ + 0.02, 2.64, 1.5, 0.04, 0x8b9094, { surface: 'metal' })
   board.box(-3.2, 0.99, wallZ + 0.08, 1.5, 0.035, 0.1, 0x8b9094, { surface: 'metal' })
@@ -308,7 +309,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
 
   // On the left wall: a cork board of rotas, and the way out.
   const cork = new Kit()
-  const wallX = -ROOM.x + 0.005
+  const wallX = -FLOOR.x + 0.005
   cork.box(wallX + 0.015, 1.3, -0.3 + 0.75 + 0.1, 0.03, 0.34, 0.02, 0x6b4a33)
   cork.box(wallX + 0.02, 2.05, -0.3, 0.035, 0.66, 1.3, 0x9b7448, { jitter: 0.05 })
   for (let i = 0; i < 9; i++) cork.box(wallX + 0.042, 2.12 + Math.floor(i / 3) * 0.19 + rng() * 0.02, -0.78 + (i % 3) * 0.44 + rng() * 0.05, 0.006, 0.15, 0.2, i % 4 === 0 ? 0xd9b94a : 0xc9c7bc, { tilt: (rng() - 0.5) * 0.2 })

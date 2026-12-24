@@ -7,28 +7,22 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { FLOOR, places, rooms, type View } from './floor'
 import { Kit, random } from './kit'
 import { buildOffice } from './office'
 import { buildOutside, SKY } from './outside'
 import { rackX, realMachines } from './rackList'
-import { buildRoom, ROOM, type Side } from './room'
+import { buildRoom, type Side } from './room'
 import { buildServers, RACK, type Led } from './servers'
 import { softDot } from './textures'
+import { things } from './things'
+import { buildWings, loose, timed, type Effect } from './wings'
 
-/** 'overview', 'servers', 'desk', 'window', or the name of a real server. */
+/** A room's id, one of the other places, or the name of a real server. */
 export type ViewName = string
 
-type View = { target: [number, number, number]; around: number; down: number; distance: number }
-
-// around: 0 looks from the front, positive from the right. down: angle from straight above.
-const places: Record<string, View> = {
-  overview: { target: [0.1, -0.1, 0.5], around: 0.55, down: 0.92, distance: 22.5 },
-  servers: { target: [4.3, 1.1, -1.4], around: 0.3, down: 1.2, distance: 9.5 },
-  desk: { target: [-4.4, 1.05, -3.3], around: 0.36, down: 1.17, distance: 6.2 },
-  window: { target: [-4.6, 1.5, -4.2], around: 0.42, down: 1.42, distance: 7.6 },
-}
-
-const viewOf = (name: ViewName): View => places[name] ?? { target: [rackX(name), 1.25, RACK.z], around: 0.16, down: 1.36, distance: 5.4 }
+const viewOf = (name: ViewName): View =>
+  places[name] ?? rooms.find((r) => r.id === name)?.view ?? { target: [rackX(name), 1.25, RACK.z], around: 0.16, down: 1.36, distance: 5.4 }
 
 export type NightScene = {
   view: (name: ViewName) => void
@@ -43,7 +37,10 @@ type Options = {
   healthy: Record<string, boolean>
   still: boolean
   onSelect: (name: string) => void
-  onHover: (name: string | undefined) => void
+  /** A thing with a screen was clicked. */
+  onOpen: (thing: string) => void
+  /** The rack or thing under the pointer, and where the pointer is in the view. */
+  onHover: (name: string | undefined, x: number, y: number) => void
   /** Where the top of each real rack is on screen, every frame. */
   onLabel: (name: string, x: number, y: number, visible: boolean) => void
 }
@@ -91,8 +88,9 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   // When each real server last came right; never, while it is broken.
   const healed = new Map(realMachines.map((m) => [m.name, options.healthy[m.name] ? -100 : Infinity]))
   const office = buildOffice(scene, kit, walls, (name) => healed.get(name) !== Infinity)
-  const servers = buildServers(scene, kit, walls)
-  const outside = buildOutside(scene, time, ROOM.x, ROOM.z)
+  const wings = buildWings(scene, kit, walls)
+  const servers = buildServers(scene, kit, walls, wings.leds)
+  const outside = buildOutside(scene, time)
   kit.build(scene)
 
   // ---- light ----
@@ -102,7 +100,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   moon.position.set(-8, 10, -13)
   moon.castShadow = true
   moon.shadow.mapSize.set(4096, 4096)
-  Object.assign(moon.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 40 })
+  Object.assign(moon.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 46 })
   moon.shadow.bias = -0.0003
   moon.shadow.normalBias = 0.025
   moon.shadow.radius = 2
@@ -131,13 +129,14 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     return light
   }
   spot(0xffac5c, 5.5, office.lampAt, office.lampAt.clone().add(new THREE.Vector3(0.25, -1, 0.2)), 1.2, 6)
+  const deskLamp = scene.children.filter((o) => o instanceof THREE.SpotLight).at(-1)!
   const floor = point(0xffa552, 9, office.floorLamp.x + 0.05, office.floorLamp.y, office.floorLamp.z, 8)
   floor.castShadow = true
   floor.shadow.mapSize.set(512, 512)
   floor.shadow.bias = -0.004
   floor.shadow.normalBias = 0.03
   floor.shadow.radius = 4
-  point(0xffb877, 2.2, -ROOM.x + 0.55, 1.62, -0.3, 2.6)
+  point(0xffb877, 2.2, -FLOOR.x + 0.55, 1.62, -0.3, 2.6)
   // A pendant's worth of warmth over the meeting table.
   spot(0xffc58a, 12, new THREE.Vector3(-1.45, 3.1, 2.55), new THREE.Vector3(-1.45, 0, 2.55), 0.75, 5, false)
   spot(0xbcd6ff, 38, new THREE.Vector3(4.4, 3.2, 1.3), new THREE.Vector3(4.5, 0.2, -1), 1.05, 10)
@@ -147,6 +146,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   point(0xa9c8ff, 7, 4.5, 2.5, 0.9, 5)
   point(0xa9c8ff, 3, 6.6, 2.9, 2.6, 6)
   point(0x3f9fb0, 3.5, 4.5, 1.6, -2.75, 4)
+  // The front rooms: warm in reception, cool in the network closet.
+  const ceilingLights = [point(0xffc58a, 9, -3.6, 2.9, 7.4, 9), point(0xa9c8ff, 7, 4, 2.9, 7.6, 7)]
   const screenGlow = (x: number, y: number, z: number, turn: number, power: number) => {
     const light = new THREE.RectAreaLight(0x8fd2c4, power, 1.3, 0.5)
     light.position.set(x, y, z)
@@ -156,11 +157,11 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   screenGlow(-4.7, 1.15, -3.8, 0, 2.6)
   screenGlow(-4.4, 1.15, 0.35, -Math.PI / 2, 2)
 
-  // Only while the shadows are drawn: a ceiling, so the moon comes in through the windows alone.
-  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(ROOM.x * 2 + 0.6, 0.1, ROOM.z * 2 + 0.6), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))
-  ceiling.position.set(0, ROOM.height + 0.16, 0)
-  ceiling.castShadow = true
-  scene.add(ceiling)
+  // Only while the shadows are drawn: a lid, so the moon comes in through the windows alone.
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(FLOOR.x * 2 + 0.6, 0.1, FLOOR.front - FLOOR.back + 0.6), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))
+  lid.position.set(0, FLOOR.height + 0.16, (FLOOR.back + FLOOR.front) / 2)
+  lid.castShadow = true
+  scene.add(lid)
 
   // ---- steam ----
   const dot = softDot()
@@ -170,31 +171,82 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     return { sprite, from, offset: i / 5 + source * 0.37 }
   }))
 
-  // ---- the real racks: a light, a target for the pointer, and corners that show it can be opened ----
-  const half = [RACK.width / 2 + 0.035, (RACK.height + 0.1) / 2, RACK.depth / 2 + 0.035]
-  const corners: number[] = []
-  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
-    const at = [x * half[0], y * half[1], z * half[2]]
-    for (let axis = 0; axis < 3; axis++) {
-      const to = [...at]
-      to[axis] -= Math.sign(at[axis]) * 0.14
-      corners.push(...at, ...to)
-    }
+  // ---- what a click does ----
+  const effects: Record<string, Effect> = { ...wings.effects }
+  /** A switch for a light that is partly painted on: a dark cap goes over the bright part. */
+  const lampSwitch = (light: THREE.Light & { intensity: number }, at: [number, number, number], size: [number, number, number]): Effect => {
+    const cap = loose(scene, at, (k) => k.box(0, -size[1] / 2, 0, size[0], size[1], size[2], 0x2a2620))
+    const full = light.intensity
+    cap.visible = false
+    return { run: () => { cap.visible = !cap.visible; light.intensity = cap.visible ? 0 : full } }
   }
-  const edges = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(corners, 3))
+  effects['desk-lamp'] = lampSwitch(deskLamp, [office.lampAt.x, office.lampAt.y + 0.015, office.lampAt.z], [0.17, 0.03, 0.13])
+  effects['floor-lamp'] = lampSwitch(floor, [office.floorLamp.x, office.floorLamp.y + 0.03, office.floorLamp.z], [0.375, 0.31, 0.375])
+  const brew = timed(7)
+  let brewing = 0
+  effects.coffee = { run: brew.start, tick: (delta) => { brewing = brew.step(delta) } }
+  const page = loose(scene, [0.36, 0.735, 4.6], (k) => k.box(0, 0, 0, 0.24, 0.006, 0.2, 0xe4e2d8))
+  page.visible = false
+  const print = timed(8)
+  effects.printer = {
+    run: () => { print.start(); page.visible = true },
+    tick: (delta) => {
+      const k = print.step(delta)
+      page.position.x = 0.36 - Math.min(1, (1 - k) * 4) * 0.2
+      if (k === 0) page.visible = false
+    },
+  }
+  const boost = timed(8)
+  let fan = 5
+  effects.cooling = { run: boost.start, tick: (delta) => { fan = 5 + 22 * Math.sin(Math.min(1, boost.step(delta) * 1.4) * Math.PI / 2) } }
+  let dark = false
+  const full = ceilingLights.map((l) => l.intensity)
+  const hemisphere = scene.children.find((o): o is THREE.HemisphereLight => o instanceof THREE.HemisphereLight)!
+  effects.breaker = {
+    run: () => {
+      dark = !dark
+      ceilingLights.forEach((l, i) => (l.intensity = dark ? 0 : full[i]))
+    },
+  }
+
+  // ---- what answers the pointer: the real racks and the things, each with corners that show it ----
+  const corners = (w: number, h: number, d: number) => {
+    const points: number[] = [], half = [w / 2, h / 2, d / 2]
+    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
+      const at = [x * half[0], y * half[1], z * half[2]]
+      for (let axis = 0; axis < 3; axis++) {
+        const to = [...at]
+        to[axis] -= Math.sign(at[axis]) * Math.min(0.14, half[axis] * 0.6)
+        points.push(...at, ...to)
+      }
+    }
+    return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
+  }
   const edge = new THREE.LineBasicMaterial({ color: 0xdfe8dc, transparent: true, opacity: 0.85 })
-  const racks = realMachines.map(({ name }) => {
-    const x = rackX(name)
-    const target = new THREE.Mesh(new THREE.BoxGeometry(RACK.width + 0.06, RACK.height + 0.35, RACK.depth + 0.12))
-    target.position.set(x, (RACK.height + 0.35) / 2, RACK.z)
+  const answering = (id: string, at: [number, number, number], size: [number, number, number]) => {
+    const target = new THREE.Mesh(new THREE.BoxGeometry(...size))
+    target.position.set(...at)
     target.visible = false
-    target.userData.rack = name
-    const outline = new THREE.LineSegments(edges, edge)
-    outline.position.set(x, (RACK.height + 0.1) / 2, RACK.z)
+    target.userData.id = id
+    const outline = new THREE.LineSegments(corners(...size), edge)
+    outline.position.set(...at)
     outline.visible = false
     scene.add(target, outline)
-    return { name, x, target, outline, light: point(0xffa01e, 4, x, 1.35, RACK.z + 1.05, 4.2), beacon: servers.beacons.get(name)! }
+    return { id, target, outline }
+  }
+  const racks = realMachines.map(({ name }) => {
+    const x = rackX(name)
+    return {
+      ...answering(name, [x, (RACK.height + 0.1) / 2, RACK.z], [RACK.width + 0.07, RACK.height + 0.1, RACK.depth + 0.07]),
+      name, x, light: point(0xffa01e, 4, x, 1.35, RACK.z + 1.05, 4.2), beacon: servers.beacons.get(name)!,
+    }
   })
+  const answers = [...racks, ...things.map((t) => answering(t.id, t.at, t.size))]
+  const act = (id: string) => {
+    if (racks.some((r) => r.name === id)) return options.onSelect(id)
+    effects[id]?.run()
+    if (things.find((t) => t.id === id)?.opens) options.onOpen(id)
+  }
 
   // ---- camera ----
   const camera = new THREE.PerspectiveCamera(30, 1, 0.2, 400)
@@ -204,21 +256,25 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   controls.rotateSpeed = 0.6
   controls.panSpeed = 0.8
   controls.zoomSpeed = 0.8
-  controls.minDistance = 1.8
-  controls.maxDistance = 46
+  controls.minDistance = 1.2
+  controls.maxDistance = 52
   controls.minPolarAngle = 0.12
   controls.maxPolarAngle = 1.52
   controls.screenSpacePanning = false
   controls.zoomToCursor = true
 
   let width = 1, height = 1, covered = 0, shift = 0, still = options.still
-  /** A narrow window stands further back, so the whole floor stays in sight. */
-  const distanceOf = (view: View, name: ViewName) => {
-    const open = Math.max(0.3, (width - covered) / height)
-    return view.distance * Math.max(1, (name === 'overview' ? 1.62 : 1.25) / open)
-  }
+  const isRoom = (name: ViewName) => rooms.some((r) => r.id === name)
+  const open = () => Math.max(0.3, (width - covered) / height)
+  /** A narrow window stands further back, so the whole floor stays in sight. In a room it widens the lens instead. */
+  const distanceOf = (v: View, name: ViewName) => v.distance * (isRoom(name) ? 1 : Math.max(1, (name === 'overview' ? 1.62 : 1.25) / open()))
+  const lensOf = (v: View, name: ViewName) => (v.fov ?? 30) * (isRoom(name) ? THREE.MathUtils.clamp(1.4 / open(), 1, 1.35) : 1)
   let current: ViewName = 'overview'
-  let flight: { from: THREE.Spherical; to: THREE.Spherical; fromTarget: THREE.Vector3; toTarget: THREE.Vector3; t: number; length: number } | undefined
+  let flight: { from: THREE.Spherical; to: THREE.Spherical; fromTarget: THREE.Vector3; toTarget: THREE.Vector3; fromLens: number; toLens: number; t: number; length: number } | undefined
+  const lens = (fov: number) => {
+    camera.fov = fov
+    camera.updateProjectionMatrix()
+  }
   const view = (name: ViewName, length = 1.5) => {
     current = name
     const v = viewOf(name)
@@ -227,6 +283,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (still || length === 0) {
       controls.target.copy(toTarget)
       camera.position.setFromSpherical(to).add(toTarget)
+      lens(lensOf(v, name))
       controls.update()
       flight = undefined
       return
@@ -235,7 +292,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     // The short way round.
     while (to.theta - from.theta > Math.PI) from.theta += Math.PI * 2
     while (from.theta - to.theta > Math.PI) from.theta -= Math.PI * 2
-    flight = { from, to, fromTarget: controls.target.clone(), toTarget, t: 0, length }
+    flight = { from, to, fromTarget: controls.target.clone(), toTarget, fromLens: camera.fov, toLens: lensOf(v, name), t: 0, length }
   }
   const stopFlight = () => { flight = undefined }
   controls.addEventListener('start', stopFlight)
@@ -248,6 +305,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (key === 'enter' || key === ' ') {
       e.preventDefault()
       options.onSelect((racks.find((r) => healed.get(r.name) === Infinity) ?? racks[0]).name)
+    }
+    else if (key === 'escape') { e.preventDefault(); view('overview')
     }
     else if (key === 'home') { e.preventDefault(); view('overview') }
     else if (keys.includes(key)) { e.preventDefault(); held.add(key); flight = undefined }
@@ -262,24 +321,26 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const ray = new THREE.Raycaster()
   const pointer = new THREE.Vector2()
   let over: string | undefined, pressed: { x: number; y: number } | undefined
-  const rackAt = (e: PointerEvent): string | undefined => {
+  const under = (e: PointerEvent) => {
     const box = renderer.domElement.getBoundingClientRect()
     pointer.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1)
     ray.setFromCamera(pointer, camera)
-    return ray.intersectObjects(racks.map((r) => r.target))[0]?.object.userData.rack
+    const id: string | undefined = ray.intersectObjects(answers.map((a) => a.target))[0]?.object.userData.id
+    return { id, x: e.clientX - box.left, y: e.clientY - box.top }
   }
   const move = (e: PointerEvent) => {
-    const now = rackAt(e)
-    if (now === over) return
-    over = now
-    renderer.domElement.style.cursor = over ? 'pointer' : ''
-    for (const r of racks) r.outline.visible = r.name === over
-    options.onHover(over)
+    const now = e.buttons ? { id: undefined, x: 0, y: 0 } : under(e)
+    if (now.id !== over) {
+      over = now.id
+      renderer.domElement.style.cursor = over ? 'pointer' : ''
+      for (const a of answers) a.outline.visible = a.id === over
+    } else if (!over) return
+    options.onHover(over, now.x, now.y)
   }
   const press = (e: PointerEvent) => { pressed = { x: e.clientX, y: e.clientY }; host.focus({ preventScroll: true }) }
   const click = (e: PointerEvent) => {
-    const name = e.button === 0 && pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 6 ? rackAt(e) : undefined
-    if (name) options.onSelect(name)
+    const id = e.button === 0 && pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 6 ? under(e).id : undefined
+    if (id) act(id)
     pressed = undefined
   }
   renderer.domElement.addEventListener('pointermove', move)
@@ -405,6 +466,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
         THREE.MathUtils.lerp(flight.from.phi, flight.to.phi, k), THREE.MathUtils.lerp(flight.from.theta, flight.to.theta, k))
       controls.target.lerpVectors(flight.fromTarget, flight.toTarget, k)
       camera.position.setFromSpherical(at).add(controls.target)
+      lens(THREE.MathUtils.lerp(flight.fromLens, flight.toLens, k))
       if (flight.t === 1) flight = undefined
     }
     if (held.size) {
@@ -420,23 +482,26 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       if (held.has('a') || held.has('arrowleft')) move.sub(right)
       controls.target.addScaledVector(move, step)
       around.theta += ((held.has('e') ? 1 : 0) - (held.has('q') ? 1 : 0)) * delta * 1.2
-      around.radius = THREE.MathUtils.clamp(around.radius * (1 + ((held.has('-') ? 1 : 0) - (held.has('+') || held.has('=') ? 1 : 0)) * delta), 1.8, 46)
+      around.radius = THREE.MathUtils.clamp(around.radius * (1 + ((held.has('-') ? 1 : 0) - (held.has('+') || held.has('=') ? 1 : 0)) * delta), 1.2, 52)
       camera.position.setFromSpherical(around).add(controls.target)
     }
     if (!flight) controls.update(delta)
     else camera.lookAt(controls.target)
     // The camera cannot wander off the floor.
-    const kept = controls.target.clone().clamp(new THREE.Vector3(-ROOM.x, 0, -ROOM.z), new THREE.Vector3(ROOM.x, 2.6, ROOM.z))
+    const kept = controls.target.clone().clamp(new THREE.Vector3(-FLOOR.x, 0, FLOOR.back), new THREE.Vector3(FLOOR.x, 2.6, FLOOR.front))
     camera.position.add(kept.clone().sub(controls.target))
     controls.target.copy(kept)
     camera.position.y = Math.max(camera.position.y, 0.35)
 
-    // A wall between the camera and the room steps out of the way.
-    const behind: Record<Side, boolean> = {
-      back: camera.position.z < -ROOM.z, front: camera.position.z > ROOM.z,
-      left: camera.position.x < -ROOM.x, right: camera.position.x > ROOM.x,
-    }
-    for (const side of Object.keys(walls) as Side[]) walls[side].visible = !behind[side]
+    // A wall between the camera and the room steps out of the way; inside, there is a ceiling overhead.
+    const at = camera.position
+    const behind: Record<Side, boolean> = { back: at.z < FLOOR.back, front: at.z > FLOOR.front, left: at.x < -FLOOR.x, right: at.x > FLOOR.x }
+    for (const side of Object.keys(behind) as Side[]) walls[side].visible = !behind[side]
+    const indoors = !Object.values(behind).some(Boolean) && at.y < FLOOR.height
+    walls.ceiling.visible = indoors
+    hemisphere.intensity += ((dark ? 0.55 : indoors ? 2.3 : 1.25) - hemisphere.intensity) * (still ? 1 : Math.min(1, delta * 2.5))
+    // Eyes adjust indoors.
+    renderer.toneMappingExposure += ((indoors ? 1.55 : 1.25) - (dark ? 0.15 : 0) - renderer.toneMappingExposure) * (still ? 1 : Math.min(1, delta * 2.5))
 
     shift += (covered / 2 - shift) * (still ? 1 : Math.min(1, delta * 4))
     if (Math.abs(shift) > 0.5) camera.setViewOffset(width, height, shift, 0, width, height)
@@ -446,14 +511,17 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     grade.uniforms.time.value = still ? 0 : t
 
     lightLeds(t)
+    for (const effect of Object.values(effects)) effect.tick?.(delta, t)
     for (const puff of puffs) {
       const age = still ? puff.offset % 1 : (t * 0.22 + puff.offset) % 1
       puff.sprite.position.set(puff.from.x + Math.sin(age * 7 + puff.offset * 9) * 0.035 * age, puff.from.y + age * 0.42, puff.from.z)
-      puff.sprite.scale.setScalar(0.07 + age * 0.17)
-      puff.sprite.material.opacity = Math.sin(age * Math.PI) * 0.13
+      // The coffee machine's mug is the last to be poured, so its steam is the one that thickens.
+      const more = puff.from.x < -7 ? 1 + brewing * 2.5 : 1
+      puff.sprite.scale.setScalar((0.07 + age * 0.17) * more)
+      puff.sprite.material.opacity = Math.sin(age * Math.PI) * 0.13 * more
     }
     if (!still) {
-      servers.rotor.rotation.z -= delta * 5
+      servers.rotor.rotation.z -= delta * fan
       outside.drive(delta)
       if (t - logged > 1.3) { logged = t; office.logs[rng() < 0.5 ? 0 : 1].advance() }
       // Lightning, far off and not often.
@@ -480,7 +548,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   // The first picture draws the shadows, with every wall up and the ceiling on.
   renderer.shadowMap.needsUpdate = true
   renderer.render(scene, camera)
-  ceiling.visible = false
+  lid.visible = false
 
   renderer.setAnimationLoop((stamp) => {
     timer.update(stamp)
@@ -505,7 +573,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     view: (name) => view(name),
     cover: (pixels) => {
       covered = pixels
-      if (current === 'overview' || !places[current]) view(current, 1.1)
+      view(current, 1.1)
     },
     health: (name, next) => {
       if (next === (healed.get(name) !== Infinity)) return

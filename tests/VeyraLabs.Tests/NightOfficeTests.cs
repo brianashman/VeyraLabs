@@ -34,6 +34,11 @@ public sealed class NightOfficeTests : IDisposable
         var id = (await attempts.StartAsync(exercise, null, 3, false)).Id;
         var before = JsonSerializer.Serialize(store.FindSim(id));
         Assert.False((await attempts.HealthAsync(id)).Healthy);
+        foreach (var view in new[] { "status", "services", "logs", "disk", "ports" })
+            {
+                var text = (await attempts.LookAsync(id, view, exercise.StartsWith("backup") ? "veyra-backup" : "veyra-inventory")).Output;
+                Assert.True(text.Length > 0 && !text.Contains("command not found"), $"{view}: {text}");
+            }
         // Looking changes nothing, even where the check is to run the backup.
         Assert.Equal(before, JsonSerializer.Serialize(store.FindSim(id)));
 

@@ -25,6 +25,10 @@ export const sections = [
     ],
   },
   {
+    label: 'Office', to: '/night', paths: ['/night'],
+    items: [{ to: '/night', label: 'The office at night', note: 'Walk round and fix what is broken' }],
+  },
+  {
     label: 'Learn', to: '/learn', paths: ['/learn', '/rooms'],
     items: [
       { to: '/learn', label: 'Lessons', note: 'Read, try, check, then fix one' },
@@ -32,14 +36,13 @@ export const sections = [
     ],
   },
   {
-    label: 'Problems', to: '/problems', paths: ['/problems', '/ask', '/create', '/night'],
+    label: 'Problems', to: '/problems', paths: ['/problems', '/ask', '/create'],
     items: [
       { to: '/problems', label: 'Tickets', note: 'Fix a broken server' },
       { to: '/ask', label: 'Ask for a lab', note: 'Say what you want to practice' },
       { to: '/problems?view=questions', label: 'Questions', note: 'Short checks on what you practiced' },
       { to: '/problems?view=networking', label: 'Networking', note: 'Drills on Linux tools and IPv4' },
       { to: '/create', label: 'Create a problem', note: 'Draft one with your AI model' },
-      { to: '/night', label: 'The office at night', note: 'Find the server that needs you' },
     ],
   },
   {

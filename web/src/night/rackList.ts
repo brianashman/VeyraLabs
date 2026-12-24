@@ -11,6 +11,8 @@ export type Machine = {
   /** Set on a server that is real: each fault is a problem that leaves it broken on the simulated server. */
   real?: {
     faults: string[]
+    /** The service its console looks at. */
+    unit: string
     /** As in "the inventory service on web-01". */
     thing: string
     /** As in "web-01 is not answering" and "web-01 is answering". */
@@ -24,12 +26,12 @@ export const machines: Machine[] = [
   { name: 'db-01', job: 'Database', check: 'postgres 5432' },
   {
     name: 'web-01', job: 'Inventory service', check: 'inventory /health',
-    real: { faults: ['inventory-offline', 'inventory-port-taken', 'inventory-override', 'inventory-environment-file'], thing: 'the inventory service', trouble: 'not answering', well: 'answering' },
+    real: { faults: ['inventory-offline', 'inventory-port-taken', 'inventory-override', 'inventory-environment-file'], unit: 'veyra-inventory', thing: 'the inventory service', trouble: 'not answering', well: 'answering' },
   },
   { name: 'files-01', job: 'Shared folders', check: 'smb shares' },
   {
     name: 'backup-01', job: 'Nightly backups', check: 'nightly job',
-    real: { faults: ['backup-not-running', 'backup-failing', 'backup-disk-full'], thing: 'the nightly backup', trouble: 'not backing up', well: 'backing up' },
+    real: { faults: ['backup-not-running', 'backup-failing', 'backup-disk-full'], unit: 'veyra-backup', thing: 'the nightly backup', trouble: 'not backing up', well: 'backing up' },
   },
 ]
 

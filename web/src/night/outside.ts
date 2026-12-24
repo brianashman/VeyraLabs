@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { FLOOR } from './floor'
 import { Kit, random } from './kit'
 
 /** What is beyond the walls: the floors below, the city, the sky, rain, and water on the window panes. */
@@ -45,7 +46,7 @@ export function glass(time: { value: number }, width: number, height: number) {
 }
 
 /** Falling rain, moved entirely on the graphics card. None falls inside the office. */
-function rain(time: { value: number }, roomX: number, roomZ: number) {
+function rain(time: { value: number }) {
   const rng = random(5)
   const count = 5200
   const positions = new Float32Array(count * 6)
@@ -55,7 +56,7 @@ function rain(time: { value: number }, roomX: number, roomZ: number) {
     do {
       x = (rng() - 0.5) * 48
       z = (rng() - 0.62) * 44
-    } while (Math.abs(x) < roomX + 0.45 && Math.abs(z) < roomZ + 0.45)
+    } while (Math.abs(x) < FLOOR.x + 0.45 && z > FLOOR.back - 0.45 && z < FLOOR.front + 0.45)
     const y = rng() * 22
     positions.set([x, y, z, x, y, z], i * 6)
     ends.set([0, 1], i * 2)
@@ -118,9 +119,10 @@ function sky(flash: { value: number }) {
 }
 
 /** The floors under the office: it sits on top of an ordinary building. */
-function building(kit: Kit, roomX: number, roomZ: number) {
+function building(into: Kit) {
   const rng = random(17)
-  const w = roomX * 2 + 0.3, d = roomZ * 2 + 0.3
+  const w = FLOOR.x * 2 + 0.3, d = FLOOR.front - FLOOR.back + 0.3
+  const kit = into.at(0, 0, (FLOOR.back + FLOOR.front) / 2)
   kit.box(0, GROUND, 0, w - 0.5, -GROUND - 0.45, d - 0.5, 0x14181d)
   // A ledge round the top.
   kit.box(0, -0.62, 0, w + 0.55, 0.17, d + 0.55, 0x55574f, { jitter: 0.04 })
@@ -205,14 +207,14 @@ function city(kit: Kit) {
   }
 }
 
-export function buildOutside(scene: THREE.Scene, time: { value: number }, roomX: number, roomZ: number) {
+export function buildOutside(scene: THREE.Scene, time: { value: number }) {
   const flash = { value: 0 }
   scene.add(sky(flash))
   const kit = new Kit()
-  building(kit, roomX, roomZ)
+  building(kit)
   city(kit)
   kit.build(scene, false)
-  scene.add(rain(time, roomX, roomZ))
+  scene.add(rain(time))
 
   // A few cars pass in the streets below.
   const rng = random(3)
