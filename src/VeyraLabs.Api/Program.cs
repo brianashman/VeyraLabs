@@ -15,7 +15,7 @@ using VeyraLabs.Api.Preferences;
 using VeyraLabs.Api.Questions;
 using VeyraLabs.Api.Services;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateSlimBuilder(args);
 var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 var dataDirectory = builder.Configuration["VEYRALABS_DATA"];
 if (dataDirectory is null)
