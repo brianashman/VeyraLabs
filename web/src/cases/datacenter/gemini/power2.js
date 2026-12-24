@@ -862,8 +862,8 @@ export function createBatteryRack(THREE, options = {}) {
   batch.box(W, 0.045, 0.045, mats.darkMetal, 0, H - 0.0225, D / 2 - 0.03);
   batch.box(0.04, 0.04, D, mats.darkMetal, -W / 2 + 0.03, H - 0.0225, 0);
   batch.box(0.04, 0.04, D, mats.darkMetal, W / 2 - 0.03, H - 0.0225, 0);
-  batch.box(0.03, 2.05, 0.016, mats.slate, 0, H / 2, -D / 2 + 0.01, 0, 0, 0.64);
-  batch.box(0.03, 2.05, 0.016, mats.slate, 0, H / 2, -D / 2 + 0.01, 0, 0, -0.64);
+  batch.box(0.03, 2.3, 0.016, mats.slate, 0, H / 2, -D / 2 + 0.01, 0, 0, 0.64);
+  batch.box(0.03, 2.3, 0.016, mats.slate, 0, H / 2, -D / 2 + 0.01, 0, 0, -0.64);
 
   // Side-mounted DC disconnect box
   batch.box(0.16, 0.34, 0.22, mats.midMetal, W / 2 + 0.08, 1.32, 0.06);
@@ -961,10 +961,10 @@ export function createBatteryRack(THREE, options = {}) {
 
   // Labels & LED
   const warn = makeWarningLabel(0.24, 0.12, 'CAUTION', 'BATTERY ACID');
-  warn.position.set(-0.48, H - 0.02, D / 2 + 0.01);
+  warn.position.set(-0.48, H - 0.02, D / 2 - 0.006);
   root.add(warn);
   const tag = makeAssetTag('BAT-PR-01');
-  tag.mesh.position.set(0.50, H - 0.02, D / 2 + 0.01);
+  tag.mesh.position.set(0.50, H - 0.02, D / 2 - 0.006);
   root.add(tag.mesh);
   const led = makeLED(0.016, PALETTE.green);
   led.position.set(W / 2 + 0.08, 1.44, 0.175);
