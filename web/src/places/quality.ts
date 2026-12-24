@@ -16,7 +16,7 @@ const steps = [
 const chosen = { high: 0, medium: 3, low: 4 }
 
 /** What is being drawn just now, for the settings panel. */
-export const inUse = { name: 'high' }
+export const inUse = { name: 'high', slowAt: -Infinity }
 
 /** Slower than about 45 frames a second is slow; 55 or better has room to spare. */
 const slow = 22, quick = 18.2
@@ -60,6 +60,7 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
       const average = total / count
       total = count = 0
       since++
+      if (average > slow) inUse.slowAt = performance.now()
       if (feel.nightQuality !== 'auto') return
       bad = average > slow ? bad + 1 : 0
       good = average < quick ? good + 1 : 0

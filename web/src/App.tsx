@@ -7,6 +7,7 @@ import LabLock from './components/LabLock'
 import ModelPicker from './components/ModelPicker'
 import NavMenu from './components/NavMenu'
 import RestartNotice from './components/RestartNotice'
+import SlowNotice from './components/SlowNotice'
 import SystemSwitch from './components/SystemSwitch'
 import UpdateNotice from './components/UpdateNotice'
 import VmSwitch from './components/VmSwitch'
@@ -104,6 +105,7 @@ export default function App() {
       </header>
       {!inRoom && <RestartNotice />}
       {!inRoom && <UpdateNotice />}
+      <SlowNotice />
       <div className="partner-room min-w-0 flex-1" key={page}>
         <Suspense fallback={<Loading />}>
         <Routes location={location}>
