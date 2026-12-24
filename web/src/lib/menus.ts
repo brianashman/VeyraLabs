@@ -29,7 +29,7 @@ export const sections = [
   },
   {
     label: 'Office', to: '/night', paths: ['/night', '/building', '/places', '/case', '/secops', '/datacenter', '/basement'],
-    items: [{ to: '/building', label: 'The building', note: 'Everything at once, floor by floor' }, { to: '/night?view=3d', label: 'Office in 3D', note: 'Walk round and fix what is broken' }, { to: '/night?view=2d', label: 'Office in 2D', note: 'The same office drawn flat' }, { to: '/places', label: 'Places and jobs', note: 'Clinic, warehouse, security room and two server rooms' }],
+    items: [{ to: '/building', label: 'The building', note: 'Everything at once, floor by floor' }, { to: '/night?view=3d', label: 'Office in 3D', note: 'Walk round and fix what is broken' }, { to: '/places', label: 'Places and jobs', note: 'Clinic, warehouse, security room and two server rooms' }],
   },
   {
     label: 'Learn', to: '/learn', paths: ['/learn', '/rooms'],

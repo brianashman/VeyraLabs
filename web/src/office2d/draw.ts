@@ -1,7 +1,6 @@
 /**
- * The office at night, drawn flat: one canvas for everything that stands still and small ones above it for what
- * moves. It knows nothing about the app: it is given a list of servers and their states, and says where its
- * clickable things are. Nothing is imported, so it can be used on a plain page.
+ * The office picture: one canvas for everything that stands still and small ones above it for what moves. It knows
+ * nothing about the app: it is given a list of servers and their states. Nothing is imported, so it loads with Today.
  */
 
 export type ServerState = 'well' | 'trouble' | 'quiet'
@@ -50,18 +49,9 @@ function mixed(seed: number) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
-/** Where each clickable thing is. Racks are called by their server's name. */
-export function spots(servers: FlatServer[], look: Look): Spot[] {
-  return [
-    { id: 'laptop', x: 232, y: 486, width: 150, height: 84 },
-    { id: 'monitor', x: 528, y: 172, width: 280, height: 176 },
-    ...servers.map((s, i) => ({ id: s.name, x: rackLeft(i) - 4, y: RACK.y - 6, width: RACK.width + 14, height: RACK.height + 6 })),
-    { id: 'console', x: 922, y: 668, width: 176, height: 196 },
-    { id: 'switch', x: 1406, y: 108, width: 156, height: 70 },
-    { id: 'desk-lamp', x: 104, y: 446, width: 90, height: 124 },
-    { id: 'coffee', x: 566 + look.coffee, y: 500, width: 92, height: 92 },
-    { id: 'cat', x: 696 + look.cat, y: 752, width: 128, height: 74 },
-  ]
+/** Where each rack is, called by its server's name. */
+export function spots(servers: FlatServer[]): Spot[] {
+  return servers.map((s, i) => ({ id: s.name, x: rackLeft(i) - 4, y: RACK.y - 6, width: RACK.width + 14, height: RACK.height + 6 }))
 }
 
 const INK = '#d5ded6', DIM = '#7f9187', GOOD = '#6fbf8a', WARN = '#f0a63a'
@@ -428,7 +418,6 @@ export type FlatOffice = {
   /** Stops everything that moves. */
   still: (still: boolean) => void
   /** Plays the little effect of a thing that only does something in the room. */
-  poke: (id: string) => void
   dispose: () => void
 }
 
@@ -519,7 +508,7 @@ export function createFlatOffice(host: HTMLElement, options: { servers: FlatServ
   }
 
   // With nothing moving, the clock still has to tell the time.
-  const timer = setInterval(() => { if (still && !document.hidden && clock() !== minute) draw() }, 5000)
+  const timer = setInterval(() => { if (still && seen && !document.hidden && clock() !== minute) draw() }, 5000)
   const resize = new ResizeObserver(draw)
   resize.observe(host)
   const sight = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; run() })
@@ -533,12 +522,6 @@ export function createFlatOffice(host: HTMLElement, options: { servers: FlatServ
   return {
     update: (next) => { servers = next; draw() },
     still: (value) => { still = value; draw(); run() },
-    poke: (id) => {
-      if (id === 'desk-lamp') { lamp = !lamp; draw() }
-      if (id === 'coffee') coffeeAt = performance.now()
-      if (id === 'cat') catAt = performance.now()
-      if (still) paintAll(id === 'cat' ? catAt : 0)
-    },
     dispose: () => {
       gone = true
       run()

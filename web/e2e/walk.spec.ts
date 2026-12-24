@@ -17,7 +17,7 @@ test.beforeEach(({ page }) => page.addInitScript(() => {
   Element.prototype.requestPointerLock = function (this: Element) { change(this); return Promise.resolve() }
 }))
 
-test('one scene, the walker stays put through a terminal, 2D and a reload, and a first click only takes the mouse', async ({ page }) => {
+test('one scene, the walker stays put through a terminal and a reload, and a first click only takes the mouse', async ({ page }) => {
   await page.goto('/night?seed=7')
   await page.getByRole('button', { name: 'No, I will check myself' }).click({ timeout: 3000 }).catch(() => {})
   const show = page.getByRole('button', { name: 'Show the office' })
@@ -55,11 +55,6 @@ test('one scene, the walker stays put through a terminal, 2D and a reload, and a
   await expect(host).toBeFocused()
   await expect(host).toHaveAttribute('data-at', stood!)
   await expect(page.locator('canvas[data-first=yes]')).toBeAttached()
-
-  await page.getByRole('button', { name: '2D office' }).click()
-  await page.getByRole('button', { name: /3D office/ }).click()
-  await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
-  await expect(host).toHaveAttribute('data-at', stood!)
 
   await page.reload()
   await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })

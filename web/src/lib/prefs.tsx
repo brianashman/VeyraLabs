@@ -64,7 +64,7 @@ export type Prefs = {
   partnerButton: boolean
   askAboutSelection: boolean
   notices: 'all' | 'failures' | 'none'
-  /** The night office as a 3D scene, a drawn one, or the same servers as a list. */
+  /** The night office as a 3D scene, or the same servers as a list. `flat` is kept to send old choices to Places. */
   nightView: 'scene' | 'flat' | 'plain'
   /** How much the 3D office draws; auto steps down while frames are slow. */
   nightQuality: 'auto' | 'high' | 'medium' | 'low'

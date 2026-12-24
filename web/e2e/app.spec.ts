@@ -129,3 +129,52 @@ test('a room lists its tasks and leads to the next one', async ({ page }) => {
   await page.getByRole('link', { name: 'Do this next' }).click()
   await expect(page).not.toHaveURL(/\/rooms/)
 })
+
+test('an old 2D office address opens places and jobs', async ({ page }) => {
+  await page.goto('/night?view=2d')
+  await expect(page).toHaveURL(/\/places$/)
+  await expect(heading(page, 'Places')).toBeVisible()
+})
+
+test('a saved 2D choice opens places and jobs', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('veyralabs.problem.where', '2d'))
+  await page.goto('/problems')
+  await expect(page).toHaveURL(/\/places$/)
+  await expect(heading(page, 'Places')).toBeVisible()
+})
+
+test('a saved 2D office view opens places and jobs', async ({ page }) => {
+  await page.addInitScript(() => {
+    const saved = JSON.parse(localStorage.getItem('veyralabs.prefs') ?? '{}')
+    localStorage.setItem('veyralabs.prefs', JSON.stringify({ ...saved, nightView: 'flat' }))
+    localStorage.setItem('veyralabs.prefs.unsaved', '1')
+  })
+  await page.goto('/night')
+  await expect(page).toHaveURL(/\/places$/)
+  await expect(heading(page, 'Places')).toBeVisible()
+  // Sent once: the old choice does not keep the 3D office out of reach.
+  await page.goto('/night?view=3d')
+  await expect(page).toHaveURL(/\/night$/)
+  await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
+})
+
+test('Today has an accessible office picture that opens places', async ({ page }) => {
+  await page.goto('/')
+  const places = page.getByRole('link', { name: 'Go to places and jobs' })
+  await expect(places).toBeVisible()
+  await expect(places).toHaveAttribute('aria-describedby', 'today-office-description')
+  await places.click()
+  await expect(page).toHaveURL(/\/places$/)
+})
+
+test('an open problem lights its Today rack and opens from there', async ({ page }) => {
+  await page.goto('/problems?start=backup-not-running')
+  await page.getByRole('button', { name: 'Start exercise' }).click()
+  await page.waitForURL(/\/attempts\//)
+  const attempt = page.url().split('/').pop()!
+  await page.goto('/')
+  const rack = page.getByRole('link', { name: /Resume .* at backup-01/ })
+  await expect(rack).toBeVisible()
+  await rack.click()
+  await expect(page).toHaveURL(new RegExp(`/attempts/${attempt}$`))
+})
