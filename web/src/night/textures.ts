@@ -118,13 +118,30 @@ export function codeScreen(seed: number) {
   })
 }
 
-export function whiteboard() {
+/** Short, checked facts that the whiteboard steps through when clicked. Page 0 is the office network. */
+const boardTips = [
+  ['ss -tlnp', 'lists listening TCP sockets', 'and, with sudo, the process', 'that owns each one'],
+  ['chmod 640 file', 'owner: read and write', 'group: read', 'others: nothing'],
+  ['192.168.1.0/24', '256 addresses', '254 usable hosts', '.255 is the broadcast'],
+  ['journalctl -u nginx -b', 'the log of one unit', 'since the last boot'],
+  ['well-known ports', '22 SSH    53 DNS', '80 HTTP   443 HTTPS'],
+]
+
+export function whiteboard(page: () => number = () => 0) {
   return painted(1024, 560, (g, w, h) => {
     g.fillStyle = '#c9ccc4'
     g.fillRect(0, 0, w, h)
     g.strokeStyle = '#2f4a5c'
     g.fillStyle = '#2f4a5c'
     g.lineWidth = 4
+    const tip = boardTips[(page() % (boardTips.length + 1)) - 1]
+    if (tip) {
+      g.font = `600 58px ${SANS}`
+      g.fillText(tip[0], 60, 120)
+      g.font = `600 42px ${SANS}`
+      tip.slice(1).forEach((line, i) => g.fillText(line, 60, 220 + i * 76))
+      return
+    }
     g.font = `600 34px ${SANS}`
     g.fillText('office network', 40, 56)
     const node = (x: number, y: number, name: string) => {
