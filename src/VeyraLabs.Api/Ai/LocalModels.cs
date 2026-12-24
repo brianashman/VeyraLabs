@@ -25,37 +25,80 @@ public sealed class LocalModels(AiClient ai, Store store, IVmHost host)
     private volatile string _loading = "";
     private long _probedAt = long.MinValue;
 
+    private readonly object _asking = new();
+    private ((string Endpoint, string Key, string Model) Server, Task<(ModelList List, bool Absent)> Answer, long At)? _asked;
+
+    /// <summary>How long "nothing is listening" is believed before the server is tried again.</summary>
+    private static readonly TimeSpan AbsentFor = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// The models the server has. Every page asks, so callers that arrive together share one question, and when nothing
+    /// is listening that answer is kept for a moment. A server that answers is asked every time.
+    /// </summary>
     public async Task<ModelList> ListAsync(CancellationToken cancel)
     {
         var settings = store.AiSettings();
+        var server = (settings.Endpoint, settings.ApiKey, settings.Model);
+        Task<(ModelList List, bool Absent)> answer;
+        lock (_asking)
+        {
+            if (_asked is { } last && last.Server == server && (!last.Answer.IsCompleted
+                || last.Answer.IsCompletedSuccessfully && last.Answer.Result.Absent && Environment.TickCount64 - last.At < AbsentFor.TotalMilliseconds))
+                answer = last.Answer;
+            else
+            {
+                // Not tied to one caller: the others are still waiting if that one goes away.
+                answer = AskAsync(settings, CancellationToken.None);
+                _asked = (server, answer, Environment.TickCount64);
+            }
+        }
+        var (list, _) = await answer.WaitAsync(cancel);
+        return list with { Loading = _loading };
+    }
+
+    /// <summary>Tries the server again on the next question, for when somebody is looking at the AI settings.</summary>
+    public void Forget()
+    {
+        lock (_asking) _asked = null;
+    }
+
+    private async Task<(ModelList List, bool Absent)> AskAsync(AiSettings settings, CancellationToken cancel)
+    {
+        try { return (await ReadListAsync(settings, cancel), false); }
+        catch (LabException e)
+        {
+            var local = new Uri(settings.Endpoint).IsLoopback;
+            return (new(false, local, [], e.Message, settings.Model, "", false, e.Message), e is AiServerException { Answered: 0, Status: 502 });
+        }
+    }
+
+    private async Task<ModelList> ReadListAsync(AiSettings settings, CancellationToken cancel)
+    {
         var local = new Uri(settings.Endpoint).IsLoopback;
         var chosen = settings.Model;
-        try
+        var models = await ai.ManagedModelsAsync(settings, cancel);
+        if (models is not null)
         {
-            var models = await ai.ManagedModelsAsync(settings, cancel);
-            if (models is not null)
-            {
-                var (current, reason) = AiClient.Choose(models, chosen);
-                return new(true, local, models, "", chosen, current, current.Length > 0, reason, _loading);
-            }
-            const string cannot = "This server cannot load or unload models from here. LM Studio 0.4 or newer can.";
-            if (await ai.KnownModelsAsync(settings, cancel) is { } reported)
-            {
-                var (current, _) = AiClient.Choose(reported, chosen);
-                return new(false, local, [], cannot, chosen, current, current.Length > 0,
-                    current.Length > 0 ? "" : "No usable model is loaded. Load one in your AI server.", "");
-            }
-            // No loaded state to go by: usable whenever it lists a model.
-            var listed = await ai.ListModelsAsync(settings, cancel);
-            var first = chosen.Length > 0 ? chosen : listed.FirstOrDefault() ?? "";
-            return new(false, local, [], cannot,
-                chosen, first, first.Length > 0, first.Length > 0 ? "" : "The AI server has no chat model available.");
+            var (current, reason) = AiClient.Choose(models, chosen);
+            return new(true, local, models, "", chosen, current, current.Length > 0, reason, _loading);
         }
-        catch (LabException e) { return new(false, local, [], e.Message, chosen, "", false, e.Message); }
+        const string cannot = "This server cannot load or unload models from here. LM Studio 0.4 or newer can.";
+        if (await ai.KnownModelsAsync(settings, cancel) is { } reported)
+        {
+            var (current, _) = AiClient.Choose(reported, chosen);
+            return new(false, local, [], cannot, chosen, current, current.Length > 0,
+                current.Length > 0 ? "" : "No usable model is loaded. Load one in your AI server.", "");
+        }
+        // No loaded state to go by: usable whenever it lists a model.
+        var listed = await ai.ListModelsAsync(settings, cancel);
+        var first = chosen.Length > 0 ? chosen : listed.FirstOrDefault() ?? "";
+        return new(false, local, [], cannot,
+            chosen, first, first.Length > 0, first.Length > 0 ? "" : "The AI server has no chat model available.");
     }
 
     public async Task<ModelList> LoadAsync(string key)
     {
+        Forget();
         var list = await ListAsync(CancellationToken.None);
         var model = list.Models.FirstOrDefault(m => m.Key == key) ?? throw new LabException("That model is not on the AI server.", 404);
         if (model.Instances.Length > 0) return list;
@@ -63,6 +106,7 @@ public sealed class LocalModels(AiClient ai, Store store, IVmHost host)
         if (Interlocked.CompareExchange(ref _loading, key, "") != "") throw new LabException("A model is already loading.", 409);
         try { await ai.LoadModelAsync(store.AiSettings(), key); }
         finally { _loading = ""; }
+        Forget(); // a question asked while it loaded is out of date
         return await ListAsync(CancellationToken.None);
     }
 
@@ -71,6 +115,7 @@ public sealed class LocalModels(AiClient ai, Store store, IVmHost host)
         var list = await ListAsync(CancellationToken.None);
         if (!list.Models.Any(m => m.Instances.Contains(instanceId))) throw new LabException("That model is not loaded.", 404);
         await ai.UnloadModelAsync(store.AiSettings(), instanceId);
+        Forget();
         return await ListAsync(CancellationToken.None);
     }
 

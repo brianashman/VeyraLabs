@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.Data.Sqlite;
 using VeyraLabs.Api.Data;
 using VeyraLabs.Api.Exercises;
 using VeyraLabs.Api.Labs.Vmware;
@@ -17,7 +18,13 @@ public sealed class LongHistoryTests : IDisposable
     [Fact]
     public void History_of_many_attempts_is_read_quickly()
     {
-        var store = new Store(Path.Combine(_directory, "db.sqlite"));
+        var path = Path.Combine(_directory, "db.sqlite");
+        var store = new Store(path);
+        // While the history is written, one connection stays open: otherwise each of the 3,000 writes closes the last
+        // one and SQLite folds its journal into the file every time.
+        var held = new SqliteConnection($"Data Source={path};Pooling=False");
+        held.Open();
+        using (var read = held.CreateCommand()) { read.CommandText = "SELECT count(*) FROM attempts"; read.ExecuteScalar(); }
         var library = new ExerciseLibrary();
         var ids = library.All.Select(e => e.Id).ToArray();
         for (var i = 0; i < 1500; i++)
@@ -30,6 +37,7 @@ public sealed class LongHistoryTests : IDisposable
             });
             store.AddEvent($"a{i}", "Started", "");
         }
+        held.Dispose();
         var attempts = new AttemptService(store, library, new VmwareLabs(null!, null!, store, _ => false));
 
         var watch = Stopwatch.StartNew();
