@@ -1,0 +1,85 @@
+using System.Globalization;
+using System.Text.Json;
+
+namespace VeyraLabs.Api.Preferences;
+
+public sealed record SettingOption(JsonElement Value, string Label);
+
+/// <summary>
+/// One setting. The whole list is web/src/lib/settings.json, which the pages and the server both read, so adding a
+/// setting is adding one entry there. <c>Store</c> says where it is kept: empty for the preferences the web app
+/// saves. <c>Confirm</c> marks a change that reaches VMs or the internet, which a person must agree to.
+/// </summary>
+public sealed record Setting(string Id, string Group, string Name, string Description, string Type, JsonElement Default,
+    SettingOption[] Options, double Min, double Max, double Step, string Unit, string Store, bool Confirm, string Keywords,
+    bool Assistant)
+{
+    /// <summary>The value in its stored form, or a plain refusal. Nothing outside the registry's limits gets through.</summary>
+    public JsonElement Check(JsonElement value)
+    {
+        switch (Type)
+        {
+            case "toggle" when value.ValueKind is JsonValueKind.True or JsonValueKind.False:
+                return value;
+            case "number" when value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number):
+                var steps = (number - Min) / Step;
+                if (number >= Min && number <= Max && Math.Abs(steps - Math.Round(steps)) < 1e-6) return value;
+                break;
+            case "choice":
+                foreach (var option in Options)
+                    if (SettingsRegistry.Same(option.Value, value)) return option.Value;
+                break;
+        }
+        throw new LabException($"{Name}: {Allowed()}.");
+    }
+
+    public string Allowed() => Type switch
+    {
+        "toggle" => "choose on or off",
+        "number" => string.Create(CultureInfo.InvariantCulture, $"choose {Min} to {Max} in steps of {Step}"),
+        _ => $"choose one of {string.Join(", ", Options.Select(o => o.Label))}",
+    };
+
+    /// <summary>A value as a person reads it.</summary>
+    public string Text(JsonElement value) => Type switch
+    {
+        "toggle" => value.ValueKind == JsonValueKind.True ? "On" : "Off",
+        "choice" => Options.FirstOrDefault(o => SettingsRegistry.Same(o.Value, value))?.Label ?? value.ToString(),
+        _ => Unit.Length == 0 ? value.ToString() : Unit == "%" ? $"{value}%" : $"{value} {Unit}",
+    };
+}
+
+public static class SettingsRegistry
+{
+    public static readonly Setting[] All = Read();
+    private static readonly Dictionary<string, Setting> ById = All.ToDictionary(s => s.Id);
+
+    public static Setting? Find(string id) => ById.GetValueOrDefault(id);
+
+    public static bool Same(JsonElement a, JsonElement b) => a.ValueKind == b.ValueKind && a.ValueKind switch
+    {
+        JsonValueKind.Number => a.GetDouble() == b.GetDouble(),
+        JsonValueKind.String => a.GetString() == b.GetString(),
+        JsonValueKind.True or JsonValueKind.False => true,
+        _ => false,
+    };
+
+    // Read by hand, as Native AOT allows no reflection.
+    private static Setting[] Read()
+    {
+        using var stream = typeof(SettingsRegistry).Assembly.GetManifestResourceStream("settings.json")!;
+        using var json = JsonDocument.Parse(stream);
+        return [.. json.RootElement.EnumerateArray().Select(s =>
+        {
+            string Word(string name) => s.TryGetProperty(name, out var v) ? v.GetString()! : "";
+            double Number(string name) => s.TryGetProperty(name, out var v) ? v.GetDouble() : 0;
+            bool Flag(string name) => s.TryGetProperty(name, out var v) && v.GetBoolean();
+            SettingOption[] options = s.TryGetProperty("options", out var list)
+                ? [.. list.EnumerateArray().Select(o => new SettingOption(o.GetProperty("value").Clone(), o.GetProperty("label").GetString()!))]
+                : [];
+            return new Setting(Word("id"), Word("group"), Word("name"), Word("description"), Word("type"), s.GetProperty("default").Clone(),
+                options, Number("min"), Number("max"), Number("step"), Word("unit"), Word("store"), Flag("confirm"), Word("keywords"),
+                !Flag("noAssistant"));
+        })];
+    }
+}

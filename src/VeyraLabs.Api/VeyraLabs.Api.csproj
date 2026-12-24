@@ -58,6 +58,7 @@
     <EmbeddedResource Include="Questions\security.txt" LogicalName="questions-security.txt" />
     <EmbeddedResource Include="Questions\internals.txt" LogicalName="questions-internals.txt" />
     <EmbeddedResource Include="Questions\more.txt" LogicalName="questions-more.txt" />
+    <EmbeddedResource Include="..\..\web\src\lib\settings.json" LogicalName="settings.json" />
     <EmbeddedResource Include="Ai\Guide.md" LogicalName="VeyraLabs.Api.Ai.Guide.md" />
     <EmbeddedResource Include="..\..\deploy\lab-box.sh" LogicalName="lab-box.sh" />
   </ItemGroup>

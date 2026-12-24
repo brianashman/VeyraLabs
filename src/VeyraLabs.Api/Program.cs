@@ -11,6 +11,7 @@ using VeyraLabs.Api.Learning;
 using VeyraLabs.Api.Soc;
 using VeyraLabs.Api.Labs.Provisioning;
 using VeyraLabs.Api.Labs.Vmware;
+using VeyraLabs.Api.Preferences;
 using VeyraLabs.Api.Questions;
 using VeyraLabs.Api.Services;
 
@@ -89,6 +90,9 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResol
 
 builder.Services.AddSingleton<Updates>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, UpdateJson.Default));
+builder.Services.AddSingleton<SettingsService>();
+builder.Services.AddSingleton<SettingsAssistant>();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, SettingsJson.Default));
 builder.Services.AddSingleton<ProgressTransfer>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, ProgressJson.Default));
 
@@ -302,7 +306,7 @@ api.MapGet("/preferences", (Store store) => Results.Content(store.Preferences(),
 api.MapPut("/preferences", (JsonElement preferences, Store store) =>
 {
     var json = preferences.GetRawText();
-    if (preferences.ValueKind != JsonValueKind.Object || json.Length > 4000) throw new LabException("Those are not preferences.");
+    if (preferences.ValueKind != JsonValueKind.Object || json.Length > 16_000) throw new LabException("Those are not preferences.");
     store.SavePreferences(json);
     return Results.NoContent();
 });
@@ -377,6 +381,7 @@ static async Task StreamText(HttpContext context, IAsyncEnumerable<string> words
     }
 }
 
+api.MapSettings();
 api.MapVms();
 api.MapGet("/activity", (JobLog log) => log.List());
 api.MapGet("/machine", (LocalModels models, CancellationToken cancel) => models.ReadAsync(cancel));
