@@ -60,3 +60,5 @@ $env:VEYRALABS_DATA="$env:TEMP\veyralabs-try"; dotnet run --project src/VeyraLab
 `CONTRIBUTING.md` is for people working in Visual Studio; `PROGRESS.md` is history. You rarely need either.
 
 Text a player reads follows [docs/writing.md](docs/writing.md).
+
+Planned features and versions are in [docs/roadmap.md](docs/roadmap.md).
