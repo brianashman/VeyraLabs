@@ -155,9 +155,10 @@ export function laptop(d: Draw, at: Kit, x: number, y: number, z: number, yaw = 
   const l = at.at(x, y, z, yaw)
   l.box(0, 0, 0, 0.36, 0.018, 0.25, 0x6d7378, { surface: 'metal' })
   if (!open) return
-  for (let row = 0; row < 4; row++) l.box(0, 0.018, -0.07 + row * 0.033, 0.3, 0.004, 0.024, 0x23262a)
+  for (let row = 0; row < 4; row++) for (let key = 0; key < 11; key++) l.box(-0.14 + key * 0.028, 0.018, -0.07 + row * 0.03, 0.022, 0.005, 0.022, 0x23262a)
+  l.box(0, 0.018, 0.075, 0.11, 0.002, 0.065, 0x565c61, { surface: 'metal' })
   l.box(0, 0.016, -0.14, 0.36, 0.24, 0.012, 0x6d7378, { surface: 'metal', tilt: -0.24 })
-  picture(d, l, 0, 0.135, -0.1385, 0.32, 0.2, screenMaterial(screenTexture(d.rng), 1), 0, -0.24)
+  picture(d, l, 0, 0.137, -0.1315, 0.32, 0.2, screenMaterial(screenTexture(d.rng), 1), 0, -0.24)
   l.uses?.add(l, 'Laptop', 'Read the tickets and alerts', [0, 0.13, -0.08, 0.38, 0.28, 0.3], { opens: 'laptop' })
 }
 
@@ -572,7 +573,12 @@ export function bin(d: Draw, at: Kit) {
 }
 
 export function floorLamp(d: Draw, at: Kit) {
-  at.uses?.add(at, 'Floor lamp', 'Switch it', [0, 1.5, 0, 0.45, 0.45, 0.45], { motion: { show: true }, sound: 'floor-lamp', parts: (dark) => dark.box(0, 1.33, 0, 0.4, 0.34, 0.4, 0x3a3428) })
+  at.uses?.add(at, 'Floor lamp', 'Switch it', [0, 1.5, 0, 0.45, 0.45, 0.45], { motion: { show: true }, sound: 'floor-lamp', parts: (dark) => {
+    for (const side of [-1, 1]) {
+      dark.box(0, 1.447, side * 0.172, 0.352, 0.286, 0.008, 0x6b5740, { surface: 'satin' })
+      dark.box(side * 0.172, 1.447, 0, 0.008, 0.286, 0.336, 0x6b5740, { surface: 'satin' })
+    }
+  } })
   at.box(0, 0, 0, 0.38, 0.05, 0.38, 0x8a7448, { surface: 'metal' })
   at.box(0, 0.05, 0, 0.065, 1.5, 0.065, 0x8a7448, { surface: 'metal' })
   at.box(0, 1.5, 0, 0.32, 0.025, 0.035, 0x8a7448, { surface: 'metal' })

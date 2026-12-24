@@ -248,13 +248,20 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const effects: Record<string, Effect> = { ...wings.effects, ...lift.effects }
   /** A switch for a light that is partly painted on: a dark cap goes over the bright part. */
   const lampSwitch = (light: THREE.Light & { intensity: number }, at: [number, number, number], size: [number, number, number]): Effect => {
-    const cap = loose(scene, at, (k) => k.box(0, -size[1] / 2, 0, size[0], size[1], size[2], 0x2a2620))
+    // A lampshade is covered face by face, so it reads as the same shade unlit. A desk lamp's head is one small cap.
+    const cap = loose(scene, at, (k) => {
+      if (size[1] < 0.1) return k.box(0, -size[1] / 2, 0, size[0], size[1], size[2], 0x2a2620)
+      for (const side of [-1, 1]) {
+        k.box(0, -size[1] / 2, side * 0.182, 0.386, size[1], 0.006, 0x6b5740, { surface: 'satin' })
+        k.box(side * 0.182, -size[1] / 2, 0, 0.006, size[1], 0.358, 0x6b5740, { surface: 'satin' })
+      }
+    })
     const full = light.intensity
     cap.visible = false
     return { run: () => { cap.visible = !cap.visible; light.intensity = cap.visible ? 0 : full } }
   }
   effects['desk-lamp'] = lampSwitch(deskLamp, [office.lampAt.x, office.lampAt.y + 0.015, office.lampAt.z], [0.17, 0.03, 0.13])
-  effects['floor-lamp'] = lampSwitch(floor, [office.floorLamp.x, office.floorLamp.y + 0.03, office.floorLamp.z], [0.375, 0.31, 0.375])
+  effects['floor-lamp'] = lampSwitch(floor, [office.floorLamp.x, office.floorLamp.y + 0.03, office.floorLamp.z], [0.375, 0.312, 0.375])
   const brew = timed(7)
   let brewing = 0
   effects.coffee = { run: brew.start, tick: (delta) => { brewing = brew.step(delta) } }
@@ -614,11 +621,11 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   renderer.domElement.addEventListener('pointerup', click)
 
   // ---- picture ----
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 }))
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }))
   composer.addPass(new RenderPass(scene, camera))
   const occlusion = new GTAOPass(scene, camera, 1, 1)
-  occlusion.updateGtaoMaterial({ radius: 0.42, distanceExponent: 1.4, thickness: 0.6, scale: 1.35, samples: 8 })
-  occlusion.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 8 })
+  occlusion.updateGtaoMaterial({ radius: 0.42, distanceExponent: 1.4, thickness: 0.6, scale: 1.35, samples: 16 })
+  occlusion.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 })
   // Contact shadows are soft, so they are worked out at half size: at full size they were the dearest thing in the
   // picture, and on a wide screen made frames miss the screen's refresh.
   const sizeOcclusion = occlusion.setSize.bind(occlusion)
@@ -658,7 +665,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
         // Cool shadows against warm lamps.
         float light = dot(color, vec3(0.2126, 0.7152, 0.0722));
         color += vec3(-0.004, 0.0, 0.01) * (1.0 - smoothstep(0.0, 0.4, light));
-        color += (fract(sin(dot(vUv + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.018;
+        color += (fract(sin(dot(vUv + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.006;
         gl_FragColor = vec4(color, 1.0);
       }`,
   })
@@ -698,10 +705,10 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     for (const lamp of lamps) lamp.light.visible = lamp.tier <= l.tier
     // What the missing lamps gave is put back as plain light.
     flat = next === 'low' ? 0.5 : 0
-    localStorage.setItem('veyralabs.night.level', next)
+    if (next !== 'low') localStorage.setItem('veyralabs.night.level2', next)
     resize()
   }, () => options.onStruggle())
-  const remembered = () => (Object.keys(levels) as Level[]).find((l) => l === localStorage.getItem('veyralabs.night.level'))
+  const remembered = () => (Object.keys(levels) as Level[]).find((l) => l === localStorage.getItem('veyralabs.night.level2'))
   const context = renderer.getContext(), named = context.getExtension('WEBGL_debug_renderer_info')
   const start3d = startingLevel(String(context.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : context.RENDERER)))
   speed.choose(options.quality, remembered() ?? start3d)

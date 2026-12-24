@@ -113,9 +113,9 @@ function oldServer(scene: THREE.Scene, kit: Kit) {
     g.font = `600 40px ${SANS}`
     g.fillText('nobody knows why', w / 2, 132)
   })
-  panel(scene, 0.32, 0.12, screenMaterial(label.texture, 0.8), new THREE.Vector3(x + 0.07, 0.57, z + 0.232))
+  panel(scene, 0.29, 0.11, screenMaterial(label.texture, 0.8), new THREE.Vector3(x + 0.08, 0.57, z + 0.232))
   // The drive flap, which drops while you read.
-  const flap = loose(scene, [x - 0.12, 0.49, z + 0.228], (k) => k.box(0, 0, 0, 0.19, 0.16, 0.008, 0xa89d80))
+  const flap = loose(scene, [x - 0.17, 0.49, z + 0.228], (k) => k.box(0, 0, 0, 0.12, 0.16, 0.008, 0xa89d80))
   let open = 0
   const read = shown(scene, [x + 0.08, 1.12, z + 0.3], 0.8, 0.39, card(1024, 500, () => [
     'Up 4,127 days. It has one job, at 03:00 every night:', '0 3 * * * echo still here >> /var/log/still-here.log', 'Nobody reads the log. Best leave it on.',

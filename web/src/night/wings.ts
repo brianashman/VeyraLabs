@@ -87,15 +87,22 @@ export function buildWings(scene: THREE.Scene, kit: Kit) {
   vend.box(-0.1, 0.22, 0.29, 0.6, 0.2, 0.02, 0x0b0d0f)
   vend.box(0.31, 0.9, 0.29, 0.18, 0.5, 0.02, 0x23262a, { surface: 'metal' })
   vend.box(0.31, 1.28, 0.302, 0.1, 0.05, 0.006, 0x5dd68a, { surface: 'glow', power: 1.8 })
-  const can = loose(scene, [0.1, 1.2, 6.27], (k) => k.box(0, 0, 0, 0.07, 0.13, 0.07, 0xc9791f, { surface: 'metal' }))
+  for (const u of [-0.43, 0.215]) vend.box(u, 0.2, 0.315, 0.035, 1.66, 0.07, 0x6e2f2a, { surface: 'satin' })
+  vend.box(-0.107, 0.17, 0.315, 0.68, 0.05, 0.07, 0x23262a, { surface: 'metal' })
+  vend.box(-0.107, 1.86, 0.315, 0.68, 0.05, 0.07, 0x23262a, { surface: 'metal' })
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.61, 1.64), new THREE.MeshBasicMaterial({ color: 0xbfd6e8, transparent: true, opacity: 0.07, depthWrite: false }))
+  pane.position.copy(vend.point(-0.107, 1.04, 0.347))
+  pane.userData.glass = true
+  scene.add(pane)
+  const can = loose(scene, [0.1, 1.2, 6.268], (k) => k.box(0, 0, 0, 0.07, 0.13, 0.07, 0xc9791f, { surface: 'metal' }))
   can.visible = false
   const drop = timed(5)
   effects.vending = {
     run: () => { drop.start(); can.visible = true },
     tick: (delta) => {
       const k = drop.step(delta)
-      can.position.y = Math.max(0.25, 1.2 - (1 - k) ** 2 * 30)
-      can.rotation.z = can.position.y > 0.26 ? (1 - k) * 12 : Math.PI / 2
+      can.position.y = Math.max(0.27, 1.2 - (1 - k) ** 2 * 30)
+      can.rotation.z = can.position.y > 0.28 ? (1 - k) * 12 : Math.PI / 2
       if (k === 0) can.visible = false
     },
   }

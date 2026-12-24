@@ -5,13 +5,13 @@
   padding: 2px; border-radius: 9px;
   background: linear-gradient(150deg, #d6e4fb, #5a6b8a 25%, #2b364b 65%, #8fa3c4);
   /* The two hard shadows are the thickness of the glass. */
-  box-shadow: 4px 2px 0 #3d4a63, 7px 4px 0 #111725, -2rem 0 6rem -0.5rem rgb(170 200 255 / 0.4), 0 1.5rem 3rem rgb(0 0 0 / 0.65);
+  box-shadow: 4px 2px 0 #3d4a63, 7px 4px 0 #111725, 0 0.75rem 1.5rem rgb(0 0 0 / 0.6);
   transform-origin: 80% 100%;
-  transform: translateY(112%) rotate(7deg); visibility: hidden;
-  /* A transition turns round from wherever it has got to. It overshoots a little, then settles. */
-  transition: transform 300ms cubic-bezier(0.2, 0.9, 0.25, 1.06), visibility 0s 300ms;
+  transform: translateY(105%); visibility: hidden; opacity: 0;
+  /* A transition turns round from wherever it has got to. Putting it away is a short drop and fade. */
+  transition: transform 180ms ease-in, opacity 180ms ease-in, visibility 0s 180ms;
 }
-.phone-up { transform: none; visibility: visible; transition: transform 300ms cubic-bezier(0.2, 0.9, 0.25, 1.06), visibility 0s; }
+.phone-up { transform: none; visibility: visible; opacity: 1; transition: transform 240ms cubic-bezier(0.2, 0.9, 0.25, 1), opacity 120ms, visibility 0s; }
 .phone-glass {
   display: flex; height: 100%; flex-direction: column; overflow: hidden; border-radius: 7px;
   background: radial-gradient(120% 50% at 20% 0%, rgb(170 200 255 / 0.13), transparent 70%), rgb(12 18 32 / 0.93);
@@ -40,12 +40,8 @@
 .phone-dock { background: rgb(255 255 255 / 0.035); }
 .phone [tabindex='-1']:focus-visible { outline: none; }
 
-/* A sheen that crosses the glass once as it comes up, and the light it throws on what is around it. */
-.phone::before { content: ''; position: absolute; inset: -5rem; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgb(170 200 255 / 0.2), transparent); }
-/* With something to answer for, the lamps' amber comes into the light it throws. */
-.phone-alert::before { background: radial-gradient(closest-side at 40% 60%, rgb(239 184 95 / 0.24), rgb(170 200 255 / 0.14) 70%, transparent); }
-.phone::after { content: ''; position: absolute; inset: 1px; border-radius: inherit; pointer-events: none; background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.1) 50%, transparent 60%) 120% 0 / 300% 100% no-repeat; }
-.phone-up::after { background-position: -40% 0; transition: background-position 900ms ease-out 150ms; }
+/* With something to answer for, the lamps' amber comes into the frame. */
+.phone-alert { background: linear-gradient(150deg, #f6d9a6, #5a6b8a 25%, #2b364b 65%, #b99560); }
 
 .phone-dial { position: relative; display: grid; place-items: center; margin: auto 0; flex: none; align-self: center; width: 7.5rem; height: 7.5rem; }
 .phone-dial svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; }
