@@ -12,9 +12,9 @@ export type Mood = 'calm' | 'busy' | 'worried' | 'angry'
 
 /** How each mood sits on a face, and how far the chin is held down. */
 const looks: Record<Mood, Partial<Record<Move, number>> & { lid: number; chin: number }> = {
-  calm: { raise: 0.12, lid: 0.05, chin: 0 },
-  busy: { frown: 0.36, press: 0.15, lid: 0.14, chin: 0.04 },
-  worried: { worry: 1, sad: 0.75, jaw: 0.1, lid: 0, chin: 0.02 },
+  calm: { raise: 0.05, lid: 0.17, chin: 0 },
+  busy: { frown: 0.36, press: 0.15, lid: 0.22, chin: 0.04 },
+  worried: { worry: 1, sad: 0.75, jaw: 0.1, lid: 0.06, chin: 0.02 },
   angry: { frown: 1.15, press: 0.7, sad: 0.6, lid: 0.16, chin: 0.09 },
 }
 
@@ -29,7 +29,7 @@ export function moodOf(line: string): Mood {
 /** The mouth for each vowel: jaw and rounding. Small: a face says more with too little movement than with too much. */
 const vowels: Record<string, [jaw: number, round: number]> = { a: [0.4, 0], e: [0.27, 0], i: [0.2, 0], y: [0.2, 0], o: [0.32, 0.4], u: [0.18, 0.5] }
 /** A moment of speech: when, and how the mouth is then. */
-type Shape = { at: number; jaw: number; round: number; press: number }
+type Shape = { at: number; jaw: number; round: number; press: number; rest?: boolean }
 
 /** What a line does to the mouth: one soft opening for each syllable, lips together for m, b and p, shut at the pauses. */
 function speech(line: string, any: () => number) {
@@ -37,7 +37,7 @@ function speech(line: string, any: () => number) {
   let t = 0.08
   for (const word of line.toLowerCase().match(/[a-z’']+|[.,;:?!–-]/g) ?? []) {
     if (!/[a-z]/.test(word)) {
-      track.push({ at: t + 0.09, jaw: 0, round: 0, press: 0.1 })
+      track.push({ at: t + 0.09, jaw: 0, round: 0, press: 0.1, rest: word !== ',' })
       t += word === ',' ? 0.24 : 0.5
       track.push({ at: t, jaw: 0, round: 0, press: 0.05 })
       continue
@@ -79,7 +79,7 @@ export function keep(key: string, make: () => THREE.BufferGeometry) {
   return shape
 }
 
-export type Face = Pick<ReturnType<typeof makeFace>, 'setMood' | 'say' | 'chin' | 'voice' | 'speaking' | 'update'>
+export type Face = Pick<ReturnType<typeof makeFace>, 'setMood' | 'say' | 'chin' | 'voice' | 'speaking' | 'pausing' | 'update'>
 
 export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: THREE.Material, seed: number) {
   const own = chance(seed), about = (by: number) => 1 + (own() - 0.5) * 2 * by
@@ -177,7 +177,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     return { eye, spark }
   })
 
-  let mood: Mood = 'calm', clock = own() * 10, blinkAt = clock + 1 + own() * 3, twice = false, warm = 0, began = -99, track: Shape[] = [], part = 0, lid = 0
+  let mood: Mood = 'calm', clock = own() * 10, blinkAt = clock + 1 + own() * 3, twice = false, warm = 0, began = -99, track: Shape[] = [], part = 0, blinked = -1, lid = 0
   let glad = 0
   const now = new Map<Move, number>(moves.map((m) => [m, 0]))
   const mouth = { jaw: 0, round: 0, press: 0 }
@@ -216,6 +216,7 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     say(text: string) {
       track = speech(text, own)
       part = 0
+      blinked = -1
       began = clock
       // Only something happy is said with a smile, and it passes.
       if (/\b(thank|thanks|good news|well done|glad|wonderful)\b/i.test(text) && mood === 'calm') warm = clock + 1.4
@@ -225,6 +226,8 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
     chin: () => looks[mood].chin,
     /** How much of a sound is being made just now, for the head and hands to go with. */
     voice: () => mouth.jaw,
+    /** Between two sentences. */
+    pausing: () => !!track[part]?.rest,
     speaking: () => clock - began < (track[track.length - 1]?.at ?? 0),
     /** `point` is what the eyes are on, in the world. */
     update(seconds: number, point: THREE.Vector3 | undefined) {
@@ -252,6 +255,8 @@ export function makeFace(spec: Spec, u: number, head: THREE.Object3D, material: 
       gaze.y += (THREE.MathUtils.clamp(y, -0.4, 0.3) - gaze.y) * quick
       const said = clock - began
       while (part < track.length - 1 && track[part + 1].at <= said) part++
+      // A blink often goes with the end of a sentence.
+      if (track[part]?.rest && part !== blinked) { blinked = part; if (own() < 0.55 && clock < blinkAt) blinkAt = clock + 0.05 }
       const from = track[part], to = track[part + 1], k = to ? THREE.MathUtils.smootherstep(said, from.at, to.at) : 0, soft = 1 - Math.exp(-seconds * 22)
       for (const key of ['jaw', 'round', 'press'] as const) mouth[key] += ((from && to ? from[key] + (to[key] - from[key]) * k : 0) - mouth[key]) * soft
       apply()

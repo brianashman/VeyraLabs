@@ -46,7 +46,9 @@ desk.add(chair)
 box(desk, 0x9a6a42, 1.5, 0.045, 0.7, 0, 0.745, 0.6, 0.015, 'desk')
 for (const x of [-0.7, 0.7]) box(desk, 0x2a313c, 0.05, 0.72, 0.62, x, 0.36, 0.6)
 box(desk, 0x39424f, 0.42, 0.022, 0.15, 0, 0.779, 0.43, 0.006)
-for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) box(desk, 0x8b96a6, 0.026, 0.01, 0.026, (key - 5.5) * 0.033, 0.793, 0.378 + row * 0.033, 0.003)
+// The space bar takes the middle of the nearest row.
+box(desk, 0x8b96a6, 0.158, 0.01, 0.026, 0, 0.793, 0.378, 0.003)
+for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) if (row || Math.abs(key - 5.5) > 2.6) box(desk, 0x8b96a6, 0.026, 0.01, 0.026, (key - 5.5) * 0.033, 0.793, 0.378 + row * 0.033, 0.003)
 box(desk, 0xe6e4dd, 0.21, 0.003, 0.29, -0.52, 0.77, 0.58, 0.001)
 box(desk, 0x2b3137, 0.06, 0.028, 0.1, -0.31, 0.781, 0.41, 0.012)
 // The screen Elena works at.

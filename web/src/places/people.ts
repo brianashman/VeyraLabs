@@ -68,7 +68,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   ]
   const arms = ([-1, 1] as const).map((s) => {
     const arm = bone(torso, s * joint.x, joint.y - waistY, -u * 0.03), elbow = bone(arm, 0, -upper), wrist = bone(elbow, 0, -fore)
-    const fingers = [0, 1, 2, 3].map((i) => bone(wrist, 0, ...knuckle(i, u * 1.18)))
+    const fingers = [0, 1, 2, 3, 4].map((i) => bone(wrist, 0, ...knuckle(i, u * 1.18)))
     return { arm, elbow, wrist, fingers }
   })
   const legs = ([-1, 1] as const).map((s) => {

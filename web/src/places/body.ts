@@ -155,8 +155,8 @@ export function builder(group: THREE.Group) {
   return { bone, where, skin, add, finish }
 }
 
-/** Where a finger starts on a hanging hand, the index first: how far down, and how far forward. */
-export const knuckle = (i: number, u: number) => [-u * 0.27, (1.5 - i) * u * 0.069] as const
+/** Where a finger starts on a hanging hand, the index first and the thumb last: how far down, and how far forward. */
+export const knuckle = (i: number, u: number) => (i === 4 ? [-u * 0.07, u * 0.1] : [-u * 0.27, (1.5 - i) * u * 0.069]) as [number, number]
 
 /** A hand hanging down, palm turned in to the body, a little curled. `s` is which side it is on. */
 export function hand(s: number, u: number, put: (shape: THREE.BufferGeometry, x: number, y: number, z: number, turn?: [number, number, number], shade?: number, finger?: number) => void) {
@@ -180,6 +180,6 @@ export function hand(s: number, u: number, put: (shape: THREE.BufferGeometry, x:
     joint(x, y, z - spread * u * long, u * long * 0.72, r * 0.9, 0.62 + i * 0.07, spread, 1.03, i)
   })
   const g = new THREE.CapsuleGeometry(u * 0.042, u * 0.13, 3, 8).translate(0, -u * 0.065, 0)
-  put(g, -s * u * 0.02, -u * 0.07, u * 0.1, [-0.62, 0, -s * 0.25], 0.98)
-  put(new THREE.CapsuleGeometry(u * 0.036, u * 0.08, 3, 8).translate(0, -u * 0.04, 0), -s * u * 0.05, -u * 0.175, u * 0.178, [-0.2, 0, -s * 0.35], 1.03)
+  put(g, -s * u * 0.02, -u * 0.07, u * 0.1, [-0.62, 0, -s * 0.25], 0.98, 4)
+  put(new THREE.CapsuleGeometry(u * 0.036, u * 0.08, 3, 8).translate(0, -u * 0.04, 0), -s * u * 0.05, -u * 0.175, u * 0.178, [-0.2, 0, -s * 0.35], 1.03, 4)
 }

@@ -106,8 +106,9 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
   let focus: Focus = 'around', focusEnds = 0, share = 1, before = '', eyesMove = 0
   const at = new THREE.Vector3(), eyesOn = new THREE.Vector3(), offset = new THREE.Vector3(), other = new THREE.Vector3()
   /** Hands stop a moment after somebody speaks and start again a moment after they leave. */
-  let chair: THREE.Object3D | undefined, swung = 0, away = 0, lowered = 0, rolled = 0, shuffle = 0, faced = group.rotation.y, marks = 0
+  let chair: THREE.Object3D | undefined, swung = 0, away = 0, lowered = 0, rolled = 0, faced = group.rotation.y, spin = 0
   let liftedAt = -9
+  let paused = false
   let stopAt = 0, resumeAt = 0, noticed = -99, breakEnds = 0, sudden = false
   let mood: Mood = 'calm'
 
@@ -129,7 +130,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
   const placed = new THREE.Vector3()
   /** Typing, stroke by stroke: words of a few keys, runs of a few words, then a rest to read or a reach for the mouse. */
   let strokeAt = 0, word = 0, words = 3, handAt = 0, posture = 0, mouseEnds = -9, toMouse = 0
-  const pressed = [0, 1].map(() => [-9, -9, -9, -9]), over = [new THREE.Vector2(), new THREE.Vector2()], overTo = [new THREE.Vector2(), new THREE.Vector2()]
+  const pressed = [0, 1].map(() => [-9, -9, -9, -9, -9]), over = [new THREE.Vector2(), new THREE.Vector2()], overTo = [new THREE.Vector2(), new THREE.Vector2()]
   const strokes = (seconds: number, working: boolean) => {
     if (!working) { strokeAt = time + 0.35; mouseEnds = Math.min(mouseEnds, time) }
     const { rest, keys: quick } = manner[mood]
@@ -146,6 +147,8 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
         word--
       } else {
         word = 2 + Math.floor(any() * 7)
+        // A thumb on the space bar ends each word, mostly the same one.
+        if (words > 0) pressed[any() < 0.85 ? 0 : 1][4] = strokeAt
         // The hands shift a key or so along between words, never up.
         for (const to of overTo) to.set((any() - 0.5) * 0.03, (any() - 0.5) * 0.016)
         if (words-- > 0) strokeAt += quick * between(0.13, 0.34)
@@ -161,7 +164,9 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     arms.forEach(({ fingers }, i) => fingers.forEach((finger, k) => {
       const since = time - pressed[i][k], down = smoothstep(since, 0, 0.045) * (1 - smoothstep(since, 0.06, 0.17))
       // A few millimetres at the tip.
-      finger.rotation.z = -(i ? 1 : -1) * (down * 0.13 - 0.03 * worked)
+      finger.rotation.z = -(i ? 1 : -1) * (down * (k === 4 ? 0.1 : 0.13) + (k === 4 ? 0.13 : -0.03) * worked)
+      // At the keys the thumbs come in under the hands, over the space bar.
+      if (k === 4) finger.rotation.x = 0.26 * worked
     }))
   }
   const reach = (ease: number) => {
@@ -217,6 +222,65 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     handsSet = true
   }
 
+  /**
+   * Where somebody standing has their feet, in the world. A foot stays exactly there while the body sways over it or
+   * turns, and when the body has come too far round, one foot at a time is lifted and set down where it belongs.
+   */
+  type Foot = { at: THREE.Vector3; yaw: number; from: THREE.Vector3; fromYaw: number; to: THREE.Vector3; toYaw: number; since: number }
+  let feet: Foot[] | undefined, height = 0
+  const STEP = 0.28, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+  /** Where a foot belongs for a body turned to `yaw`: under its hip, one a little ahead of the other. */
+  const home = (i: number, yaw: number, into: THREE.Vector3) => {
+    const x = legs[i].hip.position.x * 1.12, z = (i ? 1 : -1) * 0.02 * (seed % 2 ? 1 : -1)
+    return into.set(group.position.x + x * Math.cos(yaw) + z * Math.sin(yaw), group.position.y + foot, group.position.z - x * Math.sin(yaw) + z * Math.cos(yaw))
+  }
+  const stand = (seconds: number) => {
+    const yaw = group.rotation.y
+    if (feet && feet[0].at.distanceTo(group.position) > 1) feet = undefined
+    if (!feet) {
+      // Coming to a stop, the feet are where the last step left them.
+      const here = walked > 0.5 && seconds > 0
+      feet = legs.map(({ ankle }, i) => {
+        const at = here ? ankle.getWorldPosition(new THREE.Vector3()).setY(group.position.y + foot) : home(i, yaw, new THREE.Vector3())
+        return { at, yaw, from: at.clone(), fromYaw: yaw, to: at.clone(), toYaw: yaw, since: 9 }
+      })
+    }
+    // Set down ahead of the turn, so that the body arrives over it.
+    const ahead = yaw + clamp(spin * STEP * 1.1, -0.7, 0.7)
+    if (feet.every((f) => f.since >= STEP)) {
+      const off = feet.map((f, i) => Math.abs(wrap(ahead - f.toYaw)) * 0.2 + home(i, ahead, goal).distanceTo(f.to)), worse = off[0] > off[1] ? 0 : 1
+      if (off[worse] > 0.075) {
+        const f = feet[worse]
+        f.from.copy(f.at); f.fromYaw = f.yaw; f.toYaw = ahead; f.since = 0
+        home(worse, ahead, f.to)
+      }
+    }
+    for (const f of feet) {
+      if (f.since >= STEP) continue
+      f.since += seconds
+      const k = smoothstep(f.since, 0, STEP)
+      f.at.lerpVectors(f.from, f.to, k)
+      f.at.y += Math.sin(Math.min(1, f.since / STEP) * Math.PI) ** 2 * 0.035
+      f.yaw = f.fromYaw + wrap(f.toYaw - f.fromYaw) * k
+    }
+    return feet
+  }
+  const turned = new THREE.Quaternion(), flat = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1)
+  /** Bends a leg so that its ankle is at a planted foot, with the sole flat and turned as the foot is. */
+  const plant = ({ hip, knee, ankle }: Skeleton['legs'][number], f: Foot, share: number) => {
+    const to = hips.worldToLocal(goal.copy(f.at)).sub(hip.position), yaw = wrap(f.yaw - group.rotation.y - hips.rotation.y)
+    to.applyAxisAngle(Y, -yaw)
+    const d = Math.min(thigh + shin - 0.002, to.length())
+    const bent = Math.PI - Math.acos(clamp((thigh * thigh + shin * shin - d * d) / (2 * thigh * shin), -1, 1))
+    const up = Math.acos(clamp((thigh * thigh + d * d - shin * shin) / (2 * thigh * d), -1, 1))
+    turned.setFromAxisAngle(Y, yaw)
+    flat.copy(turned)
+    turned.multiply(swivel.setFromAxisAngle(Z, Math.atan2(to.x, -to.y))).multiply(swivel.setFromAxisAngle(X, -Math.atan2(to.z, Math.hypot(to.x, to.y)) - up))
+    hip.quaternion.slerp(turned, share)
+    knee.rotation.x = lerp(knee.rotation.x, bent, share)
+    ankle.quaternion.slerp(swivel.copy(hip.quaternion).multiply(knee.quaternion).invert().multiply(turned.setFromAxisAngle(Z, -hips.rotation.z)).multiply(flat), share)
+  }
+
   const apply = (ease: number, seconds: number) => {
     // Nobody leans over keys they are not using.
     const p = poses[pose === 'type' && worked < 0.5 ? 'sit' : pose], seated = pose === 'sit' || pose === 'type', cycle = (steps / CYCLE) % 1, step = -Math.cos(cycle * Math.PI * 2) * walked
@@ -239,11 +303,10 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     const carried = foot + leg * (0.978 + 0.012 * Math.cos(4 * Math.PI * (cycle - 0.29)))
     legs.forEach(({ hip, knee, ankle }, i) => {
       const s = i ? 1 : -1
-      // Turning on the spot is done in small steps.
-      const lift = Math.max(0, s * Math.sin(marks)) * shuffle * 0.45, idle = Math.max(0, -s * over) * 0.13
-      set(hip, seated ? [slope - Math.PI / 2, s * 0.05, 0] : p.hip[i], ease, -idle - lift * 0.38, 0, -across / leg - over * 0.045)
-      set(knee, seated ? [Math.PI / 2 - slope, 0, 0] : p.knee[i], ease, lift * 0.75 + idle * 2)
-      let tip = seated ? 0 : lift * -0.3
+      const idle = Math.max(0, -s * over) * 0.13
+      set(hip, seated ? [slope - Math.PI / 2, s * 0.05, 0] : p.hip[i], ease, -idle, 0, -across / leg - over * 0.045)
+      set(knee, seated ? [Math.PI / 2 - slope, 0, 0] : p.knee[i], ease, idle * 2)
+      let tip = 0
       tall.push(thigh * Math.cos(hip.rotation.x) + shin * Math.cos(hip.rotation.x + knee.rotation.x))
       if (walked > 0) {
         // Where the foot is, from the ground up: still on it while it stands, then through the air to the next place.
@@ -268,7 +331,22 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     })
     hips.rotation.set(0, -step * 0.07, over * 0.045)
     // Standing, the hips drop by however much the straighter leg is bent, which keeps that foot on the floor.
-    const standing = lerp(foot + Math.max(...tall), carried, walked)
+    let standing = lerp(foot + Math.max(...tall), carried, walked)
+    if (pose !== 'walk' && !seated && sat < 0.05) {
+      const planted = stand(seconds)
+      // As high as both legs allow without either letting go of the ground, and never quite straight.
+      const reachable = planted.map((f, i) => {
+        const wide = group.worldToLocal(goal.copy(f.at)).sub(legs[i].hip.position)
+        return foot + Math.sqrt(Math.max(0.1, (leg * 0.996) ** 2 - (wide.x - across) ** 2 - wide.z ** 2))
+      })
+      standing = lerp(Math.min(...reachable), carried, walked)
+      height += (standing - height) * (seconds && height ? 1 - Math.exp(-seconds * 12) : 1)
+      height = Math.min(height, ...reachable)
+      hips.position.set(across, height, 0)
+      hips.updateWorldMatrix(true, false)
+      legs.forEach((l, i) => plant(l, planted[i], 1))
+      standing = height
+    } else { feet = undefined; height = 0 }
     sat += ((seated ? 1 : 0) - sat) * (seconds ? 1 - Math.exp(-seconds * 6) : 1)
     if (Math.abs(sat - (seated ? 1 : 0)) < 0.002) sat = seated ? 1 : 0
     hips.position.set(across, lerp(standing, seatY, sat), 0)
@@ -300,6 +378,10 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       noticed = time + between(0.4, 0.9)
       breakEnds = noticed + between(1.8, 2.8)
     }
+    // At the end of a sentence the eyes often leave for a moment, to find the next one.
+    const resting = face.pausing()
+    if (resting && !paused && doing === 'talk' && focus === 'you' && any() < 0.6) focusEnds = 0
+    paused = resting
     if (time > focusEnds) {
       const was = focus, choose = (to: Focus, from: number, until: number, follow: number, x = 0, y = 0) => { focus = to; focusEnds = time + between(from, until); share = follow; offset.set(x, y, 0) }
       if (doing === 'walk') choose(any() < 0.8 || was === 'around' ? 'ahead' : 'around', 1.2, 3.4, 0.7, between(-0.5, 0.5), 0)
@@ -308,8 +390,8 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
         const hurried = mood === 'busy' && keys && seated
         // More looking away while finding words than while listening.
         if (hurried && was === 'you' && !changed) choose('screen', 0.7, 1.8, 0.8, between(-0.1, 0.1), between(-0.1, 0.1))
-        else if (changed || was !== 'you') choose('you', telling > 0.5 ? 1.4 : 2.6, telling > 0.5 ? 3.4 : 5.4, 1)
-        else choose('aside', 0.5, telling > 0.5 ? 1.7 : 1.1, 0.35, between(0.25, 0.55) * (any() < 0.5 ? -1 : 1), between(-0.4, 0.12))
+        else if (changed || was !== 'you') choose('you', telling > 0.5 ? 1.1 : 2, telling > 0.5 ? 2.8 : 4.4, 1)
+        else choose('aside', 0.6, telling > 0.5 ? 1.5 : 1.1, 0.35, between(0.25, 0.55) * (any() < 0.5 ? -1 : 1), between(-0.4, 0.12))
       } else if (doing === 'noise' || doing === 'break') choose('you', 1.2, 2.4, 0.9)
       else if (doing === 'work') {
         const next = any()
@@ -359,12 +441,9 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       rolled += back
       for (const it of [group, chair]) { it.position.x -= Math.sin(way) * back; it.position.z -= Math.cos(way) * back }
     }
-    // Feet take small steps while the whole body comes round.
-    const spun = Math.atan2(Math.sin(group.rotation.y - faced), Math.cos(group.rotation.y - faced))
+    const spun = wrap(group.rotation.y - faced)
     faced = group.rotation.y
-    const fast = seconds > 0 && pose !== 'walk' ? smoothstep(Math.abs(spun) / seconds, 0.15, 0.8) * (1 - sat) : 0
-    shuffle += (fast - shuffle) * (1 - Math.exp(-seconds * 9))
-    marks += seconds * 9
+    if (seconds > 0) spin += (spun / seconds - spin) * (1 - Math.exp(-seconds * 14))
   }
 
   return {

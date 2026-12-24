@@ -12,7 +12,9 @@ export function mover(actor: Actor) {
   /** Nobody spins on the spot: they come round to where they are heading. How far there is still to turn. */
   const turn = (seconds: number) => {
     const left = Math.atan2(Math.sin(facing - group.rotation.y), Math.cos(facing - group.rotation.y))
-    group.rotation.y += left * (1 - Math.exp(-seconds * 6))
+    // On the spot no faster than feet can follow.
+    const most = (walking ? 5 : 2.3) * seconds
+    group.rotation.y += Math.max(-most, Math.min(most, left * (1 - Math.exp(-seconds * 6))))
     return Math.abs(left)
   }
   // An errand: there along a path, a moment at the end of it, and back.
@@ -59,6 +61,17 @@ export function mover(actor: Actor) {
       walking = true
     }
     const next = errand ? errand.path[errand.step] : actor.route[at]
+    // First round to face the way, and then off.
+    if (speed === 0 && Math.hypot(next[0] - group.position.x, next[1] - group.position.z) > 0.05) {
+      facing = Math.atan2(next[0] - group.position.x, next[1] - group.position.z)
+      if (Math.abs(Math.atan2(Math.sin(facing - group.rotation.y), Math.cos(facing - group.rotation.y))) > 0.7) {
+        walking = false
+        turn(seconds)
+        walking = true
+        actor.person.setPose('stand')
+        return
+      }
+    }
     actor.person.setPose('walk')
     if (!towards(next, seconds, errand ? 2 : 1)) return
     place(next)
