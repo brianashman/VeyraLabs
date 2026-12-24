@@ -38,7 +38,7 @@ public sealed record AttemptView(string Id, string ExerciseId, string Title, int
 }
 
 /// <summary>Whether a simulated server does what its ticket asks right now. No labels, which would give the cause away.</summary>
-public sealed record ServerHealth(string Status, bool Healthy, string Ticket = "", bool Off = false);
+public sealed record ServerHealth(string Status, bool Healthy, string Ticket = "", bool Off = false, string[]? Broke = null);
 public sealed record PowerRequest(bool On);
 public sealed record ScreenText(string Command, string Output);
 
@@ -151,7 +151,8 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         if (server is null)
         {
             sim.Machine.CutOffFrom = null;
-            return new(attempt.Status, (await RunChecksAsync(sim, required)).All(c => c.Passed));
+            var fixedNow = (await RunChecksAsync(sim, required)).All(c => c.Passed);
+            return new(attempt.Status, fixedNow, Broke: fixedNow ? await BrokeAsync(sim, exercise) : null);
         }
 
         var rack = Rack(server, attempt.Id);
@@ -168,7 +169,18 @@ public sealed class AttemptService(Store store, ExerciseLibrary library, VmwareL
         if (up) next = next with { WasUp = true, Ticket = "" };
         else if (rack.WasUp && rack.Ticket.Length == 0 && needs is null) next = next with { Ticket = $"{server} is down. Please get it back." };
         if (next != rack) store.SaveRack(server, next);
-        return new(attempt.Status, up, !up && needs is not null ? $"{server} cannot reach {needs}." : next.Ticket);
+        return new(attempt.Status, up, !up && needs is not null ? $"{server} cannot reach {needs}." : next.Ticket,
+            Broke: full && needs is null ? await BrokeAsync(sim, exercise) : null);
+    }
+
+    // What should have stayed true and has not, such as a service that was stopped to get the rest to pass. Only asked
+    // once the fault itself is fixed: before that, the fault can be the reason one of these fails.
+    private static async Task<string[]?> BrokeAsync(SimulatedLab sim, ExerciseDefinition exercise)
+    {
+        var rest = exercise with { Checks = exercise.Checks.Where(c => c.Collateral).ToArray() };
+        if (rest.Checks.Length == 0) return null;
+        var lost = (await RunChecksAsync(sim, rest)).Where(c => !c.Passed).Select(c => c.Label).ToArray();
+        return lost.Length == 0 ? null : lost;
     }
 
     // Where the fault shows nothing until a restart, the rack must not start out green.
