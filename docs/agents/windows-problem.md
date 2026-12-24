@@ -23,3 +23,5 @@ Testing on a VM needs the owner's permission.
 
 - In PowerShell `-and` and `-or` have equal precedence: put brackets in every check that mixes them.
 - The fix must pass, an unsafe shortcut must fail, and restoring the VM must bring the fault back.
+
+Playing it on a VM records the version it was checked on in `content-checks.json` (see [testing](testing.md)).

@@ -46,3 +46,20 @@ A Windows Server VM is the same with `"os": "windows"`; its problems are played 
 `.\vl play --vm ubuntu` starts the VM, restores it through the app when a problem used the whole VM, and shuts it
 down. It refuses a VM that is already on (`--running-ok` overrides). Allow about ten seconds a case in a container and
 a few minutes for a whole-VM one.
+
+## What has been checked against which version
+
+Facts go out of date, so `content-checks.json` records what was checked: the system version, the date and the source.
+It is not part of the app. Anything not listed has not been checked, and so has anything whose file changed since.
+
+```powershell
+.\vl due           # how much is left to check, for each system
+.\vl due --list    # each piece, and why
+.\vl checked rocky-rpm --version "Rocky Linux 10" --source "https://docs.rockylinux.org/..."
+```
+
+- A `vl play --vm` run records the problems and projects whose every case passed, with the version the VM reports.
+- For a lesson or a question, check it (run its commands on a lab VM, or read the system's own documentation) and
+  then record it. Never record one that was not checked.
+- When a new system version comes out, change `newest` at the top of `content-checks.json`: everything checked on an
+  older one is listed again.

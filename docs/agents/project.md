@@ -21,3 +21,5 @@ learner would, using only simulator commands.
 - Every check that is not `"collateral": true` must fail before the build.
 - A new kind of requirement is a check in Veyra: `../Veyra/docs/agents/linux-fault.md`.
 - The projects a model can write are a separate thing (`Ai/ProjectWriter.cs`); a new file does not join them.
+
+Playing it on a VM records the version it was checked on in `content-checks.json` (see [testing](testing.md)).

@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { root, sleep, startApp, veyraRoot, work } from './lib/app.mjs'
 import { openTerminal } from './lib/terminal.mjs'
+import { items, mark } from './lib/checked.mjs'
 
 const { values: options } = parseArgs({
   options: {
@@ -112,7 +113,8 @@ if (!todo.length) {
 
 const started = Date.now()
 const app = await startApp({ port: options.port ? Number(options.port) : undefined, data: join(work, `data-${target}`), build: !options['no-build'] })
-let failures = 0, ran = 0, lab = null, weStarted = false
+let failures = 0, ran = 0, lab = null, weStarted = false, version = ''
+const passedNow = new Map() // problem id -> whether every case of it has passed
 
 function vmrun(...args) {
   const exe = [process.env['ProgramFiles'], process.env['ProgramFiles(x86)']]
@@ -206,6 +208,10 @@ async function play({ problem, c }) {
     // The simulated server can be set up again at no cost, so starting over is checked on the way.
     if (!lab) await app.call(`/attempts/${view.id}/reset`, { confirmed: false })
     terminal = await openTerminal(app.url, view.id, !lab)
+    if (lab && !version) {
+      const asked = await terminal.run(os === 'windows' ? '"vlos=$((Get-CimInstance Win32_OperatingSystem).Caption)"' : '. /etc/os-release; echo "vlos=$NAME $VERSION_ID"', 60)
+      version = [...asked.output.matchAll(/vlos=([A-Za-z][^\r\n$"]*\d)/g)].at(-1)?.[1].replace(/^Microsoft /, '').replace(/ (Standard|Datacenter).*/, '') ?? ''
+    }
     for (const step of c.run) {
       const done = typeof step === 'string' ? await terminal.run(step) : await terminal.write(step.write, step.text)
       notes.push(`$ ${step.write ?? step}\n${done.output.slice(-600)}`)
@@ -252,12 +258,21 @@ try {
       console.log(`FAIL ${item.problem.id} [${item.c.kind}: ${item.c.name}] ${result.reason}`)
     }
     appendFileSync(results, JSON.stringify({ key: item.key, ...result }) + '\n')
+    passedNow.set(item.problem.id, result.ok && passedNow.get(item.problem.id) !== false)
     if (failures >= 8 && failures === ran) { console.log('Stopping: the first 8 cases all failed.'); break }
   }
 } finally {
   if (vm && weStarted) await (lab ? app.call(`/vms/${lab.id}/shutdown`, { confirmed: true }) : Promise.resolve(vmrun('stop', vm.vmx, 'soft')))
     .catch(e => console.log('The VM was not shut down: ' + e.message))
   app.stop()
+}
+
+// A run of a whole problem on a real VM is a check of it. The simulator proves nothing about a system version.
+if (vm && version && !options.only) {
+  const good = items().filter(i => (i.kind === 'problem' || i.kind === 'project') && passedNow.get(i.id)
+    && queue.filter(q => q.problem.id === i.id).every(q => todo.includes(q)))
+  if (good.length) mark(good, version, 'VM run')
+  console.log(`Recorded ${good.length} checked on ${version} in content-checks.json.`)
 }
 
 console.log(`${target}: ${ran} cases, ${ran - failures} ok, ${failures} failed, ${queue.length - todo.length} already passed, ${Math.round((Date.now() - started) / 1000)}s. Details: ${results}`)

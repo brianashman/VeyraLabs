@@ -3,6 +3,7 @@ import { spawnSync, execFileSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join, relative, resolve } from 'node:path'
 import { root, veyraRoot, work } from './lib/app.mjs'
+import { items, mark, record, why } from './lib/checked.mjs'
 
 const help = `Veyra Labs tool
 
@@ -16,6 +17,8 @@ const help = `Veyra Labs tool
   .\\vl copy <name>           a separate working copy of both repositories, with its own port and data
   .\\vl play [options]        play problems through the running app (--problem id, --vm ubuntu, --resume)
   .\\vl ui                    the browser tests, headless
+  .\\vl due [--list]          content not checked against the newest system version
+  .\\vl checked <id...> --version "Rocky Linux 10" --source <link or how>   record a check; an id may end in *
 
 More: docs/agents/testing.md`
 
@@ -27,6 +30,34 @@ const scenarios = join(api, 'Investigations/Scenarios')
 const stop = message => { console.error(message); process.exit(1) }
 const shown = path => relative(root, path).replaceAll('\\', '/')
 const env = () => ({ ...process.env, VeyraRoot: veyraRoot() })
+
+// ---- what has been checked ----
+
+function due(list) {
+  const data = record(), all = items()
+  const open = all.map(item => ({ ...item, why: why(item, data) })).filter(item => item.why)
+  if (list) for (const item of open) console.log(`${item.os} ${item.key}: ${item.why}`)
+  for (const os of ['linux', 'rocky', 'windows']) {
+    const counts = ['problem', 'project', 'lesson', 'question'].map(kind =>
+      `${open.filter(i => i.os === os && i.kind === kind).length} of ${all.filter(i => i.os === os && i.kind === kind).length} ${kind}s`)
+    console.log(`${os} (${data.newest[os] ?? 'no version set'}), to check: ${counts.join(', ')}`)
+  }
+  const known = new Set(all.map(i => i.key))
+  for (const key of Object.keys(data.checked)) if (!known.has(key)) console.log(`In content-checks.json but no longer there: ${key}`)
+}
+
+function checked(rest) {
+  const value = name => { const at = rest.indexOf(name); return at < 0 ? null : rest.splice(at, 2)[1] }
+  const version = value('--version'), source = value('--source')
+  if (!version || !source || !rest.length) stop('Name what was checked, the version and the source, such as: .\\vl checked rocky-rpm --version "Rocky Linux 10" --source https://docs.rockylinux.org/')
+  const all = items()
+  const found = rest.flatMap(id => {
+    const match = all.filter(i => id.endsWith('*') ? i.id.startsWith(id.slice(0, -1)) : i.id === id || i.key === id)
+    return match.length ? match : stop(`No content "${id}".`)
+  })
+  mark(found, version, source)
+  console.log(`Recorded ${found.length}.`)
+}
 
 // ---- new ----
 
@@ -212,6 +243,8 @@ function check() {
 const passOn = (program, programArgs, options) => process.exit(spawnSync(program, programArgs, { stdio: 'inherit', env: env(), ...options }).status ?? 1)
 
 if (command === 'check') check()
+else if (command === 'due') due(args.includes('--list'))
+else if (command === 'checked') checked(args)
 else if (command === 'new') create(...args)
 else if (command === 'copy') copy(args[0])
 else if (command === 'play') passOn('node', [join(root, 'tools/play.mjs'), ...args], { cwd: root })

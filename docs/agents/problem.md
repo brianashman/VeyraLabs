@@ -94,3 +94,5 @@ plays every problem. Commands never come from a model.
 - A check must accept every sound fix, not only the one in `solution`.
 - A new operation or check is code in Veyra. A new first operation also needs its skills and tools in
   `Exercises/Families.cs`.
+
+Playing it on a VM records the version it was checked on in `content-checks.json` (see [testing](testing.md)).

@@ -18,3 +18,5 @@
 - Say why as well as how.
 - Today's "next step" is built from lessons and their `practice` lists (`Services/LearningPath.cs`): a problem in no
   list comes late in the path.
+
+Once its facts are confirmed, record it: `.\vl checked <id> --version "..." --source <link or how>` (see [testing](testing.md)).
