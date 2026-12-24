@@ -150,8 +150,8 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds }
   kit.box(-3.2, 1.76, -17.95, 0.67, 0.07, 0.11, steel, { surface: 'metal' })
   kit.box(-3.2, 0.86, -17.6, 0.62, 0.04, 0.66, dark, { surface: 'metal' })
   kit.box(-3.2, 0.7, -17.92, 0.56, 0.2, 0.05, blueSteel, { surface: 'metal' })
-  kit.box(-2.84, 1.05, -17.95, 0.03, 0.03, 0.22, steel, { surface: 'metal' })
-  kit.box(-2.84, 0.96, -17.85, 0.04, 0.11, 0.04, tyre)
+  kit.box(-2.853, 1.05, -17.95, 0.03, 0.03, 0.22, steel, { surface: 'metal' })
+  kit.box(-2.853, 0.96, -17.85, 0.04, 0.11, 0.04, tyre)
   // Tool cart: drawers, a rubber top and a push handle.
   wheels(2.6, -17.5, 0.36, 0.2)
   kit.box(2.6, 0.1, -17.5, 0.84, 0.72, 0.48, red, { surface: 'satin' })
