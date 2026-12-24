@@ -476,16 +476,43 @@ public sealed class Store
         return db;
     }
 
-    private int Execute(string sql, params (string, object?)[] args)
+    // The connection that everything inside <see cref="Atomically"/> shares.
+    private readonly AsyncLocal<SqliteConnection?> _shared = new();
+
+    /// <summary>Everything written by <paramref name="work"/> is kept together, or not at all.</summary>
+    public T Atomically<T>(Func<T> work)
     {
         using var db = Open();
+        Execute(db, "BEGIN IMMEDIATE");
+        _shared.Value = db;
+        try
+        {
+            var result = work();
+            Execute(db, "COMMIT");
+            return result;
+        }
+        // Closing the connection without a commit undoes it all.
+        finally { _shared.Value = null; }
+    }
+
+    private void Execute(SqliteConnection db, string sql)
+    {
+        using var command = Command(db, sql, []);
+        command.ExecuteNonQuery();
+    }
+
+    private int Execute(string sql, params (string, object?)[] args)
+    {
+        using var own = _shared.Value is null ? Open() : null;
+        var db = own ?? _shared.Value!;
         using var command = Command(db, sql, args);
         return command.ExecuteNonQuery();
     }
 
     private List<T> Query<T>(string sql, Func<SqliteDataReader, T> read, params (string, object?)[] args)
     {
-        using var db = Open();
+        using var own = _shared.Value is null ? Open() : null;
+        var db = own ?? _shared.Value!;
         using var command = Command(db, sql, args);
         using var reader = command.ExecuteReader();
         var rows = new List<T>();

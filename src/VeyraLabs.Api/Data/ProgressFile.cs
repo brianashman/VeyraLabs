@@ -73,7 +73,8 @@ public sealed partial class ProgressTransfer(Store store, ExerciseLibrary librar
         }
         var file = Parse(held.ToArray());
         await _gate.WaitAsync(cancel);
-        try { return Add(file); }
+        // All of it or none: a second import skips attempts already here, so half of one would stay half.
+        try { return store.Atomically(() => Add(file)); }
         finally { _gate.Release(); }
     }
 
