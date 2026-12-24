@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three'
 import { feel } from './feel'
+import { inUse } from './inUse'
 
 const steps = [
   { name: 'high', sharp: 1.5, window: true, shadows: true, finish: 'full' },
@@ -14,9 +15,6 @@ const steps = [
   { name: 'low', sharp: 0.7, window: false, shadows: false, finish: 'none' },
 ] as const
 const chosen = { high: 0, medium: 3, low: 4 }
-
-/** What is being drawn just now, for the settings panel. */
-export const inUse = { name: 'high', slowAt: -Infinity }
 
 /** Slower than about 45 frames a second is slow; 55 or better has room to spare. */
 const slow = 22, quick = 18.2
