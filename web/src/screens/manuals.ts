@@ -70,6 +70,13 @@ export const books: Record<string, Command[]> = {
     cmd('Get-LocalGroupMember <group>', 'Lists who is in a group.', 'Get-LocalGroupMember "Project Team"'),
     cmd('Add-LocalGroupMember -Group <group> -Member <name>', 'Puts an account in a group.', 'Add-LocalGroupMember -Group "Project Team" -Member gmbeki'),
     cmd('Remove-LocalGroupMember -Group <group> -Member <name>', 'Takes an account out of a group.'),
+    cmd('net user <name>', 'Shows one account. /active:yes turns it on and /expires:never takes away an end date.', 'net user jmorgan /active:yes /expires:never'),
+    cmd('net localgroup <group> <name> /add', 'Puts an account in a group. /delete takes it out.', 'net localgroup "Project Team" gmbeki /add'),
+    cmd('net share <share>', 'Shows a shared folder and who it lets in.', 'net share Projects'),
+    cmd('Get-Acl <folder>', 'Shows the folder’s owner and permissions.', 'Get-Acl C:\\Shares\\Projects'),
+    cmd('Get-WinEvent -LogName Security', 'Lists what the Security log holds about accounts, newest first.'),
+    cmd('whoami', 'Shows who you are signed in as.'),
+    cmd('hostname', 'Shows the name of this server.'),
   ],
   access: [
     cmd('show badges', 'Lists who holds which badge.'),

@@ -59,7 +59,8 @@ export default function Computer({ prompt, lines, send, side, book: named, secre
     }
     const word = first.toLowerCase()
     if (word === 'clear' || word === 'cls' || word === 'clear-host') { setFrom(lines.length + 0.5); setNotes([]); return }
-    if (word === 'man') return say(said, manual(rest.join(' ')))
+    // PowerShell's own way of asking is answered from the same pages.
+    if (word === 'man' || (name === 'clinic' && (word === 'help' || word === 'get-help'))) return say(said, manual(rest.join(' ')))
     if (word === 'history') return say(said, sent.map((s, i) => `${String(i + 1).padStart(4)}  ${s}`))
     if (said && !known(book, said, short)) {
       const near = closest(book, said)
