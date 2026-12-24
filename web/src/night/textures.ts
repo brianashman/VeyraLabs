@@ -125,6 +125,16 @@ const boardTips = [
   ['192.168.1.0/24', '256 addresses', '254 usable hosts', '.255 is the broadcast'],
   ['journalctl -u nginx -b', 'the log of one unit', 'since the last boot'],
   ['well-known ports', '22 SSH    53 DNS', '80 HTTP   443 HTTPS'],
+  ['full disk?', 'df -h shows disk space', 'df -i shows inodes', 'either can run out'],
+  ['tail -f /var/log/syslog', 'follows new log lines', 'Ctrl+C stops'],
+  ['kill', 'asks a process to stop', 'kill -9 forces it'],
+  ['systemctl enable', 'starts a service at boot,', 'but not now'],
+  ['DNS', 'turns names into addresses', 'test it: dig example.com'],
+  ['default gateway', 'takes traffic bound for', 'other networks', 'see: ip route'],
+  ['SSH keys', 'share the .pub file', 'never share the private key'],
+  ['sudo -l', 'lists what you may run', 'with sudo'],
+  ['cannot connect?', '"Connection refused": often', 'nothing is listening', 'timeout: suggests filtering'],
+  ['HTTPS', 'encrypts traffic, but does', 'not prove a site is', 'trustworthy'],
 ]
 
 export function whiteboard(page: () => number = () => 0) {
@@ -189,7 +199,7 @@ export function sign(text: string, fill: string, ink: string, width = 512, heigh
 }
 
 /** A wall clock that shows the real time. */
-export function clockFace() {
+export function clockFace(seconds: () => boolean = () => false) {
   return painted(256, 256, (g) => {
     const now = new Date()
     g.fillStyle = '#d8d6c8'
@@ -215,6 +225,10 @@ export function clockFace() {
     }
     hand((now.getHours() % 12 + now.getMinutes() / 60) / 12, 60, 11)
     hand(now.getMinutes() / 60, 90, 7)
+    if (seconds()) {
+      g.strokeStyle = '#9c3f2c'
+      hand(now.getSeconds() / 60, 100, 3)
+    }
   })
 }
 
