@@ -87,7 +87,9 @@ export function add(scene: THREE.Scene) {
       site = next
       for (const s of servers) {
         next.bays[s.id].forEach((d, i) => {
-          const bad = !!d && (d.failed || d.size !== '4 TB')
+          // A lost mirror shows red on both its bays, not only on the drive that had failed.
+          const gone = next.lost && s.id === FAILED.server && i >> 1 === FAILED.bay >> 1
+          const bad = gone || !!d && (d.failed || d.size !== '4 TB')
           s.made.setDrive(i, !d ? 'empty' : bad ? 'failed' : 'ok')
           s.faults[i].on = bad
         })

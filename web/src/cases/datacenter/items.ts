@@ -7,13 +7,13 @@ import { screenMaterial, sign } from '../../night/textures'
 import * as power from '../../site/feed'
 import { papers } from '../../site/night-notes'
 const FAULTY_ID = power.FAULTY
-import { atBay, atShelf, label, openDoor, slide, toBin, type Drive, type Hall } from '../../site/hall'
+import { atBay, atShelf, label, openDoor, pullRisk, slide, toBin, type Drive, type Hall } from '../../site/hall'
 import { BAY, BIN, HEIGHT, RACK, SHELF, SERVER_IDS } from './hardware'
 import { at as breakerAt, HIGH, KEY, ODD, RIG, RACK as CAGE_RACK, SPARE, TRAY } from './feedroom'
 import { CAGE } from './floor'
 
 /** One state for one pair of hands, so what is in them counts in both jobs. */
-export type Shift = { drive: Hall; feed: power.Feed; /** The red tag has been tied. */ tagged?: boolean; /** Cage 2 and the file servers have lost both feeds. */ dark?: boolean; /** The shift's own clock, when one is running, and what the desk's screen shows. */ now?: number; screen?: { time: string; lines: string[]; trace: [number, number][]; ringing: boolean; board?: import('../../site/night').Board } }
+export type Shift = { drive: Hall; feed: power.Feed; /** The red tag has been tied. */ tagged?: boolean; /** Cage 2 and the file servers have lost both feeds. */ dark?: boolean; /** A feed is over what it can stand. */ warn?: boolean; /** The shift's own clock, when one is running, and what the desk's screen shows. */ now?: number; screen?: { time: string; lines: string[]; trace: [number, number][]; ringing: boolean; board?: import('../../site/night').Board } }
 export type Movers = { door?: Mover; gate?: Mover; 'files-01'?: Mover; 'files-02'?: Mover }
 
 const box = (into: THREE.Object3D, w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0) => {
@@ -54,6 +54,14 @@ export function items(movers: Movers = {}): Item<Shift>[] {
   const hall = (s: Shift, next: Hall): Shift => ({ ...s, drive: next })
   const feed = (s: Shift, next: power.Feed): Shift => ({ ...s, feed: next })
   const out = (s: Shift) => s.drive.out['files-01'] || s.drive.out['files-02']
+  // A step that cannot be taken back is asked about once. Using the same thing again soon after does it.
+  let armed = '', until = 0
+  const sure = (id: string, risk: string | undefined) => {
+    if (!risk || armed === id && Date.now() < until) { armed = ''; return }
+    armed = id
+    until = Date.now() + 15_000
+    return risk
+  }
   return [
     { id: 'rack-door', name: 'the rack door', verb: 'open', weight: 'medium', at: [RACK.x - 0.47, 1.66, RACK.z], box: [0.06, 0.4, 0.5], mover: movers.door,
       is: (s) => s.drive.door,
@@ -68,7 +76,7 @@ export function items(movers: Movers = {}): Item<Shift>[] {
       return { id: `${id}-${bay}`, name: where, verb: 'take', at: BAY(id, bay), box: [0.05, 0.06, 0.1],
         shown: (s) => s.drive.door && s.drive.out[id],
         say: (s) => there(s) ? `Pull the drive in ${where}${there(s)!.failed ? ' (red light)' : ''}` : s.drive.hand ? `Push your ${s.drive.hand.size} drive into ${where}` : `${where}: empty`,
-        refuse: (s) => there(s) ? (full(s) ? FULL : undefined) : s.drive.hand ? undefined : 'You have no drive to put in.',
+        refuse: (s) => there(s) ? (full(s) ? FULL : sure(`${id}-${bay}`, pullRisk(s.drive, id, bay))) : s.drive.hand ? undefined : 'You have no drive to put in.',
         use: (s) => hall(s, atBay(s.drive, id, bay, s.now ?? Date.now())) }
     })),
     ...[0, 1, 2].map((n): Item<Shift> => ({ id: `shelf-${n}`, name: 'the shelf', verb: 'take', at: SHELF(n), box: [0.22, 0.16, 0.3], rest: [11.28, SHELF(n)[1] - 0.05, SHELF(n)[2]],
@@ -94,6 +102,7 @@ export function items(movers: Movers = {}): Item<Shift>[] {
       use: (s) => feed(s, power.gate(s.feed)) },
     ...power.BREAKERS.map((id): Item<Shift> => ({ id: `breaker-${id}`, name: `breaker ${id}`, verb: 'turn', at: breakerAt(id), box: [0.12, 0.26, 0.18],
       say: (s) => `Breaker ${id}: ${s.feed.breakers[id] === 'tripped' ? 'tripped, push it fully off' : s.feed.breakers[id] === 'on' ? 'switch it off' : 'switch it on'}`,
+      refuse: (s) => sure(`breaker-${id}`, power.cutRisk(s.feed, power.throwBreaker(s.feed, id))),
       use: (s) => feed(s, power.throwBreaker(s.feed, id)) })),
     ...power.SERVERS.flatMap((server) => (['a', 'b'] as const).map((side): Item<Shift> => {
       const x = CAGE_RACK.x + (side === 'a' ? -0.17 : 0.17)
@@ -101,6 +110,7 @@ export function items(movers: Movers = {}): Item<Shift>[] {
       return { id: `${server}-${side}`, name: `${server} cord ${side.toUpperCase()}`, verb: 'plug', at, box: [0.08, 0.06, 0.06],
         is: (s) => s.feed.cords[side][server], shown: (s) => s.feed.gate,
         say: (s) => s.feed.cords[side][server] ? `Unplug ${server}, cord ${side.toUpperCase()} (supply lamp ${power.fed(s.feed, side, server) ? 'green' : 'dark'})` : `Plug in ${server}, cord ${side.toUpperCase()}`,
+        refuse: (s) => sure(`${server}-${side}`, power.cutRisk(s.feed, power.cord(s.feed, side, server))),
         use: (s) => feed(s, power.cord(s.feed, side, server)) }
     })),
     { id: 'supply', name: 'supply B', verb: 'take', weight: 'medium', at: [CAGE_RACK.x + 0.17, HIGH[power.FAULTY] + 0.13, CAGE_RACK.z + 0.37], box: [0.18, 0.07, 0.04],

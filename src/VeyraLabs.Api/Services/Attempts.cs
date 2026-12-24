@@ -38,7 +38,7 @@ public sealed record AttemptView(string Id, string ExerciseId, string Title, int
 }
 
 /// <summary>Whether a simulated server does what its ticket asks right now. No labels, which would give the cause away.</summary>
-public sealed record ServerHealth(string Status, bool Healthy, string Ticket = "", bool Off = false);
+public sealed record ServerHealth(string Status, bool Healthy, string Ticket = "", bool Off = false, string[]? Broke = null);
 public sealed record PowerRequest(bool On);
 public sealed record ScreenText(string Command, string Output);
 
