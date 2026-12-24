@@ -3,9 +3,10 @@ import { Kit, panel, random } from './kit'
 import { clockFace, codeScreen, logScreen, monitorScreen, painted, screenMaterial, sign, whiteboard } from './textures'
 import { FLOOR } from './floor'
 import type { Walls } from './room'
+import type { Variation } from './variants'
 
 /** The office half: desks, the on-call engineer's things, a coffee corner and somewhere to sleep. */
-export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy: (name: string) => boolean) {
+export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy: (name: string) => boolean, vary: Variation) {
   const rng = random(53)
   const steam: THREE.Vector3[] = []
   const monitor = monitorScreen(healthy)
@@ -107,29 +108,34 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   main.box(0.59, 0.79, 0.26, 0.2, 0.02, 0.025, 0x2b2f34, { surface: 'metal', turn: -0.52 })
   chair(-3.95, -2.55, 0.95, 0x2b3234, true)
 
-  // A second desk, its owner long gone home.
-  const second = desk(-2.3, -3.75, 0)
-  display(second, 0, 0, -0.2, 0, code.texture, 0.9, 0.5)
-  keyboard(second, 0, 0.16)
-  lamp(second, 0.8, -0.18, false)
-  mug(second, -0.6, 0.77, 0.1, 0x3b6478)
-  second.box(-0.82, 0.77, -0.18, 0.15, 0.14, 0.15, 0x8c5a3c)
-  for (let i = 0; i < 14; i++) second.box(-0.82 + (rng() - 0.5) * 0.14, 0.9 + rng() * 0.1, -0.18 + (rng() - 0.5) * 0.14, 0.06, 0.05, 0.06, 0x3f7a4a, { jitter: 0.4, turn: rng() * 3 })
-  chair(-2.3, -2.95, -0.15)
-
-  // A third desk turned to face the server room.
-  const third = desk(-4.3, 0.35, -Math.PI / 2)
-  display(third, -Math.PI / 2, -0.4, -0.18, 0.2, logs[1].texture)
-  display(third, -Math.PI / 2, 0.45, -0.18, -0.2, monitor.texture)
-  keyboard(third, 0, 0.16)
-  mug(third, -0.72, 0.77, 0.14, 0xc9c5b8)
-  papers(third, 0.7, 0.77, 0.14, 8)
-  chair(-5.2, 0.45, -Math.PI / 2 - 0.25, 0x33302b)
-  // Rug under it.
-  for (let ix = 0; ix < 17; ix++) for (let iz = 0; iz < 19; iz++) {
-    const edge = ix === 0 || iz === 0 || ix === 16 || iz === 18, inner = ix === 2 || iz === 2 || ix === 14 || iz === 16
-    kit.box(-6.0 + ix * 0.16, 0, -1.1 + iz * 0.16, 0.158, 0.012, 0.158, edge ? 0x5e4a38 : inner ? 0x78654a : 0x2f4540, { jitter: 0.12 })
+  if (!vary.secondDesk()) {
+    // A second desk, its owner long gone home.
+    const second = desk(-2.3, -3.75, 0)
+    display(second, 0, 0, -0.2, 0, code.texture, 0.9, 0.5)
+    keyboard(second, 0, 0.16)
+    lamp(second, 0.8, -0.18, false)
+    mug(second, -0.6, 0.77, 0.1, 0x3b6478)
+    second.box(-0.82, 0.77, -0.18, 0.15, 0.14, 0.15, 0x8c5a3c)
+    for (let i = 0; i < 14; i++) second.box(-0.82 + (rng() - 0.5) * 0.14, 0.9 + rng() * 0.1, -0.18 + (rng() - 0.5) * 0.14, 0.06, 0.05, 0.06, 0x3f7a4a, { jitter: 0.4, turn: rng() * 3 })
+    chair(-2.3, -2.95, -0.15)
   }
+
+  if (!vary.thirdDesk()) {
+    // A third desk turned to face the server room.
+    const third = desk(-4.3, 0.35, -Math.PI / 2)
+    display(third, -Math.PI / 2, -0.4, -0.18, 0.2, logs[1].texture)
+    display(third, -Math.PI / 2, 0.45, -0.18, -0.2, monitor.texture)
+    keyboard(third, 0, 0.16)
+    mug(third, -0.72, 0.77, 0.14, 0xc9c5b8)
+    papers(third, 0.7, 0.77, 0.14, 8)
+    chair(-5.2, 0.45, -Math.PI / 2 - 0.25, 0x33302b)
+    // Rug under it.
+    for (let ix = 0; ix < 17; ix++) for (let iz = 0; iz < 19; iz++) {
+      const edge = ix === 0 || iz === 0 || ix === 16 || iz === 18, inner = ix === 2 || iz === 2 || ix === 14 || iz === 16
+      kit.box(-6.0 + ix * 0.16, 0, -1.1 + iz * 0.16, 0.158, 0.012, 0.158, edge ? 0x5e4a38 : inner ? 0x78654a : 0x2f4540, { jitter: 0.12 })
+    }
+  }
+
   // Waste bin with crumpled paper.
   for (const [dx, dz, w, d] of [[0, 0.13, 0.28, 0.02], [0, -0.13, 0.28, 0.02], [0.13, 0, 0.02, 0.28], [-0.13, 0, 0.02, 0.28]]) kit.box(-3.55 + dx, 0, -3.1 + dz, w, 0.34, d, 0x2d3236, { surface: 'metal' })
   for (let i = 0; i < 7; i++) kit.box(-3.55 + (rng() - 0.5) * 0.18, 0.16 + rng() * 0.13, -3.1 + (rng() - 0.5) * 0.18, 0.09, 0.08, 0.09, 0xb9b8ae, { turn: rng() * 3, tilt: rng() * 3 })
@@ -168,28 +174,30 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   for (let i = 0; i < 9; i++) mug(shelf.at(-FLOOR.x + 0.14, 0, -0.95 + i * 0.165), 0, 1.76, 0, [0xc9c5b8, 0x3b6478, 0x9c3f2c, 0x3f6b4f][i % 4])
   shelf.build(walls.left)
 
-  // Bookshelf in the corner.
-  const books = kit.at(-FLOOR.x + 0.26, 0, -4.6, Math.PI / 2)
-  for (const u of [-0.72, 0.72]) books.box(u, 0, 0, 0.05, 2.15, 0.4, 0x5d452f)
-  books.box(0, 0, -0.19, 1.44, 2.15, 0.025, 0x3f2f22)
-  for (let level = 0; level < 5; level++) {
-    const y = 0.05 + level * 0.43
-    books.box(0, y - 0.05, 0, 1.44, 0.05, 0.4, 0x5d452f)
-    let u = -0.66
-    while (u < 0.6) {
-      if (rng() < 0.08) { u += 0.16; continue }
-      const w = 0.035 + rng() * 0.05, h = 0.23 + rng() * 0.11
-      books.box(u + w / 2, y, 0.02, w, h, 0.27, [0x6a3b32, 0x32506b, 0x43604a, 0x8a7a52, 0x4a4458, 0x9b9689][Math.floor(rng() * 6)], { jitter: 0.2 })
-      books.box(u + w / 2, y + h * 0.7, 0.157, w * 0.8, 0.02, 0.005, 0xc2b280)
-      u += w + 0.004
+  if (!vary.corner()) {
+    // Bookshelf in the corner.
+    const books = kit.at(-FLOOR.x + 0.26, 0, -4.6, Math.PI / 2)
+    for (const u of [-0.72, 0.72]) books.box(u, 0, 0, 0.05, 2.15, 0.4, 0x5d452f)
+    books.box(0, 0, -0.19, 1.44, 2.15, 0.025, 0x3f2f22)
+    for (let level = 0; level < 5; level++) {
+      const y = 0.05 + level * 0.43
+      books.box(0, y - 0.05, 0, 1.44, 0.05, 0.4, 0x5d452f)
+      let u = -0.66
+      while (u < 0.6) {
+        if (rng() < 0.08) { u += 0.16; continue }
+        const w = 0.035 + rng() * 0.05, h = 0.23 + rng() * 0.11
+        books.box(u + w / 2, y, 0.02, w, h, 0.27, [0x6a3b32, 0x32506b, 0x43604a, 0x8a7a52, 0x4a4458, 0x9b9689][Math.floor(rng() * 6)], { jitter: 0.2 })
+        books.box(u + w / 2, y + h * 0.7, 0.157, w * 0.8, 0.02, 0.005, 0xc2b280)
+        u += w + 0.004
+      }
     }
-  }
-  books.box(0, 2.15, 0, 1.5, 0.05, 0.42, 0x5d452f)
-  // A plant trailing from the top.
-  books.box(0.4, 2.2, 0, 0.22, 0.2, 0.22, 0x8c5a3c)
-  for (let i = 0; i < 46; i++) {
-    const fall = rng()
-    books.box(0.4 + (rng() - 0.5) * 0.42, 2.38 - fall * fall * 0.75, 0.05 + rng() * 0.18, 0.07, 0.05, 0.07, 0x44804f, { jitter: 0.45, turn: rng() * 3 })
+    books.box(0, 2.15, 0, 1.5, 0.05, 0.42, 0x5d452f)
+    // A plant trailing from the top.
+    books.box(0.4, 2.2, 0, 0.22, 0.2, 0.22, 0x8c5a3c)
+    for (let i = 0; i < 46; i++) {
+      const fall = rng()
+      books.box(0.4 + (rng() - 0.5) * 0.42, 2.38 - fall * fall * 0.75, 0.05 + rng() * 0.18, 0.07, 0.05, 0.07, 0x44804f, { jitter: 0.45, turn: rng() * 3 })
+    }
   }
 
   /** A tall floor plant. */
@@ -211,16 +219,16 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   // Sofa with a blanket, where the last shift slept.
   const sofa = kit.at(-7.25, 0, 4.25, Math.PI / 2)
   for (const u of [-0.85, 0.85]) for (const v of [-0.3, 0.3]) sofa.box(u, 0, v, 0.07, 0.12, 0.07, 0x2b1f16)
-  sofa.box(0, 0.12, 0, 1.95, 0.22, 0.82, 0x3d4f56)
-  for (const u of [-0.47, 0.47]) sofa.box(u, 0.34, 0.07, 0.9, 0.15, 0.66, 0x486069, { jitter: 0.07 })
-  for (const u of [-0.47, 0.47]) sofa.box(u, 0.45, -0.3, 0.9, 0.5, 0.2, 0x445a63, { tilt: -0.12, jitter: 0.07 })
-  for (const u of [-1.06, 1.06]) sofa.box(u, 0.12, 0, 0.2, 0.55, 0.86, 0x3d4f56)
+  sofa.box(0, 0.12, 0, 1.95, 0.22, 0.82, vary.company.fabric)
+  for (const u of [-0.47, 0.47]) sofa.box(u, 0.34, 0.07, 0.9, 0.15, 0.66, vary.company.fabric, { jitter: 0.07 })
+  for (const u of [-0.47, 0.47]) sofa.box(u, 0.45, -0.3, 0.9, 0.5, 0.2, vary.company.fabric, { tilt: -0.12, jitter: 0.07 })
+  for (const u of [-1.06, 1.06]) sofa.box(u, 0.12, 0, 0.2, 0.55, 0.86, vary.company.fabric)
   sofa.box(0.68, 0.49, 0, 0.36, 0.14, 0.42, 0xb0895a, { roll: 0.2, turn: 0.3 })
   for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) {
     const u = -0.78 + i * 0.085, v = -0.14 + j * 0.095
-    sofa.box(u, 0.485 + Math.sin(i * 1.3 + j) * 0.018, v, 0.09, 0.045, 0.1, (i + j) % 4 === 0 ? 0xb4a68a : 0x8e3b30, { jitter: 0.12 })
+    sofa.box(u, 0.485 + Math.sin(i * 1.3 + j) * 0.018, v, 0.09, 0.045, 0.1, (i + j) % 4 === 0 ? 0xb4a68a : vary.company.fabric2, { jitter: 0.12 })
   }
-  for (let j = 0; j < 5; j++) sofa.box(-0.7 + j * 0.09, 0.22, 0.43, 0.085, 0.3 - j * 0.015, 0.03, 0x8e3b30, { jitter: 0.12 })
+  for (let j = 0; j < 5; j++) sofa.box(-0.7 + j * 0.09, 0.22, 0.43, 0.085, 0.3 - j * 0.015, 0.03, vary.company.fabric2, { jitter: 0.12 })
 
   // Low table with a late dinner.
   const table = kit.at(-5.75, 0, 4.25)
@@ -323,7 +331,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
     g.fillText('EXIT →', w / 2, 66)
   }).texture
   panel(walls.left, 0.56, 0.21, screenMaterial(exit, 1.1), new THREE.Vector3(wallX + 0.02, 2.95, 4.3), Math.PI / 2)
-  panel(walls.back, 1.1, 0.27, new THREE.MeshStandardMaterial({ map: sign('VEYRA · NETWORK OPERATIONS', '#22302a', '#d5d9cc', 512, 128, 34), roughness: 0.7 }), new THREE.Vector3(-0.55, 3.02, wallZ + 0.02))
+  panel(walls.back, 1.1, 0.27, new THREE.MeshStandardMaterial({ map: sign(`${vary.company.name} · NETWORK OPERATIONS`, ...vary.company.sign, 512, 128, 34), roughness: 0.7 }), new THREE.Vector3(-0.55, 3.02, wallZ + 0.02))
 
   return { lampAt, floorLamp, steam, monitor, logs, clock }
 }

@@ -18,13 +18,16 @@ const windows: Record<Side, Opening[]> = {
   front: [{ at: -3.4, width: 2.5, sill: 0.5, head: 2.75 }],
 }
 
-export function buildRoom(scene: THREE.Scene, kit: Kit, time: { value: number }) {
+export function buildRoom(scene: THREE.Scene, kit: Kit, time: { value: number }, floor = 0) {
   const rng = random(31)
   // Concrete slab under the whole floor.
   kit.box(0, -0.45, (B + F) / 2, X * 2 + 0.5, 0.4, F - B + 0.5, 0x3b3d3c, { jitter: 0.05 })
 
   // Office floorboards, laid in courses with staggered joints.
-  const boards = [0x5a4130, 0x644834, 0x503a2b, 0x6b4f38]
+  const boards = [
+    [0x5a4130, 0x644834, 0x503a2b, 0x6b4f38], [0x8a6d4a, 0x93764f, 0x7d6343, 0x9b805a],
+    [0x3f2f26, 0x4a382c, 0x372921, 0x513d30], [0x5c5650, 0x66605a, 0x534e49, 0x6e6861],
+  ][floor]
   for (let z = B; z < W - 0.01; z += 0.22) {
     let x = -X - rng() * 1.2
     while (x < P - 0.01) {
