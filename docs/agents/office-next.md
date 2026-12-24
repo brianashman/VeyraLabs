@@ -48,6 +48,12 @@ computer, door, switch, card, refused, plug, unplug. `SoundLevels` is the button
 `web/src/places/things.ts`: coffee, cooler, bell, handset, lights, bin, fishTank, and the hidden duck and oldServer.
 A place returns `{ people, things }` from `build`; give each place its own few, and new ones of its own.
 
+## What is next (clinic thread, 24 Dec)
+1. People and talk: dialogue as data, topics from the shared site's state, mood and memory (one small object, to move
+   into the security thread's shared world), walking and reacting. Proof: Ana, Dr. Okafor, Sam in "cannot save".
+2. Outline instead of amber dots, as on claude/night-basement (a1966de), and run tools/floating.mjs on the clinic.
+3. Phone: calls, and sound that follows the state. The printer job is on hold.
+
 ## Traps in the night office (for the data center)
 - Never real pointer lock in browser tests: headless Edge grabs the owner's mouse. Replace it, as `e2e/walk.spec.ts` does.
 - Hiding or adding a light at run time rebuilds every shader, which stutters (`night/cells.ts`). Keep lights in place.
