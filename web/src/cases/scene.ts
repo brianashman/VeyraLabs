@@ -4,6 +4,7 @@ import { contactShadows, dress, glints, spare } from '../places/look'
 import { painted, screenMaterial } from '../night/textures'
 import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound } from '../places/sound'
+import { loose } from '../places/loose'
 import type { Evidence, Place } from './types'
 
 const SANS = '"Source Sans 3 Variable", sans-serif'
@@ -146,7 +147,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
     return (performance.now() - from) / frames
   }
-  Object.assign(host, { see, stand, bench })
+  Object.assign(host, { see, stand, bench, loose: () => loose(scene) })
   // Timed once the view has its size. The first frames build the shaders, so they are not counted.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bench(2)

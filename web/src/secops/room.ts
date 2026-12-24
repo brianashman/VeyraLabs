@@ -80,12 +80,12 @@ function mug(kit: Kit, x: number, y: number, z: number, color: number) {
 function rack(kit: Kit, z: number, seed: number) {
   const r = kit.at(6.45, 0, z, -Math.PI / 2), rng = random(seed)
   r.box(0, 0, -0.02, 0.78, 2.1, 0.8, 0x15191e, { surface: 'metal' })
-  for (const u of [-0.37, 0.37]) r.box(u, 0.05, 0.41, 0.04, 2.0, 0.03, steel, { surface: 'metal' })
+  for (const u of [-0.37, 0.37]) r.box(u, 0.05, 0.39, 0.04, 2.0, 0.03, steel, { surface: 'metal' })
   for (let i = 0; i < 11; i++) {
     const y = 0.14 + i * 0.17
-    r.box(0, y, 0.4, 0.68, 0.14, 0.03, 0x2a323b, { surface: 'metal', jitter: 0.25 })
-    for (let j = 0; j < 7; j++) r.box(-0.26 + j * 0.035, y + 0.05, 0.418, 0.012, 0.012, 0.006, rng() > 0.25 ? 0x49d987 : 0xd9a52e, { surface: 'glow', power: 1.6 })
-    for (let j = 0; j < 5; j++) r.box(0.1 + j * 0.045, y + 0.03, 0.417, 0.03, 0.08, 0.004, 0x0d1014)
+    r.box(0, y, 0.385, 0.68, 0.14, 0.03, 0x2a323b, { surface: 'metal', jitter: 0.25 })
+    for (let j = 0; j < 7; j++) r.box(-0.26 + j * 0.035, y + 0.05, 0.402, 0.012, 0.012, 0.006, rng() > 0.25 ? 0x49d987 : 0xd9a52e, { surface: 'glow', power: 1.6 })
+    for (let j = 0; j < 5; j++) r.box(0.1 + j * 0.045, y + 0.03, 0.401, 0.03, 0.08, 0.004, 0x0d1014)
   }
 }
 
@@ -119,8 +119,8 @@ function lived(kit: Kit, scene: THREE.Scene) {
   kit.box(-6.62, 0.79, -1.38, 0.025, 0.4, 0.025, steel, { surface: 'metal' })
   kit.box(-6.5, 1.17, -1.38, 0.24, 0.08, 0.14, 0xd9a52e, { surface: 'satin' })
   kit.box(-6.48, 1.165, -1.38, 0.16, 0.008, 0.1, 0xffe2b0, { surface: 'glow', power: 1.6 })
-  for (let i = 0; i < 18; i++) kit.box(-6.8 + Math.sin(i * 0.7) * 0.05, 0.02, -1.4 + i * 0.07, 0.02, 0.02, 0.09, 0x2f6fb0, { turn: Math.sin(i) * 0.5 })
-  poster(scene, -6.91, 1.7, -0.3, Math.PI / 2, 1.2, 0.85, 'OFFICE NETWORK', ['internet → fw-edge-01', 'servers  10.20.1.x', 'STO-DC01 · STO-RDS01', 'staff  10.20.10.x'], '#2c4a57')
+  for (let i = 0; i < 18; i++) kit.box(-6.8 + Math.sin(i * 0.7) * 0.05, 0, -1.4 + i * 0.07, 0.02, 0.02, 0.09, 0x2f6fb0, { turn: Math.sin(i) * 0.5 })
+  poster(scene, -6.925, 1.7, -0.3, Math.PI / 2, 1.2, 0.85, 'OFFICE NETWORK', ['internet → fw-edge-01', 'servers  10.20.1.x', 'STO-DC01 · STO-RDS01', 'staff  10.20.10.x'], '#2c4a57')
   // North-west: shelves of binders and the response card.
   for (const u of [-0.8, 0.8]) kit.box(-5.7 + u, 0, -4.25, 0.05, 1.8, 0.34, steel, { surface: 'metal' })
   for (let row = 0; row < 4; row++) {
@@ -133,7 +133,7 @@ function lived(kit: Kit, scene: THREE.Scene) {
   kit.box(-6.6, 0.7, 4.2, 0.5, 0.26, 0.6, 0xaab0b6, { surface: 'satin' })
   kit.box(-6.3, 0.86, 4.2, 0.16, 0.012, 0.3, 0xf4f1e8)
   for (const [x, z, turn] of [[-6.05, 4.6, 0.4], [-5.95, 4.2, -0.3]]) kit.box(x, 0.004, z, 0.21, 0.004, 0.3, 0xd8d5cc, { turn })
-  poster(scene, -6.91, 1.75, 4.3, Math.PI / 2, 0.6, 0.75, 'ON CALL', ['Mon  IT', 'Tue  IT', 'Wed  IT', 'Weekend: nobody'], '#4a5a68')
+  poster(scene, -6.925, 1.75, 4.3, Math.PI / 2, 0.6, 0.75, 'ON CALL', ['Mon  IT', 'Tue  IT', 'Wed  IT', 'Weekend: nobody'], '#4a5a68')
   // Entrance: a bench, bags, coats on hooks and posters on the long wall.
   kit.box(-2.4, 0.42, 7.62, 1.4, 0.07, 0.42, wood, { surface: 'satin' })
   for (const u of [-0.62, 0.62]) kit.box(-2.4 + u, 0, 7.62, 0.06, 0.42, 0.36, dark, { surface: 'metal' })
@@ -144,9 +144,9 @@ function lived(kit: Kit, scene: THREE.Scene) {
     kit.box(-4.25 + i * 0.35, 1.58, 7.86, 0.14, 0.12, 0.08, c)
     for (let j = 0; j < 6; j++) kit.box(-4.25 + i * 0.35, 1.48 - j * 0.11, 7.84, 0.27 + j * 0.012, 0.115, 0.09, c, { jitter: 0.06 })
   }
-  poster(scene, -1.55, 1.7, 7.91, Math.PI, 0.7, 0.85, 'BADGE IN', ['Every door', 'Every time', 'No tailgating'], '#2c4a57')
-  poster(scene, 3.9, 1.7, 7.91, Math.PI, 0.8, 0.95, 'LOCK IT', ['Leaving your desk?', 'Win + L', 'Takes a second'], '#8e3b30')
-  poster(scene, -5.9, 1.75, 7.91, Math.PI, 0.7, 0.85, 'PHISHING', ['Stop', 'Check the sender', 'Ask IT'], '#3f7a72')
+  poster(scene, -1.55, 1.7, 7.925, Math.PI, 0.7, 0.85, 'BADGE IN', ['Every door', 'Every time', 'No tailgating'], '#2c4a57')
+  poster(scene, 3.9, 1.7, 7.925, Math.PI, 0.8, 0.95, 'LOCK IT', ['Leaving your desk?', 'Win + L', 'Takes a second'], '#8e3b30')
+  poster(scene, -5.9, 1.75, 7.925, Math.PI, 0.7, 0.85, 'PHISHING', ['Stop', 'Check the sender', 'Ask IT'], '#3f7a72')
   // Break corner: a high table with a late supper on it.
   kit.box(4.9, 0, 6.9, 0.1, 1.02, 0.1, dark, { surface: 'metal' })
   kit.box(4.9, 1.02, 6.9, 0.8, 0.04, 0.8, wood, { surface: 'satin' })
@@ -156,11 +156,11 @@ function lived(kit: Kit, scene: THREE.Scene) {
     kit.box(x, 0, 6.75, 0.07, 0.7, 0.07, steel, { surface: 'metal' })
     kit.box(x, 0.7, 6.75, 0.34, 0.06, 0.34, 0x2c4a57, { surface: 'satin' })
   }
-  poster(scene, 6.91, 1.7, 2.6, -Math.PI / 2, 0.8, 0.6, 'ROTA', ['Coffee: you', 'Milk: also you'], '#6b5033')
+  poster(scene, 6.925, 1.7, 2.6, -Math.PI / 2, 0.8, 0.6, 'ROTA', ['Coffee: you', 'Milk: also you'], '#6b5033')
   // Consoles: a night's worth of paper and a takeaway box.
   kit.box(-0.55, 0.782, -1.98, 0.21, 0.012, 0.29, 0xe8e5dc, { turn: -0.25 })
   kit.box(1.85, 0.77, -1.98, 0.22, 0.09, 0.18, 0xc9a36a, { turn: 0.35 })
-  for (const [x, z] of [[0.15, -2.55], [-0.45, -2.5]]) kit.box(x, 0.772, z, 0.07, 0.004, 0.07, 0xf2df7a, { turn: x })
+  for (const [x, z] of [[0.15, -2.55], [-0.45, -2.5]]) kit.box(x, 0.77, z, 0.07, 0.004, 0.07, 0xf2df7a, { turn: x })
 }
 
 export function makeRoom(bay: boolean) {
@@ -299,7 +299,7 @@ export function makeRoom(bay: boolean) {
     unseen.setMatrixAt(0, new THREE.Matrix4().makeScale(0.46, 1.6, 0.98).setPosition(6.66, 0.8, 4.6))
     scene.add(unseen)
     locker.group.position.set(6.68, 0, 4.6)
-    keys.group.position.set(6.91, 1.45, 5.6)
+    keys.group.position.set(6.93, 1.45, 5.6)
     for (const thing of [locker.group, keys.group]) thing.rotation.y = -Math.PI / 2
     const before = scene.onBeforeRender
     let last = 0
@@ -334,7 +334,7 @@ export function makeRoom(bay: boolean) {
       panel(scene, w - 0.1, 1.72, glass, at(x, 1.76, z), turn)
     }
     pane(3.6, -2.2, 4.6, Math.PI / 2); pane(3.6, 1.45, 0.1, Math.PI / 2); pane(4.45, 1.5, 1.7, 0); pane(6.15, 1.5, 1.7, 0)
-    card(scene, 'Rack room', 0.9, 3.52, 2.82, 0.55, -Math.PI / 2)
+    card(scene, 'Rack room', 0.9, 3.553, 2.62, 0.55, -Math.PI / 2)
 
     // The video wall.
     kit.box(0, 1.14, -4.41, 4.62, 1.64, 0.05, 0x0c0f13, { surface: 'metal' })
@@ -373,8 +373,8 @@ export function makeRoom(bay: boolean) {
     kit.box(-6.27, 1.12, -3.0, 0.006, 0.02, 0.02, 0x49d987, { surface: 'glow', power: 2 })
     mug(kit, -6.1, 0.77, -3.25, 0x2f6fb0)
     for (let i = 0; i < 3; i++) kit.box(-6.55, 0.77 + i * 0.035, -1.65, 0.2, 0.034, 0.26, [0x8e3b30, 0x2f6fb0, 0x4f8a52][i], { turn: i * 0.12 })
-    kit.box(-6.88, 1.7, -2.4, 0.04, 0.5, 1.3, 0x6b5033, { surface: 'satin' })
-    card(scene, 'IT', 0.5, -6.85, 2.45, -2.4, Math.PI / 2)
+    kit.box(-6.91, 1.7, -2.4, 0.04, 0.5, 1.3, 0x6b5033, { surface: 'satin' })
+    card(scene, 'IT', 0.5, -6.927, 2.45, -2.4, Math.PI / 2)
 
     // The corkboard on the west wall.
     kit.box(-6.91, 0.75, 2, 0.03, 1.62, 2.72, wood, { surface: 'satin' })
@@ -392,13 +392,14 @@ export function makeRoom(bay: boolean) {
     rack(kit, -3.4, 11); rack(kit, -2.0, 12); rack(kit, -0.6, 13)
     kit.box(6.02, 1.14, -2.0, 0.14, 0.14, 0.62, 0xb4472f, { surface: 'satin' })
     slidingDoor(scene, 3.6, 0.8, 1.2, rackOpen, (open) => doorRead?.(open))
-    reader = badgeReader(scene, 3.49, 1.25, 1.52, -Math.PI / 2)
+    reader = badgeReader(scene, 3.548, 1.25, 1.52, -Math.PI / 2)
     reader.set(rackOpen())
+    kit.box(3.35, 2.9, 1.7, 0.03, 0.2, 0.03, steel, { surface: 'metal' })
     securityCamera(scene, 3.35, 2.75, 1.7, -Math.PI / 2 - 0.5).set(true)
-    card(scene, bay ? 'sw-bay' : 'fw-edge-01', 0.45, 6.0, 1.62, -2.0, -Math.PI / 2)
-    card(scene, bay ? 'STOCK' : 'STO-RDS01', 0.45, 6.0, 1.62, -0.6, -Math.PI / 2)
-    card(scene, 'STO-DC01', 0.45, 6.0, 1.62, -3.4, -Math.PI / 2)
-    for (let i = 0; i < 24; i++) kit.box(5.98 - (i % 3) * 0.015, 1.2 - i * 0.048, -1.55 + Math.sin(i * 0.5) * 0.05, 0.018, 0.05, 0.018, 0x2f6fb0)
+    card(scene, bay ? 'sw-bay' : 'fw-edge-01', 0.45, 6.047, 1.62, -2.0, -Math.PI / 2)
+    card(scene, bay ? 'STOCK' : 'STO-RDS01', 0.45, 6.047, 1.62, -0.6, -Math.PI / 2)
+    card(scene, 'STO-DC01', 0.45, 6.047, 1.62, -3.4, -Math.PI / 2)
+    for (let i = 0; i < 24; i++) kit.box(6.028 - (i % 3) * 0.006, 1.2 - i * 0.048, -1.55 + Math.sin(i * 0.5) * 0.05, 0.018, 0.05, 0.018, 0x2f6fb0)
     // The bench with the laptop on the firewall's console cable, and a cart with the server's.
     desk(kit, 4.6, -3.85, 0, 1.2)
     const bench = laptop(kit.at(4.6, 0.77, -3.85))!
@@ -433,7 +434,7 @@ export function makeRoom(bay: boolean) {
     kit.box(0.4, 1.05, 7.87, 0.14, 0.04, 0.05, steel, { surface: 'metal' })
     kit.box(0.86, 1.25, 7.9, 0.12, 0.2, 0.06, dark, { surface: 'metal' })
     kit.box(0.86, 1.4, 7.86, 0.03, 0.02, 0.01, 0xff5a4f, { surface: 'glow', power: 2 })
-    card(scene, 'Security · staff only', 1.1, 0, 2.6, 7.9, Math.PI)
+    card(scene, 'Security · staff only', 1.1, 0, 2.6, 7.925, Math.PI)
     kit.box(1.9, 1.08, 7.92, 0.66, 0.7, 0.02, 0x6b5033, { surface: 'satin' })
 
     // Break corner: counter, coffee machine, a water bottle and a fridge.

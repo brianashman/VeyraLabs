@@ -17,5 +17,17 @@ for (const [path, hook] of [['/datacenter', '__datacenter'], ['/basement', '__da
   for (const l of loose.slice(0, Number(process.env.SHOW ?? 80))) console.log(`  at ${l.at.join(', ')}  size ${l.size.join(' x ')}  (${l.pieces} pieces)`)
   await page.close()
 }
+// The clinic and the security room hand their scene out on the element they are drawn in.
+for (const [path, button] of [['/case/win-share-cannot-save', 'Go in'], ['/secops?job=beacon', 'Go in']]) {
+  const page = await browser.newPage()
+  await page.goto(base + path)
+  await page.getByRole('button', { name: button }).click({ timeout: 60000 })
+  await page.waitForTimeout(2500)
+  const loose = await page.evaluate(() => document.querySelector('main > div').loose())
+  found += loose.length
+  console.log(`${path}: ${loose.length} floating`)
+  for (const l of loose.slice(0, Number(process.env.SHOW ?? 80))) console.log(`  at ${l.at.join(', ')}  size ${l.size.join(' x ')}  (${l.pieces} pieces)`)
+  await page.close()
+}
 await browser.close()
 process.exitCode = found ? 1 : 0
