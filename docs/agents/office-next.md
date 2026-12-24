@@ -8,16 +8,16 @@ lamp shades, old server label, laptop screens, coat stand, vending cabinet, thin
 block, pod desks face the right way, loose box stacks removed from walkways, phone Settings app, key strip while the
 mouse is captured, 3D/2D office in the Office menu, choice of where to work on a ticket.
 
-## The clinic (`web/src/cases/`)
-`clinic.ts` is the place (layout and seven fixed clue spots). `problems.ts` holds one short entry per problem
-(share permissions, blocked account). Other `win-` problems show their ticket. Looked at in two screenshots only.
+## The clinic (`web/src/cases/`), story in `docs/cases/clinic.md`
+`clinic.ts` is the place (furniture and eight clue spots). `problems.ts` holds the two cases; other `win-` problems show
+their ticket. Both cases were played through headless with a stand-in pointer lock: every clue can be read, no errors.
+Frame times there and in the office: 6.1 ms median, 6.4 ms worst (headless, RTX 4070 Ti SUPER, 1920x1080).
+`vl check --all` passed, browser tests 37 of 37.
 
 ## Not checked
-Everything above on a real screen; frame rate with the new picture settings; whether every clue spot in the clinic can
-be reached and read; walk and night end-to-end tests; "Fix it on a server" with a Windows VM.
+The fix on a real Windows Server VM (needs Brian's OK). Mouse feel on a real screen. Lamp, old server, vending machine,
+coat and doorway fixes by eye. Weak computers.
 
 ## Next
-1. Brian tries the clinic and says if it is fun before more places are built.
-2. More clue entries in `problems.ts`; problems without one only get their ticket.
-3. Look at other doorways and desks in several `?seed=` values.
-4. Warehouse (networking) and security operations room.
+1. Brian's verdict on the clinic before more places.
+2. Swap in the shared props file when the warehouse thread sends its commit (laptop, desk, chairs, bed, cabinets, clock...).
