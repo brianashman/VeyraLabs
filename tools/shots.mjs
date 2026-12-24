@@ -2,7 +2,7 @@
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { root, sleep, testPort, work } from './lib/app.mjs'
+import { root, sleep, toolPort, work } from './lib/app.mjs'
 import { enter, places as named, stand } from './lib/places.mjs'
 import { changed, serverChanged, studio } from './lib/studio.mjs'
 
@@ -19,7 +19,7 @@ const help = `Pictures of the 3D places, headless.
 A list file is a JSON array of { view } or { place, at: [x, z], look: [x, y, z] | turn, up | heading }, each with
 any of: name, quality, size, job, seed, skip. Views and places are in tools/views.json.`
 
-const port = testPort() + 20
+const port = toolPort(3)
 const door = `http://127.0.0.1:${port + 2}`
 
 /** The arguments as a list of pictures to take. */

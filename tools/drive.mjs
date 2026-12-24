@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { mkdirSync, openSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
-import { sleep, testPort, work } from './lib/app.mjs'
+import { sleep, toolPort, work } from './lib/app.mjs'
 import { enter, frames, places, stand } from './lib/places.mjs'
 import { studio } from './lib/studio.mjs'
 
@@ -36,7 +36,7 @@ const help = `Play the app headless, keeping it open between calls (the first ca
 It stops at the first step that fails. Page errors are listed after the steps. Web edits show at once; after server or
 content edits the app is rebuilt by the next call. It closes itself after 30 idle minutes.`
 
-const port = testPort() + 30
+const port = toolPort(0)
 const door = `http://127.0.0.1:${port + 2}`
 const out = join(work, 'drive')
 
@@ -216,13 +216,15 @@ if (!args.length || args.includes('--help')) console.log(help)
 else if (args[0] === '--serve') await serve()
 else {
   try {
-    let answer = await send(args)
-    if (!answer) {
-      if (args[0] === 'stop') answer = { text: 'Nothing to stop.' }
-      else { await start(); answer = await send(args) }
+    // "stop" may also come last, after the steps.
+    const stop = args.at(-1) === 'stop', steps = stop ? args.slice(0, -1) : args
+    if (steps.length) {
+      let answer = await send(steps)
+      if (!answer) { await start(); answer = await send(steps) }
+      console.log(answer.text)
+      process.exitCode = answer.failed ? 1 : 0
     }
-    console.log(answer.text)
-    process.exitCode = answer.failed ? 1 : 0
+    if (stop) console.log((await send(['stop']))?.text ?? 'Nothing to stop.')
   } catch (e) {
     console.error(e.message)
     process.exitCode = 1
