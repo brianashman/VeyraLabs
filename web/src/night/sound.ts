@@ -1,6 +1,6 @@
 /**
- * The office's sounds, all made here with Web Audio: there are no recordings to load or license. Music is separate and
- * off until switched on (Music: Stable Audio). Nothing starts until the person's first click or key press. A sound is heard from its place and fades with distance.
+ * The office's sounds: most are made here with Web Audio; footsteps, switches and knocks are Kenney's CC0 recordings
+ * (public/night/sfx), fetched once the first gesture opens the sound. Music is separate and off until switched on (Music: Stable Audio). Nothing starts until the person's first click or key press. A sound is heard from its place and fades with distance.
  *
  * To add one for something clickable: an entry in `clicks`, under the thing's id in things.ts.
  * An alert here only ever repeats what the rack's tag and the headline already show.
@@ -24,8 +24,9 @@ export function soundChoice(): SoundChoice {
   }
 }
 
-/** A short burst: filtered noise, or a tone, that starts `after` seconds from now and dies away. */
+/** A short burst: a recording (one of several), filtered noise, or a tone, that starts `after` seconds from now and dies away. */
 type Burst = { after?: number; for: number; level: number; rise?: number } & (
+  | { sample: string[] }
   | { noise: BiquadFilterType; at: number; q?: number; to?: number }
   | { tone: OscillatorType; at: number; to?: number }
 )
@@ -34,33 +35,38 @@ const knock = (at: number, level = 0.3, after = 0): Burst => ({ noise: 'bandpass
 const beep = (at: number, level = 0.12, after = 0, length = 0.18): Burst => ({ tone: 'sine', at, level, for: length, after, rise: 0.012 })
 const hiss = (at: number, level: number, length: number, after = 0): Burst => ({ noise: 'bandpass', at, q: 0.8, level, for: length, after, rise: length * 0.2 })
 
+const five = (name: string) => [0, 1, 2, 3, 4].map((n) => `${name}-${n}`)
+const keys = ['key-0', 'key-1']
+const sample = (names: string | string[], level: number, after = 0): Burst => ({ sample: [names].flat(), level, after, for: 0.6 })
+const recordings = [...five('wood'), ...five('tile'), ...five('metal'), ...keys, 'switch', 'breaker', 'tick', 'door', 'can']
+
 /** What each thing sounds like when clicked. */
 export const clicks: Record<string, Burst[]> = {
-  'desk-lamp': [knock(2400)],
-  'floor-lamp': [knock(1800)],
-  breaker: [knock(500, 0.6), knock(1500, 0.3, 0.05)],
+  'desk-lamp': [sample('switch', 0.5)],
+  'floor-lamp': [sample('switch', 0.5)],
+  breaker: [sample('breaker', 0.8)],
   coffee: [hiss(700, 0.18, 2.5), hiss(2600, 0.07, 3, 1.8), knock(300, 0.3, 0.02)],
   printer: [hiss(1800, 0.1, 0.6), hiss(1500, 0.1, 0.6, 0.8), hiss(1900, 0.1, 0.6, 1.6)],
   cooling: [{ noise: 'lowpass', at: 250, to: 1400, level: 0.3, for: 5, rise: 2 }],
   cat: [{ tone: 'triangle', at: 620, to: 430, level: 0.14, for: 0.5, rise: 0.08 }],
   lift: [beep(880, 0.12, 0, 0.6), hiss(260, 0.2, 1.4, 0.4)],
-  vending: [knock(900), hiss(400, 0.1, 0.5, 0.1), knock(180, 0.8, 0.75)],
+  vending: [knock(900), hiss(400, 0.1, 0.5, 0.1), sample('can', 0.7, 0.75)],
   aquarium: [{ tone: 'sine', at: 300, to: 700, level: 0.1, for: 0.09 }, { tone: 'sine', at: 350, to: 800, level: 0.08, for: 0.09, after: 0.22 }],
   whiteboard: [hiss(3200, 0.07, 0.18)],
   cooler: [0, 0.22, 0.5, 0.95].map((after): Burst => ({ tone: 'sine', at: 180, to: 420, level: 0.16, for: 0.12, after })),
   bookshelf: [hiss(900, 0.14, 0.35)],
   bell: [beep(2093, 0.14, 0, 1.4), beep(5274, 0.04, 0, 0.7)],
-  clock: [knock(3200, 0.12), knock(2600, 0.1, 1)],
+  clock: [sample('tick', 0.4), sample('tick', 0.35, 1)],
   phone: [knock(700), beep(425, 0.08, 0.25, 0.9)],
   bin: [hiss(2500, 0.08, 0.15), knock(350, 0.25, 1.05)],
-  laptop: [knock(1400, 0.15), knock(1900, 0.1, 0.09)],
-  console: [knock(1700, 0.15), knock(2100, 0.12, 0.11), knock(1600, 0.1, 0.2)],
+  laptop: [sample(keys, 0.3), sample(keys, 0.2, 0.09)],
+  console: [sample(keys, 0.3), sample(keys, 0.25, 0.11), sample(keys, 0.2, 0.2)],
 }
 
 const steps: Record<Floor, Burst[]> = {
-  wood: [{ noise: 'lowpass', at: 420, level: 0.35, for: 0.09 }],
-  metal: [{ noise: 'bandpass', at: 1100, q: 3, level: 0.25, for: 0.1 }, { tone: 'sine', at: 210, level: 0.04, for: 0.15 }],
-  tile: [{ noise: 'bandpass', at: 1900, q: 1.2, level: 0.18, for: 0.05 }],
+  wood: [sample(five('wood'), 0.45)],
+  metal: [sample(five('metal'), 0.25)],
+  tile: [sample(five('tile'), 0.4)],
 }
 
 /** The floor under a point of the plan in floor.ts. */
@@ -83,6 +89,7 @@ export function createOfficeSound() {
   let sky: Sky = { rain: 0, lightning: false }
   let ear: Point = [0, 1.6, 0], walked: Point | undefined, stride = 0
   const born = performance.now()
+  const decoded = new Map<string, AudioBuffer>()
   const well = new Map<string, boolean>()
 
   let player: HTMLAudioElement | undefined, track = 0, gestured = false
@@ -120,6 +127,15 @@ export function createOfficeSound() {
       gain.gain.linearRampToValueAtTime(b.level, start + (b.rise ?? 0.004))
       gain.gain.exponentialRampToValueAtTime(0.0001, end)
       let source: AudioScheduledSourceNode, last: AudioNode
+      if ('sample' in b) {
+        const buffer = decoded.get(b.sample[Math.floor(Math.random() * b.sample.length)])
+        // Still on its way: better silent once than late.
+        if (!buffer) continue
+        const player = new AudioBufferSourceNode(ctx!, { buffer })
+        player.connect(new GainNode(ctx!, { gain: b.level })).connect(out)
+        player.start(start)
+        continue
+      }
       if ('noise' in b) {
         const player = new AudioBufferSourceNode(ctx!, { buffer: noise, loop: true })
         const filter = new BiquadFilterNode(ctx!, { type: b.noise, frequency: b.at, Q: b.q ?? 1 })
@@ -172,6 +188,11 @@ export function createOfficeSound() {
     music()
     if (ctx) return void (ctx.state === 'suspended' && !document.hidden && ctx.resume())
     ctx = new AudioContext()
+    const context = ctx
+    for (const name of recordings) {
+      void fetch(`/night/sfx/${name}.ogg`).then((r) => r.arrayBuffer()).then((data) => context.decodeAudioData(data))
+        .then((buffer) => decoded.set(name, buffer)).catch(() => {})
+    }
     master = new GainNode(ctx, { gain: loudness() })
     // Holds the peaks down when several things sound at once.
     master.connect(new DynamicsCompressorNode(ctx, { threshold: -18, ratio: 6 })).connect(ctx.destination)
@@ -194,7 +215,7 @@ export function createOfficeSound() {
 
   /** Typing in a terminal is heard from the desk, very quietly. */
   const typed = (e: KeyboardEvent) => {
-    if (!e.repeat && e.target instanceof Element && e.target.closest('.xterm')) once([knock(1500 + Math.random() * 900, 0.08)], ear)
+    if (!e.repeat && e.target instanceof Element && e.target.closest('.xterm')) once([sample(keys, 0.12)], ear)
   }
   const hidden = () => {
     void (document.hidden ? ctx?.suspend() : ctx?.resume())
@@ -246,7 +267,7 @@ export function createOfficeSound() {
     },
     /** A door opened or closed there. */
     door(at: Point) {
-      once([knock(220, 0.5), hiss(500, 0.08, 0.5, 0.05), knock(1600, 0.15, 0.55)], at)
+      once([sample('door', 0.6), hiss(500, 0.08, 0.5, 0.05), sample('switch', 0.2, 0.55)], at)
     },
     thunder() {
       if (!sky.lightning) return

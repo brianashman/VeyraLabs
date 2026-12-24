@@ -12,6 +12,12 @@ Veyra Labs is under the MIT License (see LICENSE). What is listed here keeps its
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The wording was changed, placeholders were filled in, and
 wrong answers, hints and explanations were added. **That file is under CC BY 4.0, not the MIT License.**
 
+### Kenney Impact Sounds and Interface Sounds (CC0 1.0)
+
+Some of the night office's footsteps, switches and knocks (`web/public/night/sfx`) are recordings from
+[Impact Sounds](https://kenney.nl/assets/impact-sounds) and [Interface Sounds](https://kenney.nl/assets/interface-sounds)
+by Kenney (www.kenney.nl), renamed and otherwise unchanged.
+
 ### IANA port registry (CC0 1.0)
 
 Port numbers and service names in `Questions/ports.txt` come from the
