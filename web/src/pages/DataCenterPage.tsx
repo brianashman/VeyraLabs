@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
 import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
+import { check, FAILED, hall, openDoor, slide, atBay, toBin, atShelf, type Hall } from '../site/hall'
+import { words as thingWords, type Thing } from '../cases/datacenter/hardware'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
 import { Button } from '../components/ui'
@@ -26,6 +28,20 @@ const about = {
   },
 }
 
+const SAVED = 'veyralabs.case.hall.drive.v1'
+function restore(): Hall {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED) ?? '') as Hall
+    if (saved.bays?.[FAILED.server]?.length === 4 && saved.shelf?.length === 3 && Array.isArray(saved.bin)) return saved
+  } catch { /* nothing saved yet */ }
+  return hall()
+}
+
+/** One thing in the room, used. */
+const touch = (site: Hall, thing: Thing): Hall =>
+  thing.is === 'door' ? openDoor(site, !site.door) : thing.is === 'server' ? slide(site, thing.server)
+    : thing.is === 'bay' ? atBay(site, thing.server, thing.bay, Date.now()) : thing.is === 'shelf' ? atShelf(site, thing.at) : toBin(site)
+
 export default function DataCenterPage({ place }: { place: PlaceName }) {
   const { jobs, real, title, line, note } = about[place]
   const [labs, setLabs] = useState<Lab[]>()
@@ -48,6 +64,15 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const [health, setHealth] = useState<Record<string, Health>>({})
   const [trouble, setTrouble] = useState('')
   const [starting, setStarting] = useState(false)
+  const [site, setSite] = useState(restore)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { scene.current?.hardware(site); if (place === 'hall') localStorage.setItem(SAVED, JSON.stringify(site)) }, [site, place])
+  // The check is read while a rebuild runs.
+  useEffect(() => {
+    if (open !== 'drive' && open !== 'desk') return
+    const timer = window.setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(timer)
+  })
 
   /** The attempt a job's server shows: the one being worked on, or else the last one finished well. */
   const attemptOf = useCallback((job: Job) => {
@@ -93,7 +118,8 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
 
   useEffect(() => {
     try {
-      scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => setOpen(s.kind === 'job' ? s.id : 'desk'), locked: setLocked })
+      scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => s.kind === 'thing' ? setSite((was) => touch(was, s.thing)) : setOpen(s.kind === 'job' ? s.id : 'desk'), locked: setLocked })
+      scene.current.hardware(restore())
       // For the headless playthrough only; left out of a release build.
       if (import.meta.env.DEV) (window as unknown as { __datacenter?: object }).__datacenter = scene.current
     } catch { setFailed(true) }
@@ -135,7 +161,9 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
-      <Hud sound={(next) => scene.current?.sound(next)} title={title} sub={line} prompt={aim?.name} locked={locked} open={!!open} notebook={() => setOpen('desk')} />
+      <Hud sound={(next) => scene.current?.sound(next)} title={title} locked={locked} open={!!open} notebook={() => setOpen('desk')}
+        prompt={aim && (aim.kind === 'thing' ? thingWords(aim.thing, site) : aim.name)}
+        sub={<>{line}{site.hand && place === 'hall' && <p className="font-semibold text-warn">In your hand: {site.hand.size} drive</p>}</>} />
       {(open === 'desk' || open === 'brief') && (
         <section aria-label="Job list" className={`${sheet} w-[min(38rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold">Jobs on the floor</h2>
@@ -150,8 +178,25 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
                 <span className="shrink-0 text-muted">{words[stateOf(j).look]}</span>
               </button>
             ))}
+            {place === 'hall' && (
+              <button type="button" onClick={() => setOpen('drive')} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
+                <span><strong className="font-mono">{FAILED.server}</strong> · A drive has failed (by hand)</span>
+                <span className="shrink-0 text-muted">{check(site, Math.max(now, site.rebuilding ?? 0)).every((t) => t.ok) ? 'Healthy' : 'Needs work'}</span>
+              </button>
+            )}
           </div>
           <Button onClick={() => setOpen(undefined)}>Walk the floor</Button>
+        </section>
+      )}
+      {open === 'drive' && (
+        <section aria-label="Drive job" className={`${sheet} w-[min(34rem,94%)]`}>
+          <h2 className="font-serif text-xl font-semibold"><span className="font-mono">{FAILED.server}</span> · A drive has failed</h2>
+          <p className="text-sm">Monitoring says bay {FAILED.bay + 1} of {FAILED.server} has failed. Its mirror is running on one drive. Swap the drive without touching a good one, send the old one back and leave the rack shut. The rack is in aisle B and spares are in the parts store.</p>
+          {check(site, Math.max(now, site.rebuilding ?? 0)).map((t) => <p key={t.name} className="text-sm"><b className={t.ok ? 'text-ok' : 'text-warn'}>{t.ok ? 'Pass' : 'Fail'}</b> · {t.name}: {t.detail}</p>)}
+          <div className="flex gap-2">
+            <Button onClick={() => setOpen(undefined)}>Back to the floor</Button>
+            <Button variant="secondary" onClick={() => setSite(hall())}>Start this job again</Button>
+          </div>
         </section>
       )}
       {job && attempt && (

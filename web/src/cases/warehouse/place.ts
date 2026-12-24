@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { Scape } from '../../places/sound'
 import { Kit, panel } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
 import { accessPoint, barcodeScanner, cableTester, coatStand, filingCabinet, floorLamp, labelPrinter, noticeBoard, officeChair, palletShelving, receptionDesk, wallClock } from '../props'
@@ -15,6 +16,15 @@ const green = 0x3f7a72, concrete = 0x8b8c86, wall = 0xc9c6bb, blue = 0x2f5f8a, o
 const leadColor = { blue: 0x2a6fd6, yellow: 0xd9b21f, red: 0xc23b32 }
 
 export const start = { x: 0.8, z: 8.2, yaw: 0.12 }
+
+// The work floor: the conveyor's motor and rollers, people talking, a phone in the office.
+export const sound: Scape = {
+  floor: (x, z) => x > -2 && x < 3.5 && z < -0.5 ? 'metal' : 'tile',
+  beds: [{ at: [-5.6, 0.8, 6.6], kind: 'fan', level: 0.5 }, { at: [1.2, 1, -4.4], kind: 'fan', level: 0.12 }, { at: [-7, 1.5, 4], kind: 'street', level: 0.3 }],
+  events: [{ at: [-5.6, 0.9, 6.6], sound: 'tick', every: [0.25, 0.6] }, { at: [2.2, 1.6, 0.25], sound: 'voices', every: [5, 14] },
+    { at: [6.75, 1.6, 4.45], sound: 'voices', every: [6, 17] }, { at: [-4.9, 1.2, -2.9], sound: 'typing', every: [5, 15] },
+    { at: [-4.6, 0.9, -3], sound: 'phone', every: [40, 100] }],
+}
 
 export type Spot = { name: string; at: [number, number, number]; box: [number, number, number] } & (
   { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'socket'; device: DeviceId } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' } | { kind: 'power'; part: PowerPart })

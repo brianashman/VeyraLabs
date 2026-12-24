@@ -15,7 +15,7 @@ export type Scape = {
   /** Noise that goes on, from a place: a machine humming, the street behind a window. */
   beds: { at: Point; kind: 'fan' | 'street'; level: number }[]
   /** Something heard now and then, every so many seconds. */
-  events: { at: Point; sound: 'typing' | 'phone' | 'birds' | 'cooler' | 'tick'; every: [number, number] }[]
+  events: { at: Point; sound: 'typing' | 'phone' | 'birds' | 'cooler' | 'tick' | 'voices'; every: [number, number] }[]
 }
 
 export type Levels = { effects: number; ambience: number; muted: boolean; music: boolean; musicVolume: number }
@@ -131,6 +131,16 @@ export function createPlaceSound(scape: Scape) {
     cooler: (out) => {
       for (const t of [0, 0.22, 0.5, 0.95]) burst(out, 0.12, 0.12, t, { tone: 180, to: 420 })
       return 1.2
+    },
+    // Somebody talking across the floor: a few syllables with no words in them.
+    voices: (out) => {
+      let t = 0
+      const pitch = 320 + Math.random() * 260
+      for (let i = 0, n = 5 + Math.floor(Math.random() * 9); i < n; i++) {
+        burst(out, 0.16, 0.14, t, { noise: pitch * (1 + Math.random() * 0.9), q: 7 })
+        t += 0.12 + Math.random() * 0.14
+      }
+      return t + 0.3
     },
     tick: (out) => {
       burst(out, 0.08, 0.03, 0, { noise: 2600, q: 6 })
