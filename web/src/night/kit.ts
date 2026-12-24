@@ -79,10 +79,10 @@ export class Kit {
   }
 
   /** Moves the boxes that pass the test, by where their middle is, into a builder of their own. */
-  take(test: (x: number, y: number, z: number) => boolean) {
+  take(test: (x: number, y: number, z: number, matrix: THREE.Matrix4) => boolean) {
     const taken = new Map<Surface, Box[]>()
     for (const [surface, list] of this.boxes) {
-      const out = list.filter((b) => test(b.matrix.elements[12], b.matrix.elements[13], b.matrix.elements[14]))
+      const out = list.filter((b) => test(b.matrix.elements[12], b.matrix.elements[13], b.matrix.elements[14], b.matrix))
       if (!out.length) continue
       taken.set(surface, out)
       this.boxes.set(surface, list.filter((b) => !out.includes(b)))
