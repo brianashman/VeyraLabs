@@ -197,6 +197,16 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         return ready.Concat(rest).Take(count).ToList();
     }
 
+    /// <summary>Whether a question would give away a problem or case that is open, for any system.</summary>
+    public Func<Question, bool> HeldBack()
+    {
+        var open = store.Attempts().Where(a => a.Status is "active" or "paused" or "preparing").ToArray();
+        var ops = open.Select(a => library.Find(a.ExerciseId) is { } found ? ExerciseLibrary.Instantiate(found, a.Seed) : null)
+            .OfType<ExerciseDefinition>().SelectMany(QuestionBank.FaultOps).ToHashSet();
+        var investigating = open.Any(a => InvestigationKind.Find(a.ExerciseId) is not null);
+        return q => q.Ops.Any(ops.Contains) || investigating && q.Investigation;
+    }
+
     /// <summary>Every question that can be asked now, so one held back for an open problem is not listed either.</summary>
     public QuestionEntry[] Index() => [.. Pool().Offered.Select(c => new QuestionEntry(c.Question.Id, c.Question.Skill, c.Question.Prompt))];
 
