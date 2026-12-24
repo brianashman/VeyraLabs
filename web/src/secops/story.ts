@@ -106,3 +106,16 @@ export const baySpots: Spot[] = (() => {
     { id: 'cameras', name: 'Camera recordings', tool: 'cameras', at: [-1.78, 1.08, -2.3], box: [0.55, 0.42, 0.2], sheet: unseen([-1.78, 1.08, -2.3], 0.25), lines: [], title: 'Cameras', text: [], clue: '' },
   ]
 })()
+
+/** The same room for the remote access job: the tools, the form with the home address, and the slip that asks. */
+export const accessSpots: Spot[] = (() => {
+  const keep = (id: string, change: Partial<Spot> = {}): Spot => ({ ...spots.find((s) => s.id === id)!, ...change })
+  return [
+    keep('fw'), keep('dc'), keep('rds'), keep('console'), keep('locker'), keep('keys'), keep('form'),
+    keep('ticket', { name: 'Job slip', title: 'Job slip', lines: ['HELP DESK  Mon 9', 'Ibrahim needs remote', 'desktop to STO-RDS01', 'from home tonight.', 'Him. Nobody else.'],
+      text: ['“Ibrahim needs remote desktop to STO-RDS01 from home tonight. Him. Nobody else.”', 'Remote desktop is port 3389. His home address is on the form on the manager’s desk.'],
+      clue: 'Open remote desktop (3389) to Ibrahim’s home address and to nobody else.' }),
+    keep('firewall', { title: 'A tag on fw-edge-01', lines: ['3389: CLOSED', 'since the audit.', 'Open for named', 'addresses only.'],
+      text: ['“3389: closed since the audit. Open for named addresses only.”'], clue: 'The firewall is meant to open remote desktop to named addresses only.' }),
+  ]
+})()

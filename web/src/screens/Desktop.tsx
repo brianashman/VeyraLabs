@@ -18,6 +18,8 @@ export type Program = {
   wide?: boolean
   /** Can be opened more than once, in tabs that each keep their own state, such as a shell. */
   tabs?: boolean
+  /** Starts on the taskbar, not open. */
+  closed?: boolean
 }
 
 /** Which system's screen this looks like. */
@@ -30,7 +32,7 @@ type Place = { x: number; y: number; w?: number; h?: number; full?: boolean }
 export function Desktop({ name, note, programs, close, system }: { name: string; note: string; programs: Program[]; close: () => void; system?: System }) {
   const root = useRef<HTMLElement>(null)
   const [size, setSize] = useState(() => sizes.includes(Number(localStorage.getItem(SIZE))) ? Number(localStorage.getItem(SIZE)) : START)
-  const [shut, setShut] = useState<string[]>([])
+  const [shut, setShut] = useState<string[]>(() => programs.filter((p) => p.closed).map((p) => p.id))
   const [front, setFront] = useState('')
   const [places, setPlaces] = useState<Record<string, Place>>({})
   const [leaving, setLeaving] = useState(false)

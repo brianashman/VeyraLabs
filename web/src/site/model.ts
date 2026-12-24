@@ -45,7 +45,7 @@ export type Switch = {
 /** A /24. `base` is its first three numbers; the ranges and gateway are last numbers. */
 export type Subnet = { base: string; gateway: number; static: [number, number]; dhcp: [number, number] }
 
-export type Account = { name: string; enabled: boolean; passwordReset: boolean; groups: string[]; expires?: number; password?: string; mustChange?: boolean }
+export type Account = { name: string; enabled: boolean; passwordReset: boolean; groups: string[]; expires?: number; password?: string; mustChange?: boolean; locked?: boolean }
 export type Right = 'read' | 'change' | 'full'
 /** `access` is what the share allows over the network and `folder` what the files on disk allow. The stricter wins. */
 export type Share = { name: string; host: string; access: Record<string, Right>; folder?: Record<string, Right> }
@@ -88,6 +88,8 @@ export type Site = {
   shares: Record<string, Share>
   printers: Record<string, Printer>
   rules: DetectionRule[]
+  /** How many wrong passwords lock an account, where the domain does that. */
+  lockout?: number
   /** Doors, badges and cameras, where the place has them. See physical.ts. */
   premises?: Premises
   /** Where the place's power can fail or be switched. */

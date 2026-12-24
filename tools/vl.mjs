@@ -233,6 +233,10 @@ function check() {
     run('web build and lint', 'npm run build --silent && npm run lint --silent', [], lines => lines.filter(l => /error|✖|×/i.test(l)),
       { cwd: join(root, 'web'), shell: true })
   }
+  if (all || files.some(f => /^web\/(src\/(world|site|secops\/sim)|world-tests)/.test(f))) {
+    run('simulated world, many seeds', 'npx playwright test -c playwright.world.config.ts', [], lines => lines.filter(l => /✘|Error|failed/.test(l)),
+      { cwd: join(root, 'web'), shell: true })
+  }
   if (!tests.size && !simulator && !problems.length && !files.some(f => f.startsWith('web/'))) console.log('Nothing to test for these changes.')
   if (failed) console.log(`Full output: ${log}`)
   process.exit(failed ? 1 : 0)

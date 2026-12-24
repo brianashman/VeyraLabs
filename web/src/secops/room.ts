@@ -168,6 +168,8 @@ export function makeRoom(bay: boolean) {
   let pinned: Pinned[] = []
   let live: Live = { rows: [], night: false }
   let site: Site | undefined
+  // Where the incident goes on by itself: the wall shows its feed, and a red lamp answers to it.
+  let feed: [string, boolean][] | undefined, alarm: THREE.PointLight | undefined
   // The rack room's door: it opens for a badge that may pass. Without badges in the incident it opens for you.
   let reader: ReturnType<typeof badgeReader> | undefined, doorRead: ((open: boolean) => void) | undefined
   const rackOpen = () => !site?.premises?.player || mayEnter(site, site.premises.player, 'rack')
@@ -219,6 +221,17 @@ export function makeRoom(bay: boolean) {
     g.fillRect(0, 0, w, h)
     g.textBaseline = 'middle'
     if (bay) return portMap(g, w)
+    if (feed) {
+      g.fillStyle = '#ffb65c'
+      g.font = `700 44px ${SANS}`
+      g.fillText('fw-edge-01  ·  live  ·  simulated', 40, 48)
+      g.font = `500 34px ${MONO}`
+      feed.slice(-8).forEach(([text, good], i) => {
+        g.fillStyle = good ? '#c4d2de' : '#ff8a78'
+        g.fillText(text, 40, 122 + i * 50, w - 80)
+      })
+      return
+    }
     g.fillStyle = '#ffb65c'
     g.font = `700 44px ${SANS}`
     g.fillText('DNS WATCH  ·  STO-RDS01  10.20.1.15', 40, 48)
@@ -483,6 +496,9 @@ export function makeRoom(bay: boolean) {
       light.position.set(x, y, z)
       scene.add(light)
     }
+    alarm = new THREE.PointLight(0xff3b2f, 0, 12, 1.4)
+    alarm.position.set(0, 2.7, -3.2)
+    scene.add(alarm)
     return people
   }
 
@@ -506,6 +522,9 @@ export function makeRoom(bay: boolean) {
         ],
       },
       look: { background: 0x0d121b, exposure: 0.95, sky: 0xaec2e0, ground: 0x4a433a, fill: 1.35, reflect: 0.16, floor: { area: [-7, -4.5, 7, 8] as [number, number, number, number], y: 0.004, dark: 0.5 } }, build },
+    setFeed: (next: [string, boolean][]) => { feed = next; dns.paint() },
+    /** 0 is quiet; more is brighter. */
+    setAlarm: (level: number) => { if (alarm) alarm.intensity = level },
     setWatch: (next: Watch) => { watch = next; dns.paint() },
     setPins: (next: Pinned[]) => { pinned = next; cork.paint() },
     setLive: (next: Live) => { live = next; monitorNow.paint() },

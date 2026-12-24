@@ -34,6 +34,9 @@ export const books: Record<string, Command[]> = {
     cmd('Disable-ADAccount <name>', 'Stops an account from signing in.'),
     cmd('Enable-ADAccount <name>', 'Lets an account sign in again.'),
     cmd('Set-ADAccountPassword <name> -Reset', 'Sets a new password without knowing the old one.'),
+    cmd('Unlock-ADAccount <name>', 'Lets a locked account sign in again.'),
+    cmd('Get-ADDefaultDomainPasswordPolicy', 'Shows how many wrong passwords lock an account.'),
+    cmd('Set-ADDefaultDomainPasswordPolicy -LockoutThreshold <tries>', 'Locks an account after that many wrong passwords.', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5'),
   ],
   server,
   access: [

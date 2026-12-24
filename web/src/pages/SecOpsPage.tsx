@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { createCaseScene } from '../cases/scene'
 import type { Evidence, Place } from '../cases/types'
 import CaseDebrief from '../components/CaseDebrief'
@@ -9,6 +9,7 @@ import { Alert, Button, Loading } from '../components/ui'
 import { post, useApi, type Attempt } from '../lib/api'
 import { stamp, type Case, type LogPage } from '../lib/investigation'
 import { useFill } from '../lib/useFill'
+import AccessJob from '../secops/AccessJob'
 import { makeRoom } from '../secops/room'
 import { incidents, type IncidentKey } from '../secops/incidents'
 import { consoles } from '../secops/sim'
@@ -42,6 +43,12 @@ function open(fresh: boolean): Promise<string> {
 
 export default function SecOpsPage() {
   const [asked] = useSearchParams()
+  // The remote access job goes on by itself and needs no case file, so it has a page of its own.
+  return asked.get('job') === 'access' ? <AccessJob /> : <Calls />
+}
+
+function Calls() {
+  const [asked] = useSearchParams()
   const [id, setId] = useState('')
   const [which, setWhich] = useState<IncidentKey>(() => (asked.get('job') ?? localStorage.getItem(`${key}.incident`)) === 'bay' ? 'bay' : 'beacon')
   const choose = (next: IncidentKey) => { localStorage.setItem(`${key}.incident`, next); setWhich(next) }
@@ -74,6 +81,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   const [aim, setAim] = useState<Spot>()
   const [locked, setLocked] = useState(false)
   const [open, setOpen] = useState<Spot | 'notebook' | 'brief' | 'night' | undefined>('brief')
+  const navigate = useNavigate()
   const readKey = bay ? `${key}.read.bay` : `${key}.read`
   const [found, setFound] = useState(() => stored(readKey))
   const [failed, setFailed] = useState(false)
@@ -181,6 +189,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
           )}
           <Button onClick={() => setOpen(undefined)}>Go in</Button>
           <Button variant="secondary" onClick={() => choose(bay ? 'beacon' : 'bay')}>Take the other call: {incidents[bay ? 'beacon' : 'bay'].title}</Button>
+          <Button variant="secondary" onClick={() => navigate('/secops?job=access')}>A live job: Home by remote desktop</Button>
         </Sheet>
       )}
       {open && typeof open !== 'string' && !open.tool && (

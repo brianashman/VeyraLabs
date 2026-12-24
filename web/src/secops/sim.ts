@@ -13,7 +13,8 @@ export const consoles: Record<Console, { title: string; prompt: string; help: st
     help: ['show rules                 port forwards and the block list', 'show states                connections from outside', 'forward 3389 off           close a port forward',
       'forward 3389 only <ip>     let just this address use it', 'forward 3389 any           open it to everyone', 'block <ip>    unblock <ip>', 'kill <ip>                  drop connections from an address'],
   },
-  dc: { title: 'Domain controller', prompt: 'PS DC>', help: ['Get-ADUser <name>', 'Disable-ADAccount <name>', 'Enable-ADAccount <name>', 'Set-ADAccountPassword <name> -Reset'] },
+  dc: { title: 'Domain controller', prompt: 'PS DC>', help: ['Get-ADUser <name>', 'Disable-ADAccount <name>', 'Enable-ADAccount <name>', 'Set-ADAccountPassword <name> -Reset', 'Unlock-ADAccount <name>',
+    'Get-ADDefaultDomainPasswordPolicy', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold <wrong tries>'] },
   rds: { title: 'STO-RDS01 · remote desktop server', prompt: 'PS STO-RDS01>', help: serverHelp },
   stock: { title: 'Stock server', prompt: 'PS STOCK>', help: serverHelp },
   access: {
@@ -66,12 +67,19 @@ export function run(at: Console, line: string, site: Site): { out: string[]; sit
   }
 
   if (at === 'dc') {
+    if (words[0] === 'get-addefaultdomainpasswordpolicy') return same([`LockoutThreshold : ${site.lockout ?? 0}${site.lockout ? '' : '   (accounts are never locked)'}`])
+    if (words[0] === 'set-addefaultdomainpasswordpolicy') {
+      const many = Number(words[words.indexOf('-lockoutthreshold') + 1])
+      if (!words.includes('-lockoutthreshold') || !Number.isInteger(many) || many < 0) return same(['Add -LockoutThreshold and a number, for example: -LockoutThreshold 5'])
+      return to({ ...site, lockout: many || undefined }, [many ? `${many} wrong passwords now lock an account.` : 'Accounts are never locked.'])
+    }
     const name = words.find((w) => site.accounts[w])
     if (!name) return /adaccount|aduser/.test(words[0]) ? same(['Cannot find an account with that name.']) : unknown()
     const account = site.accounts[name]
-    if (words[0] === 'get-aduser') return same([`SamAccountName : ${account.name}`, `Enabled        : ${account.enabled ? 'True' : 'False'}`, `PasswordLastSet: ${account.passwordReset ? 'just now' : 'months ago'}`, `MemberOf       : ${account.groups.join(', ')}`])
+    if (words[0] === 'get-aduser') return same([`SamAccountName : ${account.name}`, `Enabled        : ${account.enabled ? 'True' : 'False'}`, `LockedOut      : ${account.locked ? 'True' : 'False'}`, `PasswordLastSet: ${account.passwordReset ? 'just now' : 'months ago'}`, `MemberOf       : ${account.groups.join(', ')}`])
     if (words[0] === 'disable-adaccount') return to(setAccount(site, name, { enabled: false }))
     if (words[0] === 'enable-adaccount') return to(setAccount(site, name, { enabled: true }))
+    if (words[0] === 'unlock-adaccount') return to(setAccount(site, name, { locked: false }))
     if (words[0] === 'set-adaccountpassword') {
       return words.includes('-reset') ? to(setAccount(site, name, { passwordReset: true }), ['New password set.']) : same(['Add -Reset to set a new one without knowing the old one.'])
     }
@@ -135,7 +143,7 @@ export function run(at: Console, line: string, site: Site): { out: string[]; sit
     const port = (change: Partial<Port>, n: number) => configure(site, { ...sw.running, ports: ports.map((p, i) => i === n - 1 ? { ...p, ...change } : p) })
     const n = Number(words[words.length - 1]), valid = Number.isInteger(n) && n >= 1 && n <= ports.length
     if (low === 'show ports') return same(ports.map((p, i) => `${String(i + 1).padStart(2)}  ${p.mode === 'trunk' ? 'trunk ' : sw.running.vlans[p.vlan].padEnd(8)}  ${!p.up ? 'shut' : inPort(site, i + 1) ? 'connected' : 'up, empty'}${p.secure ? '  secured' : ''}`))
-    if (low === 'show mac') return same(ports.flatMap((p, i) => { const d = inPort(site, i + 1); return p.up && d ? [`${d.mac}   port ${i + 1}`] : [] }))
+    if (low === 'show mac' || low === 'show mac address-table') return same(ports.flatMap((p, i) => { const d = inPort(site, i + 1); return p.up && d ? [`${d.mac}   port ${i + 1}`] : [] }))
     if (words[0] === 'shutdown' && valid) return to(port({ up: false }, n), [`Port ${n} shut.`])
     if (words[0] === 'no' && words[1] === 'shutdown' && valid) return to(port({ up: true }, n), [`Port ${n} up.`])
     if (words[0] === 'port-security' && valid) return to(port({ secure: true }, n), [`Port ${n} now accepts only one device.`])

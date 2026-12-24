@@ -28,6 +28,7 @@ export const places: PlaceEntry[] = [
   {
     id: 'security', size: 'Medium', name: 'The security room', note: 'Logs, firewall, accounts, doors and cameras. Simulated response.',
     jobs: [
+      { id: 'secops-access', title: 'Home by remote desktop', brief: 'A live job: what you open, others find.', to: '/secops?job=access', minutes: 10 },
       { id: 'secops-beacon', title: 'The server that calls out', brief: 'Find how someone got in, then shut them out.', to: '/secops?job=beacon', minutes: 30 },
       { id: 'secops-bay-box', title: 'The box in the loading bay', brief: 'A lost badge, a gap in the footage and a strange device.', to: '/secops?job=bay', minutes: 30 },
     ],
