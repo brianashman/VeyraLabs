@@ -1056,7 +1056,7 @@
    "id": "n_01",
    "place": "Handover desk",
    "kind": "sticky note",
-   "text": "Cage 2 feeds look fine, B4 just likes to nuisance-trip in winter. Flip it back up if it pops. —Samira",
+   "text": "Cage 2 feeds look fine, B4 sometimes trips for no real reason in winter. Just switch it back on if it does. —Samira",
    "reliable": false,
    "howToCheck": "Check the power board log and inspect every feed B cord in cage 2 for heat or scorch marks."
   },
@@ -1901,8 +1901,8 @@
   },
   {
    "id": "r_05",
-   "title": "High-Wire Rebuild",
-   "text": "You rebuilt files-02 while Feed A carried double load and got lucky: A4 held just shy of its trip point until the mirror finished. Restoring B4 after the rebuild kept everything intact, though another order—fixing power first—would have avoided rolling the dice."
+   "title": "A Risky Rebuild",
+   "text": "You rebuilt files-02 while Feed A carried double load and got lucky: A4 held just shy of its trip point until the mirror finished. Restoring B4 after the rebuild kept everything intact, though fixing the power first would have avoided that risk."
   },
   {
    "id": "r_06",
@@ -1911,8 +1911,8 @@
   },
   {
    "id": "r_07",
-   "title": "Power Fixed, Mirror Still Naked",
-   "text": "Feed A and Feed B are stable and balanced, and the checkout servers are humming smoothly. However, files-02 enters the morning rush on bay 4 alone with no fresh backup. Stabilizing power bought time; replacing bay 3 or copying data first would have finished the job."
+   "title": "Power Fixed, Mirror Still Broken",
+   "text": "Feed A and Feed B are stable and balanced, and the checkout servers are humming smoothly. However, files-02 starts the busy morning with only the drive in bay 4, and no new backup. To finish the job, replace the drive in bay 3 or copy the data first."
   },
   {
    "id": "r_08",
