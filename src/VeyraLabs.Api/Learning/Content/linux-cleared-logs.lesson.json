@@ -28,7 +28,7 @@
       "title": "What survives",
       "text": [
         "Logs already forwarded to a remote **log collector** cannot be erased from the server that sent them. Compare what the server still holds with what the collector received before the gap.",
-        "Check the login history too. `last` and `lastb` read their own files, such as `/var/log/wtmp` and `/var/log/btmp`, which may still hold records if only the text log was cleared. Ubuntu 26.04 has no `lastb`, and its `last` comes from the `wtmpdb` package."
+        "Check the login history too. `last` and `lastb` read their own files, such as `/var/log/wtmp` and `/var/log/btmp`, which may still hold records if only the text log was cleared. Ubuntu 26.04 has no `lastb`, and `last` is only there once the `wtmpdb` package is installed."
       ]
     }
   ],

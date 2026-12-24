@@ -28,7 +28,7 @@
       "title": "Using last and lastb",
       "text": [
         "`last` reads `/var/log/wtmp` and shows successful logins, logouts, and reboots from newest to oldest. `lastb` reads `/var/log/btmp` and lists failed login attempts. Reading `/var/log/btmp` usually needs `sudo` or root.",
-        "Ubuntu 26.04 no longer includes `lastb`, and its `last` comes from the `wtmpdb` package, which keeps its own database. There, read failed sign-ins with `journalctl -u ssh`.",
+        "Ubuntu 26.04 no longer includes `lastb`, and has `last` only once the `wtmpdb` package is installed, which keeps its own database. There, read sign-ins with `journalctl -u ssh`.",
         "`last` and `lastb` give a quick summary, but the journal and auth log carry more detail, such as the authentication method."
       ]
     }

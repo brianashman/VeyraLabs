@@ -130,13 +130,13 @@ e uniq -d prints duplicated lines from sorted input. -u keeps the lines that app
 h Each of these options changes what is printed, and you want only the matched text.
 e -o prints the matched text. -c counts lines, -v inverts the match and -l names files.
 = tldr-last-reboot 2
-? Which command lists when this machine was rebooted, from the login records?
-+ last reboot
-- lastlog reboot
+? Which command lists this machine's past boots, with when each one started and ended?
++ journalctl --list-boots
+- journalctl -b -1
 - uptime -p
-- who -a reboot
-h The command that lists past logins has a special name it records restarts under.
-e last reads wtmp, where a reboot appears as a pseudo user. uptime only says how long it has been up.
+- systemctl list-units --type boot
+h The journal keeps each boot apart and numbers them.
+e Each line is one boot the journal still holds. -b -1 then shows the messages of the one before this. Ubuntu 26.04 does not install the older last command.
 
 # name-resolution
 = tldr-getent-hosts 1 hosts
