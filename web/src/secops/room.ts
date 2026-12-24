@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { panel, random, type Kit } from '../night/kit'
+import { stageOf } from '../stage/stage'
+import * as loose from './loose'
 import { painted, screenMaterial, sign } from '../night/textures'
 import { badgeReader, securityCamera, slidingDoor } from '../cases/fittings'
 import { mayEnter } from '../site/physical'
@@ -35,8 +37,9 @@ function chair(kit: Kit, x: number, z: number, turn: number) {
   officeChair(kit.at(x, 0, z, turn + Math.PI))
 }
 
-function desk(kit: Kit, x: number, z: number, turn: number, w = 1.6) {
+function desk(kit: Kit, x: number, z: number, turn: number, w = 1.6, top?: [THREE.Scene, string]) {
   const d = kit.at(x, 0, z, turn)
+  if (top) stageOf(top[0]).support(top[1], d, 0, 0.77, 0, w, 0.78)
   d.box(0, 0.72, 0, w, 0.05, 0.78, wood, { surface: 'satin', jitter: 0.06 })
   for (const u of [-w / 2 + 0.05, w / 2 - 0.05]) d.box(u, 0, 0, 0.06, 0.72, 0.72, dark, { surface: 'satin' })
   d.box(0, 0.3, -0.33, w - 0.16, 0.38, 0.03, dark, { surface: 'satin' })
@@ -69,11 +72,6 @@ function monitor(kit: Kit, scene: THREE.Scene, x: number, z: number, turn: numbe
   m.box(0, 0, 0.36, 0.46, 0.02, 0.16, 0x2b3137, { surface: 'satin' })
   for (let row = 0; row < 4; row++) for (let key = 0; key < 13; key++) m.box(-0.2 + key * 0.033, 0.02, 0.305 + row * 0.037, 0.026, 0.006, 0.028, 0x565f68)
   m.box(0.32, 0, 0.36, 0.06, 0.03, 0.1, 0x2b3137, { surface: 'satin' })
-}
-
-function mug(kit: Kit, x: number, y: number, z: number, color: number) {
-  kit.box(x, y, z, 0.085, 0.11, 0.085, color, { surface: 'satin' })
-  kit.box(x + 0.055, y + 0.03, z, 0.025, 0.06, 0.02, color, { surface: 'satin' })
 }
 
 /** A rack of units with their fronts facing -x. */
@@ -114,11 +112,9 @@ function poster(scene: THREE.Scene, x: number, y: number, z: number, turn: numbe
 
 /** What shows people work here. Nothing here is a clue, and the middle of the floor is left clear for people. */
 function lived(kit: Kit, scene: THREE.Scene) {
+  const stage = stageOf(scene)
   // IT desk: a lamp, a spare laptop part-way through a repair, loose cables.
-  kit.box(-6.66, 0.77, -1.56, 0.14, 0.02, 0.14, dark, { surface: 'metal' })
-  kit.box(-6.66, 0.79, -1.56, 0.025, 0.4, 0.025, steel, { surface: 'metal' })
-  kit.box(-6.54, 1.17, -1.56, 0.24, 0.08, 0.14, 0xd9a52e, { surface: 'satin' })
-  kit.box(-6.52, 1.165, -1.56, 0.16, 0.008, 0.1, 0xffe2b0, { surface: 'glow', power: 1.6 })
+  loose.deskLamp(stage, { on: 'IT desk', at: [-0.84, -0.26] })
   for (let i = 0; i < 18; i++) kit.box(-6.76 - (i / 17) * 0.15, 0, -1.48 + i * 0.075, 0.025, 0.02, 0.1, 0x2f6fb0)
   kit.box(-6.915, 0, -0.205, 0.02, 0.26, 0.02, 0x2f6fb0)
   kit.box(-6.92, 0.24, -0.205, 0.025, 0.09, 0.09, 0xd9dde0, { surface: 'satin' })
@@ -140,8 +136,9 @@ function lived(kit: Kit, scene: THREE.Scene) {
   // Entrance: a bench, bags, coats on hooks and posters on the long wall.
   kit.box(-2.4, 0.42, 7.62, 1.4, 0.07, 0.42, wood, { surface: 'satin' })
   for (const u of [-0.62, 0.62]) kit.box(-2.4 + u, 0, 7.62, 0.06, 0.42, 0.36, dark, { surface: 'metal' })
-  kit.box(-2.8, 0.49, 7.65, 0.34, 0.36, 0.2, 0x8e3b30, { turn: 0.2 })
-  kit.box(-2.0, 0, 7.45, 0.3, 0.26, 0.22, 0x2f5c8a, { turn: -0.3 })
+  stage.support('entrance bench', kit, -2.4, 0.49, 7.62, 1.4, 0.42)
+  loose.bag(stage, 'red bag', 0x8e3b30, [0.34, 0.36, 0.2], { on: 'entrance bench', at: [-0.4, 0.03], yaw: 0.2, margin: 0 })
+  loose.bag(stage, 'blue bag', 0x2f5c8a, [0.3, 0.26, 0.22], { floor: [-2.0, 7.4], yaw: -0.3 })
   kit.box(-3.9, 1.7, 7.9, 1.0, 0.08, 0.05, wood, { surface: 'satin' })
   for (const [i, c] of [0x3d4f6b, 0x8a5a3a, 0x4a6b4a].entries()) {
     kit.box(-4.25 + i * 0.35, 1.58, 7.86, 0.14, 0.12, 0.08, c)
@@ -153,17 +150,16 @@ function lived(kit: Kit, scene: THREE.Scene) {
   // Break corner: a high table with a late supper on it.
   kit.box(4.9, 0, 6.9, 0.1, 1.02, 0.1, dark, { surface: 'metal' })
   kit.box(4.9, 1.02, 6.9, 0.8, 0.04, 0.8, wood, { surface: 'satin' })
-  kit.box(4.82, 1.06, 6.9, 0.38, 0.05, 0.38, 0xc9a36a, { turn: 0.25 })
-  mug(kit, 5.18, 1.06, 6.75, 0xf4f1e8)
-  for (const x of [4.25, 5.5]) {
-    kit.box(x, 0, 6.75, 0.07, 0.7, 0.07, steel, { surface: 'metal' })
-    kit.box(x, 0.7, 6.75, 0.34, 0.06, 0.34, 0x2c4a57, { surface: 'satin' })
-  }
+  stage.support('high table', kit, 4.9, 1.06, 6.9, 0.8, 0.8)
+  loose.pizza(stage, { on: 'high table', at: [-0.1, 0], yaw: 0.25 })
+  loose.mug(stage, 'mug on the high table', 0xf4f1e8, { on: 'high table', at: [0.28, -0.15] })
+  loose.stool(stage, 'stool', 4.25, 6.75)
+  loose.stool(stage, 'other stool', 5.5, 6.75)
   poster(scene, 6.925, 1.7, 2.6, -Math.PI / 2, 0.8, 0.6, 'ROTA', ['Coffee: you', 'Milk: also you'], '#6b5033')
   // Consoles: a night's worth of paper and a takeaway box.
-  kit.box(-0.55, 0.782, -1.98, 0.21, 0.012, 0.29, 0xe8e5dc, { turn: -0.25 })
-  kit.box(1.85, 0.77, -1.98, 0.22, 0.09, 0.18, 0xc9a36a, { turn: 0.35 })
-  for (const [x, z] of [[0.35, -2.55], [-0.45, -2.5]]) kit.box(x, 0.77, z, 0.07, 0.004, 0.07, 0xf2df7a, { turn: x })
+  loose.takeaway(stage, 'takeaway box', { on: 'right console', at: [0.55, 0.22], yaw: 0.35 })
+  loose.paper(stage, 'sticky note on the right console', 0xf2df7a, 0.07, 0.07, { on: 'right console', at: [-0.95, -0.34], yaw: 0.35 })
+  loose.paper(stage, 'sticky note on the left console', 0xf2df7a, 0.07, 0.07, { on: 'left console', at: [0.85, -0.3], yaw: -0.45 })
 }
 
 export function makeRoom(bay: boolean) {
@@ -332,6 +328,7 @@ export function makeRoom(bay: boolean) {
   }
 
   function build(kit: Kit, scene: THREE.Scene) {
+    const stage = stageOf(scene)
     // Floor: dark carpet tiles, a raised grey floor in the rack room, a warm mat by the door.
     for (let x = -6.75; x < 7; x += 0.5) for (let z = -4.25; z < 8; z += 0.5) {
       const odd = (Math.round(x * 2) + Math.round(z * 2)) & 1
@@ -370,27 +367,26 @@ export function makeRoom(bay: boolean) {
 
     // Two consoles facing the wall, each with its screens towards the chair on the south side.
     for (const x of [-1.3, 1.3]) {
-      desk(kit, x, -2.2, 0, 2.2)
-      chair(kit, x, -1.35, 0)
+      desk(kit, x, -2.2, 0, 2.2, [scene, x < 0 ? 'left console' : 'right console'])
+      loose.chair(stage, x < 0 ? 'chair at the left console' : 'chair at the right console', x, -1.35, 0)
     }
     monitor(kit, scene, 1.3, -2.42, 0, screenText('LOG SEARCH', bay ? ['> Kestrel Freight', 'sw-bay · firewall · stock', 'Press E to search the logs'] : ['> source: all   host: all', '03-07 09:04  dns  10.20.1.15', '03-07 09:01  7045 STO-RDS01', '03-07 08:58  4624 STO-RDS01', '03-05 03:58  4624 STO-RDS01', '03-04 02:29  4625 STO-RDS01', 'Press E to search the logs']))
     monitor(kit, scene, 0.55, -2.36, 0.25, screenText('Alert queue', bay ? ['HIGH  unknown name, every 10 min', 'MED   new device on stock', 'MED   failed sign-ins', 'LOW   printer toner'] : ['HIGH  unknown DNS name', 'MED   new service', 'MED   failed sign-ins', 'LOW   RDS slow (ticket)'], '#ffb65c'))
     monitor(kit, scene, -1.0, -2.42, 0, screenText('Detection rules', ['> new rule', 'watch: ?', 'alert at: ?', 'Press E to write one']))
     monitor(kit, scene, -1.78, -2.36, 0.25, bay ? screenText('Camera recordings', ['> Bay camera', '> Closet door camera', 'Press E to watch']) : screenText('Hosts', ['CPU  RDS01   12%', 'MEM  RDS01   44%', 'DISK RDS01   58%', 'uptime 41 days']))
-    mug(kit, 2.15, 0.77, -2.0, 0xc0704a); mug(kit, -2.2, 0.77, -2.05, 0x3f7a72)
-    kit.box(-0.45, 0.77, -2.0, 0.22, 0.012, 0.3, 0xf4f1e8, { turn: 0.2 })
-    // A headset left on the desk.
-    kit.box(0.45, 0.77, -1.95, 0.2, 0.03, 0.05, dark, { surface: 'satin' })
-    for (const u of [0.35, 0.55]) kit.box(u, 0.77, -1.95, 0.06, 0.06, 0.09, 0x101316, { surface: 'satin' })
+    loose.mug(stage, 'mug on the right console', 0xc0704a, { on: 'right console', at: [0.85, 0.2] })
+    loose.mug(stage, 'mug on the left console', 0x3f7a72, { on: 'left console', at: [-0.9, 0.15] })
+    loose.paper(stage, 'notes on the left console', 0xf4f1e8, 0.22, 0.3, { on: 'left console', at: [0.82, 0.21], yaw: 0.2 })
+    loose.headset(stage, { on: 'right console', at: [-0.85, 0.25] })
 
     // The IT desk against the west wall: its screen faces east, to the chair.
-    desk(kit, -6.4, -2.4, Math.PI / 2, 1.9)
-    chair(kit, -5.55, -2.4, Math.PI / 2)
+    desk(kit, -6.4, -2.4, Math.PI / 2, 1.9, [scene, 'IT desk'])
+    loose.chair(stage, 'IT chair', -5.55, -2.4, Math.PI / 2)
     monitor(kit, scene, -6.55, -2.4, Math.PI / 2, screenText('STO-DC01 · PowerShell', ['PS STO-DC01> _', '', 'Press E to type']))
     kit.box(-6.45, 0.77, -3.0, 0.34, 0.42, 0.2, 0x252b31, { surface: 'metal' })
     kit.box(-6.27, 1.12, -3.0, 0.006, 0.02, 0.02, 0x49d987, { surface: 'glow', power: 2 })
-    mug(kit, -6.1, 0.77, -1.9, 0x2f6fb0)
-    for (let i = 0; i < 3; i++) kit.box(-6.34, 0.77 + i * 0.035, -1.68, 0.2, 0.034, 0.26, [0x8e3b30, 0x2f6fb0, 0x4f8a52][i], { turn: i * 0.12 })
+    loose.books(stage, 'books on the IT desk', [0x8e3b30, 0x2f6fb0, 0x4f8a52], { on: 'IT desk', at: [-0.72, 0.06] })
+    loose.mug(stage, 'mug on the IT desk', 0x2f6fb0, { on: 'IT desk', at: [-0.5, 0.3] })
     kit.box(-6.91, 1.7, -2.4, 0.04, 0.5, 1.3, 0x6b5033, { surface: 'satin' })
     card(scene, 'IT', 0.5, -6.927, 2.45, -2.4, Math.PI / 2)
 
@@ -402,9 +398,10 @@ export function makeRoom(bay: boolean) {
     kit.box(0, 0, 1.8, 0.14, 0.7, 0.14, dark, { surface: 'metal' })
     kit.box(0, 0, 1.8, 0.6, 0.04, 0.6, dark, { surface: 'metal' })
     kit.box(0, 0.7, 1.8, 0.95, 0.045, 0.85, wood, { surface: 'satin' })
-    kit.box(0, 0.747, 1.8, 0.34, 0.03, 0.26, 0x8e3b30, { surface: 'satin', turn: 0.1 })
-    panel(scene, 0.24, 0.07, screenMaterial(sign('INCIDENT REPORT', '#f4f1e8', '#23302e', 512, 150, 50), 0.85), at(0, 0.779, 1.8), 0, -Math.PI / 2)
-    chair(kit, -0.85, 1.8, -Math.PI / 2); chair(kit, 0.85, 2.1, Math.PI / 2)
+    stage.support('round table', kit, 0, 0.745, 1.8, 0.95, 0.85)
+    loose.report(stage, { on: 'round table', yaw: 0.1 })
+    loose.chair(stage, 'chair by the table', -0.85, 1.8, -Math.PI / 2)
+    loose.chair(stage, 'other chair by the table', 0.85, 2.1, Math.PI / 2)
 
     // Rack room: the firewall in front of the servers, a small bench with the paperwork.
     rack(kit, -3.4, 11); rack(kit, -2.0, 12); rack(kit, -0.6, 13)
@@ -419,7 +416,7 @@ export function makeRoom(bay: boolean) {
     card(scene, 'STO-DC01', 0.45, 6.047, 1.62, -3.4, -Math.PI / 2)
     for (let i = 0; i < 26; i++) kit.box(6.028 - (i % 3) * 0.006, 1.2 - i * 0.048, -1.55 + Math.sin(i * 0.5) * 0.05, 0.018, 0.05, 0.018, 0x2f6fb0)
     // The bench with the laptop on the firewall's console cable, and a cart with the server's.
-    desk(kit, 4.6, -3.85, 0, 1.2)
+    desk(kit, 4.6, -3.85, 0, 1.2, [scene, 'bench'])
     const bench = laptop(kit.at(4.6, 0.77, -3.85))!
     panel(scene, bench.w, bench.h, screenMaterial(screenText('fw-edge-01', ['fw-edge-01> _', 'Press E']), 1), bench.at, 0, -0.2)
     kit.box(4.75, 0, -0.8, 0.5, 0.04, 0.6, dark, { surface: 'metal' })
@@ -432,7 +429,7 @@ export function makeRoom(bay: boolean) {
     wallClock(kit.at(-3.9, 2.35, -4.42), 8, 40)
     coatStand(kit.at(1.0, 0, 7.55, Math.PI))
     // Spare boxes against the south glass, clear of the doorway.
-    for (let i = 0; i < 2; i++) kit.box(5.3 + i * 0.5, 0, 1.22, 0.42, 0.3 + i * 0.12, 0.42, 0x8a6a45, { jitter: 0.2 })
+    for (let i = 0; i < 2; i++) loose.carton(stage, i ? 'tall cardboard box' : 'cardboard box', [0.42, 0.3 + i * 0.12, 0.42], { floor: [5.3 + i * 0.5, 1.22] })
     // The trolley for the disks, along the west glass: in the room itself, so that it stops the walker too.
     kit.box(3.95, 0.88, -2.1, 0.45, 0.04, 1.15, 0x9aa1a8, { surface: 'metal' })
     for (const x of [3.77, 4.13]) for (const z of [-2.6, -1.6]) kit.box(x, 0, z, 0.04, 0.88, 0.04, 0x7d858d, { surface: 'metal' })
@@ -440,10 +437,10 @@ export function makeRoom(bay: boolean) {
     panel(scene, 0.8, 0.11, screenMaterial(sign('DISKS AND BACKUPS', '#f4f1e8', '#23302e', 768, 120, 56), 0.85), at(4.177, 0.82, -2.1), Math.PI / 2)
 
     // Manager's desk in the south-west, the whiteboard beside it.
-    desk(kit, -4.8, 6.0, 0, 1.7)
+    desk(kit, -4.8, 6.0, 0, 1.7, [scene, 'manager desk'])
     chair(kit, -4.8, 6.95, 0)
     monitor(kit, scene, -5.2, 5.75, 0, bay ? screenText('Badges and doors', ['> Kestrel Freight', '4 badges, 3 doors', 'Press E to manage']) : screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']))
-    mug(kit, -4.15, 0.77, 6.1, 0x8e3b30)
+    loose.mug(stage, 'mug on the manager’s desk', 0x8e3b30, { on: 'manager desk', at: [0.65, 0.1] })
     kit.box(-6.91, 1.1, 5.9, 0.03, 1.0, 1.6, 0xd9dde0, { surface: 'satin' })
     for (const [i, c] of [0x2f6fb0, 0xc0453a, 0x23282e].entries()) kit.box(-6.87, 1.07, 5.5 + i * 0.22, 0.03, 0.025, 0.14, c)
 
@@ -451,8 +448,9 @@ export function makeRoom(bay: boolean) {
     kit.box(3.0, 0, 5.0, 1.8, 1.05, 0.55, 0x2c4a57, { surface: 'satin' })
     kit.box(3.0, 1.05, 5.0, 1.95, 0.05, 0.7, wood, { surface: 'satin' })
     chair(kit, 3.2, 5.75, 0)
-    kit.box(3.6, 1.1, 5.05, 0.22, 0.06, 0.18, dark, { surface: 'satin' })
-    mug(kit, 2.1, 1.1, 5.1, 0xd9a52e)
+    stage.support('front desk', kit, 3.0, 1.1, 5.0, 1.95, 0.7)
+    loose.telephone(stage, { on: 'front desk', at: [0.6, 0.05] })
+    loose.mug(stage, 'mug on the front desk', 0xd9a52e, { on: 'front desk', at: [-0.9, 0.1] })
     for (const u of [-0.62, 0.62]) kit.box(u, 0, 7.9, 0.1, 2.4, 0.08, frame, { surface: 'metal' })
     kit.box(0, 0, 7.92, 1.14, 2.34, 0.05, 0x4a5a68, { surface: 'satin' })
     kit.box(0.4, 1.05, 7.87, 0.14, 0.04, 0.05, steel, { surface: 'metal' })
@@ -466,7 +464,8 @@ export function makeRoom(bay: boolean) {
     kit.box(6.6, 0.9, 3.0, 0.74, 0.04, 1.84, steel, { surface: 'metal' })
     kit.box(6.62, 0.94, 2.8, 0.4, 0.46, 0.34, dark, { surface: 'metal' })
     kit.box(6.4, 1.22, 2.8, 0.02, 0.03, 0.03, 0x49d987, { surface: 'glow', power: 2 })
-    for (let i = 0; i < 4; i++) mug(kit, 6.5, 0.94, 3.2 + i * 0.16, [0xc0704a, 0x3f7a72, 0xf4f1e8, 0x2f6fb0][i])
+    stage.support('counter', kit, 6.6, 0.94, 3.0, 0.74, 1.84)
+    for (const [i, c] of [0xc0704a, 0x3f7a72, 0xf4f1e8, 0x2f6fb0].entries()) loose.mug(stage, `mug ${i + 1} on the counter`, c, { on: 'counter', at: [-0.1, 0.2 + i * 0.16] })
     kit.box(6.55, 0, 6.4, 0.72, 1.75, 0.68, 0xc9ced3, { surface: 'metal' })
     kit.box(6.17, 0.8, 6.15, 0.03, 0.7, 0.04, dark, { surface: 'metal' })
 
@@ -495,7 +494,7 @@ export function makeRoom(bay: boolean) {
       kit.box(x, 3.06, z, 1.1, 0.04, 0.16, 0xdfeaff, { surface: 'glow', power: 1.3 })
       const light = new THREE.PointLight(color, power, 9, 1.6)
       light.position.set(x, 2.65, z)
-      // Nothing moves, so these shadows are worked out once.
+      // Shadows are worked out once, and again only when something is moved.
       light.castShadow = true
       light.shadow.mapSize.set(1024, 1024)
       light.shadow.bias = -0.002
@@ -509,18 +508,7 @@ export function makeRoom(bay: boolean) {
       scene.add(light)
     }
     // The duty phone on the round table, with a lamp that blinks while it rings.
-    const plain = (w: number, h: number, d: number, color: number, x: number, y: number, z: number) => {
-      const part = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }))
-      part.position.set(x, y, z)
-      scene.add(part)
-      return part
-    }
-    plain(0.24, 0.06, 0.2, 0x23282e, -0.29, 0.8, 1.72)
-    plain(0.07, 0.05, 0.22, 0x2f353d, -0.36, 0.855, 1.72)
-    plain(0.1, 0.012, 0.07, 0x86b8a0, -0.25, 0.836, 1.68)
-    bell = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), new THREE.MeshBasicMaterial({ color: 0x3a2a20 }))
-    bell.position.set(-0.21, 0.85, 1.79)
-    scene.add(bell)
+    bell = loose.dutyPhone(stage, { on: 'round table', at: [-0.3, -0.08] })
     alarm = new THREE.PointLight(0xff3b2f, 0, 12, 1.4)
     alarm.position.set(0, 2.7, -3.2)
     scene.add(alarm)

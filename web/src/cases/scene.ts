@@ -5,6 +5,7 @@ import { painted, screenMaterial } from '../night/textures'
 import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound, type Deed } from '../places/sound'
 import { loose } from '../places/loose'
+import { settle } from '../stage/stage'
 import type { Thing } from '../places/things'
 import { mover, type Actor } from '../places/actors'
 import type { Evidence, Place } from './types'
@@ -81,7 +82,9 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const strides = people.map((who) => ({ far: 0, x: who.person.group.position.x, z: who.person.group.position.z }))
   const persons = people.map((who): Aimed => ({ id: `person:${who.id}`, name: `Talk to ${who.name}`, at: [who.person.group.position.x, 0.95, who.person.group.position.z], box: [0.55, 1.6, 0.55], who }))
   // What was built, to tell whether a wall or a cabinet is between the eye and a sheet.
-  const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh)
+  // The loose things are placed now that the room stands, and before anything is worked out from its boxes.
+  const stage = settle(scene, host)
+  const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.loose)
   for (const item of items) paper(scene, item.sheet, item.lines)
   const plan = floorPlan(scene)
   // After the walking plan, which is made from the built boxes only.
@@ -131,6 +134,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     const name = e.key.toLowerCase()
     if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); take(aimed) }
     else if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
+    else if (!e.repeat && stage.key(name, camera)) e.preventDefault()
   }
   const release = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
   const changed = () => on.locked(locked())
@@ -213,7 +217,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
     return (performance.now() - from) / frames
   }
-  Object.assign(host, { see, stand, bench, loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
+  Object.assign(host, { see, stand, bench, stage, loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
   // Timed once the view has its size. The first frames build the shaders, so they are not counted.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bench(2)
@@ -232,7 +236,10 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       yaw += (Number(held.has('arrowleft')) - Number(held.has('arrowright'))) * delta * 2
       if (forward || side) {
         const speed = (2.6 * delta) / Math.hypot(forward, side)
+        const { x, z } = camera.position
         plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
+        // Something loose in the way is shoved along, and holds the walker until it has gone.
+        if (stage.bump(camera.position, x, z)) camera.position.set(x, EYE, z)
       }
     }
     if (attending) attendAt(attending, delta)
@@ -241,6 +248,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     if (speaker) attend(speaker, delta)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.getWorldDirection(facing)
+    stage.update(delta, camera, renderer, paused)
     sound.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
     for (const thing of things) thing.update?.(delta)
     people.forEach((who, i) => {
@@ -302,6 +310,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       renderer.setAnimationLoop(null)
       window.clearTimeout(reaction)
       sound.dispose()
+      stage.dispose()
       resize.disconnect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)

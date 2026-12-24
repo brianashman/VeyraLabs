@@ -88,6 +88,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
 
   const group = new THREE.Group()
   group.name = spec.name
+  // Not part of the room: placement and physics leave people out.
+  group.userData.person = true
   const hips = bone(group, 0, stood)
   const outer = spec.coat ?? spec.jacket
   const flat = depth / chest

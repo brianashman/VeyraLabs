@@ -12,7 +12,7 @@ export type Cable = { min: [number, number, number]; max: [number, number, numbe
 export type Loose = { at: [number, number, number]; size: [number, number, number]; pieces: number; why?: string }
 
 /** The boxes round each connected piece of a mesh, in the mesh's own space. */
-function pieces(geometry: THREE.BufferGeometry): THREE.Box3[] {
+export function pieces(geometry: THREE.BufferGeometry): THREE.Box3[] {
   const position = geometry.attributes.position, index = geometry.index
   const parent: number[] = [], seen = new Map<string, number>(), vertex: number[] = []
   const find = (i: number): number => parent[i] === i ? i : (parent[i] = find(parent[i]))

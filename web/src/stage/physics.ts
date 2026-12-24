@@ -24,9 +24,16 @@ export function shapes(parts: Part[]): Part[] {
   })
 }
 
-export async function createPhysics(statics: Part[], bodies: Body[]) {
-  const R = (await import('@dimforge/rapier3d-compat')).default as typeof RAPIER_NS
+let library: Promise<typeof RAPIER_NS> | undefined
+/** Loaded once, and only when a place has something to move: starting it twice would pull it from under the first. */
+const rapier = () => library ??= import('@dimforge/rapier3d-compat').then(async (module) => {
+  const R = module.default as typeof RAPIER_NS
   await R.init()
+  return R
+})
+
+export async function createPhysics(statics: Part[], bodies: Body[]) {
+  const R = await rapier()
   const world = new R.World({ x: 0, y: -9.81, z: 0 })
   world.timestep = STEP
   const quat = ([x, y, z, w]: Q) => ({ x, y, z, w })

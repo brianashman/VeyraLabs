@@ -73,6 +73,11 @@ test('the check sees what floats, sinks and hangs over', () => {
   assert.ok(codes(broken(0, 0.38)).includes('off-edge'))
 })
 
+test('a top-heavy thing is reported before it can topple', () => {
+  const lamp: Item = { id: 'lamp', kind: 'dynamic', rel: { on: 'desk' }, parts: [box([0, 0.01, 0], [0.1, 0.02, 0.1]), box([0, 0.2, 0], [0.02, 0.36, 0.02]), box([0.2, 0.4, 0], [0.3, 0.1, 0.15])] }
+  assert.ok(layout([lamp], [desk], statics).problems.some((p) => p.code === 'unstable'))
+})
+
 test('physics takes over without a jump, lets things fall, and resets', async () => {
   const items = [
     thing('book', 0.2, 0.03, 0.26, { on: 'desk', at: [0.4, 0] }), thing('mug', 0.09, 0.1, 0.09, { on: 'book' }),

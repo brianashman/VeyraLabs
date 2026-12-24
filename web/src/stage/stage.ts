@@ -1,0 +1,350 @@
+/**
+ * The rooms' side of placement and physics. A room names its tops and describes its loose things; when it has been
+ * built, `settle` places them from that description, draws them, and hands the moving ones to the physics.
+ * See docs/placement.md.
+ */
+import * as THREE from 'three'
+import { Kit, type Surface } from '../night/kit'
+import { pieces } from '../places/loose'
+import { boundsOf, depth, move, union, yawQ, type Part, type Q, type V3 } from './geom'
+import { layout, type Item, type Kind, type Layout, type Relation, type Support } from './layout'
+import { createPhysics, type Physics, type Pose } from './physics'
+import { debugView } from './debug'
+
+export type ThingSpec = { rel: Relation; kind?: Kind; mass?: number; friction?: number; name?: string }
+/** Draws a thing around its own origin, facing +z: boxes into the builder, anything else into the group. */
+export type Draw = (kit: Kit, group: THREE.Group) => void
+
+type Boxes = ReturnType<Kit['contents']>
+type Described = ThingSpec & { id: string; draw: Draw }
+type Drawn = { spec: Described; kind: Kind; boxes: Boxes; group: THREE.Group; item: Item }
+
+/** Heavier than this is shoved by walking into it, not picked up. */
+const LIFT = 6
+const REACH = 2.2
+const WALKER = 0.22
+
+export class Stage {
+  readonly supports: Support[] = []
+  readonly described: Described[] = []
+  running?: Running
+
+  /** A top that things can stand on, given in the frame of the builder that drew it: its middle, its width and depth. */
+  support(id: string, kit: Kit, x: number, y: number, z: number, w: number, d: number) {
+    const at = kit.point(x, y, z), across = kit.point(x + 1, y, z).sub(at)
+    this.supports.push({ id, at: [at.x, at.y, at.z], yaw: Math.atan2(-across.z, across.x), w, d })
+  }
+
+  thing(id: string, spec: ThingSpec, draw: Draw) {
+    this.described.push({ ...spec, id, draw })
+  }
+}
+
+/** The stage of a scene, made when first asked for. */
+export function stageOf(scene: THREE.Scene): Stage {
+  return (scene.userData.stage ??= new Stage()) as Stage
+}
+
+const asPart = (matrix: THREE.Matrix4, box?: THREE.Box3): Part => {
+  const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3()
+  matrix.decompose(p, q, s)
+  const size = new THREE.Vector3(1, 1, 1)
+  if (box) {
+    box.getCenter(p).applyMatrix4(matrix)
+    box.getSize(size)
+  }
+  return { c: [p.x, p.y, p.z], h: [Math.abs(size.x * s.x) / 2, Math.abs(size.y * s.y) / 2, Math.abs(size.z * s.z) / 2], q: [q.x, q.y, q.z, q.w] }
+}
+
+/** Whether a mesh takes up room: not a person, not something held or already placed. */
+function solidMesh(o: THREE.Object3D): o is THREE.Mesh {
+  if (!(o as THREE.Mesh).isMesh) return false
+  for (let up: THREE.Object3D | null = o; up; up = up.parent) if (up.userData.person || up.userData.held || up.userData.loose || up.userData.door) return false
+  return true
+}
+
+/** The boxes of everything solid under an object, in the space its world matrices are in. */
+function partsOf(root: THREE.Object3D): Part[] {
+  const out: Part[] = [], matrix = new THREE.Matrix4()
+  root.updateMatrixWorld(true)
+  root.traverse((o) => {
+    if (!solidMesh(o)) return
+    if (o instanceof THREE.InstancedMesh) {
+      // The builder's boxes, chamfered ones and posts all fill a box one unit on a side.
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, matrix)
+        out.push(asPart(matrix.premultiply(o.matrixWorld)))
+      }
+    } else if (o.geometry.type === 'PlaneGeometry') {
+      // A sheet lying on something counts, so nothing is put on top of what is meant to be read. Walls of glass,
+      // screens, the floor's shadow and the like do not.
+      o.geometry.computeBoundingBox()
+      const sheet = o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld), size = sheet.getSize(new THREE.Vector3())
+      if (size.y < 0.002 && Math.max(size.x, size.z) < 1 && sheet.min.y > 0.1) {
+        const c = sheet.getCenter(new THREE.Vector3())
+        out.push({ c: [c.x, c.y, c.z], h: [size.x / 2, 0.001, size.z / 2], q: [0, 0, 0, 1] })
+      }
+    } else for (const box of pieces(o.geometry)) out.push(asPart(o.matrixWorld, box))
+  })
+  // A box squashed to nothing has no turn to speak of, and would break the physics.
+  return out.filter((p) => [...p.c, ...p.h, ...p.q].every(Number.isFinite) && Math.max(...p.h) > 0)
+}
+
+function draw(spec: Described): Drawn {
+  const kit = new Kit(), group = new THREE.Group()
+  spec.draw(kit, group)
+  const boxes = kit.contents()
+  const parts = [...boxes.values()].flat().map((b) => asPart(b.matrix)).concat(partsOf(group))
+  const kind = spec.kind ?? 'dynamic'
+  return { spec, kind, boxes, group, item: { id: spec.id, parts, rel: spec.rel, kind, mass: spec.mass, friction: spec.friction } }
+}
+
+/** A soft dark patch that follows a thing about the floor. */
+let patchTexture: THREE.CanvasTexture | undefined
+function patch() {
+  if (!patchTexture) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 64
+    const g = canvas.getContext('2d')!, fade = g.createRadialGradient(32, 32, 6, 32, 32, 32)
+    fade.addColorStop(0, '#000000cc')
+    fade.addColorStop(1, '#00000000')
+    g.fillStyle = fade
+    g.fillRect(0, 0, 64, 64)
+    patchTexture = new THREE.CanvasTexture(canvas)
+  }
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: patchTexture, transparent: true, depthWrite: false, opacity: 0.5 }))
+  mesh.rotation.x = -Math.PI / 2
+  return mesh
+}
+
+type Live = Drawn & { pos: V3; q: Q; instances: { mesh: THREE.InstancedMesh; index: number; local: THREE.Matrix4 }[]; shade?: THREE.Mesh }
+
+export type Running = ReturnType<typeof settle>
+
+/**
+ * Places a built scene's things and starts their physics. Call after the room's own boxes are built and before the
+ * walking plan and the floor shadows are worked out, so that fixed things count in both.
+ */
+export function settle(scene: THREE.Scene, host?: HTMLElement) {
+  const stage = stageOf(scene)
+  const drawn = stage.described.map(draw)
+  const statics = partsOf(scene)
+  const result: Layout = layout(drawn.map((d) => d.item), stage.supports, statics)
+  for (const problem of result.problems) console.warn(`placement: ${problem.id} ${problem.detail}`)
+
+  const placedDrawn = drawn.filter((d) => result.placed.has(d.spec.id))
+  const live = new Map<string, Live>()
+  const still = new Map<Surface, Boxes extends Map<Surface, infer L> ? L : never>()
+  const loose = new Map<Surface, Boxes extends Map<Surface, infer L> ? L : never>()
+  const owners = new Map<object, { thing: Live; local: THREE.Matrix4 }>()
+  const world = new THREE.Matrix4(), fixed: Part[] = []
+  for (const d of placedDrawn) {
+    const at = result.placed.get(d.spec.id)!
+    const q = yawQ(at.yaw)
+    const thing: Live = { ...d, pos: at.pos, q, instances: [] }
+    world.compose(new THREE.Vector3(...at.pos), new THREE.Quaternion(...q), new THREE.Vector3(1, 1, 1))
+    const into = d.kind === 'dynamic' ? loose : still
+    for (const [surface, list] of d.boxes) {
+      let target = into.get(surface)
+      if (!target) into.set(surface, (target = []))
+      for (const box of list) {
+        const placed = { ...box, matrix: world.clone().multiply(box.matrix) }
+        target.push(placed)
+        if (d.kind === 'dynamic') owners.set(placed, { thing, local: box.matrix })
+      }
+    }
+    if (d.group.children.length) {
+      d.group.position.set(...at.pos)
+      d.group.quaternion.set(...q)
+      if (d.kind === 'dynamic') d.group.userData.loose = true
+      scene.add(d.group)
+    }
+    if (d.kind === 'dynamic') live.set(d.spec.id, thing)
+    else fixed.push(...at.parts)
+  }
+  if (still.size) new Kit(still).build(scene)
+  if (loose.size) {
+    new Kit(loose).build(scene, true, (mesh, boxes) => {
+      mesh.userData.loose = true
+      // It is left out of the walking plan, and moves, so it cannot be culled by where it started.
+      mesh.userData.gate = true
+      mesh.frustumCulled = false
+      boxes.forEach((box, index) => {
+        const owner = owners.get(box)!
+        owner.thing.instances.push({ mesh, index, local: owner.local })
+      })
+    })
+  }
+  for (const thing of live.values()) {
+    if (union(result.placed.get(thing.spec.id)!.parts).min[1] > 0.05) continue
+    thing.shade = patch()
+    thing.shade.userData.loose = true
+    scene.add(thing.shade)
+    shade(thing)
+  }
+
+  function bounds(thing: Live) {
+    return union(thing.item.parts.map((p) => move(p, thing.pos, thing.q)))
+  }
+  function shade(thing: Live) {
+    if (!thing.shade) return
+    const b = bounds(thing)
+    thing.shade.position.set((b.min[0] + b.max[0]) / 2, 0.015, (b.min[2] + b.max[2]) / 2)
+    thing.shade.scale.set((b.max[0] - b.min[0]) * 1.3, (b.max[2] - b.min[2]) * 1.3, 1)
+    thing.shade.visible = b.min[1] < 0.3
+  }
+  const matrix = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1)
+  function show(thing: Live, pose: Pose) {
+    thing.pos = pose.pos
+    thing.q = pose.q
+    matrix.compose(new THREE.Vector3(...pose.pos), new THREE.Quaternion(...pose.q), one)
+    for (const { mesh, index, local } of thing.instances) {
+      mesh.setMatrixAt(index, new THREE.Matrix4().multiplyMatrices(matrix, local))
+      mesh.instanceMatrix.needsUpdate = true
+    }
+    thing.group.position.set(...pose.pos)
+    thing.group.quaternion.set(...pose.q)
+    shade(thing)
+  }
+
+  let physics: Physics | undefined, gone = false, frames = 0, stale = false
+  const ready = !live.size ? Promise.resolve() : createPhysics([...statics, ...fixed], [...live.values()].map((t) => ({ id: t.spec.id, parts: t.item.parts, pos: t.pos, q: t.q, mass: t.spec.mass, friction: t.spec.friction })))
+    .then((made) => { if (gone) made.dispose(); else physics = made })
+
+  // The one line that says what can be picked up.
+  const label = host && live.size ? document.createElement('div') : undefined
+  if (label && host) {
+    label.className = 'pointer-events-none absolute bottom-24 left-1/2 -translate-x-1/2 rounded-md bg-black/60 px-3 py-1 text-sm text-white'
+    label.hidden = true
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative'
+    host.append(label)
+  }
+  const ray = new THREE.Raycaster(), middle = new THREE.Vector2(), hit = new THREE.Vector3(), box = new THREE.Box3()
+  const forward = new THREE.Vector3()
+  let aimed: Live | undefined, solid: THREE.Object3D[] | undefined
+  const carry = (camera: THREE.Camera): V3 => {
+    camera.getWorldDirection(forward)
+    return [camera.position.x + forward.x * 0.75, Math.max(0.15, camera.position.y - 0.18 + forward.y * 0.75), camera.position.z + forward.z * 0.75]
+  }
+  /** The loose thing under the middle of the view, if nothing solid is in front of it. */
+  const look = (camera: THREE.Camera) => {
+    solid ??= scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.loose && !o.userData.seeThrough)
+    ray.setFromCamera(middle, camera)
+    let best: Live | undefined, far = REACH
+    for (const thing of live.values()) {
+      if ((thing.spec.mass ?? 1) > LIFT) continue
+      const b = bounds(thing)
+      box.min.set(...b.min)
+      box.max.set(...b.max)
+      if (!ray.ray.intersectBox(box, hit)) continue
+      const d = hit.distanceTo(camera.position)
+      if (d >= far) continue
+      const front = ray.intersectObjects(solid, false)[0]
+      if (front && front.distance < d - 0.05) continue
+      far = d
+      best = thing
+    }
+    return best
+  }
+
+  let debug: ReturnType<typeof debugView> | undefined
+  const debugging = () => {
+    if (debug) { debug.dispose(); debug = undefined } else debug = debugView(scene, host, { layout: result, things: () => [...live.values()].map((t) => ({ id: t.spec.id, kind: t.kind, bounds: bounds(t), at: t.pos })), fixed: () => fixed, physics: () => physics })
+  }
+  if (import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === 'physics') debugging()
+
+  const running = {
+    layout: result,
+    /** Done when the physics has taken over. */
+    ready,
+    /** Every frame. Says whether anything moved, so shadows that are only drawn on demand can be. */
+    update(seconds: number, camera: THREE.Camera, renderer: THREE.WebGLRenderer, busy = false) {
+      debug?.update()
+      if (!physics) return
+      if (physics.holding()) {
+        if (busy) physics.release()
+        else physics.drag(carry(camera))
+      }
+      const moved = physics.step(seconds)
+      for (const id of moved) show(live.get(id)!, physics.pose(id))
+      // Shadows are dear to redraw: now and then while things move, and once when they come to rest.
+      if (moved.length) {
+        stale = true
+        if (++frames % 8 === 0) renderer.shadowMap.needsUpdate = true
+      } else if (stale) {
+        stale = false
+        renderer.shadowMap.needsUpdate = true
+      }
+      if (!label) return
+      aimed = busy || physics.holding() ? undefined : look(camera)
+      const name = aimed && (aimed.spec.name ?? aimed.spec.id)
+      label.hidden = busy || (!name && !physics.holding())
+      const text = physics.holding() ? 'F · put down' : name ? `F · pick up ${name}` : ''
+      if (label.textContent !== text) label.textContent = text
+    },
+    /** A key the place did not use for itself. */
+    key(name: string, camera: THREE.Camera) {
+      if (name === 'f' && physics) {
+        if (physics.holding()) physics.release()
+        else {
+          const thing = look(camera)
+          if (thing) physics.grab(thing.spec.id, carry(camera))
+        }
+        return true
+      }
+      if (import.meta.env.DEV && name === '`') { debugging(); return true }
+      if (debug && name === 'r') { running.reset(); return true }
+      return false
+    },
+    /** The walker stepped from (x, z) to `at`. True if something loose is in the way: it is shoved, and the step undone. */
+    bump(at: { x: number; z: number }, x: number, z: number) {
+      if (!physics) return false
+      for (const thing of live.values()) {
+        if (physics.holding() === thing.spec.id) continue
+        const b = bounds(thing)
+        if (b.min[1] > 0.6 || b.max[1] < 0.12) continue
+        const far = (px: number, pz: number) => Math.hypot(Math.max(b.min[0] - px, 0, px - b.max[0]), Math.max(b.min[2] - pz, 0, pz - b.max[2]))
+        const now = far(at.x, at.z)
+        if (now >= WALKER || now >= far(x, z) - 1e-6) continue
+        const dx = at.x - x, dz = at.z - z, length = Math.hypot(dx, dz) || 1
+        physics.push(thing.spec.id, (dx / length) * 0.9, (dz / length) * 0.9)
+        return true
+      }
+      return false
+    },
+    reset() {
+      physics?.reset()
+      if (physics) for (const [id, thing] of live) show(thing, physics.pose(id))
+      stale = true
+    },
+    /** For the tests: where each moving thing is now. */
+    poses: () => Object.fromEntries([...live].map(([id, t]) => [id, { pos: t.pos, q: t.q }])),
+    wake: () => physics?.wake(),
+    busy: () => physics?.busy() ?? false,
+    grab: (id: string, camera: THREE.Camera) => physics?.grab(id, carry(camera)),
+    release: () => physics?.release(),
+    debug: debugging,
+    /** Pairs of things that are inside one another now, for the tests. */
+    crossed() {
+      const all = [...live.values()].map((t) => ({ id: t.spec.id, parts: t.item.parts.map((p) => move(p, t.pos, t.q)) }))
+      const out: [string, string, number][] = []
+      for (let i = 0; i < all.length; i++) {
+        for (let j = 0; j < i; j++) {
+          let worst = 0
+          for (const a of all[i].parts) for (const b of all[j].parts) if ([0, 1, 2].every((k) => boundsOf(a).min[k] < boundsOf(b).max[k] && boundsOf(b).min[k] < boundsOf(a).max[k])) worst = Math.max(worst, depth(a, b))
+          if (worst > 0.008) out.push([all[i].id, all[j].id, worst])
+        }
+      }
+      return out
+    },
+    dispose() {
+      gone = true
+      debug?.dispose()
+      physics?.dispose()
+      physics = undefined
+      label?.remove()
+    },
+  }
+  stage.running = running
+  return running
+}

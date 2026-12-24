@@ -197,7 +197,7 @@ export class Kit {
     return new Kit(taken)
   }
 
-  build(into: THREE.Object3D, shadows = true) {
+  build(into: THREE.Object3D, shadows = true, made_?: (mesh: THREE.InstancedMesh, boxes: Box[]) => void) {
     for (const [surface, list] of this.boxes) {
       for (const shape of new Set(list.map((box) => box.shape))) {
         const same = list.filter((box) => box.shape === shape)
@@ -211,6 +211,7 @@ export class Kit {
         mesh.receiveShadow = shadows && surface !== 'glow'
         mesh.computeBoundingSphere()
         into.add(mesh)
+        made_?.(mesh, same)
       }
     }
     this.boxes.clear()

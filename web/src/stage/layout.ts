@@ -24,7 +24,7 @@ export type Kind = 'static' | 'dynamic' | 'fixed'
 /** A thing to be placed: its boxes around an origin of its own, and how it stands to the rest. */
 export type Item = { id: string; parts: Part[]; rel: Relation; kind: Kind; mass?: number; friction?: number }
 export type Placed = { id: string; pos: V3; yaw: number; parts: Part[]; on?: string; shifted: number }
-export type Problem = { id: string; code: 'unknown-support' | 'no-room' | 'overlaps' | 'off-edge' | 'unsupported' | 'scale' | 'invalid'; detail: string }
+export type Problem = { id: string; code: 'unknown-support' | 'no-room' | 'overlaps' | 'off-edge' | 'unsupported' | 'unstable' | 'scale' | 'invalid'; detail: string }
 export type Layout = { placed: Map<string, Placed>; supports: Map<string, Support>; problems: Problem[] }
 
 /** Boxes closer in than this count as touching. */
@@ -211,6 +211,7 @@ export function check(items: Item[], placed: Map<string, Placed>, supports: Map<
     const foot = all.min[1]
     const rests = foot < 0.01 || [...world, ...others.filter((o) => o.id !== item.id)].some((o) => Math.abs(o.bounds.max[1] - foot) < TOUCH && near(all, o.bounds, TOUCH))
     if (!rests) problems.push({ id: item.id, code: 'unsupported', detail: `has nothing under it at ${foot.toFixed(3)} m` })
+    if (item.kind === 'dynamic' && !balanced(thing.parts)) problems.push({ id: item.id, code: 'unstable', detail: 'would tip over: its weight is not above its foot' })
     const top = thing.on ? supports.get(thing.on) : undefined
     if (top) {
       const turn = yawQ(-top.yaw)
@@ -220,6 +221,18 @@ export function check(items: Item[], placed: Map<string, Placed>, supports: Map<
     }
   }
   return problems
+}
+
+/** Whether the middle of a thing's weight is above what it stands on. */
+function balanced(parts: Part[]) {
+  const foot = union(parts).min[1]
+  const under = union(parts.filter((p) => boundsOf(p).min[1] < foot + 0.006))
+  let x = 0, z = 0, all = 0
+  for (const p of parts) {
+    const v = p.h[0] * p.h[1] * p.h[2]
+    x += p.c[0] * v; z += p.c[2] * v; all += v
+  }
+  return x / all >= under.min[0] && x / all <= under.max[0] && z / all >= under.min[2] && z / all <= under.max[2]
 }
 
 export const box = (c: V3, size: V3, q = IDENTITY): Part => ({ c, h: [size[0] / 2, size[1] / 2, size[2] / 2], q })
