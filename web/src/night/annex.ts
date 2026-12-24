@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { blind } from './blind'
 import { companies } from './company'
 import { FLOOR, type Cell, type Room, type Through } from './floor'
 import { Kit, panel, random } from './kit'
@@ -7,6 +8,7 @@ import { pick, type Draw, type Light } from './parts'
 import { roomTemplates, type RoomTemplate } from './rooms'
 import type { Walls } from './room'
 import type { Led } from './servers'
+import { Uses, type Use } from './use'
 import { softDot } from './textures'
 
 /**
@@ -44,7 +46,7 @@ export function planWing(seed: number) {
   })
 }
 
-export function buildAnnex(scene: THREE.Scene, kit: Kit, walls: Walls, seed: number, time: { value: number }) {
+export function buildAnnex(scene: THREE.Scene, kit: Kit, walls: Walls, seed: number, time: { value: number }, usable: Use[]) {
   const rng = random(seed ^ 0x2b1d)
   const leds: Led[] = []
   const views: Room[] = []
@@ -57,6 +59,10 @@ export function buildAnnex(scene: THREE.Scene, kit: Kit, walls: Walls, seed: num
   const plan = planWing(seed)
   const lines = [...plan.slice(1).map((s) => s.from), PASSAGE]
   shell(scene, kit, walls, hung, east, rng, time, lines)
+  // Blinds for the windows onto the city.
+  const shades = new Uses(usable)
+  for (const at of [-3.6, -0.4, 2.8, 6]) blind(shades, kit.at(E - 0.09, 0, at, -Math.PI / 2), 2.2, 0.95, 2.75)
+  shades.build(east)
 
   const firm = Math.floor(rng() * companies.length)
   plan.forEach(({ template, from, to }, i) => {
@@ -69,7 +75,9 @@ export function buildAnnex(scene: THREE.Scene, kit: Kit, walls: Walls, seed: num
     const group = new THREE.Group()
     const lights: Light[] = []
     const draw: Draw = { kit: own, group, rng: random(seed * 7 + i), company: companies[(firm + i * 3) % companies.length], lights, leds }
+    const moving = own.uses = new Uses(usable)
     template.build(draw, own.at(middle, 0, centre, Math.PI / 2))
+    moving.build(group)
 
     const onWall = (x: number, y: number) => x < X + 0.39 && y > 0.5
     own.take(onWall).build(hung)

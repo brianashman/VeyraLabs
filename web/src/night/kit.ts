@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { Uses } from './use'
 
 /**
  * The night office is built from boxes. They are collected here by surface and drawn as one instanced mesh each,
@@ -20,7 +21,7 @@ export function random(seed: number) {
   }
 }
 
-const cube = new THREE.BoxGeometry(1, 1, 1)
+export const cube = new THREE.BoxGeometry(1, 1, 1)
 
 export function material(surface: Surface): THREE.Material {
   if (surface === 'glow') return new THREE.MeshBasicMaterial({ fog: false })
@@ -44,6 +45,8 @@ export type BoxOptions = {
 const up = new THREE.Vector3(0, 1, 0)
 
 export class Kit {
+  /** Where furniture drawn with this builder says what can be used. */
+  uses?: Uses
   private readonly boxes: Map<Surface, Box[]>
   private readonly frame: THREE.Matrix4
   private readonly rng: () => number
@@ -57,7 +60,18 @@ export class Kit {
   /** A builder whose origin is at this place, turned about the vertical: furniture is drawn facing +z. */
   at(x: number, y: number, z: number, turn = 0) {
     const local = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, turn), new THREE.Vector3(1, 1, 1))
-    return new Kit(this.boxes, this.frame.clone().multiply(local), this.rng)
+    const kit = new Kit(this.boxes, this.frame.clone().multiply(local), this.rng)
+    kit.uses = this.uses
+    return kit
+  }
+
+  /** An empty builder in the same place, for what moves. */
+  fresh() {
+    return new Kit(new Map(), this.frame.clone(), this.rng)
+  }
+
+  contents() {
+    return this.boxes
   }
 
   /** A box centred on x and z that stands on y. */

@@ -259,11 +259,12 @@ export function createOfficeSound() {
       }
     },
     /** A thing was clicked. */
-    did(id: string) {
+    did(id: string, at?: Point) {
       // The click that does it may be the first one.
       start()
       const thing = things.find((t) => t.id === id)
-      if (thing && clicks[id]) once(clicks[id], thing.at)
+      const from = at ?? thing?.at
+      if (from && clicks[id]) once(clicks[id], from)
     },
     /** A door opened or closed there. */
     door(at: Point) {
