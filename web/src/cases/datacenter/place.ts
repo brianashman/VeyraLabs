@@ -112,7 +112,7 @@ export function build(scene: THREE.Scene) {
     for (let y = 0.1; y < 2.1; y += 0.075) {
       // A job's rack leaves room at eye height for its own screen and drives.
       if (job && y > 0.9 && y < 1.75) continue
-      kit.box(front - face * 0.2, y, z, 0.38, 0.06, 0.55, 0xc4ccd3, { surface: 'metal', jitter: 0.04 })
+      kit.box(front - face * 0.2, y, z, 0.38, 0.06, 0.576, 0xc4ccd3, { surface: 'metal', jitter: 0.04 })
       kit.box(front - face * 0.008, y + 0.015, z + 0.08, 0.004, 0.03, 0.3, 0x3a434c)
       if (rng() < 0.8) leds.push({ x: front - face * 0.003, y: y + 0.03, z: z - 0.21, face, color: rng() < 0.75 ? green : blue, phase: rng() * 100 })
     }
@@ -122,8 +122,11 @@ export function build(scene: THREE.Scene) {
     // A tidy tray over each row, with its cables in straight coloured runs.
     for (const s of [-0.17, 0.17]) kit.box(row.x + s, 2.72, -1.2, 0.025, 0.06, 5.4, frame, { surface: 'metal' })
     for (let z = -3.8; z < 1.4; z += 0.3) kit.box(row.x, 2.72, z, 0.34, 0.015, 0.03, frame, { surface: 'metal' })
-    ;[blue, 0xf2c230, 0xdfe5ea].forEach((c, k) => kit.box(row.x - 0.09 + k * 0.09, 2.75, -1.2, 0.05, 0.035, 5.4, c, { surface: 'satin' }))
-    for (const z of [-3.2, -1.2, 0.8]) kit.box(row.x, 2.78, z, 0.02, 0.82, 0.02, frame, { surface: 'metal' })
+    ;[blue, 0xf2c230, 0xdfe5ea].forEach((c, k) => kit.box(row.x - 0.09 + k * 0.09, 2.735, -1.2, 0.05, 0.035, 5.4, c, { surface: 'satin' }))
+    for (const z of [-3.2, -1.2, 0.8]) {
+      kit.box(row.x, 2.78, z, 0.02, 0.82, 0.02, frame, { surface: 'metal' })
+      kit.box(row.x, 2.76, z, 0.38, 0.025, 0.03, frame, { surface: 'metal' })
+    }
   })
 
   // Cooling along the back wall.
@@ -167,7 +170,7 @@ export function build(scene: THREE.Scene) {
 
   // Light: long cool strips, evenly spaced.
   for (const [x, z, power] of [[-3.45, -1, 20], [0.2, -2.4, 22], [0.2, 1.4, 22], [3.85, -1, 20], [-3.6, 6.2, 22], [0.2, 6.2, 20], [5.6, 5.6, 18]]) {
-    kit.box(x, 3.5, z, 0.22, 0.04, 2.2, 0xffffff, { surface: 'glow', power: 1.4 })
+    kit.box(x, 3.56, z, 0.22, 0.04, 2.2, 0xffffff, { surface: 'glow', power: 1.4 })
     const light = new THREE.PointLight(0xe4f2ff, power, 11, 1.6)
     light.position.set(x, 3.1, z)
     scene.add(light)
@@ -183,6 +186,11 @@ export function build(scene: THREE.Scene) {
   })
   kit.box(7.55, 0, 8.6, 0.8, 0.9, 0.5, 0xd5dce2, { surface: 'satin' })
   kit.box(-4.2, 1.5, 8.85, 0.9, 0.04, 0.24, frame, { surface: 'metal' })
+  // What the signs over the doorways are fixed to.
+  kit.box(door.x, 2.5, door.z + 0.03, 1.94, 0.5, 0.05, frame, { surface: 'metal' })
+  for (const a of AISLES) kit.box(a, 2.45, 1.845, 0.94, 0.3, 0.035, frame, { surface: 'metal' })
+  kit.box(5.6, 2.55, 3.57, 1.34, 0.34, 0.035, frame, { surface: 'metal' })
+  kit.box(security.camera.x, 2.8, -4.62, 0.05, 0.19, 0.05, frame, { surface: 'metal' })
   kit.build(scene, false)
 
   const barrier = (list: [number, number, number, number, number, number][], material: THREE.Material) => {
@@ -199,8 +207,8 @@ export function build(scene: THREE.Scene) {
 
   flat(1.9, 0.3, screenMaterial(sign('SERVER FLOOR · UBUNTU', '#1d5d85', '#f2f9ff', 1216, 192, 82), 0.95), door.x, 2.85, door.z + 0.06)
   AISLES.forEach((a, i) => flat(0.9, 0.2, screenMaterial(sign(`AISLE ${'AB'[i]}`, '#e8f4fb', '#1d5d85', 450, 100, 62), 0.95), a, 2.65, 1.87))
-  flat(2.2, 0.3, screenMaterial(sign('HOSTING HALL · SIMULATED BUILDING', '#e8edf1', '#24343f', 1320, 180, 66), 0.9), -3.6, 2.6, 8.91, Math.PI)
-  flat(1.3, 0.24, screenMaterial(sign('CONTROL ROOM', '#1d5d85', '#f2f9ff', 640, 118, 66), 0.95), 5.6, 2.75, 3.6)
+  flat(2.2, 0.3, screenMaterial(sign('HOSTING HALL · SIMULATED BUILDING', '#e8edf1', '#24343f', 1320, 180, 66), 0.9), -3.6, 2.6, 8.926, Math.PI)
+  flat(1.3, 0.24, screenMaterial(sign('CONTROL ROOM', '#1d5d85', '#f2f9ff', 640, 118, 66), 0.95), 5.6, 2.75, 3.592)
 
   const ledMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.018, 0.012), new THREE.MeshBasicMaterial(), leds.length)
   const m = new THREE.Matrix4(), tint = new THREE.Color()

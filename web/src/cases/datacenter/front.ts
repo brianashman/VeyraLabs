@@ -11,9 +11,11 @@ export const STATE: Record<Look, string> = { broken: 'NEEDS WORK', healthy: 'HEA
 export const FONT = '"Source Sans 3 Variable", sans-serif'
 
 /** The rack's recess and drive sleds, drawn with the other boxes. `at` stands on the floor facing +z. */
-export function jobRecess(at: Kit) {
-  at.box(0, 1.24, 0.41, 0.56, 0.48, 0.06, 0x11161c, { surface: 'satin' })
-  for (let k = 0; k < 5; k++) at.box(-0.22 + k * 0.11, 0.93, 0.37, 0.095, 0.28, 0.14, 0x59646f, { surface: 'metal' })
+export function jobRecess(at: Kit, inside = 0.6) {
+  // A shelf from side to side holds the drives, which hold the screen.
+  at.box(0, 0.91, 0.33, inside, 0.022, 0.22, 0x59646f, { surface: 'metal' })
+  at.box(0, 1.21, 0.41, 0.56, 0.48, 0.06, 0x11161c, { surface: 'satin' })
+  for (let k = 0; k < 5; k++) at.box(-0.22 + k * 0.11, 0.932, 0.37, 0.095, 0.28, 0.14, 0x59646f, { surface: 'metal' })
 }
 
 export const shownBy = (shown: Record<string, Shown>, job: Job): Shown => shown[job.id] ?? { look: 'broken', line: job.look }
