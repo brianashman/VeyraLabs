@@ -13,6 +13,8 @@ import { Button, cn } from './ui'
 type Status = 'connecting' | 'connected' | 'closed' | 'error'
 
 /** A live shell for one attempt. The server decides which machine that is. */
+const MONO = "'JetBrains Mono Variable', ui-monospace, monospace"
+
 export default function Terminal({ attemptId }: { attemptId: string }) {
   const host = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('connecting')
@@ -50,7 +52,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
     const term = new Xterm({
       cursorBlink: terminalBlink && !reduceMotion,
       cursorStyle: terminalCursor,
-      fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace",
+      fontFamily: MONO,
       fontSize: terminalFontSize,
       scrollback: terminalScrollback,
       theme: { ...colours.current, overviewRulerBorder: colours.current.background },
@@ -63,6 +65,14 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
     search.current = finder
     term.open(host.current!)
     fit.fit()
+    // The font arrives after the first measurement, and runs of spaces then drift out of line until it measures again.
+    let gone = false
+    void Promise.all([document.fonts.load(`${terminalFontSize}px ${MONO}`), document.fonts.load(`bold ${terminalFontSize}px ${MONO}`)]).then(() => {
+      if (gone) return
+      term.options.fontFamily = 'monospace'
+      term.options.fontFamily = MONO
+      fit.fit()
+    })
 
     // Ctrl+C copies when text is selected (otherwise it interrupts); Ctrl+V pastes.
     term.attachCustomKeyEventHandler((event) => {
@@ -133,7 +143,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
       })
 
     return () => {
-      disposed = true
+      disposed = gone = true
       unregister()
       observer.disconnect()
       void started.finally(() => connection.stop())
