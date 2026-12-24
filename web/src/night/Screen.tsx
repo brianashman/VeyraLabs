@@ -64,7 +64,7 @@ export default function Screen({ open, servers, onShow, onClose, large, onLarge 
               {s.name}
             </button>
           ))}
-          <button type="button" aria-expanded={choosing === server.name} onClick={() => setChoosing(choosing ? '' : server.name)} className="link cursor-pointer">
+          <button type="button" aria-expanded={choosing === server.name} onClick={() => setChoosing(choosing === server.name ? '' : server.name)} className="link cursor-pointer">
             {choosing === server.name ? 'Back' : 'Choose problem'}
           </button>
           <span role="status" className="ml-auto"><State server={server} /></span>
@@ -103,7 +103,8 @@ function Tickets({ servers, show }: AppProps) {
       {servers.map((s) => (
         <article key={s.name} className="border-b border-line py-3 first:pt-0">
           <p className="text-sm"><span className="font-mono">{s.name}</span> · <State server={s} /></p>
-          <h3 className="mt-1 font-serif text-lg font-semibold">{s.attempt?.title ?? 'Setting it up…'}</h3>
+          <h3 className="mt-1 font-serif text-lg font-semibold">{s.attempt?.title ?? 'Not looked at yet'}</h3>
+          {!s.attempt && <Button size="sm" className="mt-2" onClick={() => show('terminal', s.name)}>Open the terminal</Button>}
           {s.attempt && (
             <>
               <p className="reading mt-1">{s.attempt.ticket}</p>
@@ -135,6 +136,7 @@ function Look({ server, view }: AppProps & { view: string }) {
     void ask()
     return () => { gone = true; clearTimeout(timer) }
   }, [id, view, unit])
+  if (!id) return <p className="px-4 py-3 text-muted">Nothing to read yet. Open the terminal of {server.name} first.</p>
   return (
     <div className="min-h-0 flex-1 overflow-auto bg-[#0c1210] p-4 font-mono text-[0.8rem] leading-relaxed text-[#cfe0d3]" tabIndex={0}>
       {failure ? <p role="alert">{failure}</p> : !text ? <p className="delayed">Reading…</p> : (
