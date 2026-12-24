@@ -68,13 +68,20 @@ public sealed class SshConnector : ISshConnector
             using var run = client.CreateCommand(command);
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             limit.CancelAfter(TimeSpan.FromMinutes(2));
-            var task = run.ExecuteAsync(limit.Token);
-            if (input is not null)
+            try
             {
-                await using var stdin = run.CreateInputStream();
-                await stdin.WriteAsync(Encoding.UTF8.GetBytes(input), limit.Token);
+                var task = run.ExecuteAsync(limit.Token);
+                if (input is not null)
+                {
+                    await using var stdin = run.CreateInputStream();
+                    await stdin.WriteAsync(Encoding.UTF8.GetBytes(input), limit.Token);
+                }
+                await task;
             }
-            await task;
+            catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+            {
+                throw new LabException("The VM did not finish the command within two minutes.", 504);
+            }
             return new SshResult(run.ExitStatus ?? -1, run.Result, run.Error);
         }
 

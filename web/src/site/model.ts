@@ -32,6 +32,8 @@ export type Device = {
   printer?: string
   /** Cut off from every network, to stop what is on it. */
   isolated?: boolean
+  /** Cut off by a command, which its cable going back in does not undo. */
+  held?: boolean
   /** When its security log was last copied somewhere safe. */
   logsSaved?: number
   /** Scheduled tasks. */

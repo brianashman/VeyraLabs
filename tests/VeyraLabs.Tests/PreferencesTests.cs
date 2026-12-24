@@ -27,6 +27,19 @@ public sealed class PreferencesTests : IDisposable
         Assert.Contains("midnight", await reopened.GetStringAsync("/api/preferences"));
     }
 
+    [Fact]
+    public async Task A_patch_changes_only_the_keys_it_names()
+    {
+        using var app = App();
+        var http = app.CreateClient(new() { BaseAddress = new Uri("http://localhost") });
+        (await http.PutAsJsonAsync("/api/preferences", new { theme = "paper", fieldOfView = 90 })).EnsureSuccessStatusCode();
+        (await http.PatchAsJsonAsync("/api/preferences", new { theme = "midnight" })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.PatchAsJsonAsync("/api/preferences", new[] { 1 })).StatusCode);
+        var saved = await http.GetStringAsync("/api/preferences");
+        Assert.Contains("\"theme\":\"midnight\"", saved);
+        Assert.Contains("\"fieldOfView\":90", saved);
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

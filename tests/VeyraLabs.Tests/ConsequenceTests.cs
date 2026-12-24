@@ -47,6 +47,18 @@ public sealed class ConsequenceTests : IDisposable
     }
 
     [Fact]
+    public async Task Starting_an_old_attempt_over_leaves_the_rack_to_the_attempt_that_has_it()
+    {
+        var older = await Start("inventory-offline");
+        var newer = await Start("inventory-offline");
+        await Type(newer, Started);
+        await _attempts.HealthAsync(newer);
+
+        await _attempts.ResetAsync(older, confirmed: false);
+        Assert.Equal(newer, _store.FindRack("web-01")?.Attempt);
+    }
+
+    [Fact]
     public async Task Closing_the_ticket_early_brings_the_fault_back()
     {
         var id = await Start("inventory-offline");
@@ -54,6 +66,25 @@ public sealed class ConsequenceTests : IDisposable
         var view = await _attempts.SubmitAsync(id, "The service user could not read the config.");
         Assert.False(view.Debrief!.Card.Resolved);
         Assert.Equal("web-01 is down again.", (await _attempts.HealthAsync(id)).Ticket);
+    }
+
+    [Fact]
+    public async Task A_server_that_is_down_is_never_graded_as_solved()
+    {
+        var id = await Start("inventory-offline");
+        await Type(id, Started);
+        await _attempts.HealthAsync(id);
+        await _attempts.LeaveAsync(id);
+
+        // Only the start at boot is added: the service the restart stopped is left stopped.
+        await Type(id, "sudo systemctl enable veyra-inventory");
+        Assert.False((await _attempts.HealthAsync(id)).Healthy);
+
+        var card = (await _attempts.SubmitAsync(id, "The service user could not read the config.")).Debrief!.Card;
+        Assert.False(card.Resolved);
+        Assert.Equal(0, card.Xp);
+        // What was shown working before the restart still counts towards the score.
+        Assert.Equal(Scoring.UnresolvedCap, card.Score);
     }
 
     [Fact]

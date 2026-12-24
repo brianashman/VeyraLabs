@@ -1,7 +1,7 @@
 /** "The server that calls out" played over many seeds, with no drawing. */
 import { expect, test } from '@playwright/test'
 import { run as typed, type Console } from '../src/secops/sim'
-import { aftermath, answer, book, ring, ending, finish, goals, handle, judge, report, shadow, start, stillWeak, surprise, talkLine, tick, used, way, ways, type Thing } from '../src/world/beacon'
+import { aftermath, answer, book, ring, ending, finish, goals, handle, judge, report, say, shadow, start, stillWeak, surprise, talkLine, tick, used, way, ways, type Thing } from '../src/world/beacon'
 import type { Way } from '../src/world/callsOutText'
 import { leftBehind, remember } from '../src/world/legacy'
 import { missedCalls, trustIn } from '../src/world/people'
@@ -206,4 +206,47 @@ test('let every call ring out: each stays readable and can be returned', () => {
     w = answer(w, call.id, 0)
   }
   expect(missedCalls(w)).toHaveLength(0)
+})
+
+const hands = (w: World, thing: Thing) => act(w, handle(w.site, thing).site!, thing)
+
+test('a server with its cable out stays out of reach, whatever is typed', () => {
+  for (const seed of seeds) {
+    let w = wait(type(wait(start(seed), 120), 'rds', 'Stop-Process -Name winhealth'), 100)
+    w = hands(w, 'lead')
+    w = type(w, 'fw', `restore ${w.site.devices.rds.name}`)
+    const before = w.record.length
+    w = wait(w, 300)
+    expect(w.record.slice(before).filter((e) => e.rule === 'signBack' || e.rule === 'copy'), `seed ${seed}`).toEqual([])
+  }
+})
+
+test('plugging the cable back in does not undo a typed isolation', () => {
+  let w = type(start(seeds[0]), 'fw', 'isolate STO-RDS01')
+  w = hands(hands(w, 'lead'), 'lead')
+  expect(w.site.devices.rds.isolated).toBe(true)
+  w = type(w, 'fw', 'restore STO-RDS01')
+  expect(w.site.devices.rds.isolated).toBe(false)
+})
+
+test('a new password shuts the account they made, as it does the one they used', () => {
+  const seed = seeds.find((s) => surprise(s) === 'account')!
+  let w = type(wait(start(seed), 120), 'rds', 'Stop-Process -Name winhealth')
+  w = until(w, (x) => !!x.site.accounts[shadow], 300)
+  for (const name of [used[way(seed)], shadow]) w = type(w, 'dc', `Set-ADAccountPassword ${name} -Reset`)
+  // Their open session ends; the port stays open to anyone.
+  w = hands(hands(w, 'lead'), 'lead')
+  const before = w.record.length
+  w = wait(w, 200)
+  expect(w.record.slice(before).filter((e) => e.rule === 'signBack')).toEqual([])
+  expect(report(w).advice.join(' ')).toContain(shadow)
+})
+
+test('only an offer to get back to somebody is remembered as a promise', () => {
+  const said = (text: string) => !!say(start(seeds[0]), 'elena', { text, trust: 0 }).tally.promised
+  expect(said('I\'ll check the logs before blaming anyone.')).toBe(false)
+  expect(said('I\'ll lay out only what the logs prove.')).toBe(false)
+  expect(said('I\'ll warn you before any change.')).toBe(true)
+  expect(said('Yes, briefly. I\'ll tell you when it is back.')).toBe(true)
+  expect(said('Give me five minutes to restore it.')).toBe(true)
 })

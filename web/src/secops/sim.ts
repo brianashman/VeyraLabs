@@ -63,9 +63,11 @@ export function run(at: Console, line: string, site: Site): { out: string[]; sit
     }
     if ((words[0] === 'block' || words[0] === 'unblock') && ip.test(words[1] ?? '')) return to(block(site, words[1], words[0] === 'block'), [`${words[1]} ${words[0]}ed.`])
     if ((words[0] === 'isolate' || words[0] === 'restore') && words[1] === site.devices.rds?.name.toLowerCase()) {
-      const off = words[0] === 'isolate', server = site.devices.rds
-      return to({ ...site, devices: { ...site.devices, rds: { ...server, isolated: off, sessions: off ? [] : server.sessions } } },
-        [off ? `${server.name} is cut off. Every session on it has ended, and nobody can use it.` : `${server.name} is back on the network.`])
+      const held = words[0] === 'isolate', server = site.devices.rds, unplugged = site.gear?.lead === 'out'
+      const off = held || unplugged
+      return to({ ...site, devices: { ...site.devices, rds: { ...server, held, isolated: off, sessions: off ? [] : server.sessions } } },
+        [held ? `${server.name} is cut off. Every session on it has ended, and nobody can use it.`
+          : unplugged ? `${server.name} is no longer cut off by command, but its cable is still out.` : `${server.name} is back on the network.`])
     }
     if (words[0] === 'kill' && ip.test(words[1] ?? '')) {
       const had = connections(site).filter((c) => c.source === words[1]).length

@@ -32,3 +32,21 @@ test('hall: one call rings, one waits, and each caller has at most one missed ca
     expect(missed, kind).toBeGreaterThan(0)
   }
 })
+
+test('hall: a shop call that only rang does not count as telling the shop', () => {
+  let s = night.start('supply')
+  for (let i = 0; i < 400; i++) s = night.tick(s)
+  const told = () => night.report(s).next.find((x) => x.text === night.CLAIMS.find((c) => c.id === 'shop-told')!.text)!.ok
+  s = night.claim(s, 'shop-told')
+  expect(s.night.rung.length).toBeGreaterThan(0)
+  expect(told()).toBe(false)
+  s = night.update(s)
+  if (s.night.ringing) s = night.answer(s, 0)
+  expect(told()).toBe(true)
+})
+
+test('hall: the overload night has no bad lead to tag', () => {
+  const names = (kind: 'supply' | 'overload') => night.report(night.start(kind)).lines.map((l) => l.name)
+  expect(names('supply')).toContain('The bad lead')
+  expect(names('overload')).not.toContain('The bad lead')
+})

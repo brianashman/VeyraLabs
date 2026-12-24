@@ -54,6 +54,8 @@ public sealed class TerminalRegistry(IHubContext<TerminalHub> hub)
                 else await hub.Clients.Client(connectionId).SendAsync("output", text);
             }
         });
+        // The page can leave while a VM's shell is still opening, and then nothing else would ever close it.
+        if (cancel.IsCancellationRequested) Close(connectionId);
     }
 
     /// <summary>

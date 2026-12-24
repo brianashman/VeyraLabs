@@ -74,7 +74,7 @@ const rds = (s: Site) => s.devices[server]
 const running = (s: Site) => (rds(s).processes ?? []).includes('winhealth')
 const present = (s: Site) => rds(s).services?.WinHealthSvc !== undefined && rds(s).services!.WinHealthSvc.state !== 'deleted' || (rds(s).tasks ?? []).includes(task)
 const usable = (s: Site, name: string) => !!s.accounts[name]?.enabled && !s.accounts[name].passwordReset
-const extra = (s: Site) => !!s.accounts[shadow]?.enabled
+const extra = (s: Site) => usable(s, shadow)
 const forward = (s: Site) => s.firewall.forwards[0].from
 /** The account they came in with, or one they made, through the port while it is still open. */
 const wayIn = (w: World, source = theirs(w)) => !!fromOutside(w.site, source, 3389) && (usable(w.site, used[way(w.seed)]) || extra(w.site))
@@ -350,6 +350,7 @@ export function report(w: World) {
   const tips: string[] = []
   if (w.tally.noticed) tips.push('Read first, then cut everything at once: the lead or isolate, so nothing you do afterwards can be seen or answered.')
   if (w.tally.copied) tips.push('Once files are moving, only cutting the server off stops them at once.')
+  if (w.site.accounts[shadow]) tips.push(`Remove the account ${shadow}. They made it, so nobody should be able to use it.`)
   return { outcome: worst ?? 'safe', story, warned: undefined as number | undefined, advice: tips, contained: false }
 }
 
@@ -371,7 +372,8 @@ export function handle(s: Site, thing: Thing): { site?: Site; why?: string } {
   const full = { why: 'Your hands are full. Put that down first.' }
   if (thing === 'lead') {
     const out = g.lead === 'in', device = rds(s)
-    const next = record(setDevice(s, server, { isolated: out, sessions: out ? [] : device.sessions }), { computer: server, kind: 'cable', fields: { lead: out ? 'pulled' : 'plugged in' } })
+    const off = out || !!device.held
+    const next = record(setDevice(s, server, { isolated: off, sessions: off ? [] : device.sessions }), { computer: server, kind: 'cable', fields: { lead: out ? 'pulled' : 'plugged in' } })
     return to({ lead: out ? 'out' : 'in' }, next)
   }
   if (thing === 'imager') return g.imager === 'hand' ? to({ imager: 'shelf' }) : g.imager !== 'shelf' ? { why: 'The blank disk is not on the shelf.' } : hand ? full : to({ imager: 'hand' })
@@ -392,7 +394,8 @@ export function handle(s: Site, thing: Thing): { site?: Site; why?: string } {
 export function say(w: World, who: string, said: Said): World {
   let next = reply(w, who, said)
   const tally = { ...next.tally }
-  if (/I(\x27|\u2019| wi)ll/.test(said.text)) tally.promised ??= 1
+  // Offering to get back to somebody is a promise. Saying what you will do yourself is not.
+  if (/I(\x27|\u2019| wi)ll (ring|tell|ping|warn|give you|keep you|coordinate)|keep you posted|(two|five|ten|few)( more)? minutes/i.test(said.text)) tally.promised ??= 1
   if (who === 'elena' && /warn you|hear from me before/i.test(said.text)) tally.pElena ??= 1
   if (who === 'ibrahim' && /I(\x27|\u2019| wi)ll (ring|tell|ping)/i.test(said.text)) tally.pIbrahim ??= 1
   if (said.blames === 'marcus') { tally.blame = 2; tally['trust:marcus'] = Math.max(0, trustIn(next, 'marcus') - 30) }

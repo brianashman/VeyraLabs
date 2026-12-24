@@ -397,7 +397,7 @@ public sealed class AiClient(HttpMessageHandler handler)
             var data = line[5..].Trim();
             if (data == "[DONE]") break;
             string? piece = null;
-            using (var json = JsonDocument.Parse(data))
+            using (var json = ParseLine(data))
                 if (json.RootElement.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0)
                 {
                     cut |= CutOff(choices[0]);
@@ -436,6 +436,12 @@ public sealed class AiClient(HttpMessageHandler handler)
         // Some servers quote the key back when they refuse it.
         if (response.RequestMessage?.Headers.Authorization?.Parameter is { Length: > 0 } key) detail = detail.Replace(key, "(key)");
         throw new AiServerException($"The AI server answered {(int)response.StatusCode}: {(detail.Length > 300 ? detail[..300] : detail)}", (int)response.StatusCode);
+    }
+
+    private static JsonDocument ParseLine(string data)
+    {
+        try { return JsonDocument.Parse(data); }
+        catch (JsonException) { throw new LabException("The AI server sent a reply that is not JSON.", 502); }
     }
 
     private static async Task<JsonDocument> ParseAsync(HttpResponseMessage response, CancellationToken cancel)

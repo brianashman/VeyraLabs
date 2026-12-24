@@ -17,7 +17,8 @@ public sealed partial class AttemptService
         var text = (explanation ?? "").Trim();
         if (text.Length > 8000 || (text.Length < MinimumExplanation && !Walked(id) && !Find(id).WritingOptional))
             throw new LabException($"Explain the cause and your fix in at least {MinimumExplanation} characters.");
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Active(id);
@@ -26,12 +27,16 @@ public sealed partial class AttemptService
             // Another server being down is never graded.
             if (attempt.LabId is null && Environment(attempt) is SimulatedLab own) own.Machine.CutOffFrom = null;
             var outcomes = await Recording(id, "Checking the work failed", () => RunChecksAsync(Environment(attempt), exercise));
-            if (Consequences.ServerOf(exercise.Id) is { } rackName && Rack(rackName, id) is { Returned: true } returned)
-                outcomes = [.. outcomes.Select(o => o with { Passed = o.Passed || returned.Kept.Contains(o.Id) })];
+            // After a restart the work shown before it still counts for the score, never for whether the server works now.
+            string[] kept = Consequences.ServerOf(exercise.Id) is { } rackName && Rack(rackName, id) is { Returned: true } returned
+                ? returned.Kept : [];
+            var before = outcomes.Select(o => o with { Passed = o.Passed || kept.Contains(o.Id) }).ToArray();
+            outcomes = [.. outcomes.Zip(before, (now, then) => now.Collateral ? then : now)];
             // A hint or hypothesis can be saved while the VM is busy, so the row is read again before it is written.
             attempt = Find(id);
             var solvedBefore = store.Attempts().Any(a => a.ExerciseId == attempt.ExerciseId && a.Resolved);
-            var card = Scoring.Score(exercise.Difficulty, outcomes, attempt.Hints, solvedBefore, exercise.Project);
+            var card = Scoring.KeepShownWork(Scoring.Score(exercise.Difficulty, outcomes, attempt.Hints, solvedBefore, exercise.Project),
+                Scoring.Score(exercise.Difficulty, before, attempt.Hints, solvedBefore, exercise.Project));
             // Work the app played is practice: the machine is still checked, but nothing is earned or lost.
             var walked = Walked(id);
             if (walked) card = card with { Xp = 0 };
@@ -55,12 +60,13 @@ public sealed partial class AttemptService
             }
             return Get(id);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 
     public async Task<AttemptView> AbandonAsync(string id)
     {
-        await _gate.WaitAsync();
+        var gate = GateOf(id);
+        await gate.WaitAsync();
         try
         {
             var attempt = Find(id);
@@ -75,6 +81,6 @@ public sealed partial class AttemptService
             if (attempt.Box.Length > 0) await DiscardBoxAsync(attempt);
             return View(attempt);
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
     }
 }

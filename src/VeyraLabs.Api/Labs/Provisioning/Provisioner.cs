@@ -57,7 +57,9 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
         if (folder.Equals(host.DefaultVmFolder, StringComparison.OrdinalIgnoreCase)) folder = "";
         next = next with { Folder = folder, ImageFolder = Full(next.ImageFolder) ?? saved.ImageFolder ?? "", Limits = (next.Limits ?? saved.Limits ?? new()).Validated() };
         Directory.CreateDirectory(dataDirectory);
-        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(next, ProvisionJson.Default.AutoVmSettings));
+        // Written beside and then moved over, so a crash cannot leave half a file, which would read as the defaults.
+        File.WriteAllText(SettingsPath + ".new", JsonSerializer.Serialize(next, ProvisionJson.Default.AutoVmSettings));
+        File.Move(SettingsPath + ".new", SettingsPath, overwrite: true);
         return Settings();
 
         static string? Full(string? path)
@@ -102,6 +104,7 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
 
         VmPlan plan;
         LabRecord lab;
+        FileStream note;
         using (labs.Activity.Begin("Asking the AI model what this VM needs."))
         {
             var settings = Settings();
@@ -109,17 +112,18 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
             var request = await planner.PlanAsync(description, host.Memory(), host.Disk(folder), host.Processors, limits, cancel);
             // Loading the model takes memory too, so what is free is measured again after it has answered.
             plan = VmPolicy.Apply(request, host.Memory(), host.Disk(folder), host.Processors, limits, overrideLimits);
-            (plan, lab) = await BuildAsync(plan, cancel);
+            (plan, lab, note) = await BuildAsync(plan, cancel);
         }
 
         MadeFiles.Add(dataDirectory, lab.VmxPath);
+        Forget(note);
         var warning = "";
         try { await labs.CreateSnapshotAsync(lab, confirmed: true, cancel); }
         catch (LabException e) { warning = $"The VM is ready but its baseline snapshot failed. Create it from the list of labs. {e.Message}"; }
         return new(plan, lab.Id, lab.Name, warning);
     }
 
-    private async Task<(VmPlan, LabRecord)> BuildAsync(VmPlan plan, CancellationToken cancel)
+    private async Task<(VmPlan, LabRecord, FileStream)> BuildAsync(VmPlan plan, CancellationToken cancel)
     {
         var root = Settings().Folder!;
         var name = plan.Name;
@@ -127,6 +131,7 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
         plan = plan with { Name = name };
         var folder = Path.Combine(root, name);
         var vmx = Path.Combine(folder, name + ".vmx");
+        var note = Note(name, vmx);
         Directory.CreateDirectory(folder);
         LabRecord? lab = null;
         try
@@ -152,13 +157,57 @@ public sealed class Provisioner(VmwareLabs labs, IVmrun vmrun, IVmHost host, Ubu
             using var connection = await labs.ConnectVerifiedAsync(lab, cancel);
             if ((await connection.RunAsync($"test -f {CloudConfig.DoneMarker}", cancel)).ExitCode != 0)
                 throw new LabException("Ubuntu started, but not every package installed. Check this computer's internet connection and try again.");
-            return (plan, lab);
+            return (plan, lab, note);
         }
         catch
         {
             await DiscardAsync(vmx, folder, lab);
+            Forget(note);
             throw;
         }
+    }
+
+    private string Notes => Path.Combine(dataDirectory, "building");
+
+    // A note of the VM being built, held open for as long as this app is building it. One that can be opened was left by
+    // an app that closed half way.
+    private FileStream Note(string name, string vmx)
+    {
+        Directory.CreateDirectory(Notes);
+        var note = new FileStream(Path.Combine(Notes, name + ".building"), FileMode.Create, FileAccess.Write, FileShare.None);
+        note.Write(Encoding.UTF8.GetBytes(vmx));
+        note.Flush(flushToDisk: true);
+        return note;
+    }
+
+    private static void Forget(FileStream note)
+    {
+        note.Dispose();
+        File.Delete(note.Name);
+    }
+
+    /// <summary>
+    /// The VMs that were being built when an app closed. They are only reported: a note holds nothing but a path, and
+    /// somebody may have used the VM, or put another one there, since.
+    /// </summary>
+    public IReadOnlyList<string> HalfBuilt()
+    {
+        var found = new List<string>();
+        if (!Directory.Exists(Notes)) return found;
+        foreach (var path in Directory.GetFiles(Notes, "*.building"))
+        {
+            string vmx;
+            try
+            {
+                using var note = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+                vmx = new StreamReader(note).ReadToEnd();
+            }
+            catch (IOException) { continue; } // still being built
+            // The note is forgotten once the VM was finished after all, or its folder is gone.
+            if (vmx.Length == 0 || MadeFiles.Contains(dataDirectory, vmx) || !Directory.Exists(Path.GetDirectoryName(vmx))) File.Delete(path);
+            else found.Add(vmx);
+        }
+        return found;
     }
 
     private async Task WaitForPowerOffAsync(string vmx, CancellationToken cancel)

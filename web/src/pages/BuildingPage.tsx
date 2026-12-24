@@ -34,7 +34,7 @@ function useOpen() {
     if (!item.os || item.os === prefs.system) return navigate(item.to)
     set({ system: item.os })
     // Saved first, then loaded afresh, as the system switcher does, so every page asks for that system's content.
-    await request('/api/preferences', 'PUT', { ...prefs, system: item.os })
+    await request('/api/preferences', 'PATCH', { system: item.os })
     window.location.assign(item.to)
   }
 }
