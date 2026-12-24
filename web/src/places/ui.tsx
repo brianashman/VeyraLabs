@@ -64,7 +64,7 @@ export function TaskCard({ task }: { task: Task }) {
   }, [])
   return (
     <section aria-label="Your task" className="pointer-events-auto flex max-h-[55vh] flex-col gap-1 overflow-y-auto border border-line bg-surface/92 px-3 py-2 text-sm" data-lenis-prevent>
-      <p className={full ? '' : 'line-clamp-2'}><b>Goal:</b> {task.goal}</p>
+      <p><b>Goal:</b> {task.goal}</p>
       <p><b className="text-accent">Next:</b> {task.next}</p>
       {!!task.missed?.length && <MissedCalls missed={task.missed} />}
       {full && (

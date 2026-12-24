@@ -23,6 +23,7 @@ import { keep, leftBehind } from '../world/legacy'
 import { learned, met, ringing, tell, trustIn, missedCalls } from '../world/people'
 import { beaconSpots, papersAt } from './beaconStory'
 import { makeGear } from './gear'
+import { plain, raw } from '../world/plain'
 import { clock, faces, Speech, Talk, useRing, Wire } from './live'
 import { makeRoom } from './room'
 import { consoles, run, type Console } from './sim'
@@ -41,7 +42,6 @@ const load = (): Saved => {
 }
 const same = (a: SiteEvent, b: SiteEvent) => a.time === b.time && a.computer === b.computer && a.kind === b.kind && a.source === b.source && a.user === b.user
 const when = (ms: number) => `${new Date(ms).toISOString().slice(5, 10)} ${clock(ms)}`
-const words = (e: SiteEvent) => [e.computer, e.kind, e.source, e.user, ...Object.entries(e.fields ?? {}).map(([k, v]) => `${k}=${v}`)].filter(Boolean).join(' ')
 
 const hints = [
   "Where to look: the analyst console, which has this week’s log. Look for a sign-in on Saturday from an address nobody here uses.",
@@ -59,6 +59,13 @@ const did = (item: Spot, before: Gear, after: Gear) =>
     : item.id === 'locker' ? 'sealed the disk copy in the evidence locker'
       : carrying(before) && !carrying(after) ? `put ${names[carrying(before)!]} ${item.id === 'bay' ? 'into the server' : 'back on the trolley'}` : `took ${item.name}`
 const names = { imager: 'the blank disk', friday: 'the Friday backup', sunday: 'the Sunday backup' }
+/** The things that could be said, under the question each one answers. */
+const questions = [
+  { ask: 'How did they get in?', ids: [1, 3, 6, 7, 11, 12, 19, 21, 22] },
+  { ask: 'Why was it possible?', ids: [2, 5, 9, 13, 17, 18] },
+  { ask: 'What shuts them out?', ids: [4, 8, 10, 14, 20, 23, 24] },
+  { ask: 'Are the server and files safe?', ids: [15, 16] },
+].map((q) => ({ ask: q.ask, ids: q.ids.map((n) => `stmt_${String(n).padStart(2, '0')}`) }))
 const byPhone = ['marcus', 'devon', 'ibrahim']
 
 export default function Incident() {
@@ -81,6 +88,8 @@ export default function Incident() {
   const [said, setSaid] = useState<string[]>([])
   const [refused, setRefused] = useState<string>()
   const [filter, setFilter] = useState('')
+  const [asLogged, setAsLogged] = useState(false)
+  const [question, setQuestion] = useState(0)
   // Time starts when the ringing phone is first picked up.
   const [picked, setPicked] = useState(() => world.at > 0)
   const over = failed(world) || !!ended
@@ -118,7 +127,7 @@ export default function Incident() {
     gear.set(world.site)
     room.setSite(world.site)
     room.setAlarm(alarm && (world.at % 2 ? 26 : 9))
-    room.setFeed(world.site.events.slice(-8).map((e) => [`${when(e.time)}  ${words(e)}`.slice(0, 80), !['outbound', 'log-cleared', 'task-created', 'account-created', 'service-install'].includes(e.kind)]))
+    room.setFeed(world.site.events.slice(-8).map((e) => [`${when(e.time)}  ${raw(e)}`.slice(0, 80), !['outbound', 'log-cleared', 'task-created', 'account-created', 'service-install'].includes(e.kind)]))
     const session = world.site.devices.rds.sessions ?? []
     room.setLive({ night: false, rows: [
       [`3389: ${forward === 'any' ? 'open to anyone' : forward === 'off' ? 'closed' : forward.join(', ')}`, forward !== 'any'],
@@ -127,7 +136,7 @@ export default function Incident() {
       [world.tally.copied ? `client files sent out: ${world.tally.copied}%` : 'nothing sent out', !world.tally.copied],
     ] })
   }, [world, room, gear, forward, alarm])
-  useEffect(() => { room.setPins(pins.map((e) => ({ when: when(e.time), host: e.computer, summary: words(e), shows: '' }))) }, [pins, room])
+  useEffect(() => { room.setPins(pins.map((e) => ({ when: when(e.time), host: e.computer, summary: plain(e), shows: '' }))) }, [pins, room])
 
   const waitingCalls = ringing(world)
   useRing(!over && (!picked && open !== 'call' || waitingCalls.length > 0 && open !== 'phone' && open !== 'call'), room, scene)
@@ -262,7 +271,7 @@ export default function Incident() {
   const last = over ? report(after) : undefined
   const judged = over ? judge(after, ended?.said ?? [], { pins, found }) : []
   const how = over ? ending(after, judged) : undefined
-  const shown = [...s.events].reverse().filter((e) => `${when(e.time)} ${words(e)}`.toLowerCase().includes(filter.toLowerCase())).slice(0, 200)
+  const shown = [...s.events].reverse().filter((e) => `${when(e.time)} ${raw(e)} ${plain(e)}`.toLowerCase().includes(filter.toLowerCase())).slice(0, 200)
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
@@ -356,13 +365,14 @@ export default function Incident() {
           <div className="flex items-center justify-between gap-3"><h2 className="font-serif text-xl font-semibold">The week’s log</h2>{close}</div>
           <label className="flex items-center gap-2 text-sm font-semibold">Show only <input className="flex-1 font-mono font-normal" value={filter} placeholder="for example apex, outbound, 03-07" onChange={(e) => setFilter(e.target.value)} /></label>
           <p className="text-sm text-muted">{pins.length} pinned to the evidence board. Pin what you could show somebody. Newest first.</p>
-          <ul className="min-h-0 flex-1 overflow-y-auto font-mono text-sm" data-lenis-prevent tabIndex={0} aria-label="Records">
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={asLogged} onChange={() => setAsLogged(!asLogged)} />Show the raw lines, as the machines wrote them</label>
+          <ul className="min-h-0 flex-1 overflow-y-auto text-sm" data-lenis-prevent tabIndex={0} aria-label="Records">
             {shown.map((e, i) => {
               const on = pins.some((p) => same(p, e))
               return (
                 <li key={i} className="flex items-baseline gap-3 border-b border-line py-0.5">
                   <button type="button" aria-pressed={on} onClick={() => pin(e)} className="w-16 shrink-0 cursor-pointer text-left font-semibold text-accent">{on ? 'Pinned' : 'Pin'}</button>
-                  <span className="shrink-0 text-muted">{when(e.time)}</span><span>{words(e)}</span>
+                  <span className="shrink-0 text-muted">{when(e.time)}</span><span title={raw(e)}>{asLogged ? raw(e) : plain(e)}</span>
                 </li>
               )
             })}
@@ -373,12 +383,22 @@ export default function Incident() {
         <Sheet label="Report to the partners" size="wide">
           <h2 className="font-serif text-xl font-semibold">What will you tell the partners?</h2>
           <p className="text-sm">Choose three. Each has to be true, and you have to be able to show it, with a paper and a record in the log: {pins.length} records pinned, {papers.filter((x) => found.includes(x.id)).length} papers read. The job now: {holding} of {now.length} hold.</p>
+          <div role="group" aria-label="Questions" className="flex flex-wrap gap-2">
+            {questions.map((q, i) => {
+              const chosen = q.ids.filter((id) => said.includes(id)).length
+              return <Button key={q.ask} size="sm" variant={question === i ? 'primary' : 'secondary'} aria-pressed={question === i} onClick={() => setQuestion(i)}>{q.ask}{chosen ? ` (${chosen})` : ''}</Button>
+            })}
+          </div>
           <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto text-sm" data-lenis-prevent tabIndex={0} aria-label="What you could say">
-            {statements.map((x) => (
+            {statements.filter((x) => questions[question].ids.includes(x.id)).map((x) => (
               <li key={x.id}><label className="flex cursor-pointer items-baseline gap-2"><input type="checkbox" checked={said.includes(x.id)} disabled={said.length >= 3 && !said.includes(x.id)}
                 onChange={() => setSaid(said.includes(x.id) ? said.filter((i) => i !== x.id) : [...said, x.id])} />{x.text}</label></li>
             ))}
           </ul>
+          <div aria-label="What you will say" className="border-t border-line pt-2 text-sm">
+            <p className="font-semibold">You will say ({said.length} of 3):</p>
+            {said.length ? <ul className="list-disc pl-5">{said.map((id) => <li key={id}>{statements.find((x) => x.id === id)!.text} <button type="button" onClick={() => setSaid(said.filter((i) => i !== id))} className="link cursor-pointer">Remove</button></li>)}</ul> : <p className="text-muted">Nothing yet.</p>}
+          </div>
           <div className="flex gap-2">
             <Button size="sm" disabled={said.length !== 3} onClick={present}>Tell them</Button>
             <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Not yet</Button>

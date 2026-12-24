@@ -1,5 +1,5 @@
 /** What the two live incidents in the security room share: talking, the ringing phone and the strip under a console. */
-import { useEffect, type RefObject } from 'react'
+import { useEffect, type RefObject, useState } from 'react'
 import { Button } from '../components/ui'
 import type { createCaseScene } from '../cases/scene'
 import { people, type Reply } from '../world/dialogue'
@@ -10,6 +10,8 @@ import type { makeRoom } from './room'
 /** Where to look when somebody in the room speaks. The others are only voices. */
 export const faces: Record<string, [number, number, number]> = { elena: [-4.8, 1.26, 6.72], morgan: [3.2, 1.22, 5.72] }
 export const phoneAt: [number, number, number] = [-0.29, 0.87, 1.72]
+import { plain, raw } from '../world/plain'
+
 export const clock = (ms: number) => new Date(ms).toISOString().slice(11, 19)
 
 /** The phone's bell and lamp, for as long as somebody is waiting. */
@@ -59,11 +61,13 @@ export function Talk({ world, who, words, replies, say, answer, tell, close }: {
 
 /** What is happening while a console is in front: the newest records, the newest word, and how the job stands. */
 export function Wire({ world, holding }: { world: World; holding: string }) {
+  const [asLogged, setAsLogged] = useState(false)
   const said = [...world.record].reverse().find((e) => e.from || e.harm || e.sign)
   return (
-    <section aria-label="Happening now" className="border-t border-line pt-2 font-mono text-xs">
-      <p className="font-semibold">Job: {holding} hold{world.holds.inside ? ' · SOMEONE IS INSIDE' : ''}</p>
-      <ol className="opacity-80">{world.site.events.slice(-6).map((e, i) => <li key={i}>{clock(e.time)} {e.computer} {e.kind} {e.source ?? ''} {e.user ?? ''}</li>)}</ol>
+    <section aria-label="Happening now" className="border-t border-line pt-2 text-xs">
+      <p className="flex justify-between gap-3 font-semibold"><span>Job: {holding} hold{world.holds.inside ? ' · SOMEONE IS INSIDE' : ''}</span>
+        <button type="button" aria-pressed={asLogged} onClick={() => setAsLogged(!asLogged)} className="link cursor-pointer">{asLogged ? 'Show in plain words' : 'Show raw lines'}</button></p>
+      <ol className={asLogged ? 'font-mono opacity-80' : 'opacity-90'}>{world.site.events.slice(-6).map((e, i) => <li key={i}><span className="font-mono">{clock(e.time)}</span> {asLogged ? raw(e) : plain(e)}</li>)}</ol>
       {!world.site.events.length && <p className="opacity-80">Nothing on the wire yet.</p>}
       {said && <p role="status" className="text-warn">{said.from ? `${said.from}: ` : ''}{said.text}</p>}
     </section>

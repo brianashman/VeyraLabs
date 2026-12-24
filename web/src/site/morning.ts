@@ -3,7 +3,7 @@
  * 08:30 lorry. The network itself stays in the site model; this only reads it. One plain object, nothing drawn.
  * The words are data in morning-texts.json.
  */
-import texts from './morning-texts.json'
+import texts from './morning-texts.json' with { type: 'json' }
 import { grade } from './scenario'
 import { outage } from './scenarios/warehouse-outage'
 import { cable, linked, reaches, unsaved, vlanOf, type Site } from './model'

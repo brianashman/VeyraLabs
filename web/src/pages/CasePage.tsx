@@ -9,6 +9,7 @@ import { accountTalk, reports, starterTalk } from '../cases/talk/others'
 import { Talk } from '../places/TalkPanel'
 import type { PeopleState } from '../places/talk'
 import { KeyHelp, Phone } from '../places/Phone'
+import { SoundLevels } from '../places/SoundLevels'
 import type { Case, Evidence } from '../cases/types'
 import type { Site } from '../site/model'
 import { Button, Loading, Page } from '../components/ui'
@@ -164,6 +165,7 @@ function Room({ story }: { story: Case }) {
             <Button size="sm" variant="secondary" className="bg-surface" onClick={() => navigate('/building')}>Leave the clinic</Button>
             <Button size="sm" onClick={() => setOpen('notebook')}>Notebook</Button>
             <Button size="sm" variant="secondary" className="bg-surface" onClick={() => setOpen('phone')}>Phone</Button>
+            <SoundLevels change={(next) => scene.current?.sound(next)} />
           </div>
         </>
       )}

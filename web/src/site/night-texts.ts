@@ -2,7 +2,7 @@
  * Which of the written words (night-texts.json) the shift uses, and how they are matched to tonight's variation.
  * To change what somebody says, change the JSON. To use another call, add its number to USED and ring it in night.ts.
  */
-import texts from './night-texts.json'
+import texts from './night-texts.json' with { type: 'json' }
 import type { State } from './night'
 
 export type Who = 'customer' | 'oncall' | 'security' | 'dayshift'
