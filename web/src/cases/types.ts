@@ -33,6 +33,8 @@ export type Place = {
   scape: Scape
   build: (kit: Kit, scene: THREE.Scene) => {
     people?: Actor[]; things?: Thing[]
+    /** People the room moves itself, who can be talked to for as long as they are in it. */
+    callers?: Actor[]
     /** Runs every frame, with where the player's eyes are: for people the room moves itself. */
     tick?: (seconds: number, eye: THREE.Vector3) => void
     /** Shows who is in the room now. */

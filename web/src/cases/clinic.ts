@@ -95,7 +95,7 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   kit.box(3.3, 1.1, 3.55, 0.36, 0.03, 0.26, 0x8e3b30, { turn: -0.15 })
   const stage = stageOf(scene)
   stage.support('front desk', kit, 2.6, 1.1, 3.6, 2.55, 0.7)
-  stage.thing('pen pot', { rel: { rest: [1.3, 1.1, 3.68] }, mass: 0.3, name: 'the pen pot' }, (k) => {
+  stage.thing('pen pot', { rel: { rest: [1.38, 1.1, 3.68] }, mass: 0.3, name: 'the pen pot' }, (k) => {
     k.box(0, 0, 0, 0.08, 0.11, 0.08, 0x2f6fb0, { surface: 'satin' })
     for (let i = 0; i < 4; i++) k.box(-0.02 + i * 0.015, 0.06, -0.02 + (i % 2) * 0.03, 0.01, 0.13, 0.01, [0xc0453a, dark, 0x3a7ac0, dark][i], { roll: -0.2 + i * 0.12 })
   })
@@ -129,7 +129,7 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   stage.thing('blood pressure cuff', { rel: { rest: [-1.0, 0.77, -3.75] }, mass: 0.4, name: 'the cuff' }, (k) => k.box(0, 0, 0, 0.2, 0.06, 0.14, 0x2f5c8a, { surface: 'satin' }))
   stage.thing('doctor’s cup', { rel: { rest: [-0.87, 0.77, -4.0] }, mass: 0.3, name: 'the cup' }, (k) => k.box(0, 0, 0, 0.09, 0.11, 0.09, 0xf4f1e8, { surface: 'satin' }))
   kit.box(-2.15, 0.77, -4.02, 0.16, 0.2, 0.02, wood, { tilt: -0.15, surface: 'satin' })
-  stage.thing('sharps box', { rel: { against: [-5.75, 1.0, 1.1], yaw: Math.PI / 2 }, kind: 'static' }, (k) => {
+  stage.thing('sharps box', { rel: { against: [-5.856, 1.0, 1.1], yaw: Math.PI / 2 }, kind: 'static' }, (k) => {
     k.box(0, 0, 0, 0.2, 0.24, 0.14, 0xd9a52e, { surface: 'satin' })
     k.box(0, 0.24, 0, 0.21, 0.04, 0.15, 0xc0453a, { surface: 'satin' })
   })
@@ -305,6 +305,7 @@ function visitors(scene: THREE.Scene) {
   const toLaptop: Walk = [[1.0, 2.6], [-2.7, 2.3], [-2.7, 0.7], [-2.2, -1.9], [-0.85, -3.0]]
 
   return {
+    callers: [{ id: 'morgan', name: cast.morgan.name, person: morgan.person, route: [] }],
     set: (visit: Visit) => {
       patients.forEach((p, i) => i < visit.waiting ? send(p, 'chair', toChair(i), Math.PI / 2, 'sit') : leave(p))
       if (visit.morgan === 'desk') send(morgan, 'desk', [door, [2.4, 5.4], [2.6, 4.3]], Math.PI, 'armsCrossed')

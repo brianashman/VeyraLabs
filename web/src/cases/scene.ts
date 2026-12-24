@@ -84,12 +84,13 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
   const kit = new Kit()
-  const { people = [], things = [], tick, set } = place.build(kit, scene) ?? {}
+  const { people = [], things = [], callers = [], tick, set } = place.build(kit, scene) ?? {}
+  const everyone = [...people, ...callers]
   kit.build(scene)
   const moves = people.map((who) => mover(who))
   // How far each has walked since their last footfall, and where they were.
   const strides = people.map((who) => ({ far: 0, x: who.person.group.position.x, z: who.person.group.position.z }))
-  const persons = people.map((who): Aimed => ({ id: `person:${who.id}`, name: `Talk to ${who.name}`, at: [who.person.group.position.x, 0.95, who.person.group.position.z], box: [0.55, 1.6, 0.55], who }))
+  const persons = everyone.map((who): Aimed => ({ id: `person:${who.id}`, name: `Talk to ${who.name}`, at: [who.person.group.position.x, 0.95, who.person.group.position.z], box: [0.55, 1.6, 0.55], who }))
   // What was built, to tell whether a wall or a cabinet is between the eye and a sheet.
   // The loose things are placed now that the room stands, and before anything is worked out from its boxes.
   const stage = settle(scene, host)
@@ -259,7 +260,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }
   const where = () => [camera.position.x, camera.position.z, yaw, pitch]
   const spotAt = (id: string) => boxes.find((b) => b.item.id === id)?.item.at
-  Object.assign(host, { people: () => jointsNow(scene), see, stand, where, spotAt, free: plan.free, bench, stage, unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
+  Object.assign(host, { people: () => jointsNow(scene), see, stand, where, spotAt, free: plan.free, bench, stage, unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away && !b.box.isEmpty()).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
   let wasLocked = false
 
   const drawing = keepDrawing(renderer, scene, host)
@@ -307,7 +308,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       camera.zoom += (zoom - camera.zoom) * (1 - Math.exp(-delta * 4))
       camera.updateProjectionMatrix()
     }
-    const speaker = talking ? people.find((p) => p.id === talking) : undefined
+    const speaker = talking ? everyone.find((p) => p.id === talking) : undefined
     if (speaker) attend(speaker, delta)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.getWorldDirection(facing)
@@ -337,6 +338,13 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       const aim = boxes.find((b) => 'who' in b.item && b.item.who === who)!
       aim.box.setFromCenterAndSize(hit.set(group.position.x, 0.95, group.position.z), size.set(0.55, 1.6, 0.55))
     })
+    for (const who of callers) {
+      const { group } = who.person
+      const aim = boxes.find((b) => 'who' in b.item && b.item.who === who)!
+      // Nobody can be spoken to who is not there.
+      if (group.visible) aim.box.setFromCenterAndSize(hit.set(...(aim.item.at = [group.position.x, 0.95, group.position.z])), size.set(0.55, 1.6, 0.55))
+      else aim.box.makeEmpty()
+    }
     const best = aimAt()
     frame.visible = !!best && !paused && feel.aimOutline
     if (best) frame.box.copy(outline(boxes.find((b) => b.item === best)!.box))
@@ -382,7 +390,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     /** Says who is being spoken to, or nobody. */
     /** Somebody is being talked to: they turn to the player, and the eye goes to where their face is clear to see. */
     talk: (id?: string) => {
-      const before = people.find((p) => p.id === talking), who = people.find((p) => p.id === id)
+      const before = everyone.find((p) => p.id === talking), who = everyone.find((p) => p.id === id)
       before?.person.address(undefined)
       talking = id
       eyeAt = undefined

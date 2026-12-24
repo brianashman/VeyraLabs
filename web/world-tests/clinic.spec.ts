@@ -2,8 +2,9 @@
 import { expect, test } from '@playwright/test'
 import { jobs, verdict, type JobId } from '../src/cases/clinicSite'
 import { beats, LAST, leftOpen } from '../src/cases/later'
+import { moments } from '../src/cases/talk/moments'
 import { done, run, type Shell } from '../src/cases/powershell'
-import type { Site } from '../src/site/model'
+import { setAccount, type Site } from '../src/site/model'
 
 function type(job: JobId, lines: string[], from: Site = jobs[job].site()) {
   let shell: Shell = { site: from, out: [] }
@@ -68,4 +69,14 @@ test('a repair that leaves something open is warned about twice and then once mo
     expect(told[2].at).toBeLessThan(LAST)
   }
   for (const job of Object.keys(jobs) as JobId[]) expect(leftOpen(job, jobs[job].site())).toBeUndefined()
+})
+
+test('each new line can be heard, and nobody is pleased while something is left open', () => {
+  const all = Object.values(moments).flatMap((people) => Object.values(people).flat())
+  expect(new Set(all.map((m) => m.id)).size).toBe(26)
+  const pleased = ['t098', 't099', 't100', 't101']
+  const unsafe = setAccount(jobs.account.site(), 'jmorgan', { enabled: true, expires: undefined, groups: ['Users', 'Inventory Operators', 'Administrators'] })
+  const said = (site: Site) => Object.values(moments.account).flat().filter((m) => m.when({ site, read: [] }, { met: true, asked: [], mood: 0 })).map((m) => m.id)
+  expect(said(unsafe)).toEqual(expect.arrayContaining(['t058', 't059', 't060', 't063']))
+  expect(said(unsafe).filter((id) => pleased.includes(id))).toEqual([])
 })

@@ -110,7 +110,7 @@ function NewUser({ site, change }: Props) {
   if (!user) return (
     <>
       <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const name = draft.name.trim().toLowerCase(); if (!site.accounts[name]) change(createStarter(site, name, draft.password, draft.mustChange)) }}>
-        <label className="flex items-center justify-between gap-2">User name <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={field} autoComplete="off" /></label>
+        <label className="flex items-center justify-between gap-2">User name <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={field} autoComplete="off" maxLength={20} /></label>
         <label className="flex items-center justify-between gap-2">Temporary password
           <select value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} className={field}>{passwords.map((p) => <option key={p}>{p}</option>)}</select>
         </label>
