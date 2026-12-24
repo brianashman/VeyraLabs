@@ -105,7 +105,7 @@ export default function LogExplorer({ url, sources, hosts, initial, actions, exp
         {page?.total === 0 && <p className="p-4 font-serif text-muted italic">No record matches these filters.</p>}
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2 text-sm text-muted">
+      <div className="flex flex-wrap items-center gap-3 border-t border-line px-3 py-2 text-sm text-muted">
         <span aria-live="polite" className="tabular-nums">
           {page ? page.total === 0 ? '0 records' : `${filter.offset + 1}–${filter.offset + page.events.length} of ${page.total.toLocaleString()} records` : 'Loading…'}
         </span>

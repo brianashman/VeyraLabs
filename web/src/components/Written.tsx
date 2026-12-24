@@ -15,8 +15,8 @@ export function WritingChoice({ label = 'Require a written hypothesis and explan
 export function WhatIsChecked({ what }: { what: string }) {
   return (
     <p className="note text-sm [--note:var(--line)]">
-      <b>Checked: {what}.</b> What you write does not change the score, and it cannot be evaluated without an AI model.
-      Writing it is still recommended: it trains how you think.
+      <b>Checked: {what}.</b> What you write does not change the score. Write it anyway: it trains how you think, and
+      with an AI model connected you can ask for comments on it afterwards.
     </p>
   )
 }
