@@ -58,6 +58,6 @@ working but unsafe.
 
 ## A new starter on Monday
 
-Priya Nair, a nurse, needs an account (`pnair`), a place in Project Team, a strong temporary password she must change,
+Grace Mbeki, a nurse, needs an account (`gmbeki`), a place in Project Team, a strong temporary password she must change,
 and a laptop on the staff Wi-Fi with the Projects drive and the Reception printer. Guest Wi-Fi cannot reach the server,
 and the Records printer is broken. Page: `/case/new-starter`.

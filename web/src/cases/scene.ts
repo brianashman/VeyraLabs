@@ -34,7 +34,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   dress(renderer, scene, place.look)
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
   const kit = new Kit()
-  place.build(kit, scene)
+  const people = place.build(kit, scene) ?? []
   kit.build(scene)
   // What was built, to tell whether a wall or a cabinet is between the eye and a sheet.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh)
@@ -161,6 +161,11 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       }
     }
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    for (const one of people) {
+      // Someone close by looks up.
+      one.lookAt(one.group.position.distanceToSquared(camera.position) < 9 ? camera.position : undefined)
+      one.update(delta)
+    }
     const best = aimAt()
     if (best !== aimed) { aimed = best; on.aim(best) }
     renderer.render(scene, camera)

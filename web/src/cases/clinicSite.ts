@@ -6,7 +6,7 @@ import { access, addAccount, byId, emptySite, expired, reaches, setAccount, setS
 import type { Scenario, Task } from '../site/scenario'
 
 export const STAFF = 10, GUEST = 20
-export const passwords = ['Welcome1', 'priya2026', 'Tulip-Harbour-42']
+export const passwords = ['Welcome1', 'grace2026', 'Tulip-Harbour-42']
 export const groups = ['Users', 'Project Team', 'Inventory Operators', 'Administrators', 'Remote Desktop Users']
 export const principals = ['Administrators', 'Project Team', 'Everyone', 'Users', 'ana', 'sam']
 
@@ -22,7 +22,7 @@ export function clinicSite(): Site {
     devices: byId([
       device('server', 'File server', 'server', 10, STAFF),
       device('ana', 'Ana’s laptop', 'pc', 11, STAFF),
-      device('priya', 'Priya’s new laptop', 'pc', 12),
+      device('grace', 'Grace’s new laptop', 'pc', 12),
       device('reception', 'Reception printer', 'printer', 20, STAFF),
       device('records', 'Records printer', 'printer', 21),
     ]),
@@ -71,13 +71,13 @@ export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
   starter: {
     site: clinicSite,
     tasks: [
-      task('pnair has an account', (s) => !!s.accounts.pnair),
-      task('She is in Project Team, so she can save to Projects', (s) => access(s, 'pnair', 'Projects') === 'change'),
-      task('The laptop is on the staff network', (s) => reaches(s, 'priya', 'server')),
-      task('The Projects drive is mapped', (s) => !!s.devices.priya.drives?.includes('Projects')),
-      task('The reception printer is added', (s) => s.devices.priya.printer === 'reception'),
-      task('The temporary password is strong and must be changed', (s) => s.accounts.pnair?.password === passwords[2] && !!s.accounts.pnair.mustChange, true),
-      task('She was not made an administrator', (s) => !inGroup(s, 'pnair', 'Administrators'), true),
+      task('gmbeki has an account', (s) => !!s.accounts.gmbeki),
+      task('She is in Project Team, so she can save to Projects', (s) => access(s, 'gmbeki', 'Projects') === 'change'),
+      task('The laptop is on the staff network', (s) => reaches(s, 'grace', 'server')),
+      task('The Projects drive is mapped', (s) => !!s.devices.grace.drives?.includes('Projects')),
+      task('The reception printer is added', (s) => s.devices.grace.printer === 'reception'),
+      task('The temporary password is strong and must be changed', (s) => s.accounts.gmbeki?.password === passwords[2] && !!s.accounts.gmbeki.mustChange, true),
+      task('She was not made an administrator', (s) => !inGroup(s, 'gmbeki', 'Administrators'), true),
     ],
   },
 }

@@ -155,7 +155,7 @@ function useAnswer(site: Site) {
 
 function NewLaptop({ site, change }: Props) {
   const { say, answer } = useAnswer(site)
-  const laptop = site.devices.priya, online = reaches(site, 'priya', 'server'), mapped = !!laptop.drives?.length
+  const laptop = site.devices.grace, online = reaches(site, 'grace', 'server'), mapped = !!laptop.drives?.length
   const user = Object.values(site.accounts).find((a) => !['ana', 'sam', 'jmorgan'].includes(a.name))
   const save = () => {
     if (!user) return say('There is no account to sign in with yet.', false)
@@ -163,20 +163,20 @@ function NewLaptop({ site, change }: Props) {
     const may = access(site, user.name, 'Projects') === 'change'
     say(may ? `Signed in as ${user.name}. A test file was saved to P:\\.` : `Signed in as ${user.name}. Access to P:\\ is denied.`, may)
   }
-  const print = () => !reaches(site, 'priya', 'server') ? say('The printer is offline.', false)
+  const print = () => !reaches(site, 'grace', 'server') ? say('The printer is offline.', false)
     : laptop.printer && reaches(site, laptop.printer, 'server') ? say('A test page comes out at the front desk.', true) : say('The job sits in the queue. Nothing comes out.', false)
   return (
     <>
       <label className="flex items-center justify-between gap-2">Network
-        <select value={laptop.vlan ?? ''} onChange={(e) => change(setDevice(site, 'priya', { vlan: Number(e.target.value) || undefined, drives: Number(e.target.value) === STAFF ? laptop.drives : [] }))} className={field}>
+        <select value={laptop.vlan ?? ''} onChange={(e) => change(setDevice(site, 'grace', { vlan: Number(e.target.value) || undefined, drives: Number(e.target.value) === STAFF ? laptop.drives : [] }))} className={field}>
           <option value="">Not connected</option><option value={GUEST}>Wi-Fi: Clinic-Guest</option><option value={STAFF}>Wi-Fi: Clinic-Staff</option>
         </select>
       </label>
       <p className="flex items-center justify-between gap-2">Drive P: {mapped ? '\\\\server\\Projects' : 'not mapped'}
-        <button type="button" className={push} disabled={mapped} onClick={() => online ? change(setDevice(site, 'priya', { drives: ['Projects'] })) : say('The network path was not found.', false)}>Map network drive</button>
+        <button type="button" className={push} disabled={mapped} onClick={() => online ? change(setDevice(site, 'grace', { drives: ['Projects'] })) : say('The network path was not found.', false)}>Map network drive</button>
       </p>
       <label className="flex items-center justify-between gap-2">Printer
-        <select value={laptop.printer ?? ''} onChange={(e) => change(setDevice(site, 'priya', { printer: e.target.value || undefined }))} className={field}>
+        <select value={laptop.printer ?? ''} onChange={(e) => change(setDevice(site, 'grace', { printer: e.target.value || undefined }))} className={field}>
           <option value="">None</option><option value="records">{site.printers.records.name}</option><option value="reception">{site.printers.reception.name}</option>
         </select>
       </label>

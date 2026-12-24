@@ -1,8 +1,10 @@
 import * as THREE from 'three'
-import { panel, type Kit } from '../night/kit'
+import { cube, panel, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
 import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair, wallClock } from './props'
 import { daylight, lamp } from '../places/look'
+import { cast, createPerson, type Pose, type Spec } from '../places/people'
+import { streetView } from '../places/view'
 import type { Place } from './types'
 
 const SANS = '"Source Sans 3 Variable", sans-serif'
@@ -137,7 +139,21 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   }
   kit.box(5.7, 0, 1.3, 0.16, 0.5, 0.16, 0xc0453a, { surface: 'satin' })
   kit.box(5.7, 0.5, 1.3, 0.06, 0.1, 0.06, dark, { surface: 'metal' })
-  for (let i = 0; i < 4; i++) kit.box(5.6, 1.35, -3.9 + i * 0.85, 0.42, 0.24, 0.55, 0x8a6a45, { jitter: 0.2 })
+  for (let i = 0; i < 4; i++) kit.box(5.6, 1.05, -3.9 + i * 0.85, 0.42, 0.24, 0.55, 0x8a6a45, { jitter: 0.2 })
+}
+
+/** Puts someone in the room. One on their feet gets an unseen box, so they are walked round and cast a little contact shade. */
+function person(scene: THREE.Scene, spec: Spec, x: number, z: number, turn: number, pose: Pose) {
+  const one = createPerson(spec, { pose })
+  one.group.position.set(x, 0, z)
+  one.group.rotation.y = turn
+  scene.add(one.group)
+  if (pose !== 'sit' && pose !== 'type') {
+    const unseen = new THREE.InstancedMesh(cube, new THREE.MeshStandardMaterial({ visible: false }), 1)
+    unseen.setMatrixAt(0, new THREE.Matrix4().makeScale(0.36, 1.2, 0.3).setPosition(x, 0.6, z))
+    scene.add(unseen)
+  }
+  return one
 }
 
 function build(kit: Kit, scene: THREE.Scene) {
@@ -195,13 +211,13 @@ function build(kit: Kit, scene: THREE.Scene) {
 
   // The ceiling, windows onto a bright morning, a sign, posters and a clock: a place people use.
   kit.box(0, 3, 1.25, 12.2, 0.1, 11.7, 0xbdb9ae)
-  const pane = (x: number, z: number, turn: number) => {
+  const pane = (x: number, z: number, turn: number, seed: number) => {
     const w = kit.at(x, 0, z, turn)
-    w.box(0, 1.15, 0, 1.6, 1.15, 0.04, 0xbfdcf0, { surface: 'glow', power: 0.9 })
+    panel(scene, 1.6, 1.15, screenMaterial(streetView(seed), 0.95), w.point(0, 1.725, 0.022), turn)
     for (const u of [-0.82, 0, 0.82]) w.box(u, 1.12, 0.03, 0.05, 1.21, 0.04, 0xf4f1e8, { surface: 'satin' })
     for (const y of [1.11, 2.3]) w.box(0, y, 0.03, 1.69, 0.05, 0.08, 0xf4f1e8, { surface: 'satin' })
   }
-  pane(-3.4, 6.91, Math.PI); pane(2.6, 6.91, Math.PI); pane(-2.6, -4.41, 0); pane(5.91, 4.2, -Math.PI / 2)
+  pane(-3.4, 6.91, Math.PI, 3); pane(2.6, 6.91, Math.PI, 8); pane(-2.6, -4.41, 0, 12); pane(5.91, 4.2, -Math.PI / 2, 21)
   panel(scene, 1.8, 0.34, screenMaterial(sign('RIVERSIDE CLINIC', '#2f5c58', '#f4f1e8', 640, 120, 58), 0.9), new THREE.Vector3(-0.4, 2.35, 1.58))
   poster(scene, -5, 1.6, 1.58, 0, 0.6, 0.8, 'Be seen', ['Book online', 'or by phone'], '#3a7ac0')
   poster(scene, 4.6, 1.6, 1.58, 0, 0.6, 0.8, 'Quiet please', ['Patients resting'], '#4f8a52')
@@ -218,6 +234,13 @@ function build(kit: Kit, scene: THREE.Scene) {
   daylight(scene, 2.6, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xfff0d8, 6)
   daylight(scene, -2.6, 1.72, -4.32, 0, 1.6, 1.15, 0xd8e8ff, 6)
   daylight(scene, 5.82, 1.72, 4.2, -Math.PI / 2, 1.6, 1.15, 0xfff0d8, 5)
+
+  // The people of the practice: Ana at the front desk, the doctor by her sink, the locum waiting on his phone.
+  return [
+    person(scene, cast.ana, 2.6, 2.8, 0, 'type'),
+    person(scene, cast.okafor, -4.3, 0.1, 1.9, 'armsCrossed'),
+    person(scene, cast.sam, -4.5, 5.6, 2.4, 'phone'),
+  ]
 }
 
 export const clinic: Place = {
