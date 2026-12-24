@@ -16,7 +16,8 @@ type Status = 'connecting' | 'connected' | 'closed' | 'error'
 /** A live shell for one attempt. The server decides which machine that is. */
 const MONO = "'JetBrains Mono Variable', ui-monospace, monospace"
 
-export default function Terminal({ attemptId }: { attemptId: string }) {
+/** `host` is what a simulated server calls itself where it stands, such as web-01. */
+export default function Terminal({ attemptId, host: name = 'veyra-sim' }: { attemptId: string; host?: string }) {
   const host = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('connecting')
   const [message, setMessage] = useState('')
@@ -147,6 +148,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
     setMessage('')
     const started = connection
       .start()
+      .then(() => connection.invoke('Rename', attemptId, name))
       .then(() => connection.invoke('Open', attemptId, term.cols, term.rows))
       .then(() => {
         if (disposed) return
@@ -169,7 +171,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
       xterm.current = null
       search.current = null
     }
-  }, [attemptId, session, terminalBlink, terminalCursor, terminalFontSize, terminalLineHeight, terminalScrollback, reduceMotion])
+  }, [attemptId, name, session, terminalBlink, terminalCursor, terminalFontSize, terminalLineHeight, terminalScrollback, reduceMotion])
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden" style={{ background: scheme.theme.background }}>

@@ -444,8 +444,8 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         <div className="contents [&_.desk-wide]:w-[min(44rem,100%)]! [&_.desk-window:not(.desk-wide)]:w-[min(24rem,100%)]!">
         <Desktop key={attempt.id} name={job.server} note={`${attempt.labId ? attempt.environment : `Simulated ${real ? 'Rocky' : 'Ubuntu'} server`} · ${words[stateOf(job).look]}`} close={() => setOpen(undefined)} programs={[
           { id: 'terminal', title: 'Terminal', dark: true, wide: true, tabs: true, body: (
-            <div className="h-[19rem]">
-              <Suspense fallback={<p className="p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal attemptId={attempt.id} /></Suspense>
+            <div className="h-[clamp(19rem,calc(100vh-22rem),30rem)]">
+              <Suspense fallback={<p className="p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal attemptId={attempt.id} host={job.server} /></Suspense>
             </div>
           ) },
           { id: 'ticket', title: 'Ticket and help', body: (
