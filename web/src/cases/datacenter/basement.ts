@@ -362,7 +362,10 @@ export function build(scene: THREE.Scene) {
     light.shadow.radius = 3
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.035, 0.07), bulb)
     head.position.set(x, 2.3, 0.15 + z * 0.8)
-    scene.add(light, light.target, head)
+    // Hung from the ceiling on a rod.
+    const rod = new THREE.Mesh(new THREE.BoxGeometry(0.016, HEIGHT - 2.315, 0.016), new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.5, metalness: 0.6 }))
+    rod.position.set(x, (HEIGHT + 2.315) / 2, 0.15 + z * 0.8)
+    scene.add(light, light.target, head, rod)
   }
   for (const x of [-3.6, -1.2]) for (const z of [-0.95, 0.95]) shaft(x, z)
   for (const [x, z] of [[-4.4, 0.15], [-0.6, 0.15], [-2.8, -3.4]]) {
