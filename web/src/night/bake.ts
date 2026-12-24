@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { Cell } from './portals'
 
 /**
  * Lamps that never change are worked out once into a grid over the building, instead of on every pixel of every frame.
@@ -11,6 +12,9 @@ export type Lamp = { at: THREE.Vector3; color: THREE.Color | number; power: numb
 
 /** A lamp with what a spot or a screen adds: which way it faces, and how wide. */
 type Source = { at: THREE.Vector3; color: THREE.Color; reach: number; decay: number; facing?: THREE.Vector3; outer?: number; inner?: number }
+
+/** How far a lamp's light carries past the walls of its room. */
+const SPILL = 0.3
 
 /** Metres between samples. The light it holds changes slowly, so this is enough. */
 const CELL = 0.25
@@ -31,7 +35,7 @@ function sourceOf(light: THREE.Light): Source | undefined {
 }
 
 /** Takes the marked lights out of the scene and returns their light as two grids. */
-function fill(sources: Source[], box: THREE.Box3) {
+function fill(sources: Source[], box: THREE.Box3, rooms: Cell[]) {
   const size = box.getSize(new THREE.Vector3())
   const nx = Math.ceil(size.x / CELL) + 1, ny = Math.ceil(size.y / CELL) + 1, nz = Math.ceil(size.z / CELL) + 1
   const count = nx * ny * nz
@@ -40,16 +44,21 @@ function fill(sources: Source[], box: THREE.Box3) {
 
   for (const s of sources) {
     const reach = s.reach || 8
+    // Light does not pass through walls: a lamp in a room lights that room, and a little past its doorways.
+    const room = rooms.find((r) => s.at.x >= r.minX && s.at.x <= r.maxX && s.at.z >= r.minZ && s.at.z <= r.maxZ)
+    const [x0, x1, z0, z1] = room ? [room.minX - SPILL, room.maxX + SPILL, room.minZ - SPILL, room.maxZ + SPILL] : [-Infinity, Infinity, -Infinity, Infinity]
     // Only the cells the lamp can reach, so a large building does not multiply every lamp by every cell.
     const first = (v: number, min: number) => Math.max(0, Math.floor((v - reach - min) / CELL))
     const last = (v: number, min: number, n: number) => Math.min(n - 1, Math.ceil((v + reach - min) / CELL))
     const lum = 0.2126 * s.color.r + 0.7152 * s.color.g + 0.0722 * s.color.b
     for (let k = first(s.at.z, box.min.z), k1 = last(s.at.z, box.min.z, nz); k <= k1; k++) {
-      const dz = s.at.z - (box.min.z + k * CELL)
+      const z = box.min.z + k * CELL, dz = s.at.z - z
+      if (z < z0 || z > z1) continue
       for (let j = first(s.at.y, box.min.y), j1 = last(s.at.y, box.min.y, ny); j <= j1; j++) {
         const dy = s.at.y - (box.min.y + j * CELL)
         for (let i = first(s.at.x, box.min.x), i1 = last(s.at.x, box.min.x, nx); i <= i1; i++) {
-          const dx = s.at.x - (box.min.x + i * CELL)
+          const x = box.min.x + i * CELL, dx = s.at.x - x
+          if (x < x0 || x > x1) continue
           const d = Math.sqrt(dx * dx + dy * dy + dz * dz)
           if (d >= reach) continue
           // The same falloff three uses for a real light.
@@ -96,9 +105,9 @@ function fill(sources: Source[], box: THREE.Box3) {
 
 /**
  * Bakes the marked lights of `scene` and teaches its materials to read the result. Call once everything is built;
- * returns a function that frees the grids.
+ * returns a function that frees the grids. Give `rooms` to keep each lamp's light inside its own walls.
  */
-export function bakeLights(scene: THREE.Scene, box: THREE.Box3, more: Lamp[] = []) {
+export function bakeLights(scene: THREE.Scene, box: THREE.Box3, more: Lamp[] = [], rooms: Cell[] = []) {
   scene.updateMatrixWorld(true)
   const marked: THREE.Light[] = []
   scene.traverse((o) => { if (o instanceof THREE.Light && o.userData.bake) marked.push(o) })
@@ -108,7 +117,7 @@ export function bakeLights(scene: THREE.Scene, box: THREE.Box3, more: Lamp[] = [
     light.removeFromParent()
     light.dispose()
   }
-  const { color, direction, cells } = fill(sources, box)
+  const { color, direction, cells } = fill(sources, box, rooms)
   const uniforms = {
     bakedColor: { value: color },
     bakedDirection: { value: direction },

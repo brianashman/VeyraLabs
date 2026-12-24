@@ -6,7 +6,7 @@ async function run(label, args, quality, throttle, wait) {
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
   const started = Date.now()
-  await page.goto(`http://localhost:5231/bench/night.html?q=${quality}&seed=4`)
+  await page.goto(`http://localhost:5231/bench/night.html?q=${quality}&seed=${process.env.SEED ?? 4}`)
   await page.waitForSelector('#host[data-ready]', { timeout: 90000 })
   const load = (Date.now() - started) / 1000
   await page.waitForTimeout(wait)
