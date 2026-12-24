@@ -7,12 +7,12 @@ import * as THREE from 'three'
 import { feel } from './feel'
 
 const steps = [
-  { name: 'high', sharp: 1.5, window: true, shadows: true },
-  { name: 'high, without window light', sharp: 1.5, window: false, shadows: true },
-  { name: 'high, without shadows', sharp: 1.5, window: false, shadows: false },
-  { name: 'medium', sharp: 1, window: false, shadows: false },
-  { name: 'low', sharp: 0.7, window: false, shadows: false },
-]
+  { name: 'high', sharp: 1.5, window: true, shadows: true, finish: 'full' },
+  { name: 'high, without window light', sharp: 1.5, window: false, shadows: true, finish: 'full' },
+  { name: 'high, without shadows', sharp: 1.5, window: false, shadows: false, finish: 'light' },
+  { name: 'medium', sharp: 1, window: false, shadows: false, finish: 'light' },
+  { name: 'low', sharp: 0.7, window: false, shadows: false, finish: 'none' },
+] as const
 const chosen = { high: 0, medium: 3, low: 4 }
 
 /** What is being drawn just now, for the settings panel. */
@@ -47,6 +47,8 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
     settling = 1
   }
   return {
+    /** How much is drawn after the room itself, at the step in use. */
+    finish: () => steps[at].finish,
     /** Called every frame with the milliseconds since the last. */
     frame: (gap: number) => {
       if (feel.nightQuality !== 'auto') at = chosen[feel.nightQuality]

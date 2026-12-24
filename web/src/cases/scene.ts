@@ -3,6 +3,7 @@ import { feel, keyOf } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints } from '../places/look'
+import { createFinish } from '../places/finish'
 import { painted, screenMaterial } from '../night/textures'
 import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound, type Deed } from '../places/sound'
@@ -95,6 +96,10 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   contactShadows(scene, solid, place.look.floor)
   glints(scene, solid)
   const boxes = [...items, ...things, ...persons].map((item: Aimed) => ({ item, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...item.at), new THREE.Vector3(...item.box)) }))
+  const finish = place.mood && createFinish(renderer, scene, camera, place.mood)
+  // Set once it is known how much this machine can draw.
+  let amount = () => 'full' as 'full' | 'light' | 'none'
+  const draw = () => finish ? finish.render(amount()) : renderer.render(scene, camera)
   // Whatever the eye is on is outlined, which is how a thing that can be used shows itself.
   const outline = snug(scene)
   const frame = new THREE.Box3Helper(new THREE.Box3(), 0xefb85f)
@@ -154,6 +159,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const resize = new ResizeObserver(() => {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight)
     renderer.setSize(w, h, false)
+    finish?.setSize(w, h)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
   })
@@ -222,7 +228,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   // And time it: the graphics card's milliseconds for one frame, with nothing waiting on the display.
   const bench = (frames: number) => {
     const gl = renderer.getContext(), pixel = new Uint8Array(4), from = performance.now()
-    for (let i = 0; i < frames; i++) renderer.render(scene, camera)
+    for (let i = 0; i < frames; i++) draw()
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
     return (performance.now() - from) / frames
   }
@@ -236,6 +242,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   let wasLocked = false
 
   const drawing = keepDrawing(renderer, scene, host)
+  amount = drawing.finish
   let last = performance.now()
   renderer.setAnimationLoop((now) => {
     drawing.frame(now - last)
@@ -293,7 +300,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     frame.visible = !!best && !paused && feel.aimOutline
     if (best) frame.box.copy(outline(boxes.find((b) => b.item === best)!.box))
     if (best !== aimed) { aimed = best; on.aim(best) }
-    renderer.render(scene, camera)
+    draw()
   })
 
   return {
@@ -329,6 +336,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       window.clearTimeout(reaction)
       sound.dispose()
       stage.dispose()
+      finish?.dispose()
       resize.disconnect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)

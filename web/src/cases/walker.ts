@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { feel, keyOf } from '../places/feel'
 import { keepDrawing } from '../places/quality'
+import { createFinish, type Mood } from '../places/finish'
 import { EYE, floorPlan } from '../night/walk'
 import { loose } from '../places/loose'
 import { settle, flicker, snug, typists, unseen } from '../stage/stage'
@@ -24,6 +25,8 @@ export type Walkable<S extends Aimable> = {
   bounds?: Parameters<typeof floorPlan>[1]
   /** Where something that opens is shut just now. */
   shut?: (x: number, z: number) => boolean
+  /** Drawn with the finishing passes, in this mood. */
+  mood?: Mood
   /** What needs the renderer or the built boxes: reflections, and the darkening where things stand on the floor. */
   finish?: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void
 }
@@ -97,9 +100,11 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   window.addEventListener('keyup', release)
   document.addEventListener('pointerlockchange', changed)
 
+  const finish = place.mood && createFinish(renderer, scene, camera, place.mood)
   const resize = new ResizeObserver(() => {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight)
     renderer.setSize(w, h, false)
+    finish?.setSize(w, h)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
   })
@@ -114,6 +119,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   }
   let last = performance.now()
   const drawing = keepDrawing(renderer, scene, host)
+  const draw = () => finish ? finish.render(drawing.finish()) : renderer.render(scene, camera)
   renderer.setAnimationLoop((now) => {
     drawing.frame(now - last)
     asSet()
@@ -154,7 +160,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     if (best) frame.box.copy(outline(best.box))
     if (best?.spot !== aimed) { aimed = best?.spot; on.aim(aimed) }
     place.tick?.(now)
-    renderer.render(scene, camera)
+    draw()
   })
 
   return {
@@ -240,6 +246,15 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       return { ...worst, meshes, lights, shadows: renderer.shadowMap.enabled }
     },
     spots: place.spots,
+    /** For measuring: the graphics card's milliseconds for one frame, with nothing waiting on the display. */
+    bench: (frames: number) => {
+      const gl = renderer.getContext(), pixel = new Uint8Array(4)
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+      const from = performance.now()
+      for (let i = 0; i < frames; i++) draw()
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+      return { ms: (performance.now() - from) / frames, width: renderer.domElement.width, height: renderer.domElement.height }
+    },
     /** For checks: whether the walker may stand there, and the doors of the place. */
     free: plan.free,
     doorways: () => (scene.userData.doorways ?? []) as { x: number; z: number; width: number; along: 'x' | 'z' }[],
@@ -255,6 +270,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       renderer.setAnimationLoop(null)
       sound?.dispose()
       stage.dispose()
+      finish?.dispose()
       place.dispose?.()
       resize.disconnect()
       window.removeEventListener('pointermove', move)

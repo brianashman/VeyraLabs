@@ -1,3 +1,4 @@
+import type { Mood } from '../places/finish'
 import type { JobId } from './clinicSite'
 import type { Thing } from '../places/things'
 import type { Actor, Stop } from '../places/actors'
@@ -20,6 +21,8 @@ export type Spot = {
 
 /** A building that can be walked. It serves many problems; clinic.ts is the first. */
 export type Place = {
+  /** Drawn with the finishing passes, in this mood. */
+  mood?: Mood
   id: string
   name: string
   start: { x: number; z: number; yaw: number }

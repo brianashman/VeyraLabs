@@ -244,7 +244,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   for (const x of [-6.45, -4.75]) kit.box(x, 0, 8.45, 0.08, 0.42, 0.44, frame, { surface: 'metal' })
 
   // Light: long cool strips, evenly spaced.
-  const lamps: { light: THREE.PointLight; strip: THREE.MeshBasicMaterial; power: number; cut: boolean; warm: boolean }[] = []
+  const lamps: { light: THREE.PointLight; strip: THREE.MeshBasicMaterial; power: number; cut: boolean; warm: boolean; shadow: boolean }[] = []
   for (const [x, z, power] of [[-3.45, -1, 20], [0.2, -2.4, 22], [0.2, 1.4, 22], [3.85, -1, 20], [-3.6, 6.2, 22], [0.2, 6.2, 20], [5.6, 5.6, 18], [0.2, -6.4, 22], [0.2, -10.6, 22], [0.2, -15.5, 14], [0.2, -19.6, 24], [-8.2, -9.4, 9], [-10.4, -17, 24]]) {
     const strip = new THREE.MeshBasicMaterial({ color: STRIP })
     const tube = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 2.2), strip)
@@ -255,7 +255,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     const light = new THREE.PointLight(warm ? 0xffd9ab : 0xd2e8ff, power, 11, 1.6)
     light.position.set(x, 3.1, z)
     scene.add(light)
-    lamps.push({ light, strip, power, cut: x > 0 && z < 2 && z > -12, warm })
+    lamps.push({ light, strip, power, cut: x > 0 && z < 2 && z > -12, warm, shadow: warm ? x !== 0.2 : x === 0.2 && z > -3 })
   }
   const sky = new THREE.HemisphereLight(0xe6f1ff, 0x59636d, 0.75)
   scene.add(sky)
@@ -263,6 +263,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   // The night shift turns the hall down, so the rack lights and screens carry it.
   let late = 0, night0 = false
   let others: { light: THREE.PointLight; power: number }[] | undefined
+  // By day only the very brightest things glow; on the night shift the rack lights and screens do.
+  const mood = { bloom: { strength: 0.11, radius: 0.35, threshold: 1.7 }, shade: 1.3, vignette: 0.28 }
   // Comes on when the cage loses power: red, slowly pulsing, over the cage and the file servers.
   const emergency = [[floor.CAGE.x, floor.CAGE.z - 1.2], [4.6, -2]].map(([x, z]) => {
     const light = new THREE.PointLight(0xff3424, 0, 8, 1.6)
@@ -496,12 +498,26 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     active: (spot: Spot) => spot.kind !== 'hand' || hands.active(spot.id),
     use: hands.use,
     bounds: floor.BOUNDS,
+    mood,
     finish(renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) {
       const maker = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment()
       scene.environment = maker.fromScene(room, 0.04).texture
       scene.environmentIntensity = 0.3
       room.dispose()
       maker.dispose()
+      // A few lamps cast shadows. Nothing that does so moves, so they are worked out once.
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = THREE.PCFShadowMap
+      renderer.shadowMap.autoUpdate = false
+      renderer.shadowMap.needsUpdate = true
+      for (const o of solid) if (o.visible) o.castShadow = o.receiveShadow = !((o as THREE.Mesh).material instanceof THREE.MeshBasicMaterial)
+      for (const l of lamps) if (l.shadow) {
+        l.light.castShadow = true
+        l.light.shadow.mapSize.set(1024, 1024)
+        l.light.shadow.bias = -0.002
+        l.light.shadow.normalBias = 0.02
+        l.light.shadow.radius = 4
+      }
       contactShadows(scene, solid.filter((o) => o.visible), { area: [-13, floor.FAR, 14, 9], y: 0.008, dark: 0.55 }, 32)
     },
     shut: power.shut,
@@ -539,6 +555,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       }
       haloColors.needsUpdate = true
       haloLook.opacity = 0.35 + late * 0.45
+      mood.bloom.strength = 0.11 + late * 0.39
+      mood.bloom.threshold = 1.7 - late * 1.05
       const fog = scene.fog as THREE.Fog
       fog.color.copy(DAY).lerp(LATE, Math.max(late, dim * 0.8))
       scene.environmentIntensity = 0.3 - late * 0.26

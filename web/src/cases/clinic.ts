@@ -372,6 +372,8 @@ function build(kit: Kit, scene: THREE.Scene) {
 export const clinic: Place = {
   id: 'clinic',
   name: 'The clinic',
+  // Bright and friendly: a little glow round the lamps and windows, soft corners, hardly any darkening at the edges.
+  mood: { bloom: { strength: 0.25, radius: 0.4, threshold: 1.0 }, shade: 1.1, vignette: 0.18 },
   look: { background: 0x2c3036, exposure: 0.92, sky: 0xe8eef8, ground: 0x8a6a4e, fill: 0.36, reflect: 0.22, floor: { area: [-6, -4.5, 6, 7], y: 0.013, dark: 0.62 } },
   start: { x: 0, z: 6.2, yaw: 0 },
   // Ana leaves the desk, goes through to the consulting room's laptop, tries it and comes back.
