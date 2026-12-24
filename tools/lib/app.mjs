@@ -34,13 +34,13 @@ export async function startApp({ port = testPort(), data = join(work, 'data'), b
   // Its own output folder, so a running test never holds the files that another build or test needs to replace.
   const folder = data + '-app' // one per data folder, so a VM run and a simulator run can go at once
   if (build) {
-    const built = spawnSync('dotnet', ['build', project, '-nologo', '-v', 'q', '-o', folder], { env, encoding: 'utf8' })
+    const built = spawnSync('dotnet', ['build', project, '-nologo', '-v', 'q', '-o', folder], { env, encoding: 'utf8', windowsHide: true })
     if (built.status !== 0)
       throw new Error('The build failed:\n' + built.stdout.split('\n').filter(l => /error/i.test(l)).slice(0, 8).join('\n'))
   }
   const log = join(data, 'app.log')
   const out = openSync(log, 'w')
-  const app = spawn('dotnet', [join(folder, 'VeyraLabs.Api.dll'), `--urls=${url}`], { env, cwd: project, stdio: ['ignore', out, out] })
+  const app = spawn('dotnet', [join(folder, 'VeyraLabs.Api.dll'), `--urls=${url}`], { env, cwd: project, stdio: ['ignore', out, out], windowsHide: true })
   const stop = () => { if (app.exitCode === null) app.kill() }
   process.on('exit', stop)
   process.on('SIGINT', () => process.exit(130))
