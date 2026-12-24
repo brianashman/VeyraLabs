@@ -20,7 +20,7 @@ export const m = {
   // Mid tones for equipment seen close: modern gear is graphite and silver, old gear brown, tan and cream.
   graphite: solid(0x596673, 0.5, 0.35), frame: solid(0x6b7784, 0.45, 0.45), shade: solid(0x39424c, 0.75, 0.15),
   rubber: solid(0x454d57, 0.85, 0.05), cream: solid(0xd8d0bd), gold: solid(0xd2ae5a, 0.35, 0.75),
-  red: solid(0xb4463e), orange: solid(0xcc7038), yellow: solid(0xd4a93f), pcb: solid(0x2f7a58, 0.65, 0.1),
+  tinted: glassy(0x5f95c2, 0.42), red: solid(0xb4463e), orange: solid(0xcc7038), yellow: solid(0xd4a93f), pcb: solid(0x2f7a58, 0.65, 0.1),
 }
 
 type V = [number, number, number]
@@ -250,7 +250,7 @@ export function glassRack(): Openable {
   slots(g, 0, h + 0.003, -0.3, 24, 1, 0.012, 0, 0.004, 0.07, 'y', m.rubber)
   // Four rails with three square holes to a unit; the front pair carry the unit numbers.
   for (const x of [-0.24, 0.24]) for (const z of [0.272, -d / 2 + 0.1]) {
-    box(g, [0.025, 1.93, 0.018], m.bright, x, h / 2, z)
+    box(g, [0.025, h - t * 2, 0.018], m.bright, x, h / 2, z)
     for (let u = 0; u < 40; u++) for (const dy of [-0.0145, 0, 0.0145]) box(g, [0.007, 0.007, 0.001], m.shade, x + Math.sign(x) * 0.006, 0.082 + u * 0.047 + dy, z + 0.0095)
   }
   for (const x of [-0.2435, 0.2435]) unitNumbers(g, x - Math.sign(x) * 0.0005, 0.2825)
@@ -258,7 +258,9 @@ export function glassRack(): Openable {
   return hinged(g, -w / 2 + t, d / 2 + 0.006, 1.65, (leaf) => {
     for (const x of [0.019, dw - 0.019]) bev(leaf, [0.038, dh, 0.022], m.graphite, x, h / 2, 0.011)
     for (const y of [h / 2 + dh / 2 - 0.019, h / 2 - dh / 2 + 0.019]) bev(leaf, [dw - 0.076, 0.038, 0.022], m.graphite, dw / 2, y, 0.011)
-    box(leaf, [dw - 0.084, dh - 0.084, 0.008], m.glass, dw / 2, h / 2, 0.011)
+    box(leaf, [dw - 0.084, dh - 0.084, 0.008], m.tinted, dw / 2, h / 2, 0.011)
+    // A pale band, so a shut door does not read as an open one.
+    box(leaf, [dw - 0.084, 0.028, 0.01], m.white, dw / 2, 1.76, 0.011)
     for (const y of [0.22, h / 2, h - 0.22]) cyl(leaf, 0.01, 0.09, m.bright, 0.004, y, 0.022)
     // A swing handle on its plate, with the key above it.
     bev(leaf, [0.032, 0.2, 0.008], m.frame, dw - 0.019, h / 2, 0.026)
@@ -407,20 +409,20 @@ export function aisleDoor(width = 1.6, height = 2.05): Openable {
   for (const s of [-1, 1]) {
     bev(g, [0.06, height - 0.08, 0.08], m.white, s * (width / 2 - 0.03), (height - 0.08) / 2)
     const x = s * (width / 2 - 0.06 - (side - 0.06) / 2)
-    box(g, [side - 0.06, height - 0.12, 0.012], m.glass, x, (height - 0.08) / 2)
+    box(g, [side - 0.06, height - 0.12, 0.012], m.tinted, x, (height - 0.08) / 2)
     box(g, [side - 0.06, 0.07, 0.02], m.bright, x, 0.035)
     for (const y of [0.3, 1.1, 1.8]) screw(g, s * (width / 2 - 0.03), y, 0.041)
-    box(g, [side - 0.07, 0.05, 0.002], m.white, x, 1.35, 0.008)
+    box(g, [side - 0.06, 0.07, 0.016], m.white, x, 1.35, 0)
   }
   const leaves = [-1, 1].map((s) => {
     const l = sub(g, (s * leaf) / 2, 0, 0.03), tall = height - 0.14
-    box(l, [leaf - 0.03, tall - 0.08, 0.012], m.glass, 0, (height - 0.1) / 2)
+    box(l, [leaf - 0.03, tall - 0.08, 0.012], m.tinted, 0, (height - 0.1) / 2)
     for (const k of [-1, 1]) bev(l, [0.022, tall, 0.022], m.bright, k * (leaf / 2 - 0.016), (height - 0.1) / 2, 0, 0.003)
     bev(l, [leaf - 0.01, 0.08, 0.022], m.bright, 0, 0.07)
     bev(l, [leaf - 0.01, 0.03, 0.022], m.bright, 0, height - 0.09)
     for (const y of [0.92, 1.18]) box(l, [0.016, 0.016, 0.03], m.bright, -s * (leaf / 2 - 0.055), y, 0.02)
     cyl(l, 0.012, 0.34, m.graphite, -s * (leaf / 2 - 0.055), 1.05, 0.036)
-    box(l, [leaf - 0.05, 0.05, 0.002], m.white, 0, 1.35, 0.008)
+    box(l, [leaf - 0.05, 0.07, 0.016], m.white, 0, 1.35, 0)
     return fuse(l)
   })
   fuse(g)
@@ -707,7 +709,7 @@ export function workbench() {
   cable(tray, [[0.13, 0.045, -0.04], [0.11, 0.075, 0.01], [0.09, 0.02, 0.05]], m.yellow, 0.007)
   cable(tray, [[0.1, 0.012, -0.02], [0.08, 0.05, 0.08], [0.02, 0.014, 0.11]], m.red, 0.004)
   // The lid, leaning on the bench leg.
-  const lid = sub(g, 0.82, 0.24, 0.05)
+  const lid = sub(g, 0.735, 0.227, 0.05)
   lid.rotation.z = 0.2
   bev(lid, [0.012, 0.46, 0.44], m.frame, 0, 0, 0, 0.003)
   slots(lid, 0.0065, 0.08, 0, 8, 5, 0.035, 0.03, 0.022, 0.01, 'x')

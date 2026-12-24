@@ -222,7 +222,7 @@ export function conveyor(shape: 'straight' | 'corner' = 'straight', name = shape
   button.userData.keep = true
   const post = fix(0.03, 0.06)
   box(post, [0.04, 0.05, 0.07], deep, 0, y, -0.025)
-  cyl(post, 0.016, 0.3, pale, 0, y + 0.17, 0, 0, 0, 10)
+  cyl(post, 0.016, 0.46, pale, 0, y + 0.25, 0, 0, 0, 10)
   for (let i = 0; i < 4; i++) cyl(post, 0.03, 0.009, deep, 0, y + 0.318 + i * 0.045, 0, 0, 0, 12)
   cyl(post, 0.018, 0.012, deep, 0, y + 0.486, 0)
   const lamps = [0, 1, 2].map((i) => lamp(post, 0, y + 0.34 + i * 0.045, 0, 0.026, true))
@@ -308,6 +308,7 @@ export function networkCabinet(map = ['PORT MAP', 'P3 CAMERA?', 'P6 SCANNERS', '
   slots(hub, 0, 0.0405, 0, 18, 6, 0.022, 0.028, 0.014, 0.008, 'y')
   sign(hub, 0.026, 0.013, 'SW1', -0.211, -0.024, 0.1545)
   const ports = Array.from({ length: 8 }, (_, i) => lamp(hub, px(i), -0.022, 0.153, 0.007))
+  for (const x of [-0.236, 0.236]) box(hub, [0.008, 0.012, 0.19], pale, x, -0.038, -0.14)
   fuse(hub)
   // Leads from the panel down to the switch, bowed out towards the door.
   const leads = sub(g)
@@ -330,6 +331,7 @@ export function networkCabinet(map = ['PORT MAP', 'P3 CAMERA?', 'P6 SCANNERS', '
   slots(psu, 0.11, -0.012, 0.143, 7, 3, 0.012, 0.016, 0.006, 0.01)
   sign(psu, 0.08, 0.018, '48 V  300 W', 0.11, 0.028, 0.1435)
   const psuLamp = lamp(psu, 0.19, 0.02, 0.143)
+  for (const x of [-0.234, 0.234]) box(psu, [0.008, 0.012, 0.19], pale, x, -0.046, -0.13)
   fuse(psu)
   cable(g, [[0.18, y + 0.46, -0.1], [0.24, y + 0.38, -0.2], [0.2, y + 0.14, -0.23], [0.08, y + 0.04, -0.24]], rubber, 0.012)
 
@@ -887,7 +889,7 @@ export function keyCabinet(tags = ['RACK', 'BAY', 'MED', 'SEC']) {
   tags.slice(0, 4).forEach((tag, i) => {
     const x = i % 2 ? 0.1 : -0.1, at = i < 2 ? 0.11 : -0.09
     cyl(inside, 0.006, 0.032, m.brass, x, at, -0.022, Math.PI / 2, 0, 6)
-    sign(inside, 0.09, 0.04, tag, x, at + 0.045, -0.03)
+    sign(inside, 0.09, 0.04, tag, x, at + 0.045, -0.0495)
     const key = sub(inside, x, at - 0.01, -0.008)
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 6, 10), m.brass)
     key.add(ring)
