@@ -7,6 +7,8 @@ import { check, FAILED, hall, type Hall } from '../site/hall'
 import { inHand, items } from '../cases/datacenter/items'
 import { prompt } from '../places/hands'
 import * as power from '../site/feed'
+import * as shift from '../site/night'
+import { Desk, Manual, Phone, Report } from '../cases/datacenter/NightSheets'
 import { SoundLevels } from '../places/SoundLevels'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
@@ -46,6 +48,16 @@ function restoreFeed(): power.Feed {
   } catch { /* nothing saved yet */ }
   return power.feed()
 }
+const NIGHT = 'veyralabs.case.hall.night.v1'
+type Saved = { state: shift.State; calm: shift.State }
+function restoreNight(): Saved | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(NIGHT) ?? '') as Saved
+    if (saved.state?.night?.log && saved.calm?.night) return saved
+  } catch { /* no shift running */ }
+  return null
+}
+
 // Only the words are needed here; the moving parts are made with the room.
 const things = items()
 
@@ -74,12 +86,42 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const [now, setNow] = useState(() => Date.now())
   const [feed, setFeed] = useState(restoreFeed)
   const [said, setSaid] = useState('')
+  const [night, setNight] = useState(() => place === 'hall' ? restoreNight() : null)
+  /** Keeps the newest state, and remembers it as a place to come back to when nothing is urgent. */
+  const keep = useCallback((next: (was: shift.State) => shift.State) => setNight((was) => {
+    if (!was) return was
+    const state = next(was.state)
+    return { state, calm: shift.calm(state) ? state : was.calm }
+  }), [])
+  const running = !!night && night.state.night.ended === 'no'
+  // The clocks wait while the manual is read and while on the phone.
+  const waiting = open === 'manual' || open === 'phone' || open === 'brief' || open === 'desk'
+  // For the headless playthrough only: lets the night run on without waiting for it.
   useEffect(() => {
-    scene.current?.shift({ drive: site, feed })
+    if (import.meta.env.DEV) (window as unknown as { __skip?: (n: number) => void }).__skip = (n) => keep((was) => { let s = was; for (let i = 0; i < n; i++) s = shift.tick(s); return s })
+  }, [keep])
+  useEffect(() => {
+    if (!running || waiting) return
+    const timer = window.setInterval(() => keep(shift.tick), 1000)
+    return () => clearInterval(timer)
+  }, [running, waiting, keep])
+  useEffect(() => {
+    if (night) localStorage.setItem(NIGHT, JSON.stringify(night))
+    else localStorage.removeItem(NIGHT)
+  }, [night])
+  const ended = !!night && night.state.night.ended !== 'no'
+  useEffect(() => { if (ended) setOpen('report') }, [ended])
+  // While a shift runs, the room shows the shift's drives and power.
+  const room = night ? { drive: night.state.drive, feed: night.state.feed, now: night.state.night.t * 1000 } : null
+  const held = room ?? { drive: site, feed }
+  const inRoom = useRef(room)
+  useEffect(() => { inRoom.current = room })
+  useEffect(() => {
+    scene.current?.shift(room ?? { drive: site, feed })
     if (place !== 'hall') return
     localStorage.setItem(SAVED, JSON.stringify(site))
     localStorage.setItem(FEED, JSON.stringify(feed))
-  }, [site, feed, place])
+  }, [site, feed, night, place])
   useEffect(() => {
     if (!said) return
     const gone = setTimeout(() => setSaid(''), 4000)
@@ -137,10 +179,14 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   useEffect(() => {
     try {
       scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => {
-        if (s.kind !== 'hand') return setOpen(s.kind === 'job' ? s.id : 'desk')
+        if (s.kind !== 'hand') return setOpen(s.kind === 'job' ? s.id : inRoom.current ? 'console' : 'desk')
         const { next, why } = scene.current!.use(s.id)
         if (why) setSaid(why)
-        if (next) { setSite(next.drive); setFeed(next.feed); setSaid('') }
+        if (next) {
+          setSaid('')
+          if (inRoom.current) keep((was) => shift.did(was, next.drive, next.feed))
+          else { setSite(next.drive); setFeed(next.feed) }
+        }
       }, locked: setLocked })
       scene.current.shift({ drive: restore(), feed: restoreFeed() })
       // For the headless playthrough only; left out of a release build.
@@ -154,7 +200,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const press = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as Element).closest?.('.xterm')) return
       if (e.key === 'Escape') setOpen(undefined)
-      else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen('desk') }
+      else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen(inRoom.current ? 'console' : 'desk') }
     }
     window.addEventListener('keydown', press, true)
     return () => window.removeEventListener('keydown', press, true)
@@ -188,14 +234,20 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {!open && (
         <>
           <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>E</kbd> {aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, { drive: site, feed }) : aim.name}</p>}
+          {aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>E</kbd> {aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name}</p>}
           <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm text-muted">
             {locked ? 'W A S D walk · E use · Tab job list · Esc free the mouse' : 'Click to look around · Tab opens the job list'}
           </p>
-          {place === 'hall' && (inHand({ drive: site, feed }) || feed.key) && <p className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">You have: {[inHand({ drive: site, feed })?.name, feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}
+          {place === 'hall' && (inHand(held) || held.feed.key) && <p className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}
           {said && <p role="status" className="pointer-events-none absolute bottom-36 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-warn bg-surface px-3 py-1.5 text-sm">{said}</p>}
+          {night && running && (
+            <div className="absolute top-24 left-4 flex max-w-[22rem] flex-col items-start gap-2 border-l-3 border-warn bg-surface/85 py-2 pr-3 pl-3 text-sm">
+              <p><b>{shift.clock(night.state.night.t)}</b> · {night.state.night.log.filter((l) => !l.you).at(-1)?.text}</p>
+              {night.state.night.ringing && <Button size="sm" onClick={() => setOpen('phone')}>The phone is ringing. Answer</Button>}
+            </div>
+          )}
           <div className="absolute top-4 right-4 flex gap-2">
-            <Button size="sm" onClick={() => setOpen('desk')}>Job list</Button>
+            <Button size="sm" onClick={() => setOpen(night ? 'console' : 'desk')}>{night ? 'Control desk' : 'Job list'}</Button>
             <SoundLevels change={(next) => scene.current?.sound(next)} />
           </div>
         </>
@@ -208,6 +260,12 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             <p className="note text-sm [--note:var(--warn)]">No Rocky Linux virtual machine is set up yet. <Link to="/settings" className="link">Set one up in Settings</Link>.</p>
           )}
           <div className="flex flex-col gap-1.5">
+            {place === 'hall' && (
+              <button type="button" onClick={() => { const state = shift.start(); setNight(night ?? { state, calm: state }); setOpen(night ? 'console' : undefined) }} className="flex cursor-pointer justify-between gap-3 border border-warn px-3 py-2 text-left text-sm hover:border-ink">
+                <span><strong>One good copy</strong> · the long night shift, 20 to 30 minutes</span>
+                <span className="shrink-0 text-muted">{night ? 'Running' : 'Start'}</span>
+              </button>
+            )}
             {jobs.map((j) => (
               <button key={j.id} type="button" onClick={() => setOpen(j.id)} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
                 <span><strong className="font-mono">{j.server}</strong> · {j.title}</span>
@@ -239,6 +297,17 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             <Button onClick={() => setOpen(undefined)}>Back to the floor</Button>
             <Button variant="secondary" onClick={() => setSite(hall())}>Start this job again</Button>
           </div>
+        </section>
+      )}
+      {night && (open === 'console' || open === 'manual' || open === 'phone' || open === 'report') && (
+        <section aria-label="Night shift" className={`${sheet} w-[min(40rem,94%)]`}>
+          {open === 'console' && <Desk state={night.state} change={(next) => keep(() => next)} manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
+          {open === 'manual' && <Manual close={() => setOpen(undefined)} />}
+          {open === 'phone' && night.state.night.ringing && <Phone call={night.state.night.ringing} say={(how) => { keep((was) => shift.answer(was, how)); setOpen(undefined) }} />}
+          {open === 'report' && <Report state={night.state}
+            resume={night.state.night.ended === 'lost' ? () => { setNight({ state: night.calm, calm: night.calm }); setOpen(undefined) } : undefined}
+            again={() => { const state = shift.start(); setNight({ state, calm: state }); setOpen(undefined) }}
+            close={() => { setNight(null); setOpen('desk') }} />}
         </section>
       )}
       {open === 'power' && (

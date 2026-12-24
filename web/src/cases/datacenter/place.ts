@@ -227,7 +227,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   const parts = hardware.add(scene)
   const power = feedroom.add(scene)
   const hands = createHands(scene, body.camera, body.play, items({ ...parts.movers, ...power.movers }), inHand)
-  let site: Hall | undefined, painted2 = ''
+  let site: Hall | undefined, painted2 = '', clock: number | undefined
+  const time = () => clock ?? Date.now()
   let shown: Record<string, Shown> = {}, last = 0
   const changing = fronts.map(({ job, at, turn }) => ({ job, ...jobFront(scene, job, at, turn) }))
 
@@ -246,10 +247,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       g.fillText(job.server, 36, 140 + i * 110)
       g.fillText(STATE[look], 360, 140 + i * 110)
     })
-    const state = parts.health(Date.now())
+    const state = parts.health(time())
     g.fillStyle = state === 'healthy' ? '#35c97a' : state === 'lost' ? '#ff6b5f' : '#efb85f'
     g.fillText(FAILED.server, 36, 140 + jobs.length * 110)
-    g.fillText(state === 'rebuilding' && site ? `rebuild ${progress(site, Date.now())}%` : state === 'healthy' ? 'Healthy' : state === 'lost' ? 'Data lost' : `bay ${FAILED.bay + 1} failed`, 360, 140 + jobs.length * 110)
+    g.fillText(state === 'rebuilding' && site ? `rebuild ${progress(site, time())}%` : state === 'healthy' ? 'Healthy' : state === 'lost' ? 'Data lost' : `bay ${FAILED.bay + 1} failed`, 360, 140 + jobs.length * 110)
   })
   const plan = painted(860, 500, (g) => {
     g.fillStyle = '#0f1f2b'
@@ -326,6 +327,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     shut: power.shut,
     shift(next: Shift) {
       site = next.drive
+      clock = next.now
       parts.set(next.drive)
       power.set(next.feed)
       hands.set(next)
@@ -347,7 +349,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       parts.tick(dt)
       power.tick(dt)
       hands.tick(dt)
-      const state = `${parts.health(Date.now())} ${site ? progress(site, Date.now()) : 0}`
+      const state = `${parts.health(time())} ${site ? progress(site, time()) : 0}`
       if (state !== painted2) { painted2 = state; board.paint() }
     },
   }

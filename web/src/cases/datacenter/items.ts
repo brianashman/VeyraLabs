@@ -10,7 +10,7 @@ import { at as breakerAt, HIGH, KEY, RACK as CAGE_RACK, SPARE, TRAY } from './fe
 import { CAGE } from './floor'
 
 /** One state for one pair of hands, so what is in them counts in both jobs. */
-export type Shift = { drive: Hall; feed: power.Feed }
+export type Shift = { drive: Hall; feed: power.Feed; /** The shift's own clock, when one is running. */ now?: number }
 export type Movers = { door?: Mover; gate?: Mover; 'files-01'?: Mover; 'files-02'?: Mover }
 
 const box = (into: THREE.Object3D, w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0) => {
@@ -65,7 +65,7 @@ export function items(movers: Movers = {}): Item<Shift>[] {
         shown: (s) => s.drive.door && s.drive.out[id],
         say: (s) => there(s) ? `Pull the drive in ${where}${there(s)!.failed ? ' (red light)' : ''}` : s.drive.hand ? `Push your ${s.drive.hand.size} drive into ${where}` : `${where}: empty`,
         refuse: (s) => there(s) ? (full(s) ? FULL : undefined) : s.drive.hand ? undefined : 'You have no drive to put in.',
-        use: (s) => hall(s, atBay(s.drive, id, bay, Date.now())) }
+        use: (s) => hall(s, atBay(s.drive, id, bay, s.now ?? Date.now())) }
     })),
     ...[0, 1, 2].map((n): Item<Shift> => ({ id: `shelf-${n}`, name: 'the shelf', verb: 'take', at: SHELF(n), box: [0.22, 0.16, 0.3], rest: [11.28, SHELF(n)[1] - 0.05, SHELF(n)[2]],
       holds: (s) => s.drive.shelf[n] ? drive(s.drive.shelf[n]!) : null,
