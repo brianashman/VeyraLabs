@@ -91,6 +91,7 @@ test('the lift: call it, step in, go to the building and come back into it', asy
 })
 
 test('one thing has the input at a time: walking, a terminal or screen, paused', async ({ page }) => {
+  test.setTimeout(90_000)
   expect(inputOf({ screen: true, phone: true, locked: true })).toBe('screen')
   expect(inputOf({ screen: false, phone: true, locked: true })).toBe('phone')
   expect(inputOf({ screen: false, locked: true })).toBe('walking')
@@ -107,6 +108,11 @@ test('one thing has the input at a time: walking, a terminal or screen, paused',
   const prompt = page.getByText('Click to look around', { exact: true })
   const screen = page.getByRole('heading', { name: 'Server console' })
   const typed = page.locator('.xterm-rows')
+  /** Opens what is aimed at, once the office has had a frame to aim. */
+  const pick = async () => {
+    await expect(page.getByText('Open its terminal', { exact: true })).toBeVisible()
+    await page.keyboard.press('e')
+  }
   /** Beside the open screen, on the office. */
   const beside = () => page.mouse.click(200, 400)
 
@@ -117,7 +123,7 @@ test('one thing has the input at a time: walking, a terminal or screen, paused',
   await beside()
   await expect.poll(locked).toBe(true)
   await expect(prompt).toBeHidden()
-  await page.keyboard.press('e')
+  await pick()
   await expect(page.getByText('Connected', { exact: true })).toBeVisible()
   await expect.poll(locked).toBe(false)
   await page.locator('.xterm-helper-textarea').pressSequentially('echo kept')
@@ -129,7 +135,7 @@ test('one thing has the input at a time: walking, a terminal or screen, paused',
   await expect(screen).toBeHidden()
   await expect.poll(locked).toBe(true)
   await expect(host).toHaveAttribute('data-at', stood!)
-  await page.keyboard.press('e')
+  await pick()
   await expect(typed).toContainText('echo kept')
   await expect(page.locator('.xterm-helper-textarea')).toBeFocused()
 

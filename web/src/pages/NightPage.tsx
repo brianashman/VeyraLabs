@@ -16,6 +16,7 @@ import { machines, realMachines } from '../night/rackList'
 import type { NightScene, ViewName } from '../night/scene'
 import Screen, { State } from '../night/Screen'
 import { inputOf } from '../night/input'
+import { marksChoice, marksKey, type Marks } from '../night/marks'
 import { createOfficeSound, soundChoice, type OfficeSound, type SoundChoice } from '../night/sound'
 import { things } from '../night/things'
 import { useServer, type Server } from '../night/useServer'
@@ -207,6 +208,9 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   }, [])
   const [keys, setKeys] = useState(false)
   const [ticket, setTicket] = useState(false)
+  const [marks, setMarks] = useState(marksChoice)
+  const [about, setAbout] = useState('')
+  const chooseMarks = (next: Marks) => { setMarks(next); localStorage.setItem(marksKey, next) }
   const [doors, setDoors] = useState<Through[]>([])
   const [map, setMap] = useState(() => localStorage.getItem('veyralabs.night.map') !== 'off')
   const chooseMap = (next: boolean) => { setMap(next); localStorage.setItem('veyralabs.night.map', next ? 'on' : 'off') }
@@ -226,6 +230,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
   const latest = useRef({ healthy, still, quality, onRack, onThing, navigate, dismiss })
   latest.current = { healthy, still, quality, onRack, onThing, navigate, dismiss }
   useEffect(() => scene.current?.input(input), [input, ready])
+  useEffect(() => scene.current?.marks(marks, about || undefined), [marks, about, ready])
   // Escape puts a screen away wherever the focus has got to; inside the screen it has its own say.
   useEffect(() => {
     if (input !== 'screen') return
@@ -393,7 +398,7 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
       <h1 className="sr-only">The office at night</h1>
       <p role="status" className="sr-only">{headline(servers, weather)}</p>
       <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={input === 'screen'}
-        map={map} open={ticket} setOpen={setTicket} aim={aim} allWell={headline(servers, weather)} />
+        map={map} open={ticket} setOpen={setTicket} aim={aim} allWell={headline(servers, weather)} onTicket={setAbout} />
       <HudKeyList ready={ready} shown={keys} setShown={setKeys} />
 
       {locked ? (
@@ -421,6 +426,12 @@ function Office({ servers, open, focus, large, still, drawer, quality, fps, onQu
                 Quality
                 <select value={quality} onChange={(e) => onQuality(e.target.value as Quality)} className="rounded border-0 bg-sunk px-2 py-1 text-ink">
                   <option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-muted">
+                Usable things
+                <select value={marks} onChange={(e) => chooseMarks(e.target.value as Marks)} className="rounded border-0 bg-sunk px-2 py-1 text-ink">
+                  <option value="dots">Dots and outline</option><option value="outline">Outline only</option><option value="off">No marks</option>
                 </select>
               </label>
               <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={map} onChange={(e) => chooseMap(e.target.checked)} /> Map while walking</label>

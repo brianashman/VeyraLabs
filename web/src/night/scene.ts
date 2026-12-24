@@ -28,6 +28,8 @@ import { buildServers, RACK, type Led } from './servers'
 import { softDot } from './textures'
 import { varied } from './variants'
 import type { Input } from './input'
+import { eggNames } from './eggNames'
+import { buildMarks, type Marks } from './marks'
 import { things } from './things'
 import { buildLift } from './lift'
 import { buildTv } from './tv'
@@ -46,6 +48,8 @@ export type NightScene = {
   lock: () => Promise<void>
   /** Who has the keyboard and mouse now. Keys held down are let go at every change. */
   input: (input: Input) => void
+  /** What shows that things can be used, and which server the ticket is about. */
+  marks: (marks: Marks, ticket: string | undefined) => void
   /** The rooms that are different this visit, and what the night is like. */
   wing: Room[]
   doors: Through[]
@@ -415,6 +419,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   let walking = true, yaw = 0, pitch = 0, aimed: string | undefined
   /** Where the walker was a frame ago. */
   const was = me.clone()
+  let since = 0
   /** Where to stand, and what to look at from there, for each place that can be travelled to. */
   const spots: Record<string, [number, number, number, number, number]> = {
     start: [-0.4, 1.0, 4.4, 1.15, -1.6], office: [-1, 1.6, -4.4, 1, -3.2], servers: [4.6, 2.4, 4.3, 1.2, -2], reception: [-1.3, 6.5, -5.4, 1.1, 8.3],
@@ -455,6 +460,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     walking = name !== 'overview'
     controls.enabled = !walking
     camera.near = walking ? 0.06 : 0.2
+    if (!walking) dots.hide()
     if (walking) {
       flight = undefined
       travel(name)
@@ -527,6 +533,12 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (!hit || (walking && (hit.distance >= 3.4 || lift.hides(ray.ray, hit.distance) || !sight(ray.ray, hit.distance)))) return
     return hit.object.userData.id
   }
+  const dots = buildMarks(scene, sight)
+  let marks: Marks = 'dots', ticket: string | undefined
+  const markable = answers.filter((a) => !eggNames.includes(labelled.get(a.id)?.name ?? ''))
+    .map((a) => ({ id: a.id, at: a.target.position, size: new THREE.Box3().setFromObject(a.target).getSize(new THREE.Vector3()), server: byUse.get(a.id)?.server ?? (racks.some((r) => r.name === a.id) ? a.id : undefined), ticket: false }))
+  /** The ticket's server stands out until it is well again. */
+  const ticketed = (server: string | undefined) => !!server && server === ticket && healed.get(server) !== Infinity
   const under = (e: PointerEvent) => {
     const box = renderer.domElement.getBoundingClientRect()
     pointer.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1)
@@ -539,7 +551,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (id !== over) {
       over = id
       renderer.domElement.style.cursor = over ? 'pointer' : ''
-      for (const a of answers) a.outline.visible = a.id === over
+      for (const a of answers) a.outline.visible = marks !== 'off' && a.id === over
+      edge.color.set(ticketed(byUse.get(over ?? '')?.server ?? over) ? 0xffb445 : 0xe6eef6)
     } else if (!over || walking) return
     options.onHover(over, x, y, labelled.get(over ?? ""))
   }
@@ -763,6 +776,12 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     // What is in the middle of the view, within an arm or two.
     ray.setFromCamera(pointer.set(0, 0), camera)
     aimed = taken ? undefined : picked()
+    if (marks !== 'dots' || taken) dots.hide()
+    // Looking for what is near a few times a second is enough.
+    else if ((since += 1) % 6 === 0) {
+      for (const m of markable) m.ticket = ticketed(m.server)
+      dots.update(camera, markable.filter((m) => m.id !== 'lift' || !lift.open), aimed)
+    }
     hover(aimed, width / 2, height / 2)
   }
 
@@ -931,10 +950,16 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   return {
     view: (name) => view(name),
     lock: () => lock(),
+    marks: (next, server) => {
+      marks = next
+      ticket = server
+      for (const a of answers) a.outline.visible = marks !== 'off' && a.id === over
+    },
     input: (input) => {
       held.clear()
       taken = input === 'screen' || input === 'phone'
       if (!taken) return
+      dots.hide()
       document.exitPointerLock?.()
       aimed = undefined
       hover(undefined, 0, 0)

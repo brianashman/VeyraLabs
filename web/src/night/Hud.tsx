@@ -12,13 +12,14 @@ export type HudHandle = MapHandle
  * What lies over the 3D office: the current ticket, the map, and what the middle of the view would do. `focus` is a
  * server just looked at or opened, which becomes the current ticket.
  */
-export default function Hud({ ref, servers, focus, wing, doors, walking, locked, covered, map, open, setOpen, aim, allWell }: {
+export default function Hud({ ref, servers, focus, wing, doors, walking, locked, covered, map, open, setOpen, aim, allWell, onTicket }: {
   ref: Ref<HudHandle>; servers: Server[]; focus: string | undefined; wing: Room[]; doors: Through[]; walking: boolean; locked: boolean
-  covered: boolean; map: boolean; open: boolean; setOpen: (open: boolean) => void; aim: { name: string; tip: string } | undefined; allWell: string
+  covered: boolean; map: boolean; open: boolean; setOpen: (open: boolean) => void; aim: { name: string; tip: string } | undefined; allWell: string; onTicket: (server: string) => void
 }) {
   const [picked, setPicked] = useState('')
   useEffect(() => { if (focus) setPicked(focus) }, [focus])
   const current = servers.find((s) => s.name === picked) ?? servers.find((s) => !s.healthy) ?? servers[0]
+  useEffect(() => onTicket(current.name), [current.name, onTicket])
   return (
     <>
       <HudTicket servers={servers} current={current} onPick={setPicked} open={open} setOpen={setOpen} covered={covered} allWell={allWell} />
