@@ -43,9 +43,12 @@ public sealed class SettingsAssistant(AiClient ai, Store store, SettingsService 
         {
             ["type"] = "object",
             ["additionalProperties"] = false,
-            ["required"] = new JsonArray("changes"),
+            ["required"] = new JsonArray("kind", "changes", "question"),
             ["properties"] = new JsonObject
             {
+                // Decided first, so an unclear or unrelated line is not turned into changes.
+                ["kind"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("change", "unsure", "not_a_setting") },
+                ["question"] = new JsonObject { ["type"] = "string" },
                 ["changes"] = new JsonObject
                 {
                     ["type"] = "array",
@@ -67,10 +70,22 @@ public sealed class SettingsAssistant(AiClient ai, Store store, SettingsService 
         ChatMessage[] messages =
         [
             new("system", $"""
-                You change the settings of an app for practicing IT. The user says what they want. Answer with JSON:
-                changes, a list of id and value. Use only ids and allowed values from the list. Change only what was asked
-                for. For "bigger" or "smaller", move one or two steps from the current value. If the message is not a
-                request to change a setting, or no setting does it, return an empty list.
+                You change the settings of an app for practicing IT. The user types one line, perhaps with typos.
+                Answer with JSON: kind, question and changes.
+
+                kind "change": one setting, or one for each thing asked, clearly fits. Choose this whenever a sensible
+                person would know what was meant, even if another setting could be argued for. List only what was asked
+                for, each as id and value, using ids and allowed values from the list. For "bigger" or "smaller", pick a
+                value two or three steps from the current one; never give back the current value. "Text" or "font" alone
+                means the whole app's text size, and the terminal's only when the line says terminal or shell. Wanting
+                only easy or only hard problems is the problem difficulty.
+                kind "unsure": the line wants something changed but names no particular thing or no direction, such as
+                "make it nicer", "change the font" or "adjust the difficulty". Put one short question in question, in
+                everyday words with no ids. No changes.
+                kind "not_a_setting": anything else, such as a question about IT or about a problem, a command for a
+                server, or something no setting does. Anything about scores, marks, grading, checks passing, answers,
+                progress, deleting data or keys is not_a_setting, even when some setting would make things easier. No
+                changes and no question.
 
                 Settings:
                 {list}
@@ -79,13 +94,22 @@ public sealed class SettingsAssistant(AiClient ai, Store store, SettingsService 
         ];
 
         using var answer = await ai.CompleteJsonAsync(model, name, messages, "settings_changes", schema, cancel, think: false);
+        string Word(string property) => answer.RootElement.TryGetProperty(property, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim() : "";
+        if (Word("kind") == "unsure")
+        {
+            var question = Word("question");
+            return new([], [], question.Length is > 0 and <= 300 ? question : "Which setting do you mean, and which way should it change?");
+        }
         var wanted = new Dictionary<string, JsonElement>();
-        if (answer.RootElement.TryGetProperty("changes", out var changes) && changes.ValueKind == JsonValueKind.Array)
+        if (Word("kind") != "not_a_setting" && answer.RootElement.TryGetProperty("changes", out var changes) && changes.ValueKind == JsonValueKind.Array)
             foreach (var change in changes.EnumerateArray().Take(MostChanges))
                 if (change.ValueKind == JsonValueKind.Object && change.TryGetProperty("id", out var id) && id.GetString() is { } key
                     && SettingsRegistry.Find(key) is { Assistant: true } setting && change.TryGetProperty("value", out var value))
                     wanted[key] = Typed(setting, value);
-        return settings.Plan(wanted, lenient: true);
+        var plan = settings.Plan(wanted, lenient: true);
+        // A setting was meant and nothing differs: say so, rather than answer as if it were a question.
+        return plan.Changes.Length == 0 && wanted.Count > 0 && plan.Skipped.Length == 0
+            ? plan with { Reply = "That is already set the way you asked." } : plan;
     }
 
     // A model often writes numbers and booleans as text, or a choice by its label.

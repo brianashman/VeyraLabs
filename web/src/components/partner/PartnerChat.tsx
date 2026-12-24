@@ -18,7 +18,7 @@ import { useSettingChanges } from '../../lib/useSettingChanges'
 import SettingChanges from '../SettingChanges'
 import type { Explain } from './LabPartner'
 
-type Msg = { id: string; role: 'user' | 'assistant'; text: string; running?: boolean; mode?: string; used?: string[]; settings?: Proposal }
+type Msg = { id: string; role: 'user' | 'assistant'; text: string; running?: boolean; mode?: string; used?: string[]; settings?: Proposal; wish?: string }
 type Context = { server: string; local: boolean; phase: 'none' | 'open' | 'finished'; title: string; ticket: string; hypothesis: string; hints: string[] }
 type Include = { ticket: boolean; hypothesis: boolean; terminal: boolean; records?: boolean; succinct?: boolean }
 
@@ -102,13 +102,22 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
     let answer = ''
     try {
       // Only a line the learner wrote now, and nothing else, goes to the model that chooses settings.
-      if (mode === 'ask' && earlier === messages && mayBeSetting(question) && !fromScreen.current.some((t) => question.includes(t))) {
-        const plan = await askSettings(question, abort.signal).catch(() => null)
+      // An answer to "which do you mean?" is read with the line it answers, both typed by the learner.
+      const before = messages.at(-1)?.wish
+      const wish = before ? `${before}. ${question}` : question
+      if (mode === 'ask' && earlier === messages && wish.length <= 200 && !question.includes('\n')
+        && (before || mayBeSetting(question)) && !fromScreen.current.some((t) => question.includes(t))) {
+        const plan = await askSettings(wish, abort.signal).catch(() => null)
         abort.signal.throwIfAborted()
         if (plan?.changes.length) {
           const settings = await propose(plan)
           answer = plan.changes.map((c) => `${c.name}: ${c.fromText} to ${c.toText}${settings.state[c.id] === 'done' ? '' : ' (waiting for your yes)'}.`).join('\n')
           update(thread, (list) => list.map((m) => (m.id === reply ? { ...m, text: answer, settings } : m)))
+          return
+        }
+        if (plan?.reply) {
+          answer = plan.reply
+          update(thread, (list) => list.map((m) => (m.id === reply ? { ...m, text: answer, wish } : m)))
           return
         }
       }

@@ -77,7 +77,7 @@ export default function AllSettingsPage() {
       if (plan.changes.length) setProposal(await propose(plan))
       else {
         setProposal(undefined)
-        setNotice('The model found no setting to change for that. Try the search below.')
+        setNotice(plan.reply || 'The model found no setting to change for that. Try the search below.')
       }
     }).finally(() => setAsking(false))
   }
