@@ -39,6 +39,7 @@ const SocPage = preloaded(() => import('./pages/SocPage'))
 const NightPage = lazy(() => import('./pages/NightPage'))
 const BuildingPage = lazy(() => import('./pages/BuildingPage'))
 const CasePage = lazy(() => import('./pages/CasePage'))
+const WarehousePage = lazy(() => import('./pages/WarehousePage'))
 
 export default function App() {
   const location = useLocation()
@@ -100,6 +101,7 @@ export default function App() {
           <Route path="/night" element={<NightPage />} />
           <Route path="/building" element={<BuildingPage />} />
           <Route path="/case/:id" element={<CasePage />} />
+          <Route path="/case/warehouse" element={<WarehousePage />} />
           <Route path="/soc" element={<SocPage />} />
           <Route path="/create/:id" element={<CreatePage />} />
           <Route path="/attempts/:id" element={<AttemptPage />} />
