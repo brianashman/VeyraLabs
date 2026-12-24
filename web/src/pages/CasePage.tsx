@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
 import { jobs, load, titles, verdict } from '../cases/clinicSite'
-import { createCaseScene } from '../cases/scene'
+import { createCaseScene, type Aimed } from '../cases/scene'
+import { cannotSaveTalk } from '../cases/talk/cannotSave'
+import { accountTalk, reports, starterTalk } from '../cases/talk/others'
+import { Talk } from '../places/TalkPanel'
+import type { PeopleState } from '../places/talk'
+import { KeyHelp, Phone } from '../places/Phone'
 import type { Case, Evidence } from '../cases/types'
 import type { Site } from '../site/model'
 import { Button, Loading, Page } from '../components/ui'
@@ -10,7 +15,7 @@ import { useApi, type Exercise } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
 import { useFill } from '../lib/useFill'
 import { reached } from '../places/progress'
-import { Hud, Sheet, useRoomKeys } from '../places/ui'
+import { Sheet } from '../places/ui'
 import { Desktop, type Program } from '../screens/Desktop'
 import { Graded, ServerScreen, TryIt } from './CaseMachine'
 
@@ -31,9 +36,16 @@ function Room({ story }: { story: Case }) {
   const main = useFill()
   const [items] = useState(() => evidenceOf(story))
   const scene = useRef<ReturnType<typeof createCaseScene>>(undefined)
-  const [aim, setAim] = useState<Evidence>()
+  const [aim, setAim] = useState<Aimed>()
+  // The line a used thing gave, and what has reached the phone.
+  const [said, setSaid] = useState('')
+  // What has reached the phone, in the order it came.
+  const [messages, setMessages] = useState<{ from: string; text: string }[]>([])
+  const [seen, setSeen] = useState(0)
   const [locked, setLocked] = useState(false)
-  const [open, setOpen] = useState<Evidence | 'notebook' | 'brief' | undefined>('brief')
+  const [open, setOpen] = useState<Evidence | 'notebook' | 'brief' | 'phone' | 'keys' | { talk: string } | undefined>('brief')
+  const talk = typeof open === 'object' && 'talk' in open ? open.talk : undefined
+  const sheetOpen = typeof open === 'object' && !('talk' in open) ? open : undefined
   const key = `veyralabs.case.${story.exercise?.id ?? story.id}`
   const [found, setFound] = useState(() => stored(key))
   // Which choice was made for each question.
@@ -43,26 +55,77 @@ function Room({ story }: { story: Case }) {
   const [site, setSite] = useState<Site | undefined>(() => job && load(job, localStorage.getItem(`${key}.site`)))
   const [tried, setTried] = useState(false)
   useEffect(() => { if (site) localStorage.setItem(`${key}.site`, JSON.stringify(site)) }, [site, key])
+  // What the people remember, kept with the case.
+  const [people, setPeople] = useState<PeopleState>(() => { try { return JSON.parse(localStorage.getItem(`${key}.people`) ?? '{}') as PeopleState } catch { return {} } })
+  useEffect(() => { localStorage.setItem(`${key}.people`, JSON.stringify(people)) }, [people, key])
+  const characters = job === 'account' ? accountTalk : job === 'starter' ? starterTalk : cannotSaveTalk
   const { set } = usePrefs()
   const navigate = useNavigate()
 
   useEffect(() => {
     try {
-      scene.current = createCaseScene(host.current!, place, items, { aim: setAim, use: setOpen, locked: setLocked })
+      scene.current = createCaseScene(host.current!, place, items, { aim: setAim, use: setOpen, talk: (id) => setOpen({ talk: id }), said: setSaid, locked: setLocked })
     } catch { setFailed(true) }
     return () => { scene.current?.dispose(); scene.current = undefined }
   }, [items])
   useEffect(() => {
     scene.current?.pause(!!open)
-    if (open && typeof open !== 'string' && open.id !== 'console') setFound((had) => had.includes(open.id) ? had : [...had, open.id])
+    scene.current?.talk(typeof open === 'object' && 'talk' in open ? open.talk : undefined)
+    if (typeof open === 'object' && 'id' in open && open.id !== 'console') setFound((had) => had.includes(open.id) ? had : [...had, open.id])
   }, [open])
   useEffect(() => {
     localStorage.setItem(key, JSON.stringify(found))
-    for (const f of found) scene.current?.read(f)
   }, [found, key])
+  useEffect(() => {
+    if (!said) return
+    const gone = window.setTimeout(() => setSaid(''), 4000)
+    return () => window.clearTimeout(gone)
+  }, [said])
+  useEffect(() => {
+    const due = (story.messages ?? []).map((m) => window.setTimeout(() => { setMessages((had) => [...had, m]); scene.current?.buzz() }, m.after * 1000))
+    return () => { for (const t of due) window.clearTimeout(t) }
+  }, [story])
+  if (open === 'phone' && seen !== messages.length) setSeen(messages.length)
+  const [tested, setTested] = useState(site)
+  const now = useRef(site)
+  const reported = useRef('')
+  useEffect(() => { now.current = site }, [site])
+  useEffect(() => {
+    const report = reports[story.exercise?.id ?? story.id ?? '']
+    if (!report || !site || site === tested || sheetOpen?.id === 'console' || sheetOpen?.id === 'screen') return
+    const due = window.setTimeout(() => {
+      if (report.say({ site, read: [] }) === reported.current) return setTested(site)
+      // Ana gets up and goes to try it. What is said is what is true when she gets there.
+      const sent = scene.current?.send(() => {
+        const at = now.current!
+        setTested(at)
+        const text = report.say({ site: at, read: [] })
+        reported.current = text
+        setMessages((had) => [...had, { from: report.from, text }])
+        setSaid(`${report.from}, at the laptop: “${text}”`)
+        scene.current?.buzz()
+      })
+      if (sent) setTested(site)
+    }, 1500)
+    return () => window.clearTimeout(due)
+  }, [site, tested, sheetOpen, story])
   // The server and the user's computer are used full size; everything else is a sheet to read.
-  const computer = !!job && typeof open === 'object' && (open.id === 'console' || open.id === 'screen')
-  useRoomKeys(!!open, !!open && open !== 'notebook' && !computer, () => setOpen(undefined), () => setOpen('notebook'))
+  const sheet = 'absolute top-1/2 left-1/2 flex max-h-[85%] w-[min(36rem,92%)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto border border-line bg-surface p-5'
+  const computer = !!job && (sheetOpen?.id === 'console' || sheetOpen?.id === 'screen')
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+      // Letters typed into a field are not commands.
+      if (e.key !== 'Escape' && (e.target instanceof HTMLSelectElement || (e.target instanceof HTMLInputElement && e.target.type === 'text'))) return
+      if (e.key === 'Escape') setOpen(undefined)
+      else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen('notebook') }
+      else if (e.key.toLowerCase() === 'p' && !open) { e.stopImmediatePropagation(); setOpen('phone') }
+      else if (e.key === '?' && !open) setOpen('keys')
+      else if (e.key.toLowerCase() === 'e' && sheetOpen && !computer) { e.stopImmediatePropagation(); setOpen(undefined) }
+    }
+    window.addEventListener('keydown', press, true)
+    return () => window.removeEventListener('keydown', press, true)
+  }, [open, computer, sheetOpen])
 
   const clues = items.filter((i) => i.id !== 'console').length
   const solved = story.questions.every((q, i) => q.choices[picked[i]]?.right)
@@ -76,16 +139,47 @@ function Room({ story }: { story: Case }) {
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <Hud title={story.title} sub={<>{found.length} of {clues} clues read</>} prompt={aim && `${aim.id === 'console' ? 'Use' : 'Read'}: ${aim.name}`} locked={locked} open={!!open} notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)} />
+      <header className="pointer-events-none absolute top-4 left-4 border-l-3 border-warn bg-surface/85 py-2 pr-4 pl-3">
+        <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
+        {done
+          ? <p className="text-sm font-semibold text-good">Job done, and nothing opened up.</p>
+          : <p className="text-sm text-muted">{story.questions.length ? `${found.length} of ${clues} clues read` : 'P shows the job on your phone'}</p>}
+      </header>
+      {!open && (
+        <>
+          <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
+          {aim && <p className="pointer-events-none absolute top-[calc(50%+11rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>E</kbd> {'deed' in aim || 'who' in aim ? aim.name : `Read: ${aim.name}`}</p>}
+          {said && <p role="status" className="pointer-events-none absolute top-[calc(50%+8rem)] left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
+          {messages.length > seen && <button type="button" onClick={() => setOpen('phone')} className="absolute right-4 bottom-14 cursor-pointer border-l-3 border-accent bg-surface px-3 py-2 text-left text-sm"><strong>New message from {messages[messages.length - 1].from}</strong> <kbd>P</kbd></button>}
+          <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
+            {locked ? 'W A S D walk · E use · P phone · Tab notebook · ? keys' : 'Click to look around · P phone · ? keys'}
+          </p>
+          <div className="absolute top-4 right-4 flex gap-2">
+            <Button size="sm" variant="secondary" className="bg-surface" onClick={() => navigate('/building')}>Leave the clinic</Button>
+            <Button size="sm" onClick={() => setOpen('notebook')}>Notebook</Button>
+            <Button size="sm" variant="secondary" className="bg-surface" onClick={() => setOpen('phone')}>Phone</Button>
+          </div>
+        </>
+      )}
       {open === 'brief' && (
         <Sheet label="The call" title={story.title}>
           <p>{story.brief}</p>
           <p className="text-sm">{Object.values(cases).filter((c) => c !== story).map((c) => <Link key={c.title} to={`/case/${c.exercise?.id ?? c.id}`} className="link block">Also at {place.name.toLowerCase()}: {c.title}</Link>)}</p>
-          <p className="text-sm text-muted">Things with an amber dot can be read. {story.questions.length ? `Read at least ${story.enough}, then give your theory in the notebook.` : 'The work is done at the server and on the laptop.'}</p>
+          <p className="text-sm text-muted">What outlines when you look at it can be read or used, people can be talked to, and P is your phone. {story.questions.length ? `Read at least ${story.enough}, then give your theory in the notebook.` : 'The work is done at the server and on the laptop.'}</p>
           <Button onClick={() => setOpen(undefined)}>Go in</Button>
         </Sheet>
       )}
+      {open === 'phone' && (
+        <Phone title={story.title} task={story.brief} hints={story.hints ?? []} messages={messages} sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)}
+          check={() => job && site ? <Graded job={job} site={site} />
+            : <p role="status">{solved ? 'Your theory holds.' : 'Read more, then give your theory.'} <button type="button" className="link cursor-pointer" onClick={() => setOpen('notebook')}>Open the notebook</button></p>} />
+      )}
+      {open === 'keys' && <KeyHelp close={() => setOpen(undefined)} />}
+      {talk && site && characters[talk] && (
+        <Talk key={talk} character={characters[talk]} world={{ site, read: found }} memory={people[talk]} remember={(memory) => setPeople((had) => ({ ...had, [talk]: memory }))} close={() => setOpen(undefined)} />
+      )}
       {computer && job && site && (() => {
+        const open = sheetOpen!
         const serving = open.id === 'console'
         const programs: Program[] = [
           serving
@@ -101,16 +195,18 @@ function Room({ story }: { story: Case }) {
         ]
         return <Desktop name={serving ? 'File server' : open.title} note="Simulated computer" programs={programs} close={() => setOpen(undefined)} />
       })()}
-      {open && typeof open !== 'string' && !computer && (
-        <Sheet label={open.title} title={open.title}>
-          {open.text.map((line) => <p key={line} className={line.includes('\\') && line.length < 60 ? 'font-mono text-sm' : ''}>{line}</p>)}
+      {sheetOpen && !computer && (
+        <section aria-label={sheetOpen.title} className={sheet}>
+          <h2 className="font-serif text-xl font-semibold">{sheetOpen.title}</h2>
+          {sheetOpen.text.map((line) => <p key={line} className={line.includes('\\') && line.length < 60 ? 'font-mono text-sm' : ''}>{line}</p>)}
           <p className="text-sm text-muted">Added to your notebook.</p>
           <Button onClick={() => setOpen(undefined)}>Put it back <kbd>E</kbd></Button>
-        </Sheet>
+        </section>
       )}
       {open === 'notebook' && (
-        <Sheet label="Notebook" title="Notebook">
-          {found.length === 0 && <p className="text-muted">Nothing yet. Look for amber dots.</p>}
+        <section aria-label="Notebook" className={sheet}>
+          <h2 className="font-serif text-xl font-semibold">Notebook</h2>
+          {found.length === 0 && <p className="text-muted">Nothing yet. Look around and ask around.</p>}
           <ul className="list-disc pl-5 text-sm">{items.filter((e) => found.includes(e.id)).map((e) => <li key={e.id}>{e.clue}</li>)}</ul>
           {found.length < story.enough ? <p className="text-sm text-muted">Read {story.enough - found.length} more before offering a theory.</p> : story.questions.map((q, i) => {
             if (i > 0 && !story.questions[i - 1].choices[picked[i - 1]]?.right) return null
@@ -127,7 +223,7 @@ function Room({ story }: { story: Case }) {
               </fieldset>
             )
           })}
-          {job && site && tried && <Graded job={job} site={site} />}
+          {job && site && (tried || done) && <Graded job={job} site={site} />}
           {story.exercise && (solved || (job && site && verdict(job, site) === 'fixed')) && (
             <div className="flex flex-col gap-2 border-t border-line pt-3">
               <p className="text-sm">Now prove it on a real machine. “{story.exercise!.name}” breaks a server the same way; it needs your own lab VM.</p>
@@ -135,7 +231,7 @@ function Room({ story }: { story: Case }) {
             </div>
           )}
           <Button variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
-        </Sheet>
+        </section>
       )}
     </main>
   )

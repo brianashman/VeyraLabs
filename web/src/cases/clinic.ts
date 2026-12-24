@@ -1,9 +1,11 @@
 import * as THREE from 'three'
-import { cube, panel, type Kit } from '../night/kit'
+import { panel, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
 import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair, wallClock } from './props'
 import { daylight, lamp } from '../places/look'
-import { cast, createPerson, type Pose, type Spec } from '../places/people'
+import { bell, bin, coffee, cooler, duck, fishTank, handset, lights, oldServer } from '../places/things'
+import { cast, createPerson, type Spec } from '../places/people'
+import type { Actor, Stop } from '../places/actors'
 import { ceilingTiles, doorFrame, doorLeaf, exitSign, extinguisher, radiator, wallPart, windowOn } from '../places/room'
 import type { Place } from './types'
 
@@ -97,9 +99,6 @@ function furnish(kit: Kit, scene: THREE.Scene) {
     kit.box(-5.84, 1.52, z, 0.08, 0.1, 0.14, color)
     for (let j = 0; j < 6; j++) kit.box(-5.83, 1.43 - j * 0.1, z, 0.1, 0.105, 0.28 + j * 0.016, color, { jitter: 0.05 })
   }
-  kit.box(5.65, 0, 2.3, 0.34, 0.95, 0.34, 0xd9d8d0, { surface: 'satin' })
-  kit.box(5.65, 0.95, 2.3, 0.26, 0.4, 0.26, 0x7fb3d0, { surface: 'metal' })
-  kit.box(5.47, 0.72, 2.3, 0.03, 0.05, 0.05, 0x2f6fb0)
   kit.box(-3.4, 0.001, 4.4, 2.6, 0.006, 2.2, 0x3f6b66)
   kit.box(-3.4, 0.004, 4.4, 2.2, 0.006, 1.8, 0xc9b98f)
   poster(scene, -5.91, 1.7, 3.3, Math.PI / 2, 0.7, 0.9, 'Flu season', ['Jabs on Fridays', 'Ask at the desk', 'Under fives free'], '#3a7ac0')
@@ -140,18 +139,11 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   for (let i = 0; i < 4; i++) kit.box(5.6, 1.05, -3.9 + i * 0.85, 0.42, 0.24, 0.55, 0x8a6a45, { jitter: 0.2 })
 }
 
-/** Puts someone in the room. One on their feet gets an unseen box, so they are walked round and cast a little contact shade. */
-function person(scene: THREE.Scene, spec: Spec, x: number, z: number, turn: number, pose: Pose) {
-  const one = createPerson(spec, { pose })
-  one.group.position.set(x, 0, z)
-  one.group.rotation.y = turn
+/** Puts someone in the room, with where they go and what they do there. */
+function person(scene: THREE.Scene, id: string, spec: Spec, ...route: Stop[]): Actor {
+  const one = createPerson(spec, { pose: route[0][3] })
   scene.add(one.group)
-  if (pose !== 'sit' && pose !== 'type') {
-    const unseen = new THREE.InstancedMesh(cube, new THREE.MeshStandardMaterial({ visible: false }), 1)
-    unseen.setMatrixAt(0, new THREE.Matrix4().makeScale(0.36, 1.2, 0.3).setPosition(x, 0.6, z))
-    scene.add(unseen)
-  }
-  return one
+  return { id, name: spec.name, person: one, route }
 }
 
 /** The building's own fittings: the way out, the consulting room's door, heating, sockets and the ceiling. */
@@ -244,9 +236,17 @@ function build(kit: Kit, scene: THREE.Scene) {
   furnish(kit, scene)
 
   // Ceiling panels and the light they give, softer now that the windows do their share.
-  for (const [x, z, color, power] of [[-2.5, 4.5, 0xffe3bd, 14], [3, 5, 0xffe3bd, 10], [-2.8, -1.5, 0xfff1de, 12], [3.2, -1.8, 0xe6eeff, 17]]) {
-    kit.box(x, 2.96, z, 0.9, 0.04, 0.5, 0xfff6e2, { surface: 'glow', power: 1.15 })
-    lamp(scene, x, 2.6, z, color, power)
+  const glow = new THREE.MeshBasicMaterial({ color: 0xfff6e2, fog: false })
+  const ceiling = [[-2.5, 4.5, 0xffe3bd, 14], [3, 5, 0xffe3bd, 10], [-2.8, -1.5, 0xfff1de, 12], [3.2, -1.8, 0xe6eeff, 17]].map(([x, z, color, power]) => {
+    const tile = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.5), glow)
+    tile.position.set(x, 2.98, z)
+    scene.add(tile)
+    return { light: lamp(scene, x, 2.6, z, color, power), power }
+  })
+  // The waiting room's switch works its two lamps.
+  const switched = (on: boolean) => {
+    for (const { light, power } of ceiling) light.intensity = on ? power : power * 0.08
+    glow.color.set(on ? 0xfff6e2 : 0x8d8a80)
   }
   // Morning light through the four windows.
   daylight(scene, -3.4, 1.72, 6.82, Math.PI, 1.6, 1.15, 0xfff0d8, 6)
@@ -255,11 +255,26 @@ function build(kit: Kit, scene: THREE.Scene) {
   daylight(scene, 5.82, 1.72, 4.2, -Math.PI / 2, 1.6, 1.15, 0xfff0d8, 5)
 
   // The people of the practice: Ana at the front desk, the doctor by her sink, the locum waiting on his phone.
-  return [
-    person(scene, cast.ana, 2.6, 2.8, 0, 'type'),
-    person(scene, cast.okafor, -4.3, 0.1, 1.9, 'armsCrossed'),
-    person(scene, cast.sam, -4.5, 5.6, 2.4, 'phone'),
+  const people = [
+    person(scene, 'ana', cast.ana, [2.6, 2.8, 0, 'type', 0]),
+    person(scene, 'okafor', cast.okafor, [-4.3, 0.1, 1.9, 'armsCrossed', 14], [-2.4, -1.7, 2.9, 'lean', 9]),
+    person(scene, 'sam', cast.sam, [-4.5, 5.6, 2.4, 'phone', 18], [-3.6, 6.15, 0, 'stand', 8]),
   ]
+  // A coffee table by the records door, then the small things a surgery has.
+  kit.box(4.55, 0.72, 1.82, 0.7, 0.04, 0.4, 0x9a7552, { surface: 'satin' })
+  for (const u of [-0.31, 0.31]) kit.box(4.55 + u, 0, 1.82, 0.05, 0.72, 0.36, 0x2b3033, { surface: 'satin' })
+  const things = [
+    coffee(kit, { x: 4.45, y: 0.76, z: 1.8 }),
+    cooler(kit, { x: 5.65, z: 2.3, turn: -Math.PI / 2 }),
+    bell(scene, { x: 2.15, y: 1.1, z: 3.75 }),
+    handset({ x: 1.65, y: 1.15, z: 3.5 }, '“Riverside Clinic.” A dial tone. Nobody there.', '“Hello? Is this about the printer again?” They hang up.'),
+    lights({ x: 0.36, y: 1.13, z: 6.9 }, switched),
+    bin(kit, scene, { x: 1.0, z: 6.6, turn: Math.PI }),
+    fishTank(kit, scene, { x: 5.72, z: 5.5, turn: -Math.PI / 2 }),
+    duck(scene, { x: 1.2, y: 1.1, z: 3.4, turn: 0.5 }),
+    oldServer(kit, { x: 3.45, z: -4.2 }),
+  ]
+  return { people, things }
 }
 
 export const clinic: Place = {
@@ -267,6 +282,24 @@ export const clinic: Place = {
   name: 'The clinic',
   look: { background: 0x2c3036, exposure: 0.92, sky: 0xeef4fc, ground: 0x8a735a, fill: 0.45, reflect: 0.22, floor: { area: [-6, -4.5, 6, 7], y: 0.013, dark: 0.62 } },
   start: { x: 0, z: 6.2, yaw: 0 },
+  // Ana leaves the desk, goes through to the consulting room's laptop, tries it and comes back.
+  tries: {
+    who: 'ana',
+    path: [
+      [1.0, 2.6, 0, 'walk', 0], [-2.7, 2.3, 0, 'walk', 0], [-2.7, 0.7, 0, 'walk', 0], [-2.2, -1.9, 0, 'walk', 0],
+      [-2.15, -3.05, 2.43, 'lean', 3.5],
+      [-2.2, -1.9, 0, 'walk', 0], [-2.7, 0.7, 0, 'walk', 0], [-2.7, 2.3, 0, 'walk', 0], [1.0, 2.6, 0, 'walk', 0],
+      [2.6, 2.8, 0, 'type', 0],
+    ],
+  },
+  reactions: {
+    bell: ['ana', 'I am sitting right here.', 'Ring it again and it’s yours to answer.'],
+    coffee: ['sam', 'If you’re making one, milk, no sugar.', 'That’s your second. I’m counting.'],
+    fish: ['sam', 'They’ve been fed. Twice. They lie.', 'The orange one is called Printer. Don’t ask.'],
+    lights: ['okafor', 'I was reading that.', 'Thank you.'],
+    duck: ['ana', 'He’s our senior consultant.'],
+    'paper-bin': ['sam', 'Show-off.', 'Do it from the door.'],
+  },
   // Boards in the waiting room, tiles behind. The street is at the windows, the server hums in the records room.
   scape: {
     floor: (_, z) => (z > 1.5 ? 'wood' : 'tile'),

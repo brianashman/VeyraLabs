@@ -1,5 +1,6 @@
 import type { JobId } from './clinicSite'
-import type { Person } from '../places/people'
+import type { Thing } from '../places/things'
+import type { Actor, Stop } from '../places/actors'
 import type { Scape } from '../places/sound'
 import type { Look } from '../places/look'
 import type { Kit } from '../night/kit'
@@ -24,8 +25,12 @@ export type Place = {
   start: { x: number; z: number; yaw: number }
   look: Look
   scape: Scape
-  build: (kit: Kit, scene: THREE.Scene) => Person[] | void
+  build: (kit: Kit, scene: THREE.Scene) => { people?: Actor[]; things?: Thing[] } | void
   spots: Record<SpotName, Spot>
+  /** Who goes to try a change, and the way there and back. A stop whose pose is walk is only a corner. */
+  tries: { who: string; path: Stop[] }
+  /** What people say when something is done near them: who, then their lines in turn. */
+  reactions: Record<string, [string, ...string[]]>
 }
 
 /** What one spot holds for one problem. `lines` is what shows in the room, `clue` what goes in the notebook. */
@@ -48,6 +53,10 @@ export type Case = {
   /** How many clues must be read before a conclusion can be offered. */
   enough: number
   questions: { ask: string; choices: Choice[] }[]
+  /** Given on the phone one at a time, the vaguest first. */
+  hints?: string[]
+  /** What people send the phone, this many seconds after arriving. */
+  messages?: { after: number; from: string; text: string }[]
   /** What can be repaired by hand on the server in the room. Without it the case has no console. */
   machine?: JobId
 }

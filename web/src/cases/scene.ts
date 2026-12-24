@@ -5,6 +5,8 @@ import { painted, screenMaterial } from '../night/textures'
 import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound, type Deed } from '../places/sound'
 import { loose } from '../places/loose'
+import type { Thing } from '../places/things'
+import { mover, type Actor } from '../places/actors'
 import type { Evidence, Place } from './types'
 
 const SANS = '"Source Sans 3 Variable", sans-serif'
@@ -26,8 +28,11 @@ function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]) {
   if (p.flat) sheet.rotation.set(-Math.PI / 2, 0, p.turn ?? 0)
 }
 
+/** What the eye can be on. */
+export type Aimed = Evidence | Thing | { id: string; name: string; at: [number, number, number]; box: [number, number, number]; who: Actor }
+
 /** Draws one case and lets it be walked through. The page is told what is in front of the eye and what was used. */
-export function createCaseScene(host: HTMLElement, place: Place, items: Evidence[], on: { aim: (item?: Evidence) => void; use: (item: Evidence) => void; locked: (yes: boolean) => void },
+export function createCaseScene(host: HTMLElement, place: Place, items: Evidence[], on: { aim: (item?: Aimed) => void; talk?: (id: string) => void; use: (item: Evidence) => void; said?: (line: string) => void; locked: (yes: boolean) => void },
   /** Adds things that move by themselves: returns what to run every frame. */
   attach?: (scene: THREE.Scene, camera: THREE.Camera, play: (deed: Deed, at: [number, number, number]) => void) => (dt: number) => void) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
@@ -38,14 +43,43 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   dress(renderer, scene, place.look)
   const sound = createPlaceSound(place.scape)
   const facing = new THREE.Vector3()
-  const take = (item: Evidence) => {
+  // Whoever is being spoken to stands still and looks back.
+  let talking: string | undefined
+  // Someone who has something to say about what was just done turns to it and says so, a moment later.
+  const startled = new Map<string, { at: THREE.Vector3; until: number }>()
+  const turns = new Map<string, number>()
+  let reaction: number | undefined
+  const react = (id: string, at: [number, number, number], line: string) => {
+    const found = place.reactions[id]
+    const who = found && people.find((p) => p.id === found[0])
+    if (!found || !who) return
+    const n = turns.get(id) ?? 0
+    turns.set(id, n + 1)
+    window.clearTimeout(reaction)
+    reaction = window.setTimeout(() => {
+      startled.set(who.id, { at: new THREE.Vector3(...at), until: performance.now() + 2500 })
+      on.said?.(`${line}  ·  ${who.name}: “${found[1 + (n % (found.length - 1))]}”`)
+    }, 900)
+  }
+  const take = (item: Aimed) => {
+    if ('who' in item) return on.talk?.(item.who.id)
+    if ('deed' in item) {
+      sound.did(item.deed, item.at)
+      const line = item.use()
+      react(item.id, item.at, line)
+      return on.said?.(line)
+    }
     sound.did(item.id === 'console' || item.id === 'screen' ? 'computer' : 'paper', item.at)
     on.use(item)
   }
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60)
   const kit = new Kit()
-  const people = place.build(kit, scene) ?? []
+  const { people = [], things = [] } = place.build(kit, scene) ?? {}
   kit.build(scene)
+  const moves = people.map((who) => mover(who))
+  // How far each has walked since their last footfall, and where they were.
+  const strides = people.map((who) => ({ far: 0, x: who.person.group.position.x, z: who.person.group.position.z }))
+  const persons = people.map((who): Aimed => ({ id: `person:${who.id}`, name: `Talk to ${who.name}`, at: [who.person.group.position.x, 0.95, who.person.group.position.z], box: [0.55, 1.6, 0.55], who }))
   // What was built, to tell whether a wall or a cabinet is between the eye and a sheet.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh)
   for (const item of items) paper(scene, item.sheet, item.lines)
@@ -53,9 +87,13 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   // After the walking plan, which is made from the built boxes only.
   contactShadows(scene, solid, place.look.floor)
   glints(scene, solid)
-  const boxes = items.map((item) => ({ item, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...item.at), new THREE.Vector3(...item.box)) }))
-  // A small mark over each thing that can be read; it dims once it has been.
-  const dots = new Map(boxes.map(({ item }) => {
+  const boxes = [...items, ...things, ...persons].map((item: Aimed) => ({ item, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...item.at), new THREE.Vector3(...item.box)) }))
+  // Whatever the eye is on is outlined, which is how a thing that can be used shows itself.
+  const frame = new THREE.Box3Helper(new THREE.Box3(), 0xefb85f)
+  frame.visible = false
+  scene.add(frame)
+  // A room with its own moving things also marks what can be read, with a small dot that dims once it has been.
+  const dots = new Map((attach ? items : []).map((item) => {
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xefb85f, depthTest: true }))
     dot.position.set(item.at[0], item.at[1] + item.box[1] / 2 + 0.09, item.at[2])
     // People and things to handle need no mark: they are plain to see.
@@ -63,15 +101,14 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     scene.add(dot)
     return [item.id, dot]
   }))
-
   camera.position.set(place.start.x, EYE, place.start.z)
-  let yaw = place.start.yaw, pitch = -0.08, aimed: Evidence | undefined, paused = false
+  let yaw = place.start.yaw, pitch = -0.08, aimed: Aimed | undefined, paused = false
   const held = new Set<string>()
-  const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3()
+  const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3(), size = new THREE.Vector3(), mouth = new THREE.Vector3()
   let attending: THREE.Vector3 | undefined
   const moving = attach?.(scene, camera, sound.did)
-  /** Turns gently to whoever is speaking and steps back, so their face stays above the words at the foot of the view. */
-  const attend = (face: THREE.Vector3, delta: number) => {
+  /** The same for a face given as a point, in a room that moves its own people. */
+  const attendAt = (face: THREE.Vector3, delta: number) => {
     const dx = face.x - camera.position.x, dz = face.z - camera.position.z, far = Math.hypot(dx, dz)
     const ease = 1 - Math.exp(-delta * 5)
     if (far > 0.01 && far < 2.1) {
@@ -120,17 +157,33 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   })
   resize.observe(host)
 
+  /** Turns gently to whoever is speaking and steps back, so their face stays above the words at the foot of the view. */
+  const attend = (who: Actor, delta: number) => {
+    const face = who.person.face(mouth)
+    const dx = face.x - camera.position.x, dz = face.z - camera.position.z, far = Math.hypot(dx, dz)
+    const ease = 1 - Math.exp(-delta * 5)
+    if (far > 0.01 && far < 1.7) {
+      const back = Math.min(1.7 - far, delta * 1.6) / far
+      plan.step(camera.position, -dx * back, -dz * back)
+    }
+    const turn = Math.atan2(-dx, -dz) - yaw
+    yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease
+    // The face sits a third of the way from the middle of the view to its top.
+    const up = Math.atan2(face.y - camera.position.y, far) - Math.atan(0.35 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
+    pitch += (THREE.MathUtils.clamp(up, -1.3, 1.3) - pitch) * ease
+  }
   /** What can be read from where the eye is now: the nearest thing under the middle of the view, within reach. */
   const aimAt = () => {
     ray.setFromCamera(ahead, camera)
-    let best: Evidence | undefined, far = 2.6
+    let best: Aimed | undefined, far = 2.6
     for (const { item, box } of boxes) {
       if (!ray.ray.intersectBox(box, hit)) continue
       const d = hit.distanceTo(camera.position)
       if (d >= far) continue
       const inFront = ray.intersectObjects(solid, false)[0]
       // A sheet lies on what holds it, so something a few centimetres short of the box is not in the way.
-      if (inFront && inFront.distance < d - 0.12) continue
+      // A person shows over a counter even when their middle is behind it.
+      if (inFront && inFront.distance < d - ('who' in item ? 0.45 : 0.12)) continue
       far = d
       best = item
     }
@@ -138,11 +191,12 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }
   /** Stands the eye somewhere a walker can get to and from which this can be read. False if there is no such place. */
   const see = (id: string) => {
-    const item = items.find((i) => i.id === id)
+    const item = boxes.find((b) => b.item.id === id)?.item
     if (!item) return false
+    const sheet = 'sheet' in item ? item.sheet as Evidence['sheet'] : undefined
     // Square in front of what is written first, and further back from a wide sheet.
-    for (const r of [Math.max(1, item.sheet.w * 1.5), 1, 0.8, 1.3, 0.65, 1.6, 2]) for (let k = 0; k < 24; k++) {
-      const a = (item.sheet.turn ?? 0) + (k / 24) * Math.PI * 2
+    for (const r of [Math.max(1, (sheet?.w ?? 0.3) * 1.5), 1, 0.8, 1.3, 0.65, 1.6, 2]) for (let k = 0; k < 24; k++) {
+      const a = (sheet?.turn ?? 0) + (k / 24) * Math.PI * 2
       const [x, z] = plan.nearest(item.at[0] + Math.sin(a) * r, item.at[2] + Math.cos(a) * r, [place.start.x, place.start.z])
       const dx = item.at[0] - x, dz = item.at[2] - z
       camera.position.set(x, EYE, z)
@@ -189,17 +243,39 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
         plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
       }
     }
-    if (attending) attend(attending, delta)
+    if (attending) attendAt(attending, delta)
     moving?.(delta)
+    const speaker = talking ? people.find((p) => p.id === talking) : undefined
+    if (speaker) attend(speaker, delta)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.getWorldDirection(facing)
     sound.listen([camera.position.x, camera.position.y, camera.position.z], [facing.x, facing.y, facing.z])
-    for (const one of people) {
+    for (const thing of things) thing.update?.(delta)
+    people.forEach((who, i) => {
+      const { group } = who.person
+      const heard = startled.get(who.id)
+      const noise = heard && heard.until > now ? heard.at : undefined
+      moves[i](delta, talking === who.id ? camera.position : noise)
       // Someone close by looks up.
-      one.lookAt(one.group.position.distanceToSquared(camera.position) < 9 ? camera.position : undefined)
-      one.update(delta)
-    }
+      who.person.lookAt(noise ?? (group.position.distanceToSquared(camera.position) < 9 ? camera.position : undefined))
+      const stride = strides[i]
+      stride.far += Math.hypot(group.position.x - stride.x, group.position.z - stride.z)
+      stride.x = group.position.x
+      stride.z = group.position.z
+      if (stride.far > 0.6) {
+        stride.far = 0
+        sound.did('step', [group.position.x, 0, group.position.z])
+      }
+      who.person.update(delta)
+      // Nobody is walked through.
+      const dx = camera.position.x - group.position.x, dz = camera.position.z - group.position.z, near = Math.hypot(dx, dz)
+      if (near > 0 && near < 0.42) plan.step(camera.position, (dx / near) * (0.42 - near), (dz / near) * (0.42 - near))
+      const aim = boxes.find((b) => 'who' in b.item && b.item.who === who)!
+      aim.box.setFromCenterAndSize(hit.set(group.position.x, 0.95, group.position.z), size.set(0.55, 1.6, 0.55))
+    })
     const best = aimAt()
+    frame.visible = !!best && !paused
+    if (best) frame.box.copy(boxes.find((b) => b.item === best)!.box)
     if (best !== aimed) { aimed = best; on.aim(best) }
     renderer.render(scene, camera)
   })
@@ -207,10 +283,13 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   return {
     /** How loud the place is. */
     sound: sound.choose,
+    read: (id: Evidence['id']) => { (dots.get(id)?.material as THREE.MeshBasicMaterial | undefined)?.color.set(0x55606f) },
     /** Looks at whoever is speaking until called with nothing. */
     attend: (face?: [number, number, number]) => { attending = face && new THREE.Vector3(...face) },
     /** Something that happens without a spot being used, such as a door. */
     did: sound.did,
+    /** The phone in the visitor's pocket. */
+    buzz: () => sound.did('ring', [camera.position.x, 1, camera.position.z]),
     /** While something is being read the walker stands still and the mouse is free. */
     pause: (yes: boolean) => {
       paused = yes
@@ -224,9 +303,13 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
         void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
       }
     },
-    read: (id: Evidence['id']) => { (dots.get(id)?.material as THREE.MeshBasicMaterial | undefined)?.color.set(0x55606f) },
+    /** Sends someone to try things out. False if they are already on their way. */
+    send: (done: () => void) => moves[people.findIndex((p) => p.id === place.tries.who)]?.send(place.tries.path, done) ?? false,
+    /** Says who is being spoken to, or nobody. */
+    talk: (id?: string) => { talking = id },
     dispose: () => {
       renderer.setAnimationLoop(null)
+      window.clearTimeout(reaction)
       sound.dispose()
       resize.disconnect()
       window.removeEventListener('pointermove', move)

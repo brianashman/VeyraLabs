@@ -9,7 +9,7 @@ import HallSounds from './hallSounds'
 type Point = readonly [number, number, number]
 export type Floor = 'wood' | 'tile' | 'metal'
 /** What can be done that is heard. */
-export type Deed = 'paper' | 'computer' | 'door' | 'switch' | 'card' | 'refused' | 'plug' | 'unplug' | 'ring' | 'thud' | 'phone' | 'buzz' | 'trip' | 'dark' | 'relay' | 'click' | 'alarm'
+export type Deed = 'paper' | 'computer' | 'door' | 'switch' | 'card' | 'refused' | 'plug' | 'unplug' | 'ring' | 'thud' | 'phone' | 'buzz' | 'trip' | 'dark' | 'relay' | 'click' | 'alarm' | 'coffee' | 'pour' | 'bell' | 'splash' | 'squeak' | 'step'
 
 // The hall's own sounds, and how much each is raised to sit with the rest (some were written very quiet).
 const HALL: Partial<Record<Deed, [string, number]>> = {
@@ -290,12 +290,21 @@ export function createPlaceSound(scape: Scape) {
         for (const ring of [0, 0.5]) for (let i = 0; i < 8; i++) burst(place, 0.09, 0.09, ring + i * 0.045, { tone: i % 2 ? 1150 : 950 })
       } else if (what === 'refused') {
         for (const t of [0, 0.18]) burst(place, 0.14, 0.14, t, { tone: 240 })
-      } else {
+      } else if (what === 'step') play(any(five(scape.floor(at[0], at[2]))), 0.3, place)
+      else if (what === 'coffee') {
+        play('switch', 0.4, place)
+        burst(place, 0.14, 1.2, 0.1, { noise: 500, q: 2 })
+        burst(place, 0.09, 1.6, 1.2, { noise: 2600, q: 0.8 })
+      } else if (what === 'pour') for (const t of [0, 0.22, 0.5, 0.95]) burst(place, 0.16, 0.12, t, { tone: 180, to: 420 })
+      else if (what === 'bell') { burst(place, 0.2, 1.4, 0, { tone: 2093 }); burst(place, 0.06, 0.7, 0, { tone: 5274 }) }
+      else if (what === 'splash') { burst(place, 0.1, 0.09, 0, { tone: 300, to: 700 }); burst(place, 0.08, 0.09, 0.22, { tone: 350, to: 800 }) }
+      else if (what === 'squeak') { burst(place, 0.12, 0.11, 0, { tone: 520, to: 880 }); burst(place, 0.1, 0.14, 0.13, { tone: 760, to: 480 }) }
+      else {
         // A cable's plug clicking home, or its latch let go.
         play('tick', 0.7, place, what === 'plug' ? 0.08 : 0)
         burst(place, 0.1, 0.07, what === 'plug' ? 0 : 0.05, { noise: what === 'plug' ? 1400 : 900, q: 2 })
       }
-      window.setTimeout(() => place.disconnect(), 1200)
+      window.setTimeout(() => place.disconnect(), 3200)
     },
     choose,
     /** Which of the place's noises have stopped. They wind down and up over a few seconds. */

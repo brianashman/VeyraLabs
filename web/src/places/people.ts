@@ -40,11 +40,15 @@ export type Person = {
   walkSpeed: number
   /** Where their face is now, in the world. */
   face: (into: THREE.Vector3) => THREE.Vector3
+  /** How briskly they walk: 1 is a stroll. */
+  pace: (times: number) => void
   setPose: (pose: Pose) => void
   /** Turns the head towards a point in the scene, or lets it rest. */
   lookAt: (point?: THREE.Vector3) => void
   update: (seconds: number) => void
 }
+
+const shadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false })
 
 export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number } = {}): Person {
   const u = spec.height / 7.05, b = spec.build ?? {}
@@ -228,13 +232,18 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
 
   for (const [on, list] of parts) {
     const mesh = new THREE.Mesh(mergeGeometries(list), material)
-    mesh.castShadow = mesh.receiveShadow = true
+    // The room's shadows are worked out once and people move, so they carry a soft shade of their own instead.
+    mesh.receiveShadow = true
     on.add(mesh)
     for (const g of list) g.dispose()
   }
 
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(u * 1.05, 16).rotateX(-Math.PI / 2), shadeMaterial)
+  blob.position.y = 0.016
+  group.add(blob)
+
   let pose: Pose = options.pose ?? 'stand', time = spec.height * 7, yaw = 0, nod = 0
-  let target: THREE.Vector3 | undefined
+  let target: THREE.Vector3 | undefined, brisk = 1
   const now = new Map<THREE.Object3D, THREE.Vector3>()
   const stride = 0.44, rate = 5
   const eye = new THREE.Vector3()
@@ -277,9 +286,10 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     walkSpeed: (2 * (thigh + shin) * Math.sin(stride)) / (Math.PI / rate),
     face: (into) => head.localToWorld(into.set(0, u * 0.5, 0)),
     setPose: (next) => { pose = next },
+    pace: (times) => { brisk = times },
     lookAt: (point) => { target = point },
     update: (seconds) => {
-      time += seconds
+      time += seconds * (pose === 'walk' ? brisk : 1)
       let turn = 0, tip = 0
       if (target) {
         const local = group.worldToLocal(eye.copy(target))
