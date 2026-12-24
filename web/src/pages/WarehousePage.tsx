@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { interfaceTable, prompt as promptOf, run, type Mode } from '../cases/warehouse/cli'
 import { device, devices, JOBS, type DeviceId, type Job } from '../cases/warehouse/site'
+import { SoundLevels } from '../places/SoundLevels'
 import type { PowerPart, Spot } from '../cases/warehouse/place'
 import { batteryDoor, fitBattery, serverPower, switchPower, takeBattery, takeSpare, upsOutput } from '../site/power'
 import { createWarehouse } from '../cases/warehouse/scene'
@@ -154,7 +155,10 @@ export default function WarehousePage() {
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
             {locked ? 'W A S D walk · E use · Tab job sheet · Esc free the mouse' : 'Click to look around · Tab opens the job sheet'}
           </p>
-          <Button size="sm" className="absolute top-4 right-4" onClick={() => setOpen({ sheet: 'job' })}>Job sheet</Button>
+          <div className="absolute top-4 right-4 flex gap-2">
+            <Button size="sm" onClick={() => setOpen({ sheet: 'job' })}>Job sheet</Button>
+            <SoundLevels change={(next) => scene.current?.sound(next)} />
+          </div>
         </>
       )}
       {open?.sheet === 'brief' && (

@@ -14,7 +14,16 @@ import { rockyJobs, type Shown } from './jobs'
 import { paint } from './lowpoly'
 import type { Spot } from './place'
 
+import type { Scape } from '../../places/sound'
+
 export const start = { x: 6.9, z: 6.3, yaw: Math.PI / 2 }
+
+// A low hum, with old drives chattering here and there.
+export const sound: Scape = {
+  floor: () => 'tile',
+  beds: [{ at: [-3, 1, -2], kind: 'fan', level: 0.3 }, { at: [2, 1, -2], kind: 'fan', level: 0.22 }, { at: [0, 2.6, 3], kind: 'fan', level: 0.12 }],
+  events: [{ at: [-3, 1, -2], sound: 'tick', every: [0.15, 1.4] }, { at: [2, 1.1, -1], sound: 'tick', every: [0.4, 3] }],
+}
 
 const HEIGHT = 2.7
 const block = 0xb6a78e, dado = 0x6d5f4c, steel = 0x6f6a61, dark = 0x2a2723, beige = 0xc9bc9c

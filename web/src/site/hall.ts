@@ -1,0 +1,86 @@
+/**
+ * The hosting hall's hardware: two file servers in one rack, the drives on the store's shelf and the returns bin.
+ * Everything seen in the room and on the control screens is read from here, and the job is graded from it.
+ */
+export type Drive = { id: string; size: '2 TB' | '4 TB'; failed: boolean; note: string }
+export type ServerId = 'files-01' | 'files-02'
+export type Hall = {
+  door: boolean
+  out: Record<ServerId, boolean>
+  /** Four bays each. Bays 1 and 2 hold one mirror, bays 3 and 4 the other. */
+  bays: Record<ServerId, (Drive | null)[]>
+  hand: Drive | null
+  shelf: (Drive | null)[]
+  bin: Drive[]
+  /** Working drives that were pulled, and whether that lost a mirror's last copy. */
+  pulled: number
+  lost: boolean
+  /** When the running rebuild began, in milliseconds. */
+  rebuilding: number | null
+}
+
+export const REBUILD = 25_000
+export const FAILED = { server: 'files-02' as ServerId, bay: 2 }
+
+const drive = (id: string, size: Drive['size'] = '4 TB', note = '', failed = false): Drive => ({ id, size, note, failed })
+
+export function hall(): Hall {
+  const four = (name: string) => [1, 2, 3, 4].map((n) => drive(`${name}-${n}`))
+  const second: (Drive | null)[] = four('f2')
+  second[FAILED.bay] = drive('f2-3', '4 TB', 'from files-02', true)
+  return {
+    door: false, out: { 'files-01': false, 'files-02': false }, bays: { 'files-01': four('f1'), 'files-02': second }, hand: null,
+    shelf: [drive('s-old', '2 TB', 'new, sealed'), drive('s-bad', '4 TB', 'tag: clicks, from web-03', true), drive('s-new', '4 TB', 'new, sealed')],
+    bin: [], pulled: 0, lost: false, rebuilding: null,
+  }
+}
+
+export const label = (d: Drive) => `${d.size} drive, ${d.note || 'in service'}`
+const partner = (bay: number) => bay ^ 1
+const good = (d: Drive | null) => !!d && !d.failed && d.size === '4 TB'
+
+export type Array = 'healthy' | 'degraded' | 'rebuilding' | 'lost'
+export function array(site: Hall, server: ServerId, now: number): Array {
+  if (site.lost && server === FAILED.server) return 'lost'
+  if (!site.bays[server].every(good)) return 'degraded'
+  return server === FAILED.server && site.rebuilding !== null && now - site.rebuilding < REBUILD ? 'rebuilding' : 'healthy'
+}
+export const progress = (site: Hall, now: number) => site.rebuilding === null ? 0 : Math.min(100, Math.floor((100 * (now - site.rebuilding)) / REBUILD))
+
+export const openDoor = (site: Hall, door: boolean): Hall => !door && (site.out['files-01'] || site.out['files-02']) ? site : { ...site, door }
+export const slide = (site: Hall, server: ServerId): Hall => site.door ? { ...site, out: { ...site.out, [server]: !site.out[server] } } : site
+
+/** Pulls the drive in a bay into the hand, or pushes the one in the hand into an empty bay. */
+export function atBay(site: Hall, server: ServerId, bay: number, now: number): Hall {
+  if (!site.out[server]) return site
+  const there = site.bays[server][bay]
+  if (there ? site.hand : !site.hand) return site
+  const bays = { ...site.bays, [server]: site.bays[server].map((d, i) => i === bay ? site.hand : d) }
+  if (there) {
+    const working = !there.failed
+    const lost = site.lost || working && !good(site.bays[server][partner(bay)])
+    return { ...site, bays, hand: there, pulled: site.pulled + (working ? 1 : 0), lost, rebuilding: null }
+  }
+  // A drive too small for the mirror is seen but not taken into it, so nothing rebuilds.
+  return { ...site, bays, hand: null, rebuilding: good(site.hand) ? now : null }
+}
+
+/** Takes a drive off the shelf, or puts the one in the hand into the space. */
+export function atShelf(site: Hall, at: number): Hall {
+  const there = site.shelf[at]
+  if (there ? site.hand : !site.hand) return site
+  return { ...site, shelf: site.shelf.map((d, i) => i === at ? site.hand : d), hand: there }
+}
+
+export const toBin = (site: Hall): Hall => site.hand ? { ...site, bin: [...site.bin, site.hand], hand: null } : site
+
+export function check(site: Hall, now: number) {
+  const state = array(site, FAILED.server, now)
+  const binned = site.bin.some((d) => d.id === 'f2-3')
+  return [
+    { name: 'files-02 has both mirrors whole', ok: state === 'healthy', detail: { healthy: 'rebuild finished', rebuilding: `rebuilding, ${progress(site, now)}%`, degraded: 'a mirror has only one good drive', lost: 'the data on a mirror is gone' }[state] },
+    { name: 'The failed drive is in the returns bin', ok: binned, detail: binned ? 'ready to send back' : 'it is not in the bin' },
+    { name: 'No working drive was pulled', ok: site.pulled === 0, detail: site.pulled === 0 ? 'only the failed one came out' : 'a working drive was pulled' },
+    { name: 'The rack is left shut', ok: !site.door, detail: site.door ? 'the servers or the door are still out' : 'servers in, door closed' },
+  ]
+}
