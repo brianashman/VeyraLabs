@@ -141,7 +141,7 @@ export default function LabPartner() {
   // Ctrl+J opens it, brings the keyboard to it, and closes it from inside. Caught before the terminal sees it.
   useEffect(() => {
     const key = (event: globalThis.KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'j') return
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== prefs.partnerShortcut) return
       event.preventDefault()
       event.stopPropagation()
       if (shown.current === 'closed') open()
@@ -152,7 +152,7 @@ export default function LabPartner() {
     return () => window.removeEventListener('keydown', key, true)
     // close reads only refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  }, [open, prefs.partnerShortcut])
 
   // A page can ask for words to be put in the box, such as a lesson asking for another explanation.
   useEffect(() => onAskPartner((text) => {
@@ -275,10 +275,13 @@ export default function LabPartner() {
   }
 
   const isOpen = mode !== 'closed'
+  const shortcut = prefs.partnerShortcut === 'off' ? '' : `Ctrl+${prefs.partnerShortcut.toUpperCase()}`
+  // Never hidden with no other way in.
+  const hidden = !isOpen && !prefs.partnerButton && !!shortcut
   return (
     <>
       {dropping && <div className="partner-dropzone" style={{ width: layout.dockWidth }} aria-hidden />}
-      {!isOpen && picked && picked.x >= 0 && (
+      {!isOpen && prefs.askAboutSelection && picked && picked.x >= 0 && (
         <button type="button" className="partner-chip pop" onPointerDown={(e) => e.preventDefault()} onClick={explainPicked}
           style={{ left: Math.min(picked.x, window.innerWidth - 170), top: Math.min(picked.y + 8, window.innerHeight - 44) }}>
           <MessageCircleQuestion size={15} aria-hidden /> Ask about this
@@ -291,9 +294,9 @@ export default function LabPartner() {
           <Button size="sm" variant="secondary" className="mt-2" onClick={dismissTip}>Got it</Button>
         </div>
       )}
-      <aside ref={surface} className="partner" data-mode={mode} aria-label="Lab partner" data-lenis-prevent
+      <aside ref={surface} className="partner" data-mode={mode} style={hidden ? { visibility: 'hidden' } : undefined} aria-label="Lab partner" data-lenis-prevent
         onKeyDown={(e) => { if (e.key === 'Escape' && isOpen) close() }}>
-        <button type="button" className="partner-tab" onClick={() => open()} aria-expanded={isOpen} title="Lab partner (Ctrl+J)" tabIndex={isOpen ? -1 : 0} inert={isOpen}>
+        <button type="button" className="partner-tab" onClick={() => open()} aria-expanded={isOpen} title={shortcut ? `Lab partner (${shortcut})` : 'Lab partner'} tabIndex={isOpen ? -1 : 0} inert={isOpen}>
           <MessageCircleQuestion size={15} aria-hidden />
           <span>Lab partner</span>
         </button>

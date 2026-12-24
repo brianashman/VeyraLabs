@@ -69,7 +69,7 @@ export default function AppearancePage() {
           <Choice legend="Colours" value={prefs.terminalColours} onChange={(terminalColours) => set({ terminalColours })}
             options={(['theme', 'dark', 'light', 'contrast'] as const).map((value) => { const s = terminalScheme(value, theme); return { value, label: s.name, swatch: s.theme.background } })} />
           <Choice legend="Text size" value={prefs.terminalFontSize} onChange={(terminalFontSize) => set({ terminalFontSize })}
-            options={[12, 13.5, 15, 17].map((value) => ({ value, label: `${value} px` }))} />
+            options={[...new Set([12, 13.5, 15, 17, prefs.terminalFontSize])].sort((a, b) => a - b).map((value) => ({ value, label: `${value} px` }))} />
           <Choice legend="Cursor" value={prefs.terminalCursor} onChange={(terminalCursor) => set({ terminalCursor })}
             options={[{ value: 'block', label: 'Block' }, { value: 'bar', label: 'Bar' }, { value: 'underline', label: 'Underline' }]} />
           <Toggle label="Blinking cursor" checked={prefs.terminalBlink} onChange={(terminalBlink) => set({ terminalBlink })} />

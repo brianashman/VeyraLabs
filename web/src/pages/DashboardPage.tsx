@@ -1,12 +1,14 @@
 import { Check, RotateCcw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import office from '../assets/office.webp'
 import ConfirmButton from '../components/ConfirmButton'
 import { Hint } from '../components/disclosure'
 import GettingStarted from '../components/GettingStarted'
 import { StepDetails, stepAction, stepLink } from '../components/NextStep'
 import SessionControls from '../components/SessionControls'
 import { Button, Loading, Mastery, Meter, Page, cn } from '../components/ui'
+import { usePrefs } from '../lib/prefs'
 import { post, skillName, useApi, when, type Attempt, type Dashboard, type Exercise, type LabState } from '../lib/api'
 
 const outcome = (a: Attempt) =>
@@ -48,6 +50,7 @@ function Block({ title, aside, children }: { title: string; aside?: ReactNode; c
 }
 
 export default function DashboardPage() {
+  const { prefs } = usePrefs()
   const { data, error } = useApi<Dashboard>('/api/dashboard')
   const { data: attempts, reload } = useApi<Attempt[]>('/api/attempts')
   const { data: labs, reload: reloadLabs } = useApi<LabState[]>('/api/labs/status')
@@ -91,7 +94,7 @@ export default function DashboardPage() {
             )}
           </article>
 
-          {(data.daysPracticed > 0 || open.length > 0) && (data.time?.short || data.time?.long) && (
+          {prefs.todayChoices && (data.daysPracticed > 0 || open.length > 0) && (data.time?.short || data.time?.long) && (
             <Block title="With the time you have">
               <ul className="divide-y divide-line border-b border-line">
                 {[data.time.short, data.time.long].map((choice) => choice && (
@@ -107,6 +110,14 @@ export default function DashboardPage() {
             </Block>
           )}
 
+          <Link to="/night" className="group relative block border border-line bg-[#0a0f19]">
+            <img src={office} alt="" width={1440} height={560} fetchPriority="high" className="block aspect-[18/7] w-full object-cover" />
+            <span className="absolute bottom-0 left-0 border-l-3 border-accent bg-surface/90 px-4 py-2">
+              <span className="block font-serif text-lg font-semibold group-hover:underline">The office at night</span>
+              <span className="block text-sm text-muted">Walk round the company, find what is broken and fix it from its own screens.</span>
+            </span>
+          </Link>
+
           {open.length > 1 && (
             <Block title="Also open">
               <ul className="divide-y divide-line border-b border-line">
@@ -120,7 +131,7 @@ export default function DashboardPage() {
             </Block>
           )}
 
-          {review.length > 0 && (
+          {prefs.todayReview && review.length > 0 && (
             <Block title="Worth another look" aside={review.length > REVIEWS ? <Link to="/history" className="link text-sm">{review.length - REVIEWS} more in History</Link> : undefined}>
               <ul className="divide-y divide-line border-b border-line">
                 {review.slice(0, REVIEWS).map((a) => (

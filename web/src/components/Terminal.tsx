@@ -22,7 +22,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
   const [session, setSession] = useState(0)
   const { prefs, theme } = usePrefs()
   const scheme = terminalScheme(prefs.terminalColours, theme)
-  const { terminalBlink, terminalCursor, terminalFontSize, terminalScrollback, reduceMotion } = prefs
+  const { terminalBlink, terminalCursor, terminalFontSize, terminalLineHeight, terminalScrollback, reduceMotion } = prefs
   const xterm = useRef<Xterm>(null)
   const search = useRef<SearchAddon>(null)
   const [finding, setFinding] = useState(false)
@@ -54,6 +54,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
       cursorStyle: terminalCursor,
       fontFamily: MONO,
       fontSize: terminalFontSize,
+      lineHeight: terminalLineHeight,
       scrollback: terminalScrollback,
       theme: { ...colours.current, overviewRulerBorder: colours.current.background },
     })
@@ -151,7 +152,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
       xterm.current = null
       search.current = null
     }
-  }, [attemptId, session, terminalBlink, terminalCursor, terminalFontSize, terminalScrollback, reduceMotion])
+  }, [attemptId, session, terminalBlink, terminalCursor, terminalFontSize, terminalLineHeight, terminalScrollback, reduceMotion])
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden" style={{ background: scheme.theme.background }}>
@@ -159,7 +160,7 @@ export default function Terminal({ attemptId }: { attemptId: string }) {
         <span className={cn('h-2 w-2', status === 'connected' ? 'bg-[#4f9a4c]' : status === 'connecting' ? 'animate-pulse bg-[#b98a2a]' : 'bg-[#cf5f45]')} />
         <span role="status">{status === 'connected' ? 'Connected' : status === 'connecting' ? 'Connecting…' : status === 'closed' ? 'Session ended' : 'Could not connect'}</span>
         {message && <span className="truncate text-[#cf5f45]">{message}</span>}
-        <span className="ml-auto hidden sm:inline">Ctrl+C copies a selection · Ctrl+V pastes<span className="hidden 2xl:inline"> · Ctrl+Shift+F, then Shift+Tab, leaves</span></span>
+        <span className="ml-auto hidden sm:inline">Ctrl+C copies a selection · Ctrl+V pastes<span className="hidden lg:inline"> · Ctrl+Shift+F, then Shift+Tab, leaves</span></span>
         <span className="sr-only">Tab is used by the shell. To leave the terminal press Control Shift F, then Shift Tab.</span>
         <Button size="sm" variant="ghost" className="text-inherit hover:text-inherit max-sm:ml-auto" aria-expanded={finding}
           title="Find in the terminal (Ctrl+Shift+F)" onClick={() => (finding ? closeFind() : setFinding(true))}>

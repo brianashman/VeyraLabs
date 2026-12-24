@@ -209,7 +209,8 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         // With nothing from history yet, that topic still has something to practice.
         if (category == History && chosen.Count == 0) chosen = offered;
         var named = offered.Where(c => c.Question.Id == first).ToList();
-        List<Candidate> picked = [.. named, .. Best(chosen.Except(named), SetSize - named.Count)];
+        var size = Math.Clamp(store.PreferenceNumber("questionsPerSet", SetSize), 1, 15);
+        List<Candidate> picked = [.. named, .. Best(chosen.Except(named), size - named.Count)];
         store.MarkShown(picked.Select(c => c.Question.Id), store.ShownQuestions().Values.DefaultIfEmpty().Max() + 1);
         var questions = picked.Select(c => new QuestionView(c.Question.Id, c.Question.Skill,
             c.Question.Difficulty, c.Question.Prompt,

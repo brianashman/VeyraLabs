@@ -13,6 +13,7 @@ export default function GettingStarted({ solved }: { solved: boolean }) {
   const labs = useApi<Lab[]>('/api/labs')
 
   const steps = [
+    { done: Object.keys(localStorage).some((k) => k.startsWith('veyralabs.night.')), title: 'Look round the office at night', detail: 'The flagship: a small company where the broken servers are yours to fix.', to: '/night' },
     { done: solved, title: 'Solve your first problem', detail: 'Start on the simulated server. No VM needed.', to: '/problems' },
     {
       done: ai.data?.connected ?? false, title: 'Connect your local AI (optional)',

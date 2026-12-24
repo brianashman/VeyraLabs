@@ -7,6 +7,7 @@ import { request, when } from '../lib/api'
 import CopyButton from './CopyButton'
 import { Fold } from './disclosure'
 import { Button, Modal, cn } from './ui'
+import { usePrefs } from '../lib/prefs'
 import Working from './Working'
 
 type Job = { id: string; title: string; detail: string; step: string; startedAt: string; endedAt: string | null; error: string }
@@ -47,6 +48,7 @@ export default function ActivityCenter() {
   const [notice, setNotice] = useState<Job>()
   const [notify, setNotify] = useState(() => supported && Notification.permission === 'granted' && localStorage.getItem(NOTIFY_KEY) === 'on')
   const seen = useRef<Set<string>>(undefined)
+  const { notices } = usePrefs().prefs
 
   useEffect(() => {
     const poll = () => {
@@ -65,10 +67,10 @@ export default function ActivityCenter() {
     if (jobs.length || seen.current) seen.current = new Set(finished.map((j) => j.id))
     for (const job of fresh) {
       if (!job.error && Date.parse(job.endedAt!) - Date.parse(job.startedAt) < WORTH_TELLING_MS) continue
-      setNotice(job)
+      if (notices === 'all' || (notices === 'failures' && job.error)) setNotice(job)
       if (notify && document.hidden) new Notification(job.error ? `Failed: ${job.title}` : `Done: ${job.title}`, { body: job.error || job.detail, tag: job.id })
     }
-  }, [jobs, notify])
+  }, [jobs, notify, notices])
 
   const toggle = async (on: boolean) => {
     const allowed = on && (await Notification.requestPermission()) === 'granted'

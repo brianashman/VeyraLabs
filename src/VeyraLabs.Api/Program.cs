@@ -11,6 +11,7 @@ using VeyraLabs.Api.Learning;
 using VeyraLabs.Api.Soc;
 using VeyraLabs.Api.Labs.Provisioning;
 using VeyraLabs.Api.Labs.Vmware;
+using VeyraLabs.Api.Preferences;
 using VeyraLabs.Api.Questions;
 using VeyraLabs.Api.Services;
 
@@ -89,6 +90,9 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResol
 
 builder.Services.AddSingleton<Updates>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, UpdateJson.Default));
+builder.Services.AddSingleton<SettingsService>();
+builder.Services.AddSingleton<SettingsAssistant>();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, SettingsJson.Default));
 builder.Services.AddSingleton<ProgressTransfer>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, ProgressJson.Default));
 
@@ -180,6 +184,8 @@ api.MapSkillSummary();
 api.MapGet("/attempts", (AttemptService attempts) => attempts.History());
 api.MapGet("/attempts/{id}", (string id, AttemptService attempts) => attempts.Get(id));
 api.MapPost("/attempts", (StartRequest r, AttemptService attempts) => attempts.StartAsync(r.ExerciseId, r.LabId, r.Seed, r.Confirmed));
+api.MapGet("/attempts/{id}/health", (string id, AttemptService attempts) => attempts.HealthAsync(id));
+api.MapGet("/attempts/{id}/look/{view}", (string id, string view, string unit, AttemptService attempts) => attempts.LookAsync(id, view, unit));
 api.MapPost("/attempts/{id}/hypothesis", (string id, TextRequest r, AttemptService attempts) => attempts.SetHypothesis(id, r.Text));
 api.MapPost("/attempts/{id}/check", (string id, AttemptService attempts) => attempts.CheckProgressAsync(id));
 api.MapPost("/attempts/{id}/hints", (string id, AttemptService attempts) => attempts.RequestHint(id));
@@ -303,7 +309,7 @@ api.MapGet("/preferences", (Store store) => Results.Content(store.Preferences(),
 api.MapPut("/preferences", (JsonElement preferences, Store store) =>
 {
     var json = preferences.GetRawText();
-    if (preferences.ValueKind != JsonValueKind.Object || json.Length > 4000) throw new LabException("Those are not preferences.");
+    if (preferences.ValueKind != JsonValueKind.Object || json.Length > 16_000) throw new LabException("Those are not preferences.");
     store.SavePreferences(json);
     return Results.NoContent();
 });
@@ -378,6 +384,7 @@ static async Task StreamText(HttpContext context, IAsyncEnumerable<string> words
     }
 }
 
+api.MapSettings();
 api.MapVms();
 api.MapGet("/activity", (JobLog log) => log.List());
 api.MapGet("/machine", (LocalModels models, CancellationToken cancel) => models.ReadAsync(cancel));
@@ -550,6 +557,8 @@ namespace VeyraLabs.Api
 [JsonSerializable(typeof(TuningList))]
 [JsonSerializable(typeof(RunTuning))]
 [JsonSerializable(typeof(TuningResult))]
+[JsonSerializable(typeof(ServerHealth))]
+[JsonSerializable(typeof(ScreenText))]
 [JsonSerializable(typeof(Dictionary<string, string[]>))]
     [JsonSerializable(typeof(string))]
     [JsonSerializable(typeof(int))]

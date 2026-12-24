@@ -204,6 +204,14 @@ public sealed class Store
         return !saved.RootElement.TryGetProperty("terminalSuggestions", out var value) || value.ValueKind != System.Text.Json.JsonValueKind.False;
     }
 
+    /// <summary>A preference that is a number, or what it is when none was saved.</summary>
+    public int PreferenceNumber(string name, int otherwise)
+    {
+        using var saved = System.Text.Json.JsonDocument.Parse(Preferences());
+        return saved.RootElement.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.Number
+            && value.TryGetInt32(out var number) ? number : otherwise;
+    }
+
     private string? Preference(string name)
     {
         using var saved = System.Text.Json.JsonDocument.Parse(Preferences());

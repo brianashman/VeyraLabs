@@ -7,14 +7,17 @@ import type { InvestigationList } from '../lib/investigation'
 import type { LessonList } from '../lib/lessons'
 import { offered, sections } from '../lib/menus'
 import { usePrefs } from '../lib/prefs'
+import { settings } from '../lib/settings'
 import { cn } from './ui'
 
-type Entry = { kind: string; title: string; note: string; to: string }
+type Entry = { kind: string; title: string; note: string; to: string; words?: string }
 type Project = { id: string; title: string; category: string; openAttemptId: string | null }
 type QuestionEntry = { id: string; category: string; prompt: string }
 
 // Pages come from the tab menus, so a new area appears here without being listed again.
 const pages: Entry[] = [...new Map(sections.flatMap((s) => s.items).map((i) => [i.to, { kind: 'Page', title: i.label, note: i.note, to: i.to }])).values()]
+
+const settingEntries: Entry[] = settings.map((s) => ({ kind: 'Setting', title: s.name, note: s.description, to: `/settings/all?q=${s.id}`, words: s.keywords }))
 
 /** Everything that can be opened, asked for afresh each time so new content is there without any list to keep. */
 const sources: (() => Promise<Entry[]>)[] = [
@@ -44,22 +47,23 @@ function matching(entries: Entry[], query: string) {
     const title = e.title.toLowerCase()
     return title.startsWith(typed) ? 0 : title.includes(typed) ? 1 : words.every((w) => title.includes(w)) ? 2 : 3
   }
-  return entries.filter((e) => words.every((w) => `${e.title} ${e.note} ${e.kind}`.toLowerCase().includes(w)))
+  return entries.filter((e) => words.every((w) => `${e.title} ${e.note} ${e.kind} ${e.words ?? ''}`.toLowerCase().includes(w)))
     .sort((a, b) => rank(a) - rank(b)).slice(0, MOST)
 }
 
-/** Ctrl+K: type a few letters and press Enter to open any page, problem, question, lesson, project or investigation. */
+/** Ctrl+K, or the chosen key: type a few letters and press Enter to open any page, problem, question, lesson, project or investigation. */
 export default function CommandPalette() {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [entries, setEntries] = useState<Entry[]>(pages)
+  const [entries, setEntries] = useState<Entry[]>([...pages, ...settingEntries])
   const [at, setAt] = useState(0)
   const navigate = useNavigate()
-  const { system } = usePrefs().prefs
+  const { system, findShortcut } = usePrefs().prefs
+  const label = findShortcut === 'off' ? '' : findShortcut.toUpperCase()
 
   useEffect(() => {
     const press = (event: globalThis.KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+      if (event.key.toLowerCase() !== findShortcut || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
       // In the terminal Ctrl+K belongs to the shell, and another open window or a VM task must be finished first.
       if ((event.target as Element | null)?.closest?.('.xterm')) return
       if (!open && document.body.hasAttribute('data-scroll-locked')) return
@@ -68,7 +72,7 @@ export default function CommandPalette() {
     }
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
-  }, [open])
+  }, [open, findShortcut])
 
   useEffect(() => {
     if (!open) return
@@ -76,7 +80,7 @@ export default function CommandPalette() {
     setAt(0)
     let current = true
     // One list failing (no Veyra, say) leaves the others.
-    void Promise.all(sources.map((load) => load().catch(() => [] as Entry[]))).then((lists) => current && setEntries([...pages, ...lists.flat()]))
+    void Promise.all(sources.map((load) => load().catch(() => [] as Entry[]))).then((lists) => current && setEntries([...pages, ...lists.flat(), ...settingEntries]))
     return () => { current = false }
   }, [open])
 
@@ -102,9 +106,9 @@ export default function CommandPalette() {
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className="-m-1 flex cursor-pointer items-center gap-2 p-1 text-sm font-semibold text-muted hover:text-ink" aria-label="Find anything (Ctrl+K)">
+      <Dialog.Trigger className="-m-1 flex cursor-pointer items-center gap-2 p-1 text-sm font-semibold text-muted hover:text-ink" aria-label={label ? `Find anything (Ctrl+${label})` : 'Find anything'}>
         <Search size={16} aria-hidden />
-        <kbd className="hidden border border-line px-1.5 font-mono text-xs font-normal 2xl:inline">Ctrl K</kbd>
+        {label && <kbd className="hidden border border-line px-1.5 font-mono text-xs font-normal 2xl:inline">Ctrl {label}</kbd>}
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay fixed inset-0 z-40 bg-black/45" />

@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { request } from './api'
 import { applyCursor } from './cursor'
+import { settings } from './settings'
 import { themes, type ThemeId } from './themes'
 
 export type Prefs = {
@@ -47,17 +48,51 @@ export type Prefs = {
   system: string
   /** Whether a problem started now asks for a hypothesis and an explanation. */
   writing: 'required' | 'optional'
+  /** Each of these is described in settings.json, with what it may be. */
+  startPage: 'today' | 'learn' | 'problems' | 'projects' | 'soc' | 'progress' | 'night'
+  findShortcut: 'k' | 'p' | 'off'
+  partnerShortcut: 'j' | '.' | 'off'
+  terminalLineHeight: number
+  problemLevel: number
+  hideSolved: boolean
+  /** The two optional lists on Today. */
+  todayChoices: boolean
+  todayReview: boolean
+  questionsPerSet: number
+  aiSuccinct: boolean
+  partnerButton: boolean
+  askAboutSelection: boolean
+  notices: 'all' | 'failures' | 'none'
+  /** The night office as a 3D scene, a drawn one, or the same servers as a list. */
+  nightView: 'scene' | 'flat' | 'plain'
+  /** How much the 3D office draws; auto steps down while frames are slow. */
+  nightQuality: 'auto' | 'high' | 'medium' | 'low'
+  nightFps: boolean
+  /** Where the 3D office opens: on foot at the door, the map, or a room. */
+  nightStart: 'start' | 'overview' | 'office' | 'servers' | 'reception' | 'desk' | 'window'
+  nightSound: boolean
+  nightVolume: number
+  nightMusic: boolean
+  nightMusicVolume: number
+  /** Times the usual speed of turning with the mouse, and of walking. */
+  nightLook: number
+  nightWalk: number
   version: number
 }
 
-export const defaults: Prefs = {
-  theme: 'dark', lightTheme: 'light', darkTheme: 'dark', accent: 'aurora', highContrast: false, textSize: 'standard', readingFace: 'serif', lineSpacing: 'standard',
-  worksheetSide: 'left', worksheetWidth: 'standard', showTimer: true,
-  terminalColours: 'theme', terminalFontSize: 13.5, terminalCursor: 'block', terminalBlink: true, terminalSuggestions: true, terminalScrollback: 5000,
-  reduceMotion: false, celebrations: true, pointer: 'lab', scrolling: 'smooth', scrollFeel: 'medium', backToTop: true,
-  socCompanies: 4, socMix: 'some', socHardest: 3, socAlerts: 0, socHints: true, socGuidance: true, socSkip: '', socAi: true, system: 'linux', writing: 'required', version: 2,
+// The defaults are the registry's. The cases left out of SOC shifts are a list, chosen on their own page.
+export const defaults = {
+  ...Object.fromEntries(settings.filter((s) => !s.store).map((s) => [s.id, s.default])),
+  socSkip: '', version: 2,
+} as Prefs
+type Value = {
+  prefs: Prefs; theme: ThemeId; set: (patch: Partial<Prefs>) => void
+  /** Reads what the app has saved, after the server changed it. */
+  reload: () => Promise<void>
+  /** Done once every choice made here has reached the app. */
+  saved: () => Promise<unknown>
 }
-const Context = createContext<{ prefs: Prefs; theme: ThemeId; set: (patch: Partial<Prefs>) => void }>({ prefs: defaults, theme: 'dark', set: () => {} })
+const Context = createContext<Value>({ prefs: defaults, theme: 'dark', set: () => {}, reload: async () => {}, saved: async () => {} })
 
 // The app's own data is what counts, so choices survive restarts and other browsers. The browser keeps a copy to draw
 // the first screen with, and remembers if a change has not reached the app yet.
@@ -101,22 +136,25 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     return () => media.removeEventListener('change', follow)
   }, [])
 
+  const reload = useCallback(async () => {
+    if (localStorage.getItem(UNSAVED)) return save(current.current)
+    await request<Partial<Prefs>>('/api/preferences').then((saved) => {
+      if (localStorage.getItem(UNSAVED)) return
+      if (!Object.keys(saved).length) return save(current.current)
+      const next = complete(saved)
+      // Unchanged choices keep the same object, so an open terminal is left alone.
+      setPrefs((p) => (Object.entries(next).every(([k, v]) => p[k as keyof Prefs] === v) ? p : next))
+    }, () => {})
+  }, [])
+  const saved = useCallback(() => saving, [])
+
   // Read what the app has saved, at start and when returning to this window after changing it in another.
   useEffect(() => {
-    const sync = () => {
-      if (localStorage.getItem(UNSAVED)) return save(current.current)
-      request<Partial<Prefs>>('/api/preferences').then((saved) => {
-        if (localStorage.getItem(UNSAVED)) return
-        if (!Object.keys(saved).length) return save(current.current)
-        const next = complete(saved)
-        // Unchanged choices keep the same object, so an open terminal is left alone.
-        setPrefs((p) => (Object.entries(next).every(([k, v]) => p[k as keyof Prefs] === v) ? p : next))
-      }, () => {})
-    }
+    const sync = () => void reload()
     sync()
     window.addEventListener('focus', sync)
     return () => window.removeEventListener('focus', sync)
-  }, [])
+  }, [reload])
 
   useEffect(() => {
     current.current = prefs
@@ -141,7 +179,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, [prefs, theme])
 
   return (
-    <Context.Provider value={{ prefs, theme, set: (patch) => { changed.current = true; setPrefs((p) => ({ ...p, ...patch })) } }}>
+    <Context.Provider value={{ prefs, theme, set: (patch) => { changed.current = true; setPrefs((p) => ({ ...p, ...patch })) }, reload, saved }}>
       {children}
     </Context.Provider>
   )
