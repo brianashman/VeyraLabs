@@ -1,0 +1,144 @@
+/**
+ * The manual pages of the simulated consoles: what each command does and an example. Completion and hints are worked
+ * out from these, so a new command needs one line here. They describe the consoles; they do not run anything.
+ */
+export type Command = { use: string; does: string; example?: string }
+
+const cmd = (use: string, does: string, example?: string): Command => ({ use, does, example })
+
+const server = [
+  cmd('quser', 'Lists who is signed in, with the number of each session.'),
+  cmd('logoff <id>', 'Ends a session by its number from quser.', 'logoff 2'),
+  cmd('Get-Service', 'Lists installed services that stand out, and whether each runs.'),
+  cmd('Stop-Service <name>', 'Stops a running service. It can start again after a restart.'),
+  cmd('sc.exe delete <name>', 'Removes a service, so that it does not come back.'),
+  cmd('Get-Process', 'Lists running programs that stand out.'),
+  cmd('Stop-Process -Name <name>', 'Ends a running program.'),
+  cmd('dir', 'Lists files that stand out.'),
+  cmd('Remove-Item <file>', 'Deletes a file. A program in use has to be stopped first.'),
+]
+
+export const books: Record<string, Command[]> = {
+  nightdesk: [
+    cmd('status', 'Shows both breakers for cage 2, the state of files-02 and any backup.'),
+    cmd('smart <bay>', 'Reads a drive’s own health counters. A passing drive can still be failing.', 'smart 4'),
+    cmd('log', 'The last things monitoring saw.'),
+    cmd('backup important', 'Copies the important folders off files-02. Half a minute of reading.'),
+    cmd('backup all', 'Copies everything off files-02. About two and a half minutes of hard reading.'),
+  ],
+  firewall: [
+    cmd('show rules', 'Lists the port forwards and the block list.'),
+    cmd('show states', 'Lists the connections open from outside.'),
+    cmd('forward <port> off', 'Closes a port forward. Connections already open stay.', 'forward 3389 off'),
+    cmd('forward <port> only <ip>', 'Lets just one address use a forward.', 'forward 3389 only 203.0.113.7'),
+    cmd('forward <port> any', 'Opens a forward to everyone.'),
+    cmd('block <ip>', 'Puts an address on the block list.'),
+    cmd('unblock <ip>', 'Takes an address off the block list.'),
+    cmd('kill <ip>', 'Drops the open connections from an address.'),
+  ],
+  domain: [
+    cmd('Get-ADUser <name>', 'Shows an account: whether it is enabled, its groups and its password age.'),
+    cmd('Disable-ADAccount <name>', 'Stops an account from signing in.'),
+    cmd('Enable-ADAccount <name>', 'Lets an account sign in again.'),
+    cmd('Set-ADAccountPassword <name> -Reset', 'Sets a new password without knowing the old one.'),
+  ],
+  server,
+  access: [
+    cmd('show badges', 'Lists who holds which badge.'),
+    cmd('show doors', 'Lists the doors and who may enter each.'),
+    cmd('show log', 'Lists every badge read.'),
+    cmd('revoke <badge>', 'Stops a badge from opening doors.', 'revoke B-002'),
+    cmd('restore <badge>', 'Makes a revoked badge work again.'),
+    cmd('issue <holder> <roles>', 'Makes a new badge.', 'issue sam.okafor staff'),
+  ],
+  'small-switch': [
+    cmd('show ports', 'Lists every port and its state.'),
+    cmd('show mac', 'Shows which hardware address is on which port.'),
+    cmd('shutdown <port>', 'Turns a port off.', 'shutdown 4'),
+    cmd('no shutdown <port>', 'Turns a port back on.'),
+    cmd('port-security <port>', 'Lets only the device now on the port use it.'),
+    cmd('write memory', 'Keeps the changes after a power cut.'),
+  ],
+  switch: [
+    cmd('show interfaces status', 'Lists each port with its state, VLAN and name. Words may be cut short: sh int status.'),
+    cmd('show vlan brief', 'Lists the VLANs and the ports in each.'),
+    cmd('show mac address-table', 'Shows which hardware address is on which port.'),
+    cmd('show port-security', 'Shows what each secured port remembers.'),
+    cmd('show running-config', 'Shows the configuration in use now.'),
+    cmd('show startup-config', 'Shows the configuration a restart would load.'),
+    cmd('configure terminal', 'Enters configuration.'),
+    cmd('interface <port>', 'Chooses a port to configure, in configuration.', 'interface gi0/3'),
+    cmd('interface range <ports>', 'Chooses several ports.', 'interface range gi0/5-6'),
+    cmd('vlan <number>', 'Creates or chooses a VLAN, in configuration.', 'vlan 40'),
+    cmd('no vlan <number>', 'Removes a VLAN.'),
+    cmd('name <text>', 'Names the chosen VLAN.', 'name PACKING'),
+    cmd('switchport mode access', 'Makes the port carry one VLAN, for a device.'),
+    cmd('switchport mode trunk', 'Makes the port carry all VLANs, for another switch or router.'),
+    cmd('switchport access vlan <number>', 'Puts the port in a VLAN.', 'switchport access vlan 10'),
+    cmd('switchport port-security', 'Lets the port remember the first device it sees and shut out others.'),
+    cmd('no switchport port-security', 'Turns port security off.'),
+    cmd('shutdown', 'Turns the chosen port off.'),
+    cmd('no shutdown', 'Turns the chosen port on.'),
+    cmd('description <text>', 'Labels the port.', 'description PACKING'),
+    cmd('write memory', 'Saves the running configuration, so it survives a restart.'),
+    cmd('reload', 'Restarts the switch. Unsaved changes are lost.'),
+    cmd('end', 'Leaves configuration.'),
+    cmd('exit', 'Goes back one level.'),
+  ],
+}
+
+/** Which book a console's prompt calls for, when the caller does not say. */
+export const bookFor = (prompt: string) =>
+  prompt.startsWith('firewall') ? 'firewall' : prompt === 'PS DC>' ? 'domain' : prompt.startsWith('PS ') ? 'server'
+    : prompt.startsWith('access') ? 'access' : 'switch'
+
+const words = (line: string) => line.trim().split(/\s+/).filter(Boolean)
+
+/** Whether what was typed is this command: whole words, or cut short as a switch allows. */
+function fits(typed: string[], use: string[], short: boolean) {
+  return typed.every((word, i) => {
+    const want = use[i] ?? (use.at(-1)?.startsWith('<') ? use.at(-1)! : undefined)
+    if (!want) return false
+    return want.startsWith('<') || (short ? want.toLowerCase().startsWith(word.toLowerCase()) : want.toLowerCase() === word.toLowerCase())
+  })
+}
+
+export const known = (book: Command[], line: string, short: boolean) => book.some((c) => fits(words(line), c.use.split(' '), short))
+
+/**
+ * What Tab can put in place of the last word: the next word of any command that fits so far, or, where a command wants
+ * a name, address or number, one seen on the screen that starts the same way.
+ */
+export function complete(book: Command[], line: string, seen: string[], short: boolean): string[] {
+  const typed = words(line)
+  if (/\s$/.test(line)) typed.push('')
+  if (!typed.length) return []
+  const before = typed.slice(0, -1), last = typed.at(-1)!.toLowerCase()
+  const next = book.filter((c) => fits(before, c.use.split(' '), short)).map((c) => c.use.split(' ')[before.length]).filter(Boolean)
+  const fixed = next.filter((w) => !w.startsWith('<') && w.toLowerCase().startsWith(last))
+  const named = next.some((w) => w.startsWith('<')) && last
+    ? seen.join(' ').split(/[\s,()]+/).filter((w) => w.length > 2 && w.toLowerCase().startsWith(last) && /^[\w.\\:-]+$/.test(w)) : []
+  return [...new Set([...fixed, ...named])].sort()
+}
+
+/** The command closest to a mistyped one, if any is close. */
+export function closest(book: Command[], line: string): Command | undefined {
+  const said = words(line).join(' ').toLowerCase()
+  const distance = (a: string, b: string) => {
+    let row = [...Array(b.length + 1).keys()]
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i]
+      for (let j = 1; j <= b.length; j++) next.push(Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)))
+      row = next
+    }
+    return row[b.length]
+  }
+  const scored = book.map((c) => {
+    const plain = c.use.toLowerCase().replace(/ <.*$/, '')
+    return { c, far: distance(said.split(' ').slice(0, plain.split(' ').length).join(' '), plain) / plain.length }
+  }).sort((a, b) => a.far - b.far)[0]
+  return scored && scored.far <= 0.34 ? scored.c : undefined
+}
+
+/** Commands people reach for that these consoles leave out. They are told so, not that they mistyped. */
+export const elsewhere = ['ping', 'traceroute', 'tracert', 'ipconfig', 'ifconfig', 'ip', 'ls', 'cd', 'cat', 'grep', 'ssh', 'telnet', 'whoami', 'netstat', 'nslookup', 'dig', 'curl', 'sudo', 'ps', 'top', 'date', 'hostname', 'cls', 'type', 'more', 'net', 'arp', 'route']

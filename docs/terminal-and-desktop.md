@@ -1,0 +1,31 @@
+# Terminal and desktop
+
+The computers used inside the 3D places. Everything here is shared: change it here, not in a place.
+
+| Piece | File | What it is |
+|---|---|---|
+| Desktop | `web/src/screens/Desktop.tsx` | Windows, taskbar, text size, the look of each system |
+| Typed console | `web/src/places/Computer.tsx` | A simulated switch, firewall or server prompt |
+| Manuals | `web/src/screens/manuals.ts` | What each console command does; drives `man`, Tab and hints |
+| Log reader | `web/src/screens/LogView.tsx` | Search, filters, machine names you can follow |
+| Real shells | `web/src/components/Terminal.tsx` | The app's own terminal (xterm), reused as it is |
+
+## A new console
+
+1. Write its commands in `manuals.ts`, one line each: `cmd('show fans', 'Lists each fan and its speed.')`.
+   Words in `<angle brackets>` are filled in by the learner; Tab offers matching names from the screen.
+2. Show it in a window:
+
+```tsx
+<Desktop name="Cooling unit" note="Simulated" close={close} programs={[{ id: 'work', title: 'crac-1', dark: true, wide: true,
+  body: <Computer book="cooling" prompt="crac-1>" lines={lines} send={send} /> }]} />
+```
+
+`send(line)` runs the command in the place's own model and appends the prompt line and what it printed to `lines`.
+
+## Keys
+
+- Console: Tab completes (with nothing typed it moves on), ↑ ↓ history, `man [command]`, `history`, `clear` or Ctrl+L,
+  Ctrl+C drops the line, Ctrl+Shift+F finds. Several pasted lines run one after another.
+- Window title bar: arrows move, Shift+arrows resize, Enter fills the screen.
+- `tabs: true` on a program lets it be opened up to five times, each keeping its own state.

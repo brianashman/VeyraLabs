@@ -92,6 +92,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const [now, setNow] = useState(() => Date.now())
   const [feed, setFeed] = useState(restoreFeed)
   const [said, setSaid] = useState('')
+  const [typed, setTyped] = useState<string[]>(['Type man for what this console can do.'])
   const [night, setNight] = useState(() => place === 'hall' ? restoreNight() : null)
   /** Keeps the newest state, and remembers it as a place to come back to when nothing is urgent. */
   const keep = useCallback((next: (was: shift.State) => shift.State) => setNight((was) => {
@@ -118,7 +119,9 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const ended = !!night && night.state.night.ended !== 'no'
   useEffect(() => { if (ended) setOpen('report') }, [ended])
   // While a shift runs, the room shows the shift's drives and power.
-  const room = night ? { drive: night.state.drive, feed: night.state.feed, now: night.state.night.t * 1000 } : null
+  const room = night ? { drive: night.state.drive, feed: night.state.feed, now: night.state.night.t * 1000,
+    screen: { time: shift.clock(night.state.night.t), trace: night.state.night.trace, ringing: !!night.state.night.ringing,
+      lines: night.state.night.log.filter((l) => !l.you).slice(-4).map((l) => `${shift.clock(l.t)}  ${l.text}`) } } : null
   const held = room ?? { drive: site, feed }
   const inRoom = useRef(room)
   useEffect(() => { inRoom.current = room })
@@ -206,7 +209,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const press = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as Element).closest?.('.xterm')) return
       if (e.key === 'Escape') setOpen(undefined)
-      else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen(inRoom.current ? 'console' : 'desk') }
+      else if (e.key === 'Tab' && !open) { e.preventDefault(); if (inRoom.current) setSaid('The control desk is in the glass room by the entrance.'); else setOpen('desk') }
     }
     window.addEventListener('keydown', press, true)
     return () => window.removeEventListener('keydown', press, true)
@@ -253,7 +256,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             </div>
           )}
           <div className="absolute top-4 right-4 flex gap-2">
-            <Button size="sm" onClick={() => setOpen(night ? 'console' : 'desk')}>{night ? 'Control desk' : 'Job list'}</Button>
+            {!night && <Button size="sm" onClick={() => setOpen('desk')}>Job list</Button>}
             <SoundLevels change={(next) => scene.current?.sound(next)} />
           </div>
         </>
@@ -267,7 +270,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           )}
           <div className="flex flex-col gap-1.5">
             {place === 'hall' && (
-              <button type="button" onClick={() => { if (night) return setOpen('console'); const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }} className="flex cursor-pointer justify-between gap-3 border border-warn px-3 py-2 text-left text-sm hover:border-ink">
+              <button type="button" onClick={() => { if (night) return setOpen(undefined); const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }} className="flex cursor-pointer justify-between gap-3 border border-warn px-3 py-2 text-left text-sm hover:border-ink">
                 <span><strong>One good copy</strong> · the long night shift, 20 to 30 minutes</span>
                 <span className="shrink-0 text-muted">{night ? 'Running' : 'Start'}</span>
               </button>
@@ -305,9 +308,10 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           </div>
         </section>
       )}
-      {night && (open === 'console' || open === 'manual' || open === 'phone' || open === 'report') && (
+      {night && open === 'console' && <Desk state={night.state} change={(next) => keep(() => next)} lines={typed} setLines={setTyped}
+        manual={() => setOpen('manual')} phone={() => setOpen('phone')} close={() => setOpen(undefined)} />}
+      {night && (open === 'manual' || open === 'phone' || open === 'report') && (
         <section aria-label="Night shift" className={`${sheet} w-[min(40rem,94%)]`}>
-          {open === 'console' && <Desk state={night.state} change={(next) => keep(() => next)} manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
           {open === 'manual' && <Manual close={() => setOpen(undefined)} />}
           {open === 'phone' && night.state.night.ringing && <Phone call={night.state.night.ringing} say={(how) => { keep((was) => shift.answer(was, how)); setOpen(undefined) }} />}
           {open === 'report' && <Report state={night.state}

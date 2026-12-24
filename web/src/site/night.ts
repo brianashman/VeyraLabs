@@ -27,6 +27,8 @@ export type Night = {
   /** What was said on each call that was answered. */
   said: Partial<Record<Call, 'truth' | 'gloss'>>
   log: { t: number; text: string; you?: boolean }[]
+  /** Load on A4 and B4, sampled every few seconds, for the desk's graph. */
+  trace: [number, number][]
   ended: 'no' | 'handed' | 'lost'
 }
 export type State = { night: Night; drive: Hall; feed: Feed }
@@ -39,7 +41,7 @@ const WEAR: Record<Copy, number> = { important: 10, all: 45 }
 const REBUILD_WEAR = 35
 
 export const start = (kind: Kind = 'supply'): State => ({
-  night: { kind, t: 0, health: 100, copying: null, copied: [], load: 88, over: 0, ringing: null, rung: [], said: {}, ended: 'no',
+  night: { kind, t: 0, health: 100, copying: null, copied: [], load: 88, over: 0, trace: [[88, 0]], ringing: null, rung: [], said: {}, ended: 'no',
     log: [{ t: 0, text: 'Shift starts. B4 is tripped, so cage 2 is on feed A alone. files-02 bay 3 has failed.' }] },
   drive: hall(),
   feed: kind === 'overload' ? { ...feed(), supply: 'new', rig: true } : kind === 'label' ? { ...feed(), odd: true } : feed(),
@@ -67,6 +69,7 @@ export function tick(s: State): State {
 
   // The load on A4: half when B shares it, more once the export runs.
   night.load = power.breakers.A4 !== 'on' ? 0 : (power.breakers.B4 === 'on' ? 44 : 88) + (t >= EXPORT ? 16 : 0)
+  if (t % 5 === 0) night.trace = [...night.trace, [night.load, power.breakers.B4 !== 'on' ? 0 : (power.breakers.A4 === 'on' ? 44 : 88) + (t >= EXPORT ? 16 : 0)] as [number, number]].slice(-90)
   if (t === EXPORT) night = note(night, night.load > 100 ? `The sales export started. A4 is at ${night.load}%: the board smells warm.` : `The sales export started. A4 is at ${night.load}%.`)
   night.over = night.load > 100 ? night.over + 1 : 0
   if (night.over === 90) {

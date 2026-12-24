@@ -252,9 +252,30 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     g.fillText(FAILED.server, 36, 140 + jobs.length * 110)
     g.fillText(state === 'rebuilding' && site ? `rebuild ${progress(site, time())}%` : state === 'healthy' ? 'Healthy' : state === 'lost' ? 'Data lost' : `bay ${FAILED.bay + 1} failed`, 360, 140 + jobs.length * 110)
   })
+  let night: Shift['screen'], shownNight = ''
   const plan = painted(860, 500, (g) => {
     g.fillStyle = '#0f1f2b'
     g.fillRect(0, 0, 860, 500)
+    if (night) {
+      g.textBaseline = 'top'
+      g.fillStyle = night.ringing ? '#efb85f' : '#eef3f6'
+      g.font = '700 40px ' + FONT
+      g.fillText(night.ringing ? `${night.time}   PHONE RINGING` : `${night.time}   CAGE 2 LOAD`, 30, 20)
+      g.strokeStyle = '#ff6b5f'
+      g.lineWidth = 2
+      g.strokeRect(30, 120, 800, 1)
+      for (const [i, ink] of [[0, '#6fb8ff'], [1, '#efb85f']] as const) {
+        g.strokeStyle = ink
+        g.lineWidth = 6
+        g.beginPath()
+        night.trace.forEach((p, x) => g.lineTo(30 + (x / Math.max(1, night!.trace.length - 1)) * 800, 320 - Math.min(125, p[i]) * 2))
+        g.stroke()
+      }
+      g.fillStyle = '#b9d2e6'
+      g.font = '500 24px ' + FONT
+      night.lines.forEach((l, i) => g.fillText(l, 30, 350 + i * 34, 800))
+      return
+    }
     ROWS.forEach((row, r) => SLOTS.forEach((_, i) => {
       const job = jobs.find((j) => HOME[j.id][0] === r && HOME[j.id][1] === i)
       g.fillStyle = job ? `#${COLOR[shownBy(shown, job).look].toString(16).padStart(6, '0')}` : '#3d5568'
@@ -327,6 +348,9 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     shut: power.shut,
     shift(next: Shift) {
       site = next.drive
+      night = next.screen
+      const now = JSON.stringify(night ?? null)
+      if (now !== shownNight) { shownNight = now; plan.paint() }
       clock = next.now
       parts.set(next.drive)
       power.set(next.feed)

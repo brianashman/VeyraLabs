@@ -1,6 +1,8 @@
 /** The long shift's screens: the control desk with its console, the manual, a call and the end report. */
-import { useState } from 'react'
 import { Button } from '../../components/ui'
+import Computer from '../../places/Computer'
+import { Desktop, type Program } from '../../screens/Desktop'
+import { LogView } from '../../screens/LogView'
 import { FAILED } from '../../site/hall'
 import { backup, CALM, clock, dark, handOver, report, type Call, type Kind, type State } from '../../site/night'
 
@@ -10,7 +12,7 @@ const NOTES: Record<Kind, string> = {
   label: 'shop-02’s supply is cooked. I stickered a spare for the shop and left it on the store table. Bay 4 of files-02 is fine.',
 }
 
-const HELP = 'status · smart 3 · smart 4 · log · backup important · backup all'
+const HELP = 'status · smart 3 · smart 4 · log · backup important · backup all · man <command>'
 
 /** What the console answers, and what a command changes. */
 function run(s: State, line: string): { out: string[]; next?: State } {
@@ -35,32 +37,49 @@ function run(s: State, line: string): { out: string[]; next?: State } {
   return { out: [words[0] === 'help' ? HELP : `Unknown command. ${HELP}`] }
 }
 
-export function Desk({ state, change, manual, close }: { state: State; change: (next: State) => void; manual: () => void; close: () => void }) {
-  const [line, setLine] = useState('')
-  const [lines, setLines] = useState<string[]>(['Type help for what this console can do.'])
-  const { night } = state
+/** The log and load screens of the desk computer. */
+function Load({ trace }: { trace: [number, number][] }) {
+  const line = (i: 0 | 1) => trace.map((p, x) => `${(x / Math.max(1, trace.length - 1)) * 300},${130 - Math.min(125, p[i])}`).join(' ')
   return (
     <>
-      <h2 className="font-serif text-xl font-semibold">Control desk · {clock(night.t)}</h2>
-      <p className="text-sm">{night.t < CALM ? 'A quiet minute to look round before anything gets worse.' : `A4 at ${night.load}%. ${night.load > 100 ? 'It will not hold that for long.' : ''}`}</p>
-      <p className="border-l-3 border-warn pl-3 text-sm italic">Day shift’s note: “{NOTES[night.kind]}”</p>
-      <form onSubmit={(e) => {
-        e.preventDefault()
-        if (!line.trim()) return
-        const made = run(state, line)
-        setLines((was) => [...was, `> ${line}`, ...made.out].slice(-12))
-        if (made.next) change(made.next)
-        setLine('')
-      }}>
-        <pre className="h-52 overflow-y-auto bg-black p-3 font-mono text-xs whitespace-pre-wrap text-[#8ee6a0]">{lines.join('\n')}</pre>
-        <input aria-label="Console command" autoFocus value={line} onChange={(e) => setLine(e.target.value)} spellCheck={false} className="w-full border border-line bg-black px-3 py-2 font-mono text-sm text-[#8ee6a0]" />
-      </form>
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={close}>Back to the floor</Button>
+      <svg viewBox="0 0 300 134" role="img" aria-label="Load on A4 and B4" className="w-full bg-black">
+        <line x1="0" x2="300" y1="30" y2="30" stroke="#ff6b5f" strokeDasharray="4 3" />
+        <text x="4" y="26" fill="#ff6b5f" fontSize="9">100%: trips after a minute and a half</text>
+        <polyline points={line(0)} fill="none" stroke="#6fb8ff" strokeWidth="2" />
+        <polyline points={line(1)} fill="none" stroke="#efb85f" strokeWidth="2" />
+      </svg>
+      <p className="text-sm"><b className="text-[#6fb8ff]">A4</b> {trace.at(-1)![0]}% · <b className="text-[#efb85f]">B4</b> {trace.at(-1)![1]}%</p>
+    </>
+  )
+}
+
+/** The computer on the control desk. The player walks there and sits down at it; the room goes on around them. */
+export function Desk({ state, change, manual, phone, close, lines, setLines }: { state: State; change: (next: State) => void; manual: () => void; phone: () => void; close: () => void; lines: string[]; setLines: (next: string[]) => void }) {
+  const { night } = state
+  const send = (line: string) => {
+    if (!line.trim()) return
+    const made = run(state, line)
+    setLines([...lines, `desk> ${line}`, ...made.out].slice(-200))
+    if (made.next) change(made.next)
+  }
+  const programs: Program[] = [
+    ...night.ringing ? [{ id: 'phone', title: 'Phone', dark: true, body: <Button onClick={phone}>The phone is ringing. Answer</Button> }] : [],
+    { id: 'work', title: 'Console', dark: true, wide: true, body: <Computer book="nightdesk" prompt="desk>" lines={lines} send={send} /> },
+    { id: 'log', title: 'Live log', dark: true, body: <LogView columns={[{ name: 'Time' }, { name: 'From', filter: true }, { name: 'Message' }]} rows={night.log.map((l) => [clock(l.t), l.you ? 'you' : 'monitoring', l.text])} /> },
+    { id: 'load', title: 'Cage 2 load', dark: true, body: <Load trace={night.trace} /> },
+    { id: 'notes', title: 'Handover', dark: true, body: (
+      <>
+        <p className="border-l-3 border-warn pl-3 text-sm italic">Day shift’s note: “{NOTES[night.kind]}”</p>
         <Button variant="secondary" onClick={manual}>Read the manual</Button>
         <Button variant="secondary" onClick={() => change(handOver(state))}>Hand over and end the shift</Button>
-      </div>
-    </>
+      </>
+    ) },
+  ]
+  // Four windows side by side on a laptop screen; each can be moved, resized or filled.
+  return (
+    <div className="contents [&_.desk-wide]:w-[min(40rem,100%)]! [&_.desk-window]:w-[min(30rem,100%)] [&_.logview-rows]:max-h-36! [&_.term]:h-72!">
+      <Desktop name={`Control desk · ${clock(night.t)}`} note={night.t < CALM ? 'A quiet minute to look round' : night.ringing ? 'The phone is ringing' : 'Night desk'} system="ubuntu" programs={programs} close={close} />
+    </div>
   )
 }
 
