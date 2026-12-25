@@ -455,7 +455,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             <>
               <p className="text-sm font-semibold">{job.title}</p>
               <p className="text-sm">{attempt.ticket}</p>
-              <JobHelp attempt={attempt} working={stateOf(job).look === 'healthy'} broke={health[attempt.id]?.broke}
+              <JobHelp attempt={attempt} server={job.server} working={stateOf(job).look === 'healthy'} broke={health[attempt.id]?.broke}
                 changed={(next) => setAttempts((all) => all.map((a) => a.id === next.id ? next : a))} />
               {attempt.labId && <div className="flex gap-2" style={{ colorScheme: 'dark' }}><SessionControls size="sm" attempt={attempt} onChanged={() => void reload()} /></div>}
             </>

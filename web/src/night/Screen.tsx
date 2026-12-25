@@ -111,7 +111,7 @@ function Job({ server, opened }: { server: Server; opened: () => void }) {
         <>
           <p className="text-sm font-semibold">{attempt.title}</p>
           <p className="text-sm">{attempt.ticket}</p>
-          <JobHelp attempt={attempt} working={healthy} broke={broke} changed={server.setAttempt} />
+          <JobHelp attempt={attempt} server={name} working={healthy} broke={broke} changed={server.setAttempt} />
           <TicketPeople key={attempt.id} attempt={attempt.id} />
           {attempt.status !== 'active'
             ? <Button size="sm" disabled={busy} onClick={anew}>Break it again</Button>
