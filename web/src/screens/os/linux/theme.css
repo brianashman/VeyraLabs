@@ -14,7 +14,7 @@
   --field: #fff; --field-line: #c3cbd8; --bar-front: #fbfcfe; --hover: #17233a12; --press: #17233a22;
   --danger: #bb3a32; --warn: #fdecea; --warn-ink: #8a241c; --term-back: #111723; --folder: #2763c4; --folder-fill: #b9d0f5;
   --round: 14px; --small: 8px; --scheme: light;
-  --wall-top: #e9eef5; --wall-mid: #c3d3e8; --wall-1: #adc3e0; --wall-2: #92abcf; --wall-3: #7590b9; --wall-base: #5c76a0; --wall-line: #ffffffb0;
+  --wall-top: #e9eef5; --wall-mid: #c3d3e8; --wall-1: #adc3e0; --wall-2: #92abcf; --wall-3: #7590b9; --wall-base: #5c76a0; --wall-line: #ffffffb0; --frost-wash: #f7f9fccc;
 }
 .os.os-linux[data-dark] {
   --shell: #1a2030e8; --shell-raised: #20273a; --shell-line: #ffffff1c; --shell-ink: #e8ecf4; --shell-dim: #a3adc0;
@@ -23,7 +23,7 @@
   --field: #171c28; --field-line: #3b455c; --bar-front: #262d3f; --hover: #ffffff14; --press: #ffffff24;
   --danger: #ff8a7f; --warn: #44262a; --warn-ink: #ffc4bd; --term-back: #0e121b; --folder: #8ab5f8; --folder-fill: #33507f;
   --scheme: dark;
-  --wall-top: #131a2b; --wall-mid: #1d2c48; --wall-1: #24385a; --wall-2: #1f304e; --wall-3: #1a2842; --wall-base: #141f34; --wall-line: #6ea2f540;
+  --wall-top: #131a2b; --wall-mid: #1d2c48; --wall-1: #24385a; --wall-2: #1f304e; --wall-3: #1a2842; --wall-base: #141f34; --wall-line: #6ea2f540; --frost-wash: #1a2030cc;
 }
 
 /* What shell.css gives a fixed colour, from the variables instead. */
