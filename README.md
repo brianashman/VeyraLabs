@@ -16,7 +16,8 @@ finding the cause and proving the fix, on problems you can try again. It is prac
 ## Small and quick
 
 The Windows download is **about 24 MB**. It is one program, and there is nothing else to install. The six 3D places, the
-music and the simulated servers are all in it. It opens in your web browser.
+music and the simulated servers are all in it. It opens in your web browser. The app itself uses
+about 35 MB of memory at start and 50 to 80 MB in use, not counting your browser.
 
 The first page answers in under a second. On our test PC, with an RTX 4070 Ti SUPER graphics card at 1920x1080, most
 places are ready in about 3 seconds and Tidewater Colocation, the largest, in about 4. Every room, object and person in
