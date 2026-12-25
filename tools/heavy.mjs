@@ -16,11 +16,15 @@ let held, since
 const longest = 20 * 60_000
 
 // The owner comes first: while they use the app, new heavy work waits.
-const seen = join(os.tmpdir(), 'veyralabs-playing.txt')
-const answered = join(os.tmpdir(), 'veyralabs-playing-answer.txt')
+const seen = join(os.tmpdir(), 'veyralabs-inapp.txt')
+const answered = join(os.tmpdir(), 'veyralabs-inapp-answer.txt')
 const recent = (path, minutes) => { try { return Date.now() - statSync(path).mtimeMs < minutes * 60_000 } catch { return false } }
-const look = `Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;using System.Text;public static class U{[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();[DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int n);struct L{public uint size;public uint time;}[DllImport("user32.dll")]static extern bool GetLastInputInfo(ref L l);public static string Front(){var s=new StringBuilder(400);GetWindowText(GetForegroundWindow(),s,400);return s.ToString();}public static int Idle(){var l=new L();l.size=8;GetLastInputInfo(ref l);return unchecked(Environment.TickCount-(int)l.time)/1000;}}'
-'front|' + [U]::Front(); 'idle|' + [U]::Idle(); Get-CimInstance Win32_Process -Filter "Name='VeyraLabs.Api.exe'" | ForEach-Object { 'app|' + $_.ExecutablePath }`
+const look = `Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;using System.Text;public static class U{[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();[DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);public static int Owner(){uint p;GetWindowThreadProcessId(GetForegroundWindow(),out p);return (int)p;}struct L{public uint size;public uint time;}[DllImport("user32.dll")]static extern bool GetLastInputInfo(ref L l);public static string Front(){var s=new StringBuilder(400);GetWindowText(GetForegroundWindow(),s,400);return s.ToString();}public static int Idle(){var l=new L();l.size=8;GetLastInputInfo(ref l);return unchecked(Environment.TickCount-(int)l.time)/1000;}}'
+'front|' + [U]::Front(); 'owner|' + (Get-Process -Id ([U]::Owner())).ProcessName; 'idle|' + [U]::Idle(); Get-CimInstance Win32_Process -Filter "Name='VeyraLabs.Api.exe'" | ForEach-Object { 'app|' + $_.ExecutablePath }`
+
+// A browser or the app's own window showing one of its pages. Not the Claude app, whose project has the same name.
+export const inTheApp = (program, title) => /^(msedge|chrome|firefox|brave|opera|vivaldi|VeyraLabs.*)$/i.test(program ?? '') &&
+  /(^|· )Veyra ?Labs($| - | — | and \d+ more)/.test(title ?? '') && !/Claude/.test(title)
 
 /** Why the owner counts as using the app just now, or undefined. Two signs, both needing an app that is running: their
  *  window in front is Veyra Labs and they touched mouse or keyboard lately, or a copy they run has just saved something.
@@ -42,7 +46,7 @@ function lookNow() {
   } catch { return }
   const all = (kind) => lines.filter((l) => l[0] === kind).map((l) => l.slice(1).join('|'))
   const apps = all('app')
-  if (apps.length && /Veyra ?Labs/.test(all('front')[0] ?? '') && Number(all('idle')[0]) < 180) writeFileSync(seen, '')
+  if (apps.length && inTheApp(all('owner')[0], all('front')[0]) && Number(all('idle')[0]) < 180) writeFileSync(seen, '')
   if (recent(seen, 5)) return 'the owner was in the app within the last 5 minutes'
   for (const app of apps) {
     const copy = app.split(/[\\/]src[\\/]/)[0], data = join(copy, '.play', 'brian')
