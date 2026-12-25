@@ -10,27 +10,37 @@
 .os-linux .os-bar button:hover { background: var(--press); }
 .os-linux .os-bar button.os-close:hover { background: var(--danger); color: var(--accent-ink); }
 
-/* The panel floats over the foot of the wallpaper. Programs are on it, so the desktop itself stays clear. */
+/*
+ * Its own shape: a thin bar along the top, a dock of programs floating at the foot, and a launcher that takes the
+ * whole screen. All of it is the shared desktop's markup, placed differently.
+ */
 .os-linux .os-desktop { display: none; }
-.os-linux .os-taskbar { height: 56px; margin: 0 8px 8px; padding: 0 10px; border: 1px solid var(--shell-line); border-radius: 18px; background: var(--shell); box-shadow: 0 8px 24px #0b12203d; color: var(--shell-ink); }
+/* The wallpaper runs on under the dock; windows stop above it. */
+.os-linux .os-space { order: 1; margin-bottom: 76px; overflow-clip-margin: 76px; }
+.os-linux .os-wall { height: calc(100% + 76px); }
+.os-linux .os-taskbar { position: static; order: 0; height: 36px; gap: 8px; padding: 0 8px 0 14px; border: 0; border-bottom: 1px solid var(--shell-line); background: var(--frost) center top / 100vw 100vh, var(--shell); color: var(--shell-ink); font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: 12px; }
+.os-linux .os-machine { flex: 1; flex-direction: row; align-items: baseline; gap: 10px; white-space: nowrap; overflow: hidden; }
+.os-linux .os-machine b { font-size: 12px; }
 .os-linux .os-machine small { color: var(--shell-dim); }
-.os-linux .os-tasks { gap: 6px; }
+.os-linux .os-taskbar button { height: 28px; min-width: 28px; }
 .os-linux .os-taskbar button:hover:not(:disabled) { background: var(--hover); }
 .os-linux .os-taskbar button:active, .os-linux .os-taskbar button[aria-expanded='true'] { background: var(--press); }
-.os-linux .os-taskbar .os-tasks button { height: 44px; min-width: 44px; border-radius: 12px; }
-.os-linux .os-start { order: -2; background: var(--accent); color: var(--accent-ink); }
-.os-linux .os-taskbar .os-start:hover { background: var(--accent-strong); }
-.os-linux .os-taskbar .os-start[aria-expanded='true'] { background: var(--accent-strong); }
-.os-linux .os-start .os-icon { color: inherit; }
+
+/* The dock. */
+.os-linux .os-tasks { position: absolute; z-index: 30; bottom: 10px; left: 50%; translate: -50% 0; flex: none; gap: 8px; max-width: calc(100% - 20px); padding: 7px 10px; border: 1px solid var(--shell-line); border-radius: 22px; background: var(--frost) center bottom / 100vw 100vh, var(--shell); box-shadow: 0 10px 30px #0b12204d; }
+.os-linux .os-taskbar .os-tasks button { position: relative; width: 46px; height: 46px; min-width: 46px; border-radius: 14px; transition: scale var(--move) var(--ease), translate var(--move) var(--ease); }
+/* The program under the pointer rises, and its neighbours a little. */
+.os-linux .os-taskbar .os-tasks button:is(:hover, :focus-visible) { scale: 1.28; translate: 0 -8px; z-index: 1; }
+.os-linux .os-tasks button:has(+ button:hover), .os-linux .os-tasks button:hover + button { scale: 1.1; translate: 0 -3px; }
+.os-linux .os-taskbar .os-tasks button:active { scale: 1.12; }
+.os-linux .os-start { order: -2; color: var(--accent); }
+.os-linux .os-start .os-icon { width: 38px; height: 38px; padding: 8px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); }
 /* The launcher's mark, four tiles, in place of the other look's. */
 .os-linux .os-start path { d: path('M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z'); }
-.os-linux .os-search { width: 44px; margin: 0; padding: 0; justify-content: center !important; border: 0; background: transparent; color: var(--shell-ink); order: -1; }
-.os-linux .os-search span { display: none; }
-.os-linux .os-search .os-icon { width: 21px; height: 21px; }
-.os-linux .os-task .os-icon { width: 32px; height: 32px; padding: 6px; border-radius: 9px; background: var(--tile, #4a5872); color: #fff; }
-.os-linux .os-task.os-running::after { bottom: 0; left: 19px; right: 19px; background: var(--shell-dim); }
-.os-linux .os-task[aria-pressed='true'] { background: var(--press); }
-.os-linux .os-task[aria-pressed='true']::after { left: 14px; right: 14px; background: var(--accent); }
+.os-linux .os-search { display: none; }
+.os-linux .os-task .os-icon { width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: var(--tile, #4a5872); color: #fff; }
+.os-linux .os-task.os-running::after { content: ''; bottom: -5px; left: 20px; right: 20px; height: 6px; border-radius: 3px; background: var(--shell-dim); }
+.os-linux .os-task[aria-pressed='true']::after { left: 15px; right: 15px; background: var(--accent); }
 .os-linux :is([data-task='files'], [data-task='editor']) { --tile: #2f6fc4; }
 .os-linux :is([data-task='shell'], [data-task='terminal']) { --tile: #252b3a; }
 .os-linux [data-task='monitor'] { --tile: #23806f; }
@@ -38,29 +48,35 @@
 .os-linux :is([data-task='network'], [data-task='settings']) { --tile: #5a6478; }
 .os-linux [data-task='users'] { --tile: #9a6a2f; }
 
-/* The launcher: a search box over a grid. */
-.os-linux .os-startmenu { left: 10px; bottom: 72px; translate: none; width: min(34rem, calc(100% - 20px)); max-height: calc(100% - 86px); gap: 12px; padding: 16px; }
-.os-linux .os-panel { border-radius: 16px; background: var(--shell-raised); color: var(--shell-ink); box-shadow: 0 18px 48px #0b122052; color-scheme: var(--scheme); }
-.os-linux .os-startmenu input { border-radius: 999px; background: var(--field); padding: 9px 16px; }
-.os-linux .os-startmenu ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.os-linux .os-startmenu li button { height: 100%; flex-direction: column; gap: 8px; border-radius: 12px; padding: 12px 4px; text-align: center; font-size: 13px; overflow-wrap: anywhere; }
-.os-linux .os-startmenu li .os-icon { width: 46px; height: 46px; padding: 10px; border-radius: 13px; background: #4a5872; color: #fff; }
-.os-linux .os-startmenu li button:hover, .os-linux .os-startmenu li button:focus-visible, .os-linux .os-off:hover { background: var(--hover); }
+/* Windows sit apart from the edges and each other, snapped or not. */
+.os-linux .os-snap-full { inset: 8px 8px 4px; border-radius: var(--round); }
+.os-linux .os-snap-left { inset: 8px calc(50% + 4px) 4px 8px; border-radius: var(--round); }
+.os-linux .os-snap-right { inset: 8px 8px 4px calc(50% + 4px); border-radius: var(--round); }
+
+/* The launcher: the whole screen, frosted, with a search box over a wide grid. */
+.os-linux .os-startmenu { inset: 36px 0 0; translate: none; width: auto; max-height: none; align-items: center; gap: 28px; padding: 36px 16px 96px; border: 0; border-radius: 0; background: var(--frost) center / 100vw 100vh, var(--shell-raised); box-shadow: none; }
+.os-linux .os-startmenu input { width: min(26rem, 100%); flex: none; border-radius: 999px; background: var(--field); padding: 11px 20px; font-size: 15px; }
+.os-linux .os-startmenu ul { display: grid; width: min(52rem, 100%); grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); align-content: start; gap: 10px; }
+.os-linux .os-startmenu li button { height: 100%; flex-direction: column; gap: 10px; border-radius: 18px; padding: 16px 6px; text-align: center; font-size: 13.5px; overflow-wrap: anywhere; }
+.os-linux .os-startmenu li .os-icon { width: 64px; height: 64px; padding: 14px; border-radius: 20px; background: #4a5872; color: #fff; }
+.os-linux .os-startmenu li button:hover, .os-linux .os-startmenu li button:focus-visible { background: var(--hover); }
 .os-linux .os-off { display: none; }
-.os-linux .os-menu { border-radius: 12px; background: var(--shell-raised); color: var(--shell-ink); }
+.os-linux .os-panel { color: var(--shell-ink); color-scheme: var(--scheme); }
+.os-linux .os-menu { border-radius: 12px; background: var(--shell-raised); }
 .os-linux .os-menu button:hover:not(:disabled), .os-linux .os-menu button:focus-visible { background: var(--accent); color: var(--accent-ink); }
 
-/* The end of the panel. */
-.lx-tray { display: flex; align-items: center; gap: 4px; }
-.os-taskbar .lx-pill { gap: 10px; border-radius: 999px; padding: 0 14px; }
-.os-taskbar .lx-pill .os-icon { width: 17px; height: 17px; }
-.os-taskbar .lx-clock { position: relative; border-radius: 12px; padding: 0 12px; }
-.lx-clock time { display: flex; flex-direction: column; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.25; }
-.lx-clock small { color: var(--shell-dim); font-size: 11px; }
-.lx-dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.os-taskbar .lx-leave { border: 1px solid var(--shell-line); border-radius: 12px; padding: 0 12px; font-size: 12.5px; white-space: nowrap; }
+/* The end of the bar, and the clock in its middle. */
+.lx-tray { display: flex; align-items: center; gap: 6px; }
+.os-linux .os-taskbar .lx-pill { gap: 10px; border-radius: 999px; padding: 0 12px; }
+.os-linux .os-taskbar .lx-pill .os-icon { width: 15px; height: 15px; }
+.os-linux .os-taskbar .lx-clock { position: absolute; top: 4px; left: 50%; translate: -50% 0; border-radius: 999px; padding: 0 14px; }
+.lx-clock time { display: flex; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lx-clock small { color: var(--shell-dim); font-size: 12px; }
+.lx-dot { width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: var(--accent); }
+.os-linux .os-taskbar .lx-leave { border: 1px solid var(--shell-line); border-radius: 999px; padding: 0 12px; white-space: nowrap; }
 
-.lx-popup { right: 10px; bottom: 72px; display: flex; width: 20rem; max-height: calc(100% - 86px); flex-direction: column; gap: 6px; overflow: auto; padding: 12px; }
+.lx-popup { top: 44px; right: 10px; display: flex; width: 20rem; max-height: calc(100% - 130px); flex-direction: column; gap: 6px; overflow: auto; padding: 12px; border-radius: 20px; background: var(--frost) right top / 100vw 100vh, var(--shell-raised); box-shadow: 0 18px 48px #0b122052; transform-origin: top right; }
+.lx-popup.lx-middle { right: auto; left: 50%; translate: -50% 0; transform-origin: top center; }
 .lx-popup button, .lx-toast button { height: auto; }
 .lx-popup h3 { margin: 0 4px; font-size: 13px; font-weight: 600; color: var(--shell-dim); }
 .lx-row { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 8px; text-align: left; }
@@ -83,9 +99,9 @@
 .lx-days small { color: var(--shell-dim); padding: 4px 0; }
 .lx-days span { display: grid; height: 30px; place-items: center; border-radius: 50%; }
 .lx-days span[aria-current] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.lx-toast { position: absolute; right: 10px; bottom: 72px; z-index: 50; display: flex; width: 20rem; align-items: start; gap: 4px; border: 1px solid var(--shell-line); border-radius: 16px; background: var(--shell-raised); padding: 8px; box-shadow: 0 14px 36px #0b122052; animation: lx-in var(--move) var(--ease); }
+.lx-toast { position: absolute; top: 44px; right: 10px; z-index: 50; display: flex; width: 20rem; align-items: start; gap: 4px; border: 1px solid var(--shell-line); border-radius: 16px; background: var(--shell-raised); padding: 8px; box-shadow: 0 14px 36px #0b122052; animation: lx-in var(--move) var(--ease); }
 .lx-toast .lx-note { border: 0; }
 @keyframes lx-in { from { opacity: 0; translate: 24px 0; } }
 
-@media (max-width: 1100px) { .lx-leave { display: none !important; } }
-@media (prefers-reduced-motion: reduce) { .lx-toast { animation: none; } .lx-switch::after { transition: none; } }
+@media (max-width: 900px) { .os-linux .os-machine small, .lx-clock small { display: none; } }
+@media (prefers-reduced-motion: reduce) { .lx-toast { animation: none; } .lx-switch::after, .os-linux .os-tasks button { transition: none !important; } }

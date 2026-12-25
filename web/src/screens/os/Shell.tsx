@@ -2,12 +2,12 @@
  * A whole desktop on a computer in a 3D place: a wallpaper, icons, windows that overlap, snap and minimise, a taskbar
  * with a start menu and search, a tray, and menus. A window's contents know nothing of where the window is.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { cn } from '../../components/ui'
 import { sizes, START, TextScale } from '../scale'
 import { DeskContext, Icon, type IconName, type MenuItem } from './kit'
-import { fade, glide, MOTION, still } from './motion'
+import { fade, glide, motionVars, still, timing, WINDOWS_MOTION, type Motion } from './motion'
 import { Wallpaper } from './Wallpaper'
 import '../desktop.css'
 import './shell.css'
@@ -31,7 +31,7 @@ export type Found = { id: string; label: string; icon: IconName; run: () => void
 /** What another look needs to draw its own tray. */
 export type Tray = {
   panel?: string; setPanel: (p?: string) => void; open: (id: string) => void
-  network: { fault?: string; open: string }; sound?: ReactNode; leave: () => void
+  network?: { fault?: string; open: string }; sound?: ReactNode; leave: () => void
   /** The text size steps, missing at the ends. */
   smaller?: () => void; larger?: () => void
 }
@@ -42,19 +42,25 @@ type Left = { wins: Record<string, Win>; order: string[] }
 const kept = new Map<string, Left>()
 const SIZE = 'veyralabs.screen.size'
 
-export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray }: {
+export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray, motion = WINDOWS_MOTION, over, ask }: {
   desk: string; name: string; note: string; apps: App[]; close: () => void
   /** Another system's look: a class its style sheet hangs everything on, and its own wallpaper. */
   look?: string
   wallpaper?: ReactNode
+  /** How it moves. */
+  motion?: Motion
+  /** Lies over the windows, such as notifications. It may open windows with useDesk(). */
+  over?: ReactNode
   /** Draws the tray, and whatever pops up from it, in place of this one's. */
   tray?: (p: Tray) => ReactNode
-  /** The window that is open the first time. */
-  first: string
+  /** The window that is open the first time, or several, which open side by side. */
+  first: string | string[]
+  /** A window to bring up now, such as one a link outside the desktop asked for. A new object asks again. */
+  ask?: { id: string }
   /** What else the start menu can find, such as files by name. */
   search?: (words: string, open: (id: string) => void) => Found[]
-  /** How the machine's network stands, and the window that says more. */
-  network: { fault?: string; open: string }
+  /** How the machine's network stands, and the window that says more. A computer without one shows no icon. */
+  network?: { fault?: string; open: string }
   /** The sound controls of the room the computer is in. */
   sound?: ReactNode
   /** Told when the desktop hides the room entirely, and when it no longer does, so the room need not be drawn. */
@@ -83,7 +89,8 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   const task = (id: string) => root.current?.querySelector<HTMLElement>(`[data-task="${id}"]`)
   const raise = (id: string) => {
     // A window that was behind another comes forward with a small movement.
-    if (front !== id && wins[id] && !wins[id].min && !still()) element(id)?.animate([{ scale: .985 }, { scale: 1 }], { duration: MOTION.ms, easing: MOTION.ease })
+    const win = front !== id && wins[id] && !wins[id].min && !still() ? element(id) : undefined
+    win?.animate([{ scale: .98 }, { scale: 1 }], timing(win))
     setOrder((all) => all.at(-1) === id ? all : [...all.filter((o) => o !== id), id])
   }
   const change = (id: string, to: Partial<Win>) => setWins((all) => all[id] ? { ...all, [id]: { ...all[id], ...to } } : all)
@@ -131,9 +138,22 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   useEffect(() => {
     if (started.current) return
     started.current = true
-    if (kept.get(desk)?.order.length) root.current?.focus()
-    else open(first)
+    if (kept.get(desk)?.order.length) return root.current?.focus()
+    const all = [first].flat()
+    all.forEach(open)
+    if (all.length < 2) return
+    // Each takes an equal column; two are halves, which stay halves when the screen changes.
+    setWins((now) => {
+      const room = space.current!, wide = room.clientWidth / all.length
+      return Object.fromEntries(Object.entries(now).map(([id, win]) => {
+        const n = all.indexOf(id)
+        return [id, n < 0 ? win : all.length === 2 ? { ...win, snap: n ? 'right' : 'left' } : { ...win, x: n * wide + 4, y: 8, w: wide - 8, h: room.clientHeight - 16 }]
+      }))
+    })
   })
+  const bring = useRef(open)
+  useEffect(() => { bring.current = open })
+  useEffect(() => { if (ask) bring.current(ask.id) }, [ask])
 
   /** Where a menu goes: at the pointer, or by the thing when the keyboard asked. */
   const at = (e: MouseEvent, items: MenuItem[]) => {
@@ -234,10 +254,9 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   return (
     <TextScale value={size / START}>
       <DeskContext value={{ open, menu: at }}>
-        <section ref={root} tabIndex={-1} aria-label={name} className={cn('desk os', look, leaving && 'desk-leaving')} onKeyDown={keys}
+        <section ref={root} tabIndex={-1} aria-label={name} style={motionVars(motion) as CSSProperties} className={cn('desk os', look, leaving && 'desk-leaving')} onKeyDown={keys}
           onContextMenu={(e) => { if (!(e.target as HTMLElement).closest('input, textarea, .term-log')) e.preventDefault() }}
           onPointerDown={(e) => { const on = e.target as HTMLElement; if (!on.closest('.os-menu')) setMenu(undefined); if (!on.closest('.os-panel, [data-panel]')) setPanel(undefined) }}
-          style={{ '--move': `${MOTION.ms}ms`, '--ease': MOTION.ease } as CSSProperties}
           onAnimationEnd={(e) => {
             if (e.target !== e.currentTarget) return
             if (leaving) { setLeaving(false); close() } else covered?.(true)
@@ -288,7 +307,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
             </div>
             <div className="os-tray">
               {tray ? tray({ panel, setPanel, open, network, sound, leave, smaller: step(-1), larger: step(1) }) : (<>
-              <button type="button" aria-label={network.fault ? `Network: ${network.fault}` : 'Network: connected'} title={network.fault ? `Not connected: ${network.fault}` : 'Connected'} onClick={() => open(network.open)}><Icon name={network.fault ? 'offline' : 'network'} /></button>
+              {network && <button type="button" aria-label={network.fault ? `Network: ${network.fault}` : 'Network: connected'} title={network.fault ? `Not connected: ${network.fault}` : 'Connected'} onClick={() => open(network.open)}><Icon name={network.fault ? 'offline' : 'network'} /></button>}
               {sound && <button type="button" data-panel aria-label="Sound" aria-expanded={panel === 'sound'} onClick={() => setPanel(panel === 'sound' ? undefined : 'sound')}><Icon name="sound" /></button>}
               <Clock />
               <button type="button" className="os-leave" onClick={leave}>Step back <kbd>Esc</kbd></button>
@@ -297,6 +316,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
           </nav>
           {panel === 'start' && <Start apps={apps} open={open} search={search} leave={leave} close={() => { setPanel(undefined); root.current?.querySelector<HTMLElement>('.os-start')?.focus() }} />}
           {!tray && panel === 'sound' && <div className="os-panel os-sound" data-own-keys onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setPanel(undefined) } }}>{sound}</div>}
+          {over}
           {menu && <Context key={`${menu.x},${menu.y}`} {...menu} close={() => setMenu(undefined)} />}
         </section>
       </DeskContext>
