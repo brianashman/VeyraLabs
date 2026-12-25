@@ -15,7 +15,7 @@ finding the cause and proving the fix, on problems you can try again. It is prac
 
 ## Small and quick
 
-The Windows download is **23.9 MB**. It is one program, and there is nothing else to install. The six 3D places, the
+The Windows download is **24.5 MB**. It is one program, and there is nothing else to install. The six 3D places, the
 music and the simulated servers are all in it. It opens in your web browser.
 
 The first page answers in under a second. On our test PC, with an RTX 4070 Ti SUPER graphics card at 1920x1080, most
