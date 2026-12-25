@@ -42,9 +42,7 @@ function dot(p: Paint, x: number, y: number, r: number, colour: string) {
   p.fill()
 }
 
-/** Also drawn on the screens in the rooms. */
-export const LIGHT = { x: 1130, y: 420, r: 620 }
-export const RIDGES = [
+const RIDGES = [
   'M0 470C200 380 360 500 560 450S880 250 1100 330s330 40 500-70V900H0z',
   'M0 560C220 470 430 620 700 560S1080 330 1600 390V900H0z',
   'M0 660C260 590 470 720 760 660S1180 450 1600 500V900H0z',
