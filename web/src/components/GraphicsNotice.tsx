@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { usePrefs } from '../lib/prefs'
 import { inUse } from '../places/inUse'
 import { Button } from './ui'
@@ -52,6 +52,7 @@ export default function GraphicsNotice() {
           ? `This computer draws 3D without a real graphics card, so the places will be slow${prefs.nightQuality === 'auto' ? ' and are set to low quality' : ''}. The rest of Veyra Labs does not need a graphics card.`
           : 'The 3D places are demanding, and powerful hardware is recommended. The rest of Veyra Labs, terminals included, does not need a graphics card.'}</p>
       {pathname !== '/places' && <Without3d onClick={() => setShown(undefined)} />}
+      {!lost && prefs.tabPlaces && <Link to="/settings/appearance#tabs" className="link" onClick={() => setShown(undefined)}>Hide the Places tab</Link>}
       {lost
         ? <Button size="sm" onClick={() => location.reload()}>Reload</Button>
         : <Button size="sm" variant="secondary" onClick={() => setShown(undefined)}>OK</Button>}

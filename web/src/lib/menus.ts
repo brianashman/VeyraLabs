@@ -1,4 +1,5 @@
 import { myPages } from '../mine/pages'
+import type { Prefs } from './prefs'
 
 /** The tabs inside a page, as [text, link]. A page shows them with <SectionTabs set="..." />. */
 export const tabs = {
@@ -20,7 +21,7 @@ export const placeOf = (system: string) => ({ linux: '/datacenter', rocky: '/bas
  */
 export const sections = [
   {
-    label: 'Today', to: '/', paths: ['/'],
+    tab: 'today', label: 'Today', to: '/', paths: ['/'],
     items: [
       { to: '/', label: 'Today', note: 'What to work on next' },
       { to: '/history', label: 'Recent attempts', note: 'Pick up or review past work' },
@@ -28,18 +29,18 @@ export const sections = [
     ],
   },
   {
-    label: 'Places', to: '/places', paths: ['/night', '/building', '/places', '/case', '/secops', '/datacenter', '/basement'],
+    tab: 'places', label: 'Places', to: '/places', paths: ['/night', '/building', '/places', '/case', '/secops', '/datacenter', '/basement'],
     items: [{ to: '/places', label: 'Places and jobs', note: 'Choose a place, then a job' }, { to: '/places#office', label: 'Wren House Operations Room', note: 'The night shift on Ubuntu servers' }, { to: '/places#clinic', label: 'The clinic', note: 'Windows Server' }, { to: '/places#warehouse', label: 'The warehouse', note: 'Networking' }, { to: '/places#security', label: 'The security room', note: 'Logs, firewall and accounts' }, { to: '/places#hall', label: 'Tidewater Colocation', note: 'Ubuntu servers' }, { to: '/places#basement', label: 'Wren House Lower Ground', note: 'Rocky Linux' }, { to: '/building', label: 'The building', note: 'Everything at once, floor by floor' }],
   },
   {
-    label: 'Learn', to: '/learn', paths: ['/learn', '/rooms'],
+    tab: 'learn', label: 'Learn', to: '/learn', paths: ['/learn', '/rooms'],
     items: [
       { to: '/learn', label: 'Lessons', note: 'Read, try, check, then fix one' },
       { to: '/rooms', label: 'Rooms', note: 'One topic, worked through' },
     ],
   },
   {
-    label: 'Problems', to: '/problems', paths: ['/problems', '/ask', '/create'],
+    tab: 'problems', label: 'Problems', to: '/problems', paths: ['/problems', '/ask', '/create'],
     items: [
       { to: '/problems', label: 'Tickets', note: 'Fix a broken server' },
       { to: '/ask', label: 'Ask for a lab', note: 'Say what you want to practice' },
@@ -49,11 +50,11 @@ export const sections = [
     ],
   },
   {
-    label: 'Projects', to: '/projects', paths: ['/projects'],
+    tab: 'projects', label: 'Projects', to: '/projects', paths: ['/projects'],
     items: [{ to: '/projects', label: 'Projects', note: 'Build something and have it checked' }],
   },
   {
-    label: 'SOC', to: '/soc', paths: ['/soc'],
+    tab: 'soc', label: 'SOC', to: '/soc', paths: ['/soc'],
     items: [
       { to: '/soc', label: 'Alert queue', note: 'Real threat or false alarm' },
       { to: '/soc?view=investigations', label: 'Investigations', note: 'One case, worked from its logs' },
@@ -62,7 +63,7 @@ export const sections = [
     ],
   },
   {
-    label: 'Progress', to: '/skills', paths: ['/skills', '/history'],
+    tab: 'skills', label: 'Progress', to: '/skills', paths: ['/skills', '/history'],
     items: [
       { to: '/skills', label: 'Skills', note: 'Estimates from what you fixed' },
       { to: '/skills#questions', label: 'Questions by topic', note: 'What you have answered' },
@@ -88,6 +89,24 @@ export const sections = [
 ]
 
 export type NavSection = (typeof sections)[number]
+
+export type TabId = 'today' | 'places' | 'learn' | 'problems' | 'projects' | 'soc' | 'skills'
+/** The setting that shows or hides a tab. */
+export const tabSetting = (id: TabId) => `tab${id[0].toUpperCase()}${id.slice(1)}` as `tab${Capitalize<TabId>}`
+
+const choosable = sections.flatMap((s) => ('tab' in s ? [s.tab as TabId] : []))
+
+/** Every tab a person may move, in their order. One the saved order does not name keeps its usual place after the rest. */
+export function tabOrder(saved: string): TabId[] {
+  const named = [...new Set(saved.split(' '))].filter((id): id is TabId => (choosable as string[]).includes(id))
+  return [...named, ...choosable.filter((id) => !named.includes(id))]
+}
+
+/** The tabs to show: the chosen ones in the chosen order, then any of your own pages and Settings. */
+export const shownSections = (prefs: Prefs): NavSection[] => [
+  ...tabOrder(prefs.tabOrder).filter((id) => prefs[tabSetting(id)]).map((id) => sections.find((s) => 'tab' in s && s.tab === id)!),
+  ...sections.filter((s) => !('tab' in s)),
+]
 
 /** Whether a page belongs under this tab. */
 export const within = (section: NavSection, path: string) =>

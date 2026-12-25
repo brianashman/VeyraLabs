@@ -172,6 +172,7 @@ function Control({ setting: s, value, change }: { setting: Setting; value: Value
     <input id={id} type="checkbox" aria-describedby={described} checked={value === true} onChange={(e) => change(e.target.checked)} />
     <span className="text-sm text-muted" aria-hidden>{value ? 'On' : 'Off'}</span>
   </>
+  if (s.type === 'order') return <Link id={id} aria-describedby={described} className="link text-sm" to="/settings/appearance#tabs">Change the order</Link>
   if (s.type === 'key') return (
     <input id={id} aria-describedby={described} className="w-12 text-center uppercase" value={String(value)} onFocus={(e) => e.target.select()}
       onKeyDown={(e) => { if (e.key === 'Shift' && s.default === 'shift') change('shift') }}

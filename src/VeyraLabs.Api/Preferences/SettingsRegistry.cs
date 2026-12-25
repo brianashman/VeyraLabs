@@ -31,8 +31,27 @@ public sealed record Setting(string Id, string Group, string Name, string Descri
                 foreach (var option in Options)
                     if (SettingsRegistry.Same(option.Value, value)) return option.Value;
                 break;
+            case "order" when value.ValueKind == JsonValueKind.String && Order(value.GetString()!) is { } order:
+                return order;
         }
         throw new LabException($"{Name}: {Allowed()}.");
+    }
+
+    // The names given come first and the others follow as they were, so "put SOC first" needs only the one name. Kept
+    // as one line of ids in full.
+    private JsonElement? Order(string text)
+    {
+        var all = Options.Select(o => o.Value.GetString()!).ToArray();
+        var named = new List<string>();
+        foreach (var word in text.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var option = Options.FirstOrDefault(o => word.Equals(o.Value.GetString(), StringComparison.OrdinalIgnoreCase)
+                || word.Equals(o.Label, StringComparison.OrdinalIgnoreCase));
+            if (option is null || named.Contains(option.Value.GetString()!)) return null;
+            named.Add(option.Value.GetString()!);
+        }
+        using var full = JsonDocument.Parse($"\"{string.Join(' ', named.Union(all))}\"");
+        return full.RootElement.Clone();
     }
 
     public string Allowed() => Type switch
@@ -40,6 +59,7 @@ public sealed record Setting(string Id, string Group, string Name, string Descri
         "toggle" => "choose on or off",
         "key" => Default.GetString() == "shift" ? "give shift or one letter from a to z" : "give one letter from a to z",
         "number" => string.Create(CultureInfo.InvariantCulture, $"choose {Min} to {Max} in steps of {Step}"),
+        "order" => $"name each at most once, from {string.Join(", ", Options.Select(o => o.Label))}",
         _ => $"choose one of {string.Join(", ", Options.Select(o => o.Label))}",
     };
 
@@ -49,6 +69,7 @@ public sealed record Setting(string Id, string Group, string Name, string Descri
         "toggle" => value.ValueKind == JsonValueKind.True ? "On" : "Off",
         "key" => value.GetString()!.ToUpperInvariant(),
         "choice" => Options.FirstOrDefault(o => SettingsRegistry.Same(o.Value, value))?.Label ?? value.ToString(),
+        "order" => string.Join(", ", value.GetString()!.Split(' ').Select(id => Options.First(o => o.Value.GetString() == id).Label)),
         _ => Unit.Length == 0 ? value.ToString() : Unit is "%" or "×" ? $"{value}{Unit}" : $"{value} {Unit}",
     };
 }

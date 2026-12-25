@@ -95,8 +95,8 @@ export default function DashboardPage() {
             )}
             {prefs.system === 'windows' && !labs?.length && (
               <p className="note mt-4 text-sm [--note:var(--warn)]">
-                Windows Server problems need your own Windows Server VM. Without one, you can still practise in{' '}
-                <Link to="/places#clinic" className="link">the clinic</Link>, a simulated office.
+                Windows Server problems need your own Windows Server VM.{prefs.tabPlaces && <> Without one, you can still practise in{' '}
+                <Link to="/places#clinic" className="link">the clinic</Link>, a simulated office.</>}
               </p>
             )}
           </article>
