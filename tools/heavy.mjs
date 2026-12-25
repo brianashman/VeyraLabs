@@ -38,6 +38,17 @@ export function playing() {
   return why
 }
 
+// The project's own lab machines, which its tests start: they are not the owner at work.
+const labVms = /[\\/](Windows Server 2025|Rocky Linux 10|veyra-web-diag-lab|Ubuntu Server 64-bit)[\\/][^\\/]+\.vmx$/i
+function onlyLabVms() {
+  const vmrun = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].map((folder) => join(folder ?? '', 'VMware', 'VMware Workstation', 'vmrun.exe')).find((path) => existsSync(path))
+  if (!vmrun) return false
+  try {
+    const running = execFileSync(vmrun, ['list'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).split(/\r?\n/).filter((line) => line.endsWith('.vmx'))
+    return running.length > 0 && running.every((path) => labVms.test(path))
+  } catch { return false }
+}
+
 function lookNow() {
   let lines
   try {
@@ -46,7 +57,7 @@ function lookNow() {
   } catch { return }
   const all = (kind) => lines.filter((l) => l[0] === kind).map((l) => l.slice(1).join('|'))
   // A running virtual machine of several gigabytes is the owner testing: drawing beside it would make it look slow.
-  if (Number(all('vm')[0]) > (test.vmMB ?? 2000) * 1e6) return 'the owner is testing in a virtual machine'
+  if (Number(all('vm')[0]) > (test.vmMB ?? 2000) * 1e6 && !onlyLabVms()) return 'the owner is testing in a virtual machine'
   const apps = all('app')
   if (apps.length && inTheApp(all('owner')[0], all('front')[0]) && Number(all('idle')[0]) < 180) writeFileSync(seen, '')
   if (recent(seen, 5)) return 'the owner was in the app within the last 5 minutes'
