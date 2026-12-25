@@ -1,3 +1,5 @@
+import { evenTurn, reports } from '../places/evenTurn'
+import { feel } from '../places/feel'
 import * as THREE from 'three'
 import { warmShaders } from '../places/warm'
 import { bakeLights } from './bake'
@@ -572,12 +574,20 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     } else if (!over || walking) return
     options.onHover(over, x, y, labelled.get(over ?? ""))
   }
+  /** Turns by how far the captured mouse moved. */
+  const look = (x: number, y: number) => turn(x * 0.0022 * (options.feel?.look ?? 1), y * 0.0022 * (options.feel?.look ?? 1))
+  const smooth = evenTurn(look)
   const move = (e: PointerEvent) => {
     if (walking) {
       if (taken) return
       // With the mouse captured it looks around; otherwise a drag does.
       // Some browsers send one huge jump now and then. A quick flick of a fine mouse is a few hundred in one frame, and dropping it made the view stick.
-      if (locked()) { if (Math.abs(e.movementX) < 1000 && Math.abs(e.movementY) < 1000) turn(e.movementX * 0.0022 * (options.feel?.look ?? 1), e.movementY * 0.0022 * (options.feel?.look ?? 1)) }
+      if (locked()) {
+        if (Math.abs(e.movementX) < 1000 && Math.abs(e.movementY) < 1000) {
+          if (feel.evenMouse) reports(e, smooth.add)
+          else look(e.movementX, e.movementY)
+        }
+      }
       else if (pressed && e.buttons) turn((e.movementX / height) * -1.6 * (options.feel?.look ?? 1), (e.movementY / height) * -1.6 * (options.feel?.look ?? 1))
       return
     }
@@ -961,6 +971,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     timer.update(stamp)
     if (!ready) return
     const real = timer.getDelta()
+    if (walking && !taken) smooth.frame(stamp)
+    else smooth.clear()
     update(Math.min(real, 0.05))
     culling.update(camera)
     // Counted over all the passes of a frame, and left on the page for the budget to be checked against.

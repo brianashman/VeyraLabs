@@ -71,6 +71,8 @@ export type Prefs = {
   /** How much the 3D office draws; auto steps down while frames are slow. */
   nightQuality: 'auto' | 'high' | 'medium' | 'low'
   nightFps: boolean
+  /** Spreads mouse movement evenly over the frames it covers. */
+  evenMouse: boolean
   /** Where the 3D office opens: on foot at the door, the map, or a room. */
   nightStart: 'start' | 'overview' | 'office' | 'servers' | 'reception' | 'desk' | 'window'
   nightSound: boolean

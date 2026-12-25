@@ -2,6 +2,7 @@ import { talkEye } from '../places/converse'
 import * as THREE from 'three'
 import { jointsNow } from '../places/people'
 import { feel, keyOf, roomKeys, elsewhere, takeMouse } from '../places/feel'
+import { evenTurn, reports } from '../places/evenTurn'
 import { keepDrawing } from '../places/quality'
 import { rateMeter } from '../places/rate'
 import { inUse } from '../places/inUse'
@@ -158,7 +159,12 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     pitch = THREE.MathUtils.clamp(pitch - dy * turn * (feel.invertLook ? -1 : 1), -1.3, 1.3)
   }
   let dragging = false
-  const move = (e: PointerEvent) => { if (!paused && (locked() || dragging)) look(e.movementX, e.movementY) }
+  const smooth = evenTurn(look)
+  const move = (e: PointerEvent) => {
+    if (paused || !(locked() || dragging)) return
+    if (feel.evenMouse && locked()) reports(e, smooth.add)
+    else look(e.movementX, e.movementY)
+  }
   const down = () => {
     // A click in the room takes the keys back from whatever had them.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -281,6 +287,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   renderer.setAnimationLoop((now) => {
     if (!ready) { last = now; return }
     drawing.frame(now - last)
+    if (paused) smooth.clear()
+    else smooth.frame(now)
     renderer.toneMappingExposure = place.look.exposure * feel.brightness / 100
     if (camera.fov !== feel.fieldOfView) {
       camera.fov = feel.fieldOfView
