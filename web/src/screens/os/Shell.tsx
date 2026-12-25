@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { flushSync } from 'react-dom'
 import { cn } from '../../components/ui'
 import { sizes, START, TextScale } from '../scale'
+import { keepTab } from '../../lib/keepTab'
 import { DeskContext, Icon, type IconName, type MenuItem } from './kit'
 import { fade, glide, motionVars, still, timing, WINDOWS_MOTION, type Motion } from './motion'
 import { place } from './place'
@@ -426,7 +427,7 @@ function SoundPanel({ close, children }: { close: () => void; children: ReactNod
     el.querySelector<HTMLElement>('input, button')?.focus()
     return () => { if (el.contains(document.activeElement)) before?.focus() }
   }, [])
-  return <div ref={box} className="os-panel os-sound" role="dialog" aria-label="Sound" data-own-keys onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }}>{children}</div>
+  return <div ref={box} className="os-panel os-sound" role="dialog" aria-label="Sound" data-own-keys onKeyDown={(e) => { keepTab(e); if (e.key === 'Escape') { e.stopPropagation(); close() } }}>{children}</div>
 }
 
 /** Fades what the ref is on when it is taken away. */
@@ -447,6 +448,7 @@ function Start({ apps, open, search, leave, close }: { apps: App[]; open: (id: s
   return (
     <div ref={box} className="os-panel os-startmenu" role="dialog" aria-label="Start" data-own-keys
       onKeyDown={(e) => {
+        keepTab(e)
         if (e.key === 'Escape') { e.stopPropagation(); close() }
         const all = [...e.currentTarget.querySelectorAll<HTMLElement>('input, li button')], at = all.indexOf(e.target as HTMLElement)
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); all[(at + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus() }
