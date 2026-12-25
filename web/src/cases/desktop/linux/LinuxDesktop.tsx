@@ -1,6 +1,7 @@
 /** A simulated Linux server's desktop, over its attempt: the same machine as the terminal beside it. */
 import { useEffect, useRef } from 'react'
 import Shell from '../../../screens/os/Shell'
+import { linuxDesktopLook } from '../../../screens/os/linux/look'
 import { linuxApps } from './apps'
 import { useMachine } from './machine'
 
@@ -14,7 +15,7 @@ export default function LinuxDesktop({ attempt, close }: { attempt: string; clos
     <dialog ref={box} aria-label="Desktop" className="m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0"
       onCancel={(e) => { e.preventDefault(); close() }}>
       <Shell desk={`linux:${attempt}`} name={machine?.name ?? 'veyra-sim'} note={down ? `${down} failed ${down === 1 ? 'service' : 'services'}` : machine?.system ?? ''}
-        apps={linuxApps(attempt)} first="shell" close={close} look="os-linux" network={{ fault: problem, open: 'settings' }} />
+        apps={linuxApps(attempt)} first="shell" close={close} {...linuxDesktopLook} network={{ fault: problem, open: 'settings' }} />
     </dialog>
   )
 }
