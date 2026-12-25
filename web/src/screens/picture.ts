@@ -3,7 +3,7 @@
  * once on a canvas. Its colours are those of os/linux/theme.css (dark) and os/shell.css.
  */
 import { painted } from '../night/textures'
-import { LIGHT, RIDGES } from './os/linux/paint'
+import { wallOf } from './os/linux/paint'
 
 type Colour = 'good' | 'warn' | 'bad' | 'dim' | 'said'
 export type Line = string | [text: string, colour: Colour]
@@ -22,8 +22,6 @@ const W = 1280, H = 800
 
 const looks = {
   linux: {
-    sky: ['#0b1026', '#2b2a5e'], light: '#c96f8a99',
-    hills: [['#4a447e', '#2f2d5c'], ['#35467a', '#222b55'], ['#22456a', '#172a48'], ['#163852', '#0f2035'], ['#0c2233', '#081320']].map(([crest, foot], n) => [crest, RIDGES[n], foot]),
     face: '#1d2331', bar: '#262d3f', edge: '#323b4f', ink: '#e8ecf4', shell: '#1a2030', console: '#0e121b', radius: 16, accent: '#6ea2f5',
     good: '#8fd1a8', warn: '#e8c589', bad: '#f28b82', dim: '#a3adc0', said: '#8ab5f8', room: [14, 50, W - 28, H - 146],
   },
@@ -54,28 +52,29 @@ export function paintScreen(g: CanvasRenderingContext2D, w: number, h: number, {
   g.save()
   g.scale(w / W, h / H)
   g.textBaseline = 'middle'
-  const sky = g.createLinearGradient(0, 0, 0, H * (system === 'linux' ? 0.6 : 1))
-  sky.addColorStop(0, look.sky[0])
-  sky.addColorStop(1, look.sky[1])
-  g.fillStyle = sky
-  g.fillRect(0, 0, W, H)
   g.save()
   // The wallpaper is drawn for 1600 by 900 and covers the screen from its foot.
   const zoom = H / 900
   g.translate((W - 1600 * zoom) / 2, 0)
   g.scale(zoom, zoom)
-  const glow = g.createRadialGradient(LIGHT.x, LIGHT.y, 0, LIGHT.x, LIGHT.y, LIGHT.r)
-  glow.addColorStop(0, look.light)
-  glow.addColorStop(1, look.light.slice(0, 7) + '00')
-  g.fillStyle = glow
-  g.fillRect(0, 0, 1600, 900)
-  for (const [crest, path, foot] of look.hills) {
-    // Each ridge sinks into mist below, as on the desktop itself.
-    const down = g.createLinearGradient(0, 330, 0, 900)
-    down.addColorStop(0, crest)
-    down.addColorStop(1, foot ?? crest)
-    g.fillStyle = down
-    g.fill(new Path2D(path))
+  // Linux screens show the wallpaper the desktop starts with; Windows has its own hills.
+  if (system === 'linux') wallOf('ridges').paint(g, true)
+  else {
+    const { sky, light, hills } = looks.windows
+    const up = g.createLinearGradient(0, 0, 0, 900)
+    up.addColorStop(0, sky[0])
+    up.addColorStop(1, sky[1])
+    g.fillStyle = up
+    g.fillRect(0, 0, 1600, 900)
+    const glow = g.createRadialGradient(1130, 420, 0, 1130, 420, 620)
+    glow.addColorStop(0, light)
+    glow.addColorStop(1, light.slice(0, 7) + '00')
+    g.fillStyle = glow
+    g.fillRect(0, 0, 1600, 900)
+    for (const [crest, path] of hills) {
+      g.fillStyle = crest
+      g.fill(new Path2D(path))
+    }
   }
   g.restore()
 
