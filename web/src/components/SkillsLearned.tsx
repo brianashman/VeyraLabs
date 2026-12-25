@@ -30,6 +30,7 @@ export default function SkillsLearned({ attempt }: { attempt: Attempt }) {
           )
         })}
       </ul>
+      {attempt.countedUnder && <p className="mt-1 text-sm text-muted">These count under {attempt.countedUnder}. Choose it at the top of the page to see them in Progress.</p>}
       <p className="label mt-4">You practised how to</p>
       <ul className="mt-1 list-disc pl-5">{debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
       {!!debrief.approaches?.length && (
