@@ -5,7 +5,7 @@
   "category": "Users and groups",
   "difficulty": 2,
   "estimatedMinutes": 15,
-  "ticket": "Since a tidy-up of the server, nobody in the reports team can save work in /srv/reports, {user} included. The folder is for the team only, and files added there used to belong to the team. Put it back that way and explain what happened.",
+  "ticket": "Somebody tidied up this server, and since then nobody in the reports team can save work in /srv/reports, {user} included. The folder is for the team only, and new files in it used to belong to the team. Make it work that way again and explain what happened.",
   "learningObjectives": [
     "Read owner, group and mode together",
     "Restore team access without opening a folder to everyone"

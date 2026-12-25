@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
 import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
-import { step as driveStep, check, FAILED, hall, type Hall } from '../site/hall'
+import { step as driveStep, check, FAILED, hall, leadOf, type Hall } from '../site/hall'
 import { inHand, items } from '../cases/datacenter/items'
 import { prompt } from '../places/hands'
 import * as power from '../site/feed'
@@ -28,6 +28,7 @@ const Terminal = preloaded(() => import('../components/Terminal'))
 type Health = { status: string; healthy: boolean; ticket?: string; broke?: string[] }
 /** What a step by hand has just broken for good, in words, or nothing. */
 function harm(before: Held, next: Held) {
+  if (leadOf(next.drive).drops > leadOf(before.drive).drops) return 'The network plug pulled out of files-02 on its rails. The file share is down until the lead is back in.'
   if (next.drive.lost && !before.drive.lost) return 'files-02 has lost data. In a mirror of two, once one drive has failed the other holds the only copy, and that one came out.'
   if (next.feed.dropped && !before.feed.dropped) return 'A customer server has gone down: it lost both its power feeds. Each server has two so that one can fail. Restore one, then the other.'
   if (next.feed.retrips > before.feed.retrips) return 'The breaker tripped again as you closed it. The fault is still connected: find it and unplug it first.'
@@ -431,7 +432,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {open === 'power' && (
         <section aria-label="Power job" className={`${sheet} w-[min(36rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold">Cage 2 · Power feed B is lost</h2>
-          <p className="text-sm">A customer&rsquo;s three web servers are running on feed A alone. Find out why feed B is down, fix it and leave everything as you should. The cage key hangs in this room, the power room is through the service corridor at the far end of the floor, and spares are in the parts store.</p>
+          <p className="text-sm">A customer&rsquo;s three web servers should have two power feeds each, A and B, so that one can fail. Feed B is down, and they are running on feed A alone. Find out why and fix it without cutting the power to a server. The cage key hangs in this room, the power room is through the service corridor at the far end of the floor, and spares are in the parts store.</p>
           <pre className="border border-line p-3 font-mono text-xs whitespace-pre-wrap">{'03:12  Board B, breaker B4 tripped: overcurrent\n03:14  B4 closed by night shift\n03:14  Board B, breaker B4 tripped: overcurrent\n03:15  Night shift: "left it off, something in cage 2"'}</pre>
           {power.check(feed).map((t) => <p key={t.name} className="text-sm"><b className={t.ok ? 'text-ok' : 'text-warn'}>{t.ok ? 'Pass' : 'Fail'}</b> · {t.name}: {t.detail}</p>)}
           <div className="flex gap-2">

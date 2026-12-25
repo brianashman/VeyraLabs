@@ -47,14 +47,14 @@ const cannotSave: Case = {
   questions: [
     { ask: 'Why is saving refused?', choices: [
       { text: 'The disk is full', why: 'The server label shows plenty of free space.' },
-      { text: 'Ana is not in Project Team', why: 'The staff board says she is.' },
+      { text: 'Ana is not in Project Team', why: 'The staff board says Ana is in the team.' },
       { text: 'The folder only allows reading', why: 'The folder printout shows Modify.' },
-      { text: 'The share only allows Project Team to read', right: true, why: 'The folder allows changes, the share does not, and the stricter one wins.' },
+      { text: 'The share only allows Project Team to read', right: true, why: 'The folder lets the team change files, but the share only lets them read. Over the network, the stricter of the two wins.' },
     ] },
     { ask: 'What is the right repair?', choices: [
-      { text: 'Give Everyone full control of the share', why: 'Saving would work, but then only the folder list would keep other people out.' },
+      { text: 'Give Everyone full control of the share', why: 'Saving would work, but the share would no longer keep anyone out. Only the folder’s own list would.' },
       { text: 'Grant Project Team Change on the share', right: true, why: 'Grant-SmbShareAccess -Name Projects -AccountName ‘Project Team’ -AccessRight Change' },
-      { text: 'Make Ana an administrator', why: 'Far more than the job needs.' },
+      { text: 'Make Ana an administrator', why: 'It would work, but an administrator can change every account and read every file. Ana only needs to save.' },
     ] },
   ],
 }
@@ -72,7 +72,7 @@ const cannotSignIn: Case = {
     { after: 20, from: 'J. Morgan', text: 'I am at the sign-in screen. The stock count is Friday.' },
     { after: 90, from: 'Dr. Okafor', text: 'If it is quicker to make them an administrator, please do not.' },
   ],
-  brief: 'J. Morgan is back from leave and cannot sign in. J. Morgan also needs to manage stock again, as a member of the group Inventory Operators. There may be more than one thing wrong with the account, so check all of it.',
+  brief: 'J. Morgan is back from leave and cannot sign in. J. Morgan also needs to manage stock again, as a member of the group Inventory Operators. There may be more than one thing wrong with the account, so check all of it. Give back only what the job needs. Start with the note at the front desk.',
   exercise: { id: 'win-account-blocked', system: 'windows', name: 'J. Morgan cannot sign in' },
   enough: 4,
   clues: {
@@ -87,14 +87,14 @@ const cannotSignIn: Case = {
   },
   questions: [
     { ask: 'What is stopping J. Morgan?', choices: [
-      { text: 'A forgotten password', why: 'The screen says the account is disabled.' },
-      { text: 'The account is disabled, and nothing else', why: 'The account details show an end date in the past too, and the group is gone.' },
+      { text: 'A forgotten password', why: 'The screen says the account is disabled. It says nothing about the password.' },
+      { text: 'The account is disabled, and nothing else', why: 'That is one part of it. The account details also show an end date in the past, and jmorgan is no longer in the group.' },
       { text: 'Disabled, expired and out of Inventory Operators', right: true, why: 'All three were done when the leave began.' },
     ] },
     { ask: 'What is the right repair?', choices: [
       { text: 'Enable, remove the expiry, add to Inventory Operators', right: true, why: 'Enable-LocalUser, Set-LocalUser -AccountNeverExpires, Add-LocalGroupMember' },
-      { text: 'Add jmorgan to Administrators', why: 'Far more than stock work needs.' },
-      { text: 'Make a second account', why: 'It leaves the old one half shut and loses the history.' },
+      { text: 'Add jmorgan to Administrators', why: 'It is far more than stock work needs: an administrator can change every account on the server.' },
+      { text: 'Make a second account', why: 'The old account would still be there, blocked and forgotten, and what it did before would not follow to the new one.' },
     ] },
   ],
 }
@@ -108,7 +108,7 @@ const newStarter: Case = {
     'The account in the server’s PowerShell window, one line at a time: New-LocalUser gmbeki -Password (Read-Host -AsSecureString), then net user gmbeki /logonpasswordchg:yes, then Add-LocalGroupMember -Group "Project Team" -Member gmbeki',
     'On the laptop: the staff network, then map the Projects drive and add the reception printer.',
   ],
-  messages: [{ after: 25, from: 'Ana', text: 'Grace is here. I have given them the chair and a coffee. No rush, but a bit of rush.' }],
+  messages: [{ after: 25, from: 'Ana', text: 'Grace is here, with a chair and a coffee. Grace cannot start work until the laptop is ready.' }],
   machine: 'starter',
   title: 'A new starter on Monday',
   brief: 'Grace Mbeki, a nurse, starts on Monday. Create a user account for her on the server, and make her new laptop reach the team’s shared files and the printer. Start with the form at the front desk.',

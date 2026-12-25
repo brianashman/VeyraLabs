@@ -288,7 +288,7 @@ export default function Incident() {
     goal: 'Find out what is wrong with the server STO-RDS01, stop it, and put the server back in service.',
     next: !picked ? 'Answer the ringing phone (P).'
       : !world.tally.looked ? 'Find the internet domain STO-RDS01 keeps contacting. Read the video wall and the analyst console.'
-        : !pins.length ? 'Find out how somebody got in. Pin the log lines that show it.'
+        : !pins.length ? 'Find out how somebody got in. At the analyst console, pin the log lines that show it.'
           : !now[6].ok ? evidenceStep[world.site.gear!.imager as keyof typeof evidenceStep]
             : !now[0].ok ? 'Cut the intruder off. Somebody from outside is on the server now.'
               : !now[1].ok ? 'Remove what the intruder left on STO-RDS01.'
@@ -296,7 +296,7 @@ export default function Incident() {
               : !now[3].ok ? restoreStep(world.site)
                 : !now[4].ok ? (world.site.gear!.lead === 'out' ? 'Plug STO-RDS01’s network lead back in.' : 'Put STO-RDS01 back on the network. At the firewall, type: restore STO-RDS01')
                 : !now[5].ok ? 'Let Ibrahim in from home. Check the port forward with: show rules'
-                  : 'Brief the partners at the round table.',
+                  : 'Tell the partners what happened. The report is on the round table.',
     happened: 'Since Saturday, STO-RDS01 (the remote desktop server) has kept contacting an internet domain nobody here recognizes. About every ten minutes it makes a DNS lookup (asking for the address behind a domain name). This is called beaconing: a hidden program calling its owner.',
     careful: 'Staff are using the server, so find out what is wrong before you isolate it (cut it off from the network). If you close only one way in, the intruder notices and acts.',
     items: now,
@@ -316,13 +316,13 @@ export default function Incident() {
     title: how!.title, job: 'The server that calls out', results: goals(after),
     summary: [
       `${goals(after).filter((g) => g.ok).length} of ${goals(after).length} goals held.`,
-      judged.length ? `You told the partners three things, and ${judged.filter((x) => x.right).length} of them you could show.` : 'You did not report to the partners.',
+      judged.length ? `You told the partners three things, and had proof for ${judged.filter((x) => x.right).length} of them.` : 'You did not report to the partners.',
       ...last.advice.slice(0, 1).map((a) => `Next time: ${a}`),
     ],
     said: [
-      ...judged.map((x) => `You said: “${x.text}” ${x.right ? 'You showed it.' : x.blames ? 'Nothing shows that. Marcus will remember who said it.' : x.honest ? `True, but you could not show it: it needs ${x.needs}.` : 'That is not what happened here.'}`),
-      trust >= 55 ? 'Marcus offers to write down every other shortcut in the building.' : trust < 25 ? 'Marcus has stopped answering your calls. Whatever else Marcus knows stays unsaid.' : 'Marcus is wary of you, and says no more than asked.',
-      ...aftermath(after), ...stillWeak(after).map((x) => `Still lying around: ${x}`),
+      ...judged.map((x) => `You said: “${x.text}” ${x.right ? 'You had proof.' : x.blames ? 'Nothing shows that. Marcus will remember who said it.' : x.honest ? `That is true, but you had no proof. It needs ${x.needs}.` : 'That is not what happened here.'}`),
+      trust >= 55 ? 'Marcus trusts you, and offers to list every other old shortcut in the network.' : trust < 25 ? 'Marcus has stopped answering your calls, so you will not hear what else Marcus knows.' : 'Marcus does not quite trust you, and only answers what you ask.',
+      ...aftermath(after), ...stillWeak(after).map((x) => `Still a risk: ${x}`),
     ],
     timeline: last.story.map((e) => ({ at: e.at, text: e.kind === 'you' ? e.text : e.from ? `${e.from}: ${e.text}` : e.text, tone: e.kind === 'you' ? 'you' as const : undefined })),
     stopped: last.advice, commands: after.record.filter((e) => e.kind === 'you' && !e.to).map((e) => e.text),
@@ -442,7 +442,7 @@ export default function Incident() {
       {tool === 'report' && !over && (
         <Sheet label="Report to the partners" size="wide">
           <h2 className="font-serif text-xl font-semibold">What will you tell the partners?</h2>
-          <p className="text-sm">Choose three. Each has to be true, and you have to be able to show it, with a paper and a record in the log: records pinned: {pins.length}, papers read: {papers.filter((x) => found.includes(x.id)).length}. The job now: {holding} of {now.length} hold.</p>
+          <p className="text-sm">Choose three things to say. Each has to be true, and you need proof for it: a paper you have read and a log record you have pinned. Records pinned: {pins.length}. Papers read: {papers.filter((x) => found.includes(x.id)).length}. Goals that hold now: {holding} of {now.length}.</p>
           <div role="group" aria-label="Questions" className="flex flex-wrap gap-2">
             {questions.map((q, i) => {
               const chosen = q.ids.filter((id) => said.includes(id)).length
@@ -463,7 +463,7 @@ export default function Incident() {
             <Button size="sm" disabled={said.length !== 3} onClick={present}>Tell them</Button>
             <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Not yet</Button>
           </div>
-          <p className="text-sm text-muted">Telling them ends the incident. Whatever you left open goes on for ten more minutes.</p>
+          <p className="text-sm text-muted">Telling them ends the job. If something is still open, the intruder has ten more minutes to use it.</p>
         </Sheet>
       )}
       {last && !opened && (

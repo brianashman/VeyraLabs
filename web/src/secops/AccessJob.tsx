@@ -55,11 +55,11 @@ const byPhone = ['ibrahim', 'marcus', 'devon']
 
 /** What a note says when the room changes: where to look, what it is, and one sentence. */
 const notes: Record<string, [string, string, string]> = {
-  guess: ['On the video wall', 'Somebody is guessing a password', 'Wrong passwords for it.admin from one outside address.'],
-  breakIn: ['On the server’s screen', 'Somebody is in', 'A stranger is signed in to STO-RDS01 as it.admin.'],
-  firstCopy: ['On the video wall', 'Files are leaving', 'The server is sending the records out.'],
-  rename: ['On the server’s screen', 'Files are being locked', 'Their names are changing, one after another.'],
-  screens: ['On the floor', 'Screens are going dark', 'People are losing their computers.'],
+  guess: ['On the video wall', 'Somebody is guessing a password', 'Wrong passwords for the account it.admin keep coming from one address outside.'],
+  breakIn: ['On the server’s screen', 'A stranger got in', 'Somebody outside guessed the password and is signed in to STO-RDS01 as it.admin.'],
+  firstCopy: ['On the video wall', 'Files are being copied', 'The stranger is copying the firm’s records out of the server.'],
+  rename: ['On the server’s screen', 'Files are being locked', 'File names on the server change one after another, and staff cannot open those files.'],
+  screens: ['On the floor', 'Screens are going dark', 'Staff computers stop working, one after another.'],
 }
 
 export default function AccessJob() {
@@ -235,8 +235,8 @@ export default function AccessJob() {
   const headline = !last ? '' : last.contained ? 'Contained' : { safe: worked ? 'A quiet night' : 'Nothing happened, this time', setback: 'A setback', incident: 'An incident', failed: 'The records are gone' }[last.outcome]
   // What somebody says as the shift ends.
   const spoken = !last ? '' : last.outcome === 'failed' ? '“The records are out of the building. Step away from the keyboard. Somebody else is taking this over.”'
-    : worst ? '“We are not through this yet. Tomorrow we go over what happened, line by line.”'
-      : worked ? '“Ibrahim is in and nobody else is. That is what I asked for. Go home.”' : '“It could have been worse. Look at what is still open before you go.”'
+    : worst ? '“This is not over. Tomorrow we go through what happened, step by step.”'
+      : worked ? '“Ibrahim is in and nobody else is. That is what I asked for. Go home.”' : '“It could have been worse. Before you go, look at which goals did not hold.”'
   // The summary is put together from the record itself, so it is there at once and needs no AI.
   const told = last ? summary(after, worked, last.advice[0]) : []
   const shift = last ? {
@@ -262,7 +262,7 @@ export default function AccessJob() {
           <Button size="sm" onClick={() => { setEnded(overnight(world)); setOpen('end') }}>End the shift</Button>
         </>} />
       {open === 'brief' && !over && (
-        <Speech name="Ibrahim Lindqvist" note="on the duty phone" hint="Start at the firewall console, in the rack room behind the glass wall. The clock starts when you hang up." text="I need to use remote desktop from home tonight, to the server STO-RDS01. Please let in my home connection and nobody else. My home address is on the form on Elena’s desk. Start with that form, then use the firewall laptop in the rack room.">
+        <Speech name="Ibrahim Lindqvist" note="on the duty phone" hint="The rack room is behind the glass wall. Time starts when you hang up." text="I need to use remote desktop from home tonight, to the server STO-RDS01. Please let in my home connection and nobody else. My home address is on the form on Elena’s desk. Start with that form, then use the firewall laptop in the rack room.">
           <Button size="sm" onClick={() => { setPicked(true); setOpen(undefined) }}>I am on it</Button>
         </Speech>
       )}

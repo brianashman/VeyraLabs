@@ -2,7 +2,7 @@
   "id": "account-shell",
   "extends": "account",
   "title": "Signs in and is thrown straight out",
-  "ticket": "{who} signs in as labuser and says the server accepts their password and then immediately closes the connection with \"This account is currently not available.\" They need a normal bash shell.",
+  "ticket": "When {who} signs in as labuser, the server accepts the password and then closes the connection at once, with the message \"This account is currently not available.\" Make sure they get a normal bash shell when they sign in.",
   "learningObjectives": [
     "Check which program an account starts when it signs in"
   ],

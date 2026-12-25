@@ -5,7 +5,7 @@
   "category": "Networking",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "Since last night the monitoring says http://127.0.0.1:{port}/health does not answer, yet the inventory service looks fine. Get it answering, keep it that way after a restart, leave the firewall on, and explain the cause.",
+  "ticket": "Since last night, monitoring gets no answer from http://127.0.0.1:{port}/health, but the inventory service looks fine. Get it answering again, also after a restart, and leave the firewall on. Then explain the cause.",
   "learningObjectives": [
     "Tell a dropped packet from a refused connection",
     "Change a firewall rule and keep the change after a restart"

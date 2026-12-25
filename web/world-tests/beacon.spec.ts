@@ -193,7 +193,7 @@ test('ringing Ibrahim only counts once it is safe', () => {
 test('a call left ringing has its result', () => {
   let w = lead(wait(start(9), 20), false)
   for (let i = 0; i < 200; i++) w = tick(w)
-  expect(w.record.some((e) => e.text.includes('glares through the doorway'))).toBe(true)
+  expect(w.record.some((e) => e.text.includes('coming over to see for myself'))).toBe(true)
 })
 
 test('let every call ring out: each stays readable and can be returned', () => {

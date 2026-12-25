@@ -15,7 +15,7 @@
     "windows-remoting",
     "windows-firewall"
   ],
-  "ticket": "{person} manages this server with Enter-PSSession from the admin machine, and since a hardening pass it no longer connects. Bring PowerShell remoting back, using Windows' secure defaults.",
+  "ticket": "{person} manages this server from the admin machine with Enter-PSSession (PowerShell over the network). Since somebody made the server's security settings stricter, it no longer connects. Get PowerShell remoting working again, with the secure settings that Windows uses by default.",
   "variables": {
     "person": [
       "Priya",

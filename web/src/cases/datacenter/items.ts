@@ -7,8 +7,8 @@ import { screenMaterial, sign } from '../../night/textures'
 import * as power from '../../site/feed'
 import { papers } from '../../site/night-notes'
 const FAULTY_ID = power.FAULTY
-import { atBay, atShelf, label, openDoor, pullRisk, slide, toBin, type Drive, type Hall } from '../../site/hall'
-import { BAY, BIN, HEIGHT, RACK, SHELF, SERVER_IDS } from './hardware'
+import { atBay, atShelf, cutTie, label, leadOf, openDoor, plugLead, plugRefusal, pullRisk, slide, slideRisk, toBin, type Drive, type Hall } from '../../site/hall'
+import { BAY, BIN, HEIGHT, JACK, RACK, SHELF, SERVER_IDS, TIE } from './hardware'
 import { at as breakerAt, HIGH, KEY, ODD, RIG, RACK as CAGE_RACK, SPARE, TRAY } from './feedroom'
 import { CAGE } from './floor'
 
@@ -69,7 +69,15 @@ export function items(movers: Movers = {}): Item<Shift>[] {
       use: (s) => hall(s, openDoor(s.drive, !s.drive.door)) },
     ...SERVER_IDS.map((id): Item<Shift> => ({ id, name: `${id} on its rails`, verb: 'slide', weight: 'heavy', at: [RACK.x - 0.42, HEIGHT[id] + 0.1, RACK.z], box: [0.1, 0.09, 0.4], mover: movers[id],
       is: (s) => s.drive.out[id], shown: (s) => s.drive.door,
+      refuse: (s) => sure(`rails-${id}`, slideRisk(s.drive, id)),
       use: (s) => hall(s, slide(s.drive, id)) })),
+    { id: 'tie', name: 'the cable tie', verb: 'press', at: TIE, box: [0.1, 0.1, 0.12],
+      shown: (s) => s.drive.door && leadOf(s.drive).tied, say: () => 'Cut the tie holding the network lead of files-02',
+      use: (s) => hall(s, cutTie(s.drive)) },
+    { id: 'net-lead', name: 'the network lead of files-02', verb: 'plug', at: JACK, box: [0.1, 0.08, 0.12],
+      is: (s) => leadOf(s.drive).in, shown: (s) => s.drive.door && !leadOf(s.drive).in,
+      refuse: (s) => plugRefusal(s.drive),
+      use: (s) => hall(s, plugLead(s.drive)) },
     ...SERVER_IDS.flatMap((id) => [0, 1, 2, 3].map((bay): Item<Shift> => {
       const there = (s: Shift) => s.drive.bays[id][bay]
       const where = `${id} bay ${bay + 1}`

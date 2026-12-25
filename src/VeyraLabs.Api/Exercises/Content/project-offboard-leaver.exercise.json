@@ -6,7 +6,7 @@
   "category": "Users and groups",
   "difficulty": 2,
   "estimatedMinutes": 25,
-  "ticket": "priya has left the company. Make sure her account can no longer be used to log in, by any method, and take her out of the reports group. While you are there: somebody opened the team folder /srv/reports to everyone on the server. Close it again, without getting in the way of maria and sam.",
+  "ticket": "priya has left the company. Make sure that nobody can sign in with the account priya any more, by any method, and take it out of the reports group. There is a second task: somebody opened the team folder /srv/reports to everyone on the server. Close it again, but make sure that maria and sam can still work in it.",
   "learningObjectives": [
     "Disable an account without deleting it or its files",
     "Remove group access from someone who has left",

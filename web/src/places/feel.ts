@@ -58,6 +58,17 @@ export const actions = [
 ] as const
 
 /**
+ * Takes the mouse for looking about. Movement is read straight from the mouse where the browser can: otherwise, on
+ * Windows, it is worked out from a pointer that keeps being put back in the middle, which drags and stutters.
+ */
+export async function takeMouse(el: Element) {
+  try { await el.requestPointerLock({ unadjustedMovement: true }) } catch (e) {
+    if ((e as Error).name !== 'NotSupportedError') throw e
+    await el.requestPointerLock()
+  }
+}
+
+/**
  * A pressed key as the code knows it: the usual letter of whatever it is bound to now. A letter that was moved away
  * does nothing, and every other key, such as Tab or an arrow, is itself.
  */

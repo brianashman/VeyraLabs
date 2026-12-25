@@ -2,7 +2,7 @@
   "id": "inventory-override",
   "extends": "inventory",
   "title": "The unit file looks right, but it fails",
-  "ticket": "The inventory service fails to start since a security review. A colleague checked /etc/systemd/system/veyra-inventory.service and says nothing in it has changed. Get it answering on http://127.0.0.1:{port}/health without loosening any permissions, and explain the cause.",
+  "ticket": "Since a security review, the inventory service fails to start. A colleague looked at /etc/systemd/system/veyra-inventory.service and says that nothing in it has changed. Get the service answering on http://127.0.0.1:{port}/health without loosening any permissions, and explain the cause.",
   "learningObjectives": [
     "Read the settings systemd actually uses",
     "Find and undo a drop-in override"

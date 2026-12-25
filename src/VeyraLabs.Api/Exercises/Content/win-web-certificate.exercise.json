@@ -15,7 +15,7 @@
     "windows-web",
     "networking"
   ],
-  "ticket": "{person} reports that https://intranet.veyra.internal now warns about an expired certificate. A renewal was requested last week. Make the site serve a current certificate for its name.",
+  "ticket": "{person} says that https://intranet.veyra.internal warns about an expired certificate (the file that proves to a browser that the site is genuine). Somebody asked for a new one last week. Make the site use a valid certificate for its name.",
   "variables": {
     "person": [
       "Priya",

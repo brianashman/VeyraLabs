@@ -3,7 +3,7 @@
   "extends": "inventory",
   "title": "Inventory will not stay up",
   "category": "Processes and ports",
-  "ticket": "Since this morning the inventory service stops as soon as it is started, and http://127.0.0.1:{port}/health gives an error page or nothing. Nobody admits to changing its settings. Get it serving there again, make sure it stays that way after a reboot, and explain the cause.",
+  "ticket": "Since this morning, the inventory service stops as soon as it is started. http://127.0.0.1:{port}/health gives an error page or no answer at all, and nobody says they changed anything. Get the inventory service answering there again, also after a restart, and explain the cause.",
   "learningObjectives": [
     "Find which process holds a port",
     "Trace a process back to the unit that starts it",

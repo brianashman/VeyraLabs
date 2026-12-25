@@ -5,7 +5,7 @@
   "category": "Users and groups",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "Files that {user} creates in /srv/reports end up belonging only to {user}, so colleagues cannot edit them. Every new file there should belong to the team, without anyone having to remember a command. The folder stays private to the team.",
+  "ticket": "Files that {user} creates in /srv/reports belong only to {user}, so the rest of the team cannot edit them. Every new file there should belong to the team, without anyone having to remember a command. Keep the folder private to the team, and explain the cause.",
   "learningObjectives": [
     "Understand which group a new file gets",
     "Use the setgid bit on a shared folder"

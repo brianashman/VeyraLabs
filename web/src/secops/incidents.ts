@@ -30,7 +30,7 @@ function ruleTasks(next: string, known: string[]): Task[] {
   const noisy = (s: Site) => flagged(s).filter((a) => a !== next && !known.includes(a))
   return [
     task('Your rule catches the next attempt', (s) => flagged(s).includes(next), `Your rule raised an alert for ${next}.`,
-      (s) => s.rules.length ? 'Your rule stayed silent while a new address tried.' : 'No rule was saved, so nobody was told.'),
+      (s) => s.rules.length ? 'Your rule raised no alert when a new address tried to get in.' : 'No rule was saved, so nobody was told.'),
     task('Your rule leaves ordinary work alone', (s) => s.rules.length > 0 && noisy(s).length === 0, 'No alert for staff.',
       (s) => s.rules.length ? `It also flags ${noisy(s).join(', ')}.` : 'There is no rule.'),
   ]
@@ -125,8 +125,8 @@ function premises(): Premises {
       moved(19, 2, 'bay', 'Grey hooded jacket, no vest', 'comes in by the bay door with a small box', 10, 78),
       moved(19, 4, 'bay', 'Grey hooded jacket, no vest', 'walks to the network closet corridor', 66, 30),
       moved(19, 5, 'closet-door', 'Grey hooded jacket, no vest', 'holds a badge to the closet reader', 48, 45),
-      moved(19, 16, 'bay', 'Grey hooded jacket, no vest', 'comes back from the corridor without the box', 64, 32),
-      moved(19, 18, 'bay', 'Grey hooded jacket, no vest', 'leaves by the bay door', 8, 80),
+      moved(19, 16, 'bay', 'Grey hooded jacket, no vest', 'comes back from the corridor and crouches behind the cartons by the east wall', 64, 32),
+      moved(19, 18, 'bay', 'Grey hooded jacket, no vest', 'leaves by the bay door without the box', 8, 80),
     ],
     player: 'B-001',
   }
@@ -171,7 +171,7 @@ function bay(): Site {
     log(at(day, 19, 15), { computer: 'sw-bay', kind: 'link-up', fields: { port: '8' } })
     log(at(day, 19, 15), { computer: 'doorcam', kind: 'camera-online' })
   }
-  log(at(9, 19, 12), { computer: 'sw-bay', kind: 'link-up', fields: { port: String(boxPort), mac: 'b827.eb9f.4c21' } })
+  log(at(9, 19, 17), { computer: 'sw-bay', kind: 'link-up', fields: { port: String(boxPort), mac: 'b827.eb9f.4c21' } })
   log(at(9, 19, 13), { computer: 'firewall', kind: 'dhcp-lease', source: box, fields: { mac: 'b827.eb9f.4c21', name: '(none)' } })
   for (const [i, port] of [22, 80, 135, 445, 3389].entries()) log(at(9, 19, 20) + i * 1000, { computer: 'stock', kind: 'connection', source: box, fields: { port: String(port) } })
   for (let i = 0; i < 14; i++) log(at(9, 19, 25) + i * 40_000, { computer: 'stock', kind: 'failed', source: box, user: 'scanner' })
@@ -203,7 +203,8 @@ const box: Incident = {
     task('The guessed password no longer works', (s) => s.accounts.scanner.passwordReset, 'The old password was refused.', 'The scanner password is still the one that was guessed.'),
     task('The scanners can still sign in', (s) => s.accounts.scanner.enabled, 'The morning shift scanned as usual.', 'The scanner account is disabled, so the bay cannot scan.'),
     task('The address it called is blocked', (s) => s.firewall.blocked.includes(relay), 'Nothing left for the relay.', `Traffic to ${relay} is still allowed.`),
-    task('The loading bay still works', (s) => ['printer', 'scanners', 'office'].every((id) => reaches(s, id, 'stock')), 'Labels printed and pallets scanned.', 'Something in the bay can no longer reach the stock server.'),
+    task('The loading bay still works', (s) => ['printer', 'scanners', 'office'].every((id) => reaches(s, id, 'stock')), 'Labels printed and pallets scanned.',
+      (s) => `${['printer', 'scanners', 'office'].filter((id) => !reaches(s, id, 'stock')).map((id) => s.devices[id].name).join(' and ')} can no longer reach the stock server.`),
     task('The switch keeps its settings', (s) => !unsaved(s), 'The changes survived the power cut at 4 AM.', 'A power cut at 4 AM undid the unsaved switch changes.'),
     ...ruleTasks('192.168.10.150', [addressOf(bay(), 'box')]),
   ],
@@ -224,8 +225,8 @@ const box: Incident = {
 const bayNext: Record<string, string> = {
   'The lost badge opens nothing': 'Turn off Jo’s lost badge at the badge console, on the desks.',
   'Jo can still get to work': 'Give Jo a new badge for the loading bay and the network closet, at the badge console.',
-  'The box is off the network': 'Get the unknown box off the network. Find its port at the switch console, on the network rack.',
-  'No spare port is left open': 'Shut the empty ports at the switch console.',
+  'The box is off the network': 'Get the unknown box off the network. Shut its port at the switch console, or find the box in the loading bay.',
+  'No spare port is left open': 'Shut the empty ports at the switch console so nobody can plug in another box.',
   'Its session on the server is over': 'Sign the intruder out of the stock server.',
   'Its script is stopped and removed': 'Stop the script on the stock server and delete it.',
   'The guessed password no longer works': 'Change the scanner password at the domain controller.',

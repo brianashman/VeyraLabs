@@ -73,7 +73,7 @@ export function JobEnd({ job, net, back, again, other }: { job: Scenario; net: S
   const [open, setOpen] = useState<'ending' | 'report'>('ending')
   const results = grade(job, net), failed = results.filter((r) => !r.ok), full = !failed.length
   const title = full ? 'Job done' : 'Left unfinished'
-  const sentence = full ? 'Every check passes.' : `${failed.length} of ${results.length} checks fail. The report says why, and what would have done it.`
+  const sentence = full ? 'Every check passes.' : `${failed.length} of ${results.length} checks fail. The report says why, and what would have fixed it.`
   const report = {
     title: `${job.title}: ${title.toLowerCase()}`, job: 'Kestrel Freight', results, commands: [], stopped: lessons(failed.map((r) => r.name), !!net.spare), summary: [sentence],
     timeline: net.events.flatMap((e) => told(e, net) ?? []).map((text, i) => ({ at: i, stamp: `${i + 1}.`, text })),
@@ -96,13 +96,13 @@ export function MorningEnd({ m, net, again, other }: { m: Morning; net: Site; ag
   const [open, setOpen] = useState<'ending' | 'report' | 'room'>('ending')
   const r = report(m, net), full = r.lines[0].ok
   const lorry = m.gone ? `The lorry left at ${clock(m.gone.at)} with ${m.gone.loaded} of ${PARCELS} parcels.` : 'The lorry was still at the door.'
-  const next = m.guessed ? 'Next time, trace each lead before you move it.' : m.wrongPulls ? 'Next time, leave a lead that is working where it is.'
+  const next = m.guessed ? 'Next time, trace each lead before you move it, so you know what is at the other end.' : m.wrongPulls ? 'Next time, leave the leads that are working where they are.'
     : m.broken || m.promise ? 'Next time, only give a time you can keep, and go back to say how it went.' : unsaved(net) ? 'Next time, save the switch configuration before you leave.'
     : !full ? 'Next time, get the label printer and the scanners working before the rest.' : ''
   const told = {
     title: r.ending.title, job: 'Kestrel Freight', results: r.lines, said: r.people.map((p) => `${p.name}: ${p.says}`), commands: [],
     stopped: [...lessons(r.lines.filter((l) => !l.ok).map((l) => l.name), !!net.spare), ...r.after],
-    summary: [m.moves ? `You moved ${m.moves} lead${m.moves > 1 ? 's' : ''}${m.guessed ? `, ${m.guessed} of them on a guess` : ''}.` : 'You moved no leads.', lorry, `It started like this: ${r.log[0].text}`, next].filter(Boolean),
+    summary: [m.moves ? `You moved ${m.moves} lead${m.moves > 1 ? 's' : ''}${m.guessed ? `, ${m.guessed} without knowing where ${m.guessed > 1 ? 'they' : 'it'} ran` : ''}.` : 'You moved no leads.', lorry, `It started like this: ${r.log[0].text}`, next].filter(Boolean),
     timeline: r.log.map((e) => ({ at: e.t, stamp: clock(e.t), text: e.text, tone: e.you ? 'you' as const : undefined })),
   }
   const kept = useKept(told)

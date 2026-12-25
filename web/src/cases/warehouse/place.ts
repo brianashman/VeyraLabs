@@ -18,6 +18,7 @@ import { read, readable, type ReadId } from './story'
 import { createPacker, type Errand } from './packer'
 import { BENCH, createBay, type BayView, type Tracer } from './bay'
 import { corners } from '../dressing'
+import { createHidden, hiddenSpot } from './hidden'
 import { DOCK, dockLight, pallet, rollCage, wrap, yard } from './dock'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { cityWindow } from '../../places/cityWindow'
@@ -43,7 +44,7 @@ export const sound: Scape = {
 }
 
 export type Spot = { name: string; at: [number, number, number]; box: [number, number, number]; moves?: boolean } & (
-  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'panel'; n: number } | { kind: 'person'; who: Who } | { kind: 'tracer' } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' } | { kind: 'spare' } | { kind: 'hand'; id: string })
+  { kind: 'read'; id: ReadId } | { kind: 'jack'; device: DeviceId } | { kind: 'panel'; n: number } | { kind: 'person'; who: Who } | { kind: 'tracer' } | { kind: 'setup'; device: DeviceId } | { kind: 'port'; port: number } | { kind: 'console' } | { kind: 'spare' } | { kind: 'hand'; id: string } | { kind: 'box' })
 
 /** The people at work, and the ground each takes up. */
 /** Priya at the dispatch desk: chair, keyboard and hands from the desk's south edge. */
@@ -179,10 +180,12 @@ function secondBench(kit: Kit) {
   kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
 }
 
-export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId, spareInHand?: boolean) => void; mood: Mood; finish: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void }
+export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; box: (plugged: boolean) => void; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId, spareInHand?: boolean) => void; mood: Mood; finish: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void }
 
-export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }): Built {
+/** `search` is the security room's visit: the same building, with the box hidden in it and nothing else to use. */
+export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }, search = false): Built {
   const kit = new Kit()
+  const hidden = search ? createHidden(scene, kit) : undefined
   // Concrete floor in big slabs, with painted walkway lines and a hatched bay.
   for (let x = -6; x < 9; x += 2) for (let z = -4; z < 9; z += 2) kit.box(x, -0.05, z, 1.985, 0.05, 1.985, concrete, { jitter: 0.07 })
   for (const x of [-0.9, 3.6]) kit.box(x, 0.001, 4.3, 0.09, 0.004, 9, 0xd9b21f, { surface: 'satin' })
@@ -576,6 +579,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     { kind: 'spare', name: 'The spare lead on its hook', at: [SPARE, CAB.switchY + 0.1, CAB.z - 0.02], box: [0.16, 0.3, 0.1] },
   ]
 
+  if (hidden) spots.push({ kind: 'box', name: 'the small box', ...hiddenSpot })
+
   const spot = spots.find((s) => s.kind === 'person' && s.who === 'dana')!
   spot.moves = true
 
@@ -624,13 +629,15 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     trace: (tracer) => { probing = tracer.inHand; bay.trace(tracer) },
     lift: bay.lift,
     jack: (id) => jacks[id]!,
+    box: (plugged) => hidden?.set(plugged),
     use: hands.use,
-    active: (spot) => !net ? false : spot.kind === 'read' ? readable(spot.id, net) : spot.kind === 'setup' ? isBench(net) : spot.kind === 'panel' ? panelLive(spot.n) : spot.kind === 'person' ? (spot.who === 'vic' ? !morning : morning || (spot.who !== 'rui' && spot.who !== 'efua')) : spot.kind === 'hand' ? !!net.power && hands.active(spot.id) : true,
+    active: (spot) => hidden ? spot.kind === 'box' && !hidden.covered() : !net || spot.kind === 'box' ? false : spot.kind === 'read' ? readable(spot.id, net) : spot.kind === 'setup' ? isBench(net) : spot.kind === 'panel' ? panelLive(spot.n) : spot.kind === 'person' ? (spot.who === 'vic' ? !morning : morning || (spot.who !== 'rui' && spot.who !== 'efua')) : spot.kind === 'hand' ? !!net.power && hands.active(spot.id) : true,
     tick: (now) => {
       const dt = Math.min(0.05, (now - last) / 1000 || 0)
       last = now
       for (const machine of [belt, cabinet, backup, ...doors]) machine.tick(dt)
       for (const person of people) person.update(dt)
+      hidden?.tick(now)
       packer(dt, errand, body.camera.position)
       const at = people[dana].group.position
       spot.at[0] = at.x

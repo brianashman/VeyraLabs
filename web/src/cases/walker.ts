@@ -1,7 +1,7 @@
 import { jointsNow, type Person } from '../places/people'
 import { talkEye } from '../places/converse'
 import * as THREE from 'three'
-import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
+import { feel, keyOf, roomKeys, elsewhere, takeMouse } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { everySoOften } from '../places/thrifty'
 import { prepareRoom } from '../places/warm'
@@ -93,7 +93,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     if (paused) return
     dragging = true
-    if (locked()) { if (aimed) act(aimed) } else void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
+    if (locked()) { if (aimed) act(aimed) } else void takeMouse(renderer.domElement).catch(() => {})
   }
   const up = () => { dragging = false }
   const key = (e: KeyboardEvent) => {

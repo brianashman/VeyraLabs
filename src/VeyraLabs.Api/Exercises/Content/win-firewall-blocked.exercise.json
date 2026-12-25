@@ -15,7 +15,7 @@
     "windows-firewall",
     "networking"
   ],
-  "ticket": "The inventory API answers on the server itself, but other computers cannot connect to TCP port {port}. Make it reachable again and leave the rest of the server's protection as it was.",
+  "ticket": "The inventory API answers on this server itself, but other computers cannot connect to it on TCP port {port}. Make it reachable again, and leave the rest of the server's protection as it was.",
   "variables": {
     "port": [
       "8081",

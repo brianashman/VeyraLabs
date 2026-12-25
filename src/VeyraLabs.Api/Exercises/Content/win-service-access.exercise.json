@@ -16,7 +16,7 @@
     "windows-services",
     "log-analysis"
   ],
-  "ticket": "The inventory API has not answered on port {port} since someone tidied up file permissions. Starting the service fails. Get it working again without giving anything more access than it needs.",
+  "ticket": "Somebody tidied up the file permissions on this server. Since then the inventory API has not answered on port {port}, and its service does not start. Get it working again without giving anything more access than it needs.",
   "variables": {
     "port": [
       "8081",

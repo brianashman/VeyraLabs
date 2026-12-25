@@ -5,7 +5,7 @@
   "category": "Scheduled jobs",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "After work on the backup storage, the {data} export is no longer being copied to /var/backups/veyra. Restore nightly backups so that they also survive a restart, keeping them private, and explain everything you found.",
+  "ticket": "Since some work on the backup storage, the {data} export is no longer copied to /var/backups/veyra. Get the nightly backups going again. They must keep running after a restart, and the copies must stay private. There may be more than one cause, so explain everything you find.",
   "learningObjectives": [
     "Find more than one cause behind one symptom",
     "Give a service account write access to exactly what it needs"

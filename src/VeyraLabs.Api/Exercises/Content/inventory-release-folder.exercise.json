@@ -4,7 +4,7 @@
   "title": "It cannot find Python, but Python is there",
   "category": "Services",
   "difficulty": 2,
-  "ticket": "The inventory service stopped starting after a release was tidied up. The journal complains that there is no such file while spawning /usr/bin/python3, yet python3 is installed. Get it answering on http://127.0.0.1:{port}/health and explain the cause.",
+  "ticket": "Somebody tidied up after a release, and since then the inventory service does not start. The journal says there is no such file when it starts /usr/bin/python3, but python3 is installed. Get the service answering on http://127.0.0.1:{port}/health and explain the cause.",
   "learningObjectives": [
     "Read a systemd step failure such as status=200/CHDIR",
     "Find a setting that comes from a drop-in"

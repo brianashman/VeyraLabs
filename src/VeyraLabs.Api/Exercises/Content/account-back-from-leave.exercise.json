@@ -3,7 +3,7 @@
   "extends": "account",
   "title": "Back from leave",
   "difficulty": 2,
-  "ticket": "{who} is back from long leave and needs the labuser account as it was before: signing in with its password, and with the team's permissions. It was \"put on hold\" while they were away, and nobody wrote down what that meant.",
+  "ticket": "{who} is back from a long leave and cannot use the account labuser. It was \"put on hold\" while they were away, and nobody wrote down what was changed. Make it work as before: {who} signs in with the old password and has the team's permissions again.",
   "learningObjectives": [
     "Find what was changed on an account before changing anything",
     "Restore group access without dropping other groups"

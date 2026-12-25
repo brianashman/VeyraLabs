@@ -5,7 +5,7 @@
   "category": "Networking",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "A colleague tightened the server firewall to allow only what is needed, and now http://127.0.0.1:{port}/health does not answer. Fix it without opening the server up again, make sure it stays fixed after a restart, and explain the cause.",
+  "ticket": "A colleague set the firewall on this server to allow only what is needed. Since then http://127.0.0.1:{port}/health does not answer. Fix it, but keep the firewall strict. It must still work after a restart. Then explain the cause.",
   "learningObjectives": [
     "Read a firewall that refuses everything by default",
     "Allow exactly the port a service uses"

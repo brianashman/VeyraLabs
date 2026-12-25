@@ -15,7 +15,7 @@
     "lvm",
     "disk-space"
   ],
-  "ticket": "/srv/reports has no room for the next report. Nothing on it may be deleted. Make its volume at least {size} MB.",
+  "ticket": "The next report does not fit in /srv/reports any more, because its volume is full. Make the volume at least {size} MB. Do not delete anything on it.",
   "variables": {
     "size": [
       "600",

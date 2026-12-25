@@ -5,7 +5,7 @@
   "category": "Scheduled jobs",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "{who} did not get the sales report this morning. The veyra-report service shows as failed, and its journal says nothing useful. Get the report written to /var/reports again, without giving the job more rights than it needs.",
+  "ticket": "{who} did not get the sales report this morning. The veyra-report service shows as failed, and its journal does not say why. Get the report written to /var/reports again, without giving the job more rights than it needs, and explain the cause.",
   "learningObjectives": [
     "Find where a service sends its own errors",
     "Fix a permission for one account, not for everyone"
