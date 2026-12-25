@@ -16,7 +16,7 @@ export type Job = {
 }
 
 export const jobs: Job[] = [
-  { id: 'disk-deleted-log', service: 'Metrics export', down: 'FAILING', server: 'db-01', title: 'Full disk, nothing to find', look: 'Its disk is full, and the metrics export fails.' },
+  { id: 'disk-deleted-log', service: 'Metrics export', down: 'FAILING', server: 'db-01', title: 'Full disk, nothing to find', look: 'The metrics export fails, and the drive lights are amber.' },
   { id: 'web-wrong-address', service: 'Status page', down: 'DOWN', server: 'web-01', title: 'Running, listening, and still refused', look: 'The status page does not load.' },
   { id: 'process-runaway', service: 'Shop app', down: 'SLOW', server: 'app-01', title: 'The server that got slow', look: 'Even simple commands take a long time.' },
 ]

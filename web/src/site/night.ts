@@ -117,12 +117,12 @@ export function tick(s: State): State {
   const t = night.t
   if (t === 8) night = ring(night, 'c_02')
   if (t < CALM) return { night, drive, feed: power }
-  if (t === CALM) night = note(night, `Monitoring: breaker A4 now carries all of cage 2, at ${amps(night, power, 'A4')} A of 16. The shop’s sales export starts at ${clock(EXPORT)} and will add to that.`)
+  if (t === CALM) night = note(night, `Monitoring: breaker A4 now carries all of cage 2, at ${amps(night, power, 'A4')} A of 16. The shop’s sales export starts at ${clock(EXPORT)}.`)
   if (t === CALM + 15) night = ring(night, 'c_03')
 
   night.load = amps(night, power, 'A4')
   if (t % 5 === 0) night.trace = [...night.trace, [night.load, amps(night, power, 'B4')] as [number, number]].slice(-90)
-  if (t === EXPORT) night = note(night, night.paused ? 'The sales export did not start: the shop has it paused.' : night.load > LIMIT ? `The sales export started. A4 is at ${night.load.toFixed(1)} A, more than it can carry for long.` : `The sales export started. A4 is at ${night.load.toFixed(1)} A.`)
+  if (t === EXPORT) night = note(night, night.paused ? 'The sales export did not start: the shop has it paused.' : night.load > LIMIT ? `The sales export started. A4 is at ${night.load.toFixed(1)} A, and the board smells warm.` : `The sales export started. A4 is at ${night.load.toFixed(1)} A.`)
   night.over = night.load > LIMIT ? night.over + 1 : 0
   // The last warning before the cage drops.
   if (night.over === 45) night = note(night, 'A4 has been over 12 A for 45 seconds and is hot. It trips in about 45 seconds unless feed B comes back.')
@@ -147,8 +147,8 @@ export function tick(s: State): State {
     const copying = dark(power) ? null : night.copying
     const wear = 100 / LIFE + (copying ? WEAR[copying.what] / SECONDS[copying.what] : 0) + (busy ? REBUILD_WEAR / (REBUILD / 1000) : 0)
     night.health = Math.max(0, night.health - wear)
-    if (s.night.health > 70 && night.health <= 70) night = note(night, 'files-02 log: bay 4 had a read error. The drive may be failing.')
-    if (s.night.health > 35 && night.health <= 35) night = ring(note(night, 'files-02 bay 4 is clicking, with more read errors. The drive is failing.'), 'c_22')
+    if (s.night.health > 70 && night.health <= 70) night = note(night, 'files-02 log: read error in bay 4, data moved to a spare sector.')
+    if (s.night.health > 35 && night.health <= 35) night = ring(note(night, 'files-02 bay 4 is clicking, and the log shows more read errors.'), 'c_22')
     // The last warning before the data goes.
     if (s.night.health > 15 && night.health <= 15 && night.health > 0 && !night.copied.includes('all')) {
       night = note(night, night.copied.includes('important')
