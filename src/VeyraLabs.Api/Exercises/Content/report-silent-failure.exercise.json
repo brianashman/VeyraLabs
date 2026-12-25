@@ -53,7 +53,7 @@
   "hints": [
     "The journal only says it failed. A service can send its errors somewhere else.",
     "systemctl cat veyra-report shows the unit. Look at StandardError=.",
-    "/var/log/veyra-report.log has the real message. Who owns /var/reports, and who does the job run as?",
+    "/var/log/veyra-report.log has the real message. ls -ld /var/reports shows who owns the folder. Compare that with the User= line of the unit.",
     "sudo chown reportsvc /var/reports, then sudo systemctl start veyra-report"
   ],
   "rootCause": "The job runs as reportsvc, but /var/reports belonged to root, so the copy was refused. The unit sent error output to its own file, which is why the journal showed only that it failed.",

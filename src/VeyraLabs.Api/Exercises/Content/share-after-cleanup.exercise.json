@@ -30,8 +30,8 @@
     { "id": "private", "type": "folder_private", "label": "The folder is closed to everyone outside the team", "collateral": true }
   ],
   "hints": [
-    "ls -ld shows a folder itself rather than what is in it.",
-    "Compare the group on the folder with the group the team belongs to, then what that group may do.",
+    "ls -ld /srv/reports shows the folder itself rather than what is in it.",
+    "Compare the group on the folder with the team's group, which is reports. Then look at what that group may do.",
     "The folder's group and its mode both changed, including the bit that hands the group on to new files.",
     "sudo chgrp reports /srv/reports && sudo chmod 2770 /srv/reports"
   ],

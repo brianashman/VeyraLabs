@@ -16,7 +16,7 @@
     "log-analysis"
   ],
   "hints": [
-    "Ask systemd how the service is doing, then read its journal.",
+    "Ask systemd how the service is doing, then read its journal: systemctl status veyra-inventory and journalctl -u veyra-inventory.",
     "The journal shows the interpreter failing to open a file. Which file, and why?",
     "The service runs as veyrasvc. ls -l /opt/veyralab/inventory shows who may read the program.",
     "sudo chmod 644 /opt/veyralab/inventory/server.py, then sudo systemctl restart veyra-inventory"

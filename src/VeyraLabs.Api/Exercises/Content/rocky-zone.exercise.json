@@ -77,8 +77,8 @@
   ],
   "hints": [
     "firewalld keeps separate rules in zones. Which zone is your network card in?",
-    "sudo firewall-cmd --get-active-zones, then sudo firewall-cmd --list-all",
-    "The port is in the internal zone, which no interface uses.",
+    "sudo firewall-cmd --get-active-zones shows the zone in use. sudo firewall-cmd --list-all shows what it lets in. Look for {port}.",
+    "The port was opened in the internal zone, which no network card uses. It has to be open in the zone of your network card, which is public.",
     "sudo firewall-cmd --permanent --zone=public --add-port={port}/tcp && sudo firewall-cmd --reload"
   ],
   "rootCause": "The port was added to the internal zone, but the network card is in the public zone, so the rule never applied.",

@@ -43,10 +43,10 @@
     }
   ],
   "hints": [
-    "Ask the system which processes are running and how much processor each takes.",
+    "Ask the system which processes are running and how much processor time each one takes. top shows it live (q closes it).",
     "ps aux --sort=-%cpu puts the busiest first. Note its process id.",
-    "systemctl status PID tells you which service a process belongs to.",
-    "sudo systemctl disable --now search-indexer"
+    "systemctl status PID, with that number in place of PID, tells you which service a process belongs to.",
+    "Stop the service now and keep it from starting at boot: sudo systemctl disable --now search-indexer"
   ],
   "rootCause": "A service called search-indexer ran an endless empty loop. It held a whole processor, and because it was enabled it started again at every boot.",
   "takeaways": [

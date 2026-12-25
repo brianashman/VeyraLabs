@@ -14,7 +14,7 @@
     "name-resolution"
   ],
   "hints": [
-    "Call the health check yourself, then read the journal of the service.",
+    "Call the health check yourself with curl http://127.0.0.1:{port}/health, then read journalctl -u veyra-inventory.",
     "The journal names the host the service tries to reach.",
     "getent hosts shows whether a name leads anywhere.",
     "Set DB_HOST=db.veyra.internal in /etc/veyralab/inventory.conf, then restart veyra-inventory."

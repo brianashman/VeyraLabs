@@ -15,10 +15,10 @@
     "log-analysis"
   ],
   "hints": [
-    "Ask systemd what it knows about veyra-inventory. Its status and its journal tell different parts of the story.",
+    "Ask systemd what it knows: systemctl status veyra-inventory, then journalctl -u veyra-inventory. They tell different parts of the story.",
     "The journal shows the process dying at startup. Note which file it was opening, and which user the unit runs as.",
-    "Compare the owner, group and mode of /etc/veyralab/inventory.conf with that user. Grant only the access it needs, then look at whether the unit will start on the next boot.",
-    "Give the veyrasvc group read access to the config (group veyrasvc, mode 640), then enable and start the service."
+    "Compare that user with ls -l /etc/veyralab/inventory.conf. Give only the access it needs. Then check whether the service starts at boot: systemctl is-enabled veyra-inventory",
+    "sudo chgrp veyrasvc /etc/veyralab/inventory.conf, then sudo chmod 640 /etc/veyralab/inventory.conf, then sudo systemctl enable --now veyra-inventory"
   ],
   "rootCause": "The config file was left owned by root:root with mode 600, so the service user veyrasvc could not read it and the process exited at startup. The unit had also been disabled, so even a successful start would not have survived a reboot. The least-privilege fix is chown root:veyrasvc with mode 640, followed by systemctl enable --now veyra-inventory.",
   "takeaways": [

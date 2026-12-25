@@ -15,7 +15,7 @@
     "log-analysis"
   ],
   "hints": [
-    "The journal of the service says why it gave up. Read the last lines.",
+    "The journal says why the service gave up. Read the last lines of journalctl -u veyra-inventory.",
     "Address already in use means something else has the port. sudo ss -tlnp and ps aux show what.",
     "systemctl list-units --type=service shows what else is running. One of those units starts the other web server.",
     "sudo systemctl disable --now inventory-legacy, then sudo systemctl restart veyra-inventory."

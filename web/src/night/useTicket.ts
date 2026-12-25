@@ -19,8 +19,8 @@ export function useTicket(server: Server) {
     if (!attempt || attempt.status !== 'active') return
     setNote(`Checking ${name}…`)
     try {
-      const found = await request<{ healthy: boolean }>(`/api/attempts/${attempt.id}/health`)
-      setNote(found.healthy ? `${name} passes: it is ${real.well}.` : `Not yet: ${name} is still ${real.trouble}.`)
+      const found = await request<{ healthy: boolean; broke?: string[] }>(`/api/attempts/${attempt.id}/health`)
+      setNote(found.broke?.length ? `The fault on ${name} is fixed, but something else is wrong now. This should be true and is not: “${found.broke.join('”, “')}”.` : found.healthy ? `${name} passes: it is ${real.well}.` : `Not yet: ${name} is still ${real.trouble}. Read the ticket again and check what it names${left > 0 ? ', or ask for a hint' : ''}.`)
     } catch (e) {
       setNote((e as Error).message)
     }
@@ -38,7 +38,7 @@ export function useTicket(server: Server) {
       setAsked((all) => ({ ...all, [attempt.id]: found }))
       setNote('')
     } catch (e) {
-      setNote((e as Error).message)
+      setNote((e as Error).message + (attempt.hypothesis || attempt.writingOptional ? '' : ` Use the ${name} rack and write your guess under the ticket. One short sentence is enough.`))
     }
   }
   return { note, hints, left, check, hint }

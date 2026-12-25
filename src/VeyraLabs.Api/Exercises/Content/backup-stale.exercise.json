@@ -34,8 +34,8 @@
   ],
   "hints": [
     "Success only means the command finished. Compare the copy with the data.",
-    "Look at what is in /srv/data, and at what the job runs.",
-    "Read the script line by line: which file does it copy?",
+    "ls -l /srv/data shows which files there are. cat /opt/veyralab/backup/backup.sh shows what the job runs.",
+    "Read the script line by line: which file does it copy? Compare that name with the current file.",
     "sudo sed -i 's/-old//' /opt/veyralab/backup/backup.sh, then sudo systemctl start veyra-backup.service"
   ],
   "rootCause": "backup.sh copied {data}-old.csv instead of {data}.csv, so every successful run saved out-of-date figures.",

@@ -7,14 +7,15 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
 import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
-import { step as driveStep, check, FAILED, hall, leadOf, type Hall } from '../site/hall'
+import { step as driveStep, check, FAILED, hall, HINTS as DRIVE_HINTS, leadOf, type Hall } from '../site/hall'
 import { inHand, items } from '../cases/datacenter/items'
 import { prompt } from '../places/hands'
 import * as power from '../site/feed'
 import * as shift from '../site/night'
 import { CALLS } from '../site/night-texts'
-import { Desk, Dial, Manual, Note, Ringing, ShiftEnd } from '../cases/datacenter/NightSheets'
+import { Desk, Dial, HINTS as NIGHT_HINTS, Manual, Note, Ringing, ShiftEnd } from '../cases/datacenter/NightSheets'
 import { papers } from '../site/night-notes'
+import { Help } from '../places/Help'
 import { Phone as WorkPhone } from '../places/Phone'
 import { PhoneButton } from '../places/PhoneShell'
 import { ride } from '../places/ride'
@@ -30,6 +31,11 @@ import { Hud, RoomMenu, TaskCard, PromptLine } from '../places/ui'
 
 const Terminal = preloaded(() => import('../components/Terminal'))
 type Health = { status: string; healthy: boolean; ticket?: string; broke?: string[] }
+/** On the work phone, which is for the whole floor: how to get to one job and its own hints. */
+const floorHints = {
+  hall: ['Press Tab for the list of jobs, and open one marked Needs work to read what is wrong.', 'For a job on a server, walk to it and use it (E). The ticket and its own hints are beside the terminal.', 'The jobs done by hand (files-02 and cage 2) have their hints on their page in the job list.'],
+  basement: ['Press Tab for the list of jobs, and open one marked Needs work to read what is wrong.', 'Then walk to that server and use it (E). The ticket and its own hints are beside the terminal.'],
+}
 /** What a step by hand has just broken for good, in words, or nothing. */
 function harm(before: Held, next: Held) {
   if (leadOf(next.drive).drops > leadOf(before.drive).drops) return 'The network plug pulled out of files-02 on its rails. The file share is down until the lead is back in.'
@@ -414,6 +420,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         <section aria-label="Drive job" className={`${sheet} w-[min(34rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold"><span className="font-mono">{FAILED.server}</span> · A drive has failed</h2>
           <p className="text-sm">Monitoring says bay {FAILED.bay + 1} of {FAILED.server} has failed. Its mirror is running on one drive. Swap the drive without touching a good one, send the old one back and leave the rack shut. The rack is in aisle B and spares are in the parts store.</p>
+          <Help key="drive" hints={DRIVE_HINTS} text="mirror drive" />
           {check(site, Math.max(now, site.rebuilding ?? 0)).map((t) => <p key={t.name} className="text-sm"><b className={t.ok ? 'text-ok' : 'text-warn'}>{t.ok ? 'Pass' : 'Fail'}</b> · {t.name}: {t.detail}</p>)}
           <div className="flex gap-2">
             <Button onClick={() => setOpen(undefined)}>Back to the floor</Button>
@@ -425,7 +432,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
       {!open && <PhoneButton unread={!!night?.state.night.ringing} raise={() => setOpen(night?.state.night.ringing ? 'phone' : 'dial')} />}
       {(open === 'dial' || open === 'phone') && (
-        <WorkPhone key={open} title={title} task={night ? 'Keep the servers and their data safe until the morning shift arrives.' : 'Fix every server here that needs work.'} hints={[]} messages={[]}
+        <WorkPhone key={open} title={title} task={night ? 'Keep the servers and their data safe until the morning shift arrives.' : 'Fix every server here that needs work.'} hints={night ? NIGHT_HINTS : floorHints[place]} messages={[]}
           sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)} first={night ? 'call' : 'ticket'}
           answer={open === 'dial' && night?.state.night.ringing ? () => setOpen('phone') : undefined}
           people={!night ? undefined : open === 'phone' && night.state.night.ringing
@@ -448,6 +455,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           <h2 className="font-serif text-xl font-semibold">Cage 2 · Power feed B is lost</h2>
           <p className="text-sm">A customer&rsquo;s three web servers should have two power feeds each, A and B, so that one can fail. Feed B is down, and they are running on feed A alone. Find out why and fix it without cutting the power to a server. The cage key hangs in this room, the power room is through the service corridor at the far end of the floor, and spares are in the parts store.</p>
           <pre className="border border-line p-3 font-mono text-xs whitespace-pre-wrap">{'03:12  Board B, breaker B4 tripped: overcurrent\n03:14  B4 closed by night shift\n03:14  Board B, breaker B4 tripped: overcurrent\n03:15  Night shift: "left it off, something in cage 2"'}</pre>
+          <Help key="power" hints={power.HINTS} text="feed B breaker" />
           {power.check(feed).map((t) => <p key={t.name} className="text-sm"><b className={t.ok ? 'text-ok' : 'text-warn'}>{t.ok ? 'Pass' : 'Fail'}</b> · {t.name}: {t.detail}</p>)}
           <div className="flex gap-2">
             <Button onClick={() => setOpen(undefined)}>Back to the floor</Button>

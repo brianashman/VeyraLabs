@@ -29,8 +29,8 @@
     { "id": "private", "type": "folder_private", "label": "The folder is closed to everyone outside the team", "collateral": true }
   ],
   "hints": [
-    "Look at who may enter /srv/reports, then at what {user} is as far as the system knows.",
-    "id and groups show a user's memberships. getent group reports shows who is in the team.",
+    "See who may enter the folder with ls -ld /srv/reports. Then look at what the system knows about {user}.",
+    "id {user} shows the account's groups. getent group reports shows who is in the team.",
     "The account {user} is missing from the group that owns the folder.",
     "sudo usermod -aG reports {user}"
   ],

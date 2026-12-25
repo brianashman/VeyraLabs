@@ -14,9 +14,9 @@
     "systemd"
   ],
   "hints": [
-    "Check whether the service is running, then whether anything answers on the expected port.",
+    "Check whether the service is running with systemctl status veyra-inventory, then whether anything answers: curl http://127.0.0.1:{port}/health",
     "sudo ss -tlnp shows what is listening and where.",
-    "The service takes its port from a settings file.",
+    "The service takes its port from a settings file, /etc/veyralab/inventory.conf.",
     "Set PORT={port} in /etc/veyralab/inventory.conf, then sudo systemctl restart veyra-inventory."
   ],
   "rootCause": "The settings file held PORT={other}, so the service listened there while monitoring asked on {port}.",

@@ -65,8 +65,8 @@
   "hints": [
     "Look at everything about the account, not only the first problem you find.",
     "Get-LocalUser jmorgan | Format-List * shows whether it is enabled and when it expires.",
-    "Compare the members of Inventory Operators with what the ticket says.",
-    "Enable-LocalUser, Set-LocalUser -AccountNeverExpires and Add-LocalGroupMember each fix one part."
+    "Get-LocalGroupMember 'Inventory Operators' lists the members of the group. Compare it with what the ticket says.",
+    "Enable-LocalUser jmorgan; Set-LocalUser jmorgan -AccountNeverExpires; Add-LocalGroupMember -Group 'Inventory Operators' -Member jmorgan"
   ],
   "rootCause": "The account was disabled, had passed its expiry date and had been taken out of Inventory Operators.",
   "takeaways": [
