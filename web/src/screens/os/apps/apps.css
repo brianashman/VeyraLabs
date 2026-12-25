@@ -18,13 +18,6 @@
 .ax-tracks button:hover { background: var(--face-alt); }
 .ax-tracks button[aria-current='true'] { background: var(--accent-soft); font-weight: 600; }
 
-.ax-game .os-status { margin-top: auto; }
-.ax-board { display: grid; gap: 3px; margin: 12px auto; }
-.ax-board button { aspect-ratio: 1; padding: 0; border: 1px solid var(--face-line); border-radius: var(--small); background: var(--face-alt); color: var(--dim-face); }
-.os .ax-board button:disabled { opacity: 1; }
-.ax-board svg { display: block; width: 100%; height: 100%; fill: currentcolor; stroke: currentcolor; stroke-width: 5; }
-.ax-board rect, .ax-board circle { stroke-width: 2; }
-.ax-board button.ax-lit { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
 .ax-tabbed { gap: 4px; }
 .ax-tabbed > .os-toolbar { flex-wrap: wrap; border: 0; padding: 0; }
