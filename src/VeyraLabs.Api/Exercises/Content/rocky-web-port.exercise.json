@@ -79,7 +79,7 @@
     "sudo semanage port -l | grep http_port_t shows the list.",
     "sudo semanage port -a -t http_port_t -p tcp {port} && sudo systemctl restart httpd"
   ],
-  "rootCause": "SELinux lets the web server listen only on ports labelled for it, and the new port was not one.",
+  "rootCause": "SELinux lets the web server listen only on ports labeled for it, and the new port was not one.",
   "takeaways": [
     "Moving a service to another port is a change to SELinux as well as to the service and the firewall.",
     "semanage port -l lists which ports each service may use."

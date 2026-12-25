@@ -8,7 +8,7 @@
   "wholeVm": true,
   "ticket": "{who} reports that customers cannot check out in the shop. It fails with \"No space left on device\", but monitoring shows that the disk under /var/lib/shop is almost empty. Get checkout working again without losing the shop's settings, and explain what ran out.",
   "learningObjectives": [
-    "Recognise a filesystem that has run out of inodes",
+    "Recognize a filesystem that has run out of inodes",
     "Remove many small files safely"
   ],
   "skills": [
