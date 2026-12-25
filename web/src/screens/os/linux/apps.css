@@ -1,0 +1,70 @@
+/*
+ * The programs' one family: the same spacing, headers, lists, buttons and empty states in every window of the Linux
+ * desktop. Looks only. The programs keep their own layouts, and take their colours from theme.css.
+ */
+.os-linux .os-window { font-size: 14px; }
+
+/* Bars at the top and foot of a window. */
+.os-linux .os-body .os-toolbar { min-height: 46px; gap: 6px; padding: 7px 10px; background: var(--face); }
+.os-linux .os-body .os-status { padding: 6px 12px; background: var(--face-alt); font-size: 12.5px; }
+.os-linux .os-body .lx-actions { gap: 8px; padding: 8px 10px; }
+.os-linux .os-body .lx-admin { padding: 7px 12px; font-size: 12.5px; }
+.os-linux .os-window input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(--accent); }
+
+/* A terminal's window stays dark in the light scheme, so what sits on it takes dark colours too. */
+.os-linux .os-window-dark .ax-tabbed { --face: var(--term-back); --field: transparent; --field-line: #ffffff33; --ink-face: #e8ecf4; --dim-face: #9fa9bd; --hover: #ffffff1a; }
+
+/* Views of one window: a row of choices held together. */
+.os-linux .os-body .lx-tabs { gap: 2px; }
+.os-linux .lx-tabs button { min-height: 30px; border-radius: 999px; padding: 4px 16px; color: var(--dim-face); }
+.os-linux .lx-tabs button:hover { background: var(--hover); }
+.os-linux .lx-tabs button[aria-pressed='true'] { background: var(--accent-soft); color: var(--ink-face); }
+
+/* Buttons and fields, the games' too. */
+.os-linux .os-window .os-btn, .os-linux .os-window :is(.sectors-top, .cable-top) button, .os-linux .os-window .os-body select { min-height: 30px; border: 1px solid var(--field-line); border-radius: var(--small); background: var(--field); padding: 4px 14px; color: var(--ink-face); }
+.os-linux .os-window .os-body select { padding-right: 8px; }
+.os-linux .os-window .os-btn.os-primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.os-linux .os-window :is(.sectors-top, .cable-top) button:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+.os-linux .os-window .sectors-top button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.os-linux .os-window .os-body input:is([type='search'], [type='text']) { min-height: 30px; padding: 4px 12px; }
+.os-linux .os-body .os-toolbar > select { flex: none; width: auto; max-width: 60%; }
+.os-linux .os-body .os-toolbar .os-tool { width: 32px; height: 32px; }
+.os-linux .os-body .os-path { height: 32px; }
+
+/* Lists and tables. */
+.os-linux .os-rows th { padding: 8px 12px; font-size: 12.5px; }
+.os-linux .os-rows td { padding: 4px 12px; }
+.os-linux .lx-table :is(th, td) { padding: 3px 24px 3px 0; }
+.os-linux .os-places { padding: 8px; }
+.os-linux .os-places button { min-height: 30px; padding: 5px 10px; overflow: hidden; text-overflow: ellipsis; }
+.os-linux .lx-scroll { padding: 16px; }
+.os-linux .lx-scroll h3 { margin: 20px 0 8px; font-size: 13px; color: var(--dim-face); }
+.os-linux .os-facts { gap: 6px 24px; }
+
+/* Nothing to show: said in the middle of the space, quietly. */
+.os-linux .os-rows p { padding: 48px 16px; text-align: center; }
+.os-linux .os-body > p[role='status'] { margin: auto; color: var(--dim-face); }
+
+/* Writing: a note is typed in the computer's own letters, not the app's reading face. */
+.os-linux .ax-notes textarea { font-family: 'Source Sans 3 Variable', system-ui, sans-serif; font-size: 15px; }
+.os-linux .lx-log { padding: 8px 12px; }
+
+/* How much of something is taken. */
+.os-linux .lx-meter { margin-bottom: 14px; }
+.os-linux .lx-meter progress { height: 8px; appearance: none; overflow: hidden; border: 0; border-radius: 999px; background: var(--face-alt); }
+.os-linux .lx-meter progress::-webkit-progress-bar { background: var(--face-alt); }
+.os-linux .lx-meter progress::-webkit-progress-value { border-radius: 999px; background: var(--accent); }
+.os-linux .lx-meter progress::-moz-progress-bar { border-radius: 999px; background: var(--accent); }
+
+/* The music player's tracks. */
+.os-linux .ax-tracks button { min-height: 32px; }
+.os-linux .ax-tracks button:hover { background: var(--hover); }
+.os-linux .ax-tracks button[aria-current='true'] { background: var(--accent-soft); }
+
+/* A little movement that says what changed: a view arrives, a row or button answers the pointer. */
+@media (prefers-reduced-motion: no-preference) {
+  .os-linux .os-window :is(.os-btn, .lx-tabs button, .os-places button, .ax-tracks button, .os-rows tbody tr) { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+  .os-linux .os-window .os-btn:active:not(:disabled) { scale: .97; }
+  .os-linux .os-body :is(.lx-scroll, .os-rows table, .os-rows > p, .lx-text) { animation: lx-arrive 180ms ease-out; }
+}
+@keyframes lx-arrive { from { opacity: 0; translate: 0 5px; } }
