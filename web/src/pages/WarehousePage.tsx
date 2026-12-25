@@ -18,7 +18,7 @@ import { CallSheet, MorningBar, PersonSheet, MorningEnd, JobEnd } from '../cases
 import { keepBehind, moved, PEOPLE, RATE, report_in, restart, signOff, site as morningSite, start, tick, unlabelled, waitForLorry, departs, clock, type Morning, type Variation, type Who, call, callBack } from '../site/morning'
 import { createWarehouse } from '../cases/warehouse/scene'
 import { read, type ReadId } from '../cases/warehouse/story'
-import { Button } from '../components/ui'
+import { Button, NoRoom } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import { addressFault, addressOf, cable, inPort, linked, reaches, setAddress, storm, vlanName, vlanOf, type Site, type Static } from '../site/model'
 import { grade } from '../site/scenario'
@@ -369,7 +369,7 @@ export default function WarehousePage() {
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="room-host absolute inset-0" />
-      {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D warehouse.</p>}
+      {failed && <NoRoom what="3D warehouse" />}
       {/* A tug is watched at the switch ports, so its message goes to the top, out of the way. */}
       {said && <p role="status" className={`pointer-events-none absolute ${said.startsWith('You tug') ? 'top-16' : 'bottom-24'} left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm`}>{said}</p>}
       <Hud task={open?.sheet === 'brief' || morning?.ended ? undefined : {

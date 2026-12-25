@@ -24,7 +24,7 @@ import { PhoneButton } from '../places/PhoneShell'
 import { SoundControls } from '../places/SoundLevels'
 import type { Case, Evidence } from '../cases/types'
 import type { Site } from '../site/model'
-import { Button, Loading, Page } from '../components/ui'
+import { Button, Loading, Page, NoRoom } from '../components/ui'
 import { useApi, type Exercise } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
 import { useFill } from '../lib/useFill'
@@ -278,7 +278,7 @@ function Room({ story }: { story: Case }) {
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="room-host absolute inset-0" />
-      {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
+      {failed && <NoRoom />}
       {!room.up && <Corner notices={<>{!open && <TaskCard task={task} full={() => room.show('task')} />}</>}>
         <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
         {done

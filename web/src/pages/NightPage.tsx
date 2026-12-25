@@ -371,7 +371,10 @@ function Office({ servers, open, covered, focus, still, drawer, quality, fps, on
       setDoors(scene.current.doors)
       setWeather(scene.current.weather)
       setReady(true)
-    }).catch((e: Error) => { if (!gone) setFailure(e.message) })
+    }).catch((e: Error) => {
+      console.error(e)
+      if (!gone) setFailure('The 3D office could not start. Your work on the servers is kept. Use the plain view, or reload to try again.')
+    })
     return () => {
       gone = true
       scene.current?.dispose()

@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
 import type { Evidence, Place } from '../cases/types'
-import { Button } from '../components/ui'
+import { Button, NoRoom } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
 import { Notice, Phone } from '../places/Phone'
@@ -340,7 +340,7 @@ export default function Incident() {
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="room-host absolute inset-0" />
-      {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
+      {failedDraw && <NoRoom />}
       {latest && open !== 'phone' && open !== 'talk' && !over && <Notice key={latest.id} from={latest.from!} text={latest.text} open={() => { setThread(latest.from); setOpen('phone') }} />}
       <Hud task={over ? undefined : task} notices={<>
           {world.site.gear!.imager === 'server' && !open && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">Copying the server’s disk. Leave the blank disk in for about a minute.</p>}
