@@ -12,6 +12,7 @@ import { addressFault, addressOf, setAccount, setService, type Service, type Sit
 import { serviceAbout, serviceNames, setServerAddress, type JobId } from './clinicSite'
 import { Editor } from './desktop/Editor'
 import { Files, type Place } from './desktop/Files'
+import { siteDrive } from './desktop/siteDrive'
 import { securityLog, startNames, systemLog } from './powershell'
 
 type Props = { site: Site; change: (next: Site) => void }
@@ -158,6 +159,7 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
 
   const app = (id: string, title: string, icon: IconName, body: ReactNode, more?: Partial<App>): App => ({ id, title, icon, body, ...more })
   const share = site.shares.Projects
+  const drive = siteDrive(site, change, (path) => path.toLowerCase() === share.path?.toLowerCase() && <Share site={site} change={change} />)
   return (
     <Shell desk={desk} name="File server" note="Simulated computer" close={close} first="ticket" search={search} sound={sound} covered={covered}
       network={{ fault: addressFault(site, 'server'), open: 'network' }} apps={[
@@ -173,10 +175,9 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
           </>
         ), { size: [520, 420] }),
         app('files', 'Files', 'files', (
-          <Files site={site} change={change} places={places} at={left.at} go={(at) => keep({ ...left, at })} open={edit}
-            permissions={(path) => path.toLowerCase() === share.path?.toLowerCase() && <Share site={site} change={change} />} />
+          <Files drive={drive} places={places} at={left.at} go={(at) => keep({ ...left, at })} open={edit} />
         ), { size: [720, 440] }),
-        app('editor', left.file ? nameOf(left.file) : 'Text editor', 'text', <Editor key={left.file} site={site} change={change} path={left.file} drafts={left.drafts} />, { offDesktop: true, size: [600, 420] }),
+        app('editor', left.file ? nameOf(left.file) : 'Text editor', 'text', <Editor key={left.file} drive={drive} path={left.file} drafts={left.drafts} />, { offDesktop: true, size: [600, 420] }),
         app('users', 'Users', 'users', <Users site={site} change={change} />),
         app('services', 'Services', 'services', <Services site={site} change={change} />),
         app('log', 'Event log', 'log', <Events site={site} />, { wide: true, size: [760, 440] }),
