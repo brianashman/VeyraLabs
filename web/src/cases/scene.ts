@@ -271,7 +271,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
 
   const drawing = keepDrawing(renderer, scene, host, camera)
   const due = everySoOften()
-  const meter = rateMeter(host, renderer.domElement, () => inUse.name)
+  const meter = rateMeter(host, renderer, () => inUse.name)
   amount = drawing.finish
   // The lights and shadows of the chosen quality first: they are part of what the shaders are built for.
   drawing.frame(0)

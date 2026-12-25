@@ -139,7 +139,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   let last = performance.now()
   const drawing = keepDrawing(renderer, scene, host, camera)
   const due = everySoOften()
-  const meter = rateMeter(host, renderer.domElement, () => inUse.name)
+  const meter = rateMeter(host, renderer, () => inUse.name)
   const draw = () => finish ? finish.render(drawing.finish()) : renderer.render(scene, camera)
   // The lights and shadows of the chosen quality first: they are part of what the shaders are built for.
   drawing.frame(0)

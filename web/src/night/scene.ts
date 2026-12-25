@@ -953,7 +953,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   renderer.domElement.addEventListener('webglcontextlost', fail)
 
   const due = everySoOften()
-  const meter = rateMeter(host, renderer.domElement, () => level)
+  const meter = rateMeter(host, renderer, () => level)
   const frame = (stamp: number) => {
     const frameStarted = performance.now()
     timer.update(stamp)

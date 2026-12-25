@@ -216,6 +216,17 @@ api.MapPatch("/preferences", async (JsonElement preferences, SettingsService set
     return Results.NoContent();
 });
 
+// A test copy can keep a recording of how evenly a 3D place drew, for whoever is tuning it. No release has this.
+if (TestBuild.Active)
+    api.MapPost("/recording", async (HttpRequest request) =>
+    {
+        if (request.ContentLength is not (> 0 and < 4_000_000)) return Results.BadRequest();
+        var folder = Directory.CreateDirectory(Path.Combine(dataDirectory, "recordings"));
+        var file = Path.Combine(folder.FullName, $"frames-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+        await using (var to = File.Create(file)) await request.Body.CopyToAsync(to, request.HttpContext.RequestAborted);
+        return Results.Text(file);
+    });
+
 // The pages ask when they open. Only a person's yes makes that reach the internet.
 api.MapGet("/updates", (Updates updates, CancellationToken cancel) => updates.OpenAsync(cancel));
 api.MapPost("/updates/check", (Updates updates, CancellationToken cancel) => updates.CheckAsync(cancel));
