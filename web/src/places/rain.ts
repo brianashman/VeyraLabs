@@ -39,9 +39,8 @@ export function thunder(ctx: AudioContext, noise: AudioBuffer, out: AudioNode) {
 /** Seconds to the next lightning: seldom, and a little less so in a storm. `part` is from 0 to 1. */
 export const untilStrike = (storm: boolean, part: number) => (storm ? 20 + part * 30 : 60 + part * 90)
 
-/** How bright the sky is, so many seconds after a strike: a flash and a weaker one after it. */
-export const flashAt = (since: number) =>
-  since < 0 || since > 3 ? 0 : 0.7 * (Math.exp(-since * 7) + (since > 0.22 ? 0.7 * Math.exp(-(since - 0.22) * 5) : 0))
+/** How bright the sky is, so many seconds after a strike: one soft brightening that dies away, never a flicker. */
+export const flashAt = (since: number) => since < 0 || since > 3 ? 0 : 0.7 * (since < 0.25 ? since / 0.25 : Math.exp(-(since - 0.25) * 2.2))
 
 let struck = -Infinity
 /** Lightning now, for the windows of the place being visited. */
