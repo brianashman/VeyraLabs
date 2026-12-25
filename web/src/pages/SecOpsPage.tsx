@@ -264,7 +264,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
           </div> }]} />
       )}
       {opened && (
-        <Desktop covered={(yes) => scene.current?.cover(yes)} name={consoles[opened].title} note="Simulated" close={() => setOpen(undefined)} programs={[{ id: 'work', title: consoles[opened].title, dark: true, wide: true,
+        <Desktop covered={(yes) => scene.current?.cover(yes)} name={consoles[opened].title} note="Simulated" close={() => setOpen(undefined)} programs={[{ id: 'log', title: 'Live log', size: [440, 560], body: <SiteLog events={site.events} /> }, { id: 'work', title: consoles[opened].title, dark: true, wide: true,
           body: <Terminal key={opened} device={opened} site={site} onSite={setSite} lines={logs[opened] ?? []} onLines={(lines) => setLogs((all) => ({ ...all, [opened]: lines }))} /> }]} />
       )}
       {tool === 'cameras' && (

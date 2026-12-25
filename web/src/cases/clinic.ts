@@ -5,6 +5,7 @@ import { stageOf } from '../stage/stage'
 import * as THREE from 'three'
 import { panel, random, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
+import { screenPicture } from '../screens/picture'
 import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair, wallClock } from './props'
 import { MORNING } from './clinicSite'
 import { cable } from './dataprops'
@@ -88,7 +89,11 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   kit.box(2.6, 0.72, 3.08, 2.4, 0.04, 0.5, wood, { surface: 'satin' })
   ;(scene.userData.keyboards ??= []).push({ at: ana.keyboard, yaw: 0 })
   monitorBody(kit.at(2.6, 1.1, 3.53, Math.PI), 0.53, 0.31, 0.12)
-  poster(scene, 2.6, 1.39, 3.512, Math.PI, 0.52, 0.3, 'Tuesday', ['09:00  Mrs Patel', '09:20  J. Hughes'], '#2f5c58')
+  const appointments = screenPicture(() => ({ system: 'windows', name: 'Front desk', tiles: ['#2f7f73', '#46628a', '#8a6a2c'], panes: [
+    { title: 'Mail', at: [56, 4, 42, 62], mail: [['Laboratory', 'Results are ready'], ['Records', 'Two letters to send'], ['Supplier', 'Gloves arrive on Friday'], ['Staff', 'Rota for next week']], unread: 1 },
+    { title: 'Appointments, Tuesday', at: [2, 10, 66, 86], size: 40, table: [['Time', 'Patient'], ['09:00', 'Mrs Patel'], ['09:20', 'J. Hughes']] },
+  ] }), 640, 400)
+  panel(scene, 0.52, 0.3, screenMaterial(appointments.texture, 0.9), new THREE.Vector3(2.6, 1.39, 3.512), Math.PI)
   keyboardBody(kit.at(ana.keyboard[0], 0.76, ana.keyboard[2]), { w: 0.4, shell: 0x3c4147, keys: 0x8a929c })
   phoneBody(kit.at(1.65, 1.1, 3.5))
   kit.box(3.3, 1.1, 3.55, 0.36, 0.03, 0.26, 0x8e3b30, { turn: -0.15 })

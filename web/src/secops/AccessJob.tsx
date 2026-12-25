@@ -312,7 +312,7 @@ export default function AccessJob() {
       )}
       {at && !over && (
         <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
-          { id: 'work', title: consoles[at].title, dark: true, wide: true, size: [880, 600],
+          { id: 'work', title: consoles[at].title, dark: true, wide: true, size: [780, 600],
             body: (
               <div className="flex min-h-0 flex-col gap-2">
                 <Computer key={at} prompt={asking(at, logs[at] ?? []) ? 'Identity:' : consoles[at].prompt} book={at === 'dc' ? 'domain' : undefined} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />
@@ -320,13 +320,13 @@ export default function AccessJob() {
               </div>
             ) },
           { id: 'log', title: 'Live log', closed: true, body: <SiteLog events={s.events} /> },
-          { id: 'messages', title: 'Messages', closed: true, body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
+          { id: 'messages', title: 'Messages', size: [390, 600], body: <div className="fill overflow-y-auto" data-lenis-prevent><Inbox messages={messages} /></div> },
         ]} />
       )}
       {tool === 'console' && !over && (
         <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name="Your computer" note="Simulated" close={() => setOpen(undefined)} programs={[
           { id: 'log', title: 'Live log', wide: true, body: <SiteLog events={s.events} /> },
-          { id: 'messages', title: 'Messages', body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
+          { id: 'messages', title: 'Messages', body: <div className="fill overflow-y-auto" data-lenis-prevent><Inbox messages={messages} /></div> },
         ]} />
       )}
       {last && !reading_ && (
