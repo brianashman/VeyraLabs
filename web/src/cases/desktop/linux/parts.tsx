@@ -23,7 +23,7 @@ export function useCommands(attempt: string) {
   const footer: ReactNode = (
     <>
       {last?.error && <p role="alert" className="os-warn">{last.error}</p>}
-      <p className="os-status" role="status">{busy ? 'Working…' : last ? <>Ran <code>{last.command}</code></> : 'Buttons here run the same commands as the terminal.'}</p>
+      <p className="os-status" role="status">{busy ? 'Working…' : last ? <>Ran: <code>{last.command}</code></> : 'Buttons here run the same commands as the terminal.'}</p>
       {question && (
         <Dialog title={question.title} cancel={() => setQuestion(undefined)}>
           <p>{question.text}</p>
