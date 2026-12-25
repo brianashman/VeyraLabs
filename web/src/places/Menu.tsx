@@ -12,6 +12,7 @@ import { settings } from '../lib/settings'
 import { pause } from './feel'
 import { inUse } from './inUse'
 import { places } from './list'
+import { recordAsked } from './record'
 import { KeyControls } from './SoundLevels'
 import type { Task } from './ui'
 import '../night/hud.css'
@@ -88,6 +89,7 @@ export function PlaceMenu({ title, pane, onPane, task, book, onResume, onNoteboo
             {onNotebook && item('notebook', bookName, onNotebook)}
             {item(pane === 'keys' ? 'keys' : 'settings', 'Settings', () => onPane('settings'))}
             {item('places', 'Places')}
+            {import.meta.env.VITE_COPY && <button type="button" onClick={() => { onResume(); window.dispatchEvent(new Event(recordAsked)) }} className={cn(entry, 'hover:bg-sunk')}>Record 20 seconds</button>}
             <Link to="/" className={cn(entry, 'hover:bg-sunk sm:mt-auto')}>Leave the room</Link>
             {marker}
           </nav>
@@ -136,7 +138,7 @@ function Settings({ extra, start }: { extra?: Extra; start: string }) {
       </div>
       <div key={group} className="turn">
         {chosen.ids.map((id) => <Row key={id} id={id} />)}
-        {group === 'Picture' && prefs.nightQuality === 'auto' && <p className="pt-2 text-sm text-muted">Drawing now: {inUse.name}{inUse.lowered && ', lowered because play was slow'}.</p>}
+        {group === 'Picture' && prefs.nightQuality === 'auto' && <p className="pt-2 text-sm text-muted">Drawing: {inUse.name}. It stays so until you change it.</p>}
         {extra?.filter((e) => e.group === group).map((e, i) => <div key={i}>{e.rows}</div>)}
         {group === 'Controls' && <div className="pt-4"><KeyControls /></div>}
       </div>

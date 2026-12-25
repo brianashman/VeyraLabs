@@ -53,3 +53,10 @@ test('nothing changes with -WhatIf, or from a command that is not understood', (
   expect(type('rds', ['Get-Nothing']).out).toContain('is not recognized')
   expect(type('rds', ['sc delete WinHealthSvc']).out).toContain('Set-Content')
 })
+
+test('the box in the bay has no record before its cable is in', () => {
+  const { events } = incidents.bay.site()
+  const up = events.find((e) => e.kind === 'link-up' && e.fields?.mac === 'b827.eb9f.4c21')!.time
+  const its = events.filter((e) => e.fields?.mac === 'b827.eb9f.4c21' || e.source === events.find((x) => x.kind === 'dhcp-lease')!.source)
+  expect(its.filter((e) => e.time < up)).toEqual([])
+})

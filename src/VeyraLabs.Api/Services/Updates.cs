@@ -35,6 +35,8 @@ public sealed partial class Updates(Store store, HttpMessageHandler handler, ILo
     private static readonly Version Running = Three(typeof(Updates).Assembly.GetName().Version!);
     private readonly SemaphoreSlim _one = new(1, 1);
 
+    public static UpdateView Here() => new(Running.ToString(), null, null, null);
+
     /// <summary>What the pages show when they open. Looks first only if the person asked for that and a day has
     /// passed, and says nothing when it cannot.</summary>
     public async Task<UpdateView> OpenAsync(CancellationToken cancel)

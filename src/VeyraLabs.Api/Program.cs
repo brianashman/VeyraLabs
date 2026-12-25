@@ -131,6 +131,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = e.Status;
         await context.Response.WriteAsJsonAsync(new ApiError(e.Message), AppJson.Default.ApiError);
     }
+    catch (Exception e) when (!context.Response.HasStarted && e is not (OperationCanceledException or BadHttpRequestException))
+    {
+        app.Logger.LogError(e, "A request failed");
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        await context.Response.WriteAsJsonAsync(new ApiError("Something went wrong, so that did not finish. Try again, and restart Veyra Labs if it happens again."), AppJson.Default.ApiError);
+    }
 });
 
 // Slow or large work is recorded, so the learner can always see what the app is doing.
@@ -217,16 +223,21 @@ api.MapPatch("/preferences", async (JsonElement preferences, SettingsService set
     return Results.NoContent();
 });
 
-// A test copy can keep a recording of how evenly a 3D place drew, for whoever is tuning it. No release has this.
-if (TestBuild.Active)
-    api.MapPost("/recording", async (HttpRequest request) =>
-    {
-        if (request.ContentLength is not (> 0 and < 4_000_000)) return Results.BadRequest();
-        var folder = Directory.CreateDirectory(Path.Combine(dataDirectory, "recordings"));
-        var file = Path.Combine(folder.FullName, $"frames-{DateTime.Now:yyyyMMdd-HHmmss}.json");
-        await using (var to = File.Create(file)) await request.Body.CopyToAsync(to, request.HttpContext.RequestAborted);
-        return Results.Text(file);
-    });
+#if TEST_BUILD
+// A test copy can keep a recording of how evenly a 3D place drew, for whoever is tuning it. A released version
+// is compiled without this (VeyraLabs.Api.csproj).
+api.MapPost("/recording", async (HttpRequest request) =>
+{
+    if (request.ContentLength is not (> 0 and < 4_000_000)) return Results.BadRequest();
+    var folder = Directory.CreateDirectory(Path.Combine(dataDirectory, "recordings"));
+    var file = Path.Combine(folder.FullName, $"frames-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+    await using (var to = File.Create(file)) await request.Body.CopyToAsync(to, request.HttpContext.RequestAborted);
+    return Results.Text(file);
+});
+#endif
+
+// What a second start asks, so it never waits on the internet.
+api.MapGet("/running", Updates.Here);
 
 // The pages ask when they open. Only a person's yes makes that reach the internet.
 api.MapGet("/updates", (Updates updates, CancellationToken cancel) => updates.OpenAsync(cancel));

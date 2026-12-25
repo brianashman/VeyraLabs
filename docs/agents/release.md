@@ -14,7 +14,7 @@ Only when the owner asks. Publishing (push, tag, GitHub release, website) needs 
 
 ```powershell
 npm --prefix web ci; npm --prefix web run build
-dotnet publish src/VeyraLabs.Api -c Release -p:SingleFile=true -p:DebugType=none -p:PathMap="E:\Projects\=/src/" -o publish-single
+dotnet publish src/VeyraLabs.Api -c Release -p:SingleFile=true -p:DebugType=none -p:PathMap="$(Split-Path -Parent $PWD)\=/src/" -o publish-single
 git -C ../Veyra restore "*packages.lock.json"
 ```
 

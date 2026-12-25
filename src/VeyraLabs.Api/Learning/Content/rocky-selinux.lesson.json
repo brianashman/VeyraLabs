@@ -40,7 +40,7 @@
       "title": "Booleans and ports",
       "text": [
         "**Booleans** are switches for common needs, such as letting the web server open network connections. `setsebool -P` keeps the change after a reboot.",
-        "Ports have labels too. A service may listen only on ports labelled for it, so moving one to a new port means `semanage port -a`."
+        "Ports have labels too. A service may listen only on ports labeled for it, so moving one to a new port means `semanage port -a`."
       ],
       "walk": [
         {

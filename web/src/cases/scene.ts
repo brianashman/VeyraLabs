@@ -18,6 +18,7 @@ import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound, type Deed } from '../places/sound'
 import { loose } from '../places/loose'
 import { settle, flicker, snug, typists, unseen } from '../stage/stage'
+import { createPlayer } from '../places/player'
 import type { Thing } from '../places/things'
 import { mover, type Actor } from '../places/actors'
 import type { Evidence, Place, Visit } from './types'
@@ -29,8 +30,9 @@ function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]): THREE
   // Smaller writing where the sheet is too short for all of it, so no line is cut off.
   const size = Math.min(p.size, Math.floor((height - 30) / (1.35 * lines.length - 0.2)))
   const computer = p.desktop
-  const drawn = computer ? screenPicture(() => ({ system: 'windows', name: computer, tiles: ['#2f7f73', '#8a6a2c', '#46628a'],
-    panes: [{ title: lines[0], at: [8, 4, 84, 92], lines, size: Math.min(74, Math.floor(560 / (1.45 * lines.length))) }] })) : painted(width, height, (g) => {
+  const drawn = computer ? screenPicture(() => ({ system: 'windows', name: computer, tiles: ['#2f7f73', '#8a6a2c', '#46628a'], locked: lines[0] === 'Locked' ? computer : undefined,
+    // The window that matters is in front and large enough to read; the other lies half behind it.
+    panes: [{ title: 'Work ticket', at: [60, 4, 38, 62], doc: lines.length + computer.length }, { title: lines[0], at: [2, 12, 74, 84], lines, size: Math.min(58, Math.floor(480 / (1.45 * lines.length))) }] })) : painted(width, height, (g) => {
     g.fillStyle = p.paper ?? '#eeece0'
     g.fillRect(0, 0, width, height)
     g.fillStyle = '#1c211f'
@@ -117,6 +119,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     sheets.set(id, { shown: next.join('\n'), mesh: paper(scene, item.sheet, next) })
   }
   const plan = floorPlan(scene)
+  const player = createPlayer(plan, 2.6)
   // After the walking plan, which is made from the built boxes only.
   contactShadows(scene, solid, place.look.floor)
   glints(scene, solid)
@@ -180,7 +183,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     if (paused || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
     const name = keyOf(e)
     if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); take(aimed) }
-    else if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
+    else if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(name)) { e.preventDefault(); held.add(name) }
     else if (!e.repeat && stage.key(name, camera)) e.preventDefault()
   }
   const release = (e: KeyboardEvent) => held.delete(keyOf(e))
@@ -278,7 +281,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   Object.assign(host, { people: () => jointsNow(scene), see, stand, where, spotAt, free: plan.free, bench, stage, attend: (face: [number, number, number], from: [number, number, number]) => handle.attend(face, from), unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away && !b.box.isEmpty()).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
   let wasLocked = false
 
-  const drawing = keepDrawing(renderer, scene, host, camera)
+  const drawing = keepDrawing(renderer, scene, host)
   const due = everySoOften()
   const meter = rateMeter(host, renderer, () => inUse.name)
   amount = drawing.finish
@@ -304,16 +307,9 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     const real = Math.min(0.25, (now - last) / 1000)
     last = now
     if (!paused) {
-      const forward = Number(held.has('w') || held.has('arrowup')) - Number(held.has('s') || held.has('arrowdown'))
-      const side = Number(held.has('d')) - Number(held.has('a'))
       yaw += (Number(held.has('arrowleft')) - Number(held.has('arrowright'))) * delta * 2
-      if (forward || side) {
-        const speed = (2.6 * feel.nightWalk * delta) / Math.hypot(forward, side)
-        const { x, z } = camera.position
-        plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
-        // Something loose in the way is shoved along, and holds the walker until it has gone.
-        if (stage.bump(camera.position, x, z)) camera.position.set(x, EYE, z)
-      }
+      // Something loose in the way is shoved along, and holds the walker until it has gone.
+      player.walk(camera.position, yaw, held, delta, feel.nightWalk, ({ x, z }) => stage.bump(camera.position, x, z))
     }
     const goal = eyeAt ?? stoodAt
     if (goal) {

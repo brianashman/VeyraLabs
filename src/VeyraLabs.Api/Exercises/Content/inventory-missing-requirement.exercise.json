@@ -14,7 +14,7 @@
     "log-analysis"
   ],
   "hints": [
-    "Start it yourself and read what systemctl says back.",
+    "Start it yourself and read what comes back: sudo systemctl start veyra-inventory",
     "The message names a unit. Something makes this service require it.",
     "systemctl cat veyra-inventory shows which file has the Requires= line.",
     "sudo sed -i '/^Requires=/d' /etc/systemd/system/veyra-inventory.service.d/30-database.conf, then sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory."

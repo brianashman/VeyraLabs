@@ -74,12 +74,12 @@
     "Label a port for a service"
   ],
   "hints": [
-    "systemctl status httpd and journalctl -u httpd say what failed.",
-    "\"Permission denied: could not bind\" as root points at SELinux, which keeps a list of ports each service may use.",
-    "sudo semanage port -l | grep http_port_t shows the list.",
+    "Read why it did not start: systemctl status httpd, then sudo journalctl -u httpd",
+    "\"Permission denied\" and \"could not bind\", even for root, point at SELinux, which keeps a list of ports each service may use.",
+    "sudo semanage port -l | grep http_port_t shows the ports a web server may use. {port} is not on the list, so it has to be added.",
     "sudo semanage port -a -t http_port_t -p tcp {port} && sudo systemctl restart httpd"
   ],
-  "rootCause": "SELinux lets the web server listen only on ports labelled for it, and the new port was not one.",
+  "rootCause": "SELinux lets the web server listen only on ports labeled for it, and the new port was not one.",
   "takeaways": [
     "Moving a service to another port is a change to SELinux as well as to the service and the firewall.",
     "semanage port -l lists which ports each service may use."

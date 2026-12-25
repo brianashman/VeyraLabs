@@ -80,7 +80,7 @@
     "The service is fine. Look at what stands between it and the network.",
     "Get-NetFirewallPortFilter | Where-Object LocalPort -eq {port} | Get-NetFirewallRule lists the rules for that port.",
     "There is more than one rule, and a block rule wins over an allow rule.",
-    "Remove the rule \"Legacy port cleanup\" and enable \"Veyra Inventory (TCP {port})\"."
+    "Remove-NetFirewallRule -DisplayName 'Legacy port cleanup'; Enable-NetFirewallRule -DisplayName 'Veyra Inventory (TCP {port})'"
   ],
   "rootCause": "A rule called \"Legacy port cleanup\" blocked inbound TCP {port}, and the rule that allowed it had been disabled.",
   "takeaways": [

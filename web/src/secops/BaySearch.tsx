@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { createWarehouse } from '../cases/warehouse/scene'
-import { Button } from '../components/ui'
+import { Button, NoRoom } from '../components/ui'
 import { keyName, walkNames } from '../places/feel'
 import { useFill } from '../lib/useFill'
 import { dev } from '../lib/dev'
@@ -42,7 +42,7 @@ export default function BaySearch({ site, pull, back }: { site: Site; pull: () =
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="room-host absolute inset-0" />
-      {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
+      {failed && <NoRoom />}
       <div className="pointer-events-none absolute top-4 left-4 max-w-sm border border-line bg-surface/92 px-4 py-3" role="status">
         <h1 className="font-serif text-lg font-semibold">Loading bay, next door</h1>
         <p className="text-sm">{plugged
@@ -53,7 +53,7 @@ export default function BaySearch({ site, pull, back }: { site: Site; pull: () =
       <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
       {aimed && <p className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap">{plugged ? <><kbd>{keyName('e')}</kbd> Pull the box’s lead</> : 'The box, with its lead out'}</p>}
       <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
-        {locked ? `${walkNames()} walk · ${keyName('f')} pick up or put down · ${keyName('e')} use · Esc free the mouse` : 'Click to look around'}
+        {locked ? `${walkNames()} walk · ${keyName('shift')} run · ${keyName('f')} pick up or put down · ${keyName('e')} use · Esc free the mouse` : 'Click to look around'}
       </p>
     </main>
   )

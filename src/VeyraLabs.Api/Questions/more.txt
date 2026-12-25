@@ -231,7 +231,7 @@ e Watch the result, such as the age of the newest backup.
 + What that user may read, write and run
 - The meaning of the time fields
 - The clock
-- The shell's colours
+- The shell's colors
 h The command is the same; who runs it is not.
 e Each user's jobs run with that user's permissions.
 = more-system-crontab 3

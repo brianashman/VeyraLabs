@@ -6,6 +6,7 @@ import { alerts, type DetectionRule, type Site, type SiteEvent } from '../site/m
 import Computer from '../places/Computer'
 import { LogView } from '../screens/LogView'
 import { asking, consoles, run, type Console } from './sim'
+import { request } from '../lib/api'
 
 /** A typed console on one simulated device. Its lines stay while the room is open. */
 export function Terminal({ device, site, onSite, lines, onLines }:
@@ -25,7 +26,7 @@ export async function weekOf(attemptId: string): Promise<SiteEvent[]> {
   const read = async (query: string, kind: string) => {
     const seen: SiteEvent[] = []
     for (let offset = 0, total = 1; offset < total; offset += 100) {
-      const page = await (await fetch(`/api/investigations/${attemptId}/logs?${query}&offset=${offset}`)).json() as LogPage
+      const page = await request<LogPage>(`/api/investigations/${attemptId}/logs?${query}&offset=${offset}`)
       total = page.total
       seen.push(...page.events.flatMap((e) => {
         const source = e.fields.find((f) => f.name === 'IpAddress')?.value

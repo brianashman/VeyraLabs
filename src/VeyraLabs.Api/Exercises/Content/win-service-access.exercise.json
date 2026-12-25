@@ -93,7 +93,7 @@
     "The service writes to the Application event log when it cannot start.",
     "Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='VeyraInventory'} -MaxEvents 5 shows what it said.",
     "Find which account the service runs as, then compare it with the file's access list: icacls C:\\ProgramData\\VeyraLab\\inventory.conf",
-    "Grant NT SERVICE\\VeyraInventory read on that file, then start the service."
+    "icacls C:\\ProgramData\\VeyraLab\\inventory.conf /grant 'NT SERVICE\\VeyraInventory:(R)', then Start-Service VeyraInventory"
   ],
   "rootCause": "The settings file no longer had an entry for NT SERVICE\\VeyraInventory, the account the service runs as, so the service could not read its settings and failed to start.",
   "takeaways": [

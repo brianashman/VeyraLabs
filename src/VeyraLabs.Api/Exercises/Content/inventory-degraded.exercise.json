@@ -15,10 +15,10 @@
     "log-analysis"
   ],
   "hints": [
-    "A running process is not necessarily a healthy one. Call the health endpoint yourself and then read the service's journal.",
+    "A running process is not necessarily a healthy one. Call the health check yourself with curl http://127.0.0.1:{port}/health, then read journalctl -u veyra-inventory.",
     "The journal names a host the service cannot reach. Find out what address that name turns into on this machine.",
-    "getent hosts shows the answer the application gets. Linux consults /etc/hosts before DNS.",
-    "/etc/hosts maps db.veyra.internal to a stale address. Point it at 127.0.0.1."
+    "getent hosts db.veyra.internal shows the address the service gets. Linux looks in /etc/hosts before it asks DNS.",
+    "/etc/hosts has an old address for db.veyra.internal. Open it with sudo nano /etc/hosts and change that address to 127.0.0.1."
   ],
   "rootCause": "A stale /etc/hosts entry mapped db.veyra.internal to {stale}, an address that no longer hosts the database. Because /etc/hosts is consulted before DNS, the service connected to the wrong place and reported itself unhealthy. Mapping the name to 127.0.0.1 restores it.",
   "takeaways": [

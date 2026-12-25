@@ -4,7 +4,7 @@ import { dev } from '../lib/dev'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
-import { accountAsks, clinicTime, jobs, load, titles, verdict } from '../cases/clinicSite'
+import { accountAsks, clinicTime, jobs, load, saved, stale, titles, verdict } from '../cases/clinicSite'
 import { createCaseScene, type Aimed } from '../cases/scene'
 import { cannotSaveTalk } from '../cases/talk/cannotSave'
 import { useDeskPeople } from '../cases/desktop/people'
@@ -24,7 +24,7 @@ import { PhoneButton } from '../places/PhoneShell'
 import { SoundControls } from '../places/SoundLevels'
 import type { Case, Evidence } from '../cases/types'
 import type { Site } from '../site/model'
-import { Button, Loading, Page } from '../components/ui'
+import { Button, Loading, Page, NoRoom } from '../components/ui'
 import { useApi, type Exercise } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
 import { useFill } from '../lib/useFill'
@@ -72,7 +72,10 @@ function Room({ story }: { story: Case }) {
   const [site, setSite] = useState<Site | undefined>(() => job && load(job, localStorage.getItem(`${key}.site`)))
   const [tried, setTried] = useState(false)
   const [terminal, setTerminal] = useState<Terminal>({ lines: [] })
-  useEffect(() => { if (site) localStorage.setItem(`${key}.site`, JSON.stringify(site)) }, [site, key])
+  // An untouched job is not saved, so an import can still bring a saved one in.
+  useEffect(() => {
+    if (site && (localStorage.getItem(`${key}.site`) !== null || JSON.stringify(site) !== JSON.stringify(load(job!, null)))) localStorage.setItem(`${key}.site`, JSON.stringify(saved(job!, site)))
+  }, [site, key, job])
   useEffect(() => dev('site', { get: () => site, set: setSite }))
   useEffect(() => dev('found', { get: () => found, set: setFound }))
   // What the people remember, kept with the case.
@@ -163,7 +166,7 @@ function Room({ story }: { story: Case }) {
   const done = job && site ? verdict(job, site) === 'fixed' : story.questions.length > 0 && solved
   useEffect(() => { finished.current = done }, [done])
   // What happens is noted as it goes, so the report is there the moment the job is done.
-  const [log, setLog] = useState<Log>(() => { try { return (JSON.parse(localStorage.getItem(`${key}.log`) ?? 'null') as Log | null) ?? newLog(job, site) } catch { return newLog(job, site) } })
+  const [log, setLog] = useState<Log>(() => { if (job && stale(localStorage.getItem(`${key}.site`))) return newLog(job, site); try { return (JSON.parse(localStorage.getItem(`${key}.log`) ?? 'null') as Log | null) ?? newLog(job, site) } catch { return newLog(job, site) } })
   useEffect(() => { localStorage.setItem(`${key}.log`, JSON.stringify(log)) }, [log, key])
   useEffect(() => { if (job && site) setLog((had) => changed(had, job, site)) }, [job, site])
   useEffect(() => { setLog((had) => items.filter((i) => found.includes(i.id) && i.clue).reduce((all, i) => note(all, `You found out: ${i.clue}`), had)) }, [found, items])
@@ -280,7 +283,7 @@ function Room({ story }: { story: Case }) {
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="room-host absolute inset-0" />
-      {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
+      {failed && <NoRoom />}
       {!room.up && <Corner notices={<>{!open && <TaskCard task={task} full={() => room.show('task')} />}</>}>
         <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
         {done

@@ -53,16 +53,21 @@ public static class SecondCopy
     /// <summary>The version of the Veyra Labs that answers there, or null when something else does, or nothing.</summary>
     private static async Task<string?> RunningVersionAsync(string address)
     {
-        try
+        using var client = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(3) };
+        // Copies from before /api/running only have the second, which may first ask GitHub.
+        foreach (var path in new[] { "/api/running", "/api/updates" })
         {
-            using var client = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(3) };
-            using var answer = JsonDocument.Parse(await client.GetStringAsync(address + "/api/updates"));
-            return answer.RootElement.ValueKind == JsonValueKind.Object && answer.RootElement.TryGetProperty("current", out var current)
-                ? current.GetString() : null;
+            try
+            {
+                using var answer = JsonDocument.Parse(await client.GetStringAsync(address + path));
+                if (answer.RootElement.ValueKind == JsonValueKind.Object && answer.RootElement.TryGetProperty("current", out var current))
+                    return current.GetString();
+            }
+            catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException)
+            {
+                // Try the other, or say that something else is there.
+            }
         }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException)
-        {
-            return null;
-        }
+        return null;
     }
 }

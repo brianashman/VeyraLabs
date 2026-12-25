@@ -40,9 +40,9 @@ export default function Screen({ open, servers, onShow, onClose, covered }: {
   const server = servers.find((s) => s.name === open.server) ?? servers[0]
   const show = (app: AppId, name = server.name) => onShow({ device: device.apps.includes(app) ? open.device : 'console', app, server: name })
   const perServer = (app: AppId) => app !== 'alerts' && app !== 'tickets' && app !== 'security'
-  // A console opens on its terminal with the ticket beside it, the laptop on what is wrong and who says so, and a
-  // monitor or switch on both its screens.
-  const starts: string[] = open.device === 'monitor' || open.device === 'switch' ? device.apps : open.device === 'laptop' && open.app !== 'terminal' ? [...new Set<string>(['alerts', 'tickets', open.app])] : open.app === 'terminal' ? ['terminal', 'ticket'] : [open.app]
+  // A console opens on its terminal with the ticket beside it, the laptop on what is wrong and who says so, the
+  // monitoring screens on the alerts and a log, and the switch on both its screens. laptops.ts paints the same.
+  const starts: string[] = open.device === 'monitor' ? ['alerts', 'logs'] : open.device === 'switch' ? device.apps : open.device === 'laptop' && open.app !== 'terminal' ? [...new Set<string>(['alerts', 'tickets', open.app])] : open.app === 'terminal' ? ['terminal', 'ticket'] : [open.app]
   const ask = useMemo(() => ({ id: open.app }), [open])
 
   const picker = (app: AppId) => (

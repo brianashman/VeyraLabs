@@ -62,15 +62,15 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
     const walking = !!document.pointerLockElement || !!(e.target instanceof Element && e.target.closest('[aria-label^="Wren House Operations Room, on foot"]'))
     if (keyOf(e) === 'p' && (up || walking)) { e.preventDefault(); return setUp(!up) }
     // Asked of the page, not of the last render: M can follow the click that took the mouse at once.
-    if (key === 'm' && (up || !!document.pointerLockElement)) {
+    if (keyOf(e) === 'm' && (up || !!document.pointerLockElement)) {
       choose({ ...choice, music: !on })
       return setSaid(on ? 'Music off' : 'Music on')
     }
     if (!up) return
     const step = key === ',' ? -0.1 : key === '.' ? 0.1 : 0
     if (key === 'escape') setUp(false)
-    else if (key === 'h') { setApp('ticket'); void hint() }
-    else if (key === 'c') { setApp('ticket'); void check() }
+    else if (keyOf(e) === 'h') { setApp('ticket'); void hint() }
+    else if (keyOf(e) === 'c') { setApp('ticket'); void check() }
     else if (servers[Number(key) - 1]) onPick(servers[Number(key) - 1].name)
     else if (key === 'n' && on) skip()
     else if (step && on) level(choice.musicVolume + step)
@@ -102,8 +102,8 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
         <p role="status" className={note ? 'phone-changed font-semibold' : 'sr-only'}>{note}</p>
         {attempt?.status === 'active' && (
           <div className="sticky bottom-0 mt-auto flex gap-2 [&>button]:flex-1 [&>button]:whitespace-nowrap">
-            {left > 0 && <button type="button" onClick={() => void hint()} className="phone-button">Hint <span key={hints.length} className="phone-changed">{hints.length + 1}</span> of {attempt.hintCount} <kbd>H</kbd></button>}
-            <button type="button" onClick={() => void check()} className="phone-button phone-primary">Check my fix <kbd>C</kbd></button>
+            {left > 0 && <button type="button" onClick={() => void hint()} className="phone-button">Hint <span key={hints.length} className="phone-changed">{hints.length + 1}</span> of {attempt.hintCount} <kbd>{keyName('h')}</kbd></button>}
+            <button type="button" onClick={() => void check()} className="phone-button phone-primary">Check my fix <kbd>{keyName('c')}</kbd></button>
           </div>
         )}
       </>
@@ -135,7 +135,7 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
         </div>
         <div role="progressbar" aria-label="Track progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(done * 100)} className="phone-progress"><span style={{ width: `${on ? done * 100 : 0}%` }} /></div>
         <p key={track} className="phone-changed text-center"><span className="block font-semibold">{on ? `Track ${track + 1} of ${tracks.length}` : 'Music is off'}</span><span className="hud-small text-muted">Music: Stable Audio</span></p>
-        <button type="button" aria-pressed={on} onClick={() => choose({ ...choice, music: !on })} className="phone-button phone-primary">{on ? 'Turn music off' : 'Turn music on'} <kbd>M</kbd></button>
+        <button type="button" aria-pressed={on} onClick={() => choose({ ...choice, music: !on })} className="phone-button phone-primary">{on ? 'Turn music off' : 'Turn music on'} <kbd>{keyName('m')}</kbd></button>
         <button type="button" disabled={!on} onClick={skip} className="phone-button"><SkipForward size={16} aria-hidden /> Next track <kbd className="ml-auto">N</kbd></button>
         <label className="flex items-center gap-2 text-muted">
           <Volume1 size={16} aria-hidden />

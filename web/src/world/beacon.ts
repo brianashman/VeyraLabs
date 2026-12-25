@@ -197,7 +197,7 @@ export const book: Book = {
 }
 
 export const start = (seed: number) => begin(site(seed), seed, book, 'The DNS watch shows STO-RDS01 asking for a name nobody knows.')
-export const tick = (w: World) => ringOut(arrange(promises(step(w, book)), callRules))
+export const tick = (w: World, onScreen = false) => ringOut(arrange(promises(step(w, book, onScreen)), callRules))
 
 const note = (w: World, from: string, text: string): World => ({ ...w, record: [...w.record, { id: w.record.length + 1, at: w.at, kind: 'people', from, text, cause: [] }] })
 const moved = (w: World, who: string, by: number) => Math.max(0, Math.min(100, trustIn(w, who) + by))

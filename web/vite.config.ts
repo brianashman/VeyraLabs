@@ -32,6 +32,21 @@ function physicsFile(): Plugin {
   }
 }
 
+// The recorder is for test copies only (src/places/record.ts). Any other build stops if a piece of it got in.
+function noRecorder(): Plugin {
+  let testCopy = false
+  return {
+    name: 'no-recorder',
+    apply: 'build',
+    configResolved: (c) => { testCopy = !!c.env.VITE_COPY && version.includes('-') },
+    generateBundle(_, bundle) {
+      if (testCopy) return
+      for (const file of Object.values(bundle))
+        if (file.type === 'chunk' && /api\/recording|Record 20 seconds/.test(file.code)) this.error(`The test copy's recorder is in ${file.fileName}: a release must not have it (VITE_COPY in web/.env.local?).`)
+    },
+  }
+}
+
 // The one-file program carries these copies in place of the originals (VeyraLabs.Api.csproj, SingleFile.cs).
 function brotli(): Plugin {
   let out = ''
@@ -51,7 +66,7 @@ function brotli(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), physicsFile(), brotli()],
+  plugins: [react(), tailwindcss(), physicsFile(), noRecorder(), brotli()],
   // Lets a page tell whether the running server started before the page was built.
   define: { __BUILT__: Date.now(), __VERSION__: JSON.stringify(version), __COPY__: JSON.stringify(commit ? `${folder} · ${commit}` : folder) },
   // The Host header is left as the browser sent it, so the backend's same-origin check still holds.

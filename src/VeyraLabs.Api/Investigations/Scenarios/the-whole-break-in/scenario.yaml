@@ -19,7 +19,7 @@ spec:
     - Keep it apart from the administrator's work and from software that is supposed to be there.
   narrative:
     briefing: >-
-      A review of the DNS records shows the remote desktop server asking for a name nobody recognises, again and
+      A review of the DNS records shows the remote desktop server asking for a name nobody recognizes, again and
       again. Trace it back to the very beginning: how someone got in, what they did and what they left.
     background: >-
       The remote desktop port is forwarded to the office server. An outside actor sprays common passwords, gets

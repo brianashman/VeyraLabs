@@ -1,0 +1,67 @@
+namespace VeyraLabs.Api.Questions;
+
+/// <summary>
+/// Answers as 0.4.0 worded them, where the wording has changed since. A model's rewording of a question is matched to it
+/// by its answer, so without these a saved answer to one would stop counting after an update.
+/// </summary>
+public static class FormerAnswers
+{
+    public static readonly (string Id, string Answer)[] All =
+    [
+        ("bank.chmod-symbolic", "Adds read permission for the file's group, leaving the rest as it was"),
+        ("bank.timeline", "So their order, and therefore cause and effect, can be seen"),
+        ("bank.nxdomain", "No address was found for the name, so no connection was tried"),
+        ("bank.health-503", "The service is listening but reports it cannot do its job"),
+        ("bank.404-500", "The server failed while handling the request, not that the page is missing"),
+        ("bank.useradd-system", "So a compromise of it gains little and nobody can sign in as it"),
+        ("bank.visudo", "It checks the syntax before saving, so a mistake does not lock you out"),
+        ("bank.primary", "They switch the group of one session rather than changing the account"),
+        ("bank.job-user", "The user it runs as, and so what it may read and write"),
+        ("bank.cron-env", "Cron runs with a much shorter PATH and a bare environment"),
+        ("bank.backup-separate", "So one failure or attack cannot destroy both the data and its copy"),
+        ("bank.key-perms", "Others can read it, so it is treated as exposed"),
+        ("bank.contain", "Contain it: disable the account or end its sessions, keeping the evidence"),
+        ("bank.false-positive", "An alert for activity that turns out to be harmless"),
+        ("bank.recover", "The way in is closed and affected credentials are changed"),
+        ("bank.sc-unknown-service", "Record what it runs, who installed it and when, before changing anything"),
+        ("bank.sc-steady-dns", "Which program on that workstation makes the requests, and when it was installed"),
+        ("bank.kill-9", "The process gets no chance to save or clean up"),
+        ("bank.load", "More work is waiting than the processors can run"),
+        ("bank.zombie", "One that has exited but whose parent has not collected its result"),
+        ("bank.readonly", "The kernel found errors and remounted it to protect the data"),
+        ("bank.sudo-redirect", "The redirect is done by your own shell, not by sudo"),
+        ("bank.quotes", "Single quotes keep everything literal; double quotes still expand variables"),
+        ("bank.apt-remove", "Purge also deletes the package's system configuration"),
+        ("bank.unattended", "Known flaws are attacked soon after they are published"),
+        ("bank.signed", "To be sure packages come from the expected source unaltered"),
+        ("bank.sc-held-back", "Upgrading it needs other packages installed or removed, which plain upgrade will not do"),
+        ("bank.tldr-last-reboot", "last reboot"),
+        ("bank.int-cd-builtin", "A child process cannot change its parent's working directory"),
+        ("bank.int-source", "The lines run in the current shell, so its variables can change"),
+        ("bank.int-status-127", "That the command named there exists on the PATH"),
+        ("bank.int-zombie-state", "An ended process whose parent has not collected its status"),
+        ("bank.int-orphan", "It keeps running and is adopted by process 1 or a subreaper"),
+        ("bank.int-load-wait", "Many tasks are waiting in uninterruptible sleep, often on a slow disk"),
+        ("bank.int-cache-full", "Check available, since much of the cache can be reclaimed"),
+        ("bank.int-oom", "Memory ran out, so the kernel killed a process to recover"),
+        ("bank.int-replace-atomic", "Readers see either the old file or the new one, never half of each"),
+        ("bank.more-export", "export, so that child processes inherit it"),
+        ("bank.more-restart-after", "It keeps the old library in memory until restarted"),
+        ("bank.more-sparse", "It is sparse: empty regions take no blocks"),
+        ("bank.more-truncate", "The service keeps writing to the same file and the space is freed"),
+        ("bank.more-cron-silent", "Log its output and check that the result is fresh"),
+        ("bank.more-timezone", "The schedule follows the server's clock, not yours"),
+        ("bank.rocky-mode", "Logs what it would refuse, and allows it"),
+        ("bank.sec-encrypt-vs-hash", "There is no key that turns a hash back into the password"),
+        ("bank.sec-pepper", "A secret kept apart from the database and used in hashing"),
+        ("bank.sec-length", "Longer passwords checked against breached lists"),
+        ("bank.win-perm-inherit", "The permission is inherited from a parent folder"),
+        ("bank.win-c-ou-access", "Organizing objects, delegating control and linking policy"),
+        ("bank.win-c-group-nesting", "On a domain local group that contains global groups"),
+        ("bank.win-virtual-account", "It has its own identity with very little access"),
+        ("bank.win-new-admin-judge", "Whether a change request and the person who made it account for it, and what the account did next"),
+        ("bank.win-cleared-before", "In copies forwarded elsewhere and in other logs, such as Sysmon or network records"),
+        ("bank.win-new-service", "Services are a common way to run code and to stay on a machine"),
+        ("bank.win-log-size", "Increase the log's maximum size or forward it elsewhere"),
+    ];
+}

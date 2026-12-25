@@ -33,7 +33,7 @@
     {
       "title": "Booleans",
       "text": [
-        "Some behaviour is allowed or refused by a **boolean**, an on/off switch in the policy. A web server may not open connections to other services until **httpd_can_network_connect** is on, which matters when it passes requests to an application behind it.",
+        "Some behavior is allowed or refused by a **boolean**, an on/off switch in the policy. A web server may not open connections to other services until **httpd_can_network_connect** is on, which matters when it passes requests to an application behind it.",
         "`setsebool` changes it until the next reboot. `setsebool -P` makes the change lasting."
       ],
       "walk": [

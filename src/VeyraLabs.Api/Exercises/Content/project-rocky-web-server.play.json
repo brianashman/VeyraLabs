@@ -1,7 +1,7 @@
 {
   "fix": [
     {
-      "name": "labelled, opened and mounted",
+      "name": "labeled, opened and mounted",
       "run": [
         "sudo semanage fcontext -a -t httpd_sys_content_t \"/srv/veyra-site(/.*)?\" && sudo restorecon -R /srv/veyra-site",
         "sudo firewall-cmd --permanent --add-port=8081/tcp --add-port=8088/tcp && sudo firewall-cmd --reload",

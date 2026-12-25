@@ -182,6 +182,15 @@ export function Alert({ children }: { children: ReactNode }) {
   return children ? <p role="alert" className="note appear text-bad [--note:var(--bad)]">{children}</p> : null
 }
 
+/** Shown over a 3D place that cannot be drawn. */
+export function NoRoom({ what = '3D room' }: { what?: string }) {
+  return (
+    <p role="alert" className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">
+      This computer could not draw the {what}. Your saved work is safe. Turn on hardware acceleration in your browser, then reload the page.
+    </p>
+  )
+}
+
 export function Loading({ error }: { error?: string }) {
   return <main id="main" className="mx-auto max-w-5xl p-8">{error ? <Alert>{error}</Alert> : <p className="delayed font-serif text-muted italic">Loading…</p>}</main>
 }

@@ -73,6 +73,14 @@ export const takeOdd = (f: Feed): Feed => f.odd && !f.hand ? { ...f, odd: false,
 export const unplugRig = (f: Feed): Feed => f.gate && f.rig !== undefined ? settle({ ...f, rig: !f.rig }) : f
 export const giveBack = (f: Feed): Feed => f.hand === 'faulty' ? { ...f, hand: null, returned: true } : f
 
+/** For somebody who is stuck: where to look, what to look for, then what to do. */
+export const HINTS = [
+  'Where to look: the back of the rack in cage 2. The cage 2 key hangs in the control room. Leave breaker B4 off for now: it tripped for a reason.',
+  'Each server has two power supplies, one for feed A and one for feed B, and each has a lamp. Look for the supply with the amber lamp.',
+  'Unplug cord B of that server, and only that one. Cord A keeps the server running. Then slide the failed supply out and put it in the returns tray in the parts store.',
+  'Take the spare with the same part number (PS-550A), slide it in and plug cord B back in. In the power room, push B4 fully off, then on. Lock the cage and hang the key back up.',
+]
+
 /** The next thing to do, or nothing before the job is started and once it is done. */
 export function step(f: Feed): string | undefined {
   if (JSON.stringify(f) === JSON.stringify(feed()) || check(f).every((t) => t.ok)) return

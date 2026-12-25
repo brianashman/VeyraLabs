@@ -109,6 +109,14 @@ export function atShelf(site: Hall, at: number): Hall {
 
 export const toBin = (site: Hall): Hall => site.hand ? { ...site, bin: [...site.bin, site.hand], hand: null } : site
 
+/** For somebody who is stuck: where to look, what to look for, then what to do. */
+export const HINTS = [
+  'Where to look: the rack in aisle B. Open its door, and look at the back of the rack too before you slide anything out.',
+  'The failed drive has a red light. Its mirror is a pair of drives with the same data, so the other one now holds the only copy. Leave every drive with a green light where it is.',
+  'If the network lead of files-02 is tied short, cut the tie first, or the plug pulls out. Then slide the server out, pull the drive with the red light and put it in the returns bin in the parts store.',
+  'Take a new 4 TB drive from the shelf. A smaller one does not fit the mirror. Push it into the empty bay, slide the server back in and shut the door. Then wait while the mirror rebuilds.',
+]
+
 /** The next thing to do in the drive swap, or nothing while it has not been started. */
 export function step(site: Hall, now: number): string | undefined {
   if (JSON.stringify(site) === JSON.stringify(hall())) return

@@ -64,10 +64,10 @@
     "Test a fix by running the task"
   ],
   "hints": [
-    "Ask Task Scheduler about the task: is it able to run at all?",
+    "Ask Task Scheduler whether the task is able to run at all: Get-ScheduledTask 'Veyra Daily Report'",
     "Look at the task's action: (Get-ScheduledTask 'Veyra Daily Report').Actions",
     "Does the file it runs exist where the task says? Look in C:\\VeyraLab.",
-    "Point the action at C:\\VeyraLab\\scripts\\report.ps1, enable the task and run it once."
+    "Set-ScheduledTask 'Veyra Daily Report' -Action (New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -File C:\\VeyraLab\\scripts\\report.ps1'); Enable-ScheduledTask 'Veyra Daily Report'; Start-ScheduledTask 'Veyra Daily Report'"
   ],
   "rootCause": "The task was disabled, and it still pointed at the old location of its script.",
   "takeaways": [

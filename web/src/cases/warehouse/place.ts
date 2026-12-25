@@ -1,3 +1,5 @@
+import { bundle } from '../../places/lead'
+import { wire } from '../../places/wired'
 import { keyboardBody, monitorBody, towerBody } from '../../night/gear'
 import { workstation } from '../../stage/typing'
 import { stageOf } from '../../stage/stage'
@@ -6,7 +8,7 @@ import * as THREE from 'three'
 import type { Scape } from '../../places/sound'
 import { Kit, panel } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
-import { screenPicture } from '../../screens/picture'
+import { paintScreen, screenPicture } from '../../screens/picture'
 import { accessPoint, barcodeScanner, cableTester, coatStand, filingCabinet, floorLamp, labelPrinter, noticeBoard, officeChair, palletShelving, receptionDesk, wallClock } from '../props'
 import { conveyor, deskPhone, loadingDoor, networkCabinet, ups } from '../equipment'
 import * as small from '../smallprops'
@@ -184,7 +186,7 @@ function secondBench(kit: Kit) {
   kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
 }
 
-export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; box: (plugged: boolean) => void; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId, spareInHand?: boolean, stayed?: number) => void; tug: (id: DeviceId) => void; mood: Mood; finish: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void }
+export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; box: (plugged: boolean) => void; drop: () => void; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId, spareInHand?: boolean, stayed?: number) => void; tug: (id: DeviceId) => void; mood: Mood; finish: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void }
 
 /** `search` is the security room's visit: the same building, with the box hidden in it and nothing else to use. */
 export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }, search = false): Built {
@@ -245,6 +247,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   keyboardBody(kit.at(kx, 0.8, kz), { w: 0.42, shell: 0x4a525c, keys: 0xd5dbe2 })
   kit.box(-4.15, 0.8, -3.45, 0.36, 0.004, 0.28, 0x3a3f44, { surface: 'metal' })
   towerBody(kit.at(-5.55, 0, -3.7), 0x4f5860)
+  const deskLeads = new THREE.Group()
+  scene.add(deskLeads)
+  wire(deskLeads, kit.at(-4.8, 0, -3.6), { screens: [[-0.25, -0.185]], top: 0.8, back: -0.44, tower: [-0.75, -0.1], pc: false })
+  bundle(deskLeads)
   for (let i = 0; i < 3; i++) filingCabinet(kit.at(-6.62, 0, -1.3 - i * 0.55, Math.PI / 2))
   const seat = (kit: Kit, x: number, z: number, color: number) => { kit.box(x, 0, z, 0.4, 0.035, 0.4, steel, { surface: 'metal' }); kit.box(x, 0.035, z, 0.07, 0.415, 0.07, steel, { surface: 'metal' }); kit.box(x, 0.45, z, 0.46, 0.08, 0.46, color, { surface: 'satin' }); kit.box(x, 0.53, z - 0.22, 0.46, 0.5, 0.05, color, { surface: 'satin' }) }
   const stage = stageOf(scene)
@@ -397,10 +403,14 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   let net: Site | undefined
   const redraws = (Object.keys(sheets) as ReadId[]).map((id) => {
     const s = sheets[id]
-    const width = 512, height = Math.round((width * s.h) / s.w)
+    const width = id === 'system' ? 768 : 512, height = Math.round((width * s.h) / s.w)
     const drawn = painted(width, height, (g) => {
       if (!net || !readable(id, net)) return void (g.fillStyle = '#d8d6cc', g.fillRect(0, 0, width, height))
       const r = read(id, net)
+      if (id === 'system') return paintScreen(g, width, height, { system: 'windows', name: 'Dispatch office', tiles: ['#2f7f73', '#8a6a2c', '#46628a'], panes: [
+        { title: 'Orders', at: [58, 3, 40, 60], table: [['Order', 'Lines'], ['4418', '12'], ['4419', '3'], ['4420', '7'], ['4421', '18']] },
+        { title: r.title, at: [2, 10, 74, 86], lines: r.lines.map((line, i) => i ? line : [line, 'dim']), size: 52 },
+      ] })
       g.fillStyle = r.paper ?? '#eeece0'
       g.fillRect(0, 0, width, height)
       g.fillStyle = '#1c211f'
@@ -450,7 +460,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   // The console laptop's screen.
   const laptop = screenPicture(() => ({
     system: 'linux', name: 'Switch console', tiles: ['#6ea2f5', '#252b3a'],
-    panes: [{ title: 'sw-bay', at: [2, 0, 96, 100], terminal: true, lines: [['sw-bay# show interfaces status', 'said'], ...(net ? interfaceTable(net).slice(1) : [])] }],
+    panes: [{ title: 'sw-bay', at: [2, 0, 96, 100], terminal: true, tabs: ['console', '~'], lines: [['sw-bay# show interfaces status', 'said'], ...(net ? interfaceTable(net).slice(1) : [])] }],
   }), 1024, 660)
   place(0.62, 0.4, screenMaterial(laptop.texture, 1), [2.45, 1.18, -4.607])
 
@@ -653,6 +663,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     jack: (id) => jacks[id]!,
     box: (plugged) => hidden?.set(plugged),
     use: hands.use,
+    drop: () => heldLead.take(undefined),
     active: (spot) => hidden ? spot.kind === 'box' && !hidden.covered() : !net || spot.kind === 'box' ? false : spot.kind === 'read' ? readable(spot.id, net) : spot.kind === 'setup' ? isBench(net) : spot.kind === 'panel' ? panelLive(spot.n) : spot.kind === 'person' ? (spot.who === 'vic' ? !morning : morning || (spot.who !== 'rui' && spot.who !== 'efua')) : spot.kind === 'hand' ? !!net.power && hands.active(spot.id) : true,
     tick: (now) => {
       const dt = Math.min(0.05, (now - last) / 1000 || 0)

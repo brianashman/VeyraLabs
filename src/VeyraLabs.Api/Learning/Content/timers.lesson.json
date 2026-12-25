@@ -76,7 +76,7 @@
       "prompt": "A script works when you run it but fails from its timer. What do you check first?",
       "answer": "What the service’s account may read, write and run",
       "wrong": [
-        "What colours the terminal is set to use",
+        "What colors the terminal is set to use",
         "Whether DNS holds a record for the timer",
         "How many users are signed in at that time"
       ],

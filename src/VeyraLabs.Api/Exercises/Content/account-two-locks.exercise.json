@@ -36,9 +36,9 @@
     }
   ],
   "hints": [
-    "More than one thing can refuse a sign-in.",
-    "Look at the password state, the account dates and the shell.",
-    "Two of those are wrong.",
+    "More than one thing can refuse a sign-in. Check the account part by part, not only the password.",
+    "sudo passwd -S labuser shows the password state, sudo chage -l labuser the dates, and getent passwd labuser the login shell (the last field).",
+    "The password is fine. The other two are wrong: the end date has passed, and the shell refuses every sign-in.",
     "sudo chage -E -1 labuser, then sudo usermod -s /bin/bash labuser"
   ],
   "rootCause": "The account had expired and its shell was nologin. Fixing either alone still left the other refusing.",

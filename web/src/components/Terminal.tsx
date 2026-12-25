@@ -140,7 +140,11 @@ export default function Terminal({ attemptId, host: name = 'veyra-sim', colours:
     }
     connection.on('output', (text: string) => term.write(text))
     connection.on('closed', () => setStatus('closed'))
-    connection.onclose(() => !disposed && setStatus('closed'))
+    connection.onclose((lost) => {
+      if (disposed) return
+      setStatus('closed')
+      if (lost) setMessage('The connection was lost. Check that Veyra Labs is running, then choose Reconnect.')
+    })
     // Large pastes are split to stay under the hub's message limit.
     term.onData((data) => {
       for (let i = 0; i < data.length; i += 8000) send('Input', data.slice(i, i + 8000))
@@ -163,7 +167,9 @@ export default function Terminal({ attemptId, host: name = 'veyra-sim', colours:
       .catch((error: Error) => {
         if (disposed) return
         setStatus('error')
-        setMessage(error.message.replace(/^.*HubException: /, ''))
+        // Only the app's own refusals are worth showing; anything else is the connection's own wording.
+        const said = error.message.split('HubException: ')[1]
+        setMessage(said ?? 'Check that Veyra Labs is running, then choose Reconnect.')
       })
 
     return () => {
@@ -183,7 +189,7 @@ export default function Terminal({ attemptId, host: name = 'veyra-sim', colours:
       <div className={cn('flex min-h-10 items-center gap-2 border-b px-4 py-1 font-mono text-xs', scheme.bar)}>
         <span className={cn('h-2 w-2', status === 'connected' ? 'bg-[#4f9a4c]' : status === 'connecting' ? 'animate-pulse bg-[#b98a2a]' : 'bg-[#cf5f45]')} />
         <span role="status">{status === 'connected' ? 'Connected' : status === 'connecting' ? 'Connecting…' : status === 'closed' ? 'Session ended' : 'Could not connect'}</span>
-        {message && <span className="truncate text-[#cf5f45]">{message}</span>}
+        {message && <span role="alert" className="min-w-0 text-[#cf5f45]">{message}</span>}
         {short || machine ? <span className="ml-auto"><Hint about="the list of keys">Ctrl+C copies a selection, Ctrl+V pastes, and Ctrl+Shift+F then Shift+Tab leaves the terminal.</Hint></span>
           : <span className="ml-auto hidden sm:inline">Ctrl+C copies a selection · Ctrl+V pastes<span className="hidden lg:inline"> · Ctrl+Shift+F, then Shift+Tab, leaves</span></span>}
         <span className="sr-only">Tab is used by the shell. To leave the terminal press Control Shift F, then Shift Tab.</span>

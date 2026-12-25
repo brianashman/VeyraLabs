@@ -1,7 +1,7 @@
 import { Loader2, Pause, Play, Square } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { post, request, difficultyName, type Attempt } from '../lib/api'
+import { post, reach, request, words, difficultyName, type Attempt } from '../lib/api'
 import { Alert, Button, cn } from './ui'
 import { formatted } from './Debrief'
 import { ModelNeeded } from './ModelPicker'
@@ -184,12 +184,10 @@ function AskStep({ url, step, onAsk }: { url: string; step: number; onAsk: () =>
     setAsked((all) => [...all, { question: text, answer: '' }])
     const add = (piece: string) => setAsked((all) => [...all.slice(0, -1), { question: text, answer: all[all.length - 1].answer + piece }])
     try {
-      const response = await fetch(`${url}/ask`, {
+      const response = await reach(`${url}/ask`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step, text }), signal: controller.signal,
       })
-      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? `The request failed (${response.status}).`)
-      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
-      for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) add(chunk.value)
+      for await (const piece of words(response)) add(piece)
     } catch (e) {
       if (!controller.signal.aborted) setFailure((e as Error).message)
     } finally {

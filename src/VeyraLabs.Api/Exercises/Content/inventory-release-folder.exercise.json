@@ -14,7 +14,7 @@
     "log-analysis"
   ],
   "hints": [
-    "Read every journal line for the service, not only the last one.",
+    "Read every line of journalctl -u veyra-inventory, not only the last one.",
     "CHDIR means systemd could not change into the working directory. The program was never run.",
     "systemctl cat veyra-inventory shows which file sets WorkingDirectory=.",
     "sudo sed -i '/^WorkingDirectory=/d' /etc/systemd/system/veyra-inventory.service.d/10-release.conf, then sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory."

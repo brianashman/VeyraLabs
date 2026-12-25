@@ -1,6 +1,8 @@
 import { together } from './together'
 import { evenTurn, reports } from '../places/evenTurn'
-import { feel, pause } from '../places/feel'
+import { feel, keyOf, pause } from '../places/feel'
+import { createPlayer } from '../places/player'
+import { inUse } from '../places/inUse'
 import * as THREE from 'three'
 import { repaintLaptops } from './laptops'
 import { warmShaders } from '../places/warm'
@@ -208,7 +210,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     scene.add(light)
     return light
   }
-  spot(0xffac5c, 5.5, office.lampAt, office.lampAt.clone().add(new THREE.Vector3(0.25, -1, 0.2)), 1.2, 6)
+  spot(0xffac5c, 3.8, office.lampAt, office.lampAt.clone().add(new THREE.Vector3(0.25, -1, 0.2)), 1.2, 6)
   const deskLamp = scene.children.filter((o) => o instanceof THREE.SpotLight).at(-1)!
   const floor = point(0xffa552, 9, office.floorLamp.x + 0.05, office.floorLamp.y, office.floorLamp.z, 8)
   // The moon and desk lamp carry the room's shadows. Point-light shadows cost six shadow views.
@@ -436,6 +438,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
 
   // ---- walking ----
   const plan = floorPlan(scene)
+  const player = createPlayer(plan, 2.2)
   const start: [number, number] = [-0.4, 1.0]
   const me = new THREE.Vector3(start[0], EYE, start[1])
   let walking = true, yaw = 0, pitch = 0, aimed: string | undefined
@@ -522,7 +525,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const keys = ['w', 'a', 's', 'd', 'q', 'e', '+', '-', '=', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'pageup', 'pagedown', 'shift']
   const down = (e: KeyboardEvent) => {
     if (taken || e.ctrlKey || e.metaKey || e.altKey) return
-    const key = e.key.toLowerCase()
+    const key = keyOf(e)
     if (walking && (key === 'e' || key === 'enter' || key === ' ')) {
       e.preventDefault()
       if (aimed && !e.repeat) act(aimed)
@@ -537,7 +540,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     else if (key === 'home') { e.preventDefault(); view('overview') }
     else if (keys.includes(key)) { e.preventDefault(); held.add(key); flight = undefined }
   }
-  const release = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
+  const release = (e: KeyboardEvent) => held.delete(keyOf(e))
   const forget = () => held.clear()
   host.addEventListener('keydown', down)
   host.addEventListener('keyup', release)
@@ -743,13 +746,12 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     for (const lamp of lamps) lamp.light.visible = lamp.tier <= l.tier
     // What the missing lamps gave is put back as plain light.
     flat = next === 'low' ? 0.5 : 0
-    if (next !== 'low') localStorage.setItem('veyralabs.night.level2', next)
     resize()
-  }, () => options.onStruggle())
-  const remembered = () => (Object.keys(levels) as Level[]).find((l) => l === localStorage.getItem('veyralabs.night.level2'))
+  }, () => options.onStruggle(), () => { inUse.slow = true; inUse.slowAt = performance.now() })
   const context = renderer.getContext(), named = context.getExtension('WEBGL_debug_renderer_info')
   const start3d = startingLevel(String(context.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : context.RENDERER)))
-  speed.choose(options.quality, remembered() ?? start3d)
+  speed.choose(options.quality, start3d)
+  inUse.slow = false
   // A tool asks for the real picture for a moment, then lets it go again.
   let wanted = options.quality, spare = thrifty()
 
@@ -816,11 +818,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const walk = (delta: number) => {
     const down = (...names: string[]) => names.some((n) => held.has(n))
     turn(((down('arrowright') ? 1 : 0) - (down('arrowleft', 'q') ? 1 : 0)) * delta * 1.9, ((down('pagedown') ? 1 : 0) - (down('pageup') ? 1 : 0)) * delta * 1.2)
-    const ahead = (down('w', 'arrowup') ? 1 : 0) - (down('s', 'arrowdown') ? 1 : 0), side = (down('d') ? 1 : 0) - (down('a') ? 1 : 0)
-    if (ahead || side) {
-      const pace = (delta * (down('shift') ? 3.6 : 2.2) * (options.feel?.walk ?? 1)) / Math.hypot(ahead, side)
-      plan.step(me, (-Math.sin(yaw) * ahead + Math.cos(yaw) * side) * pace, (-Math.cos(yaw) * ahead - Math.sin(yaw) * side) * pace)
-    }
+    player.walk(me, yaw, held, delta, options.feel?.walk ?? 1)
     lift.gate(was, me)
     was.copy(me)
     camera.position.copy(me)
@@ -917,7 +915,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (!still) {
       servers.rotor.rotation.z -= delta * fan
       outside.drive(delta)
-      if (t - logged > 1.3) { logged = t; office.logs[rng() < 0.5 ? 0 : 1].advance() }
+      if (t - logged > 2.5) { logged = t; office.monitoring.step() }
     }
     // Lightning, far off and not often. Somebody who has asked for less movement still hears the thunder.
     const since = t - strike
@@ -1039,7 +1037,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   if (!document.hidden) renderer.setAnimationLoop(draw)
 
   // Text painted before the fonts arrived is painted again.
-  void document.fonts.load("16px 'JetBrains Mono Variable'").then(() => office.monitor.paint())
+  void document.fonts.load("16px 'JetBrains Mono Variable'").then(repaintLaptops)
 
   return {
     view: (name) => view(name),
@@ -1077,7 +1075,6 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     health: (name, next) => {
       if (next === (healed.get(name) !== Infinity)) return
       healed.set(name, next ? elapsed : Infinity)
-      office.monitor.paint()
       repaintLaptops()
     },
     quality: (next) => speed.choose(wanted = next, start3d),

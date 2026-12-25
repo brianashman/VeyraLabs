@@ -1,13 +1,13 @@
 /**
- * How much a 3D place draws. On automatic it gives up the window light, then shadows, and only then sharpness, when
- * frames stay slow; and takes each back once frames are quick again, so a busy graphics card does not leave the
- * picture poor for good. A setting chosen by hand is left as chosen.
+ * How much a 3D place draws. It never changes while somebody plays: on automatic the level that suits this computer is
+ * picked once, while the first place loads, and after that only the player changes it. A place that stays slow is
+ * noted, so that a lower setting can be suggested (SlowNotice.tsx).
  */
 import * as THREE from 'three'
 import { feel } from './feel'
 import { thrifty } from './thrifty'
 import { inUse } from './inUse'
-import { warmShaders } from './warm'
+import { startingLevel } from '../night/quality'
 
 const steps = [
   { name: 'high', sharp: 1.5, window: true, shadows: true, finish: 'full' },
@@ -22,26 +22,22 @@ const chosen = { high: 0, medium: 3, low: 4 }
  * them off and on again can ask the hall for more textures than the card gives.
  */
 const least = { sharp: 0.35, finish: 'none' } as const
-/** On automatic, how often a visit may give something up, so that the picture does not keep changing. */
-const atMost = 2
+/** Slower than about 45 frames a second is slow. */
+const slow = 22
 
-/** Slower than about 45 frames a second is slow; 55 or better has room to spare. */
-const slow = 22, quick = 18.2
-
-/** The step this machine settled on, so that the next visit starts there. */
-const kept = 'veyralabs.places.level'
+/** The step picked for this computer. (An older key held steps that play had lowered, which are not to be kept.) */
+const kept = 'veyralabs.places.fitted'
 const remembered = () => {
   const at = Number(localStorage.getItem(kept) ?? NaN)
   return Number.isInteger(at) && at >= 0 && at < steps.length ? at : undefined
 }
-const remember = (at: number) => localStorage.setItem(kept, String(at))
 
 /** The step to begin at, from the milliseconds one frame on High took the graphics chip. */
 const fitting = (ms: number) => ms > 45 ? 4 : ms > 28 ? 3 : ms > 19 ? 2 : 0
 
-export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, host: HTMLElement, camera: THREE.Camera) {
-  let at: number = remembered() ?? 0, total = 0, count = 0, settling = 2, bad = 0, good = 0, need = 3, since = 100, applied = '', downs = 0, changing = false, lit = 'true true'
-  inUse.lowered = false
+export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, host: HTMLElement) {
+  let own = remembered() ?? 0, at: number = own, total = 0, count = 0, settling = 2, bad = 0, applied = '', lit = 'true true'
+  inUse.slow = false
   // Lamps are only touched when what is drawn of them changes: a place may have turned one off itself, and turning
   // them all back on can ask for more shadow textures than the card gives.
   const light = (step: { window: boolean; shadows: boolean }) => {
@@ -58,20 +54,6 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
       }
     })
   }
-  /** Builds the next step's shaders while the present one is still drawn, and only then changes to it, without a stop. */
-  const change = (to: number) => {
-    changing = true
-    // Lit as it will be only while the shaders are asked for, which is over before this returns.
-    light(steps[to])
-    const built = warmShaders(renderer, scene, camera, steps[to].finish !== 'none')
-    light(steps[at])
-    void built.then(() => {
-      changing = false
-      inUse.lowered ||= to > at
-      at = to
-      remember(at)
-    })
-  }
   const apply = () => {
     const step = thrifty() ? { ...steps[at], ...least } : steps[at], ratio = Math.min(window.devicePixelRatio, step.sharp), key = `${at} ${ratio} ${feel.placeShadows}`
     if (key === applied) return
@@ -83,7 +65,7 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
     }
     light(step)
     renderer.shadowMap.needsUpdate = true
-    total = count = bad = good = 0
+    total = count = bad = 0
     // The frames after a change pay for building the new shaders.
     settling = 1
   }
@@ -92,10 +74,16 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
     finish: () => (thrifty() ? least : steps[at]).finish,
     /** True on the first visit on automatic, when nothing is known about the machine yet. */
     unmeasured: () => feel.nightQuality === 'auto' && remembered() === undefined,
-    measured: (ms: number) => { at = fitting(ms); remember(at) },
+    measured: (ms: number) => {
+      // A separate graphics card draws High whatever else was busy while it was timed.
+      const gl = renderer.getContext(), named = gl.getExtension('WEBGL_debug_renderer_info')
+      const card = startingLevel(String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) === 'high'
+      own = at = card ? 0 : fitting(ms)
+      localStorage.setItem(kept, String(own))
+    },
     /** Called every frame with the milliseconds since the last. */
     frame: (gap: number) => {
-      if (feel.nightQuality !== 'auto') at = chosen[feel.nightQuality]
+      at = feel.nightQuality === 'auto' ? own : chosen[feel.nightQuality]
       apply()
       // A hidden tab's long gaps say nothing about the machine.
       if (document.hidden || gap > 1000) return
@@ -105,24 +93,10 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
       if (total < 2000 || count < 5) return
       const average = total / count
       total = count = 0
-      since++
       if (average > slow) inUse.slowAt = performance.now()
-      if (feel.nightQuality !== 'auto' || changing) return
-      bad = average > slow ? bad + 1 : 0
-      good = average < quick ? good + 1 : 0
       // One bad stretch is a stutter; two in a row is the machine.
-      if (bad >= 2 && at < steps.length - 1 && downs < atMost) {
-        // Stepping up did not hold, so wait longer before trying again.
-        if (since < 6) need = Math.min(need * 2, 24)
-        downs++
-        bad = 0
-        // Two goes have to reach the bottom from the top, and far too slow goes there at once.
-        change(average > 45 ? steps.length - 1 : Math.min(at + 2, steps.length - 1))
-      } else if (good >= need && at > 0 && downs < atMost) {
-        good = 0
-        change(at - 1)
-        since = 0
-      }
+      bad = average > slow ? bad + 1 : 0
+      if (bad >= 2 && at < steps.length - 1) inUse.slow = true
     },
   }
 }

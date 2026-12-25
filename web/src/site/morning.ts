@@ -142,7 +142,7 @@ function promised(m: Morning, who: Who, reply: Reply): Morning {
 }
 
 /** `seconds` go by. On a screen the morning's clock and its work stand still, and only the calls go on. */
-export function tick(was: Morning, net: Site, seconds = RATE, onScreen = false): Morning {
+export function tick(was: Morning, net: Site, seconds = RATE, onScreen = false, onPhone = false): Morning {
   if (was.ended) return was
   const passed = onScreen ? 0 : seconds
   let m: Morning = { ...was, t: was.t + passed, beat: beat(was) + seconds }
@@ -179,6 +179,8 @@ export function tick(was: Morning, net: Site, seconds = RATE, onScreen = false):
     m.promise = null
   }
 
+  // It does not ring out under somebody's eyes.
+  if (m.ringing && onPhone) m.since = beat(m)
   if (m.ringing && beat(m) - m.since > PATIENCE) {
     const c = call(m.ringing)
     m = note(trusts(m, c.person, -4), `A call from ${PEOPLE[c.person].name} rang out. They wanted to say: “${c.text}”`)
@@ -186,9 +188,10 @@ export function tick(was: Morning, net: Site, seconds = RATE, onScreen = false):
     m = { ...m, ringing: m.waiting[0] ?? null, waiting: m.waiting.slice(1), since: beat(m) }
   }
   for (const c of texts.calls) {
-    if (m.rang.includes(c.id) || beat(m) < due(c.when) || !CALLS[c.id](m, f, net)) continue
+    // Its words name the time, so the clock on the wall says when. Only ringing is timed by the beat.
+    if (m.rang.includes(c.id) || m.t < due(c.when) || !CALLS[c.id](m, f, net)) continue
     // Too late to be worth saying.
-    if (beat(m) > due(c.when) + 8 * 60) continue
+    if (m.t > due(c.when) + 8 * 60) continue
     m = { ...m, rang: [...m.rang, c.id] }
     if (RINGS.includes(c.id) && !m.ringing && beat(m) - (m.rungAt ?? -APART) >= APART) m = { ...m, ringing: c.id, since: beat(m), rungAt: beat(m) }
     // One from each person, the newest.

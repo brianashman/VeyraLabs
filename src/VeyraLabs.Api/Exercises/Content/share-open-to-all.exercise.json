@@ -31,8 +31,8 @@
     { "id": "private", "type": "folder_private", "label": "The folder is closed to everyone outside the team" }
   ],
   "hints": [
-    "Look at the mode of /srv/reports itself.",
-    "A mode has digits for the owner, the group and everyone else.",
+    "Look at the mode of the folder itself: ls -ld /srv/reports",
+    "A mode has a digit for the owner, one for the group and one for everyone else, in that order. Everyone else should get 0.",
     "Keep the leading 2, which hands the group on to new files.",
     "sudo chmod 2770 /srv/reports"
   ],

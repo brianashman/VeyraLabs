@@ -3,14 +3,14 @@
 Practice troubleshooting and security investigation: an ASP.NET app (.NET 11, Native AOT) with a React front end.
 To add something, read this page and **one** recipe. Do not survey the code first.
 
-Use `outline` (`E:\Projects\tools\bin\outline.exe`, where it exists) to explore C# and TypeScript code before opening files: `outline . --map` (overview),
+Use `outline`, where it is installed, to explore C# and TypeScript code before opening files: `outline . --map` (overview),
 `outline <path>` (types and members), `--find NAME`, `<file> --body NAME --with-calls` (source),
 `--refs NAME` (uses, matched by name), `--changed [git ref]`. Path comes first. TypeScript results
 are approximate (exports only). Open the whole file when you edit it or `outline` shows too little.
 
 ## Where things are
 
-[docs/map.md](docs/map.md) says what each folder does and how a problem travels from its file to its score.
+[docs/what-is-simulated.md](docs/what-is-simulated.md) says what is real. [docs/map.md](docs/map.md) says what each folder does and how a problem travels from its file to its score.
 
 - `../Veyra`: a second repository, needed to build. `src/Veyra.Labs` (lab operations, checks, simulator) and the log
   generator. It has its own `AGENTS.md`. For a second copy of both, use `.\vl copy <name>`.
@@ -43,8 +43,8 @@ Waiting on a browser or a test is where most agent time has gone.
 - A browser that a tool starts must never take the real mouse: `web/src/lib/driven.ts` fakes pointer lock in it. Keep
   it the first import of `main.tsx`. A script that opens any other page with pointer lock needs the same stand-in.
 - The computer is shared by many copies (the owner's rule). Threads that work side by side only write code; they do not
-  each test everything. Every heavy step (build, test, browser run, measurement) goes through the queue: `vl` does that
-  itself, and anything else is run as `.\vl run dotnet test ...`. The full run happens once, after the merge. While the
+  each test everything. Every heavy step (build, test, browser run, measurement) goes through the queue
+  (`tools/heavy.mjs`): `vl` does that itself, and anything else is run as `.\vl run dotnet test ...`. The full run happens once, after the merge. While the
   owner is using the app, the queue holds browser runs, measurements and full checks back, and lets builds and unit tests through slowly. Run
   long commands in the background and go on writing code.
 - Never run the whole browser suite twice for the same commit. While working, run only the file: `.\vl ui walk`.
@@ -84,6 +84,7 @@ $env:VEYRALABS_DATA="$env:TEMP\veyralabs-try"; dotnet run --project src/VeyraLab
 | An operating system | [operating-system.md](docs/agents/operating-system.md) |
 | A rack or furniture in the night office | [office.md](docs/agents/office.md) |
 | A page, tab or saved preference | [web-page.md](docs/agents/web-page.md) |
+| A desktop app, game or wallpaper | [desktop.md](docs/agents/desktop.md) |
 | An API address | [api.md](docs/agents/api.md) |
 | A release (only when asked) | [release.md](docs/agents/release.md) |
 
