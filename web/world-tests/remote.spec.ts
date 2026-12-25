@@ -194,14 +194,17 @@ test('let every call ring out: each stays readable and can be returned', () => {
   }
 })
 
-test('the phone never stacks up: one call rings, one waits, and no caller is in the queue twice', () => {
-  for (let seed = 1; seed <= 40; seed++) {
-    let w = start(seed)
-    for (let i = 0; i < 400; i++) {
-      w = tick(w)
-      const callers = ringing(w).filter((c) => c.call.id !== 'b_start').map((c) => c.call.who)
-      expect(new Set(callers).size, `seed ${seed}`).toBe(callers.length)
-      expect(Object.keys(w.tally).filter((k) => k.startsWith('rang:') && !w.tally[`answered:${k.slice(5)}`]).length).toBeLessThanOrEqual(1)
+// Forty seeds in four tests, so that they run side by side: in one they were longer than all the others together.
+for (const from of [1, 11, 21, 31]) {
+  test(`the phone never stacks up: one call rings, one waits, and no caller is in the queue twice, seeds ${from} to ${from + 9}`, () => {
+    for (let seed = from; seed < from + 10; seed++) {
+      let w = start(seed)
+      for (let i = 0; i < 400; i++) {
+        w = tick(w)
+        const callers = ringing(w).filter((c) => c.call.id !== 'b_start').map((c) => c.call.who)
+        expect(new Set(callers).size, `seed ${seed}`).toBe(callers.length)
+        expect(Object.keys(w.tally).filter((k) => k.startsWith('rang:') && !w.tally[`answered:${k.slice(5)}`]).length).toBeLessThanOrEqual(1)
+      }
     }
-  }
-})
+  })
+}

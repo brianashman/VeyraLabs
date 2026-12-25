@@ -1,0 +1,2 @@
+# Build workers end with their build. Kept for reuse, they held gigabytes when several copies were at work.
+-nodeReuse:false

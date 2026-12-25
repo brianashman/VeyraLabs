@@ -2,6 +2,7 @@
 import { spawnSync, execFileSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join, relative, resolve } from 'node:path'
+import { heavy } from './heavy.mjs'
 import { root, veyraRoot, work } from './lib/app.mjs'
 import { items, mark, record, why } from './lib/checked.mjs'
 import { assetsChanged, wordsChanged, placeWith, turn, passedAlready, remember, specsFor, runSpecs, uiEnv } from './lib/suite.mjs'
@@ -23,6 +24,7 @@ const help = `Veyra Labs tool
   .\\vl sim <problem> [commands...]   a simulated server with that fault, your commands, then the checks
   .\\vl asset <names...>     one person or object on its own, from fixed cameras, with its checks (--help)
   .\\vl shots <views...>      pictures of the 3D places from named spots (--help)
+  .\\vl run <command>          run any heavy command when it is its turn, gently
   .\\vl drive <steps...>      play the app headless in a kept-open browser: go, click, key, text, shot (--help)
   .\\vl due [--list]          content not checked against the newest system version
   .\\vl checked <id...> --version "Rocky Linux 10" --source <link or how>   record a check; an id may end in *
@@ -192,6 +194,7 @@ function testsFor(file) {
 }
 
 async function check() {
+  await heavy('vl check')
   const since = args.includes('--since') ? args[args.indexOf('--since') + 1] : undefined
   const all = args.includes('--all')
   const files = changedFiles(since)
@@ -265,8 +268,7 @@ async function check() {
   if (specs && words?.specs.length) specs = [...new Set([...specs, ...words.specs])]
   if (words?.files.length) console.log(`     Only wording changed in ${words.files.join(', ')}. See it with .\\vl drive; run .\\vl ui before handing a copy over.`)
   if (!specs || specs.length) {
-    // Several files side by side are as heavy as the whole suite.
-    await turn(!specs || specs.length > 1)
+    await turn()
     const began = Date.now(), done = await runSpecs(specs, env())
     appendFileSync(log, `\n## browser tests\n${done.output}`)
     console.log(`${done.status === 0 ? 'ok  ' : 'FAIL'} browser tests: ${specs?.join(', ') ?? 'all'} (${Math.round((Date.now() - began) / 1000)}s)`)
@@ -292,7 +294,7 @@ async function ui() {
   // Plain spec names (or none) can be shared out; anything else goes to Playwright as it is.
   const names = rest.map(a => a.replace(/\.spec(\.ts)?$/, ''))
   const plain = names.every(n => existsSync(join(root, `web/e2e/${n}.spec.ts`)))
-  await turn(whole || (plain && names.length > 1))
+  await turn()
   let status
   if (plain) {
     const done = await runSpecs(names.length ? names : null, env())
@@ -305,6 +307,8 @@ async function ui() {
 
 // ---- the rest ----
 
+// What goes to another program and is heavy waits its turn first.
+const inTurn = async (what, ...rest) => { await heavy(what); passOn(...rest) }
 const passOn = (program, programArgs, options) => process.exit(spawnSync(program, programArgs, { stdio: 'inherit', env: env(), ...options }).status ?? 1)
 
 if (command === 'check') check()
@@ -312,11 +316,12 @@ else if (command === 'due') due(args.includes('--list'))
 else if (command === 'checked') checked(args)
 else if (command === 'new') create(...args)
 else if (command === 'copy') copy(args[0])
-else if (command === 'play') passOn('node', [join(root, 'tools/play.mjs'), ...args], { cwd: root })
+else if (command === 'play') inTurn('vl play', 'node', [join(root, 'tools/play.mjs'), ...args], { cwd: root })
 else if (command === 'rules') passOn('node', [join(root, 'tools/rules.mjs'), ...args], { cwd: root })
-else if (command === 'sim') passOn('dotnet', ['run', join(root, 'tools/sim.cs'), '--', ...args], { cwd: root })
-else if (command === 'asset') passOn('node', [join(root, 'tools/asset.mjs'), ...args], { cwd: root })
-else if (command === 'shots') passOn('node', [join(root, 'tools/shots.mjs'), ...args], { cwd: root })
+else if (command === 'sim') inTurn('vl sim', 'dotnet', ['run', join(root, 'tools/sim.cs'), '--', ...args], { cwd: root })
+else if (command === 'asset') inTurn('vl asset', 'node', [join(root, 'tools/asset.mjs'), ...args], { cwd: root })
+else if (command === 'shots') inTurn('vl shots', 'node', [join(root, 'tools/shots.mjs'), ...args], { cwd: root })
 else if (command === 'drive') passOn('node', [join(root, 'tools/drive.mjs'), ...args], { cwd: root })
+else if (command === 'run') passOn(process.execPath, [join(root, 'tools/heavy.mjs'), ...args])
 else if (command === 'ui') ui()
 else console.log(help)

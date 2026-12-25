@@ -14,9 +14,13 @@ One tool, from the repository's folder (without Windows: `node tools/vl.mjs`):
 step and only the failures; the full output is in `.play/check.log`. It also names leftover `TODO`s and unreadable
 JSON by file and line.
 
-Ports and data folders are chosen per copy, so copies run side by side. Only one whole browser run goes at a time on the
+**The computer is shared.** One heavy step runs at a time on the whole machine, below normal priority and off a quarter
+of the cores. `vl` does this by itself; for anything heavy run by hand, say `.\vl run dotnet test ...`, or from a copy
+without it, `node E:/Projects/VeyraLabs-fast/tools/heavy.mjs dotnet test ...`.
+
+Ports and data folders are chosen per copy, so copies run side by side. Only one browser run goes at a time on the
 computer (the others wait their turn), and `.\vl ui` does nothing if the whole suite already passed at this commit
-(`--again` runs it anyway). 32 GB holds one whole run and about two of single places. Within a run, the spec files are shared out over up to three apps side by side
+(`--again` runs it anyway). Within a run, the spec files are shared out over two apps side by side
 when there is memory for it (`tools/lib/suite.mjs`), each with its own port and database: run them with `.\vl ui`, which
 builds once first. A new spec file needs its seconds added to `takes` there.
 
