@@ -141,8 +141,14 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     focusWindow(id)
   }
   const shut = (id: string) => {
+    // The keyboard goes on to the window now in front, or to the desktop.
+    const held = element(id)?.contains(document.activeElement)
+    const next = order.filter((o) => o !== id && here.includes(o) && !wins[o].min).at(-1)
     fade(element(id))
     setWins((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id)))
+    if (!held) return
+    if (next) focusWindow(next)
+    else root.current?.focus()
   }
   /** Where a window goes when it is minimised: into its own button on the taskbar. */
   const aim = (id: string) => {
@@ -402,13 +408,24 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
             </div>
           </nav>
           {panel === 'start' && <Start apps={apps} open={open} search={search} leave={leave} close={() => { setPanel(undefined); root.current?.querySelector<HTMLElement>('.os-start')?.focus() }} />}
-          {!tray && panel === 'sound' && <div className="os-panel os-sound" data-own-keys onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setPanel(undefined) } }}>{sound}</div>}
+          {!tray && panel === 'sound' && <SoundPanel close={() => setPanel(undefined)}>{sound}</SoundPanel>}
           {over}
           {menu && <Context key={`${menu.x},${menu.y}`} {...menu} close={() => setMenu(undefined)} />}
         </section>
       </DeskContext>
     </TextScale>
   )
+}
+
+/** The room's sound controls. It takes the keyboard while open and puts it back when it closes. */
+function SoundPanel({ close, children }: { close: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = box.current!, before = document.activeElement as HTMLElement | null
+    el.querySelector<HTMLElement>('input, button')?.focus()
+    return () => { if (el.contains(document.activeElement)) before?.focus() }
+  }, [])
+  return <div ref={box} className="os-panel os-sound" role="dialog" aria-label="Sound" data-own-keys onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }}>{children}</div>
 }
 
 /** Fades what the ref is on when it is taken away. */

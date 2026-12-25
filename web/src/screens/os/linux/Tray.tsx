@@ -125,10 +125,11 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
 /** A pop-up above the panel. Escape closes it and puts the keyboard back on what opened it. */
 function Popup({ name, middle, close, children }: { name: string; middle?: boolean; close: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null
-    box.current?.querySelector<HTMLElement>('button')?.focus()
-    return () => { if (box.current?.contains(document.activeElement)) before?.focus() }
+  // Before it is taken off the page, so that it can still tell whether the keyboard was in it.
+  useLayoutEffect(() => {
+    const el = box.current!, before = document.activeElement as HTMLElement | null
+    el.querySelector<HTMLElement>('button')?.focus()
+    return () => { if (el.contains(document.activeElement)) before?.focus() }
   }, [])
   const keys = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }
   return <div ref={box} className={middle ? 'os-panel lx-popup lx-middle' : 'os-panel lx-popup'} role="dialog" aria-label={name} data-own-keys onKeyDown={keys}>{children}</div>
@@ -142,7 +143,7 @@ function Month({ today }: { today: Date }) {
   return (
     <div className="lx-month">
       <header>
-        <b>{first.toLocaleDateString([], { month: 'long', year: 'numeric' })}</b>
+        <b aria-live="polite">{first.toLocaleDateString([], { month: 'long', year: 'numeric' })}</b>
         <button type="button" className="lx-step" aria-label="Previous month" onClick={() => setBy(by - 1)}><Icon name="back" /></button>
         <button type="button" className="lx-step" aria-label="Next month" onClick={() => setBy(by + 1)}><Icon name="forward" /></button>
       </header>
