@@ -46,7 +46,7 @@
 .os-wall { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 .os-desktop { position: absolute; top: 10px; bottom: 10px; left: 10px; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.os-desktop button { display: flex; width: 88px; flex-direction: column; align-items: center; gap: 5px; border: 1px solid transparent; border-radius: var(--round); padding: 7px 2px; font-size: 12.5px; text-shadow: 0 1px 2px #000d, 0 0 8px #000a; line-height: 1.25; text-align: center; text-shadow: 0 1px 3px #000a; }
+.os-desktop button { display: flex; width: 88px; flex-direction: column; align-items: center; gap: 5px; border: 1px solid transparent; border-radius: var(--round); padding: 7px 2px; font-size: 12.5px; line-height: 1.25; text-align: center; text-shadow: 0 1px 2px #000, 0 0 8px #000c; }
 .os-desktop button:hover { background: #ffffff1a; }
 .os-desktop button[aria-pressed='true'] { border-color: #ffffff55; background: #ffffff2b; }
 .os-tile { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 11px; background: #2b4446; box-shadow: 0 2px 6px #0005, inset 0 1px #ffffff22; }
