@@ -11,6 +11,7 @@ import { Account, field, Graded, PowerShell, push, Share, type Terminal } from '
 import { children, entry, isFolder, nameOf, parent, ROOT } from '../site/disk'
 import { addressFault, addressOf, setAccount, setService, type Service, type Site } from '../site/model'
 import { serviceAbout, serviceNames, setServerAddress, stockFault, type JobId } from './clinicSite'
+import { Browser, HOME, PAGES } from './desktop/Browser'
 import { Editor } from './desktop/Editor'
 import { Files, type Place } from './desktop/Files'
 import { Notices } from './desktop/Notices'
@@ -29,8 +30,8 @@ const places: Place[] = [
 const pick = 'cursor-pointer px-2 py-1 text-left hover:bg-[#d5e9e4] aria-pressed:bg-[#c8ddd9]'
 
 /** Where Files is, the file in the editor and its unsaved typing. They stay when the player steps back. */
-type Left = { at: string; file?: string; drafts: Map<string, string> }
-const start = (): Left => ({ at: 'C:\\Shares', drafts: new Map() })
+type Left = { at: string; file?: string; page: string; drafts: Map<string, string> }
+const start = (): Left => ({ at: 'C:\\Shares', page: HOME, drafts: new Map() })
 const kept = new Map<string, Left>()
 
 function Users({ site, change }: Props) {
@@ -152,13 +153,15 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
   /** Files and folders by name, wherever they are on the disk. */
   const search = (words: string, open: (id: string) => void): Found[] => {
     const all = (folder: string): string[] => children(site, 'server', folder).flatMap((path) => [path, ...(isFolder(entry(site, 'server', path)) ? all(path) : [])])
-    return all(ROOT).filter((path) => nameOf(path).toLowerCase().includes(words)).map((path) => {
+    const pages = PAGES.filter(([host, title]) => `${host} ${title}`.toLowerCase().includes(words))
+      .map(([host, title]): Found => ({ id: host, label: `${title} · web page`, icon: 'web', run: () => { keep({ ...left, page: host }); open('browser') } }))
+    return [...pages, ...all(ROOT).filter((path) => nameOf(path).toLowerCase().includes(words)).map((path) => {
       const folder = isFolder(entry(site, 'server', path)), text = !folder && !/\.docx$/i.test(path)
       return { id: path, label: `${nameOf(path)} · ${parent(path)}`, icon: typeOf(path, folder)[1], run: () => {
         keep({ ...left, ...(text ? { file: path } : { at: folder ? path : parent(path) }) })
         open(text ? 'editor' : 'files')
       } }
-    })
+    })]
   }
 
   const app = (id: string, title: string, icon: IconName, body: ReactNode, more?: Partial<App>): App => ({ id, title, icon, body, ...more })
@@ -191,6 +194,7 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
           <Files drive={drive} places={places} at={left.at} go={(at) => keep({ ...left, at })} open={edit} />
         ), { size: [720, 440] }),
         app('editor', left.file ? nameOf(left.file) : 'Text editor', 'text', <Editor key={left.file} drive={drive} path={left.file} drafts={left.drafts} />, { offDesktop: true, size: [600, 420] }),
+        app('browser', 'Browser', 'web', <Browser site={site} at={left.page} go={(page) => keep({ ...left, page })} />, { size: [700, 460] }),
         app('users', 'Users', 'users', <Users site={site} change={change} />),
         app('services', 'Services', 'services', <Services site={site} change={change} />),
         app('log', 'Event log', 'log', <Events site={site} />, { wide: true, size: [760, 440] }),

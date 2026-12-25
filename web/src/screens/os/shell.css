@@ -28,6 +28,8 @@
 .os-tile-log { background: #7d4f46; }
 .os-tile-shell { background: #101a2e; }
 .os-tile-text { background: #5a6b70; }
+.os-tile-web { background: #2c6e9b; }
+.os-tile-mail { background: #8a4f7d; }
 
 .os-window { position: absolute; display: flex; min-width: 300px; min-height: 200px; flex-direction: column; overflow: clip; border: 1px solid #0006; border-radius: var(--round); background: var(--face); color: var(--ink-face); box-shadow: 0 4px 14px #0004; color-scheme: light; animation: os-open var(--move) var(--ease); transition: opacity var(--move) ease, scale var(--move) var(--ease), translate var(--move) var(--ease), visibility 0s; }
 .os-window:focus { outline: none; }
@@ -90,6 +92,19 @@
 .os-notice button:hover { background: #ffffff12; }
 @media (prefers-reduced-motion: reduce) { .os-notice { animation: none; } }
 .os-window-dark > .os-body > .os-mail { border-radius: var(--small); }
+
+/* The browser. */
+.os-body > .os-browser { display: flex; min-height: 0; flex: 1; flex-direction: column; margin: -12px; }
+.os-page { flex: 1; min-height: 0; overflow: auto; background: #fff; padding: 16px 22px; }
+.os-page h3 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 600; }
+.os-page h4 { margin: 14px 0 4px; font-weight: 600; }
+.os-page p { margin: 6px 0; }
+.os-page ul { margin: 0; padding-left: 20px; }
+.os-page table { width: 100%; margin-top: 8px; border-collapse: collapse; text-align: left; }
+.os-page :is(th, td) { border-bottom: 1px solid var(--face-line); padding: 5px 10px 5px 0; }
+.os-link { color: var(--accent); text-decoration: underline; }
+.os-good { color: #1d7a4f; }
+.os-bad { color: var(--danger); }
 
 /* The taskbar. */
 .os-taskbar { position: relative; z-index: 30; display: flex; flex: none; align-items: center; gap: 10px; height: 48px; padding: 0 10px; border-top: 1px solid var(--shell-line); background: var(--shell); }
