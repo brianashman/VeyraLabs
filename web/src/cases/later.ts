@@ -3,7 +3,7 @@
  * works and leaves something open. All of it is read from the site, so it can never disagree with the server.
  */
 import { access, expired, reaches, type Site } from '../site/model'
-import { verdict, type JobId } from './clinicSite'
+import { stockFault, verdict, type JobId } from './clinicSite'
 import { strong } from './powershell'
 
 /** One thing somebody notices. `walk` sends them to the laptop first, and `screen` is what it then shows. */
@@ -88,7 +88,7 @@ export function screenNow(job: JobId, site: Site): string[] | undefined {
     const user = site.accounts.jmorgan
     if (!user.enabled) return
     if (expired(site, 'jmorgan')) return ['jmorgan', 'The user’s account', 'has expired.']
-    return user.groups.includes('Inventory Operators') ? ['Welcome, J. Morgan', 'Stock list: open'] : user.groups.includes('Administrators') ? ['Welcome, J. Morgan', 'Server Manager'] : ['Welcome, J. Morgan', 'Stock list:', 'access denied']
+    return user.groups.includes('Inventory Operators') ? ['Welcome, J. Morgan', ...(stockFault(site) ? ['Stock list:', 'not responding'] : ['Stock list: open'])] : user.groups.includes('Administrators') ? ['Welcome, J. Morgan', 'Server Manager'] : ['Welcome, J. Morgan', 'Stock list:', 'access denied']
   }
   const made = staff(site), laptop = site.devices.grace
   if (!laptop.vlan) return

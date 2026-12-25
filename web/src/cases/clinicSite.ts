@@ -2,7 +2,7 @@
  * The clinic's equipment and accounts on the shared site model (../site). Every job starts from this one clinic with a
  * few things changed, and is graded on the state it is left in, so any way of getting there passes.
  */
-import { access, addAccount, byId, emptySite, expired, reaches, record, setAccount, setShare, type Device, type Site } from '../site/model'
+import { access, addAccount, addressFault, byId, emptySite, expired, reaches, record, setAccount, setAddress, setService, setShare, type Addressing, type Device, type Site } from '../site/model'
 import type { Scenario, Task } from '../site/scenario'
 import { strong } from './powershell'
 
@@ -15,18 +15,36 @@ const device = (id: string, name: string, kind: Device['kind'], n: number, vlan?
   ({ id, name, kind, vlan, mac: `001a.4b20.00${n}`, address: { dhcp: true, reserve: n } })
 const account = (name: string, groups: string[]) => ({ name, enabled: true, passwordReset: false, groups })
 
+/** The server's services that do something in the clinic, by service name, as Windows shows them. */
+export const serviceNames: Record<string, string> = { ClinicStock: 'Clinic Stock', LanmanServer: 'Server' }
+export const serviceAbout: Record<string, string> = { ClinicStock: 'Runs the stock list.', LanmanServer: 'Serves the shared folders to the other computers.' }
+const running = { state: 'running', start: 'auto' } as const
+
+/** Why the stock list on the server does not answer, if it does not. */
+export function stockFault(site: Site): string | undefined {
+  const services = site.devices.server.services
+  if (addressFault(site, 'server')) return 'The server cannot be reached.'
+  if (services?.LanmanServer.state !== 'running') return 'The server is not answering the network.'
+  if (services.ClinicStock.state !== 'running') return 'The stock list is not responding.'
+}
+
+/** The server's network settings, changed by hand or by typing. It is noted in the System log. */
+export const setServerAddress = (site: Site, address: Addressing) =>
+  record(setAddress(site, 'server', address), { computer: 'server', kind: 'network', fields: { address: 'dhcp' in address ? 'DHCP' : address.ip } })
+
 /** The clinic in working order. */
 export function clinicSite(): Site {
   return {
     ...emptySite(),
     clock: 1_000_000,
     devices: byId([
-      device('server', 'File server', 'server', 10, STAFF),
+      { ...device('server', 'File server', 'server', 10, STAFF), services: { ClinicStock: running, LanmanServer: running } },
       device('ana', 'Ana’s laptop', 'pc', 11, STAFF),
       device('grace', 'Grace’s new laptop', 'pc', 12),
       device('reception', 'Reception printer', 'printer', 20, STAFF),
       device('records', 'Records printer', 'printer', 21),
     ]),
+    subnets: { [STAFF]: { base: '192.168.10', gateway: 1, static: [2, 99], dhcp: [100, 199] } },
     accounts: {
       ana: account('ana', ['Users', 'Project Team']),
       sam: account('sam', ['Users']),
@@ -62,7 +80,9 @@ export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
   account: {
     site: () => {
       const site = clinicSite()
-      const left = setAccount(site, 'jmorgan', { enabled: false, expires: site.clock - 1, groups: ['Users'] })
+      const shut = setAccount(site, 'jmorgan', { enabled: false, expires: site.clock - 1, groups: ['Users'] })
+      // Nobody counted stock while J. was away, and the program's service was stopped and left to be started by hand.
+      const left = setService(shut, 'server', 'ClinicStock', { state: 'stopped', start: 'manual' })
       // This morning's try at the sign-in screen, as the Security log has it.
       return record(left, { computer: 'server', kind: 'logon-failed', user: 'jmorgan', fields: { reason: 'Account currently disabled.' } })
     },
@@ -70,6 +90,7 @@ export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
       task('The account is enabled', (s) => !!s.accounts.jmorgan?.enabled, 'A disabled account cannot sign in.'),
       task('The account has not expired', (s) => !expired(s, 'jmorgan'), 'An account past its end date cannot sign in, even when it is enabled.'),
       task('jmorgan is in Inventory Operators', (s) => inGroup(s, 'jmorgan', 'Inventory Operators'), 'The stock list opens only for this group and for administrators.'),
+      task('The stock list answers', (s) => !stockFault(s), 'The list is a program on the server. Its service must be running, and the server must still be on the network.'),
       task('jmorgan was not made an administrator', (s) => !inGroup(s, 'jmorgan', 'Administrators'), 'An administrator can change every account and read every file. Stock work needs none of that.', true),
     ],
   },
@@ -100,7 +121,8 @@ export function verdict(job: JobId, site: Site): Verdict {
 export function load(job: JobId, saved: string | null): Site {
   try {
     const site = JSON.parse(saved ?? '') as Site
-    if (site.devices?.server && site.shares?.Projects) return site
+    // A state saved before the server had services starts again.
+    if (site.devices?.server?.services && site.shares?.Projects) return site
   } catch { /* Nothing saved yet. */ }
   return jobs[job].site()
 }

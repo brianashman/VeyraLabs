@@ -342,7 +342,8 @@ export const expired = (site: Site, name: string) => (site.accounts[name]?.expir
 /** The most an account may do with a share: through its name, its groups or Everyone, on the share and on the folder. */
 export function access(site: Site, user: string, share: string): 'change' | 'read' | undefined {
   const account = site.accounts[user], found = site.shares[share]
-  if (!account?.enabled || expired(site, user) || !found) return
+  // A server whose file sharing service is stopped serves no share.
+  if (!account?.enabled || expired(site, user) || !found || site.devices[found.host]?.services?.LanmanServer?.state === 'stopped') return
   const level = (rules: Record<string, Right>) => Math.max(0, ...[account.name, 'Everyone', ...account.groups].map((g) => (rules[g] === undefined ? 0 : rules[g] === 'read' ? 1 : 2)))
   const most = Math.min(level(found.access), level(found.folder ?? found.access))
   return most === 2 ? 'change' : most === 1 ? 'read' : undefined
