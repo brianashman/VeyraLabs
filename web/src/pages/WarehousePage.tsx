@@ -294,6 +294,40 @@ export default function WarehousePage() {
     if (checked || found.length || net.events.length) reached(JOBS[job].id, checked && done === results.length ? 'done' : 'started')
   }, [found, net, checked, done, results.length, job])
 
+  /** The notebook's page of the menu: what was found, one thing to do, and starting over kept out of the way. */
+  function notebook() {
+    const passed = done === results.length
+    const sign = morning?.gone && !morning.ended
+    const test = <Button variant={sign ? 'secondary' : 'primary'} onClick={() => setChecked(true)}>Test the network</Button>
+    return (
+      <section aria-label="Notebook" className="flex max-w-xl flex-col gap-4">
+        <h2 className="font-serif text-2xl font-semibold">Notebook</h2>
+        <Help key={`${job} ${variation}`} hints={hints} text={brief} />
+        {found.length > 0 && <ul className="list-disc pl-5">{found.map((id) => <li key={id}>{read(id, net).note}</li>)}</ul>}
+        {traced.length > 0 && <p className="text-muted">Traced: {devices.filter((d) => traced.includes(d.id as DeviceId)).map((d) => `A${d.panel} ${d.name.toLowerCase()}`).join(', ')}.</p>}
+        {checked && (
+          <>
+            <p className="font-semibold">{done} of {results.length} pass</p>
+            <ul className="flex flex-col gap-1">
+              {results.map((c) => <li key={c.name} className={c.ok ? 'text-good' : 'text-warn'}><strong>{c.ok ? 'Pass' : 'Fail'}</strong> · {c.name}: {c.seen ?? c.detail}</li>)}
+            </ul>
+            {passed && <p role="status" className="border-t border-line pt-3 font-semibold text-good">Job done. {{ outage: 'Labels print, the scanners sync, and visitors are off the stock network.', bench: 'Bench 2 is in service, secured and saved.', power: 'The comms room stays up through a short power cut again, and nothing lost power while it was running.' }[job]}</p>}
+          </>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {sign && <Button onClick={() => { setMorning(signOff(morning)); setOpen(undefined) }}>Sign off the morning</Button>}
+          {!checked && test}
+          {checked && !morning && <Button onClick={() => setOpen({ sheet: 'end' })}>{passed ? 'Finish the job' : 'Give up and see why'}</Button>}
+          {checked && passed && morning && !morning.gone && <Button onClick={() => { setMorning(waitForLorry(morning, net)); setOpen(undefined) }}>Wait for the lorry</Button>}
+        </div>
+        <p className="mt-4 flex flex-wrap gap-x-6 gap-y-1 border-t border-line pt-3 text-sm">
+          <button type="button" className="link cursor-pointer" onClick={() => setOpen({ sheet: 'brief' })}>Other job</button>
+          <button type="button" className="link cursor-pointer" onClick={() => choose(job, true, morning?.variation)}>Start this job again</button>
+        </p>
+      </section>
+    )
+  }
+
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="room-host absolute inset-0" />
@@ -311,6 +345,7 @@ export default function WarehousePage() {
         items: checked ? results : undefined,
         missed: morning?.missed?.map((id) => ({ from: PEOPLE[call(id).person].name, why: call(id).text, back: () => { setMorning(callBack(morning, id)); setOpen({ sheet: 'call' }) } })),
       }} notices={morning && open?.sheet !== 'brief' && !morning.ended && <MorningBar m={morning} answerPhone={() => setOpen({ sheet: 'call' })} read={(message) => setOpen({ sheet: 'call', message })} />} sound={(next) => scene.current?.sound(next)} title={JOBS[job].title} locked={locked} open={!!open} prompt={prompt || undefined} notebook={() => setOpen({ sheet: 'job' })}
+        book={{ shown: open?.sheet === 'job', close: () => setOpen(undefined), page: notebook() }}
         sub={<>Simulated network · {net.power && !net.power.switchOn ? 'switch has no power' : storm(net) !== undefined ? 'every port light is flickering' : net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}{held && <p className="font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}{state.spare && <p className="font-semibold text-warn">In your hand: the spare lead</p>}{tool.inHand && <p className="font-semibold text-warn">Cable tracer{tool.sender ? `: sender on the ${device(tool.sender).name.toLowerCase()} socket` : ''}</p>}{inHand(net) && <p className="font-semibold text-warn">In your hand: {inHand(net)!.name}</p>}</>} />
       {open?.sheet === 'brief' && (
         <Sheet label="Choose a job" title="Kestrel Freight">
@@ -350,31 +385,6 @@ export default function WarehousePage() {
       {open?.sheet === 'end' && <JobEnd job={JOBS[job]} net={net} back={() => setOpen(undefined)} again={() => choose(job, true)} other={() => setOpen({ sheet: 'brief' })} />}
       {open?.sheet === 'setup' && <Setup key={open.id} net={net} id={open.id} close={() => setOpen(undefined)} apply={(a) => change(setAddress(net, open.id, a))} />}
       {open?.sheet === 'ups' && net.power && <UpsSheet net={net} close={() => setOpen(undefined)} />}
-      {open?.sheet === 'job' && (
-        <Sheet label="Notebook" title={JOBS[job].title}>
-          <p>{brief}</p>
-          <Help key={`${job} ${variation}`} hints={hints} text={brief} />
-          {!checked
-            ? <Button onClick={() => setChecked(true)}>Test the network</Button>
-            : <>
-                <p className="text-sm font-semibold">{done} of {results.length} pass</p>
-                <ul className="flex flex-col gap-1 text-sm">
-                  {results.map((c) => <li key={c.name} className={c.ok ? 'text-good' : 'text-warn'}><strong>{c.ok ? 'Pass' : 'Fail'}</strong> · {c.name}: {c.seen ?? c.detail}</li>)}
-                </ul>
-                {done === results.length && <p role="status" className="border-t border-line pt-3 font-semibold text-good">Job done. {{ outage: 'Labels print, the scanners sync, and visitors are off the stock network.', bench: 'Bench 2 is in service, secured and saved.', power: 'The comms room stays up through a short power cut again, and nothing lost power while it was running.' }[job]}</p>}
-              </>}
-          {found.length > 0 && <ul className="list-disc pl-5 text-sm text-muted">{found.map((id) => <li key={id}>{read(id, net).note}</li>)}</ul>}
-          {traced.length > 0 && <p className="text-sm text-muted">Traced: {devices.filter((d) => traced.includes(d.id as DeviceId)).map((d) => `A${d.panel} ${d.name.toLowerCase()}`).join(', ')}.</p>}
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setOpen(undefined)}>Close</Button>
-            {!morning && checked && <Button onClick={() => setOpen({ sheet: 'end' })}>{done === results.length ? 'Finish the job' : 'Give up and see why'}</Button>}
-            {morning?.gone && !morning.ended && <Button onClick={() => { setMorning(signOff(morning)); setOpen(undefined) }}>Sign off the morning</Button>}
-            {morning && !morning.gone && checked && done === results.length && <Button onClick={() => { setMorning(waitForLorry(morning, net)); setOpen(undefined) }}>Wait for the lorry</Button>}
-            <Button variant="secondary" onClick={() => setOpen({ sheet: 'brief' })}>Other job</Button>
-            <Button variant="secondary" onClick={() => choose(job, true, morning?.variation)}>Start this job again</Button>
-          </div>
-        </Sheet>
-      )}
     </main>
   )
 }

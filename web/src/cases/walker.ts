@@ -1,7 +1,7 @@
 import { jointsNow, type Person } from '../places/people'
 import { talkEye } from '../places/converse'
 import * as THREE from 'three'
-import { feel, keyOf, roomKeys, elsewhere, takeMouse } from '../places/feel'
+import { feel, keyOf, roomKeys, elsewhere, takeMouse, pause } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { everySoOften } from '../places/thrifty'
 import { prepareRoom } from '../places/warm'
@@ -145,7 +145,9 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   const warmed = prepareRoom(renderer, scene, camera, drawing, draw, !!finish).then(() => { ready = true })
   renderer.setAnimationLoop((now) => {
     if (!ready) { last = now; return }
-    drawing.frame(now - last)
+    // Behind the menu ten pictures a second are enough to show a changed setting, and they say nothing about speed.
+    if (pause.held && now - last < 100) return
+    drawing.frame(pause.held ? Infinity : now - last)
     asSet()
     const delta = Math.min(0.05, (now - last) / 1000)
     // What falls is given the time that really passed.

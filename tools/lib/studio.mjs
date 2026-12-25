@@ -34,6 +34,14 @@ export async function studio({ port, data }) {
     /** A page that never takes the real mouse: capturing it is only pretended, and the app sees it as held. */
     async page(errors, full = false) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+      // A windowless browser still captures the real mouse of whoever is at this computer, so the pages get a stand-in.
+      await context.addInitScript(() => {
+        let holder = null
+        const change = (next) => { if (next === holder) return; holder = next; setTimeout(() => document.dispatchEvent(new Event('pointerlockchange'))) }
+        Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get: () => holder })
+        Document.prototype.exitPointerLock = () => change(null)
+        Element.prototype.requestPointerLock = function () { change(this); return Promise.resolve() }
+      })
       // Drawn as little as possible unless a picture is being taken (web/src/places/thrifty.ts).
       await context.addInitScript((spare) => { if (localStorage.getItem('veyralabs.thrifty') === null) localStorage.setItem('veyralabs.thrifty', spare) }, full ? '0' : '1')
       const page = await context.newPage()

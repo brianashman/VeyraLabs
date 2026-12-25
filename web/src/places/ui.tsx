@@ -1,3 +1,4 @@
+import { useLeaving } from '../lib/useLeaving'
 import { keyName, keyOf, roomKeys, takeMouse } from './feel'
 import { PlaceMenu, type Pane } from './Menu'
 import type { Levels } from './sound'
@@ -10,13 +11,14 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, cn } from '../components/ui'
 
-export function Hud({ title, sub, prompt, locked, open, notebook, actions, notices, task }:
-  { title: string; sub: ReactNode; prompt?: string; locked: boolean; open: boolean; notebook: () => void; actions?: ReactNode; sound?: (next: Levels) => void; notices?: ReactNode; task?: Task }) {
+export function Hud({ title, sub, prompt, locked, open, notebook, book, actions, notices, task }:
+  { title: string; sub: ReactNode; prompt?: string; locked: boolean; open: boolean; notebook: () => void; actions?: ReactNode; sound?: (next: Levels) => void; notices?: ReactNode; task?: Task; book?: Book }) {
   const { menu, show, resume } = useMenu(open, locked)
+  const [pane, leaving] = useLeaving<Pane>(book?.shown ? 'notebook' : menu)
   return (
     <>
       {/* Notices stack under the title, on the side that has no controls, so they never cover one. */}
-      {!menu && (
+      {!menu && !book?.shown && (
         <Corner notices={<>{task && !open && <TaskCard task={task} full={() => show('task')} />}{notices}</>}>
           <h1 className="font-serif text-lg font-semibold">{title}</h1>
           <div className="text-sm text-muted">{sub}</div>
@@ -33,10 +35,14 @@ export function Hud({ title, sub, prompt, locked, open, notebook, actions, notic
           </div>
         </>
       )}
-      {menu && <PlaceMenu title={title} start={menu} task={task} onResume={resume} onNotebook={() => { show(undefined); notebook() }} />}
+      {pane && <PlaceMenu leaving={leaving} title={title} pane={pane} task={task} book={book?.page}
+        onPane={(pane) => { book?.close(); show(pane) }} onResume={() => { book?.close(); resume() }} onNotebook={() => { show(undefined); notebook() }} />}
     </>
   )
 }
+
+/** A notebook drawn as a page of the menu: whether it is the page being looked at, what is on it, and how to put it away. */
+export type Book = { shown: boolean; page: ReactNode; close: () => void }
 
 /**
  * The menu comes up on Escape, and when the browser gives the mouse back with nothing else open. Resume takes the
@@ -78,20 +84,26 @@ export type Task = {
 export function TaskCard({ task, full: openFull }: { task: Task; full?: () => void }) {
   const [shown, setFull] = useState(false)
   const full = shown && !openFull
+  const [walkedOn, setWalkedOn] = useState('')
+  const folded = !!openFull && walkedOn === task.goal
+  const [goalShown, goalGoing] = useLeaving(folded ? undefined : task.goal)
   const more = openFull ?? (() => setFull((was) => !was))
   const latest = useRef(more)
   latest.current = more
+  const goal = useRef(task.goal)
+  goal.current = task.goal
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
       if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && keyOf(e) === 'j') latest.current()
+      if (!typing && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(keyOf(e))) setWalkedOn(goal.current)
     }
     return roomKeys(press)
   }, [])
   return (
     <section aria-label="Your task" className="pointer-events-auto flex max-h-[55vh] flex-col gap-1 overflow-y-auto border border-line bg-surface/92 px-3 py-2 text-sm" data-lenis-prevent>
-      <p><b>Goal:</b> {task.goal}</p>
-      <p><b className="text-accent">Next:</b> {task.next}</p>
+      {goalShown && <p className={goalGoing ? 'sink' : ''}><b>Goal:</b> {goalShown}</p>}
+      <p key={goalShown ? 'whole' : 'folded'} className="turn"><b className="text-accent">Next:</b> {task.next}</p>
       {!!task.missed?.length && <MissedCalls missed={task.missed} />}
       {full && (
         <>
@@ -136,7 +148,7 @@ export function Corner({ children, notices }: { children: ReactNode; notices?: R
 /** A panel over the room. `wide` fills the view, for long records. */
 export function Sheet({ label, title, size = 'narrow', close, children }: { label: string; title?: ReactNode; size?: 'narrow' | 'broad' | 'wide'; close?: () => void; children: ReactNode }) {
   return (
-    <section aria-label={label} className={cn('night-hud place-window absolute z-20 flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-2xl',
+    <section aria-label={label} className={cn('night-hud place-window pressable rise absolute z-20 flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-2xl',
       size === 'wide' ? 'inset-4' : 'top-1/2 left-1/2 max-h-[88%] -translate-x-1/2 -translate-y-1/2',
       size === 'narrow' && 'w-[min(36rem,92%)]', size === 'broad' && 'w-[min(48rem,94%)]')}>
       <header className="flex shrink-0 items-center justify-between gap-3 bg-sunk px-4 py-2 text-sm font-semibold">
