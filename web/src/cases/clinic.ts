@@ -272,12 +272,12 @@ function visitors(scene: THREE.Scene) {
   }
   // Three patients, then the two people a job is about.
   const patients = [
-    make({ name: 'Mrs Patel', height: 1.58, skin: '#a9724f', hair: '#8f8a86', style: 'bun', top: '#7a5c8e', coat: '#5a6b80', bottom: '#33363e', shoes: '#241f1e', glasses: '#3a2c20' }, 0.5),
-    make({ name: 'Mr Hughes', height: 1.8, skin: '#dcae90', hair: '#b9b4ac', style: 'receding', top: '#6b7f4a', jacket: '#4a3f36', bottom: '#40464f', shoes: '#2a221c' }, 0.5),
-    make({ name: 'A young patient', height: 1.69, skin: '#6e4630', hair: '#14100f', style: 'cropped', top: '#c9791f', bottom: '#2d4466', shoes: '#e4e4e0' }, 0.5),
+    make(cast.mrsPatel, 0.5),
+    make(cast.mrHughes, 0.5),
+    make(cast.youngPatient, 0.5),
   ]
   const morgan = make(cast.morgan, 0.5)
-  const grace = make({ name: 'Grace Mbeki', height: 1.66, skin: '#5f3b28', hair: '#120e0d', style: 'bob', top: '#2f6fb0', bottom: '#2f6fb0', shoes: '#f0f0ee', lanyard: '#2b6cb0' }, 0.5)
+  const grace = make(cast.graceMbeki, 0.5)
   type Visitor = ReturnType<typeof make>
 
   const send = (v: Visitor, going: string, way: Walk, turn: number, pose: Pose) => {
