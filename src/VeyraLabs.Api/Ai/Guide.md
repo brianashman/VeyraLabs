@@ -3,18 +3,26 @@
 
 ## The pages
 Words: page pages where find navigate section menu app veyralabs today skills history
-The top bar has Today (what is in progress, your record and what to try next), Problems, Create, Skills (your
-proficiency estimates), History (every attempt) and Settings. Activity, at the top right, shows background work.
+The top bar has Today (what is in progress and what to try next), Places (rooms to walk into), Learn, Problems,
+Projects, SOC, Progress (skill estimates and every attempt) and Settings. Activity, at the top right, shows background
+work.
+
+## Places
+Words: places place building room walk 3d clinic warehouse security hosting hall basement datacenter wren tidewater colocation lower ground operations job jobs phone
+Places, in the top bar, lists six places: Wren House Operations Room, the clinic, the warehouse, the security room,
+Tidewater Colocation and Wren House Lower Ground. Choose a job and press Start. You walk in first person. The work phone has calls, messages and
+hints. Two jobs in Wren House Lower Ground need your own Rocky Linux VM. The 3D places are simulations with simplified networks.
+Progress and reports for the places are kept in the browser. Keys, mouse, sound and picture quality are under Settings,
+All settings. If a place is slow, lower 3D quality there.
 
 ## Wren House Operations Room
 Words: office night server room rack web-01 3d scene plain view raining
-Problems has "Wren House Operations Room": the Places tab, then Wren House Operations Room and Start (also a picture on Today): a 3D building at night with an office, server room, reception and
+Places, then Wren House Operations Room and Start, opens a 3D building at night with an office, server room, reception and
 network closet. Some things can be clicked: the on-call laptop, monitoring screens, server console and network switch
 open screens with alerts, tickets, status, logs and terminals. The same problems can be solved from Problems; a
-problem already open there shows in the office. The lift goes down to Wren House Lower Ground (Rocky Linux); Tidewater Colocation is the Ubuntu hosting hall. The racks web-01 (inventory service) and backup-01 (nightly
-backup) are real simulated servers, each with a fault. Click one to read the ticket and open its terminal; its lights turn
-green when the fault is fixed, and "Write it up" scores it like any problem. Drag to look around, right-drag to move, scroll to
-zoom. "2D office" is a drawn, animated view for slower computers, with the same things to click. "Plain view" shows the same servers as a list.
+problem already open there shows in the office. The racks dns-01, db-01, web-01, files-01 and
+backup-01 are real simulated servers. Click one to read the ticket and open its terminal. On a slower computer the
+same servers can be shown as a list.
 
 ## Lessons
 Words: learn learning lesson lessons teach tutor study read explain topic check course

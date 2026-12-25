@@ -1,6 +1,7 @@
 # What is simulated, and by whom
 
 **Veyra** is the engine in `../Veyra` (C#). **Veyra Labs** is this app (C# server in `src/`, React in `web/`).
+This describes version 0.5.0.
 
 ## In short
 
@@ -26,7 +27,7 @@ Paths starting `Veyra.` are in `../Veyra/src`. Other paths are in this repositor
 | Days of activity for rule tuning | Veyra | `Veyra.Application/Detections` | Simulated records |
 | SOC alerts and detection rules | Veyra Labs | `src/VeyraLabs.Api/Soc` | Real rules over simulated records. Veyra knows what really happened |
 | Office racks: power button, restart, second ticket, a server cut off from its database | Veyra Labs, acting on Veyra's simulator | `Services/Consequences.cs`, `Services/Attempts.cs` | **Simplified.** The cut-off is a flag, not a network |
-| Night office: rooms, weather, other equipment, and the picture on Today | Nobody | `web/src/night`, `web/src/office2d` | **Only shown.** The five real racks show their simulated server's state |
+| Wren House Operations Room: rooms, weather, other equipment, and the picture on Today | Nobody | `web/src/night`, `web/src/office2d` | **Only shown.** The five real racks show their simulated server's state |
 | People behind a ticket | Neither | `Services/People.cs`, `Exercises/People.json` | **Scripted answers.** A local model only picks which question was meant |
 | Lesson models (permissions, services, name lookup, ports) | Veyra Labs, browser | `web/src/components/Demos.tsx` | A few rules each. Nothing runs |
 | Subnet, name and traffic drills | Veyra Labs | `src/VeyraLabs.Api/Drills` | **Made-up command output** to read |
@@ -45,7 +46,7 @@ Paths are under `web/src` unless the row says Veyra.
 | A world that moves on: attacker, timing, consequences | Veyra Labs, browser | `world/` | **Rules and a seed.** Time passes only while the room is open |
 | People: trust, calls, what they remember | Veyra Labs, browser | `world/people.ts`, `world/dialogue.ts`, `places/talk.ts` | **Written lines** chosen by the situation. No AI |
 | Walking, hands, rooms, the picture on a screen across the room | Veyra Labs, browser | `places/`, `cases/`, `screens/` | **Only shown** |
-| Rocky Linux server with firewalld (one basement job) | **Veyra** | `Veyra.Labs/Simulated/SimRocky.cs` | Simplified, like the Ubuntu one |
+| Rocky Linux server with firewalld (one job in Wren House Lower Ground) | **Veyra** | `Veyra.Labs/Simulated/SimRocky.cs` | Simplified, like the Ubuntu one |
 
 Which place uses what:
 
@@ -54,8 +55,8 @@ Which place uses what:
 | Clinic, warehouse | The browser site model, judged in the browser. The clinic then offers a similar problem on a real VM |
 | Security room: remote access, server that calls out | The browser site model and world |
 | Security room: box in the loading bay | **Both:** Veyra's logs (`the-whole-break-in`, fixed seed) plus browser doors, cameras and consoles |
-| Hosting hall | Ticket jobs use Veyra's simulated Ubuntu. The drive and night shift jobs are browser only |
-| Basement | Ticket jobs on a real Rocky VM. The firewall one can also use Veyra's simulator |
+| Tidewater Colocation | Ticket jobs use Veyra's simulated Ubuntu. The drive and night shift jobs are browser only |
+| Wren House Lower Ground | Ticket jobs on a real Rocky VM. The firewall one can also use Veyra's simulator |
 
 ## The two desktops
 
@@ -72,7 +73,7 @@ Notes, Music and the two games (Bad Sectors and Cable Run) are ordinary programs
 
 ## What is real
 
-- **VMs** (merged). `src/VeyraLabs.Api/Labs/Vmware` runs them. A problem breaks a real system and checks read it back.
+- **VMs.** `src/VeyraLabs.Api/Labs/Vmware` runs them. A problem breaks a real system and checks read it back.
   Containers inside a Linux VM are real too, but share its kernel.
 - **Grading** reads the machine or the site's final state, never the commands typed. Investigation answers are compared
   with the generator's record.

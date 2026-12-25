@@ -1,5 +1,46 @@
 # What's new
 
+## 0.5.0 (2026-12-25, pre-release)
+
+3D places
+- Six places to walk into, in first person: Wren House Operations Room at night, a clinic, a warehouse, a security room,
+  Tidewater Colocation and, on Rocky Linux, Wren House Lower Ground.
+- Fix things by hand: cables, switches, firewalls, accounts, drives and power. Jobs are checked by their result.
+- In the security room time moves on, people remember how you treated them, and a report explains what happened.
+- Hold Shift to run. Every screen has a computer and its leads.
+- A notice says once that the places are demanding. Picture quality never changes during play.
+- A loading screen draws each place once before you enter. The graphics card needs clearly less time per frame in most
+  places than in earlier builds of them.
+- A work phone with calls, messages and one hint at a time, and explanations of technical terms.
+- Settings for keys, mouse, sound, music, picture quality and how fast incidents move.
+- The building: everything in the app, floor by floor.
+
+Practice server
+- Many more commands behave as on Ubuntu, `help` is grouped, and the terminal can show what Tab would fill in.
+
+The rest of the app
+- All settings on one page, with search, reset, export and import. Ask your AI model to change one, with Undo.
+- Two projects: a Rocky Linux web server and a Windows file server.
+- Two more Rocky Linux lessons and more Linux review questions.
+- A Linux desktop for problems on the simulator, and a Windows-style one on the clinic's file server.
+- Choose which tabs show, and their order.
+- A clearer problem list, and a Today page that shows where you left off.
+- Written answers can be made optional.
+- Delete data and Export progress include the 3D places.
+- The lab partner can look at what is on your screen.
+- Choose LM Studio, Unsloth or another local AI server.
+- Pages switch at once.
+- Fixes: no two-second wait when connecting to a local model, a deleted chat stays deleted, "Delete my data" removes
+  more, and reverting a VM says that it ends the problems in its containers.
+
+Changes if you come from 0.4.0
+- Skill percentages can read lower, because there is more content to complete.
+- 12 Windows questions no longer count toward Linux.
+- Going back to 0.4.0 means typing the AI key again.
+
+Checked
+- The 14 problems that behave differently in this version were run on real lab VMs and pass.
+
 ## 0.4.0 (2026-12-23, pre-release)
 
 - Five guided Linux projects: closing a leaver's access, hardening a server, a site with backups, recovering a site, and
