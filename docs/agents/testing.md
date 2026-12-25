@@ -14,7 +14,7 @@ One tool, from the repository's folder (without Windows: `node tools/vl.mjs`):
 step and only the failures; the full output is in `.play/check.log`. It also names leftover `TODO`s and unreadable
 JSON by file and line.
 
-**The computer is shared.** The queue is `tools/heavy.mjs`. Heavy steps take turns, first come first served with the merge branch ahead (two at once while the computer is calm, else one; frame-time measurements alone, set `VEYRALABS_ALONE=1` if the command does not say it is one), below normal priority and off a quarter
+**The computer is shared.** The queue is `tools/heavy.mjs`. Heavy steps take turns, first come first served with the merge branch ahead (two at once while the computer is calm and at most one of them draws in a browser, else one; nothing starts while other programs keep the processor, memory or graphics card busy; frame-time measurements alone, set `VEYRALABS_ALONE=1` if the command does not say it is one), below normal priority and off a quarter
 of the cores. While the owner uses the app, browser runs wait. A guard watches the computer while a step runs: a spike
 keeps new steps out, then slows the step, then stops and requeues it, and a step far over its usual time is stopped. It
 logs to `%TEMP%\veyralabs-guard.log`; every run gets a line in `%TEMP%\veyralabs-runs.log`. `vl` does this by itself; for anything heavy run by hand, say `.\vl run dotnet test ...`. The file stands on its own,
@@ -22,8 +22,7 @@ so a copy without it can run another copy's: `node <path to>/tools/heavy.mjs dot
 
 Ports and data folders are chosen per copy, so copies run side by side. Only one browser run goes at a time on the
 computer (the others wait their turn), and `.\vl ui` does nothing if the whole suite already passed at this commit
-(`--again` runs it anyway). Within a run, the spec files are shared out over two apps side by side
-when there is memory for it (`tools/lib/suite.mjs`), each with its own port and database: run them with `.\vl ui`, which
+(`--again` runs it anyway). A run uses one browser; with `VEYRALABS_WAYS=2` the spec files are shared out over two apps side by side (`tools/lib/suite.mjs`), each with its own port and database: run them with `.\vl ui`, which
 builds once first. A new spec file needs its seconds added to `takes` there.
 
 `ui` includes an accessibility check (`web/e2e/wcag.spec.ts`, using axe) of every page and the main working screens,
