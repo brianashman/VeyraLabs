@@ -42,13 +42,15 @@ type Left = { wins: Record<string, Win>; order: string[] }
 const kept = new Map<string, Left>()
 const SIZE = 'veyralabs.screen.size'
 
-export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray, motion = WINDOWS_MOTION }: {
+export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray, motion = WINDOWS_MOTION, over }: {
   desk: string; name: string; note: string; apps: App[]; close: () => void
   /** Another system's look: a class its style sheet hangs everything on, and its own wallpaper. */
   look?: string
   wallpaper?: ReactNode
   /** How it moves. */
   motion?: Motion
+  /** Lies over the windows, such as notifications. It may open windows with useDesk(). */
+  over?: ReactNode
   /** Draws the tray, and whatever pops up from it, in place of this one's. */
   tray?: (p: Tray) => ReactNode
   /** The window that is open the first time. */
@@ -299,6 +301,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
           </nav>
           {panel === 'start' && <Start apps={apps} open={open} search={search} leave={leave} close={() => { setPanel(undefined); root.current?.querySelector<HTMLElement>('.os-start')?.focus() }} />}
           {!tray && panel === 'sound' && <div className="os-panel os-sound" data-own-keys onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setPanel(undefined) } }}>{sound}</div>}
+          {over}
           {menu && <Context key={`${menu.x},${menu.y}`} {...menu} close={() => setMenu(undefined)} />}
         </section>
       </DeskContext>
