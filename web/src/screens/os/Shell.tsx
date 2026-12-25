@@ -36,6 +36,8 @@ export type Tray = {
   network?: { fault?: string; open: string }; sound?: ReactNode; leave: () => void
   /** The text size steps, missing at the ends. */
   smaller?: () => void; larger?: () => void
+  /** Shown in place of the real time and date. */
+  clock?: string
   /** Workspaces, overview and tiling, where the look asked for them. */
   wm?: Wm
 }
@@ -47,7 +49,7 @@ type Left = { wins: Record<string, Win>; order: string[]; space: number; tiled: 
 const kept = new Map<string, Left>()
 const SIZE = 'veyralabs.screen.size'
 
-export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray, motion = WINDOWS_MOTION, over, ask, manage }: {
+export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray, motion = WINDOWS_MOTION, over, ask, manage, extra, clock }: {
   desk: string; name: string; note: string; apps: App[]; close: () => void
   /** Another system's look: a class its style sheet hangs everything on, and its own wallpaper. */
   look?: string
@@ -56,6 +58,10 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   motion?: Motion
   /** Gives it workspaces, an overview and tiling. */
   manage?: Manage
+  /** One button of the app's own, such as the lab partner, at the end of the row of programs. */
+  extra?: ReactNode
+  /** What the bar says in place of the real time and date, for a computer whose story has its own hour. */
+  clock?: string
   /** Lies over the windows, such as notifications. It may open windows with useDesk(). */
   over?: ReactNode
   /** Draws the tray, and whatever pops up from it, in place of this one's. */
@@ -196,13 +202,21 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     const all = [first].flat()
     all.forEach(open)
     if (all.length < 2) return
-    // Each takes an equal column; two are halves, which stay halves when the screen changes.
+    // Another look shows a pair as halves, with its own margins. Otherwise they stand side by side in the middle, at
+    // the sizes they ask for, or narrower where the screen is, with the wallpaper round them.
     setWins((now) => {
-      const room = area.current!, wide = room.clientWidth / all.length
-      return Object.fromEntries(Object.entries(now).map(([id, win]) => {
-        const n = all.indexOf(id)
-        return [id, n < 0 ? win : all.length === 2 ? { ...win, snap: n ? 'right' : 'left' } : { ...win, x: n * wide + 4, y: 8, w: wide - 8, h: room.clientHeight - 16 }]
-      }))
+      const room = area.current!, gap = 16
+      const asked = all.map((id) => apps.find((a) => a.id === id)?.size?.[0] ?? 620)
+      const fit = Math.min(1, (room.clientWidth - gap * (all.length + 1)) / asked.reduce((sum, w) => sum + w, 0))
+      let x = (room.clientWidth - asked.reduce((sum, w) => sum + w * fit, 0) - gap * (all.length - 1)) / 2
+      const placed = { ...now }
+      all.forEach((id, n) => {
+        if (!placed[id]) return
+        const w = asked[n] * fit
+        placed[id] = look && all.length === 2 ? { ...placed[id], snap: n ? 'right' : 'left' } : { ...placed[id], x, y: Math.max(8, (room.clientHeight - placed[id].h) / 2), w }
+        x += w + gap
+      })
+      return placed
     })
   })
   const bring = useRef(open)
@@ -375,12 +389,13 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
                 <button key={a.id} type="button" data-task={a.id} aria-label={a.title} title={a.title} aria-pressed={front === a.id} className={cn('os-task', wins[a.id] && 'os-running')}
                   onClick={() => front === a.id ? minimise(a.id) : open(a.id)} onContextMenu={(e) => at(e, windowMenu(a.id))}><Icon name={a.icon} /></button>
               ))}
+              {extra}
             </div>
             <div className="os-tray">
-              {tray ? tray({ panel, setPanel, open, network, sound, leave, smaller: step(-1), larger: step(1), wm }) : (<>
+              {tray ? tray({ panel, setPanel, open, network, sound, leave, smaller: step(-1), larger: step(1), wm, clock }) : (<>
               {network && <button type="button" aria-label={network.fault ? `Network: ${network.fault}` : 'Network: connected'} title={network.fault ? `Not connected: ${network.fault}` : 'Connected'} onClick={() => open(network.open)}><Icon name={network.fault ? 'offline' : 'network'} /></button>}
               {sound && <button type="button" data-panel aria-label="Sound" aria-expanded={panel === 'sound'} onClick={() => setPanel(panel === 'sound' ? undefined : 'sound')}><Icon name="sound" /></button>}
-              <Clock />
+              {clock ? <span className="os-clock">{clock}</span> : <Clock />}
               <button type="button" className="os-leave" onClick={leave}>Step back <kbd>Esc</kbd></button>
               </>)}
             </div>
