@@ -4,60 +4,24 @@
  */
 import { useState, type ReactNode } from 'react'
 import { LogView } from '../screens/LogView'
-import { Desktop, type Program } from '../screens/Desktop'
+import { typeOf, type IconName } from '../screens/os/kit'
+import Shell, { type App, type Found } from '../screens/os/Shell'
 import { Account, field, Graded, PowerShell, push, Share, type Terminal } from '../pages/CaseMachine'
+import { children, entry, isFolder, nameOf, parent, ROOT } from '../site/disk'
 import { addressFault, addressOf, setAccount, setService, type Service, type Site } from '../site/model'
 import { serviceAbout, serviceNames, setServerAddress, type JobId } from './clinicSite'
-import { FOLDER, securityLog, startNames, systemLog } from './powershell'
+import { Editor } from './desktop/Editor'
+import { Files } from './desktop/Files'
+import { securityLog, startNames, systemLog } from './powershell'
 
 type Props = { site: Site; change: (next: Site) => void }
 
-/** Line drawings of our own, so the desktop borrows nobody's. */
-const icon = (path: string) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={path} /></svg>
-)
-const icons = {
-  ticket: icon('M6 3h9l3 3v15H6zM14 3v4h4M9 11h6M9 14h6M9 17h3'),
-  files: icon('M3 7h6l2 2h10v10H3zM3 7V5h6l2 2'),
-  users: icon('M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5a3 3 0 0 1 0 6M17 14c2.400.5 4 2.700 4 6'),
-  services: icon('M4 5h16v5H4zM4 14h16v5H4zM7 7.500h.01M7 16.500h.01M11 7.500h6M11 16.500h6'),
-  log: icon('M4 4h16v16H4zM4 9h16M9 9v11M12 13h5M12 16h5'),
-  network: icon('M9 4h6v5H9zM3 15h6v5H3zM15 15h6v5h-6zM12 9v3M6 15v-3h12v3'),
-  shell: icon('M3 5h18v14H3zM7 10l3 2.500L7 15M12 15h5'),
-}
+const pick = 'cursor-pointer px-2 py-1 text-left hover:bg-[#d5e9e4] aria-pressed:bg-[#c8ddd9]'
 
-const pick = 'cursor-pointer px-2 py-1 text-left hover:bg-[#dfeae8] aria-pressed:bg-[#c8ddd9]'
-
-function Files({ site, change }: Props) {
-  const [path, setPath] = useState('C:\\Shares')
-  const [permissions, setPermissions] = useState(false)
-  const inside: Record<string, string[]> = { 'C:\\': ['Shares'], 'C:\\Shares': ['Projects'], [FOLDER]: ['referral.docx'] }
-  const served = site.devices.server.services?.LanmanServer.state === 'running'
-  const up = path === FOLDER ? 'C:\\Shares' : 'C:\\'
-  return (
-    <>
-      <p className="flex items-center gap-2">
-        <button type="button" className={push} disabled={path === 'C:\\'} onClick={() => { setPath(up); setPermissions(false) }}>Up</button>
-        <span className="font-mono text-sm">{path}</span>
-      </p>
-      <ul aria-label={`Inside ${path}`} className="flex flex-col border border-[#8a8a8a] bg-white">
-        {inside[path].map((name) => {
-          const folder = !name.includes('.')
-          return (
-            <li key={name} className="flex items-center justify-between gap-2 px-2 py-1">
-              {folder
-                ? <button type="button" className="link cursor-pointer !text-[#111]" onClick={() => { setPath(path === 'C:\\' ? `C:\\${name}` : `${path}\\${name}`); setPermissions(false) }}>{name}\</button>
-                : <span>{name}</span>}
-              <span className="text-sm text-[#555]">{folder ? (name === 'Projects' ? (served ? 'Folder, shared' : 'Folder, share not served') : 'Folder') : 'Document'}</span>
-            </li>
-          )
-        })}
-      </ul>
-      {path === FOLDER && <p><button type="button" className={push} aria-expanded={permissions} onClick={() => setPermissions(!permissions)}>Permissions…</button></p>}
-      {permissions && <Share site={site} change={change} />}
-    </>
-  )
-}
+/** Where Files is, the file in the editor and its unsaved typing. They stay when the player steps back. */
+type Left = { at: string; file?: string; drafts: Map<string, string> }
+const start = (): Left => ({ at: 'C:\\Shares', drafts: new Map() })
+const kept = new Map<string, Left>()
 
 function Users({ site, change }: Props) {
   const [name, setName] = useState('')
@@ -158,34 +122,59 @@ function Network({ site, change }: Props) {
   )
 }
 
-export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show, close, change, typed, site }: Props & {
+export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show, close, change, typed, site, sound, covered }: Props & {
   job: JobId; brief: string; asks: string[]; tried: boolean; restart: () => void; close: () => void
   terminal: Terminal; show: (next: Terminal) => void
   /** A change made by typing, noted as such in the report. */
   typed: (next: Site) => void
+  /** The room's sound controls, for the taskbar. */
+  sound?: ReactNode
+  covered: (yes: boolean) => void
 }) {
+  const desk = `clinic.${job}`
   const [checked, setChecked] = useState(tried)
-  const app = (id: keyof typeof icons, title: string, body: ReactNode, more?: Partial<Program>): Program =>
-    ({ id, title, body, icon: icons[id], closed: true, ...more })
+  const [left, setLeft] = useState(() => kept.get(desk) ?? start())
+  const keep = (to: Left) => { kept.set(desk, to); setLeft(to) }
+  const edit = (file: string) => keep({ ...left, file })
+
+  /** Files and folders by name, wherever they are on the disk. */
+  const search = (words: string, open: (id: string) => void): Found[] => {
+    const all = (folder: string): string[] => children(site, 'server', folder).flatMap((path) => [path, ...(isFolder(entry(site, 'server', path)) ? all(path) : [])])
+    return all(ROOT).filter((path) => nameOf(path).toLowerCase().includes(words)).map((path) => {
+      const folder = isFolder(entry(site, 'server', path)), text = !folder && !/\.docx$/i.test(path)
+      return { id: path, label: `${nameOf(path)} · ${parent(path)}`, icon: typeOf(path, folder)[1], run: () => {
+        keep({ ...left, ...(text ? { file: path } : { at: folder ? path : parent(path) }) })
+        open(text ? 'editor' : 'files')
+      } }
+    })
+  }
+
+  const app = (id: string, title: string, icon: IconName, body: ReactNode, more?: Partial<App>): App => ({ id, title, icon, body, ...more })
+  const share = site.shares.Projects
   return (
-    <Desktop os={`clinic.${job}`} name="File server" note="Simulated computer" close={close} programs={[
-      app('ticket', 'Work ticket', (
-        <>
-          <p>{brief}</p>
-          <ul className="list-disc pl-5">{asks.map((a) => <li key={a}>{a}</li>)}</ul>
-          <p className="flex flex-wrap gap-2">
-            <button type="button" className={push} onClick={() => setChecked(true)}>Check my work</button>
-            <button type="button" className={push} onClick={() => { setChecked(false); restart() }}>Start the job again</button>
-          </p>
-          {checked && <Graded job={job} site={site} />}
-        </>
-      ), { closed: false, dark: true }),
-      app('files', 'Files', <Files site={site} change={change} />),
-      app('users', 'Users', <Users site={site} change={change} />),
-      app('services', 'Services', <Services site={site} change={change} />),
-      app('log', 'Event log', <Events site={site} />, { wide: true }),
-      app('network', 'Network', <Network site={site} change={change} />),
-      app('shell', 'PowerShell', <PowerShell site={site} change={typed} terminal={terminal} show={show} />, { dark: true, wide: true }),
-    ]} />
+    <Shell desk={desk} name="File server" note="Simulated computer" close={close} first="ticket" search={search} sound={sound} covered={covered}
+      network={{ fault: addressFault(site, 'server'), open: 'network' }} apps={[
+        app('ticket', 'Work ticket', 'ticket', (
+          <>
+            <p>{brief}</p>
+            <ul className="list-disc pl-5">{asks.map((a) => <li key={a}>{a}</li>)}</ul>
+            <p className="flex flex-wrap gap-2">
+              <button type="button" className="os-btn os-primary" onClick={() => setChecked(true)}>Check my work</button>
+              <button type="button" className="os-btn" onClick={() => { setChecked(false); keep(start()); restart() }}>Start the job again</button>
+            </p>
+            {checked && <Graded job={job} site={site} />}
+          </>
+        ), { size: [520, 420] }),
+        app('files', 'Files', 'files', (
+          <Files site={site} change={change} at={left.at} go={(at) => keep({ ...left, at })} open={edit}
+            permissions={(path) => path.toLowerCase() === share.path?.toLowerCase() && <Share site={site} change={change} />} />
+        ), { size: [720, 440] }),
+        app('editor', left.file ? nameOf(left.file) : 'Text editor', 'text', <Editor key={left.file} site={site} change={change} path={left.file} drafts={left.drafts} />, { offDesktop: true, size: [600, 420] }),
+        app('users', 'Users', 'users', <Users site={site} change={change} />),
+        app('services', 'Services', 'services', <Services site={site} change={change} />),
+        app('log', 'Event log', 'log', <Events site={site} />, { wide: true, size: [760, 440] }),
+        app('network', 'Network', 'network', <Network site={site} change={change} />, { size: [460, 420] }),
+        app('shell', 'PowerShell', 'shell', <PowerShell site={site} change={typed} terminal={terminal} show={show} />, { dark: true, wide: true, size: [760, 440] }),
+      ]} />
   )
 }
