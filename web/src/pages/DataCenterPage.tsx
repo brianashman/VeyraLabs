@@ -331,23 +331,14 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
       {!running && (
         <Hud task={{
-<<<<<<< HEAD
             goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server on the lower ground that needs work.',
-            next: (place === 'hall' && ((held.feed.key && cageStep) || driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0)) || cageStep)) || (aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'),
+            next: (place === 'hall' && ((held.feed.key && cageStep) || driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0)) || cageStep)) || <Aimed at={aim}>{(aim) => aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'}</Aimed>,
             careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
             items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
           }} sound={(next) => scene.current?.sound(next)} title={title}
           // The basement is under the night office; its lift goes back up.
           actions={place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => ride(() => void navigate('/night'))}>Lift up to the Operations Room</Button>} locked={locked} open={!!open} notebook={() => setOpen('desk')}
-          prompt={aim && (aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name)}
-=======
-            goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server in the basement that needs work.',
-            next: (place === 'hall' && ((held.feed.key && cageStep) || driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0)) || cageStep)) || <Aimed at={aim}>{(aim) => aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'}</Aimed>,
-            careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
-            items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
-          }} sound={(next) => scene.current?.sound(next)} title={title} locked={locked} open={!!open} notebook={() => setOpen('desk')}
           prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && (aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name)}</PromptLine>}</Aimed>}
->>>>>>> 0f9e462
           sub={<>{line}{place === 'hall' && (inHand(held) || held.feed.key) && <p className="font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}</>} />
       )}
       {said && <p role="status" className="pointer-events-none absolute bottom-36 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-warn bg-surface px-3 py-1.5 text-sm">{said}</p>}
