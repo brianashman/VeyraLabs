@@ -91,7 +91,8 @@ export function KeyControls() {
       e.stopImmediatePropagation()
       const letter = e.key.toLowerCase()
       if (letter === 'escape') return setWaiting(undefined)
-      if (!/^[a-z]$/.test(letter)) return setRefused('Only letters can be chosen. Escape cancels.')
+      // Running is held down with the others, so Shift suits it.
+      if (!/^[a-z]$/.test(letter) && !(letter === 'shift' && waiting === 'keyRun')) return setRefused(waiting === 'keyRun' ? 'Choose Shift or a letter. Escape cancels.' : 'Only letters can be chosen. Escape cancels.')
       const other = actions.find((a) => a.id !== waiting && prefs[a.id] === letter)
       if (other) return setRefused(`${letter.toUpperCase()} is already used for “${other.name}”. Change that one first, or press another letter.`)
       set({ [waiting]: letter })
@@ -112,7 +113,7 @@ export function KeyControls() {
       {actions.map((a) => (
         <div key={a.id} className="flex items-center justify-between gap-3 text-sm">
           {a.name}
-          <button type="button" aria-label={`${a.name}: ${prefs[a.id].toUpperCase()}. Change`} onClick={() => { setRefused(''); setWaiting(a.id) }} className="min-w-8 cursor-pointer border border-line px-2 py-0.5 uppercase">{waiting === a.id ? 'Press a letter' : prefs[a.id]}</button>
+          <button type="button" aria-label={`${a.name}: ${prefs[a.id].toUpperCase()}. Change`} onClick={() => { setRefused(''); setWaiting(a.id) }} className="min-w-8 cursor-pointer border border-line px-2 py-0.5 uppercase">{waiting === a.id ? a.id === 'keyRun' ? 'Press a key' : 'Press a letter' : prefs[a.id]}</button>
         </div>
       ))}
       {waiting && refused && <p role="alert" className="text-xs text-warn">{refused}</p>}

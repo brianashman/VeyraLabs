@@ -174,6 +174,7 @@ function Control({ setting: s, value, change }: { setting: Setting; value: Value
   </>
   if (s.type === 'key') return (
     <input id={id} aria-describedby={described} className="w-12 text-center uppercase" value={String(value)} onFocus={(e) => e.target.select()}
+      onKeyDown={(e) => { if (e.key === 'Shift' && s.default === 'shift') change('shift') }}
       onChange={(e) => { const letter = e.target.value.slice(-1).toLowerCase(); if (/^[a-z]$/.test(letter)) change(letter) }} />
   )
   if (s.type === 'choice') return (

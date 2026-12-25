@@ -18,6 +18,7 @@ import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound, type Deed } from '../places/sound'
 import { loose } from '../places/loose'
 import { settle, flicker, snug, typists, unseen } from '../stage/stage'
+import { createPlayer } from '../places/player'
 import type { Thing } from '../places/things'
 import { mover, type Actor } from '../places/actors'
 import type { Evidence, Place, Visit } from './types'
@@ -117,6 +118,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     sheets.set(id, { shown: next.join('\n'), mesh: paper(scene, item.sheet, next) })
   }
   const plan = floorPlan(scene)
+  const player = createPlayer(plan, 2.6)
   // After the walking plan, which is made from the built boxes only.
   contactShadows(scene, solid, place.look.floor)
   glints(scene, solid)
@@ -180,7 +182,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     if (paused || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
     const name = keyOf(e)
     if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); take(aimed) }
-    else if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
+    else if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(name)) { e.preventDefault(); held.add(name) }
     else if (!e.repeat && stage.key(name, camera)) e.preventDefault()
   }
   const release = (e: KeyboardEvent) => held.delete(keyOf(e))
@@ -304,16 +306,9 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     const real = Math.min(0.25, (now - last) / 1000)
     last = now
     if (!paused) {
-      const forward = Number(held.has('w') || held.has('arrowup')) - Number(held.has('s') || held.has('arrowdown'))
-      const side = Number(held.has('d')) - Number(held.has('a'))
       yaw += (Number(held.has('arrowleft')) - Number(held.has('arrowright'))) * delta * 2
-      if (forward || side) {
-        const speed = (2.6 * feel.nightWalk * delta) / Math.hypot(forward, side)
-        const { x, z } = camera.position
-        plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
-        // Something loose in the way is shoved along, and holds the walker until it has gone.
-        if (stage.bump(camera.position, x, z)) camera.position.set(x, EYE, z)
-      }
+      // Something loose in the way is shoved along, and holds the walker until it has gone.
+      player.walk(camera.position, yaw, held, delta, feel.nightWalk, ({ x, z }) => stage.bump(camera.position, x, z))
     }
     const goal = eyeAt ?? stoodAt
     if (goal) {

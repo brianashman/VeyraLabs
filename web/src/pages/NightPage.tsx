@@ -442,7 +442,7 @@ function Office({ servers, open, covered, focus, still, drawer, quality, fps, on
 
   return (
     <main ref={main} id="main" data-lenis-prevent className={cn('relative overflow-hidden bg-[#0a0f19]', (locked || (phone && held.current)) && 'fixed inset-0 z-50 h-dvh!')}>
-      <div ref={host} tabIndex={0} aria-label="Wren House Operations Room, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
+      <div ref={host} tabIndex={0} aria-label="Wren House Operations Room, on foot. W, A, S and D walk, Shift runs, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
         className="absolute inset-0 outline-offset-[-3px]" />
       {!ready && !failure && <p className="delayed absolute inset-0 grid place-items-center font-serif text-[#aab3bf] italic">Switching the lights on…</p>}
       {lost && (

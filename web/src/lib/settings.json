@@ -53,6 +53,7 @@
   {"id":"keyBack","group":"3D places and office","name":"Walk back key","description":"In the 3D places.","type":"key","default":"s","keywords":"3d keys keyboard binding rebind"},
   {"id":"keyLeft","group":"3D places and office","name":"Walk left key","description":"In the 3D places.","type":"key","default":"a","keywords":"3d keys keyboard binding rebind"},
   {"id":"keyRight","group":"3D places and office","name":"Walk right key","description":"In the 3D places.","type":"key","default":"d","keywords":"3d keys keyboard binding rebind"},
+  {"id":"keyRun","group":"3D places and office","name":"Run key","description":"Held while walking in the 3D places. Shift, or a letter.","type":"key","default":"shift","keywords":"3d keys keyboard binding rebind sprint hurry"},
   {"id":"keyUse","group":"3D places and office","name":"Read or use key","description":"In the 3D places.","type":"key","default":"e","keywords":"3d keys keyboard binding rebind"},
   {"id":"keyThrow","group":"3D places and office","name":"Pick up or put down key","description":"In the 3D places.","type":"key","default":"f","keywords":"3d keys keyboard binding rebind"},
   {"id":"keyPhone","group":"3D places and office","name":"Work phone key","description":"In the 3D places.","type":"key","default":"p","keywords":"3d keys keyboard binding rebind"},

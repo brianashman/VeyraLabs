@@ -13,6 +13,7 @@ import { createFinish, type Mood } from '../places/finish'
 import { EYE, floorPlan } from '../night/walk'
 import { loose } from '../places/loose'
 import { settle, flicker, snug, typists, unseen } from '../stage/stage'
+import { createPlayer } from '../places/player'
 import { createPlaceSound, type Deed, type Levels, type Scape } from '../places/sound'
 
 /** Something in a place that can be aimed at and used. */
@@ -61,6 +62,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   // What is solid enough to hide a thing from the eye, and to stop the walker.
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.seeThrough && !o.userData.loose)
   const plan = floorPlan(scene, place.bounds)
+  const player = createPlayer(plan, 2.8)
   place.finish?.(renderer, solid)
   sound = place.sound && createPlaceSound(place.sound)
   const facing = new THREE.Vector3()
@@ -108,7 +110,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     if (paused || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
     const name = keyOf(e)
     if ((name === 'e' || name === 'enter') && !e.repeat && aimed && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); act(aimed) }
-    else if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(name)) { e.preventDefault(); held.add(name) }
+    else if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(name)) { e.preventDefault(); held.add(name) }
     else if (!e.repeat && stage.key(name, camera)) e.preventDefault()
   }
   const release = (e: KeyboardEvent) => held.delete(keyOf(e))
@@ -165,18 +167,11 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     const real = Math.min(0.25, (now - last) / 1000)
     last = now
     if (!paused) {
-      const forward = Number(held.has('w') || held.has('arrowup')) - Number(held.has('s') || held.has('arrowdown'))
-      const side = Number(held.has('d')) - Number(held.has('a'))
       yaw += (Number(held.has('arrowleft')) - Number(held.has('arrowright'))) * delta * 2
-      if (forward || side) {
-        const speed = (2.8 * feel.nightWalk * delta) / Math.hypot(forward, side)
-        const { x, z } = camera.position
-        plan.step(camera.position, (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed, (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed)
-        // Walking into it stops there; anyone already inside its reach may step back out.
-        if (place.shut?.(camera.position.x, camera.position.z) && !place.shut(x, z)) camera.position.set(x, EYE, z)
-        // Something loose in the way is shoved along, and holds the walker until it has gone.
-        else if (stage.bump(camera.position, x, z)) camera.position.set(x, EYE, z)
-      }
+      player.walk(camera.position, yaw, held, delta, feel.nightWalk, ({ x, z }) =>
+        // Walking into a shut door stops there, and something loose in the way is shoved along and holds the walker
+        // until it has gone. Anyone already inside a door's reach may step back out.
+        !!(place.shut?.(camera.position.x, camera.position.z) && !place.shut(x, z)) || stage.bump(camera.position, x, z))
     }
     const goal = eyeAt ?? stoodAt
     if (goal) {

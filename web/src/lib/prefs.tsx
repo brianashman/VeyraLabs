@@ -94,6 +94,7 @@ export type Prefs = {
   keyPhone: string
   keyHint: string
   keyCheck: string
+  keyRun: string
   keyTask: string
   keyMusic: string
   placeShadows: boolean

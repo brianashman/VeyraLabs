@@ -53,7 +53,7 @@ export default function BaySearch({ site, pull, back }: { site: Site; pull: () =
       <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
       {aimed && <p className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap">{plugged ? <><kbd>{keyName('e')}</kbd> Pull the box’s lead</> : 'The box, with its lead out'}</p>}
       <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
-        {locked ? `${walkNames()} walk · ${keyName('f')} pick up or put down · ${keyName('e')} use · Esc free the mouse` : 'Click to look around'}
+        {locked ? `${walkNames()} walk · ${keyName('shift')} run · ${keyName('f')} pick up or put down · ${keyName('e')} use · Esc free the mouse` : 'Click to look around'}
       </p>
     </main>
   )
