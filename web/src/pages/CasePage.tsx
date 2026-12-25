@@ -217,12 +217,12 @@ function Room({ story }: { story: Case }) {
   const next = () => {
     if (done) return 'Done. Nothing else is needed here.'
     const how = job && site ? verdict(job, site) : undefined
-    if (how === 'unsafe') return 'It works, but something is left open. Check your fix on the phone (P) to see what.'
-    if (log.steps?.length) return 'Not done yet. Try it from the computer, or check your fix on the phone (P).'
+    if (how === 'unsafe') return 'It works, but it is not safe yet. Check your fix on the phone (P) to see why.'
+    if (log.steps?.length) return 'Not done yet. Try it from the laptop in the consulting room, or check your fix on the phone (P) to see what is missing.'
     if (job === 'starter') return 'Read the form at the front desk, make the account at the server, then set up the laptop.'
     if (!story.questions.length) return 'Find the fault, fix it, then check your work on the phone (P).'
-    if (found.length < story.enough && !solved) return 'Find out what is wrong. Read what outlines, and talk to people.'
-    if (!solved) return 'Give your theory in the notebook (Tab).'
+    if (found.length < story.enough && !solved) return 'Find out what is wrong. Read the notes, screens and printouts in the rooms, and talk to people.'
+    if (!solved) return 'Say what you think is wrong, in the notebook (Tab).'
     return 'Fix it at the server in the records room, then try it from the laptop in the consulting room.'
   }
   const report = ending ? { title: story.title, job: place.name, results: outcome, summary: summary(log, found.length, clues, job), timeline: log.facts, stopped: [], commands: bothWays(log), commandsTitle: 'What you changed, both ways' } : undefined
@@ -238,17 +238,17 @@ function Room({ story }: { story: Case }) {
       }} />}</>}>
         <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
         {done
-          ? <p className="text-sm font-semibold text-good">Job done, and nothing opened up.</p>
+          ? <p className="text-sm font-semibold text-good">Job done, and it is safe.</p>
           : <p className="text-sm text-muted">{story.questions.length ? `${found.length} of ${clues} clues read` : 'P shows the job on your phone'}</p>}
       </Corner>
       {!open && !ending && messages.length > seen && <Notice key={messages.length} from={messages[messages.length - 1].from} text={messages[messages.length - 1].text} open={() => setOpen('phone')} />}
       {ending === 'shown' && !open && (
-        <Ending wait={5000} bad={left} stamp={left ? 'Left open' : 'Job done'} title={left ? 'It works, but it was left open' : job ? 'Fixed, and nothing opened up' : 'You found the fault'}
-          sentence={word ? `“${word}”` : job ? 'Every check passes. The people here can get on with their work.' : 'Your theory holds, and you have the evidence for it.'}
+        <Ending wait={5000} bad={left} stamp={left ? 'Not safe' : 'Job done'} title={left ? 'It works, but it was not left safe' : job ? 'Fixed, and safe' : 'You found the fault'}
+          sentence={word ? `“${word}”` : job ? 'Every check passes. The people here can get on with their work.' : 'You were right about the cause, and you found what shows it.'}
           points={(left ? outcome.filter((r) => !r.ok) : outcome.slice(0, 3)).map((r) => ({ ...r, detail: left ? r.detail : r.name }))}
           actions={<>
             <Button size="sm" onClick={() => setEnding('report')}>Read the report</Button>
-            <Button size="sm" variant="secondary" onClick={() => setEnding(undefined)}>{left ? 'Go back and close it' : 'Keep looking around'}</Button>
+            <Button size="sm" variant="secondary" onClick={() => setEnding(undefined)}>{left ? 'Go back and put it right' : 'Keep looking around'}</Button>
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
           </>} />
       )}
@@ -279,7 +279,7 @@ function Room({ story }: { story: Case }) {
         <Sheet label="The call" title={story.title}>
           <p>{story.brief}</p>
           <p className="text-sm">{Object.values(cases).filter((c) => c !== story).map((c) => <Link key={c.title} to={`/case/${c.exercise?.id ?? c.id}`} className="link block">Also at {place.name.toLowerCase()}: {c.title}</Link>)}</p>
-          <p className="text-sm text-muted">What outlines when you look at it can be read or used, people can be talked to, and P is your phone. {story.questions.length ? `Read at least ${story.enough}, then give your theory in the notebook.` : 'The work is done at the server and on the laptop.'}</p>
+          <p className="text-sm text-muted">If something gets an outline when you look at it, you can read or use it. You can talk to people too, and P opens your phone. {story.questions.length ? `Read at least ${story.enough} things, then say what you think is wrong in the notebook.` : 'The work is done at the server and on the laptop.'}</p>
           <Button onClick={() => setOpen(undefined)}>Go in</Button>
         </Sheet>
       )}
@@ -329,7 +329,7 @@ function Room({ story }: { story: Case }) {
           <h2 className="font-serif text-xl font-semibold">Notebook</h2>
           {found.length === 0 && <p className="text-muted">Nothing yet. Look around and ask around.</p>}
           <ul className="list-disc pl-5 text-sm">{items.filter((e) => found.includes(e.id)).map((e) => <li key={e.id}>{e.clue}</li>)}</ul>
-          {found.length < story.enough ? <p className="text-sm text-muted">Read {story.enough - found.length} more before offering a theory.</p> : story.questions.map((q, i) => {
+          {found.length < story.enough ? <p className="text-sm text-muted">Read {story.enough - found.length} more, then say here what you think is wrong.</p> : story.questions.map((q, i) => {
             if (i > 0 && !story.questions[i - 1].choices[picked[i - 1]]?.right) return null
             const choice = q.choices[picked[i]]
             return (
