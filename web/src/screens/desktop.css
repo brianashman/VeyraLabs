@@ -31,7 +31,7 @@
 .term-line { display: flex; align-items: center; gap: .6rem; border-top: 1px solid var(--edge); padding-top: .5rem; }
 .term-line > span { color: var(--mark); font-weight: 600; white-space: nowrap; }
 /* The line is lit while it takes the typing, in place of a box round it. */
-.laptop.os .os-window .term .term-line input, .term .term-line input { min-width: 0; min-height: 0; flex: 1; border: 0; outline: none; background: transparent; color: var(--ink-term); caret-color: var(--mark); padding: .1rem 0; font: inherit; }
+.laptop .os-window .term .term-line input, .term .term-line input { min-width: 0; min-height: 0; flex: 1; border: 0; outline: none; background: transparent; color: var(--ink-term); caret-color: var(--mark); padding: .1rem 0; font: inherit; }
 .term-line:focus-within { border-top-color: var(--mark); }
 .term-side { display: none; width: 16rem; flex-shrink: 0; overflow: auto; border-left: 1px solid var(--edge); padding-left: .75rem; color: var(--dim); font-size: .8em; white-space: pre; }
 @media (min-width: 48rem) { .term-side { display: block; } }

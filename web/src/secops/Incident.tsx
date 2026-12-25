@@ -415,7 +415,7 @@ export default function Incident() {
           answer={(r) => { setTalking({ who: talking.who, words: r.followUp ?? talking.words }); change((w) => sayIt(w, talking.who, r)) }} />
       )}
       {at && !over && (
-        <Desktop covered={(yes) => scene.current?.cover(yes)} name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
+        <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
           { id: 'work', title: consoles[at].title, dark: true, wide: true,
             body: (
               <div className="flex min-h-0 flex-col gap-2">
@@ -428,7 +428,7 @@ export default function Incident() {
         ]} />
       )}
       {tool === 'console' && !over && (
-        <Desktop covered={(yes) => scene.current?.cover(yes)} name="Analyst console" note="Simulated" system="windows" close={() => setOpen(undefined)} programs={[
+        <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name="Analyst console" note="Simulated" system="windows" close={() => setOpen(undefined)} programs={[
           { id: 'log', title: 'The week’s log', size: [1040, 600], body: <>
           <label className="flex items-center gap-2 text-sm font-semibold">Show only <input className="flex-1 font-mono font-normal" value={filter} placeholder="for example apex, outbound, 03-07" onChange={(e) => setFilter(e.target.value)} /></label>
           <p className="text-sm text-muted">{pins.length} pinned to the evidence board. Pin what you could show somebody. Newest first.</p>

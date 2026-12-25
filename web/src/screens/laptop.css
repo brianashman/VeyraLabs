@@ -28,10 +28,9 @@
 
 /* The lab partner's button, in the desktop's style. The app's own steps aside while a computer is open. */
 .laptop { --partner-lift: 0px; }
-.lap-partner { position: absolute; right: 14px; bottom: 17px; z-index: 31; display: flex; align-items: center; gap: 8px; height: 46px; border: 1px solid var(--shell-line); border-radius: 16px; background: var(--shell-raised); padding: 0 16px; color: var(--shell-ink); font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px #0b12204d; transition: translate var(--move) var(--ease); }
-.lap-partner:hover { translate: 0 -3px; }
+.lap-partner svg { width: 21px; height: 21px; }
+.os-linux .lap-partner svg { width: 40px; height: 40px; border-radius: 12px; background: #2f7f73; padding: 9px; color: #fff; }
 :root:has(.laptop):not(:has(.desk-away .laptop)) .partner[data-mode='closed'] { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .lap-partner { transition: none; } }
 
 /* A list of things that need somebody, each on its own card with its state down the edge. */
 .lap-cards { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -48,12 +47,12 @@
 
 /* Linux windows are dark glass: a tint over the wallpaper's one blurred copy (--frost, made by the look). The one in
    front has the accent round it, which is also how the keyboard's window shows. */
-.laptop.os-linux[data-dark] .os-window { background: linear-gradient(#1a2030d9, #1a2030e6), var(--frost) center / cover; }
+.laptop.os-linux[data-dark] .os-window { background: linear-gradient(#171c2bb8, #171c2bd6), var(--frost) center / cover; }
 .laptop.os-linux[data-dark] .os-bar, .laptop.os-linux[data-dark] .os-front > .os-bar { border-bottom-color: #ffffff12; background: transparent; }
 .laptop.os-linux .os-window-dark > .os-body { background: #0b0f17c4; }
 .laptop.os-linux .os-window-dark .term { --back: transparent; }
 .laptop.os-linux .os-window.os-front { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 16px 44px #0b122066; }
-.laptop.os .os-window:focus-visible { outline: none; }
+.laptop .os-window:focus-visible { outline: none; }
 
 /* A colour for each program, all of one strength. */
 .laptop :is([data-task='alerts'], [data-task='calls']) { --tile: #a6543f; }

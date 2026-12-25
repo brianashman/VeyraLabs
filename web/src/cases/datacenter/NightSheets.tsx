@@ -103,8 +103,8 @@ export function Desk({ state, change, manual, close, lines, setLines, covered }:
     if (made.next) change(made.next)
   }
   const programs: Program[] = [
-    { id: 'work', title: 'Console', dark: true, wide: true, body: <Computer book="nightdesk" prompt="desk>" lines={lines} send={send} /> },
-    { id: 'log', title: 'Live log', dark: true, body: <LogView columns={[{ name: 'Time' }, { name: 'From', filter: true }, { name: 'Message' }]} rows={[...night.log.map((l) => ({ t: l.t, from: l.you ? 'you' : 'desk', text: l.text })), ...chatter(state).map((l) => ({ t: l.t, from: l.source, text: l.text }))].sort((a, b) => a.t - b.t).map((l) => [clock(l.t), l.from, l.text])} /> },
+    { id: 'work', title: 'Console', dark: true, wide: true, size: [480, 580], body: <Computer book="nightdesk" prompt="desk>" lines={lines} send={send} /> },
+    { id: 'log', title: 'Live log', dark: true, size: [480, 580], body: <LogView columns={[{ name: 'Time' }, { name: 'From', filter: true }, { name: 'Message' }]} rows={[...night.log.map((l) => ({ t: l.t, from: l.you ? 'you' : 'desk', text: l.text })), ...chatter(state).map((l) => ({ t: l.t, from: l.source, text: l.text }))].sort((a, b) => a.t - b.t).map((l) => [clock(l.t), l.from, l.text])} /> },
     // The rest wait in the dock, so that what is open can be read.
     { id: 'load', title: 'Cage 2 load', dark: true, closed: true, body: <Load trace={night.trace} /> },
     { id: 'round', title: 'Round sheet', dark: true, closed: true, body: (
@@ -118,7 +118,7 @@ export function Desk({ state, change, manual, close, lines, setLines, covered }:
       </>
     ) },
     { id: 'calls', title: 'Phone and radio', dark: true, closed: true, body: <Dial state={state} change={change} /> },
-    { id: 'notes', title: 'Handover', dark: true, body: (
+    { id: 'notes', title: 'Handover', dark: true, size: [420, 580], body: (
       <>
         <p className="border-l-3 border-warn pl-3 text-sm italic">Day shift’s note: “{NOTES[night.kind]}”</p>
         <Help hints={HINTS} text={HINTS.join(' ')} />
@@ -132,7 +132,7 @@ export function Desk({ state, change, manual, close, lines, setLines, covered }:
     ) },
   ]
   return (
-      <Desktop id="night-desk" covered={covered} name={`Control desk · ${clock(night.t)}`} note={night.t < CALM ? 'A quiet minute to look round' : night.ringing ? 'The desk phone is ringing: step back and pick it up' : 'Night desk'} system="ubuntu" programs={programs} close={close} />
+      <Desktop id="night-desk" covered={covered} name="Control desk" clock={clock(night.t)} note={night.t < CALM ? 'A quiet minute to look round' : night.ringing ? 'The desk phone is ringing: step back and pick it up' : 'Night desk'} system="ubuntu" programs={programs} close={close} />
   )
 }
 

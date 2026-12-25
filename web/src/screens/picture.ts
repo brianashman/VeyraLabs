@@ -3,6 +3,7 @@
  * once on a canvas. Its colours are those of os/linux/theme.css (dark) and os/shell.css.
  */
 import { painted } from '../night/textures'
+import { LIGHT, RIDGES } from './os/linux/paint'
 
 type Colour = 'good' | 'warn' | 'bad' | 'dim' | 'said'
 export type Line = string | [text: string, colour: Colour]
@@ -21,14 +22,13 @@ const W = 1280, H = 800
 
 const looks = {
   linux: {
-    sky: ['#131a2b', '#1d2c48'],
-    hills: [['#24385a', 'M0 560C220 470 430 620 700 560S1080 250 1600 240V900H0z'], ['#1f304e', 'M0 660C260 590 470 740 760 680S1180 400 1600 420V900H0z'],
-      ['#1a2842', 'M0 760C300 700 540 850 860 790S1300 570 1600 600V900H0z'], ['#141f34', 'M0 850C340 810 620 900 980 868S1400 750 1600 770V900H0z']],
+    sky: ['#0b1026', '#2b2a5e'], light: '#c96f8a99',
+    hills: [['#4a447e', '#2f2d5c'], ['#35467a', '#222b55'], ['#22456a', '#172a48'], ['#163852', '#0f2035'], ['#0c2233', '#081320']].map(([crest, foot], n) => [crest, RIDGES[n], foot]),
     face: '#1d2331', bar: '#262d3f', edge: '#323b4f', ink: '#e8ecf4', shell: '#1a2030', console: '#0e121b', radius: 16, accent: '#6ea2f5',
     good: '#8fd1a8', warn: '#e8c589', bad: '#f28b82', dim: '#a3adc0', said: '#8ab5f8', room: [14, 50, W - 28, H - 146],
   },
   windows: {
-    sky: ['#1c3140', '#9bb5a6'],
+    sky: ['#1c3140', '#9bb5a6'], light: '#f3e3bd66',
     hills: [['#4f7670', 'M0 640C180 590 300 520 470 548S760 660 930 610s300-150 440-132 170 70 230 84V900H0z'], ['#365a56', 'M0 700c150-46 280-20 420 6s270-10 420-60 280-8 400 40 250 20 360-24V900H0z'],
       ['#23413f', 'M0 790c200-70 360-48 520-6s300 34 470-22 330-42 610 28V900H0z'], ['#152c2d', 'M0 850c240-44 430-10 640 8s420-52 620-46 240 30 340 44v44H0z']],
     face: '#f7f9f8', bar: '#e1e9e7', edge: '#00000066', ink: '#1a2422', shell: '#172023', console: '#0f2038', radius: 10, accent: '#7fd0bf',
@@ -54,7 +54,7 @@ export function paintScreen(g: CanvasRenderingContext2D, w: number, h: number, {
   g.save()
   g.scale(w / W, h / H)
   g.textBaseline = 'middle'
-  const sky = g.createLinearGradient(0, 0, system === 'linux' ? W : 0, H)
+  const sky = g.createLinearGradient(0, 0, 0, H * (system === 'linux' ? 0.6 : 1))
   sky.addColorStop(0, look.sky[0])
   sky.addColorStop(1, look.sky[1])
   g.fillStyle = sky
@@ -64,7 +64,19 @@ export function paintScreen(g: CanvasRenderingContext2D, w: number, h: number, {
   const zoom = H / 900
   g.translate((W - 1600 * zoom) / 2, 0)
   g.scale(zoom, zoom)
-  for (const [fill, path] of look.hills) { g.fillStyle = fill; g.fill(new Path2D(path)) }
+  const glow = g.createRadialGradient(LIGHT.x, LIGHT.y, 0, LIGHT.x, LIGHT.y, LIGHT.r)
+  glow.addColorStop(0, look.light)
+  glow.addColorStop(1, look.light.slice(0, 7) + '00')
+  g.fillStyle = glow
+  g.fillRect(0, 0, 1600, 900)
+  for (const [crest, path, foot] of look.hills) {
+    // Each ridge sinks into mist below, as on the desktop itself.
+    const down = g.createLinearGradient(0, 330, 0, 900)
+    down.addColorStop(0, crest)
+    down.addColorStop(1, foot ?? crest)
+    g.fillStyle = down
+    g.fill(new Path2D(path))
+  }
   g.restore()
 
   const [rx, ry, rw, rh] = look.room
