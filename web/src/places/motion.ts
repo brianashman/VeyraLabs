@@ -26,22 +26,22 @@ export type Skeleton = {
   arms: { arm: THREE.Object3D; elbow: THREE.Object3D; roll: THREE.Object3D; wrist: THREE.Object3D; fingers: THREE.Object3D[] }[]
   legs: { hip: THREE.Object3D; knee: THREE.Object3D; ankle: THREE.Object3D }[]
 }
-/** Poses in which the hands are put somewhere: every job, and in the pockets. */
-const handy = new Set<Pose>([...jobs, 'pockets'])
+/** Poses in which the hands are put somewhere: every job, in the pockets, and round each other. */
+const handy = new Set<Pose>([...jobs, 'pockets', 'armsCrossed'])
 
 /** Lengths in metres. `palm` is from the wrist to the fingertips; `eyes` from the head's joint up to the eyes, `front` how far the belly comes forward; `splay` is how far the arms hang out from the sides, as an angle. */
 export type Size = { upper: number; fore: number; palm: number; thigh: number; shin: number; foot: number; thick: number; eyes: number; seat: number; front: number; splay: number }
 
 /** `palm` is how far the hands are turned from facing the body to facing back. */
 type Stance = { palm: number; torso: V; head: V; arm: [V, V]; elbow: [V, V]; hip: [V, V]; knee: [V, V] }
-const still: Stance = { palm: 0.2, torso: [0, 0, 0], head: [0, 0, 0], arm: [[0.07, 0, -0.035], [0.05, 0, 0.035]], elbow: [[-0.31, 0, 0], [-0.26, 0, 0]], hip: [[0, 0, -0.03], [0, 0, 0.03]], knee: [[0, 0, 0], [0, 0, 0]] }
+const still: Stance = { palm: 0.2, torso: [0, 0, 0], head: [0, 0, 0], arm: [[0.07, 0, -0.05], [0.05, 0, 0.05]], elbow: [[-0.31, 0, 0], [-0.26, 0, 0]], hip: [[0, 0, -0.03], [0, 0, 0.03]], knee: [[0, 0, 0], [0, 0, 0]] }
 const poses: Record<Pose, Stance> = {
   stand: still,
   sit: { ...still, palm: 1.5, torso: [0.03, 0, 0] },
   type: { ...still, palm: 1.5, torso: [0.05, 0, 0] },
   lean: { ...still, torso: [0.14, 0.06, 0.02], head: [-0.08, -0.05, 0], arm: [[-0.28, 0, -0.1], [-0.36, 0, 0.12]], elbow: [[-0.46, 0, 0], [-0.7, 0, 0]], hip: [[-0.1, 0, -0.04], [0.1, 0, 0.03]], knee: [[0.12, 0, 0], [0.02, 0, 0]] },
   phone: { ...still, torso: [0.04, 0, 0], head: [0.06, 0, 0] }, cup: still, pockets: { ...still, torso: [-0.02, 0, 0] },
-  armsCrossed: { ...still, palm: 0.6, torso: [-0.03, 0, 0], arm: [[-0.42, 0, -0.1], [-0.52, 0, 0.1]], elbow: [[-1.5, 0, 1.15], [-1.36, 0, -1.15]] },
+  armsCrossed: { ...still, torso: [-0.03, 0, 0] },
   write: { ...still, torso: [0.03, 0, 0] }, note: { ...still, torso: [0.08, 0, 0] }, scan: { ...still, torso: [0.05, 0, 0] }, lift: still, drive: { ...still, torso: [-0.03, 0, 0] },
   walk: { ...still, torso: [0.05, 0, 0], head: [-0.03, 0, 0], elbow: [[-0.34, 0, 0], [-0.34, 0, 0]] },
 }
@@ -133,7 +133,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
 
   const reachTo = new THREE.Vector3(), back = new THREE.Vector3(), aside = new THREE.Vector3(), swivel = new THREE.Quaternion(), end = new THREE.Vector3()
   /** Where each wrist is and how it is turned, in the person's own space, on its way to what it holds. */
-  const wrists = [0, 1].map(() => ({ at: new THREE.Vector3(), turn: new THREE.Quaternion() })), wanted = new THREE.Vector3(), turning = new THREE.Quaternion(), held = [hold(), hold()]
+  const wrists = [0, 1].map(() => ({ at: new THREE.Vector3(), turn: new THREE.Quaternion() })), wanted = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), turning = new THREE.Quaternion(), held = [hold(), hold()]
   let handsSet = false
   /**
    * Seated, the hands are on something: the keys, the desk beside them while listening, or the thighs. Each arm is two
@@ -203,9 +203,21 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       // Down in the front pockets, which go with the hips.
       const { x, y } = hips.position
       h.posture = 'side'; h.touch = 'palm'
-      h.at.set(x + legs[i].hip.position.x * 1.72, y - big * 0.1, size.front * 0.62)
-      h.fingers.set(-s * 0.22, -0.9, 0.36)
-      h.palm.set(-s, 0, -0.35)
+      h.at.set(x + legs[i].hip.position.x * 1.38, y - big * 0.08, size.front * 0.36)
+      h.fingers.set(-s * 0.2, -0.95, 0.22)
+      h.palm.set(-s * 0.8, 0, -0.6)
+      return
+    }
+    if (pose === 'armsCrossed') {
+      // The right forearm lies over the left, its hand on the other arm; the left hand is tucked in behind the right arm.
+      const wide = arms[1].arm.position.x
+      h.posture = 'lie'; h.touch = 'palm'
+      h.at.set(i ? -wide * 0.7 : wide * 0.98, waist + big * (i ? 0.9 : 0.84), size.front + (i ? 0.004 : 0.085))
+      h.fingers.set(-s * 0.9, i ? 0.16 : 0.3, i ? -0.4 : -0.35)
+      h.palm.set(s * 0.3, i ? 0 : -0.2, -1)
+      // They go with the shoulders.
+      for (const v of [h.at, h.fingers, h.palm]) v.applyAxisAngle(up, torso.rotation.y)
+      h.at.x += hips.position.x
       return
     }
     if (pose === 'phone') {
@@ -345,7 +357,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       end.set(0, -upper - fore * Math.cos(bend), fore * Math.sin(bend)).normalize()
       arm.quaternion.setFromUnitVectors(end, goal.normalize())
       // Elbows stand out a little from the sides.
-      arm.quaternion.premultiply(swivel.setFromAxisAngle(goal, s * (lerp(lerp(0.3, 0.06, away), 0.42, lowered) + size.splay * (1 - away) + Math.max(0, size.front - 0.135) * 4.5 + (working ? 0.1 : 0))))
+      arm.quaternion.premultiply(swivel.setFromAxisAngle(goal, s * (lerp(lerp(0.3, 0.06, away), 0.42, lowered) + size.splay * (1 - away) + Math.max(0, size.front - 0.125) * 7 + (pose === 'armsCrossed' ? 0.85 : pose === 'lift' ? 0.3 : working ? 0.2 : keys ? 0 : 0.5))))
       elbow.rotation.set(-bend, 0, 0)
       // The hand is turned as it should be in the person's own space, whatever the arm does.
       wrist.quaternion.copy(swivel.copy(torso.quaternion).premultiply(hips.quaternion).multiply(arm.quaternion).multiply(elbow.quaternion).invert()).multiply(w.turn)

@@ -43,7 +43,8 @@ const heel = [new THREE.Vector3(-0.035, -0.17, 0.08), new THREE.Vector3(-0.045, 
 
 function skin(p: THREE.Vector3) {
   // The palm: narrow and thick at the wrist, broad and flat at the knuckles.
-  const k = smoothstep(-p.y, 0, 0.36), wide = lerp(0.15, 0.205, k), deep = lerp(0.102, 0.066, k)
+  // Above the wrist it draws in, and is lost in the forearm.
+  const k = smoothstep(-p.y, 0, 0.36), into = 1 - 1.5 * Math.max(0, p.y + 0.01), wide = lerp(0.15, 0.205, k) * into, deep = lerp(0.102, 0.066, k) * into
   const round = (Math.abs(p.x / deep) ** 2.5 + Math.abs(p.z / wide) ** 2.5) ** 0.4
   // Its far end is round, and slopes with the knuckles.
   let d = -melt(-(round - 1) * deep, 0.445 + p.y + p.z * 0.14 - Math.max(0, p.z) * 0.1, 0.13)

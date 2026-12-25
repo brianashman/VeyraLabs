@@ -6,7 +6,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { builder, cloth, frontOf, ribbon, tube, type Ring } from './body'
+import { builder, cloth, frontOf, ribbon, ringAt, tube, type Ring } from './body'
 import { makeFace, people } from './face'
 import { move, type Mover, type Pose, type Props, type Way } from './motion'
 export { spoke, type Pose } from './motion'
@@ -163,7 +163,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     for (const s of [-1, 1]) strip('#d6dee8', [[s * 0.28, 0.465, 0.07], [s * 0.27, 0.86, 0.07]], 0.031)
     strip('#3a414a', [[0, 0.01, 0.022], [0, 0.66, 0.022]], 0.031)
   }
-  if (spec.belt) {
+  if (spec.belt && !outer) {
     wrap('#2b2119', 0.011, waistY - u * 0.02, waistY + u * 0.12)
     add(torso, new THREE.BoxGeometry(0.046, 0.034, 0.01), '#b8c0cc', 0, u * 0.05, frontOf(trunk, 0, waistY + u * 0.05) + 0.015)
   }
@@ -219,7 +219,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     const crumple = (d: number, a: number) => 0.03 * Math.exp(-(((d - upper) / (u * 0.34)) ** 2)) * Math.sin(d * 95 + Math.cos(a) * 2) + 0.01 * Math.sin(d * 48 + a * 2)
     const end = spec.shortSleeves ? upper * 0.62 : long
     if (spec.shortSleeves) {
-      skin(tube(at, [...down(upper * 0.4, long - u * 0.22, 0.94, 14), [long + u * 0.02, palm * 0.112, palm * 0.158], [long + u * 0.07, palm * 0.085, palm * 0.12]]), (p, into) => into.copy(flesh).multiplyScalar(lerp(0.8, 1, smoothstep(at[1] - p.y, end * 0.95, end * 1.15))), bends)
+      skin(tube(at, [...down(upper * 0.4, long - u * 0.22, 0.94, 14), [long - u * 0.08, palm * 0.118, palm * 0.162], [long, palm * 0.105, palm * 0.153], [long + u * 0.06, palm * 0.09, palm * 0.137], [long + u * 0.1, palm * 0.07, palm * 0.11]]), (p, into) => into.copy(flesh).multiplyScalar(lerp(0.8, 1, smoothstep(at[1] - p.y, end * 0.95, end * 1.15))), bends)
       const cuff = girth(end) * 1.2
       skin(tube(at, [...rounded, ...down(armR * 0.1, end, 1.14, 9), [end + 0.002, cuff, cuff * 1.04], [end - u * 0.05, cuff * 0.84, cuff * 0.86]], (d, a) => 0.02 * Math.sin(d * 50 + a * 2)), dyed(sleeve), bends)
     } else {
@@ -262,7 +262,10 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   group.add(blob)
 
   // How far the belly comes forward, and how far the arms hang out to clear the sides.
-  const front = Math.max(...trunk.slice(0, 7).map((r) => r[2])), splay = 0.03 * belly + 0.25 * Math.max(0, (b.hip ?? 1.36) - 1.5)
+  const front = Math.max(...trunk.slice(0, 7).map((r) => r[2]))
+  // An arm hangs just clear of the widest part beside it.
+  const beside = Math.max(ringAt(trunk, joint.y - upper)[1], ringAt(trunk, joint.y - upper * 0.7)[1]) + armR * (outer ? 1.02 : 0.9)
+  const splay = Math.max(0, Math.asin(THREE.MathUtils.clamp((beside - joint.x) / upper, 0, 0.4)) - 0.06) + (spec.coat ? 0.05 : 0)
   const props = things(group, arms, palm, material)
   const mover = move({ group, hips, torso, head, arms, legs }, { upper, fore, palm, thigh, shin, foot, thick: thighR, eyes: u * 0.5, front, splay, seat: options.seat ?? 0.49 }, face, seed, options.pose ?? 'stand', props, spec.way)
   const made: Person = Object.assign(mover, { group })
