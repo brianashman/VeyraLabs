@@ -230,6 +230,14 @@ export function ringOut(w: World): World {
   return next
 }
 
+/** What to do next while the server is still to be restored from a backup. */
+export const restoreStep = (s: Site) => {
+  const gear = s.gear!, inside = (['friday', 'sunday'] as const).find((d) => gear.drives[d] === 'server')
+  if (!inside) return carrying(gear) && carrying(gear) !== 'imager' ? 'Put the backup disk in STO-RDS01’s front drive socket.' : 'Plug a backup disk from the trolley into STO-RDS01.'
+  if (!gear.tested.includes(inside)) return 'On the STO-RDS01 console, type: Test-Backup'
+  if (gear.infected.includes(inside)) return 'This backup already has the program in it. Take it out and try the other disk.'
+  return rds(s).isolated ? 'This backup is clean. On the STO-RDS01 console, type: Restore-Backup' : 'This backup is clean. Cut STO-RDS01 off at the firewall, then type Restore-Backup on the server.'
+}
 export const goals = (w: World) => {
   const s = w.site, gear = s.gear!
   const goal = (name: string, ok: boolean, yes: string, no: string) => ({ name, ok, detail: ok ? yes : no })

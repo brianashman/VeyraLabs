@@ -211,8 +211,10 @@ export default function AccessJob() {
     goal: 'Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home.',
     next: !picked ? 'Answer the ringing phone (P).'
       : world.holds.inside ? 'Somebody from outside is on STO-RDS01. Get them off and stop them coming back.'
+        : world.site.firewall.forwards[0].from === 'any' ? 'Remote desktop is open to everyone. At the firewall, let only Ibrahim’s home address in.'
         : !now[0].ok || !now[1].ok ? 'Find Ibrahim’s home address, then let only that address in at the firewall in the rack room.'
           : !now[4].ok ? 'Stop the it.admin password from being guessed, at the domain controller.'
+            : world.site.accounts['elena.vance']?.locked ? 'Elena is still locked out. At the domain controller, type: Unlock-ADAccount elena.vance'
             : now.every((g) => g.ok) ? 'Every goal holds. Press End the shift.' : 'Some goals do not hold yet. Press J to see which.',
     happened: 'Ibrahim needs remote desktop (port 3389, the door remote desktop uses) to STO-RDS01 from home tonight. The firewall lets nobody in from outside now.',
     careful: 'Do not open it to everyone: strangers would guess passwords until one works. Keep the server in service.',
