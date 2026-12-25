@@ -323,7 +323,11 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const press = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as Element).closest?.('.xterm')) return
       if (e.key === 'Escape') setOpen(undefined)
-      else if (keyOf(e) === 'p' && !open && !(e.target as Element).closest?.('input, textarea')) setOpen(inRoom.current?.screen.ringing ? 'phone' : 'dial')
+      else if (keyOf(e) === 'p' && !open && !(e.target as Element).closest?.('input, textarea')) {
+        // The phone mounts while this press is still on its way, and would take it as the one that puts it away.
+        e.stopPropagation()
+        setOpen(inRoom.current?.screen.ringing ? 'phone' : 'dial')
+      }
       else if (e.key === 'Tab' && !open) { e.preventDefault(); if (inRoom.current) setSaid('The control desk is in the glass room by the entrance.'); else setOpen('desk') }
     }
     return roomKeys(press, true)
