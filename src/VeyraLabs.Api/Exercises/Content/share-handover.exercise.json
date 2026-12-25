@@ -34,7 +34,7 @@
   "hints": [
     "Treat the two complaints separately: one is about an account, one about the folder.",
     "id {user} shows the groups of the account. ls -ld /srv/reports shows the group that owns the folder.",
-    "Create a file there as a team member and look at its group with ls -l. A folder with the setgid bit hands its own group on to new files. This one has lost that bit.",
+    "Create a file there as a team member and look at its group with sudo ls -l. A folder with the setgid bit hands its own group on to new files. This one has lost that bit.",
     "sudo usermod -aG reports {user}, then sudo chmod g+s /srv/reports"
   ],
   "rootCause": "{user} was not a member of the reports group, and the folder had lost its setgid bit, so new files took their creator's own group.",
