@@ -2,6 +2,7 @@ import { Aimed, useAim } from '../places/aim'
 import { usePrefs } from '../lib/prefs'
 import { Ending, ShiftReport } from '../places/Ending'
 import { useKept } from '../places/reports'
+import { Help } from '../places/Help'
 import { Told } from '../places/Told'
 import { keyName } from '../places/feel'
 import { dev } from '../lib/dev'
@@ -18,7 +19,7 @@ import { stamp, type Case } from '../lib/investigation'
 import { useFill } from '../lib/useFill'
 import AccessJob from '../secops/AccessJob'
 import { makeRoom } from '../secops/room'
-import { bayStep, incidents, type IncidentKey } from '../secops/incidents'
+import { bayHints, bayStep, incidents, type IncidentKey } from '../secops/incidents'
 import { consoles } from '../secops/sim'
 import { baySpots, investigation, seed, spots, type Spot } from '../secops/story'
 import { reached } from '../places/progress'
@@ -202,6 +203,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
       <Hud task={open === 'brief' ? undefined : task} title={incident.title} locked={locked} open={!!open} prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}</PromptLine>}</Aimed>} notebook={() => setOpen('notebook')} book={{ shown: open === 'notebook', close: () => setOpen(undefined), page: (
         <section aria-label="Notebook" className="flex max-w-xl flex-col gap-3">
           <h2 className="font-serif text-2xl font-semibold">Notebook</h2>
+          {bay && <Help hints={bayHints} text={incident.brief} />}
           {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
           <ul className="list-disc pl-5">{sheets.filter((s) => found.includes(s.id)).map((s) => <li key={s.id}>{s.clue}</li>)}</ul>
         </section>
