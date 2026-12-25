@@ -3,6 +3,7 @@
  * bench of spare parts, the main room with two rows of mixed cabinets and a tape library, and a caged corner.
  * Low ceiling, warm light, raised floor. Deliberately nothing like the hosting hall.
  */
+import { keyboardBody } from '../../night/gear'
 import * as THREE from 'three'
 import { nightStudio, type Mood } from '../../places/finish'
 import { stageOf } from '../../stage/stage'
@@ -331,7 +332,12 @@ export function build(scene: THREE.Scene) {
   // An old screen on the bench with the list of jobs.
   kit.box(bench.x, 0.93, 8.7, 0.3, 0.05, 0.26, beige, { surface: 'satin' })
   kit.box(bench.x, 0.98, 8.68, 0.74, 0.54, 0.34, beige, { surface: 'satin' })
-  kit.box(bench.x, 0.93, 8.3, 0.5, 0.025, 0.18, 0x9d998f, { surface: 'satin' })
+  keyboardBody(kit.at(bench.x, 0.93, 8.3, Math.PI), { w: 0.46, shell: 0x9d998f, keys: 0xd6d1c2 })
+  // The old screen's surround, its knobs and light, and the vents down its sides.
+  for (const [u, y, w, h] of [[0, 1.45, 0.7, 0.04], [0, 1.02, 0.7, 0.07], [-0.34, 1.09, 0.04, 0.36], [0.34, 1.09, 0.04, 0.36]]) kit.box(bench.x + u, y, 8.505, w, h, 0.012, 0x9d998f, { surface: 'satin' })
+  for (const u of [-0.27, -0.21]) kit.box(bench.x + u, 1.035, 8.496, 0.028, 0.028, 0.012, 0x6b675d, { surface: 'satin' })
+  kit.box(bench.x + 0.27, 1.045, 8.497, 0.012, 0.008, 0.004, 0x6fbf8a, { surface: 'glow', power: 1.8 })
+  for (const side of [-1, 1]) for (let i = 0; i < 9; i++) kit.box(bench.x + side * 0.371, 1.12 + i * 0.03, 8.72, 0.004, 0.011, 0.2, 0x4a463e)
   kit.box(-0.55, 2.05, 8.83, 0.5, 0.04, 0.34, steel, { surface: 'metal' })
   // Shelves of boxed spares by the west wall.
   for (const y of [0.1, 0.75, 1.4, 2.05]) kit.box(-5.75, y, 6.6, 0.45, 0.04, 1.9, steel, { surface: 'metal' })

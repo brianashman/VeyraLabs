@@ -1,3 +1,4 @@
+import { cupboardBody, keyboardBody, monitorBody, phoneBody, printerBody, serverBody } from '../night/gear'
 import { workstation } from '../stage/typing'
 import { stageOf } from '../stage/stage'
 import * as THREE from 'three'
@@ -84,14 +85,10 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   // Reception types on a shelf below the counter: the screen on top, the keys at sitting height in front of it.
   kit.box(2.6, 0.72, 3.08, 2.4, 0.04, 0.5, wood, { surface: 'satin' })
   ;(scene.userData.keyboards ??= []).push({ at: ana.keyboard, yaw: 0 })
-  kit.box(2.6, 1.1, 3.55, 0.2, 0.02, 0.16, dark, { surface: 'metal' })
-  kit.box(2.6, 1.12, 3.55, 0.04, 0.16, 0.03, dark, { surface: 'metal' })
-  kit.box(2.6, 1.22, 3.53, 0.56, 0.34, 0.03, dark, { surface: 'satin' })
+  monitorBody(kit.at(2.6, 1.1, 3.53, Math.PI), 0.53, 0.31, 0.12)
   poster(scene, 2.6, 1.39, 3.512, Math.PI, 0.52, 0.3, 'Tuesday', ['09:00  Mrs Patel', '09:20  J. Hughes'], '#2f5c58')
-  kit.box(ana.keyboard[0], 0.76, ana.keyboard[2], 0.4, 0.018, 0.14, 0x3c4147, { surface: 'satin' })
-  for (let row = 0; row < 3; row++) for (let key = 0; key < 11; key++) kit.box(ana.keyboard[0] - 0.165 + key * 0.033, 0.778, ana.keyboard[2] - 0.04 + row * 0.038, 0.026, 0.008, 0.028, 0x8a929c)
-  kit.box(1.65, 1.1, 3.5, 0.22, 0.06, 0.18, 0x2a2e33, { surface: 'satin' })
-  kit.box(1.62, 1.16, 3.5, 0.07, 0.035, 0.2, 0x2a2e33, { surface: 'satin', turn: 0.1 })
+  keyboardBody(kit.at(ana.keyboard[0], 0.76, ana.keyboard[2]), { w: 0.4, shell: 0x3c4147, keys: 0x8a929c })
+  phoneBody(kit.at(1.65, 1.1, 3.5))
   kit.box(3.3, 1.1, 3.55, 0.36, 0.03, 0.26, 0x8e3b30, { turn: -0.15 })
   const stage = stageOf(scene)
   stage.support('front desk', kit, 2.6, 1.1, 3.6, 2.55, 0.7)
@@ -141,10 +138,8 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   // Records room: binders, a printer on its stand, the router with its cables, an extinguisher, boxes of forms.
   binders(kit, 0.78, -2.5, Math.PI / 2)
   binders(kit, 0.78, -0.9, Math.PI / 2)
-  kit.box(4.9, 0, 0.95, 0.7, 0.62, 0.5, 0xb9b4a6, { surface: 'satin' })
-  kit.box(4.9, 0.62, 0.95, 0.56, 0.26, 0.42, 0x3c4147, { surface: 'satin' })
-  kit.box(4.9, 0.88, 0.9, 0.5, 0.03, 0.3, 0x55595e, { surface: 'satin' })
-  kit.box(4.9, 0.74, 0.72, 0.34, 0.012, 0.12, 0xf4f1e8)
+  cupboardBody(kit.at(4.9, 0, 0.95, Math.PI), 0.7, 0.62, 0.5, 0xb9b4a6)
+  printerBody(kit.at(4.9, 0.62, 0.95, Math.PI), 0.56, 0.26, 0.42, { shell: 0xb9bcb6 })
   kit.box(1.95, 1.62, -4.34, 0.42, 0.1, 0.18, 0xe8e6dc, { surface: 'satin' })
   for (let i = 0; i < 5; i++) {
     kit.box(1.81 + i * 0.07, 1.65, -4.24, 0.012, 0.012, 0.006, 0x5dd68a, { surface: 'glow', power: 1.8 })
@@ -414,14 +409,11 @@ function build(kit: Kit, scene: THREE.Scene) {
   for (let i = 0; i < 4; i++) filingCabinet(kit.at(5.6, 0, -3.9 + i * 0.85, -Math.PI / 2), i === 2)
   kit.box(2.4, 0.9, -4.2, 1.5, 0.05, 0.45, wood, { surface: 'satin' })
   for (const x of [1.75, 3.05]) kit.box(x, 0, -4.2, 0.05, 0.9, 0.4, dark, { surface: 'metal' })
-  kit.box(2.2, 0.95, -4.22, 0.55, 0.38, 0.36, 0x6b747c, { surface: 'satin' })
-  for (let i = 0; i < 3; i++) kit.box(2.04 + i * 0.16, 0.98, -4.038, 0.12, 0.17, 0.01, 0x2b3137, { surface: 'metal' })
-  kit.box(2.44, 1.17, -4.038, 0.02, 0.02, 0.01, 0x5dd68a, { surface: 'glow', power: 2 })
+  serverBody(kit.at(2.2, 0.95, -4.22), 0.55, 0.38, 0.36)
+  kit.box(2.44, 1.17, -4.028, 0.02, 0.02, 0.006, 0x5dd68a, { surface: 'glow', power: 2 })
   kit.box(1.86, 0.03, -4.1, 0.02, 0.98, 0.02, 0x2f6fb0)
-  kit.box(2.86, 0.95, -4.27, 0.14, 0.02, 0.12, steel, { surface: 'satin' })
-  kit.box(2.86, 0.97, -4.27, 0.03, 0.08, 0.03, steel, { surface: 'satin' })
-  kit.box(2.86, 1.03, -4.255, 0.44, 0.28, 0.03, 0x3c4147, { surface: 'satin' })
-  kit.box(2.84, 0.95, -4.06, 0.34, 0.018, 0.12, 0x3c4147, { surface: 'satin' })
+  monitorBody(kit.at(2.86, 0.95, -4.255), 0.42, 0.26, 0.08)
+  keyboardBody(kit.at(2.82, 0.95, -4.08), { w: 0.34, shell: 0x3c4147, keys: 0x8a929c })
   desk(kit, 3, -0.2, Math.PI)
   stage.thing('records chair', { rel: { floor: [3, -1] }, mass: 9, friction: 0.35, name: 'the chair' }, (k) => officeChair(k))
   stage.thing('paper bin', { rel: { floor: [1.2, 0.9] }, mass: 1.5, name: 'the bin' }, (k) => {

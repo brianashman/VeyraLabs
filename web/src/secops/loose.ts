@@ -1,4 +1,5 @@
 /** What lies about the security room and can be moved. Each is drawn around its own origin; the stage places it. */
+import { phoneBody } from '../night/gear'
 import * as THREE from 'three'
 import { panel, type Kit } from '../night/kit'
 import { screenMaterial, sign } from '../night/textures'
@@ -67,7 +68,7 @@ export function dutyPhone(stage: Stage, rel: Relation) {
 }
 
 export const telephone = (stage: Stage, rel: Relation) => stage.thing('front desk phone', { rel, mass: 0.9, name: 'the phone' }, (k) => {
-  k.box(0, 0, 0, 0.22, 0.06, 0.18, dark, satin)
+  phoneBody(k)
 })
 
 export const bag = (stage: Stage, id: string, color: number, [w, h, d]: [number, number, number], rel: Relation) => stage.thing(id, { rel, mass: 3, name: 'the bag' }, (k) => {

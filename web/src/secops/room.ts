@@ -1,3 +1,4 @@
+import { cupboardBody, keyboardBody, monitorBody, printerBody } from '../night/gear'
 import { lead } from '../places/lead'
 import { workstation } from '../stage/typing'
 import * as THREE from 'three'
@@ -74,13 +75,9 @@ function screenText(title: string, lines: string[], accent = '#6fd3b0') {
 /** A monitor on a stand, its screen facing +z of the builder it is drawn in, with a keyboard in front. */
 function monitor(kit: Kit, scene: THREE.Scene, x: number, z: number, turn: number, texture: THREE.Texture, keys = 0.36) {
   const m = kit.at(x, 0.77, z, turn)
-  m.box(0, 0, 0, 0.22, 0.015, 0.17, dark, { surface: 'metal' })
-  m.box(0, 0, -0.02, 0.05, 0.16, 0.03, dark, { surface: 'metal' })
-  m.box(0, 0.11, 0, 0.7, 0.44, 0.035, 0x14181c, { surface: 'satin' })
-  const screen = panel(scene, 0.66, 0.4, screenMaterial(texture, 0.95), m.point(0, 0.33, 0.02), turn)
-  m.box(0, 0, keys, 0.46, 0.02, 0.16, 0x2b3137, { surface: 'satin' })
-  for (let row = 0; row < 4; row++) for (let key = 0; key < 13; key++) m.box(-0.2 + key * 0.033, 0.02, keys - 0.055 + row * 0.037, 0.026, 0.006, 0.028, 0x565f68)
-  m.box(0.32, 0, keys, 0.06, 0.03, 0.1, 0x2b3137, { surface: 'satin' })
+  const at = monitorBody(m, 0.67, 0.41)
+  const screen = panel(scene, 0.66, 0.4, screenMaterial(texture, 0.95), m.point(0, at.y, at.z + 0.001), turn)
+  keyboardBody(m.at(0, 0, keys), { shell: 0x2b3137, keys: 0x565f68 })
   return screen
 }
 
@@ -191,9 +188,8 @@ function lived(kit: Kit, scene: THREE.Scene) {
   }
   poster(scene, -3.0, 2.5, -4.42, 0, 0.55, 0.45, 'INCIDENT?', ['Write it down', 'Do not guess'], '#8e3b30')
   // Below the corkboard's far end: a printer on a cupboard, with pages in the tray and on the floor.
-  kit.box(-6.6, 0, 4.2, 0.6, 0.7, 0.9, 0x46505a, { surface: 'satin' })
-  kit.box(-6.6, 0.7, 4.2, 0.5, 0.26, 0.6, 0xaab0b6, { surface: 'satin' })
-  kit.box(-6.3, 0.86, 4.2, 0.16, 0.012, 0.3, 0xf4f1e8)
+  cupboardBody(kit.at(-6.6, 0, 4.2, Math.PI / 2), 0.9, 0.7, 0.6, 0x46505a)
+  printerBody(kit.at(-6.6, 0.7, 4.2, Math.PI / 2), 0.6, 0.26, 0.5, { shell: 0xaab0b6 })
   for (const [x, z, turn] of [[-6.05, 4.6, 0.4], [-5.95, 4.2, -0.3]]) kit.box(x, 0.004, z, 0.21, 0.004, 0.3, 0xd8d5cc, { turn })
   poster(scene, 3.9, 1.75, 7.925, Math.PI, 0.6, 0.75, 'ON CALL', ['Mon  IT', 'Tue  IT', 'Wed  IT', 'Weekend: nobody'], '#4a5a68')
   // Entrance: a bench, bags, coats on hooks and posters on the long wall.

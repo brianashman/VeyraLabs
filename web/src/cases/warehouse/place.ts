@@ -1,3 +1,4 @@
+import { keyboardBody, monitorBody, towerBody } from '../../night/gear'
 import { workstation } from '../../stage/typing'
 import { stageOf } from '../../stage/stage'
 import * as THREE from 'three'
@@ -232,15 +233,12 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
 
   // Dispatch office: a desk with the stock screen, the work order in a tray, a PC underneath.
   table(kit, -4.8, -3.6, 1.9, 0.8, 0.8)
-  kit.box(-5.05, 0.8, -3.84, 0.2, 0.02, 0.16, dark, { surface: 'metal' })
-  kit.box(-5.05, 0.82, -3.815, 0.05, 0.18, 0.03, dark, { surface: 'metal' })
-  kit.box(-5.05, 0.99, -3.785, 0.68, 0.42, 0.03, 0x121416, { surface: 'satin' })
+  monitorBody(kit.at(-5.05, 0.8, -3.785), 0.65, 0.39, 0.19)
   const [kx, , kz] = dispatch.keyboard
   ;(scene.userData.keyboards ??= []).push({ at: dispatch.keyboard, yaw: 0 })
-  kit.box(kx, 0.8, kz, 0.42, 0.018, 0.15, 0x4a525c, { surface: 'satin' })
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 12; c++) kit.box(kx - 0.185 + c * 0.0335, 0.818, kz - 0.05 + r * 0.033, 0.026, 0.007, 0.024, 0xd5dbe2, { surface: 'satin' })
+  keyboardBody(kit.at(kx, 0.8, kz), { w: 0.42, shell: 0x4a525c, keys: 0xd5dbe2 })
   kit.box(-4.15, 0.8, -3.45, 0.36, 0.004, 0.28, 0x3a3f44, { surface: 'metal' })
-  kit.box(-5.55, 0, -3.7, 0.22, 0.45, 0.45, 0x4f5860, { surface: 'satin' })
+  towerBody(kit.at(-5.55, 0, -3.7), 0x4f5860)
   for (let i = 0; i < 3; i++) filingCabinet(kit.at(-6.62, 0, -1.3 - i * 0.55, Math.PI / 2))
   const seat = (kit: Kit, x: number, z: number, color: number) => { kit.box(x, 0, z, 0.4, 0.035, 0.4, steel, { surface: 'metal' }); kit.box(x, 0.035, z, 0.07, 0.415, 0.07, steel, { surface: 'metal' }); kit.box(x, 0.45, z, 0.46, 0.08, 0.46, color, { surface: 'satin' }); kit.box(x, 0.53, z - 0.22, 0.46, 0.5, 0.05, color, { surface: 'satin' }) }
   const stage = stageOf(scene)
