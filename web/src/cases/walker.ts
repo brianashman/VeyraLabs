@@ -12,6 +12,7 @@ import { releaseRoom } from '../places/release'
 import { createFinish, type Mood } from '../places/finish'
 import { EYE, floorPlan } from '../night/walk'
 import { loose } from '../places/loose'
+import { audit } from '../stage/audit'
 import { settle, flicker, snug, typists, unseen } from '../stage/stage'
 import { createPlayer } from '../places/player'
 import { createPlaceSound, type Deed, type Levels, type Scape } from '../places/sound'
@@ -249,6 +250,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       talking.address(eyeAt)
     },
     /** Usable spots with nothing to see at them, for tools/stage-check.mjs. */
+    audit: () => audit(scene),
     unseen: () => {
       const was = frame.visible
       frame.visible = false

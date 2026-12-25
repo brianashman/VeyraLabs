@@ -7,14 +7,14 @@ import { accessSpots, spots, type Spot } from './story'
 const piles: { id: string; name: string; at: [number, number, number]; turn?: number; match: RegExp }[] = [
   { id: 'p_cabinet', name: 'Folders on the filing cabinet', at: [6.55, 1.1, 0.9], turn: -Math.PI / 2, match: /filing cabinet|welcome packet/i },
   { id: 'p_closet', name: 'Papers in the rack room', at: [5.8, 0.47, 1.22], match: /(closet|rack room) (shelf|binder|door|safe)/i },
-  { id: 'p_marcus', name: 'Marcus’s old desk', at: [-6.22, 0.815, -3.2], turn: Math.PI / 2, match: /marcus/i },
-  { id: 'p_reception', name: 'Papers at the front desk', at: [2.35, 1.12, 5.0], match: /reception|front desk|morgan/i },
+  { id: 'p_marcus', name: 'Marcus’s old desk', at: [-6.22, 0.817, -3.2], turn: Math.PI / 2, match: /marcus/i },
+  { id: 'p_reception', name: 'Papers at the front desk', at: [2.35, 1.157, 4.86], match: /reception|front desk|morgan/i },
   { id: 'p_elena', name: 'Elena’s desk', at: [-5.45, 0.82, 6.0], match: /elena/i },
   { id: 'p_ibrahim', name: 'Ibrahim’s things on the bench', at: [-2.4, 0.54, 7.6], match: /ibrahim/i },
-  { id: 'p_break', name: 'The break table', at: [4.95, 1.1, 6.85], match: /breakroom/i },
+  { id: 'p_break', name: 'The break table', at: [5.1, 1.107, 6.85], match: /breakroom/i },
   { id: 'p_table', name: 'The meeting table', at: [0.31, 0.8, 1.98], match: /conference/i },
-  { id: 'p_printer', name: 'The copier tray', at: [-6.27, 0.853, 4.2], turn: Math.PI / 2, match: /copier/i },
-  { id: 'p_shelf', name: 'The supply shelves', at: [-5.7, 1.16, -4.18], match: /supply|hallway/i },
+  { id: 'p_printer', name: 'The copier tray', at: [-6.21, 0.853, 4.2], turn: Math.PI / 2, match: /copier/i },
+  { id: 'p_shelf', name: 'The supply shelves', at: [-5.7, 1.182, -4.24], match: /supply|hallway/i },
 ]
 export const papersAt = (pile: string) => papers.filter((x) => piles.find((p) => p.match.test(x.place))?.id === pile)
 

@@ -164,6 +164,7 @@ export function plug(into: THREE.Object3D, x: number, y: number, z: number, boot
 export function cable(into: THREE.Object3D, points: V[], material: THREE.Material, r = 0.004) {
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'centripetal')
   const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, points.length * 7, r, 6), material)
+  mesh.userData.cable = true
   into.add(mesh)
   return mesh
 }
@@ -1141,6 +1142,7 @@ export function serverStack(count = 40) {
 
 /** Stand a prop in a scene. */
 export function put<T extends { group: THREE.Group }>(scene: THREE.Scene, prop: T, x: number, y: number, z: number, turn = 0): T {
+  prop.group.userData.object ??= `prop at ${x} ${z}`
   prop.group.position.set(x, y, z)
   prop.group.rotation.y = turn
   scene.add(prop.group)

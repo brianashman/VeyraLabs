@@ -8,7 +8,7 @@ import { keyboardBody } from '../../night/gear'
 import * as THREE from 'three'
 import { nightStudio, type Mood } from '../../places/finish'
 import { stageOf } from '../../stage/stage'
-import { Kit, panel, random } from '../../night/kit'
+import { own, Kit, panel, random } from '../../night/kit'
 import { bakeLights, type Lamp } from '../../night/bake'
 import { cableTray, fill, posts, sides, type Unit } from '../../night/racktypes'
 import type { Draw } from '../../night/parts'
@@ -251,8 +251,8 @@ export function build(scene: THREE.Scene) {
   const lib = { x: -2.6, z: -4.16 }
   const tapes = [props.put(scene, props.tapeLibrary(2), lib.x - 1.02, 0, lib.z), props.put(scene, props.tapeLibrary(2), lib.x + 1.02, 0, lib.z)]
   tapes.forEach((t, i) => { t.moveToSlot(i * 3); moving.push(t.tick) })
-  board(1.3, 0.2, 'TAPE LIBRARY', '#2a2723', '#ffd9a0', lib.x, 1.86, lib.z + 0.03)
-  kit.box(lib.x, 1.5, lib.z, 1.34, 0.48, 0.05, dark, { surface: 'satin' })
+  board(1.3, 0.2, 'TAPE LIBRARY', '#2a2723', '#ffd9a0', lib.x, 2.04, lib.z + 0.03)
+  kit.box(lib.x, 1.68, lib.z, 1.34, 0.48, 0.05, dark, { surface: 'satin' })
   stops.push([lib.x, lib.z, 4.1, 0.62])
 
   // The cage: square bars with rails, its gate swung open into the room.
@@ -270,7 +270,7 @@ export function build(scene: THREE.Scene) {
   kit.box(4.4, 0, -0.6, 0.09, 2.45, 0.09, 0xc9a227, { surface: 'metal' })
   badgeReader(scene, 4.34, 1.28, -2.2, -Math.PI / 2).set(true)
   kit.box(4.39, 2.33, -1.4, 0.04, 0.37, 0.94, dark, { surface: 'metal' })
-  board(0.9, 0.24, 'CAGE · EDGE', '#c9a227', '#201c12', 4.36, 2.55, -1.4, -Math.PI / 2)
+  board(0.9, 0.24, 'CAGE · EDGE', '#c9a227', '#201c12', 4.36, 2.76, -1.4, -Math.PI / 2)
   cabinet(5.2, -3.6, 0, 0.9, 1.8, 0x35332f, false)
   cabinet(7.4, -3.6, 0, 0.8, 1.4, beige, false)
 
@@ -282,6 +282,7 @@ export function build(scene: THREE.Scene) {
   const controller = props.put(scene, props.doorController(), 4.33, 1.4, -2.75, -Math.PI / 2)
   controller.setOpen(1)
   const tile = props.put(scene, props.floorTile(), -4.95, -0.075, 3.3)
+  tile.group.userData.object = 'fitted/floor tile'
   tile.setOpen(1)
   moving.push(old.tick, cooler.tick, controller.tick, tile.tick)
   stops.push([2.4, -4.05, 0.7, 0.8], [0.55, -4.2, 0.86, 0.6], [-4.7, 3.3, 1.2, 0.65])
@@ -307,7 +308,9 @@ export function build(scene: THREE.Scene) {
     piece(tube(0.026, 0.026, 0.11, 6), [0xd08a2e, 0x7a3b22, 0x2f4a63][Math.floor(rng() * 3)], bench.x + x, 2.02, 8.93)
   }
   // Loose drives, a stack of them, coiled cables and a bench lamp.
-  for (let i = 0; i < 4; i++) kit.box(bench.x - 1.25, 0.93 + i * 0.035, bench.z - 0.05, 0.16, 0.03, 0.22, 0x9d998f, { turn: (rng() - 0.5) * 0.4, surface: 'metal' })
+  own('bench drives', () => {
+    for (let i = 0; i < 4; i++) kit.box(bench.x - 1.25, 0.93 + i * 0.035, bench.z - 0.05, 0.16, 0.03, 0.22, 0x9d998f, { turn: (rng() - 0.5) * 0.4, surface: 'metal' })
+  })
   kit.box(bench.x - 0.9, 0.93, bench.z - 0.15, 0.16, 0.03, 0.22, 0x9d998f, { turn: 0.7, surface: 'metal' })
   for (const [x, c] of [[0.75, 0x2f4a63], [1.05, 0xc9a227], [1.3, 0x40544a]] as const)
     piece(new THREE.TorusGeometry(0.11, 0.018, 5, 9), c, bench.x + x, 0.95, bench.z - 0.1, Math.PI / 2)
@@ -336,15 +339,19 @@ export function build(scene: THREE.Scene) {
 
   bundle(loops)
   // An old screen on the bench with the list of jobs.
-  kit.box(bench.x, 0.93, 8.7, 0.3, 0.05, 0.26, beige, { surface: 'satin' })
-  kit.box(bench.x, 0.98, 8.68, 0.74, 0.54, 0.34, beige, { surface: 'satin' })
-  keyboardBody(kit.at(bench.x, 0.93, 8.3, Math.PI), { w: 0.46, shell: 0x827e74, keys: 0xaaa598 })
-  // The old screen's surround, its knobs and light, and the vents down its sides.
-  for (const [u, y, w, h] of [[0, 1.47, 0.74, 0.03], [0, 0.98, 0.74, 0.05], [-0.345, 1.03, 0.05, 0.44], [0.345, 1.03, 0.05, 0.44]]) kit.box(bench.x + u, y, 8.505, w, h, 0.012, 0x9d998f, { surface: 'satin' })
-  for (const u of [-0.27, -0.21]) kit.box(bench.x + u, 0.99, 8.496, 0.028, 0.028, 0.012, 0x6b675d, { surface: 'satin' })
-  kit.box(bench.x + 0.27, 1.0, 8.497, 0.012, 0.008, 0.004, 0x6fbf8a, { surface: 'glow', power: 1.8 })
-  for (const side of [-1, 1]) for (let i = 0; i < 9; i++) kit.box(bench.x + side * 0.371, 1.12 + i * 0.03, 8.72, 0.004, 0.011, 0.2, 0x4a463e)
-  kit.box(-0.55, 2.05, 8.83, 0.5, 0.04, 0.34, steel, { surface: 'metal' })
+  own('bench screen', () => {
+    kit.box(bench.x, 0.93, 8.7, 0.3, 0.05, 0.26, beige, { surface: 'satin' })
+    kit.box(bench.x, 0.98, 8.68, 0.74, 0.54, 0.34, beige, { surface: 'satin' })
+    own('bench keyboard', () => {
+      keyboardBody(kit.at(bench.x, 0.93, 8.3, Math.PI), { w: 0.46, shell: 0x827e74, keys: 0xaaa598 })
+    })
+    // The old screen's surround, its knobs and light, and the vents down its sides.
+    for (const [u, y, w, h] of [[0, 1.47, 0.74, 0.03], [0, 0.98, 0.74, 0.05], [-0.345, 1.03, 0.05, 0.44], [0.345, 1.03, 0.05, 0.44]]) kit.box(bench.x + u, y, 8.505, w, h, 0.012, 0x9d998f, { surface: 'satin' })
+    for (const u of [-0.27, -0.21]) kit.box(bench.x + u, 0.99, 8.496, 0.028, 0.028, 0.012, 0x6b675d, { surface: 'satin' })
+    kit.box(bench.x + 0.27, 1.0, 8.497, 0.012, 0.008, 0.004, 0x6fbf8a, { surface: 'glow', power: 1.8 })
+    for (const side of [-1, 1]) for (let i = 0; i < 9; i++) kit.box(bench.x + side * 0.371, 1.12 + i * 0.03, 8.72, 0.004, 0.011, 0.2, 0x4a463e)
+  })
+  kit.box(-0.55, 2.05, 8.78, 0.5, 0.04, 0.44, steel, { surface: 'metal' })
   // Shelves of boxed spares by the west wall.
   for (const y of [0.1, 0.75, 1.4, 2.05]) kit.box(-5.75, y, 6.6, 0.45, 0.04, 1.9, steel, { surface: 'metal' })
   for (const z of [5.7, 7.5]) kit.box(-5.75, 0, z, 0.45, 2.1, 0.05, steel, { surface: 'metal' })
@@ -471,7 +478,9 @@ export function build(scene: THREE.Scene) {
     piece(new THREE.TorusGeometry(0.1, 0.014, 6, 14), 0xb0362c, front ? x : x + (x > 7 ? -0.12 : 0.12), y, front ? z + 0.12 : z, 0, front ? 0 : Math.PI / 2)
   }
   // The small round parts are drawn together, then every lamp is worked out once.
+  const before = new Set(scene.children)
   flatten(scene, loose)
+  for (const made of scene.children) if (!before.has(made)) made.userData.object = 'fitted/basement fixtures'
   const unbake = bakeLights(scene, new THREE.Box3(new THREE.Vector3(-6.2, -0.2, -4.7), new THREE.Vector3(8.2, HEIGHT + 0.2, 9.2)), lamps)
 
   const spots: Spot[] = [

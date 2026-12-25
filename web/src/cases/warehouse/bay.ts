@@ -90,14 +90,14 @@ export function createBay(scene: THREE.Scene, camera: THREE.Camera) {
 
   // Red lamps that blink where something is dead: on the printer, the scanner charging table and the pillar's access point.
   const alarm = new THREE.MeshBasicMaterial({ color: 0xff3b2e, fog: false })
-  const lampAt = (x: number, y: number, z: number, size = 0.07) => {
+  const lampAt = (x: number, y: number, z: number, size = 0.05) => {
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(size / 2, 10, 8), alarm)
     lamp.position.set(x, y, z)
     scene.add(lamp)
     return lamp
   }
-  const printerAlarm = [lampAt(6.05, 1.32, 3.45, 0.11)]
-  const scannerAlarm = [lampAt(-5.92, 1.2, 0.25), lampAt(-5.28, 1.2, 0.25), lampAt(0, 2.5, 3.72, 0.11)]
+  const printerAlarm = [lampAt(6.05, 1.177, 3.45, 0.06)]
+  const scannerAlarm = [lampAt(-5.92, 1.024, 0.43), lampAt(-5.28, 1.024, 0.43), lampAt(0, 2.5, 3.72, 0.11)]
   for (const l of [...printerAlarm, ...scannerAlarm]) l.visible = false
 
   // The forklift and its driver, who shuttles parcels to the belt while there are any to take.
@@ -115,6 +115,8 @@ export function createBay(scene: THREE.Scene, camera: THREE.Camera) {
   // The tracer: probe and sender lie together on the bench until one is taken or clipped on.
   const tracer = createCableTracer(THREE)
   const bench = new THREE.Vector3(...BENCH)
+  tracer.probe.userData.object = 'tracer probe'
+  tracer.sender.userData.object = 'tracer sender'
   scene.add(tracer.probe, tracer.sender)
 
   let held: Tracer = { inHand: false, signal: 0 }

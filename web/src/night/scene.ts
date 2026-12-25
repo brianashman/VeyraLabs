@@ -4,6 +4,7 @@ import { feel, keyOf, pause } from '../places/feel'
 import { createPlayer } from '../places/player'
 import { inUse } from '../places/inUse'
 import * as THREE from 'three'
+import { audit } from '../stage/audit'
 import { repaintLaptops } from './laptops'
 import { warmShaders } from '../places/warm'
 import { bakeLights } from './bake'
@@ -66,6 +67,7 @@ export type NightScene = {
   wing: Room[]
   doors: Through[]
   stand: (x: number, z: number, heading: number) => void
+  audit: () => ReturnType<typeof audit>
   weather: string
   /** Pixels of the right edge covered by the terminal, so the rack stays in the open part. */
   cover: (pixels: number) => void
@@ -345,6 +347,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       if (k === 0) line.visible = false
     },
   }
+  // It lies on the phone drawn on the desk, as part of it.
+  handset.userData.object = 'desk phone'
   handset.visible = vary.has.phone!
   // A paper ball, thrown at the bin by the partition.
   const ball = loose(scene, [-3.0, 0.9, -2.6], (k) => k.box(0, 0, 0, 0.07, 0.07, 0.07, 0xd5d3c8))
@@ -1057,6 +1061,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       hover(undefined, 0, 0)
     },
     wing: annex.rooms,
+    /** For tools/stage-check.mjs: what goes through, floats or covers writing. */
+    audit: () => audit(scene),
     doors: [...through, ...annex.through],
     /** For the measuring scripts: stand somewhere at eye height, facing a heading. */
     stand: (x, z, heading) => {

@@ -3,7 +3,7 @@ import { wire } from '../places/wired'
 import * as THREE from 'three'
 import { coatStand } from '../cases/props'
 import { keyboardBody, laptopBody, monitorBody, phoneBody } from './gear'
-import { Kit, panel, random } from './kit'
+import { own, Kit, panel, random } from './kit'
 import { desks, type Desk } from '../screens/desks'
 import { screenPicture } from '../screens/picture'
 import { clockFace, painted, screenMaterial, sign, whiteboard } from './textures'
@@ -20,28 +20,32 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   const rng = random(53)
   const steam: THREE.Vector3[] = []
   laptopsFollow(healthy)
+  // Each desk thing is drawn under its own name, so that the placement check can tell them apart.
+  let made = 0
+  const named = <A extends unknown[], R>(name: string, draw: (...a: A) => R) => (...a: A): R => { const id = `${name} ${++made}`; return own(id, () => draw(...a)) }
   const monitoring = monitoringScreens()
   const left = (desk: Desk) => screenPicture(() => desks[desk], 640, 400).texture
 
   /** A screen on a stand. The place and turn are the desk's, so the picture faces whoever sits there. */
-  const display = (desk: Kit, turn: number, x: number, z: number, yaw: number, texture: THREE.Texture, w = 0.78, h = 0.46) => {
+  const display = named('screen', (desk: Kit, turn: number, x: number, z: number, yaw: number, texture: THREE.Texture, w: number = 0.78, h: number = 0.46) => {
     const stand = desk.at(x, 0.77, z, yaw)
     const at = monitorBody(stand, w, h, 0.12)
     panel(scene, w, h, screenMaterial(texture, 1.05), stand.point(0, at.y, at.z), turn + yaw)
-  }
+  })
 
-  const keyboard = (desk: Kit, x: number, z: number) => keyboardBody(desk.at(x, 0.77, z), { w: 0.5 })
+  const keyboard = named('keyboard', (desk: Kit, x: number, z: number) => keyboardBody(desk.at(x, 0.77, z), { w: 0.5 }))
 
-  const mug = (at: Kit, x: number, y: number, z: number, color: number, hot = false) => {
+  const mug = named('mug', (at: Kit, x: number, y: number, z: number, color: number, hot: boolean = false) => {
     at.box(x, y, z, 0.085, 0.1, 0.085, color, { surface: 'satin' })
     at.box(x, y + 0.092, z, 0.062, 0.01, 0.062, 0x2b170c, { surface: 'satin' })
     at.box(x + 0.058, y + 0.025, z, 0.02, 0.055, 0.025, color, { surface: 'satin' })
     if (hot) steam.push(at.point(x, y + 0.13, z))
-  }
+  })
 
-  const papers = (at: Kit, x: number, y: number, z: number, count: number) => {
+  const papers = named('papers', (at: Kit, x: number, y: number, z: number, count: number) => {
     for (let i = 0; i < count; i++) at.box(x + (rng() - 0.5) * 0.05, y + i * 0.004, z + (rng() - 0.5) * 0.05, 0.21, 0.004, 0.29, 0x8c8a80, { turn: (rng() - 0.5) * 0.5, jitter: 0.1 })
-  }
+  })
+
 
   // The leads of every desk, joined at the end so they cost little to draw.
   const leads = new THREE.Group()
@@ -88,29 +92,33 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   }
 
   /** A desk lamp, on. */
-  const lamp = (at: Kit, x: number, z: number, on: boolean) => {
+  const lamp = named('desk lamp', (at: Kit, x: number, z: number, on: boolean) => {
     at.box(x, 0.77, z, 0.16, 0.025, 0.16, 0x1f3a30, { surface: 'metal' })
     at.box(x, 0.79, z, 0.028, 0.34, 0.028, 0x1f3a30, { surface: 'metal', roll: 0.22 })
     at.box(x - 0.01, 1.1, z + 0.02, 0.025, 0.028, 0.22, 0x1f3a30, { surface: 'metal' })
     at.box(x - 0.03, 1.08, z + 0.14, 0.2, 0.09, 0.16, 0x254a3c, { surface: 'metal' })
     at.box(x - 0.03, 1.07, z + 0.14, 0.15, 0.012, 0.11, on ? 0xffd9a0 : 0x444444, { surface: on ? 'glow' : 'matte', power: on ? 1.3 : 1 })
     return at.point(x - 0.03, 1.06, z + 0.14)
-  }
+  })
 
   // The on-call desk, by the back windows.
   const main = desk(-4.7, -3.75, 0)
-  display(main, 0, -0.45, -0.18, 0.22, monitoring.left, 0.8, 0.47)
+  display(main, 0, -0.4, -0.18, 0.22, monitoring.left, 0.8, 0.47)
   display(main, 0, 0.42, -0.19, -0.2, monitoring.right)
-  feed(main, [[-0.45, -0.18], [0.42, -0.19]])
+  feed(main, [[-0.4, -0.18], [0.42, -0.19]])
   keyboard(main, -0.08, 0.17)
-  const lampAt = lamp(main, -0.86, -0.2, true)
+  const lampAt = lamp(main, -0.884, -0.2, true)
   mug(main, 0.68, 0.77, 0.14, 0x9c3f2c, true)
   papers(main, -0.66, 0.77, 0.16, 5)
-  for (let i = 0; i < 4; i++) main.box(0.83 + (i % 2) * 0.01, 0.77 + i * 0.045, -0.2, 0.16, 0.043, 0.22, [0x32506b, 0x6a3b32, 0x43604a, 0x8a7a52][i], { turn: (rng() - 0.5) * 0.3 })
+  own('stacked books', () => {
+    for (let i = 0; i < 4; i++) main.box(0.91 + (i % 2) * 0.005, 0.77 + i * 0.045, 0, 0.16, 0.043, 0.22, [0x32506b, 0x6a3b32, 0x43604a, 0x8a7a52][i], { turn: (rng() - 0.5) * 0.3 })
+  })
   // Headphones left on the desk.
-  main.box(0.52, 0.775, 0.22, 0.09, 0.05, 0.1, 0x15171a, { surface: 'satin' })
-  main.box(0.66, 0.775, 0.3, 0.09, 0.05, 0.1, 0x15171a, { surface: 'satin' })
-  main.box(0.59, 0.79, 0.26, 0.2, 0.02, 0.025, 0x2b2f34, { surface: 'metal', turn: -0.52 })
+  own('headphones', () => {
+    main.box(0.52, 0.775, 0.22, 0.09, 0.05, 0.1, 0x15171a, { surface: 'satin' })
+    main.box(0.66, 0.775, 0.3, 0.09, 0.05, 0.1, 0x15171a, { surface: 'satin' })
+    main.box(0.59, 0.79, 0.26, 0.2, 0.02, 0.025, 0x2b2f34, { surface: 'metal', turn: -0.52 })
+  })
   chair(-3.95, -2.55, 0.95, 0x2b3234, true)
 
   if (!vary.secondDesk()) {
@@ -121,10 +129,14 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
     keyboard(second, 0, 0.16)
     lamp(second, 0.8, -0.18, false)
     mug(second, -0.6, 0.77, 0.1, 0x3b6478)
-    second.box(-0.82, 0.77, -0.18, 0.15, 0.14, 0.15, 0x8c5a3c)
-    for (let i = 0; i < 14; i++) second.box(-0.82 + (rng() - 0.5) * 0.14, 0.9 + rng() * 0.1, -0.18 + (rng() - 0.5) * 0.14, 0.06, 0.05, 0.06, 0x3f7a4a, { jitter: 0.4, turn: rng() * 3 })
+    own('pot plant', () => {
+      second.box(-0.82, 0.77, -0.18, 0.15, 0.14, 0.15, 0x8c5a3c)
+      for (let i = 0; i < 14; i++) second.box(-0.82 + (rng() - 0.5) * 0.14, 0.9 + rng() * 0.1, -0.18 + (rng() - 0.5) * 0.14, 0.06, 0.05, 0.06, 0x3f7a4a, { jitter: 0.4, turn: rng() * 3 })
+    })
     // Its desk phone.
-    phoneBody(second.at(0.55, 0.77, 0.14))
+    own('desk phone', () => {
+      phoneBody(second.at(0.55, 0.77, 0.14))
+    })
     chair(-2.3, -2.95, -0.15)
   }
 
@@ -166,13 +178,15 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
     else door(bar)
   }
   // Coffee machine, on and waiting.
-  bar.box(-0.55, 0.92, -0.08, 0.4, 0.46, 0.34, 0x17191c, { surface: 'satin' })
-  bar.box(-0.55, 1.14, 0.1, 0.34, 0.16, 0.05, 0x9aa0a4, { surface: 'metal' })
-  bar.box(-0.55, 1.06, 0.12, 0.08, 0.07, 0.07, 0x6d7378, { surface: 'metal' })
-  bar.box(-0.55, 0.92, 0.12, 0.26, 0.02, 0.14, 0x6d7378, { surface: 'metal' })
-  bar.box(-0.45, 1.2, 0.128, 0.03, 0.03, 0.008, 0xff5b3a, { surface: 'glow', power: 3 })
+  own('fitted/coffee machine', () => {
+    bar.box(-0.55, 0.92, -0.08, 0.4, 0.46, 0.34, 0x17191c, { surface: 'satin' })
+    bar.box(-0.55, 1.14, 0.1, 0.34, 0.16, 0.05, 0x9aa0a4, { surface: 'metal' })
+    bar.box(-0.55, 1.06, 0.12, 0.08, 0.07, 0.07, 0x6d7378, { surface: 'metal' })
+    bar.box(-0.55, 0.92, 0.12, 0.26, 0.02, 0.14, 0x6d7378, { surface: 'metal' })
+    bar.box(-0.45, 1.2, 0.128, 0.03, 0.03, 0.008, 0xff5b3a, { surface: 'glow', power: 3 })
+  })
   bar.box(-0.55, 1.38, -0.08, 0.3, 0.1, 0.26, 0x3a2416, { surface: 'satin' })
-  mug(bar, -0.55, 0.94, 0.11, 0xc9c5b8, true)
+  mug(bar, -0.55, 0.94, 0.14, 0xc9c5b8, true)
   mug(bar, 0.05, 0.92, 0.05, 0x3f6b4f)
   mug(bar, 0.2, 0.92, -0.08, 0x9c3f2c)
   // Kettle, jars and a fruit bowl.
@@ -268,8 +282,10 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   meet.box(0, 0, 0, 0.12, 0.72, 0.12, 0x23262a, { surface: 'metal' })
   meet.box(0, 0, 0, 0.8, 0.04, 0.1, 0x23262a, { surface: 'metal' })
   meet.box(0, 0, 0, 0.1, 0.04, 0.8, 0x23262a, { surface: 'metal' })
-  laptopBody(meet.at(-0.2, 0.77, 0.1), { w: 0.42, d: 0.3, lid: 0.27, tilt: -0.25, lidZ: -0.15 })
-  panel(scene, 0.38, 0.2375, screenMaterial(laptopScreen(), 0.95), meet.point(-0.2, 0.923, -0.0408), 0, -0.25)
+  own('meeting laptop', () => {
+    laptopBody(meet.at(-0.2, 0.77, 0.1), { w: 0.42, d: 0.3, lid: 0.27, tilt: -0.25, lidZ: -0.15 })
+    panel(scene, 0.38, 0.2375, screenMaterial(laptopScreen(), 0.95), meet.point(-0.2, 0.923, -0.0408), 0, -0.25)
+  })
   papers(meet, 0.32, 0.77, -0.15, 4)
   mug(meet, 0.42, 0.77, 0.3, 0x3b6478)
   chair(-1.45, 3.65, 0.3, 0x33302b)

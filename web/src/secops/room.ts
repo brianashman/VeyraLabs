@@ -5,7 +5,7 @@ import { workstation } from '../stage/typing'
 import * as THREE from 'three'
 import type { Mood } from '../places/finish'
 import { sunThrough } from '../places/look'
-import { Kit, panel, random } from '../night/kit'
+import { own, Kit, panel, random } from '../night/kit'
 import { cableTray, fill, posts, sides, type Unit } from '../night/racktypes'
 import type { Draw } from '../night/parts'
 import { corners } from '../cases/dressing'
@@ -75,9 +75,11 @@ const deskPicture = (title: string, lines: Line[] | (() => Line[]), behind: Pane
 /** A monitor on a stand, its screen facing +z of the builder it is drawn in, with a keyboard in front. */
 function monitor(kit: Kit, scene: THREE.Scene, x: number, z: number, turn: number, texture: THREE.Texture, keys = 0.36) {
   const m = kit.at(x, 0.77, z, turn)
-  const at = monitorBody(m, 0.67, 0.41)
-  const screen = panel(scene, 0.66, 0.4, screenMaterial(texture, 0.95), m.point(0, at.y, at.z + 0.001), turn)
-  keyboardBody(m.at(0, 0, keys), { shell: 0x2b3137, keys: 0x565f68 })
+  const screen = own(`monitor ${x} ${z}`, () => {
+    const at = monitorBody(m, 0.67, 0.41)
+    return panel(scene, 0.66, 0.4, screenMaterial(texture, 0.95), m.point(0, at.y, at.z + 0.001), turn)
+  })
+  own(`keyboard ${x} ${z}`, () => keyboardBody(m.at(0, 0, keys), { shell: 0x2b3137, keys: 0x565f68 }))
   return screen
 }
 
@@ -184,7 +186,7 @@ function lived(kit: Kit, scene: THREE.Scene) {
   for (const u of [-0.8, 0.8]) kit.box(-5.7 + u, 0, -4.25, 0.05, 1.8, 0.34, steel, { surface: 'metal' })
   for (let row = 0; row < 4; row++) {
     kit.box(-5.7, 0.2 + row * 0.45, -4.25, 1.6, 0.035, 0.34, steel, { surface: 'metal' })
-    for (let i = 0; i < 15; i++) if ((i * 5 + row) % 7) kit.box(-6.4 + i * 0.095, 0.235 + row * 0.45, -4.23, 0.075, 0.3 + ((i + row) % 3) * 0.02, 0.26, [0x2f6fb0, 0x8e3b30, 0x4f8a52, 0xd9a52e, 0x6b6f8a][(i + row) % 5], { jitter: 0.15 })
+    for (let i = 0; i < 15; i++) if ((i * 5 + row) % 7 && !(row === 2 && i >= 6 && i <= 9)) kit.box(-6.4 + i * 0.095, 0.235 + row * 0.45, -4.23, 0.075, 0.3 + ((i + row) % 3) * 0.02, 0.26, [0x2f6fb0, 0x8e3b30, 0x4f8a52, 0xd9a52e, 0x6b6f8a][(i + row) % 5], { jitter: 0.15 })
   }
   poster(scene, -3.0, 2.5, -4.42, 0, 0.55, 0.45, 'INCIDENT?', ['Write it down', 'Do not guess'], '#8e3b30')
   // Below the corkboard's far end: a printer on a cupboard, with pages in the tray and on the floor.
@@ -210,8 +212,8 @@ function lived(kit: Kit, scene: THREE.Scene) {
   kit.box(4.9, 0, 6.9, 0.1, 1.02, 0.1, dark, { surface: 'metal' })
   kit.box(4.9, 1.02, 6.9, 0.8, 0.04, 0.8, wood, { surface: 'satin' })
   stage.support('high table', kit, 4.9, 1.06, 6.9, 0.8, 0.8)
-  loose.pizza(stage, { on: 'high table', at: [-0.1, 0], yaw: 0.25 })
-  loose.mug(stage, 'mug on the high table', 0xf4f1e8, { on: 'high table', at: [0.28, -0.15] })
+  loose.pizza(stage, { on: 'high table', at: [-0.19, 0], yaw: 0.08 })
+  loose.mug(stage, 'mug on the high table', 0xf4f1e8, { on: 'high table', at: [0.06, -0.3] })
   loose.stool(stage, 'stool', 4.25, 6.75)
   loose.stool(stage, 'other stool', 5.5, 6.75)
   poster(scene, 6.925, 1.7, 2.6, -Math.PI / 2, 0.8, 0.6, 'ROTA', ['Coffee: you', 'Milk: also you'], '#6b5033')
@@ -520,8 +522,10 @@ export function makeRoom(bay: boolean) {
     loose.chair(stage, 'IT chair', -5.55, -2.4, Math.PI / 2)
     floor.push(monitor(kit, scene, -6.55, -2.4, Math.PI / 2, deskPicture('Domain controller', [['PS DC> _', 'said'], '', 'Press E to type']).texture))
     // The IT computer stands on the desk with its label on it; the screen runs from it, and it from a strip on the floor.
-    kit.box(-6.45, 0.77, -3.0, 0.34, 0.42, 0.2, 0x252b31, { surface: 'metal' })
-    kit.box(-6.27, 1.12, -3.0, 0.006, 0.02, 0.02, 0x49d987, { surface: 'glow', power: 2 })
+    own('IT desk computer', () => {
+      kit.box(-6.45, 0.77, -3.0, 0.34, 0.42, 0.2, 0x252b31, { surface: 'metal' })
+      kit.box(-6.27, 1.12, -3.0, 0.006, 0.02, 0.02, 0x49d987, { surface: 'glow', power: 2 })
+    })
     const it = kit.at(-6.4, 0, -2.4, Math.PI / 2)
     const spot = (x: number, y: number, z: number) => it.point(x, y, z).toArray() as [number, number, number]
     const rearward = it.point(0, 0, -1).sub(it.point(0, 0, 0)).toArray() as [number, number, number]
@@ -582,13 +586,17 @@ export function makeRoom(bay: boolean) {
     card(scene, 'STO-DC01', 0.45, 6.035, 1.62, -3.4, -Math.PI / 2)
     // The bench with the laptop on the firewall's console cable, and a cart with the server's.
     desk(kit, 4.6, -3.85, 0, 1.2, [scene, 'bench'])
-    const bench = laptop(kit.at(4.6, 0.77, -3.85))!
-    panel(scene, bench.w, bench.h, screenMaterial(screenPicture(() => ({ system: 'linux', name: 'Firewall', tiles: SERVER, panes: [{ ...MESSAGES, at: [67.5, 0, 32.5, 100] }, { title: 'Firewall', at: [0, 0, 66, 100], terminal: true, size: 44, lines: [['firewall> _', 'said'], '', ['Press E', 'dim']] }] })).texture, 1), bench.at, 0, -0.2)
+    own('bench laptop', () => {
+      const bench = laptop(kit.at(4.6, 0.77, -3.85))!
+      panel(scene, bench.w, bench.h, screenMaterial(screenPicture(() => ({ system: 'linux', name: 'Firewall', tiles: SERVER, panes: [{ ...MESSAGES, at: [67.5, 0, 32.5, 100] }, { title: 'Firewall', at: [0, 0, 66, 100], terminal: true, size: 44, lines: [['firewall> _', 'said'], '', ['Press E', 'dim']] }] })).texture, 1), bench.at, 0, -0.2)
+    })
     kit.box(4.75, 0, -0.8, 0.5, 0.04, 0.6, dark, { surface: 'metal' })
     kit.box(4.75, 0.04, -0.8, 0.06, 0.82, 0.06, steel, { surface: 'metal' })
     kit.box(4.75, 0.86, -0.8, 0.5, 0.03, 0.6, steel, { surface: 'metal' })
-    const cart = laptop(kit.at(4.75, 0.89, -0.8, -Math.PI / 2))!
-    panel(scene, cart.w, cart.h, screenMaterial(bay ? screenPicture(() => ({ system: 'windows', name: 'Stock server', tiles: SERVER, panes: [{ title: 'Live log', at: [64, 6, 34, 72], doc: 6 }, { title: 'Stock server', at: [2, 14, 76, 82], terminal: true, size: 44, lines: [['PS STOCK> _', 'said'], '', ['Press E', 'dim']] }] })).texture : serverScreen.texture, 1), cart.at, -Math.PI / 2, -0.2)
+    own('cart laptop', () => {
+      const cart = laptop(kit.at(4.75, 0.89, -0.8, -Math.PI / 2))!
+      panel(scene, cart.w, cart.h, screenMaterial(bay ? screenPicture(() => ({ system: 'windows', name: 'Stock server', tiles: SERVER, panes: [{ title: 'Live log', at: [64, 6, 34, 72], doc: 6 }, { title: 'Stock server', at: [2, 14, 76, 82], terminal: true, size: 44, lines: [['PS STOCK> _', 'said'], '', ['Press E', 'dim']] }] })).texture : serverScreen.texture, 1), cart.at, -Math.PI / 2, -0.2)
+    })
     networkSwitch(kit.at(6.0, 1.82, -2.0, -Math.PI / 2))
     // Two patch leads from the switch, each led down a post of the rack: to the firewall, and to the server beside it.
     const faces: [number, number, number] = [-1, 0, 0]

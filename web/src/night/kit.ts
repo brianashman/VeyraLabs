@@ -10,7 +10,19 @@ export type Surface = 'matte' | 'satin' | 'metal' | 'glow'
 /** A box with its edges taken off, a twelve-sided post, or the same narrower at the top. */
 export type Shape = 'soft' | 'round' | 'taper'
 
-type Box = { matrix: THREE.Matrix4; color: THREE.Color; shape?: Shape }
+type Box = { matrix: THREE.Matrix4; color: THREE.Color; shape?: Shape; owner?: string }
+
+let owner: string | undefined
+/**
+ * Says that what is drawn here is one object, such as a lamp or a tray of forms. A small one is placed by the stage,
+ * which moves it to a free spot if something is in its way, and the check reports by this name. Things that belong
+ * together are drawn under one name.
+ */
+export function own<T>(name: string, draw: () => T): T {
+  const before = owner
+  owner = name
+  try { return draw() } finally { owner = before }
+}
 
 /** The same seed gives the same office every time. */
 export function random(seed: number) {
@@ -177,7 +189,7 @@ export class Kit {
     const shade = new THREE.Color(color).multiplyScalar(power * (1 + (this.rng() - 0.5) * jitter))
     let list = this.boxes.get(surface)
     if (!list) this.boxes.set(surface, (list = []))
-    list.push({ matrix: this.frame.clone().multiply(local), color: shade, shape })
+    list.push({ matrix: this.frame.clone().multiply(local), color: shade, shape, owner })
   }
 
   /** Where a local point ends up in the scene. */
@@ -210,6 +222,7 @@ export class Kit {
         mesh.castShadow = shadows && surface !== 'glow'
         mesh.receiveShadow = shadows && surface !== 'glow'
         mesh.computeBoundingSphere()
+        if (same.some((box) => box.owner)) mesh.userData.owners = same.map((box) => box.owner)
         into.add(mesh)
         made_?.(mesh, same)
       }

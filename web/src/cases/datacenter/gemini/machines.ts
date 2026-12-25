@@ -39,6 +39,8 @@ export function machines(scene: THREE.Scene, x0: number, x1: number, z0: number,
   stand(two.createPDU, 'south', x0 + 2.2)
   stand(one.createLoadTester, 'east', z1 - 1.6)
   // None of them is worked or moves, so they are drawn together.
+  const before = new Set(scene.children)
   flatten(scene, stood)
+  for (const made of scene.children) if (!before.has(made)) made.userData.object = 'fitted/power room machines'
   return stops
 }

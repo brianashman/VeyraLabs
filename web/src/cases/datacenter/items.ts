@@ -90,7 +90,7 @@ export function items(movers: Movers = {}): Item<Shift>[] {
         refuse: (s) => there(s) ? (full(s) ? FULL : sure(`${id}-${bay}`, pullRisk(s.drive, id, bay))) : s.drive.hand ? undefined : 'You have no drive to put in.',
         use: (s) => hall(s, atBay(s.drive, id, bay, s.now ?? Date.now())) }
     })),
-    ...[0, 1, 2].map((n): Item<Shift> => ({ id: `shelf-${n}`, name: 'the shelf', verb: 'take', at: SHELF(n), box: [0.22, 0.16, 0.3], rest: [11.28, SHELF(n)[1] - 0.05, SHELF(n)[2]],
+    ...[0, 1, 2].map((n): Item<Shift> => ({ id: `shelf-${n}`, name: 'the shelf', verb: 'take', at: SHELF(n), box: [0.22, 0.16, 0.3], rest: [11.28, SHELF(n)[1] - 0.03, SHELF(n)[2]],
       holds: (s) => s.drive.shelf[n] ? drive(s.drive.shelf[n]!) : null,
       shown: (s) => !!(s.drive.shelf[n] || s.drive.hand),
       say: (s) => s.drive.shelf[n] ? `Take: ${label(s.drive.shelf[n]!)}` : `Put your ${s.drive.hand?.size} drive on the shelf`,

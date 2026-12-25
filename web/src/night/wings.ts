@@ -196,7 +196,7 @@ export function buildWings(scene: THREE.Scene, kit: Kit) {
   for (const y of [0.15, 0.75, 1.35, 1.88]) {
     shelves.box(0, y, 0, 2.45, 0.03, 0.46, 0x50565c, { surface: 'metal' })
     if (y > 1.8) continue
-    for (let u = -1.05; u < 1.05; u += 0.33) {
+    for (const u of [-0.99, -0.66, -0.31, 0.31, 0.66, 0.99]) {
       if (rng() < 0.2) continue
       const h = 0.14 + rng() * 0.3
       shelves.box(u, y + 0.03, 0, 0.27, h, 0.34, [0x8a6a45, 0x32506b, 0x50524c, 0x6a3b32][Math.floor(rng() * 4)], { jitter: 0.15, turn: (rng() - 0.5) * 0.2 })
@@ -223,8 +223,8 @@ export function buildWings(scene: THREE.Scene, kit: Kit) {
   box.box(0, 1.69, 0.05, 0.04, 0.03, 0.006, 0xffb765, { surface: 'glow', power: 2 })
 
   // Signs over the two doors.
-  panel(scene, 0.9, 0.2, screenMaterial(sign('RECEPTION', '#1c2226', '#c9d1c6', 512, 112, 56), 0.7), new THREE.Vector3(-2, 2.66, FLOOR.wing + 0.02))
-  panel(scene, 0.9, 0.2, screenMaterial(sign('NETWORK', '#1c2226', '#c9d1c6', 512, 112, 56), 0.7), new THREE.Vector3(3.1, 2.66, FLOOR.wing + 0.02))
+  panel(scene, 0.9, 0.2, screenMaterial(sign('RECEPTION', '#1c2226', '#c9d1c6', 512, 112, 56), 0.7), new THREE.Vector3(-2, 2.66, FLOOR.wing + 0.075))
+  panel(scene, 0.9, 0.2, screenMaterial(sign('NETWORK', '#1c2226', '#c9d1c6', 512, 112, 56), 0.7), new THREE.Vector3(3.1, 2.66, FLOOR.wing + 0.075))
   for (const x of [-2, 3.1]) kit.box(x, 2.54, FLOOR.wing - 0.02, 1.62, 0.26, 0.05, 0x23282b, { surface: 'metal' })
 
   return { effects, leds }

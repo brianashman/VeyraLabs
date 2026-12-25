@@ -54,12 +54,14 @@ export function add(scene: THREE.Scene) {
   // The rack stands where one of the thin ones did, with its door on the cold aisle.
   const rack = props.put(scene, props.glassRack(), RACK.x, 0, RACK.z, -Math.PI / 2)
   moving.push(rack.tick)
+  rack.group.userData.object = 'fitted/rack'
   const servers = SERVER_IDS.map((id) => {
     const made = props.put(scene, props.thinServer(['ok', 'ok', 'ok', 'ok']), RACK.x - IN, HEIGHT[id], RACK.z, -Math.PI / 2)
     made.group.scale.setScalar(SCALE)
+    made.group.userData.object = `fitted/server ${id}`
     moving.push(made.tick)
     const tag = flat(0.078, 0.022, id, '#e8f4fb', '#14324a', 0, 0, 0, -Math.PI / 2)
-    tag.position.set(RACK.x - IN - 0.329, HEIGHT[id] + 0.041, RACK.z + 0.217)
+    tag.position.set(RACK.x - IN - 0.329, HEIGHT[id] + 0.041, RACK.z + 0.2)
     // A fault light under each bay, large enough to see from the aisle.
     const faults = [0, 1, 2, 3].map((bay) => {
       const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.022, 0.006), new THREE.MeshBasicMaterial({ color: 0xff1a0a, toneMapped: false }))

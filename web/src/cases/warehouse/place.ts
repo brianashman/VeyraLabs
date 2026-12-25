@@ -6,7 +6,7 @@ import { stageOf } from '../../stage/stage'
 import { createHeldLead, PLUG } from './held-lead'
 import * as THREE from 'three'
 import type { Scape } from '../../places/sound'
-import { Kit, panel } from '../../night/kit'
+import { own, Kit, panel } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
 import { paintScreen, screenPicture } from '../../screens/picture'
 import { accessPoint, barcodeScanner, cableTester, coatStand, filingCabinet, floorLamp, labelPrinter, noticeBoard, officeChair, palletShelving, receptionDesk, wallClock } from '../props'
@@ -77,7 +77,7 @@ const sheets: Record<ReadId, { at: [number, number, number]; w: number; h: numbe
   changes: { at: [3.42, 1.55, -2.6], w: 0.8, h: 0.6, turn: -Math.PI / 2, size: 36 },
   portmap: { at: [-0.42, 1.6, -4.915], w: 0.58, h: 0.46, size: 40 },
   colours: { at: [-1.92, 1.55, -2.7], w: 0.6, h: 0.46, turn: Math.PI / 2, size: 52 },
-  reel: { at: [-1.62, 1.14, -1.2], w: 0.26, h: 0.18, turn: Math.PI / 2, size: 52 },
+  reel: { at: [-1.62, 1.19, -1.2], w: 0.26, h: 0.18, turn: Math.PI / 2, size: 52 },
   label: { at: [6.05, 1.003, 3.79], w: 0.36, h: 0.27, flat: true, size: 56, box: [0.55, 0.4, 0.6] },
   accesspoint: { at: [-0.04, 2.18, 3.732], w: 0.28, h: 0.13, size: 130, box: [0.46, 0.3, 0.24] },
   handheld: { at: [-5.6, 1.11, 0.22], w: 0.3, h: 0.21, lean: -0.5, size: 68, box: [0.36, 0.26, 0.24] },
@@ -153,7 +153,7 @@ function dress(kit: Kit, wraps: THREE.Matrix4[]) {
   for (let i = 0; i < 4; i++) kit.box(0.75, 2.62 + i * 0.012, -4.84 - i * 0.025, 5.2, 0.018, 0.018, [0x2a6fd6, 0x30353a, 0x2a6fd6, 0xd9b21f][i])
   for (const y of [0.75, 1.45]) kit.box(-1.945, y + 0.06, -4.2, 0.02, 2.6 - y - 0.06, 0.04, 0xd8d6cc, { surface: 'satin' })
   // A plinth for the battery backup.
-  kit.box(0.4, 0, -4.62, 0.5, 0.36, 0.55, 0x4f5860, { surface: 'satin' })
+  kit.box(0.4, 0, -4.52, 0.5, 0.36, 0.74, 0x4f5860, { surface: 'satin' })
 
   // Reception: a water cooler, a plant, a rack of leaflets and a doormat.
   kit.box(8.55, 0, -4.55, 0.36, 1, 0.36, 0xe4e6e8, { surface: 'satin' })
@@ -178,12 +178,18 @@ const newBench: Partial<Record<DeviceId, [number, number, number]>> = { bprinter
 
 function secondBench(kit: Kit) {
   table(kit, 6.4, 1.2, 1.9, 0.7, 1, 0x8b6b45)
-  labelPrinter(kit.at(5.75, 1, 1.2))
-  accessPoint(kit.at(6.4, 1, 1.15), 'off')
-  kit.box(7.05, 1, 1.2, 0.14, 0.02, 0.14, dark, { surface: 'satin' })
-  kit.box(7.05, 1.02, 1.2, 0.03, 0.08, 0.03, steel, { surface: 'metal' })
-  kit.box(7.05, 1.1, 1.2, 0.18, 0.11, 0.13, 0xe4e6e8, { surface: 'satin' })
-  kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
+  own('label printer 2', () => {
+    labelPrinter(kit.at(5.75, 1, 1.2))
+  })
+  own('access point', () => {
+    accessPoint(kit.at(6.4, 1, 1.15), 'off')
+  })
+  own('bench camera', () => {
+    kit.box(7.05, 1, 1.2, 0.14, 0.02, 0.14, dark, { surface: 'satin' })
+    kit.box(7.05, 1.02, 1.2, 0.03, 0.08, 0.03, steel, { surface: 'metal' })
+    kit.box(7.05, 1.1, 1.2, 0.18, 0.11, 0.13, 0xe4e6e8, { surface: 'satin' })
+    kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
+  })
 }
 
 export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; box: (plugged: boolean) => void; drop: () => void; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId, spareInHand?: boolean, stayed?: number) => void; tug: (id: DeviceId) => void; mood: Mood; finish: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void }
@@ -221,13 +227,19 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
 
   // Charging table for the handhelds by the first door.
   table(kit, -5.6, 0.25, 0.9, 0.55, 1)
-  kit.box(-5.6, 0.98, 0.2, 0.24, 0.028, 0.18, 0x1d2126, { surface: 'metal' })
-  for (const u of [-0.32, 0.32]) barcodeScanner(kit.at(-5.6 + u, 1, 0.25))
+  own('handheld base', () => {
+    kit.box(-5.6, 0.98, 0.2, 0.24, 0.028, 0.18, 0x1d2126, { surface: 'metal' })
+  })
+  for (const u of [-0.32, 0.32]) own(`scanner ${u}`, () => barcodeScanner(kit.at(-5.6 + u, 1, 0.25)))
 
   // Packing bench: the label printer, a scale, a tape gun and parcels waiting for labels.
   table(kit, 6.6, 3.6, 1.9, 0.85, 1, 0x8b6b45)
-  labelPrinter(kit.at(6.05, 1, 3.45))
-  kit.box(7.1, 1, 3.5, 0.4, 0.07, 0.34, steel, { surface: 'metal' })
+  own('label printer', () => {
+    labelPrinter(kit.at(6.05, 1, 3.45))
+  })
+  own('scale', () => {
+    kit.box(7.1, 1, 3.5, 0.4, 0.07, 0.34, steel, { surface: 'metal' })
+  })
   stageOf(scene).thing('tape gun', { rel: { rest: [6.55, 1, 3.75], yaw: 0.4 }, mass: 0.5, name: 'the tape gun' }, (k) => k.box(0, 0, 0, 0.2, 0.09, 0.07, 0xc23b32, { surface: 'satin' }))
   // Parcels waiting for labels, stacked by the bench: each stands on the one below it.
   const stage0 = stageOf(scene)
@@ -241,11 +253,17 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
 
   // Dispatch office: a desk with the stock screen, the work order in a tray, a PC underneath.
   table(kit, -4.8, -3.6, 1.9, 0.8, 0.8)
-  monitorBody(kit.at(-5.05, 0.8, -3.785), 0.65, 0.39, 0.19)
+  own('stock screen', () => {
+    monitorBody(kit.at(-5.05, 0.8, -3.785), 0.65, 0.39, 0.19)
+  })
   const [kx, , kz] = dispatch.keyboard
   ;(scene.userData.keyboards ??= []).push({ at: dispatch.keyboard, yaw: 0 })
-  keyboardBody(kit.at(kx, 0.8, kz), { w: 0.42, shell: 0x4a525c, keys: 0xd5dbe2 })
-  kit.box(-4.15, 0.8, -3.45, 0.36, 0.004, 0.28, 0x3a3f44, { surface: 'metal' })
+  own('dispatch keyboard', () => {
+    keyboardBody(kit.at(kx, 0.8, kz), { w: 0.42, shell: 0x4a525c, keys: 0xd5dbe2 })
+  })
+  own('order tray', () => {
+    kit.box(-4.15, 0.8, -3.45, 0.36, 0.004, 0.28, 0x3a3f44, { surface: 'metal' })
+  })
   towerBody(kit.at(-5.55, 0, -3.7), 0x4f5860)
   const deskLeads = new THREE.Group()
   scene.add(deskLeads)
@@ -276,9 +294,11 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   kit.box(-1.65, 1.24, -4.4, 0.24, 0.07, 0.36, 0x14161a, { surface: 'satin' })
   for (let i = 0; i < 4; i++) kit.box(-1.525, 1.27, -4.5 + i * 0.06, 0.006, 0.012, 0.012, 0x5dd68a, { surface: 'glow', power: 2 })
   table(kit, 2.55, -4.45, 1.1, 0.65, 0.95)
-  kit.box(2.45, 0.95, -4.4, 0.62, 0.025, 0.4, 0x6d7378, { surface: 'metal' })
-  kit.box(2.45, 0.96, -4.62, 0.66, 0.44, 0.02, 0x6d7378, { surface: 'metal' })
-  for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) kit.box(2.21 + key * 0.044, 0.975, -4.46 + row * 0.045, 0.034, 0.006, 0.033, 0x23262a)
+  own('console laptop', () => {
+    kit.box(2.6, 0.95, -4.4, 0.62, 0.025, 0.4, 0x6d7378, { surface: 'metal' })
+    kit.box(2.6, 0.96, -4.62, 0.66, 0.44, 0.02, 0x6d7378, { surface: 'metal' })
+    for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) kit.box(2.36 + key * 0.044, 0.975, -4.46 + row * 0.045, 0.034, 0.006, 0.033, 0x23262a)
+  })
   for (const y of [0.45, 1.05]) kit.box(-1.72, y, -1.2, 0.4, 0.04, 1, steel, { surface: 'metal' })
   for (const z of [-1.68, -0.72]) kit.box(-1.55, 0, z, 0.04, 1.5, 0.04, dark, { surface: 'metal' })
   kit.box(-1.75, 1.09, -1.2, 0.24, 0.22, 0.36, card, { jitter: 0.1 })
@@ -289,7 +309,9 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   for (let i = 0; i < 3; i++) stage.thing(`reception seat ${i + 1}`, i === 1 ? { rel: { fixed: [4.95, 0, -4.4] }, kind: 'static' } : { rel: { floor: [4.2 + i * 0.75, -4.4] }, mass: 6, friction: 0.5, name: 'the seat' }, (k) => seat(k, 0, 0, 0x3f7a72))
   accessPoint(kit.at(8.9, 1.8, -2.5, -Math.PI / 2))
   floorLamp(kit.at(8.55, 0, -1.15))
-  cableTester(kit.at(3.0, 0.95, -4.35, -0.35))
+  own('cable tester', () => {
+    cableTester(kit.at(3.0, 0.95, -4.35, -0.35))
+  })
   palletShelving(kit.at(8.45, 0, 5, -Math.PI / 2))
   wallClock(kit.at(-1.2, 1.9, -0.41), 7, 40)
   const notices = noticeBoard(kit.at(3.15, 1.2, -0.414))
@@ -462,7 +484,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     system: 'linux', name: 'Switch console', tiles: ['#6ea2f5', '#252b3a'],
     panes: [{ title: 'sw-bay', at: [2, 0, 96, 100], terminal: true, tabs: ['console', '~'], lines: [['sw-bay# show interfaces status', 'said'], ...(net ? interfaceTable(net).slice(1) : [])] }],
   }), 1024, 660)
-  place(0.62, 0.4, screenMaterial(laptop.texture, 1), [2.45, 1.18, -4.607])
+  place(0.62, 0.4, screenMaterial(laptop.texture, 1), [2.6, 1.18, -4.607])
 
   // The bay camera's and access points' lights, port lights, tracer lights.
   const lamp = (w: number, h: number, at: [number, number, number]) => {
@@ -544,6 +566,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
 
   // The machines, which show what the site says.
   const stand = <T extends { group: THREE.Group }>(made: T, x: number, y: number, z: number, turn = 0) => {
+    made.group.userData.object ??= `prop at ${x} ${z}`
     made.group.position.set(x, y, z)
     made.group.rotation.y = turn
     scene.add(made.group)
@@ -553,7 +576,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   for (const d of doors) d.setOpen('door', 0.45)
   const belt = stand(conveyor('straight'), -5.6, 0, 6.6)
   const cabinet = stand(networkCabinet(['COMMS CABINET', 'SW + PSU', 'ON UPS', '']), 3.1, 0, -1.3, -Math.PI / 2)
-  const backup = stand(ups(), 0.4, 0.36, -4.6)
+  const backup = stand(ups(), 0.4, 0.36, -4.52)
   stand(small.mug(0x3a5f8a), -4.45, 0.8, -3.75, 0.6)
   stand(deskPhone('EXT 204'), -4.05, 0.8, -3.75, -0.3)
   // The switch's own power rocker, on the side of the wall cabinet.
@@ -565,7 +588,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   scene.add(rocker, rockerLamp)
 
   const hands = createHands(scene, body.camera, body.play, upsItems(scene, {
-    ups: [0.4, 0.38, -4.355], rocker: [rockerX, CAB.switchY, CAB.z], server: [-1.63, 1.28, -4.4], shelf: [-1.72, 1.18, -1.54], tray: [0.95, 0, -4.55],
+    ups: [0.4, 0.38, -4.275], rocker: [rockerX, CAB.switchY, CAB.z], server: [-1.63, 1.28, -4.4], shelf: [-1.72, 1.18, -1.54], tray: [0.95, 0, -4.55],
     setFlap: (v) => backup.setOpen('door', v),
   }), inHand)
   const bay = createBay(scene, body.camera)
@@ -606,7 +629,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     { kind: 'tracer', name: '', at: [BENCH[0] + 0.05, BENCH[1] + 0.03, BENCH[2]], box: [0.3, 0.14, 0.22] },
     ...bench.map((id): Spot => ({ kind: 'setup', device: id, name: '', at: newBench[id]!, box: [0.3, 0.3, 0.3] })),
     ...PORTS.map((n): Spot => ({ kind: 'port', port: n, name: `Switch port ${n}`, at: [portX(n), CAB.switchY, CAB.z], box: [CAB.pitch - 0.004, 0.13, 0.1] })),
-    { kind: 'console', name: 'Laptop on the switch console', at: [2.45, 1.18, -4.6], box: [0.66, 0.44, 0.1] },
+    { kind: 'console', name: 'Laptop on the switch console', at: [2.6, 1.18, -4.6], box: [0.66, 0.44, 0.1] },
     { kind: 'spare', name: 'The spare lead on its hook', at: [SPARE, CAB.switchY + 0.1, CAB.z - 0.02], box: [0.16, 0.3, 0.1] },
   ]
 
