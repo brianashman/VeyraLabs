@@ -11,7 +11,7 @@ const piles: { id: string; name: string; at: [number, number, number]; turn?: nu
   { id: 'p_reception', name: 'Papers at the front desk', at: [2.35, 1.12, 5.0], match: /reception|front desk|morgan/i },
   { id: 'p_elena', name: 'Elena’s desk', at: [-5.45, 0.82, 6.0], match: /elena/i },
   { id: 'p_ibrahim', name: 'Ibrahim’s things on the bench', at: [-2.4, 0.54, 7.6], match: /ibrahim/i },
-  { id: 'p_break', name: 'The break table', at: [4.95, 1.1, 6.85], match: /breakroom/i },
+  { id: 'p_break', name: 'The break table', at: [5.1, 1.1, 6.85], match: /breakroom/i },
   { id: 'p_table', name: 'The meeting table', at: [0.31, 0.8, 1.98], match: /conference/i },
   { id: 'p_printer', name: 'The copier tray', at: [-6.35, 0.93, 4.2], turn: Math.PI / 2, match: /copier/i },
   { id: 'p_shelf', name: 'The supply shelves', at: [-5.7, 1.16, -4.18], match: /supply|hallway/i },

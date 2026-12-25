@@ -1136,6 +1136,7 @@ export function serverStack(count = 40) {
 
 /** Stand a prop in a scene. */
 export function put<T extends { group: THREE.Group }>(scene: THREE.Scene, prop: T, x: number, y: number, z: number, turn = 0): T {
+  prop.group.userData.object ??= `prop at ${x} ${z}`
   prop.group.position.set(x, y, z)
   prop.group.rotation.y = turn
   scene.add(prop.group)

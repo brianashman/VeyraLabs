@@ -111,7 +111,8 @@ export function audit(scene: THREE.Scene): Fault[] {
       else if (!touching.length) faults.push({ kind: 'floats', what: `${name} touches nothing`, depth: 0, at: at(thing.min) })
       // Standing on a top, it keeps inside its edges.
       const foot = thing.min[1]
-      const under = touching.filter((r) => Math.abs(r.max[1] - foot) < 0.008 && (r.max[0] - r.min[0]) * (r.max[2] - r.min[2]) > TOP.area)
+      // On another loose thing a little overlap is how a stack looks; the room's own edges are what count.
+      const under = touching.filter((r) => !r.owner && Math.abs(r.max[1] - foot) < 0.008 && (r.max[0] - r.min[0]) * (r.max[2] - r.min[2]) > TOP.area)
       if (under.length) {
         const over = Math.min(...under.map((t) => Math.max(t.min[0] - thing.min[0], thing.max[0] - t.max[0], t.min[2] - thing.min[2], thing.max[2] - t.max[2])))
         if (over > 0.015) faults.push({ kind: 'overhang', what: `${name} hangs over an edge`, depth: over, at: at(thing.min) })
@@ -139,17 +140,19 @@ export function audit(scene: THREE.Scene): Fault[] {
       ray.set(from, normal.clone().negate())
       ray.far = 0.249
       rays++
-      const hit = ray.intersectObjects([...solid, ...sheets.filter((s) => s !== sheet)], false)[0]
+      // A model's own writing sits behind its own frame or glass.
+      const own = nameOf(sheet)
+      const hit = ray.intersectObjects([...solid, ...sheets.filter((s) => s !== sheet)], false).find((h) => !own || nameOf(h.object) !== own)
       if (!hit) continue
       blocked++
       const owners = hit.object.userData.owners as (string | undefined)[] | undefined
-      const who = (hit.instanceId !== undefined ? owners?.[hit.instanceId] : undefined) || nameOf(hit.object) || 'part of the room'
+      const who = (hit.instanceId !== undefined ? owners?.[hit.instanceId] : undefined) || nameOf(hit.object) || `a box of the room at ${hit.point.toArray().map((n) => n.toFixed(2)).join(' ')}, ${(0.249 - hit.distance).toFixed(3)} m proud,`
       hidden.set(who, (hidden.get(who) ?? 0) + 1)
     }
     if (blocked < 2) continue
     const who = [...hidden].sort((a, b) => b[1] - a[1])[0][0]
     const where = sheet.getWorldPosition(new THREE.Vector3())
-    faults.push({ kind: 'covers', what: `${who} covers ${Math.round((blocked / rays) * 100)}% of the writing`, depth: 0, at: at(where.toArray()) })
+    faults.push({ kind: 'covers', what: `${who} covers ${Math.round((blocked / rays) * 100)}% of the writing (sheet ${width.toFixed(2)} x ${height.toFixed(2)}, facing ${normal.toArray().map((n) => Math.round(n)).join(" ")})`, depth: 0, at: at(where.toArray()) })
   }
   return faults
 }

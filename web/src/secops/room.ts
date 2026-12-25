@@ -3,7 +3,7 @@ import { workstation } from '../stage/typing'
 import * as THREE from 'three'
 import type { Mood } from '../places/finish'
 import { sunThrough } from '../places/look'
-import { Kit, panel, random } from '../night/kit'
+import { own, Kit, panel, random } from '../night/kit'
 import { cableTray, fill, posts, sides, type Unit } from '../night/racktypes'
 import type { Draw } from '../night/parts'
 import { corners } from '../cases/dressing'
@@ -74,13 +74,18 @@ function screenText(title: string, lines: string[], accent = '#6fd3b0') {
 /** A monitor on a stand, its screen facing +z of the builder it is drawn in, with a keyboard in front. */
 function monitor(kit: Kit, scene: THREE.Scene, x: number, z: number, turn: number, texture: THREE.Texture, keys = 0.36) {
   const m = kit.at(x, 0.77, z, turn)
+  const screen = own(`monitor ${x} ${z}`, () => {
   m.box(0, 0, 0, 0.22, 0.015, 0.17, dark, { surface: 'metal' })
   m.box(0, 0, -0.02, 0.05, 0.16, 0.03, dark, { surface: 'metal' })
   m.box(0, 0.11, 0, 0.7, 0.44, 0.035, 0x14181c, { surface: 'satin' })
   const screen = panel(scene, 0.66, 0.4, screenMaterial(texture, 0.95), m.point(0, 0.33, 0.02), turn)
+  return screen
+  })
+  own(`keyboard ${x} ${z}`, () => {
   m.box(0, 0, keys, 0.46, 0.02, 0.16, 0x2b3137, { surface: 'satin' })
   for (let row = 0; row < 4; row++) for (let key = 0; key < 13; key++) m.box(-0.2 + key * 0.033, 0.02, keys - 0.055 + row * 0.037, 0.026, 0.006, 0.028, 0x565f68)
-  m.box(0.32, 0, keys, 0.06, 0.03, 0.1, 0x2b3137, { surface: 'satin' })
+  })
+  own(`mouse ${x} ${z}`, () => m.box(0.32, 0, keys, 0.06, 0.03, 0.1, 0x2b3137, { surface: 'satin' }))
   return screen
 }
 
@@ -214,8 +219,8 @@ function lived(kit: Kit, scene: THREE.Scene) {
   kit.box(4.9, 0, 6.9, 0.1, 1.02, 0.1, dark, { surface: 'metal' })
   kit.box(4.9, 1.02, 6.9, 0.8, 0.04, 0.8, wood, { surface: 'satin' })
   stage.support('high table', kit, 4.9, 1.06, 6.9, 0.8, 0.8)
-  loose.pizza(stage, { on: 'high table', at: [-0.1, 0], yaw: 0.25 })
-  loose.mug(stage, 'mug on the high table', 0xf4f1e8, { on: 'high table', at: [0.28, -0.15] })
+  loose.pizza(stage, { on: 'high table', at: [-0.19, 0], yaw: 0.08 })
+  loose.mug(stage, 'mug on the high table', 0xf4f1e8, { on: 'high table', at: [0.06, -0.3] })
   loose.stool(stage, 'stool', 4.25, 6.75)
   loose.stool(stage, 'other stool', 5.5, 6.75)
   poster(scene, 6.925, 1.7, 2.6, -Math.PI / 2, 0.8, 0.6, 'ROTA', ['Coffee: you', 'Milk: also you'], '#6b5033')
@@ -495,8 +500,10 @@ export function makeRoom(bay: boolean) {
     desk(kit, -6.4, -2.4, Math.PI / 2, 1.9, [scene, 'IT desk'])
     loose.chair(stage, 'IT chair', -5.55, -2.4, Math.PI / 2)
     floor.push(monitor(kit, scene, -6.55, -2.4, Math.PI / 2, screenText('STO-DC01 · PowerShell', ['PS STO-DC01> _', '', 'Press E to type'])))
-    kit.box(-6.45, 0.77, -3.0, 0.34, 0.42, 0.2, 0x252b31, { surface: 'metal' })
-    kit.box(-6.27, 1.12, -3.0, 0.006, 0.02, 0.02, 0x49d987, { surface: 'glow', power: 2 })
+    own('IT desk computer', () => {
+      kit.box(-6.45, 0.77, -3.0, 0.34, 0.42, 0.2, 0x252b31, { surface: 'metal' })
+      kit.box(-6.27, 1.12, -3.0, 0.006, 0.02, 0.02, 0x49d987, { surface: 'glow', power: 2 })
+    })
     loose.books(stage, 'books on the IT desk', [0x8e3b30, 0x2f6fb0, 0x4f8a52], { on: 'IT desk', at: [-0.72, 0.06] })
     loose.mug(stage, 'mug on the IT desk', 0x2f6fb0, { on: 'IT desk', at: [-0.5, 0.3] })
     kit.box(-6.91, 1.7, -2.4, 0.04, 0.5, 1.3, 0x6b5033, { surface: 'satin' })
@@ -549,8 +556,10 @@ export function makeRoom(bay: boolean) {
     card(scene, 'STO-DC01', 0.45, 6.035, 1.62, -3.4, -Math.PI / 2)
     // The bench with the laptop on the firewall's console cable, and a cart with the server's.
     desk(kit, 4.6, -3.85, 0, 1.2, [scene, 'bench'])
-    const bench = laptop(kit.at(4.6, 0.77, -3.85))!
-    panel(scene, bench.w, bench.h, screenMaterial(screenText('fw-edge-01', ['fw-edge-01> _', 'Press E']), 1), bench.at, 0, -0.2)
+    own('bench laptop', () => {
+      const bench = laptop(kit.at(4.6, 0.77, -3.85))!
+      panel(scene, bench.w, bench.h, screenMaterial(screenText('fw-edge-01', ['fw-edge-01> _', 'Press E']), 1), bench.at, 0, -0.2)
+    })
     kit.box(4.75, 0, -0.8, 0.5, 0.04, 0.6, dark, { surface: 'metal' })
     kit.box(4.75, 0.04, -0.8, 0.06, 0.82, 0.06, steel, { surface: 'metal' })
     kit.box(4.75, 0.86, -0.8, 0.5, 0.03, 0.6, steel, { surface: 'metal' })
