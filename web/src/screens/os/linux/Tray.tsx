@@ -37,11 +37,15 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
   // A notice slides in once, when it is new. It stays under the clock for as long as it is true.
   const [seen, setSeen] = useState<string[]>([])
   const fresh = notices.find((n) => !seen.includes(n.id))
+  // It stays while the pointer is on it or it has the keyboard.
+  const [over, setOver] = useState<string>()
+  const [inside, setInside] = useState<string>()
+  const held = !!fresh && (over === fresh.id || inside === fresh.id)
   useEffect(() => {
-    if (!fresh) return
+    if (!fresh || held) return
     const gone = setTimeout(() => setSeen((all) => [...all, fresh.id]), 6000)
     return () => clearTimeout(gone)
-  }, [fresh?.id])
+  }, [fresh?.id, held])
 
   const toggle = (which: string) => setPanel(panel === which ? undefined : which)
   const show = (notice: Notice) => { setSeen((all) => [...all, notice.id]); setPanel(undefined); open(notice.open) }
@@ -112,7 +116,8 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
         </Popup>
       )}
       {fresh && !panel && (
-        <div className="lx-toast" role="status">
+        <div className="lx-toast" role="status" onPointerEnter={() => setOver(fresh.id)} onPointerLeave={() => setOver(undefined)}
+          onFocus={() => setInside(fresh.id)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setInside(undefined) }}>
           <button type="button" className="lx-note" onClick={() => show(fresh)}><b>{fresh.title}</b><small>{fresh.text}</small></button>
           <button type="button" className="lx-step" aria-label="Dismiss" onClick={() => setSeen((all) => [...all, fresh.id])}><Icon name="close" /></button>
         </div>
