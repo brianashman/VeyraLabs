@@ -75,7 +75,7 @@
   ],
   "hints": [
     "df -h /srv/reports shows the filesystem. sudo lvs and sudo vgs show what is underneath.",
-    "The volume group still has free space.",
+    "In sudo vgs, the VFree column shows free space in the volume group. The volume can grow into it, so nothing has to be deleted.",
     "The logical volume and the filesystem grow separately. XFS grows while mounted, and cannot shrink.",
     "sudo lvextend -r -L 900M /dev/veyradata/reports"
   ],

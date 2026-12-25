@@ -27,7 +27,7 @@
     "The service is running. Find out exactly where it is listening.",
     "sudo ss -ltnp shows the address as well as the port.",
     "[::1] is the IPv6 loopback. A request to 127.0.0.1 is IPv4 and never reaches it.",
-    "In /etc/systemd/system/status-page.service change --bind ::1 to --bind 127.0.0.1, then daemon-reload and restart status-page."
+    "Open the file with sudo nano /etc/systemd/system/status-page.service and change --bind ::1 to --bind 127.0.0.1. Then sudo systemctl daemon-reload && sudo systemctl restart status-page"
   ],
   "rootCause": "The status-page unit ran the web server with --bind ::1, so it listened only on the IPv6 loopback. Requests to 127.0.0.1 are IPv4, found nothing listening and were refused.",
   "takeaways": [
