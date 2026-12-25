@@ -22,6 +22,21 @@ export function gentle() {
   try { execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${process.pid}).ProcessorAffinity = ${mask}`], { stdio: 'ignore', windowsHide: true }) } catch { /* as it was */ }
 }
 
+/** Apps and drive browsers stay open and take no turn, so say which are open already, and in which folder. */
+export function warnOpen() {
+  if (process.platform !== 'win32') return
+  try {
+    const found = execFileSync('powershell', ['-NoProfile', '-Command',
+      "Get-CimInstance Win32_Process -Filter \"Name='VeyraLabs.Api.exe' or Name='node.exe'\" | ForEach-Object { if ($_.Name -ne 'node.exe') { 'app|' + $_.ExecutablePath } elseif ($_.CommandLine -match 'drive\\.mjs\"? +--serve') { 'drive session|' + $_.CommandLine } }"],
+      { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })
+    const open = new Set(found.split(/\r?\n/).filter(Boolean).map((line) => {
+      const [kind, path] = line.split('|')
+      return `${kind} in ${path.match(/[A-Za-z]:[\\/][^"]*?(?=[\\/](?:tools|src|bin|\.e2e|\.play)[\\/])/)?.[0] ?? path}`
+    }))
+    if (open.size) console.log(`Already open on this computer: ${[...open].join('; ')}. Each holds memory; close what you no longer need.`)
+  } catch { /* only a warning */ }
+}
+
 /** Waits for the computer's one turn at heavy work, held until this process ends. Also makes it gentle. */
 export async function heavy(what) {
   gentle()
@@ -56,6 +71,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const args = process.argv.slice(2)
   if (!args.length) console.log('node heavy.mjs <command> [arguments]   run it when it is this command\'s turn')
   else {
+    warnOpen()
     await heavy(args.join(' ').slice(0, 80))
     const line = args.length === 1 ? args[0] : args.map((a) => (/[\s|&<>^"]/.test(a) ? `"${a.replaceAll('"', '\\"')}"` : a)).join(' ')
     spawn(line, { shell: true, stdio: 'inherit', windowsHide: true }).on('close', (status) => process.exit(status ?? 1))
