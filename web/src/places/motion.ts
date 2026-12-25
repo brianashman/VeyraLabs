@@ -39,7 +39,7 @@ const poses: Record<Pose, Stance> = {
   stand: still,
   sit: { ...still, palm: 1.5, torso: [0.03, 0, 0] },
   type: { ...still, palm: 1.5, torso: [0.05, 0, 0] },
-  lean: { ...still, torso: [0.14, 0.06, 0.02], head: [-0.08, -0.05, 0], arm: [[-0.28, 0, -0.1], [-0.36, 0, 0.12]], elbow: [[-0.46, 0, 0], [-0.7, 0, 0]], hip: [[-0.1, 0, -0.04], [0.1, 0, 0.03]], knee: [[0.12, 0, 0], [0.02, 0, 0]] },
+  lean: { ...still, torso: [0.14, 0.06, 0.02], head: [-0.08, -0.05, 0], arm: [[-0.08, 0, -0.06], [-0.13, 0, 0.06]], elbow: [[-0.34, 0, 0], [-0.46, 0, 0]], hip: [[-0.1, 0, -0.04], [0.1, 0, 0.03]], knee: [[0.12, 0, 0], [0.02, 0, 0]] },
   phone: { ...still, torso: [0.04, 0, 0], head: [0.06, 0, 0] }, cup: still, pockets: { ...still, torso: [-0.02, 0, 0] },
   armsCrossed: { ...still, torso: [-0.03, 0, 0] },
   write: { ...still, torso: [0.03, 0, 0] }, note: { ...still, torso: [0.08, 0, 0] }, scan: { ...still, torso: [0.05, 0, 0] }, lift: still, drive: { ...still, torso: [-0.03, 0, 0] },
