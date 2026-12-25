@@ -268,8 +268,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       kit.box(x, 0.79, 4.08, 0.04, 0.22, 0.03, rackColor, { surface: 'metal' })
       kit.box(x, 0.95, 4.1, 0.86, 0.5, 0.03, 0x10151b, { surface: 'satin' })
       kit.box(x, 0.77, 4.45, 0.46, 0.018, 0.16, 0x232b33, { surface: 'satin' })
+    }
   })
-  }
   const stage = stageOf(scene)
   for (const [i, x, z, turn] of [[0, 5.6, 5.2, Math.PI - 0.3], [1, 7.1, 5.4, Math.PI + 0.5]]) {
     stage.thing(i ? 'other control room chair' : 'control room chair', { rel: { floor: [x, z], yaw: turn }, mass: 9, friction: 0.35, name: 'the chair' }, (_, group) => chair(group as unknown as THREE.Scene, 0, 0, 0))
