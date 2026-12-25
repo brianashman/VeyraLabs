@@ -4,6 +4,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import '../night/hud.css'
+import '../screens/laptop.css'
 import { Inbox, useUnread, type Message } from '../places/Inbox'
 import { typeOf, type IconName } from '../screens/os/kit'
 import { Appearance } from '../screens/os/Appearance'
@@ -179,7 +180,8 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
   const fault = addressFault(site, 'server')
   const drive = siteDrive(site, change, (path) => path.toLowerCase() === share.path?.toLowerCase() && <Share site={site} change={change} />)
   return (
-    <Shell desk={desk} name="File server" note="Simulated computer" close={close} first="ticket" search={search} sound={sound} covered={covered} look={look} wallpaper={wallpaper}
+    // The app's own pieces in these windows, such as the result of a check, take the desktop's colours (laptop.css).
+    <div className="laptop contents"><Shell desk={desk} name="File server" note="Simulated computer" close={close} first="ticket" search={search} sound={sound} covered={covered} look={look} wallpaper={wallpaper}
       network={{ fault, open: 'network' }}
       over={<Notices messages={messages} watched={[
         { id: 'network', title: 'Network', icon: 'network', app: 'network', wrong: fault && `The server is off the network: ${fault}.`, right: 'The server is back on the network.' },
@@ -197,8 +199,8 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
           </>
         ), { size: [520, 420] }),
         app('messages', unread.all ? `Messages (${unread.all})` : 'Messages', 'mail', (
-          <div className="night-hud os-mail flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div>
-        ), { dark: true, size: [440, 480] }),
+          <div className="os-mail flex min-h-0 grow flex-col gap-3 overflow-y-auto" data-lenis-prevent><Inbox messages={messages} /></div>
+        ), { size: [440, 480] }),
         app('files', 'Files', 'files', (
           <Files drive={drive} places={places} at={left.at} go={(at) => keep({ ...left, at })} open={edit} />
         ), { size: [720, 440] }),
@@ -212,6 +214,6 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
         app('settings', 'Settings', 'settings', <Appearance walls={WALLS} personal={personal} change={personalize} />, { size: [540, 540] }),
         app('shell', 'PowerShell', 'shell', <PowerShell site={site} change={typed} terminal={terminal} show={show} />, { dark: true, wide: true, size: [760, 440] }),
         ...games(desk),
-      ]} />
+      ]} /></div>
   )
 }

@@ -8,6 +8,7 @@ import { cn } from '../../components/ui'
 import { sizes, START, TextScale } from '../scale'
 import { DeskContext, Icon, type IconName, type MenuItem } from './kit'
 import { fade, glide, motionVars, still, timing, WINDOWS_MOTION, type Motion } from './motion'
+import { place } from './place'
 import { Wallpaper } from './Wallpaper'
 import { spread, tile, type Manage, type Wm } from './manage'
 import '../desktop.css'
@@ -131,10 +132,10 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     if (wins[id]) setSpace(spaceOf(id))
     setWins((all) => {
       if (all[id]) return { ...all, [id]: { ...all[id], min: false } }
-      const room = area.current!, [wide, high] = app.size ?? [620, 440], n = Object.values(all).filter((o) => (o.space ?? 0) === space).length % 6
+      const room = area.current!, [wide, high] = app.size ?? [620, 440]
       const w = Math.min(wide, room.clientWidth - 24), h = Math.min(high, room.clientHeight - 16)
-      // Each new window opens a step down and along from the last, and never off the screen.
-      return { ...all, [id]: { space, w, h, x: Math.max(8, Math.min(120 + n * 30, room.clientWidth - w - 8)), y: Math.max(8, Math.min(12 + n * 28, room.clientHeight - h - 8)) } }
+      // Only the windows on this workspace are in the way.
+      return { ...all, [id]: { space, w, h, ...place(room.clientWidth, room.clientHeight, w, h, Object.values(all).filter((o) => !o.min && !o.snap && (o.space ?? 0) === space)) } }
     })
     raise(id)
     focusWindow(id)
