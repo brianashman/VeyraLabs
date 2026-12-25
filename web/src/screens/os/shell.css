@@ -62,6 +62,7 @@
 .os-tile-text { background: #5a6b70; }
 .os-tile-web { background: #2c6e9b; }
 .os-tile-mail { background: #8a4f7d; }
+.os-tile-sectors { background: #3f6b52; }
 
 .os-window { position: absolute; display: flex; min-width: 300px; min-height: 200px; flex-direction: column; overflow: clip; border: 1px solid #0006; border-radius: var(--round); background: var(--face); color: var(--ink-face); box-shadow: 0 4px 14px #0004; color-scheme: var(--scheme); animation: os-open var(--move) var(--ease); transition: opacity var(--move) ease, scale var(--move) var(--ease), translate var(--move) var(--ease), visibility 0s; }
 .os-window:focus { outline: none; }
