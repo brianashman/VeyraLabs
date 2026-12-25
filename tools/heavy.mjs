@@ -1,11 +1,11 @@
 // Shares the computer between copies. One heavy step (a build, a test run, a browser run, a measurement) at a time on
 // the whole machine, below normal priority, with a quarter of the cores left alone. Stands on its own, so any copy,
 // however old, can use it:   node <this file> <any command>
-import { execFileSync, spawn } from 'node:child_process'
-import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { execFile, execFileSync, spawn } from 'node:child_process'
+import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const lock = join(os.tmpdir(), 'veyralabs-heavy.lock')
 // Nothing here takes this long unless it is stuck, and a stuck one must not hold everyone up for ever.
@@ -70,7 +70,9 @@ export async function whilePlaying(what) {
   }
 }
 
+let slowed = false
 function lowest() {
+  slowed = true
   // A compiler server started elsewhere would not be held back.
   process.env.UseSharedCompilation = 'false'
   try { os.setPriority(0, os.constants.priority.PRIORITY_LOW) } catch { /* as it was */ }
@@ -106,11 +108,157 @@ export function warnOpen() {
   } catch { /* only a warning */ }
 }
 
+// The guard. While a step runs under this file, it watches the whole computer. A spike that lasts keeps new steps out,
+// then holds this step to fewer cores, then stops it and puts it back in the queue. A step far over its usual time is
+// stopped. It only ever touches processes this step started. Everything it does goes in one log.
+export const guardLog = join(os.tmpdir(), 'veyralabs-guard.log')
+const hot = join(os.tmpdir(), 'veyralabs-hot.txt')
+const test = JSON.parse(process.env.VEYRALABS_GUARD_TEST ?? '{}')
+const cpuMost = test.cpu ?? 85, freeLeast = test.freeMB ?? 3000, stepSeconds = test.seconds ?? 30, every = test.every ?? 5
+
+const note = (text) => {
+  console.log(`Guard: ${text}`)
+  try { appendFileSync(guardLog, `${new Date().toISOString()} [${process.pid} ${process.cwd()}] ${text}\n`) } catch { /* said above */ }
+}
+
+// Minutes after which a step of this kind is taken to hang. Several kinds in one command: the longest.
+const usual = [[/vl(\.cmd|\.mjs)? (check|ui)|browser tests|playwright test/, 25], [/dotnet (build|publish|restore)|npm (ci|install)|npm run build/, 12],
+  [/dotnet test/, 10], [/vl(\.cmd|\.mjs)? (shots|asset|sim)|drive\.mjs|stage-check/, 10], [/\b(tsc|oxlint|eslint|lint)\b|node --test|config\S*world/, 6]]
+const limit = (what) => test.limit ?? (Math.max(0, ...usual.filter(([kind]) => kind.test(what)).map(([, minutes]) => minutes)) || 20)
+
+const sample = () => new Promise((done) => {
+  const script = `$o = Get-CimInstance Win32_OperatingSystem; 'free|' + [int]($o.FreePhysicalMemory / 1024); 'cpu|' + (Get-CimInstance Win32_Processor | Measure-Object LoadPercentage -Average).Average
+try { 'gpu|' + (nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits) } catch {}
+Get-CimInstance Win32_Process | ForEach-Object { 'p|' + $_.ProcessId + '|' + $_.ParentProcessId + '|' + $_.CreationDate.Ticks + '|' + $_.Name + '|' + $(if ($_.Name -eq 'VeyraLabs.Api.exe') { $_.ExecutablePath } else { $_.CommandLine -replace '[\\r\\n|]', ' ' }) }`
+  const run = execFile('powershell', ['-NoProfile', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, maxBuffer: 1 << 24, timeout: 60_000 }, (error, out) => {
+    if (error) return done()
+    const lines = out.split(/\r?\n/).map((l) => l.split('|')), one = (key) => lines.find((l) => l[0] === key)?.[1]
+    done({ cpu: Number(one('cpu')), free: Number(one('free')), gpu: one('gpu'), sampler: run.pid,
+      processes: lines.filter((l) => l[0] === 'p').map((l) => ({ id: +l[1], parent: +l[2], born: BigInt(l[3] || 0), name: l[4], line: l.slice(5).join('|') })) })
+  })
+})
+
+/** What this step started: children of this process and theirs, and any seen earlier whose parent has since gone. A
+ *  drive session is meant to stay open and closes itself, so it and what it started are left alone. */
+function ours(now, known) {
+  const byId = new Map(now.processes.map((p) => [p.id, p])), found = new Map()
+  const keeps = (p) => p.id === now.sampler || /drive\.mjs"? +--serve/.test(p.line)
+  const add = (p) => {
+    if (found.has(p.id) || keeps(p)) return
+    found.set(p.id, p)
+    for (const child of now.processes) if (child.parent === p.id && child.born >= p.born) add(child)
+  }
+  const me = byId.get(process.pid)
+  for (const child of now.processes) if (me && child.parent === me.id && child.born >= me.born) add(child)
+  for (const [id, born] of known) if (byId.get(id)?.born === born) add(byId.get(id))
+  for (const p of found.values()) known.set(p.id, p.born)
+  return [...found.keys()]
+}
+
+const squeeze = (ids) => {
+  const count = os.cpus().length
+  if (!ids.length || count < 4 || count > 62) return
+  const mask = (1n << BigInt(count)) - (1n << BigInt(count - Math.floor(count / 4)))
+  execFile('powershell', ['-NoProfile', '-Command', `Get-Process -Id ${ids.join(',')} -ErrorAction SilentlyContinue | ForEach-Object { try { $_.ProcessorAffinity = ${mask}; $_.PriorityClass = 'Idle' } catch {} }`], { windowsHide: true }, () => {})
+}
+
+/** Apps, drive sessions and test runs in the work folders that did not come through the queue: listed now and then, and
+ *  a drive session with no command for ten minutes is asked to close. Nothing here is killed. */
+function strays(now, mine) {
+  const stamp = join(os.tmpdir(), 'veyralabs-strays.txt')
+  if (recent(stamp, test.strays ?? 10)) return
+  writeFileSync(stamp, '')
+  for (const p of now.processes) {
+    const kind = p.name === 'VeyraLabs.Api.exe' ? 'app' : /drive\.mjs"? +--serve/.test(p.line) ? 'drive session' : p.name === 'testhost.exe' || /playwright[\\/].*cli\.js"? +test/.test(p.line) ? 'test run' : undefined
+    const folder = p.line.match(/[A-Za-z]:[\\/](?:[^\\/"]+[\\/])*?VeyraLabs[^\\/"]*/)?.[0]
+    if (!kind || !folder || mine.includes(p.id) || existsSync(join(folder, '.play', 'brian'))) continue
+    const age = Math.round((Date.now() - Number(p.born / 10_000n - 62_135_596_800_000n) - new Date().getTimezoneOffset() * 60_000) / 60_000)
+    if (age < (test.strayAge ?? 20)) continue
+    const last = join(folder, '.play', 'drive', 'last')
+    const idle = kind === 'drive session' && existsSync(last) && !recent(last, 10)
+    note(`open outside the queue: ${kind} in ${folder}, ${age} min old, process ${p.id}${idle ? '; no command for 10 minutes, asking it to close' : ''}`)
+    if (idle) execFile(process.execPath, [join(folder, 'tools', 'drive.mjs'), 'stop'], { cwd: folder, windowsHide: true, timeout: 30_000 }, () => {})
+  }
+}
+
+/** Watches the running step. Calls stop(cause, again) when it has stopped it. Returns a function that ends the watch. */
+function watch(what, stop) {
+  if (process.platform !== 'win32') return () => {}
+  const started = Date.now(), known = new Map()
+  let cpuSince, lowSince, level = 0, since = 0, busy = false, over = false
+  const look = async () => {
+    if (busy || over) return
+    busy = true
+    const now = await sample()
+    busy = false
+    if (!now || over) return
+    const at = Date.now(), mine = ours(now, known)
+    try { if (JSON.parse(readFileSync(lock, 'utf8')).pid === process.pid) utimesSync(lock, new Date(), new Date()) } catch { /* not held */ }
+    cpuSince = now.cpu > cpuMost ? cpuSince ?? at : undefined
+    lowSince = now.free < freeLeast ? lowSince ?? at : undefined
+    const cause = lowSince && at - lowSince >= Math.min(stepSeconds, 10) * 1000 ? `only ${now.free} MB of memory free`
+      : cpuSince && at - cpuSince >= stepSeconds * 1000 ? `processor at ${now.cpu}% for over ${stepSeconds} s` : undefined
+    const state = `cpu ${now.cpu}%, ${now.free} MB free${now.gpu ? `, graphics memory ${now.gpu.replace(', ', ' of ')} MB` : ''}`
+    const minutes = limit(what) * (slowed || level > 1 ? 2 : 1)
+    const end = (why, again) => {
+      over = true
+      note(`STOPPED "${what}" (${why}; ${state}; processes ${mine.join(' ')})${again ? '. It goes back in the queue.' : ''}`)
+      for (const id of mine) try { process.kill(id) } catch { /* gone */ }
+      stop(why, again)
+    }
+    if (at - started > minutes * 60_000) return end(`still running after ${minutes} minutes, which looks like it hangs`, false)
+    strays(now, mine)
+    if (!cause) { if (!cpuSince && !lowSince) level = 0; return }
+    writeFileSync(hot, cause)
+    if (level === 0) { level = 1; since = at; note(`${cause} (${state}) while "${what}" runs. No new step starts.`) }
+    else if (level === 1 && at - since >= stepSeconds * 1000) { level = 2; since = at; note(`still ${cause}. Holding "${what}" to a quarter of the cores (processes ${mine.join(' ')}).`); squeeze(mine) }
+    else if (level === 2) { squeeze(mine); if (at - since >= stepSeconds * 2000) end(cause, true) }
+  }
+  const timer = setInterval(look, every * 1000)
+  return () => { over = true; clearInterval(timer) }
+}
+
+/** Waits out a spike before a step starts. Gives up after a quarter of an hour, so that work is never stuck for good. */
+async function whileHot() {
+  if (process.env.VEYRALABS_URGENT === '1') return
+  for (let waited = 0; ; waited += 10) {
+    const why = recent(hot, 0.5) ? readFileSync(hot, 'utf8') : os.freemem() / 1e6 < freeLeast ? 'memory is nearly full' : undefined
+    if (!why) return
+    if (waited >= (test.patience ?? 900)) return note(`waited ${waited} s on "${why}"; starting anyway.`)
+    if (!waited) console.log(`Waiting for the turn at heavy work: ${why}.`)
+    await new Promise((done) => setTimeout(done, 10_000))
+  }
+}
+
+/** Runs a command while it is its turn, watched by the guard. */
+async function run(line, what) {
+  for (let stops = 0; ; ) {
+    await heavy(what)
+    let stopped
+    const child = spawn(line, { shell: true, stdio: 'inherit', windowsHide: true, env: { ...process.env, VEYRALABS_WRAPPED: '1' } })
+    const unwatch = watch(what, (why, again) => (stopped = { again }))
+    const status = await new Promise((ended) => child.on('close', ended))
+    unwatch()
+    if (!stopped) process.exit(status ?? 1)
+    if (!stopped.again || ++stops > 2) {
+      note(`not running "${what}" again${stops > 2 ? ' after three stops' : ''}. Tell the coordinator; the log is ${guardLog}`)
+      process.exit(124)
+    }
+    done()
+  }
+}
+
 /** Waits for the computer's one turn at heavy work, held until this process ends. Also makes it gentle. */
-export async function heavy(what) {
+export async function heavy(what, { rerun = false } = {}) {
   gentle()
   // Started by a step that holds the turn already.
   if (process.env.VEYRALABS_HEAVY) return
+  // Start over under the runner below, so that the guard can watch this program, stop it and run it again.
+  if (rerun && !process.env.VEYRALABS_WRAPPED) {
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), process.execPath, ...process.argv.slice(1)], { stdio: 'inherit', windowsHide: true, env: { ...process.env, VEYRALABS_WHAT: what } })
+    process.exit(await new Promise((ended) => child.on('close', (status) => ended(status ?? 1))))
+  }
+  await whileHot()
   await whilePlaying(what)
   const mine = JSON.stringify({ pid: process.pid, what, where: process.cwd() })
   for (let told = false; ;) {
@@ -154,8 +302,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (!args.length) console.log('node heavy.mjs <command> [arguments]   run it when it is this command\'s turn')
   else {
     warnOpen()
-    await heavy(args.join(' ').slice(0, 80))
     const line = args.length === 1 ? args[0] : args.map((a) => (/[\s|&<>^"]/.test(a) ? `"${a.replaceAll('"', '\\"')}"` : a)).join(' ')
-    spawn(line, { shell: true, stdio: 'inherit', windowsHide: true }).on('close', (status) => process.exit(status ?? 1))
+    const what = process.env.VEYRALABS_WHAT ?? args.join(' ').slice(0, 80)
+    delete process.env.VEYRALABS_WHAT
+    await run(line, what)
   }
 }
