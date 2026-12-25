@@ -8,7 +8,7 @@
   "category": "Windows administration",
   "difficulty": 3,
   "estimatedMinutes": 40,
-  "ticket": "The access review is on Friday and this file server is not ready. The Project Team must be able to save in \\\\server\\Projects, which refuses them today. \\\\server\\Payroll must be open to Payroll Staff and administrators only, and they still need to save there. Sign-ins, failed and successful, must be recorded, with room for at least 64 MB of them. Test accounts ana (in both teams) and sam (in neither) use the password Lab-only-Passw0rd!.",
+  "ticket": "This file server has its access review on Friday, and it is not ready. Three things have to be right. The Project Team must be able to save in \\\\server\\Projects, which refuses them now. Only Payroll Staff and administrators may open \\\\server\\Payroll, and they must still be able to save there. And the server must record failed and successful sign-ins, with room for at least 64 MB of them. To test it, use the accounts ana (in both teams) and sam (in neither). Both have the password Lab-only-Passw0rd!.",
   "learningObjectives": [
     "Read share permissions and NTFS permissions together",
     "Grant a group what it needs and remove what everyone has",

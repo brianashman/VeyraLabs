@@ -1,6 +1,6 @@
 import { setForward } from '../src/site/model'
 import { expect, test } from '@playwright/test'
-import { run as typed, type Console } from '../src/secops/sim'
+import { asking, run as typed, type Console } from '../src/secops/sim'
 import { outside, run, step, type World } from '../src/world/engine'
 import { answerCall, missedCalls, onTheLine, ringing, trustIn } from '../src/world/people'
 import { book, goals, home, overnight, report, start, stranger, tick } from '../src/world/remote'
@@ -25,7 +25,7 @@ const missed = (w: World) => goals(w).filter((g) => !g.ok).map((g) => g.name)
 test('a careful player wins on every seed, and nothing bad ever happens', () => {
   for (const seed of seeds) {
     let world = run(start(seed), book, 20)
-    world = type(world, 'dc', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5')
+    world = type(world, 'dc', 'Set-ADDefaultDomainPasswordPolicy -Identity corp.example -LockoutThreshold 5')
     world = type(world, 'fw', `forward 3389 only ${home}`)
     world = overnight(run(world, book, 60))
     expect(missed(world), `seed ${seed}`).toEqual([])
@@ -121,7 +121,7 @@ test('left closed: the colleague calls, nobody breaks in, and the job is not don
 
 test('locked out by the guessing is a setback, not a break-in', () => {
   for (const seed of seeds) {
-    let world = type(start(seed), 'dc', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5')
+    let world = type(start(seed), 'dc', 'Set-ADDefaultDomainPasswordPolicy -Identity corp.example -LockoutThreshold 5')
     world = overnight(type(world, 'fw', 'forward 3389 any'))
     expect(happened(world, 'incident'), `seed ${seed}`).toBe(false)
     expect(happened(world, 'setback'), `seed ${seed}`).toBe(true)
@@ -194,14 +194,29 @@ test('let every call ring out: each stays readable and can be returned', () => {
   }
 })
 
-test('the phone never stacks up: one call rings, one waits, and no caller is in the queue twice', () => {
-  for (let seed = 1; seed <= 40; seed++) {
-    let w = start(seed)
-    for (let i = 0; i < 400; i++) {
-      w = tick(w)
-      const callers = ringing(w).filter((c) => c.call.id !== 'b_start').map((c) => c.call.who)
-      expect(new Set(callers).size, `seed ${seed}`).toBe(callers.length)
-      expect(Object.keys(w.tally).filter((k) => k.startsWith('rang:') && !w.tally[`answered:${k.slice(5)}`]).length).toBeLessThanOrEqual(1)
+// Forty seeds in four tests, so that they run side by side: in one they were longer than all the others together.
+for (const from of [1, 11, 21, 31]) {
+  test(`the phone never stacks up: one call rings, one waits, and no caller is in the queue twice, seeds ${from} to ${from + 9}`, () => {
+    for (let seed = from; seed < from + 10; seed++) {
+      let w = start(seed)
+      for (let i = 0; i < 400; i++) {
+        w = tick(w)
+        const callers = ringing(w).filter((c) => c.call.id !== 'b_start').map((c) => c.call.who)
+        expect(new Set(callers).size, `seed ${seed}`).toBe(callers.length)
+        expect(Object.keys(w.tally).filter((k) => k.startsWith('rang:') && !w.tally[`answered:${k.slice(5)}`]).length).toBeLessThanOrEqual(1)
+      }
     }
-  }
+  })
+}
+
+test('the password policy asks for the domain when it is left out', () => {
+  const site = start(seeds[0]).site
+  const first = typed('dc', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5', site)
+  expect(first.site.lockout).toBeUndefined()
+  const log = ['PS DC> Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5', ...first.out]
+  const asked = asking('dc', log)
+  expect(asked).toBe('Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5')
+  expect(typed('dc', 'corp.example', site, asked).site.lockout).toBe(5)
+  expect(typed('dc', '', site, asked).out.join()).toContain('Identity')
+  expect(typed('dc', 'Set-ADDefaultDomainPasswordPolicy wrong.example -LockoutThreshold 5', site).out.join()).toContain('Cannot find an object')
 })

@@ -16,12 +16,14 @@ const Terminal = preloaded(() => import('../components/Terminal'))
 
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 
+/** What the checks say, not how it fails: a server can answer perfectly and still have its ticket open. */
+const stateWord = (server: Server) => server.ticket || (server.healthy ? capital(server.real.well) : server.attempt ? 'Ticket open' : 'Not started')
+
 export function State({ server }: { server: Server }) {
   return (
     <span className={cn('inline-flex items-center gap-1.5 font-semibold', server.healthy ? 'text-good' : 'text-warn')}>
       {server.healthy ? <Check size={14} strokeWidth={3} aria-hidden /> : <TriangleAlert size={14} aria-hidden />}
-      {/* What the checks say, not how it fails: a server can answer perfectly and still have its ticket open. */}
-      {server.ticket || (server.healthy ? capital(server.real.well) : server.attempt ? 'Ticket open' : 'Not started')}
+      {stateWord(server)}
     </span>
   )
 }
@@ -31,15 +33,16 @@ type AppProps = { servers: Server[]; server: Server; show: (app: AppId, server?:
 /**
  * A device's screen: the same full-size computer as in the other places, with the device's apps as its windows.
  */
-export default function Screen({ open, servers, onShow, onClose }: {
-  open: Open; servers: Server[]; onShow: (open: Open) => void; onClose: () => void
+export default function Screen({ open, servers, onShow, onClose, covered }: {
+  open: Open; servers: Server[]; onShow: (open: Open) => void; onClose: () => void; covered?: (yes: boolean) => void
 }) {
   const device = devices[open.device]
   const server = servers.find((s) => s.name === open.server) ?? servers[0]
   const show = (app: AppId, name = server.name) => onShow({ device: device.apps.includes(app) ? open.device : 'console', app, server: name })
   const perServer = (app: AppId) => app !== 'alerts' && app !== 'tickets' && app !== 'security'
-  // A console opens on its terminal with the ticket beside it; a monitor or switch shows both its screens.
-  const starts: string[] = open.device === 'monitor' || open.device === 'switch' ? device.apps : open.app === 'terminal' ? ['terminal', 'ticket'] : [open.app]
+  // A console opens on its terminal with the ticket beside it, the laptop on what is wrong and who says so, and a
+  // monitor or switch on both its screens.
+  const starts: string[] = open.device === 'monitor' || open.device === 'switch' ? device.apps : open.device === 'laptop' && open.app !== 'terminal' ? [...new Set<string>(['alerts', 'tickets', open.app])] : open.app === 'terminal' ? ['terminal', 'ticket'] : [open.app]
   const ask = useMemo(() => ({ id: open.app }), [open])
 
   const picker = (app: AppId) => (
@@ -58,10 +61,10 @@ export default function Screen({ open, servers, onShow, onClose }: {
     return {
       id: app, title: apps[app], dark: true, wide: app === 'terminal', tabs: false, closed: !starts.includes(app),
       body: (
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
+        <div className="fill">
           {perServer(app) && picker(app)}
           <Alert>{server.failure}</Alert>
-          <div className={cn('flex min-h-0 flex-col', app === 'terminal' ? 'h-[clamp(19rem,calc(100vh-22rem),30rem)] [:is(.desk-sized,.desk-full)_&]:h-auto [:is(.desk-sized,.desk-full)_&]:flex-1' : 'max-h-[24rem]')}>
+          <div className="fill">
             <App key={`${app}.${server.name}`} servers={servers} server={server} show={show} />
           </div>
         </div>
@@ -74,7 +77,7 @@ export default function Screen({ open, servers, onShow, onClose }: {
     })
 
   return (
-    <div className="relative h-full [&_.desk-wide]:w-[min(44rem,100%)]! [&_.desk-window:not(.desk-wide)]:w-[min(24rem,100%)]!"
+    <div className="relative h-full"
       onKeyDown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('.xterm')) onClose() }}
       // An editor in the terminal keeps Escape for itself, so there is a second way out.
       onKeyDownCapture={(e) => {
@@ -82,7 +85,7 @@ export default function Screen({ open, servers, onShow, onClose }: {
         const shell = e.key === 'Escape' && (e.target as Element).closest('.xterm') && !(e.target as Element).closest('[data-full=true]')
         if (shell || (e.ctrlKey && e.key === '.')) { e.preventDefault(); e.stopPropagation(); onClose() }
       }}>
-      <Desktop key={open.device} name={device.name} system={open.device === 'switch' ? 'switch' : 'ubuntu'}
+      <Desktop partner key={open.device} id={`night.${open.device}`} covered={covered} name={device.name} system={open.device === 'switch' ? 'switch' : 'ubuntu'}
         note={`${server.name} · ${server.healthy ? 'Healthy' : 'Needs work'} · Ctrl+. steps back`} programs={programs} ask={ask} close={onClose} />
     </div>
   )
@@ -111,7 +114,7 @@ function Job({ server, opened }: { server: Server; opened: () => void }) {
         <>
           <p className="text-sm font-semibold">{attempt.title}</p>
           <p className="text-sm">{attempt.ticket}</p>
-          <JobHelp attempt={attempt} working={healthy} broke={broke} changed={server.setAttempt} />
+          <JobHelp attempt={attempt} server={name} working={healthy} broke={broke} changed={server.setAttempt} />
           <TicketPeople key={attempt.id} attempt={attempt.id} />
           {attempt.status !== 'active'
             ? <Button size="sm" disabled={busy} onClick={anew}>Break it again</Button>
@@ -126,16 +129,16 @@ function Job({ server, opened }: { server: Server; opened: () => void }) {
 function Alerts({ servers, show }: AppProps) {
   const down = servers.filter((s) => !s.healthy).length
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-      <p className="label">{down === 0 ? 'Nothing is open' : `${down} open`}</p>
-      <ul className="mt-2 divide-y divide-line border-y border-line">
+    <div className="min-h-0 flex-1 overflow-y-auto p-1">
+      <p className="px-2 font-semibold">{down === 0 ? 'Every server is well' : down === 1 ? '1 server needs you' : `${down} servers need you`}</p>
+      <ul className="lap-cards mt-2">
         {servers.map((s) => (
-          <li key={s.name} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+          <li key={s.name} className="flex flex-wrap items-center gap-x-4 gap-y-1" data-state={s.healthy ? 'well' : 'ill'}>
             <span className="min-w-0 flex-1">
-              <span className="block font-mono">{s.name}</span>
+              <span className="block font-mono font-semibold">{s.name}</span>
               <span className="block text-sm text-muted">{s.job}</span>
             </span>
-            <span className="text-sm"><State server={s} /></span>
+            <span className="text-sm text-muted">{stateWord(s)}</span>
             <Button size="sm" variant="secondary" onClick={() => show('terminal', s.name)}>Look at it</Button>
           </li>
         ))}
@@ -146,11 +149,11 @@ function Alerts({ servers, show }: AppProps) {
 
 function Tickets({ servers, show }: AppProps) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+    <div className="lap-cards min-h-0 flex-1 overflow-y-auto p-1">
       {servers.map((s) => (
-        <article key={s.name} className="border-b border-line py-3 first:pt-0">
-          <p className="text-sm"><span className="font-mono">{s.name}</span> · <State server={s} /></p>
-          <h3 className="mt-1 font-serif text-lg font-semibold">{s.attempt?.title ?? 'Not looked at yet'}</h3>
+        <article key={s.name} data-state={s.healthy ? 'well' : 'ill'}>
+          <p className="flex flex-wrap items-center justify-between gap-x-3 text-sm"><span className="font-mono">{s.name}</span><span className="text-muted">{stateWord(s)}</span></p>
+          <h3 className="mt-1 font-semibold">{s.attempt?.title ?? capital(s.healthy ? s.real.well : s.real.trouble)}</h3>
           {!s.attempt && <Button size="sm" className="mt-2" onClick={() => show('terminal', s.name)}>Open the terminal</Button>}
           {s.attempt && (
             <>
@@ -185,10 +188,10 @@ function Look({ server, view }: AppProps & { view: string }) {
   }, [id, view, unit])
   if (!id) return <p className="px-4 py-3 text-muted">Nothing to read yet. Open the terminal of {server.name} first.</p>
   return (
-    <div className="min-h-0 flex-1 overflow-auto bg-[#0c1210] p-4 font-mono text-[0.8rem] leading-relaxed text-[#cfe0d3]" tabIndex={0}>
+    <div className="min-h-0 flex-1 overflow-auto rounded-lg bg-[#0e121b] p-4 font-mono text-[0.8rem] leading-relaxed text-[#dbe2ee]" tabIndex={0}>
       {failure ? <p role="alert">{failure}</p> : !text ? <p className="delayed">Reading…</p> : (
         <>
-          <p className="text-[#7f9187]">{text.command}</p>
+          <p className="mb-1 text-[#8ab5f8]">{text.command}</p>
           <pre className="whitespace-pre-wrap">{text.output}</pre>
         </>
       )}
@@ -198,10 +201,11 @@ function Look({ server, view }: AppProps & { view: string }) {
 
 function Shell({ server, show }: AppProps) {
   const { attempt, name } = server
+  const [asked, setAsked] = useState(false)
   if (!attempt) return (
     <div className="flex flex-col items-start gap-2 p-3">
-      <p className="delayed font-serif text-muted italic">Setting up {name}…</p>
-      <Button size="sm" variant="secondary" onClick={() => show('terminal')}>Start {name}</Button>
+      <p role="status">{asked ? `Setting up ${name}…` : `Nobody has signed in to ${name} yet.`}</p>
+      <Button size="sm" onClick={() => { setAsked(true); show('terminal') }}>Start {name}</Button>
     </div>
   )
   return (

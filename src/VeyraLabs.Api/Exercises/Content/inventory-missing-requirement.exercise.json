@@ -4,7 +4,7 @@
   "title": "It will not even try to start",
   "category": "Services",
   "difficulty": 3,
-  "ticket": "The inventory service is stopped, and starting it is refused at once. The journal shows no crash. The database moved to a unit that was never installed on this server. Get the service answering on http://127.0.0.1:{port}/health, keeping it enabled at boot, and explain the cause.",
+  "ticket": "The inventory service is stopped, and when you start it, it is refused at once. The journal shows no crash. The database was moved to a new systemd service, but that one was never installed on this server. Get the inventory service answering on http://127.0.0.1:{port}/health, keep it starting at boot, and explain the cause.",
   "learningObjectives": [
     "Read the error systemctl itself prints",
     "Know how Requires=, Wants= and After= differ"

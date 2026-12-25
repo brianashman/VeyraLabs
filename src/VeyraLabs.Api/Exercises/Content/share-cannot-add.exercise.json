@@ -5,7 +5,7 @@
   "category": "Users and groups",
   "difficulty": 2,
   "estimatedMinutes": 15,
-  "ticket": "{user} can still edit the team report in /srv/reports, but gets \"Permission denied\" when saving a new file next to it, and so does everyone else in the team. New files there used to belong to the team. Put that right without letting outsiders in.",
+  "ticket": "{user} can still edit the team report in /srv/reports, but gets \"Permission denied\" when saving a new file in the same folder. Everyone else in the team has the same problem. New files there should belong to the team, as before. Fix it without letting anyone outside the team in, and explain the cause.",
   "learningObjectives": [
     "Tell permission to change a file from permission to add one",
     "Read what each mode digit allows on a folder"

@@ -15,7 +15,7 @@
     "windows-scheduling",
     "log-analysis"
   ],
-  "ticket": "{manager} has had no stock report since the scripts on this server were reorganised. It should appear at C:\\VeyraLab\\reports\\daily.txt, written by the scheduled task \"Veyra Daily Report\". Get today's report written and make sure it keeps arriving.",
+  "ticket": "Somebody moved the scripts on this server around, and since then {manager} has not had the daily stock report. The scheduled task \"Veyra Daily Report\" should write it to C:\\VeyraLab\\reports\\daily.txt. Get today's report written, and make sure it keeps coming every day.",
   "variables": {
     "manager": [
       "Priya",

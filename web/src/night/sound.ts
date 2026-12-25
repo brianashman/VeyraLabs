@@ -7,6 +7,7 @@
  */
 import { rackX } from './rackList'
 import { createMusic } from './playlist'
+import { rainBed, thunder } from '../places/rain'
 import { things } from './things'
 
 type Point = readonly [number, number, number]
@@ -77,15 +78,15 @@ export const floorAt = (x: number, z: number): Floor => (z > 5.5 ? 'tile' : x > 
 /** The middle of each window, from room.ts. */
 const windows: Point[] = [[-5.9, 1.8, -5.5], [-0.55, 1.8, -5.5], [-8, 1.8, -2.55], [-8, 1.8, 2], [-3.4, 1.6, 9.5]]
 
-export type Sky = { rain: number; lightning: boolean }
+export type Sky = { rain: number }
 
 export type OfficeSound = ReturnType<typeof createOfficeSound>
 
 export function createOfficeSound(onTrack: (index: number) => void = () => {}) {
   let choice = soundChoice()
   let ctx: AudioContext | undefined, master: GainNode, noise: AudioBuffer
-  let rainGain: GainNode | undefined, rainTone: BiquadFilterNode
-  let sky: Sky = { rain: 0, lightning: false }
+  let rain: ReturnType<typeof rainBed> | undefined
+  let sky: Sky = { rain: 0 }
   let ear: Point = [0, 1.6, 0], walked: Point | undefined, stride = 0
   const born = performance.now()
   const decoded = new Map<string, AudioBuffer>()
@@ -162,14 +163,7 @@ export function createOfficeSound(onTrack: (index: number) => void = () => {}) {
     return { filter, gain }
   }
 
-  /** Muffled in the middle of a room; clearer and louder beside a window. */
-  const rainAt = () => {
-    if (!ctx || !rainGain) return
-    const near = Math.min(...windows.map((w) => Math.hypot(w[0] - ear[0], w[2] - ear[2])))
-    const close = Math.max(0, 1 - near / 5)
-    rainGain.gain.setTargetAtTime(sky.rain * (0.05 + close * 0.16), ctx.currentTime, 0.2)
-    rainTone.frequency.setTargetAtTime(600 + close * 3000, ctx.currentTime, 0.2)
-  }
+  const rainAt = () => rain?.(sky.rain, Math.min(...windows.map((w) => Math.hypot(w[0] - ear[0], w[2] - ear[2]))))
 
   const start = () => {
     gestured = true
@@ -187,9 +181,7 @@ export function createOfficeSound(onTrack: (index: number) => void = () => {}) {
     noise = new AudioBuffer({ length: ctx.sampleRate * 3, sampleRate: ctx.sampleRate })
     const samples = noise.getChannelData(0)
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-    const rain = bed('lowpass', 800, 0, master)
-    rainGain = rain.gain
-    rainTone = rain.filter
+    rain = rainBed(ctx, noise, master)
     rainAt()
     // The server room: moving air and the note of the fans.
     const room = from([4.6, 1.2, -1.8])
@@ -259,9 +251,7 @@ export function createOfficeSound(onTrack: (index: number) => void = () => {}) {
       once([sample('door', 0.6), hiss(500, 0.08, 0.5, 0.05), sample('switch', 0.2, 0.55)], at)
     },
     thunder() {
-      if (!sky.lightning) return
-      const far = 1 + Math.random() * 2.5
-      once([{ noise: 'lowpass', at: 180, to: 60, level: 0.9, for: 3.5, rise: 0.3, after: far }], ear)
+      if (ctx && ctx.state === 'running' && !choice.muted) thunder(ctx, noise, master)
     },
     /** Sounds once when a rack starts failing or is fixed. Not for what was already so when the office opened. */
     health(name: string, ok: boolean) {

@@ -15,8 +15,11 @@
   { "key": "veyralabs.night.keys", "part": "preferences", "export": true },
   { "key": "veyralabs.night.phone", "part": "preferences", "export": true },
   { "key": "veyralabs.screen.size", "part": "preferences", "export": true },
+  { "key": "veyralabs.screen.dark", "part": "preferences", "export": true },
+  { "key": "veyralabs.desktop.windows", "part": "preferences", "export": true },
   { "key": "veyralabs.building.list", "part": "preferences", "export": false },
 
+  { "key": "veyralabs.from.", "part": "attempt", "export": false },
   { "key": "veyralabs.draft.", "part": "attempt", "export": false },
   { "key": "veyralabs.took.", "part": "attempt", "export": false },
   { "key": "veyralabs.walk.", "part": "attempt", "export": false },
@@ -39,5 +42,6 @@
   { "key": "veyralabs.notify", "part": "preferences", "export": false },
   { "key": "veyralabs.places.level", "part": "preferences", "export": false },
   { "key": "veyralabs.thrifty", "part": "preferences", "export": false },
+  { "key": "veyralabs.copy.frameRate", "part": "preferences", "export": false },
   { "key": "veyralabs.reloaded", "part": "preferences", "export": false }
 ]

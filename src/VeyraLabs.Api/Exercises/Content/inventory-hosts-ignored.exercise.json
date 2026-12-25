@@ -5,7 +5,7 @@
   "category": "Networking",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "The inventory service is running but http://127.0.0.1:{port}/health reports a problem. A colleague checked /etc/hosts and says db.veyra.internal is listed correctly. Find out why that is not enough, fix it, and explain the cause.",
+  "ticket": "The inventory service is running, but http://127.0.0.1:{port}/health reports a problem. A colleague looked in /etc/hosts and says that db.veyra.internal, the name of the database, is listed correctly. Find out why that is not enough, fix it, and explain the cause.",
   "learningObjectives": [
     "Tell what a file says from what the system does with it",
     "Read the order names are looked up in"

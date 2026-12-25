@@ -1,57 +1,38 @@
-/* The computer's own screen: a plain desktop, so it reads as that machine and not as part of the app. */
-.desk { --bar: #2f5f8f; --wall: linear-gradient(160deg, #1d4c6e, #122a41 70%); --tray: #0e1a27; --radius: 6px; position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--wall); outline: none; animation: desk-in 260ms cubic-bezier(.2, .8, .2, 1) both; }
-.desk-ubuntu { --bar: #3b3441; --wall: linear-gradient(150deg, #5b2a52, #2b1b31 65%); --tray: #1f1722; --radius: 9px; }
-.desk-rocky { --bar: #2c4a43; --wall: linear-gradient(160deg, #1f4f45, #10261f 70%); --tray: #0d1c18; --radius: 3px; }
-.desk-switch { --bar: #3a4450; --wall: linear-gradient(160deg, #26313b, #141a20 70%); --tray: #0e1216; --radius: 2px; }
+/* A computer's screen: how it arrives and leaves. Its desktop is os/shell.css. */
+/* It takes the whole window, over the app's own bar, and leaves room for the lab partner when that is docked. */
+.desk { position: fixed; inset: 0 var(--partner-space, 0px) 0 0; z-index: 20; outline: none; animation: desk-in 260ms cubic-bezier(.2, .8, .2, 1) both; }
 .desk-leaving { animation: desk-out 180ms ease-in both; }
+/* A screen that is put away but kept running starts its arrival again when it comes back. */
+.desk-away .desk { animation-name: none; }
 @keyframes desk-in { from { transform: scale(.16); opacity: 0; } }
 @keyframes desk-out { to { transform: scale(.16); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .desk { animation: none; } }
-.desk-top, .desk-tasks { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .4rem .75rem; background: var(--tray); color: #eef3f8; }
-.desk-top > span:first-of-type { margin-right: auto; color: #b9c6d2; font-size: .875rem; }
-.desk-size { display: inline-flex; gap: .25rem; }
-.desk-top button, .desk-tasks button { cursor: pointer; border: 1px solid #ffffff33; border-radius: var(--radius); background: #ffffff14; padding: .25rem .75rem; color: #eef3f8; }
-.desk-top button:hover:not(:disabled), .desk-tasks button:hover { background: #ffffff29; }
-.desk-top button:disabled { cursor: default; opacity: .45; }
-.desk-tasks button[aria-pressed='true'] { border-bottom: 3px solid #8cc4f5; }
-.desk-space { position: relative; flex: 1; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; align-content: safe center; align-items: flex-start; justify-content: safe center; gap: 1.25rem; padding: 1.25rem; }
-.desk-window { position: relative; display: flex; flex-direction: column; width: min(30rem, 100%); border: 1px solid #00000066; border-radius: var(--radius); overflow: hidden; background: #f0f0f0; color: #111; box-shadow: 0 1rem 2.5rem #0007; color-scheme: light; }
-.desk-bar { display: flex; align-items: center; gap: .25rem; margin: 0; padding: .3rem .4rem .3rem .75rem; background: var(--bar); color: #fff; font-size: .9375rem; font-weight: 600; cursor: grab; touch-action: none; user-select: none; }
-.desk-bar > span { margin-right: auto; }
-.desk-bar:focus-visible { outline: 2px solid #ffd75f; outline-offset: -2px; }
-.desk-bar button { cursor: pointer; padding: 0 .5rem; border-radius: var(--radius); }
-.desk-bar button:hover { background: #ffffff33; }
-.desk-bar button.desk-close:hover { background: #c42b1c; }
-.desk-body { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: .75rem; padding: .875rem; overflow: auto; }
-.desk-wide { width: min(52rem, 100%); }
-.desk-wide > .desk-body { padding: .5rem; }
-.desk-dark { border-color: var(--rule); background: var(--surface); color: var(--ink); color-scheme: dark; }
-.desk-full { position: absolute; inset: .5rem; width: auto; margin: 0; }
-.desk-grip { position: absolute; right: 0; bottom: 0; width: 1.1rem; height: 1.1rem; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 45%, #888 46% 54%, transparent 55% 68%, #888 69% 77%, transparent 78%); }
-/* A window that has been given a size, or fills the screen, hands the room to what is in it. */
-:is(.desk-sized, .desk-full) .desk-body > div, :is(.desk-sized, .desk-full) .desk-tab > div, :is(.desk-sized, .desk-full) .desk-body > .term { flex: 1; min-height: 0; height: auto; max-height: none; }
-:is(.desk-sized, .desk-full) .desk-tab:not([hidden]) { display: flex; flex: 1; min-height: 0; flex-direction: column; }
-.desk-tabs { display: flex; flex-wrap: wrap; gap: .25rem; font-size: .8125rem; }
-.desk-tabs span { display: inline-flex; border-bottom: 2px solid transparent; }
-.desk-tabs span.desk-tab-on { border-bottom-color: #8cc4f5; }
-.desk-tabs button { cursor: pointer; padding: .15rem .6rem; }
+.desk-tabs { display: flex; flex: none; flex-wrap: wrap; gap: .25rem; font-size: .8125rem; }
+.desk-tabs span { display: inline-flex; border-radius: 8px; color: var(--muted); }
+.desk-tabs span.desk-tab-on { background: #ffffff17; color: var(--ink); }
+.desk-tabs button { cursor: pointer; padding: .2rem .7rem; }
+.desk-tabs button:hover { color: var(--ink); }
 
-/* The typed consoles. */
-.term { --back: #0c1210; --ink-term: #d5e4d9; --dim: #93a89c; --edge: #2f413a; --mark: #8fe0b0; display: flex; gap: .75rem; height: min(30rem, 60vh); padding: .75rem; background: var(--back); color: var(--ink-term); font-family: 'JetBrains Mono Variable', ui-monospace, monospace; line-height: 1.5; color-scheme: dark; }
+/* The typed consoles. The prompt and what is typed stand on one line, as in any terminal. */
+.term { --back: #0c1210; --ink-term: #d5e4d9; --dim: #93a89c; --edge: #2f413a; --mark: #8fe0b0; --wrong: #ffb4a2; display: flex; gap: .75rem; height: min(30rem, 60vh); padding: .75rem; background: var(--back); color: var(--ink-term); font-family: 'JetBrains Mono Variable', ui-monospace, monospace; line-height: 1.6; color-scheme: dark; }
 .term-windows { --back: #0f2038; --ink-term: #e4ecf7; --dim: #9db1cc; --edge: #2c4266; --mark: #ffe08a; }
 .term-appliance { --back: #15181d; --ink-term: #e2e4e8; --dim: #9aa2ad; --edge: #333a44; --mark: #8cc4f5; }
+.os-linux .term { --back: var(--term-back); --ink-term: #dbe2ee; --dim: #a3adc0; --edge: #ffffff24; --mark: #8ab5f8; --wrong: #f28b82; }
 .term-main { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .4rem; }
 .term-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; color: var(--dim); font-size: .8em; }
 .term-tools > span:first-child { margin-right: auto; }
-.term-tools button { cursor: pointer; border: 1px solid var(--edge); border-radius: 3px; padding: 0 .5rem; color: var(--ink-term); }
-.term-tools button[aria-pressed='true'] { background: var(--edge); }
-.term .term-tools input { width: 10rem; min-height: 0; border: 1px solid var(--edge); background: transparent; color: var(--ink-term); padding: 0 .4rem; }
+.term-tools button { cursor: pointer; border-radius: 6px; padding: .1rem .6rem; color: var(--ink-term); }
+.term-tools button:hover, .term-tools button[aria-pressed='true'] { background: var(--edge); }
+.term .term-tools input { width: 10rem; min-height: 0; border: 1px solid var(--edge); border-radius: 6px; background: transparent; color: var(--ink-term); padding: 0 .5rem; }
 .term-log { min-height: 0; flex: 1; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-.term-said { color: var(--mark); }
-.term-bad { color: #ffb4a2; }
+.term-said { margin-top: .35em; color: var(--mark); font-weight: 600; }
+.term-bad { color: var(--wrong); }
 .term-hint { margin: 0; min-height: 1.5em; color: var(--dim); font-size: .85em; white-space: pre-wrap; }
-.term-line { display: flex; align-items: center; gap: .5rem; }
-.term .term-line input { min-width: 0; flex: 1; border: 1px solid var(--edge); border-radius: 3px; background: transparent; color: var(--ink-term); padding: .25rem .5rem; font: inherit; }
+.term-line { display: flex; align-items: center; gap: .6rem; border-top: 1px solid var(--edge); padding-top: .5rem; }
+.term-line > span { color: var(--mark); font-weight: 600; white-space: nowrap; }
+/* The line is lit while it takes the typing, in place of a box round it. */
+.laptop .os-window .term .term-line input, .term .term-line input { min-width: 0; min-height: 0; flex: 1; border: 0; outline: none; background: transparent; color: var(--ink-term); caret-color: var(--mark); padding: .1rem 0; font: inherit; }
+.term-line:focus-within { border-top-color: var(--mark); }
 .term-side { display: none; width: 16rem; flex-shrink: 0; overflow: auto; border-left: 1px solid var(--edge); padding-left: .75rem; color: var(--dim); font-size: .8em; white-space: pre; }
 @media (min-width: 48rem) { .term-side { display: block; } }
 
@@ -61,14 +42,12 @@
 .logview-bar input { min-width: 12rem; flex: 1; }
 .logview-bar select { width: auto; min-height: 0; padding: .1rem 1.5rem .1rem .5rem; }
 .logview-bar input { min-height: 0; padding: .2rem .5rem; }
-.term .term-line input { min-height: 0; }
 .logview-bar button { cursor: pointer; border: 1px solid currentcolor; border-radius: 3px; padding: .1rem .6rem; }
 .logview-bar button[aria-pressed='true'] { background: #8cc4f533; }
 .logview-bar button:disabled { cursor: default; opacity: .45; }
 .logview-rows { min-height: 8rem; max-height: 22rem; flex: 1; overflow: auto; font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: .75rem; line-height: 1.8; }
 .logview-rows table { width: 100%; text-align: left; border-collapse: collapse; }
-.logview-rows th { position: sticky; top: 0; background: #f0f0f0; padding-right: .75rem; }
-.desk-dark .logview-rows th { background: var(--surface); }
+.logview-rows th { position: sticky; top: 0; background: var(--face, var(--surface)); padding-right: .75rem; }
 .logview-rows td { padding-right: .75rem; white-space: nowrap; border-top: 1px solid #88888840; }
 .logview-rows tbody tr:hover { background: #8cc4f51f; }
 .logview-rows td button { cursor: pointer; text-decoration: underline; }

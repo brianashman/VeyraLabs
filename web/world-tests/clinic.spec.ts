@@ -43,7 +43,7 @@ test('the locked out account needs all three repairs and the stock service', () 
 test('the services and the network are read and changed by typing', () => {
   const fixed = type('account', [...repairs, 'Start-Service ClinicStock']).site
   expect(type('account', ['Get-Service'], fixed).out).toContain('Clinic Stock')
-  expect(type('account', ['Get-WinEvent -LogName System'], fixed).out).toContain('Clinic Stock service is now running')
+  expect(type('account', ['Get-WinEvent -LogName System'], fixed).out).toContain('Clinic Stock service entered the running state.')
   expect(type('account', ['Stop-Service Server'], fixed).how).toBe('broken')
   const off = type('account', ['netsh interface ip set address "Ethernet" static 10.0.0.9 255.255.255.0 10.0.0.1'], fixed)
   expect(off.how).toBe('broken')
@@ -51,6 +51,7 @@ test('the services and the network are read and changed by typing', () => {
   expect(type('account', ['ipconfig'], fixed).out).toContain('192.168.10.10')
   expect(done(jobs.account.site(), fixed).map((s) => s.command)).toContain('Start-Service ClinicStock')
   const disabled = type('account', ['Set-Service ClinicStock -StartupType Disabled', 'Start-Service ClinicStock'])
+  expect(type('account', ['Get-WinEvent -LogName System'], disabled.site).out).toContain('changed from demand start to disabled')
   expect(disabled.out).toContain('it is disabled')
 })
 
@@ -79,7 +80,7 @@ test('what is not a command says so', () => {
 test('a repair that leaves something open is warned about twice and then once more, well apart', () => {
   const cases: [JobId, string[], string][] = [
     ['share', ['icacls C:\\Shares\\Projects /grant "Everyone:(OI)(CI)F"', 'Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full'], 'sam'],
-    ['share', ['icacls C:\\Shares\\Projects /grant "Users:(OI)(CI)M"', 'Grant-SmbShareAccess -Name Projects -AccountName "Project Team" -AccessRight Change'], 'sam'],
+    ['share', ['icacls C:\\Shares\\Projects /grant "Users:(OI)(CI)M"', 'Grant-SmbShareAccess -Name Projects -AccountName "Project Team" -AccessRight Change'], 'everyone'],
     ['account', ['Enable-LocalUser jmorgan', 'Set-LocalUser jmorgan -AccountNeverExpires', 'Add-LocalGroupMember Administrators jmorgan'], 'admin'],
   ]
   for (const [job, lines, open] of cases) {

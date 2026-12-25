@@ -2,10 +2,11 @@
 // browser script to look at something. See ".\vl drive --help".
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import { mkdirSync, openSync, readFileSync } from 'node:fs'
+import { mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { sleep, toolPort, work } from './lib/app.mjs'
+import { done, heavy, warnOpen, whilePlaying } from './heavy.mjs'
 import { enter, frames, places, stand } from './lib/places.mjs'
 import { studio } from './lib/studio.mjs'
 
@@ -181,7 +182,11 @@ async function driver() {
 }
 
 async function serve() {
+  // Starting builds the app and starts a browser: heavy. The steps afterwards are light, and only kept gentle.
+  await heavy('vl drive starting')
+  console.log('Turn taken.')
   const held = await driver()
+  done()
   let turn = Promise.resolve(), idle
   const quit = async () => { await held.close(); process.exit(0) }
   const wait = () => { clearTimeout(idle); idle = setTimeout(quit, 10 * 60_000) }
@@ -190,9 +195,12 @@ async function serve() {
     request.on('data', (part) => (body += part))
     request.on('end', () => {
       clearTimeout(idle)
+      // The guard reads this to know which sessions nobody is using. A stop does not wait behind a step that hangs.
+      mkdirSync(out, { recursive: true })
+      writeFileSync(join(out, 'last'), '')
+      if (body === '["stop"]') return void held.close().then(() => sleep(500)).finally(() => response.end(JSON.stringify({ text: 'Stopped.' }), () => process.exit(0)))
       turn = turn.then(async () => {
         const steps = JSON.parse(body)
-        if (steps[0] === 'stop') { await held.close(); await sleep(500); return response.end(JSON.stringify({ text: 'Stopped.' }), () => process.exit(0)) }
         response.end(JSON.stringify(await held.take(steps)))
         wait()
       }).catch((e) => { response.end(JSON.stringify({ failed: true, text: e.message })); wait() })
@@ -210,8 +218,14 @@ async function start() {
   // terminal window for it (tools/lib).
   const server = spawn(process.execPath, [fileURLToPath(import.meta.url), '--serve'], { detached: true, stdio: ['ignore', to, to], windowsHide: true })
   server.unref()
+  let told = false
+  warnOpen()
   for (let i = 0; i < 600; i++) {
-    if (readFileSync(log, 'utf8').includes('Ready.')) return
+    const said = readFileSync(log, 'utf8'), waiting = said.match(/Waiting for the turn[^\n]*/)?.[0]
+    if (said.includes('Ready.')) return
+    // Waiting for other work on the computer is not time spent starting.
+    if (waiting && !told) { console.log(waiting); told = true }
+    if (waiting && !said.includes('Turn taken.')) i--
     if (server.exitCode !== null) break
     await sleep(500)
   }
@@ -226,6 +240,7 @@ else {
     // "stop" may also come last, after the steps.
     const stop = args.at(-1) === 'stop', steps = stop ? args.slice(0, -1) : args
     if (steps.length) {
+      await whilePlaying('vl drive')
       let answer = await send(steps)
       if (!answer) { await start(); answer = await send(steps) }
       console.log(answer.text)

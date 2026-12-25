@@ -16,8 +16,10 @@ export type Said = { id: string; who: Who; text: string; replies: Reply[]; answe
 
 export type Morning = {
   variation: Variation
-  /** Seconds of morning since 07:40. */
+  /** Seconds of morning since 07:40. The lorry, the parcels and your promises run on this, and it stands still while you are on a screen. */
   t: number
+  /** Seconds that have really gone by. Calls come and ring out by this, screen or not. */
+  beat?: number
   trust: Record<Who, number>
   ringing: string | null
   /** Written messages not yet answered. They never ring. */
@@ -74,7 +76,7 @@ export function start(variation: Variation = 'original'): Morning {
     variation, t: 0, trust: Object.fromEntries(texts.people.map((p) => [p.id, p.startingTrust])) as Record<Who, number>,
     ringing: null, waiting: [], rang: [], since: 0, heard: [], asked: [], got: {}, promise: null, kept: 0, broken: 0, hold: 0,
     labelled: 0, loaded: 0, gone: null, wrongPulls: 0, officeDown: null, guessed: 0, restarted: false, ended: false,
-    log: [{ t: 0, text: 'No labels, no bay scanners. The first lorry is due at 08:30.' }],
+    log: [{ t: 0, text: 'No labels print, and the scanners in the loading bay cannot connect. The first lorry leaves at 08:30.' }],
   }
 }
 
@@ -91,7 +93,8 @@ export function site(variation: Variation): Site {
 
 const note = (m: Morning, text: string, you = false): Morning => ({ ...m, log: [...m.log, { t: m.t, text, you }] })
 const trusts = (m: Morning, who: Who, by: number): Morning => ({ ...m, trust: { ...m.trust, [who]: Math.max(0, Math.min(100, m.trust[who] + by)) } })
-const spend = (m: Morning, minutes: number): Morning => ({ ...m, t: m.t + minutes * 60 })
+const beat = (m: Morning) => m.beat ?? m.t
+const spend = (m: Morning, minutes: number): Morning => ({ ...m, t: m.t + minutes * 60, beat: beat(m) + minutes * 60 })
 export const departs = (m: Morning) => DUE + m.hold + (m.lastCall ? GRACE : 0)
 /** Parcels that have come down to the bench and have no label yet. */
 export const unlabelled = (m: Morning) => Math.max(0, Math.min(PARCELS, 8 + m.t / 60) - m.labelled)
@@ -138,12 +141,13 @@ function promised(m: Morning, who: Who, reply: Reply): Morning {
   return time ? { ...m, promise: { to: who, by: at(Number(time[1]), Number(time[2])) } } : m
 }
 
-/** `seconds` of morning go by. */
-export function tick(was: Morning, net: Site, seconds = RATE): Morning {
+/** `seconds` go by. On a screen the morning's clock and its work stand still, and only the calls go on. */
+export function tick(was: Morning, net: Site, seconds = RATE, onScreen = false): Morning {
   if (was.ended) return was
-  let m: Morning = { ...was, t: was.t + seconds }
+  const passed = onScreen ? 0 : seconds
+  let m: Morning = { ...was, t: was.t + passed, beat: beat(was) + seconds }
   const f = facts(net)
-  const minutes = seconds / 60
+  const minutes = passed / 60
 
   // Parcels: labelled by the printer, or by hand at a crawl; aboard by scanner, or on paper at a crawl.
   m.labelled = Math.min(PARCELS, m.labelled + minutes * (f.labels ? (m.got.roll ? 9 : 7) : m.got.byHand ? 1.2 : 0))
@@ -161,32 +165,32 @@ export function tick(was: Morning, net: Site, seconds = RATE): Morning {
 
   const flooded = storm(net) !== undefined
   if (flooded !== !!m.got.storm) {
-    m = note({ ...m, got: { ...m.got, storm: flooded } }, flooded ? 'Every light on the switch is flickering at once. Two of its ports are joined by one lead.' : 'The lights on the switch settle down.')
+    m = note({ ...m, got: { ...m.got, storm: flooded } }, flooded ? 'Every light on the switch is flickering at once. One lead joins two of its ports, and that floods the network.' : 'The lights on the switch are back to normal.')
   }
 
   // The office PC going dark is noticed at once.
   if (!f.office && m.officeDown === null) {
-    m = note(trusts({ ...m, officeDown: m.t }, 'priya', -8), 'Dispatch lost the stock system. Priya is shouting through the door.')
+    m = note(trusts({ ...m, officeDown: m.t }, 'priya', -8), 'The office PC in dispatch lost the stock system. Priya calls through the door that the screen went dead.')
   }
   if (f.office && m.officeDown !== null && m.officeDown >= 0) m.officeDown = -1
 
   if (m.promise && m.t > m.promise.by) {
-    m = note(trusts({ ...m, broken: m.broken + 1 }, m.promise.to, -10), `${PEOPLE[m.promise.to].name}: the time you gave has passed without a word.`)
+    m = note(trusts({ ...m, broken: m.broken + 1 }, m.promise.to, -10), `${PEOPLE[m.promise.to].name}: the time you gave has passed, and they have not heard from you.`)
     m.promise = null
   }
 
-  if (m.ringing && m.t - m.since > PATIENCE) {
+  if (m.ringing && beat(m) - m.since > PATIENCE) {
     const c = call(m.ringing)
     m = note(trusts(m, c.person, -4), `A call from ${PEOPLE[c.person].name} rang out. They wanted to say: “${c.text}”`)
     m = missedToo(m, c.id)
-    m = { ...m, ringing: m.waiting[0] ?? null, waiting: m.waiting.slice(1), since: m.t }
+    m = { ...m, ringing: m.waiting[0] ?? null, waiting: m.waiting.slice(1), since: beat(m) }
   }
   for (const c of texts.calls) {
-    if (m.rang.includes(c.id) || m.t < due(c.when) || !CALLS[c.id](m, f, net)) continue
+    if (m.rang.includes(c.id) || beat(m) < due(c.when) || !CALLS[c.id](m, f, net)) continue
     // Too late to be worth saying.
-    if (m.t > due(c.when) + 8 * 60) continue
+    if (beat(m) > due(c.when) + 8 * 60) continue
     m = { ...m, rang: [...m.rang, c.id] }
-    if (RINGS.includes(c.id) && !m.ringing && m.t - (m.rungAt ?? -APART) >= APART) m = { ...m, ringing: c.id, since: m.t, rungAt: m.t }
+    if (RINGS.includes(c.id) && !m.ringing && beat(m) - (m.rungAt ?? -APART) >= APART) m = { ...m, ringing: c.id, since: beat(m), rungAt: beat(m) }
     // One from each person, the newest.
     else m = { ...m, unread: [...(m.unread ?? []).filter((x) => call(x).person !== call(c.id).person), c.id] }
   }
@@ -201,7 +205,7 @@ export function tick(was: Morning, net: Site, seconds = RATE): Morning {
 const missedToo = (m: Morning, id: string): Morning => ({ ...m, missed: [...(m.missed ?? []).filter((x) => call(x).person !== call(id).person), id] })
 
 export const callBack = (m: Morning, id: string): Morning =>
-  m.ringing ? m : { ...m, ringing: id, since: m.t, missed: m.missed?.filter((x) => x !== id) }
+  m.ringing ? m : { ...m, ringing: id, since: beat(m), missed: m.missed?.filter((x) => x !== id) }
 
 /** Answers the ringing call, or with `message` one of the written ones. */
 export function answer(m: Morning, which: number, message?: string): Morning {
@@ -212,7 +216,7 @@ export function answer(m: Morning, which: number, message?: string): Morning {
   next = note(next, `${PEOPLE[c.person].name}: “${c.text}”`)
   next = note(next, `You: “${reply.text}” — “${reply.followUp}”`, true)
   if (message) return { ...next, unread: next.unread?.filter((x) => x !== message) }
-  return { ...next, ringing: next.waiting[0] ?? null, waiting: next.waiting.slice(1), since: next.t }
+  return { ...next, ringing: next.waiting[0] ?? null, waiting: next.waiting.slice(1), since: beat(next) }
 }
 
 /** Which moments are live for what a person might say, most pressing first. */
@@ -313,13 +317,13 @@ export function ask(was: Morning, net: Site, id: string): { morning: Morning; an
 export function moved(m: Morning, before: Site, device: string, known: boolean): Morning {
   const worked = device === 'router' || device === 'camera' ? false : device === 'guest' ? vlanOf(before, 'guest') === 20 : reaches(before, device, 'server')
   let next: Morning = { ...m, moves: (m.moves ?? 0) + 1, guessed: m.guessed + (known ? 0 : 1) }
-  if (worked) next = note(trusts({ ...next, wrongPulls: next.wrongPulls + 1 }, 'priya', -3), `You pulled a lead that was doing its job (${before.devices[device].name}).`, true)
+  if (worked) next = note(trusts({ ...next, wrongPulls: next.wrongPulls + 1 }, 'priya', -3), `You pulled a lead that was in the right place (${before.devices[device].name}).`, true)
   return next
 }
 
 /** Priya's sticky note says restart it. Doing so costs the minutes and fixes nothing. */
 export const restart = (m: Morning): Morning => m.restarted || m.got.serverSafe ? m
-  : note(spend(trusts({ ...m, restarted: true }, 'priya', -5), 6), 'You restarted the stock server. Six minutes later it is up again, and nothing has changed.', true)
+  : note(spend(trusts({ ...m, restarted: true }, 'priya', -5), 6), 'You restarted the stock server. Six minutes later it was up again, and nothing had changed. The server was not the cause.', true)
 
 /** Lets the clock run until the lorry has gone, for somebody with nothing left to do. */
 export function waitForLorry(m: Morning, net: Site): Morning {
@@ -351,23 +355,23 @@ export function report(m: Morning, net: Site) {
     { name: 'The lorry', ok: aboard >= PARCELS, detail: m.gone ? `left at ${clock(m.gone.at)} with ${aboard} of ${PARCELS}` : 'is still at the door' },
     ...grade(outage, net).map((r) => ({ name: r.name, ok: r.ok, detail: r.detail })),
     { name: 'Nothing pulled that was working', ok: m.wrongPulls === 0, detail: m.wrongPulls ? `${m.wrongPulls} working lead${m.wrongPulls > 1 ? 's' : ''} pulled` : m.moves ? 'every lead you pulled needed moving' : 'you pulled no leads' },
-    { name: 'Traced before moving', ok: m.guessed === 0, detail: m.guessed ? `${m.guessed} moved on a guess` : m.moves ? 'you knew where each one ran' : 'you moved no leads' },
-    { name: 'Your word', ok: m.broken === 0 && !m.promise, detail: m.broken ? 'a time you gave passed' : m.promise ? `${PEOPLE[m.promise.to].name} is still waiting to hear` : m.kept ? 'kept' : 'you promised nothing you missed' },
+    { name: 'Traced before moving', ok: m.guessed === 0, detail: m.guessed ? `${m.guessed} moved without knowing where ${m.guessed > 1 ? 'they' : 'it'} ran` : m.moves ? 'you knew where each one ran' : 'you moved no leads' },
+    { name: 'Your word', ok: m.broken === 0 && !m.promise, detail: m.broken ? 'a time you gave passed without a word' : m.promise ? `${PEOPLE[m.promise.to].name} is still waiting to hear` : m.kept ? 'kept' : 'you missed no promise' },
   ]
   const after = [
-    m.got.byHand && !facts(net).labels && 'One hand-written box went to the wrong town.',
-    m.got.paper && 'The paper tally and the manifest disagree by two pallets.',
+    m.got.byHand && !facts(net).labels && 'One box with a hand-written label went to the wrong town.',
+    m.got.paper && 'The pallets counted on paper and the loading list differ by two.',
     m.got.cameraWaits && facts(net).cameraOnStock && 'The camera you let wait is still on the stock network.',
     m.got.newMap && 'A new port map is on the cabinet door.',
-    unsaved(net) && 'The switch configuration was not saved. The next power cut undoes your work.',
+    unsaved(net) && 'The switch configuration was not saved, so the next power cut undoes your work.',
   ].filter(Boolean) as string[]
   const people = (['priya', 'dana', 'efua', 'rui'] as Who[]).map((who) => {
     // What they remember comes first from what you made them do, then from how you treated them.
     const good = m.trust[who] >= PEOPLE[who].startingTrust - 10, full = aboard >= PARCELS
-    const says = who === 'priya' ? m.officeDown !== null ? '“My screen went dark in the middle of the manifest. Do not do that again.”' : !good ? '“Next time, tell me what is happening before I have to ask.”' : full ? '“Gone, full, and nobody had to shout. Thank you.”' : '“You were straight with me. That counts.”'
-      : who === 'dana' ? m.got.byHand ? '“My hand still hurts from that marker.”' : !good ? '“Next time, ask before you fiddle with my printer.”' : facts(net).labels ? '“Stickers came out. You can have the good chair at break.”' : '“Still not a single sticker.”'
-      : who === 'efua' ? m.got.paper ? '“Counting pallets on paper. Never again.”' : full ? '“Lights on, forks moving. Good morning’s work.”' : '“I sat on that forklift a long while.”'
-      : m.got.driverTold ? '“Glad I could stall the other lad for you.”' : facts(net).exposed ? '“Your stock page is still on my phone, you know.”' : good ? '“Smooth stop. I will come in this door again.”' : '“I have had quicker mornings at a border.”'
+    const says = who === 'priya' ? m.officeDown !== null ? '“My screen went dark in the middle of the manifest. Do not do that again.”' : !good ? '“Next time, tell me what is happening before I have to ask.”' : full ? '“The lorry is gone, and it was full. Thank you.”' : '“You told me honestly how things stood. That counts.”'
+      : who === 'dana' ? m.got.byHand ? '“My hand still hurts from that marker.”' : !good ? '“Next time, talk to me before you touch my printer.”' : facts(net).labels ? '“The labels are printing again. You can have the good chair at break.”' : '“Still not a single label.”'
+      : who === 'efua' ? m.got.paper ? '“Counting pallets on paper. Never again.”' : full ? '“The scanners work and the lorry went out full. Good work.”' : '“I sat on that forklift a long while.”'
+      : m.got.driverTold ? '“I was glad to talk to the other driver for you.”' : facts(net).exposed ? '“Your stock page still opens on my phone, you know.”' : good ? '“You were friendly about it. I will be back.”' : '“I have waited in many places. This was one of the longer mornings.”'
     return { name: PEOPLE[who].name, says }
   })
   return { ending: ending(m, net), lines, after, people, log: m.log }

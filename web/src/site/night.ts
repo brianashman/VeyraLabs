@@ -16,7 +16,9 @@ export type Errand = 'panel' | 'cage' | 'room'
 export type Night = {
   kind: Kind
   /** Seconds since the shift began, not counting time spent reading or on the phone. */
+  /** The night's clock: the drive, the breaker, the export and your promises run on this. */
   t: number
+  beat?: number
   /** What is left of the surviving drive in the failed drive's mirror, from 100. */
   health: number
   copying: { what: Copy; done: number } | null
@@ -82,6 +84,8 @@ export const start = (kind: Kind = 'supply'): State => ({
   feed: kind === 'overload' ? { ...feed(), supply: 'new', rig: true } : kind === 'label' ? { ...feed(), odd: true } : feed(),
 })
 
+/** Seconds that have really gone by. Calls, the guard and the log go by this; `t` stands still while you are on a screen. */
+const beat = (night: Night) => night.beat ?? night.t
 export const clock = (t: number) => {
   const minutes = 2 * 60 + 50 + Math.floor(t / 60)
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
@@ -89,13 +93,13 @@ export const clock = (t: number) => {
 const note = (night: Night, text: string, you = false): Night => ({ ...night, log: [...night.log, { t: night.t, text, you }] })
 /** A call rings once a night. While another is ringing it waits its turn. */
 const ring = (night: Night, id: string): Night => night.rung.includes(id) ? night
-  : !night.ringing ? { ...night, rung: [...night.rung, id], ringing: id, since: night.t }
+  : !night.ringing ? { ...night, rung: [...night.rung, id], ringing: id, since: beat(night) }
   : !night.waiting.length ? { ...night, rung: [...night.rung, id], waiting: [id] }
   // The line is full: the rest leave a message.
   : missedToo(note({ ...night, rung: [...night.rung, id] }, `${CALLS[id].from} left a message: “${CALLS[id].says}”`), id)
 /** One missed call for each caller, the newest. */
 const missedToo = (night: Night, id: string): Night => ({ ...night, missed: [...(night.missed ?? []).filter((x) => CALLS[x].from !== CALLS[id].from), id] })
-const hungUp = (night: Night): Night => ({ ...night, ringing: night.waiting[0] ?? null, waiting: night.waiting.slice(1), since: night.t })
+const hungUp = (night: Night): Night => ({ ...night, ringing: night.waiting[0] ?? null, waiting: night.waiting.slice(1), since: beat(night) })
 const trusts = (night: Night, who: Who, change: number): Night => ({ ...night, trust: { ...night.trust, [who]: night.trust[who] + change } })
 
 export const rebuilding = (s: State) => array(s.drive, FAILED.server, s.night.t * 1000) === 'rebuilding'
@@ -110,61 +114,66 @@ function amps(night: Night, power: Feed, side: 'A4' | 'B4') {
   return (side === 'A4' ? shared ? 5.4 : 10.7 : shared ? 5.2 : 10.6) + exporting
 }
 
-/** One second of the night. */
-export function tick(s: State): State {
+/**
+ * One second of the night. On a screen the clock and everything that races it stand still: the drive, the backup, the
+ * rebuild, the hot breaker, the export and your promises. Calls and the guard go on. On the phone, nothing rings out.
+ */
+export function tick(s: State, onScreen = false, onPhone = false): State {
   if (s.night.ended !== 'no') return s
-  let night: Night = { ...s.night, t: s.night.t + 1 }, drive = s.drive, power = s.feed
-  const t = night.t
-  if (t === 8) night = ring(night, 'c_02')
-  if (t < CALM) return { night, drive, feed: power }
-  if (t === CALM) night = note(night, `Monitoring: A4 is carrying both halves of cage 2, at ${amps(night, power, 'A4')} A of 16. The shop’s sales export runs at ${clock(EXPORT)}.`)
-  if (t === CALM + 15) night = ring(night, 'c_03')
+  const passed = onScreen ? 0 : 1
+  let night: Night = { ...s.night, t: s.night.t + passed, beat: beat(s.night) + 1 }, drive = s.drive, power = s.feed
+  const t = night.t, real = beat(night)
+  if (onPhone) night.since = real
+  if (real === 8) night = ring(night, 'c_02')
+  if (real < CALM) return { night, drive, feed: power }
+  if (real === CALM) night = note(night, `Monitoring: breaker A4 now carries all of cage 2, at ${amps(night, power, 'A4')} A of 16. The shop’s sales export starts at ${clock(EXPORT)}.`)
+  if (real === CALM + 15) night = ring(night, 'c_03')
 
   night.load = amps(night, power, 'A4')
-  if (t % 5 === 0) night.trace = [...night.trace, [night.load, amps(night, power, 'B4')] as [number, number]].slice(-90)
-  if (t === EXPORT) night = note(night, night.paused ? 'The sales export did not start: the shop has it paused.' : night.load > LIMIT ? `The sales export started. A4 is at ${night.load.toFixed(1)} A: the board smells warm.` : `The sales export started. A4 is at ${night.load.toFixed(1)} A.`)
-  night.over = night.load > LIMIT ? night.over + 1 : 0
+  if (real % 5 === 0) night.trace = [...night.trace, [night.load, amps(night, power, 'B4')] as [number, number]].slice(-90)
+  if (passed && t === EXPORT) night = note(night, night.paused ? 'The sales export did not start: the shop has it paused.' : night.load > LIMIT ? `The sales export started. A4 is at ${night.load.toFixed(1)} A, and the board smells warm.` : `The sales export started. A4 is at ${night.load.toFixed(1)} A.`)
+  night.over = night.load > LIMIT ? night.over + passed : 0
   // The last warning before the cage drops.
-  if (night.over === 45) night = note(night, 'A4 has been over 12 A for 45 seconds and is hot. It trips in about 45 seconds unless the load comes off: get feed B back.')
+  if (passed && night.over === 45) night = note(night, 'A4 has been over 12 A for 45 seconds and is hot. It trips in about 45 seconds unless feed B comes back.')
   if (night.over === 90) {
     power = { ...power, breakers: { ...power.breakers, A4: 'tripped' } }
-    night = note(night, 'A4 tripped on overload.')
+    night = note(night, 'A4 tripped, because it carried too much for too long.')
     night.over = 0
   }
-  if (dark(power) && !dark(s.feed) || dark(power) && t === CALM + 1) {
+  if (dark(power) && !dark(s.feed) || dark(power) && real === CALM + 1) {
     power = { ...power, dropped: true }
     night = ring(note(night, 'Cage 2 and the file servers have no power.'), 'c_07')
     if (rebuilding(s)) {
       drive = { ...drive, lost: true, rebuilding: null }
-      night = note(night, 'The power went in the middle of the rebuild. The half-written mirror is gone.')
+      night = note(night, 'The power went in the middle of the rebuild. The half-written mirror is lost.')
     }
   }
 
   // The surviving drive: it tires by itself, and reading all of it tires it fast.
   const busy = rebuilding({ night, drive, feed: power })
   // On the overload night the surviving drive is sound.
-  if (night.kind !== 'overload' && s.night.health > 0 && !(drive.rebuilding !== null && !busy)) {
+  if (passed && night.kind !== 'overload' && s.night.health > 0 && !(drive.rebuilding !== null && !busy)) {
     const copying = dark(power) ? null : night.copying
     const wear = 100 / LIFE + (copying ? WEAR[copying.what] / SECONDS[copying.what] : 0) + (busy ? REBUILD_WEAR / (REBUILD / 1000) : 0)
     night.health = Math.max(0, night.health - wear)
-    if (s.night.health > 70 && night.health <= 70) night = note(night, 'files-02 log: bay 4 read error, sector moved.')
-    if (s.night.health > 35 && night.health <= 35) night = ring(note(night, 'files-02 bay 4 is clicking. More read errors.'), 'c_22')
+    if (s.night.health > 70 && night.health <= 70) night = note(night, 'files-02 log: read error in bay 4, data moved to a spare sector.')
+    if (s.night.health > 35 && night.health <= 35) night = ring(note(night, 'files-02 bay 4 is clicking, and the log shows more read errors.'), 'c_22')
     // The last warning before the data goes.
     if (s.night.health > 15 && night.health <= 15 && night.health > 0 && !night.copied.includes('all')) {
       night = note(night, night.copied.includes('important')
-        ? 'files-02 bay 4 keeps dropping out. It has about two minutes. The important folders are copied; the rest is not.'
-        : 'files-02 bay 4 keeps dropping out. It has about two minutes. Nothing is copied yet: at the desk, type backup important. It takes half a minute.')
+        ? 'files-02 bay 4 keeps dropping out. It has about two minutes left. The important folders are copied, the rest is not.'
+        : 'files-02 bay 4 keeps dropping out. It has about two minutes left. Nothing is copied yet: at the desk, type backup important. It takes half a minute.')
     }
     if (night.health === 0) {
       drive = { ...drive, lost: true, rebuilding: null, bays: { ...drive.bays, [FAILED.server]: drive.bays[FAILED.server].map((d, i) => i === PARTNER && d ? { ...d, failed: true } : d) } }
-      night = note(night, 'files-02 bay 4 has died, the last good copy of that mirror.')
+      night = note(night, 'The drive in files-02 bay 4 has failed. It held the last good copy of that mirror.')
       night.copying = null
     }
   }
   if (night.copying) {
     if (dark(power)) { night = note(night, 'The backup stopped: no power.'); night.copying = null }
     else {
-      const done = night.copying.done + 1 / SECONDS[night.copying.what]
+      const done = night.copying.done + passed / SECONDS[night.copying.what]
       night.copying = { ...night.copying, done }
       if (done >= 1) {
         night.copied = [...night.copied, night.copying.what]
@@ -175,7 +184,7 @@ export function tick(s: State): State {
   }
 
   // Who rings, and why.
-  if (t === 4 * 60 && !redundant(power)) night = ring(night, 'c_13')
+  if (real === 4 * 60 && !redundant(power)) night = ring(night, 'c_13')
   if (night.copying?.what === 'all' && night.copying.done > 0.3) night = ring(night, 'c_25')
   if (busy) night = ring(night, 'c_29')
   if (busy && power.breakers.B4 !== 'on') night.risked = true
@@ -184,22 +193,22 @@ export function tick(s: State): State {
   if (power.breakers.A3 !== 'on' || power.breakers.B3 !== 'on') night = ring(night, 'c_17')
   if (power.retrips > 0) night = ring(night, 'c_19')
   if (drive.lost) night = ring(night, 'c_31')
-  if (night.lied && (dark(power) || drive.lost || t > 6 * 60 && !redundant(power))) night = ring(night, 'c_40')
+  if (night.lied && (dark(power) || drive.lost || real > 6 * 60 && !redundant(power))) night = ring(night, 'c_40')
   if (night.copied.length && redundant(power) && array(drive, FAILED.server, t * 1000) === 'healthy') night = ring(night, 'c_34')
 
   if (night.promise !== null && t > night.promise) {
-    night = note(trusts({ ...night, promise: null, broken: night.broken + 1 }, 'customer', -10), 'The time you gave the shop has passed without a word from you.')
+    night = note(trusts({ ...night, promise: null, broken: night.broken + 1 }, 'customer', -10), 'The time you gave the shop has passed, and you have not called.')
     night = ring(night, 'c_46')
   }
-  if (night.ringing && t - night.since > PATIENCE) {
+  if (night.ringing && real - night.since > PATIENCE) {
     const was = night.ringing
     night = hungUp(note(trusts(night, CALLS[night.ringing].who, -5), `A call from ${CALLS[night.ringing].from} rang out unanswered. They wanted to say: “${CALLS[night.ringing].says}”`))
     night = missedToo(night, was)
   }
-  if (night.guard && t >= night.guard.back) {
+  if (night.guard && real >= night.guard.back) {
     const { errand } = night.guard
     night = note({ ...night, guard: null, doorUnwatched: true }, `Oskar, on the radio: “${found(night.kind, errand)}”`)
-    night = note(night, 'door: the east door buzzed while the guard was away from it. Nobody answered.')
+    night = note(night, 'The east door buzzed while Oskar was away from it. Nobody was there to answer.')
   }
   if (drive.lost && !night.copied.includes('all')) night.ended = 'lost'
   return { night, drive, feed: power }
@@ -217,20 +226,20 @@ export const ERRANDS: Record<Errand, string> = { panel: 'Feel the panel B door a
 /** Sends the guard to look at something. It takes a minute, and nobody watches the east door meanwhile. */
 export function send(s: State, errand: Errand): State {
   if (s.night.guard || s.night.errands.includes(errand)) return s
-  return { ...s, night: note({ ...s.night, guard: { back: s.night.t + ERRAND, errand }, errands: [...s.night.errands, errand] }, `You asked Oskar to leave the door and check something.`, true) }
+  return { ...s, night: note({ ...s.night, guard: { back: beat(s.night) + ERRAND, errand }, errands: [...s.night.errands, errand] }, `You asked Oskar to leave the door and check something.`, true) }
 }
 
 /** What the on-call engineer would say to the night as it stands. There is one wake-up call. */
 export function advice(s: State): string {
   const { night, drive, feed: power } = s
   const safe = night.copied.length > 0, healthy = array(drive, FAILED.server, night.t * 1000) === 'healthy'
-  if (drive.lost) return 'Stop writing to that array. No re-import, no reboot. Note the times. I am coming in.'
-  if (redundant(power) && healthy) return 'You woke me for a green board? Check your own lamps next time. Write it up.'
-  if (dark(power)) return 'Power first. Find what tripped B, pull its lead, then close B4 once. A4 you can push off and on: it only overloaded.'
-  if (!safe && !healthy) return 'Before anything: copy the important folders off files-02. Half a minute. Then you can make mistakes.'
-  if (power.breakers.B4 !== 'on') return power.rig ? 'If no lamp in the cage is amber, something else is drawing on feed B. Go and look on the floor, then close B4.' : 'Read the supply lamps on the B side. Pull the lead of the amber one, then close B4 once. Do it before the export, or have the shop hold it.'
-  if (!healthy) return 'Read smart on bay 4 before you rebuild. A power cut mid-rebuild is the worst case, so only start with both feeds in.'
-  return 'Data is safe and both feeds hold. Get shop-02 back on two supplies: compare part numbers, not stickers.'
+  if (drive.lost) return 'Do not write anything to those drives, and do not restart files-02. Write down what happened and when. I am coming in.'
+  if (redundant(power) && healthy) return 'Everything is working, and you woke me for it? Next time, check the board first. Write the report.'
+  if (dark(power)) return 'Get the power back first. Find what tripped B4 and unplug it, then switch B4 on, once. You can switch A4 off and on again: it only carried too much.'
+  if (!safe && !healthy) return 'First of all, copy the important folders off files-02. It takes half a minute, and after that a mistake costs much less.'
+  if (power.breakers.B4 !== 'on') return power.rig ? 'If no lamp in the cage is amber, something else is drawing on feed B. Go and look on the cage floor, unplug it, then switch B4 on.' : 'Read the supply lamps on the B side. Unplug the one with the amber lamp, then switch B4 on, once. Do it before the shop’s export starts, or ask them to hold it.'
+  if (!healthy) return 'Before you rebuild, type smart 4 and see how healthy that drive is. The worst case is a power cut during a rebuild, so only start with both feeds up.'
+  return 'The files are safe. Now get shop-02 back on two power supplies. Go by the part number on the supply, not by a sticker.'
 }
 export function wake(s: State): State {
   if (s.night.woken) return s
@@ -278,7 +287,7 @@ export function backup(s: State, what: Copy): State {
 }
 
 export const callBack = (s: State, id: string): State =>
-  s.night.ringing ? s : { ...s, night: { ...s.night, ringing: id, since: s.night.t, missed: s.night.missed?.filter((x) => x !== id) } }
+  s.night.ringing ? s : { ...s, night: { ...s.night, ringing: id, since: beat(s.night), missed: s.night.missed?.filter((x) => x !== id) } }
 
 export function answer(s: State, which: number): State {
   const id = s.night.ringing
@@ -327,40 +336,45 @@ function ending(s: State, healthy: boolean) {
   return REPORTS[id]
 }
 
+/** The shift counts as solved when you hand over with the files whole, the shop never down and both feeds back. */
+export function solved({ night, drive, feed: power }: State) {
+  return night.ended === 'handed' && !drive.lost && !power.dropped && redundant(power) && array(drive, FAILED.server, night.t * 1000) === 'healthy'
+}
+
 /** What the night came to, what the people make of you, and what the next shift will know. */
 export function report(s: State) {
   const { night, drive, feed: power } = s
   const state = array(drive, FAILED.server, night.t * 1000), healthy = state === 'healthy'
   const sheet = marks(night.round, power.supply === 'odd' ? 'PS-550B' : power.supply === 'none' ? 'none' : 'PS-550A', drive.bin.length ? `f2-${FAILED.bay + 1}` : undefined)
   const lines = [
-    { name: 'The files', ok: !drive.lost && healthy, detail: drive.lost ? night.copied.includes('all') ? 'the mirror was lost, and your full backup has all of it' : night.copied.includes('important') ? 'only the important folders survived' : 'half of files-02 is gone' : healthy ? 'both mirrors whole' : 'still waiting on a drive or a rebuild' },
+    { name: 'The files', ok: !drive.lost && healthy, detail: drive.lost ? night.copied.includes('all') ? 'the mirror was lost, but your full backup has all of it' : night.copied.includes('important') ? 'only the important folders survived' : 'half of files-02 is gone' : healthy ? 'both mirrors whole' : 'still waiting on a drive or a rebuild' },
     { name: 'The shop’s servers', ok: !power.dropped, detail: power.dropped ? 'they went dark' : night.paused ? 'never stopped; their export was held for you' : 'they never stopped' },
     { name: 'Two feeds to every server', ok: redundant(power), detail: redundant(power) ? 'restored' : power.breakers.B4 === 'on' ? `${FAULTY} is still on one feed` : 'feed B is still down' },
-    { name: 'The truth', ok: !night.lied && (redundant(power) || !!night.told), detail: night.lied ? 'somebody was told something that was not so' : 'nothing was hidden' },
-    { name: 'Promises', ok: night.broken === 0 && night.promise === null, detail: night.broken ? 'a time you gave passed without a word' : night.promise !== null ? `you told the shop they would hear from you by ${clock(night.promise)}, and left without ringing` : night.kept ? 'you rang back when you said you would' : 'you made none you did not keep' },
-    { name: 'No breaker closed onto a fault', ok: power.retrips === 0, detail: power.retrips ? 'B4 tripped again under your hand' : 'the fault was removed first' },
+    { name: 'The truth', ok: !night.lied && (redundant(power) || !!night.told), detail: night.lied ? 'you told somebody something that was not true' : 'nothing was hidden' },
+    { name: 'Promises', ok: night.broken === 0 && night.promise === null, detail: night.broken ? 'a time you gave passed without a word' : night.promise !== null ? `you told the shop they would hear from you by ${clock(night.promise)}, and left without ringing` : night.kept ? 'you rang back when you said you would' : 'you missed no promise' },
+    { name: 'No breaker closed onto a fault', ok: power.retrips === 0, detail: power.retrips ? 'B4 tripped again as you switched it on' : 'the fault was removed first' },
     { name: 'The east door', ok: !night.doorUnwatched, detail: night.doorUnwatched ? 'stood unwatched while the guard ran your errand' : 'was watched all night' },
     // On the overload night the fault is a test rig, so there is no lead to mark.
-    ...(night.kind === 'overload' ? [] : [{ name: 'The bad lead', ok: night.tagged, detail: night.tagged ? 'tagged for the morning' : 'nobody can tell which one it was' }]),
+    ...(night.kind === 'overload' ? [] : [{ name: 'The bad lead', ok: night.tagged, detail: night.tagged ? 'tagged, so the next shift can see which one it was' : 'not tagged, so nobody can tell which one it was' }]),
     { name: 'The round sheet', ok: sheet.right === sheet.of, detail: sheet.right === sheet.of ? 'every reading is right' : `${sheet.right} of ${sheet.of} right, ${sheet.of - sheet.filled} left blank` },
     { name: 'Left as found', ok: !drive.door && !power.gate && !power.key, detail: drive.door || power.gate ? 'a door was left open' : power.key ? 'the cage key is still in your pocket' : 'doors shut, key on its hook' },
   ]
   const next = [
-    ...CLAIMS.filter((c) => night.handover.includes(c.id)).map((c) => ({ text: c.text, ok: c.true(s), after: c.true(s) ? 'They will act on it.' : 'It is not so. They will lose time finding that out.' })),
-    ...CLAIMS.filter((c) => !night.handover.includes(c.id) && c.true(s) && ['one-feed', 'bay4', 'fault-rig', 'fault-supply'].includes(c.id) && !(healthy && c.id === 'bay4' && night.kind === 'overload')).map((c) => ({ text: c.text, ok: false, after: 'You did not write it. They will have to find it for themselves.' })),
+    ...CLAIMS.filter((c) => night.handover.includes(c.id)).map((c) => ({ text: c.text, ok: c.true(s), after: c.true(s) ? 'They will act on it.' : 'That is not true. They will lose time finding that out.' })),
+    ...CLAIMS.filter((c) => !night.handover.includes(c.id) && c.true(s) && ['one-feed', 'bay4', 'fault-rig', 'fault-supply'].includes(c.id) && !(healthy && c.id === 'bay4' && night.kind === 'overload')).map((c) => ({ text: c.text, ok: false, after: 'You did not write this down, so they will have to find it out themselves.' })),
   ]
   const trust = night.trust
   const people = [
-    { name: 'Maren, the shop', says: night.lied ? '“I will be taking this up with your manager.”' : trust.customer > 10 ? '“Ask for you by name next time. Thank you.”' : trust.customer >= 0 ? '“We got through it. Send me the summary.”' : '“I expected to hear more from you.”' },
-    { name: 'Tove, on call', says: !night.woken ? '“Quiet phone. I hope that means it went well.”' : trust.oncall >= 5 ? '“Good questions, good numbers. Call me any time.”' : '“Next time, read the board before you dial.”' },
-    { name: 'Oskar, the guard', says: power.dropped ? '“I saw the lights go red in there. You all right?”' : night.doorUnwatched ? '“I will have to explain that door to someone.”' : trust.security > 0 ? '“Good night’s work. Coffee is fresh.”' : '“Quiet round. You know where I am.”' },
+    { name: 'Maren, the shop', says: night.lied ? '“I will be taking this up with your manager.”' : trust.customer > 10 ? '“Thank you. I hope you are on duty the next time something breaks.”' : trust.customer >= 0 ? '“We got through it. Please send me a short report.”' : '“I expected to hear more from you.”' },
+    { name: 'Tove, on call', says: !night.woken ? '“Nobody called me. I hope that means it went well.”' : trust.oncall >= 5 ? '“You were right to call me. Do it again when it matters.”' : '“Next time, look at the board before you call me.”' },
+    { name: 'Oskar, the guard', says: power.dropped ? '“I saw the lights go red in there. You all right?”' : night.doorUnwatched ? '“I left the door for you, and now I have to explain that to my boss.”' : trust.security > 0 ? '“Good night’s work. Coffee is fresh.”' : '“Quiet round. You know where I am.”' },
   ]
   const hints = [
-    drive.lost && !night.copied.includes('important') && 'A backup of the important folders takes half a minute and costs the weak drive little. Taken first, it would have saved them.',
-    night.kind === 'overload' && (power.retrips > 0 || !redundant(power)) && 'B4 was not tripping on a supply: shop-02’s lamp was dark, not amber. A test rig was drawing on feed B in the cage.',
-    night.kind === 'label' && !redundant(power) && 'The supply stickered for the shop is a PS-550B. The one in shop-02 is a PS-550A: compare part numbers, not stickers.',
-    night.health < 70 && 'Bay 4 was failing all along. Its log and smart readings showed it, whatever the day shift’s note said.',
-    power.dropped && 'A4 had room for the night but not for the export. Restoring B4, or having the shop hold the export, would have kept cage 2 up.',
+    drive.lost && !night.copied.includes('important') && 'A backup of the important folders takes half a minute and hardly strains the drive. Made first, it would have saved them.',
+    night.kind === 'overload' && (power.retrips > 0 || !redundant(power)) && 'It was not a power supply that tripped B4: the lamp on shop-02 was dark, not amber. It was a test rig on the cage floor, plugged into feed B.',
+    night.kind === 'label' && !redundant(power) && 'The supply with the shop’s sticker is a PS-550B, but shop-02 needs a PS-550A. Go by the part number, not by the sticker.',
+    night.health < 70 && 'The drive in bay 4 was failing all night. The day shift’s note may not say so, but “smart 4” at the desk showed it.',
+    power.dropped && 'A4 could carry cage 2 alone, but not with the shop’s export on top. Getting B4 back, or asking the shop to hold the export, would have kept cage 2 up.',
   ].filter(Boolean) as string[]
   return { ending: ending(s, healthy), lines, next, people, hints, log: night.log }
 }

@@ -5,7 +5,7 @@
   "category": "Processes",
   "difficulty": 2,
   "estimatedMinutes": 15,
-  "ticket": "{who} says this server has been sluggish all morning, even for simple commands, and the fans are loud. Find out what is using it up, stop it in a way that lasts: either stop it for good or limit it. Leave it installed so whoever owns it can look at it, and explain what it was.",
+  "ticket": "{who} says this server has been slow all morning, even for simple commands, and its fans are loud. Find out what is using it up. Stop it or limit it, in a way that still holds after a restart. Do not uninstall it, because its owner has to look at it. Then explain what it was.",
   "learningObjectives": [
     "Find the process using the processor",
     "Trace a process back to the service that starts it"

@@ -1,0 +1,26 @@
+/*
+ * How things over a 3D room and on its screens move: one set of timings for menus, sheets, notices, phones and desktops.
+ * Only opacity and transform move, so nothing is laid out again. Nothing bounces, and nothing waits for an animation.
+ * Reduced motion (index.css) turns all of it off.
+ */
+:root { --move-press: 90ms; --move-out: 140ms; --move: 180ms; --move-ease: cubic-bezier(0.2, 0, 0, 1); }
+
+/* A window or a notice arriving, and leaving. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
+@keyframes rise-out { to { opacity: 0; transform: translateY(6px) scale(0.99); } }
+.rise { animation: rise-in var(--move) var(--move-ease); }
+.sink { animation: rise-out var(--move-out) ease-in forwards; pointer-events: none; }
+/* The shade behind a window. */
+@keyframes shade-in { from { opacity: 0; } }
+@keyframes shade-out { to { opacity: 0; } }
+.shade { animation: shade-in var(--move) var(--move-ease); }
+.shade-out { animation: shade-out var(--move-out) ease-in forwards; pointer-events: none; }
+/* The page or tab just chosen. */
+@keyframes turn-in { from { opacity: 0; transform: translateY(5px); } }
+.turn { animation: turn-in var(--move) var(--move-ease); }
+/* The mark under or beside the chosen entry slides to it. */
+.marker { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; transition: transform var(--move) var(--move-ease); }
+/* Buttons and switches give a little when pressed. */
+.pressable button, .pressable a, .pressable input[type='checkbox'] { transition: scale var(--move-press) ease-out; }
+.pressable button:active, .pressable a:active { scale: 0.97; }
+.pressable input[type='checkbox']:active { scale: 0.85; }

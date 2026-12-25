@@ -1,6 +1,6 @@
 /** The security room's typed consoles: each line becomes changes to the shared site model. */
 import { setBadge } from '../site/physical'
-import { flatten, notRecognized, parse } from '../site/psline'
+import { args, flatten, notRecognized, parse } from '../site/psline'
 import { block, configure, connections, drop, endSession, inPort, record, removeAccount, removeFile, save, setAccount, setDevice, setForward, setProcess, setService, type Port, type Site } from '../site/model'
 
 export type Console = 'fw' | 'dc' | 'rds' | 'stock' | 'sw' | 'access'
@@ -17,7 +17,7 @@ export const consoles: Record<Console, { title: string; prompt: string; help: st
       'isolate STO-RDS01          cut it off from every network    restore STO-RDS01'],
   },
   dc: { title: 'Domain controller', prompt: 'PS DC>', help: ['Get-ADUser <name>', 'Disable-ADAccount <name>', 'Enable-ADAccount <name>', 'Set-ADAccountPassword <name> -Reset', 'Unlock-ADAccount <name>',
-    'Get-ADDefaultDomainPasswordPolicy', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold <wrong tries>', 'Get-ADUser -Filter *      every account    Remove-ADUser <name>'] },
+    'Get-ADDefaultDomainPasswordPolicy', 'Set-ADDefaultDomainPasswordPolicy -Identity corp.example -LockoutThreshold <wrong tries>', 'Get-ADUser -Filter *      every account    Remove-ADUser <name>'] },
   rds: { title: 'STO-RDS01 · remote desktop server', prompt: 'PS STO-RDS01>', help: serverHelp },
   stock: { title: 'Stock server', prompt: 'PS STOCK>', help: serverHelp },
   access: {
@@ -40,8 +40,22 @@ type Result = { out: string[]; site: Site }
 /** The consoles that are PowerShell windows. */
 const windows: Console[] = ['dc', 'rds', 'stock']
 
-/** One typed line: what it prints, and the site after it. */
-export function run(at: Console, line: string, site: Site): Result {
+/** The domain, in each of the ways the policy commands can name it. */
+const domain = ['corp.example', 'corp', 'dc=corp,dc=example', '(get-addomain)']
+const supply = 'Supply values for the following parameters:'
+
+/** The command still waiting for its -Identity, read from what the console shows. PowerShell asks for a mandatory value left out. */
+export function asking(at: Console, log: string[]) {
+  const start = `${consoles[at].prompt} `
+  return log.at(-1) === supply ? log.findLast((line) => line.startsWith(start))?.slice(start.length) : undefined
+}
+
+/** One typed line: what it prints, and the site after it. `asked` is the command this line answers. */
+export function run(at: Console, line: string, site: Site, asked?: string): Result {
+  if (asked) {
+    return line.trim() ? run(at, `${asked} -Identity "${line.trim()}"`, site)
+      : { out: ["Set-ADDefaultDomainPasswordPolicy : Cannot bind argument to parameter 'Identity' because it is null."], site }
+  }
   if (!windows.includes(at) || /^\s*(help|\?)?\s*$/i.test(line)) return one(at, line, site)
   const out: string[] = []
   let next = site
@@ -192,10 +206,15 @@ function one(at: Console, line: string, site: Site): Result {
   }
 
   if (at === 'dc') {
-    if (words[0] === 'get-addefaultdomainpasswordpolicy') return same([`LockoutThreshold : ${site.lockout ?? 0}${site.lockout ? '' : '   (accounts are never locked)'}`])
+    if (words[0] === 'get-addefaultdomainpasswordpolicy') return same(['DistinguishedName : DC=corp,DC=example', `LockoutThreshold : ${site.lockout ?? 0}${site.lockout ? '' : '   (accounts are never locked)'}`])
     if (words[0] === 'set-addefaultdomainpasswordpolicy') {
-      const many = Number(words[words.indexOf('-lockoutthreshold') + 1])
-      if (!words.includes('-lockoutthreshold') || !Number.isInteger(many) || many < 0) return same(['Add -LockoutThreshold and a number, for example: -LockoutThreshold 5'])
+      const given = args(words.slice(1), ['identity', 'lockoutthreshold'])
+      const identity = given.named.identity ?? given.loose[0]
+      if (identity === undefined) return same(['cmdlet Set-ADDefaultDomainPasswordPolicy at command pipeline position 1', supply])
+      if (!identity) return same(["Set-ADDefaultDomainPasswordPolicy : Missing an argument for parameter 'Identity'."])
+      if (!domain.includes(identity)) return same([`Set-ADDefaultDomainPasswordPolicy : Cannot find an object with identity: '${identity}' under: 'DC=corp,DC=example'.`])
+      const many = Number(given.named.lockoutthreshold || NaN)
+      if (!Number.isInteger(many) || many < 0) return same(['Add -LockoutThreshold and a number, for example: -LockoutThreshold 5'])
       return to({ ...site, lockout: many || undefined }, [many ? `${many} wrong passwords now lock an account.` : 'Accounts are never locked.'])
     }
     if (words[0] === 'get-aduser' && words[1] === '-filter') return same(Object.values(site.accounts).map((a) => `${a.enabled ? 'enabled ' : 'disabled'} ${a.name.padEnd(20)} ${a.groups.join(', ')}`))

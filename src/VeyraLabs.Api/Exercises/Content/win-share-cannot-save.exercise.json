@@ -15,7 +15,7 @@
     "windows-shares",
     "windows-permissions"
   ],
-  "ticket": "{person} says the Project Team can open \\\\server\\Projects but every attempt to save a file there is refused. Let the team save again. Nobody outside the team should gain anything. To try it, the accounts ana (in the team) and sam (not in it) use the password Lab-only-Passw0rd!.",
+  "ticket": "{person} says that the Project Team can open \\\\server\\Projects, but every attempt to save a file there is refused. Let the team save again, without giving anyone outside the team more access. To test it, use the accounts ana (in the team) and sam (not in the team). Both have the password Lab-only-Passw0rd!.",
   "variables": {
     "person": [
       "Priya",

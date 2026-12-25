@@ -294,7 +294,7 @@ export function setService(site: Site, id: string, name: string, change: Partial
   const services = site.devices[id].services
   if (!services?.[name]) return site
   const next = { ...services[name], ...change }
-  return record(setDevice(site, id, { services: { ...services, [name]: next } }), { computer: id, kind: 'service', fields: { name, state: next.state, start: next.start } })
+  return record(setDevice(site, id, { services: { ...services, [name]: next } }), { computer: id, kind: 'service', fields: { name, state: next.state, start: next.start, wasState: services[name].state, wasStart: services[name].start } })
 }
 
 export function endSession(site: Site, id: string, session: number): Site {

@@ -6,7 +6,8 @@ import { screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
 import { slidingDoor } from '../fittings'
 import type { Mover } from '../../places/hands'
-import { array, FAILED, type Hall, type ServerId } from '../../site/hall'
+import { array, FAILED, leadOf, type Hall, type ServerId } from '../../site/hall'
+import { lead } from '../../places/lead'
 
 export const RACK = { x: 5.25, z: -2.17 }
 export const STORE = { door: 0.7, width: 1.4 }
@@ -18,6 +19,9 @@ export const BAY = (server: ServerId, bay: number): [number, number, number] =>
   [RACK.x - OUT - 0.27 * SCALE, HEIGHT[server] + 0.027, RACK.z + (-0.18 + (bay + 0.5) * 0.091) * SCALE]
 export const SHELF = (at: number): [number, number, number] => [11.3, 1.12, -0.6 + at * 0.55]
 export const BIN: [number, number, number] = [10.6, 0.5, 2.6]
+/** Behind the rack: where files-02's network lead is tied, and where it plugs in while the server is home. */
+export const TIE: [number, number, number] = [RACK.x + 0.44, 1.12, RACK.z + 0.2]
+export const JACK: [number, number, number] = [RACK.x - IN + 0.36, HEIGHT['files-02'] + 0.03, RACK.z + 0.12]
 
 /** The room's fixed parts go into the kit; call `add` once the kit is built. */
 export function storeWalls(kit: Kit, wall: (x: number, z: number, w: number, d: number) => void) {
@@ -67,6 +71,31 @@ export function add(scene: THREE.Scene) {
     return { id, made, tag, faults, x: IN }
   })
   let site: Hall | undefined, clock = 0
+  // The tie that holds the lead short, with a tag. Both are lit of themselves: it is dark behind a rack.
+  const tieBand = new THREE.Group()
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.005, 8, 20), new THREE.MeshBasicMaterial({ color: 0xf2e6a0 }))
+  band.rotation.x = Math.PI / 2
+  band.position.set(...TIE)
+  tieBand.add(band)
+  panel(tieBand, 0.17, 0.05, screenMaterial(sign('NO SLACK', '#f2e6a0', '#1c211f', 170, 50, 30), 0.9), new THREE.Vector3(TIE[0] + 0.02, TIE[1] - 0.06, TIE[2]), Math.PI / 2)
+  tieBand.visible = false
+  scene.add(tieBand)
+  // The lead is drawn again only when the server has moved or the lead has changed.
+  let drawn = '', cord: THREE.Group | undefined
+  const drawLead = () => {
+    if (!site) return
+    const { tied, in: plugged } = leadOf(site), x = servers[1].x
+    const key = `${tied} ${plugged} ${x.toFixed(3)}`
+    if (key === drawn) return
+    drawn = key
+    tieBand.visible = tied
+    if (cord) { scene.remove(cord); cord.traverse((o) => (o as THREE.Mesh).geometry?.dispose()) }
+    const up = { at: [RACK.x + 0.46, 2.1, RACK.z + 0.2] as [number, number, number], out: [0, -1, 0] as [number, number, number] }
+    const end = plugged
+      ? { at: [RACK.x - x + 0.36, JACK[1], JACK[2]] as [number, number, number], out: [1, 0, 0] as [number, number, number] }
+      : { at: [TIE[0] + 0.02, tied ? 0.82 : 0.12, TIE[2] + 0.05] as [number, number, number], out: [0, -1, 0] as [number, number, number] }
+    cord = lead(scene, up, end, 0x2a6fd6, tied ? [TIE] : [[RACK.x + 0.52, 0.7, RACK.z + 0.24]])
+  }
   const mover = (s: (typeof servers)[number]): Mover => ({
     object: s.made.group,
     value: () => (s.x - IN) / (OUT - IN),
@@ -103,6 +132,7 @@ export function add(scene: THREE.Scene) {
         f.lamp.material.color.set(clock % 0.8 < 0.55 ? 0xff1a0a : 0x8a0d05)
       }
       for (const move of moving) move(dt)
+      drawLead()
     },
     health: (now: number) => site ? array(site, FAILED.server, now) : 'degraded',
   }

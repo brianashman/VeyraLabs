@@ -55,7 +55,7 @@ export const books: Record<string, Command[]> = {
     cmd('Search-ADAccount -AccountDisabled', 'Lists the disabled accounts. -LockedOut lists the locked ones.'),
     cmd('net user <name> /domain', 'Shows an account. /active:no stops it signing in.', 'net user it.admin /domain'),
     cmd('Get-ADDefaultDomainPasswordPolicy', 'Shows how many wrong passwords lock an account.'),
-    cmd('Set-ADDefaultDomainPasswordPolicy -LockoutThreshold <tries>', 'Locks an account after that many wrong passwords.', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5'),
+    cmd('Set-ADDefaultDomainPasswordPolicy -Identity <domain> -LockoutThreshold <tries>', 'Locks an account after that many wrong passwords. The domain here is corp.example.', 'Set-ADDefaultDomainPasswordPolicy -Identity corp.example -LockoutThreshold 5'),
   ],
   server,
   clinic: [
@@ -83,7 +83,7 @@ export const books: Record<string, Command[]> = {
     cmd('net share <share>', 'Shows a shared folder and who it lets in.', 'net share Projects'),
     cmd('Get-Acl <folder>', 'Shows the folder’s owner and permissions.', 'Get-Acl C:\\Shares\\Projects'),
     cmd('Get-WinEvent -LogName Security', 'Lists what the Security log holds about accounts, newest first.'),
-    cmd('Get-WinEvent -LogName System', 'Lists service and network changes, newest first.'),
+    cmd('Get-WinEvent -LogName System', 'Lists service changes, newest first.'),
     cmd('Get-Service <name>', 'Shows whether services are running. Leave the name out for all.'),
     cmd('Start-Service <name>', 'Starts a stopped service.', 'Start-Service ClinicStock'),
     cmd('Stop-Service <name>', 'Stops a service.'),

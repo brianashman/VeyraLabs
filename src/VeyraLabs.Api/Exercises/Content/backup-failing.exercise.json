@@ -5,7 +5,7 @@
   "category": "Scheduled jobs",
   "difficulty": 2,
   "estimatedMinutes": 15,
-  "ticket": "Monitoring reports that the veyra-backup job for the {data} export fails every time it runs. Get it to succeed without changing what it does or who it runs as, then explain the cause.",
+  "ticket": "The veyra-backup job, which copies the {data} export, fails every time it runs. Get it to succeed, but do not change what it does or which account it runs as. Then explain the cause.",
   "learningObjectives": [
     "Read why a oneshot service failed",
     "Know what a script needs before systemd can run it"
@@ -22,7 +22,8 @@
   "variables": { "data": [ "orders", "invoices", "customers" ] },
   "operations": [
     { "op": "install_backup_job", "args": { "data": "{data}" } },
-    { "op": "set_script_mode", "args": { "mode": "644" } }
+    { "op": "set_script_mode", "args": { "mode": "644" } },
+    { "op": "run_backup_job" }
   ],
   "checks": [
     { "id": "runs", "type": "backup_runs", "label": "The backup job succeeds" },

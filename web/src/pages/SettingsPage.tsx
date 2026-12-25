@@ -1,3 +1,4 @@
+import { copy } from '../lib/copy'
 import { Check, Loader2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert, Button, Loading, Modal, Page, Section } from '../components/ui'
@@ -63,7 +64,7 @@ export default function SettingsPage() {
     : `sudo bash ${script} "${status.publicKey}"`
 
   return (
-    <Page title="Settings" subtitle="AI model and lab machines." actions={<SettingsTabs />}>
+    <Page title="Settings" subtitle={copy ? `AI model and lab machines. This is test copy ${copy}.` : 'AI model and lab machines.'} actions={<SettingsTabs />}>
         <AiSettingsCard />
 
         <ModelMemory />

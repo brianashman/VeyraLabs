@@ -5,7 +5,7 @@
   "category": "Storage",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "{who} says the metrics export fails with \"No space left on device\". {who} already deleted the big debug log in /var/log/collector and switched debug logging off, but it still fails. Make the export work again, keep the collector running, and explain where the space went.",
+  "ticket": "{who} cannot run the metrics export: it fails with \"No space left on device\". {who} has already deleted the big debug log in /var/log/collector and switched debug logging off, but the export still fails. Make it work again, keep the collector running, and explain where the space went.",
   "learningObjectives": [
     "Tell why df and du can disagree",
     "Find a deleted file that a process still has open"

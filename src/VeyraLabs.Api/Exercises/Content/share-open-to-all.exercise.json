@@ -5,7 +5,7 @@
   "category": "Users and groups",
   "difficulty": 2,
   "estimatedMinutes": 15,
-  "ticket": "A file from an account outside the reports team turned up in /srv/reports, which is meant for the team only. Close the folder to everyone else without getting in the way of the team, the account {user} included, then explain how it was possible.",
+  "ticket": "The folder /srv/reports is meant for the reports team only, but somebody outside the team has put a file in it. Close the folder to everyone else, and make sure the team can still work in it, {user} included. Then explain how it was possible.",
   "learningObjectives": [
     "Close a shared folder to everyone outside its group",
     "Harden without removing what the team needs"

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Button } from '../components/ui'
 import { usePrefs, type Prefs } from '../lib/prefs'
 import { inUse } from './inUse'
-import { actions, feel, roomKeys } from './feel'
+import { actions, feel } from './feel'
 import { settings } from '../lib/settings'
 import { levels, type Levels } from './sound'
 
@@ -78,7 +78,7 @@ export function ViewControls() {
 }
 
 /** The keys, each changed by pressing the new one. A letter can only do one thing. */
-function KeyControls() {
+export function KeyControls() {
   const { prefs, set } = usePrefs()
   const [waiting, setWaiting] = useState<(typeof actions)[number]['id']>()
   const [refused, setRefused] = useState('')
@@ -97,10 +97,11 @@ function KeyControls() {
       set({ [waiting]: letter })
       setWaiting(undefined)
     }
-    const off = roomKeys(press, true)
+    // Straight from the window: this list is read inside the menu, whose keys the room does not hear.
+    window.addEventListener('keydown', press, true)
     return () => {
       feel.binding = false
-      off()
+      window.removeEventListener('keydown', press, true)
     }
   }, [waiting, prefs, set])
   // The All settings page and the AI can give one letter to two actions, so that is said here too.
@@ -116,7 +117,7 @@ function KeyControls() {
       ))}
       {waiting && refused && <p role="alert" className="text-xs text-warn">{refused}</p>}
       {twice.length > 0 && <p role="alert" className="text-xs text-warn">One letter has two uses: {twice.map((a) => a.name).join(' and ')}. Only the first works.</p>}
-      <p className="text-xs text-muted">The arrows also walk. Tab opens the notebook and ? shows the keys.</p>
+      <p className="text-xs text-muted">The arrows also walk. Esc opens the menu, Tab the notebook and ? this list. N takes the next track; comma and full stop change its volume.</p>
       <button type="button" className="link cursor-pointer self-start text-sm" onClick={() => set(Object.fromEntries(actions.map((a) => [a.id, settings.find((s) => s.id === a.id)!.default as string])))}>Reset the keys</button>
     </fieldset>
   )

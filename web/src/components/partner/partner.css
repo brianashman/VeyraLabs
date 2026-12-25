@@ -1,7 +1,7 @@
 /* The page under the top bar makes room for a docked panel. */
 .partner-room { padding-right: var(--partner-space, 0px); }
 /* The closed button floats. Pages can scroll their last actions above it; terminals keep their last line above it. */
-.partner-room:not(:has(.xterm)) { padding-bottom: var(--partner-lift, 0px); }
+.partner-room:not(:has(.xterm, main[data-fill])) { padding-bottom: var(--partner-lift, 0px); }
 
 .partner {
   position: fixed; z-index: 35; overflow: hidden; contain: layout paint;

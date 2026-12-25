@@ -5,7 +5,7 @@
   "category": "Scheduled jobs",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "The veyra-backup job for the {data} export has failed every night since the server was restored from an archive. A colleague fixed \"something with the script\" and says it still fails. Get it to succeed without changing what it does or who it runs as, and explain everything that was wrong.",
+  "ticket": "This server was restored from an archive, and since then the veyra-backup job for the {data} export has failed every night. A colleague fixed \"something with the script\", but it still fails. Get it to succeed without changing what it does or which account it runs as. Explain everything that was wrong.",
   "learningObjectives": [
     "Run a job again after each fix and read the new error",
     "Separate starting a script from what the script is allowed to do"
@@ -44,6 +44,9 @@
       "args": {
         "mode": "644"
       }
+    },
+    {
+      "op": "run_backup_job"
     }
   ],
   "checks": [

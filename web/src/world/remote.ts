@@ -106,11 +106,11 @@ export const book: Book = {
     }),
     homeSeen: () => ({ tally: { homeWas: 1 } }),
     downSeen: () => ({ tally: { wasDown: 1 } }),
-    contain: () => ({ kind: 'site', text: 'The way in is shut: nobody is on the server, and the password they had is dead.' }),
+    contain: () => ({ kind: 'site', text: 'The stranger is out: nobody from outside is on the server, and the stolen password no longer works.' }),
     scan: (w) => ({
       site: record(w.site, { computer: 'firewall', kind: 'connection', source: stranger(w), fields: { port: '3389' } }),
       tally: { found: (w.tally.found ?? 0) + 1 }, sign: true,
-      text: `${stranger(w)} knocked on 3389, and something answered.`,
+      text: `${stranger(w)} tried port 3389 from the internet, and remote desktop answered.`,
     }),
     guess: (w) => ({
       site: guesses(w.site, stranger(w), 4),
@@ -118,11 +118,11 @@ export const book: Book = {
       text: `${stranger(w)}: four wrong passwords for it.admin.`,
     }),
     slow: () => person(people.elena.name, 'Is something wrong with the server? My screen on it is crawling.', { sign: true }),
-    moveOn: (w) => ({ tally: { moved: (w.tally.moved ?? 0) + 1 }, sign: true, text: `The attempts from ${stranger(w)} stopped at your block. They carry on from another address.` }),
+    moveOn: (w) => ({ tally: { moved: (w.tally.moved ?? 0) + 1 }, sign: true, text: `You blocked ${stranger(w)}, but the guessing goes on from another address.` }),
     lock: (w) => ({
       site: record({ ...w.site, accounts: { ...w.site.accounts, 'it.admin': { ...admin(w.site), locked: true } } }, { computer: 'directory', kind: 'account-locked', user: 'it.admin' }),
       tally: { tries: 0 }, sign: true, harm: 'setback', kind: 'site',
-      text: 'it.admin locked after too many wrong passwords. The guessing stops there, and so does the administrator.',
+      text: 'it.admin was locked after too many wrong passwords. That stops the guessing, but the administrator cannot sign in either.',
     }),
     breakIn: (w) => ({
       site: signIn(w.site, 'it.admin', stranger(w)),
@@ -136,7 +136,7 @@ export const book: Book = {
         site: record(w.site, { computer: server, kind: 'outbound', source: '10.20.1.15', fields: { to: intruder(w.site)!.source!, sent: `${copied * 12} MB` } }),
         tally: { copied }, sign: true,
         // With the setting that keeps the shift going, the loss is as bad and nobody is sent home.
-        ...(copied >= 100 ? { harm: w.tally.noEnd ? 'incident' as const : 'failed' as const, text: 'The whole records folder has left the building.' } : { text: `The server is sending files out: ${copied}% of the records folder gone.` }),
+        ...(copied >= 100 ? { harm: w.tally.noEnd ? 'incident' as const : 'failed' as const, text: 'The whole records folder has been copied out.' } : { text: `The server is sending files out: ${copied}% of the records folder has been copied.` }),
       }
     },
     wipe: (w) => ({
@@ -145,18 +145,18 @@ export const book: Book = {
     }),
     // A guesser who tries real names locks real people out.
     thrownOut: (w) => ({
-      ...person('Elena Vance', 'I have just been thrown out and my password does not work. Is that you?', { sign: true }),
+      ...person('Elena Vance', 'I was signed out just now, and my password is refused. Did you do that?', { sign: true }),
       site: record({ ...w.site, accounts: { ...w.site.accounts, 'elena.vance': { ...w.site.accounts['elena.vance'], locked: true } } }, { computer: 'directory', kind: 'account-locked', user: 'elena.vance' }),
       tally: { thrown: 1 },
     }),
     rename: () => ({ tally: { renamed: 1 }, sign: true, harm: 'incident', text: 'Files on STO-RDS01 are being renamed to .locked, one after another.' }),
     demand: () => ({ tally: { note: 1 }, sign: true, text: 'A note has appeared on the server’s screen: pay, or the files stay locked.' }),
-    lastChance: () => person('Elena Vance', 'Last chance. Cut the server off now, at the firewall or by pulling its cable, or we lose the records.', { sign: true }),
+    lastChance: () => person('Elena Vance', 'Last chance. Cut the server off at the firewall now, or we lose the records.', { sign: true }),
     screens: () => ({ tally: { dark: 1 }, sign: true, harm: 'incident', text: 'Screens on the floor are going dark one after another.' }),
-    cannot: () => person('Ibrahim Lindqvist', 'I am at home and remote desktop will not connect. I have month end to do.', { harm: 'setback' }),
-    ibrahimIn: (w) => ({ ...person('Ibrahim Lindqvist', 'I am in, thanks. Working on the month end now.'), site: signIn(w.site, 'ibrahim.lindqvist', home) }),
+    cannot: () => person('Ibrahim Lindqvist', 'I am at home and remote desktop will not connect. The month-end accounts have to be done tonight.', { harm: 'setback' }),
+    ibrahimIn: (w) => ({ ...person('Ibrahim Lindqvist', 'I am in, thanks. I am working on the month-end accounts now.'), site: signIn(w.site, 'ibrahim.lindqvist', home) }),
     dropped: (w) => ({
-      ...person('Ibrahim Lindqvist', 'My session just dropped in the middle of a sheet. Was that you?', { sign: true }),
+      ...person('Ibrahim Lindqvist', 'Remote desktop just cut out while I was working on a spreadsheet. Was that you?', { sign: true }),
       site: { ...w.site, devices: { ...w.site.devices, [server]: { ...w.site.devices[server], sessions: sessions(w.site).filter((x) => x.source !== home) } } },
     }),
   },
@@ -205,16 +205,16 @@ export function goals(w: World): Goal[] {
   const goal = (name: string, ok: boolean, good: string, bad: string): Goal => ({ name, ok, detail: ok ? good : bad })
   const outsiders = connections(s).filter((c) => c.source !== home)
   return [
-    goal('Ibrahim can work from home', homeWorks(s), `${home} reaches the server.`, 'Ibrahim cannot get in.'),
+    goal('Ibrahim can work from home', homeWorks(s), `${home} reaches the server.`, 'Ibrahim cannot reach the server from home.'),
     goal('Nobody else can reach remote desktop', Array.isArray(from) ? from.every((a) => a === home) : from === 'off',
-      'Only the addresses that need it.', from === 'any' ? 'The whole internet can knock on 3389.' : 'Addresses that do not need it are allowed in.'),
+      'Only the addresses that need it.', from === 'any' ? 'Anyone on the internet can try to sign in, through port 3389.' : 'The firewall also lets in addresses that do not need it.'),
     goal('No stranger is signed in', outsiders.length === 0, 'Only your own people.', `${outsiders[0]?.source} is on the server.`),
-    goal('Nothing was copied out', !w.tally.copied, 'The records stayed in the building.', `${w.tally.copied}% of the records folder left.`),
+    goal('Nothing was copied out', !w.tally.copied, 'The records stayed in the building.', `${w.tally.copied}% of the records folder was copied out.`),
     goal('The administrator password cannot simply be guessed', admin(s).passwordReset || !!s.lockout, admin(s).passwordReset ? 'It has a new password.' : 'Wrong guesses lock it out.',
-      'It still has the old password and takes any number of guesses.'),
-    goal('The administrator can still work', admin(s).enabled && !admin(s).locked, 'The account is usable.', admin(s).locked ? 'it.admin is still locked.' : 'it.admin is disabled.'),
+      'it.admin still has its old password, and nothing stops somebody from guessing again and again.'),
+    goal('The administrator can still work', admin(s).enabled && !admin(s).locked, 'it.admin can sign in.', admin(s).locked ? 'it.admin is still locked, so nobody can look after the servers.' : 'it.admin is disabled, so nobody can look after the servers.'),
     goal('The server is in service', !s.devices[server].isolated, 'It is on the network.', 'It is still cut off, so nobody can work on it.'),
-    ...(w.tally.broke ? [goal('What happened can still be shown', !!s.devices[server].logsSaved || !s.events.some((e) => e.kind === 'log-cleared'), s.devices[server].logsSaved ? 'You kept a copy of the security log.' : 'The security log is still there.', 'The log was cleared and there is no copy.')] : []),
+    ...(w.tally.broke ? [goal('What happened can still be shown', !!s.devices[server].logsSaved || !s.events.some((e) => e.kind === 'log-cleared'), s.devices[server].logsSaved ? 'You kept a copy of the security log.' : 'The security log is still there.', 'The stranger cleared the security log, and you had not kept a copy.')] : []),
   ]
 }
 
@@ -223,7 +223,7 @@ export const overnight = (w: World) => run(w, book, 1200)
 
 const advice: Record<string, string> = {
   reachable: 'Let in only the address that needs it. At the firewall: forward 3389 only <address>.',
-  guessable: 'Give it.admin a new password, or lock it after five wrong guesses: Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5.',
+  guessable: 'Give it.admin a new password, or lock it after five wrong guesses: Set-ADDefaultDomainPasswordPolicy -Identity corp.example -LockoutThreshold 5.',
   '!homeWorks': 'Allow the home address on the form, and check that it is the right one.',
 }
 
@@ -255,10 +255,19 @@ export function report(w: World): Report {
     if (g.name.startsWith('The administrator password')) tips.add(advice.guessable)
     if (g.name.startsWith('Ibrahim')) tips.add(advice['!homeWorks'])
   }
-  if (w.tally.broke) tips.add('Once somebody is in: isolate the server or end their session, give the account a new password, and keep a copy of the log first.')
+  if (w.tally.broke) tips.add('Once a stranger is in: first keep a copy of the security log, then isolate the server or end their session, and give the account a new password.')
   // Thrown out before everything was gone.
   const contained = worst === 'incident' && !!w.holds.contained
   return { contained, outcome: worst ?? 'safe', story, warned: sign && hit && sign !== hit ? hit.at - sign.at : undefined, advice: [...tips].map((t) => t.replace('<address>', home)) }
+}
+
+/** What was tried or done by the stranger, as ATT&CK ids. Nothing is named if nobody tried. */
+export function techniques(w: World) {
+  const did = (...rules: string[]) => w.record.some((e) => rules.includes(e.rule ?? ''))
+  return [
+    ...did('breakIn') ? ['T1133'] : [], ...did('guess') ? ['T1110.001'] : [], ...did('breakIn') ? ['T1078.002'] : [],
+    ...did('wipe') ? ['T1685.005'] : [], ...did('rename') ? ['T1486'] : [],
+  ]
 }
 
 export { failed }

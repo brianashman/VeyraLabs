@@ -2,7 +2,9 @@
  * The remote access job: the security room, with a world that goes on while you work. The rules are in world/remote.ts;
  * this only shows them and passes on what is typed.
  */
+import { Aimed, useAim } from '../places/aim'
 import { keyName, keyOf, everyBeat, roomKeys } from '../places/feel'
+import { unlessOver, useScreen } from '../places/screen'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -11,9 +13,11 @@ import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
 import { Notice, Phone } from '../places/Phone'
+import { PhoneButton } from '../places/PhoneShell'
+import { PhoneCall } from '../places/PhoneCall'
 import { Inbox } from '../places/Inbox'
 import { reached } from '../places/progress'
-import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
+import { Hud, Sheet, useRoomKeys, type Task, PromptLine } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import { Ending, ShiftReport } from '../places/Ending'
 import { EventNote } from '../places/EventNote'
@@ -24,10 +28,10 @@ import { usePrefs } from '../lib/prefs'
 import { calls as allCalls, people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { answerCall, greeting, learned, met, missedCalls, isCall, onTheLine, reply, ringing, tell } from '../world/people'
-import { book, failed, goals, home, overnight, report, start, tick } from '../world/remote'
+import { book, failed, goals, home, overnight, report, start, techniques, tick } from '../world/remote'
 import { makeRoom } from './room'
-import { consoles, run, type Console } from './sim'
-import { clock, faces, Speech, Talk, useRing, Wire } from './live'
+import { asking, consoles, run, type Console } from './sim'
+import { clock, faces, Talk, useRing, Wire } from './live'
 import { accessSpots, type Spot } from './story'
 import { SiteLog } from './Tools'
 
@@ -48,18 +52,18 @@ const hints = [
   "Where to look: the help slip and the form on the manager’s desk. Look for who needs to get in, and the address they connect from.",
   "The firewall console is in the rack room. To see which connections are allowed now, type: show rules",
   "Let only that address through. At the firewall type: forward 3389 only <home address>   Do not use “any”: it lets the whole internet try to sign in.",
-  "The it.admin password is old, so it could be guessed. At the domain controller type: Set-ADAccountPassword it.admin -Reset   Or lock accounts after wrong guesses: Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5",
+  "The it.admin password is old, so it could be guessed. At the domain controller type: Set-ADAccountPassword it.admin -Reset   Or lock accounts after wrong guesses: Set-ADDefaultDomainPasswordPolicy -Identity corp.example -LockoutThreshold 5",
   "Only if a stranger is already signed in: keep the server’s log (wevtutil epl Security evidence.evtx on the server), then cut it off at the firewall (isolate STO-RDS01). Change the password, then type: restore STO-RDS01",
 ]
 const byPhone = ['ibrahim', 'marcus', 'devon']
 
 /** What a note says when the room changes: where to look, what it is, and one sentence. */
 const notes: Record<string, [string, string, string]> = {
-  guess: ['On the video wall', 'Somebody is guessing a password', 'Wrong passwords for it.admin from one outside address.'],
-  breakIn: ['On the server’s screen', 'Somebody is in', 'A stranger is signed in to STO-RDS01 as it.admin.'],
-  firstCopy: ['On the video wall', 'Files are leaving', 'The server is sending the records out.'],
-  rename: ['On the server’s screen', 'Files are being locked', 'Their names are changing, one after another.'],
-  screens: ['On the floor', 'Screens are going dark', 'People are losing their computers.'],
+  guess: ['On the video wall', 'Somebody is guessing a password', 'Wrong passwords for the account it.admin keep coming from one address outside.'],
+  breakIn: ['On the server’s screen', 'A stranger got in', 'Somebody outside guessed the password and is signed in to STO-RDS01 as it.admin.'],
+  firstCopy: ['On the video wall', 'Files are being copied', 'The stranger is copying the firm’s records out of the server.'],
+  rename: ['On the server’s screen', 'Files are being locked', 'File names on the server change one after another, and staff cannot open those files.'],
+  screens: ['On the floor', 'Screens are going dark', 'Staff computers stop working, one after another.'],
 }
 
 export default function AccessJob() {
@@ -69,7 +73,7 @@ export default function AccessJob() {
   const [{ world, calm: kept, logs }, setSaved] = useState(load)
   const [room] = useState(() => makeRoom(false))
   const scene = useRef<ReturnType<typeof createCaseScene>>(undefined)
-  const [aim, setAim] = useState<Spot>()
+  const aim = useAim<Spot>()
   const [locked, setLocked] = useState(false)
   const [open, setOpen] = useState<Spot | 'notebook' | 'brief' | 'phone' | 'end' | 'talk' | undefined>()
   // The job starts when the ringing phone is picked up.
@@ -80,6 +84,8 @@ export default function AccessJob() {
   const [failedDraw, setFailedDraw] = useState(false)
   const [ended, setEnded] = useState<World>()
   const [seen, setSeen] = useState(() => world.record.length)
+  // Somebody rung from the phone is talked to on it; somebody standing there is not.
+  const onLine = open === 'talk' && !!talking && byPhone.includes(talking.who)
   const over = failed(world) || !!ended
   const after = ended ?? world
 
@@ -90,12 +96,13 @@ export default function AccessJob() {
   useEffect(() => { practice.current = prefs.jobEnds === false }, [prefs.jobEnds])
   const [reading_, setReading] = useState(false)
   // The world goes on once a second, except before the job starts, on the last page, and in a tab nobody is looking at.
+  useScreen(!!open)
   const waiting = !picked || over
   useEffect(() => {
     if (waiting) return
     return everyBeat(() => {
       setSaved((had) => {
-        const next = tick({ ...had.world, tally: { ...had.world.tally, noEnd: practice.current ? 1 : 0 } })
+        const next = unlessOver(had.world, tick({ ...had.world, tally: { ...had.world.tally, noEnd: practice.current ? 1 : 0 } }), failed)
         return { ...had, world: next, calm: calm(next) ? next : had.calm }
       })
     })
@@ -104,7 +111,7 @@ export default function AccessJob() {
   useEffect(() => {
     try {
       scene.current = createCaseScene(host.current!, room.place as unknown as Place, accessSpots as unknown as Evidence[], {
-        aim: (item) => setAim(item as unknown as Spot | undefined),
+        aim: (item) => aim.set(item as unknown as Spot | undefined),
         use: (item) => setOpen(item as unknown as Spot),
         locked: setLocked,
       })
@@ -164,9 +171,10 @@ export default function AccessJob() {
 
   /** One line at a console: the console answers, and the world takes note of anything it changed. */
   const type = (at: Console, line: string) => setSaved((had) => {
-    const result = run(at, line, had.world.site)
-    const next = result.site === had.world.site ? had.world : outside(had.world, book, result.site, `${consoles[at].title}: ${line}`)
-    const lines = [...(had.logs[at] ?? []), `${consoles[at].prompt} ${line}`, ...result.out].slice(-300)
+    const asked = asking(at, had.logs[at] ?? [])
+    const result = run(at, line, had.world.site, asked)
+    const next = result.site === had.world.site ? had.world : outside(had.world, book, result.site, `${consoles[at].title}: ${asked ? `${asked} -Identity ${line}` : line}`)
+    const lines = [...(had.logs[at] ?? []), `${asked ? 'Identity:' : consoles[at].prompt} ${line}`, ...result.out].slice(-300)
     return { world: next, calm: calm(next) ? next : had.calm, logs: { ...had.logs, [at]: lines } }
   })
 
@@ -211,8 +219,10 @@ export default function AccessJob() {
     goal: 'Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home.',
     next: !picked ? 'Answer the ringing phone (P).'
       : world.holds.inside ? 'Somebody from outside is on STO-RDS01. Get them off and stop them coming back.'
+        : world.site.firewall.forwards[0].from === 'any' ? 'Remote desktop is open to everyone. At the firewall, let only Ibrahim’s home address in.'
         : !now[0].ok || !now[1].ok ? 'Find Ibrahim’s home address, then let only that address in at the firewall in the rack room.'
           : !now[4].ok ? 'Stop the it.admin password from being guessed, at the domain controller.'
+            : world.site.accounts['elena.vance']?.locked ? 'Elena is still locked out. At the domain controller, type: Unlock-ADAccount elena.vance'
             : now.every((g) => g.ok) ? 'Every goal holds. Press End the shift.' : 'Some goals do not hold yet. Press J to see which.',
     happened: 'Ibrahim needs remote desktop (port 3389, the door remote desktop uses) to STO-RDS01 from home tonight. The firewall lets nobody in from outside now.',
     careful: 'Do not open it to everyone: strangers would guess passwords until one works. Keep the server in service.',
@@ -233,13 +243,13 @@ export default function AccessJob() {
   const headline = !last ? '' : last.contained ? 'Contained' : { safe: worked ? 'A quiet night' : 'Nothing happened, this time', setback: 'A setback', incident: 'An incident', failed: 'The records are gone' }[last.outcome]
   // What somebody says as the shift ends.
   const spoken = !last ? '' : last.outcome === 'failed' ? '“The records are out of the building. Step away from the keyboard. Somebody else is taking this over.”'
-    : worst ? '“We are not through this yet. Tomorrow we go over what happened, line by line.”'
-      : worked ? '“Ibrahim is in and nobody else is. That is what I asked for. Go home.”' : '“It could have been worse. Look at what is still open before you go.”'
+    : worst ? '“This is not over. Tomorrow we go through what happened, step by step.”'
+      : worked ? '“Ibrahim is in and nobody else is. That is what I asked for. Go home.”' : '“It could have been worse. Before you go, look at which goals did not hold.”'
   // The summary is put together from the record itself, so it is there at once and needs no AI.
   const told = last ? summary(after, worked, last.advice[0]) : []
   const shift = last ? {
     title: headline, job: 'Home by remote desktop', results: goals(after), summary: told, timeline: turningPoints(after),
-    stopped: last.advice, commands: after.record.filter((e) => e.kind === 'you' && !e.to).map((e) => e.text),
+    stopped: last.advice, commands: after.record.filter((e) => e.kind === 'you' && !e.to).map((e) => e.text), techniques: techniques(after),
   } : undefined
   const keptId = useKept(shift)
   return (
@@ -252,18 +262,25 @@ export default function AccessJob() {
               {picked && !open && line[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[line[1].call.who].name} is waiting on the line.</p>}
               {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
         </>}
-        title="Home by remote desktop" locked={locked} open={!!open || over} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}
-        notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
+        title="Home by remote desktop" locked={locked} open={!!open || over} prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}</PromptLine>}</Aimed>}
+        notebook={() => setOpen('notebook')} book={{ shown: open === 'notebook', close: () => setOpen(undefined), page: (
+          <section aria-label="Notebook" className="flex max-w-xl flex-col gap-3">
+          <h2 className="font-serif text-2xl font-semibold">Notebook</h2>
+          {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
+          <ul className="list-disc pl-5">{accessSpots.filter((x) => found.includes(x.id)).map((x) => <li key={x.id}>{x.clue}</li>)}</ul>
+          {learned(world).length > 0 && (
+            <>
+              <h3 className="font-serif font-semibold">What people told you</h3>
+              <ul className="list-disc pl-5">{learned(world).map((x) => <li key={x}>{x}</li>)}</ul>
+            </>
+          )}
+          </section>
+        ) }} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}</>}
         actions={<>
-          <Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>{keyName('p')}</kbd>{unread > 0 && <span aria-label={`${unread} new messages`}> · {unread} new</span>}</Button>
           <Button size="sm" onClick={() => { setEnded(overnight(world)); setOpen('end') }}>End the shift</Button>
         </>} />
-      {open === 'brief' && !over && (
-        <Speech name="Ibrahim Lindqvist" note="on the duty phone" hint="Start at the firewall console, in the rack room behind the glass wall. The clock starts when you hang up." text="I need to use remote desktop from home tonight, to the server STO-RDS01. Please let in my home connection and nobody else. My home address is on the form on Elena’s desk. Start with that form, then use the firewall laptop in the rack room.">
-          <Button size="sm" onClick={() => { setPicked(true); setOpen(undefined) }}>I am on it</Button>
-        </Speech>
-      )}
+      {!open && !over && <PhoneButton unread={unread > 0} raise={answerPhone} />}
       {open && typeof open !== 'string' && !open.tool && (
         <Sheet label={open.title}>
           <h2 className="font-serif text-xl font-semibold">{open.title}</h2>
@@ -272,37 +289,31 @@ export default function AccessJob() {
           <Button onClick={() => setOpen(undefined)}>Put it back <kbd>{keyName('e')}</kbd></Button>
         </Sheet>
       )}
-      {open === 'notebook' && (
-        <Sheet label="Notebook">
-          <h2 className="font-serif text-xl font-semibold">Notebook</h2>
-          {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
-          <ul className="list-disc pl-5 text-sm">{accessSpots.filter((x) => found.includes(x.id)).map((x) => <li key={x.id}>{x.clue}</li>)}</ul>
-          {learned(world).length > 0 && (
-            <>
-              <h3 className="font-serif font-semibold">What people told you</h3>
-              <ul className="list-disc pl-5 text-sm">{learned(world).map((x) => <li key={x}>{x}</li>)}</ul>
-            </>
-          )}
-          <Button variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
-        </Sheet>
-      )}
-      {open === 'phone' && !over && (
-        <Phone from={thread} title="Home by remote desktop" task="Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home." hints={hints} messages={messages}
-          first={waitingCalls.length || missed.length ? 'messages' : 'job'} close={() => setOpen(undefined)}
-          people={<ul className="flex flex-col gap-2">{byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
+      {(open === 'phone' || open === 'brief' || onLine) && !over && (
+        <Phone key={open as string} from={open === 'brief' ? undefined : thread} title="Home by remote desktop" task="Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home." hints={hints} messages={messages}
+          first={open === 'brief' || onLine ? 'call' : waitingCalls.length || missed.length ? 'messages' : 'ticket'} sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)}
+          people={open === 'brief' ? (
+            <PhoneCall name="Ibrahim Lindqvist" hint="The rack room is behind the glass wall. Time starts when you hang up." text="I need to use remote desktop from home tonight, to the server STO-RDS01. Please let in my home connection and nobody else. My home address is on the form on Elena’s desk. Start with that form, then use the firewall laptop in the rack room.">
+              <Button size="sm" onClick={() => { setPicked(true); setOpen(undefined) }}>I am on it</Button>
+            </PhoneCall>
+          ) : onLine && talking ? (
+            <Talk world={world} who={talking.who} words={talking.words} replies={talking.replies} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
+            phone say={(words, replies) => setTalking({ ...talking, words, replies })}
+            answer={(r) => { setTalking({ who: talking.who, words: r.followUp ?? talking.words }); change((w) => reply(w, talking.who, r)) }} />
+          ) : <ul className="flex flex-col gap-2">{byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />
       )}
-      {open === 'talk' && talking && !over && (
+      {open === 'talk' && talking && !onLine && !over && (
         <Talk world={world} who={talking.who} words={talking.words} replies={talking.replies} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
           say={(words, replies) => setTalking({ ...talking, words, replies })}
           answer={(r) => { setTalking({ who: talking.who, words: r.followUp ?? talking.words }); change((w) => reply(w, talking.who, r)) }} />
       )}
       {at && !over && (
-        <Desktop name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
-          { id: 'work', title: consoles[at].title, dark: true, wide: true,
+        <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
+          { id: 'work', title: consoles[at].title, dark: true, wide: true, size: [880, 600],
             body: (
               <div className="flex min-h-0 flex-col gap-2">
-                <Computer key={at} prompt={consoles[at].prompt} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />
+                <Computer key={at} prompt={asking(at, logs[at] ?? []) ? 'Identity:' : consoles[at].prompt} book={at === 'dc' ? 'domain' : undefined} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />
                 <Wire world={world} holding={`${holding} of ${now.length}`} />
               </div>
             ) },
@@ -311,7 +322,7 @@ export default function AccessJob() {
         ]} />
       )}
       {tool === 'console' && !over && (
-        <Desktop name="Your computer" note="Simulated" close={() => setOpen(undefined)} programs={[
+        <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name="Your computer" note="Simulated" close={() => setOpen(undefined)} programs={[
           { id: 'log', title: 'Live log', wide: true, body: <SiteLog events={s.events} /> },
           { id: 'messages', title: 'Messages', body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
         ]} />

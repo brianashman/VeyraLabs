@@ -30,6 +30,9 @@ var keyPath = Path.Combine(dataDirectory, "ssh", "veyralabs_ed25519");
 // The one-file build has no settings file beside it, and is started by opening it.
 if (SingleFile.Active)
 {
+    if (await SecondCopy.StopsHereAsync(builder.Configuration["Urls"] ?? "http://localhost:5180", Console.WriteLine,
+        builder.Configuration.GetValue("OpenBrowser", true) ? address => TryOpen(address) : null))
+        return;
     VeyraAdapter.ScenarioFolder = SingleFile.Unpack(dataDirectory);
     if (builder.Configuration["Urls"] is null) builder.WebHost.UseUrls("http://localhost:5180");
     // (A test build has already set its own.)
@@ -161,6 +164,7 @@ var api = app.MapGroup("/api");
 
 api.MapDrills();
 api.MapBuilding();
+api.MapPlaceJobs();
 api.MapGet("/dashboard", (Store store, ExerciseLibrary library, QuestionService questions) =>
     Scoring.Dashboard(store.Attempts(), library, DateTimeOffset.UtcNow, store.QuestionAnswers(), store.LessonRuns(), questions.Due().Due));
 api.MapGet("/systems", (ExerciseLibrary library) => new SystemChoice(library.Os,
@@ -213,6 +217,17 @@ api.MapPatch("/preferences", async (JsonElement preferences, SettingsService set
     return Results.NoContent();
 });
 
+// A test copy can keep a recording of how evenly a 3D place drew, for whoever is tuning it. No release has this.
+if (TestBuild.Active)
+    api.MapPost("/recording", async (HttpRequest request) =>
+    {
+        if (request.ContentLength is not (> 0 and < 4_000_000)) return Results.BadRequest();
+        var folder = Directory.CreateDirectory(Path.Combine(dataDirectory, "recordings"));
+        var file = Path.Combine(folder.FullName, $"frames-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+        await using (var to = File.Create(file)) await request.Body.CopyToAsync(to, request.HttpContext.RequestAborted);
+        return Results.Text(file);
+    });
+
 // The pages ask when they open. Only a person's yes makes that reach the internet.
 api.MapGet("/updates", (Updates updates, CancellationToken cancel) => updates.OpenAsync(cancel));
 api.MapPost("/updates/check", (Updates updates, CancellationToken cancel) => updates.CheckAsync(cancel));
@@ -245,13 +260,22 @@ if (app.Configuration.GetValue("OpenBrowser", SingleFile.Active))
     app.Lifetime.ApplicationStarted.Register(() =>
     {
         var url = app.Urls.FirstOrDefault() ?? "http://localhost:5180";
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception e) when (e is System.ComponentModel.Win32Exception or PlatformNotSupportedException)
-        {
-            app.Logger.LogWarning("Open {Url} in your browser.", url);
-        }
+        if (!TryOpen(url)) app.Logger.LogWarning("Open {Url} in your browser.", url);
     });
 app.Run();
+
+static bool TryOpen(string url)
+{
+    try
+    {
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        return true;
+    }
+    catch (Exception e) when (e is System.ComponentModel.Win32Exception or PlatformNotSupportedException)
+    {
+        return false;
+    }
+}
 
 namespace VeyraLabs.Api
 {

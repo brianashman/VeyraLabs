@@ -5,6 +5,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- A test that waits for ever once cost ten minutes a run. Any one test still going after four is stopped and
+         named. The slowest takes about two minutes on a busy computer. -->
+    <VSTestBlameHang>true</VSTestBlameHang>
+    <VSTestBlameHangTimeout>4m</VSTestBlameHangTimeout>
+    <VSTestBlameHangDumpType>none</VSTestBlameHangDumpType>
   </PropertyGroup>
 
   <ItemGroup>

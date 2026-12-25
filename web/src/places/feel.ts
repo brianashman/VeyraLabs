@@ -4,14 +4,14 @@
  */
 export type Feel = {
   nightLook: number; nightWalk: number; invertLook: boolean; fieldOfView: number; keyForward: string; keyBack: string; keyLeft: string; keyRight: string; keyUse: string; keyThrow: string; keyPhone: string; keyHint: string; keyCheck: string; keyTask: string; keyMusic: string; placeShadows: boolean; /** Set while a new key is being chosen. */ binding: boolean
-  brightness: number; crosshair: boolean; aimOutline: boolean; nightQuality: 'auto' | 'high' | 'medium' | 'low'
+  brightness: number; crosshair: boolean; aimOutline: boolean; nightFps: boolean; evenMouse: boolean; nightQuality: 'auto' | 'high' | 'medium' | 'low'
   nightSound: boolean; nightVolume: number; roomVolume: number; callVolume: number; nightMusic: boolean; nightMusicVolume: number
   incidentPace: 'calm' | 'normal' | 'fast'; pauseHidden: boolean
 }
 
 export const feel: Feel = {
   nightLook: 1, nightWalk: 1, invertLook: false, fieldOfView: 72, keyForward: 'w', keyBack: 's', keyLeft: 'a', keyRight: 'd', keyUse: 'e', keyThrow: 'f', keyPhone: 'p', keyHint: 'h', keyCheck: 'c', keyTask: 'j', keyMusic: 'm', placeShadows: true, binding: false, brightness: 100, crosshair: true, aimOutline: true,
-  nightQuality: 'auto', nightSound: true, nightVolume: 50, roomVolume: 60, callVolume: 80, nightMusic: true, nightMusicVolume: 20,
+  nightFps: false, evenMouse: true, nightQuality: 'auto', nightSound: true, nightVolume: 50, roomVolume: 60, callVolume: 80, nightMusic: true, nightMusicVolume: 20,
   incidentPace: 'normal', pauseHidden: true,
 }
 
@@ -57,6 +57,21 @@ export const actions = [
   { id: 'keyMusic', name: 'Music on or off', letter: 'm' },
 ] as const
 
+/** Whether this browser would not give the mouse unfiltered; a recording says so. */
+export const raw = { refused: false }
+
+/**
+ * Takes the mouse for looking about. Movement is read straight from the mouse where the browser can: otherwise, on
+ * Windows, it is worked out from a pointer that keeps being put back in the middle, which drags and stutters.
+ */
+export async function takeMouse(el: Element) {
+  try { await el.requestPointerLock({ unadjustedMovement: true }) } catch (e) {
+    if ((e as Error).name !== 'NotSupportedError') throw e
+    raw.refused = true
+    await el.requestPointerLock()
+  }
+}
+
 /**
  * A pressed key as the code knows it: the usual letter of whatever it is bound to now. A letter that was moved away
  * does nothing, and every other key, such as Tab or an arrow, is itself.
@@ -88,12 +103,15 @@ export function roomKeys(handler: (e: KeyboardEvent) => void, capture = false) {
 export const keyName = (letter: string) => feel[actions.find((a) => a.letter === letter)!.id].toUpperCase()
 export const walkNames = () => ['w', 'a', 's', 'd'].map(keyName).join(' ')
 
+/** Set while the menu holds the place still. The notebook, the phone and the computers leave it running. */
+export const pause = { held: false }
+
 /** A second of an incident's clock, over and over, at the chosen pace. Returns how to stop. */
 export function everyBeat(run: () => void) {
   let timer = 0
   const next = () => {
     timer = window.setTimeout(() => {
-      if (!(document.hidden && feel.pauseHidden)) run()
+      if (!pause.held && !(document.hidden && feel.pauseHidden)) run()
       next()
     }, { calm: 2000, normal: 1000, fast: 500 }[feel.incidentPace])
   }

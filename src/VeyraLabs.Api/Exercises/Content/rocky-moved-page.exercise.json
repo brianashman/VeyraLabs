@@ -15,7 +15,7 @@
     "selinux",
     "log-analysis"
   ],
-  "ticket": "I wrote {page} in my home folder and moved it into the website. Everyone gets 403 Forbidden, although the file is readable by all.",
+  "ticket": "I wrote {page} in my home folder and moved it into the website. Now everyone who opens it gets \"403 Forbidden\", although every account may read the file. The other pages work. Please make this one work too.",
   "variables": {
     "page": [
       "status.html"

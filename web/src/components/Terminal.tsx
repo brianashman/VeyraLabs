@@ -8,7 +8,8 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { registerTerminal, terminalSelectionChanged } from '../lib/labContext'
 import { usePrefs } from '../lib/prefs'
 import { terminalScheme } from '../lib/terminal'
-import { TextScale } from '../screens/scale'
+import { MachineColours, TextScale } from '../screens/scale'
+import { Hint } from './disclosure'
 import { Button, cn } from './ui'
 
 type Status = 'connecting' | 'connected' | 'closed' | 'error'
@@ -17,13 +18,16 @@ type Status = 'connecting' | 'connected' | 'closed' | 'error'
 const MONO = "'JetBrains Mono Variable', ui-monospace, monospace"
 
 /** `host` is what a simulated server calls itself where it stands, such as web-01. */
-export default function Terminal({ attemptId, host: name = 'veyra-sim', colours: chosen, short }: { attemptId: string; host?: string; colours?: ReturnType<typeof terminalScheme>; /** One short line of hints, for a narrow window. */ short?: boolean }) {
+export default function Terminal({ attemptId, host: name = 'veyra-sim', colours: chosen, short }: { attemptId: string; host?: string; colours?: ReturnType<typeof terminalScheme>; /** The list of keys sits behind a help button, for a narrow window. */ short?: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('connecting')
   const [message, setMessage] = useState('')
   const [session, setSession] = useState(0)
   const { prefs, theme } = usePrefs()
-  const scheme = chosen ?? terminalScheme(prefs.terminalColours, theme)
+  // A computer in a 3D place has colours of its own, which give way to a choice made in Settings.
+  const machine = useContext(MachineColours)
+  const set = terminalScheme(prefs.terminalColours, theme)
+  const scheme = chosen ?? (machine && prefs.terminalColours === 'theme' ? { ...set, bar: 'border-white/10 text-[#a3adc0]', theme: { ...set.theme, ...machine } } : set)
   const { terminalBlink, terminalCursor, terminalFontSize, terminalLineHeight, terminalScrollback, reduceMotion } = prefs
   const xterm = useRef<Xterm>(null)
   const fitter = useRef<FitAddon>(null)
@@ -64,6 +68,7 @@ export default function Terminal({ attemptId, host: name = 'veyra-sim', colours:
 
   useEffect(() => {
     const term = new Xterm({
+      allowTransparency: true,
       cursorBlink: terminalBlink && !reduceMotion,
       cursorStyle: terminalCursor,
       fontFamily: MONO,
@@ -179,8 +184,7 @@ export default function Terminal({ attemptId, host: name = 'veyra-sim', colours:
         <span className={cn('h-2 w-2', status === 'connected' ? 'bg-[#4f9a4c]' : status === 'connecting' ? 'animate-pulse bg-[#b98a2a]' : 'bg-[#cf5f45]')} />
         <span role="status">{status === 'connected' ? 'Connected' : status === 'connecting' ? 'Connecting…' : status === 'closed' ? 'Session ended' : 'Could not connect'}</span>
         {message && <span className="truncate text-[#cf5f45]">{message}</span>}
-        {short
-          ? <span className="ml-auto min-w-0 truncate" title="Ctrl+C copies a selection · Ctrl+V pastes · Ctrl+Shift+F, then Shift+Tab, leaves">Ctrl+Shift+F, Shift+Tab leaves</span>
+        {short || machine ? <span className="ml-auto"><Hint about="the list of keys">Ctrl+C copies a selection, Ctrl+V pastes, and Ctrl+Shift+F then Shift+Tab leaves the terminal.</Hint></span>
           : <span className="ml-auto hidden sm:inline">Ctrl+C copies a selection · Ctrl+V pastes<span className="hidden lg:inline"> · Ctrl+Shift+F, then Shift+Tab, leaves</span></span>}
         <span className="sr-only">Tab is used by the shell. To leave the terminal press Control Shift F, then Shift Tab.</span>
         <Button size="sm" variant="ghost" className="text-inherit hover:text-inherit max-sm:ml-auto" aria-expanded={finding}

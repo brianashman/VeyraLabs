@@ -4,7 +4,7 @@
   "title": "Down since the upgrade",
   "difficulty": 1,
   "estimatedMinutes": 10,
-  "ticket": "The inventory service was tidied up as part of last night's upgrade and has not answered on http://127.0.0.1:{port}/health since. Get it running again and explain the cause.",
+  "ticket": "Somebody tidied up the inventory service during last night's upgrade. Since then it does not answer on http://127.0.0.1:{port}/health. Get it running again and explain the cause.",
   "learningObjectives": [
     "Read a unit file and what it runs",
     "Apply a unit change with daemon-reload"

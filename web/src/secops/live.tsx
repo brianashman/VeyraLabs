@@ -1,6 +1,8 @@
 /** What the two live incidents in the security room share: talking, the ringing phone and the strip under a console. */
-import { useEffect, type RefObject, useState } from 'react'
+import { useContext, useEffect, type RefObject, useState } from 'react'
+import { TextScale } from '../screens/scale'
 import { TalkScreen } from '../places/TalkScreen'
+import { PhoneCall } from '../places/PhoneCall'
 import { Button } from '../components/ui'
 import type { createCaseScene } from '../cases/scene'
 import { people, type Reply } from '../world/dialogue'
@@ -35,9 +37,12 @@ export function Speech(props: Parameters<typeof TalkScreen>[0]) {
 }
 
 /** Somebody, in person or on the phone: what they say, what to answer, and what else to ask. */
-export function Talk({ world, who, words, replies, say, answer, tell, close }: {
+export function Talk({ world, who, words, replies, say, answer, tell, close, phone }: {
   world: World; who: string; words: string; replies?: Reply[]; say: (words: string, replies?: Reply[]) => void; answer: (r: Reply) => void; tell: (fact: string) => void; close: () => void
+  /** They are on the line rather than in the room. */
+  phone?: boolean
 }) {
+  const As = phone ? PhoneCall : Speech
   const person = people[who], trust = trustIn(world, who)
   const hidden = secret(world, who)
   const ask = (when: 'askAboutServer' | 'askAboutPast', label: string) => {
@@ -45,24 +50,26 @@ export function Talk({ world, who, words, replies, say, answer, tell, close }: {
     return found && <Button size="sm" variant="secondary" onClick={() => say(found.text, found.replies)}>{label}</Button>
   }
   return (
-    <Speech leave={close} name={person.name} note={`${person.role} · trusts you ${trust >= 65 ? 'well' : trust >= 45 ? 'a fair amount' : 'very little'}`} text={words}>
+    <As leave={close} name={person.name} note={`${person.role} · trusts you ${trust >= 65 ? 'well' : trust >= 45 ? 'a fair amount' : 'very little'}`} text={words}>
       {replies?.map((r) => <Button key={r.text} size="sm" variant="secondary" onClick={() => answer(r)}>{r.text}</Button>)}
       {ask('askAboutServer', 'About the server')}
       {ask('askAboutPast', 'About how it was done before')}
       {hidden && <Button size="sm" variant="secondary" onClick={() => { tell(hidden); say(person.facts[hidden]) }}>Anything you have not told me?</Button>}
-    </Speech>
+    </As>
   )
 }
 
 /** What is happening while a console is in front: the newest records, the newest word, and how the job stands. */
 export function Wire({ world, holding }: { world: World; holding: string }) {
   const [asLogged, setAsLogged] = useState(false)
+  // As large as the console above it, whatever size the computer's text is set to.
+  const scale = useContext(TextScale)
   const said = [...world.record].reverse().find((e) => e.from || e.harm || e.sign)
   return (
-    <section aria-label="Happening now" className="border-t border-line pt-2 text-xs">
+    <section aria-label="Happening now" className="border-t border-line px-3 pt-2" style={{ fontSize: `${0.875 * scale}rem` }}>
       <p className="flex justify-between gap-3 font-semibold"><span>Job: {holding} hold{world.holds.inside ? ' · SOMEONE IS INSIDE' : ''}</span>
         <button type="button" aria-pressed={asLogged} onClick={() => setAsLogged(!asLogged)} className="link cursor-pointer">{asLogged ? 'Show in plain words' : 'Show raw lines'}</button></p>
-      <ol className={asLogged ? 'font-mono opacity-80' : 'opacity-90'}>{world.site.events.slice(-6).map((e, i) => <li key={i}><span className="font-mono">{clock(e.time)}</span> {asLogged ? raw(e) : plain(e)}</li>)}</ol>
+      <ol className={asLogged ? 'font-mono opacity-80' : 'opacity-90'}>{world.site.events.slice(-4).map((e, i) => <li key={i}><span className="font-mono">{clock(e.time)}</span> {asLogged ? raw(e) : plain(e)}</li>)}</ol>
       {!world.site.events.length && <p className="opacity-80">Nothing on the wire yet.</p>}
       {said && <p role="status" className="text-warn">{said.from ? `${said.from}: ` : ''}{said.text}</p>}
     </section>

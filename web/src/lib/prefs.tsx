@@ -4,6 +4,7 @@ import { prefsSync } from './prefsSync'
 import { applyCursor } from './cursor'
 import { settings } from './settings'
 import { onAsked, setFeel, type Feel } from '../places/feel'
+import { copy } from './copy'
 import { themes, type ThemeId } from './themes'
 
 export type Prefs = {
@@ -70,6 +71,8 @@ export type Prefs = {
   /** How much the 3D office draws; auto steps down while frames are slow. */
   nightQuality: 'auto' | 'high' | 'medium' | 'low'
   nightFps: boolean
+  /** Spreads mouse movement evenly over the frames it covers. */
+  evenMouse: boolean
   /** Where the 3D office opens: on foot at the door, the map, or a room. */
   nightStart: 'start' | 'overview' | 'office' | 'servers' | 'reception' | 'desk' | 'window'
   nightSound: boolean
@@ -163,6 +166,13 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     // Choices from an early version are written back once in their present form.
     if (!saved.version) app.save(complete(saved))
     const next = complete(saved)
+    // A test copy is there to be judged, so each new one switches the frame rate on, once. The choice saved by the
+    // app already says off, so a default could not do it, and switching it off again stays.
+    if (copy && localStorage.getItem('veyralabs.copy.frameRate') !== copy) {
+      localStorage.setItem('veyralabs.copy.frameRate', copy)
+      next.nightFps = true
+      app.save({ nightFps: true })
+    }
     // Unchanged choices keep the same object, so an open terminal is left alone.
     setPrefs((p) => (Object.entries(next).every(([k, v]) => p[k as keyof Prefs] === v) ? p : next))
   }, [])

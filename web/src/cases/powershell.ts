@@ -81,12 +81,18 @@ const processed = [`processed file: ${FOLDER}`, 'Successfully processed 1 files;
 export const startNames: Record<Service['start'], string> = { auto: 'Automatic', manual: 'Manual', disabled: 'Disabled' }
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1)
 
-/** What the server's System log holds, newest first. */
+/** The start types as the event log words them. */
+const logged: Record<Service['start'], string> = { auto: 'auto start', manual: 'demand start', disabled: 'disabled' }
+
+/** What the server's System log holds, newest first. A change of address is not written there. */
 export function systemLog(events: SiteEvent[]): [number, string][] {
   return [...events].reverse().flatMap((e): [number, string][] => {
     const f = e.fields ?? {}
-    if (e.kind === 'service') return [[7036, `The ${serviceNames[f.name] ?? f.name} service is now ${f.state}. Start type: ${startNames[f.start as Service['start']]}.`]]
-    return e.kind === 'network' ? [[10000, `Network settings changed. ${f.dns ? `DNS server: ${f.dns}` : `Address: ${f.address}`}`]] : []
+    if (e.kind !== 'service') return []
+    const name = serviceNames[f.name] ?? f.name, entries: [number, string][] = []
+    if (f.state !== f.wasState) entries.push([7036, `The ${name} service entered the ${f.state} state.`])
+    if (f.start !== f.wasStart) entries.push([7040, `The start type of the ${name} service was changed from ${logged[f.wasStart as Service['start']]} to ${logged[f.start as Service['start']]}.`])
+    return entries
   })
 }
 
@@ -401,7 +407,7 @@ function netService(site: Site, rest: string[], vars: Record<string, string>): S
   const key = Object.keys(all).find((k) => k.toLowerCase() === asked || serviceNames[k].toLowerCase() === asked)
   if (!key) return say(helpMsg(2185, 'The service name is invalid.'))
   const stop = verb.toLowerCase() === 'stop', service = all[key], title = serviceNames[key]
-  if ((service.state === 'stopped') === stop) return say(helpMsg(stop ? 3521 : 2182, `The ${title} service ${stop ? 'is not started' : 'has already been started'}.`))
+  if ((service.state === 'stopped') === stop) return say(helpMsg(stop ? 3521 : 2182, stop ? `The ${title} service is not started.` : 'The requested service has already been started.'))
   if (!stop && service.start === 'disabled') return say(netError(1058, 'The service cannot be started because it is disabled.'))
   return say([`The ${title} service was ${stop ? 'stopped' : 'started'} successfully.`, ''], setService(site, 'server', key, { state: stop ? 'stopped' : 'running' }))
 }

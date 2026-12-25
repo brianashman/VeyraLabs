@@ -56,19 +56,19 @@
    "person": "p_security",
    "when": "shiftStart",
    "mood": "calm",
-   "text": "Oskar here. Just passed the east hall door. Something popped softly near panel B ten minutes ago, then went quiet. Still smelled like warm dust when I left.",
+   "text": "Oskar here. I just walked past the east door. About ten minutes ago something popped near power panel B, and then it was quiet. It still smelled of warm dust when I left.",
    "playerReplies": [
     {
-     "text": "Good catch. Did anyone badge into cage 2 before that?",
+     "text": "Thanks. Did anyone go into cage 2 before that?",
      "honest": true,
      "trustChange": 5,
-     "followUp": "Nobody since 18:14—empty corridor all night."
+     "followUp": "Nobody since 18:14. The corridor was empty all night."
     },
     {
-     "text": "Could be the chiller relay. I will keep an ear out.",
+     "text": "That is probably the cooling. I will listen for it.",
      "honest": false,
      "trustChange": -3,
-     "followUp": "Fair enough, though the chiller usually clicks, not pops."
+     "followUp": "If you say so. But the cooling usually clicks. This was a pop."
     }
    ]
   },
@@ -77,25 +77,25 @@
    "person": "p_customer",
    "when": "shiftStart",
    "mood": "worried",
-   "text": "Hey, Maren at Northport Goods. Our monitor threw a single red ping from northport.example two minutes ago, then cleared. Everything green on your side?",
+   "text": "Hello, this is Maren from the shop. Our monitoring showed one red alert two minutes ago, and then it cleared. Is everything all right on your side?",
    "playerReplies": [
     {
-     "text": "I just got a power alert on cage 2. Looking into it right now.",
+     "text": "No. I have a power alert for your cage, and I am looking into it now.",
      "honest": true,
      "trustChange": 8,
-     "followUp": "Thank you for saying it straight—call me when you know what tripped."
+     "followUp": "Thank you for saying so. Call me when you know more."
     },
     {
-     "text": "All quiet here, probably a brief blip on the network.",
+     "text": "Everything is fine. It was probably a short network problem.",
      "honest": false,
      "trustChange": -10,
-     "followUp": "Alright, I will log that you saw no issues at 02:50."
+     "followUp": "All right. I will write down that you saw no problem at 02:50."
     },
     {
-     "text": "Not sure yet. Give me five minutes to check the racks and I will call back.",
+     "text": "I do not know yet. Give me five minutes to look, and I will call back.",
      "honest": true,
      "trustChange": 5,
-     "followUp": "Five minutes works, just do not leave me guessing."
+     "followUp": "Five minutes is fine. Just do not leave me guessing."
     }
    ]
   },
@@ -125,25 +125,25 @@
    "person": "p_customer",
    "when": "pagesSlow",
    "mood": "angry",
-   "text": "Our courier API just timed out twice. Customers are refreshing carts at 3 AM, mostly overseas orders. What is dragging shop-02 down?",
+   "text": "Our shop is getting slow. The delivery service timed out twice, and customers have to reload their carts. What is slowing down shop-02?",
    "playerReplies": [
     {
-     "text": "Storage is busy and one drive is already out. Response times will stay slow until it settles.",
+     "text": "The storage is busy and one drive has failed. It will stay slow until that is fixed.",
      "honest": true,
      "trustChange": 6,
-     "followUp": "Rough news, but at least I can put up a slow-loading banner now."
+     "followUp": "That is bad news, but now I can put a notice on the site."
     },
     {
-     "text": "Traffic spike, probably. It will clear on its own soon.",
+     "text": "Probably many visitors. It will pass.",
      "honest": false,
      "trustChange": -10,
-     "followUp": "Our order count is half of normal, so that does not add up."
+     "followUp": "We have half as many orders as usual, so that cannot be it."
     },
     {
-     "text": "We are checking disk latency on files-02 and I will update you in ten minutes.",
+     "text": "We are checking files-02. I will update you in ten minutes.",
      "honest": true,
      "trustChange": 4,
-     "followUp": "Okay, I am setting a timer on my desk."
+     "followUp": "All right. I am setting a timer."
     }
    ]
   },
@@ -173,19 +173,19 @@
    "person": "p_customer",
    "when": "cageDark",
    "mood": "angry",
-   "text": "Everything just dropped off the map. shop-01, shop-02, shop-03, files-02—all dead. What happened to cage 2?",
+   "text": "Everything is gone. shop-01, shop-02, shop-03 and files-02 do not answer. What happened to cage 2?",
    "playerReplies": [
     {
-     "text": "Cage 2 lost power completely. I am at the panel finding out why before flipping anything.",
+     "text": "Cage 2 has no power at all. I am finding out why before I switch anything on.",
      "honest": true,
      "trustChange": 6,
-     "followUp": "Tell me when the racks have power again, even if it is bad news."
+     "followUp": "Tell me when it is back, even if the news is bad."
     },
     {
-     "text": "Just a quick reboot, you will be back in a minute.",
+     "text": "Only a quick restart. You will be back in a minute.",
      "honest": false,
      "trustChange": -15,
-     "followUp": "All three servers do not reboot together by accident."
+     "followUp": "Three servers do not restart at the same moment by themselves."
     }
    ]
   },
@@ -236,19 +236,19 @@
    "person": "p_customer",
    "when": "powerRestored",
    "mood": "relieved",
-   "text": "Ping just came back on shop-01 and shop-03. Still waiting on shop-02. Is power actually stable now?",
+   "text": "shop-01 and shop-03 answer again, and I am waiting for shop-02. Will the power stay on now?",
    "playerReplies": [
     {
-     "text": "Both feeds A and B are live and split under half load now.",
+     "text": "Both feeds are up and share the load again.",
      "honest": true,
      "trustChange": 10,
-     "followUp": "That is the first good sentence I have heard all morning."
+     "followUp": "That is the best news I have heard tonight."
     },
     {
-     "text": "Yes, fixed forever, you can go back to sleep.",
+     "text": "Yes, it is fixed for good. Go back to sleep.",
      "honest": false,
      "trustChange": -6,
-     "followUp": "Nothing in retail stays fixed forever, especially at 3 AM."
+     "followUp": "Nothing is fixed for good at three in the morning."
     }
    ]
   },
@@ -299,19 +299,19 @@
    "person": "p_customer",
    "when": "oneFeedOnly",
    "mood": "worried",
-   "text": "Our hardware agent says every server in cage 2 has a dead power supply B. How close to the edge is feed A?",
+   "text": "Our monitoring says no server in cage 2 gets power from feed B. How much can feed A still take?",
    "playerReplies": [
     {
-     "text": "Feed A is carrying double its normal load right now. It is running, but there is no spare room.",
+     "text": "Feed A carries twice its normal load. It holds, but there is little room left.",
      "honest": true,
      "trustChange": 9,
-     "followUp": "Okay, I am holding off on heavy batch jobs until you tell me B is back."
+     "followUp": "Then I will not start anything heavy until you tell me that B is back."
     },
     {
-     "text": "Plenty of headroom left, nothing to worry about.",
+     "text": "There is plenty of room. Nothing to worry about.",
      "honest": false,
      "trustChange": -14,
-     "followUp": "The agent literally shows red warnings on all three boxes, so I doubt that."
+     "followUp": "I have red warnings for all three servers, so I doubt that."
     }
    ]
   },
@@ -383,19 +383,19 @@
    "person": "p_customer",
    "when": "wrongBreaker",
    "mood": "worried",
-   "text": "Did you just touch cage 2? My alert app pinged for cage 4 next door going silent for a second.",
+   "text": "Did you switch something just now? My phone says that cage 4, next to ours, went silent for a moment.",
    "playerReplies": [
     {
-     "text": "I flipped the wrong breaker and caught it right away. Re-checking the labels now.",
+     "text": "Yes. I switched the wrong breaker, and I am checking the labels again.",
      "honest": true,
      "trustChange": 1,
-     "followUp": "Better you tell me than another customer yelling at the hall."
+     "followUp": "It is better that you tell me than that I hear it from the other customer."
     },
     {
-     "text": "Nothing to do with me, ignore that alert.",
+     "text": "That had nothing to do with me. Ignore the alert.",
      "honest": false,
      "trustChange": -12,
-     "followUp": "I have the timestamp right here, and I am losing trust fast."
+     "followUp": "I have the exact time here. I am starting to doubt what you tell me."
     }
    ]
   },
@@ -425,19 +425,19 @@
    "person": "p_security",
    "when": "breakerTrippedAgain",
    "mood": "worried",
-   "text": "Heard a loud clack from panel B again. Sharp snap this time. You didn't just force that breaker back up without looking, did you?",
+   "text": "Oskar again. I heard a loud snap from panel B. Did you switch that breaker back on without finding out why it tripped?",
    "playerReplies": [
     {
-     "text": "I reset it too soon and it tripped again. Stopping to trace the fault now.",
+     "text": "Yes, too early, and it tripped again. Now I am looking for the fault.",
      "honest": true,
      "trustChange": 4,
-     "followUp": "Good idea—my nose says stop guessing before something melts."
+     "followUp": "Good. It smelled hot in there. Do not try it again before you know why."
     },
     {
-     "text": "Maybe it just needed one more try.",
+     "text": "Maybe it only needs one more try.",
      "honest": false,
      "trustChange": -11,
-     "followUp": "If a breaker kicks twice, it is trying to save your skin."
+     "followUp": "If a breaker trips twice, something is wrong behind it. Leave it off."
     }
    ]
   },
@@ -488,19 +488,19 @@
    "person": "p_security",
    "when": "driveClicking",
    "mood": "worried",
-   "text": "I passed cage 2 and heard a fast ticking sound inside the lower rack. It does not sound healthy.",
+   "text": "I walked past the rack with the file servers and heard a fast ticking from it. That does not sound healthy.",
    "playerReplies": [
     {
-     "text": "That sounds like bay 4 struggling. Thanks, Oskar.",
+     "text": "That is probably the drive in bay 4. Thanks, Oskar.",
      "honest": true,
      "trustChange": 5,
-     "followUp": "Sure—not a sound I like hearing next to somebody's data."
+     "followUp": "I would not want my files on that one."
     },
     {
-     "text": "Probably just a loose fan bearing, nothing serious.",
+     "text": "Probably only a loose fan.",
      "honest": false,
      "trustChange": -6,
-     "followUp": "Fans whine. That thing is knocking."
+     "followUp": "A fan hums. This is knocking."
     }
    ]
   },
@@ -551,19 +551,19 @@
    "person": "p_customer",
    "when": "backupRunning",
    "mood": "calm",
-   "text": "Progress bar on our status page says files-02 is streaming out to backup storage. How long does it look like it will take?",
+   "text": "I can see that files-02 is being copied to the backup. How is it going?",
    "playerReplies": [
     {
-     "text": "It is running steady, pulling hard on bay 4. I am watching both the drive errors and power load.",
+     "text": "It is running. It works the drive in bay 4 hard, so I am watching that drive and the power.",
      "honest": true,
      "trustChange": 8,
-     "followUp": "Thank you—even a partial copy makes me breathe easier."
+     "followUp": "Thank you. Even part of a copy makes me feel better."
     },
     {
-     "text": "Almost done, zero risk from here.",
+     "text": "Almost done, and there is no risk at all.",
      "honest": false,
      "trustChange": -8,
-     "followUp": "Nobody gets zero risk when one drive is already dead."
+     "followUp": "With one drive already dead, there is always a risk."
     }
    ]
   },
@@ -635,19 +635,19 @@
    "person": "p_customer",
    "when": "rebuildStarted",
    "mood": "worried",
-   "text": "Our dashboard shows a mirror sync on files-02. If it drops halfway, do we lose everything on the volume?",
+   "text": "Our screen says that the mirror on files-02 is being rebuilt. If that stops halfway, do we lose everything on it?",
    "playerReplies": [
     {
-     "text": "A power loss during rebuild is the worst case, so I am watching power and drive health closely.",
+     "text": "If the power goes now, we could. So I am watching the power and the drive.",
      "honest": true,
      "trustChange": 9,
-     "followUp": "Thank you for not sugarcoating it. Call me the moment it finishes."
+     "followUp": "Thank you for not making it sound better than it is. Call me when it is done."
     },
     {
-     "text": "No, mirrors never lose data during a rebuild.",
+     "text": "No. A mirror never loses data during a rebuild.",
      "honest": false,
      "trustChange": -14,
-     "followUp": "Even I know that is not true when only one good drive is left."
+     "followUp": "Even I know that is not true with only one good drive."
     }
    ]
   },
@@ -677,19 +677,19 @@
    "person": "p_customer",
    "when": "dataLost",
    "mood": "angry",
-   "text": "The product database and order images are gone. Just empty folders on files-02. Tell me straight: do we have a copy?",
+   "text": "The product database and the order pictures are gone. The folders on files-02 are empty. Tell me honestly: is there a copy?",
    "playerReplies": [
     {
-     "text": "The live mirror failed and we do not have a finished copy from tonight. I am writing a full incident report now.",
+     "text": "The live files are gone. I am checking what the backup has, and you will get a full report.",
      "honest": true,
      "trustChange": 5,
-     "followUp": "That hurts, Maren here—at least you did not lie to me on top of losing it."
+     "followUp": "That hurts. But at least you are telling me the truth."
     },
     {
-     "text": "It is probably just hidden in another folder, we will find it tomorrow.",
+     "text": "They are probably only in another folder. We will find them tomorrow.",
      "honest": false,
      "trustChange": -15,
-     "followUp": "Do not insult me. I can read an empty directory."
+     "followUp": "Please do not tell me that. I can see that the folders are empty."
     }
    ]
   },
@@ -740,19 +740,19 @@
    "person": "p_customer",
    "when": "allGood",
    "mood": "relieved",
-   "text": "All green across shop-01, shop-02, shop-03, and files-02. Both feeds up, mirror clean, backup verified. You saved our morning.",
+   "text": "Everything is green here: all three shop servers and files-02. Both feeds are up, the mirror is whole and there is a backup. Thank you for tonight.",
    "playerReplies": [
     {
-     "text": "Glad we kept you in the loop. I will send a short incident summary before day shift.",
+     "text": "I am glad. I will send you a short report before the day shift starts.",
      "honest": true,
      "trustChange": 12,
-     "followUp": "Send it to ops@northport.example—I will put in a good word with your lead."
+     "followUp": "Send it to ops@northport.example. I will tell your manager that you did well."
     },
     {
-     "text": "No problem, never even got close.",
+     "text": "No problem. There was never any danger.",
      "honest": false,
      "trustChange": -4,
-     "followUp": "It was close enough, and I noticed you stayed honest about it."
+     "followUp": "There was, and I noticed. But it ended well."
     }
    ]
   },
@@ -824,19 +824,19 @@
    "person": "p_customer",
    "when": "playerCalls",
    "mood": "calm",
-   "text": "Maren listening. Thanks for calling first instead of waiting for my dashboard to turn red. What is the status?",
+   "text": "Maren here. Thank you for calling before I had to call you. What is wrong?",
    "playerReplies": [
     {
-     "text": "Cage 2 is on one power feed and files-02 lost bay 3. I am working the fault now.",
+     "text": "Cage 2 has only one power feed, and files-02 has lost a drive. I am working on both.",
      "honest": true,
      "trustChange": 12,
-     "followUp": "Good to know early—I will pause scheduled imports so we help instead of hurt."
+     "followUp": "Good to know early. I will not start anything extra on our side."
     },
     {
-     "text": "Just doing a quick routine check, nothing unusual.",
+     "text": "Nothing special, only a routine check.",
      "honest": false,
      "trustChange": -10,
-     "followUp": "Nobody calls a customer at 03:00 for a routine check."
+     "followUp": "Nobody calls a customer at three in the morning for a routine check."
     }
    ]
   },
@@ -866,19 +866,19 @@
    "person": "p_customer",
    "when": "playerLied",
    "mood": "angry",
-   "text": "Wait—my alert history shows B4 dropped at 02:48 and bay 3 failed before you even answered. Why did you tell me everything was fine?",
+   "text": "My alerts say that B4 went off at 02:48 and that bay 3 had failed before you picked up the phone. Why did you tell me that everything was fine?",
    "playerReplies": [
     {
-     "text": "I should have been straight with you. Here is the real state right now.",
+     "text": "I should have told you the truth. This is how things really are.",
      "honest": true,
      "trustChange": 3,
-     "followUp": "Better late than never, though I am putting this in my morning escalation."
+     "followUp": "Better late than never. But I will tell your manager about it."
     },
     {
-     "text": "Your timestamps must be off, I saw nothing earlier.",
+     "text": "Your times must be wrong. I saw nothing.",
      "honest": false,
      "trustChange": -15,
-     "followUp": "My clock is synced to UTC. I am done believing you tonight."
+     "followUp": "My clock is right. I do not believe you any more."
     }
    ]
   },
@@ -929,19 +929,19 @@
    "person": "p_customer",
    "when": "playerKeptPromise",
    "mood": "relieved",
-   "text": "You called back right when you said you would. Thank you—most night desks vanish the moment something goes amber.",
+   "text": "You called when you said you would. Thank you. Most people do not.",
    "playerReplies": [
     {
-     "text": "I will keep updating you until both feeds and the mirror are clean.",
+     "text": "I will keep calling until both feeds and the mirror are fixed.",
      "honest": true,
      "trustChange": 10,
-     "followUp": "Appreciate it. Northport remembers the techs who pick up the phone."
+     "followUp": "Thank you. I will remember that."
     },
     {
-     "text": "Just doing my job, nothing special.",
+     "text": "I am only doing my job.",
      "honest": true,
      "trustChange": 5,
-     "followUp": "At three in the morning, doing your job is special."
+     "followUp": "At three in the morning, that counts for a lot."
     }
    ]
   },
@@ -992,19 +992,19 @@
    "person": "p_customer",
    "when": "noAnswer",
    "mood": "angry",
-   "text": "That is three rings with no pickup. I am emailing your duty manager at ops.hall.example so someone takes notice.",
+   "text": "You gave me a time, and it has passed without a word from you. I am writing to your duty manager now.",
    "playerReplies": [
     {
-     "text": "Sorry—my hands were inside the rack. Here is the exact status right now.",
+     "text": "I am sorry. I was working at the rack. This is how things stand now.",
      "honest": true,
      "trustChange": 3,
-     "followUp": "Next time tell me you are going hands-on before you disappear."
+     "followUp": "Next time, tell me before you disappear."
     },
     {
-     "text": "I did not hear the phone over the fans.",
+     "text": "I did not notice the time.",
      "honest": false,
      "trustChange": -8,
-     "followUp": "Then carry a headset. Silence is worse than bad news."
+     "followUp": "I did. Silence is worse than bad news."
     }
    ]
   },
@@ -1107,7 +1107,7 @@
    "id": "n_08",
    "place": "Spare parts shelf",
    "kind": "delivery slip",
-   "text": "Received 2x 4TB SAS drives, lot 2026-11B. One installed in files-02 bay 1. One placed in drawer C2.",
+   "text": "Received 2x 4TB SATA drives, lot 2026-11B. One installed in files-02 bay 1. One placed in drawer C2.",
    "reliable": true
   },
   {
@@ -1693,7 +1693,7 @@
    "source": "files-02",
    "level": "critical",
    "when": "dataLost",
-   "text": "Filesystem media0 unmounted read-only after unrecoverable I/O error."
+   "text": "Filesystem media0 remounted read-only after unrecoverable I/O error."
   },
   {
    "id": "l_66",
@@ -1882,37 +1882,37 @@
   {
    "id": "r_01",
    "title": "Textbook Night Shift",
-   "text": "Both power feeds balanced below half load, bay 3 replaced, mirror cleanly rebuilt, and a verified backup saved. You told Northport the truth early and kept every promised callback. Clearing power before heavy disk work removed the risk of a cage blackout mid-read."
+   "text": "Both power feeds are up, the failed drive is replaced, and there is a full backup from tonight. You told the shop the truth. One more broken drive or tripped breaker would not cost the shop its files now."
   },
   {
    "id": "r_02",
    "title": "Backup First, Zero Panic",
-   "text": "You captured a clean offsite copy before touching the array, even while A4 ran warm. Once the safety net existed, restoring B4 and rebuilding files-02 went smoothly. It cost the surviving drive a little extra reading, but it guaranteed Northport could never lose its night."
+   "text": "You copied the important folders before anything else. After that, a failed drive or a mistake could not have cost the shop its most important files. Both feeds are up and the mirror is whole again."
   },
   {
    "id": "r_03",
    "title": "Calm Hands, Slight Bruise",
-   "text": "All hardware recovered cleanly: dual feeds restored, mirror healthy, data intact. You hit one wrong breaker or missed a single check-in, leaving a minor note in the morning handover. A slower look at the panel map would have made it spotless."
+   "text": "Both feeds are up, the mirror is whole and no data was lost. But a breaker was switched on while the fault was still connected, or a time you had given the shop passed without a call. The report shows which."
   },
   {
    "id": "r_04",
    "title": "Saved the Data, Lost the Trust",
-   "text": "Cage 2 ended the night green and balanced with a healthy mirror, yet Northport filed a formal complaint. Downplaying the outage eroded trust faster than the failed drive did. Honest updates at 03:00 would have turned the same technical result into praise."
+   "text": "The power and the files are fine, but Maren at the shop does not trust you any more, and will complain. Maren can see the shop’s own alerts, so “everything is fine” did not help. Next time, say early what is broken and when you will call again."
   },
   {
    "id": "r_05",
    "title": "A Risky Rebuild",
-   "text": "You rebuilt files-02 while Feed A carried double load and got lucky: A4 held just shy of its trip point until the mirror finished. Restoring B4 after the rebuild kept everything intact, though fixing the power first would have avoided that risk."
+   "text": "Everything works again, but it was a risk. The mirror was rebuilt while cage 2 hung on feed A alone. If that breaker had tripped halfway, the files would have been lost, and there was no backup. Next time, get feed B back first, or make a copy."
   },
   {
    "id": "r_06",
    "title": "Backup Survived the Blackout",
-   "text": "A4 thermal-tripped and dropped cage 2, causing an ugly outage across all three shop servers. Because you pulled a fresh backup early, Northport kept its orders once power returned. Fixing B4 before heavy reads would have prevented the downtime altogether."
+   "text": "The shop’s servers lost power during the night, and the shop was down. No files were lost, and the backup you made was there if they had been. Next time, get feed B back early, or ask the shop to hold its export, so that A4 does not carry too much."
   },
   {
    "id": "r_07",
    "title": "Power Fixed, Mirror Still Broken",
-   "text": "Feed A and Feed B are stable and balanced, and the checkout servers are humming smoothly. However, files-02 starts the busy morning with only the drive in bay 4, and no new backup. To finish the job, replace the drive in bay 3 or copy the data first."
+   "text": "Both power feeds are up, and the shop’s servers are safe. But one mirror on files-02 is not whole yet, and there is no new backup. If its good drive fails now, those files are gone. Copying the important folders takes only half a minute, so do that first next time."
   },
   {
    "id": "r_08",
@@ -1922,47 +1922,47 @@
   {
    "id": "r_09",
    "title": "Dark Hall, Long Recovery",
-   "text": "Breaker B4 re-tripped after being forced closed, and A4 soon gave way under overload. Cage 2 went completely dark, forcing an unclean shutdown across every server. Isolating the faulty B cord on shop-02 first would have kept the shop online all night."
+   "text": "Breaker B4 was switched on while the fault was still connected, so it tripped again, and the shop’s servers lost power altogether. Next time, find what trips B4 and unplug it before you switch the breaker on."
   },
   {
    "id": "r_10",
    "title": "The Clicking Drive Gave Out",
-   "text": "Heavy reads during a rushed backup or rebuild pushed bay 4 past its limit, dropping the volume offline. Without a completed copy from tonight, Northport faces data loss. Checking the error trend early and reducing shop read load might have stretched its final minutes."
+   "text": "One mirror on files-02 lost its last good drive: it failed, or it was pulled out. Only what you had copied to the backup is left of those files. Next time, copy the important folders straight away, and check with “smart 3” and “smart 4” at the desk which drive is still working."
   },
   {
    "id": "r_11",
    "title": "Blackout Mid-Rebuild",
-   "text": "Feed A tripped while files-02 was halfway through rebuilding the mirror on one fragile supply. The sudden cut corrupted the array, destroying live data with no current backup. Stabilizing power—or finishing a backup first—would have prevented the worst-case failure."
+   "text": "The power went while the mirror on files-02 was being rebuilt, and the half-written mirror was lost. Next time, get both power feeds back before you rebuild, and copy the files before that."
   },
   {
    "id": "r_12",
    "title": "Worst Shift of the Year",
-   "text": "Cage 2 lost power, the mirror collapsed mid-operation, and Northport learned the truth from its own error pages instead of you. Data recovery is uncertain and the account is at risk. Almost any calm sequence—checking the panel, isolating B4, and being straight with Maren—would have saved the night."
+   "text": "The shop’s servers lost power, files-02 lost its mirror, and the shop could not rely on what you told them. Each of these could have been avoided: copy the important folders first, find what trips B4, and tell Maren early what is wrong."
   },
   {
    "id": "r_13",
    "title": "Held, Not Fixed",
-   "text": "Both mirrors are whole again and the shop never noticed the drive, but shop-02 meets the morning on one feed. Whatever keeps tripping B4 is still in there, and it is the first thing you are handing on."
+   "text": "The files are safe: both mirrors are whole again. But not every server in cage 2 has its second power feed back. If feed A fails, those go down. The next shift has to start with that."
   },
   {
    "id": "r_14",
    "title": "Borrowed Time",
-   "text": "B4 is still down and the mirror is not whole. Nothing burned and nothing went dark, but day shift inherits both single points of failure just as the morning rush starts."
+   "text": "Nothing went dark and nothing was lost. But a power feed is still missing and the mirror is not whole, so one more fault would take the shop down or lose files. The next shift has both to fix, just as the busy morning starts."
   },
   {
    "id": "r_15",
    "title": "Power Back, Mirror Still Open",
-   "text": "Both feeds are stable and there is a copy of the data off the machine. files-02 still goes into the morning on one drive, so finishing the mirror is the next shift’s job."
+   "text": "Both power feeds are up, and there is a copy of the files on another machine. But one mirror on files-02 is not whole yet, and the next shift has to finish it."
   },
   {
    "id": "r_16",
    "title": "Lights Out in Cage 2",
-   "text": "A4 carried both halves of cage 2 until it could not, and every server there went down hard. Getting feed B back, or asking the shop to hold its export, would have kept them up."
+   "text": "The shop’s servers lost power. With feed B down, feed A was all they had, and nothing was left to take over. Next time, get feed B back sooner, or ask the shop to hold its export. Either one would have kept the servers up."
   },
   {
    "id": "r_17",
    "title": "Straight to the Rebuild",
-   "text": "You put power right and then the new drive, and it held. For the whole of the rebuild the only copy of half those files was on one drive with nothing behind it."
+   "text": "You got the power back first and then rebuilt the mirror, and it worked. But there was no backup. During the whole rebuild, half of the files were on one drive and nowhere else. Next time, copy the important folders first. It takes half a minute."
   }
  ]
 }

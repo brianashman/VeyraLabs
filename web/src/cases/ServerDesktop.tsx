@@ -13,7 +13,7 @@ import Shell, { type App, type Found } from '../screens/os/Shell'
 import { Account, field, Graded, PowerShell, push, Share, type Terminal } from '../pages/CaseMachine'
 import { children, entry, isFolder, nameOf, parent, ROOT } from '../site/disk'
 import { addressFault, addressOf, setAccount, setService, type Service, type Site } from '../site/model'
-import { dnsOf, serviceAbout, serviceNames, setServerAddress, setServerDns, stockFault, type JobId } from './clinicSite'
+import { clinicTime, dnsOf, serviceAbout, serviceNames, setServerAddress, setServerDns, stockFault, type JobId } from './clinicSite'
 import { Browser, HOME, PAGES } from './desktop/Browser'
 import { Editor } from './desktop/Editor'
 import { Events } from './desktop/Events'
@@ -181,7 +181,7 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
   const drive = siteDrive(site, change, (path) => path.toLowerCase() === share.path?.toLowerCase() && <Share site={site} change={change} />)
   return (
     // The app's own pieces in these windows, such as the result of a check, take the desktop's colours (laptop.css).
-    <div className="laptop contents"><Shell desk={desk} name="File server" note="Simulated computer" close={close} first="ticket" search={search} sound={sound} covered={covered} look={look} wallpaper={wallpaper}
+    <div className="laptop contents"><Shell desk={desk} name="File server" note="Simulated computer" clock={clinicTime} close={close} first="ticket" search={search} sound={sound} covered={covered} look={look} wallpaper={wallpaper}
       network={{ fault, open: 'network' }}
       over={<Notices messages={messages} watched={[
         { id: 'network', title: 'Network', icon: 'network', app: 'network', wrong: fault && `The server is off the network: ${fault}.`, right: 'The server is back on the network.' },

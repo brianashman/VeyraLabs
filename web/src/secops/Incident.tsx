@@ -1,3 +1,4 @@
+import { Aimed, useAim } from '../places/aim'
 import { Ending, ShiftReport } from '../places/Ending'
 import { useKept } from '../places/reports'
 import { Told } from '../places/Told'
@@ -7,6 +8,7 @@ import { usePrefs } from '../lib/prefs'
  * shows them and passes on what is typed, handled, pinned and said.
  */
 import { keyName, keyOf, everyBeat, roomKeys } from '../places/feel'
+import { unlessOver, useScreen } from '../places/screen'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -15,13 +17,15 @@ import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
 import { Notice, Phone } from '../places/Phone'
+import { PhoneButton } from '../places/PhoneShell'
+import { PhoneCall } from '../places/PhoneCall'
 import { Inbox } from '../places/Inbox'
 import { reached } from '../places/progress'
-import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
+import { Hud, Sheet, useRoomKeys, type Task, PromptLine } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import type { Gear, SiteEvent } from '../site/model'
 import { beaconCalls } from '../world/beaconCalls'
-import { aftermath, answer, arrived, book, carrying, ending, ring, failed, finish, goals, judge, papers, report, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
+import { aftermath, answer, arrived, book, techniques, carrying, ending, ring, failed, finish, goals, judge, papers, report, restoreStep, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
 import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { keep, leftBehind } from '../world/legacy'
@@ -29,9 +33,9 @@ import { learned, met, isCall, onTheLine, ringing, tell, trustIn, missedCalls } 
 import { beaconSpots, papersAt } from './beaconStory'
 import { makeGear } from './gear'
 import { plain, raw } from '../world/plain'
-import { clock, Speech, Talk, useRing, Wire } from './live'
+import { clock, Talk, useRing, Wire } from './live'
 import { makeRoom } from './room'
-import { consoles, run, type Console } from './sim'
+import { asking, consoles, run, type Console } from './sim'
 import type { Spot } from './story'
 import { SiteLog } from './Tools'
 
@@ -55,7 +59,7 @@ const hints = [
   "Keep the proof before cleaning. On the server type: wevtutil epl Security evidence.evtx   Then copy the disk with the blank disk on the trolley and put that copy in the evidence locker.",
   "Close the way in. At the firewall type: forward 3389 only <Ibrahim’s home address>   The account on Saturday’s strange sign-in is the one that was used. At the domain controller type: Set-ADAccountPassword <name> -Reset   (or Disable-ADAccount <name> if nobody needs it). Type Get-ADUser -Filter * and also disable any account made this week.",
   "Look for what was left behind. On the server type: Get-Service, Get-Process and Get-ScheduledTask. Remove what nobody here installed with sc.exe delete <name>, Stop-Process -Name <name> and Unregister-ScheduledTask <name>.",
-  "Restore from a clean backup. Put a backup disk into the server and type: Test-Backup   Type Restore-Backup only if the test finds nothing. Try the other disk if it does.",
+  "Restore from a clean backup. Put a backup disk into the server and type: Test-Backup   If it finds nothing, cut the server off and type: Restore-Backup   If it finds something, try the other disk.",
   "Finish: at the firewall type: restore STO-RDS01   Then, for each thing you tell the partners, pin a log record that proves it. The report is on the round table.",
 ]
 /** What the hands just did, as the report will tell it. */
@@ -63,6 +67,15 @@ const did = (item: Spot, before: Gear, after: Gear) =>
   item.id === 'lead' ? (after.lead === 'out' ? 'pulled the server’s network lead' : 'plugged the server’s network lead back in')
     : item.id === 'locker' ? 'sealed the disk copy in the evidence locker'
       : carrying(before) && !carrying(after) ? `put ${names[carrying(before)!]} ${item.id === 'bay' ? 'into the server' : 'back on the trolley'}` : `took ${item.name}`
+/** The next step while the disk copy is being made, by where the blank disk is. */
+const evidenceStep = {
+  shelf: 'Keep evidence before you change the server: copy its disk with the blank disk on the trolley.',
+  hand: 'Put the blank disk in STO-RDS01’s front drive socket, in the rack room.',
+  server: 'Wait while the disk copies, about a minute.',
+  copied: 'The copy is done. Take the disk out of STO-RDS01.',
+  full: 'Put your disk copy in the evidence locker.',
+  locker: '',
+}
 const names = { imager: 'the blank disk', friday: 'the Friday backup', sunday: 'the Sunday backup' }
 /** The things that could be said, under the question each one answers. */
 const questions = [
@@ -81,7 +94,7 @@ export default function Incident() {
   const [room] = useState(() => makeRoom(false))
   const [gear] = useState(makeGear)
   const scene = useRef<ReturnType<typeof createCaseScene>>(undefined)
-  const [aim, setAim] = useState<Spot>()
+  const aim = useAim<Spot>()
   const [locked, setLocked] = useState(false)
   const [open, setOpen] = useState<Spot | 'notebook' | 'phone' | 'end' | 'talk' | 'call'>()
   const [talking, setTalking] = useState<{ who: string; words: string; replies?: Reply[] }>()
@@ -99,18 +112,21 @@ export default function Incident() {
   const [question, setQuestion] = useState(0)
   // Time starts when the ringing phone is first picked up.
   const [picked, setPicked] = useState(() => world.at > 0)
+  // Somebody rung from the phone is talked to on it; somebody standing there is not.
+  const onLine = open === 'talk' && !!talking && byPhone.includes(talking.who)
   const over = failed(world) || !!ended
   const after = ended?.world ?? world
   const change = (next: (w: World) => World) => setSaved((had) => ({ ...had, world: next(had.world) }))
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify({ world, calm, logs, pins, found } satisfies Saved)) }, [world, calm, logs, pins, found])
 
+  useScreen(!!open)
   const waiting = !picked || over
   useEffect(() => {
     if (waiting) return
     return everyBeat(() => {
       setSaved((had) => {
-        const next = tick(had.world)
+        const next = unlessOver(had.world, tick(had.world), failed)
         return { ...had, world: next, calm: next.tally.noticed ? had.calm : next }
       })
     })
@@ -119,7 +135,7 @@ export default function Incident() {
   useEffect(() => {
     try {
       scene.current = createCaseScene(host.current!, room.place as unknown as Place, beaconSpots as unknown as Evidence[], {
-        aim: (item) => setAim(item as unknown as Spot | undefined),
+        aim: (item) => aim.set(item as unknown as Spot | undefined),
         use: (item) => setOpen(item as unknown as Spot),
         locked: setLocked,
       }, gear.attach)
@@ -214,6 +230,8 @@ export default function Incident() {
 
   const handled = tool === 'hand' || tool === 'talk' || tool === 'phone'
   useEffect(() => { scene.current?.pause(!!open && !handled || over) }, [open, handled, over])
+  // Reading the log is looking into it, so the next step moves on.
+  useEffect(() => { if (tool === 'console' && picked && !world.tally.looked) change((w) => ({ ...w, tally: { ...w.tally, looked: 1 } })) }, [tool, picked])
   useEffect(() => { if (open !== 'talk' && !(typeof open === 'object' && open.tool === 'talk')) { room.converse(); scene.current?.attend() } }, [open])
   const reading = !!spot && !spot.tool
   useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
@@ -231,10 +249,11 @@ export default function Incident() {
 
   /** One line at a console: the console answers, and the world takes note of anything it changed. */
   const type = (at: Console, line: string) => setSaved((had) => {
-    const result = run(at, line, had.world.site)
-    let next = result.site === had.world.site ? had.world : outside(had.world, book, result.site, `${consoles[at].title}: ${line}`)
+    const asked = asking(at, had.logs[at] ?? [])
+    const result = run(at, line, had.world.site, asked)
+    let next = result.site === had.world.site ? had.world : outside(had.world, book, result.site, `${consoles[at].title}: ${asked ? `${asked} -Identity ${line}` : line}`)
     if (at === 'rds' || at === 'dc' || at === 'fw') next = { ...next, tally: { ...next.tally, looked: 1 } }
-    return { ...had, world: next, logs: { ...had.logs, [at]: [...(had.logs[at] ?? []), `${consoles[at].prompt} ${line}`, ...result.out].slice(-300) } }
+    return { ...had, world: next, logs: { ...had.logs, [at]: [...(had.logs[at] ?? []), `${asked ? 'Identity:' : consoles[at].prompt} ${line}`, ...result.out].slice(-300) } }
   })
   const pin = (e: SiteEvent) => setSaved((had) => ({
     ...had, pins: had.pins.some((p) => same(p, e)) ? had.pins.filter((p) => !same(p, e)) : [...had.pins, e],
@@ -258,7 +277,6 @@ export default function Incident() {
   }
 
   const at = tool === 'fw' || tool === 'dc' || tool === 'rds' ? tool : undefined
-  const close = <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Step back <kbd>Esc</kbd></Button>
   const missed = missedCalls(world)
   // What has come in since the phone was last looked at, apart from calls, which announce themselves.
   const news = world.record.slice(seen).filter((e) => e.from && !e.answer && !line.some((c) => c.call.id === e.rule))
@@ -277,12 +295,15 @@ export default function Incident() {
     goal: 'Find out what is wrong with the server STO-RDS01, stop it, and put the server back in service.',
     next: !picked ? 'Answer the ringing phone (P).'
       : !world.tally.looked ? 'Find the internet domain STO-RDS01 keeps contacting. Read the video wall and the analyst console.'
-        : !pins.length ? 'Find out how somebody got in. Pin the log lines that show it.'
-          : !now[6].ok ? 'Keep evidence before you change the server: copy its disk with the blank disk on the trolley.'
-            : !now[0].ok || !now[1].ok || !now[2].ok ? 'Cut the intruder off completely and remove what they left.'
-              : !now[3].ok ? 'Check a backup, then restore the server from it.'
-                : !now[4].ok || !now[5].ok ? 'Put the server back in service, so Ibrahim can work from home.'
-                  : 'Brief the partners at the round table.',
+        : !pins.length ? 'Find out how somebody got in. At the analyst console, pin the log lines that show it.'
+          : !now[6].ok ? evidenceStep[world.site.gear!.imager as keyof typeof evidenceStep]
+            : !now[0].ok ? 'Cut the intruder off. Somebody from outside is on the server now.'
+              : !now[1].ok ? 'Remove what the intruder left on STO-RDS01.'
+              : !now[2].ok ? `Shut the way in. ${now[2].detail}`
+              : !now[3].ok ? restoreStep(world.site)
+                : !now[4].ok ? (world.site.gear!.lead === 'out' ? 'Plug STO-RDS01’s network lead back in.' : 'Put STO-RDS01 back on the network. At the firewall, type: restore STO-RDS01')
+                : !now[5].ok ? 'Let Ibrahim in from home. Check the port forward with: show rules'
+                  : 'Tell the partners what happened. The report is on the round table.',
     happened: 'Since Saturday, STO-RDS01 (the remote desktop server) has kept contacting an internet domain nobody here recognizes. About every ten minutes it makes a DNS lookup (asking for the address behind a domain name). This is called beaconing: a hidden program calling its owner.',
     careful: 'Staff are using the server, so find out what is wrong before you isolate it (cut it off from the network). If you close only one way in, the intruder notices and acts.',
     items: now,
@@ -302,16 +323,17 @@ export default function Incident() {
     title: how!.title, job: 'The server that calls out', results: goals(after),
     summary: [
       `${goals(after).filter((g) => g.ok).length} of ${goals(after).length} goals held.`,
-      judged.length ? `You told the partners three things, and ${judged.filter((x) => x.right).length} of them you could show.` : 'You did not report to the partners.',
+      judged.length ? `You told the partners three things, and had proof for ${judged.filter((x) => x.right).length} of them.` : 'You did not report to the partners.',
       ...last.advice.slice(0, 1).map((a) => `Next time: ${a}`),
     ],
     said: [
-      ...judged.map((x) => `You said: “${x.text}” ${x.right ? 'You showed it.' : x.blames ? 'Nothing shows that. Marcus will remember who said it.' : x.honest ? `True, but you could not show it: it needs ${x.needs}.` : 'That is not what happened here.'}`),
-      trust >= 55 ? 'Marcus offers to write down every other shortcut in the building.' : trust < 25 ? 'Marcus has stopped answering your calls. Whatever else Marcus knows stays unsaid.' : 'Marcus is wary of you, and says no more than asked.',
-      ...aftermath(after), ...stillWeak(after).map((x) => `Still lying around: ${x}`),
+      ...judged.map((x) => `You said: “${x.text}” ${x.right ? 'You had proof.' : x.blames ? 'Nothing shows that. Marcus will remember who said it.' : x.honest ? `That is true, but you had no proof. It needs ${x.needs}.` : 'That is not what happened here.'}`),
+      trust >= 55 ? 'Marcus trusts you, and offers to list every other old shortcut in the network.' : trust < 25 ? 'Marcus has stopped answering your calls, so you will not hear what else Marcus knows.' : 'Marcus does not quite trust you, and only answers what you ask.',
+      ...aftermath(after), ...stillWeak(after).map((x) => `Still a risk: ${x}`),
     ],
     timeline: last.story.map((e) => ({ at: e.at, text: e.kind === 'you' ? e.text : e.from ? `${e.from}: ${e.text}` : e.text, tone: e.kind === 'you' ? 'you' as const : undefined })),
     stopped: last.advice, commands: after.record.filter((e) => e.kind === 'you' && !e.to).map((e) => e.text),
+    techniques: techniques(after),
   } : undefined
   const keptId = useKept(shift)
   const shown = [...s.events].reverse().filter((e) => `${when(e.time)} ${raw(e)} ${plain(e)}`.toLowerCase().includes(filter.toLowerCase())).slice(0, 200)
@@ -327,20 +349,24 @@ export default function Incident() {
           {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
               {picked && call && open !== 'call' && !over && <p role="status" className="max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer.</p>}
         </>}
-        title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={aim && aim.id !== (atDoor ? 'elena' : 'elena_door') ? `${aim.tool ? 'Use: ' : 'Read: '}${aim.name}` : undefined}
-        notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
+        title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && aim.id !== (atDoor ? 'elena' : 'elena_door') ? `${aim.tool ? 'Use: ' : 'Read: '}${aim.name}` : undefined}</PromptLine>}</Aimed>}
+        notebook={() => setOpen('notebook')} book={{ shown: open === 'notebook', close: () => setOpen(undefined), page: (
+          <section aria-label="Notebook" className="flex max-w-xl flex-col gap-3">
+          <h2 className="font-serif text-2xl font-semibold">Notebook</h2>
+          {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
+          <ul className="list-disc pl-5">{beaconSpots.filter((x) => found.includes(x.id) && x.clue).map((x) => <li key={x.id}>{x.clue}</li>)}{papers.filter((x) => found.includes(x.id)).map((x) => <li key={x.id}><b>{x.place}:</b> {x.text}</li>)}</ul>
+          {learned(world).length > 0 && (
+            <>
+              <h3 className="font-serif font-semibold">What people told you</h3>
+              <ul className="list-disc pl-5">{learned(world).map((x) => <li key={x}>{x}</li>)}</ul>
+            </>
+          )}
+          </section>
+        ) }} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}{rds.isolated ? ' · server cut off' : ''}{s.gear!.imager === 'server' ? ' · copying the disk' : ''}</>}
-        actions={<Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>{keyName('p')}</kbd></Button>} />
+        />
+      {!open && !over && <PhoneButton raise={answerPhone} />}
       {refused && <p role="alert" className="absolute bottom-24 left-1/2 -translate-x-1/2 border border-warn bg-surface/95 px-3 py-1.5 text-sm">{refused}</p>}
-      {open === 'call' && call && !over && (
-        <Speech name={people[call.who].name} note="on the duty phone" text={call.text}>
-          {call.replies.map((r, i) => <Button key={r.text} size="sm" variant="secondary" onClick={() => { change((w) => answer(w, call.id, i)); const after = (r as Reply).followUp; setBack(after ? { name: people[call.who].name, words: after } : undefined); setOpen(undefined) }}>{r.text}</Button>)}
-          <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Let it ring</Button>
-        </Speech>
-      )}
-      {back && !open && !over && (
-        <Speech name={back.name} note="on the duty phone" text={back.words}><Button size="sm" variant="secondary" onClick={() => setBack(undefined)}>Hang up</Button></Speech>
-      )}
       {spot?.id.startsWith('p_') && (
         <Sheet label={spot.title} size="broad">
           <h2 className="font-serif text-xl font-semibold">{spot.title}</h2>
@@ -364,40 +390,37 @@ export default function Incident() {
           <Button onClick={() => setOpen(undefined)}>Close it <kbd>{keyName('e')}</kbd></Button>
         </Sheet>
       )}
-      {open === 'notebook' && (
-        <Sheet label="Notebook">
-          <h2 className="font-serif text-xl font-semibold">Notebook</h2>
-          {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
-          <ul className="list-disc pl-5 text-sm">{beaconSpots.filter((x) => found.includes(x.id) && x.clue).map((x) => <li key={x.id}>{x.clue}</li>)}{papers.filter((x) => found.includes(x.id)).map((x) => <li key={x.id}><b>{x.place}:</b> {x.text}</li>)}</ul>
-          {learned(world).length > 0 && (
-            <>
-              <h3 className="font-serif font-semibold">What people told you</h3>
-              <ul className="list-disc pl-5 text-sm">{learned(world).map((x) => <li key={x}>{x}</li>)}</ul>
-            </>
-          )}
-          <Button variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
-        </Sheet>
-      )}
-      {open === 'phone' && !over && (
-        <Phone from={thread} title="The server that calls out" task="STO-RDS01 keeps contacting an internet domain nobody here recognizes. Find out how somebody got in, cut them off, restore the server from a clean backup, and keep proof of what happened." hints={hints} messages={messages}
-          first={waitingCalls.length || missed.length ? 'messages' : 'job'} answer={call ? answerPhone : undefined} close={() => setOpen(undefined)}
-          people={<ul className="flex flex-col gap-2">
+      {(open === 'phone' || open === 'call' || onLine) && !over && (
+        <Phone key={open} from={thread} title="The server that calls out" task="STO-RDS01 keeps contacting an internet domain nobody here recognizes. Find out how somebody got in, cut them off, restore the server from a clean backup, and keep proof of what happened." hints={hints} messages={messages}
+          first={open === 'call' || onLine ? 'call' : waitingCalls.length || missed.length ? 'messages' : 'ticket'} sound={(next) => scene.current?.sound(next)} answer={open === 'phone' && call ? answerPhone : undefined} close={() => { setBack(undefined); setOpen(undefined) }}
+          people={onLine ? (
+            <Talk world={world} who={talking.who} words={talking.words} replies={talking.replies} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
+            phone say={(words, replies) => setTalking({ ...talking, words, replies })}
+            answer={(r) => { setTalking({ who: talking.who, words: r.followUp ?? talking.words }); change((w) => sayIt(w, talking.who, r)) }} />
+          ) : open === 'call' && back ? (
+            <PhoneCall name={back.name} text={back.words}><Button size="sm" variant="secondary" onClick={() => { setBack(undefined); setOpen(undefined) }}>Hang up</Button></PhoneCall>
+          ) : open === 'call' && call ? (
+            <PhoneCall name={people[call.who].name} text={call.text}>
+              {call.replies.map((r, i) => <Button key={r.text} size="sm" variant="secondary" onClick={() => { change((w) => answer(w, call.id, i)); const after = (r as Reply).followUp; if (after) setBack({ name: people[call.who].name, words: after }); else setOpen(undefined) }}>{r.text}</Button>)}
+              <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Let it ring</Button>
+            </PhoneCall>
+          ) : <ul className="flex flex-col gap-2">
             <li><Button size="sm" variant="secondary" onClick={() => change((w) => ring(w, 'elena'))}>Warn Elena you are about to cut it off</Button></li>
             <li><Button size="sm" variant="secondary" onClick={() => change((w) => ring(w, 'ibrahim'))}>Tell Ibrahim it is safe to sign in</Button></li>
             {byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />
       )}
-      {open === 'talk' && talking && !over && (
+      {open === 'talk' && talking && !onLine && !over && (
         <Talk world={world} who={talking.who} words={talking.words} replies={talking.replies} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
           say={(words, replies) => setTalking({ ...talking, words, replies })}
           answer={(r) => { setTalking({ who: talking.who, words: r.followUp ?? talking.words }); change((w) => sayIt(w, talking.who, r)) }} />
       )}
       {at && !over && (
-        <Desktop name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
-          { id: 'work', title: consoles[at].title, dark: true, wide: true,
+        <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
+          { id: 'work', title: consoles[at].title, dark: true, wide: true, size: [880, 600],
             body: (
               <div className="flex min-h-0 flex-col gap-2">
-                <Computer key={at} prompt={consoles[at].prompt} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />
+                <Computer key={at} prompt={asking(at, logs[at] ?? []) ? 'Identity:' : consoles[at].prompt} book={at === 'dc' ? 'domain' : undefined} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />
                 <Wire world={world} holding={`${holding} of ${now.length}`} />
               </div>
             ) },
@@ -406,8 +429,8 @@ export default function Incident() {
         ]} />
       )}
       {tool === 'console' && !over && (
-        <Sheet label="Analyst console" size="wide">
-          <div className="flex items-center justify-between gap-3"><h2 className="font-serif text-xl font-semibold">The week’s log</h2>{close}</div>
+        <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name="Analyst console" note="Simulated" system="windows" close={() => setOpen(undefined)} programs={[
+          { id: 'log', title: 'The week’s log', size: [1040, 600], body: <>
           <label className="flex items-center gap-2 text-sm font-semibold">Show only <input className="flex-1 font-mono font-normal" value={filter} placeholder="for example apex, outbound, 03-07" onChange={(e) => setFilter(e.target.value)} /></label>
           <p className="text-sm text-muted">{pins.length} pinned to the evidence board. Pin what you could show somebody. Newest first.</p>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={asLogged} onChange={() => setAsLogged(!asLogged)} />Show the raw lines, as the machines wrote them</label>
@@ -422,12 +445,14 @@ export default function Incident() {
               )
             })}
           </ul>
-        </Sheet>
+          </> },
+          { id: 'messages', title: 'Messages', closed: true, body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
+        ]} />
       )}
       {tool === 'report' && !over && (
         <Sheet label="Report to the partners" size="wide">
           <h2 className="font-serif text-xl font-semibold">What will you tell the partners?</h2>
-          <p className="text-sm">Choose three. Each has to be true, and you have to be able to show it, with a paper and a record in the log: {pins.length} records pinned, {papers.filter((x) => found.includes(x.id)).length} papers read. The job now: {holding} of {now.length} hold.</p>
+          <p className="text-sm">Choose three things to say. Each has to be true, and you need proof for it: a paper you have read and a log record you have pinned. Records pinned: {pins.length}. Papers read: {papers.filter((x) => found.includes(x.id)).length}. Goals that hold now: {holding} of {now.length}.</p>
           <div role="group" aria-label="Questions" className="flex flex-wrap gap-2">
             {questions.map((q, i) => {
               const chosen = q.ids.filter((id) => said.includes(id)).length
@@ -448,7 +473,7 @@ export default function Incident() {
             <Button size="sm" disabled={said.length !== 3} onClick={present}>Tell them</Button>
             <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Not yet</Button>
           </div>
-          <p className="text-sm text-muted">Telling them ends the incident. Whatever you left open goes on for ten more minutes.</p>
+          <p className="text-sm text-muted">Telling them ends the job. If something is still open, the intruder has ten more minutes to use it.</p>
         </Sheet>
       )}
       {last && !opened && (

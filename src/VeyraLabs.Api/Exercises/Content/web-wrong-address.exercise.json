@@ -5,7 +5,7 @@
   "category": "Networking",
   "difficulty": 2,
   "estimatedMinutes": 15,
-  "ticket": "The {team} status page does not load. Their check asks for http://127.0.0.1:{port}/index.html and gets \"Connection refused\", although the status-page service says it is running.",
+  "ticket": "The {team} team cannot open its status page. They ask for http://127.0.0.1:{port}/index.html and get \"Connection refused\", although the status-page service says it is running. Get the page working at that address and explain the cause.",
   "learningObjectives": [
     "Read which address a service listens on, not only which port",
     "Tell the IPv4 loopback from the IPv6 one"

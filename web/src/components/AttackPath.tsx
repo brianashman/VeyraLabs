@@ -1,5 +1,6 @@
 import { useApi } from '../lib/api'
 import { stamp, type LogEvent } from '../lib/investigation'
+import Techniques from './Techniques'
 import { Fold } from './disclosure'
 import { Alert, cn } from './ui'
 
@@ -54,9 +55,9 @@ export default function AttackPath({ attemptId, fresh, found }: {
                   {step.records > 0 && (
                     <p className="text-sm text-muted">
                       {stamp(step.from)}{step.to !== step.from && ` to ${stamp(step.to)}`} UTC · {step.records.toLocaleString()} {step.records === 1 ? 'record' : 'records'}
-                      {step.technique && <span title="MITRE ATT&CK technique"> · <span className="font-mono text-xs">{step.technique}</span></span>}
                     </p>
                   )}
+                  {step.technique && <p className="text-sm text-muted">MITRE ATT&amp;CK: <Techniques ids={step.technique.split(' ')} /></p>}
                   <p className="reading mt-1">{step.explanation}</p>
                   {step.examples.length > 0 && (
                     <Fold id={`path.${attemptId}.${at}.${i}`} title="From the logs" titleClassName="text-sm">

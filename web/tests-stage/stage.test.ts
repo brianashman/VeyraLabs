@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { depth, union, yawQ } from '../src/stage/geom.ts'
 import { box, check, layout, type Item, type Support } from '../src/stage/layout.ts'
-import { createPhysics, type Body } from '../src/stage/physics.ts'
+import { createPhysics, holdsUp, type Body } from '../src/stage/physics.ts'
 
 const desk: Support = { id: 'desk', at: [2, 0.75, -1], yaw: Math.PI / 2, w: 1.6, d: 0.8 }
 const top = box([2, 0.725, -1], [1.6, 0.05, 0.8], yawQ(Math.PI / 2))
@@ -122,4 +122,60 @@ test('physics takes over without a jump, lets things fall, and resets', async ()
   for (const item of items) assert.ok(off(item.id) < 1e-5)
   assert.equal(physics.busy(), false)
   physics.dispose()
+})
+
+test('small things and ankle-high ones never hold the walker up, big ones do', () => {
+  const at = (w: number, h: number, d: number, y = 0) => ({ min: [0, y, 0] as [number, number, number], max: [w, y + h, d] as [number, number, number] })
+  assert.equal(holdsUp(0.2, at(0.12, 0.12, 0.12)), false)
+  // A toy block standing on another.
+  assert.equal(holdsUp(0.2, at(0.12, 0.12, 0.12, 0.12)), false)
+  assert.equal(holdsUp(20, at(0.6, 0.1, 0.6)), false)
+  assert.equal(holdsUp(4, at(0.34, 0.3, 0.34)), true)
+  assert.equal(holdsUp(6, at(0.5, 0.9, 0.5)), true)
+})
+
+const seat = [box([0, 0.45, 0], [0.46, 0.06, 0.46]), box([0, 0.75, -0.21], [0.46, 0.5, 0.04]), ...[-0.2, 0.2].flatMap((x) => [-0.2, 0.2].map((z) => box([x, 0.21, z], [0.04, 0.42, 0.04])))]
+/** Runs ten seconds, shoving chair `a` for the first few, and says how high it got, how upright it ended and whether all is still. */
+async function shoved(around: typeof statics, chairs: [string, number, number, number][], vx: number, vz: number, steps: number) {
+  const world = await createPhysics(around, chairs.map(([id, x, z, yaw]) => ({ id, parts: seat, pos: [x, 0, z] as [number, number, number], q: yawQ(yaw), mass: 6, friction: 0.5 })))
+  let high = 0
+  for (let i = 0; i < 600; i++) {
+    if (i < steps) world.push('a', vx, vz)
+    world.step(1 / 60)
+    high = Math.max(high, world.pose('a').pos[1])
+  }
+  const upright = chairs.map(([id]) => { const [x, , z] = world.pose(id).q; return 1 - 2 * (x * x + z * z) })
+  return { high, upright, busy: world.busy(), at: world.pose('a').pos }
+}
+
+test('a chair walked into a desk neither climbs it nor tips, and stops', async () => {
+  const table = [box([0, 0.73, -1], [1.6, 0.05, 0.8]), box([-0.75, 0.36, -1], [0.05, 0.72, 0.7]), box([0.75, 0.36, -1], [0.05, 0.72, 0.7])]
+  for (const [x, yaw, vx, vz] of [[0, 0, 0, -0.9], [0.4, 0.7, 0.6, -0.65]]) {
+    const end = await shoved(table, [['a', x, -0.2, yaw]], vx, vz, 180)
+    assert.ok(end.high < 0.1, `rose to ${end.high}`)
+    assert.ok(end.upright[0] > 0.98, `tipped to ${end.upright[0]}`)
+    assert.ok(!end.busy, 'still moving')
+  }
+})
+
+test('a chair walked into another slides it along, both on their feet', async () => {
+  const end = await shoved([], [['a', 0, 1, 0], ['b', 0.75, 1, 0]], 0.9, 0, 120)
+  assert.ok(end.upright.every((u) => u > 0.98), `tipped to ${end.upright}`)
+  assert.ok(end.at[0] > 0.8 && end.at[0] < 2.2, `went to ${end.at[0]}`)
+  assert.ok(!end.busy, 'still moving')
+})
+
+test('a thing carried into another does not launch it', async () => {
+  const world = await createPhysics([], ['a', 'b'].map((id, i) => ({ id, parts: seat, pos: [-i, 0, 1] as [number, number, number], q: yawQ(0), mass: 6 })))
+  world.grab('b', [-1, 0.6, 1])
+  let fast = 0, last = world.pose('a').pos
+  for (let i = 0; i < 300; i++) {
+    if (i === 40) world.drag([0.9, 0.4, 1])
+    if (i === 80) world.release()
+    world.step(1 / 60)
+    const now = world.pose('a').pos
+    fast = Math.max(fast, Math.hypot(now[0] - last[0], now[1] - last[1], now[2] - last[2]) * 60)
+    last = now
+  }
+  assert.ok(fast < 3, `thrown at ${fast} m/s`)
 })

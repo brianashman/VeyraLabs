@@ -2,7 +2,7 @@
   "id": "account-group",
   "extends": "account",
   "title": "Lost the team permissions",
-  "ticket": "{who} (account labuser) is on the operations team but since yesterday gets \"Permission denied\" on everything that team shares. Put their access back.",
+  "ticket": "{who} (account labuser) is on the operations team. Since yesterday they get \"Permission denied\" on everything that team shares. Give them their access back.",
   "learningObjectives": [
     "Add someone to a group without removing their others"
   ],

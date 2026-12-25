@@ -1,8 +1,11 @@
 import { talkEye } from '../places/converse'
 import * as THREE from 'three'
 import { jointsNow } from '../places/people'
-import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
+import { feel, keyOf, roomKeys, elsewhere, takeMouse, pause } from '../places/feel'
+import { evenTurn, reports } from '../places/evenTurn'
 import { keepDrawing } from '../places/quality'
+import { rateMeter } from '../places/rate'
+import { inUse } from '../places/inUse'
 import { everySoOften } from '../places/thrifty'
 import { prepareRoom } from '../places/warm'
 import { releaseRoom } from '../places/release'
@@ -10,6 +13,7 @@ import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints } from '../places/look'
 import { createFinish } from '../places/finish'
 import { painted, screenMaterial } from '../night/textures'
+import { screenPicture } from '../screens/picture'
 import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound, type Deed } from '../places/sound'
 import { loose } from '../places/loose'
@@ -24,7 +28,9 @@ function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]): THREE
   const width = 512, height = Math.round((width * p.h) / p.w)
   // Smaller writing where the sheet is too short for all of it, so no line is cut off.
   const size = Math.min(p.size, Math.floor((height - 30) / (1.35 * lines.length - 0.2)))
-  const drawn = painted(width, height, (g) => {
+  const computer = p.desktop
+  const drawn = computer ? screenPicture(() => ({ system: 'windows', name: computer, tiles: ['#2f7f73', '#8a6a2c', '#46628a'],
+    panes: [{ title: lines[0], at: [8, 4, 84, 92], lines, size: Math.min(74, Math.floor(560 / (1.45 * lines.length))) }] })) : painted(width, height, (g) => {
     g.fillStyle = p.paper ?? '#eeece0'
     g.fillRect(0, 0, width, height)
     g.fillStyle = '#1c211f'
@@ -115,6 +121,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   contactShadows(scene, solid, place.look.floor)
   glints(scene, solid)
   const boxes = [...items, ...things, ...persons].map((item: Aimed) => ({ item, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...item.at), new THREE.Vector3(...item.box)) }))
+  // Nothing to aim at where somebody will be who has not come yet.
+  for (const b of boxes) if ('who' in b.item && !b.item.who.person.group.visible) b.box.makeEmpty()
   const finish = place.mood && createFinish(renderer, scene, camera, place.mood)
   // Set once it is known how much this machine can draw.
   let amount = () => 'full' as 'full' | 'light' | 'none'
@@ -154,13 +162,18 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     pitch = THREE.MathUtils.clamp(pitch - dy * turn * (feel.invertLook ? -1 : 1), -1.3, 1.3)
   }
   let dragging = false
-  const move = (e: PointerEvent) => { if (!paused && (locked() || dragging)) look(e.movementX, e.movementY) }
+  const smooth = evenTurn(look)
+  const move = (e: PointerEvent) => {
+    if (paused || !(locked() || dragging)) return
+    if (feel.evenMouse && locked()) reports(e, smooth.add)
+    else look(e.movementX, e.movementY)
+  }
   const down = () => {
     // A click in the room takes the keys back from whatever had them.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     if (paused) return
     dragging = true
-    if (locked()) { if (aimed) take(aimed) } else void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
+    if (locked()) { if (aimed) take(aimed) } else void takeMouse(renderer.domElement).catch(() => {})
   }
   const up = () => { dragging = false }
   const key = (e: KeyboardEvent) => {
@@ -267,6 +280,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
 
   const drawing = keepDrawing(renderer, scene, host, camera)
   const due = everySoOften()
+  const meter = rateMeter(host, renderer, () => inUse.name)
   amount = drawing.finish
   // The lights and shadows of the chosen quality first: they are part of what the shaders are built for.
   drawing.frame(0)
@@ -275,7 +289,11 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   let last = performance.now()
   renderer.setAnimationLoop((now) => {
     if (!ready) { last = now; return }
-    drawing.frame(now - last)
+    // Behind the menu ten pictures a second show a changed setting, and say nothing about speed.
+    if (pause.held && now - last < 100) return
+    drawing.frame(pause.held ? Infinity : now - last)
+    if (paused || pause.held) smooth.clear()
+    else smooth.frame(now)
     renderer.toneMappingExposure = place.look.exposure * feel.brightness / 100
     if (camera.fov !== feel.fieldOfView) {
       camera.fov = feel.fieldOfView
@@ -355,6 +373,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     // Nothing is painted that a whole screen lies over.
     if (!covered && due()) {
       draw()
+      meter.frame(now)
       host.dataset.drawn = 'true'
     }
   })
@@ -386,7 +405,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       } else if (!yes && wasLocked) {
         // The mouse was taken to read, not let go by the reader, so it goes back.
         wasLocked = false
-        void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
+        void takeMouse(renderer.domElement).catch(() => {})
       }
     },
     /** Sends someone to try things out. False if they are already on their way. */
@@ -425,6 +444,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       window.removeEventListener('keyup', release)
       document.removeEventListener('pointerlockchange', changed)
       if (locked()) document.exitPointerLock()
+      meter.dispose()
       renderer.domElement.remove()
       // Not while shaders are still being built: the wait for them looks at what would be gone.
       void warmed.then(() => {

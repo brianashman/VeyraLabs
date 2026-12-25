@@ -15,7 +15,7 @@
     "lvm",
     "filesystems"
   ],
-  "ticket": "Since the server restarted, /srv/reports is empty. The reports were on a logical volume. Get them back, and make sure the next {event} does not do this again.",
+  "ticket": "Since this server restarted, /srv/reports is empty. The reports were on their own logical volume (a separate piece of disk space). Get them back, and make sure they are still there after the next {event}.",
   "variables": {
     "event": [
       "reboot",

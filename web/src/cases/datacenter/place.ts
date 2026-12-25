@@ -2,6 +2,7 @@
  * The Ubuntu hosting hall: bright and cool, two glass-walled aisles of thin identical servers either side of a main
  * aisle, tidy trays overhead, and a small glass control room by the entrance.
  */
+import { keyboardBody, monitorBody } from '../../night/gear'
 import * as THREE from 'three'
 import { contactShadows } from '../../places/look'
 import { nightStudio, type Mood } from '../../places/finish'
@@ -15,6 +16,10 @@ import { deskPhone } from '../equipment'
 import { papers } from '../../site/night-notes'
 import { flatten } from '../../night/flatten'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
+import { glassWall } from '../../places/glassWall'
+import { inUse } from '../../places/inUse'
+import { shadersOn } from '../../places/shadersOn'
+import { thrifty } from '../../places/thrifty'
 import * as small from '../smallprops'
 import { chair } from './lowpoly'
 import { stageOf } from '../../stage/stage'
@@ -169,7 +174,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       if (y + tall < 1.09 || y > 1.16) kit.box(back - face * 0.016, y, z - 0.07, 0.004, tall - 0.035, 0.34, rng() < 0.5 ? 0x333f4a : 0x27313a, { surface: 'metal' })
       y += tall
     }
-    for (const [dz, c] of [[0.14, blue], [0.17, 0xf2c230], [0.2, 0xdfe5ea]]) kit.box(back - face * 0.02, 0.12, z + dz, 0.012, 1.98, 0.014, c, { surface: 'satin' })
+    for (const [dz, c] of [[0.14, blue], [0.17, 0xf2c230], [0.2, 0xdfe5ea]]) kit.box(back - face * 0.02, 0.12, z + dz, 0.013, 2.04, 0.013, c, { surface: 'satin', shape: 'round' })
     kit.box(back - face * 0.04, 0.96, z - 0.2, 0.022, 0.18, 0.026, 0xd5dce2, { surface: 'metal' })
     for (let y = 0.34; y < 2; y += 0.3) if (rng() < 0.75) leds.push({ x: back - face * 0.022, y, z: z - 0.16 + rng() * 0.2, turn: (-face * Math.PI) / 2, color: rng() < 0.7 ? green : blue, phase: rng() < 0.5 ? -1 : rng() * 100 })
     for (const y of [0, 2.16]) kit.box(x, y, z, 0.9, 0.05, 0.62, rackColor, { surface: 'metal' })
@@ -259,10 +264,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   kit.box(6.3, 0.72, 4.25, 2.6, 0.05, 0.8, 0xd5dce2, { surface: 'satin' })
   for (const x of [5.1, 7.5]) kit.box(x, 0, 4.25, 0.07, 0.72, 0.7, rackColor, { surface: 'metal' })
   for (const x of [5.75, 6.85]) {
-    kit.box(x, 0.77, 4.1, 0.2, 0.02, 0.16, rackColor, { surface: 'metal' })
-    kit.box(x, 0.79, 4.08, 0.04, 0.22, 0.03, rackColor, { surface: 'metal' })
-    kit.box(x, 0.95, 4.1, 0.86, 0.5, 0.03, 0x10151b, { surface: 'satin' })
-    kit.box(x, 0.77, 4.45, 0.46, 0.018, 0.16, 0x232b33, { surface: 'satin' })
+    monitorBody(kit.at(x, 0.77, 4.1), 0.83, 0.466, 0.18)
+    keyboardBody(kit.at(x, 0.77, 4.45), { shell: 0x232b33, keys: 0x3c4650 })
   }
   const stage = stageOf(scene)
   for (const [i, x, z, turn] of [[0, 5.6, 5.2, Math.PI - 0.3], [1, 7.1, 5.4, Math.PI + 0.5]]) {
@@ -388,12 +391,19 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     scene.add(mesh)
     return mesh
   }
-  barrier(panes, new THREE.MeshStandardMaterial({ color: 0xbfe3f5, transparent: true, opacity: 0.13, roughness: 0.1, metalness: 0.3, depthWrite: false }))
+  const plain = new THREE.MeshStandardMaterial({ color: 0xbfe3f5, transparent: true, opacity: 0.13, roughness: 0.1, metalness: 0.3, depthWrite: false })
+  // The first two panes are the wall to the server floor: the first glass anyone sees here.
+  const entryWall = barrier(panes.slice(0, 2), plain)
+  barrier(panes.slice(2), plain)
+  const real = shadersOn() ? glassWall(door.z,
+    { from: [0.2, 1.6, 6], low: [-7, 0, door.z], high: [8, 3.55, 8.93] },
+    { from: [0.2, 1.6, 0.6], low: [-7, 0, -12], high: [8, 3.55, door.z] }) : undefined
+  let photographed = false, ticks = 0
   barrier(stops.map(([x, z, w, d]) => [x, 0, z, w, 1, d]), new THREE.MeshBasicMaterial()).visible = false
 
   flat(1.9, 0.3, screenMaterial(sign('SERVER FLOOR · UBUNTU', '#1d5d85', '#f2f9ff', 1216, 192, 82), 0.95), door.x, 2.85, door.z + 0.06)
   AISLES.forEach((a, i) => flat(0.9, 0.2, screenMaterial(sign(`AISLE ${'AB'[i]}`, '#e8f4fb', '#1d5d85', 450, 100, 62), 0.95), a, 2.65, 1.87))
-  flat(2.2, 0.3, screenMaterial(sign('HOSTING HALL · SIMULATED BUILDING', '#e8edf1', '#24343f', 1320, 180, 66), 0.9), -3.6, 2.6, 8.926, Math.PI)
+  flat(2.2, 0.3, screenMaterial(sign('TIDEWATER COLOCATION · SIMULATED', '#e8edf1', '#24343f', 1320, 180, 66), 0.9), -3.6, 2.6, 8.926, Math.PI)
   flat(1.3, 0.24, screenMaterial(sign('CONTROL ROOM', '#1d5d85', '#f2f9ff', 640, 118, 66), 0.95), 5.6, 2.75, 3.592)
 
   const ledMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.022, 0.014), new THREE.MeshBasicMaterial(), leds.length)
@@ -679,6 +689,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       power.tick(dt)
       hands.tick(dt)
       phone.tick(dt)
+      if (real && gl) {
+        // Off on Low. The pictures are taken after a couple of frames, once the lamps and shadows are settled.
+        const on = inUse.name !== 'low' && !thrifty()
+        if (on && !photographed && ticks++ > 2 && !dim) { real.photograph(gl, scene, entryWall); photographed = true }
+        entryWall.material = on && photographed ? real.material : plain
+        real.lit.value = 1 - dim * 0.8
+      }
       const state = `${parts.health(time())} ${site ? progress(site, time()) : 0}`
       if (state !== painted2) { painted2 = state; board.paint() }
     },

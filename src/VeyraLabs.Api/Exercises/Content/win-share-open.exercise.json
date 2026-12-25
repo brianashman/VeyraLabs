@@ -15,7 +15,7 @@
     "windows-shares",
     "windows-permissions"
   ],
-  "ticket": "An audit found that any account on this server can open and change \\\\server\\Payroll. Only the Payroll Staff group (and administrators) should be able to, and they still need to save files. {person} in payroll is working in it today. Test accounts ana (payroll) and sam (not payroll) use the password Lab-only-Passw0rd!.",
+  "ticket": "An audit found that every account on this server can open and change the files in \\\\server\\Payroll. Only the group Payroll Staff and the administrators should be able to. They must still be able to save files, and {person} in payroll is working there today. To test it, use the accounts ana (payroll) and sam (not payroll). Both have the password Lab-only-Passw0rd!.",
   "variables": {
     "person": [
       "Priya",

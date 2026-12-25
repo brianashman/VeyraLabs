@@ -4,7 +4,7 @@
   "title": "sudo refuses the restart",
   "category": "Permissions",
   "difficulty": 2,
-  "ticket": "{who} (account labuser, operations team) is supposed to be able to run sudo systemctl restart cron, but sudo refuses. Make that one command work again, and give nothing more than that.",
+  "ticket": "{who} (account labuser, operations team) should be able to run sudo systemctl restart cron, but sudo refuses. Make that one command work again, and allow nothing more than that.",
   "learningObjectives": [
     "Find out why a sudo rule does not apply to someone"
   ],
