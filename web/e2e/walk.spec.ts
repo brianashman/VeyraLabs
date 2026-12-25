@@ -179,6 +179,8 @@ test('one thing has the input at a time: walking, a terminal or screen, paused',
   }
 
   // walking -> paused on losing the window, with a held key let go.
+  // The page must have seen the mouse taken first: no one can leave the window faster than that.
+  await expect(prompt).toBeHidden()
   await page.keyboard.down('s')
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
   await expect.poll(locked).toBe(false)
