@@ -575,8 +575,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (walking) {
       if (taken) return
       // With the mouse captured it looks around; otherwise a drag does.
-      // Some browsers send one huge jump now and then.
-      if (locked()) { if (Math.abs(e.movementX) < 300 && Math.abs(e.movementY) < 300) turn(e.movementX * 0.0022 * (options.feel?.look ?? 1), e.movementY * 0.0022 * (options.feel?.look ?? 1)) }
+      // Some browsers send one huge jump now and then. A quick flick of a fine mouse is a few hundred in one frame, and dropping it made the view stick.
+      if (locked()) { if (Math.abs(e.movementX) < 1000 && Math.abs(e.movementY) < 1000) turn(e.movementX * 0.0022 * (options.feel?.look ?? 1), e.movementY * 0.0022 * (options.feel?.look ?? 1)) }
       else if (pressed && e.buttons) turn((e.movementX / height) * -1.6 * (options.feel?.look ?? 1), (e.movementY / height) * -1.6 * (options.feel?.look ?? 1))
       return
     }
