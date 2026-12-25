@@ -28,7 +28,7 @@ export function siteDrive(site: Site, change: (next: Site) => void, permissions:
     transfer: (from, to, move) => act(transfer(site, 'server', from, to, move)),
     read: async (path) => {
       const e = entry(site, 'server', path)
-      return e && !isFolder(e) ? { text: e.text } : { error: 'This file is no longer on the disk. Save to make it again.' }
+      return e && !isFolder(e) ? { text: e.text } : { error: 'This file is no longer on the disk. Save to make it again.', missing: !e }
     },
     write: (path, text) => act(write(site, 'server', path, text)),
     properties: (path) => {

@@ -16,14 +16,15 @@ export type Drive = {
   /** The path as the disk spells it, or nothing when there is nothing there. */
   find: (path: string) => string | undefined
   /** `type` is what to call it where its name does not say. */
-  entry: (path: string) => { dir: boolean; size: number; type?: string } | undefined
+  entry: (path: string) => { dir: boolean; size: number; type?: string; link?: boolean } | undefined
   /** What a folder holds, as full paths, folders first. */
   children: (folder: string) => string[]
   freeName: (folder: string, name: string, tag?: string) => string
   create: (path: string, dir: boolean) => Promise<string | undefined>
   remove: (path: string) => Promise<string | undefined>
   transfer: (from: string, to: string, move: boolean) => Promise<string | undefined>
-  read: (path: string) => Promise<{ text: string } | { error: string }>
+  /** `missing` means there is no such file, so saving may make it. Any other error leaves what is there alone. */
+  read: (path: string) => Promise<{ text: string } | { error: string; missing?: boolean }>
   write: (path: string, text: string) => Promise<string | undefined>
   /** More columns, after the size. */
   columns?: [string, (path: string) => string][]
@@ -118,7 +119,8 @@ export function Files({ drive, at, go, open, places }: {
   ]
 
   const keys = (e: KeyboardEvent<HTMLElement>) => {
-    if ((e.target as HTMLElement).tagName === 'INPUT') return
+    // A dialog's own boxes and lists keep their keys.
+    if ((e.target as HTMLElement).closest('input, [role="dialog"]')) return
     const i = chosen ? list.indexOf(chosen) : -1, ctrl = e.ctrlKey || e.metaKey, letter = e.key.toLowerCase()
     const pick = (n: number) => {
       const next = list[Math.max(0, Math.min(list.length - 1, n))]
@@ -218,7 +220,7 @@ export function Files({ drive, at, go, open, places }: {
       )}
       {ask?.kind === 'delete' && (
         <Dialog title={`Delete ${nameOf(ask.path)}?`} cancel={() => setAsk(undefined)}>
-          <p>{isDir(ask.path) ? 'The folder and everything in it will be deleted for good.' : 'The file will be deleted for good.'} This cannot be undone.</p>
+          <p>{drive.entry(ask.path)?.link ? 'Only the link will be deleted. What it points to stays.' : isDir(ask.path) ? 'The folder and everything in it will be deleted for good.' : 'The file will be deleted for good.'} This cannot be undone.</p>
           <footer>
             <button type="button" onClick={() => setAsk(undefined)}>Cancel</button>
             <button type="submit" className="os-primary" onClick={() => { const { path } = ask; setAsk(undefined)

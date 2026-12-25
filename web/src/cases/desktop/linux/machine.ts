@@ -13,7 +13,7 @@ export type Listener = { address: string; port: number; program: string; pid: nu
 export type Machine = {
   name: string; system: string; kernel: string; upSeconds: number; load: string; cpuPercent: number
   memoryKib: number; usedKib: number; availableKib: number; swapKib: number
-  processes: Process[]; units: Unit[]; disks: Disk[]; users: User[]
+  processes: Process[]; units: Unit[]; disks: Disk[]; users: User[]; groups: string[]
   network: { interface: string; address: string; gateway: string; listening: Listener[] }
   journal: string[]
   fileStamp: number
@@ -66,6 +66,10 @@ export function useMachine(attempt: string) {
   }, [store])
   return useSyncExternalStore(subscribe, () => store.state)
 }
+
+/** Runs a command that only reads, for a window that shows what it prints. The machine is not fetched again. */
+export const look = (attempt: string, command: string) =>
+  post<Ran>(`${deskUrl(attempt)}/run`, { command }).catch((e: Error): Ran => ({ output: '', error: e.message, code: 1 }))
 
 /** Runs a command as the learner would, then reads the machine again. */
 export async function run(attempt: string, command: string): Promise<Ran> {
