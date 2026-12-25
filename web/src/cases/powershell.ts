@@ -4,7 +4,7 @@
  * Server. `done` puts any change, typed or clicked, both ways for the report.
  */
 import { addAccount, addressOf, expired, removeAccount, setAccount, setService, setShare, type Account, type Right, type Service, type Site, type SiteEvent } from '../site/model'
-import { serviceNames, setServerAddress } from './clinicSite'
+import { serviceNames, setServerAddress, dnsOf, lookUp, processes, setServerDns } from './clinicSite'
 import { fileAliases, fileCommand, fileParams, fileTitles } from './psfiles'
 import { full as fullPath, nameOf, children } from '../site/disk'
 import { args, flatten, list, notRecognized, parse, type Args, type Show, type Statement } from '../site/psline'
@@ -27,14 +27,14 @@ const builtin = ['Administrators', 'Users', 'Remote Desktop Users']
 const known = ['Administrators', 'Project Team', 'Inventory Operators', 'Users', 'Remote Desktop Users', 'Everyone']
 
 /** Commands that Windows has and this server does not play out. */
-const absent = ['shutdown', 'restart-computer', 'ping', 'tracert', 'nslookup', 'test-netconnection', 'netstat',
-  'get-process', 'new-smbshare', 'set-smbshare', 'remove-smbshare', 'block-smbshareaccess', 'unblock-smbshareaccess',
+const absent = ['shutdown', 'restart-computer', 'ping', 'tracert', 'test-netconnection', 'netstat',
+  'new-smbshare', 'set-smbshare', 'remove-smbshare', 'block-smbshareaccess', 'unblock-smbshareaccess',
   'set-acl', 'takeown', 'gpupdate', 'gpresult', 'new-localgroup', 'remove-localgroup', 'rename-localuser', 'get-command', 'notepad', 'lusrmgr.msc', 'compmgmt.msc']
 
 const names: Record<string, string> = Object.fromEntries(['Get-SmbShare', 'Get-SmbShareAccess', 'Grant-SmbShareAccess', 'Revoke-SmbShareAccess',
   'Get-LocalUser', 'New-LocalUser', 'Set-LocalUser', 'Enable-LocalUser', 'Disable-LocalUser', 'Remove-LocalUser', 'Get-LocalGroup',
   'Get-LocalGroupMember', 'Add-LocalGroupMember', 'Remove-LocalGroupMember', 'Get-Acl', ...fileTitles, 'Get-WinEvent',
-  'Get-EventLog', 'Get-Service', 'Start-Service', 'Stop-Service', 'Restart-Service', 'Set-Service'].map((n) => [n.toLowerCase(), n]))
+  'Get-EventLog', 'Get-Service', 'Start-Service', 'Stop-Service', 'Restart-Service', 'Set-Service', 'Get-Process', 'Stop-Process'].map((n) => [n.toLowerCase(), n]))
 
 const bare = (name = '') => name.replace(/^(\.|server|builtin|nt authority|localhost)\\/i, '').trim()
 const principal = (site: Site, name?: string) => [...known, ...Object.keys(site.accounts)].find((p) => p.toLowerCase() === bare(name).toLowerCase())
@@ -86,7 +86,7 @@ export function systemLog(events: SiteEvent[]): [number, string][] {
   return [...events].reverse().flatMap((e): [number, string][] => {
     const f = e.fields ?? {}
     if (e.kind === 'service') return [[7036, `The ${serviceNames[f.name] ?? f.name} service is now ${f.state}. Start type: ${startNames[f.start as Service['start']]}.`]]
-    return e.kind === 'network' ? [[10000, `Network settings changed. Address: ${f.address}`]] : []
+    return e.kind === 'network' ? [[10000, `Network settings changed. ${f.dns ? `DNS server: ${f.dns}` : `Address: ${f.address}`}`]] : []
   })
 }
 
@@ -177,7 +177,8 @@ function command(site: Site, words: string[], show: Show, vars: Record<string, s
 
   if (name === 'net' && /^(start|stop)$/i.test(rest[0] ?? '')) return netService(site, rest, vars)
   if (name === 'net') return net(site, rest, vars)
-  if (name === 'ipconfig') return say(ipconfig(site))
+  if (name === 'ipconfig') return say(ipconfig(site, /^\/all$/i.test(rest[0] ?? '')))
+  if (name === 'nslookup') return say(nslookup(site, rest[0]))
   if (name === 'netsh') return netsh(site, rest, vars)
   // icacls and Get-Acl take a path from the folder the window is in.
   if (name === 'icacls') return icacls(site, rest[0] && !rest[0].startsWith('/') ? [fullPath(rest[0], cwd), ...rest.slice(1)] : rest, vars)
@@ -219,6 +220,8 @@ const params: Record<string, [string[], string[]?]> = {
   'get-acl': [['path']],
   'get-winevent': [['logname', 'filterhashtable', 'maxevents'], ['oldest']],
   'get-eventlog': [['logname', 'instanceid', 'newest', 'entrytype']],
+  'get-process': [['name', 'id']],
+  'stop-process': [['name', 'id'], ['force']],
   'get-service': [['name', 'displayname']],
   'start-service': [['name', 'displayname']],
   'stop-service': [['name', 'displayname'], ['force']],
@@ -268,6 +271,7 @@ function cmdlet(site: Site, name: string, { named, loose }: Args, show: Show, va
       ...entries(site).map(([who, right], i): [string, string] => [i ? '' : 'Access', `${who} Allow  ${ntfs[right]}`])]]).map((l) => l.replace(/^(\s+):/, '$1 ')))
   }
 
+  if (name.endsWith('-process')) return tasks(site, name, named, first, show, say, fail)
   if (name.endsWith('-service')) return services(site, name, named, first, show, say, fail)
 
   if (name === 'get-winevent' || name === 'get-eventlog') {
@@ -369,6 +373,25 @@ function services(site: Site, name: string, named: Args['named'], first: string 
   return say([], now.state === state && name !== 'restart-service' ? next : setService(next, 'server', key, { state }))
 }
 
+/** Get-Process and Stop-Process, on the processes of the running services. */
+function tasks(site: Site, name: string, named: Args['named'], first: string | undefined, show: Show,
+  say: (out: string[], next?: Site) => Shell, fail: (...out: string[]) => Shell): Shell {
+  const asked = (named.name ?? first ?? '').toLowerCase().replace(/\.exe$/, '')
+  const all = processes(site)
+  const found = named.id ? all.filter((p) => String(p.id) === named.id) : asked ? all.filter((p) => p.name.toLowerCase() === asked) : all
+  if ((asked || named.id) && !found.length) return fail(named.id ? `Cannot find a process with the process identifier ${named.id}.` : `Cannot find a process with the name "${asked}".`)
+  if (name === 'get-process') return say(shown(show, found.map((p): [string, string][] => [['Id', String(p.id)], ['ProcessName', p.name]]), ['Id', 'ProcessName']))
+  if (!asked && !named.id) return fail('Name the process, for example: Stop-Process -Name ClinicStock')
+  return say([], found.reduce((next, p) => setService(next, 'server', p.service, { state: 'stopped' }), site))
+}
+
+function nslookup(site: Site, name?: string): string[] {
+  if (!name) return ['Say which name, for example: nslookup intranet']
+  const found = lookUp(site, name)
+  if ('error' in found) return [`Server:  ${dnsOf(site)}`, '', `*** ${found.error}`, '']
+  return [`Server:  ${dnsOf(site)}`, '', `Name:    ${name}`, `Address:  ${found.address}`, '']
+}
+
 /** net start and net stop, by either name. */
 function netService(site: Site, rest: string[], vars: Record<string, string>): Shell {
   const [verb, ...words] = rest, asked = words.join(' ').toLowerCase()
@@ -383,11 +406,11 @@ function netService(site: Site, rest: string[], vars: Record<string, string>): S
   return say([`The ${title} service was ${stop ? 'stopped' : 'started'} successfully.`, ''], setService(site, 'server', key, { state: stop ? 'stopped' : 'running' }))
 }
 
-function ipconfig(site: Site): string[] {
+function ipconfig(site: Site, all = false): string[] {
   const address = site.devices.server.address, ip = addressOf(site, 'server')
   const row = (name: string, value: string) => `   ${name.padEnd(34, ' .')}: ${value}`
   return ['', 'Windows IP Configuration', '', 'Ethernet adapter Ethernet:', '', row('IPv4 Address', ip),
-    row('Subnet Mask', 'dhcp' in address ? '255.255.255.0' : address.mask), row('Default Gateway', 'dhcp' in address ? '192.168.10.1' : address.gateway), '']
+    row('Subnet Mask', 'dhcp' in address ? '255.255.255.0' : address.mask), row('Default Gateway', 'dhcp' in address ? '192.168.10.1' : address.gateway), ...(all ? [row('DNS Servers', dnsOf(site))] : []), '']
 }
 
 /** netsh interface ip set address "Ethernet" dhcp, or static <address> <mask> <gateway>. */
@@ -395,7 +418,12 @@ function netsh(site: Site, rest: string[], vars: Record<string, string>): Shell 
   const say = (out: string[], next = site): Shell => ({ site: next, out, vars })
   const words = rest.map((w) => w.replace(/^(name|source|address|mask|gateway)=/i, ''))
   const [context, ip, verb, what, adapter, source, ...values] = words.map((w) => w.toLowerCase())
-  if (context !== 'interface' || !/^(ip|ipv4)$/.test(ip) || verb !== 'set' || what !== 'address' || adapter !== 'ethernet') return say(['Only one netsh command is simulated here: netsh interface ip set address "Ethernet" dhcp (or static <address> <mask> <gateway>).'])
+  const known = context === 'interface' && /^(ip|ipv4)$/.test(ip) && verb === 'set' && /^(address|dns|dnsservers)$/.test(what) && adapter === 'ethernet'
+  if (!known) return say(['Only these netsh commands are simulated here: netsh interface ip set address "Ethernet" dhcp (or static <address> <mask> <gateway>), and set dns "Ethernet" dhcp (or static <address>).'])
+  if (what !== 'address') {
+    if (source === 'dhcp') return say([''], setServerDns(site, ''))
+    return source === 'static' && values[0] ? say([''], setServerDns(site, values[0])) : say(['Give the server: static 192.168.10.1'])
+  }
   if (source === 'dhcp') return say([''], setServerAddress(site, { dhcp: true, reserve: 10 }))
   const [address, mask, gateway = ''] = values
   if (source !== 'static' || !address || !mask) return say(['Give the address and the mask: static 192.168.10.10 255.255.255.0 192.168.10.1'])
@@ -572,6 +600,8 @@ export function done(before: Site, after: Site): Step[] {
   if (address && JSON.stringify(address) !== JSON.stringify(before.devices.server.address)) {
     put(`netsh interface ip set address "Ethernet" ${'dhcp' in address ? 'dhcp' : `static ${address.ip} ${address.mask} ${address.gateway}`}`, `Network: ${'dhcp' in address ? 'get an address automatically' : `use the address ${address.ip}`}`)
   }
+  const dns = after.devices.server?.dns
+  if (dns !== before.devices.server?.dns) put(`netsh interface ip set dns "Ethernet" ${dns ? `static ${dns}` : 'dhcp'}`, `Network: ${dns ? `use the DNS server ${dns}` : 'get the DNS server automatically'}`)
   fileSteps(before, after, put)
   const was = before.devices.grace, is = after.devices.grace
   if (was && is) {

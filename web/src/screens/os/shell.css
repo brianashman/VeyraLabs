@@ -138,6 +138,20 @@
 .os-good { color: #1d7a4f; }
 .os-bad { color: var(--danger); }
 
+/* The task manager and the event log. */
+.os-body > .os-events, .os-body > .os-tasklist { display: flex; min-height: 0; flex: 1; flex-direction: column; margin: -12px; }
+.os-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 6px 10px; }
+.os-actions > :last-child { margin-left: auto; }
+.os-tasklist table { width: 100%; border-collapse: collapse; text-align: left; }
+.os-tasklist :is(th, td) { padding: 4px 12px; }
+.os-tasklist th { border-bottom: 1px solid var(--face-line); color: var(--dim-face); font-size: .85em; }
+.os-tasklist tr[aria-selected='true'] { background: var(--accent-soft); }
+.os-tasklist > p:not(.os-actions) { padding: 0 12px; color: var(--dim-face); }
+.os-tasklist .os-actions { margin-top: auto; border-top: 1px solid var(--face-line); }
+.os-events .os-rows td:last-child { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; }
+.os-detail { max-height: 45%; overflow: auto; border-top: 1px solid var(--face-line); background: var(--face-alt); padding: 8px 12px; }
+.os-detail p { margin: 0 0 8px; }
+
 /* The taskbar. */
 .os-taskbar { position: relative; z-index: 30; display: flex; flex: none; align-items: center; gap: 10px; height: 48px; padding: 0 10px; border-top: 1px solid var(--shell-line); background: var(--shell); }
 .os-machine { display: flex; min-width: 0; flex-direction: column; line-height: 1.2; }

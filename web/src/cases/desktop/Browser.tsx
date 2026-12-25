@@ -5,7 +5,7 @@
 import { useState, type ReactNode } from 'react'
 import { addressFault, addressOf, type Site } from '../../site/model'
 import { Icon, type IconName } from '../../screens/os/kit'
-import { serviceNames, stockFault } from '../clinicSite'
+import { lookUp, serviceNames, stockFault } from '../clinicSite'
 
 export const HOME = 'intranet'
 /** The pages there are, by what is typed to reach them. */
@@ -35,8 +35,16 @@ export function Browser({ site, at, go }: { site: Site; at: string; go: (page: s
   const down = addressFault(site, 'server')
   const services = Object.entries(site.devices.server.services ?? {})
   const stock = stockFault(site)
+  // A name has to be looked up before a page can be fetched; the server's own pages need no network.
+  const found = lookUp(site, at)
 
-  const page = at === HOME ? (
+  const page = 'error' in found ? (
+    <>
+      <h3>This site can’t be reached</h3>
+      <p>{found.error}</p>
+      <p>{link('server', 'File server status')}</p>
+    </>
+  ) : at === HOME ? (
     <>
       <h3>Clinic intranet</h3>
       <p>Stock list: <b className={stock ? 'os-bad' : 'os-good'}>{stock ? 'not answering' : 'working'}</b></p>
@@ -58,7 +66,7 @@ export function Browser({ site, at, go }: { site: Site; at: string; go: (page: s
       </table>
       <p>{link(HOME, 'Back to the intranet')}</p>
     </>
-  ) : at === '192.168.10.1' && !down ? (
+  ) : found.address === '192.168.10.1' && !down ? (
     <>
       <h3>Router</h3>
       <p>Devices it knows on the clinic’s network.</p>
@@ -73,7 +81,7 @@ export function Browser({ site, at, go }: { site: Site; at: string; go: (page: s
   ) : (
     <>
       <h3>This site can’t be reached</h3>
-      <p>{at === '192.168.10.1' ? `The server is off the network: ${down}.` : `There is no page called ${at} on this network.`}</p>
+      <p>{at === '192.168.10.1' ? `The server is off the network: ${down}.` : `${at} answers, but it has no web page.`}</p>
       <p>{link(HOME, 'Go to the intranet')}</p>
     </>
   )

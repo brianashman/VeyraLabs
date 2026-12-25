@@ -15,6 +15,7 @@ const paths = {
   network: 'M9 4h6v5H9zM3 15h6v5H3zM15 15h6v5h-6zM12 9v3M6 15v-3h12v3',
   offline: 'M9 4h6v5H9zM3 15h6v5H3zM12 9v3M6 15v-3h6M15 14l6 6M21 14l-6 6',
   shell: 'M3 5h18v14H3zM7 10l3 2.5L7 15M12 15h5',
+  tasks: 'M4 4h16v16H4zM7 14l3-4 3 3 4-6',
   web: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
   home: 'M4 11l8-7 8 7M6 10v10h12V10',
   settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',

@@ -36,6 +36,8 @@ export type Device = {
   held?: boolean
   /** Its folders and files, by full path. See disk.ts. */
   disk?: Record<string, { dir: true } | { text: string }>
+  /** The server asked for names, set by hand. Without it the machine asks the one the network gives out. */
+  dns?: string
   /** When its security log was last copied somewhere safe. */
   logsSaved?: number
   /** Scheduled tasks. */
