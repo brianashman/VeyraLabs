@@ -6,11 +6,13 @@ let healthy: (name: string) => boolean = () => true
 const made = new Map<string, ReturnType<typeof screenPicture>>()
 
 /** Where the laptops read the servers' health. */
-export const laptopsFollow = (read: (name: string) => boolean) => { healthy = read }
+export const laptopsFollow = (read: (name: string) => boolean) => { healthy = read; made.clear() }
 export const repaintLaptops = () => made.forEach((one) => one.paint())
 const tiles = ['#6ea2f5', '#a6543f', '#2f6fc4', '#9a6a2f', '#252b3a']
 
 export function laptopScreen() {
+  const had = made.get('laptop')
+  if (had) return had.texture
   const screen = screenPicture(() => {
     const down = realMachines.filter((m) => !healthy(m.name))
     return {

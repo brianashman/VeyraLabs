@@ -1,10 +1,10 @@
 import { bundle, lead } from '../places/lead'
 import * as THREE from 'three'
 import { coatStand } from '../cases/props'
-import { keyboardBody, monitorBody, phoneBody, towerBody } from './gear'
+import { keyboardBody, laptopBody, monitorBody, phoneBody, towerBody } from './gear'
 import { Kit, panel, random } from './kit'
 import { clockFace, codeScreen, logScreen, monitorScreen, painted, screenMaterial, sign, whiteboard } from './textures'
-import { laptopsFollow } from './laptops'
+import { laptopScreen, laptopsFollow } from './laptops'
 import { foliage } from './parts'
 import { FLOOR } from './floor'
 import type { Walls } from './room'
@@ -263,9 +263,8 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   meet.box(0, 0, 0, 0.12, 0.72, 0.12, 0x23262a, { surface: 'metal' })
   meet.box(0, 0, 0, 0.8, 0.04, 0.1, 0x23262a, { surface: 'metal' })
   meet.box(0, 0, 0, 0.1, 0.04, 0.8, 0x23262a, { surface: 'metal' })
-  meet.box(-0.2, 0.77, 0.1, 0.42, 0.018, 0.3, 0x6d7378, { surface: 'metal' })
-  meet.box(-0.2, 0.788, -0.05, 0.42, 0.27, 0.014, 0x6d7378, { surface: 'metal', tilt: -0.25 })
-  panel(scene, 0.38, 0.23, screenMaterial(logs[1].texture, 0.9), meet.point(-0.2, 0.923, -0.0408), 0, -0.25)
+  laptopBody(meet.at(-0.2, 0.77, 0.1), { w: 0.42, d: 0.3, lid: 0.27, tilt: -0.25, lidZ: -0.15 })
+  panel(scene, 0.38, 0.2375, screenMaterial(laptopScreen(), 0.95), meet.point(-0.2, 0.923, -0.0408), 0, -0.25)
   for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) meet.box(-0.36 + key * 0.029, 0.788, 0.03 + row * 0.033, 0.023, 0.004, 0.025, 0x23262a)
   meet.box(-0.2, 0.788, 0.2, 0.13, 0.002, 0.07, 0x565c61, { surface: 'metal' })
   papers(meet, 0.32, 0.77, -0.15, 4)
