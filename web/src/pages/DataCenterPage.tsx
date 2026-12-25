@@ -87,6 +87,8 @@ function restoreNight(): Saved | null {
 // Only the words are needed here; the moving parts are made with the room.
 const things = items()
 
+const walk = (job: Job) => `Walk to ${job.server} and use it (E). ${job.look}`
+
 export default function DataCenterPage({ place }: { place: PlaceName }) {
   const { jobs, real, title, line, note } = about[place]
   const [labs, setLabs] = useState<Lab[]>()
@@ -102,7 +104,10 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const scene = useRef<ReturnType<typeof createDataCenter>>(undefined)
   const [asked] = useSearchParams()
   const navigate = useNavigate()
-  const [open, setOpen] = useState<string | undefined>(() => asked.get('job') ?? 'brief')
+  // The job on a server that was picked, here or on the Places page. It is walked to: only somebody standing at the
+  // server gets its screen, so coming in or coming back always starts in the room.
+  const [sentTo, setSentTo] = useState(() => jobs.find((j) => j.id === asked.get('job')))
+  const [open, setOpen] = useState<string | undefined>(() => sentTo ? undefined : asked.get('job') ?? 'brief')
   const aim = useAim<Spot>()
   const [locked, setLocked] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -110,6 +115,9 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const [health, setHealth] = useState<Record<string, Health>>({})
   const [trouble, setTrouble] = useState('')
   const [starting, setStarting] = useState(false)
+  // Where the room cannot be drawn there is nothing to walk through, and the job opens at once.
+  const walkTo = (j: Job) => { setSentTo(j); setOpen(failed ? j.id : undefined) }
+  useEffect(() => { if (failed) setOpen((was) => was ?? sentTo?.id ?? 'brief') }, [failed, sentTo])
   const [site, setSite] = useState(restore)
   const [now, setNow] = useState(() => Date.now())
   const [feed, setFeed] = useState(restoreFeed)
@@ -328,6 +336,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   // A night shift has its own list, and its own surprises to find.
   const cageStep = room ? undefined : power.step(held.feed)
   const job = jobs.find((j) => j.id === open)
+  const goingTo = sentTo && stateOf(sentTo).look !== 'healthy' ? sentTo : undefined
   const attempt = job && attemptOf(job)
   const sheet = 'absolute top-1/2 left-1/2 flex max-h-[88%] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto border border-line bg-surface p-5'
 
@@ -338,7 +347,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {!running && (
         <Hud task={{
             goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server on the lower ground that needs work.',
-            next: (place === 'hall' && ((held.feed.key && cageStep) || driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0)) || cageStep)) || <Aimed at={aim}>{(aim) => aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'}</Aimed>,
+            next: goingTo ? <Aimed at={aim}>{(aim) => aim?.kind === 'job' && aim.id === goingTo.id ? `This is ${goingTo.server}. Use it (E).` : `${walk(goingTo)} Tab lists all the jobs.`}</Aimed> : (place === 'hall' && ((held.feed.key && cageStep) || driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0)) || cageStep)) || <Aimed at={aim}>{(aim) => aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'}</Aimed>,
             careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
             items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
           }} sound={(next) => scene.current?.sound(next)} title={title}
@@ -364,7 +373,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             </div>
             <TaskCard task={{
               goal: 'Keep the servers and their data safe until the morning shift arrives.',
-              next: night.state.night.ringing ? 'Answer the phone (P).' : 'Check the alerts at the control desk, then deal with the most urgent one.',
+              next: night.state.night.ringing ? 'Answer the phone (P).' : goingTo ? walk(goingTo) : 'Check the alerts at the control desk, then deal with the most urgent one.',
               careful: 'The shop depends on these servers. Read before you change anything.',
               missed: night.state.night.missed?.map((id) => ({ from: CALLS[id].from, why: CALLS[id].says, back: () => { keep((was) => shift.callBack(was, id)); setOpen('phone') } })),
             }} />
@@ -373,7 +382,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         </>
       )}
       {running && <RoomMenu title={title} open={!!open} locked={locked} notebook={() => setOpen('desk')} bookName="Jobs"
-        task={{ goal: 'Keep the servers and their data safe until the morning shift arrives.', next: night?.state.night.ringing ? 'Answer the phone (P).' : 'Check the alerts at the control desk, then deal with the most urgent one.', careful: 'The shop depends on these servers. Read before you change anything.' }} />}
+        task={{ goal: 'Keep the servers and their data safe until the morning shift arrives.', next: night?.state.night.ringing ? 'Answer the phone (P).' : goingTo ? walk(goingTo) : 'Check the alerts at the control desk, then deal with the most urgent one.', careful: 'The shop depends on these servers. Read before you change anything.' }} />}
       {(open === 'desk' || open === 'brief') && (
         <section aria-label="Job list" className={`${sheet} w-[min(38rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold">Jobs on the floor</h2>
@@ -389,7 +398,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
               </button>
             )}
             {jobs.map((j) => (
-              <button key={j.id} type="button" onClick={() => setOpen(j.id)} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
+              <button key={j.id} type="button" onClick={() => walkTo(j)} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
                 <span><strong className="font-mono">{j.server}</strong> · {j.title}</span>
                 <span className="shrink-0 text-muted">{words[stateOf(j).look]}</span>
               </button>
@@ -490,7 +499,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             <>
               <p className="note text-sm [--note:var(--warn)]">This job needs your own Rocky Linux virtual machine. <Link to="/settings" className="link">Set one up in Settings</Link>.</p>
               <p className="text-sm">Without one, you can do the firewall job on edge-01: it runs on a simulated server.</p>
-              <Button variant="secondary" onClick={() => setOpen(jobs.find((j) => j.simulated)!.id)}>Open the job on edge-01</Button>
+              <Button variant="secondary" onClick={() => walkTo(jobs.find((j) => j.simulated)!)}>Do the job on edge-01</Button>
             </>
           )}
           {real && lab && (
