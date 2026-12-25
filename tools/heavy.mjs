@@ -58,7 +58,7 @@ function lookNow() {
 }
 
 // Work without a browser: builds, type checks, lint, unit and world tests. It may go on beside the owner, gently.
-const quiet = /^(cd \S+ (&&|;) )?(dotnet (build|publish|restore|test)|npm (run (build|lint|test)|ci|install|test)|node --test|(npx )?(vite build|tsc|eslint|oxlint|playwright test (-c|--config)[ =]\S*world)|(\.[\\/])?vl(\.cmd)? (rules|sim|lint))\b/
+const quiet = /^(cd \S+ (&&|;) )?(dotnet (build|publish|restore|test)|npm (--prefix \S+ )?(run (build|lint|test)|ci|install|test)|node --test|(npx )?(--prefix \S+ )?(vite build|tsc|eslint|oxlint|playwright test (-c|--config)[ =]\S*world)|(\.[\\/])?vl(\.cmd)? (rules|sim|lint))\b/
 
 /** Returns once the owner is not using the app. Quiet work does not wait; it gets the lowest priority and a quarter of
  *  the cores. VEYRALABS_URGENT=1 skips all this, for the one thread it has been handed to. */
@@ -203,7 +203,8 @@ function watch(what, stop) {
     const at = Date.now(), mine = ours(now, known)
     try { if (JSON.parse(readFileSync(held, 'utf8')).pid === process.pid) utimesSync(held, new Date(), new Date()) } catch { /* not held */ }
     cpuSince = now.cpu > cpuMost ? cpuSince ?? at : undefined
-    lowSince = now.free < freeLeast ? lowSince ?? at : undefined
+    // Work the owner waits for is only stopped when memory has all but run out.
+    lowSince = now.free < (process.env.VEYRALABS_FIRST === '1' ? 1000 : freeLeast) ? lowSince ?? at : undefined
     const cause = lowSince && at - lowSince >= Math.min(stepSeconds, 10) * 1000 ? `only ${now.free} MB of memory free`
       : cpuSince && at - cpuSince >= stepSeconds * 1000 ? `processor at ${now.cpu}% for over ${stepSeconds} s` : undefined
     const state = `cpu ${now.cpu}%, ${now.free} MB free${now.gpu ? `, graphics memory ${now.gpu.replace(', ', ' of ')} MB` : ''}`
@@ -361,7 +362,7 @@ async function tryTake(ticket, urgent) {
   }
   if (running.length) {
     const other = running[0]
-    if (running.length > 1 || playingNow || (draws(ticket.what) && draws(other.what)) || alone(ticket.what) || alone(other.what) || Date.now() - other.start < (test.settle ?? 20) * 1000 || !(await calm()))
+    if (running.length > 1 || playingNow || (draws(ticket.what) && draws(other.what)) || alone(ticket.what) || alone(other.what) || (ticket.first < 2 && (Date.now() - other.start < (test.settle ?? 20) * 1000 || !(await calm()))))
       return `"${other.what}" in ${other.where}`
   }
   const free = locks.filter((path) => !running.some((h) => h.path === path))
@@ -391,10 +392,11 @@ export async function heavy(what, { rerun = false } = {}) {
     const child = spawn(process.execPath, [fileURLToPath(import.meta.url), process.execPath, ...process.argv.slice(1)], { stdio: 'inherit', windowsHide: true, env: { ...process.env, VEYRALABS_WHAT: what } })
     process.exit(await new Promise((ended) => child.on('close', (status) => ended(status ?? 1))))
   }
-  const urgent = process.env.VEYRALABS_URGENT === '1'
+  // --first is for work the owner is sitting waiting for: ahead of everyone, and no waiting for a busy computer.
+  const asked = process.env.VEYRALABS_FIRST === '1', urgent = asked || process.env.VEYRALABS_URGENT === '1'
   since ??= Date.now()
   mkdirSync(queue, { recursive: true })
-  const ticket = { pid: process.pid, what, where: process.cwd(), since, first: /VeyraLabs-places6([\\/]|$)/i.test(process.cwd()), path: join(queue, `${process.pid}.json`) }
+  const ticket = { pid: process.pid, what, where: process.cwd(), since, first: asked ? 2 : /VeyraLabs-places6([\\/]|$)/i.test(process.cwd()) ? 1 : 0, path: join(queue, `${process.pid}.json`) }
   writeFileSync(ticket.path, JSON.stringify(ticket))
   const leave = () => rmSync(ticket.path, { force: true })
   process.on('exit', leave)
@@ -428,7 +430,11 @@ export function done() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const args = process.argv.slice(2)
-  if (!args.length) console.log('node heavy.mjs <command> [arguments]   run it when it is this command\'s turn')
+  if (args[0] === '--first') {
+    args.shift()
+    process.env.VEYRALABS_FIRST = '1'
+  }
+  if (!args.length) console.log('node heavy.mjs [--first] <command> [arguments]   run it when it is this command\'s turn; --first: the owner is waiting for it')
   else {
     warnOpen()
     const line = args.length === 1 ? args[0] : args.map((a) => (/[\s|&<>^"]/.test(a) ? `"${a.replaceAll('"', '\\"')}"` : a)).join(' ')
