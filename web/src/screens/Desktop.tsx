@@ -54,7 +54,9 @@ export function Desktop({ name, note, programs, close, system, ask, os }: {
   const [places, setPlaces] = useState<Record<string, Place>>(had?.places ?? {})
   useEffect(() => { if (os) left.set(os, { shut, low, stack, places }) }, [os, shut, low, stack, places])
   const setFront = (id: string) => setStack((all) => all[all.length - 1] === id ? all : [...all.filter((s) => s !== id), id])
-  const front = stack.filter((id) => !shut.includes(id) && !low.includes(id)).pop()
+  const up = (id: string) => !shut.includes(id) && !low.includes(id)
+  // Until one has been picked, the last of the open windows of a whole desktop is the one in front.
+  const front = stack.filter(up).pop() ?? (os ? programs.map((p) => p.id).filter(up).pop() : undefined)
   const [leaving, setLeaving] = useState(false)
   useEffect(() => { root.current?.focus() }, [])
   useEffect(() => {
@@ -137,7 +139,7 @@ export function Desktop({ name, note, programs, close, system, ask, os }: {
             return (
               <article key={p.id} data-window={p.id} aria-label={p.title} hidden={low.includes(p.id)} onPointerDown={() => setFront(p.id)} onFocus={() => setFront(p.id)}
                 className={cn('desk-window', p.dark && 'desk-dark', p.wide && 'desk-wide', at.h && 'desk-sized', at.full && 'desk-full', os && front === p.id && 'desk-front')}
-                style={{ zoom, zIndex: z, ...(at.full ? {} : { width: at.w, height: at.h, translate: `${at.x / zoom}px ${at.y / zoom}px`, ...(os ? { left: `${(8 + step) / zoom}rem`, top: `${(0.75 + step) / zoom}rem` } : {}) }) }}>
+                style={{ zoom, zIndex: z, ...(at.full ? {} : { width: at.w, height: at.h, translate: `${at.x / zoom}px ${at.y / zoom}px`, ...(os ? { left: `${(8 + step) / zoom}rem`, top: `${(0.75 + step) / zoom}rem`, ...(at.h ? {} : { maxHeight: `calc(${100 / zoom}% - ${(1.25 + step) / zoom}rem)` }) } : {}) }) }}>
                 <h2 className="desk-bar" tabIndex={0} aria-description="Arrows move, Shift and arrows resize, Enter fills the screen"
                   onKeyDown={keys(p.id)} onPointerDown={drag(p.id)} onDoubleClick={() => place(p.id, { full: !at.full })}>
                   <span>{p.title}</span>
@@ -155,7 +157,7 @@ export function Desktop({ name, note, programs, close, system, ask, os }: {
           {!os && programs.map((p) => <button key={p.id} type="button" aria-pressed={!shut.includes(p.id)} onClick={() => show(p.id)}>{p.title}</button>)}
           {os && (
             <>
-              <span className="desk-menu" onKeyDown={(e) => { if (menu && e.key === 'Escape') { e.stopPropagation(); setMenu(false); e.currentTarget.querySelector('button')!.focus() } }}
+              <span className="desk-menu" data-own-keys={menu || undefined} onKeyDown={(e) => { if (menu && e.key === 'Escape') { e.stopPropagation(); setMenu(false); e.currentTarget.querySelector('button')!.focus() } }}
                 onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false) }}>
                 <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)}>Menu</button>
                 {menu && <ul>{programs.map((p) => <li key={p.id}><button type="button" onClick={() => show(p.id)}>{p.icon}{p.title}</button></li>)}</ul>}

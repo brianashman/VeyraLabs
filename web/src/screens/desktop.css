@@ -40,9 +40,10 @@
    graphite and a muted teal, so it reads as a server's desktop without being anybody's. */
 .desk-os { --bar: #36403f; --wall: linear-gradient(165deg, #33484a, #1b2629 75%); --tray: #151a1c; --radius: 3px; }
 .desk-os .desk-space { display: block; padding: 0; }
-.desk-os .desk-window { position: absolute; width: min(31rem, calc(100% - 9rem)); max-height: calc(100% - 1.5rem); box-shadow: 0 .75rem 2rem #0006; }
+.desk-os .desk-window { position: absolute; width: min(31rem, calc(100% - 9rem)); box-shadow: 0 .75rem 2rem #0006; }
 .desk-os .desk-window[hidden] { display: none; }
 .desk-os .desk-wide { width: min(46rem, calc(100% - 9rem)); }
+.desk-os .logview-rows td:last-child { white-space: normal; }
 .desk-os .desk-window.desk-sized { max-height: none; }
 .desk-os .desk-window.desk-full { inset: .5rem; width: auto; max-height: none; }
 .desk-os .desk-window:not(.desk-front) > .desk-bar { background: #5b6362; }

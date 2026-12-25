@@ -302,7 +302,7 @@ function Room({ story }: { story: Case }) {
           setLog((had) => ({ ...had, steps: [...(had.steps ?? []), ...stepsBetween(site, to).map((s) => ({ ...s, typed }))] }))
           setSite(to)
         }
-        const restart = () => { const fresh = jobs[job].site(); setSite(fresh); setLog(newLog(job, fresh)); setTerminal({ lines: [] }) }
+        const restart = () => { const fresh = jobs[job].site(); setSite(fresh); setLog(newLog(job, fresh)); setTerminal({ lines: [] }); setEnding(undefined); setLeft(false) }
         // The first job whose server has a whole desktop.
         if (serving && job === 'account') return <ServerDesktop job={job} brief={story.brief} asks={['J. Morgan can sign in.', 'J. Morgan can open the stock list on the server.', 'Nobody is given more than they need.']}
           tried={tried} restart={restart} site={site} change={change(false)} typed={change(true)} terminal={terminal} show={setTerminal} close={() => setOpen(undefined)} />
