@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
 import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
-import { check, FAILED, hall, type Hall } from '../site/hall'
+import { step as driveStep, check, FAILED, hall, type Hall } from '../site/hall'
 import { inHand, items } from '../cases/datacenter/items'
 import { prompt } from '../places/hands'
 import * as power from '../site/feed'
@@ -207,9 +207,9 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     if (place !== 'hall' || !(site.hand || site.bin.length || site.door)) return
     reached('hall-drive', check(site, Math.max(now, site.rebuilding ?? 0)).every((t) => t.ok) ? 'done' : 'started')
   }, [site, now, place])
-  // The check is read while a rebuild runs.
+  // The check and the next step are read while a rebuild runs.
   useEffect(() => {
-    if (open !== 'drive' && open !== 'desk') return
+    if (open !== 'drive' && open !== 'desk' && !(site.rebuilding && Date.now() - site.rebuilding < 30_000)) return
     const timer = window.setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(timer)
   })
@@ -324,7 +324,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {!running && (
         <Hud task={{
             goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server in the basement that needs work.',
-            next: aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.',
+            next: (place === 'hall' && driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0))) || (aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'),
             careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
             items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
           }} sound={(next) => scene.current?.sound(next)} title={title} locked={locked} open={!!open} notebook={() => setOpen('desk')}
