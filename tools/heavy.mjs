@@ -2,7 +2,7 @@
 // the whole machine, below normal priority, with a quarter of the cores left alone. Stands on its own, so any copy,
 // however old, can use it:   node <this file> <any command>
 import { execFileSync, spawn } from 'node:child_process'
-import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -10,6 +10,74 @@ import { pathToFileURL } from 'node:url'
 const lock = join(os.tmpdir(), 'veyralabs-heavy.lock')
 // Nothing here takes this long unless it is stuck, and a stuck one must not hold everyone up for ever.
 const longest = 20 * 60_000
+
+// The owner comes first: while they use the app, new heavy work waits.
+const seen = join(os.tmpdir(), 'veyralabs-playing.txt')
+const answered = join(os.tmpdir(), 'veyralabs-playing-answer.txt')
+const recent = (path, minutes) => { try { return Date.now() - statSync(path).mtimeMs < minutes * 60_000 } catch { return false } }
+const look = `Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;using System.Text;public static class U{[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();[DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int n);struct L{public uint size;public uint time;}[DllImport("user32.dll")]static extern bool GetLastInputInfo(ref L l);public static string Front(){var s=new StringBuilder(400);GetWindowText(GetForegroundWindow(),s,400);return s.ToString();}public static int Idle(){var l=new L();l.size=8;GetLastInputInfo(ref l);return unchecked(Environment.TickCount-(int)l.time)/1000;}}'
+'front|' + [U]::Front(); 'idle|' + [U]::Idle(); Get-CimInstance Win32_Process -Filter "Name='VeyraLabs.Api.exe'" | ForEach-Object { 'app|' + $_.ExecutablePath }`
+
+/** Why the owner counts as using the app just now, or undefined. Two signs, both needing an app that is running: their
+ *  window in front is Veyra Labs and they touched mouse or keyboard lately, or a copy they run has just saved something.
+ *  Their copies keep their data in .play/brian. Test browsers are headless and never in front. */
+export function playing() {
+  if (process.platform !== 'win32') return
+  // Many may be waiting at once; one look every few seconds serves them all.
+  try { if (recent(answered, 0.2)) return readFileSync(answered, 'utf8') || undefined } catch { /* look */ }
+  const why = lookNow()
+  try { writeFileSync(answered, why ?? '') } catch { /* next one looks too */ }
+  return why
+}
+
+function lookNow() {
+  let lines
+  try {
+    lines = execFileSync('powershell', ['-NoProfile', '-EncodedCommand', Buffer.from(look, 'utf16le').toString('base64')],
+      { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).split(/\r?\n/).map((l) => l.split('|'))
+  } catch { return }
+  const all = (kind) => lines.filter((l) => l[0] === kind).map((l) => l.slice(1).join('|'))
+  const apps = all('app')
+  if (apps.length && /Veyra ?Labs/.test(all('front')[0] ?? '') && Number(all('idle')[0]) < 180) writeFileSync(seen, '')
+  if (recent(seen, 5)) return 'the owner was in the app within the last 5 minutes'
+  for (const app of apps) {
+    const copy = app.split(/[\\/]src[\\/]/)[0], data = join(copy, '.play', 'brian')
+    let files = []
+    try { files = readdirSync(data) } catch { continue }
+    if (files.some((name) => name.startsWith('veyralabs.db') && !name.endsWith('-shm') && recent(join(data, name), 5)))
+      return `the owner's copy in ${copy} saved something within the last 5 minutes`
+  }
+}
+
+const builds = /^(dotnet (build|publish|restore)|npm (run build|ci|install)|(npx )?(vite build|tsc))\b/
+
+/** Returns once the owner is not using the app. A build does not wait; it gets the lowest priority and a quarter of the
+ *  cores. VEYRALABS_URGENT=1 skips all this, for the one thread it has been handed to. */
+export async function whilePlaying(what) {
+  if (process.env.VEYRALABS_URGENT === '1') return
+  for (let told = false; ;) {
+    const why = playing()
+    if (!why) return
+    if (builds.test(what)) {
+      console.log(`Building slowly: ${why}.`)
+      lowest()
+      return
+    }
+    if (!told) console.log(`Waiting for the turn at heavy work: ${why}.`)
+    told = true
+    await new Promise((done) => setTimeout(done, 15_000))
+  }
+}
+
+function lowest() {
+  // A compiler server started elsewhere would not be held back.
+  process.env.UseSharedCompilation = 'false'
+  try { os.setPriority(0, os.constants.priority.PRIORITY_LOW) } catch { /* as it was */ }
+  const count = os.cpus().length
+  if (process.platform === 'win32' && count >= 4 && count <= 62) keepTo((1n << BigInt(count)) - (1n << BigInt(count - Math.floor(count / 4))))
+}
+
+const keepTo = (mask) => { try { execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${process.pid}).ProcessorAffinity = ${mask}`], { stdio: 'ignore', windowsHide: true }) } catch { /* as it was */ } }
 
 const alive = (pid) => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
 
@@ -19,7 +87,7 @@ export function gentle() {
   const count = os.cpus().length
   if (process.platform !== 'win32' || count < 4 || count > 62) return
   const mask = (1n << BigInt(count)) - (1n << BigInt(Math.ceil(count / 4)))
-  try { execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${process.pid}).ProcessorAffinity = ${mask}`], { stdio: 'ignore', windowsHide: true }) } catch { /* as it was */ }
+  keepTo(mask)
 }
 
 /** Apps and drive browsers stay open and take no turn, so say which are open already, and in which folder. */
@@ -42,6 +110,7 @@ export async function heavy(what) {
   gentle()
   // Started by a step that holds the turn already.
   if (process.env.VEYRALABS_HEAVY) return
+  await whilePlaying(what)
   for (let told = false; ;) {
     try {
       writeFileSync(lock, JSON.stringify({ pid: process.pid, what, where: process.cwd() }), { flag: 'wx' })
@@ -49,6 +118,8 @@ export async function heavy(what) {
     } catch (e) { if (e.code !== 'EEXIST') throw e }
     let holder, age = 0
     try { age = Date.now() - statSync(lock).mtimeMs; holder = JSON.parse(readFileSync(lock, 'utf8')) } catch { /* going, or half written */ }
+    // Urgent work does not wait for a hold that was put on for the owner.
+    if (process.env.VEYRALABS_URGENT === '1' && holder?.what?.startsWith('held:')) { process.env.VEYRALABS_HEAVY = '1'; return }
     if (holder ? !alive(holder.pid) || age > longest : age > 10_000) rmSync(lock, { force: true })
     else {
       if (!told) console.log(`Waiting for the turn at heavy work: ${holder ? `"${holder.what}" in ${holder.where}` : 'being taken'}.`)
@@ -56,6 +127,8 @@ export async function heavy(what) {
       await new Promise((done) => setTimeout(done, 2000))
     }
   }
+  // The wait for the turn may have been long, and the owner may have sat down meanwhile.
+  if (playing() && process.env.VEYRALABS_URGENT !== '1' && !builds.test(what)) { done(); return heavy(what) }
   process.env.VEYRALABS_HEAVY = '1'
   process.on('exit', () => { try { if (JSON.parse(readFileSync(lock, 'utf8')).pid === process.pid) rmSync(lock) } catch { /* already gone */ } })
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(130))

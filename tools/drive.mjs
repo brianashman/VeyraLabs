@@ -6,7 +6,7 @@ import { mkdirSync, openSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { sleep, toolPort, work } from './lib/app.mjs'
-import { done, heavy, warnOpen } from './heavy.mjs'
+import { done, heavy, warnOpen, whilePlaying } from './heavy.mjs'
 import { enter, frames, places, stand } from './lib/places.mjs'
 import { studio } from './lib/studio.mjs'
 
@@ -237,6 +237,7 @@ else {
     // "stop" may also come last, after the steps.
     const stop = args.at(-1) === 'stop', steps = stop ? args.slice(0, -1) : args
     if (steps.length) {
+      await whilePlaying('vl drive')
       let answer = await send(steps)
       if (!answer) { await start(); answer = await send(steps) }
       console.log(answer.text)
