@@ -51,7 +51,7 @@ export function LogView({ columns, rows, note, onMachine }: { columns: Column[];
             ))}</tr>
           ))}</tbody>
         </table>
-        {!shown.length && <p>{rows.length ? 'No record matches. Show all to start again.' : 'Nothing has been recorded yet. New records appear here as things happen.'}</p>}
+        {!shown.length && <p>{rows.length ? 'No records match. Press Show all to see every record.' : 'Nothing has been recorded yet. New records appear here as things happen.'}</p>}
       </div>
       <p className="logview-note" role="status">{shown.length} of {rows.length} records.{note ? ` ${note}` : ''}</p>
     </div>

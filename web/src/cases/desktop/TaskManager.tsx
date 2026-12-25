@@ -21,7 +21,7 @@ export function TaskManager({ site, change }: { site: Site; change: (next: Site)
       </table>
       {!running.length && <p>No service is running.</p>}
       <p className="os-actions">
-        <span role="status">{running.length} {running.length === 1 ? 'process' : 'processes'} of the server’s services</span>
+        <span role="status">{running.length} service {running.length === 1 ? 'process' : 'processes'}</span>
         <button type="button" className="os-btn" disabled={!one} onClick={() => one && change(setService(site, 'server', one.service, { state: 'stopped' }))}>End task</button>
       </p>
     </div>

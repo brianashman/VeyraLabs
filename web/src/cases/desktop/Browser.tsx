@@ -69,7 +69,7 @@ export function Browser({ site, at, go }: { site: Site; at: string; go: (page: s
   ) : found.address === '192.168.10.1' && !down ? (
     <>
       <h3>Router</h3>
-      <p>Devices it knows on the clinic’s network.</p>
+      <p>Devices the router knows on the clinic’s network.</p>
       <table>
         <thead><tr><th scope="col">Name</th><th scope="col">Address</th><th scope="col">Hardware address</th><th scope="col">Link</th></tr></thead>
         <tbody>{Object.values(site.devices).map((d) => {

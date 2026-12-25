@@ -28,7 +28,7 @@ export function Services({ attempt }: { attempt: string }) {
       <>
         <div className="os-rows">
           <table>
-            <thead><tr><th scope="col">Service</th><th scope="col">State</th><th scope="col">At start-up</th><th scope="col">Description</th></tr></thead>
+            <thead><tr><th scope="col">Service</th><th scope="col">State</th><th scope="col">At startup</th><th scope="col">Description</th></tr></thead>
             <tbody>
               {machine.units.map((u) => (
                 <tr key={u.name} aria-selected={u.name === chosen} onClick={() => setChosen(u.name)}>
@@ -46,7 +46,7 @@ export function Services({ attempt }: { attempt: string }) {
           {button('Start', 'start', one?.active === 'active')}
           {button('Stop', 'stop', one?.active === 'inactive')}
           {button('Restart', 'restart')}
-          {one?.enabled === 'enabled' ? button('Don’t start at start-up', 'disable') : button('Start at start-up', 'enable', one?.enabled === 'static')}
+          {one?.enabled === 'enabled' ? button('Don’t start at startup', 'disable') : button('Start at startup', 'enable', one?.enabled === 'static')}
           <button type="button" className="os-btn" disabled={busy} title="Read changed unit files again" onClick={() => void act('sudo systemctl daemon-reload')}>Reload files</button>
         </div>
         {one && <Status attempt={attempt} unit={one} />}

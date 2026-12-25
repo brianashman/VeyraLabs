@@ -13,8 +13,8 @@ export function linuxApps(attempt: string): App[] {
   return [
     { id: 'shell', title: 'Terminal', icon: 'shell', size: [720, 460], dark: true, wide: true, body: <Terminals attempt={attempt} /> },
     { id: 'files', title: 'Files', icon: 'files', size: [880, 500], body: <FilesProgram attempt={attempt} /> },
-    { id: 'editor', title: 'Text Editor', icon: 'text', size: [640, 460], body: <EditorProgram attempt={attempt} /> },
-    { id: 'monitor', title: 'System Monitor', icon: 'monitor', size: [680, 480], body: <Monitor attempt={attempt} /> },
+    { id: 'editor', title: 'Text editor', icon: 'text', size: [640, 460], body: <EditorProgram attempt={attempt} /> },
+    { id: 'monitor', title: 'System monitor', icon: 'monitor', size: [680, 480], body: <Monitor attempt={attempt} /> },
     { id: 'services', title: 'Services', icon: 'services', size: [760, 500], body: <Services attempt={attempt} /> },
     { id: 'logs', title: 'Logs', icon: 'log', size: [780, 480], body: <Logs attempt={attempt} /> },
     { id: 'settings', title: 'Settings', icon: 'settings', size: [620, 480], body: <Settings attempt={attempt} /> },

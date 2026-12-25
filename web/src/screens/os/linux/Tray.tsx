@@ -81,7 +81,7 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
             </button>
           )}
           <button type="button" role="switch" aria-checked={dark} className="lx-row" onClick={() => choose({ dark: !dark })}>
-            <span className="lx-badge"><Icon name="moon" /></span><span><b>Dark style</b></span><span className="lx-switch" />
+            <span className="lx-badge"><Icon name="moon" /></span><span><b>Dark windows</b></span><span className="lx-switch" />
           </button>
           <button type="button" className="lx-row" onClick={() => setPanel('wall')}>
             <span className="lx-badge"><Icon name="table" /></span><span><b>Wallpaper</b><small>{wallOf(wall).name}</small></span><Icon name="forward" />
@@ -143,8 +143,8 @@ function Month({ today }: { today: Date }) {
     <div className="lx-month">
       <header>
         <b>{first.toLocaleDateString([], { month: 'long', year: 'numeric' })}</b>
-        <button type="button" className="lx-step" aria-label="Month before" onClick={() => setBy(by - 1)}><Icon name="back" /></button>
-        <button type="button" className="lx-step" aria-label="Month after" onClick={() => setBy(by + 1)}><Icon name="forward" /></button>
+        <button type="button" className="lx-step" aria-label="Previous month" onClick={() => setBy(by - 1)}><Icon name="back" /></button>
+        <button type="button" className="lx-step" aria-label="Next month" onClick={() => setBy(by + 1)}><Icon name="forward" /></button>
       </header>
       <div className="lx-days">
         {/* 1 January 2024 was a Monday. */}

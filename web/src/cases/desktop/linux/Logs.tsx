@@ -37,7 +37,7 @@ function Journal({ attempt, machine }: { attempt: string; machine: Machine }) {
     <>
       <div className="os-toolbar">
         <select aria-label="Which log" value={source} onChange={(e) => setSource(e.target.value)}>
-          <option value="">All of the journal</option>
+          <option value="">Whole journal</option>
           <optgroup label="One service">{machine.units.map((u) => <option key={u.name} value={`unit:${u.name}`}>{u.name}</option>)}</optgroup>
           {!!files.length && <optgroup label="Files">{files.map((f) => <option key={f}>{f}</option>)}</optgroup>}
         </select>
