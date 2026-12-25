@@ -1,7 +1,7 @@
 /** The log viewer: the system journal, for everything or one service, and the files in /var/log. */
 import { useEffect, useState } from 'react'
 import { request } from '../../../lib/api'
-import { deskUrl, run, type Machine } from './machine'
+import { deskUrl, look, type Machine } from './machine'
 import { OnMachine } from './parts'
 
 const bad = /fail|error|denied|refused|unreachable|traceback|not permitted/i
@@ -24,12 +24,12 @@ function Journal({ attempt, machine }: { attempt: string; machine: Machine }) {
     if (!source) return
     let gone = false
     const text = source.startsWith('unit:')
-      ? run(attempt, `sudo journalctl -u ${source.slice(5)} -n 400`).then((ran) => ran.output || ran.error)
+      ? look(attempt, `sudo journalctl -u ${source.slice(5)} -n 400`).then((ran) => ran.output || ran.error)
       : request<{ text: string | null; error: string | null }>(`${deskUrl(attempt)}/file?path=${encodeURIComponent(source)}&admin=true`).then((file) => file.text ?? file.error ?? '', (e: Error) => e.message)
     void text.then((all) => { if (!gone) setRead({ source, lines: all.split('\n').filter(Boolean) }) })
     return () => { gone = true }
-    // The journal's length says whether there is anything new to read.
-  }, [attempt, source, machine.journal.length, machine.journal.at(-1)])
+    // The journal says whether it has anything new, and the file stamp whether a log file was written.
+  }, [attempt, source, machine.journal.length, machine.journal.at(-1), machine.fileStamp])
 
   const lines = source ? (read?.source === source ? read.lines : []) : machine.journal
   const shown = words ? lines.filter((l) => l.toLowerCase().includes(words.toLowerCase())) : lines

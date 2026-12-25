@@ -1,23 +1,24 @@
 /** Services and timers: the state of each, the buttons systemctl has for it, and what `systemctl status` says. */
 import { useEffect, useState } from 'react'
-import { run, type Machine, type Unit } from './machine'
+import { look, type Machine, type Unit } from './machine'
 import { OnMachine, useCommands } from './parts'
 
 /** A unit's state in one word, so it is never told by colour alone. */
 const stateOf = (u: Unit) => u.active === 'active' ? (u.sub === 'waiting' ? 'Waiting' : 'Running') : u.active === 'failed' ? 'Failed' : 'Stopped'
 
-function Status({ attempt, unit }: { attempt: string; unit: Unit }) {
+/** Read again after a button here, and whenever the journal or a file changes: the same state can have new reasons. */
+function Status({ attempt, unit, machine, after }: { attempt: string; unit: Unit; machine: Machine; after: unknown }) {
   const [text, setText] = useState('')
   useEffect(() => {
     let gone = false
-    void run(attempt, `systemctl status ${unit.name}`).then((ran) => { if (!gone) setText((ran.output + ran.error).trimEnd()) })
+    void look(attempt, `systemctl status ${unit.name}`).then((ran) => { if (!gone) setText((ran.output + ran.error).trimEnd()) })
     return () => { gone = true }
-  }, [attempt, unit.name, unit.active, unit.enabled])
+  }, [attempt, unit.name, unit.active, unit.sub, unit.enabled, machine.journal.length, machine.journal.at(-1), machine.fileStamp, after])
   return <pre className="lx-text" tabIndex={0} aria-label={`Status of ${unit.name}`}>{text}</pre>
 }
 
 export function Services({ attempt }: { attempt: string }) {
-  const { act, busy, footer } = useCommands(attempt)
+  const { act, busy, footer, last } = useCommands(attempt)
   const [chosen, setChosen] = useState('')
 
   const list = (machine: Machine) => {
@@ -49,7 +50,7 @@ export function Services({ attempt }: { attempt: string }) {
           {one?.enabled === 'enabled' ? button('Don’t start at startup', 'disable') : button('Start at startup', 'enable', one?.enabled === 'static')}
           <button type="button" className="os-btn" disabled={busy} title="Read changed unit files again" onClick={() => void act('sudo systemctl daemon-reload')}>Reload files</button>
         </div>
-        {one && <Status attempt={attempt} unit={one} />}
+        {one && <Status attempt={attempt} unit={one} machine={machine} after={last} />}
       </>
     )
   }

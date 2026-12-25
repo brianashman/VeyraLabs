@@ -36,7 +36,7 @@ export function useCommands(attempt: string) {
       )}
     </>
   )
-  return { act, ask: setQuestion, busy, footer }
+  return { act, ask: setQuestion, busy, footer, last }
 }
 
 /** A window's contents once the machine has been read. */
