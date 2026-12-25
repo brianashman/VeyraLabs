@@ -11,6 +11,7 @@ import PageFailure from './components/PageFailure'
 import RestartNotice from './components/RestartNotice'
 import SlowNotice from './components/SlowNotice'
 import GraphicsNotice from './components/GraphicsNotice'
+import NeedsCard, { OfficeNeedsCard } from './components/NeedsCard'
 import SystemSwitch from './components/SystemSwitch'
 import UpdateNotice from './components/UpdateNotice'
 import VmSwitch from './components/VmSwitch'
@@ -120,14 +121,14 @@ export default function App() {
           <Route path="/ask" element={<AskPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/create" element={<CreatePage />} />
-          <Route path="/night" element={<NightPage />} />
+          <Route path="/night" element={<OfficeNeedsCard><NightPage /></OfficeNeedsCard>} />
           <Route path="/building" element={<BuildingPage />} />
-          <Route path="/case/:id" element={<CasePage />} />
-          <Route path="/case/warehouse" element={<WarehousePage />} />
+          <Route path="/case/:id" element={<NeedsCard><CasePage /></NeedsCard>} />
+          <Route path="/case/warehouse" element={<NeedsCard><WarehousePage /></NeedsCard>} />
           <Route path="/places" element={<PlacesPage />} />
-          <Route path="/secops" element={<SecOpsPage />} />
-          <Route path="/datacenter" element={<DataCenterPage key="hall" place="hall" />} />
-          <Route path="/basement" element={<DataCenterPage key="basement" place="basement" />} />
+          <Route path="/secops" element={<NeedsCard><SecOpsPage /></NeedsCard>} />
+          <Route path="/datacenter" element={<NeedsCard><DataCenterPage key="hall" place="hall" /></NeedsCard>} />
+          <Route path="/basement" element={<NeedsCard><DataCenterPage key="basement" place="basement" /></NeedsCard>} />
           <Route path="/soc" element={<SocPage />} />
           <Route path="/create/:id" element={<CreatePage />} />
           <Route path="/attempts/:id" element={<AttemptPage />} />

@@ -25,30 +25,19 @@ import { ride } from '../places/ride'
 import { things } from '../night/things'
 import { useServer, type Server } from '../night/useServer'
 
-/** Whether this computer draws 3D with its graphics card. In software the scene would crawl. */
-function hardware() {
-  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
-  gl?.getExtension('WEBGL_lose_context')?.loseContext()
-  return !!gl
-}
-
 export default function NightPage() {
   const { prefs, set } = usePrefs()
   const navigate = useNavigate()
   const [query, setQuery] = useSearchParams()
   const asked = query.get('view')
-  const [able] = useState(hardware)
-  const [anyway, setAnyway] = useState(false)
   // Someone who last used the 2D office is sent to Places once, and the choice is cleared so 3D stays reachable.
   const leaving = asked === '2d' || (asked !== '3d' && prefs.nightView === 'flat')
   useEffect(() => {
     if (asked === '3d') {
-      setAnyway(true)
       if (prefs.nightView !== 'scene') set({ nightView: 'scene' })
       setQuery({}, { replace: true })
     } else if (asked === 'list') {
       // Asked for by the notices about 3D graphics.
-      setAnyway(false)
       set({ nightView: 'plain' })
       setQuery({}, { replace: true })
     } else if (leaving) {
@@ -56,8 +45,8 @@ export default function NightPage() {
       navigate('/places', { replace: true })
     }
   }, [asked, leaving, navigate, prefs.nightView, set, setQuery])
-  // A computer that would draw the building slowly starts with the list instead.
-  const plain = prefs.nightView === 'plain' || (!able && !anyway && asked !== '3d')
+  // A computer with no graphics card never gets this far unless the list was chosen (components/NeedsCard.tsx).
+  const plain = prefs.nightView === 'plain'
   const still = prefs.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches
   const [open, setOpen] = useState<Open>()
   const [restarts, setRestarts] = useState(0)
@@ -114,8 +103,7 @@ export default function NightPage() {
   if (plain) {
     view = (
       <Page title="Wren House Operations Room" subtitle="The same servers as a list."
-        actions={<Button variant="secondary" size="sm" onClick={() => { setAnyway(true); set({ nightView: 'scene' }) }}>3D office</Button>}>
-        {!able && <p className="mb-3 text-sm text-muted">This browser has no graphics card for 3D, so the office starts as a list.</p>}
+        actions={<Button variant="secondary" size="sm" onClick={() => set({ nightView: 'scene' })}>3D office</Button>}>
         <table className="w-full border-collapse">
           <thead><tr className="label border-b border-ink text-left"><th className="py-1">Server</th><th>What it does</th><th>State</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
