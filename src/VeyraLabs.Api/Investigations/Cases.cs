@@ -49,7 +49,7 @@ public sealed record InvestigationKind(string Id, string Title, string Teaser, i
         new("admin-discovery-troubleshooting", "An alert on the server",
             "A detection rule fired on commands run on the remote desktop server. Does this need an incident response?",
             1, 15, ["log-analysis", "incident-response"], 8, 3) { Opens = "discovery-commands" },
-        new("linux-web-server-morning", "A name nobody recognises",
+        new("linux-web-server-morning", "A name nobody recognizes",
             "A Linux web server has an account nobody remembers asking for. Did anything happen to it?",
             2, 25, ["log-analysis", "authentication", "incident-response"], 0, 3,
             ["q-attacker-address", "q-compromised-account", "q-new-account"]),
