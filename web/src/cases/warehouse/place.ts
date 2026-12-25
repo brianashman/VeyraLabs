@@ -147,7 +147,7 @@ function dress(kit: Kit, wraps: THREE.Matrix4[]) {
   for (let i = 0; i < 4; i++) kit.box(0.75, 2.62 + i * 0.012, -4.84 - i * 0.025, 5.2, 0.018, 0.018, [0x2a6fd6, 0x30353a, 0x2a6fd6, 0xd9b21f][i])
   for (const y of [0.75, 1.45]) kit.box(-1.945, y + 0.06, -4.2, 0.02, 2.6 - y - 0.06, 0.04, 0xd8d6cc, { surface: 'satin' })
   // A plinth for the battery backup.
-  kit.box(0.4, 0, -4.62, 0.5, 0.36, 0.55, 0x4f5860, { surface: 'satin' })
+  kit.box(0.4, 0, -4.52, 0.5, 0.36, 0.74, 0x4f5860, { surface: 'satin' })
 
   // Reception: a water cooler, a plant, a rack of leaflets and a doormat.
   kit.box(8.55, 0, -4.55, 0.36, 1, 0.36, 0xe4e6e8, { surface: 'satin' })
@@ -545,7 +545,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   for (const d of doors) d.setOpen('door', 0.45)
   const belt = stand(conveyor('straight'), -5.6, 0, 6.6)
   const cabinet = stand(networkCabinet(['COMMS CABINET', 'SW + PSU', 'ON UPS', '']), 3.1, 0, -1.3, -Math.PI / 2)
-  const backup = stand(ups(), 0.4, 0.36, -4.6)
+  const backup = stand(ups(), 0.4, 0.36, -4.52)
   stand(small.mug(0x3a5f8a), -4.45, 0.8, -3.75, 0.6)
   stand(deskPhone('EXT 204'), -4.05, 0.8, -3.75, -0.3)
   // The switch's own power rocker, on the side of the wall cabinet.
@@ -557,7 +557,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   scene.add(rocker, rockerLamp)
 
   const hands = createHands(scene, body.camera, body.play, upsItems(scene, {
-    ups: [0.4, 0.38, -4.355], rocker: [rockerX, CAB.switchY, CAB.z], server: [-1.63, 1.28, -4.4], shelf: [-1.72, 1.18, -1.54], tray: [0.95, 0, -4.55],
+    ups: [0.4, 0.38, -4.275], rocker: [rockerX, CAB.switchY, CAB.z], server: [-1.63, 1.28, -4.4], shelf: [-1.72, 1.18, -1.54], tray: [0.95, 0, -4.55],
     setFlap: (v) => backup.setOpen('door', v),
   }), inHand)
   const bay = createBay(scene, body.camera)

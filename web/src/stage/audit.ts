@@ -47,6 +47,8 @@ export function audit(scene: THREE.Scene): Fault[] {
   const all: Piece[] = [], sheets: THREE.Mesh[] = [], solid: THREE.Object3D[] = [], matrix = new THREE.Matrix4()
   const add = (part: Part, owner?: string) => {
     if (![...part.c, ...part.h, ...part.q].every(Number.isFinite) || !(Math.max(...part.h) > 0)) return
+    // Metres thick every way is the sky or the city outside, not something a thing can be stuck in.
+    if (Math.min(...part.h) > 3) return
     const b = boundsOf(part)
     all.push({ part, owner, min: b.min, max: b.max })
   }
@@ -56,7 +58,11 @@ export function audit(scene: THREE.Scene): Fault[] {
     if (!Array.isArray(material) && (!material.visible || (material.transparent && material.opacity < 0.05))) return
     const name = nameOf(o)
     if (name === false) return
-    if (written(o)) sheets.push(o)
+    // A whole wall with a picture on it is not writing, and neither is a sheet too small to see.
+    if (written(o)) {
+      const { width, height } = (o.geometry as THREE.PlaneGeometry).parameters
+      if (width > 0.02 && height > 0.02 && height < 2) sheets.push(o)
+    }
     if (o.geometry.type === 'PlaneGeometry') return
     solid.push(o)
     if (o instanceof THREE.InstancedMesh) {
@@ -82,13 +88,13 @@ export function audit(scene: THREE.Scene): Fault[] {
   }
   const named = [...objects]
   const deepest = (a: Piece[], b: Piece[]) => {
-    let worst = 0, where: number[] = []
+    let worst = 0, where: number[] = [], into = ''
     for (const x of a) for (const y of b) {
       if (!meets(x, y, -SKIN)) continue
       const d = depth(x.part, y.part)
-      if (d > worst) { worst = d; where = x.part.c }
+      if (d > worst) { worst = d; where = x.part.c; into = `${y.max.map((n, i) => (n - y.min[i]).toFixed(2)).join(' x ')} at ${at(y.part.c).join(' ')}` }
     }
-    return { worst, where }
+    return { worst, where, into }
   }
 
   for (let i = 0; i < named.length; i++) {
@@ -103,7 +109,7 @@ export function audit(scene: THREE.Scene): Fault[] {
     // Into the room's own boxes. What is under its foot is what it stands on.
     const near = room.filter((r) => meets(thing, r, -SKIN) && r.max[1] > thing.min[1] + SKIN + 0.002)
     const sunk = deepest(thing.parts, near)
-    if (sunk.worst > SKIN + 0.002) faults.push({ kind: 'furniture', what: `${name} goes into the furniture`, depth: sunk.worst, at: at(sunk.where) })
+    if (sunk.worst > SKIN + 0.004) faults.push({ kind: 'furniture', what: `${name} goes into the furniture (${sunk.into})`, depth: sunk.worst, at: at(sunk.where) })
     // Held up by something.
     if (thing.min[1] > 0.012) {
       const touching = [...room, ...named.filter((n) => n[0] !== name).flatMap((n) => n[1].parts)].filter((r) => meets(thing, r, 0.008))

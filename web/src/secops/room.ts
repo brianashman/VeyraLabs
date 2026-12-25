@@ -192,13 +192,13 @@ function lived(kit: Kit, scene: THREE.Scene) {
   for (const u of [-0.8, 0.8]) kit.box(-5.7 + u, 0, -4.25, 0.05, 1.8, 0.34, steel, { surface: 'metal' })
   for (let row = 0; row < 4; row++) {
     kit.box(-5.7, 0.2 + row * 0.45, -4.25, 1.6, 0.035, 0.34, steel, { surface: 'metal' })
-    for (let i = 0; i < 15; i++) if ((i * 5 + row) % 7) kit.box(-6.4 + i * 0.095, 0.235 + row * 0.45, -4.23, 0.075, 0.3 + ((i + row) % 3) * 0.02, 0.26, [0x2f6fb0, 0x8e3b30, 0x4f8a52, 0xd9a52e, 0x6b6f8a][(i + row) % 5], { jitter: 0.15 })
+    for (let i = 0; i < 15; i++) if ((i * 5 + row) % 7 && !(row === 2 && i >= 6 && i <= 9)) kit.box(-6.4 + i * 0.095, 0.235 + row * 0.45, -4.23, 0.075, 0.3 + ((i + row) % 3) * 0.02, 0.26, [0x2f6fb0, 0x8e3b30, 0x4f8a52, 0xd9a52e, 0x6b6f8a][(i + row) % 5], { jitter: 0.15 })
   }
   poster(scene, -3.0, 2.5, -4.42, 0, 0.55, 0.45, 'INCIDENT?', ['Write it down', 'Do not guess'], '#8e3b30')
   // Below the corkboard's far end: a printer on a cupboard, with pages in the tray and on the floor.
   kit.box(-6.6, 0, 4.2, 0.6, 0.7, 0.9, 0x46505a, { surface: 'satin' })
   kit.box(-6.6, 0.7, 4.2, 0.5, 0.26, 0.6, 0xaab0b6, { surface: 'satin' })
-  kit.box(-6.3, 0.86, 4.2, 0.16, 0.012, 0.3, 0xf4f1e8)
+  kit.box(-6.2, 0.86, 4.2, 0.3, 0.012, 0.3, 0xf4f1e8)
   for (const [x, z, turn] of [[-6.05, 4.6, 0.4], [-5.95, 4.2, -0.3]]) kit.box(x, 0.004, z, 0.21, 0.004, 0.3, 0xd8d5cc, { turn })
   poster(scene, 3.9, 1.75, 7.925, Math.PI, 0.6, 0.75, 'ON CALL', ['Mon  IT', 'Tue  IT', 'Wed  IT', 'Weekend: nobody'], '#4a5a68')
   // Entrance: a bench, bags, coats on hooks and posters on the long wall.
@@ -563,8 +563,10 @@ export function makeRoom(bay: boolean) {
     kit.box(4.75, 0, -0.8, 0.5, 0.04, 0.6, dark, { surface: 'metal' })
     kit.box(4.75, 0.04, -0.8, 0.06, 0.82, 0.06, steel, { surface: 'metal' })
     kit.box(4.75, 0.86, -0.8, 0.5, 0.03, 0.6, steel, { surface: 'metal' })
-    const cart = laptop(kit.at(4.75, 0.89, -0.8, -Math.PI / 2))!
-    panel(scene, cart.w, cart.h, screenMaterial(bay ? screenText('STOCK SERVER', ['PS> _', 'Press E'], '#ffb65c') : serverScreen.texture, 1), cart.at, -Math.PI / 2, -0.2)
+    own('cart laptop', () => {
+      const cart = laptop(kit.at(4.75, 0.89, -0.8, -Math.PI / 2))!
+      panel(scene, cart.w, cart.h, screenMaterial(bay ? screenText('STOCK SERVER', ['PS> _', 'Press E'], '#ffb65c') : serverScreen.texture, 1), cart.at, -Math.PI / 2, -0.2)
+    })
     networkSwitch(kit.at(6.0, 1.82, -2.0, -Math.PI / 2))
     // Two patch leads from the switch, each led down a post of the rack: to the firewall, and to the server beside it.
     const faces: [number, number, number] = [-1, 0, 0]
