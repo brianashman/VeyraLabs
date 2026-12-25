@@ -111,7 +111,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
   let brisk = 1, heard = 0, lean = 0, keys: [V, V] | undefined, mouse: V | undefined
   /** How much each of these is going on, 0 to 1, so that one runs into the next. */
   let walked = start === 'walk' ? 1 : 0, sat = seats.has(start) ? 1 : 0, holding = handy.has(start) ? 1 : 0, jobTime = seed % 7, squat = 0, worked = start === 'type' ? 1 : 0
-  let steps = seed, side = seed % 2 ? 1 : -1, weight = 0, shiftAt = 3 + (seed % 5), startled = 0, telling = 0
+  let steps = seed, side = seed % 2 ? 1 : -1, weight = 0, rested = 1, stirAt = time + 8 + (seed % 7) * 6, shiftAt = time + 60 + (seed % 9) * 25, startled = 0, telling = 0
   const any = chance(seed + 3), between = (from: number, to: number) => from + (to - from) * any()
   /** Where the eyes rest: what on, until when, and the point, in the person's own space. The head follows by `share`. */
   let focus: Focus = 'around', focusEnds = 0, share = 1, before = '', movedAt = -9
@@ -476,7 +476,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
         const ball = foot * 1.75, heel = foot * 0.5
         // The ankle goes round whichever part of the sole is down: the ball as the heel lifts, the heel as it lands.
         const pivot = pitch < 0 ? ball : -heel, sin = Math.sin(-pitch), cos = Math.cos(pitch)
-        const y = foot * cos + pivot * sin + (q > 0 ? 0.035 * Math.sin(q * Math.PI) ** 2 : 0)
+        const y = foot * cos + pivot * sin + (q > 0 ? 0.035 * Math.sin(q * Math.PI) ** (q > 0.5 ? 1.4 : 2) : 0)
         const dz = z + pivot * (1 - cos) + foot * sin - hip.position.x * Math.sin(step * 0.07), dy = carried - y
         const d = Math.min(leg - 0.002, Math.hypot(dz, dy))
         const bent = Math.PI - Math.acos(clamp((thigh * thigh + shin * shin - d * d) / (2 * thigh * shin), -1, 1))
@@ -487,6 +487,8 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       }
       // The sole is held to the ground however the leg stands.
       ankle.rotation.set(seated ? 0 : -(hip.rotation.x + knee.rotation.x) - tip, 0, -hip.rotation.z - over * 0.065)
+      // The hips turn with each step, the legs keep going straight ahead, so that a planted foot does not twist.
+      if (walked > 0) hip.quaternion.premultiply(swivel.setFromAxisAngle(Y, step * 0.07))
     })
     hips.rotation.set(0, -step * 0.07, over * 0.065)
     // Standing, the hips drop by however much the straighter leg is bent, which keeps that foot on the floor.
@@ -657,8 +659,10 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       posture += ((manner[mood].lean - (way.upright ?? 0) * 1.4) * (away > 0.1 ? 0.2 : 1) - posture) * (1 - Math.exp(-seconds * 2))
       startled *= Math.exp(-seconds * 1.8)
       telling += ((face.speaking() ? 1 : 0) - telling) * (1 - Math.exp(-seconds * 4))
-      if (time > shiftAt) { shiftAt = time + between(5, 15) / manner[mood].pace; side = -side }
-      weight += (side - weight) * (1 - Math.exp(-seconds * 1.6))
+      // Every half minute or so somebody standing eases a little; the weight goes to the other leg every few minutes.
+      if (time > stirAt) { stirAt = time + between(25, 60) / manner[mood].pace; rested = between(0.5, 1) }
+      if (time > shiftAt) { shiftAt = time + between(180, 300) / manner[mood].pace; side = -side }
+      weight += (side * rested - weight) * (1 - Math.exp(-seconds * 1.6))
       attend(!!listening, busy)
       const { angle, up } = towards(at)
       // Only what is in front is looked at; nobody's head goes round.
