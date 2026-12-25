@@ -131,6 +131,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = e.Status;
         await context.Response.WriteAsJsonAsync(new ApiError(e.Message), AppJson.Default.ApiError);
     }
+    catch (Exception e) when (!context.Response.HasStarted && e is not (OperationCanceledException or BadHttpRequestException))
+    {
+        app.Logger.LogError(e, "A request failed");
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        await context.Response.WriteAsJsonAsync(new ApiError("Something went wrong, so that did not finish. Try again, and restart Veyra Labs if it happens again."), AppJson.Default.ApiError);
+    }
 });
 
 // Slow or large work is recorded, so the learner can always see what the app is doing.

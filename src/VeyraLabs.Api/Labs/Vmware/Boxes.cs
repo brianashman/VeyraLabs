@@ -36,7 +36,7 @@ public sealed partial class VmwareLabs
         // Not "( ... ) || exit": bash ignores "set -e" inside anything followed by ||, and a failed step would pass unseen.
         var all = string.Concat(scripts.Select(s => $"(\n{s}\n) </dev/null\nstatus=$?; [ $status = 0 ] || exit $status\n"));
         var result = await connection.RunAsync(InBox(box), cancel, all);
-        if (result.ExitCode != 0) throw new LabException($"Preparation failed: {result.Error.Trim()}");
+        if (result.ExitCode != 0) throw new LabException($"The problem could not be set up in the VM.{LabException.Said("The VM", result.Error)} Try again.");
     }
 
     public async Task RemoveBoxAsync(LabRecord lab, string box, CancellationToken cancel)
@@ -69,7 +69,7 @@ public sealed partial class VmwareLabs
     private static async Task BoxAsync(ISshConnection connection, string verb, string box, CancellationToken cancel)
     {
         var result = await connection.RunAsync($"sudo -n bash -s -- {verb} {box}", cancel, BoxScript);
-        if (result.ExitCode != 0) throw new LabException($"The problem's container could not be changed: {result.Error.Trim()}");
+        if (result.ExitCode != 0) throw new LabException($"The problem's container could not be changed.{LabException.Said("The VM", result.Error)} Try again.");
     }
 
     /// <summary>Containers need the VM on, so it is started when someone works on one while it is off.</summary>

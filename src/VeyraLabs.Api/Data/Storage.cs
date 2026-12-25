@@ -74,7 +74,7 @@ public sealed class StorageView(string dataDirectory, Store store, Provisioner v
         try { File.Delete(item.Id); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new LabException($"It could not be removed: {e.Message}", 409);
+            throw new LabException("The file could not be removed. Close any program that is using it, then try again.", 409);
         }
         return Report();
     }
@@ -88,7 +88,7 @@ public sealed class StorageView(string dataDirectory, Store store, Provisioner v
             ? new ProcessStartInfo("explorer.exe", $"\"{folder}\"")
             : new ProcessStartInfo("xdg-open", [folder]);
         try { using var process = Process.Start(start); }
-        catch (System.ComponentModel.Win32Exception e) { throw new LabException($"The folder could not be opened: {e.Message}"); }
+        catch (System.ComponentModel.Win32Exception) { throw new LabException("The folder could not be opened. Open it from your file manager instead."); }
     }
 
     private void AddData(List<StorageItem> items)

@@ -20,7 +20,7 @@ import { PhoneButton } from '../places/PhoneShell'
 import { ride } from '../places/ride'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
-import { Button } from '../components/ui'
+import { Button, NoRoom } from '../components/ui'
 import { JobHelp } from '../components/JobHelp'
 import { post, request, type Attempt, type Lab } from '../lib/api'
 import { preloaded } from '../lib/preload'
@@ -334,7 +334,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="room-host absolute inset-0" />
-      {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
+      {failed && <NoRoom />}
       {!running && (
         <Hud task={{
             goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server on the lower ground that needs work.',
