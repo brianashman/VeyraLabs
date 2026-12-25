@@ -12,7 +12,7 @@ export function rateMeter(host: HTMLElement, renderer: THREE.WebGLRenderer, qual
   const canvas = renderer.domElement
   const box = document.createElement('div')
   box.setAttribute('aria-hidden', 'true')
-  box.style.cssText = 'position:absolute;left:4px;bottom:4px;z-index:5;pointer-events:none;white-space:pre;font:11px/1.35 ui-monospace,monospace;color:#e8ecf2;background:rgb(0 0 0 / 0.6);padding:3px 6px;border-radius:3px'
+  box.style.cssText = 'position:absolute;left:4px;bottom:58px;z-index:5;pointer-events:none;white-space:pre;font:11px/1.35 ui-monospace,monospace;color:#e8ecf2;background:rgb(0 0 0 / 0.6);padding:3px 6px;border-radius:3px'
   box.hidden = true
   host.append(box)
   /** What the recorder has to say, shown until then. */
