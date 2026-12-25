@@ -383,9 +383,9 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           )}
           <div className="flex flex-col gap-1.5">
             {place === 'hall' && (
-              <button type="button" onClick={() => { if (night) return setOpen(undefined); const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }} className="flex cursor-pointer justify-between gap-3 border border-warn px-3 py-2 text-left text-sm hover:border-ink">
+              <button type="button" onClick={() => { if (night) return setOpen(ended ? 'report' : undefined); const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }} className="flex cursor-pointer justify-between gap-3 border border-warn px-3 py-2 text-left text-sm hover:border-ink">
                 <span><strong>One good copy</strong> · the long night shift, 20 to 30 minutes</span>
-                <span className="shrink-0 text-muted">{night ? 'Running' : 'Start'}</span>
+                <span className="shrink-0 text-muted">{night ? ended ? 'Ended' : 'Running' : 'Start'}</span>
               </button>
             )}
             {jobs.map((j) => (
