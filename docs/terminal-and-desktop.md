@@ -29,3 +29,11 @@ The computers used inside the 3D places. Everything here is shared: change it he
   Ctrl+C drops the line, Ctrl+Shift+F finds. Several pasted lines run one after another.
 - Window title bar: arrows move, Shift+arrows resize, Enter fills the screen.
 - `tabs: true` on a program lets it be opened up to five times, each keeping its own state.
+
+## A whole desktop
+
+Give `Desktop` an `os` key and an `icon` for each program, and it becomes a desktop: icons, windows that overlap and
+can be minimised, a menu and a taskbar. How it was left is kept under the key until the page is reloaded.
+
+The clinic's server has one in the J. Morgan job (`web/src/cases/ServerDesktop.tsx`). A window there keeps nothing of
+its own about the machine: it reads the site and changes it through the same functions as the terminal and the room.

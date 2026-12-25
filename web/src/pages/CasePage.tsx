@@ -1,7 +1,7 @@
 import { Aimed as Shown, useAim } from '../places/aim'
 import { keyName, keyOf, walkNames, roomKeys } from '../places/feel'
 import { dev } from '../lib/dev'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
 import { jobs, load, titles, verdict } from '../cases/clinicSite'
@@ -20,7 +20,7 @@ import { Notice } from '../places/Phone'
 import type { PeopleState } from '../places/talk'
 import { KeyHelp, Phone } from '../places/Phone'
 import { PhoneButton } from '../places/PhoneShell'
-import { SoundLevels } from '../places/SoundLevels'
+import { SoundControls, SoundLevels } from '../places/SoundLevels'
 import type { Case, Evidence } from '../cases/types'
 import type { Site } from '../site/model'
 import { Button, Loading, Page } from '../components/ui'
@@ -31,6 +31,9 @@ import { reached } from '../places/progress'
 import { Sheet, Corner, TaskCard } from '../places/ui'
 import { Desktop, type Program } from '../screens/Desktop'
 import { Graded, PowerShell, ServerScreen, TryIt, type Terminal } from './CaseMachine'
+
+// Only the computer in the clinic needs it, so it is fetched when someone sits down there.
+const ServerDesktop = lazy(() => import('../cases/ServerDesktop').then((m) => ({ default: m.ServerDesktop })))
 
 export default function CasePage() {
   const { id = 'win-share-cannot-save' } = useParams()
@@ -209,6 +212,8 @@ function Room({ story }: { story: Case }) {
       morgan: job === 'account' ? (canSignIn(site) ? 'laptop' : 'desk') : undefined,
       grace: job === 'starter' ? (done || (site.devices.grace.vlan && Object.keys(site.accounts).length > 3) ? 'laptop' : 'chair') : undefined,
     })
+    // The server's monitor says so while one of its services is down.
+    scene.current?.write('console', Object.values(site.devices.server.services ?? {}).some((s) => s.state !== 'running') ? ['Server Manager', '1 service', 'stopped'] : undefined)
     scene.current?.write('screen', seeing && seeing.wrong === wrong ? seeing.screen : screenNow(job, site))
   }, [job, site, done, clock.all, seeing, wrong])
   useEffect(() => {
@@ -302,6 +307,10 @@ function Room({ story }: { story: Case }) {
           setLog((had) => ({ ...had, steps: [...(had.steps ?? []), ...stepsBetween(site, to).map((s) => ({ ...s, typed }))] }))
           setSite(to)
         }
+        const restart = () => { const fresh = jobs[job].site(); setSite(fresh); setLog(newLog(job, fresh)); setTerminal({ lines: [] }); setEnding(undefined); setLeft(false) }
+        // The first job whose server has a whole desktop.
+        if (serving && job === 'account') return <Suspense><ServerDesktop covered={(yes) => scene.current?.cover(yes)} sound={<SoundControls change={(next) => scene.current?.sound(next)} />} job={job} brief={story.brief} asks={['J. Morgan can sign in.', 'J. Morgan can open the stock list on the server.', 'Nobody is given more than they need.']}
+          tried={tried} restart={restart} site={site} change={change(false)} typed={change(true)} terminal={terminal} show={setTerminal} close={() => setOpen(undefined)} /></Suspense>
         // The shell comes first, so that on opening it is at the top, with its command line in view.
         const programs: Program[] = [
           ...(serving ? [{ id: 'shell', title: 'Windows PowerShell', dark: true, wide: true, closed: true, body: <PowerShell site={site} change={change(true)} terminal={terminal} show={setTerminal} /> }] : []),
@@ -311,7 +320,7 @@ function Room({ story }: { story: Case }) {
           { id: 'about', title: open.title, dark: true, body: (
             <>
               {open.text.map((line) => <p key={line} className="text-sm">{line}</p>)}
-              {serving && <p className="text-sm text-muted">Work in the window, or type in Windows PowerShell (on the taskbar). Then try it from the computer in the consulting room. <button type="button" className="link cursor-pointer" onClick={() => { const fresh = jobs[job].site(); setSite(fresh); setLog(newLog(job, fresh)); setTerminal({ lines: [] }) }}>Start the job again</button></p>}
+              {serving && <p className="text-sm text-muted">Work in the window, or type in Windows PowerShell (on the taskbar). Then try it from the computer in the consulting room. <button type="button" className="link cursor-pointer" onClick={restart}>Start the job again</button></p>}
               {tried && <Graded job={job} site={site} />}
             </>
           ) },

@@ -66,6 +66,7 @@ const cannotSignIn: Case = {
     'Windows gives one reason at a time. Look at everything that was done when the leave began.',
     'An account can be disabled, expired and missing from a group all at once.',
     'At the server: enable jmorgan, clear the end date and add them to Inventory Operators. Not to Administrators.',
+      'If J. gets in and the stock list still hangs, look at Services and the event log on the server.',
     'The same in the server’s PowerShell window, one line at a time: Enable-LocalUser jmorgan, then Set-LocalUser jmorgan -AccountNeverExpires, then Add-LocalGroupMember -Group "Inventory Operators" -Member jmorgan',
   ],
   messages: [
