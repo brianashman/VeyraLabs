@@ -20,11 +20,11 @@ export function read(id: ReadId, c: Site): Reading {
     case 'sticky': return { name: 'Sticky note on the desk', title: 'Priya’s note', paper: '#f2df7a', lines: ['Server’s down', 'AGAIN.', 'Restart it?'], text: ['“Server’s down AGAIN. No labels, no scanners. Restart it? — P”'], note: 'Priya thinks the stock server crashed.' }
     case 'system': return { name: 'Stock system screen', title: 'Stock system', paper: '#dfe8ea', lines: ['STOCK SYSTEM   up', `Office PC      online`, `PACK-01 printer ${print ? 'online' : 'UNREACHABLE'}`, `Bay scanners    ${scan ? 'online' : 'OFFLINE'}`],
       text: ['The stock system is running, and this office PC is talking to it.', `Label printer PACK-01: ${print ? 'online.' : 'unreachable. Last label: Monday 17:12.'}`, `Loading-bay scanners: ${scan ? 'online.' : 'offline since Monday 17:36.'}`], note: scan && print ? 'The stock system sees the printer and the scanners.' : 'The server is up. It lost the scanners at 17:36 on Monday.' }
-    case 'order': return { name: 'Work order in the tray', title: 'Electrician’s work order', lines: ['WORK ORDER  Mon 17:30', 'Fit camera over bay.', 'Needed a port. Moved a few', 'leads, put back by colour.', 'Tested: office PC online. VD'], text: ['Monday 17:30. Fit camera over the loading bay.', '“Needed a port on the switch. Moved a few leads, put them back by colour, used the map on the door.”', '“Tested: office PC online. — V. Doyle”'], note: 'On Monday at 17:30 leads were moved by colour and by the door map. Only the office PC was tested.' }
+    case 'order': return { name: 'Work order in the tray', title: 'Electrician’s work order', lines: ['WORK ORDER  Mon 17:30', 'Fit camera over bay.', 'Needed a port. Moved a few', 'leads, put back by color.', 'Tested: office PC online. VD'], text: ['Monday 17:30. Fit camera over the loading bay.', '“Needed a port on the switch. Moved a few leads, put them back by color, used the map on the door.”', '“Tested: office PC online. — V. Doyle”'], note: 'On Monday at 17:30 leads were moved by color and by the door map. Only the office PC was tested.' }
     case 'changes': return { name: 'Change log on the wall', title: 'Network change log', lines: ['CHANGE LOG', '12 Nov  Scanner AP moved', 'port 6 → port 3.', 'Port 6 shut down.', 'Map on door: not updated'], text: ['12 November: “Moved the scanner access point from port 6 to port 3. Shut port 6 down.”', 'Underneath, in another pen: “map on the door still old”.'], note: 'Scanners belong on port 3. Port 6 has been shut since November.' }
     case 'portmap': return { name: 'Port map on the cabinet door', title: 'Port map', lines: ['SWITCH PORTS   March', '1 server    2 office', '4 printer   6 scanners', '7 guest     9 camera', '11 router'], text: ['A printed map, dated March:', '1 server, 2 office PC, 4 label printer, 6 scanners, 7 guest Wi-Fi, 9 camera (planned), 11 router.'], note: 'The door map (March) puts the scanners on port 6.' }
     case 'colours': return { name: 'Cable color poster', title: 'Cable colors', paper: '#e9edf2', lines: ['LEAD COLORS', 'BLUE    stock', 'YELLOW  guest', 'RED     cameras'], text: ['Blue leads: stock. Yellow leads: guest. Red leads: cameras.'], note: 'House rule: blue for stock, yellow for guest, red for cameras.' }
-    case 'reel': return { name: 'Note on the empty cable box', title: 'The yellow cable box', paper: '#f2df7a', lines: ['No yellow left.', 'Used BLUE for', 'guest Wi-Fi!'], text: ['An empty box of yellow leads. A note: “No yellow left. Used blue for the guest Wi-Fi.”'], note: 'The guest Wi-Fi lead is blue, so colour does not tell it apart.' }
+    case 'reel': return { name: 'Note on the empty cable box', title: 'The yellow cable box', paper: '#f2df7a', lines: ['No yellow left.', 'Used BLUE for', 'guest Wi-Fi!'], text: ['An empty box of yellow leads. A note: “No yellow left. Used blue for the guest Wi-Fi.”'], note: 'The guest Wi-Fi lead is blue, so color does not tell it apart.' }
     case 'label': {
       const ip = addressOf(c, 'printer')
       return { name: 'Label printer: print a test label', title: 'Test label', lines: ['PACK-01 TEST', `IP ${ip}`, linked(c, 'printer') ? `network ${vlanName(c, vlanOf(c, 'printer'))}` : 'NO LINK', print ? 'server: OK' : 'server: no answer'], text: ['The printer’s own test label:', `Address: ${ip}`, `Stock server: ${print ? 'answers' : 'no answer'}`], note: `The label printer has address ${ip}${print ? ' and reaches the server.' : '; stock addresses start 192.168.10.'}` }
@@ -46,7 +46,7 @@ export function read(id: ReadId, c: Site): Reading {
 /** Where to look, what to look for, then what to do: for somebody who is stuck. */
 export const HINTS: Record<'outage' | 'double' | 'uplink' | 'bench' | 'power', string[]> = {
   double: [
-    'Where to look: the switch console, the cable colour poster and the change log. The map on the cabinet door is old.',
+    'Where to look: the switch console, the cable color poster and the change log. The map on the cabinet door is old.',
     'At the switch console type: show interfaces status   and: show mac address-table   Find each device that sits on the wrong network or a shut port.',
     'Stock equipment belongs on ports 1 to 5, guest Wi-Fi on 7 or 8, cameras on 9 or 10. Three leads are in the wrong place: the guest Wi-Fi, the scanner access point and the label printer.',
     'When everything works, keep it through a power cut. At the switch type: write memory',
@@ -58,7 +58,7 @@ export const HINTS: Record<'outage' | 'double' | 'uplink' | 'bench' | 'power', s
     'When everything works, keep it through a power cut. At the switch type: write memory',
   ],
   outage: [
-    'Where to look: the change log, the colour poster and the electrician’s work order. The map on the cabinet door is old.',
+    'Where to look: the change log, the color poster and the electrician’s work order. The map on the cabinet door is old.',
     'At the switch console type: show interfaces status   Look for a port that is “disabled”, and for a device on a port whose VLAN is wrong for it.',
     'Stock equipment belongs on ports 1 to 5 (VLAN 10), guest Wi-Fi on 7 or 8 (VLAN 20), cameras on 9 or 10 (VLAN 30). The scanner access point moved to port 3 in November. Move the leads to match.',
     'When everything works, keep it through a power cut. At the switch type: write memory',

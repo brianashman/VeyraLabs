@@ -273,7 +273,7 @@ const ASK: Record<string, [string, number]> = {
   req_001: ['Hold the lorry at the gate for ten more minutes', 1], req_002: ['Write the first labels by hand', 1], req_003: ['Watch the light on column two while I move a lead', 2],
   req_004: ['Refresh your phone and tell me what the guest Wi-Fi shows', 2], req_005: ['Tell everyone to leave the server alone', 2], req_006: ['Press the printer’s test button and read me the address', 1],
   req_007: ['Walk me through every lead you unplugged', 3], req_008: ['Turn the scanners off and check pallets on paper', 1], req_009: ['Show me the visitor book entry', 1],
-  req_010: ['Let the camera wait until the lorry is loaded', 1], req_011: ['Watch the printer’s light while I re-patch it', 2], req_012: ['Which colour lead did you use for the guest Wi-Fi?', 2],
+  req_010: ['Let the camera wait until the lorry is loaded', 1], req_011: ['Watch the printer’s light while I re-patch it', 2], req_012: ['Which color lead did you use for the guest Wi-Fi?', 2],
   req_013: ['Clear the aisle by the comms room door', 2], req_014: ['Give the lorry driver an honest time', 1], req_015: ['Agree to redraw the port map after this', 2], req_016: ['Load a fresh label roll ready', 1],
 }
 /** What there is no longer any reason to ask, once the thing it was about works. */

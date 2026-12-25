@@ -205,7 +205,7 @@ export default function ProblemsPage() {
 
       <Modal open={!!chosen} onClose={() => !busy && setChosen(undefined)} title={chosen?.title ?? ''} description="Choose where to work.">
         <div className="space-y-4">
-          {chosen && <p className="text-sm"><span className="font-semibold">Skills you will practise:</span> {chosen.skills.map(skillName).join(', ')}</p>}
+          {chosen && <p className="text-sm"><span className="font-semibold">Skills you will practice:</span> {chosen.skills.map(skillName).join(', ')}</p>}
           <label className="block font-semibold">
             Environment
             <select className="mt-1 font-normal" value={labId} onChange={(e) => { setLabId(e.target.value); setApproved(false) }} disabled={busy}>
