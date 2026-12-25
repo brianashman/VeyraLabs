@@ -84,6 +84,26 @@ export function atShelf(site: Hall, at: number): Hall {
 
 export const toBin = (site: Hall): Hall => site.hand ? { ...site, bin: [...site.bin, site.hand], hand: null } : site
 
+/** The next thing to do in the drive swap, or nothing while it has not been started. */
+export function step(site: Hall, now: number): string | undefined {
+  if (JSON.stringify(site) === JSON.stringify(hall())) return
+  if (site.lost) return 'files-02 has lost data. Press Tab, open the drive job and start it again.'
+  if (site.pulled) return 'A working drive came out, and the job counts it. Press Tab, open the drive job to start again.'
+  const { server, bay } = FAILED, there = site.bays[server][bay], inHand = site.hand
+  if (inHand?.id === 'f2-3') return 'Put the failed drive in the returns bin, in the parts store.'
+  if (inHand && !good(inHand)) return 'That drive will not do. Put it back and take a new 4 TB drive.'
+  if (!good(there)) {
+    if (!site.door) return 'Open the rack door, in aisle B.'
+    if (!site.out[server]) return 'Slide out files-02.'
+    if (inHand) return `Push the new drive into bay ${bay + 1} of files-02.`
+    return there ? `Pull the drive in bay ${bay + 1}. Check its light first.` : 'Take a new 4 TB drive from the shelf in the parts store.'
+  }
+  if (!site.bin.some((d) => d.id === 'f2-3')) return 'Put the failed drive in the returns bin, in the parts store.'
+  if (site.out['files-01'] || site.out['files-02']) return 'Slide the server back into the rack.'
+  if (site.door) return 'Shut the rack door.'
+  // Once it is done, the step goes back to the other jobs.
+  return array(site, server, now) === 'healthy' ? undefined : 'Wait while the mirror rebuilds.'
+}
 export function check(site: Hall, now: number) {
   const state = array(site, FAILED.server, now)
   const binned = site.bin.some((d) => d.id === 'f2-3')
