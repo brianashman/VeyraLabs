@@ -1,6 +1,7 @@
 import { Download, Loader2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { bringBack, toExport } from '../lib/kept'
+import { tellDone } from '../places/progress'
 import { usePrefs } from '../lib/prefs'
 import { Alert, Button } from './ui'
 
@@ -46,6 +47,7 @@ export default function ProgressTransfer() {
       if (!response.ok) throw new Error(body?.error ?? `The import failed (${response.status}). Nothing was changed.`)
       const r = body as Result
       const places = bringBack(r.places ?? {})
+      tellDone()
       if (r.settings > 0) await reload()
       setDone([
         r.attempts + r.questions + r.lessons + places.added + r.settings === 0 ? 'Nothing new to add.' : `Added ${count(r.attempts, 'attempt')}, ${count(r.questions, 'question answer')} and ${count(r.lessons, 'lesson check')}.`,

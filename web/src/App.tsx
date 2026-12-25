@@ -1,5 +1,6 @@
 import { copy } from './lib/copy'
 import { Fragment, lazy, Suspense, useEffect } from 'react'
+import { tellDone } from './places/progress'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
 import BackToTop from './components/BackToTop'
@@ -53,6 +54,7 @@ export default function App() {
   const location = useLocation()
   useSmoothScrolling()
   useEffect(preloadAll, [])
+  useEffect(tellDone, [])
   // The chosen start page, when the app is opened at its front. Today stays where its tab leads.
   const navigate = useNavigate()
   const { startPage } = usePrefs().prefs
