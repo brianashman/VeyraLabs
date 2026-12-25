@@ -317,6 +317,24 @@ async function calm() {
   return 100 * (1 - (idle2 - idle) / (all2 - all || 1)) < (test.calmCpu ?? 50)
 }
 
+// Whether a command puts a browser or a 3D picture on the graphics card. Only one of those runs at a time.
+const draws = (what) => !quiet.test(what) || /stage-check|shots|drive\.mjs|perf\.mjs|vl(\.cmd|\.mjs)? +(ui|check)/.test(what)
+
+/** What makes the computer too busy to start anything while nothing of this queue runs, or undefined. That load is
+ *  then someone else's: another project that does not use the queue, or the owner. */
+async function busy(what) {
+  if (os.freemem() / 1e6 < (test.busyFreeMB ?? 4000)) return 'less than 4 GB of memory is free'
+  const [idle, all] = times()
+  await new Promise((done) => setTimeout(done, 1000))
+  const [idle2, all2] = times()
+  if (100 * (1 - (idle2 - idle) / (all2 - all || 1)) > (test.busyCpu ?? 70)) return 'other programs are using most of the processor'
+  if (!draws(what)) return
+  try {
+    const [used, total, load] = execFileSync('nvidia-smi', ['--query-gpu=memory.used,memory.total,utilization.gpu', '--format=csv,noheader,nounits'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).split(',').map(Number)
+    if (load > (test.busyGpu ?? 50) || used > total * 0.8) return 'other programs are using the graphics card'
+  } catch { /* no such card to ask */ }
+}
+
 /** Why this one may not start yet, or undefined once it has taken a turn. */
 async function tryTake(ticket, urgent) {
   const why = (!urgent && recent(hot, 0.5) && readFileSync(hot, 'utf8')) || (!urgent && os.freemem() / 1e6 < freeLeast && 'memory is nearly full')
@@ -336,9 +354,14 @@ async function tryTake(ticket, urgent) {
   if (place > 0) return `${place} ahead in the queue`
   const same = running.find((h) => copyOf(h.where) === mine)
   if (same) return `"${same.what}" runs in this copy`
+  // Waited out for half an hour at most, so that work is never stuck for good behind a program that stays busy.
+  if (!running.length && !urgent && Date.now() - ticket.since < (test.busyPatience ?? 1800) * 1000) {
+    const why = await busy(ticket.what)
+    if (why) return why
+  }
   if (running.length) {
     const other = running[0]
-    if (running.length > 1 || playingNow || alone(ticket.what) || alone(other.what) || Date.now() - other.start < (test.settle ?? 20) * 1000 || !(await calm()))
+    if (running.length > 1 || playingNow || (draws(ticket.what) && draws(other.what)) || alone(ticket.what) || alone(other.what) || Date.now() - other.start < (test.settle ?? 20) * 1000 || !(await calm()))
       return `"${other.what}" in ${other.where}`
   }
   const free = locks.filter((path) => !running.some((h) => h.path === path))
