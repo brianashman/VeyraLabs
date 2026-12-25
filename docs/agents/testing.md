@@ -17,7 +17,7 @@ JSON by file and line.
 **The computer is shared.** One heavy step runs at a time on the whole machine, below normal priority and off a quarter
 of the cores. While the owner uses the app, browser runs wait. A guard watches the computer while a step runs: a spike
 keeps new steps out, then slows the step, then stops and requeues it, and a step far over its usual time is stopped. It
-logs to `%TEMP%\\veyralabs-guard.log`. `vl` does this by itself; for anything heavy run by hand, say `.\vl run dotnet test ...`, or from a copy
+logs to `%TEMP%\veyralabs-guard.log`; every run gets a line in `%TEMP%\veyralabs-runs.log`. `vl` does this by itself; for anything heavy run by hand, say `.\vl run dotnet test ...`, or from a copy
 without it, `node E:/Projects/VeyraLabs-fast/tools/heavy.mjs dotnet test ...`.
 
 Ports and data folders are chosen per copy, so copies run side by side. Only one browser run goes at a time on the

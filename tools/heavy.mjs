@@ -248,6 +248,19 @@ async function run(line, what) {
   }
 }
 
+// One line for every turn taken: when, where, what, and whether the owner was using the app at its start and end.
+export const runLog = join(os.tmpdir(), 'veyralabs-runs.log')
+let turn
+const local = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 19).replace('T', ' ')
+const logRun = (run, end) => {
+  try { appendFileSync(runLog, `${local(run.start)}\t${end}\t${run.where}\t${run.what}\towner playing: ${run.playing ? 'yes' : 'no'} at start, ${run.after ?? '?'} at end\n`) } catch { /* a log, no more */ }
+}
+function record() {
+  if (!turn) return
+  logRun({ ...turn, after: playing() ? 'yes' : 'no' }, local(Date.now()))
+  turn = undefined
+}
+
 /** Waits for the computer's one turn at heavy work, held until this process ends. Also makes it gentle. */
 export async function heavy(what, { rerun = false } = {}) {
   gentle()
@@ -260,7 +273,7 @@ export async function heavy(what, { rerun = false } = {}) {
   }
   await whileHot()
   await whilePlaying(what)
-  const mine = JSON.stringify({ pid: process.pid, what, where: process.cwd() })
+  const mine = JSON.stringify({ pid: process.pid, what, where: process.cwd(), start: Date.now() })
   for (let told = false; ;) {
     try {
       writeFileSync(lock, mine, { flag: 'wx' })
@@ -277,7 +290,11 @@ export async function heavy(what, { rerun = false } = {}) {
     }
     // Urgent work does not wait for a hold that was put on for the owner.
     if (process.env.VEYRALABS_URGENT === '1' && holder?.what?.startsWith('held:')) { process.env.VEYRALABS_HEAVY = '1'; return }
-    if (holder ? !alive(holder.pid) || age > longest : age > 10_000) rmSync(lock, { force: true })
+    if (holder ? !alive(holder.pid) || age > longest : age > 10_000) {
+      // One that was killed could not write its own line.
+      if (holder?.start) logRun({ ...holder, playing: false }, 'ended unrecorded')
+      rmSync(lock, { force: true })
+    }
     else {
       if (!told) console.log(`Waiting for the turn at heavy work: ${holder ? `"${holder.what}" in ${holder.where}` : 'being taken'}.`)
       told = true
@@ -287,12 +304,14 @@ export async function heavy(what, { rerun = false } = {}) {
   // The wait for the turn may have been long, and the owner may have sat down meanwhile.
   if (playing() && process.env.VEYRALABS_URGENT !== '1' && !quiet.test(what)) { done(); return heavy(what) }
   process.env.VEYRALABS_HEAVY = '1'
-  process.on('exit', () => { try { if (JSON.parse(readFileSync(lock, 'utf8')).pid === process.pid) rmSync(lock) } catch { /* already gone */ } })
+  turn = { ...JSON.parse(mine), start: Date.now(), playing: !!playing() }
+  process.on('exit', () => { record(); try { if (JSON.parse(readFileSync(lock, 'utf8')).pid === process.pid) rmSync(lock) } catch { /* already gone */ } })
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(130))
 }
 
 /** Lets the turn go before this process ends, for one that stays running. */
 export function done() {
+  record()
   try { if (JSON.parse(readFileSync(lock, 'utf8')).pid === process.pid) rmSync(lock) } catch { /* already gone */ }
   delete process.env.VEYRALABS_HEAVY
 }
