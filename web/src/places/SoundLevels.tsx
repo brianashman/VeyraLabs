@@ -78,7 +78,7 @@ export function ViewControls() {
 }
 
 /** The keys, each changed by pressing the new one. A letter can only do one thing. */
-function KeyControls() {
+export function KeyControls() {
   const { prefs, set } = usePrefs()
   const [waiting, setWaiting] = useState<(typeof actions)[number]['id']>()
   const [refused, setRefused] = useState('')
