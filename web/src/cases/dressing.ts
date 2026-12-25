@@ -68,6 +68,7 @@ export function face(into: THREE.Object3D, texture: THREE.Texture, height: numbe
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * long) / 2.4, (bottom + uv.getY(i) * (height - bottom)) / height)
   texture.wrapS = THREE.RepeatWrapping
   const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture, roughness: 0.95 }))
+  mesh.userData.wall = true // Painted wall, not writing.
   mesh.position.set((x1 + x2) / 2, (height + bottom) / 2, (z1 + z2) / 2)
   mesh.rotation.y = Math.atan2(-(z2 - z1), x2 - x1)
   into.add(mesh)

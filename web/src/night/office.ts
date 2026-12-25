@@ -109,11 +109,11 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   display(main, 0, -0.4, -0.18, 0.22, monitor.texture, 0.8, 0.47)
   display(main, 0, 0.42, -0.19, -0.2, logs[0].texture)
   keyboard(main, -0.08, 0.17)
-  const lampAt = lamp(main, -0.9, -0.2, true)
+  const lampAt = lamp(main, -0.875, -0.2, true)
   mug(main, 0.68, 0.77, 0.14, 0x9c3f2c, true)
   papers(main, -0.66, 0.77, 0.16, 5)
   own('stacked books', () => {
-    for (let i = 0; i < 4; i++) main.box(0.88 + (i % 2) * 0.01, 0.77 + i * 0.045, 0, 0.16, 0.043, 0.22, [0x32506b, 0x6a3b32, 0x43604a, 0x8a7a52][i], { turn: (rng() - 0.5) * 0.3 })
+    for (let i = 0; i < 4; i++) main.box(0.9 + (i % 2) * 0.01, 0.77 + i * 0.045, 0, 0.16, 0.043, 0.22, [0x32506b, 0x6a3b32, 0x43604a, 0x8a7a52][i], { turn: (rng() - 0.5) * 0.3 })
   })
   // Headphones left on the desk.
   own('headphones', () => {
@@ -177,13 +177,15 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
     else door(bar)
   }
   // Coffee machine, on and waiting.
-  bar.box(-0.55, 0.92, -0.08, 0.4, 0.46, 0.34, 0x17191c, { surface: 'satin' })
-  bar.box(-0.55, 1.14, 0.1, 0.34, 0.16, 0.05, 0x9aa0a4, { surface: 'metal' })
-  bar.box(-0.55, 1.06, 0.12, 0.08, 0.07, 0.07, 0x6d7378, { surface: 'metal' })
-  bar.box(-0.55, 0.92, 0.12, 0.26, 0.02, 0.14, 0x6d7378, { surface: 'metal' })
-  bar.box(-0.45, 1.2, 0.128, 0.03, 0.03, 0.008, 0xff5b3a, { surface: 'glow', power: 3 })
+  own('fitted/coffee machine', () => {
+    bar.box(-0.55, 0.92, -0.08, 0.4, 0.46, 0.34, 0x17191c, { surface: 'satin' })
+    bar.box(-0.55, 1.14, 0.1, 0.34, 0.16, 0.05, 0x9aa0a4, { surface: 'metal' })
+    bar.box(-0.55, 1.06, 0.12, 0.08, 0.07, 0.07, 0x6d7378, { surface: 'metal' })
+    bar.box(-0.55, 0.92, 0.12, 0.26, 0.02, 0.14, 0x6d7378, { surface: 'metal' })
+    bar.box(-0.45, 1.2, 0.128, 0.03, 0.03, 0.008, 0xff5b3a, { surface: 'glow', power: 3 })
+  })
   bar.box(-0.55, 1.38, -0.08, 0.3, 0.1, 0.26, 0x3a2416, { surface: 'satin' })
-  mug(bar, -0.55, 0.94, 0.11, 0xc9c5b8, true)
+  mug(bar, -0.55, 0.94, 0.14, 0xc9c5b8, true)
   mug(bar, 0.05, 0.92, 0.05, 0x3f6b4f)
   mug(bar, 0.2, 0.92, -0.08, 0x9c3f2c)
   // Kettle, jars and a fruit bowl.

@@ -243,11 +243,11 @@ export function build(scene: THREE.Scene) {
   // The tape library along the north wall, two cabinets wide.
   const moving: ((dt: number) => void)[] = []
   const lib = { x: -2.6, z: -4.16 }
-  const tapes = [props.put(scene, props.tapeLibrary(2), lib.x - 1.41, 0, lib.z), props.put(scene, props.tapeLibrary(2), lib.x + 1.41, 0, lib.z)]
+  const tapes = [props.put(scene, props.tapeLibrary(2), lib.x - 1.02, 0, lib.z), props.put(scene, props.tapeLibrary(2), lib.x + 1.02, 0, lib.z)]
   tapes.forEach((t, i) => { t.moveToSlot(i * 3); moving.push(t.tick) })
-  board(1.3, 0.2, 'TAPE LIBRARY', '#2a2723', '#ffd9a0', lib.x, 1.86, lib.z + 0.03)
-  kit.box(lib.x, 1.5, lib.z, 1.34, 0.48, 0.05, dark, { surface: 'satin' })
-  stops.push([lib.x, lib.z, 4.3, 0.62])
+  board(1.3, 0.2, 'TAPE LIBRARY', '#2a2723', '#ffd9a0', lib.x, 2.08, lib.z + 0.03)
+  kit.box(lib.x, 1.72, lib.z, 1.34, 0.48, 0.05, dark, { surface: 'satin' })
+  stops.push([lib.x, lib.z, 4.1, 0.62])
 
   // The cage: square bars with rails, its gate swung open into the room.
   const bars = (x: number, z0: number, z1: number) => {

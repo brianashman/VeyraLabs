@@ -59,7 +59,7 @@ export function audit(scene: THREE.Scene): Fault[] {
     const name = nameOf(o)
     if (name === false) return
     // A whole wall with a picture on it is not writing, and neither is a sheet too small to see.
-    if (written(o)) {
+    if (written(o) && !o.userData.wall) {
       const { width, height } = (o.geometry as THREE.PlaneGeometry).parameters
       if (width > 0.02 && height > 0.02 && height < 2) sheets.push(o)
     }
