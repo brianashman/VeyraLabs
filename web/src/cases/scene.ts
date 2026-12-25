@@ -115,6 +115,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   contactShadows(scene, solid, place.look.floor)
   glints(scene, solid)
   const boxes = [...items, ...things, ...persons].map((item: Aimed) => ({ item, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...item.at), new THREE.Vector3(...item.box)) }))
+  // Nothing to aim at where somebody will be who has not come yet.
+  for (const b of boxes) if ('who' in b.item && !b.item.who.person.group.visible) b.box.makeEmpty()
   const finish = place.mood && createFinish(renderer, scene, camera, place.mood)
   // Set once it is known how much this machine can draw.
   let amount = () => 'full' as 'full' | 'light' | 'none'

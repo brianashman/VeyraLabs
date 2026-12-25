@@ -56,7 +56,7 @@
     },
     {
       "id": "current",
-      "type": "backup_current",
+      "type": "backup_job_current",
       "label": "The copy matches the current export",
       "args": {
         "data": "{data}"

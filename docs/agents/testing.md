@@ -93,7 +93,9 @@ a few minutes for a whole-VM one.
 ## What has been checked against which version
 
 Facts go out of date, so `content-checks.json` records what was checked: the system version, the date and the source.
-It is not part of the app. Anything not listed has not been checked, and so has anything whose file changed since.
+The app reads one thing from it: the first `https://` address in a lesson's or question's
+source is the "Source" link under its explanation. Put the page that best supports it first, and open it to check.
+Anything not listed has not been checked, and so has anything whose file changed since.
 
 ```powershell
 .\vl due           # how much is left to check, for each system

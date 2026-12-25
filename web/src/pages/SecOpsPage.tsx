@@ -167,7 +167,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
 
   // What the morning's report says, from the checks and what was typed at the consoles.
   const shift = ended && result ? {
-    title: result.every((r) => r.ok) ? 'A quiet night' : 'Not everything held', job: incident.title,
+    title: result.every((r) => r.ok) ? 'A quiet night' : 'Not everything held', job: incident.title, techniques: incident.techniques,
     results: result.map((r) => ({ ok: r.ok, name: r.name, detail: r.detail })),
     summary: [
       `${result.filter((r) => r.ok).length} of ${result.length} checks held overnight.`,

@@ -21,7 +21,7 @@ import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import type { Gear, SiteEvent } from '../site/model'
 import { beaconCalls } from '../world/beaconCalls'
-import { aftermath, answer, arrived, book, carrying, ending, ring, failed, finish, goals, judge, papers, report, restoreStep, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
+import { aftermath, answer, arrived, book, techniques, carrying, ending, ring, failed, finish, goals, judge, papers, report, restoreStep, say as sayIt, start, statements, stillWeak, talkLine, tick } from '../world/beacon'
 import { people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { keep, leftBehind } from '../world/legacy'
@@ -326,6 +326,7 @@ export default function Incident() {
     ],
     timeline: last.story.map((e) => ({ at: e.at, text: e.kind === 'you' ? e.text : e.from ? `${e.from}: ${e.text}` : e.text, tone: e.kind === 'you' ? 'you' as const : undefined })),
     stopped: last.advice, commands: after.record.filter((e) => e.kind === 'you' && !e.to).map((e) => e.text),
+    techniques: techniques(after),
   } : undefined
   const keptId = useKept(shift)
   const shown = [...s.events].reverse().filter((e) => `${when(e.time)} ${raw(e)} ${plain(e)}`.toLowerCase().includes(filter.toLowerCase())).slice(0, 200)

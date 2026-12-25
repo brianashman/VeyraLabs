@@ -96,7 +96,7 @@ public static class WalkPlan
                 "Read the owner, the group and the mode together."),
             "report_editable" => ("sudo ls -l /srv/reports", "Look at the files in the shared folder.",
                 "Each file has its own group and mode, apart from the folder's."),
-            "backup_runs" or "backup_current" => ("systemctl status veyra-backup.service", "See how the last backup run went.",
+            "backup_runs" or "backup_current" or "backup_job_current" => ("systemctl status veyra-backup.service", "See how the last backup run went.",
                 "A failed run says so here, with the result it ended on."),
             "timer_enabled" or "timer_active" or "timer_nightly" => ("systemctl list-timers", "See what is scheduled and when it next runs.",
                 "A timer that is missing from the list, or far away, is not doing its job."),

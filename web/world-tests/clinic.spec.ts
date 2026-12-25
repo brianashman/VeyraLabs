@@ -10,7 +10,7 @@ function type(job: JobId, lines: string[], from: Site = jobs[job].site()) {
   let shell: Shell = { site: from, out: [] }
   const out: string[] = []
   for (const line of lines) {
-    shell = run(shell.site, line, shell.pending)
+    shell = run(shell.site, line, shell.pending, shell.vars)
     out.push(...shell.out)
   }
   return { site: shell.site, out: out.join('\n'), how: verdict(job, shell.site) }
@@ -22,8 +22,11 @@ test('the share is fixed by granting Change', () => {
   expect(type('share', ['Revoke-SmbShareAccess -Name Projects -AccountName "Project Team" -Force', 'Grant-SmbShareAccess -Name Projects -AccountName "Project Team" -AccessRight Change']).how).toBe('fixed')
 })
 
-test('letting everyone in works and is judged unsafe', () => {
-  expect(type('share', ['Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full -Force']).how).toBe('unsafe')
+test('a wide share is accepted while the folder keeps people out', () => {
+  expect(type('share', ['Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full -Force']).how).toBe('fixed')
+})
+
+test('wide on the share and on the folder is judged unsafe', () => {
   expect(type('share', ['icacls C:\\Shares\\Projects /grant "Everyone:(OI)(CI)F"', 'Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full']).how).toBe('unsafe')
 })
 
@@ -50,14 +53,14 @@ test('every click has a command that does the same', () => {
 })
 
 test('what is not a command says so', () => {
-  expect(type('share', ['shutdown /r']).out).toContain('not recognised')
-  expect(type('share', ['Grant-SmbShareAccess -Name Stuff']).out).toContain('No share')
+  expect(type('share', ['shutdown /r']).out).toContain('not simulated')
+  expect(type('share', ['Grant-SmbShareAccess -Name Stuff']).out).toContain('No MSFT_SMBShare')
 })
 
 test('a repair that leaves something open is warned about twice and then once more, well apart', () => {
   const cases: [JobId, string[], string][] = [
     ['share', ['icacls C:\\Shares\\Projects /grant "Everyone:(OI)(CI)F"', 'Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full'], 'sam'],
-    ['share', ['Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full'], 'everyone'],
+    ['share', ['icacls C:\\Shares\\Projects /grant "Users:(OI)(CI)M"', 'Grant-SmbShareAccess -Name Projects -AccountName "Project Team" -AccessRight Change'], 'sam'],
     ['account', ['Enable-LocalUser jmorgan', 'Set-LocalUser jmorgan -AccountNeverExpires', 'Add-LocalGroupMember Administrators jmorgan'], 'admin'],
   ]
   for (const [job, lines, open] of cases) {
@@ -79,4 +82,57 @@ test('each new line can be heard, and nobody is pleased while something is left 
   const said = (site: Site) => Object.values(moments.account).flat().filter((m) => m.when({ site, read: [] }, { met: true, asked: [], mood: 0 })).map((m) => m.id)
   expect(said(unsafe)).toEqual(expect.arrayContaining(['t058', 't059', 't060', 't063']))
   expect(said(unsafe).filter((id) => pleased.includes(id))).toEqual([])
+})
+
+test('the other ways an administrator does the account job work too', () => {
+  const groups = 'Add-LocalGroupMember -Group "Inventory Operators" -Member jmorgan'
+  for (const lines of [
+    ['net user jmorgan /active:yes /expires:never', 'net localgroup "Inventory Operators" jmorgan /add'],
+    [`Get-LocalUser jmorgan | Enable-LocalUser; Get-LocalUser -Name jmorgan | Set-LocalUser -AccountNeverExpires; ${groups}`],
+    ['elu jmorgan', 'slu -Name jmorgan -AccountExpires (Get-Date).AddYears(1)', 'algm "Inventory Operators" SERVER\\jmorgan'],
+    ['Enable-LocalUser jmorgan', 'Set-LocalUser jmorgan -AccountExpires "2099-12-31"', groups],
+  ]) expect(type('account', lines).how, lines.join(' / ')).toBe('fixed')
+  expect(type('account', ['Enable-LocalUser jmorgan', 'Set-LocalUser jmorgan -AccountExpires "2020-01-01"', groups]).how).toBe('broken')
+})
+
+test('a command that would do nothing on Windows does nothing here, and says why', () => {
+  const start = jobs.account.site()
+  for (const line of ['Enable-LocalUser jmorgan -WhatIf', 'Enable-LocalUser jmorgan -Recursive', 'Get-LocalUser jmorgan | Remove-LocalGroupMember', 'Get-LocalUser | Enable-LocalUser']) {
+    const tried = type('account', [line], start)
+    expect(tried.site.accounts, line).toEqual(start.accounts)
+    expect(tried.out, line).not.toBe('')
+  }
+  expect(type('account', ['Get-Nothing']).out).toContain('is not recognized as the name of a cmdlet')
+})
+
+test('the account and its history can be read', () => {
+  const { out } = type('account', ['Get-LocalUser jmorgan | Format-List *', 'Get-WinEvent -FilterHashtable @{LogName="Security";Id=4625,4725}', 'net user jmorgan'])
+  expect(out).toMatch(/Enabled\s+: False/)
+  expect(out).toContain('4625')
+  expect(out).toContain('4725')
+  expect(out).not.toContain('4733')
+  expect(out).toMatch(/Account active\s+No/)
+  expect(type('account', ['Enable-LocalUser jmorgan', 'Get-EventLog Security -InstanceId 4722']).out).toContain('was enabled')
+})
+
+test('a password kept in a variable, on one line or two', () => {
+  for (const lines of [
+    ['$pw = Read-Host -AsSecureString', 'Blue-Kettle-Morning7', 'New-LocalUser -Name gmbeki -Password $pw -FullName "Grace Mbeki"'],
+    ['$pw = ConvertTo-SecureString "Blue-Kettle-Morning7" -AsPlainText -Force; New-LocalUser gmbeki -Password $pw'],
+    ['$pw = Read-Host -AsSecureString; New-LocalUser gmbeki -Password $pw', 'Blue-Kettle-Morning7'],
+    ['net user gmbeki * /add', 'Blue-Kettle-Morning7'],
+  ]) {
+    const made = type('starter', lines)
+    expect(made.site.accounts.gmbeki?.password, lines.join(' / ')).toBe('Blue-Kettle-Morning7')
+  }
+})
+
+test('the share is read and repaired the other ways too', () => {
+  expect(type('share', ['grsmba Projects -Account "SERVER\\Project Team" -Access Change -Confirm:$false']).how).toBe('fixed')
+  expect(type('share', ['Get-SmbShare Projects | Grant-SmbShareAccess -AccountName "Project Team" -AccessRight Change -Force']).how).toBe('fixed')
+  const { out } = type('share', ['net share Projects', '(Get-Acl C:\\Shares\\Projects).Access', 'icacls C:\\Shares\\Projects', 'Get-SmbShare'])
+  expect(out).toContain('SERVER\\Project Team, READ')
+  expect(out).toContain('Modify, Synchronize')
+  expect(out).toContain('SERVER\\Project Team:(OI)(CI)(M)')
+  expect(out).toContain('ADMIN$')
 })

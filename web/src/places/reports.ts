@@ -4,7 +4,7 @@ import { request } from '../lib/api'
 import type { ModelState } from '../lib/models'
 import type { Fact, Result } from './Ending'
 
-export type Report = { title: string; job: string; results: Result[]; summary: string[]; timeline: Fact[]; stopped: string[]; commands: string[]; said?: string[] }
+export type Report = { title: string; job: string; results: Result[]; summary: string[]; timeline: Fact[]; stopped: string[]; commands: string[]; said?: string[]; techniques?: string[] }
 export type Kept = Report & { id: string; when: string; ai?: string }
 
 const KEY = 'veyralabs.reports'

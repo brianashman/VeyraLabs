@@ -22,7 +22,8 @@
   "variables": { "data": [ "orders", "invoices", "customers" ] },
   "operations": [
     { "op": "install_backup_job", "args": { "data": "{data}" } },
-    { "op": "set_script_mode", "args": { "mode": "644" } }
+    { "op": "set_script_mode", "args": { "mode": "644" } },
+    { "op": "run_backup_job" }
   ],
   "checks": [
     { "id": "runs", "type": "backup_runs", "label": "The backup job succeeds" },

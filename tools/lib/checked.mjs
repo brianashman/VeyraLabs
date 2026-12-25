@@ -1,5 +1,5 @@
-// What content has been checked against which system version. The record is content-checks.json at the root; it is
-// not part of the app. Anything not in it has not been checked. See docs/agents/testing.md.
+// What content has been checked against which system version. The record is content-checks.json at the root; the app
+// reads only the first web address of each source, to link it under the explanation. Anything not in it has not been checked. See docs/agents/testing.md.
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

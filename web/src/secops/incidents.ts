@@ -3,7 +3,7 @@
  * to be true of it afterwards, and what the night does. See docs/site-model.md.
  */
 import { mayEnter, swipe, type Premises } from '../site/physical'
-import { alerts, addressOf, byId, emptySite, fromOutside, linked, reaches, record, unsaved, type Site, type SiteEvent } from '../site/model'
+import { alerts, addressOf, byId, canReturn, emptySite, fromOutside, linked, reaches, record, unsaved, type Site, type SiteEvent } from '../site/model'
 import type { Scenario, Task } from '../site/scenario'
 import { warehouse } from '../site/warehouse'
 import type { Console } from './sim'
@@ -11,6 +11,8 @@ import type { Console } from './sim'
 export const attacker = '198.51.100.226', sprayer = '198.51.100.189', home = '192.0.2.61', nextAttacker = '203.0.113.77', relay = '203.0.113.50'
 
 export type Incident = Scenario & {
+  /** What the intruder did, as ATT&CK ids, named in the report. */
+  techniques: string[]
   /** Which console each tool in the room opens. */
   consoles: Partial<Record<string, Console>>
   /** What a rule can watch, as the event kinds. */
@@ -47,6 +49,7 @@ const session = (s: Site, id: string) => (s.devices[id].sessions ?? []).length >
 
 const beacon: Incident = {
   id: 'secops-beacon',
+  techniques: ['T1133', 'T1078.002', 'T1543.003'],
   title: 'The server that calls out',
   brief: 'A review of the DNS records shows the remote desktop server asking for a name nobody recognises. Find out how someone got in, then shut them out without stopping people working.',
   site: () => ({
@@ -66,7 +69,7 @@ const beacon: Incident = {
   tasks: [
     task('The intruder’s session is over', (s) => !session(s, rds), 'Nobody was left signed in.', `The session from ${attacker} was still open.`),
     task('The stolen password no longer works', (s) => s.accounts['it.admin'].passwordReset || !s.accounts['it.admin'].enabled, 'The old password was refused.', 'The stolen password still works.'),
-    task('The service is deleted', (s) => s.devices[rds].services!.WinHealthSvc.state === 'deleted', 'No service came back after the restart.', 'The server restarted at 3 AM and the service was there again.'),
+    task('The service cannot come back', (s) => !canReturn(s.devices[rds].services!.WinHealthSvc), 'No service came back after the restart.', 'The server restarted at 3 AM and the service was there again.'),
     task('Its program is gone', (s) => !s.devices[rds].processes!.length && !s.devices[rds].files!.length, 'Nothing called out.',
       (s) => s.devices[rds].processes!.length ? 'winhealth.exe kept calling out all night.' : 'winhealth.exe is still on the disk.'),
     task('Strangers cannot reach remote desktop', (s) => !fromOutside(s, nextAttacker, 3389) && s.firewall.forwards[0].from !== 'any', `${nextAttacker} knocked on 3389 and got nothing.`, `3389 still answers the internet. ${nextAttacker} started guessing at 2 AM.`),
@@ -81,7 +84,7 @@ const beacon: Incident = {
     const d = s.devices[rds], f = s.firewall.forwards[0].from
     return [
       [session(s, rds) ? 'Session it.admin from .226: ACTIVE' : 'No outside session', !session(s, rds)],
-      [`WinHealthSvc: ${d.services!.WinHealthSvc.state}`, d.services!.WinHealthSvc.state === 'deleted'],
+      [`WinHealthSvc: ${d.services!.WinHealthSvc.state}`, !canReturn(d.services!.WinHealthSvc)],
       [d.processes!.length ? 'winhealth.exe is calling out' : 'No calls out', !d.processes!.length],
       [`Port 3389: ${f === 'any' ? 'open to anyone' : f === 'off' ? 'closed' : `only ${f.join(', ')}`}`, f !== 'any'],
     ]
@@ -183,6 +186,7 @@ const spareOpen = (s: Site) => s.switch!.running.ports.flatMap((p, i) =>
 
 const box: Incident = {
   id: 'secops-bay-box',
+  techniques: ['T1200', 'T1046', 'T1110.001', 'T1078'],
   title: 'The box in the loading bay',
   brief: 'The warehouse firm next door has asked for help. Jo, their shift lead, cannot find their badge. Their stock server has started talking to a name on the internet, and the cleaner saw a small box with a blinking light. Work out what happened from the doors, the cameras and the network, shut it out, and keep the bay working.',
   site: bay,

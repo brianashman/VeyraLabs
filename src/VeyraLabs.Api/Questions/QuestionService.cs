@@ -35,7 +35,7 @@ public sealed record WritingSetting(bool Automatic, int Minutes = WritingSetting
 public sealed record QuestionEntry(string Id, string Category, string Prompt);
 public sealed record DueQuestions(int Due);
 public sealed record AnswerRequest(string Id, string Choice, bool Hinted = false);
-public sealed record AnswerResult(bool Correct, string Answer, string Explanation, string Skill, double Before, double After);
+public sealed record AnswerResult(bool Correct, string Answer, string Explanation, string Skill, double Before, double After, string Source);
 public sealed record GenerateRequest(string Category = "");
 public sealed record GenerateResult(int Added, int Dropped);
 
@@ -276,7 +276,7 @@ public sealed class QuestionService(Store store, ExerciseLibrary library, CaseSt
         var before = Proficiency();
         var correct = request.Choice == q.Answer;
         store.AddQuestionAnswer(new(q.Id, q.Skill, q.Difficulty, correct, DateTimeOffset.UtcNow, q.Prompt, request.Choice, q.Answer, found.Source, request.Hinted));
-        return new(correct, q.Answer, q.Explanation, q.Skill, before, Proficiency());
+        return new(correct, q.Answer, q.Explanation, q.Skill, before, Proficiency(), Sources.Question(q.Id));
     }
 
     /// <summary>Newest first.</summary>

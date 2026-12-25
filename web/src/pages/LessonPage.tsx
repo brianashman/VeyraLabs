@@ -7,6 +7,7 @@ import Demo from '../components/Demos'
 import { Alert, Button, Difficulty, Loading, Page, Section, cn } from '../components/ui'
 import { post, skillName, useApi } from '../lib/api'
 import { askPartner } from '../lib/labContext'
+import SourceLink from '../components/SourceLink'
 import type { LessonResult, LessonView, WalkStep } from '../lib/lessons'
 
 /** Commands taken one at a time, so there is a moment to guess what each will print. */
@@ -110,7 +111,7 @@ function Lesson({ id }: { id: string }) {
         {lesson.completed && <span className="inline-flex items-center gap-1 font-semibold text-good"><Check size={14} strokeWidth={3} aria-hidden /> Completed</span>}
       </p>
 
-      {lesson.parts.map((part) => (
+      {lesson.parts.map((part, i) => (
         <Section key={part.title} title={part.title}>
           <div className="space-y-3">{part.text.map((text) => <p key={text} className="reading">{formatted(text)}</p>)}</div>
           {part.walk && <Walk steps={part.walk} />}
@@ -118,6 +119,7 @@ function Lesson({ id }: { id: string }) {
           <Button size="sm" variant="ghost" className="mt-3 px-0" onClick={() => askPartner(`In "${lesson.title}", explain "${part.title}" another way, with an example.`)}>
             Ask to have this explained another way
           </Button>
+          {i === lesson.parts.length - 1 && <SourceLink url={lesson.source} />}
         </Section>
       ))}
 
