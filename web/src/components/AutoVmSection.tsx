@@ -56,11 +56,13 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ description, confirmed: true, overrideLimits }),
+      }).catch(() => {
+        throw new Error('Veyra Labs stopped answering while making the VM. Check that it is running, then look for the VM in the list.')
       })
       const result = await response.json().catch(() => null)
       // 428: a limit of the learner's would be broken, which only they can allow.
       if (response.status === 428) return setWarning(result.error)
-      if (!response.ok) throw new Error(result?.error ?? `The request failed (${response.status}).`)
+      if (!response.ok || !result) throw new Error(result?.error ?? 'The VM was not confirmed as made. Check the list of VMs before you try again.')
       setCreated(result as Created)
       setDescription('')
       onCreated()

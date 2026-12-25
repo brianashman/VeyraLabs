@@ -1298,12 +1298,12 @@
    "when": "cameraOnStock",
    "minTrust": 50,
    "maxTrust": 100,
-   "text": "There is a poster with the cable colours on the wall of the comms room, if you need it.",
+   "text": "There is a poster with the cable colors on the wall of the comms room, if you need it.",
    "playerReplies": [
     {
      "text": "I will look at it, and at what is really plugged in.",
      "trustChange": 6,
-     "followUp": "Good. The switch does not lie, but colours sometimes do."
+     "followUp": "Good. The switch does not lie, but colors sometimes do."
     },
     {
      "text": "Thanks, Priya.",
@@ -1983,7 +1983,7 @@
     {
      "text": "I hope there will be no snow next time.",
      "trustChange": 4,
-     "followUp": "And no cables in the wrong colour."
+     "followUp": "And no cables in the wrong color."
     },
     {
      "text": "Take care, Efua.",
@@ -2103,7 +2103,7 @@
     {
      "text": "Did you unplug anything else while you fitted the camera?",
      "trustChange": 5,
-     "followUp": "A few leads, to make room. I put them back by colour, and by the map on the cabinet door."
+     "followUp": "A few leads, to make room. I put them back by color, and by the map on the cabinet door."
     },
     {
      "text": "You left the place broken.",
@@ -2546,7 +2546,7 @@
    "person": "vic",
    "ask": "Walk me through every lead you unplugged yesterday.",
    "minTrust": 45,
-   "answerYes": "Okay, pulled the scanner lead, camera lead, printer lead, and guest lead—put back by colour and the door map.",
+   "answerYes": "Okay, pulled the scanner lead, camera lead, printer lead, and guest lead—put back by color and the door map.",
    "answerNo": "I'm driving, can't play twenty questions right now.",
    "helps": "Narrows down which four leads were swapped at 17:30.",
    "costs": "Uses 3 minutes on the phone while the clock keeps running."
@@ -2594,11 +2594,11 @@
   {
    "id": "req_012",
    "person": "vic",
-   "ask": "Confirm which colour lead you used for guest Wi-Fi.",
+   "ask": "Confirm which color lead you used for guest Wi-Fi.",
    "minTrust": 35,
    "answerYes": "Blue—yellow reel ran dry, so I grabbed blue from the shelf.",
    "answerNo": "Can't remember off the top of my head, check the shelf.",
-   "helps": "Exposes why cable colour alone cannot be trusted.",
+   "helps": "Exposes why cable color alone cannot be trusted.",
    "costs": "Uses 2 minutes on the phone."
   },
   {
@@ -2662,7 +2662,7 @@
    "id": "paper_003",
    "place": "Dispatch office tray",
    "kind": "Work order",
-   "text": "Mon 17:30 — Fit new loading-bay camera. Electrician: V. Doyle. Note: moved a few patch leads, put back by colour.",
+   "text": "Mon 17:30 — Fit new loading-bay camera. Electrician: V. Doyle. Note: moved a few patch leads, put back by color.",
    "reliable": true
   },
   {
@@ -2683,7 +2683,7 @@
   {
    "id": "paper_006",
    "place": "Comms room wall",
-   "kind": "Cable colour poster",
+   "kind": "Cable color poster",
    "text": "Patch lead guide: Blue = stock network. Yellow = guest Wi-Fi. Red = cameras.",
    "reliable": false,
    "howToCheck": "Check the empty yellow reel on the shelf and trace where each lead actually goes."
@@ -2822,7 +2822,7 @@
    "id": "var_001",
    "title": "The Borrowed Spare Port",
    "cause": "A rushed temp borrowed the printer's wall socket for a laptop charger hub and re-plugged the printer into a spare camera port.",
-   "whichLeadsOrSettingsAreWrong": "Label printer plugged into port 9 (camera VLAN); spare camera port left unlabelled.",
+   "whichLeadsOrSettingsAreWrong": "Label printer plugged into port 9 (camera VLAN); spare camera port left unlabeled.",
    "whatStaffNotice": "Labels vanish while scanners and office PC remain completely fine.",
    "threeClues": [
     "Printer self-test slip shows a camera-subnet address.",
@@ -2886,7 +2886,7 @@
   {
    "id": "var_006",
    "title": "The Forgotten Patch Strip",
-   "cause": "A previous electrician re-labelled ports 1–4 with faded masking tape that shifted one slot to the left.",
+   "cause": "A previous electrician re-labeled ports 1–4 with faded masking tape that shifted one slot to the left.",
    "whichLeadsOrSettingsAreWrong": "Office PC and printer cables shifted one port right relative to their real VLANs.",
    "whatStaffNotice": "Office PC loses stock briefly while the printer lands on the wrong port.",
    "threeClues": [
@@ -2932,7 +2932,7 @@
   {
    "id": "end_002",
    "title": "Full Load, Open Door",
-   "text": "The lorry left full, but visitors on the guest Wi-Fi can still open the stock sign-in page, because that Wi-Fi is still on the stock network. The port map, the cable colours and the switch console show where its lead should go."
+   "text": "The lorry left full, but visitors on the guest Wi-Fi can still open the stock sign-in page, because that Wi-Fi is still on the stock network. The port map, the cable colors and the switch console show where its lead should go."
   },
   {
    "id": "end_003",
@@ -2947,7 +2947,7 @@
   {
    "id": "end_005",
    "title": "Labels Up, Camera Stray",
-   "text": "The parcels went and visitors are off the stock network, but the bay camera is still on it. The cable colour poster and the switch console show where the camera belongs."
+   "text": "The parcels went and visitors are off the stock network, but the bay camera is still on it. The cable color poster and the switch console show where the camera belongs."
   },
   {
    "id": "end_006",

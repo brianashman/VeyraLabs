@@ -7,20 +7,21 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
 import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
-import { step as driveStep, check, FAILED, hall, leadOf, type Hall } from '../site/hall'
+import { step as driveStep, check, FAILED, hall, HINTS as DRIVE_HINTS, leadOf, type Hall } from '../site/hall'
 import { inHand, items } from '../cases/datacenter/items'
 import { prompt } from '../places/hands'
 import * as power from '../site/feed'
 import * as shift from '../site/night'
 import { CALLS } from '../site/night-texts'
-import { Desk, Dial, Manual, Note, Ringing, ShiftEnd } from '../cases/datacenter/NightSheets'
+import { Desk, Dial, HINTS as NIGHT_HINTS, Manual, Note, Ringing, ShiftEnd } from '../cases/datacenter/NightSheets'
 import { papers } from '../site/night-notes'
+import { Help } from '../places/Help'
 import { Phone as WorkPhone } from '../places/Phone'
 import { PhoneButton } from '../places/PhoneShell'
 import { ride } from '../places/ride'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
-import { Button } from '../components/ui'
+import { Button, NoRoom } from '../components/ui'
 import { JobHelp } from '../components/JobHelp'
 import { post, request, type Attempt, type Lab } from '../lib/api'
 import { preloaded } from '../lib/preload'
@@ -30,6 +31,11 @@ import { Hud, RoomMenu, TaskCard, PromptLine } from '../places/ui'
 
 const Terminal = preloaded(() => import('../components/Terminal'))
 type Health = { status: string; healthy: boolean; ticket?: string; broke?: string[] }
+/** On the work phone, which is for the whole floor: how to get to one job and its own hints. */
+const floorHints = {
+  hall: ['Press Tab for the list of jobs, and open one marked Needs work to read what is wrong.', 'For a job on a server, walk to it and use it (E). The ticket and its own hints are beside the terminal.', 'The jobs done by hand (files-02 and cage 2) have their hints on their page in the job list.'],
+  basement: ['Press Tab for the list of jobs, and open one marked Needs work to read what is wrong.', 'Then walk to that server and use it (E). The ticket and its own hints are beside the terminal.'],
+}
 /** What a step by hand has just broken for good, in words, or nothing. */
 function harm(before: Held, next: Held) {
   if (leadOf(next.drive).drops > leadOf(before.drive).drops) return 'The network plug pulled out of files-02 on its rails. The file share is down until the lead is back in.'
@@ -87,6 +93,8 @@ function restoreNight(): Saved | null {
 // Only the words are needed here; the moving parts are made with the room.
 const things = items()
 
+const walk = (job: Job) => `Walk to ${job.server} and use it (E). ${job.look}`
+
 export default function DataCenterPage({ place }: { place: PlaceName }) {
   const { jobs, real, title, line, note } = about[place]
   const [labs, setLabs] = useState<Lab[]>()
@@ -102,7 +110,10 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const scene = useRef<ReturnType<typeof createDataCenter>>(undefined)
   const [asked] = useSearchParams()
   const navigate = useNavigate()
-  const [open, setOpen] = useState<string | undefined>(() => asked.get('job') ?? 'brief')
+  // The job on a server that was picked, here or on the Places page. It is walked to: only somebody standing at the
+  // server gets its screen, so coming in or coming back always starts in the room.
+  const [sentTo, setSentTo] = useState(() => jobs.find((j) => j.id === asked.get('job')))
+  const [open, setOpen] = useState<string | undefined>(() => sentTo ? undefined : asked.get('job') ?? 'brief')
   const aim = useAim<Spot>()
   const [locked, setLocked] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -110,6 +121,9 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const [health, setHealth] = useState<Record<string, Health>>({})
   const [trouble, setTrouble] = useState('')
   const [starting, setStarting] = useState(false)
+  // Where the room cannot be drawn there is nothing to walk through, and the job opens at once.
+  const walkTo = (j: Job) => { setSentTo(j); setOpen(failed ? j.id : undefined) }
+  useEffect(() => { if (failed) setOpen((was) => was ?? sentTo?.id ?? 'brief') }, [failed, sentTo])
   const [site, setSite] = useState(restore)
   const [now, setNow] = useState(() => Date.now())
   const [feed, setFeed] = useState(restoreFeed)
@@ -253,7 +267,9 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const ask = async () => {
       const found = await Promise.all(watched.map((a) => request<Health>(`/api/attempts/${a.id}/health`).then((h) => [a.id, h] as const, () => undefined)))
       if (gone) return
-      setHealth(Object.fromEntries(found.flatMap((f) => f ? [f] : [])))
+      // The same answers leave the page as it is: drawing it again every two seconds made a slow frame each time.
+      const next = Object.fromEntries(found.flatMap((f) => f ? [f] : []))
+      setHealth((now) => JSON.stringify(now) === JSON.stringify(next) ? now : next)
       timer = window.setTimeout(ask, 2000)
     }
     void ask()
@@ -328,17 +344,18 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   // A night shift has its own list, and its own surprises to find.
   const cageStep = room ? undefined : power.step(held.feed)
   const job = jobs.find((j) => j.id === open)
+  const goingTo = sentTo && stateOf(sentTo).look !== 'healthy' ? sentTo : undefined
   const attempt = job && attemptOf(job)
   const sheet = 'absolute top-1/2 left-1/2 flex max-h-[88%] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto border border-line bg-surface p-5'
 
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="room-host absolute inset-0" />
-      {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
+      {failed && <NoRoom />}
       {!running && (
         <Hud task={{
             goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server on the lower ground that needs work.',
-            next: (place === 'hall' && ((held.feed.key && cageStep) || driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0)) || cageStep)) || <Aimed at={aim}>{(aim) => aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'}</Aimed>,
+            next: goingTo ? <Aimed at={aim}>{(aim) => aim?.kind === 'job' && aim.id === goingTo.id ? `This is ${goingTo.server}. Use it (E).` : `${walk(goingTo)} Tab lists all the jobs.`}</Aimed> : (place === 'hall' && ((held.feed.key && cageStep) || driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0)) || cageStep)) || <Aimed at={aim}>{(aim) => aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'}</Aimed>,
             careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
             items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
           }} sound={(next) => scene.current?.sound(next)} title={title}
@@ -364,7 +381,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             </div>
             <TaskCard task={{
               goal: 'Keep the servers and their data safe until the morning shift arrives.',
-              next: night.state.night.ringing ? 'Answer the phone (P).' : 'Check the alerts at the control desk, then deal with the most urgent one.',
+              next: night.state.night.ringing ? 'Answer the phone (P).' : goingTo ? walk(goingTo) : 'Check the alerts at the control desk, then deal with the most urgent one.',
               careful: 'The shop depends on these servers. Read before you change anything.',
               missed: night.state.night.missed?.map((id) => ({ from: CALLS[id].from, why: CALLS[id].says, back: () => { keep((was) => shift.callBack(was, id)); setOpen('phone') } })),
             }} />
@@ -373,7 +390,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         </>
       )}
       {running && <RoomMenu title={title} open={!!open} locked={locked} notebook={() => setOpen('desk')} bookName="Jobs"
-        task={{ goal: 'Keep the servers and their data safe until the morning shift arrives.', next: night?.state.night.ringing ? 'Answer the phone (P).' : 'Check the alerts at the control desk, then deal with the most urgent one.', careful: 'The shop depends on these servers. Read before you change anything.' }} />}
+        task={{ goal: 'Keep the servers and their data safe until the morning shift arrives.', next: night?.state.night.ringing ? 'Answer the phone (P).' : goingTo ? walk(goingTo) : 'Check the alerts at the control desk, then deal with the most urgent one.', careful: 'The shop depends on these servers. Read before you change anything.' }} />}
       {(open === 'desk' || open === 'brief') && (
         <section aria-label="Job list" className={`${sheet} w-[min(38rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold">Jobs on the floor</h2>
@@ -383,13 +400,13 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           )}
           <div className="flex flex-col gap-1.5">
             {place === 'hall' && (
-              <button type="button" onClick={() => { if (night) return setOpen(undefined); const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }} className="flex cursor-pointer justify-between gap-3 border border-warn px-3 py-2 text-left text-sm hover:border-ink">
+              <button type="button" onClick={() => { if (night) return setOpen(ended ? 'report' : undefined); const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }} className="flex cursor-pointer justify-between gap-3 border border-warn px-3 py-2 text-left text-sm hover:border-ink">
                 <span><strong>One good copy</strong> · the long night shift, 20 to 30 minutes</span>
-                <span className="shrink-0 text-muted">{night ? 'Running' : 'Start'}</span>
+                <span className="shrink-0 text-muted">{night ? ended ? 'Ended' : 'Running' : 'Start'}</span>
               </button>
             )}
             {jobs.map((j) => (
-              <button key={j.id} type="button" onClick={() => setOpen(j.id)} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
+              <button key={j.id} type="button" onClick={() => walkTo(j)} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
                 <span><strong className="font-mono">{j.server}</strong> · {j.title}</span>
                 <span className="shrink-0 text-muted">{words[stateOf(j).look]}</span>
               </button>
@@ -414,6 +431,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         <section aria-label="Drive job" className={`${sheet} w-[min(34rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold"><span className="font-mono">{FAILED.server}</span> · A drive has failed</h2>
           <p className="text-sm">Monitoring says bay {FAILED.bay + 1} of {FAILED.server} has failed. Its mirror is running on one drive. Swap the drive without touching a good one, send the old one back and leave the rack shut. The rack is in aisle B and spares are in the parts store.</p>
+          <Help key="drive" hints={DRIVE_HINTS} text="mirror drive" />
           {check(site, Math.max(now, site.rebuilding ?? 0)).map((t) => <p key={t.name} className="text-sm"><b className={t.ok ? 'text-ok' : 'text-warn'}>{t.ok ? 'Pass' : 'Fail'}</b> · {t.name}: {t.detail}</p>)}
           <div className="flex gap-2">
             <Button onClick={() => setOpen(undefined)}>Back to the floor</Button>
@@ -425,7 +443,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
       {!open && <PhoneButton unread={!!night?.state.night.ringing} raise={() => setOpen(night?.state.night.ringing ? 'phone' : 'dial')} />}
       {(open === 'dial' || open === 'phone') && (
-        <WorkPhone key={open} title={title} task={night ? 'Keep the servers and their data safe until the morning shift arrives.' : 'Fix every server here that needs work.'} hints={[]} messages={[]}
+        <WorkPhone key={open} title={title} task={night ? 'Keep the servers and their data safe until the morning shift arrives.' : 'Fix every server here that needs work.'} hints={night ? NIGHT_HINTS : floorHints[place]} messages={[]}
           sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)} first={night ? 'call' : 'ticket'}
           answer={open === 'dial' && night?.state.night.ringing ? () => setOpen('phone') : undefined}
           people={!night ? undefined : open === 'phone' && night.state.night.ringing
@@ -448,6 +466,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           <h2 className="font-serif text-xl font-semibold">Cage 2 · Power feed B is lost</h2>
           <p className="text-sm">A customer&rsquo;s three web servers should have two power feeds each, A and B, so that one can fail. Feed B is down, and they are running on feed A alone. Find out why and fix it without cutting the power to a server. The cage key hangs in this room, the power room is through the service corridor at the far end of the floor, and spares are in the parts store.</p>
           <pre className="border border-line p-3 font-mono text-xs whitespace-pre-wrap">{'03:12  Board B, breaker B4 tripped: overcurrent\n03:14  B4 closed by night shift\n03:14  Board B, breaker B4 tripped: overcurrent\n03:15  Night shift: "left it off, something in cage 2"'}</pre>
+          <Help key="power" hints={power.HINTS} text="feed B breaker" />
           {power.check(feed).map((t) => <p key={t.name} className="text-sm"><b className={t.ok ? 'text-ok' : 'text-warn'}>{t.ok ? 'Pass' : 'Fail'}</b> · {t.name}: {t.detail}</p>)}
           <div className="flex gap-2">
             <Button onClick={() => setOpen(undefined)}>Back to the floor</Button>
@@ -490,7 +509,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             <>
               <p className="note text-sm [--note:var(--warn)]">This job needs your own Rocky Linux virtual machine. <Link to="/settings" className="link">Set one up in Settings</Link>.</p>
               <p className="text-sm">Without one, you can do the firewall job on edge-01: it runs on a simulated server.</p>
-              <Button variant="secondary" onClick={() => setOpen(jobs.find((j) => j.simulated)!.id)}>Open the job on edge-01</Button>
+              <Button variant="secondary" onClick={() => walkTo(jobs.find((j) => j.simulated)!)}>Do the job on edge-01</Button>
             </>
           )}
           {real && lab && (

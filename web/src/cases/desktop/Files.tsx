@@ -1,5 +1,5 @@
 /** The file manager of a simulated server. What it shows and does is the server's disk, as its command line sees it too. */
-import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { full, join, nameOf, parent, samePath, separator } from '../../site/disk'
 import { Dialog, Icon, typeOf, useDesk, type IconName, type MenuItem } from '../../screens/os/kit'
 
@@ -51,6 +51,7 @@ export function Files({ drive, at, go, open, places }: {
   const [typed, setTyped] = useState<string>()
   const [held, setHeld] = useState<Held>()
   const [ask, setAsk] = useState<Ask>()
+  const rows = useRef<HTMLDivElement>(null)
   const root = drive.root
   const here = drive.find(at)
   const list = here === undefined ? [] : drive.children(here)
@@ -174,7 +175,7 @@ export function Files({ drive, at, go, open, places }: {
         <ul className="os-places" aria-label="Places">
           {places.map(([label, path, icon]) => <li key={path}><button type="button" aria-current={samePath(at, path)} onClick={() => show(path)}><Icon name={icon} />{label}</button></li>)}
         </ul>
-        <div className="os-rows" tabIndex={list.length ? -1 : 0} aria-label={`Inside ${at}`}
+        <div ref={rows} className="os-rows" tabIndex={list.length ? -1 : 0} aria-label={`Inside ${at}`}
           onContextMenu={(e) => { setSelected(''); menu(e, folderMenu()) }} onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('tr')) setSelected('') }}>
           <table>
             <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Size</th>{drive.columns?.map(([title]) => <th key={title} scope="col">{title}</th>)}</tr></thead>
@@ -217,10 +218,12 @@ export function Files({ drive, at, go, open, places }: {
       )}
       {ask?.kind === 'delete' && (
         <Dialog title={`Delete ${nameOf(ask.path)}?`} cancel={() => setAsk(undefined)}>
-          <p>{isDir(ask.path) ? 'The folder and everything in it will be deleted for good.' : 'The file will be deleted for good.'} This server has no Recycle Bin.</p>
+          <p>{isDir(ask.path) ? 'The folder and everything in it will be deleted for good.' : 'The file will be deleted for good.'} This cannot be undone.</p>
           <footer>
             <button type="button" onClick={() => setAsk(undefined)}>Cancel</button>
-            <button type="submit" className="os-primary" onClick={() => { const { path } = ask; setAsk(undefined); void act(drive.remove(path)) }}>Delete</button>
+            <button type="submit" className="os-primary" onClick={() => { const { path } = ask; setAsk(undefined)
+              // The row that had the keyboard is gone, so the list takes it.
+              void act(drive.remove(path), () => requestAnimationFrame(() => rows.current?.focus())) }}>Delete</button>
           </footer>
         </Dialog>
       )}

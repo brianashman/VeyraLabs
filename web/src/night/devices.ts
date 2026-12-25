@@ -11,7 +11,7 @@ export type AppId = keyof typeof apps
 
 export const devices: Record<DeviceId, { name: string; apps: AppId[] }> = {
   laptop: { name: 'On-call laptop', apps: ['alerts', 'tickets', 'security', 'terminal'] },
-  monitor: { name: 'Monitoring screens', apps: ['alerts', 'logs'] },
+  monitor: { name: 'Monitoring screens', apps: ['alerts', 'logs', 'tickets', 'terminal'] },
   console: { name: 'Server console', apps: ['terminal', 'status', 'services', 'logs', 'disk', 'ports'] },
   switch: { name: 'Network switch', apps: ['ports', 'alerts'] },
 }

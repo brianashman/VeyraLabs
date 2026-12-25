@@ -1,10 +1,13 @@
-import { bundle, lead } from '../places/lead'
+import { bundle } from '../places/lead'
+import { wire } from '../places/wired'
 import * as THREE from 'three'
 import { coatStand } from '../cases/props'
-import { keyboardBody, laptopBody, monitorBody, phoneBody, towerBody } from './gear'
+import { keyboardBody, laptopBody, monitorBody, phoneBody } from './gear'
 import { own, Kit, panel, random } from './kit'
-import { clockFace, codeScreen, logScreen, monitorScreen, painted, screenMaterial, sign, whiteboard } from './textures'
-import { laptopScreen, laptopsFollow } from './laptops'
+import { desks, type Desk } from '../screens/desks'
+import { screenPicture } from '../screens/picture'
+import { clockFace, painted, screenMaterial, sign, whiteboard } from './textures'
+import { laptopScreen, laptopsFollow, monitoringScreens } from './laptops'
 import { foliage } from './parts'
 import { FLOOR } from './floor'
 import type { Walls } from './room'
@@ -16,19 +19,18 @@ import { powerButtons } from './power'
 export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy: (name: string) => boolean, vary: Variation) {
   const rng = random(53)
   const steam: THREE.Vector3[] = []
-  const monitor = monitorScreen(healthy)
   laptopsFollow(healthy)
-  const logs = [logScreen('journalctl -f', 2), logScreen('access.log', 9)]
-  const code = codeScreen(4)
   // Each desk thing is drawn under its own name, so that the placement check can tell them apart.
   let made = 0
   const named = <A extends unknown[], R>(name: string, draw: (...a: A) => R) => (...a: A): R => { const id = `${name} ${++made}`; return own(id, () => draw(...a)) }
+  const monitoring = monitoringScreens()
+  const left = (desk: Desk) => screenPicture(() => desks[desk], 640, 400).texture
 
   /** A screen on a stand. The place and turn are the desk's, so the picture faces whoever sits there. */
   const display = named('screen', (desk: Kit, turn: number, x: number, z: number, yaw: number, texture: THREE.Texture, w: number = 0.78, h: number = 0.46) => {
     const stand = desk.at(x, 0.77, z, yaw)
     const at = monitorBody(stand, w, h, 0.12)
-    panel(scene, w, h, screenMaterial(texture), stand.point(0, at.y, at.z), turn + yaw)
+    panel(scene, w, h, screenMaterial(texture, 1.05), stand.point(0, at.y, at.z), turn + yaw)
   })
 
   const keyboard = named('keyboard', (desk: Kit, x: number, z: number) => keyboardBody(desk.at(x, 0.77, z), { w: 0.5 }))
@@ -41,8 +43,14 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   })
 
   const papers = named('papers', (at: Kit, x: number, y: number, z: number, count: number) => {
-    for (let i = 0; i < count; i++) at.box(x + (rng() - 0.5) * 0.05, y + i * 0.004, z + (rng() - 0.5) * 0.05, 0.21, 0.004, 0.29, 0xb9b8ae, { turn: (rng() - 0.5) * 0.5, jitter: 0.1 })
+    for (let i = 0; i < count; i++) at.box(x + (rng() - 0.5) * 0.05, y + i * 0.004, z + (rng() - 0.5) * 0.05, 0.21, 0.004, 0.29, 0x8c8a80, { turn: (rng() - 0.5) * 0.5, jitter: 0.1 })
   })
+
+
+  // The leads of every desk, joined at the end so they cost little to draw.
+  const leads = new THREE.Group()
+  scene.add(leads)
+  const feed = (d: Kit, screens: [number, number][]) => wire(leads, d, { screens, top: 0.77, back: -0.53, tower: [0.68, -0.1] })
 
   const desk = (x: number, z: number, turn: number) => {
     const d = kit.at(x, 0, z, turn)
@@ -53,13 +61,6 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
       d.box(lx, 0, 0, 0.09, 0.04, 0.82, 0x23262a, { surface: 'metal' })
     }
     d.box(0, 0.42, -0.36, 1.8, 0.24, 0.025, 0x23262a, { surface: 'metal' })
-    // Computer underneath, with its cables.
-    towerBody(d.at(0.68, 0.04, -0.14))
-    const port = (x: number, y: number, z: number, out: [number, number, number]) => ({ at: d.point(x, y, z).toArray() as [number, number, number], out: d.point(...out).sub(d.point(0, 0, 0)).toArray() as [number, number, number] })
-    const run = new THREE.Group()
-    scene.add(run)
-    lead(run, port(0.68, 0.16, -0.38, [0, 0, -1]), port(-0.02, 0.718, -0.33, [0, -1, 0]), 0x202226, [d.point(0.55, 0.03, -0.44).toArray() as [number, number, number], d.point(0.1, 0.02, -0.4).toArray() as [number, number, number]], 0.007)
-    bundle(run)
     return d
   }
 
@@ -102,8 +103,9 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
 
   // The on-call desk, by the back windows.
   const main = desk(-4.7, -3.75, 0)
-  display(main, 0, -0.4, -0.18, 0.22, monitor.texture, 0.8, 0.47)
-  display(main, 0, 0.42, -0.19, -0.2, logs[0].texture)
+  display(main, 0, -0.4, -0.18, 0.22, monitoring.left, 0.8, 0.47)
+  display(main, 0, 0.42, -0.19, -0.2, monitoring.right)
+  feed(main, [[-0.4, -0.18], [0.42, -0.19]])
   keyboard(main, -0.08, 0.17)
   const lampAt = lamp(main, -0.884, -0.2, true)
   mug(main, 0.68, 0.77, 0.14, 0x9c3f2c, true)
@@ -122,7 +124,8 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   if (!vary.secondDesk()) {
     // A second desk, its owner long gone home.
     const second = desk(-2.3, -3.75, 0)
-    display(second, 0, 0, -0.2, 0, code.texture, 0.9, 0.5)
+    display(second, 0, 0, -0.2, 0, left('developer'), 0.9, 0.5)
+    feed(second, [[0, -0.2]])
     keyboard(second, 0, 0.16)
     lamp(second, 0.8, -0.18, false)
     mug(second, -0.6, 0.77, 0.1, 0x3b6478)
@@ -140,8 +143,9 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   if (!vary.thirdDesk()) {
     // A third desk turned to face the server room.
     const third = desk(-4.3, 0.35, -Math.PI / 2)
-    display(third, -Math.PI / 2, -0.4, -0.18, 0.2, logs[1].texture)
-    display(third, -Math.PI / 2, 0.45, -0.18, -0.2, monitor.texture)
+    display(third, -Math.PI / 2, -0.4, -0.18, 0.2, left('operations'))
+    display(third, -Math.PI / 2, 0.45, -0.18, -0.2, left('watching'))
+    feed(third, [[-0.4, -0.18], [0.45, -0.18]])
     keyboard(third, 0, 0.16)
     mug(third, -0.72, 0.77, 0.14, 0xc9c5b8)
     papers(third, 0.7, 0.77, 0.14, 8)
@@ -152,6 +156,8 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
       kit.box(-6.0 + ix * 0.16, 0, -1.1 + iz * 0.16, 0.158, 0.012, 0.158, edge ? 0x5e4a38 : inner ? 0x78654a : 0x2f4540, { jitter: 0.12 })
     }
   }
+
+  bundle(leads)
 
   // Waste bin with crumpled paper.
   for (const [dx, dz, w, d] of [[0, 0.13, 0.28, 0.02], [0, -0.13, 0.28, 0.02], [0.13, 0, 0.02, 0.28], [-0.13, 0, 0.02, 0.28]]) kit.box(-3.55 + dx, 0, -3.1 + dz, w, 0.34, d, 0x2d3236, { surface: 'metal' })
@@ -360,5 +366,5 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   eggs(scene, kit)
   powerButtons(scene, kit)
 
-  return { lampAt, floorLamp, steam, monitor, logs, clock, nextTip, watchClock }
+  return { lampAt, floorLamp, steam, monitoring, clock, nextTip, watchClock }
 }

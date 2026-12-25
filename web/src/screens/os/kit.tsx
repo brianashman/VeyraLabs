@@ -1,5 +1,6 @@
 /** What the windows of a whole desktop share: the icons, and how to reach the desktop from inside a window. */
 import { createContext, useContext, useEffect, useRef, type ReactNode, type MouseEvent } from 'react'
+import { keepTab } from '../../lib/keepTab'
 
 /** Line drawings of our own, all on one grid and one weight, so the desktop borrows nobody's. */
 const paths = {
@@ -34,6 +35,8 @@ const paths = {
   restore: 'M5 9h10v10H5zM9 9V5h10v10h-4',
   close: 'M6 6l12 12M18 6 6 18',
   leave: 'M14 4h6v16h-6M10 8l-4 4 4 4M6 12h10',
+  sectors: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 3v4M18.4 18.4l-4-4',
+  cable: 'M4 6h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h7M15 15h5v6h-5zM20 17h2M20 19h2',
   size: 'M3 18 8 6l5 12M4.8 14h6.4M14 18l3.5-8 3.5 8M15.3 15h4.4',
   apps: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
   monitor: 'M3 4h18v13H3zM7 13l3-4 3 3 4-5M9 21h6M12 17v4',
@@ -71,9 +74,9 @@ export function Dialog({ title, children, cancel }: { title: string; children: R
     return () => before?.focus()
   }, [])
   return (
-    <div className="os-veil">
-      <form ref={box} role="dialog" aria-label={title} data-own-keys className="os-dialog" onSubmit={(e) => e.preventDefault()}
-        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); cancel() } }}>
+    <div className="os-veil" onPointerDown={(e) => { if (e.target === e.currentTarget) e.preventDefault() }}>
+      <form ref={box} role="dialog" aria-label={title} tabIndex={-1} data-own-keys className="os-dialog" onSubmit={(e) => e.preventDefault()}
+        onKeyDown={(e) => { keepTab(e); if (e.key === 'Escape') { e.stopPropagation(); cancel() } }}>
         <h3>{title}</h3>
         {children}
       </form>

@@ -57,6 +57,9 @@ export function useRoomMenu({ title, open, locked, task, book, bookName, noteboo
   const [pane, leaving] = useLeaving<Pane>(book?.shown ? 'notebook' : menu)
   const back = () => {
     book?.close()
+    // The keyboard goes back to the room itself.
+    const view = document.querySelector<HTMLCanvasElement>('main canvas')
+    if (view) { view.tabIndex = -1; view.style.outline = 'none'; view.focus({ preventScroll: true }) }
     if (!onResume) return resume()
     show(undefined)
     onResume()

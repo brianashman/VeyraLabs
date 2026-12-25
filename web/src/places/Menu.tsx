@@ -6,11 +6,13 @@ import { X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { Button, cn } from '../components/ui'
+import { keepTab } from '../lib/keepTab'
 import { usePrefs, type Prefs } from '../lib/prefs'
 import { settings } from '../lib/settings'
 import { pause } from './feel'
 import { inUse } from './inUse'
 import { places } from './list'
+import { recordAsked } from './record'
 import { KeyControls } from './SoundLevels'
 import type { Task } from './ui'
 import '../night/hud.css'
@@ -75,7 +77,7 @@ export function PlaceMenu({ title, pane, onPane, task, book, onResume, onNoteboo
     // Keys pressed in here are the menu's own: the room does not walk on them.
     <div data-own-keys data-lenis-prevent inert={leaving} className={cn('night-hud place-window pressable absolute inset-0 z-40 flex items-center justify-center bg-[#070b12]/70 p-3 sm:p-8', leaving ? 'shade-out' : 'shade')}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onResume() } }}>
-      <section role={leaving ? undefined : 'dialog'} aria-label="Menu" className={cn(leaving ? 'sink' : 'rise', 'flex h-full max-h-[40rem] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-2xl')}>
+      <section role={leaving ? undefined : 'dialog'} aria-label="Menu" tabIndex={-1} onKeyDown={keepTab} className={cn(leaving ? 'sink' : 'rise', 'outline-none flex h-full max-h-[40rem] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-2xl')}>
         <header className="flex items-center justify-between gap-3 bg-sunk px-4 py-2 text-sm font-semibold">
           <span>{pane !== 'notebook' && 'Paused · '}{title}</span>
           <button type="button" onClick={onResume} aria-label="Close the menu" className="cursor-pointer p-1"><X size={16} aria-hidden /></button>
@@ -87,6 +89,7 @@ export function PlaceMenu({ title, pane, onPane, task, book, onResume, onNoteboo
             {onNotebook && item('notebook', bookName, onNotebook)}
             {item(pane === 'keys' ? 'keys' : 'settings', 'Settings', () => onPane('settings'))}
             {item('places', 'Places')}
+            {import.meta.env.VITE_COPY && <button type="button" onClick={() => { onResume(); window.dispatchEvent(new Event(recordAsked)) }} className={cn(entry, 'hover:bg-sunk')}>Record 20 seconds</button>}
             <Link to="/" className={cn(entry, 'hover:bg-sunk sm:mt-auto')}>Leave the room</Link>
             {marker}
           </nav>
@@ -112,7 +115,7 @@ function TaskPane({ task }: { task: Task }) {
       {part('Next', task.next)}
       {part('What happened', task.happened)}
       {part('Be careful', task.careful)}
-      {task.items && <div><h3 className="font-semibold text-muted">Done and left</h3><ul className="mt-1">{task.items.map((i) => <li key={i.name} className={i.ok ? 'text-good' : ''}>{i.ok ? '✓' : '○'} {i.name}</li>)}</ul></div>}
+      {task.items && <div><h3 className="font-semibold text-muted">Done and left</h3><ul className="mt-1">{task.items.map((i) => <li key={i.name} className={i.ok ? 'text-good' : ''}><span aria-hidden>{i.ok ? '✓' : '○'} </span><span className="sr-only">{i.ok ? 'Done: ' : 'Left: '}</span>{i.name}</li>)}</ul></div>}
     </div>
   )
 }
@@ -135,7 +138,7 @@ function Settings({ extra, start }: { extra?: Extra; start: string }) {
       </div>
       <div key={group} className="turn">
         {chosen.ids.map((id) => <Row key={id} id={id} />)}
-        {group === 'Picture' && prefs.nightQuality === 'auto' && <p className="pt-2 text-sm text-muted">Drawing now: {inUse.name}{inUse.lowered && ', lowered because play was slow'}.</p>}
+        {group === 'Picture' && prefs.nightQuality === 'auto' && <p className="pt-2 text-sm text-muted">Drawing: {inUse.name}. It stays so until you change it.</p>}
         {extra?.filter((e) => e.group === group).map((e, i) => <div key={i}>{e.rows}</div>)}
         {group === 'Controls' && <div className="pt-4"><KeyControls /></div>}
       </div>
@@ -157,7 +160,7 @@ export function Row({ id }: { id: keyof Prefs }) {
       {s.type === 'toggle' && <input type="checkbox" className="h-5 w-5 shrink-0" checked={!!value} onChange={(e) => put(e.target.checked)} />}
       {s.type === 'number' && (
         <span className="flex shrink-0 items-center gap-3">
-          <input type="range" className="w-40" min={s.min} max={s.max} step={s.step} value={Number(value)} onChange={(e) => put(Number(e.target.value))} />
+          <input type="range" className="w-40" aria-valuetext={`${value}${s.unit ?? ''}`} min={s.min} max={s.max} step={s.step} value={Number(value)} onChange={(e) => put(Number(e.target.value))} />
           <span aria-hidden className="w-12 text-right font-mono text-sm">{String(value)}{s.unit}</span>
         </span>
       )}

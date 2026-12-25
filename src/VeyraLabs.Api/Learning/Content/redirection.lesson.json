@@ -33,7 +33,7 @@
       "title": "Pipes",
       "text": [
         "`a | b` gives the standard output of `a` to `b` as its input. Errors from `a` are not part of it.",
-        "Small tools become useful in a chain: `uniq` only compares neighbouring lines, so sort first."
+        "Small tools become useful in a chain: `uniq` only compares neighboring lines, so sort first."
       ],
       "walk": [
         {

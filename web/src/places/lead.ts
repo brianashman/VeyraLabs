@@ -49,3 +49,28 @@ export function bundle(group: THREE.Group) {
   for (const child of [...group.children]) if (!(child as THREE.Mesh).isMesh) group.remove(child)
   return fuse(group)
 }
+
+/**
+ * A lead that lies along things: straight from corner to corner with small bends, so that it never cuts through the
+ * desk or floor its corners are on. Corners are where its middle goes, a radius above what it rests on.
+ */
+export function run(into: THREE.Object3D, from: Port, to: Port, color: number, corners: V[] = [], thick = 0.0045) {
+  const g = new THREE.Group()
+  g.userData.cable = true
+  into.add(g)
+  end(g, from, paint(color))
+  end(g, to, paint(color))
+  const points = [along(from, 0.028), along(from, 0.05), ...corners, along(to, 0.05), along(to, 0.028)].map((p) => new THREE.Vector3(...p))
+  const path = new THREE.CurvePath<THREE.Vector3>()
+  let at = points[0]
+  for (let i = 1; i < points.length - 1; i++) {
+    const corner = points[i], bend = Math.min(0.03, corner.distanceTo(at) / 2, corner.distanceTo(points[i + 1]) / 2)
+    const before = corner.clone().lerp(at, bend / (corner.distanceTo(at) || 1)), after = corner.clone().lerp(points[i + 1], bend / (corner.distanceTo(points[i + 1]) || 1))
+    path.add(new THREE.LineCurve3(at, before))
+    path.add(new THREE.QuadraticBezierCurve3(before, corner, after))
+    at = after
+  }
+  path.add(new THREE.LineCurve3(at, points[points.length - 1]))
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.ceil(path.getLength() / 0.02), thick, 5), paint(color)))
+  return g
+}

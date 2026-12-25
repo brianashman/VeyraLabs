@@ -212,7 +212,7 @@ public sealed partial class VmwareLabs(IVmrun vmrun, ISshConnector ssh, Store st
         foreach (var script in scripts)
         {
             var result = await guest.ApplyAsync(connection, script, cancel);
-            if (result.ExitCode != 0) throw new LabException($"Preparation failed: {result.Error.Trim()} Restore the VM before trying again.");
+            if (result.ExitCode != 0) throw new LabException($"The problem could not be set up.{LabException.Said("The VM", result.Error)} Restore the VM, then try again.");
         }
     }
 

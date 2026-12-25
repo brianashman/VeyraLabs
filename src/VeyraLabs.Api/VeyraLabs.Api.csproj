@@ -14,6 +14,8 @@
     <!-- Native code made for size: about 9 MB less, with start, terminal and investigation times unchanged. -->
     <OptimizationPreference>Size</OptimizationPreference>
     <Version>0.5.0-dev</Version>
+    <!-- An unreleased version (TestBuild.cs) has what is only for trying it; a released one is compiled without. -->
+    <DefineConstants Condition="$(Version.Contains('-'))">$(DefineConstants);TEST_BUILD</DefineConstants>
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
 

@@ -15,6 +15,7 @@ import type { Draw } from '../../night/parts'
 import { flatten } from '../../night/flatten'
 import { blockWall, corners, face, pipe } from '../dressing'
 import { painted, screenMaterial, sign } from '../../night/textures'
+import { screenPicture } from '../../screens/picture'
 import * as props from '../dataprops'
 import { badgeReader, securityCamera, slidingDoor } from '../fittings'
 import * as small from '../smallprops'
@@ -447,7 +448,8 @@ export function build(scene: THREE.Scene) {
   const changing = jobAt.map(({ job, at, turn }) => ({ job, ...jobFront(scene, job, at, turn) }))
 
   let shown: Record<string, Shown> = {}, last = 0
-  const list = painted(680, 460, (g) => {
+  let listed = ''
+  const drawList = (g: CanvasRenderingContext2D) => {
     g.fillStyle = '#171a12'
     g.fillRect(0, 0, 680, 460)
     g.textBaseline = 'top'
@@ -461,7 +463,14 @@ export function build(scene: THREE.Scene) {
       g.fillText(`${job.service} · ${job.server}`, 34, 130 + i * 100, 440)
       g.fillText(look === 'healthy' ? 'UP' : job.down, 490, 130 + i * 100, 130)
     })
-  })
+  }
+  const list = screenPicture(() => ({
+    system: 'linux', name: 'Bench', tiles: ['#6ea2f5', '#252b3a', '#2f6fc4'],
+    panes: [
+      { title: 'Terminal', at: [62, 0, 38, 60], terminal: true, tabs: ['~', 'vault-01', 'web-02'], lines: [['ops@bench:~$ _', 'said']] },
+      { title: 'Services', at: [0, 4, 80, 96], art: { w: 680, h: 460, draw: drawList } },
+    ],
+  }))
   flat(0.64, 0.44, screenMaterial(list.texture, 0.85), bench.x, 1.25, 8.505, Math.PI)
 
   for (const [x, y, z] of wheels) {
@@ -497,7 +506,8 @@ export function build(scene: THREE.Scene) {
     },
     set(next: Record<string, Shown>) {
       shown = next
-      list.paint()
+      const looks = rockyJobs.map((job) => shownBy(shown, job).look).join()
+      if (looks !== listed) { listed = looks; list.paint() }
       for (const c of changing) c.set(shownBy(next, c.job))
     },
     tick(now: number) {

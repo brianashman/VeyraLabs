@@ -519,12 +519,12 @@ e Get-Volume shows each volume with its size and remaining space. Get-Disk descr
 
 = win-new-disk 2
 ? A new empty disk is added to a server. What has to happen before a volume can be formatted on it?
-+ Initialise it and create a partition
++ Initialize it and create a partition
 - Share it over the network
 - Join the server to a domain
 - Install the Web Server role
 h A blank disk has no partition table yet.
-e The disk is initialised with a partition style such as GPT, then partitioned, and only then formatted.
+e The disk is initialized with a partition style such as GPT, then partitioned, and only then formatted.
 
 = win-extend 3
 ? A partition has unallocated space directly after it. Which command makes the volume use it?

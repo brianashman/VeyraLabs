@@ -29,7 +29,8 @@ in TypeScript (`web/src`). A second repository next to this one, `Veyra`, holds 
 | `night`, `building` | The 3D office at night, and the whole app drawn as a building |
 | `cases`, `secops`, `places` | The other 3D places (`places` is what they share) |
 | `site`, `world` | The rules behind those places, with no drawing |
-| `stage`, `screens`, `office2d` | Placing 3D objects, computers inside places, the flat picture on the first page |
+| `stage`, `screens`, `office2d` | Placing 3D objects, computers and the shared desktop, the flat picture on the first page |
+| `games` | The small games on the desktops |
 
 ## The Veyra repository, `..\Veyra\src\Veyra.Labs`
 

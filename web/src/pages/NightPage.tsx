@@ -44,7 +44,7 @@ export default function NightPage() {
   useEffect(() => {
     if (asked === '3d') {
       setAnyway(true)
-      set({ nightView: 'scene' })
+      if (prefs.nightView !== 'scene') set({ nightView: 'scene' })
       setQuery({}, { replace: true })
     } else if (leaving) {
       if (prefs.nightView === 'flat') set({ nightView: 'scene' })
@@ -371,7 +371,10 @@ function Office({ servers, open, covered, focus, still, drawer, quality, fps, on
       setDoors(scene.current.doors)
       setWeather(scene.current.weather)
       setReady(true)
-    }).catch((e: Error) => { if (!gone) setFailure(e.message) })
+    }).catch((e: Error) => {
+      console.error(e)
+      if (!gone) setFailure('The 3D office could not start. Your work on the servers is kept. Use the plain view, or reload to try again.')
+    })
     return () => {
       gone = true
       scene.current?.dispose()
@@ -416,7 +419,7 @@ function Office({ servers, open, covered, focus, still, drawer, quality, fps, on
         <label className="flex items-center gap-2 text-muted">
           Quality
           <select value={quality} onChange={(e) => onQuality(e.target.value as Quality)} className="rounded border-0 bg-sunk px-2 py-1 text-ink">
-            <option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+            <option value="auto">For this computer</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
           </select>
         </label>
         <label className="flex items-center gap-2 text-muted">
@@ -442,7 +445,7 @@ function Office({ servers, open, covered, focus, still, drawer, quality, fps, on
 
   return (
     <main ref={main} id="main" data-lenis-prevent className={cn('relative overflow-hidden bg-[#0a0f19]', (locked || (phone && held.current)) && 'fixed inset-0 z-50 h-dvh!')}>
-      <div ref={host} tabIndex={0} aria-label="Wren House Operations Room, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
+      <div ref={host} tabIndex={0} aria-label="Wren House Operations Room, on foot. W, A, S and D walk, Shift runs, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
         className="absolute inset-0 outline-offset-[-3px]" />
       {!ready && !failure && <p className="delayed absolute inset-0 grid place-items-center font-serif text-[#aab3bf] italic">Switching the lights on…</p>}
       {lost && (

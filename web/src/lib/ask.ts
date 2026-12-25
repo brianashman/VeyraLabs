@@ -1,4 +1,4 @@
-import { restartNeeded } from './api'
+import { reach, words } from './api'
 
 export type AskReading = { by: string; system: string; difficulty: number; subjects: string[]; several: boolean }
 export type AskedLab = {
@@ -12,22 +12,10 @@ export type AskEvent = {
 
 /** Asks for a lab, handing each line of the answer to `on` as it arrives. */
 export async function askForLab(body: { text: string; useModel: boolean; seen: string[] }, on: (event: AskEvent) => void, signal: AbortSignal) {
-  const response = await fetch('/api/ask', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-    .catch((e: Error) => {
-      throw e.name === 'AbortError' ? e : new Error('The Veyra Labs server is not reachable. Is it running?')
-    })
-  if (!response.ok) {
-    const problem = await response.json().catch(() => null)
-    throw new Error(problem?.error ?? `The request failed (${response.status}).`)
-  }
-  if (response.headers.get('content-type')?.includes('text/html') || !response.body) throw new Error(restartNeeded)
-
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  const response = await reach('/api/ask', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   let waiting = ''
   let ended = false
-  for (;;) {
-    const { value, done } = await reader.read()
-    if (done) break
+  for await (const value of words(response)) {
     const lines = (waiting + value).split('\n')
     waiting = lines.pop()!
     for (const line of lines.filter(Boolean)) {

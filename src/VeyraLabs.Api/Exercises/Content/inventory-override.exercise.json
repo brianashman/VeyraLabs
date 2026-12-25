@@ -13,7 +13,7 @@
     "log-analysis"
   ],
   "hints": [
-    "The journal says which file the service was refused. Then ask who the service runs as.",
+    "journalctl -u veyra-inventory says which file the service was refused. Then find out which user the service runs as.",
     "The unit file is not the whole story. systemctl cat veyra-inventory shows everything that applies to it.",
     "A file in veyra-inventory.service.d overrides the unit file.",
     "sudo rm /etc/systemd/system/veyra-inventory.service.d/override.conf, then sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory."

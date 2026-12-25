@@ -1,7 +1,6 @@
 // The browser tests: which a change needs, a port of this copy's own, and one full run at a time on this computer.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { freemem } from 'node:os'
 import { join } from 'node:path'
 import { heavy } from '../heavy.mjs'
 import { root, sleep, toolPort, veyraRoot, work } from './app.mjs'
@@ -102,7 +101,8 @@ const takes = { wcag: 60, people: 62, focus: 48, walk: 22, night: 2, app: 40, pa
 export async function runSpecs(specs, env) {
   const web = join(root, 'web')
   const names = specs ?? readdirSync(join(web, 'e2e')).flatMap(f => f.match(/^(\w+)\.spec\.ts$/)?.[1] ?? [])
-  const room = freemem() / 1e9, ways = Math.min(names.length, room > 8 ? 2 : 1)
+  // One browser at a time: the computer is shared, with other projects too. VEYRALABS_WAYS=2 shares the files out.
+  const ways = Math.min(names.length, Number(process.env.VEYRALABS_WAYS) || 1)
   const shares = Array.from({ length: ways }, () => ({ names: [], load: 0 }))
   for (const name of [...names].sort((a, b) => (takes[b] ?? 20) - (takes[a] ?? 20))) {
     const least = shares.reduce((a, b) => (b.load < a.load ? b : a))

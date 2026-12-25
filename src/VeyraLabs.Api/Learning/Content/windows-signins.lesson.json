@@ -67,7 +67,7 @@
     },
     {
       "id": "proof",
-      "prompt": "A service appears that you do not recognise. What do you check first?",
+      "prompt": "A service appears that you do not recognize. What do you check first?",
       "answer": "Who was signed in when it was installed",
       "wrong": [
         "Delete the service and its program at once",

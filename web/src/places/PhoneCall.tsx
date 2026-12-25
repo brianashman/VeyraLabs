@@ -12,6 +12,8 @@ export function PhoneCall({ name, note = 'on the phone', text, hint, leave, chil
   useEffect(() => { spoke(text) }, [text])
   useEffect(() => roomKeys((e: KeyboardEvent) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !/^[1-9]$/.test(e.key)) return
+    // Another tab of the phone is showing, or it is put away: nobody can see what they would pick.
+    if (replies.current?.closest('[inert]')) return
     replies.current?.querySelectorAll<HTMLButtonElement>(':scope > button')[Number(e.key) - 1]?.click()
   }, true))
   return (

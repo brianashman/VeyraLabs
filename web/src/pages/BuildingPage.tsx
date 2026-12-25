@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { Button, Loading, Page, cn } from '../components/ui'
+import { Button, Loading, NoRoom, Page, cn } from '../components/ui'
 import { difficultyName, request, skillName, useApi } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
 import { stateName, tally, type Floor, type Item, type Wall } from '../building/layout'
@@ -120,6 +120,7 @@ function SceneView({ floors, list }: { floors: Floor[]; list: () => void }) {
   const scroll = useRef(0)
   const drag = useRef<{ y: number; from: number; far: boolean }>(null)
   const [tip, setTip] = useState<Tip>()
+  const [failed, setFailed] = useState(false)
 
   /** The floor names follow the camera without drawing the page again. */
   const moved = useCallback((anchors: Anchors) => {
@@ -135,7 +136,8 @@ function SceneView({ floors, list }: { floors: Floor[]; list: () => void }) {
   }, [])
 
   useEffect(() => {
-    const built = new BuildingScene(canvas.current!, floors, moved)
+    let built: BuildingScene
+    try { built = new BuildingScene(canvas.current!, floors, moved) } catch { return setFailed(true) }
     scene.current = built
     const watch = new ResizeObserver(([entry]) => {
       const { width: w, height: h } = entry.contentRect
@@ -287,6 +289,7 @@ function SceneView({ floors, list }: { floors: Floor[]; list: () => void }) {
         onPointerDown={(e) => { drag.current = opened ? { y: e.clientY, from: scroll.current, far: false } : null }}
         onPointerUp={() => { const d = drag.current; drag.current = null; if (d?.far) stage.current!.addEventListener('click', (e) => e.stopPropagation(), { capture: true, once: true }) }}>
         <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
+        {failed && <NoRoom what="3D building" />}
         {!opened && (
           <nav aria-label="Floors">
             {[undefined, ...floors].map((floor, i) => ({ floor, i })).reverse().map(({ floor, i }) => (

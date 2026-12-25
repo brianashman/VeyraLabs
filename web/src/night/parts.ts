@@ -1,9 +1,13 @@
 import * as THREE from 'three'
 import type { Company } from './company'
-import { cupboardBody, keyboardBody, laptopBody, monitorBody, printerBody } from './gear'
+import { cupboardBody, keyboardBody, laptopBody, monitorBody, printerBody, towerBody } from './gear'
+import { bundle } from '../places/lead'
+import { wire } from '../places/wired'
 import { Kit, panel } from './kit'
 import { laptopScreen } from './laptops'
-import { codeScreen, logScreen, painted, screenMaterial, sign } from './textures'
+import { deskOf, desks } from '../screens/desks'
+import { screenPicture } from '../screens/picture'
+import { painted, screenMaterial, sign } from './textures'
 import type { Led } from './servers'
 
 /**
@@ -52,63 +56,14 @@ function once(key: string, make: () => THREE.Texture) {
   return texture
 }
 
-function page(name: string) {
-  return once(`page:${name}`, () => {
-    const texture = new THREE.TextureLoader().load(`/night/page-${name}.webp`)
-    texture.colorSpace = THREE.SRGBColorSpace
-    return texture
-  })
-}
-
-/** The app's mark, as in public/mark-dark.svg. */
-const MARK: [string, string][] = [
-  ['M5 14C25 14 32 26 38 44C44 63 47 73 53 90C40 90 33 82 27 65C20 44 18 27 5 14Z', '#f6f5f1'],
-  ['M5 14C25 14 32 26 38 44C44 63 47 73 53 90C44 74 38 62 32 46C25 28 18 18 5 14Z', '#86c2a2'],
-  ['M53 90C57 58 67 28 96 10C87 34 80 68 53 90Z', '#86c2a2'],
-  ['M53 90C60 70 70 38 96 10C87 34 80 68 53 90Z', '#63bd96'],
-]
-
-function signIn() {
-  return painted(384, 240, (g, w, h) => {
-    g.fillStyle = '#171a18'
-    g.fillRect(0, 0, w, h)
-    g.save()
-    g.translate(w / 2 - 36, 26)
-    g.scale(0.72, 0.72)
-    for (const [path, colour] of MARK) {
-      g.fillStyle = colour
-      g.fill(new Path2D(path))
-    }
-    g.restore()
-    g.textAlign = 'center'
-    g.fillStyle = '#f6f5f1'
-    g.font = "700 30px 'Source Sans 3 Variable', sans-serif"
-    g.fillText('Veyra Labs', w / 2, 138)
-    g.strokeStyle = '#4a524d'
-    g.strokeRect(w / 2 - 80, 158, 160, 26)
-    g.fillStyle = '#86c2a2'
-    g.fillRect(w / 2 - 80, 194, 160, 26)
-    g.fillStyle = '#12211a'
-    g.font = "700 16px 'Source Sans 3 Variable', sans-serif"
-    g.fillText('Sign in', w / 2, 213)
-  }).texture
-}
-
-export function screenTexture(rng: () => number) {
-  const n = Math.floor(rng() * 10)
-  // Some idle screens are left on a page of the app, or waiting at its sign-in.
-  if (n === 6 || n === 7 || n === 8) return page(['today', 'skills', 'problems'][n - 6])
-  if (n === 9) return once('sign-in', signIn)
-  if (n === 0) return once('code4', () => codeScreen(4).texture)
-  if (n === 1) return once('code11', () => codeScreen(11).texture)
-  if (n === 2) return once('log1', () => logScreen('journalctl -f', 2).texture)
-  if (n === 3) return once('log2', () => logScreen('access.log', 9).texture)
-  if (n === 4) return once('graphs', () => graphs('#6fbf8a', 'load · last hour'))
-  return once('traffic', () => graphs('#6ab8ff', 'network · eth0'))
+/** What is on a screen somebody left on, by whose rooms these are. */
+export function screenTexture(d: Pick<Draw, 'rng' | 'company'>) {
+  const desk = deskOf(d.company?.id, Math.floor(d.rng() * 10))
+  return once(desk, () => screenPicture(() => desks[desk], 640, 400).texture)
 }
 
 /** A lit screen for a wall, showing one of the shared pictures. */
-export const screenGlowMaterial = (d: Draw) => screenMaterial(screenTexture(d.rng), 1.1)
+export const screenGlowMaterial = (d: Draw) => screenMaterial(screenTexture(d), 0.95)
 
 /** Releases the shared screens when the scene goes. */
 export function disposeScreens() {
@@ -116,37 +71,13 @@ export function disposeScreens() {
   shared.clear()
 }
 
-function graphs(ink: string, title: string) {
-  return painted(512, 300, (g, w, h) => {
-    g.fillStyle = '#0c1210'
-    g.fillRect(0, 0, w, h)
-    g.fillStyle = '#8fa398'
-    g.font = "600 17px 'Source Sans 3 Variable', sans-serif"
-    g.fillText(title, 14, 22)
-    g.strokeStyle = '#1f2b27'
-    for (let y = 60; y < h; y += 46) g.fillRect(12, y, w - 24, 1)
-    for (let line = 0; line < 3; line++) {
-      g.strokeStyle = ink
-      g.globalAlpha = 1 - line * 0.3
-      g.lineWidth = 3
-      g.beginPath()
-      for (let x = 0; x <= 40; x++) {
-        const y = 90 + line * 66 + Math.sin(x * 0.7 + line * 2) * 14 + Math.sin(x * 1.9 + line) * 9
-        if (x) g.lineTo(12 + x * 12.2, y)
-        else g.moveTo(12, y)
-      }
-      g.stroke()
-    }
-    g.globalAlpha = 1
-  }).texture
-}
 
 // ---------------------------------------------------------------- desks and seats
 
 export function monitor(d: Draw, at: Kit, x: number, y: number, z: number, yaw = 0, w = 0.62, h = 0.37) {
   const stand = at.at(x, y, z, yaw)
   monitorBody(stand, w, h)
-  const material = d.rng() < 0.22 ? new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.18, metalness: 0.4 }) : screenMaterial(screenTexture(d.rng), 1.2)
+  const material = d.rng() < 0.22 ? new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.18, metalness: 0.4 }) : screenMaterial(screenTexture(d), 1)
   picture(d, stand, 0, 0.125 + h / 2, 0.019, w, h, material)
   stand.uses?.add(stand, 'Screen', 'Switch it off', [0, 0.125 + h / 2, 0.02, w, h, 0.05], { motion: { show: true }, sound: 'desk-lamp', parts: (off) => off.box(0, 0.125, 0.021, w, h, 0.004, 0x07090b, { surface: 'satin' }) })
 }
@@ -223,13 +154,18 @@ export function desk(d: Draw, at: Kit, style: DeskStyle = 'plank', w = 1.6) {
     const side = d.rng() < 0.5 ? -1 : 1, on = d.rng() < 0.55
     if (setup !== 0) lamp(d, at, (setup === 2 ? -1 : side) * (w / 2 - 0.12), top, -0.22, on)
   }
-  // The computer underneath, and its cables.
-  if (d.rng() < 0.7) {
-    const x = (d.rng() < 0.5 ? -1 : 1) * (w / 2 - 0.3)
-    at.box(x, 0.03, -0.12, 0.2, 0.44, 0.44, 0x1c1f23, { surface: 'satin' })
-    for (let i = 0; i < 5; i++) at.box(x, 0.09 + i * 0.035, 0.102, 0.13, 0.012, 0.006, 0x0b0d0f)
-    led(d, at, x - 0.05, 0.43, 0.105, 'power', 0x57b7ff, 0.016, 0.016)
-  }
+  // The computer underneath. Always there where there is a screen to run; the rolls are made as before, so a room keeps
+  // the rest of what was in it.
+  const rolled = d.rng() < 0.7
+  const side = rolled ? (d.rng() < 0.5 ? -1 : 1) : 1
+  if (rolled) d.rng()
+  const screens: [number, number][] = setup === 0 ? [[-0.34, -0.18], [0.34, -0.18]] : setup === 1 ? [[0, -0.2]] : setup === 2 ? [[-0.2, -0.18]] : []
+  if (screens.length) {
+    const leads = new THREE.Group()
+    d.group.add(leads)
+    wire(leads, at, { screens, top, back: -0.45, tower: [side * (w / 2 - 0.3), -0.08] })
+    bundle(leads)
+  } else if (rolled) towerBody(at.at(side * (w / 2 - 0.3), 0, -0.08))
 }
 
 export function lamp(d: Draw, at: Kit, x: number, y: number, z: number, on: boolean) {

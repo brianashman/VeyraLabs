@@ -31,7 +31,7 @@ export function Events({ site }: { site: Site }) {
           <tbody>
             {shown.map((r) => (
               <tr key={r.key} aria-selected={r.key === chosen} onClick={() => setChosen(r.key)}>
-                <td><button type="button" onClick={() => setChosen(r.key)}>{when(r.event.time)}</button></td><td>{r.log}</td><td>{r.id}</td><td>{r.message}</td>
+                <td><button type="button" aria-pressed={r.key === chosen} onClick={() => setChosen(r.key)}>{when(r.event.time)}</button></td><td>{r.log}</td><td>{r.id}</td><td>{r.message}</td>
               </tr>
             ))}
           </tbody>

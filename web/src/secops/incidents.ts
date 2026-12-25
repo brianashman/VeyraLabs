@@ -172,7 +172,7 @@ function bay(): Site {
     log(at(day, 19, 15), { computer: 'doorcam', kind: 'camera-online' })
   }
   log(at(9, 19, 17), { computer: 'sw-bay', kind: 'link-up', fields: { port: String(boxPort), mac: 'b827.eb9f.4c21' } })
-  log(at(9, 19, 13), { computer: 'firewall', kind: 'dhcp-lease', source: box, fields: { mac: 'b827.eb9f.4c21', name: '(none)' } })
+  log(at(9, 19, 18), { computer: 'firewall', kind: 'dhcp-lease', source: box, fields: { mac: 'b827.eb9f.4c21', name: '(none)' } })
   for (const [i, port] of [22, 80, 135, 445, 3389].entries()) log(at(9, 19, 20) + i * 1000, { computer: 'stock', kind: 'connection', source: box, fields: { port: String(port) } })
   for (let i = 0; i < 14; i++) log(at(9, 19, 25) + i * 40_000, { computer: 'stock', kind: 'failed', source: box, user: 'scanner' })
   log(at(9, 19, 35), { computer: 'stock', kind: 'signin', source: box, user: 'scanner' })
@@ -233,6 +233,16 @@ const bayNext: Record<string, string> = {
   'The address it called is blocked': 'Block the address the stock server keeps calling, at the firewall. The log shows it.',
   'The switch keeps its settings': 'Save the switch settings, so a power cut does not undo them.',
 }
+
+/** For somebody who is stuck: where to look, what to look for, then what to type. */
+export const bayHints = [
+  'Where to look: the analyst console. Follow Monday evening from 19:00 in the log, then watch the bay camera for the same minutes. Note the badge, the switch port and the address that turn up.',
+  'Start with the badge. At the badge console type: show badges   then: revoke <badge>   then give Jo a new one with the same roles: issue jo.park staff,network',
+  'Next, the box. At the switch console type: show ports   and: show mac   Shut the box’s port and every empty port with: shutdown <port>   Then type: write memory',
+  'Then the stock server. Type: quser   and: logoff <id>   to end the stranger’s session. Stop-Process -Name relay   comes before   Remove-Item relay.ps1   because a running script cannot be deleted.',
+  'Last, keep them out. At the domain controller type: Set-ADAccountPassword scanner -Reset   At the firewall type: block <address>   with the address the stock server keeps calling.',
+  'For the rule, count what the box did and staff did not: many failed sign-ins from one address in a short time. Staff mistype now and then, so set the number above what they reach.',
+]
 
 /** The next step in the loading bay, from what would still go wrong if the night passed now. */
 export function bayStep(site: Site) {

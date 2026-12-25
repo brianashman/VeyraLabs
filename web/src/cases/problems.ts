@@ -66,8 +66,8 @@ const cannotSignIn: Case = {
     'Windows gives one reason at a time. Look at everything that was done when the leave began.',
     'An account can be disabled, expired and missing from a group all at once.',
     'At the server: enable jmorgan, clear the end date and add them to Inventory Operators. Not to Administrators.',
-      'If J. gets in and the stock list still hangs, look at Services and the event log on the server.',
     'The same in the server’s PowerShell window, one line at a time: Enable-LocalUser jmorgan, then Set-LocalUser jmorgan -AccountNeverExpires, then Add-LocalGroupMember -Group "Inventory Operators" -Member jmorgan',
+    'If J. gets in and the stock list still hangs, look at Services and the event log on the server.',
   ],
   messages: [
     { after: 20, from: 'J. Morgan', text: 'I am at the sign-in screen. The stock count is Friday.' },
@@ -138,6 +138,10 @@ export const fromTicket = (exercise: { id: string; title: string; ticket: string
     brief: 'There is a ticket (a written request for help) at the front desk. Read it, look around for clues, then fix the problem at the server.',
     exercise: { id: exercise.id, system: 'windows', name: exercise.title },
     enough: 1,
+    hints: [
+      'Where to look: the ticket on the front desk. It says what fails, and what must stay as it is.',
+      'This one is fixed on a real machine. Open the notebook (Tab) and start it there. Its own hints wait beside its terminal.',
+    ],
     clues: { note: { lines: ['TICKET', exercise.title], title: 'The ticket', text: [ticket], clue: ticket } },
     questions: [],
   }

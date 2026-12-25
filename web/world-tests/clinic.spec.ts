@@ -1,6 +1,6 @@
 /** The clinic's jobs, done by typing and judged by the same checks as the windows. */
 import { expect, test } from '@playwright/test'
-import { jobs, verdict, type JobId } from '../src/cases/clinicSite'
+import { jobs, saved, stale, verdict, type JobId } from '../src/cases/clinicSite'
 import { beats, LAST, leftOpen } from '../src/cases/later'
 import { moments } from '../src/cases/talk/moments'
 import { done, run, type Shell } from '../src/cases/powershell'
@@ -155,4 +155,22 @@ test('the share is read and repaired the other ways too', () => {
   expect(out).toContain('Modify, Synchronize')
   expect(out).toContain('SERVER\\Project Team:(OI)(CI)(M)')
   expect(out).toContain('ADMIN$')
+})
+
+test('what is saved says whether a typed password was strong, never what it was', () => {
+  const laptop = jobs.starter.site()
+  laptop.devices.grace = { ...laptop.devices.grace, vlan: 10, drives: ['Projects'], printer: 'reception' }
+  for (const [typed, how] of [['Blue-Kettle-Morning7', 'fixed'], ['mypassword', 'unsafe']]) {
+    const made = type('starter', ['New-LocalUser gmbeki -Password (Read-Host -AsSecureString)', typed, 'net user gmbeki /logonpasswordchg:yes', 'Add-LocalGroupMember -Group "Project Team" -Member gmbeki'], laptop)
+    const kept = saved('starter', made.site)
+    expect(JSON.stringify(kept)).not.toContain(typed)
+    expect([verdict('starter', made.site), verdict('starter', kept)]).toEqual([how, how])
+    expect(saved('starter', kept)).toEqual(kept)
+  }
+})
+
+test('a state from before the server had files counts as starting again', () => {
+  expect(stale(null)).toBe(false)
+  expect(stale(JSON.stringify(jobs.share.site()))).toBe(false)
+  expect(stale('{"devices":{"server":{}},"shares":{}}')).toBe(true)
 })

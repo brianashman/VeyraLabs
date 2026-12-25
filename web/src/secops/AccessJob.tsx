@@ -4,12 +4,13 @@
  */
 import { Aimed, useAim } from '../places/aim'
 import { keyName, keyOf, everyBeat, roomKeys } from '../places/feel'
-import { unlessOver, useScreen } from '../places/screen'
+import { screen, useScreen } from '../places/screen'
+import { LastWarning } from './LastWarning'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
 import type { Evidence, Place } from '../cases/types'
-import { Button } from '../components/ui'
+import { Button, NoRoom } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
 import { Notice, Phone } from '../places/Phone'
@@ -102,7 +103,7 @@ export default function AccessJob() {
     if (waiting) return
     return everyBeat(() => {
       setSaved((had) => {
-        const next = unlessOver(had.world, tick({ ...had.world, tally: { ...had.world.tally, noEnd: practice.current ? 1 : 0 } }), failed)
+        const next = tick({ ...had.world, tally: { ...had.world.tally, noEnd: practice.current ? 1 : 0 } }, screen.up)
         return { ...had, world: next, calm: calm(next) ? next : had.calm }
       })
     })
@@ -255,10 +256,11 @@ export default function AccessJob() {
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="room-host absolute inset-0" />
-      {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
+      {failedDraw && <NoRoom />}
       {message && open !== 'phone' && open !== 'talk' && !over && <Notice key={message.id} from={message.from!} text={message.text} open={() => { setThread(message.from); setOpen('phone') }} />}
       {happening && !over && !open && <EventNote key={happening.key} event={happening} />}
       <Hud task={over ? undefined : task} notices={<>
+              {!!world.tally.held && !open && <LastWarning />}
               {picked && !open && line[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[line[1].call.who].name} is waiting on the line.</p>}
               {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
         </>}
@@ -310,7 +312,7 @@ export default function AccessJob() {
       )}
       {at && !over && (
         <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
-          { id: 'work', title: consoles[at].title, dark: true, wide: true, size: [880, 600],
+          { id: 'work', title: consoles[at].title, dark: true, wide: true, size: [780, 600],
             body: (
               <div className="flex min-h-0 flex-col gap-2">
                 <Computer key={at} prompt={asking(at, logs[at] ?? []) ? 'Identity:' : consoles[at].prompt} book={at === 'dc' ? 'domain' : undefined} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />
@@ -318,13 +320,13 @@ export default function AccessJob() {
               </div>
             ) },
           { id: 'log', title: 'Live log', closed: true, body: <SiteLog events={s.events} /> },
-          { id: 'messages', title: 'Messages', closed: true, body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
+          { id: 'messages', title: 'Messages', size: [390, 600], body: <div className="fill overflow-y-auto" data-lenis-prevent><Inbox messages={messages} /></div> },
         ]} />
       )}
       {tool === 'console' && !over && (
         <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name="Your computer" note="Simulated" close={() => setOpen(undefined)} programs={[
           { id: 'log', title: 'Live log', wide: true, body: <SiteLog events={s.events} /> },
-          { id: 'messages', title: 'Messages', body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
+          { id: 'messages', title: 'Messages', body: <div className="fill overflow-y-auto" data-lenis-prevent><Inbox messages={messages} /></div> },
         ]} />
       )}
       {last && !reading_ && (

@@ -15,8 +15,8 @@
     "systemd"
   ],
   "hints": [
-    "Find the file that holds the token and see who may read it.",
-    "ls -l shows the owner, the group and the permissions. The last three letters are for everyone else.",
+    "Find the file that holds the token and see who may read it. The service keeps its settings in /etc/veyralab.",
+    "ls -l /etc/veyralab shows the owner, the group and the permissions. The last three letters are for everyone else.",
     "The service reads the file through its group, so others need nothing.",
     "sudo chmod 640 /etc/veyralab/inventory.conf"
   ],

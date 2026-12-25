@@ -22,10 +22,10 @@
     "Reading a service's status"
   ],
   "hints": [
-    "Start with what systemd says about veyra-inventory, both now and at the next boot.",
-    "After the service is up, ask it how it feels. A running process can still be unhealthy.",
-    "Read the journal after calling the health endpoint, then check what the name in that message resolves to.",
-    "Enable and start veyra-inventory, then point db.veyra.internal at 127.0.0.1 in /etc/hosts."
+    "Start with what systemd says about the service: systemctl status veyra-inventory. It shows both whether it runs now and whether it starts at boot.",
+    "When the service runs, call its health check: curl http://127.0.0.1:{port}/health. A running process can still be unhealthy.",
+    "After that call, read journalctl -u veyra-inventory. It names a host. getent hosts db.veyra.internal shows the address that name leads to.",
+    "sudo systemctl enable --now veyra-inventory. Then sudo nano /etc/hosts, and change the address in front of db.veyra.internal to 127.0.0.1."
   ],
   "rootCause": "Two independent faults. The unit had been left stopped and disabled, so the reboot did not bring it back. Separately, /etc/hosts mapped db.veyra.internal to {stale}, so even a running service reported itself unhealthy. Both systemctl enable --now and correcting the hosts entry were needed.",
   "takeaways": [

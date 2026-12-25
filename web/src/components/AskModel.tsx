@@ -4,6 +4,7 @@ import { useAiReady } from '../lib/models'
 import { formatted } from './Debrief'
 import { ModelNeeded } from './ModelPicker'
 import { Alert, Button, cn } from './ui'
+import { reach, words } from '../lib/api'
 
 /** A button that asks the loaded model for short help, and shows the answer as it is written. */
 export default function AskModel({ url, body, label, quiet, className }:
@@ -21,15 +22,10 @@ export default function AskModel({ url, body, label, quiet, className }:
     setFailure('')
     setAnswer('')
     try {
-      const response = await fetch(url, {
+      const response = await reach(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body?.() ?? {}), signal: controller.signal,
       })
-      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? `The request failed (${response.status}).`)
-      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
-      for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
-        const piece = chunk.value
-        setAnswer((a) => a + piece)
-      }
+      for await (const piece of words(response)) setAnswer((a) => a + piece)
     } catch (e) {
       if (!controller.signal.aborted) setFailure((e as Error).message)
     } finally {

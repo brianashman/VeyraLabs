@@ -7,7 +7,7 @@
   "estimatedMinutes": 15,
   "ticket": "The nightly copy of the {data} export has failed since yesterday. Nobody changed the job. Make it work again and explain why it stopped.",
   "learningObjectives": [
-    "Recognise a full filesystem from a failing program",
+    "Recognize a full filesystem from a failing program",
     "Find what is using the space before deleting anything"
   ],
   "skills": [
@@ -71,7 +71,7 @@
     }
   ],
   "hints": [
-    "Read what the job said when it failed.",
+    "Read what the job said when it failed: journalctl -u veyra-backup",
     "\"No space left on device\": df -h shows which filesystem is full.",
     "du -h /var/backups/veyra/* shows what is taking the room. One file there is not a backup.",
     "sudo rm /var/backups/veyra/debug-dump.bin, then sudo systemctl start veyra-backup"

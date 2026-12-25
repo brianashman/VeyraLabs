@@ -55,10 +55,10 @@
     }
   ],
   "hints": [
-    "Compare what df -h says is used with what du -sh says is in the folder.",
+    "Compare two numbers: what df -h says is used, and what sudo du -sh /var/log/collector finds in the folder.",
     "A removed file keeps its space for as long as a process has it open. Which process was writing the log?",
-    "Find the collector's process id with ps or systemctl status, then sudo ls -l /proc/PID/fd. Look for \"(deleted)\".",
-    "sudo systemctl restart metrics-collector"
+    "Find the collector's process id (PID) with systemctl status metrics-collector. Then type sudo ls -l /proc/PID/fd with that number in place of PID. Look for \"(deleted)\".",
+    "Restarting the collector closes the old file, and the space comes back: sudo systemctl restart metrics-collector"
   ],
   "rootCause": "The debug log had been deleted while the collector still had it open. The name was gone, so du could not see it, but the file and its space stayed until the collector closed it.",
   "takeaways": [

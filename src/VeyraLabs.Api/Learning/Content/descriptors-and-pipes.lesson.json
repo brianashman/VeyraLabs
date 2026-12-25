@@ -75,7 +75,7 @@
         "The writer was ended by SIGPIPE",
         "The reader has already exited"
       ],
-      "why": "A write to a full pipe waits. If the reader had exited, the writer would be signalled instead."
+      "why": "A write to a full pipe waits. If the reader had exited, the writer would be signaled instead."
     },
     {
       "id": "eof",

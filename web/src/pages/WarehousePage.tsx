@@ -18,7 +18,7 @@ import { CallSheet, MorningBar, PersonSheet, MorningEnd, JobEnd } from '../cases
 import { keepBehind, moved, PEOPLE, RATE, report_in, restart, signOff, site as morningSite, start, tick, unlabelled, waitForLorry, departs, clock, type Morning, type Variation, type Who, call, callBack } from '../site/morning'
 import { createWarehouse } from '../cases/warehouse/scene'
 import { read, type ReadId } from '../cases/warehouse/story'
-import { Button } from '../components/ui'
+import { Button, NoRoom } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import { addressFault, addressOf, cable, inPort, linked, reaches, setAddress, storm, vlanName, vlanOf, type Site, type Static } from '../site/model'
 import { grade } from '../site/scenario'
@@ -220,12 +220,14 @@ export default function WarehousePage() {
     scene.current?.converse(open?.sheet === 'person' ? open.who : undefined)
   }, [open, over])
   useEffect(() => dev('morning', { get: () => state, set: setState, rules: () => import('../site/morning') }))
+  const onPhone = useRef(false)
+  useEffect(() => { onPhone.current = open?.sheet === 'phone' || open?.sheet === 'call' }, [open])
   useScreen(!!open && ['console', 'setup', 'ups', 'job', 'phone', 'call'].includes(open.sheet))
   // The morning goes on while you read and talk. It waits only before you begin and once it is over.
   const running = !!morning && !morning.ended && open?.sheet !== 'brief'
   useEffect(() => {
     if (!running) return
-    return everyBeat(() => setState((s) => s.morning ? { ...s, morning: tick(s.morning, s.site, RATE, screen.up) } : s))
+    return everyBeat(() => setState((s) => s.morning ? { ...s, morning: tick(s.morning, s.site, RATE, screen.up, onPhone.current) } : s))
   }, [running])
   // For the headless playthrough only: lets minutes of the morning go by.
   useEffect(() => {
@@ -369,7 +371,7 @@ export default function WarehousePage() {
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="room-host absolute inset-0" />
-      {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D warehouse.</p>}
+      {failed && <NoRoom what="3D warehouse" />}
       {/* A tug is watched at the switch ports, so its message goes to the top, out of the way. */}
       {said && <p role="status" className={`pointer-events-none absolute ${said.startsWith('You tug') ? 'top-16' : 'bottom-24'} left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm`}>{said}</p>}
       <Hud task={open?.sheet === 'brief' || morning?.ended ? undefined : {

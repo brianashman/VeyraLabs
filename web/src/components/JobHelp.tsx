@@ -40,7 +40,7 @@ export function JobHelp({ attempt, server, working, broke, changed }: {
         {broke?.length ? <><strong>The fault is fixed, but something else is wrong now.</strong> This should be true and is not: “{broke.join('”, “')}”. Put it right before you have it marked.</>
           : !active ? <><strong>Marked.</strong> The report says how it went.</>
           : working ? <><strong>It works now.</strong> Next: say what was wrong, to have it marked.</>
-          : <><strong>Next:</strong> look before you change anything. Read the ticket, then check the thing it names.</>}
+          : <><strong>Next:</strong> look before you change anything. Read the ticket, then use the terminal to check the thing it names. If you do not know where to start, take the first hint.</>}
       </p>
       <Link className="font-semibold underline" to={`/attempts/${attempt.id}`}>{attempt.status === 'completed' ? 'See how it was marked' : 'Explain the cause and get it marked'}</Link>
       {attempt.hints.length > 0 && <ol aria-label="Hints" className="flex list-decimal flex-col gap-1 pl-5">{attempt.hints.map((h) => <li key={h.level}>{h.text}</li>)}</ol>}

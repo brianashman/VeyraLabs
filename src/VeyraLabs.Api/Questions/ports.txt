@@ -54,7 +54,7 @@ h It is the old way of signing in remotely.
 e Port 23 is "telnet". It should be replaced by SSH.
 = iana-ntp-port 2
 ? A firewall blocks UDP port 123. Which service is likely to stop working?
-+ Clock synchronisation with NTP
++ Clock synchronization with NTP
 - Name lookups with DNS
 - Address assignment with DHCP
 - Monitoring with SNMP
@@ -98,7 +98,7 @@ e 5432 is "postgresql". 3306 is MySQL.
 - 68
 - 53
 - 69
-h The server and the client have neighbouring ports.
+h The server and the client have neighboring ports.
 e The server listens on 67 ("bootps") and the client on 68. 69 is TFTP.
 = iana-tftp-port 3
 ? Which service is registered on UDP port 69, often used to boot machines over the network?
@@ -114,7 +114,7 @@ e UDP 69 is "tftp". It has no sign-in, so it should stay on trusted networks.
 - 161
 - 514
 - 123
-h Queries and unsolicited alerts use neighbouring ports.
+h Queries and unsolicited alerts use neighboring ports.
 e Traps go to 162 ("snmptrap"). Queries to a device use 161.
 
 # authentication

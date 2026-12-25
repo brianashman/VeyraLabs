@@ -1,7 +1,7 @@
 import { setForward } from '../src/site/model'
 import { expect, test } from '@playwright/test'
 import { asking, run as typed, type Console } from '../src/secops/sim'
-import { outside, run, step, type World } from '../src/world/engine'
+import { FAIR, outside, run, step, type World } from '../src/world/engine'
 import { answerCall, missedCalls, onTheLine, ringing, trustIn } from '../src/world/people'
 import { book, goals, home, overnight, report, start, stranger, tick } from '../src/world/remote'
 
@@ -208,6 +208,17 @@ for (const from of [1, 11, 21, 31]) {
     }
   })
 }
+
+test('on a screen the intruder goes on, the ending waits, and a moment is left after it closes', () => {
+  for (let seed = 1; seed <= 10; seed++) {
+    let w = outside(start(seed), book, setForward(start(seed).site, 3389, 'any'), 'opened to everyone')
+    for (let i = 0; i < 1500; i++) w = tick(w, true)
+    expect([happened(w, 'failed'), w.tally.copied, w.tally.held], `seed ${seed}`).toEqual([false, 80, 1])
+    for (let i = 1; i < FAIR; i++) w = tick(w)
+    expect(happened(w, 'failed'), `seed ${seed}`).toBe(false)
+    expect(happened(tick(w), 'failed'), `seed ${seed}`).toBe(true)
+  }
+})
 
 test('the password policy asks for the domain when it is left out', () => {
   const site = start(seeds[0]).site

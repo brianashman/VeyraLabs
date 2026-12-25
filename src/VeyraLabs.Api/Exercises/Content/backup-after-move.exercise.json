@@ -36,8 +36,8 @@
     { "id": "script", "type": "backup_script_unchanged", "label": "The script still does the same thing", "args": { "data": "{data}" }, "collateral": true }
   ],
   "hints": [
-    "Check both halves: does the job work when started by hand, and will it be started?",
-    "The journal shows what the job may not do. systemctl is-enabled answers the other half.",
+    "Check two things: does the job work when you start it by hand, and will it be started at night?",
+    "Run sudo systemctl start veyra-backup.service, then read journalctl -u veyra-backup. For the other question: systemctl is-enabled veyra-backup.timer",
     "The destination folder no longer belongs to the account that writes into it, and the timer will not survive a reboot.",
     "sudo chown backupsvc:backupsvc /var/backups/veyra && sudo systemctl enable veyra-backup.timer"
   ],

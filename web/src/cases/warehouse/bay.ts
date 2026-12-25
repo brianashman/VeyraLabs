@@ -67,7 +67,7 @@ export function createBay(scene: THREE.Scene, camera: THREE.Camera) {
     const line = (text: string, y: number, color: string, size = 58, x = 36) => { g.fillStyle = color; g.font = `700 ${size}px "Source Sans 3 Variable", sans-serif`; g.fillText(text, x, y, w - x - 20) }
     line(`DOOR 1 · ${v.clock}`, 72, ink)
     line(v.left ? 'LORRY GONE' : v.lastCall ? `LAST CALL · GOES ${v.leaves}` : `LORRY GOES ${v.leaves}`, 72, v.lastCall && !v.left ? bad : ink, 58, 420)
-    line(`LABELLED ${Math.floor(v.labelled)}/42`, 176, v.labels ? good : bad, 72)
+    line(`LABELED ${Math.floor(v.labelled)}/42`, 176, v.labels ? good : bad, 72)
     line(v.labels ? 'PRINTER OK' : 'PRINTER OFFLINE', 176, v.labels ? good : bad, 54, 560)
     line(`ABOARD ${Math.floor(v.loaded)}/42`, 276, v.scanners ? good : bad, 72)
     line(v.scanners ? 'SCANNERS OK' : 'SCANNERS OFFLINE', 276, v.scanners ? good : bad, 54, 560)

@@ -109,10 +109,10 @@ public sealed partial class VmHost(IConfiguration configuration) : IVmHost
         catch (OperationCanceledException)
         {
             process.Kill(true);
-            throw new LabException($"{Path.GetFileName(tool)} did not finish in time.");
+            throw new LabException($"VMware's {Path.GetFileName(tool)} took too long and was stopped. Check VMware, then try again.");
         }
         if (process.ExitCode != 0)
-            throw new LabException($"{Path.GetFileName(tool)} failed: {(await output).Trim()} {(await error).Trim()}");
+            throw new LabException($"VMware's {Path.GetFileName(tool)} failed.{LabException.Said("It", $"{await output}\n{await error}".Trim())} Check VMware, then try again.");
     }
 }
 
@@ -184,7 +184,9 @@ public sealed class UbuntuImage(HttpMessageHandler handler, string folder, Func<
         }
         catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException)
         {
-            throw new LabException($"The Ubuntu image could not be downloaded: {e.Message}", 502);
+            throw new LabException(e is HttpRequestException
+                ? "The Ubuntu image could not be downloaded. Check your internet connection, then try again."
+                : "The Ubuntu image could not be saved. Check the free space on the drive, then try again.", 502);
         }
         finally
         {

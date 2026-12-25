@@ -22,13 +22,13 @@ const NOTES: Record<Kind, string> = {
 }
 
 /** Where to look, what to look for, then what to do. */
-const HINTS = [
+export const HINTS = [
   "Where to look: the day shift’s note, then the desk console. Type: status   It shows which breaker is off and which drive failed.",
   "Type: smart 4   and: smart 3   Look for bad sectors on the drive that is still working. It may be weak, whatever the note says.",
   "Copy the folders that matter before anything that works the weak drive hard. Type: backup important",
   "Before switching breaker B4 back on, find why it tripped. Look in cage 2 for a power supply with an amber lamp, or anything extra plugged into feed B. Remove it, then switch B4 on once.",
-  "When the shop calls, say what is broken and give a time you can keep.",
-  "Then replace the failed drive in files-02, fill in the round sheet by reading each meter yourself, and hand over.",
+  "When the shop calls, say what is broken and give a time you can keep. If B4 is still off when their export is due, ask them to hold it: feed A cannot carry both.",
+  "Then replace the failed drive in files-02: rack in aisle B, bay 3, the drive with the red light. New 4 TB drives are in the parts store. Last, fill in the round sheet by reading each meter yourself, and hand over.",
 ]
 const HELP = 'status · smart 3 · smart 4 · log · jobs · backup important · backup all · man <command>'
 

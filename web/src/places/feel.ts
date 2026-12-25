@@ -3,14 +3,14 @@
  * AI included, is felt at once without building the room again.
  */
 export type Feel = {
-  nightLook: number; nightWalk: number; invertLook: boolean; fieldOfView: number; keyForward: string; keyBack: string; keyLeft: string; keyRight: string; keyUse: string; keyThrow: string; keyPhone: string; keyHint: string; keyCheck: string; keyTask: string; keyMusic: string; placeShadows: boolean; /** Set while a new key is being chosen. */ binding: boolean
+  nightLook: number; nightWalk: number; invertLook: boolean; fieldOfView: number; keyForward: string; keyBack: string; keyLeft: string; keyRight: string; keyRun: string; keyUse: string; keyThrow: string; keyPhone: string; keyHint: string; keyCheck: string; keyTask: string; keyMusic: string; placeShadows: boolean; /** Set while a new key is being chosen. */ binding: boolean
   brightness: number; crosshair: boolean; aimOutline: boolean; nightFps: boolean; evenMouse: boolean; nightQuality: 'auto' | 'high' | 'medium' | 'low'
   nightSound: boolean; nightVolume: number; roomVolume: number; callVolume: number; nightMusic: boolean; nightMusicVolume: number
   incidentPace: 'calm' | 'normal' | 'fast'; pauseHidden: boolean
 }
 
 export const feel: Feel = {
-  nightLook: 1, nightWalk: 1, invertLook: false, fieldOfView: 72, keyForward: 'w', keyBack: 's', keyLeft: 'a', keyRight: 'd', keyUse: 'e', keyThrow: 'f', keyPhone: 'p', keyHint: 'h', keyCheck: 'c', keyTask: 'j', keyMusic: 'm', placeShadows: true, binding: false, brightness: 100, crosshair: true, aimOutline: true,
+  nightLook: 1, nightWalk: 1, invertLook: false, fieldOfView: 72, keyForward: 'w', keyBack: 's', keyLeft: 'a', keyRight: 'd', keyRun: 'shift', keyUse: 'e', keyThrow: 'f', keyPhone: 'p', keyHint: 'h', keyCheck: 'c', keyTask: 'j', keyMusic: 'm', placeShadows: true, binding: false, brightness: 100, crosshair: true, aimOutline: true,
   nightFps: false, evenMouse: true, nightQuality: 'auto', nightSound: true, nightVolume: 50, roomVolume: 60, callVolume: 80, nightMusic: true, nightMusicVolume: 20,
   incidentPace: 'normal', pauseHidden: true,
 }
@@ -48,6 +48,7 @@ export const actions = [
   { id: 'keyBack', name: 'Walk back', letter: 's' },
   { id: 'keyLeft', name: 'Walk left', letter: 'a' },
   { id: 'keyRight', name: 'Walk right', letter: 'd' },
+  { id: 'keyRun', name: 'Run (hold)', letter: 'shift' },
   { id: 'keyUse', name: 'Read or use', letter: 'e' },
   { id: 'keyThrow', name: 'Pick up or put down', letter: 'f' },
   { id: 'keyPhone', name: 'Work phone', letter: 'p' },
@@ -106,12 +107,18 @@ export const walkNames = () => ['w', 'a', 's', 'd'].map(keyName).join(' ')
 /** Set while the menu holds the place still. The notebook, the phone and the computers leave it running. */
 export const pause = { held: false }
 
+/** A place takes a moment to load. No time passes in it before its room can be seen, or when it cannot be drawn at all. */
+const seen = () => {
+  const room = document.querySelector<HTMLElement>('.room-host')
+  return !room?.querySelector('canvas') || room.dataset.drawn === 'true'
+}
+
 /** A second of an incident's clock, over and over, at the chosen pace. Returns how to stop. */
 export function everyBeat(run: () => void) {
   let timer = 0
   const next = () => {
     timer = window.setTimeout(() => {
-      if (!pause.held && !(document.hidden && feel.pauseHidden)) run()
+      if (!pause.held && seen() && !(document.hidden && feel.pauseHidden)) run()
       next()
     }, { calm: 2000, normal: 1000, fast: 500 }[feel.incidentPace])
   }

@@ -391,7 +391,7 @@ e tail prints the end of a file.
 - uniq file | count
 - wc -l file | sort
 - cat file | sort -u
-h uniq only compares neighbouring lines.
+h uniq only compares neighboring lines.
 e Sorting first brings duplicates together, uniq -c counts them and sort -rn orders the counts.
 = var-log 1
 ? Where are traditional text logs usually kept on Linux?
@@ -908,7 +908,7 @@ e Starting the service uses the same user and settings. Running as root hides pe
 ? A job works when root runs the script but fails from its service. What differs most often?
 + The account it runs as, and what that may access
 - The version of the kernel the service was built for
-- The colour and prompt settings of the root shell
+- The color and prompt settings of the root shell
 - The network card the service sends its traffic on
 h Compare who is running it in each case.
 e A service with User= has that user's permissions only.
@@ -975,7 +975,7 @@ e It expands to *-*-* 00:00:00.
 - journalctl --next "<expression>"
 - date --timer "<expression>"
 h One systemd tool analyses things.
-e It prints the normalised form and the next elapse.
+e It prints the normalized form and the next elapse.
 = exit-code 1 script
 ? What exit status does a shell script return when it succeeds?
 + 0
@@ -1316,7 +1316,7 @@ e df reports filesystems; du measures directories.
 - ls -l /var/log
 - wc -c /var/log
 h It stands for disk usage.
-e -s summarises and -h prints readable units. ls shows only the directory entry's size.
+e -s summarizes and -h prints readable units. ls shows only the directory entry's size.
 = inodes 3
 ? Writes fail with No space left, yet df shows free space. What else do you check?
 + Whether the inodes have run out, with df -i
@@ -1569,7 +1569,7 @@ e apt policy lists installed, candidate and where each comes from.
 + It needs a change that plain upgrade will not make
 - The copy of the package on your disk is damaged
 - The package has already been removed for you
-- Your user account has no licence to upgrade it
+- Your user account has no license to upgrade it
 h Plain upgrade is cautious about changing the set of installed packages.
 e Plain apt upgrade never removes a package, so it holds back an update that would need that. Ubuntu also holds some updates back while it releases them in stages. Read what a full upgrade would do before you run it.
 

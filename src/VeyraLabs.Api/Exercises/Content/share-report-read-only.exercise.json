@@ -32,7 +32,7 @@
   ],
   "hints": [
     "The folder may be fine. Look at the report itself.",
-    "ls -l shows the owner, group and mode of the file.",
+    "sudo ls -l /srv/reports/summary.txt shows the owner, group and mode of the file.",
     "The team owns the file through its group, which can read it and no more.",
     "sudo chmod 660 /srv/reports/summary.txt"
   ],
