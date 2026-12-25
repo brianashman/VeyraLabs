@@ -61,7 +61,7 @@ test('one scene, the walker stays put through a terminal and a reload, and a fir
   await expect(host).toHaveAttribute('data-at', stood!)
 })
 
-test('the lift: call it, step in, go to the building and come back into it', async ({ page }) => {
+test('the lift: call it, step in, go down to the basement and come back into it', async ({ page }) => {
   await page.goto('/night?seed=7')
   await page.getByRole('button', { name: 'No, I will check myself' }).click({ timeout: 3000 }).catch(() => {})
   const show = page.getByRole('button', { name: 'Show the office' })
@@ -92,7 +92,7 @@ test('the lift: call it, step in, go to the building and come back into it', asy
   await host.focus()
   await page.screenshot({ path: 'test-results/lift-inside.png' })
   await page.keyboard.press('e')
-  await expect(page).toHaveURL(/\/building/, { timeout: 15_000 })
+  await expect(page).toHaveURL(/\/basement/, { timeout: 15_000 })
   await page.goBack()
   await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
   expect((await at())[0]).toBeLessThan(-6.75)

@@ -26,7 +26,7 @@ export const things: Thing[] = [
   { id: 'cooling', name: 'Cooling unit', tip: 'Boost the fan', at: [7.55, 1.1, -3.6], size: [0.8, 2.1, 1.7] },
   { id: 'cat', name: 'The office cat', tip: 'Say hello', at: [-7.2, 0.66, 4.72], size: [0.55, 0.4, 0.55] },
   { id: 'lift', name: 'Lift', tip: 'Call it', at: [-6.6, 1.15, 7.4], size: [0.2, 2.2, 2.0] },
-  { id: 'lift-floors', name: 'Floor buttons', tip: 'Go to the building view', at: [-7.2, 1.22, 6.46], size: [0.34, 0.6, 0.08] },
+  { id: 'lift-floors', name: 'Floor buttons', tip: 'Go down to the basement', at: [-7.2, 1.22, 6.46], size: [0.34, 0.6, 0.08] },
   { id: 'vending', name: 'Vending machine', tip: 'Get a can', at: [0.2, 0.98, 5.95], size: [0.95, 1.95, 0.7] },
   { id: 'aquarium', name: 'Aquarium', tip: 'Feed the fish', at: [-5.6, 1.1, 9.1], size: [1.5, 0.75, 0.55] },
   { id: 'whiteboard', name: 'Whiteboard', tip: 'Next note', at: [-3.2, 1.77, -5.42], size: [2.52, 1.38, 0.08] },

@@ -1,7 +1,7 @@
 import { keyName, keyOf, walkNames, everyBeat, roomKeys } from '../places/feel'
 import { dev } from '../lib/dev'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
 import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
@@ -98,6 +98,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const main = useFill()
   const scene = useRef<ReturnType<typeof createDataCenter>>(undefined)
   const [asked] = useSearchParams()
+  const navigate = useNavigate()
   const [open, setOpen] = useState<string | undefined>(() => asked.get('job') ?? 'brief')
   const [aim, setAim] = useState<Spot>()
   const [locked, setLocked] = useState(false)
@@ -359,6 +360,8 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             </div>
           )}
           <div className="absolute top-4 right-4 flex gap-2">
+            {/* The basement is under the night office; its lift goes back up. */}
+            {place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => navigate('/night')}>Lift up to the office</Button>}
             <SoundLevels change={(next) => scene.current?.sound(next)} />
           </div>
         </>

@@ -146,7 +146,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const healed = new Map(realMachines.map((m) => [m.name, options.healthy[m.name] ? -100 : Infinity]))
   const office = buildOffice(scene, kit, walls, (name) => healed.get(name) !== Infinity, vary)
   const wings = buildWings(scene, kit)
-  const lift = buildLift(walls, () => options.onOpen('building'))
+  const lift = buildLift(walls, () => options.onOpen('basement'))
   const annex = buildAnnex(scene, kit, walls, seed, time, usable)
   const allRooms = [...rooms, ...annex.rooms]
   const servers = buildServers(scene, kit, walls, [...wings.leds, ...annex.leds], vary)
