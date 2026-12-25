@@ -13,7 +13,14 @@ export default function LinuxDesktop({ attempt, close }: { attempt: string; clos
   const down = machine?.units.filter((u) => u.active === 'failed').length
   return (
     <dialog ref={box} aria-label="Desktop" className="m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0"
-      onCancel={(e) => { e.preventDefault(); close() }}>
+      onCancel={(e) => { e.preventDefault(); close() }}
+      // Menus and pop-ups stop their own Escape before it gets here. What has the keyboard to itself gives it back first.
+      onKeyDownCapture={(e) => { if (e.key === 'Escape') e.preventDefault() }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        if ((e.target as HTMLElement).closest('[data-own-keys]')) box.current!.querySelector<HTMLElement>('.os')!.focus()
+        else close()
+      }}>
       <Shell desk={`linux:${attempt}`} name={machine?.name ?? 'veyra-sim'} note={down ? `${down} failed ${down === 1 ? 'service' : 'services'}` : machine?.system ?? ''}
         apps={linuxApps(attempt)} first="shell" close={close} {...linuxDesktopLook} network={{ fault: problem, open: 'settings' }} />
     </dialog>

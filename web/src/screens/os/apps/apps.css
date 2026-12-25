@@ -2,6 +2,8 @@
 .os-body > .ax-app { display: flex; flex: 1; min-height: 0; flex-direction: column; margin: -12px; }
 .os-body > .ax-tabbed { margin: 0; }
 .ax-end { margin-left: auto; }
+/* While a window's words are copied, its controls are left out. */
+.ax-copying :is(.os-toolbar, .os-places, .os-status, select) { visibility: hidden; }
 .os-window .ax-app .os-btn[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); }
 
 .os-window .ax-notes textarea { flex: 1; min-width: 0; resize: none; border: 0; border-radius: 0; padding: 10px 12px; line-height: 1.55; }
@@ -30,4 +32,6 @@
 .os-window-dark .ax-tabbed > .os-toolbar { color: #e8ecf4; }
 .os-window-dark .ax-tabbed :is(.os-btn, select) { border-color: #ffffff33; background: transparent; color: #e8ecf4; }
 .os-window-dark .ax-tabbed option { color: #000; }
+/* Another look's own hover and pressed colours are light, which would hide the words here. */
+.os-window.os-window-dark .ax-tabbed .os-btn:is(:hover, :active, [aria-pressed='true']):not(:disabled) { border-color: #ffffff66; background: #ffffff22; color: #e8ecf4; }
 .os-window-dark .ax-tab-on { background: #ffffff22; }

@@ -18,8 +18,15 @@ function load(key: string): Note[] {
 
 const titleOf = (note: Note) => note.text.trim().split('\n')[0].slice(0, 40) || 'New note'
 
-/** The words a window is showing, without its title bar. */
-const shownBy = (window: Element) => (window.querySelector<HTMLElement>('.os-body')?.innerText ?? '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim()
+/** The words a window is showing. A terminal gives its screen; anything else leaves out its bars and lists of places. */
+function shownBy(window: Element) {
+  const screens = [...window.querySelectorAll<HTMLElement>('.xterm-rows')].filter((s) => s.offsetParent)
+  const body = window.querySelector<HTMLElement>('.os-body')
+  body?.classList.add('ax-copying')
+  const text = screens.length ? screens.map((s) => s.innerText).join('\n\n') : body?.innerText ?? ''
+  body?.classList.remove('ax-copying')
+  return text.replace(/\u00a0/g, ' ').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim()
+}
 
 export function Notes({ desk }: { desk: string }) {
   const key = `veyralabs.desk.notes.${desk}`
