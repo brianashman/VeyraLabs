@@ -1,3 +1,4 @@
+import { Aimed, useAim } from '../places/aim'
 import { keyName, keyOf, walkNames, everyBeat, roomKeys } from '../places/feel'
 import { dev } from '../lib/dev'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
@@ -25,7 +26,7 @@ import { post, request, type Attempt, type Lab } from '../lib/api'
 import { preloaded } from '../lib/preload'
 import { useFill } from '../lib/useFill'
 import { reached } from '../places/progress'
-import { Hud, TaskCard } from '../places/ui'
+import { Hud, TaskCard, PromptLine } from '../places/ui'
 
 const Terminal = preloaded(() => import('../components/Terminal'))
 type Health = { status: string; healthy: boolean; ticket?: string; broke?: string[] }
@@ -102,7 +103,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const [asked] = useSearchParams()
   const navigate = useNavigate()
   const [open, setOpen] = useState<string | undefined>(() => asked.get('job') ?? 'brief')
-  const [aim, setAim] = useState<Spot>()
+  const aim = useAim<Spot>()
   const [locked, setLocked] = useState(false)
   const [failed, setFailed] = useState(false)
   const [attempts, setAttempts] = useState<Attempt[]>([])
@@ -264,7 +265,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
 
   useEffect(() => {
     try {
-      scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => {
+      scene.current = createDataCenter(place, host.current!, { aim: aim.set, use: (s) => {
         if (s.kind !== 'hand') return setOpen(s.kind === 'job' ? s.id : inRoom.current ? 'console' : 'desk')
         if (s.id === 'phone' && inRoom.current) return setOpen(inRoom.current.screen.ringing ? 'phone' : 'dial')
         if (s.id.startsWith('note-')) {
@@ -330,6 +331,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
       {!running && (
         <Hud task={{
+<<<<<<< HEAD
             goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server on the lower ground that needs work.',
             next: (place === 'hall' && ((held.feed.key && cageStep) || driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0)) || cageStep)) || (aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'),
             careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
@@ -338,13 +340,21 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           // The basement is under the night office; its lift goes back up.
           actions={place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => ride(() => void navigate('/night'))}>Lift up to the Operations Room</Button>} locked={locked} open={!!open} notebook={() => setOpen('desk')}
           prompt={aim && (aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name)}
+=======
+            goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server in the basement that needs work.',
+            next: (place === 'hall' && ((held.feed.key && cageStep) || driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0)) || cageStep)) || <Aimed at={aim}>{(aim) => aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'}</Aimed>,
+            careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
+            items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
+          }} sound={(next) => scene.current?.sound(next)} title={title} locked={locked} open={!!open} notebook={() => setOpen('desk')}
+          prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && (aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name)}</PromptLine>}</Aimed>}
+>>>>>>> 0f9e462
           sub={<>{line}{place === 'hall' && (inHand(held) || held.feed.key) && <p className="font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}</>} />
       )}
       {said && <p role="status" className="pointer-events-none absolute bottom-36 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-warn bg-surface px-3 py-1.5 text-sm">{said}</p>}
       {running && !open && (
         <>
           <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>{keyName('e')}</kbd> {aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name}</p>}
+          <Aimed at={aim}>{(aim) => aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>{keyName('e')}</kbd> {aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name}</p>}</Aimed>
           <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm text-muted">
             {locked ? walkNames() + ' walk' + ' · ' + keyName('e') + ' use · Tab job list · Esc free the mouse' : 'Click to look around · Tab opens the job list'}
           </p>

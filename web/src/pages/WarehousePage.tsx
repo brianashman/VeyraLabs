@@ -1,3 +1,4 @@
+import { Aimed, useAim } from '../places/aim'
 import { Help } from '../places/Help'
 import { Phone } from '../places/Phone'
 import { PhoneButton } from '../places/PhoneShell'
@@ -23,7 +24,7 @@ import { grade } from '../site/scenario'
 import Computer from '../places/Computer'
 import { Desktop } from '../screens/Desktop'
 import { reached } from '../places/progress'
-import { Hud, Sheet, useRoomKeys } from '../places/ui'
+import { Hud, Sheet, useRoomKeys, PromptLine } from '../places/ui'
 
 /** The cable tracer: in the hand or on the bench, and the socket its sender is clipped to. */
 type Tool = { inHand: boolean; sender?: DeviceId }
@@ -66,7 +67,9 @@ export default function WarehousePage() {
   const [open, setOpen] = useState<Open | undefined>({ sheet: 'brief' })
   const [terminal, setTerminal] = useState(newTerminal)
   useEffect(() => dev('morning', { get: () => state, set: setState, rules: () => import('../site/morning') }))
-  const [aim, setAim] = useState<Spot>()
+  const aim = useAim<Spot>()
+  /** The panel socket under the eye while the probe can warble at it. */
+  const [probed, setProbed] = useState<Spot>()
   const [locked, setLocked] = useState(false)
   const [failed, setFailed] = useState(false)
   const [said, setSaid] = useState('')
@@ -179,7 +182,7 @@ export default function WarehousePage() {
 
   useEffect(() => {
     try {
-      scene.current = createWarehouse(host.current!, { aim: setAim, use: (s) => use.current(s), locked: setLocked })
+      scene.current = createWarehouse(host.current!, { aim: aim.set, use: (s) => use.current(s), locked: setLocked })
       // For the headless playthrough only; left out of a release build.
       if (import.meta.env.DEV || import.meta.env.VITE_HOOKS) (window as unknown as { __warehouse?: object }).__warehouse = scene.current
     } catch { setFailed(true) }
@@ -236,7 +239,13 @@ export default function WarehousePage() {
   }, [morning, net, arrived, left, loading, running, fetching])
   useEffect(() => { if (morning?.ended) keepBehind(morning, net) }, [morning, net])
   // The probe warbles as it comes near the socket the sender is on.
-  const near = tool.inHand && tool.sender && aim?.kind === 'panel' ? Math.abs(aim.n - device(tool.sender).panel!) : 9
+  const probing = tool.inHand && !!tool.sender
+  useEffect(() => {
+    const hear = () => { const at = aim.get(); setProbed(probing && at?.kind === 'panel' ? at : undefined) }
+    hear()
+    return aim.listen(hear)
+  }, [aim, probing])
+  const near = tool.inHand && tool.sender && probed?.kind === 'panel' ? Math.abs(probed.n - device(tool.sender).panel!) : 9
   useEffect(() => {
     const view = scene.current
     if (!view) return
@@ -244,12 +253,12 @@ export default function WarehousePage() {
     view.trace({ inHand: tool.inHand, sender: jack?.at, turn: jack?.turn, signal: near === 0 ? 2 : near === 1 ? 1 : 0 })
   }, [tool, near])
   useEffect(() => {
-    if (near > 1 || aim?.kind !== 'panel') return
-    const at = aim.at, sound = near ? 'createMouseClick' : 'createBarcodeAccepted'
+    if (near > 1 || probed?.kind !== 'panel') return
+    const at = probed.at, sound = near ? 'createMouseClick' : 'createBarcodeAccepted'
     scene.current?.made(sound, at)
     const beat = setInterval(() => scene.current?.made(sound, at), near ? 700 : 300)
     return () => clearInterval(beat)
-  }, [near, aim])
+  }, [near, probed])
   useEffect(() => {
     if (!said) return
     const gone = setTimeout(() => setSaid(''), 5000)
@@ -279,7 +288,7 @@ export default function WarehousePage() {
   const variation = morning?.variation
   const brief = (job === 'outage' && MORNINGS.find(([v]) => v === variation)?.[2]) || JOBS[job].brief
   const hints = HINTS[job === 'outage' && variation && variation !== 'original' ? variation : job]
-  const prompt = !aim ? '' : aim.kind === 'read' ? `Look: ${read(aim.id, net).name}` : aim.kind === 'console' ? 'Use the switch console' : aim.kind === 'box' ? ''
+  const promptFor = (aim: Spot | undefined) => !aim ? '' : aim.kind === 'read' ? `Look: ${read(aim.id, net).name}` : aim.kind === 'console' ? 'Use the switch console' : aim.kind === 'box' ? ''
     : aim.kind === 'hand' ? (net.power ? handPrompt(items.find((i) => i.id === aim.id)!, net) : '')
     : aim.kind === 'setup' ? `Set up and test the ${device(aim.device).name.toLowerCase()}`
     : aim.kind === 'jack' ? (!tool.inHand ? `The ${device(aim.device).name.toLowerCase()} wall socket` : tool.sender === aim.device ? 'Take the sender back' : `Clip the sender on the ${device(aim.device).name.toLowerCase()} socket`)
@@ -314,7 +323,7 @@ export default function WarehousePage() {
         careful: `People are working on this network. Change only what ${job === 'bench' ? 'bench 2' : 'the fault'} needs.`,
         items: checked ? results : undefined,
         missed: morning?.missed?.map((id) => ({ from: PEOPLE[call(id).person].name, why: call(id).text, back: () => { setMorning(callBack(morning, id)); setOpen({ sheet: 'call' }) } })),
-      }} notices={morning && open?.sheet !== 'brief' && !morning.ended && <MorningBar m={morning} answerPhone={() => setOpen({ sheet: 'call' })} read={(message) => setOpen({ sheet: 'call', message })} />} sound={(next) => scene.current?.sound(next)} title={JOBS[job].title} locked={locked} open={!!open} prompt={prompt || undefined} notebook={() => setOpen({ sheet: 'job' })}
+      }} notices={morning && open?.sheet !== 'brief' && !morning.ended && <MorningBar m={morning} answerPhone={() => setOpen({ sheet: 'call' })} read={(message) => setOpen({ sheet: 'call', message })} />} sound={(next) => scene.current?.sound(next)} title={JOBS[job].title} locked={locked} open={!!open} prompt={<Aimed at={aim}>{(aim) => <PromptLine>{promptFor(aim)}</PromptLine>}</Aimed>} notebook={() => setOpen({ sheet: 'job' })}
         sub={<>Simulated network · {net.power && !net.power.switchOn ? 'switch has no power' : storm(net) !== undefined ? 'every port light is flickering' : net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}{held && <p className="font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}{state.spare && <p className="font-semibold text-warn">In your hand: the spare lead</p>}{tool.inHand && <p className="font-semibold text-warn">Cable tracer{tool.sender ? `: sender on the ${device(tool.sender).name.toLowerCase()} socket` : ''}</p>}{inHand(net) && <p className="font-semibold text-warn">In your hand: {inHand(net)!.name}</p>}</>} />
       {open?.sheet === 'brief' && (
         <Sheet label="Choose a job" title="Kestrel Freight">

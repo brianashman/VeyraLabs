@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref, type ReactNode } from 'react'
+import { useAimed, type Aim } from '../places/aim'
 import { cn } from '../components/ui'
 import type { Room, Through } from './floor'
 import HudMap, { type MapHandle } from './HudMap'
@@ -14,12 +15,19 @@ export type HudHandle = MapHandle
  * What lies over the 3D office: the current ticket, the map, and what the middle of the view would do. `focus` is a
  * server just looked at or opened, which becomes the current ticket.
  */
-export default function Hud({ ref, servers, focus, wing, doors, walking, locked, covered, map, settings, phone, setPhone, still, sounds, aim, allWell, onTicket }: {
+/** What the middle of the view, or the mouse, is on. */
+export type Over = { id: string; x: number; y: number; label?: { name: string; tip: string } }
+
+export default function Hud({ ref, servers, focus, wing, doors, walking, locked, covered, map, settings, phone, setPhone, still, sounds, aimAt, allWell, onTicket }: {
   ref: Ref<HudHandle>; servers: Server[]; focus: string | undefined; wing: Room[]; doors: Through[]; walking: boolean; locked: boolean
-  covered: boolean; map: boolean; settings: ReactNode; phone: boolean; setPhone: (up: boolean) => void; still: boolean; sounds: Sounds; aim: { name: string; tip: string } | undefined; allWell: string; onTicket: (server: string) => void
+  covered: boolean; map: boolean; settings: ReactNode; phone: boolean; setPhone: (up: boolean) => void; still: boolean; sounds: Sounds; aimAt: Aim<Over>; allWell: string; onTicket: (server: string) => void
 }) {
+  const over = useAimed(aimAt)
+  const server = servers.find((s) => s.name === over?.id)
+  const aim = server ? { name: server.name, tip: 'Open its terminal' } : over?.label
+  const looked = server?.name ?? focus
   const [picked, setPicked] = useState('')
-  useEffect(() => { if (focus) setPicked(focus) }, [focus])
+  useEffect(() => { if (looked) setPicked(looked) }, [looked])
   const current = servers.find((s) => s.name === picked) ?? servers.find((s) => !s.healthy) ?? servers[0]
   useEffect(() => onTicket(current.name), [current.name, onTicket])
   // The corner map and the phone's are both told where you are.
