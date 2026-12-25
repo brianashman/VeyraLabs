@@ -6,6 +6,7 @@ import BackToTop from './components/BackToTop'
 import CommandPalette from './components/CommandPalette'
 import LabLock from './components/LabLock'
 import ModelPicker from './components/ModelPicker'
+import PageFailure from './components/PageFailure'
 import RestartNotice from './components/RestartNotice'
 import SlowNotice from './components/SlowNotice'
 import SystemSwitch from './components/SystemSwitch'
@@ -104,6 +105,7 @@ export default function App() {
       {!inRoom && <UpdateNotice />}
       <SlowNotice />
       <div className="partner-room min-w-0 flex-1" key={page}>
+        <PageFailure>
         <Suspense fallback={<Loading />}>
         <Routes location={location}>
           <Route path="/" element={<DashboardPage />} />
@@ -137,6 +139,7 @@ export default function App() {
           <Route path="*" element={<DashboardPage />} />
         </Routes>
         </Suspense>
+        </PageFailure>
       </div>
       <BackToTop />
       <LabPartner />
