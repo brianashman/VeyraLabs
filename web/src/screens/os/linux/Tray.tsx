@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Icon } from '../kit'
 import type { Tray } from '../Shell'
+import { frost } from './Wallpaper'
 
 const DARK = 'veyralabs.screen.dark'
 type Notice = { id: string; title: string; text: string; open: string }
@@ -11,7 +12,9 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
   const [dark, setDark] = useState(() => localStorage.getItem(DARK) === 'yes')
   // The whole desktop takes the style, so it is marked on the desktop, before it is painted.
   useLayoutEffect(() => {
-    here.current?.closest('.os')?.toggleAttribute('data-dark', dark)
+    const desk = here.current?.closest<HTMLElement>('.os')
+    desk?.toggleAttribute('data-dark', dark)
+    desk?.style.setProperty('--frost', `url(${frost(desk)})`)
     localStorage.setItem(DARK, dark ? 'yes' : 'no')
   }, [dark])
   const now = useNow()
@@ -61,7 +64,7 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
         </Popup>
       )}
       {panel === 'time' && (
-        <Popup name="Calendar and notifications" close={() => setPanel(undefined)}>
+        <Popup name="Calendar and notifications" middle close={() => setPanel(undefined)}>
           <h3>Notifications</h3>
           {notices.map((n) => <button key={n.id} type="button" className="lx-note" onClick={() => show(n)}><b>{n.title}</b><small>{n.text}</small></button>)}
           {!notices.length && <p className="lx-quiet">Nothing new.</p>}
@@ -80,7 +83,7 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
 }
 
 /** A pop-up above the panel. Escape closes it and puts the keyboard back on what opened it. */
-function Popup({ name, close, children }: { name: string; close: () => void; children: ReactNode }) {
+function Popup({ name, middle, close, children }: { name: string; middle?: boolean; close: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
@@ -88,7 +91,7 @@ function Popup({ name, close, children }: { name: string; close: () => void; chi
     return () => { if (box.current?.contains(document.activeElement)) before?.focus() }
   }, [])
   const keys = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }
-  return <div ref={box} className="os-panel lx-popup" role="dialog" aria-label={name} data-own-keys onKeyDown={keys}>{children}</div>
+  return <div ref={box} className={middle ? 'os-panel lx-popup lx-middle' : 'os-panel lx-popup'} role="dialog" aria-label={name} data-own-keys onKeyDown={keys}>{children}</div>
 }
 
 /** One month, today marked, with the others a step away. Weeks start on Monday. */
