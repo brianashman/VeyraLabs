@@ -39,6 +39,19 @@ anything with a usable spot, or anything somebody sits on, `static` or `fixed`.
 - **Cables:** `lead(into, from, to, colour, via)` in `places/lead.ts`. Both ends are ports, so no cable starts or
   ends in the air.
 
+## Names for fixed things
+
+A small thing drawn outside the stage needs a name, so that it can be told apart from the room:
+`own('bell', () => kit.box(...))` for boxes, or `group.userData.object = 'bell'` for a model. A named thing that
+is small and stands on a top is moved by the engine when it overlaps another or covers something written. Things with
+the same name stay together. A name that starts `fitted/` is built into its place (a server in its rack).
+
+## The audit
+
+`stage/audit.ts` looks over the finished scene as drawn, with shapes read from the meshes. It fails on: two things
+going through each other or into the furniture, a thing that floats or hangs over an edge, and anything covering an
+eighth or more of something written. Small unnamed things on a desk are taken as the boxes that touch.
+
 ## Checking
 
 With the app running:
@@ -49,7 +62,7 @@ node tools/stage-check.mjs http://localhost:5173
 
 For every place it fails on: a thing that cannot be placed, floating or hanging over an edge, anything that moves when
 physics wakes, two bodies inside each other, a usable spot with nothing to see, and a typing person whose hands are
-not on a keyboard. `--shots folder` saves pictures. Unit tests: `node --test web/tests-stage/*.test.ts`.
+not on a keyboard, and everything the audit finds. The night office is checked by the audit alone. `--shots folder` saves pictures. Unit tests: `node --test web/tests-stage/*.test.ts`.
 
 In development, `?debug=physics` or the `` ` `` key shows the tops, anchors, collision shapes, contacts and problems.
 `R` puts everything back.
