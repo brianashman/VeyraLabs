@@ -6,12 +6,12 @@ Words: page pages where find navigate section menu app veyralabs today skills hi
 The top bar has Today (what is in progress, your record and what to try next), Problems, Create, Skills (your
 proficiency estimates), History (every attempt) and Settings. Activity, at the top right, shows background work.
 
-## The office at night
+## Wren House Operations Room
 Words: office night server room rack web-01 3d scene plain view raining
-Problems has "The office at night": the Places tab, then The Linux office and Start (also a picture on Today): a 3D building at night with an office, server room, reception and
+Problems has "Wren House Operations Room": the Places tab, then Wren House Operations Room and Start (also a picture on Today): a 3D building at night with an office, server room, reception and
 network closet. Some things can be clicked: the on-call laptop, monitoring screens, server console and network switch
 open screens with alerts, tickets, status, logs and terminals. The same problems can be solved from Problems; a
-problem already open there shows in the office. The racks web-01 (inventory service) and backup-01 (nightly
+problem already open there shows in the office. The lift goes down to Wren House Lower Ground (Rocky Linux); Tidewater Colocation is the Ubuntu hosting hall. The racks web-01 (inventory service) and backup-01 (nightly
 backup) are real simulated servers, each with a fault. Click one to read the ticket and open its terminal; its lights turn
 green when the fault is fixed, and "Write it up" scores it like any problem. Drag to look around, right-drag to move, scroll to
 zoom. "2D office" is a drawn, animated view for slower computers, with the same things to click. "Plain view" shows the same servers as a list.
@@ -117,7 +117,7 @@ Everything is kept on this computer. Settings, Advanced shows where your data is
 
 ## The lab partner
 Words: partner helper assistant panel window dock float shortcut explain stuck
-"What’s on my screen?" in the lab partner sends it the words visible in the app, and in the night office a picture too if the model reads pictures. It is sent only when asked, shown under the question, and not kept.
+"What’s on my screen?" in the lab partner sends it the words visible in the app, and in the Operations Room a picture too if the model reads pictures. It is sent only when asked, shown under the question, and not kept.
 
 Ctrl+J or the Lab partner button at the bottom right opens the lab partner; Esc closes it. It can be docked or dragged out as a window.
 Select text and choose Ask about this to put it in the message box, then type a question or just send it. There is also I'm stuck. The line under its title shows what it reads, with switches.

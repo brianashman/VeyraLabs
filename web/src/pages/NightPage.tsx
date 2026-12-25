@@ -105,7 +105,7 @@ export default function NightPage() {
   let view
   if (plain) {
     view = (
-      <Page title="The office at night" subtitle="The same servers as a list."
+      <Page title="Wren House Operations Room" subtitle="The same servers as a list."
         actions={<Button variant="secondary" size="sm" onClick={() => { setAnyway(true); set({ nightView: 'scene' }) }}>3D office</Button>}>
         {!able && <p className="mb-3 text-sm text-muted">This browser has no graphics card for 3D, so the office starts as a list.</p>}
         <table className="w-full border-collapse">
@@ -401,7 +401,7 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
 
   return (
     <main ref={main} id="main" data-lenis-prevent className={cn('relative overflow-hidden bg-[#0a0f19]', (locked || (phone && held.current)) && 'fixed inset-0 z-50 h-dvh!')}>
-      <div ref={host} tabIndex={0} aria-label="The office at night, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
+      <div ref={host} tabIndex={0} aria-label="Wren House Operations Room, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
         className="absolute inset-0 outline-offset-[-3px]" />
       {!ready && !failure && <p className="delayed absolute inset-0 grid place-items-center font-serif text-[#aab3bf] italic">Switching the lights on…</p>}
       {lost && (
@@ -458,7 +458,7 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
         </p>
       )}
 
-      <h1 className="sr-only">The office at night</h1>
+      <h1 className="sr-only">Wren House Operations Room</h1>
       <p role="status" className="sr-only">{headline(servers, weather)}</p>
       <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={input === 'screen'}
         map={map} settings={onPhone} phone={input === 'phone'} setPhone={lift} still={still} sounds={{ choice: volume, choose, track, skip: () => sound.current?.skip(), progress: () => sound.current?.progress() ?? 0 }} aim={aim} allWell={headline(servers, weather)} onTicket={setAbout} />

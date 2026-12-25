@@ -5,7 +5,7 @@ import type { Walls } from './room'
 import { screenMaterial, sign } from './textures'
 import { loose, type Effect } from './wings'
 
-/** The lift in reception: a cabin that stands out from the left wall. Its doors open on a call, and a button inside goes down to the basement. */
+/** The lift in reception: a cabin that stands out from the left wall. Its doors open on a call, and a button inside goes down to the lower ground. */
 const Z = 7.4, WIDTH = 2.1, OPEN = 1.2
 const BACK = -FLOOR.x, FRONT = BACK + 1.45
 
@@ -37,8 +37,8 @@ export function buildLift(walls: Walls, arrive: () => void) {
   lamp.position.set((BACK + FRONT) / 2, 2.15, Z)
   lamp.userData.bake = true
   group.add(lamp)
-  panel(group, 0.4, 0.12, screenMaterial(sign('BASEMENT', '#10161a', '#ffc46a', 256, 80, 44), 1.1), new THREE.Vector3(BACK + 0.8, 1.62, face + 0.02))
-  panel(walls.left, 0.42, 0.16, screenMaterial(sign('▼ B', '#10161a', '#ffb765', 256, 96, 60), 1.1), new THREE.Vector3(FRONT + 0.012, 2.3, Z), Math.PI / 2)
+  panel(group, 0.4, 0.12, screenMaterial(sign('LOWER GROUND', '#10161a', '#ffc46a', 256, 80, 44), 1.1), new THREE.Vector3(BACK + 0.8, 1.62, face + 0.02))
+  panel(walls.left, 0.42, 0.16, screenMaterial(sign('▼ LG', '#10161a', '#ffb765', 256, 96, 60), 1.1), new THREE.Vector3(FRONT + 0.012, 2.3, Z), Math.PI / 2)
 
   const doors = [-1, 1].map((side) => {
     const door = loose(group, [FRONT - 0.1, 0, Z + side * 0.3], (leaf) => {

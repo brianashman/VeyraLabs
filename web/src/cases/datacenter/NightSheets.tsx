@@ -184,7 +184,7 @@ export function ShiftEnd({ state, again, resume, close }: { state: State; again:
   </>
   const mine = log.filter((l) => l.you).length, held = lines.filter((l) => l.ok).length
   const told = {
-    title: ending.title, job: 'The hosting hall', results: lines, said: people.map((p) => `${p.name}: ${p.says}`), stopped: hints, commands: [],
+    title: ending.title, job: 'Tidewater Colocation', results: lines, said: people.map((p) => `${p.name}: ${p.says}`), stopped: hints, commands: [],
     summary: [
       `${mine ? `You did ${mine} thing${mine === 1 ? '' : 's'} that changed the night` : 'You changed nothing all night'}, and ${held} of ${lines.length} goals held.`,
       `It started like this: ${log[0].text}`,

@@ -59,7 +59,7 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
     if (e.target instanceof Element && e.target.closest('input:not([type=range], [type=checkbox]), textarea, select, [contenteditable=true], .xterm')) return
     const key = e.key.toLowerCase()
-    const walking = !!document.pointerLockElement || !!(e.target instanceof Element && e.target.closest('[aria-label^="The office at night, on foot"]'))
+    const walking = !!document.pointerLockElement || !!(e.target instanceof Element && e.target.closest('[aria-label^="Wren House Operations Room, on foot"]'))
     if (keyOf(e) === 'p' && (up || walking)) { e.preventDefault(); return setUp(!up) }
     // Asked of the page, not of the last render: M can follow the click that took the mouse at once.
     if (key === 'm' && (up || !!document.pointerLockElement)) {

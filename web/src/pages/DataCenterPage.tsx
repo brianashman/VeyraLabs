@@ -40,11 +40,11 @@ type Held = Pick<NonNullable<ReturnType<ReturnType<typeof createDataCenter>['hel
 const words: Record<Look, string> = { broken: 'Needs work', healthy: 'Healthy' }
 const about = {
   hall: {
-    jobs, real: false, title: 'The hosting hall', line: 'Ubuntu · three servers with a ticket',
+    jobs, real: false, title: 'Tidewater Colocation', line: 'Ubuntu · three servers with a ticket',
     note: 'Each job is a server with something wrong. Walk to its rack, or open it here. The building is scenery, and the servers are the app’s simulated Ubuntu ones.',
   },
   basement: {
-    jobs: rockyJobs, real: true, title: 'The basement', line: 'Rocky Linux · one job needs no VM',
+    jobs: rockyJobs, real: true, title: 'Wren House Lower Ground', line: 'Rocky Linux · one job needs no VM',
     note: 'Each job is a server with something wrong. Walk to its cabinet, or open it here. These jobs run on your own Rocky Linux virtual machine. The firewall job on edge-01 also runs on a simulated server, so you can do that one without a VM.',
   },
 }
@@ -327,7 +327,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
       {!running && (
         <Hud task={{
-            goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server in the basement that needs work.',
+            goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server on the lower ground that needs work.',
             next: (place === 'hall' && driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0))) || (aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'),
             careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
             items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
@@ -362,7 +362,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           )}
           <div className="absolute top-4 right-4 flex gap-2">
             {/* The basement is under the night office; its lift goes back up. */}
-            {place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => ride(() => void navigate('/night'))}>Lift up to the office</Button>}
+            {place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => ride(() => void navigate('/night'))}>Lift up to the Operations Room</Button>}
             <SoundLevels change={(next) => scene.current?.sound(next)} />
           </div>
         </>

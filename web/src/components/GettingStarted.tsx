@@ -17,7 +17,7 @@ export default function GettingStarted({ solved }: { solved: boolean }) {
   const steps = [
     // The office and the simulated server are Ubuntu machines, so only Linux is offered them.
     ...system === 'linux' ? [
-      { done: Object.keys(localStorage).some((k) => k.startsWith('veyralabs.night.')), title: 'Look round the office at night', detail: 'A small company where the broken servers are yours to fix.', to: '/night' },
+      { done: Object.keys(localStorage).some((k) => k.startsWith('veyralabs.night.')), title: 'Look round Wren House at night', detail: 'A small company where the broken servers are yours to fix.', to: '/night' },
       { done: solved, title: 'Solve your first problem', detail: 'Start on the simulated server. No VM needed.', to: '/problems' },
     ] : [],
     {
