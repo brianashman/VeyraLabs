@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Button } from '../components/ui'
 import { usePrefs, type Prefs } from '../lib/prefs'
 import { inUse } from './inUse'
-import { actions, feel, roomKeys } from './feel'
+import { actions, feel } from './feel'
 import { settings } from '../lib/settings'
 import { levels, type Levels } from './sound'
 
@@ -97,10 +97,11 @@ export function KeyControls() {
       set({ [waiting]: letter })
       setWaiting(undefined)
     }
-    const off = roomKeys(press, true)
+    // Straight from the window: this list is read inside the menu, whose keys the room does not hear.
+    window.addEventListener('keydown', press, true)
     return () => {
       feel.binding = false
-      off()
+      window.removeEventListener('keydown', press, true)
     }
   }, [waiting, prefs, set])
   // The All settings page and the AI can give one letter to two actions, so that is said here too.

@@ -20,7 +20,7 @@ test.beforeEach(({ page }) => page.addInitScript(() => {
 
 /** Rooms and servers to go to are in the menu, under Places. */
 async function goTo(page: Page, where: string) {
-  await page.getByRole('button', { name: /^Menu/ }).click()
+  if (!await page.getByRole('dialog', { name: 'Menu' }).isVisible()) await page.getByRole('button', { name: /^Menu/ }).click()
   await page.getByRole('button', { name: 'Places', exact: true }).click()
   await page.getByLabel('Go to').selectOption(where)
 }
@@ -184,7 +184,7 @@ test('one thing has the input at a time: walking, a terminal or screen, paused',
   await page.waitForTimeout(500)
   await expect(host).toHaveAttribute('data-at', left!)
   await page.keyboard.up('s')
-  await expect(prompt).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
 })
 
 test('the phone takes the input from walking and from paused, and gives it back without moving the view', async ({ page }) => {
