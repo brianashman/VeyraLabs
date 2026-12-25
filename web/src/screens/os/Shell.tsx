@@ -28,17 +28,27 @@ export type App = {
 }
 export type Found = { id: string; label: string; icon: IconName; run: () => void }
 
+/** What another look needs to draw its own tray. */
+export type Tray = {
+  panel?: string; setPanel: (p?: string) => void; open: (id: string) => void
+  network: { fault?: string; open: string }; sound?: ReactNode; leave: () => void
+  /** The text size steps, missing at the ends. */
+  smaller?: () => void; larger?: () => void
+}
+
 type Snap = 'left' | 'right' | 'full'
 type Win = { x: number; y: number; w: number; h: number; snap?: Snap; min?: boolean }
 type Left = { wins: Record<string, Win>; order: string[] }
 const kept = new Map<string, Left>()
 const SIZE = 'veyralabs.screen.size'
 
-export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper }: {
+export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray }: {
   desk: string; name: string; note: string; apps: App[]; close: () => void
   /** Another system's look: a class its style sheet hangs everything on, and its own wallpaper. */
   look?: string
   wallpaper?: ReactNode
+  /** Draws the tray, and whatever pops up from it, in place of this one's. */
+  tray?: (p: Tray) => ReactNode
   /** The window that is open the first time. */
   first: string
   /** What else the start menu can find, such as files by name. */
@@ -56,7 +66,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   const [wins, setWins] = useState<Record<string, Win>>(() => kept.get(desk)?.wins ?? {})
   const [order, setOrder] = useState<string[]>(() => kept.get(desk)?.order ?? [])
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] }>()
-  const [panel, setPanel] = useState<'start' | 'sound'>()
+  const [panel, setPanel] = useState<string>()
   const [selected, setSelected] = useState('')
   const [size, setSize] = useState(() => sizes.includes(Number(localStorage.getItem(SIZE))) ? Number(localStorage.getItem(SIZE)) : START)
   const [leaving, setLeaving] = useState(false)
@@ -218,6 +228,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     { label: 'Larger text', run: () => setSize(sizes[Math.min(sizes.length - 1, sizes.indexOf(size) + 1)]), off: size === sizes.at(-1) },
     { label: 'Smaller text', run: () => setSize(sizes[Math.max(0, sizes.indexOf(size) - 1)]), off: size === sizes[0] },
   ]
+  const step = (by: number) => { const to = sizes[sizes.indexOf(size) + by]; return to === undefined ? undefined : () => setSize(to) }
   const onTaskbar = apps.filter((a) => !a.offDesktop || wins[a.id])
 
   return (
@@ -276,14 +287,16 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
               ))}
             </div>
             <div className="os-tray">
+              {tray ? tray({ panel, setPanel, open, network, sound, leave, smaller: step(-1), larger: step(1) }) : (<>
               <button type="button" aria-label={network.fault ? `Network: ${network.fault}` : 'Network: connected'} title={network.fault ? `Not connected: ${network.fault}` : 'Connected'} onClick={() => open(network.open)}><Icon name={network.fault ? 'offline' : 'network'} /></button>
               {sound && <button type="button" data-panel aria-label="Sound" aria-expanded={panel === 'sound'} onClick={() => setPanel(panel === 'sound' ? undefined : 'sound')}><Icon name="sound" /></button>}
               <Clock />
               <button type="button" className="os-leave" onClick={leave}>Step back <kbd>Esc</kbd></button>
+              </>)}
             </div>
           </nav>
           {panel === 'start' && <Start apps={apps} open={open} search={search} leave={leave} close={() => { setPanel(undefined); root.current?.querySelector<HTMLElement>('.os-start')?.focus() }} />}
-          {panel === 'sound' && <div className="os-panel os-sound" data-own-keys onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setPanel(undefined) } }}>{sound}</div>}
+          {!tray && panel === 'sound' && <div className="os-panel os-sound" data-own-keys onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setPanel(undefined) } }}>{sound}</div>}
           {menu && <Context key={`${menu.x},${menu.y}`} {...menu} close={() => setMenu(undefined)} />}
         </section>
       </DeskContext>
