@@ -38,6 +38,7 @@ import { things } from './things'
 import { buildLift } from './lift'
 import { buildTv } from './tv'
 import { EYE, floorPlan } from './walk'
+import { flashAt, untilStrike } from '../places/rain'
 import { buildWings, loose, timed, type Effect } from './wings'
 
 /** A room's id, one of the other places, or the name of a real server. */
@@ -749,8 +750,10 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   const color = new THREE.Color()
   const heading = new THREE.Vector3()
   // Snow falls without a sound.
-  options.sound?.sky({ rain: night.fall.speed > 5 ? night.fall.amount : 0, lightning: night.lightning })
-  let logged = 0, ticked = 0, strike = night.lightning ? 5 : night.fall.length ? 18 : Infinity, shown = 0, frames = 0, cpuMs = 0
+  const raining = night.fall.speed > 5
+  options.sound?.sky({ rain: raining ? night.fall.amount : 0 })
+  // Lightning comes with any rain, and more often in a storm.
+  let logged = 0, ticked = 0, strike = night.lightning ? 8 : raining ? 30 : Infinity, shown = 0, frames = 0, cpuMs = 0
   const blink = (led: Led, t: number, rate: number) => Math.sin(t * rate + led.phase) + Math.sin(t * rate * 2.7 + led.phase * 3.1) > 0.35
 
   // Converting a colour from its hex code is slow enough to matter for hundreds of lights every frame.
@@ -894,14 +897,13 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       servers.rotor.rotation.z -= delta * fan
       outside.drive(delta)
       if (t - logged > 1.3) { logged = t; office.logs[rng() < 0.5 ? 0 : 1].advance() }
-      // Lightning, far off and not often.
-      const since = t - strike
-      outside.flash.value = since < 0 ? 0 : Math.max(0, Math.exp(-since * 7) + (since > 0.22 ? 0.7 * Math.exp(-(since - 0.22) * 5) : 0))
-      moon.intensity = night.moonPower + outside.flash.value * 5
-      // Close and often in a storm, never under a clear sky.
-      if (since >= 0 && since - delta < 0) options.sound?.thunder()
-      if (since > 3) strike = night.lightning ? t + 6 + rng() * 10 : night.fall.length ? t + 25 + rng() * 40 : Infinity
     }
+    // Lightning, far off and not often. Somebody who has asked for less movement still hears the thunder.
+    const since = t - strike
+    outside.flash.value = still ? 0 : flashAt(since)
+    moon.intensity = night.moonPower + outside.flash.value * 5
+    if (since >= 0 && since - delta < 0) options.sound?.thunder()
+    if (since > 3) strike = t + untilStrike(night.lightning, rng())
     // Orbiting, the listener is at what is looked at, not out where the camera floats; walking, at the eye.
     const ahead = camera.getWorldDirection(heading)
     const ear = walking ? camera.position : controls.target

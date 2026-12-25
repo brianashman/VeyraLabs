@@ -690,6 +690,8 @@ export function makeRoom(bay: boolean) {
           { at: [6.3, 1.2, -3.4] as const, kind: 'fan' as const, level: 0.45 }, { at: [6.3, 1.2, -0.8] as const, kind: 'fan' as const, level: 0.4 },
           { at: [-7.5, 2, 5.65] as const, kind: 'street' as const, level: 0.3 },
         ],
+        // The city through the big window is in the rain.
+        rain: { amount: 0.7, windows: [[-6.9, 2.07, 5.65] as const] },
         events: [
           { at: [-6.4, 0.9, -2.4] as const, sound: 'typing' as const, every: [8, 20] as [number, number] },
           { at: [6.5, 1.1, 2.8] as const, sound: 'cooler' as const, every: [40, 90] as [number, number] },
