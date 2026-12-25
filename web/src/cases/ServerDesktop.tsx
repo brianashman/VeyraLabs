@@ -14,6 +14,7 @@ import { serviceAbout, serviceNames, setServerAddress, stockFault, type JobId } 
 import { Browser, HOME, PAGES } from './desktop/Browser'
 import { Editor } from './desktop/Editor'
 import { Files, type Place } from './desktop/Files'
+import { ACCENTS, Settings, usePersonal, WALLS } from './desktop/Personal'
 import { Notices } from './desktop/Notices'
 import { siteDrive } from './desktop/siteDrive'
 import { securityLog, startNames, systemLog } from './powershell'
@@ -155,7 +156,9 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
     const all = (folder: string): string[] => children(site, 'server', folder).flatMap((path) => [path, ...(isFolder(entry(site, 'server', path)) ? all(path) : [])])
     const pages = PAGES.filter(([host, title]) => `${host} ${title}`.toLowerCase().includes(words))
       .map(([host, title]): Found => ({ id: host, label: `${title} · web page`, icon: 'web', run: () => { keep({ ...left, page: host }); open('browser') } }))
-    return [...pages, ...all(ROOT).filter((path) => nameOf(path).toLowerCase().includes(words)).map((path) => {
+    const settings = [...WALLS.map(([, name]) => `Wallpaper: ${name}`), ...ACCENTS.map(([, name]) => `Accent color: ${name}`), 'Dark windows']
+      .filter((name) => name.toLowerCase().includes(words)).map((name): Found => ({ id: name, label: `${name} · Settings`, icon: 'settings', run: () => open('settings') }))
+    return [...settings, ...pages, ...all(ROOT).filter((path) => nameOf(path).toLowerCase().includes(words)).map((path) => {
       const folder = isFolder(entry(site, 'server', path)), text = !folder && !/\.docx$/i.test(path)
       return { id: path, label: `${nameOf(path)} · ${parent(path)}`, icon: typeOf(path, folder)[1], run: () => {
         keep({ ...left, ...(text ? { file: path } : { at: folder ? path : parent(path) }) })
@@ -167,10 +170,11 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
   const app = (id: string, title: string, icon: IconName, body: ReactNode, more?: Partial<App>): App => ({ id, title, icon, body, ...more })
   const share = site.shares.Projects
   const unread = useUnread(messages)
+  const { personal, change: personalize, look, wallpaper } = usePersonal('veyralabs.desktop.windows')
   const fault = addressFault(site, 'server')
   const drive = siteDrive(site, change, (path) => path.toLowerCase() === share.path?.toLowerCase() && <Share site={site} change={change} />)
   return (
-    <Shell desk={desk} name="File server" note="Simulated computer" close={close} first="ticket" search={search} sound={sound} covered={covered}
+    <Shell desk={desk} name="File server" note="Simulated computer" close={close} first="ticket" search={search} sound={sound} covered={covered} look={look} wallpaper={wallpaper}
       network={{ fault, open: 'network' }}
       over={<Notices messages={messages} watched={[
         { id: 'network', title: 'Network', icon: 'network', app: 'network', wrong: fault && `The server is off the network: ${fault}.`, right: 'The server is back on the network.' },
@@ -199,6 +203,7 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
         app('services', 'Services', 'services', <Services site={site} change={change} />),
         app('log', 'Event log', 'log', <Events site={site} />, { wide: true, size: [760, 440] }),
         app('network', 'Network', 'network', <Network site={site} change={change} />, { size: [460, 420] }),
+        app('settings', 'Settings', 'settings', <Settings personal={personal} change={personalize} />, { size: [520, 440] }),
         app('shell', 'PowerShell', 'shell', <PowerShell site={site} change={typed} terminal={terminal} show={show} />, { dark: true, wide: true, size: [760, 440] }),
       ]} />
   )
