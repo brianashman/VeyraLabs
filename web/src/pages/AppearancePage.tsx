@@ -1,3 +1,4 @@
+import TabsSetting from '../components/TabsSetting'
 import { Choice, SettingsTabs, Toggle } from '../components/settings'
 import { Page, Section } from '../components/ui'
 import { usePrefs } from '../lib/prefs'
@@ -37,6 +38,10 @@ export default function AppearancePage() {
           <Choice legend="Mouse pointer" value={prefs.pointer} onChange={(pointer) => set({ pointer })}
             options={[{ value: 'lab', label: 'Veyra Labs' }, { value: 'system', label: 'System' }]} />
         </div>
+      </Section>
+
+      <Section id="tabs" title="Tabs">
+        <TabsSetting />
       </Section>
 
       <Section title="Reading">

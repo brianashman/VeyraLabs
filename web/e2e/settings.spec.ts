@@ -54,3 +54,23 @@ test('a 3D place has its settings at hand, and they act at once and are kept', a
   await page.getByRole('button', { name: 'Reset the keys' }).click()
   await expect(page.getByRole('button', { name: 'Read or use: E. Change' })).toBeVisible()
 })
+
+test('tabs are hidden, moved and restored, and a hidden page still opens', async ({ page }) => {
+  await page.goto('/settings/appearance')
+  const tabs = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
+  const usual = ['Today', 'Places', 'Learn', 'Problems', 'Projects', 'SOC', 'Progress', 'Settings']
+  await expect(tabs).toHaveText(usual)
+  await page.getByRole('checkbox', { name: 'Places' }).uncheck()
+  const up = page.getByRole('button', { name: 'Move SOC up' })
+  await up.focus()
+  await page.keyboard.press('Enter')
+  await expect(up).toBeFocused()
+  await expect(tabs).toHaveText(['Today', 'Learn', 'Problems', 'SOC', 'Projects', 'Progress', 'Settings'])
+  await page.locator('#tabs').screenshot({ path: '../.play/tabs-setting.png' })
+  await page.screenshot({ path: '../.play/tabs-page.png' })
+  await page.goto('/places')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.goto('/settings/appearance')
+  await page.getByRole('button', { name: 'Restore the usual tabs' }).click()
+  await expect(tabs).toHaveText(usual)
+})

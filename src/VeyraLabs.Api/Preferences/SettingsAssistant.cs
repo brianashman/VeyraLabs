@@ -35,6 +35,7 @@ public sealed class SettingsAssistant(AiClient ai, Store store, SettingsService 
             {
                 "toggle" => "true or false",
                 "number" => $"number {s.Min} to {s.Max}, step {s.Step}",
+                "order" => "ids separated by spaces, first tab first; those left out follow, from " + string.Join(", ", s.Options.Select(o => $"{o.Value.GetString()} = {o.Label}")),
                 _ => string.Join(", ", s.Options.Select(o => $"{o.Value.GetRawText()} = {o.Label}")),
             };
             list.Append($"{s.Id} | {s.Name}: {s.Description} | allowed: {allowed} | now: {values[s.Id].GetRawText()}\n");

@@ -31,6 +31,15 @@ export type Prefs = {
   terminalScrollback: number
   reduceMotion: boolean
   celebrations: boolean
+  /** Which main tabs show, and their order as ids separated by spaces. Settings always shows, last. */
+  tabToday: boolean
+  tabPlaces: boolean
+  tabLearn: boolean
+  tabProblems: boolean
+  tabProjects: boolean
+  tabSoc: boolean
+  tabSkills: boolean
+  tabOrder: string
   pointer: 'lab' | 'system'
   scrolling: 'smooth' | 'native'
   scrollFeel: 'light' | 'medium' | 'heavy'

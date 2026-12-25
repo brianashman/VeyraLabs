@@ -17,7 +17,7 @@ import { simulationOf, systemName } from '../lib/systems'
 
 export default function ProblemsPage() {
   const { prefs, set } = usePrefs()
-  const { system, problemLevel, hideSolved } = prefs
+  const { system, problemLevel, hideSolved, tabPlaces } = prefs
   const [where, setWhere] = useState(() => localStorage.getItem('veyralabs.problem.where') ?? 'page')
   const { data, error, reload } = useApi<Exercise[]>('/api/exercises')
   const { data: allLabs } = useApi<Lab[]>('/api/labs')
@@ -41,8 +41,8 @@ export default function ProblemsPage() {
     localStorage.setItem('veyralabs.problem.where', 'page')
     setWhere('page')
     // A link that asks for one problem keeps its place.
-    if (!new URLSearchParams(window.location.search).has('start')) navigate('/places', { replace: true })
-  }, [navigate])
+    if (tabPlaces && !new URLSearchParams(window.location.search).has('start')) navigate('/places', { replace: true })
+  }, [navigate]) // eslint-disable-line react-hooks/exhaustive-deps
   // Create links here with ?start=id to open the new exercise straight away.
   const [search, setSearch] = useSearchParams()
   const wanted = search.get('start')
@@ -86,7 +86,7 @@ export default function ProblemsPage() {
 
   const lab = labs?.find((l) => l.id === labId)
   // The office has a server for the built-in Linux simulation's problems; anything else is worked on its own page.
-  const machine = !labId && chosen ? realMachines.find((m) => suits(m, chosen.id)) : undefined
+  const machine = tabPlaces && !labId && chosen ? realMachines.find((m) => suits(m, chosen.id)) : undefined
   const open = (exercise: Exercise) => {
     setChosen(exercise)
     setApproved(false)
@@ -253,7 +253,7 @@ export default function ProblemsPage() {
               </div>
             </fieldset>
           )}
-          {chosen?.id.startsWith('win-') && (lab ? <Link to={`/case/${chosen.id}`} className="link text-sm">Investigate it in the clinic first</Link>
+          {tabPlaces && chosen?.id.startsWith('win-') && (lab ? <Link to={`/case/${chosen.id}`} className="link text-sm">Investigate it in the clinic first</Link>
             : <Button asChild variant="secondary" className="w-full"><Link to={`/case/${chosen.id}`}>Investigate it in the clinic instead</Link></Button>)}
           <WritingChoice />
           <Alert>{failure}</Alert>
