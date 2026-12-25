@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { depth, union, yawQ } from '../src/stage/geom.ts'
 import { box, check, layout, type Item, type Support } from '../src/stage/layout.ts'
-import { createPhysics, type Body } from '../src/stage/physics.ts'
+import { createPhysics, holdsUp, type Body } from '../src/stage/physics.ts'
 
 const desk: Support = { id: 'desk', at: [2, 0.75, -1], yaw: Math.PI / 2, w: 1.6, d: 0.8 }
 const top = box([2, 0.725, -1], [1.6, 0.05, 0.8], yawQ(Math.PI / 2))
@@ -122,4 +122,14 @@ test('physics takes over without a jump, lets things fall, and resets', async ()
   for (const item of items) assert.ok(off(item.id) < 1e-5)
   assert.equal(physics.busy(), false)
   physics.dispose()
+})
+
+test('small things and ankle-high ones never hold the walker up, big ones do', () => {
+  const at = (w: number, h: number, d: number, y = 0) => ({ min: [0, y, 0] as [number, number, number], max: [w, y + h, d] as [number, number, number] })
+  assert.equal(holdsUp(0.2, at(0.12, 0.12, 0.12)), false)
+  // A toy block standing on another.
+  assert.equal(holdsUp(0.2, at(0.12, 0.12, 0.12, 0.12)), false)
+  assert.equal(holdsUp(20, at(0.6, 0.1, 0.6)), false)
+  assert.equal(holdsUp(4, at(0.34, 0.3, 0.34)), true)
+  assert.equal(holdsUp(6, at(0.5, 0.9, 0.5)), true)
 })

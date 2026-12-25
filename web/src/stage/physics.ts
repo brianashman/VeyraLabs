@@ -35,6 +35,15 @@ export const rapier = () => library ??= import('@dimforge/rapier3d-compat').then
   return R
 })
 
+/** The walker steps over whatever is no higher than this. */
+const ANKLE = 0.16
+
+/** Whether a loose thing holds the walker up until shoved clear. Small things never do, so none of them can trap anybody. */
+export function holdsUp(mass: number, { min, max }: { min: V3; max: V3 }) {
+  const little = mass <= 1.5 && max[0] - min[0] <= 0.45 && max[2] - min[2] <= 0.45 && max[1] - min[1] <= 0.45
+  return !little && max[1] > ANKLE
+}
+
 export async function createPhysics(statics: Part[], bodies: Body[]) {
   const R = await rapier()
   const world = new R.World({ x: 0, y: -9.81, z: 0 })
@@ -148,10 +157,10 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
     },
     holding: () => held?.id,
     /** A shove along the floor, from walking into something. */
-    push(id: string, vx: number, vz: number) {
+    push(id: string, vx: number, vz: number, topple = false) {
       const r = moving.get(id)!.rigid, v = r.linvel()
-      // Walked into, a chair rolls or slides along. It does not go over.
-      r.setEnabledRotations(false, true, false, true)
+      // Walked into, a chair rolls or slides along and does not go over. A small thing may.
+      r.setEnabledRotations(topple, true, topple, true)
       r.setLinvel({ x: vx, y: v.y, z: vz }, true)
     },
     /** Puts everything back where the layout stood it. */
