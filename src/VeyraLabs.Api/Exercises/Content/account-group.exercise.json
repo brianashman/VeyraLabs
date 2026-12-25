@@ -24,9 +24,9 @@
     }
   ],
   "hints": [
-    "Team access usually comes from a group.",
+    "Team access usually comes from a group. Check which groups labuser is in.",
     "id labuser lists their groups.",
-    "labops is missing.",
+    "The team's group is labops, and it is missing from the list.",
     "sudo usermod -aG labops labuser"
   ],
   "rootCause": "labuser had been removed from the labops group, which is where the team access comes from.",

@@ -94,8 +94,8 @@
   ],
   "hints": [
     "Treat the findings one at a time: what is saved, and who can touch it.",
-    "Compare the copy in /var/backups/veyra with the export in /srv/data, then read the script the job runs.",
-    "ls -ld /var/backups/veyra shows who may write there.",
+    "ls -l /srv/data /var/backups/veyra shows the export and its copy. cat /opt/veyralab/backup/backup.sh shows which file the job copies.",
+    "The script copies a file with -old in its name. For the second problem, ls -ld /var/backups/veyra shows who may write there.",
     "sudo sed -i 's/-old//' /opt/veyralab/backup/backup.sh, sudo systemctl start veyra-backup.service, then sudo chmod 750 /var/backups/veyra"
   ],
   "rootCause": "Two separate faults. backup.sh copied {data}-old.csv instead of {data}.csv, so each successful run saved old figures. /var/backups/veyra also had mode 777, so any account could replace or delete the copies.",

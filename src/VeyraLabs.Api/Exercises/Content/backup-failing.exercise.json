@@ -33,9 +33,9 @@
     { "id": "script", "type": "backup_script_unchanged", "label": "The script still does the same thing", "args": { "data": "{data}" }, "collateral": true }
   ],
   "hints": [
-    "Run the job by hand with systemctl and read what it says in the journal.",
+    "Run the job by hand with sudo systemctl start veyra-backup, then read what it said: journalctl -u veyra-backup",
     "The journal names the step that failed and the file involved.",
-    "Look at the permissions of the script the service starts.",
+    "ls -l /opt/veyralab/backup/backup.sh shows the permissions of the script. To run it, systemd needs the x (execute) permission.",
     "sudo chmod 755 /opt/veyralab/backup/backup.sh"
   ],
   "rootCause": "backup.sh had lost its execute permission (mode 644), so systemd could not start it. chmod 755 restores it.",

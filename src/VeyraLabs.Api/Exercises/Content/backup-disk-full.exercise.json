@@ -71,7 +71,7 @@
     }
   ],
   "hints": [
-    "Read what the job said when it failed.",
+    "Read what the job said when it failed: journalctl -u veyra-backup",
     "\"No space left on device\": df -h shows which filesystem is full.",
     "du -h /var/backups/veyra/* shows what is taking the room. One file there is not a backup.",
     "sudo rm /var/backups/veyra/debug-dump.bin, then sudo systemctl start veyra-backup"

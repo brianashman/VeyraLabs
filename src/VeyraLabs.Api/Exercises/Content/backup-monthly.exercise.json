@@ -36,7 +36,7 @@
     "Find out when the job is due to run next.",
     "systemctl list-timers shows the next run; systemctl cat veyra-backup.timer shows why.",
     "OnCalendar is written as year-month-day and then the time. A star means every.",
-    "Set OnCalendar=*-*-* 02:00:00 in the timer file, then sudo systemctl daemon-reload and sudo systemctl restart veyra-backup.timer."
+    "In /etc/systemd/system/veyra-backup.timer set OnCalendar=*-*-* 02:00:00, then sudo systemctl daemon-reload and sudo systemctl restart veyra-backup.timer."
   ],
   "rootCause": "veyra-backup.timer had OnCalendar=*-*-01, which fires on the first day of each month only.",
   "takeaways": [

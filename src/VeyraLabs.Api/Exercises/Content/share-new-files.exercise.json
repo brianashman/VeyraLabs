@@ -31,7 +31,7 @@
   "hints": [
     "Make a file as that user (sudo -u {user} touch ...) and look at its group.",
     "A new file normally takes its creator's primary group. A folder can change that rule.",
-    "Look up the setgid bit on directories.",
+    "The setgid bit on a folder makes new files take the folder's group. ls -ld /srv/reports shows it as an s in the group's part. Here it is missing.",
     "sudo chmod g+s /srv/reports"
   ],
   "rootCause": "The setgid bit was missing from /srv/reports, so each new file took its creator's own group. chmod g+s makes new files inherit the reports group.",

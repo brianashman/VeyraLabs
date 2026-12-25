@@ -15,10 +15,10 @@
     "log-analysis"
   ],
   "hints": [
-    "Start with the journal. When the service runs again, call its health check before you close the ticket.",
+    "Start with journalctl -u veyra-inventory. When the service runs again, call its health check before you close the ticket.",
     "systemctl cat veyra-inventory shows everything that applies to the service, not only the unit file.",
     "Once it runs, the journal names a host it cannot reach. getent hosts shows what that name turns into here.",
-    "Remove veyra-inventory.service.d/override.conf, run sudo systemctl daemon-reload and restart. Then point db.veyra.internal in /etc/hosts at 127.0.0.1."
+    "sudo rm /etc/systemd/system/veyra-inventory.service.d/override.conf, then sudo systemctl daemon-reload && sudo systemctl restart veyra-inventory. Then open /etc/hosts with sudo nano and change the address of db.veyra.internal to 127.0.0.1."
   ],
   "rootCause": "Two faults, one hiding the other. A drop-in set User=nobody, so the service could not read its settings. Behind it, /etc/hosts mapped db.veyra.internal to {stale}, so the started service could not reach its database.",
   "takeaways": [

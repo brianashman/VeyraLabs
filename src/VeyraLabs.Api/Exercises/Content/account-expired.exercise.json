@@ -23,9 +23,9 @@
     }
   ],
   "hints": [
-    "A correct password can still be refused. What else does an account have?",
+    "A correct password can still be refused. An account also has a lock, dates and a login shell. Check each of them for labuser.",
     "sudo chage -l labuser lists its dates.",
-    "\"Account expires\" is in the past.",
+    "\"Account expires\" is in the past, so the server refuses every sign-in. The date can be moved or taken away.",
     "sudo chage -E -1 labuser"
   ],
   "rootCause": "The account had an expiry date in the past, so sign-ins were refused whatever the password.",

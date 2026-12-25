@@ -66,7 +66,7 @@
     "Ask the server itself: Resolve-DnsName intranet.veyra.internal -Server 127.0.0.1",
     "Get-DnsServerResourceRecord -ZoneName veyra.internal lists what the zone holds.",
     "The A record still has the old address. An extra record with the new one would make clients take turns.",
-    "Remove the old A record for intranet and add one for 10.66.1.25. wiki is an alias and follows."
+    "Remove-DnsServerResourceRecord -ZoneName veyra.internal -Name intranet -RRType A -Force; Add-DnsServerResourceRecordA -ZoneName veyra.internal -Name intranet -IPv4Address 10.66.1.25. wiki is an alias and follows."
   ],
   "rootCause": "The A record for intranet was not changed when the site moved. wiki is a CNAME to intranet, so it was wrong too.",
   "takeaways": [

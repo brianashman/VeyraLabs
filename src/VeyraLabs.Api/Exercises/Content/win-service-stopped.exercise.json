@@ -88,8 +88,8 @@
     "Tell running now apart from starting at boot"
   ],
   "hints": [
-    "Ask Windows what it knows about the VeyraInventory service.",
-    "Its state is one thing. Look at its start type as well.",
+    "Ask Windows what it knows about the service: Get-Service VeyraInventory | Format-List *",
+    "Status says whether it runs now. Look at StartType as well.",
     "A disabled service cannot be started until its start type changes.",
     "Run Set-Service VeyraInventory -StartupType Automatic, then Start-Service VeyraInventory."
   ],

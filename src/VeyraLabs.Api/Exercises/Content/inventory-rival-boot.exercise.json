@@ -16,7 +16,7 @@
     "log-analysis"
   ],
   "hints": [
-    "Two questions: why does it not run now, and what happens at the next boot?",
+    "Two questions: why does it not run now, and what happens at the next boot? For the first one, read journalctl -u veyra-inventory.",
     "Address already in use means something else has the port. sudo ss -tlnp shows what.",
     "systemctl is-enabled tells you whether a unit starts at boot. Ask it about both services.",
     "sudo systemctl disable --now inventory-legacy, then sudo systemctl enable veyra-inventory and sudo systemctl restart veyra-inventory."
