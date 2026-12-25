@@ -14,11 +14,11 @@ One tool, from the repository's folder (without Windows: `node tools/vl.mjs`):
 step and only the failures; the full output is in `.play/check.log`. It also names leftover `TODO`s and unreadable
 JSON by file and line.
 
-**The computer is shared.** The queue is `tools/heavy.mjs`. Heavy steps take turns, first come first served with the merge branch ahead (two at once while the computer is calm and at most one of them draws in a browser, else one; nothing starts while other programs keep the processor, memory or graphics card busy; frame-time measurements alone, set `VEYRALABS_ALONE=1` if the command does not say it is one), below normal priority and off a quarter
-of the cores. While the owner uses the app, browser runs wait. A guard watches the computer while a step runs: a spike
+**The computer is shared.** The queue is `tools/heavy.mjs`. Heavy steps take turns, first come first served with the merge branch ahead (two at once while the computer is calm and at most one of them draws in a browser, else one; nothing starts while other programs keep the processor or memory busy (for half an hour at most), and nothing that draws while they keep the graphics card busy (with no limit); frame-time measurements alone, set `VEYRALABS_ALONE=1` if the command does not say it is one), below normal priority and off a quarter
+of the cores. While the owner uses the app, browser runs wait. The same while a virtual machine of more than 2 GB runs: that is the owner testing. A guard watches the computer while a step runs: a spike
 keeps new steps out, then slows the step, then stops and requeues it, and a step far over its usual time is stopped. It
-logs to `%TEMP%\veyralabs-guard.log`; every run gets a line in `%TEMP%\veyralabs-runs.log`. `vl` does this by itself; for anything heavy run by hand, say `.\vl run dotnet test ...`. The file stands on its own,
-so a copy without it can run another copy's: `node <path to>/tools/heavy.mjs dotnet test ...`.
+logs to `%TEMP%\veyralabs-guard.log`; every run gets a line in `%TEMP%\veyralabs-runs.log`. For a build the owner is waiting for, and only for that, add `--first` before the command (`node E:/Projects/VeyraLabs-fast/tools/heavy.mjs --first <command>`): it goes ahead of everyone and does not wait for a busy computer. `vl` does this by itself; for anything heavy run by hand, say `.\vl run dotnet test ...`, or from a copy
+without it, `node E:/Projects/VeyraLabs-fast/tools/heavy.mjs dotnet test ...`.
 
 Ports and data folders are chosen per copy, so copies run side by side. Only one browser run goes at a time on the
 computer (the others wait their turn), and `.\vl ui` does nothing if the whole suite already passed at this commit

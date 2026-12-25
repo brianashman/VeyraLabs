@@ -20,7 +20,7 @@ const seen = join(os.tmpdir(), 'veyralabs-inapp.txt')
 const answered = join(os.tmpdir(), 'veyralabs-inapp-answer.txt')
 const recent = (path, minutes) => { try { return Date.now() - statSync(path).mtimeMs < minutes * 60_000 } catch { return false } }
 const look = `Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;using System.Text;public static class U{[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();[DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);public static int Owner(){uint p;GetWindowThreadProcessId(GetForegroundWindow(),out p);return (int)p;}struct L{public uint size;public uint time;}[DllImport("user32.dll")]static extern bool GetLastInputInfo(ref L l);public static string Front(){var s=new StringBuilder(400);GetWindowText(GetForegroundWindow(),s,400);return s.ToString();}public static int Idle(){var l=new L();l.size=8;GetLastInputInfo(ref l);return unchecked(Environment.TickCount-(int)l.time)/1000;}}'
-'front|' + [U]::Front(); 'owner|' + (Get-Process -Id ([U]::Owner())).ProcessName; 'idle|' + [U]::Idle(); Get-CimInstance Win32_Process -Filter "Name='VeyraLabs.Api.exe'" | ForEach-Object { 'app|' + $_.ExecutablePath }`
+'vm|' + (Get-Process vmware-vmx -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum; 'front|' + [U]::Front(); 'owner|' + (Get-Process -Id ([U]::Owner())).ProcessName; 'idle|' + [U]::Idle(); Get-CimInstance Win32_Process -Filter "Name='VeyraLabs.Api.exe'" | ForEach-Object { 'app|' + $_.ExecutablePath }`
 
 // A browser or the app's own window showing one of its pages. Not the Claude app, whose project has the same name.
 export const inTheApp = (program, title) => /^(msedge|chrome|firefox|brave|opera|vivaldi|VeyraLabs.*)$/i.test(program ?? '') &&
@@ -45,6 +45,8 @@ function lookNow() {
       { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).split(/\r?\n/).map((l) => l.split('|'))
   } catch { return }
   const all = (kind) => lines.filter((l) => l[0] === kind).map((l) => l.slice(1).join('|'))
+  // A running virtual machine of several gigabytes is the owner testing: drawing beside it would make it look slow.
+  if (Number(all('vm')[0]) > (test.vmMB ?? 2000) * 1e6) return 'the owner is testing in a virtual machine'
   const apps = all('app')
   if (apps.length && inTheApp(all('owner')[0], all('front')[0]) && Number(all('idle')[0]) < 180) writeFileSync(seen, '')
   if (recent(seen, 5)) return 'the owner was in the app within the last 5 minutes'
@@ -58,7 +60,7 @@ function lookNow() {
 }
 
 // Work without a browser: builds, type checks, lint, unit and world tests. It may go on beside the owner, gently.
-const quiet = /^(cd \S+ (&&|;) )?(dotnet (build|publish|restore|test)|npm (run (build|lint|test)|ci|install|test)|node --test|(npx )?(vite build|tsc|eslint|oxlint|playwright test (-c|--config)[ =]\S*world)|(\.[\\/])?vl(\.cmd)? (rules|sim|lint))\b/
+const quiet = /^(cd \S+ (&&|;) )?(dotnet (build|publish|restore|test)|npm (--prefix \S+ )?(run (build|lint|test)|ci|install|test)|node --test|(npx )?(--prefix \S+ )?(vite build|tsc|eslint|oxlint|playwright test (-c|--config)[ =]\S*world)|(\.[\\/])?vl(\.cmd)? (rules|sim|lint))\b/
 
 /** Returns once the owner is not using the app. Quiet work does not wait; it gets the lowest priority and a quarter of
  *  the cores. VEYRALABS_URGENT=1 skips all this, for the one thread it has been handed to. */
@@ -67,7 +69,7 @@ export async function whilePlaying(what) {
   for (let told = false; ;) {
     const why = playing()
     if (!why) return
-    if (quiet.test(what)) {
+    if (!draws(what)) {
       console.log(`Going on slowly: ${why}.`)
       lowest()
       return
@@ -203,7 +205,8 @@ function watch(what, stop) {
     const at = Date.now(), mine = ours(now, known)
     try { if (JSON.parse(readFileSync(held, 'utf8')).pid === process.pid) utimesSync(held, new Date(), new Date()) } catch { /* not held */ }
     cpuSince = now.cpu > cpuMost ? cpuSince ?? at : undefined
-    lowSince = now.free < freeLeast ? lowSince ?? at : undefined
+    // Work the owner waits for is only stopped when memory has all but run out.
+    lowSince = now.free < (process.env.VEYRALABS_FIRST === '1' ? 1000 : freeLeast) ? lowSince ?? at : undefined
     const cause = lowSince && at - lowSince >= Math.min(stepSeconds, 10) * 1000 ? `only ${now.free} MB of memory free`
       : cpuSince && at - cpuSince >= stepSeconds * 1000 ? `processor at ${now.cpu}% for over ${stepSeconds} s` : undefined
     const state = `cpu ${now.cpu}%, ${now.free} MB free${now.gpu ? `, graphics memory ${now.gpu.replace(', ', ' of ')} MB` : ''}`
@@ -322,17 +325,21 @@ const draws = (what) => !quiet.test(what) || /stage-check|shots|drive\.mjs|perf\
 
 /** What makes the computer too busy to start anything while nothing of this queue runs, or undefined. That load is
  *  then someone else's: another project that does not use the queue, or the owner. */
-async function busy(what) {
+async function busy() {
   if (os.freemem() / 1e6 < (test.busyFreeMB ?? 4000)) return 'less than 4 GB of memory is free'
   const [idle, all] = times()
   await new Promise((done) => setTimeout(done, 1000))
   const [idle2, all2] = times()
   if (100 * (1 - (idle2 - idle) / (all2 - all || 1)) > (test.busyCpu ?? 70)) return 'other programs are using most of the processor'
-  if (!draws(what)) return
+}
+
+/** Whether the graphics card is busy, or was within the last minute: its load comes and goes between frames of work. */
+function cardBusy(ticket) {
   try {
     const [used, total, load] = execFileSync('nvidia-smi', ['--query-gpu=memory.used,memory.total,utilization.gpu', '--format=csv,noheader,nounits'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).split(',').map(Number)
-    if (load > (test.busyGpu ?? 50) || used > total * 0.8) return 'other programs are using the graphics card'
+    if (load > (test.busyGpu ?? 50) || used > total * 0.8) ticket.cardAt = Date.now()
   } catch { /* no such card to ask */ }
+  return Date.now() - (ticket.cardAt ?? 0) < (test.cardRest ?? 60) * 1000 ? 'other programs are using the graphics card' : undefined
 }
 
 /** Why this one may not start yet, or undefined once it has taken a turn. */
@@ -341,7 +348,7 @@ async function tryTake(ticket, urgent) {
   // A spike or a full memory is waited out for a quarter of an hour at most, so that work is never stuck for good.
   if (why && Date.now() - ticket.since < (test.patience ?? 900) * 1000) return why
   const playingNow = urgent ? undefined : playing()
-  const blocked = playingNow && !quiet.test(ticket.what) ? playingNow : undefined
+  const blocked = playingNow && draws(ticket.what) ? playingNow : undefined
   if (blocked !== ticket.blocked) {
     ticket.blocked = blocked
     writeFileSync(ticket.path, JSON.stringify(ticket))
@@ -356,12 +363,18 @@ async function tryTake(ticket, urgent) {
   if (same) return `"${same.what}" runs in this copy`
   // Waited out for half an hour at most, so that work is never stuck for good behind a program that stays busy.
   if (!running.length && !urgent && Date.now() - ticket.since < (test.busyPatience ?? 1800) * 1000) {
-    const why = await busy(ticket.what)
+    const why = await busy()
+    if (why) return why
+  }
+  // No limit on this one: the owner's other work is on the card, and ours waits however long that takes. Nothing of
+  // ours can be the cause, since only one run that draws goes at a time.
+  if (!urgent && draws(ticket.what) && !running.some((h) => draws(h.what))) {
+    const why = cardBusy(ticket)
     if (why) return why
   }
   if (running.length) {
     const other = running[0]
-    if (running.length > 1 || playingNow || (draws(ticket.what) && draws(other.what)) || alone(ticket.what) || alone(other.what) || Date.now() - other.start < (test.settle ?? 20) * 1000 || !(await calm()))
+    if (running.length > 1 || playingNow || (draws(ticket.what) && draws(other.what)) || alone(ticket.what) || alone(other.what) || (ticket.first < 2 && (Date.now() - other.start < (test.settle ?? 20) * 1000 || !(await calm()))))
       return `"${other.what}" in ${other.where}`
   }
   const free = locks.filter((path) => !running.some((h) => h.path === path))
@@ -391,10 +404,11 @@ export async function heavy(what, { rerun = false } = {}) {
     const child = spawn(process.execPath, [fileURLToPath(import.meta.url), process.execPath, ...process.argv.slice(1)], { stdio: 'inherit', windowsHide: true, env: { ...process.env, VEYRALABS_WHAT: what } })
     process.exit(await new Promise((ended) => child.on('close', (status) => ended(status ?? 1))))
   }
-  const urgent = process.env.VEYRALABS_URGENT === '1'
+  // --first is for work the owner is sitting waiting for: ahead of everyone, and no waiting for a busy computer.
+  const asked = process.env.VEYRALABS_FIRST === '1', urgent = asked || process.env.VEYRALABS_URGENT === '1'
   since ??= Date.now()
   mkdirSync(queue, { recursive: true })
-  const ticket = { pid: process.pid, what, where: process.cwd(), since, first: /VeyraLabs-places6([\\/]|$)/i.test(process.cwd()), path: join(queue, `${process.pid}.json`) }
+  const ticket = { pid: process.pid, what, where: process.cwd(), since, first: asked ? 2 : /VeyraLabs-places6([\\/]|$)/i.test(process.cwd()) ? 1 : 0, path: join(queue, `${process.pid}.json`) }
   writeFileSync(ticket.path, JSON.stringify(ticket))
   const leave = () => rmSync(ticket.path, { force: true })
   process.on('exit', leave)
@@ -428,7 +442,11 @@ export function done() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const args = process.argv.slice(2)
-  if (!args.length) console.log('node heavy.mjs <command> [arguments]   run it when it is this command\'s turn')
+  if (args[0] === '--first') {
+    args.shift()
+    process.env.VEYRALABS_FIRST = '1'
+  }
+  if (!args.length) console.log('node heavy.mjs [--first] <command> [arguments]   run it when it is this command\'s turn; --first: the owner is waiting for it')
   else {
     warnOpen()
     const line = args.length === 1 ? args[0] : args.map((a) => (/[\s|&<>^"]/.test(a) ? `"${a.replaceAll('"', '\\"')}"` : a)).join(' ')
