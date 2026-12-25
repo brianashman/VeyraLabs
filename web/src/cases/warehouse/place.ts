@@ -1,6 +1,6 @@
 import { workstation } from '../../stage/typing'
 import { stageOf } from '../../stage/stage'
-import { createHeldLead } from './held-lead'
+import { createHeldLead, PLUG } from './held-lead'
 import * as THREE from 'three'
 import type { Scape } from '../../places/sound'
 import { Kit, panel } from '../../night/kit'
@@ -19,6 +19,7 @@ import { read, readable, type ReadId } from './story'
 import { createPacker, type Errand } from './packer'
 import { BENCH, createBay, type BayView, type Tracer } from './bay'
 import { corners } from '../dressing'
+import { plug as jack } from '../dataprops'
 import { createHidden, hiddenSpot } from './hidden'
 import { DOCK, dockLight, pallet, rollCage, wrap, yard } from './dock'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -181,7 +182,7 @@ function secondBench(kit: Kit) {
   kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
 }
 
-export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; box: (plugged: boolean) => void; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId, spareInHand?: boolean) => void; mood: Mood; finish: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void }
+export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; box: (plugged: boolean) => void; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId, spareInHand?: boolean, stayed?: number) => void; tug: (id: DeviceId) => void; mood: Mood; finish: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void }
 
 /** `search` is the security room's visit: the same building, with the box hidden in it and nothing else to use. */
 export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }, search = false): Built {
@@ -472,14 +473,24 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   // Patch leads: a plug at each end and a hanging curve between.
   const leads = new THREE.Group()
   scene.add(leads)
-  const drawLeads = (held?: DeviceId) => {
-    for (const child of [...leads.children] as THREE.Mesh[]) { child.geometry.dispose(); (child.material as THREE.Material).dispose(); leads.remove(child) }
+  /** The plug in each port, and its cord, so that a tug on one end can be seen at the other. */
+  const ends = new Map<DeviceId, { plug: THREE.Group; cord: THREE.Mesh; curve: THREE.CubicBezierCurve3 }>()
+  let tugged: { id: DeviceId; for: number } | undefined
+  const paints = new Map<number, THREE.MeshStandardMaterial>()
+  const paint = (color: number) => paints.get(color) ?? paints.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.55 })).get(color)!
+  const cordOf = (curve: THREE.CubicBezierCurve3) => new THREE.TubeGeometry(curve, 30, 0.009, 7)
+  const drawLeads = (held?: DeviceId, stayed?: number) => {
+    for (const [, end] of ends) end.cord.geometry.dispose()
+    ends.clear()
+    leads.clear()
     let inHand = false
     for (const d of Object.values(net!.devices) as Wired[]) {
       // The lead in the hand is drawn by itself, as it moves.
       if (d.id === held) {
         inHand = true
-        heldLead.take(d.id, [portX(d.panel), CAB.panelY, CAB.z - 0.01], leadColor[d.lead])
+        // Held by its panel end, it hangs from the port it is still in.
+        const anchor: [number, number, number] = stayed ? [portX(stayed), CAB.switchY, CAB.z + 0.04] : [portX(d.panel), CAB.panelY, CAB.z + 0.04]
+        heldLead.take(d.id, anchor, leadColor[d.lead])
         continue
       }
       // A new device's lead stays in its panel socket until it is first taken.
@@ -488,14 +499,18 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       // A lead that is out hangs from its panel socket.
       const to = out ? new THREE.Vector3(portX(d.panel), 1.56, CAB.z + 0.05) : new THREE.Vector3(portX(net!.cables[d.id]), CAB.switchY, CAB.z - 0.01)
       const bow = 0.07 + d.panel * 0.014
-      const curve = new THREE.CubicBezierCurve3(from, from.clone().add(new THREE.Vector3(0, -0.12, bow)), to.clone().add(new THREE.Vector3(0, out ? 0.05 : 0.14, bow)), to)
-      const material = new THREE.MeshStandardMaterial({ color: leadColor[d.lead], roughness: 0.55 })
-      leads.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 30, 0.009, 7), material))
-      for (const end of [from, to]) {
-        const plug = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.038, 0.035), material.clone())
-        plug.position.copy(end)
+      // Each end is a plug in its socket, and the cord leaves the back of its boot.
+      const [a, b] = [from, to].map((at) => {
+        const plug = new THREE.Group()
+        const [, , long] = jack(plug, 0, 0, 0, paint(leadColor[d.lead]), PLUG)
+        plug.position.set(at.x, at.y, at.z - 0.012)
         leads.add(plug)
-      }
+        return { plug, out: new THREE.Vector3(at.x, at.y, at.z - 0.012 + long) }
+      })
+      const curve = new THREE.CubicBezierCurve3(a.out, a.out.clone().add(new THREE.Vector3(0, -0.12, bow)), b.out.clone().add(new THREE.Vector3(0, out ? 0.05 : 0.14, bow)), b.out)
+      const cord = new THREE.Mesh(cordOf(curve), paint(leadColor[d.lead]))
+      leads.add(cord)
+      if (!out) ends.set(d.id, { plug: b.plug, cord, curve })
     }
     if (!inHand) heldLead.take(undefined)
   }
@@ -649,6 +664,18 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       for (const person of people) person.update(dt)
       hidden?.tick(now)
       heldLead.tick(dt)
+      const end = tugged && ends.get(tugged.id)
+      if (tugged && end) {
+        tugged.for += dt
+        // Three short jerks, dying away.
+        const pull = tugged.for < 0.9 ? 0.035 * Math.abs(Math.sin(tugged.for * 10.5)) * (1 - tugged.for / 0.9) : 0
+        end.plug.position.z += pull - (end.plug.userData.pull ?? 0)
+        end.curve.v3.z += pull - (end.plug.userData.pull ?? 0)
+        end.plug.userData.pull = pull
+        end.cord.geometry.dispose()
+        end.cord.geometry = cordOf(end.curve)
+        if (tugged.for >= 0.9) tugged = undefined
+      }
       packer(dt, errand, body.camera.position)
       const at = people[dana].group.position
       spot.at[0] = at.x
@@ -664,7 +691,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       }
       hands.tick(dt)
     },
-    refresh: (next, found, held, spareInHand = false) => {
+    tug: (id) => { tugged = { id, for: 0 } },
+    refresh: (next, found, held, spareInHand = false, stayed) => {
       drawSpare(next.spare ?? [], spareInHand)
       net = next
       out = held
@@ -673,7 +701,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       laptop.paint()
       switchNumbers()
       panelNumbers()
-      drawLeads(held)
+      drawLeads(held, stayed)
       const power = next.power, on = power ? power.switchOn : true
       belt.setState(!on ? 'off' : reaches(next, 'printer', 'server') ? 'ok' : 'warning')
       for (const d of doors) d.setState(!on ? 'off' : vlanOf(next, 'camera') === 30 && linked(next, 'camera') ? 'ok' : 'warning')

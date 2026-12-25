@@ -3,16 +3,20 @@
  * over whatever is there, and the hand end stops where the lead runs out. Nothing is simulated while no lead is held.
  */
 import * as THREE from 'three'
+import { plug as jack } from '../dataprops'
 import type { V3 } from '../../stage/geom'
 import { createRope, type Rope } from '../../stage/rope'
 import { stageOf } from '../../stage/stage'
 
 const LENGTH = 1.8
+/** A network plug at the size of this cabinet's ports. */
+export const PLUG = 2.2
 
 export function createHeldLead(scene: THREE.Scene, camera: THREE.Camera) {
   const material = new THREE.MeshStandardMaterial({ roughness: 0.55 })
   const cord = new THREE.Mesh(new THREE.BufferGeometry(), material)
-  const plug = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.035, 0.045), material)
+  const plug = new THREE.Group()
+  jack(plug, 0, 0, 0, material, PLUG)
   const shown = new THREE.Group()
   shown.add(cord, plug)
   shown.visible = false
@@ -24,11 +28,13 @@ export function createHeldLead(scene: THREE.Scene, camera: THREE.Camera) {
   const hand = (): V3 => camera.localToWorld(new THREE.Vector3(0.16, -0.22, -0.55)).toArray()
 
   function draw() {
-    const points = rope!.points().map((p) => new THREE.Vector3(...p))
+    const points = rope!.drawn().map((p) => new THREE.Vector3(...p))
     cord.geometry.dispose()
     cord.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), points.length * 2, 0.009, 6)
-    plug.position.copy(points[points.length - 1])
-    plug.lookAt(points[points.length - 2])
+    // The clear front leads, past the end of the cord, and the boot sits over it.
+    const tip = points[points.length - 1], back = points[points.length - 2]
+    plug.position.copy(tip).addScaledVector(back.clone().sub(tip).normalize(), -0.018 * PLUG)
+    plug.lookAt(back)
     shown.visible = true
     // Added only now: the place is finished and measured while there is still nothing here to stumble on.
     if (!shown.parent) scene.add(shown)

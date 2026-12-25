@@ -25,7 +25,8 @@ import { Hud, Sheet, useRoomKeys } from '../places/ui'
 
 /** The cable tracer: in the hand or on the bench, and the socket its sender is clipped to. */
 type Tool = { inHand: boolean; sender?: DeviceId }
-type Saved = { site: Site; held?: DeviceId; found: ReadId[]; traced: DeviceId[]; tool: Tool; morning?: Morning; spare?: boolean }
+/** `stayed` is the port a lead held by its panel end is still plugged into. */
+type Saved = { site: Site; held?: DeviceId; stayed?: number; found: ReadId[]; traced: DeviceId[]; tool: Tool; morning?: Morning; spare?: boolean }
 const keyOf = (job: Job) => `veyralabs.case.warehouse.v4.${job}`
 const fresh = (job: Job, variation: Variation = 'original'): Saved => ({
   site: job === 'outage' ? morningSite(variation) : JOBS[job].site(), found: [], traced: [], tool: { inHand: false },
@@ -70,6 +71,9 @@ export default function WarehousePage() {
   const [said, setSaid] = useState('')
   const [checked, setChecked] = useState(false)
   const { site: net, held, found, traced, tool, morning } = state
+  const stayed = held ? state.stayed : undefined
+  /** The panel socket whose lead has just been tugged: using it again pulls it out from that end. */
+  const tugged = useRef<number>(undefined)
   const setMorning = (next: Morning) => setState((s) => ({ ...s, morning: next }))
 
   /** Every change to the site goes through here, so old results are dropped. Says which ports security has just shut. */
@@ -78,9 +82,9 @@ export default function WarehousePage() {
     setChecked(false)
     return next.switch!.tripped.filter((n) => !net.switch!.tripped.includes(n))
   }
-  const take = (id: DeviceId, how: string, pulled = false) => {
+  const take = (id: DeviceId, how: string, pulled = false, from?: number) => {
     const known = traced.includes(id) || !FADED.includes(device(id).panel!)
-    change(cable(net, id, 0), { held: id, ...(morning && pulled ? { morning: moved(morning, net, id, known) } : {}) })
+    change(cable(net, id, 0), { held: id, stayed: from, ...(morning && pulled ? { morning: moved(morning, net, id, known) } : {}) })
     scene.current?.made('createNetworkPlugOut', scene.current.jack('server').at)
     setSaid(how)
   }
@@ -92,6 +96,18 @@ export default function WarehousePage() {
   useEffect(() => { use.current = (spot) => {
     // Only the security room's visit has one, and it has its own page.
     if (spot.kind === 'box') return
+    const again = spot.kind === 'panel' && tugged.current === spot.n
+    tugged.current = undefined
+    // With the panel end in the hand, the only place for it is the socket it came out of.
+    if (held && stayed && (spot.kind === 'panel' || spot.kind === 'port')) {
+      const home = device(held).panel!
+      if (spot.kind === 'panel' && spot.n === home) {
+        const shut = change(cable(net, held, stayed), { held: undefined })
+        click()
+        return setSaid(shut.length ? `Click. Port security saw a different device and shut port ${stayed}.` : `Click. Lead A${home} is back in its socket.`)
+      }
+      return setSaid(`You are holding the panel end of lead A${home}. It goes back into socket A${home}.`)
+    }
     if (spot.kind === 'read') {
       setState((s) => ({ ...s, found: s.found.includes(spot.id) ? s.found : [...s.found, spot.id] }))
       setOpen({ sheet: 'reading', id: spot.id })
@@ -144,7 +160,12 @@ export default function WarehousePage() {
         setState((s) => ({ ...s, traced: s.traced.includes(to) ? s.traced : [...s.traced, to] }))
         setSaid(`Loud and steady. The ${device(to).name.toLowerCase()} socket comes out at A${spot.n}.`)
       } else if (held) setSaid(`Put down ${lead(held)} first.`)
-      else if (id) setSaid(`The lead from A${spot.n} is already in port ${net.cables[id]}.`)
+      else if (id && net.cables[id]) {
+        if (again) return take(id, `You pull lead A${spot.n} out of the patch panel.`, true, net.cables[id])
+        tugged.current = spot.n
+        scene.current?.tug(id)
+        setSaid(`You tug the lead at A${spot.n}. Its other end moves at port ${net.cables[id]}. Use it again to pull it out here.`)
+      }
     } else if (net.spare?.includes(spot.port) && !held) {
       // Pulling one end leaves it in your hand, with the other still in.
       const rest = net.spare.filter((n) => n !== spot.port)
@@ -184,9 +205,9 @@ export default function WarehousePage() {
     return () => { scene.current?.dispose(); scene.current = undefined }
   }, [])
   useEffect(() => {
-    scene.current?.refresh(net, traced, held, state.spare)
+    scene.current?.refresh(net, traced, held, state.spare, stayed)
     localStorage.setItem(keyOf(job), JSON.stringify(state))
-  }, [state, net, traced, held, found, job])
+  }, [state, net, traced, held, stayed, found, job])
   const over = !!morning?.ended
   useEffect(() => {
     scene.current?.pause(!!open || over)
@@ -282,6 +303,7 @@ export default function WarehousePage() {
     : aim.kind === 'person' ? (morning ? `Talk to ${PEOPLE[aim.who].name}` : 'Busy')
     : aim.kind === 'tracer' ? (tool.inHand ? 'Put the tracer down' : 'Take the cable tracer')
     : aim.kind === 'panel' ? (tool.inHand ? `Probe socket A${aim.n}${near === 0 ? ': loud warble' : near === 1 ? ': faint warble' : ''}` : `Patch panel socket A${aim.n}`)
+    : held && stayed && aim.kind !== 'spare' ? `The panel end goes into socket A${device(held).panel}`
     : aim.kind === 'spare' ? (state.spare ? 'Hang the spare lead back up' : net.spare?.length ? 'The spare lead’s hook' : 'Take the spare lead')
     : net.spare?.includes(aim.port) && !held ? `Unplug the spare lead from port ${aim.port}`
     : state.spare ? (inPort(net, aim.port) ? `Port ${aim.port} is taken` : `Plug the spare lead into port ${aim.port}`)
