@@ -140,7 +140,7 @@ export default function Cable({ id = 'desktop', scores = browserScores }: { id?:
         <span className="cable-counts"><span>Ports <b>{score}</b></span><span>Best <b>{best}</b></span></span>
       </div>
       <div className="cable-room"><canvas ref={canvas} onPointerDown={point} /></div>
-      <p className="cable-status" role="status">{state === 'over' && record ? 'New best score. Press Enter or click to try again.' : say[state]}</p>
+      <p className="cable-status" role="status">{state !== 'over' ? say[state] : game.current.cable.length === WIDTH * HEIGHT ? 'Every port is plugged in. Press Enter or click to play again.' : record ? 'New best score. Press Enter or click to try again.' : say[state]}</p>
       <p className="cable-help">Arrows or W A S D steer, or click where to turn. P pauses.</p>
     </div>
   )
