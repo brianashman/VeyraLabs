@@ -164,11 +164,11 @@ function Room({ story }: { story: Case }) {
     if (done && !open && !log.ended) { setLeft(false); setEnding('shown'); setLog((had) => ({ ...had, ended: true })) }
   }, [done, open, log.ended])
   const outcome = results(job, site, story.questions.map((q) => q.ask))
-  // Time passes while the player is in the room, and stands still while they are at a computer: nobody is hurried there.
+  // Time passes while the player is in the room, and stands still on a screen: nobody is hurried there.
   const wrong = job && site ? leftOpen(job, site) : undefined
   const [clock, setClock] = useState({ all: 0, open: 0, wrong })
   useEffect(() => dev('clock', { get: () => clock, set: setClock }))
-  const busy = computer || !!ending || open === 'brief'
+  const busy = computer || !!ending || open === 'brief' || open === 'notebook' || open === 'phone'
   useEffect(() => {
     if (busy) return
     const each = window.setInterval(() => !pause.held && setClock((c) => ({ all: c.all + 1, open: c.wrong === wrong ? c.open + 1 : 0, wrong })), 1000)

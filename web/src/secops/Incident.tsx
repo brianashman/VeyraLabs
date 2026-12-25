@@ -8,6 +8,7 @@ import { usePrefs } from '../lib/prefs'
  * shows them and passes on what is typed, handled, pinned and said.
  */
 import { keyName, keyOf, everyBeat, roomKeys } from '../places/feel'
+import { unlessOver, useScreen } from '../places/screen'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -119,12 +120,13 @@ export default function Incident() {
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify({ world, calm, logs, pins, found } satisfies Saved)) }, [world, calm, logs, pins, found])
 
+  useScreen(!!open)
   const waiting = !picked || over
   useEffect(() => {
     if (waiting) return
     return everyBeat(() => {
       setSaved((had) => {
-        const next = tick(had.world)
+        const next = unlessOver(had.world, tick(had.world), failed)
         return { ...had, world: next, calm: next.tally.noticed ? had.calm : next }
       })
     })
