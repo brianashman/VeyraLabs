@@ -7,7 +7,6 @@
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
@@ -68,14 +67,17 @@ export function createFinish(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
   composer.addPass(occlusion)
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), mood.bloom.strength, mood.bloom.radius, mood.bloom.threshold)
   composer.addPass(bloom)
-  composer.addPass(new OutputPass())
+  // The last pass also turns the light into screen colours, which saves a pass over every pixel.
   const grade = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, time: { value: 0 }, dark: { value: mood.vignette } },
     vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `
       uniform sampler2D tDiffuse; uniform float time, dark; varying vec2 vUv;
       void main() {
-        vec3 color = texture2D(tDiffuse, vUv).rgb;
+        gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        vec3 color = gl_FragColor.rgb;
         color *= 1.0 - dark * smoothstep(0.32, 0.82, length((vUv - 0.5) * vec2(1.0, 0.9)));
         color += (fract(sin(dot(vUv + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.006;
         gl_FragColor = vec4(color, 1.0);
@@ -90,7 +92,7 @@ export function createFinish(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
   }
   const choose = (next: Amount) => {
     amount = next
-    share = next === 'full' ? 0.75 : 0.25
+    share = next === 'full' ? 0.5 : 0.25
     const samples = next === 'full' ? 16 : 6
     occlusion.updateGtaoMaterial({ radius: 0.42, distanceExponent: 1.4, thickness: 0.6, scale: mood.shade, samples })
     size()
