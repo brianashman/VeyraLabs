@@ -40,10 +40,13 @@ jmorgan@inventory:~$ `}</div></div>
   </div>
 )
 const app = (id: string, title: string, icon: App['icon'], body: App['body'], more?: Partial<App>): App => ({ id, title, icon, body, ...more })
-const fault = new URLSearchParams(location.search).get('fault')
+const asked = new URLSearchParams(location.search)
+const fault = asked.get('fault')
+// ?windows shows the other look with two windows from the start, to see that the shared parts still suit it.
+const other = asked.has('windows')
 createRoot(document.getElementById('root')!).render(
   <div style={{ position: 'fixed', inset: 0 }}>
-    <Shell desk="preview" name="inventory" note="Simulated computer" close={() => {}} first="files" network={{ open: 'settings', fault: fault ?? undefined }} {...linuxDesktopLook} apps={[
+    <Shell desk="preview" name="inventory" note="Simulated computer" close={() => {}} first={other ? ['files', 'shell'] : 'files'} network={{ open: 'settings', fault: fault ?? undefined }} {...(other ? {} : linuxDesktopLook)} extra={<button type="button" aria-label="Lab partner" title="Lab partner"><Icon name="info" /></button>} apps={[
       app('files', 'Files', 'files', files, { size: [660, 440] }),
       app('shell', 'Terminal', 'shell', terminal, { dark: true, wide: true, size: [640, 420] }),
       app('monitor', 'System monitor', 'monitor', null),

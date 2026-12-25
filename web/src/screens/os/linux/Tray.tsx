@@ -2,12 +2,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Icon } from '../kit'
 import type { Tray } from '../Shell'
-import { frost } from './Wallpaper'
+import { frost } from './paint'
 
 const DARK = 'veyralabs.screen.dark'
 type Notice = { id: string; title: string; text: string; open: string }
 
-export function LinuxTray({ panel, setPanel, open, network, sound, leave, smaller, larger, wm, darkFirst }: Tray & {
+export function LinuxTray({ panel, setPanel, open, network, sound, leave, smaller, larger, wm, clock, darkFirst }: Tray & {
   /** Dark until the player chooses. */
   darkFirst?: boolean
 }) {
@@ -49,7 +49,7 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
         {network && <Icon name={network.fault ? 'offline' : 'network'} />}{sound && <Icon name="sound" />}<Icon name="power" />
       </button>
       <button type="button" data-panel className="lx-clock" aria-expanded={panel === 'time'} onClick={() => { setSeen(notices.map((n) => n.id)); toggle('time') }}>
-        <time><b>{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</b><small>{now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</small></time>
+        <time>{clock ? <b>{clock}</b> : <><b>{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</b><small>{now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</small></>}</time>
         {notices.length > 0 && <span className="lx-dot" role="img" aria-label={`${notices.length} notification`} />}
       </button>
 
