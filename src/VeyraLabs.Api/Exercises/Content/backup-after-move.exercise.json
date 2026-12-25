@@ -24,7 +24,8 @@
   "operations": [
     { "op": "install_backup_job", "args": { "data": "{data}" } },
     { "op": "set_backup_owner", "args": { "owner": "root" } },
-    { "op": "set_timer_state", "args": { "running": "true", "enabled": "false" } }
+    { "op": "set_timer_state", "args": { "running": "true", "enabled": "false" } },
+    { "op": "run_backup_job" }
   ],
   "checks": [
     { "id": "runs", "type": "backup_runs", "label": "The backup job succeeds" },

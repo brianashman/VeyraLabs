@@ -25,7 +25,7 @@
   ],
   "checks": [
     { "id": "runs", "type": "backup_runs", "label": "The backup job succeeds", "collateral": true },
-    { "id": "current", "type": "backup_current", "label": "The copy matches the current export", "args": { "data": "{data}" } },
+    { "id": "current", "type": "backup_job_current", "label": "The copy matches the current export", "args": { "data": "{data}" } },
     { "id": "nightly", "type": "timer_nightly", "label": "The job is scheduled for every night", "collateral": true },
     { "id": "active", "type": "timer_active", "label": "The nightly timer is still waiting", "collateral": true },
     { "id": "boot", "type": "timer_enabled", "label": "The timer still starts at boot", "collateral": true },
