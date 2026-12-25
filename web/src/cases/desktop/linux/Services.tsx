@@ -32,7 +32,7 @@ export function Services({ attempt }: { attempt: string }) {
             <tbody>
               {machine.units.map((u) => (
                 <tr key={u.name} aria-selected={u.name === chosen} onClick={() => setChosen(u.name)}>
-                  <td><button type="button" onClick={() => setChosen(u.name)}>{u.name}</button></td>
+                  <td><button type="button" aria-pressed={u.name === chosen} onClick={() => setChosen(u.name)}>{u.name}</button></td>
                   <td><span className={`lx-state lx-${stateOf(u).toLowerCase()}`}>{stateOf(u)}</span></td>
                   <td>{u.enabled === 'enabled' ? 'Starts' : u.enabled === 'static' ? 'When needed' : 'Off'}</td>
                   <td>{u.description}</td>

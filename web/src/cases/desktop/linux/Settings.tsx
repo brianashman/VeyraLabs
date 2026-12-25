@@ -65,7 +65,7 @@ function Users({ attempt, machine }: { attempt: string; machine: Machine }) {
           <tbody>
             {machine.users.map((u) => (
               <tr key={u.name} aria-selected={u.name === chosen} onClick={() => setChosen(u.name)}>
-                <td><button type="button" onClick={() => setChosen(u.name)}>{u.name}</button></td>
+                <td><button type="button" aria-pressed={u.name === chosen} onClick={() => setChosen(u.name)}>{u.name}</button></td>
                 <td>{u.uid}</td>
                 <td>{u.groups.join(', ')}</td>
                 <td>{u.locked ? 'Locked' : /nologin|false$/.test(u.shell) ? 'No sign-in' : 'Allowed'}</td>

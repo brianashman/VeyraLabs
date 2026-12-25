@@ -14,7 +14,7 @@ export function TaskManager({ site, change }: { site: Site; change: (next: Site)
         <tbody>
           {running.map((p) => (
             <tr key={p.id} aria-selected={p.id === chosen} onClick={() => setChosen(p.id)}>
-              <td><button type="button" onClick={() => setChosen(p.id)}>{p.name}</button></td><td>{p.id}</td><td>{serviceNames[p.service]}</td>
+              <td><button type="button" aria-pressed={p.id === chosen} onClick={() => setChosen(p.id)}>{p.name}</button></td><td>{p.id}</td><td>{serviceNames[p.service]}</td>
             </tr>
           ))}
         </tbody>
