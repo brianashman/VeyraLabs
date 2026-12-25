@@ -217,7 +217,7 @@ export function Files({ drive, at, go, open, places }: {
       )}
       {ask?.kind === 'delete' && (
         <Dialog title={`Delete ${nameOf(ask.path)}?`} cancel={() => setAsk(undefined)}>
-          <p>{isDir(ask.path) ? 'The folder and everything in it will be deleted for good.' : 'The file will be deleted for good.'} This server has no Recycle Bin.</p>
+          <p>{isDir(ask.path) ? 'The folder and everything in it will be deleted for good.' : 'The file will be deleted for good.'} This cannot be undone.</p>
           <footer>
             <button type="button" onClick={() => setAsk(undefined)}>Cancel</button>
             <button type="submit" className="os-primary" onClick={() => { const { path } = ask; setAsk(undefined); void act(drive.remove(path)) }}>Delete</button>

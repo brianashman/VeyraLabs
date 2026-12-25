@@ -61,7 +61,7 @@ function Users({ site, change }: Props) {
       {user && (
         <>
           <Account site={site} change={change} name={name} />
-          <label className="flex items-center gap-2"><input type="checkbox" checked={!!user.mustChange} onChange={(e) => change(setAccount(site, name, { mustChange: e.target.checked }))} /> Must change password at next logon</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={!!user.mustChange} onChange={(e) => change(setAccount(site, name, { mustChange: e.target.checked }))} /> User must change password at next logon</label>
           <form className="flex flex-wrap items-center justify-end gap-2" onSubmit={(e) => { e.preventDefault(); change(setAccount(site, name, { password })); setPassword(''); setSaid('The new password is set.') }}>
             <label className="flex items-center gap-2">New password <input type="password" autoComplete="off" value={password} onChange={(e) => { setPassword(e.target.value); setSaid('') }} className={field} /></label>
             <button type="submit" className={push} disabled={!password}>Set</button>
@@ -209,7 +209,7 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
         app('users', 'Users', 'users', <Users site={site} change={change} />),
         app('services', 'Services', 'services', <Services site={site} change={change} />),
         app('log', 'Event log', 'log', <Events site={site} />, { size: [760, 460] }),
-        app('tasks', 'Task manager', 'tasks', <TaskManager site={site} change={change} />, { size: [520, 340] }),
+        app('tasks', 'Task Manager', 'tasks', <TaskManager site={site} change={change} />, { size: [520, 340] }),
         app('network', 'Network', 'network', <Network site={site} change={change} />, { size: [460, 420] }),
         app('settings', 'Settings', 'settings', <Appearance walls={WALLS} personal={personal} change={personalize} />, { size: [540, 540] }),
         app('shell', 'PowerShell', 'shell', <PowerShell site={site} change={typed} terminal={terminal} show={show} />, { dark: true, wide: true, size: [760, 440] }),

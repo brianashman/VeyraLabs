@@ -309,8 +309,8 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   }
 
   const windowMenu = (id: string): MenuItem[] => [
-    wins[id]?.min ? { label: 'Restore', run: () => open(id) } : { label: 'Minimise', run: () => minimise(id), off: !wins[id] },
-    { label: wins[id]?.snap === 'full' ? 'Restore size' : 'Maximise', run: () => snap(id, wins[id].snap === 'full' ? undefined : 'full'), off: !wins[id] },
+    wins[id]?.min ? { label: 'Restore', run: () => open(id) } : { label: 'Minimize', run: () => minimise(id), off: !wins[id] },
+    { label: wins[id]?.snap === 'full' ? 'Restore size' : 'Maximize', run: () => snap(id, wins[id].snap === 'full' ? undefined : 'full'), off: !wins[id] },
     { label: 'Snap left', hint: 'Ctrl+←', run: () => snap(id, 'left'), off: !wins[id] },
     { label: 'Snap right', hint: 'Ctrl+→', run: () => snap(id, 'right'), off: !wins[id] },
     'line',
@@ -367,11 +367,11 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
                   className={cn('os-window', a.dark && 'os-window-dark', front === a.id && 'os-front', win.min && !spreading && 'os-min', win.snap && `os-snap-${win.snap}`, n >= 0 && 'os-tiled', away && 'os-away', spreading && !away && 'os-picking')}
                   style={{ zIndex: order.indexOf(a.id) + 1, ...({ '--away': away } as CSSProperties), ...(win.snap ? {} : n >= 0 ? tile(n, mine.length, manage!.gap) : { left: win.x, top: win.y, width: win.w, height: win.h }) } as CSSProperties}
                   onPointerDown={() => raise(a.id)} onFocus={() => raise(a.id)}>
-                  <h2 className="os-bar" tabIndex={0} aria-description="Arrows move, Shift and arrows resize, Control and arrows snap, Enter maximises"
+                  <h2 className="os-bar" tabIndex={0} aria-description="Arrows move, Shift and arrows resize, Control and arrows snap, Enter maximizes"
                     onKeyDown={barKeys(a.id)} onPointerDown={drag(a.id)} onDoubleClick={() => snap(a.id, win.snap ? undefined : 'full')} onContextMenu={(e) => at(e, windowMenu(a.id))}>
                     <Icon name={a.icon} /><span>{a.title}</span>
-                    <button type="button" aria-label={`Minimise ${a.title}`} onClick={() => minimise(a.id)}><Icon name="minimise" /></button>
-                    <button type="button" aria-label={win.snap ? `Restore ${a.title}` : `Maximise ${a.title}`} onClick={() => snap(a.id, win.snap ? undefined : 'full')}><Icon name={win.snap ? 'restore' : 'maximise'} /></button>
+                    <button type="button" aria-label={`Minimize ${a.title}`} onClick={() => minimise(a.id)}><Icon name="minimise" /></button>
+                    <button type="button" aria-label={win.snap ? `Restore ${a.title}` : `Maximize ${a.title}`} onClick={() => snap(a.id, win.snap ? undefined : 'full')}><Icon name={win.snap ? 'restore' : 'maximise'} /></button>
                     <button type="button" aria-label={`Close ${a.title}`} className="os-close" onClick={() => shut(a.id)}><Icon name="close" /></button>
                   </h2>
                   <div className="os-body" style={a.wide ? undefined : { zoom: size }}>{a.body}</div>

@@ -26,7 +26,7 @@ export function Terminals({ attempt }: { attempt: string }) {
   return (
     <Tabbed name="Shell" make={(key) => <div key={key}><Terminal attemptId={attempt} colours={choices[choice]} short /></div>}
       tools={(
-        <select aria-label="Terminal colours" value={choice} onChange={(e) => { setChoice(e.target.value); localStorage.setItem(KEPT, e.target.value) }}>
+        <select aria-label="Terminal colors" value={choice} onChange={(e) => { setChoice(e.target.value); localStorage.setItem(KEPT, e.target.value) }}>
           {Object.keys(choices).map((name) => <option key={name}>{name}</option>)}
         </select>
       )} />
