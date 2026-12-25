@@ -31,7 +31,7 @@ export type Found = { id: string; label: string; icon: IconName; run: () => void
 /** What another look needs to draw its own tray. */
 export type Tray = {
   panel?: string; setPanel: (p?: string) => void; open: (id: string) => void
-  network: { fault?: string; open: string }; sound?: ReactNode; leave: () => void
+  network?: { fault?: string; open: string }; sound?: ReactNode; leave: () => void
   /** The text size steps, missing at the ends. */
   smaller?: () => void; larger?: () => void
 }
@@ -42,7 +42,7 @@ type Left = { wins: Record<string, Win>; order: string[] }
 const kept = new Map<string, Left>()
 const SIZE = 'veyralabs.screen.size'
 
-export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray, motion = WINDOWS_MOTION, over }: {
+export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray, motion = WINDOWS_MOTION, over, ask }: {
   desk: string; name: string; note: string; apps: App[]; close: () => void
   /** Another system's look: a class its style sheet hangs everything on, and its own wallpaper. */
   look?: string
@@ -53,12 +53,14 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   over?: ReactNode
   /** Draws the tray, and whatever pops up from it, in place of this one's. */
   tray?: (p: Tray) => ReactNode
-  /** The window that is open the first time. */
-  first: string
+  /** The window that is open the first time, or several, which open side by side. */
+  first: string | string[]
+  /** A window to bring up now, such as one a link outside the desktop asked for. A new object asks again. */
+  ask?: { id: string }
   /** What else the start menu can find, such as files by name. */
   search?: (words: string, open: (id: string) => void) => Found[]
-  /** How the machine's network stands, and the window that says more. */
-  network: { fault?: string; open: string }
+  /** How the machine's network stands, and the window that says more. A computer without one shows no icon. */
+  network?: { fault?: string; open: string }
   /** The sound controls of the room the computer is in. */
   sound?: ReactNode
   /** Told when the desktop hides the room entirely, and when it no longer does, so the room need not be drawn. */
@@ -136,9 +138,22 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   useEffect(() => {
     if (started.current) return
     started.current = true
-    if (kept.get(desk)?.order.length) root.current?.focus()
-    else open(first)
+    if (kept.get(desk)?.order.length) return root.current?.focus()
+    const all = [first].flat()
+    all.forEach(open)
+    if (all.length < 2) return
+    // Each takes an equal column; two are halves, which stay halves when the screen changes.
+    setWins((now) => {
+      const room = space.current!, wide = room.clientWidth / all.length
+      return Object.fromEntries(Object.entries(now).map(([id, win]) => {
+        const n = all.indexOf(id)
+        return [id, n < 0 ? win : all.length === 2 ? { ...win, snap: n ? 'right' : 'left' } : { ...win, x: n * wide + 4, y: 8, w: wide - 8, h: room.clientHeight - 16 }]
+      }))
+    })
   })
+  const bring = useRef(open)
+  useEffect(() => { bring.current = open })
+  useEffect(() => { if (ask) bring.current(ask.id) }, [ask])
 
   /** Where a menu goes: at the pointer, or by the thing when the keyboard asked. */
   const at = (e: MouseEvent, items: MenuItem[]) => {
@@ -292,7 +307,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
             </div>
             <div className="os-tray">
               {tray ? tray({ panel, setPanel, open, network, sound, leave, smaller: step(-1), larger: step(1) }) : (<>
-              <button type="button" aria-label={network.fault ? `Network: ${network.fault}` : 'Network: connected'} title={network.fault ? `Not connected: ${network.fault}` : 'Connected'} onClick={() => open(network.open)}><Icon name={network.fault ? 'offline' : 'network'} /></button>
+              {network && <button type="button" aria-label={network.fault ? `Network: ${network.fault}` : 'Network: connected'} title={network.fault ? `Not connected: ${network.fault}` : 'Connected'} onClick={() => open(network.open)}><Icon name={network.fault ? 'offline' : 'network'} /></button>}
               {sound && <button type="button" data-panel aria-label="Sound" aria-expanded={panel === 'sound'} onClick={() => setPanel(panel === 'sound' ? undefined : 'sound')}><Icon name="sound" /></button>}
               <Clock />
               <button type="button" className="os-leave" onClick={leave}>Step back <kbd>Esc</kbd></button>

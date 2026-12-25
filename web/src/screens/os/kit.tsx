@@ -37,7 +37,6 @@ const paths = {
   size: 'M3 18 8 6l5 12M4.8 14h6.4M14 18l3.5-8 3.5 8M15.3 15h4.4',
   apps: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
   monitor: 'M3 4h18v13H3zM7 13l3-4 3 3 4-5M9 21h6M12 17v4',
-  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5h.01',
   power: 'M12 3v9M7 6.5a8 8 0 1 0 10 0',
   moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z',
