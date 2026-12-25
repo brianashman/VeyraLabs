@@ -11,6 +11,8 @@ import type { Console } from './sim'
 export const attacker = '198.51.100.226', sprayer = '198.51.100.189', home = '192.0.2.61', nextAttacker = '203.0.113.77', relay = '203.0.113.50'
 
 export type Incident = Scenario & {
+  /** What the intruder did, as ATT&CK ids, named in the report. */
+  techniques: string[]
   /** Which console each tool in the room opens. */
   consoles: Partial<Record<string, Console>>
   /** What a rule can watch, as the event kinds. */
@@ -47,6 +49,7 @@ const session = (s: Site, id: string) => (s.devices[id].sessions ?? []).length >
 
 const beacon: Incident = {
   id: 'secops-beacon',
+  techniques: ['T1133', 'T1078.002', 'T1543.003'],
   title: 'The server that calls out',
   brief: 'A review of the DNS records shows the remote desktop server asking for a name nobody recognises. Find out how someone got in, then shut them out without stopping people working.',
   site: () => ({
@@ -183,6 +186,7 @@ const spareOpen = (s: Site) => s.switch!.running.ports.flatMap((p, i) =>
 
 const box: Incident = {
   id: 'secops-bay-box',
+  techniques: ['T1200', 'T1046', 'T1110.001', 'T1078'],
   title: 'The box in the loading bay',
   brief: 'The warehouse firm next door has asked for help. Jo, their shift lead, cannot find their badge. Their stock server has started talking to a name on the internet, and the cleaner saw a small box with a blinking light. Work out what happened from the doors, the cameras and the network, shut it out, and keep the bay working.',
   site: bay,

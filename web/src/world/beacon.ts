@@ -70,6 +70,12 @@ function site(seed: number): Site {
   return made
 }
 
+/** What the intruder did, as ATT&CK ids. The way in depends on the seed, and the rest on how far they got. */
+export const techniques = (w: World) => [
+  'T1133', ...way(w.seed) === 'forward' ? ['T1110.001'] : [], way(w.seed) === 'forward' ? 'T1078.002' : 'T1078', 'T1543.003',
+  ...w.site.events.some((e) => e.kind === 'task-created') ? ['T1053.005'] : [], ...w.site.accounts[shadow] ? ['T1136'] : [],
+]
+
 const rds = (s: Site) => s.devices[server]
 const running = (s: Site) => (rds(s).processes ?? []).includes('winhealth')
 /** Whether something of theirs would start again: the service, unless deleted or stopped and disabled, or the task. */
