@@ -19,6 +19,7 @@ import Screen, { State } from '../night/Screen'
 import { inputOf } from '../night/input'
 import { marksChoice, marksKey, type Marks } from '../night/marks'
 import { createOfficeSound, type OfficeSound, type SoundChoice } from '../night/sound'
+import { ride } from '../places/ride'
 import { things } from '../night/things'
 import { useServer, type Server } from '../night/useServer'
 
@@ -314,7 +315,7 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
         onDismiss: () => latest.current.dismiss(),
         onLost: () => setLost(true),
         onSelect: (name) => latest.current.onRack(name),
-        onOpen: (id) => (id === 'printout' ? setPrinted(true) : id === 'basement' ? void latest.current.navigate('/basement') : latest.current.onThing(id)),
+        onOpen: (id) => (id === 'printout' ? setPrinted(true) : id === 'basement' ? ride(() => void latest.current.navigate('/basement')) : latest.current.onThing(id)),
         // Told every frame while something is aimed at; only a change is worth drawing again.
         onHover: (id, x, y, label) => setOver((was) => (!id ? undefined : was?.id === id && was.x === x && was.y === y ? was : { id, x, y, label })),
         onLabel: (name, x, y, visible) => {

@@ -59,7 +59,7 @@ export function Phone({ title, task, hints: offered, messages, check, sound, clo
   const pages: Partial<Record<PhoneTab, ReactNode>> = {
     ticket: task_,
     messages: <Inbox messages={messages} from={from} shown={app === 'messages'} />,
-    ...(people ? { call: <><h2 className="hud-title">Call</h2>{people}</> } : {}),
+    ...(people ? { call: people } : {}),
     ...(sound ? {
       music: <><h2 className="hud-title">Music and sound</h2><SoundControls change={sound} /></>,
       settings: <><h2 className="hud-title">Settings</h2><ViewControls /></>,

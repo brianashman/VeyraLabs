@@ -3,7 +3,7 @@ import { Help } from '../../places/Help'
 import { useState } from 'react'
 import { Button } from '../../components/ui'
 import { Ending, ShiftReport } from '../../places/Ending'
-import { TalkScreen } from '../../places/TalkScreen'
+import { PhoneCall } from '../../places/PhoneCall'
 import { useKept } from '../../places/reports'
 import { Told } from '../../places/Told'
 import Computer from '../../places/Computer'
@@ -163,12 +163,12 @@ export function Note({ paper, close }: { paper: Paper; close: () => void }) {
   )
 }
 
-export function Phone({ call, say, close }: { call: string; say: (which: number) => void; close: () => void }) {
+export function Ringing({ call, say }: { call: string; say: (which: number) => void }) {
   const c = CALLS[call]
   return (
-    <TalkScreen name={c.from} note="on the phone" text={c.says} leave={close}>
+    <PhoneCall name={c.from} text={c.says}>
       {c.replies.map((r, i) => <Button key={r.say} size="sm" variant="secondary" onClick={() => say(i)}>{r.say}</Button>)}
-    </TalkScreen>
+    </PhoneCall>
   )
 }
 

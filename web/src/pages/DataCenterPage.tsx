@@ -11,11 +11,12 @@ import { prompt } from '../places/hands'
 import * as power from '../site/feed'
 import * as shift from '../site/night'
 import { CALLS } from '../site/night-texts'
-import { Desk, Dial, Manual, Note, Phone, ShiftEnd } from '../cases/datacenter/NightSheets'
+import { Desk, Dial, Manual, Note, Ringing, ShiftEnd } from '../cases/datacenter/NightSheets'
 import { papers } from '../site/night-notes'
 import { SoundLevels } from '../places/SoundLevels'
 import { Phone as WorkPhone } from '../places/Phone'
 import { PhoneButton } from '../places/PhoneShell'
+import { ride } from '../places/ride'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
 import { Button } from '../components/ui'
@@ -361,7 +362,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           )}
           <div className="absolute top-4 right-4 flex gap-2">
             {/* The basement is under the night office; its lift goes back up. */}
-            {place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => navigate('/night')}>Lift up to the office</Button>}
+            {place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => ride(() => void navigate('/night'))}>Lift up to the office</Button>}
             <SoundLevels change={(next) => scene.current?.sound(next)} />
           </div>
         </>
@@ -416,10 +417,13 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {night && open === 'console' && <Desk state={night.state} change={dial} lines={typed} setLines={setTyped}
         manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
       {!open && <PhoneButton unread={!!night?.state.night.ringing} raise={() => setOpen(night?.state.night.ringing ? 'phone' : 'dial')} />}
-      {open === 'dial' && (
-        <WorkPhone title={title} task={night ? 'Keep the servers and their data safe until the morning shift arrives.' : 'Fix every server here that needs work.'} hints={[]} messages={[]}
+      {(open === 'dial' || open === 'phone') && (
+        <WorkPhone key={open} title={title} task={night ? 'Keep the servers and their data safe until the morning shift arrives.' : 'Fix every server here that needs work.'} hints={[]} messages={[]}
           sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)} first={night ? 'call' : 'ticket'}
-          people={night ? <Dial state={night.state} change={dial} /> : undefined}
+          answer={open === 'dial' && night?.state.night.ringing ? () => setOpen('phone') : undefined}
+          people={!night ? undefined : open === 'phone' && night.state.night.ringing
+            ? <Ringing call={night.state.night.ringing} say={(which) => { keep((was) => shift.answer(was, which)); setOpen(undefined) }} />
+            : <Dial state={night.state} change={dial} />}
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{jobs.map((j) => <li key={j.id} className={stateOf(j).look === 'healthy' ? 'text-good' : 'text-warn'}>{stateOf(j).look === 'healthy' ? '✓' : '✗'} {j.server}: {j.title}</li>)}</ul>} />
       )}
       {night && (open === 'manual' || open === 'note') && (
@@ -428,7 +432,6 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           {open === 'note' && <Note paper={papers(night.state.night.kind).find((p) => p.id === paper)!} close={() => setOpen(undefined)} />}
         </section>
       )}
-      {night && open === 'phone' && night.state.night.ringing && <Phone call={night.state.night.ringing} say={(which) => { keep((was) => shift.answer(was, which)); setOpen(undefined) }} close={() => setOpen(undefined)} />}
       {night && open === 'report' && <ShiftEnd state={night.state}
         resume={night.state.night.ended === 'lost' ? () => { setNight({ state: night.calm, calm: night.calm }); setOpen(undefined) } : undefined}
         again={() => { const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }}
