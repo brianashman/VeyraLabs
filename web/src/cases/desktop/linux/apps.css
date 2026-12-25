@@ -25,3 +25,6 @@
 .lx-log { display: flex; flex: 1; min-height: 0; flex-direction: column-reverse; overflow: auto; padding: 6px 12px; font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: .8em; line-height: 1.6; }
 .lx-log p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .lx-bad { color: var(--danger, #b3362b); }
+.lx-app > :is(.os-files, .os-editor) { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.lx-admin { display: flex; flex: none; align-items: center; gap: 6px; padding: 4px 10px; border-top: 1px solid var(--face-line); font-size: .85em; color: var(--dim-face); }
+.lx-admin-on { color: var(--danger, #b3362b); font-weight: 600; }

@@ -4,7 +4,6 @@ import { request } from '../../../lib/api'
 import { deskUrl, run, type Machine } from './machine'
 import { OnMachine } from './parts'
 
-type Folder = { entries: { name: string; folder: boolean }[] }
 const bad = /fail|error|denied|refused|unreachable|traceback|not permitted/i
 
 export function Logs({ attempt }: { attempt: string }) {
@@ -18,8 +17,8 @@ function Journal({ attempt, machine }: { attempt: string; machine: Machine }) {
   const [files, setFiles] = useState<string[]>([])
   const [read, setRead] = useState<{ source: string; lines: string[] }>()
   useEffect(() => {
-    void request<Folder>(`${deskUrl(attempt)}/folder?path=/var/log&admin=true`)
-      .then((folder) => setFiles(folder.entries.filter((e) => !e.folder).map((e) => `/var/log/${e.name}`)), () => setFiles([]))
+    void request<{ path: string; folder: boolean }[]>(`${deskUrl(attempt)}/files?admin=true`)
+      .then((all) => setFiles(all.filter((f) => !f.folder && f.path.startsWith('/var/log/')).map((f) => f.path)), () => setFiles([]))
   }, [attempt, machine])
   useEffect(() => {
     if (!source) return

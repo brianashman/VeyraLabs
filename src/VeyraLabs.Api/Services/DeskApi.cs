@@ -17,8 +17,8 @@ public static class DeskApi
     public static void MapDesk(this RouteGroupBuilder api)
     {
         api.MapGet("/attempts/{id}/desk", (string id, AttemptService attempts) => Shell(attempts, id).Commands.Desk());
-        api.MapGet("/attempts/{id}/desk/folder", (string id, string path, bool admin, AttemptService attempts) =>
-            Shell(attempts, id).Commands.DeskList(path, User(admin)));
+        api.MapGet("/attempts/{id}/desk/files", (string id, bool admin, AttemptService attempts) =>
+            Shell(attempts, id).Commands.DeskFiles(User(admin)));
         api.MapGet("/attempts/{id}/desk/file", (string id, string path, bool admin, AttemptService attempts) =>
             Shell(attempts, id).Commands.DeskRead(path, User(admin)));
         api.MapPost("/attempts/{id}/desk/file", (string id, DeskSave r, AttemptService attempts) =>

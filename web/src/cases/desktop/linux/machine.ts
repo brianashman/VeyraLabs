@@ -16,6 +16,7 @@ export type Machine = {
   processes: Process[]; units: Unit[]; disks: Disk[]; users: User[]
   network: { interface: string; address: string; gateway: string; listening: Listener[] }
   journal: string[]
+  fileStamp: number
 }
 export type Ran = { output: string; error: string; code: number }
 

@@ -364,7 +364,7 @@ namespace VeyraLabs.Api
 [JsonSerializable(typeof(RackState))]
 [JsonSerializable(typeof(ScreenText))]
 [JsonSerializable(typeof(Veyra.Labs.Simulated.DeskMachine))]
-[JsonSerializable(typeof(Veyra.Labs.Simulated.DeskFolder))]
+[JsonSerializable(typeof(Veyra.Labs.Simulated.DeskFile[]))]
 [JsonSerializable(typeof(Veyra.Labs.Simulated.DeskText))]
 [JsonSerializable(typeof(DeskRun))]
 [JsonSerializable(typeof(DeskRan))]
