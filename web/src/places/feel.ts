@@ -57,6 +57,9 @@ export const actions = [
   { id: 'keyMusic', name: 'Music on or off', letter: 'm' },
 ] as const
 
+/** Whether this browser would not give the mouse unfiltered; a recording says so. */
+export const raw = { refused: false }
+
 /**
  * Takes the mouse for looking about. Movement is read straight from the mouse where the browser can: otherwise, on
  * Windows, it is worked out from a pointer that keeps being put back in the middle, which drags and stutters.
@@ -64,6 +67,7 @@ export const actions = [
 export async function takeMouse(el: Element) {
   try { await el.requestPointerLock({ unadjustedMovement: true }) } catch (e) {
     if ((e as Error).name !== 'NotSupportedError') throw e
+    raw.refused = true
     await el.requestPointerLock()
   }
 }
