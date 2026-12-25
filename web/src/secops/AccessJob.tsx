@@ -4,6 +4,7 @@
  */
 import { Aimed, useAim } from '../places/aim'
 import { keyName, keyOf, everyBeat, roomKeys } from '../places/feel'
+import { unlessOver, useScreen } from '../places/screen'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -95,12 +96,13 @@ export default function AccessJob() {
   useEffect(() => { practice.current = prefs.jobEnds === false }, [prefs.jobEnds])
   const [reading_, setReading] = useState(false)
   // The world goes on once a second, except before the job starts, on the last page, and in a tab nobody is looking at.
+  useScreen(!!open)
   const waiting = !picked || over
   useEffect(() => {
     if (waiting) return
     return everyBeat(() => {
       setSaved((had) => {
-        const next = tick({ ...had.world, tally: { ...had.world.tally, noEnd: practice.current ? 1 : 0 } })
+        const next = unlessOver(had.world, tick({ ...had.world, tally: { ...had.world.tally, noEnd: practice.current ? 1 : 0 } }), failed)
         return { ...had, world: next, calm: calm(next) ? next : had.calm }
       })
     })

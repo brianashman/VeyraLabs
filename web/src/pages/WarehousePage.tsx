@@ -5,6 +5,7 @@ import { PhoneButton } from '../places/PhoneShell'
 import { dev } from '../lib/dev'
 import { HINTS } from '../cases/warehouse/story'
 import { keyName, keyOf as pressed, everyBeat, roomKeys } from '../places/feel'
+import { screen, useScreen } from '../places/screen'
 import * as THREE from 'three'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
@@ -219,11 +220,12 @@ export default function WarehousePage() {
     scene.current?.converse(open?.sheet === 'person' ? open.who : undefined)
   }, [open, over])
   useEffect(() => dev('morning', { get: () => state, set: setState, rules: () => import('../site/morning') }))
-  // The morning goes on while you read, talk and type. It waits only before you begin and once it is over.
+  useScreen(!!open && ['console', 'setup', 'ups', 'job', 'phone', 'call'].includes(open.sheet))
+  // The morning goes on while you read and talk. It waits only before you begin and once it is over.
   const running = !!morning && !morning.ended && open?.sheet !== 'brief'
   useEffect(() => {
     if (!running) return
-    return everyBeat(() => setState((s) => s.morning ? { ...s, morning: tick(s.morning, s.site, RATE) } : s))
+    return everyBeat(() => setState((s) => s.morning ? { ...s, morning: tick(s.morning, s.site, RATE, screen.up) } : s))
   }, [running])
   // For the headless playthrough only: lets minutes of the morning go by.
   useEffect(() => {
