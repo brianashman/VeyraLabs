@@ -1,0 +1,44 @@
+/** Cards that come up over the desktop when somebody writes or something on the server changes. */
+import { useEffect, useRef, useState } from 'react'
+import type { Message } from '../../places/Inbox'
+import { Icon, useDesk, type IconName } from '../../screens/os/kit'
+
+/** A thing on the server that is either wrong or not. `app` is where to look. */
+export type Watched = { id: string; title: string; icon: IconName; app: string; wrong?: string; right: string }
+type Card = { key: number; title: string; text: string; icon: IconName; app: string }
+
+export function Notices({ messages, watched }: { messages: Message[]; watched: Watched[] }) {
+  const { open } = useDesk()
+  const [cards, setCards] = useState<Card[]>([])
+  const next = useRef(0)
+  const timers = useRef<number[]>([])
+  const incoming = messages.filter((m) => !m.mine)
+  // What was already there when the computer was sat down at is not news.
+  const had = useRef({ messages: incoming.length, wrong: new Map(watched.map((w) => [w.id, w.wrong])) })
+  const drop = (key: number) => setCards((all) => all.filter((c) => c.key !== key))
+  useEffect(() => {
+    const fresh: Omit<Card, 'key'>[] = incoming.slice(had.current.messages).map((m) => ({ title: m.from, text: m.text, icon: 'mail', app: 'messages' }))
+    had.current.messages = incoming.length
+    for (const w of watched) {
+      if (had.current.wrong.get(w.id) === w.wrong) continue
+      had.current.wrong.set(w.id, w.wrong)
+      fresh.push({ title: w.title, text: w.wrong ?? w.right, icon: w.icon, app: w.app })
+    }
+    for (const card of fresh) {
+      const key = ++next.current
+      setCards((all) => [...all.slice(-2), { ...card, key }])
+      timers.current.push(window.setTimeout(() => drop(key), 8000))
+    }
+  })
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  return (
+    <div className="os-notices" role="status">
+      {cards.map((c) => (
+        <div key={c.key} className="os-notice">
+          <button type="button" onClick={() => { drop(c.key); open(c.app) }}><Icon name={c.icon} /><b>{c.title}</b><span>{c.text}</span></button>
+          <button type="button" aria-label={`Dismiss: ${c.title}`} onClick={() => drop(c.key)}><Icon name="close" /></button>
+        </div>
+      ))}
+    </div>
+  )
+}

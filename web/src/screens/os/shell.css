@@ -79,6 +79,18 @@
 .os-taskbar button:active .os-icon { transform: scale(.85); }
 @media (prefers-reduced-motion: reduce) { .os-tile, .os-taskbar button .os-icon { transition: none; } }
 
+/* Cards over the windows, in the corner above the tray. */
+.os-notices { position: absolute; right: 10px; bottom: 58px; z-index: 50; display: flex; width: min(20rem, 80%); flex-direction: column; gap: 8px; }
+.os-notice { display: flex; align-items: flex-start; border: 1px solid var(--shell-line); border-radius: var(--round); background: var(--shell-raised); color: var(--shell-ink); box-shadow: 0 12px 32px #0008; animation: os-note var(--move) var(--ease); }
+@keyframes os-note { from { opacity: 0; transform: translateX(40px); } }
+.os-notice button:first-child { display: grid; min-width: 0; flex: 1; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; text-align: left; }
+.os-notice .os-icon { grid-row: span 2; margin-top: 2px; }
+.os-notice span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--shell-dim); font-size: 13px; }
+.os-notice button:last-child { padding: 10px; }
+.os-notice button:hover { background: #ffffff12; }
+@media (prefers-reduced-motion: reduce) { .os-notice { animation: none; } }
+.os-window-dark > .os-body > .os-mail { border-radius: var(--small); }
+
 /* The taskbar. */
 .os-taskbar { position: relative; z-index: 30; display: flex; flex: none; align-items: center; gap: 10px; height: 48px; padding: 0 10px; border-top: 1px solid var(--shell-line); background: var(--shell); }
 .os-machine { display: flex; min-width: 0; flex-direction: column; line-height: 1.2; }

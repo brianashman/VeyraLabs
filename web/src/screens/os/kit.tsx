@@ -15,6 +15,7 @@ const paths = {
   network: 'M9 4h6v5H9zM3 15h6v5H3zM15 15h6v5h-6zM12 9v3M6 15v-3h12v3',
   offline: 'M9 4h6v5H9zM3 15h6v5H3zM12 9v3M6 15v-3h6M15 14l6 6M21 14l-6 6',
   shell: 'M3 5h18v14H3zM7 10l3 2.5L7 15M12 15h5',
+  mail: 'M3 6h18v12H3zM3 7l9 7 9-7',
   sound: 'M4 10h3l5-4v12l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 7a7 7 0 0 1 0 10',
   search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20',
   // The start button: three ridges, after the wallpaper.

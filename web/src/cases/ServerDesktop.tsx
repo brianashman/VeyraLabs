@@ -3,15 +3,17 @@
  * reads the site the room and the terminal read, and changes it through the same functions.
  */
 import { useState, type ReactNode } from 'react'
+import { Inbox, useUnread, type Message } from '../places/Inbox'
 import { LogView } from '../screens/LogView'
 import { typeOf, type IconName } from '../screens/os/kit'
 import Shell, { type App, type Found } from '../screens/os/Shell'
 import { Account, field, Graded, PowerShell, push, Share, type Terminal } from '../pages/CaseMachine'
 import { children, entry, isFolder, nameOf, parent, ROOT } from '../site/disk'
 import { addressFault, addressOf, setAccount, setService, type Service, type Site } from '../site/model'
-import { serviceAbout, serviceNames, setServerAddress, type JobId } from './clinicSite'
+import { serviceAbout, serviceNames, setServerAddress, stockFault, type JobId } from './clinicSite'
 import { Editor } from './desktop/Editor'
 import { Files, type Place } from './desktop/Files'
+import { Notices } from './desktop/Notices'
 import { siteDrive } from './desktop/siteDrive'
 import { securityLog, startNames, systemLog } from './powershell'
 
@@ -130,7 +132,7 @@ function Network({ site, change }: Props) {
   )
 }
 
-export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show, close, change, typed, site, sound, covered }: Props & {
+export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show, close, change, typed, site, sound, covered, messages }: Props & {
   job: JobId; brief: string; asks: string[]; tried: boolean; restart: () => void; close: () => void
   terminal: Terminal; show: (next: Terminal) => void
   /** A change made by typing, noted as such in the report. */
@@ -138,6 +140,8 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
   /** The room's sound controls, for the taskbar. */
   sound?: ReactNode
   covered: (yes: boolean) => void
+  /** The job's messages, the same ones the phone shows. */
+  messages: Message[]
 }) {
   const desk = `clinic.${job}`
   const [checked, setChecked] = useState(tried)
@@ -159,10 +163,16 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
 
   const app = (id: string, title: string, icon: IconName, body: ReactNode, more?: Partial<App>): App => ({ id, title, icon, body, ...more })
   const share = site.shares.Projects
+  const unread = useUnread(messages)
+  const fault = addressFault(site, 'server')
   const drive = siteDrive(site, change, (path) => path.toLowerCase() === share.path?.toLowerCase() && <Share site={site} change={change} />)
   return (
     <Shell desk={desk} name="File server" note="Simulated computer" close={close} first="ticket" search={search} sound={sound} covered={covered}
-      network={{ fault: addressFault(site, 'server'), open: 'network' }} apps={[
+      network={{ fault, open: 'network' }}
+      over={<Notices messages={messages} watched={[
+        { id: 'network', title: 'Network', icon: 'network', app: 'network', wrong: fault && `The server is off the network: ${fault}.`, right: 'The server is back on the network.' },
+        { id: 'stock', title: 'Clinic Stock', icon: 'services', app: 'services', wrong: fault ? undefined : stockFault(site), right: 'The stock list is answering.' },
+      ]} />} apps={[
         app('ticket', 'Work ticket', 'ticket', (
           <>
             <p>{brief}</p>
@@ -174,6 +184,9 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
             {checked && <Graded job={job} site={site} />}
           </>
         ), { size: [520, 420] }),
+        app('messages', unread.all ? `Messages (${unread.all})` : 'Messages', 'mail', (
+          <div className="night-hud os-mail flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div>
+        ), { dark: true, size: [440, 480] }),
         app('files', 'Files', 'files', (
           <Files drive={drive} places={places} at={left.at} go={(at) => keep({ ...left, at })} open={edit} />
         ), { size: [720, 440] }),
