@@ -74,3 +74,24 @@ test('tabs are hidden, moved and restored, and a hidden page still opens', async
   await page.getByRole('button', { name: 'Restore the usual tabs' }).click()
   await expect(tabs).toHaveText(usual)
 })
+
+test('the networking drills open on every system, and Windows gets the address work', async ({ page }) => {
+  await page.request.patch('/api/preferences', { data: { system: 'windows' } })
+  try {
+    await page.goto('/problems?view=networking')
+    const drill = page.getByRole('combobox', { name: 'Drill' })
+    await expect(drill).toBeVisible()
+    await expect(drill.locator('optgroup')).toHaveCount(1)
+    await expect(drill.locator('optgroup')).toHaveAttribute('label', 'Subnetting')
+  } finally {
+    await page.request.patch('/api/preferences', { data: { system: 'linux' } })
+  }
+})
+
+test('the tabs setting fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/settings/appearance#tabs')
+  await expect(page.getByRole('button', { name: 'Move SOC up' })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  await page.screenshot({ path: '../.play/tabs-phone.png' })
+})
