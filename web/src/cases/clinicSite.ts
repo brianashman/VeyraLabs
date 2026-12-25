@@ -178,15 +178,19 @@ export function saved(job: JobId, site: Site): Site {
   }
 }
 
-/** A saved state from an earlier visit, or the clinic as the job finds it. */
-export function load(job: JobId, saved: string | null): Site {
+/** A state saved before the server had services and files cannot be gone on with. */
+function usable(saved: string | null): Site | undefined {
   try {
     const site = JSON.parse(saved ?? '') as Site
-    // A state saved before the server had services and files starts again.
     if (site.devices?.server?.services && site.devices.server.disk && site.shares?.Projects) return site
   } catch { /* Nothing saved yet. */ }
-  return jobs[job].site()
 }
+
+/** A saved state from an earlier visit, or the clinic as the job finds it. */
+export const load = (job: JobId, saved: string | null): Site => usable(saved) ?? jobs[job].site()
+
+/** Something was saved and the job starts again, so what was noted about it must too. */
+export const stale = (saved: string | null) => saved !== null && !usable(saved)
 
 /** The titles of the two computers' main windows. */
 export const titles = {

@@ -4,7 +4,7 @@ import { dev } from '../lib/dev'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
-import { jobs, load, saved, titles, verdict } from '../cases/clinicSite'
+import { jobs, load, saved, stale, titles, verdict } from '../cases/clinicSite'
 import { createCaseScene, type Aimed } from '../cases/scene'
 import { cannotSaveTalk } from '../cases/talk/cannotSave'
 import { useDeskPeople } from '../cases/desktop/people'
@@ -164,7 +164,7 @@ function Room({ story }: { story: Case }) {
   const done = job && site ? verdict(job, site) === 'fixed' : story.questions.length > 0 && solved
   useEffect(() => { finished.current = done }, [done])
   // What happens is noted as it goes, so the report is there the moment the job is done.
-  const [log, setLog] = useState<Log>(() => { try { return (JSON.parse(localStorage.getItem(`${key}.log`) ?? 'null') as Log | null) ?? newLog(job, site) } catch { return newLog(job, site) } })
+  const [log, setLog] = useState<Log>(() => { if (job && stale(localStorage.getItem(`${key}.site`))) return newLog(job, site); try { return (JSON.parse(localStorage.getItem(`${key}.log`) ?? 'null') as Log | null) ?? newLog(job, site) } catch { return newLog(job, site) } })
   useEffect(() => { localStorage.setItem(`${key}.log`, JSON.stringify(log)) }, [log, key])
   useEffect(() => { if (job && site) setLog((had) => changed(had, job, site)) }, [job, site])
   useEffect(() => { setLog((had) => items.filter((i) => found.includes(i.id) && i.clue).reduce((all, i) => note(all, `You found out: ${i.clue}`), had)) }, [found, items])
