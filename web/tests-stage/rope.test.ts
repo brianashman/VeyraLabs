@@ -39,3 +39,17 @@ test('let go, it falls, comes to rest and asks for no more steps', async () => {
   assert.equal(awake, false)
   rope.dispose()
 })
+
+test('dragged through the legs of a chair, it catches, lets go and ends its own length', async () => {
+  const chair = [box([1, 0.45, 0], [0.46, 0.06, 0.46]), box([1, 0.75, -0.21], [0.46, 0.5, 0.04]), ...[-0.2, 0.2].flatMap((x) => [-0.2, 0.2].map((z) => box([1 + x, 0.21, z], [0.04, 0.42, 0.04])))]
+  const rope = await createRope(chair, [0, 1.3, 0], [0.5, 1, 0], 1.8)
+  // Down beyond the chair, round behind it and back hard, low enough to catch on the legs.
+  for (const to of [[1.5, 0.1, 0.4], [1.5, 0.1, -0.4], [0.4, 0.1, -0.4], [0.2, 0.2, 0.6], [0, 1.3, 1.6]] as [number, number, number][]) {
+    rope.hold(to)
+    for (let i = 0; i < 60; i++) rope.step(1 / 60)
+  }
+  for (let i = 0; i < 120; i++) rope.step(1 / 60)
+  assert.ok(rope.stretch() < 1.08, `stretched to ${rope.stretch()}`)
+  assert.ok(rope.points().every((p) => p.every(Number.isFinite) && p[1] > -0.02), JSON.stringify(rope.points()))
+  rope.dispose()
+})

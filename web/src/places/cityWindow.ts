@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import { random } from '../night/kit'
 import { painted } from '../night/textures'
+import { windowFlash } from './rain'
 
 type Row = { wide: number; low: number; high: number; roofs: [number, number]; block: [number, number]; wall: string[]; lit: number; step: number }
 
@@ -42,7 +43,7 @@ const vertex = /* glsl */ `
 `
 const fragment = /* glsl */ `
   uniform sampler2D far, middle, near;
-  uniform float time, day;
+  uniform float time, day, flash;
   uniform vec2 size;
   varying vec2 pane;
   varying vec3 eye;
@@ -72,6 +73,7 @@ const fragment = /* glsl */ `
     vec3 colour = mix(air * 1.5, vec3(0.006, 0.012, 0.032), smoothstep(0.0, 0.55, up));
     colour = mix(colour, mix(vec3(0.95, 0.72, 0.52), vec3(0.24, 0.45, 0.78), smoothstep(0.0, 0.4, up)), day);
     colour += mix(vec3(0.02, 0.026, 0.045), vec3(0.14, 0.12, 0.11), day) * smoothstep(0.55, 1.0, sin(up * 17.0 + pane.x * 0.8 + ray.x * 4.0) * sin(ray.x * 6.0 - up * 5.0) + 0.6);
+    colour += vec3(0.2, 0.26, 0.4) * flash * (0.4 + 0.6 * smoothstep(0.0, 0.3, up));
     colour = through(colour, far, ray, 40.0, 60.0, -9.0, 15.0, 0.55, air);
     colour = through(colour, middle, ray, 17.0, 30.0, -9.0, 6.0, 0.25, air);
     colour += vec3(0.16, 0.2, 0.3) * rain(ray, 9.0, 9.0) * 0.5 * (1.0 - day);
@@ -109,11 +111,14 @@ export function cityWindow(w: number, h: number, day = false) {
       far: { value: row(5, { wide: 60, low: -9, high: 15, roofs: [0, 11], block: [2.5, 6], wall: walls(['#1a2338', '#202a42'], ['#8c97ab', '#a39c9c']), lit: 0.12, step: 0.8 }, day) },
       middle: { value: row(9, { wide: 30, low: -9, high: 6, roofs: [-1, 4.5], block: [2.5, 5.5], wall: walls(['#121a2a', '#182134', '#1c1f30'], ['#b0745a', '#c9a27e', '#8f6e66']), lit: 0.2, step: 0.55 }, day) },
       near: { value: row(14, { wide: 17, low: -8, high: 2, roofs: [-2.4, 0.9], block: [3, 5.5], wall: walls(['#0c1119', '#131722', '#171419'], ['#7c4534', '#a8673f', '#5d5a52']), lit: 0.24, step: 0.6 }, day) },
-      day: { value: day ? 1 : 0 }, time: { value: 0 }, size: { value: new THREE.Vector2(w, h) },
+      day: { value: day ? 1 : 0 }, time: { value: 0 }, flash: { value: 0 }, size: { value: new THREE.Vector2(w, h) },
     },
   })
   for (const name of ['far', 'middle', 'near'] as const) material.uniforms[name].value.wrapS = THREE.RepeatWrapping
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material)
-  pane.onBeforeRender = () => { material.uniforms.time.value = (performance.now() / 1000) % 1000 }
+  pane.onBeforeRender = () => {
+    material.uniforms.time.value = (performance.now() / 1000) % 1000
+    material.uniforms.flash.value = day ? 0 : windowFlash()
+  }
   return pane
 }

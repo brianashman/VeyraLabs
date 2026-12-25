@@ -24,8 +24,15 @@ export function onTerminalSelection(listener: () => void) {
 }
 
 const ASK = 'veyralabs:ask'
+const OPEN = 'veyralabs:open-partner'
 /** Puts words in the lab partner's message box and opens it. Nothing is sent until the learner sends it. */
 export const askPartner = (text: string) => window.dispatchEvent(new CustomEvent<string>(ASK, { detail: text }))
+/** Opens the lab partner from somewhere that has its own button for it, such as a computer in a room. */
+export const openPartner = () => window.dispatchEvent(new Event(OPEN))
+export function onOpenPartner(listener: () => void) {
+  window.addEventListener(OPEN, listener)
+  return () => window.removeEventListener(OPEN, listener)
+}
 export function onAskPartner(listener: (text: string) => void) {
   const heard = (event: Event) => listener((event as CustomEvent<string>).detail)
   window.addEventListener(ASK, heard)

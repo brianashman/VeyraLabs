@@ -30,9 +30,29 @@ test('wide on the share and on the folder is judged unsafe', () => {
   expect(type('share', ['icacls C:\\Shares\\Projects /grant "Everyone:(OI)(CI)F"', 'Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full']).how).toBe('unsafe')
 })
 
-test('the locked out account needs all three repairs', () => {
+const repairs = ['Enable-LocalUser -Name jmorgan', 'Set-LocalUser jmorgan -AccountNeverExpires', 'Add-LocalGroupMember "Inventory Operators" jmorgan']
+
+test('the locked out account needs all three repairs and the stock service', () => {
   expect(type('account', ['Enable-LocalUser jmorgan']).how).toBe('broken')
-  expect(type('account', ['Enable-LocalUser -Name jmorgan', 'Set-LocalUser jmorgan -AccountNeverExpires', 'Add-LocalGroupMember "Inventory Operators" jmorgan']).how).toBe('fixed')
+  expect(type('account', repairs).how).toBe('broken')
+  for (const start of [['Start-Service ClinicStock'], ['net start "Clinic Stock"'], ['Set-Service -Name ClinicStock -StartupType Automatic -Status Running']]) {
+    expect(type('account', [...repairs, ...start]).how).toBe('fixed')
+  }
+})
+
+test('the services and the network are read and changed by typing', () => {
+  const fixed = type('account', [...repairs, 'Start-Service ClinicStock']).site
+  expect(type('account', ['Get-Service'], fixed).out).toContain('Clinic Stock')
+  expect(type('account', ['Get-WinEvent -LogName System'], fixed).out).toContain('Clinic Stock service entered the running state.')
+  expect(type('account', ['Stop-Service Server'], fixed).how).toBe('broken')
+  const off = type('account', ['netsh interface ip set address "Ethernet" static 10.0.0.9 255.255.255.0 10.0.0.1'], fixed)
+  expect(off.how).toBe('broken')
+  expect(type('account', ['netsh interface ip set address name="Ethernet" source=dhcp'], off.site).how).toBe('fixed')
+  expect(type('account', ['ipconfig'], fixed).out).toContain('192.168.10.10')
+  expect(done(jobs.account.site(), fixed).map((s) => s.command)).toContain('Start-Service ClinicStock')
+  const disabled = type('account', ['Set-Service ClinicStock -StartupType Disabled', 'Start-Service ClinicStock'])
+  expect(type('account', ['Get-WinEvent -LogName System'], disabled.site).out).toContain('changed from demand start to disabled')
+  expect(disabled.out).toContain('it is disabled')
 })
 
 test('a new starter, account typed and the password not shown', () => {
@@ -91,7 +111,7 @@ test('the other ways an administrator does the account job work too', () => {
     [`Get-LocalUser jmorgan | Enable-LocalUser; Get-LocalUser -Name jmorgan | Set-LocalUser -AccountNeverExpires; ${groups}`],
     ['elu jmorgan', 'slu -Name jmorgan -AccountExpires (Get-Date).AddYears(1)', 'algm "Inventory Operators" SERVER\\jmorgan'],
     ['Enable-LocalUser jmorgan', 'Set-LocalUser jmorgan -AccountExpires "2099-12-31"', groups],
-  ]) expect(type('account', lines).how, lines.join(' / ')).toBe('fixed')
+  ]) expect(type('account', [...lines, 'Start-Service ClinicStock']).how, lines.join(' / ')).toBe('fixed')
   expect(type('account', ['Enable-LocalUser jmorgan', 'Set-LocalUser jmorgan -AccountExpires "2020-01-01"', groups]).how).toBe('broken')
 })
 

@@ -194,7 +194,7 @@ function testsFor(file) {
 }
 
 async function check() {
-  await heavy('vl check')
+  await heavy('vl check', { rerun: true })
   const since = args.includes('--since') ? args[args.indexOf('--since') + 1] : undefined
   const all = args.includes('--all')
   const files = changedFiles(since)
@@ -308,7 +308,7 @@ async function ui() {
 // ---- the rest ----
 
 // What goes to another program and is heavy waits its turn first.
-const inTurn = async (what, ...rest) => { await heavy(what); passOn(...rest) }
+const inTurn = async (what, ...rest) => { await heavy(what, { rerun: true }); passOn(...rest) }
 const passOn = (program, programArgs, options) => process.exit(spawnSync(program, programArgs, { stdio: 'inherit', env: env(), ...options }).status ?? 1)
 
 if (command === 'check') check()

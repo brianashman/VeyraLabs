@@ -2,7 +2,7 @@
 // browser script to look at something. See ".\vl drive --help".
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import { mkdirSync, openSync, readFileSync } from 'node:fs'
+import { mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { sleep, toolPort, work } from './lib/app.mjs'
@@ -195,9 +195,12 @@ async function serve() {
     request.on('data', (part) => (body += part))
     request.on('end', () => {
       clearTimeout(idle)
+      // The guard reads this to know which sessions nobody is using. A stop does not wait behind a step that hangs.
+      mkdirSync(out, { recursive: true })
+      writeFileSync(join(out, 'last'), '')
+      if (body === '["stop"]') return void held.close().then(() => sleep(500)).finally(() => response.end(JSON.stringify({ text: 'Stopped.' }), () => process.exit(0)))
       turn = turn.then(async () => {
         const steps = JSON.parse(body)
-        if (steps[0] === 'stop') { await held.close(); await sleep(500); return response.end(JSON.stringify({ text: 'Stopped.' }), () => process.exit(0)) }
         response.end(JSON.stringify(await held.take(steps)))
         wait()
       }).catch((e) => { response.end(JSON.stringify({ failed: true, text: e.message })); wait() })

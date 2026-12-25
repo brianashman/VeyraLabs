@@ -2,7 +2,7 @@
  * The clinic's equipment and accounts on the shared site model (../site). Every job starts from this one clinic with a
  * few things changed, and is graded on the state it is left in, so any way of getting there passes.
  */
-import { access, addAccount, byId, emptySite, expired, reaches, record, setAccount, setShare, type Device, type Site } from '../site/model'
+import { access, addAccount, addressFault, addressOf, byId, emptySite, expired, reaches, record, setAccount, setAddress, setDevice, setService, setShare, type Addressing, type Device, type Site } from '../site/model'
 import type { Scenario, Task } from '../site/scenario'
 import { strong } from './powershell'
 
@@ -15,25 +15,88 @@ const device = (id: string, name: string, kind: Device['kind'], n: number, vlan?
   ({ id, name, kind, vlan, mac: `001a.4b20.00${n}`, address: { dhcp: true, reserve: n } })
 const account = (name: string, groups: string[]) => ({ name, enabled: true, passwordReset: false, groups })
 
+/** The server's services that do something in the clinic, by service name, as Windows shows them. */
+export const serviceNames: Record<string, string> = { ClinicStock: 'Clinic Stock', LanmanServer: 'Server' }
+export const serviceAbout: Record<string, string> = { ClinicStock: 'Runs the stock list.', LanmanServer: 'Serves the shared folders to the other computers.' }
+const running = { state: 'running', start: 'auto' } as const
+
+export const STOCK = 'C:\\Stock\\stock.csv'
+const folder = { dir: true } as const
+/** What is on the server's disk. */
+const disk: Device['disk'] = {
+  'C:\\Shares': folder,
+  'C:\\Shares\\Projects': folder,
+  'C:\\Shares\\Projects\\referral.docx': { text: 'Referral letter for Mrs Patel. Private.' },
+  'C:\\Stock': folder,
+  [STOCK]: { text: 'item,shelf,count\ngauze swabs,A1,240\nnitrile gloves,A2,18\nsyringes 5 ml,B1,96\nsharps bins,B3,7\n' },
+  'C:\\Stock\\readme.txt': { text: 'The Clinic Stock service reads stock.csv from this folder.\nKeep the first line as it is.\n' },
+  'C:\\Users': folder,
+  'C:\\Users\\practiceadmin': folder,
+  'C:\\Users\\practiceadmin\\Desktop': folder,
+  'C:\\Users\\practiceadmin\\Documents': folder,
+  'C:\\Users\\practiceadmin\\Documents\\handover.txt': { text: 'Before the leave:\n- jmorgan account shut until they are back\n- stock count paused, service not needed until then\n' },
+}
+
+/** Why the stock list on the server does not answer, if it does not. */
+export function stockFault(site: Site): string | undefined {
+  const services = site.devices.server.services
+  if (addressFault(site, 'server')) return 'The server cannot be reached.'
+  if (services?.LanmanServer.state !== 'running') return 'The server is not answering the network.'
+  if (services.ClinicStock.state !== 'running') return 'The stock list is not responding.'
+  if (site.devices.server.disk && !site.devices.server.disk[STOCK]) return 'The stock list file is missing.'
+}
+
+/** The server's network settings, changed by hand or by typing. It is noted in the System log. */
+export const setServerAddress = (site: Site, address: Addressing) =>
+  record(setAddress(site, 'server', address), { computer: 'server', kind: 'network', fields: { address: 'dhcp' in address ? 'DHCP' : address.ip } })
+
+/** The router answers names on the clinic's network. */
+export const NAME_SERVER = '192.168.10.1'
+export const dnsOf = (site: Site) => site.devices.server.dns ?? NAME_SERVER
+
+/** The address a name stands for, as the server would find it, or why it does not. */
+export function lookUp(site: Site, name: string): { address: string } | { error: string } {
+  const asked = name.trim().toLowerCase()
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(asked)) return { address: asked }
+  if (asked === 'localhost' || asked === 'server') return { address: addressOf(site, 'server') }
+  const fault = addressFault(site, 'server')
+  if (fault) return { error: `The server is off the network: ${fault}.` }
+  if (dnsOf(site) !== NAME_SERVER) return { error: `The DNS server ${dnsOf(site)} did not answer.` }
+  const address = site.dns[asked]
+  return address ? { address } : { error: `There is no name ${asked} on this network.` }
+}
+
+/** The server's DNS setting, changed by hand or by typing. An empty one goes back to what the network gives out. */
+export const setServerDns = (site: Site, dns: string) =>
+  record(setDevice(site, 'server', { dns: dns && dns !== NAME_SERVER ? dns : undefined }), { computer: 'server', kind: 'network', fields: { dns: dns || NAME_SERVER } })
+
+/** The processes of the services that are running. */
+export const processes = (site: Site) => [
+  { id: 2140, name: 'ClinicStock', service: 'ClinicStock' },
+  { id: 892, name: 'svchost', service: 'LanmanServer' },
+].filter((p) => site.devices.server.services?.[p.service]?.state === 'running')
+
 /** The clinic in working order. */
 export function clinicSite(): Site {
   return {
     ...emptySite(),
     clock: 1_000_000,
     devices: byId([
-      device('server', 'File server', 'server', 10, STAFF),
+      { ...device('server', 'File server', 'server', 10, STAFF), services: { ClinicStock: running, LanmanServer: running }, disk },
       device('ana', 'Ana’s laptop', 'pc', 11, STAFF),
       device('grace', 'Grace’s new laptop', 'pc', 12),
       device('reception', 'Reception printer', 'printer', 20, STAFF),
       device('records', 'Records printer', 'printer', 21),
     ]),
+    dns: { intranet: '192.168.10.10', server: '192.168.10.10', router: NAME_SERVER },
+    subnets: { [STAFF]: { base: '192.168.10', gateway: 1, static: [2, 99], dhcp: [100, 199] } },
     accounts: {
       ana: account('ana', ['Users', 'Project Team']),
       sam: account('sam', ['Users']),
       jmorgan: account('jmorgan', ['Users', 'Inventory Operators']),
     },
     shares: {
-      Projects: { name: 'Projects', host: 'server', access: { Administrators: 'full', 'Project Team': 'change' }, folder: { Administrators: 'full', 'Project Team': 'change' } },
+      Projects: { name: 'Projects', host: 'server', path: 'C:\\Shares\\Projects', access: { Administrators: 'full', 'Project Team': 'change' }, folder: { Administrators: 'full', 'Project Team': 'change' } },
     },
     printers: {
       reception: { name: '\\\\server\\Reception', device: 'reception', driver: true, queued: 0 },
@@ -49,6 +112,10 @@ const writes = (rules: Record<string, string> = {}) => ['Everyone', 'Users'].som
 
 export type JobId = 'share' | 'account' | 'starter'
 
+/** The clinic's morning: what the clock on the wall and the computers say. */
+export const MORNING = { hour: 9, minute: 42 }
+export const clinicTime = `${String(MORNING.hour).padStart(2, '0')}:${MORNING.minute}`
+
 export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
   share: {
     site: () => setShare(clinicSite(), 'Projects', { access: { Administrators: 'full', 'Project Team': 'read' } }),
@@ -63,7 +130,9 @@ export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
   account: {
     site: () => {
       const site = clinicSite()
-      const left = setAccount(site, 'jmorgan', { enabled: false, expires: site.clock - 1, groups: ['Users'] })
+      const shut = setAccount(site, 'jmorgan', { enabled: false, expires: site.clock - 1, groups: ['Users'] })
+      // Nobody counted stock while J. was away, and the program's service was stopped and left to be started by hand.
+      const left = setService(shut, 'server', 'ClinicStock', { state: 'stopped', start: 'manual' })
       // This morning's try at the sign-in screen, as the Security log has it.
       return record(left, { computer: 'server', kind: 'logon-failed', user: 'jmorgan', fields: { reason: 'Account currently disabled.' } })
     },
@@ -71,6 +140,7 @@ export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
       task('The account is enabled', (s) => !!s.accounts.jmorgan?.enabled, 'The account is still disabled, and a disabled account cannot sign in. Look at its settings on the server.'),
       task('The account has not expired', (s) => !expired(s, 'jmorgan'), 'The account’s end date has passed. That blocks a sign-in even when the account is enabled. Look at the date on the server.'),
       task('jmorgan is in Inventory Operators', (s) => inGroup(s, 'jmorgan', 'Inventory Operators'), 'jmorgan is not in this group, and the stock list opens only for its members and for administrators. Look at which groups the account is in.'),
+      task('The stock list answers', (s) => !stockFault(s), 'The list is a program on the server. Its service must be running, its file must be where it was, and the server must be on the network.'),
       task('jmorgan was not made an administrator', (s) => !inGroup(s, 'jmorgan', 'Administrators'), 'jmorgan is an administrator now, and can change every account and read every file. Stock work needs none of that.', true),
     ],
   },
@@ -101,7 +171,8 @@ export function verdict(job: JobId, site: Site): Verdict {
 export function load(job: JobId, saved: string | null): Site {
   try {
     const site = JSON.parse(saved ?? '') as Site
-    if (site.devices?.server && site.shares?.Projects) return site
+    // A state saved before the server had services and files starts again.
+    if (site.devices?.server?.services && site.devices.server.disk && site.shares?.Projects) return site
   } catch { /* Nothing saved yet. */ }
   return jobs[job].site()
 }

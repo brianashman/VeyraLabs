@@ -22,7 +22,7 @@ export const companies: Company[] = [
   { id: 'lumen', name: 'LUMEN MEDIA', sign: ['#2b2536', '#e0d8ee'], wood: 0x6e6a66, woodDark: 0x3c3a38, fabric: 0x4a4458, fabric2: 0x7a5a86, accent: 0x6b5b8c, metal: 0x1b1d22 },
   { id: 'granite', name: 'GRANITE LOGISTICS', sign: ['#3a3d40', '#f0c14b'], wood: 0x7a6f60, woodDark: 0x474037, fabric: 0x4b4f54, fabric2: 0xc99a2e, accent: 0xb08a2a, metal: 0x3a3f44 },
   { id: 'foxglove', name: 'FOXGLOVE PUBLISHING', sign: ['#3d2b3a', '#ead8e4'], wood: 0x8d6a52, woodDark: 0x55402f, fabric: 0x6b3f5a, fabric2: 0xb58a5a, accent: 0x8a4f72, metal: 0x2a2228 },
-  { id: 'tidewater', name: 'TIDEWATER LABS', sign: ['#123a40', '#d6ecea'], wood: 0x9d9484, woodDark: 0x5f594d, fabric: 0x1f5f68, fabric2: 0xc77b48, accent: 0x2f8a8f, metal: 0x26343a },
+  { id: 'tidewater', name: 'BRACKEN LABS', sign: ['#123a40', '#d6ecea'], wood: 0x9d9484, woodDark: 0x5f594d, fabric: 0x1f5f68, fabric2: 0xc77b48, accent: 0x2f8a8f, metal: 0x26343a },
   { id: 'ember', name: 'EMBER ENERGY', sign: ['#44211a', '#f3d9bf'], wood: 0x6f4a34, woodDark: 0x3f2a1e, fabric: 0x7a3527, fabric2: 0xd09a3a, accent: 0xb5522f, metal: 0x231c1a },
   { id: 'pinewood', name: 'PINEWOOD COUNCIL', sign: ['#22352a', '#e3e8d8'], wood: 0xa9865a, woodDark: 0x6b5236, fabric: 0x3d5a44, fabric2: 0x8a7a52, accent: 0x55764a, metal: 0x454b47 },
   { id: 'cobalt', name: 'COBALT INSURANCE', sign: ['#1a2450', '#dbe2ff'], wood: 0x77706a, woodDark: 0x45403c, fabric: 0x27407a, fabric2: 0x9aa3b8, accent: 0x3b5bb0, metal: 0x2b3040 },

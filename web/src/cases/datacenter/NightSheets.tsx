@@ -3,7 +3,7 @@ import { Help } from '../../places/Help'
 import { useState } from 'react'
 import { Button } from '../../components/ui'
 import { Ending, ShiftReport } from '../../places/Ending'
-import { TalkScreen } from '../../places/TalkScreen'
+import { PhoneCall } from '../../places/PhoneCall'
 import { useKept } from '../../places/reports'
 import { Told } from '../../places/Told'
 import Computer from '../../places/Computer'
@@ -11,7 +11,7 @@ import { Desktop, type Program } from '../../screens/Desktop'
 import { LogView } from '../../screens/LogView'
 import { ROUND } from '../../site/round'
 import { FAILED } from '../../site/hall'
-import { backup, CALM, chatter, claim, CLAIMS, clock, dark, ERRANDS, EXPORT, handOver, LIMIT, pause, report, send as errand, update, wake, type Errand, type Kind, type State } from '../../site/night'
+import { backup, CALM, chatter, claim, CLAIMS, clock, dark, ERRANDS, EXPORT, handOver, LIMIT, pause, report, send as errand, update, wake, type Errand, type Kind, type State, rebuilding } from '../../site/night'
 import { CALLS, MANUAL } from '../../site/night-texts'
 import type { Paper } from '../../site/night-notes'
 
@@ -94,7 +94,7 @@ export function Dial({ state, change }: { state: State; change: (next: State) =>
 }
 
 /** The computer on the control desk. The player walks there and sits down at it; the room goes on around them. */
-export function Desk({ state, change, manual, close, lines, setLines }: { state: State; change: (next: State) => void; manual: () => void; close: () => void; lines: string[]; setLines: (next: string[]) => void }) {
+export function Desk({ state, change, manual, close, lines, setLines, covered }: { covered?: (yes: boolean) => void; state: State; change: (next: State) => void; manual: () => void; close: () => void; lines: string[]; setLines: (next: string[]) => void }) {
   const { night } = state
   const send = (line: string) => {
     if (!line.trim()) return
@@ -103,10 +103,11 @@ export function Desk({ state, change, manual, close, lines, setLines }: { state:
     if (made.next) change(made.next)
   }
   const programs: Program[] = [
-    { id: 'work', title: 'Console', dark: true, wide: true, body: <Computer book="nightdesk" prompt="desk>" lines={lines} send={send} /> },
-    { id: 'log', title: 'Live log', dark: true, body: <LogView columns={[{ name: 'Time' }, { name: 'From', filter: true }, { name: 'Message' }]} rows={[...night.log.map((l) => ({ t: l.t, from: l.you ? 'you' : 'desk', text: l.text })), ...chatter(state).map((l) => ({ t: l.t, from: l.source, text: l.text }))].sort((a, b) => a.t - b.t).map((l) => [clock(l.t), l.from, l.text])} /> },
-    { id: 'load', title: 'Cage 2 load', dark: true, body: <Load trace={night.trace} /> },
-    { id: 'round', title: 'Round sheet', dark: true, body: (
+    { id: 'work', title: 'Console', dark: true, wide: true, size: [480, 580], body: <Computer book="nightdesk" prompt="desk>" lines={lines} send={send} /> },
+    { id: 'log', title: 'Live log', dark: true, size: [480, 580], body: <LogView columns={[{ name: 'Time' }, { name: 'From', filter: true }, { name: 'Message' }]} rows={[...night.log.map((l) => ({ t: l.t, from: l.you ? 'you' : 'desk', text: l.text })), ...chatter(state).map((l) => ({ t: l.t, from: l.source, text: l.text }))].sort((a, b) => a.t - b.t).map((l) => [clock(l.t), l.from, l.text])} /> },
+    // The rest wait in the dock, so that what is open can be read.
+    { id: 'load', title: 'Cage 2 load', dark: true, closed: true, body: <Load trace={night.trace} /> },
+    { id: 'round', title: 'Round sheet', dark: true, closed: true, body: (
       <>
         <p className="text-sm">Read each one where it is, with your own eyes, and write it here.</p>
         {ROUND.map((r) => (
@@ -116,8 +117,8 @@ export function Desk({ state, change, manual, close, lines, setLines }: { state:
         ))}
       </>
     ) },
-    { id: 'calls', title: 'Phone and radio', dark: true, body: <Dial state={state} change={change} /> },
-    { id: 'notes', title: 'Handover', dark: true, body: (
+    { id: 'calls', title: 'Phone and radio', dark: true, closed: true, body: <Dial state={state} change={change} /> },
+    { id: 'notes', title: 'Handover', dark: true, size: [420, 580], body: (
       <>
         <p className="border-l-3 border-warn pl-3 text-sm italic">Day shift’s note: “{NOTES[night.kind]}”</p>
         <Help hints={HINTS} text={HINTS.join(' ')} />
@@ -130,11 +131,8 @@ export function Desk({ state, change, manual, close, lines, setLines }: { state:
       </>
     ) },
   ]
-  // Four windows side by side on a laptop screen; each can be moved, resized or filled.
   return (
-    <div className="contents [&_.desk-wide]:w-[min(40rem,100%)]! [&_.desk-window]:w-[min(30rem,100%)] [&_.logview-rows]:max-h-36! [&_.term]:h-72!">
-      <Desktop name={`Control desk · ${clock(night.t)}`} note={night.t < CALM ? 'A quiet minute to look round' : night.ringing ? 'The desk phone is ringing: step back and pick it up' : 'Night desk'} system="ubuntu" programs={programs} close={close} />
-    </div>
+      <Desktop id="night-desk" covered={covered} name="Control desk" clock={clock(night.t)} note={(night.beat ?? night.t) < CALM ? 'A quiet minute to look round' : night.ringing ? 'The desk phone is ringing: step back and pick it up' : night.copying || rebuilding(state) ? 'The night waits while you are here. Step back to let it run.' : 'Night desk'} system="ubuntu" programs={programs} close={close} />
   )
 }
 
@@ -163,12 +161,12 @@ export function Note({ paper, close }: { paper: Paper; close: () => void }) {
   )
 }
 
-export function Phone({ call, say, close }: { call: string; say: (which: number) => void; close: () => void }) {
+export function Ringing({ call, say }: { call: string; say: (which: number) => void }) {
   const c = CALLS[call]
   return (
-    <TalkScreen name={c.from} note="on the phone" text={c.says} leave={close}>
+    <PhoneCall name={c.from} text={c.says}>
       {c.replies.map((r, i) => <Button key={r.say} size="sm" variant="secondary" onClick={() => say(i)}>{r.say}</Button>)}
-    </TalkScreen>
+    </PhoneCall>
   )
 }
 
@@ -184,7 +182,7 @@ export function ShiftEnd({ state, again, resume, close }: { state: State; again:
   </>
   const mine = log.filter((l) => l.you).length, held = lines.filter((l) => l.ok).length
   const told = {
-    title: ending.title, job: 'The hosting hall', results: lines, said: people.map((p) => `${p.name}: ${p.says}`), stopped: hints, commands: [],
+    title: ending.title, job: 'Tidewater Colocation', results: lines, said: people.map((p) => `${p.name}: ${p.says}`), stopped: hints, commands: [],
     summary: [
       `${held} of ${lines.length} goals held. ${mine ? `The timeline shows the ${mine === 1 ? 'one thing' : `${mine} things`} you did.` : 'You changed nothing all night.'}`,
       `It started like this: ${log[0].text}`,

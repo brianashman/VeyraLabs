@@ -13,7 +13,7 @@ const piles: { id: string; name: string; at: [number, number, number]; turn?: nu
   { id: 'p_ibrahim', name: 'Ibrahim’s things on the bench', at: [-2.4, 0.54, 7.6], match: /ibrahim/i },
   { id: 'p_break', name: 'The break table', at: [5.1, 1.107, 6.85], match: /breakroom/i },
   { id: 'p_table', name: 'The meeting table', at: [0.31, 0.8, 1.98], match: /conference/i },
-  { id: 'p_printer', name: 'The copier tray', at: [-6.2, 0.919, 4.2], turn: Math.PI / 2, match: /copier/i },
+  { id: 'p_printer', name: 'The copier tray', at: [-6.27, 0.853, 4.2], turn: Math.PI / 2, match: /copier/i },
   { id: 'p_shelf', name: 'The supply shelves', at: [-5.7, 1.182, -4.24], match: /supply|hallway/i },
 ]
 export const papersAt = (pile: string) => papers.filter((x) => piles.find((p) => p.match.test(x.place))?.id === pile)

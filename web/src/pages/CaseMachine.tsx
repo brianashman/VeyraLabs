@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { createStarter, groups, jobs, passwords, principals, verdict, GUEST, STAFF, type JobId } from '../cases/clinicSite'
+import { createStarter, groups, jobs, passwords, principals, stockFault, verdict, GUEST, STAFF, type JobId } from '../cases/clinicSite'
 import { cn } from '../components/ui'
 import Computer from '../places/Computer'
-import { PROMPT, run, type Shell } from '../cases/powershell'
+import { prompt as promptIn, run, type Shell } from '../cases/powershell'
 import { access, expired, reaches, removeAccount, setAccount, setDevice, setShare, type Right, type Site } from '../site/model'
 
 type Props = { site: Site; change: (next: Site) => void }
 
 // What goes inside the windows of the two computers, drawn in the grey of a Windows dialog.
-const field = '!w-auto !border-[#8a8a8a] !bg-white !px-2 !py-1 !text-sm !text-[#111]'
-const push = 'cursor-pointer border border-[#8a8a8a] bg-[#e1e1e1] px-3 py-1 text-[#111] hover:border-[#0067c0] hover:bg-[#e5f1fb] disabled:cursor-default disabled:opacity-50'
+export const field = '!w-auto !border-[#8a8a8a] !bg-white !px-2 !py-1 !text-sm !text-[#111]'
+export const push = 'pc-push cursor-pointer border border-[#8a8a8a] bg-[#e1e1e1] px-3 py-1 text-[#111] hover:border-[#0067c0] hover:bg-[#e5f1fb] disabled:cursor-default disabled:opacity-50'
 
 const rights: [Right, string][] = [['read', 'Read'], ['change', 'Change'], ['full', 'Full control']]
 
@@ -41,7 +41,7 @@ function Entries({ label, acl, change }: { label: string; acl: Record<string, Ri
   )
 }
 
-function Share({ site, change }: Props) {
+export function Share({ site, change }: Props) {
   const [tab, setTab] = useState<'share' | 'folder'>('share')
   const share = site.shares.Projects
   return (
@@ -58,7 +58,7 @@ function Share({ site, change }: Props) {
   )
 }
 
-function Groups({ site, change, user }: Props & { user: string }) {
+export function Groups({ site, change, user }: Props & { user: string }) {
   const mine = site.accounts[user].groups
   const others = groups.filter((g) => !mine.includes(g))
   const [add, setAdd] = useState('')
@@ -83,21 +83,21 @@ function Groups({ site, change, user }: Props & { user: string }) {
   )
 }
 
-function Account({ site, change }: Props) {
-  const user = site.accounts.jmorgan
-  const expiry = user.expires === undefined ? 'never' : expired(site, 'jmorgan') ? 'passed' : 'future'
+export function Account({ site, change, name = 'jmorgan' }: Props & { name?: string }) {
+  const user = site.accounts[name]
+  const expiry = user.expires === undefined ? 'never' : expired(site, name) ? 'passed' : 'future'
   return (
     <>
       <fieldset className="flex flex-col gap-2 border border-[#bbb] px-3 pb-3">
         <legend className="px-1 font-semibold">General</legend>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={!user.enabled} onChange={(e) => change(setAccount(site, 'jmorgan', { enabled: !e.target.checked }))} /> Account is disabled</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={!user.enabled} onChange={(e) => change(setAccount(site, name, { enabled: !e.target.checked }))} /> Account is disabled</label>
         <label className="flex items-center gap-2">Account expires
-          <select value={expiry} onChange={(e) => change(setAccount(site, 'jmorgan', { expires: e.target.value === 'never' ? undefined : e.target.value === 'passed' ? site.clock - 1 : Date.UTC(new Date().getFullYear() + 1, 11, 31) }))} className={field}>
+          <select value={expiry} onChange={(e) => change(setAccount(site, name, { expires: e.target.value === 'never' ? undefined : e.target.value === 'passed' ? site.clock - 1 : Date.UTC(new Date().getFullYear() + 1, 11, 31) }))} className={field}>
             <option value="never">Never</option><option value="passed">Two days ago</option><option value="future">End of next year</option>
           </select>
         </label>
       </fieldset>
-      <Groups site={site} change={change} user="jmorgan" />
+      <Groups site={site} change={change} user={name} />
     </>
   )
 }
@@ -136,16 +136,16 @@ export function ServerScreen({ job, ...props }: Props & { job: JobId }) {
 }
 
 /** What the server's PowerShell window has printed. */
-export type Terminal = { lines: string[]; pending?: Shell['pending']; vars?: Shell['vars'] }
+export type Terminal = { lines: string[]; pending?: Shell['pending']; vars?: Shell['vars']; cwd?: string }
 
 /** The same server, by typing. What it changes is what the windows show. */
 export function PowerShell({ site, change, terminal, show }: Props & { terminal: Terminal; show: (next: Terminal) => void }) {
-  const prompt = terminal.pending ? 'Password:' : PROMPT
+  const prompt = terminal.pending ? 'Password:' : promptIn(terminal.cwd)
   return (
     <Computer book="clinic" prompt={prompt} secret={!!terminal.pending} lines={terminal.lines} send={(line) => {
-      const next = run(site, line, terminal.pending, terminal.vars)
+      const next = run(site, line, terminal.pending, terminal.vars, terminal.cwd)
       if (next.site !== site) change(next.site)
-      show({ pending: next.pending, vars: next.vars, lines: [...terminal.lines, `${prompt} ${terminal.pending ? '*'.repeat(line.length) : line}`, ...next.out].slice(-300) })
+      show({ pending: next.pending, vars: next.vars, cwd: next.cwd ?? terminal.cwd, lines: [...terminal.lines, `${prompt} ${terminal.pending ? '*'.repeat(line.length) : line}`, ...next.out].slice(-300) })
     }} />
   )
 }
@@ -225,7 +225,7 @@ function Try({ job, site }: { job: 'share' | 'account'; site: Site }) {
         ) : (
           <>
             <button type="button" className={push} onClick={() => { say(no ?? 'Welcome, J. Morgan.', !no); setSignedIn(no ? undefined : site) }}>Sign in</button>
-            <button type="button" className={push} disabled={signedIn !== site} onClick={() => { const may = user.groups.includes('Inventory Operators') || user.groups.includes('Administrators'); say(may ? 'The stock list opens. The count can go ahead on Friday.' : 'Access denied: you may not manage stock on this server.', may) }}>Open the stock list</button>
+            <button type="button" className={push} disabled={signedIn !== site} onClick={() => { const may = user.groups.includes('Inventory Operators') || user.groups.includes('Administrators'), fault = stockFault(site); say(fault ?? (may ? 'The stock list opens. The count can go ahead on Friday.' : 'Access denied: you may not manage stock on this server.'), !fault && may) }}>Open the stock list</button>
           </>
         )}
       </p>

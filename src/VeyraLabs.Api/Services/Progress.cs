@@ -50,15 +50,16 @@ public static partial class Scoring
 
     private sealed record Item(string[] Skills, int Points);
 
-    /// <summary>Everything that counts toward a skill, keyed by exercise id or bank question id.</summary>
-    private static Dictionary<string, Item> Content(ExerciseLibrary library)
+    /// <summary>Everything of one system that counts toward a skill, keyed by exercise id or bank question id.</summary>
+    private static Dictionary<string, Item> Content(ExerciseLibrary library, string os)
     {
         var items = new Dictionary<string, Item>();
-        foreach (var e in library.All.Concat(library.Projects)) items[e.Id] = new(e.Skills, e.Difficulty * PointsPerLevel);
+        foreach (var e in library.Offering.Where(e => e.Os == os)) items[e.Id] = new(e.Skills, e.Difficulty * PointsPerLevel);
         foreach (var k in InvestigationKind.All.Append(InvestigationKind.Shift)) items[k.ExerciseId] = new(k.Skills, k.Difficulty * PointsPerLevel);
-        var os = library.Os;
         foreach (var q in QuestionBank.All.Where(q => q.Os == os)) items[q.Id] = new([q.Skill], 1);
         foreach (var l in LessonLibrary.For(os)) items["lesson." + l.Id] = new([l.Skill], LessonPoints);
+        foreach (var j in PlaceJobs.All.Where(j => j.Os is null || j.Os == os))
+            items[PlaceJobs.Prefix + j.Id] = new(j.Skills, j.Difficulty * PointsPerLevel);
         if (os == OperatingSystems.Linux)
             foreach (var d in Drills.Drills.All) items["drill." + d.Id] = new(["networking"], 1);
         return items;
@@ -68,7 +69,7 @@ public static partial class Scoring
     {
         var os = library.Os; // read once: it comes from the database
         return new(library.All.Count, library.Projects.Count, InvestigationKind.All.Length, QuestionBank.All.Count(q => q.Os == os),
-            Content(library).Values.Sum(i => i.Points), LessonLibrary.For(os).Length);
+            Content(library, os).Values.Sum(i => i.Points), LessonLibrary.For(os).Length);
     }
 
     /// <summary>Points as a score out of 100, to one decimal and rounded down, so 100 is only ever everything.</summary>
@@ -81,14 +82,17 @@ public static partial class Scoring
     // A model's rewording of a bank question keeps its skill and answer, so it earns what the original would, once.
     private static readonly Dictionary<(string, string), string> Originals = QuestionBank.All.DistinctBy(q => (q.Skill, q.Answer)).ToDictionary(q => (q.Skill, q.Answer), q => q.Id);
 
-    /// <summary>What each submitted attempt did to the skill estimates, keyed by attempt id.</summary>
+    /// <summary>
+    /// What each submitted attempt did to the skill estimates, keyed by attempt id. A problem only counts among its own
+    /// system's content, so name that system for a problem of another one than is chosen.
+    /// </summary>
     public static Dictionary<string, SkillChange[]> SkillChanges(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library,
-        IEnumerable<QuestionAnswer>? answers = null, IEnumerable<LessonRun>? lessons = null) => Replay(attempts, library, answers, lessons).Changes;
+        IEnumerable<QuestionAnswer>? answers = null, IEnumerable<LessonRun>? lessons = null, string? os = null) => Replay(attempts, library, answers, lessons, os).Changes;
 
     private static (SkillState[] Skills, Dictionary<string, SkillChange[]> Changes, double Overall) Replay(IEnumerable<AttemptRecord> attempts, ExerciseLibrary library,
-        IEnumerable<QuestionAnswer>? answers, IEnumerable<LessonRun>? lessons)
+        IEnumerable<QuestionAnswer>? answers, IEnumerable<LessonRun>? lessons, string? os = null)
     {
-        var content = Content(library);
+        var content = Content(library, os ?? library.Os);
         var everything = content.Values.Sum(i => i.Points);
         var earned = new Dictionary<string, double>(); // by item, so nothing counts twice
         var changes = new Dictionary<string, SkillChange[]>();
@@ -120,15 +124,18 @@ public static partial class Scoring
             while (checks.TryPeek(out var run) && run.At <= until)
             {
                 checks.Dequeue();
-                var id = "lesson." + run.LessonId;
-                if (!content.TryGetValue(id, out var lesson)) continue;
+                // A solved place job is kept with the lesson results.
+                var job = run.LessonId.StartsWith(PlaceJobs.Prefix, StringComparison.Ordinal);
+                var id = job ? PlaceJobs.Counts(run.LessonId[PlaceJobs.Prefix.Length..]) : "lesson." + run.LessonId;
+                if (id is null || !content.TryGetValue(id, out var lesson)) continue;
                 // Only the first go can earn everything, as the check shows its answers afterwards.
                 var first = tried.Add(id);
-                if (run.Passed) Earn(id, Math.Max(earned.GetValueOrDefault(id), first ? LessonPoints : LessonPoints / 2.0));
+                if (run.Passed) Earn(id, Math.Max(earned.GetValueOrDefault(id), first ? lesson.Points : lesson.Points / 2.0));
                 foreach (var skill in lesson.Skills)
                 {
                     var v = values.GetValueOrDefault(skill);
                     v.Last = v.Last > run.At ? v.Last : run.At;
+                    if (job) (v.Attempts, v.Resolved) = (v.Attempts + 1, v.Resolved + 1);
                     values[skill] = v;
                 }
             }

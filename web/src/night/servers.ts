@@ -1,7 +1,8 @@
 import type { Variation } from './variants'
 import * as THREE from 'three'
 import { Kit, panel, random } from './kit'
-import { screenMaterial, sign, logScreen } from './textures'
+import { screenMaterial, sign } from './textures'
+import { consoleScreen } from './laptops'
 import { machines, rackX } from './rackList'
 import { FLOOR } from './floor'
 import type { Walls } from './room'
@@ -154,7 +155,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls, extra: 
     // A drop for each rack below: the front row follows the list.
     for (let i = 0; i < (z === -1.3 ? machines.length : 5); i++) {
       const x = 3.02 + i * 0.74
-      for (let k = 0; k < 3; k++) kit.box(x - 0.08 + k * 0.05, 2.28, z - 0.05 - k * 0.04, 0.022, 0.42, 0.022, colors[(i + k) % 6])
+      for (let k = 0; k < 3; k++) kit.box(x - 0.08 + k * 0.05, 2.28, z - 0.05 - k * 0.04, 0.022, 0.42, 0.022, colors[(i + k) % 6], { shape: 'round' })
     }
     // Rods to the structure above.
     for (const x of [2.2, 4.6, 7.0]) for (const side of [-0.17, 0.17]) kit.box(x, 2.7, z + side, 0.016, 0.62, 0.016, 0x5b6065, { surface: 'metal' })
@@ -162,7 +163,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls, extra: 
   tray(-1.3)
   tray(-3.95)
   for (const side of [-0.14, 0.14]) kit.box(2.2 + side, 2.66, -2.62, 0.025, 0.05, 2.3, 0x777d82, { surface: 'metal' })
-  for (let k = 0; k < 4; k++) kit.box(2.11 + k * 0.05, 2.69, -2.62, 0.024, 0.024, 2.5, [0x2f6fb0, 0xb08a2a, 0x17191c, 0x8b9197][k])
+  for (let k = 0; k < 4; k++) kit.box(2.11 + k * 0.05, 2.69, -2.62, 0.024, 2.5, 0.024, [0x2f6fb0, 0xb08a2a, 0x17191c, 0x8b9197][k], { shape: 'round', tilt: Math.PI / 2 })
 
   // Cooling unit against the right wall.
   const cooling = kit.at(FLOOR.x - 0.45, 0, -3.6, -Math.PI / 2)
@@ -199,7 +200,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls, extra: 
   for (const y of [0.3, 0.9]) cart.box(0, y, 0, 0.76, 0.035, 0.54, 0x50565c, { surface: 'metal' })
   cart.box(0, 0.935, 0.05, 0.44, 0.022, 0.3, 0x2a2e33, { surface: 'metal' })
   cart.box(0, 0.955, -0.11, 0.44, 0.29, 0.016, 0x2a2e33, { surface: 'metal', tilt: -0.22 })
-  panel(scene, 0.4, 0.25, screenMaterial(logScreen('ssh web-01', 21).texture, 1.2), cart.point(0, 1.1, -0.1), -0.55, -0.22)
+  panel(scene, 0.4, 0.25, screenMaterial(consoleScreen(), 1), cart.point(0, 1.1, -0.1), -0.55, -0.22)
   cart.box(-0.2, 0.335, 0, 0.24, 0.12, 0.3, 0x9c3f2c, { surface: 'satin' })
   cart.box(0.17, 0.335, 0.04, 0.3, 0.06, 0.2, 0x2f5c8a, { surface: 'satin' })
   // Its cable runs back into the rack.

@@ -5,18 +5,19 @@ import { cameraOnline, footage } from '../site/physical'
 import { alerts, type DetectionRule, type Site, type SiteEvent } from '../site/model'
 import Computer from '../places/Computer'
 import { LogView } from '../screens/LogView'
-import { consoles, run, type Console } from './sim'
+import { asking, consoles, run, type Console } from './sim'
 
 /** A typed console on one simulated device. Its lines stay while the room is open. */
 export function Terminal({ device, site, onSite, lines, onLines }:
   { device: Console; site: Site; onSite: (next: Site) => void; lines: string[]; onLines: (next: string[]) => void }) {
-  const { prompt } = consoles[device]
+  const asked = asking(device, lines)
+  const prompt = asked ? 'Identity:' : consoles[device].prompt
   const send = (line: string) => {
-    const result = run(device, line, site)
+    const result = run(device, line, site, asked)
     onSite(result.site)
     onLines([...lines, `${prompt} ${line}`, ...result.out].slice(-300))
   }
-  return <Computer prompt={prompt} book={device === 'sw' ? 'small-switch' : undefined} lines={lines.length ? lines : ['Type help for the commands. Simulated.']} send={send} />
+  return <Computer prompt={prompt} book={device === 'sw' ? 'small-switch' : device === 'dc' ? 'domain' : undefined} lines={lines.length ? lines : ['Type help for the commands. Simulated.']} send={send} />
 }
 
 /** The week's failed and remote sign-ins from the real records, as events a rule can be tried against. */

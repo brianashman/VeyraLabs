@@ -1,7 +1,9 @@
-import { keyName, keyOf, walkNames, everyBeat, roomKeys } from '../places/feel'
+import { Aimed, useAim } from '../places/aim'
+import { keyName, keyOf, everyBeat, roomKeys, pause } from '../places/feel'
+import { screen, useScreen } from '../places/screen'
 import { dev } from '../lib/dev'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
 import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
@@ -11,9 +13,11 @@ import { prompt } from '../places/hands'
 import * as power from '../site/feed'
 import * as shift from '../site/night'
 import { CALLS } from '../site/night-texts'
-import { Desk, Dial, Manual, Note, Phone, ShiftEnd } from '../cases/datacenter/NightSheets'
+import { Desk, Dial, Manual, Note, Ringing, ShiftEnd } from '../cases/datacenter/NightSheets'
 import { papers } from '../site/night-notes'
-import { SoundLevels } from '../places/SoundLevels'
+import { Phone as WorkPhone } from '../places/Phone'
+import { PhoneButton } from '../places/PhoneShell'
+import { ride } from '../places/ride'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
 import { Button } from '../components/ui'
@@ -22,7 +26,7 @@ import { post, request, type Attempt, type Lab } from '../lib/api'
 import { preloaded } from '../lib/preload'
 import { useFill } from '../lib/useFill'
 import { reached } from '../places/progress'
-import { Hud, TaskCard } from '../places/ui'
+import { Hud, RoomMenu, TaskCard, PromptLine } from '../places/ui'
 
 const Terminal = preloaded(() => import('../components/Terminal'))
 type Health = { status: string; healthy: boolean; ticket?: string; broke?: string[] }
@@ -38,11 +42,11 @@ type Held = Pick<NonNullable<ReturnType<ReturnType<typeof createDataCenter>['hel
 const words: Record<Look, string> = { broken: 'Needs work', healthy: 'Healthy' }
 const about = {
   hall: {
-    jobs, real: false, title: 'The hosting hall', line: 'Ubuntu · three servers with a ticket',
+    jobs, real: false, title: 'Tidewater Colocation', line: 'Ubuntu · three servers with a ticket',
     note: 'Each job is a server with something wrong. Walk to its rack, or open it here. The building is scenery, and the servers are the app’s simulated Ubuntu ones.',
   },
   basement: {
-    jobs: rockyJobs, real: true, title: 'The basement', line: 'Rocky Linux · one job needs no VM',
+    jobs: rockyJobs, real: true, title: 'Wren House Lower Ground', line: 'Rocky Linux · one job needs no VM',
     note: 'Each job is a server with something wrong. Walk to its cabinet, or open it here. These jobs run on your own Rocky Linux virtual machine. The firewall job on edge-01 also runs on a simulated server, so you can do that one without a VM.',
   },
 }
@@ -97,8 +101,9 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const main = useFill()
   const scene = useRef<ReturnType<typeof createDataCenter>>(undefined)
   const [asked] = useSearchParams()
+  const navigate = useNavigate()
   const [open, setOpen] = useState<string | undefined>(() => asked.get('job') ?? 'brief')
-  const [aim, setAim] = useState<Spot>()
+  const aim = useAim<Spot>()
   const [locked, setLocked] = useState(false)
   const [failed, setFailed] = useState(false)
   const [attempts, setAttempts] = useState<Attempt[]>([])
@@ -125,15 +130,18 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     if (placed && placed !== night?.state.night.ringing && (placed === 'c_38' || placed === 'c_43' || placed === 'c_13')) setOpen('phone')
   }
   const running = !!night && night.state.night.ended === 'no'
-  // The clocks wait while the manual is read and while on the phone.
-  const waiting = open === 'manual' || open === 'phone' || open === 'note' || open === 'brief' || open === 'desk'
+  // The night waits while the manual or a note is read. On any other screen only its clock does.
+  const waiting = open === 'manual' || open === 'note' || open === 'brief'
+  useScreen(!!open)
+  const onPhone = useRef(false)
+  useEffect(() => { onPhone.current = open === 'phone' }, [open])
   // For the headless playthrough only: lets the night run on without waiting for it.
   useEffect(() => {
     if (import.meta.env.DEV) (window as unknown as { __skip?: (n: number) => void }).__skip = (n) => keep((was) => { let s = was; for (let i = 0; i < n; i++) s = shift.tick(s); return s })
   }, [keep])
   useEffect(() => {
     if (!running || waiting) return
-    return everyBeat(() => keep(shift.tick))
+    return everyBeat(() => keep((was) => shift.tick(was, screen.up, onPhone.current)))
   }, [running, waiting, keep])
   useEffect(() => {
     if (night) localStorage.setItem(NIGHT, JSON.stringify(night))
@@ -145,6 +153,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   useEffect(() => dev<shift.State | undefined>('night', { get: () => last.current?.state, set: (next) => keep((was) => next(was) ?? was), rules: () => import('../site/night') }), [keep])
   useEffect(() => {
     if (!ended) return
+    if (last.current && shift.solved(last.current.state)) reached('hall-shift', 'done')
     setOpen('report')
     if (last.current) shift.keepBehind(last.current.state)
   }, [ended])
@@ -157,7 +166,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const ringing = !!room?.screen.ringing && open !== 'phone'
   useEffect(() => {
     if (!ringing) return
-    const ring = () => { scene.current?.heard('phone', [7.4, 0.85, 4.15]); scene.current?.heard('buzz') }
+    const ring = () => { if (pause.held) return; scene.current?.heard('phone', [7.4, 0.85, 4.15]); scene.current?.heard('buzz') }
     ring()
     const timer = window.setInterval(ring, 4500)
     return () => clearInterval(timer)
@@ -169,6 +178,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   useEffect(() => {
     if (!clicking && !overload) return
     const timer = window.setInterval(() => {
+      if (pause.held) return
       if (clicking) scene.current?.heard('click', [5.25, 1, -2.17])
       if (overload) scene.current?.heard('alarm', [-12.9, 1.6, -18.1])
       if (failing) scene.current?.heard('alarm', [5.25, 1.4, -2.17])
@@ -208,6 +218,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     if (place !== 'hall' || !(site.hand || site.bin.length || site.door)) return
     reached('hall-drive', check(site, Math.max(now, site.rebuilding ?? 0)).every((t) => t.ok) ? 'done' : 'started')
   }, [site, now, place])
+  useEffect(() => { if (place === 'hall' && power.check(feed).every((t) => t.ok)) reached('hall-power', 'done') }, [feed, place])
   // The check and the next step are read while a rebuild runs.
   useEffect(() => {
     if (open !== 'drive' && open !== 'desk' && !(site.rebuilding && Date.now() - site.rebuilding < 30_000)) return
@@ -260,7 +271,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
 
   useEffect(() => {
     try {
-      scene.current = createDataCenter(place, host.current!, { aim: setAim, use: (s) => {
+      scene.current = createDataCenter(place, host.current!, { aim: aim.set, use: (s) => {
         if (s.kind !== 'hand') return setOpen(s.kind === 'job' ? s.id : inRoom.current ? 'console' : 'desk')
         if (s.id === 'phone' && inRoom.current) return setOpen(inRoom.current.screen.ringing ? 'phone' : 'dial')
         if (s.id.startsWith('note-')) {
@@ -295,7 +306,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const press = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as Element).closest?.('.xterm')) return
       if (e.key === 'Escape') setOpen(undefined)
-      else if (keyOf(e) === 'p' && !open && inRoom.current && !(e.target as Element).closest?.('input, textarea')) setOpen(inRoom.current.screen.ringing ? 'phone' : 'dial')
+      else if (keyOf(e) === 'p' && !open && !(e.target as Element).closest?.('input, textarea')) setOpen(inRoom.current?.screen.ringing ? 'phone' : 'dial')
       else if (e.key === 'Tab' && !open) { e.preventDefault(); if (inRoom.current) setSaid('The control desk is in the glass room by the entrance.'); else setOpen('desk') }
     }
     return roomKeys(press, true)
@@ -314,6 +325,8 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     setStarting(false)
   }
 
+  // A night shift has its own list, and its own surprises to find.
+  const cageStep = room ? undefined : power.step(held.feed)
   const job = jobs.find((j) => j.id === open)
   const attempt = job && attemptOf(job)
   const sheet = 'absolute top-1/2 left-1/2 flex max-h-[88%] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto border border-line bg-surface p-5'
@@ -324,22 +337,22 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
       {!running && (
         <Hud task={{
-            goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server in the basement that needs work.',
-            next: (place === 'hall' && driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0))) || (aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'),
+            goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server on the lower ground that needs work.',
+            next: (place === 'hall' && ((held.feed.key && cageStep) || driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0)) || cageStep)) || <Aimed at={aim}>{(aim) => aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'}</Aimed>,
             careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
             items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
-          }} sound={(next) => scene.current?.sound(next)} title={title} locked={locked} open={!!open} notebook={() => setOpen('desk')}
-          prompt={aim && (aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name)}
+          }} sound={(next) => scene.current?.sound(next)} title={title}
+          // The basement is under the night office; its lift goes back up.
+          actions={place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => ride(() => void navigate('/night'))}>Lift up to the Operations Room</Button>} locked={locked} open={!!open} notebook={() => setOpen('desk')} bookName="Jobs"
+          prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && (aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name)}</PromptLine>}</Aimed>}
           sub={<>{line}{place === 'hall' && (inHand(held) || held.feed.key) && <p className="font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}</>} />
       )}
       {said && <p role="status" className="pointer-events-none absolute bottom-36 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-warn bg-surface px-3 py-1.5 text-sm">{said}</p>}
       {running && !open && (
         <>
           <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>{keyName('e')}</kbd> {aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name}</p>}
-          <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm text-muted">
-            {locked ? walkNames() + ' walk' + ' · ' + keyName('e') + ' use · Tab job list · Esc free the mouse' : 'Click to look around · Tab opens the job list'}
-          </p>
+          <Aimed at={aim}>{(aim) => aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>{keyName('e')}</kbd> {aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name}</p>}</Aimed>
+          {!locked && <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm text-muted">Click to look around</p>}
           {place === 'hall' && (inHand(held) || held.feed.key) && <p className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}
           {/* One thin line in the corner: the clock stays, news fades, so signs and lamps are never covered. */}
           {night && running && (
@@ -357,11 +370,10 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             }} />
             </div>
           )}
-          <div className="absolute top-4 right-4 flex gap-2">
-            <SoundLevels change={(next) => scene.current?.sound(next)} />
-          </div>
         </>
       )}
+      {running && <RoomMenu title={title} open={!!open} locked={locked} notebook={() => setOpen('desk')} bookName="Jobs"
+        task={{ goal: 'Keep the servers and their data safe until the morning shift arrives.', next: night?.state.night.ringing ? 'Answer the phone (P).' : 'Check the alerts at the control desk, then deal with the most urgent one.', careful: 'The shop depends on these servers. Read before you change anything.' }} />}
       {(open === 'desk' || open === 'brief') && (
         <section aria-label="Job list" className={`${sheet} w-[min(38rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold">Jobs on the floor</h2>
@@ -409,22 +421,24 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           </div>
         </section>
       )}
-      {night && open === 'console' && <Desk state={night.state} change={dial} lines={typed} setLines={setTyped}
+      {night && open === 'console' && <Desk covered={(yes) => scene.current?.cover(yes)} state={night.state} change={dial} lines={typed} setLines={setTyped}
         manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
-      {night && (open === 'manual' || open === 'dial' || open === 'note') && (
+      {!open && <PhoneButton unread={!!night?.state.night.ringing} raise={() => setOpen(night?.state.night.ringing ? 'phone' : 'dial')} />}
+      {(open === 'dial' || open === 'phone') && (
+        <WorkPhone key={open} title={title} task={night ? 'Keep the servers and their data safe until the morning shift arrives.' : 'Fix every server here that needs work.'} hints={[]} messages={[]}
+          sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)} first={night ? 'call' : 'ticket'}
+          answer={open === 'dial' && night?.state.night.ringing ? () => setOpen('phone') : undefined}
+          people={!night ? undefined : open === 'phone' && night.state.night.ringing
+            ? <Ringing call={night.state.night.ringing} say={(which) => { keep((was) => shift.answer(was, which)); setOpen(undefined) }} />
+            : <Dial state={night.state} change={dial} />}
+          check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{jobs.map((j) => <li key={j.id} className={stateOf(j).look === 'healthy' ? 'text-good' : 'text-warn'}>{stateOf(j).look === 'healthy' ? '✓' : '✗'} {j.server}: {j.title}</li>)}</ul>} />
+      )}
+      {night && (open === 'manual' || open === 'note') && (
         <section aria-label="Night shift" className={`${sheet} w-[min(40rem,94%)]`}>
           {open === 'manual' && <Manual close={() => setOpen(undefined)} />}
           {open === 'note' && <Note paper={papers(night.state.night.kind).find((p) => p.id === paper)!} close={() => setOpen(undefined)} />}
-          {open === 'dial' && (
-            <>
-              <h2 className="font-serif text-xl font-semibold">Work phone and radio · {shift.clock(night.state.night.t)}</h2>
-              <Dial state={night.state} change={dial} />
-              <Button onClick={() => setOpen(undefined)}>Put it away</Button>
-            </>
-          )}
         </section>
       )}
-      {night && open === 'phone' && night.state.night.ringing && <Phone call={night.state.night.ringing} say={(which) => { keep((was) => shift.answer(was, which)); setOpen(undefined) }} close={() => setOpen(undefined)} />}
       {night && open === 'report' && <ShiftEnd state={night.state}
         resume={night.state.night.ended === 'lost' ? () => { setNight({ state: night.calm, calm: night.calm }); setOpen(undefined) } : undefined}
         again={() => { const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }}
@@ -442,11 +456,10 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         </section>
       )}
       {job && attempt && (
-        // The terminal and the ticket side by side on a laptop screen, so the help is in sight.
-        <div className="contents [&_.desk-wide]:w-[min(44rem,100%)]! [&_.desk-window:not(.desk-wide)]:w-[min(24rem,100%)]!">
-        <Desktop key={attempt.id} name={job.server} note={`${attempt.labId ? attempt.environment : `Simulated ${real ? 'Rocky' : 'Ubuntu'} server`} · ${words[stateOf(job).look]}`} close={() => setOpen(undefined)} programs={[
+        // The terminal and the ticket side by side, so the help is in sight.
+        <Desktop covered={(yes) => scene.current?.cover(yes)} key={attempt.id} name={job.server} note={`${attempt.labId ? attempt.environment : `Simulated ${real ? 'Rocky' : 'Ubuntu'} server`} · ${words[stateOf(job).look]}`} close={() => setOpen(undefined)} programs={[
           { id: 'terminal', title: 'Terminal', dark: true, wide: true, tabs: true, body: (
-            <div className="h-[clamp(19rem,calc(100vh-22rem),30rem)]">
+            <div className="fill">
               <Suspense fallback={<p className="p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal attemptId={attempt.id} host={job.server} /></Suspense>
             </div>
           ) },
@@ -454,13 +467,12 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             <>
               <p className="text-sm font-semibold">{job.title}</p>
               <p className="text-sm">{attempt.ticket}</p>
-              <JobHelp attempt={attempt} working={stateOf(job).look === 'healthy'} broke={health[attempt.id]?.broke}
+              <JobHelp attempt={attempt} server={job.server} working={stateOf(job).look === 'healthy'} broke={health[attempt.id]?.broke}
                 changed={(next) => setAttempts((all) => all.map((a) => a.id === next.id ? next : a))} />
               {attempt.labId && <div className="flex gap-2" style={{ colorScheme: 'dark' }}><SessionControls size="sm" attempt={attempt} onChanged={() => void reload()} /></div>}
             </>
           ) },
         ]} />
-        </div>
       )}
       {job && !attempt && (
         <section aria-label={job.server} className={`${sheet} w-[min(34rem,94%)]`}>

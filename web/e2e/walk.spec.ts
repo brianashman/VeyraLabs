@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { inputOf } from '../src/night/input'
 
 test.use({ launchOptions: { args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] } })
@@ -17,6 +18,13 @@ test.beforeEach(({ page }) => page.addInitScript(() => {
   Element.prototype.requestPointerLock = function (this: Element) { change(this); return Promise.resolve() }
 }))
 
+/** Rooms and servers to go to are in the menu, under Places. */
+async function goTo(page: Page, where: string) {
+  if (!await page.getByRole('dialog', { name: 'Menu' }).isVisible()) await page.getByRole('button', { name: /^Menu/ }).click()
+  await page.getByRole('button', { name: 'Places', exact: true }).click()
+  await page.getByLabel('Go to').selectOption(where)
+}
+
 test('one scene, the walker stays put through a terminal and a reload, and a first click only takes the mouse', async ({ page }) => {
   await page.goto('/night?seed=7')
   await page.getByRole('button', { name: 'No, I will check myself' }).click({ timeout: 3000 }).catch(() => {})
@@ -34,8 +42,10 @@ test('one scene, the walker stays put through a terminal and a reload, and a fir
   await page.keyboard.press('m')
   await expect(page.getByRole('status').filter({ hasText: /^Music (on|off)$/ })).toBeVisible()
   await page.evaluate(() => document.exitPointerLock())
+  // Letting go of the mouse brings the menu up a moment later.
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
 
-  await page.getByLabel('Go to').selectOption('web-01')
+  await goTo(page, 'web-01')
   await host.focus()
   await page.keyboard.down('a')
   await page.waitForTimeout(250)
@@ -61,7 +71,7 @@ test('one scene, the walker stays put through a terminal and a reload, and a fir
   await expect(host).toHaveAttribute('data-at', stood!)
 })
 
-test('the lift: call it, step in, go to the building and come back into it', async ({ page }) => {
+test('the lift: call it, step in, go down to the basement and come back into it', async ({ page }) => {
   await page.goto('/night?seed=7')
   await page.getByRole('button', { name: 'No, I will check myself' }).click({ timeout: 3000 }).catch(() => {})
   const show = page.getByRole('button', { name: 'Show the office' })
@@ -92,7 +102,7 @@ test('the lift: call it, step in, go to the building and come back into it', asy
   await host.focus()
   await page.screenshot({ path: 'test-results/lift-inside.png' })
   await page.keyboard.press('e')
-  await expect(page).toHaveURL(/\/building/, { timeout: 15_000 })
+  await expect(page).toHaveURL(/\/basement/, { timeout: 15_000 })
   await page.goBack()
   await expect(page.locator('[data-ready=true]')).toBeVisible({ timeout: 60_000 })
   expect((await at())[0]).toBeLessThan(-6.75)
@@ -126,7 +136,7 @@ test('one thing has the input at a time: walking, a terminal or screen, paused',
   /** Steps back from the open screen, then clicks the office. */
   const away = async () => { await screen.getByRole('button', { name: /Step back/ }).click(); await expect(screen).toBeHidden(); await beside() }
 
-  await page.getByLabel('Go to').selectOption('web-01')
+  await goTo(page, 'web-01')
   await host.focus()
   await expect(prompt).toBeVisible()
   // paused -> walking -> screen
@@ -176,7 +186,7 @@ test('one thing has the input at a time: walking, a terminal or screen, paused',
   await page.waitForTimeout(500)
   await expect(host).toHaveAttribute('data-at', left!)
   await page.keyboard.up('s')
-  await expect(prompt).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
 })
 
 test('the phone takes the input from walking and from paused, and gives it back without moving the view', async ({ page }) => {
@@ -193,7 +203,7 @@ test('the phone takes the input from walking and from paused, and gives it back 
   const press = (key: string) => page.keyboard.press(key)
 
   const start = await host.getAttribute('data-at')
-  await page.getByLabel('Go to').selectOption('web-01')
+  await goTo(page, 'web-01')
   // The jump shows on the next drawn frame, so wait for it before remembering the place.
   await expect(host).not.toHaveAttribute('data-at', start!)
   await host.focus()
@@ -276,7 +286,7 @@ test('a mouse the browser would not give back is not taken by the phone later', 
     await expect(up).toHaveCount(shown)
   }
 
-  await page.getByLabel('Go to').selectOption('web-01')
+  await goTo(page, 'web-01')
   await host.focus()
   await page.mouse.click(200, 400)
   await expect.poll(locked).toBe(true)

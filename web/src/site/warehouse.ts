@@ -38,7 +38,7 @@ export function lessons(failed: string[], loop = false) {
   const about = (words: string) => failed.some((name) => name.includes(words))
   const where = 'On this switch, ports 1 to 5 are STOCK (VLAN 10), 7 and 8 are GUEST (VLAN 20), 9 and 10 are CAMERAS (VLAN 30), and 11 is the uplink to the router.'
   return [
-    loop && 'A lead with both ends in the same switch makes a loop: each broadcast goes round for ever and doubles until nothing else gets through. Pull one end, or shut one of the two ports. Spanning tree (“spanning-tree vlan 1-4094”) blocks one side by itself, and should never have been off.',
+    loop && 'A lead with both ends in the same switch makes a loop: each broadcast goes round for ever, and they pile up until nothing else gets through. Pull one end, or shut one of the two ports. Spanning tree (“spanning-tree vlan 1-4094”) blocks one side by itself, and should never have been off.',
     about('reaches the stock server') && `A device reaches the stock server when it has a link and is on the STOCK network. ${where} Move its lead to a working STOCK port, or keep the port and fix it: “switchport access vlan 10” changes its network and “no shutdown” turns it on.`,
     about('camera') && `The camera belongs on CAMERAS. Move its lead to port 9 or 10, or set its port with “switchport access vlan 30”.`,
     about('Visitors') && 'Visitors are kept apart by their VLAN. The guest Wi-Fi goes on port 7 or 8, or any port set with “switchport access vlan 20”.',

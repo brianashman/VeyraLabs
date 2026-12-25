@@ -16,8 +16,10 @@ export type Said = { id: string; who: Who; text: string; replies: Reply[]; answe
 
 export type Morning = {
   variation: Variation
-  /** Seconds of morning since 07:40. */
+  /** Seconds of morning since 07:40. The lorry, the parcels and your promises run on this, and it stands still while you are on a screen. */
   t: number
+  /** Seconds that have really gone by. Calls come and ring out by this, screen or not. */
+  beat?: number
   trust: Record<Who, number>
   ringing: string | null
   /** Written messages not yet answered. They never ring. */
@@ -91,7 +93,8 @@ export function site(variation: Variation): Site {
 
 const note = (m: Morning, text: string, you = false): Morning => ({ ...m, log: [...m.log, { t: m.t, text, you }] })
 const trusts = (m: Morning, who: Who, by: number): Morning => ({ ...m, trust: { ...m.trust, [who]: Math.max(0, Math.min(100, m.trust[who] + by)) } })
-const spend = (m: Morning, minutes: number): Morning => ({ ...m, t: m.t + minutes * 60 })
+const beat = (m: Morning) => m.beat ?? m.t
+const spend = (m: Morning, minutes: number): Morning => ({ ...m, t: m.t + minutes * 60, beat: beat(m) + minutes * 60 })
 export const departs = (m: Morning) => DUE + m.hold + (m.lastCall ? GRACE : 0)
 /** Parcels that have come down to the bench and have no label yet. */
 export const unlabelled = (m: Morning) => Math.max(0, Math.min(PARCELS, 8 + m.t / 60) - m.labelled)
@@ -138,12 +141,13 @@ function promised(m: Morning, who: Who, reply: Reply): Morning {
   return time ? { ...m, promise: { to: who, by: at(Number(time[1]), Number(time[2])) } } : m
 }
 
-/** `seconds` of morning go by. */
-export function tick(was: Morning, net: Site, seconds = RATE): Morning {
+/** `seconds` go by. On a screen the morning's clock and its work stand still, and only the calls go on. */
+export function tick(was: Morning, net: Site, seconds = RATE, onScreen = false): Morning {
   if (was.ended) return was
-  let m: Morning = { ...was, t: was.t + seconds }
+  const passed = onScreen ? 0 : seconds
+  let m: Morning = { ...was, t: was.t + passed, beat: beat(was) + seconds }
   const f = facts(net)
-  const minutes = seconds / 60
+  const minutes = passed / 60
 
   // Parcels: labelled by the printer, or by hand at a crawl; aboard by scanner, or on paper at a crawl.
   m.labelled = Math.min(PARCELS, m.labelled + minutes * (f.labels ? (m.got.roll ? 9 : 7) : m.got.byHand ? 1.2 : 0))
@@ -175,18 +179,18 @@ export function tick(was: Morning, net: Site, seconds = RATE): Morning {
     m.promise = null
   }
 
-  if (m.ringing && m.t - m.since > PATIENCE) {
+  if (m.ringing && beat(m) - m.since > PATIENCE) {
     const c = call(m.ringing)
     m = note(trusts(m, c.person, -4), `A call from ${PEOPLE[c.person].name} rang out. They wanted to say: “${c.text}”`)
     m = missedToo(m, c.id)
-    m = { ...m, ringing: m.waiting[0] ?? null, waiting: m.waiting.slice(1), since: m.t }
+    m = { ...m, ringing: m.waiting[0] ?? null, waiting: m.waiting.slice(1), since: beat(m) }
   }
   for (const c of texts.calls) {
-    if (m.rang.includes(c.id) || m.t < due(c.when) || !CALLS[c.id](m, f, net)) continue
+    if (m.rang.includes(c.id) || beat(m) < due(c.when) || !CALLS[c.id](m, f, net)) continue
     // Too late to be worth saying.
-    if (m.t > due(c.when) + 8 * 60) continue
+    if (beat(m) > due(c.when) + 8 * 60) continue
     m = { ...m, rang: [...m.rang, c.id] }
-    if (RINGS.includes(c.id) && !m.ringing && m.t - (m.rungAt ?? -APART) >= APART) m = { ...m, ringing: c.id, since: m.t, rungAt: m.t }
+    if (RINGS.includes(c.id) && !m.ringing && beat(m) - (m.rungAt ?? -APART) >= APART) m = { ...m, ringing: c.id, since: beat(m), rungAt: beat(m) }
     // One from each person, the newest.
     else m = { ...m, unread: [...(m.unread ?? []).filter((x) => call(x).person !== call(c.id).person), c.id] }
   }
@@ -201,7 +205,7 @@ export function tick(was: Morning, net: Site, seconds = RATE): Morning {
 const missedToo = (m: Morning, id: string): Morning => ({ ...m, missed: [...(m.missed ?? []).filter((x) => call(x).person !== call(id).person), id] })
 
 export const callBack = (m: Morning, id: string): Morning =>
-  m.ringing ? m : { ...m, ringing: id, since: m.t, missed: m.missed?.filter((x) => x !== id) }
+  m.ringing ? m : { ...m, ringing: id, since: beat(m), missed: m.missed?.filter((x) => x !== id) }
 
 /** Answers the ringing call, or with `message` one of the written ones. */
 export function answer(m: Morning, which: number, message?: string): Morning {
@@ -212,7 +216,7 @@ export function answer(m: Morning, which: number, message?: string): Morning {
   next = note(next, `${PEOPLE[c.person].name}: “${c.text}”`)
   next = note(next, `You: “${reply.text}” — “${reply.followUp}”`, true)
   if (message) return { ...next, unread: next.unread?.filter((x) => x !== message) }
-  return { ...next, ringing: next.waiting[0] ?? null, waiting: next.waiting.slice(1), since: next.t }
+  return { ...next, ringing: next.waiting[0] ?? null, waiting: next.waiting.slice(1), since: beat(next) }
 }
 
 /** Which moments are live for what a person might say, most pressing first. */

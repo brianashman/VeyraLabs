@@ -11,7 +11,7 @@ import { own } from '../night/kit'
 import { adoptable, keepClear, named, shift } from './adopt'
 import { boundsOf, depth, move, union, yawQ, type Part, type Q, type V3 } from './geom'
 import { layout, within, type Item, type Kind, type Layout, type Relation, type Support } from './layout'
-import { createPhysics, type Physics, type Pose } from './physics'
+import { createPhysics, holdsUp, type Physics, type Pose } from './physics'
 import { debugView } from './debug'
 
 export type ThingSpec = { rel: Relation; kind?: Kind; mass?: number; friction?: number; name?: string }
@@ -435,7 +435,7 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
     shade(thing)
   }
 
-  let physics: Physics | undefined, gone = false, frames = 0, stale = false
+  let physics: Physics | undefined, gone = false, unshaded = 0, stale = false
   const ready = !live.size ? Promise.resolve() : createPhysics([...statics, ...fixed], [...live.values()].map((t) => ({ id: t.spec.id, parts: t.item.parts, pos: t.pos, q: t.q, mass: t.spec.mass, friction: t.spec.friction })))
     .then((made) => { if (gone) made.dispose(); else physics = made })
 
@@ -484,6 +484,8 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
 
   const running = {
     layout: result,
+    /** The room's boxes as they stand now, loose things too, for anything that simulates on its own. */
+    statics: (): Part[] => [...statics, ...fixed, ...[...live.values()].flatMap((t) => t.item.parts.map((p) => move(p, t.pos, t.q)))],
     /** Done when the physics has taken over. */
     ready,
     /** Every frame. Says whether anything moved, so shadows that are only drawn on demand can be. */
@@ -495,11 +497,12 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
         else physics.drag(carry(camera))
       }
       const moved = physics.step(seconds)
-      for (const id of moved) show(live.get(id)!, physics.pose(id))
+      for (const id of moved) show(live.get(id)!, physics.drawn(id))
       // Shadows are dear to redraw: now and then while things move, and once when they come to rest.
       if (moved.length) {
         stale = true
-        if (++frames % 8 === 0) renderer.shadowMap.needsUpdate = true
+        // By the clock, since a faster screen moves them more often.
+        if ((unshaded += seconds) >= 0.13) { unshaded = 0; renderer.shadowMap.needsUpdate = true }
       } else if (stale) {
         stale = false
         renderer.shadowMap.needsUpdate = true
@@ -529,21 +532,28 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
       if (debug && name === 'r') { running.reset(); return true }
       return false
     },
-    /** The walker stepped from (x, z) to `at`. True if something loose is in the way: it is shoved, and the step undone. */
+    /**
+     * The walker stepped from (x, z) to `at`, and shoves whatever loose is in the way. True if the step has to be
+     * undone: only something big does that. Small things are knocked aside and the walker goes on.
+     */
     bump(at: { x: number; z: number }, x: number, z: number) {
       if (!physics) return false
+      let held = false
       for (const thing of live.values()) {
         if (physics.holding() === thing.spec.id) continue
         const b = bounds(thing)
-        if (b.min[1] > 0.6 || b.max[1] < 0.12) continue
+        const solid = holdsUp(thing.spec.mass ?? 1, b)
+        // What is up on the furniture is left there; the furniture stops the walker.
+        if (b.min[1] > (solid ? 0.6 : 0.3)) continue
         const far = (px: number, pz: number) => Math.hypot(Math.max(b.min[0] - px, 0, px - b.max[0]), Math.max(b.min[2] - pz, 0, pz - b.max[2]))
         const now = far(at.x, at.z)
         if (now >= WALKER || now >= far(x, z) - 1e-6) continue
         const dx = at.x - x, dz = at.z - z, length = Math.hypot(dx, dz) || 1
-        physics.push(thing.spec.id, (dx / length) * 0.9, (dz / length) * 0.9)
-        return true
+        const speed = solid ? 0.9 : 1.6
+        physics.push(thing.spec.id, (dx / length) * speed, (dz / length) * speed, !solid)
+        held ||= solid
       }
-      return false
+      return held
     },
     reset() {
       physics?.reset()

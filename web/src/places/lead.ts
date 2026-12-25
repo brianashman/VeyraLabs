@@ -3,7 +3,7 @@
  * port to another, out of each plug along the way the port faces, and through any points it is led by.
  */
 import * as THREE from 'three'
-import { box, cable, m, plug } from '../cases/dataprops'
+import { box, cable, fuse, m, plug } from '../cases/dataprops'
 
 type V = [number, number, number]
 /** A port: where its face is, and the unit direction it faces. */
@@ -35,4 +35,14 @@ export function lead(into: THREE.Object3D, from: Port, to: Port, color: number, 
   end(g, to, paint(color))
   cable(g, [along(from, 0.028), along(from, 0.065), ...via, along(to, 0.065), along(to, 0.028)], paint(color), thick)
   return g
+}
+
+/** Joins the cables put in `group` into one piece for each colour, so a run of them costs little to draw. */
+export function bundle(group: THREE.Group) {
+  const parts: THREE.Object3D[] = []
+  group.updateMatrixWorld(true)
+  group.traverse((o) => { if ((o as THREE.Mesh).isMesh) parts.push(o) })
+  for (const part of parts) group.attach(part)
+  for (const child of [...group.children]) if (!(child as THREE.Mesh).isMesh) group.remove(child)
+  return fuse(group)
 }

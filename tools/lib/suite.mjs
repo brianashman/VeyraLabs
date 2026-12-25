@@ -141,7 +141,7 @@ const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { ret
 export async function turn() {
   mkdirSync(work, { recursive: true })
   // The computer's turn first, always: taking the two in the other order could leave two runs waiting on each other.
-  await heavy('browser tests')
+  await heavy('browser tests', { rerun: true })
   await take(join(work, 'ui.lock'), 'Another browser test run in this copy')
 }
 

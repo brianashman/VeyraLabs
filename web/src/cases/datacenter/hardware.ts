@@ -73,6 +73,15 @@ export function add(scene: THREE.Scene) {
     return { id, made, tag, faults, x: IN }
   })
   let site: Hall | undefined, clock = 0
+  // The tie that holds the lead short, with a tag. Both are lit of themselves: it is dark behind a rack.
+  const tieBand = new THREE.Group()
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.005, 8, 20), new THREE.MeshBasicMaterial({ color: 0xf2e6a0 }))
+  band.rotation.x = Math.PI / 2
+  band.position.set(...TIE)
+  tieBand.add(band)
+  panel(tieBand, 0.17, 0.05, screenMaterial(sign('NO SLACK', '#f2e6a0', '#1c211f', 170, 50, 30), 0.9), new THREE.Vector3(TIE[0] + 0.02, TIE[1] - 0.06, TIE[2]), Math.PI / 2)
+  tieBand.visible = false
+  scene.add(tieBand)
   // The lead is drawn again only when the server has moved or the lead has changed.
   let drawn = '', cord: THREE.Group | undefined
   const drawLead = () => {
@@ -81,6 +90,7 @@ export function add(scene: THREE.Scene) {
     const key = `${tied} ${plugged} ${x.toFixed(3)}`
     if (key === drawn) return
     drawn = key
+    tieBand.visible = tied
     if (cord) { scene.remove(cord); cord.traverse((o) => (o as THREE.Mesh).geometry?.dispose()) }
     const up = { at: [RACK.x + 0.46, 2.1, RACK.z + 0.2] as [number, number, number], out: [0, -1, 0] as [number, number, number] }
     const end = plugged

@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import type { Company } from './company'
+import { cupboardBody, keyboardBody, laptopBody, monitorBody, printerBody } from './gear'
 import { Kit, panel } from './kit'
+import { laptopScreen } from './laptops'
 import { codeScreen, logScreen, painted, screenMaterial, sign } from './textures'
 import type { Led } from './servers'
 
@@ -143,30 +145,24 @@ function graphs(ink: string, title: string) {
 
 export function monitor(d: Draw, at: Kit, x: number, y: number, z: number, yaw = 0, w = 0.62, h = 0.37) {
   const stand = at.at(x, y, z, yaw)
-  stand.box(0, 0, 0, 0.22, 0.018, 0.16, 0x1a1d20, { surface: 'metal' })
-  stand.box(0, 0.018, -0.03, 0.045, 0.17, 0.03, 0x1a1d20, { surface: 'metal' })
-  stand.box(0, 0.11, 0, w + 0.03, h + 0.03, 0.03, 0x121416, { surface: 'satin' })
+  monitorBody(stand, w, h)
   const material = d.rng() < 0.22 ? new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.18, metalness: 0.4 }) : screenMaterial(screenTexture(d.rng), 1.2)
-  picture(d, stand, 0, 0.125 + h / 2, 0.017, w, h, material)
-  stand.uses?.add(stand, 'Screen', 'Switch it off', [0, 0.125 + h / 2, 0.02, w, h, 0.05], { motion: { show: true }, sound: 'desk-lamp', parts: (off) => off.box(0, 0.125, 0.019, w, h, 0.004, 0x07090b, { surface: 'satin' }) })
+  picture(d, stand, 0, 0.125 + h / 2, 0.019, w, h, material)
+  stand.uses?.add(stand, 'Screen', 'Switch it off', [0, 0.125 + h / 2, 0.02, w, h, 0.05], { motion: { show: true }, sound: 'desk-lamp', parts: (off) => off.box(0, 0.125, 0.021, w, h, 0.004, 0x07090b, { surface: 'satin' }) })
 }
 
 export function laptop(d: Draw, at: Kit, x: number, y: number, z: number, yaw = 0, open = true) {
   const l = at.at(x, y, z, yaw)
-  l.box(0, 0, 0, 0.36, 0.018, 0.25, 0x6d7378, { surface: 'metal' })
+  laptopBody(l, { open, w: 0.36, d: 0.25, lid: 0.24, tilt: -0.24, lidZ: -0.14 })
   if (!open) return
-  for (let row = 0; row < 4; row++) for (let key = 0; key < 11; key++) l.box(-0.14 + key * 0.028, 0.018, -0.07 + row * 0.03, 0.022, 0.005, 0.022, 0x23262a)
-  l.box(0, 0.018, 0.075, 0.11, 0.002, 0.065, 0x565c61, { surface: 'metal' })
-  l.box(0, 0.016, -0.14, 0.36, 0.24, 0.012, 0x6d7378, { surface: 'metal', tilt: -0.24 })
-  picture(d, l, 0, 0.137, -0.1315, 0.32, 0.2, screenMaterial(screenTexture(d.rng), 1), 0, -0.24)
+  // Drawn whether it is used or not, so every room after this one stays as its seed made it.
+  d.rng()
+  picture(d, l, 0, 0.137, -0.1325, 0.32, 0.2, screenMaterial(once('laptop', laptopScreen), 1), 0, -0.24)
   l.uses?.add(l, 'Laptop', 'Read the tickets and alerts', [0, 0.13, -0.08, 0.38, 0.28, 0.3], { opens: 'laptop' })
 }
 
 export function keyboard(at: Kit, x: number, y: number, z: number, yaw = 0) {
-  const k = at.at(x, y, z, yaw)
-  k.box(0, 0, 0, 0.46, 0.02, 0.16, 0x23262a, { surface: 'satin' })
-  for (let row = 0; row < 4; row++) for (let key = 0; key < 13; key++) k.box(-0.2 + key * 0.033, 0.02, -0.05 + row * 0.033, 0.026, 0.01, 0.025, 0x3c4147, { jitter: 0.2 })
-  k.box(0.34, 0, 0.01, 0.065, 0.03, 0.1, 0x2a2e33, { surface: 'satin' })
+  keyboardBody(at.at(x, y, z, yaw))
 }
 
 export function mug(at: Kit, x: number, y: number, z: number, color: number) {
@@ -559,10 +555,8 @@ export function cooler(at: Kit) {
 }
 
 export function printer(d: Draw, at: Kit) {
-  at.box(0, 0, 0, 0.8, 0.6, 0.55, 0x2d3236, { surface: 'satin' })
-  at.box(0, 0.6, 0, 0.66, 0.3, 0.5, 0xa9aba4, { surface: 'satin' })
-  at.box(0, 0.9, -0.04, 0.62, 0.05, 0.42, 0x3a3f44, { surface: 'satin' })
-  at.box(0, 0.72, 0.29, 0.42, 0.012, 0.18, 0xd5d3c8)
+  cupboardBody(at, 0.8, 0.6, 0.55, 0x2d3236)
+  printerBody(at.at(0, 0.6, 0), 0.66, 0.3, 0.5)
   led(d, at, 0.22, 0.87, 0.254, 'power', 0x6fbf8a, 0.11, 0.035)
   at.uses?.add(at, 'Printer', 'Print the open tickets', [0, 0.75, 0.1, 0.7, 0.4, 0.55], { motion: { slide: [0, 0, 0.17] }, seconds: 8, opens: 'printout', sound: 'printer', parts: (page) => page.box(0, 0.735, 0.17, 0.3, 0.006, 0.22, 0xe4e2d8) })
 }
