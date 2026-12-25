@@ -220,7 +220,7 @@ const box: Incident = {
 const bayNext: Record<string, string> = {
   'The lost badge opens nothing': 'Turn off Jo’s lost badge at the badge console, on the desks.',
   'Jo can still get to work': 'Give Jo a new badge for the loading bay and the network closet, at the badge console.',
-  'The box is off the network': 'Get the unknown box off the network. Find its port at the switch console, on the network rack.',
+  'The box is off the network': 'Get the unknown box off the network. Shut its port at the switch console, or find the box in the loading bay.',
   'No spare port is left open': 'Shut the empty ports at the switch console.',
   'Its session on the server is over': 'Sign the intruder out of the stock server.',
   'Its script is stopped and removed': 'Stop the script on the stock server and delete it.',

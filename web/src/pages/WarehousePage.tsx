@@ -90,6 +90,8 @@ export default function WarehousePage() {
   // The scene is made once, so what a use does is read from the newest render.
   const use = useRef<(spot: Spot) => void>(() => {})
   useEffect(() => { use.current = (spot) => {
+    // Only the security room's visit has one, and it has its own page.
+    if (spot.kind === 'box') return
     if (spot.kind === 'read') {
       setState((s) => ({ ...s, found: s.found.includes(spot.id) ? s.found : [...s.found, spot.id] }))
       setOpen({ sheet: 'reading', id: spot.id })
@@ -273,7 +275,7 @@ export default function WarehousePage() {
   const variation = morning?.variation
   const brief = (job === 'outage' && MORNINGS.find(([v]) => v === variation)?.[2]) || JOBS[job].brief
   const hints = HINTS[job === 'outage' && variation && variation !== 'original' ? variation : job]
-  const prompt = !aim ? '' : aim.kind === 'read' ? `Look: ${read(aim.id, net).name}` : aim.kind === 'console' ? 'Use the switch console'
+  const prompt = !aim ? '' : aim.kind === 'read' ? `Look: ${read(aim.id, net).name}` : aim.kind === 'console' ? 'Use the switch console' : aim.kind === 'box' ? ''
     : aim.kind === 'hand' ? (net.power ? handPrompt(items.find((i) => i.id === aim.id)!, net) : '')
     : aim.kind === 'setup' ? `Set up and test the ${device(aim.device).name.toLowerCase()}`
     : aim.kind === 'jack' ? (!tool.inHand ? `The ${device(aim.device).name.toLowerCase()} wall socket` : tool.sender === aim.device ? 'Take the sender back' : `Clip the sender on the ${device(aim.device).name.toLowerCase()} socket`)
