@@ -3,6 +3,7 @@
  * while it cannot be seen. It draws only while a run is going or something is still moving.
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { still } from '../../screens/os/motion'
 import { browserScores, type Scores } from '../scores'
 import { useShown } from '../useShown'
 import { draw, type Colors } from './draw'
@@ -66,7 +67,7 @@ export default function Cable({ id = 'desktop', scores = browserScores }: { id?:
 
   useEffect(() => {
     if (state !== 'running') return
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const calm = still()
     let frame = 0, before = performance.now()
     const tick = (now: number) => {
       // A long gap, such as a busy computer, never makes the cable jump.
