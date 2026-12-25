@@ -35,7 +35,7 @@
   "checks": [
     {
       "id": "rotation",
-      "prompt": "Which observation looks like normal `logrotate` behaviour rather than tampering?",
+      "prompt": "Which observation looks like normal `logrotate` behavior rather than tampering?",
       "answer": "Older rotated files end where the current log starts",
       "wrong": [
         "`auth.log` is empty and there are no rotated copies",
