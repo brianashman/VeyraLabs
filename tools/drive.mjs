@@ -6,7 +6,7 @@ import { mkdirSync, openSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { sleep, toolPort, work } from './lib/app.mjs'
-import { done, heavy } from './heavy.mjs'
+import { done, heavy, warnOpen } from './heavy.mjs'
 import { enter, frames, places, stand } from './lib/places.mjs'
 import { studio } from './lib/studio.mjs'
 
@@ -216,6 +216,7 @@ async function start() {
   const server = spawn(process.execPath, [fileURLToPath(import.meta.url), '--serve'], { detached: true, stdio: ['ignore', to, to], windowsHide: true })
   server.unref()
   let told = false
+  warnOpen()
   for (let i = 0; i < 600; i++) {
     const said = readFileSync(log, 'utf8'), waiting = said.match(/Waiting for the turn[^\n]*/)?.[0]
     if (said.includes('Ready.')) return
