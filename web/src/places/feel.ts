@@ -11,7 +11,7 @@ export type Feel = {
 
 export const feel: Feel = {
   nightLook: 1, nightWalk: 1, invertLook: false, fieldOfView: 72, keyForward: 'w', keyBack: 's', keyLeft: 'a', keyRight: 'd', keyUse: 'e', keyThrow: 'f', keyPhone: 'p', keyHint: 'h', keyCheck: 'c', keyTask: 'j', keyMusic: 'm', placeShadows: true, binding: false, brightness: 100, crosshair: true, aimOutline: true,
-  nightQuality: 'auto', nightSound: true, nightVolume: 50, roomVolume: 60, callVolume: 80, nightMusic: true, nightMusicVolume: 50,
+  nightQuality: 'auto', nightSound: true, nightVolume: 50, roomVolume: 60, callVolume: 80, nightMusic: true, nightMusicVolume: 20,
   incidentPace: 'normal', pauseHidden: true,
 }
 
