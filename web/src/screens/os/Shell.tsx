@@ -393,7 +393,8 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
               <button type="button" data-panel className="os-start" aria-label="Start" aria-expanded={panel === 'start'} onClick={() => setPanel(panel === 'start' ? undefined : 'start')}><Icon name="start" /></button>
               <button type="button" data-panel className="os-search" onClick={() => setPanel('start')}><Icon name="search" /><span>Search</span></button>
               {onTaskbar.map((a) => (
-                <button key={a.id} type="button" data-task={a.id} aria-label={a.title} title={a.title} aria-pressed={front === a.id} className={cn('os-task', wins[a.id] && 'os-running')}
+                <button key={a.id} type="button" data-task={a.id} aria-label={a.title} title={a.title} aria-pressed={front === a.id}
+                  aria-description={!wins[a.id] ? undefined : wins[a.id].min ? 'Minimized' : spaceOf(a.id) === space ? 'Open' : `Open on workspace ${spaceOf(a.id) + 1}`} className={cn('os-task', wins[a.id] && 'os-running')}
                   onClick={() => front === a.id ? minimise(a.id) : open(a.id)} onContextMenu={(e) => at(e, windowMenu(a.id))}><Icon name={a.icon} /></button>
               ))}
               {extra}
