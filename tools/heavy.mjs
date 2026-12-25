@@ -20,7 +20,7 @@ const seen = join(os.tmpdir(), 'veyralabs-inapp.txt')
 const answered = join(os.tmpdir(), 'veyralabs-inapp-answer.txt')
 const recent = (path, minutes) => { try { return Date.now() - statSync(path).mtimeMs < minutes * 60_000 } catch { return false } }
 const look = `Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;using System.Text;public static class U{[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();[DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);public static int Owner(){uint p;GetWindowThreadProcessId(GetForegroundWindow(),out p);return (int)p;}struct L{public uint size;public uint time;}[DllImport("user32.dll")]static extern bool GetLastInputInfo(ref L l);public static string Front(){var s=new StringBuilder(400);GetWindowText(GetForegroundWindow(),s,400);return s.ToString();}public static int Idle(){var l=new L();l.size=8;GetLastInputInfo(ref l);return unchecked(Environment.TickCount-(int)l.time)/1000;}}'
-'front|' + [U]::Front(); 'owner|' + (Get-Process -Id ([U]::Owner())).ProcessName; 'idle|' + [U]::Idle(); Get-CimInstance Win32_Process -Filter "Name='VeyraLabs.Api.exe'" | ForEach-Object { 'app|' + $_.ExecutablePath }`
+'vm|' + (Get-Process vmware-vmx -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum; 'front|' + [U]::Front(); 'owner|' + (Get-Process -Id ([U]::Owner())).ProcessName; 'idle|' + [U]::Idle(); Get-CimInstance Win32_Process -Filter "Name='VeyraLabs.Api.exe'" | ForEach-Object { 'app|' + $_.ExecutablePath }`
 
 // A browser or the app's own window showing one of its pages. Not the Claude app, whose project has the same name.
 export const inTheApp = (program, title) => /^(msedge|chrome|firefox|brave|opera|vivaldi|VeyraLabs.*)$/i.test(program ?? '') &&
@@ -45,6 +45,8 @@ function lookNow() {
       { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).split(/\r?\n/).map((l) => l.split('|'))
   } catch { return }
   const all = (kind) => lines.filter((l) => l[0] === kind).map((l) => l.slice(1).join('|'))
+  // A running virtual machine of several gigabytes is the owner testing: drawing beside it would make it look slow.
+  if (Number(all('vm')[0]) > (test.vmMB ?? 2000) * 1e6) return 'the owner is testing in a virtual machine'
   const apps = all('app')
   if (apps.length && inTheApp(all('owner')[0], all('front')[0]) && Number(all('idle')[0]) < 180) writeFileSync(seen, '')
   if (recent(seen, 5)) return 'the owner was in the app within the last 5 minutes'
@@ -67,7 +69,7 @@ export async function whilePlaying(what) {
   for (let told = false; ;) {
     const why = playing()
     if (!why) return
-    if (quiet.test(what)) {
+    if (!draws(what)) {
       console.log(`Going on slowly: ${why}.`)
       lowest()
       return
@@ -342,7 +344,7 @@ async function tryTake(ticket, urgent) {
   // A spike or a full memory is waited out for a quarter of an hour at most, so that work is never stuck for good.
   if (why && Date.now() - ticket.since < (test.patience ?? 900) * 1000) return why
   const playingNow = urgent ? undefined : playing()
-  const blocked = playingNow && !quiet.test(ticket.what) ? playingNow : undefined
+  const blocked = playingNow && draws(ticket.what) ? playingNow : undefined
   if (blocked !== ticket.blocked) {
     ticket.blocked = blocked
     writeFileSync(ticket.path, JSON.stringify(ticket))
