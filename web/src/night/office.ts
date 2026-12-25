@@ -40,7 +40,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   }
 
   const papers = (at: Kit, x: number, y: number, z: number, count: number) => {
-    for (let i = 0; i < count; i++) at.box(x + (rng() - 0.5) * 0.05, y + i * 0.004, z + (rng() - 0.5) * 0.05, 0.21, 0.004, 0.29, 0x9d9c94, { turn: (rng() - 0.5) * 0.5, jitter: 0.1 })
+    for (let i = 0; i < count; i++) at.box(x + (rng() - 0.5) * 0.05, y + i * 0.004, z + (rng() - 0.5) * 0.05, 0.21, 0.004, 0.29, 0x8c8a80, { turn: (rng() - 0.5) * 0.5, jitter: 0.1 })
   }
 
   // The leads of every desk, joined at the end so they cost little to draw.

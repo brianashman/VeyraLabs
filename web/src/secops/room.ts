@@ -1,5 +1,5 @@
 import { wire } from '../places/wired'
-import { bundle, lead } from '../places/lead'
+import { bundle, lead, run as along } from '../places/lead'
 import { cupboardBody, keyboardBody, monitorBody, printerBody } from '../night/gear'
 import { workstation } from '../stage/typing'
 import * as THREE from 'three'
@@ -519,7 +519,17 @@ export function makeRoom(bay: boolean) {
     desk(kit, -6.4, -2.4, Math.PI / 2, 1.9, [scene, 'IT desk'])
     loose.chair(stage, 'IT chair', -5.55, -2.4, Math.PI / 2)
     floor.push(monitor(kit, scene, -6.55, -2.4, Math.PI / 2, deskPicture('Domain controller', [['PS DC> _', 'said'], '', 'Press E to type']).texture))
-    wire(leads, kit.at(-6.4, 0, -2.4, Math.PI / 2), { screens: [[0, -0.15]], top: 0.77, back: -0.43, tower: [0.62, -0.1] })
+    // The IT computer stands on the desk with its label on it; the screen runs from it, and it from a strip on the floor.
+    kit.box(-6.45, 0.77, -3.0, 0.34, 0.42, 0.2, 0x252b31, { surface: 'metal' })
+    kit.box(-6.27, 1.12, -3.0, 0.006, 0.02, 0.02, 0x49d987, { surface: 'glow', power: 2 })
+    const it = kit.at(-6.4, 0, -2.4, Math.PI / 2)
+    const spot = (x: number, y: number, z: number) => it.point(x, y, z).toArray() as [number, number, number]
+    const rearward = it.point(0, 0, -1).sub(it.point(0, 0, 0)).toArray() as [number, number, number]
+    const sideways = it.point(1, 0, 0).sub(it.point(0, 0, 0)).toArray() as [number, number, number]
+    along(leads, { at: spot(0, 0.86, -0.2), out: rearward }, { at: spot(0.56, 0.85, -0.22), out: rearward }, 0x1d2024, [spot(0, 0.7745, -0.265), spot(0.56, 0.7745, -0.265)])
+    it.box(0.3, 0, -0.48, 0.26, 0.036, 0.055, 0xd8dad6, { surface: 'satin' })
+    it.box(0.2, 0.036, -0.48, 0.018, 0.004, 0.018, 0xff5b3a, { surface: 'glow', power: 1.6 })
+    along(leads, { at: spot(0.64, 0.83, -0.22), out: rearward }, { at: spot(0.43, 0.02, -0.48), out: sideways }, 0x0e0f11, [spot(0.64, 0.7745, -0.3), spot(0.64, 0.7745, -0.43), spot(0.64, 0.0045, -0.43), spot(0.49, 0.0045, -0.48)])
     loose.books(stage, 'books on the IT desk', [0x8e3b30, 0x2f6fb0, 0x4f8a52], { on: 'IT desk', at: [-0.72, 0.06] })
     loose.mug(stage, 'mug on the IT desk', 0x2f6fb0, { on: 'IT desk', at: [-0.5, 0.3] })
     kit.box(-6.91, 1.7, -2.4, 0.04, 0.5, 1.3, 0x6b5033, { surface: 'satin' })
