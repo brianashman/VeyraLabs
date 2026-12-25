@@ -25,6 +25,9 @@
 .os.os-dark .os-window [class*='bg-[#fdecea]'], .os.os-dark .os-warn { background: #4a2320; color: #ffd9d4; }
 .os.os-dark .os-good { color: #6fd3a0; }
 
+/* Said in green, amber or red: lighter once the windows are dark. */
+.os.os-dark .os-body { --good: #8fd1a8; --warn: #e8c589; --bad: #f28b82; }
+
 /* The settings window. */
 .os-settings { display: flex; flex-direction: column; gap: 14px; }
 .os-settings fieldset { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; border: 0; padding: 0; }
@@ -121,7 +124,9 @@
 .os-notice button:last-child { padding: 10px; }
 .os-notice button:hover { background: #ffffff12; }
 @media (prefers-reduced-motion: reduce) { .os-notice { animation: none; } }
-.os-window-dark > .os-body > .os-mail { border-radius: var(--small); }
+/* The inbox is the phone's own; here it takes the window's colors. */
+.os-mail { --surface: var(--face); --sunk: var(--face-alt); --line: var(--face-line); --ink: var(--ink-face); --muted: var(--dim-face); --on-accent: #fff; color: var(--ink-face); }
+.os-mail .phone-card { border: 1px solid var(--face-line); border-left: 2px solid var(--accent); border-radius: var(--small); background: var(--field); padding: .5rem .75rem; }
 
 /* The browser. */
 .os-body > .os-browser { display: flex; min-height: 0; flex: 1; flex-direction: column; margin: -12px; }
