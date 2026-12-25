@@ -5,7 +5,7 @@ import { linuxDesktopLook } from '../../../screens/os/linux/look'
 import { linuxApps } from './apps'
 import { useMachine } from './machine'
 
-export default function LinuxDesktop({ attempt, close }: { attempt: string; close: () => void }) {
+export default function LinuxDesktop({ attempt, restarts = 0, close }: { attempt: string; restarts?: number; close: () => void }) {
   const { machine, problem } = useMachine(attempt)
   const box = useRef<HTMLDialogElement>(null)
   // A modal dialog keeps the keyboard on the desktop and the page behind out of reach. It is shown before the desktop
@@ -23,7 +23,7 @@ export default function LinuxDesktop({ attempt, close }: { attempt: string; clos
         else close()
       }}>
       <Shell desk={`linux:${attempt}`} name={machine?.name ?? 'veyra-sim'} note={down ? `${down} failed ${down === 1 ? 'service' : 'services'}` : machine?.system ?? ''}
-        apps={linuxApps(attempt)} first="shell" close={close} {...linuxDesktopLook} network={{ fault: problem, open: 'settings' }} />
+        apps={linuxApps(attempt, restarts)} first="shell" close={close} {...linuxDesktopLook} network={{ fault: problem && 'Veyra Labs is not answering', open: 'settings' }} />
     </dialog>
   )
 }

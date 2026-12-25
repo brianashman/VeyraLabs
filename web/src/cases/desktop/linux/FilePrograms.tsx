@@ -4,21 +4,24 @@ import { Editor } from '../Editor'
 import { Files, type Place } from '../Files'
 import { useDrive } from './drive'
 
-/** What the two windows share. It is kept by attempt, so closing the desktop loses neither your place nor your typing. */
+/**
+ * What the two windows share. It is kept by attempt and by how often it was started over, so closing the desktop loses
+ * neither your place nor your typing, and starting over loses both.
+ */
 export type FileState = { at: string; open?: string; admin: boolean; drafts: Map<string, string> }
 const kept = new Map<string, FileState>()
 const readers = new Set<() => void>()
 
-function useFiles(attempt: string) {
-  const state = kept.get(attempt) ?? { at: '/home/student', admin: false, drafts: new Map<string, string>() }
-  kept.set(attempt, state)
+function useFiles(id: string) {
+  const state = kept.get(id) ?? { at: '/home/student', admin: false, drafts: new Map<string, string>() }
+  kept.set(id, state)
   const [, redraw] = useState(0)
   useEffect(() => {
     const read = () => redraw((n) => n + 1)
     readers.add(read)
     return () => { readers.delete(read) }
   }, [])
-  const set = (to: Partial<FileState>) => { kept.set(attempt, { ...kept.get(attempt)!, ...to }); readers.forEach((read) => read()) }
+  const set = (to: Partial<FileState>) => { kept.set(id, { ...kept.get(id)!, ...to }); readers.forEach((read) => read()) }
   return [state, set] as const
 }
 
@@ -38,8 +41,8 @@ const Admin = ({ on, set }: { on: boolean; set: (on: boolean) => void }) => (
   </label>
 )
 
-export function FilesProgram({ attempt }: { attempt: string }) {
-  const [state, set] = useFiles(attempt)
+export function FilesProgram({ attempt, kept }: { attempt: string; kept: string }) {
+  const [state, set] = useFiles(kept)
   const drive = useDrive(attempt, state.admin)
   if (!drive) return <p role="status">Reading the files…</p>
   return (
@@ -50,8 +53,8 @@ export function FilesProgram({ attempt }: { attempt: string }) {
   )
 }
 
-export function EditorProgram({ attempt }: { attempt: string }) {
-  const [state, set] = useFiles(attempt)
+export function EditorProgram({ attempt, kept }: { attempt: string; kept: string }) {
+  const [state, set] = useFiles(kept)
   const drive = useDrive(attempt, state.admin)
   if (!drive) return <p role="status">Reading the files…</p>
   return (

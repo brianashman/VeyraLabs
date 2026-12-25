@@ -9,11 +9,12 @@ import { Services } from './Services'
 import { Settings } from './Settings'
 import { Terminals } from './Terminals'
 
-export function linuxApps(attempt: string): App[] {
+export function linuxApps(attempt: string, restarts: number): App[] {
+  const kept = `${attempt}#${restarts}`
   return [
     { id: 'shell', title: 'Terminal', icon: 'shell', size: [720, 460], dark: true, wide: true, body: <Terminals attempt={attempt} /> },
-    { id: 'files', title: 'Files', icon: 'files', size: [880, 500], body: <FilesProgram attempt={attempt} /> },
-    { id: 'editor', title: 'Text editor', icon: 'text', size: [640, 460], body: <EditorProgram attempt={attempt} /> },
+    { id: 'files', title: 'Files', icon: 'files', size: [880, 500], body: <FilesProgram attempt={attempt} kept={kept} /> },
+    { id: 'editor', title: 'Text editor', icon: 'text', size: [640, 460], body: <EditorProgram attempt={attempt} kept={kept} /> },
     { id: 'monitor', title: 'System monitor', icon: 'monitor', size: [680, 480], body: <Monitor attempt={attempt} /> },
     { id: 'services', title: 'Services', icon: 'services', size: [760, 500], body: <Services attempt={attempt} /> },
     { id: 'logs', title: 'Logs', icon: 'log', size: [780, 480], body: <Logs attempt={attempt} /> },

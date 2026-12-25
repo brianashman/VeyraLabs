@@ -286,7 +286,7 @@ export default function AttemptPage() {
             <Button size="sm" variant="ghost" onClick={() => setDesktop(true)}>Desktop</Button>
           </div>
         )}
-        {desktop && attempt.environmentAvailable && <Suspense fallback={null}><LinuxDesktop attempt={attempt.id} close={() => setDesktop(false)} /></Suspense>}
+        {desktop && attempt.environmentAvailable && <Suspense fallback={null}><LinuxDesktop attempt={attempt.id} restarts={attempt.events.filter((e) => e.action === 'Started over').length} close={() => setDesktop(false)} /></Suspense>}
         <div className="min-h-0 flex-1">
         {attempt.environmentAvailable ? <Suspense fallback={<p className="delayed p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal key={`${attempt.savedAt}-${attempt.events.filter((e) => e.action === 'Started over').length}`} attemptId={attempt.id} host={host} /></Suspense> : (
           <div className="grid h-full place-items-center bg-sunk p-6 text-center font-serif text-muted italic">{attempt.status === 'paused' ? 'Saved. Resume to get your terminal back.' : 'This environment has ended.'}</div>
