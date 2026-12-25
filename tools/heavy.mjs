@@ -263,7 +263,10 @@ function record() {
 const read = (path) => { try { return JSON.parse(readFileSync(path, 'utf8')) } catch { return undefined } }
 const copyOf = (where) => (where?.match(/^.*?VeyraLabs[^\\/]*/i)?.[0] ?? where ?? '').toLowerCase()
 // Frame times mean nothing beside other work.
-const alone = (what) => process.env.VEYRALABS_ALONE === '1' || /perf|soak|measure|frame|bench/i.test(what ?? '')
+// What the release waits for goes first: the performance copy, then the merge branch.
+const rank = (where) => (/VeyraLabs-perf([\\/]|$)/i.test(where) ? 2 : /VeyraLabs-places6([\\/]|$)/i.test(where) ? 1 : 0)
+// Everything the performance copy draws is a timing.
+const alone = (what, where) => process.env.VEYRALABS_ALONE === '1' || /perf\.mjs|night-perf|soak|measure|frame|bench/i.test(what ?? '') || (rank(where ?? '') === 2 && draws(what ?? ''))
 
 /** The turns taken now. One left by a process that died, or held past any sense, is cleared. */
 function taken() {
@@ -374,7 +377,7 @@ async function tryTake(ticket, urgent) {
   }
   if (running.length) {
     const other = running[0]
-    if (running.length > 1 || playingNow || (draws(ticket.what) && draws(other.what)) || alone(ticket.what) || alone(other.what) || (ticket.first < 2 && (Date.now() - other.start < (test.settle ?? 20) * 1000 || !(await calm()))))
+    if (running.length > 1 || playingNow || (draws(ticket.what) && draws(other.what)) || alone(ticket.what, ticket.where) || alone(other.what, other.where) || (ticket.first < 3 && (Date.now() - other.start < (test.settle ?? 20) * 1000 || !(await calm()))))
       return `"${other.what}" in ${other.where}`
   }
   const free = locks.filter((path) => !running.some((h) => h.path === path))
@@ -383,7 +386,7 @@ async function tryTake(ticket, urgent) {
   else ticket.idleSince ??= Date.now()
   if (free[0] === locks[0] && !ticket.first && olderSince() < ticket.since) {
     // It looks at least every fifteen seconds: a turn left lying for longer is not one it can use just now.
-    if (running.length && !alone(ticket.what) && (await calm())) free.shift()
+    if (running.length && !alone(ticket.what, ticket.where) && (await calm())) free.shift()
     else if (running.length || Date.now() - ticket.idleSince < (test.leftLying ?? 20) * 1000) return 'an older run that has waited longer'
   }
   if (!free.length) return 'an older run that has waited longer'
@@ -392,6 +395,10 @@ async function tryTake(ticket, urgent) {
     return 'another took it just now'
   }
   held = free[0]
+  // One that runs alone takes the other turn too, so that runs still waiting with an older copy of this file stay out.
+  if (alone(ticket.what, ticket.where)) {
+    for (const path of free.slice(1)) try { writeFileSync(path, JSON.stringify({ pid: process.pid, what: ticket.what, where: ticket.where, start: Date.now() }), { flag: 'wx' }) } catch { /* taken meanwhile */ }
+  }
 }
 
 /** Waits for a turn at heavy work, held until this process ends. Also makes it gentle. */
@@ -408,7 +415,7 @@ export async function heavy(what, { rerun = false } = {}) {
   const asked = process.env.VEYRALABS_FIRST === '1', urgent = asked || process.env.VEYRALABS_URGENT === '1'
   since ??= Date.now()
   mkdirSync(queue, { recursive: true })
-  const ticket = { pid: process.pid, what, where: process.cwd(), since, first: asked ? 2 : /VeyraLabs-places6([\\/]|$)/i.test(process.cwd()) ? 1 : 0, path: join(queue, `${process.pid}.json`) }
+  const ticket = { pid: process.pid, what, where: process.cwd(), since, first: asked ? 3 : rank(process.cwd()), path: join(queue, `${process.pid}.json`) }
   writeFileSync(ticket.path, JSON.stringify(ticket))
   const leave = () => rmSync(ticket.path, { force: true })
   process.on('exit', leave)
@@ -435,7 +442,7 @@ export async function heavy(what, { rerun = false } = {}) {
 /** Lets the turn go: at exit, or before for a process that stays running. */
 export function done() {
   record()
-  if (held && read(held)?.pid === process.pid) rmSync(held, { force: true })
+  if (held) for (const path of locks) if (read(path)?.pid === process.pid) rmSync(path, { force: true })
   held = undefined
   delete process.env.VEYRALABS_HEAVY
 }
