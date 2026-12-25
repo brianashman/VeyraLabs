@@ -12,8 +12,8 @@ import type { Evidence, Place } from '../cases/types'
 import CaseDebrief from '../components/CaseDebrief'
 import { BoardEditor, useBoard } from '../components/EvidenceBoard'
 import LogExplorer from '../components/LogExplorer'
-import { Alert, Button, Loading } from '../components/ui'
-import { post, useApi, type Attempt } from '../lib/api'
+import { Alert, Button, Loading, NoRoom } from '../components/ui'
+import { post, request, useApi, type Attempt } from '../lib/api'
 import { stamp, type Case } from '../lib/investigation'
 import { useFill } from '../lib/useFill'
 import AccessJob from '../secops/AccessJob'
@@ -42,8 +42,9 @@ function open(fresh: boolean): Promise<string> {
   return starting ??= (async () => {
     const kept = localStorage.getItem(`${key}.attempt`)
     if (kept && !fresh) {
-      const had = await fetch(`/api/attempts/${kept}`)
-      if (had.ok && ((await had.json()) as Attempt).status !== 'abandoned') return kept
+      // One that can no longer be read is replaced; a server that is away fails the next call, which says so.
+      const had = await request<Attempt>(`/api/attempts/${kept}`).catch(() => undefined)
+      if (had && had.status !== 'abandoned') return kept
     }
     const next = await post<Attempt>('/api/investigations', { id: investigation, seed })
     localStorage.setItem(`${key}.attempt`, next.id)
@@ -108,13 +109,14 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   })
   const [logs, setLogs] = useState<Record<string, string[]>>({})
   const [week, setWeek] = useState<SiteEvent[]>([])
+  const [noWeek, setNoWeek] = useState(false)
   const [result, setResult] = useState<Graded[]>()
   const [ended, setEnded] = useState(false)
   const [full, setFull] = useState(false)
   const [readLog, setReadLog] = useState(false)
   const { prefs } = usePrefs()
   // The warehouse's records are the simulated site's own; the first incident's are the investigation's.
-  useEffect(() => { if (!bay) void weekOf(attempt.id).then(setWeek).catch(() => {}) }, [attempt.id, bay])
+  useEffect(() => { if (!bay) void weekOf(attempt.id).then(setWeek, () => setNoWeek(true)) }, [attempt.id, bay])
   const records = bay ? site.events : week
   useEffect(() => { localStorage.setItem(siteKey, JSON.stringify(site)) }, [site, siteKey])
   useEffect(() => dev('site', { get: () => site, set: setSite, rules: () => import('../secops/incidents') }))
@@ -198,7 +200,8 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
     )}
     <main ref={main} id={searching ? undefined : 'main'} data-lenis-prevent className={searching ? 'hidden' : 'relative overflow-hidden bg-[#0d121b]'}>
       <div ref={host} className="room-host absolute inset-0" />
-      {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
+      {failed && <NoRoom />}
+      {noWeek && <p role="alert" className="absolute inset-x-5 bottom-24 z-10 border border-warn bg-surface p-3 text-sm">This week’s records did not load, so the night cannot run yet. Your work is kept. Reload the page.</p>}
       <Hud task={open === 'brief' ? undefined : task} title={incident.title} locked={locked} open={!!open} prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}</PromptLine>}</Aimed>} notebook={() => setOpen('notebook')} book={{ shown: open === 'notebook', close: () => setOpen(undefined), page: (
         <section aria-label="Notebook" className="flex max-w-xl flex-col gap-3">
           <h2 className="font-serif text-2xl font-semibold">Notebook</h2>
