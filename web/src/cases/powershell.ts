@@ -401,7 +401,7 @@ function netService(site: Site, rest: string[], vars: Record<string, string>): S
   const key = Object.keys(all).find((k) => k.toLowerCase() === asked || serviceNames[k].toLowerCase() === asked)
   if (!key) return say(helpMsg(2185, 'The service name is invalid.'))
   const stop = verb.toLowerCase() === 'stop', service = all[key], title = serviceNames[key]
-  if ((service.state === 'stopped') === stop) return say(helpMsg(stop ? 3521 : 2182, `The ${title} service ${stop ? 'is not started' : 'has already been started'}.`))
+  if ((service.state === 'stopped') === stop) return say(helpMsg(stop ? 3521 : 2182, stop ? `The ${title} service is not started.` : 'The requested service has already been started.'))
   if (!stop && service.start === 'disabled') return say(netError(1058, 'The service cannot be started because it is disabled.'))
   return say([`The ${title} service was ${stop ? 'stopped' : 'started'} successfully.`, ''], setService(site, 'server', key, { state: stop ? 'stopped' : 'running' }))
 }
