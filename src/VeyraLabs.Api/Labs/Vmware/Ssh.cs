@@ -26,10 +26,10 @@ public sealed class SshConnector : ISshConnector
 {
     public async Task<ISshConnection> ConnectAsync(SshTarget target, CancellationToken cancel)
     {
-        if (!File.Exists(target.KeyPath)) throw new LabException($"SSH key not found: {target.KeyPath}");
+        if (!File.Exists(target.KeyPath)) throw new LabException("The SSH key for this VM is missing, so it cannot be reached. Create the lab key in Settings.");
         PrivateKeyFile key;
         try { key = new PrivateKeyFile(target.KeyPath); }
-        catch (SshException e) { throw new LabException($"Could not read the SSH key (passphrase-protected keys are not supported): {e.Message}"); }
+        catch (SshException) { throw new LabException("The SSH key could not be read. Use a key with no passphrase."); }
 
         var info = new Renci.SshNet.ConnectionInfo(target.Host, target.Port, target.User, new PrivateKeyAuthenticationMethod(target.User, key))
         {
@@ -54,7 +54,8 @@ public sealed class SshConnector : ISshConnector
             var hint = e is SshAuthenticationException
                 ? " The VM did not accept the lab key for that user. The setup script creates the user \"veyralab\": use that name, and check the script finished."
                 : "";
-            throw new LabException($"SSH connection to {target.Host}:{target.Port} failed: {e.Message}{hint}");
+            if (hint.Length == 0) hint = $"{LabException.Said("SSH", e.Message)} Check that the VM is on and the address is right.";
+            throw new LabException($"Could not connect to the VM at {target.Host}:{target.Port}.{hint}");
         }
         return new Connection(client, seen);
     }

@@ -106,9 +106,9 @@ public sealed class Vmrun(IConfiguration configuration) : IVmrun
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
             process.Kill();
-            throw new LabException($"vmrun {args[0]} did not finish within 5 minutes. Check the VM in VMware.");
+            throw new LabException($"VMware did not finish \"{args[0]}\" within 5 minutes. Check the VM in VMware, then try again.");
         }
-        if (process.ExitCode != 0) throw new LabException($"vmrun {args[0]} failed: {(await output).Trim()} {(await error).Trim()}");
+        if (process.ExitCode != 0) throw new LabException($"VMware could not run \"{args[0]}\".{LabException.Said("It", $"{await output}\n{await error}".Trim())} Check the VM in VMware, then try again.");
         return await output;
     }
 }
