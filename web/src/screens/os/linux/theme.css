@@ -14,6 +14,8 @@
   --field: #fff; --field-line: #c3cbd8; --bar-front: #fbfcfe; --hover: #17233a12; --press: #17233a22;
   --danger: #bb3a32; --warn: #fdecea; --warn-ink: #8a241c; --term-back: #111723; --folder: #2763c4; --folder-fill: #b9d0f5;
   --round: 14px; --small: 8px; --scheme: light;
+  /* Where windows and menus come from, and where they go (motion.ts). */
+  --appear: translateY(22px) scale(.9); --leave: translateY(10px) scale(.92); --appear-menu: translateY(-12px) scale(.96);
   --wall-top: #e9eef5; --wall-mid: #c3d3e8; --wall-1: #adc3e0; --wall-2: #92abcf; --wall-3: #7590b9; --wall-base: #5c76a0; --wall-line: #ffffffb0; --frost-wash: #f7f9fccc;
 }
 .os.os-linux[data-dark] {
