@@ -14,6 +14,8 @@ type Piece = { part: Part; owner?: string; min: number[]; max: number[] }
 const SKIN = 0.004
 /** A desk, a counter, a bench or a shelf is between these heights and at least this large. */
 const TOP = { low: 0.4, high: 1.5, area: 0.12 }
+/** Where loose things gather: a desk, a counter, a table or a bench, not the narrow shelves of a store. */
+const DESK = { low: 0.65, high: 1.2, side: 0.45 }
 const SMALL = 0.45
 
 const asPart = (matrix: THREE.Matrix4, box?: THREE.Box3): Part => {
@@ -118,7 +120,7 @@ export function audit(scene: THREE.Scene): Fault[] {
   }
 
   // Small things on a top that nobody has named: nothing keeps those apart.
-  const tops = room.filter((r) => r.max[1] > TOP.low && r.max[1] < TOP.high && (r.max[0] - r.min[0]) * (r.max[2] - r.min[2]) > TOP.area && r.max[1] - r.min[1] < 0.09)
+  const tops = room.filter((r) => r.max[1] > DESK.low && r.max[1] < DESK.high && r.max[0] - r.min[0] >= DESK.side && r.max[2] - r.min[2] >= DESK.side && r.max[1] - r.min[1] < 0.09)
   for (const r of room) {
     if (Math.max(...[0, 1, 2].map((i) => r.max[i] - r.min[i])) > SMALL || r.max[1] - r.min[1] < 0.012) continue
     const cx = (r.min[0] + r.max[0]) / 2, cz = (r.min[2] + r.max[2]) / 2
