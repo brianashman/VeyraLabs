@@ -21,20 +21,20 @@ function Scene({ sky, children }: { sky: Stop[]; children?: ReactNode }) {
 /** Points scattered the same way every time. */
 const scatter = (n: number, wide: number, high: number) => Array.from({ length: n }, (_, i) => [(i * 617 + 89) % wide, (i * i * 37 + i * 211) % high, i] as const)
 
-/** Towers along the bottom, with a few windows lit. */
-const City = () => (
-  <Scene sky={[[0, '#070b18'], [0.65, '#152447'], [1, '#2d4a7a']]}>
-    {scatter(70, 1600, 420).map(([x, y, i]) => <circle key={i} cx={x} cy={y} r={i % 9 ? 1.2 : 2.4} fill="#dbe6ff" opacity={0.35 + (i % 4) * 0.15} />)}
-    <circle cx="1240" cy="190" r="62" fill="#e8eefc" /><circle cx="1214" cy="172" r="56" fill="#0b1226" />
-    {[0, 1].map((row) => scatter(row ? 17 : 22, 100, 100).map(([jitter, lift, i]) => {
-      const width = row ? 96 : 74, x = i * (row ? 98 : 76) - 20, top = (row ? 640 : 520) + lift * (row ? 1.3 : 1.8) + jitter / 2
-      return (
-        <g key={`${row}${i}`}>
-          <rect x={x} y={top} width={width} height={900 - top} fill={row ? '#080d1c' : '#131f3d'} />
-          {scatter(row ? 7 : 4, width - 22, 150).map(([wx, wy, w]) => (i + w) % 3 ? null : <rect key={w} x={x + 8 + wx} y={top + 14 + wy} width="7" height="10" fill="#f2cd7e" opacity={row ? 0.85 : 0.5} />)}
-        </g>
-      )
-    }))}
+/** One rank of pines along the ground, every tree a little different. Up one side in two steps, and down the other. */
+const rank = (ground: number, gap: number, tall: number) => `M0 900V${ground}` + scatter(Math.ceil(1600 / gap) + 1, 100, 100).map(([jitter, lift], i) => {
+  const half = gap * 0.55, high = tall * (0.6 + lift / 160)
+  return `L${i * gap + jitter / 5 - half} ${ground}l${half * 0.7} ${-high * 0.45}h${-half * 0.3}l${half * 0.6} ${-high * 0.55}l${half * 0.6} ${high * 0.55}h${-half * 0.3}l${half * 0.7} ${high * 0.45}`
+}).join('') + `L1700 ${ground}V900z`
+
+/** Three ranks of pines under a full moon, the nearest darkest. */
+const Pines = () => (
+  <Scene sky={[[0, '#0d1b33'], [0.6, '#2b4a73'], [1, '#6f93b8']]}>
+    <circle cx="1220" cy="210" r="120" fill="#dce9fb" opacity=".12" />
+    <circle cx="1220" cy="210" r="66" fill="#eef4ff" />
+    <path fill="#3c5b80" d={rank(620, 46, 130)} />
+    <path fill="#223c5c" d={rank(730, 62, 190)} />
+    <path fill="#0c1c30" d={rank(850, 84, 260)} />
   </Scene>
 )
 
@@ -87,7 +87,7 @@ const Contours = () => (
 
 export const WALLS: Wall[] = [
   { id: 'hills', name: 'Hills at dusk', accent: 'teal', Draw: Wallpaper },
-  { id: 'city', name: 'City at night', accent: 'blue', Draw: City },
+  { id: 'pines', name: 'Pines by moonlight', accent: 'blue', Draw: Pines },
   { id: 'aurora', name: 'Northern lights', accent: 'green', Draw: Aurora },
   { id: 'dunes', name: 'Desert noon', accent: 'amber', Draw: Dunes },
   { id: 'sea', name: 'Sunrise at sea', accent: 'rose', Draw: Sea },
