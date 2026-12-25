@@ -13,6 +13,7 @@ import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints } from '../places/look'
 import { createFinish } from '../places/finish'
 import { painted, screenMaterial } from '../night/textures'
+import { screenPicture } from '../screens/picture'
 import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound, type Deed } from '../places/sound'
 import { loose } from '../places/loose'
@@ -27,7 +28,9 @@ function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]): THREE
   const width = 512, height = Math.round((width * p.h) / p.w)
   // Smaller writing where the sheet is too short for all of it, so no line is cut off.
   const size = Math.min(p.size, Math.floor((height - 30) / (1.35 * lines.length - 0.2)))
-  const drawn = painted(width, height, (g) => {
+  const computer = p.desktop
+  const drawn = computer ? screenPicture(() => ({ system: 'windows', name: computer, tiles: ['#2f7f73', '#8a6a2c', '#46628a'],
+    panes: [{ title: lines[0], at: [8, 4, 84, 92], lines, size: Math.min(74, Math.floor(560 / (1.45 * lines.length))) }] })) : painted(width, height, (g) => {
     g.fillStyle = p.paper ?? '#eeece0'
     g.fillRect(0, 0, width, height)
     g.fillStyle = '#1c211f'
@@ -131,7 +134,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   scene.add(frame)
 
   camera.position.set(place.start.x, EYE, place.start.z)
-  let yaw = place.start.yaw, pitch = -0.08, aimed: Aimed | undefined, paused = false
+  let yaw = place.start.yaw, pitch = -0.08, aimed: Aimed | undefined, paused = false, covered = false
   const held = new Set<string>()
   const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3(), size = new THREE.Vector3(), mouth = new THREE.Vector3()
   let attending: THREE.Vector3 | undefined
@@ -367,7 +370,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     frame.visible = !!best && !paused && !eyeAt && feel.aimOutline
     if (best) frame.box.copy(outline(boxes.find((b) => b.item === best)!.box))
     if (best !== aimed) { aimed = best; on.aim(best) }
-    if (due()) {
+    // Nothing is painted that a whole screen lies over.
+    if (!covered && due()) {
       draw()
       meter.frame(now)
       host.dataset.drawn = 'true'
@@ -389,6 +393,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     did: sound.did,
     /** The phone in the visitor's pocket. */
     buzz: () => sound.did('ring', [camera.position.x, 1, camera.position.z]),
+    /** A screen fills the view, so the room need not be drawn. */
+    cover: (yes: boolean) => { covered = yes },
     /** While something is being read the walker stands still and the mouse is free. */
     pause: (yes: boolean) => {
       paused = yes

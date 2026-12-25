@@ -15,6 +15,7 @@ import * as loose from './loose'
 import { carpet, office } from './office'
 import { calm, drawWall, type Trouble } from './videowall'
 import { painted, screenMaterial, sign } from '../night/textures'
+import { paintScreen, screenPicture } from '../screens/picture'
 import { badgeReader, securityCamera, slidingDoor } from '../cases/fittings'
 import { mayEnter } from '../site/physical'
 import { inPort, type Site } from '../site/model'
@@ -55,22 +56,14 @@ function desk(kit: Kit, x: number, z: number, turn: number, w = 1.6, top?: [THRE
   d.box(0, 0.3, -0.33, w - 0.16, 0.38, 0.03, dark, { surface: 'satin' })
 }
 
-/** Lines of small text on a dark screen, so no screen in the room is blank. */
-function screenText(title: string, lines: string[], accent = '#6fd3b0') {
-  return painted(640, 400, (g, w, h) => {
-    g.fillStyle = '#0a1018'
-    g.fillRect(0, 0, w, h)
-    g.fillStyle = '#16222e'
-    g.fillRect(0, 0, w, 52)
-    g.fillStyle = accent
-    g.font = `700 28px ${SANS}`
-    g.textBaseline = 'middle'
-    g.fillText(title, 20, 28, w - 40)
-    g.fillStyle = '#b8c7d4'
-    g.font = `500 22px ${MONO}`
-    lines.forEach((line, i) => g.fillText(line, 20, 86 + i * 34, w - 40))
-  }).texture
-}
+/** The programs on a machine's bar: its console, the live log and messages. */
+const SERVER = ['#2f7f73', '#252b3a', '#7a5a9e', '#9a6a2f']
+
+/** A desk computer with one program open on it, so no screen in the room is blank. */
+const screenText = (title: string, lines: string[]) => screenPicture(() => ({
+  system: 'windows', name: title, tiles: SERVER,
+  panes: [{ title, at: [6, 4, 88, 90], terminal: true, size: 36, lines: lines.map((line) => line.startsWith('Press E') ? [line, 'dim'] : line) }],
+}), 640, 400).texture
 
 /** A monitor on a stand, its screen facing +z of the builder it is drawn in, with a keyboard in front. */
 function monitor(kit: Kit, scene: THREE.Scene, x: number, z: number, turn: number, texture: THREE.Texture, keys = 0.36) {
@@ -322,8 +315,7 @@ export function makeRoom(bay: boolean) {
       g.moveTo(330, 132 + at * 38); g.lineTo(330, 160 + at * 38); g.lineTo(350, 152 + at * 38)
       g.fill()
     } else {
-      line('PS STO-RDS01> _', 80)
-      line('Press E', 130)
+      paintScreen(g, w, h, { system: 'windows', name: 'STO-RDS01', tiles: SERVER, panes: [{ title: 'STO-RDS01 · remote desktop server', at: [5, 3, 90, 92], terminal: true, size: 44, lines: [['PS STO-RDS01> _', 'said'], '', ['Press E', 'dim']] }] })
     }
   })
 
@@ -476,8 +468,8 @@ export function makeRoom(bay: boolean) {
       desk(kit, x, -2.2, 0, 2.2, [scene, x < 0 ? 'left console' : 'right console'])
       loose.chair(stage, x < 0 ? 'chair at the left console' : 'chair at the right console', x, -1.35, 0)
     }
-    floor.push(monitor(kit, scene, 1.3, -2.42, 0, screenText('LOG SEARCH', bay ? ['> Kestrel Freight', 'sw-bay · firewall · stock', 'Press E to search the logs'] : ['> source: all   host: all', '03-07 09:04  dns  10.20.1.15', '03-07 09:01  7045 STO-RDS01', '03-07 08:58  4624 STO-RDS01', '03-05 03:58  4624 STO-RDS01', '03-04 02:29  4625 STO-RDS01', 'Press E to search the logs'])))
-    floor.push(monitor(kit, scene, 0.55, -2.36, 0.25, screenText('Alert queue', bay ? ['HIGH  unknown name, every 10 min', 'MED   new device on stock', 'MED   failed sign-ins', 'LOW   printer toner'] : ['HIGH  unknown DNS name', 'MED   new service', 'MED   failed sign-ins', 'LOW   RDS slow (ticket)'], '#ffb65c')))
+    floor.push(monitor(kit, scene, 1.3, -2.42, 0, screenText('Log search', bay ? ['> Kestrel Freight', 'sw-bay · firewall · stock', 'Press E to search the logs'] : ['> source: all   host: all', '03-07 09:04  dns  10.20.1.15', '03-07 09:01  7045 STO-RDS01', '03-07 08:58  4624 STO-RDS01', '03-05 03:58  4624 STO-RDS01', '03-04 02:29  4625 STO-RDS01', 'Press E to search the logs'])))
+    floor.push(monitor(kit, scene, 0.55, -2.36, 0.25, screenText('Alert queue', bay ? ['HIGH  unknown name, every 10 min', 'MED   new device on stock', 'MED   failed sign-ins', 'LOW   printer toner'] : ['HIGH  unknown DNS name', 'MED   new service', 'MED   failed sign-ins', 'LOW   RDS slow (ticket)'])))
     floor.push(monitor(kit, scene, -1.0, -2.42, 0, screenText('Detection rules', ['> new rule', 'watch: ?', 'alert at: ?', 'Press E to write one'])))
     floor.push(monitor(kit, scene, -1.78, -2.36, 0.25, bay ? screenText('Camera recordings', ['> Bay camera', '> Closet door camera', 'Press E to watch']) : screenText('Hosts', ['CPU  RDS01   12%', 'MEM  RDS01   44%', 'DISK RDS01   58%', 'uptime 41 days'])))
     // When somebody is in, this one shows their session, pointer and all.
@@ -546,12 +538,12 @@ export function makeRoom(bay: boolean) {
     // The bench with the laptop on the firewall's console cable, and a cart with the server's.
     desk(kit, 4.6, -3.85, 0, 1.2, [scene, 'bench'])
     const bench = laptop(kit.at(4.6, 0.77, -3.85))!
-    panel(scene, bench.w, bench.h, screenMaterial(screenText('fw-edge-01', ['fw-edge-01> _', 'Press E']), 1), bench.at, 0, -0.2)
+    panel(scene, bench.w, bench.h, screenMaterial(screenPicture(() => ({ system: 'linux', name: 'Firewall', tiles: SERVER, panes: [{ title: 'Firewall', at: [2, 0, 96, 100], terminal: true, size: 44, lines: [['firewall> _', 'said'], '', ['Press E', 'dim']] }] })).texture, 1), bench.at, 0, -0.2)
     kit.box(4.75, 0, -0.8, 0.5, 0.04, 0.6, dark, { surface: 'metal' })
     kit.box(4.75, 0.04, -0.8, 0.06, 0.82, 0.06, steel, { surface: 'metal' })
     kit.box(4.75, 0.86, -0.8, 0.5, 0.03, 0.6, steel, { surface: 'metal' })
     const cart = laptop(kit.at(4.75, 0.89, -0.8, -Math.PI / 2))!
-    panel(scene, cart.w, cart.h, screenMaterial(bay ? screenText('STOCK SERVER', ['PS> _', 'Press E'], '#ffb65c') : serverScreen.texture, 1), cart.at, -Math.PI / 2, -0.2)
+    panel(scene, cart.w, cart.h, screenMaterial(bay ? screenPicture(() => ({ system: 'windows', name: 'Stock server', tiles: SERVER, panes: [{ title: 'Stock server', at: [5, 3, 90, 92], terminal: true, size: 44, lines: [['PS STOCK> _', 'said'], '', ['Press E', 'dim']] }] })).texture : serverScreen.texture, 1), cart.at, -Math.PI / 2, -0.2)
     networkSwitch(kit.at(6.0, 1.82, -2.0, -Math.PI / 2))
     // Two patch leads from the switch, each led down a post of the rack: to the firewall, and to the server beside it.
     const faces: [number, number, number] = [-1, 0, 0]
@@ -574,7 +566,7 @@ export function makeRoom(bay: boolean) {
     ;(scene.userData.keyboards ??= []).push({ at: post.keyboard, yaw: 0 })
     floor.push(monitor(kit, scene, -5.2, 5.75, 0, bay ? screenText('Badges and doors', ['> Kestrel Freight', '4 badges, 3 doors', 'Press E to manage']) : screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']), post.keyboard[2] - 5.75))
     // Elena's own screen says so when her account is locked.
-    if (!bay) elenas = { screen: floor[floor.length - 1], own: floor[floor.length - 1].material as THREE.Material, taken: screenMaterial(screenText('Sign-in', ['', 'elena.vance', '', 'Your account is locked.', 'Too many wrong passwords.'], '#ff8a78'), 1) }
+    if (!bay) elenas = { screen: floor[floor.length - 1], own: floor[floor.length - 1].material as THREE.Material, taken: screenMaterial(screenText('Sign-in', ['', 'elena.vance', '', 'Your account is locked.', 'Too many wrong passwords.']), 1) }
     loose.mug(stage, 'mug on the manager’s desk', 0x8e3b30, { on: 'manager desk', at: [0.6, -0.08] })
     kit.box(-5.9, 1.1, 7.91, 1.6, 1.0, 0.03, 0xd9dde0, { surface: 'satin' })
     for (const [i, c] of [0x2f6fb0, 0xc0453a, 0x23282e].entries()) kit.box(-5.5 - i * 0.22, 1.105, 7.862, 0.14, 0.025, 0.03, c)

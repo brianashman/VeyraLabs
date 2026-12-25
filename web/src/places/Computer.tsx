@@ -5,6 +5,7 @@
 import { useContext, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { bookFor, books, closest, complete, elsewhere, known } from '../screens/manuals'
 import { TextScale } from '../screens/scale'
+import { Hint } from '../components/disclosure'
 import '../screens/desktop.css'
 
 type Note = { after: number; lines: string[] }
@@ -32,7 +33,8 @@ export default function Computer({ prompt, lines, send, side, book: named, secre
   const input = useRef<HTMLInputElement>(null)
   // After the screen it sits on has taken the focus for itself.
   useEffect(() => { const next = requestAnimationFrame(() => input.current?.focus()); return () => cancelAnimationFrame(next) }, [])
-  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [lines, notes])
+  // Only the log scrolls: scrollIntoView would move the whole page along when the window is near an edge.
+  useEffect(() => { const log = end.current?.parentElement; if (log) log.scrollTop = log.scrollHeight }, [lines, notes])
 
   const all = [...lines.map((text, at) => ({ text, at, local: false })), ...notes.flatMap((n) => n.lines.map((text) => ({ text, at: n.after - 0.5, local: true })))]
     .sort((a, b) => a.at - b.at).filter((l) => l.at >= from - 0.5)
@@ -131,17 +133,18 @@ export default function Computer({ prompt, lines, send, side, book: named, secre
     <div className={`desk-term term ${look}`} style={{ fontSize: `${0.875 * scale}rem` }}>
       <div className="term-main">
         <div className="term-tools">
-          <span>{finding ? '' : 'Tab completes · ↑ history · man explains · Ctrl+L clears'}</span>
+          <span />
           {finding && (
             <input autoFocus aria-label="Find in the console" placeholder="Find" value={find} onChange={(e) => setFind(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setFinding(false); setFind(''); input.current?.focus() } }} />
           )}
           {finding && <span role="status">{find ? `${shown.length} lines` : ''}</span>}
+          <Hint about="the list of keys">Tab completes a command, ↑ brings back the last one, man explains one, and Ctrl+L clears the screen.</Hint>
           <button type="button" aria-pressed={finding} onClick={() => { setFinding(!finding); setFind('') }}>Find</button>
           <button type="button" onClick={() => void navigator.clipboard.writeText(shown.map((l) => l.text).join('\n'))}>Copy all</button>
         </div>
         <div className="term-log" role="log" data-lenis-prevent onMouseUp={() => { if (!String(getSelection())) input.current?.focus() }}>
-          {shown.map((l, i) => <div key={i} className={l.text.startsWith(`${prompt} `) ? 'term-said' : /^%|not recognised|not simulated|^Cannot|not found|^[\w-]+ : /.test(l.text) ? 'term-bad' : undefined}>{l.text || ' '}</div>)}
+          {shown.map((l, i) => <div key={i} className={l.text.startsWith(`${prompt} `) || /^PS [A-Z]:\\[^>]*> /.test(l.text) ? 'term-said' : /^%|not recognised|not simulated|^Cannot|not found|^[\w-]+ : /.test(l.text) ? 'term-bad' : undefined}>{l.text || ' '}</div>)}
           <div ref={end} />
         </div>
         <p className="term-hint" role="status">{hint}</p>

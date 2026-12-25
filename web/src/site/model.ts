@@ -34,6 +34,10 @@ export type Device = {
   isolated?: boolean
   /** Cut off by a command, which its cable going back in does not undo. */
   held?: boolean
+  /** Its folders and files, by full path. See disk.ts. */
+  disk?: Record<string, { dir: true } | { text: string }>
+  /** The server asked for names, set by hand. Without it the machine asks the one the network gives out. */
+  dns?: string
   /** When its security log was last copied somewhere safe. */
   logsSaved?: number
   /** Scheduled tasks. */
@@ -57,7 +61,7 @@ export type Subnet = { base: string; gateway: number; static: [number, number]; 
 export type Account = { name: string; enabled: boolean; passwordReset: boolean; groups: string[]; expires?: number; password?: string; mustChange?: boolean; locked?: boolean }
 export type Right = 'read' | 'change' | 'full'
 /** `access` is what the share allows over the network and `folder` what the files on disk allow. The stricter wins. */
-export type Share = { name: string; host: string; access: Record<string, Right>; folder?: Record<string, Right> }
+export type Share = { name: string; host: string; /** The folder on the host's disk, where the disk is simulated. */ path?: string; access: Record<string, Right>; folder?: Record<string, Right> }
 export type Printer = { name: string; device: string; driver: boolean; queued: number }
 
 export type Forward = { port: number; device: string; from: 'any' | 'off' | string[] }
@@ -342,7 +346,10 @@ export const expired = (site: Site, name: string) => (site.accounts[name]?.expir
 /** The most an account may do with a share: through its name, its groups or Everyone, on the share and on the folder. */
 export function access(site: Site, user: string, share: string): 'change' | 'read' | undefined {
   const account = site.accounts[user], found = site.shares[share]
-  if (!account?.enabled || expired(site, user) || !found) return
+  // A server whose file sharing service is stopped serves no share.
+  const host = found && site.devices[found.host]
+  // Nor does one whose shared folder is gone.
+  if (!account?.enabled || expired(site, user) || !found || host?.services?.LanmanServer?.state === 'stopped' || (found.path && host?.disk && !host.disk[found.path])) return
   const level = (rules: Record<string, Right>) => Math.max(0, ...[account.name, 'Everyone', ...account.groups].map((g) => (rules[g] === undefined ? 0 : rules[g] === 'read' ? 1 : 2)))
   const most = Math.min(level(found.access), level(found.folder ?? found.access))
   return most === 2 ? 'change' : most === 1 ? 'read' : undefined

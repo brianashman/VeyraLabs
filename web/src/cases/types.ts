@@ -16,7 +16,9 @@ export type SpotName = 'note' | 'screen' | 'log' | 'printout' | 'bin' | 'board' 
 export type Spot = {
   name: string
   at: [number, number, number]; box: [number, number, number]
-  sheet: { at: [number, number, number]; turn?: number; tilt?: number; flat?: boolean; w: number; h: number; size: number; paper?: string }
+  sheet: { at: [number, number, number]; turn?: number; tilt?: number; flat?: boolean; w: number; h: number; size: number; paper?: string
+    /** It is the screen of a Windows computer of this name, and what is written is in a window. */
+    desktop?: string }
 }
 
 /** Who has come in: patients waiting, and the person the job is for. */

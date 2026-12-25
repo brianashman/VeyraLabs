@@ -4,7 +4,10 @@ The computers used inside the 3D places. Everything here is shared: change it he
 
 | Piece | File | What it is |
 |---|---|---|
-| Desktop | `web/src/screens/Desktop.tsx` | Windows, taskbar, text size, the look of each system |
+| Computer in a room | `web/src/screens/Desktop.tsx` | Puts a place's programs on the shared desktop, with the look of the machine's system |
+| Shared desktop | `web/src/screens/os/Shell.tsx` | Windows, menus and movements; `os/linux/` is the Linux look |
+| Its picture | `web/src/screens/picture.ts` | The same desktop painted for a screen seen across the room |
+| App pieces in a window | `web/src/screens/laptop.css` | Gives `text-ink`, `border-line` and the others the computer's colours |
 | Typed console | `web/src/places/Computer.tsx` | A simulated switch, firewall or server prompt |
 | Manuals | `web/src/screens/manuals.ts` | What each console command does; drives `man`, Tab and hints |
 | Log reader | `web/src/screens/LogView.tsx` | Search, filters, machine names you can follow |
@@ -23,9 +26,21 @@ The computers used inside the 3D places. Everything here is shared: change it he
 
 `send(line)` runs the command in the place's own model and appends the prompt line and what it printed to `lines`.
 
+The machine's system comes from its name and note, or from `system`. When what a computer opens with changes, change its
+picture too (`web/src/night/laptops.ts` for the office), so the room and the screen agree. Pass `covered` so the room is not
+drawn behind a full screen.
+
 ## Keys
 
 - Console: Tab completes (with nothing typed it moves on), ↑ ↓ history, `man [command]`, `history`, `clear` or Ctrl+L,
   Ctrl+C drops the line, Ctrl+Shift+F finds. Several pasted lines run one after another.
 - Window title bar: arrows move, Shift+arrows resize, Enter fills the screen.
 - `tabs: true` on a program lets it be opened up to five times, each keeping its own state.
+
+## A whole desktop
+
+Give `Desktop` an `os` key and an `icon` for each program, and it becomes a desktop: icons, windows that overlap and
+can be minimised, a menu and a taskbar. How it was left is kept under the key until the page is reloaded.
+
+The clinic's server has one in the J. Morgan job (`web/src/cases/ServerDesktop.tsx`). A window there keeps nothing of
+its own about the machine: it reads the site and changes it through the same functions as the terminal and the room.

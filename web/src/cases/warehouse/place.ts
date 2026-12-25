@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import type { Scape } from '../../places/sound'
 import { Kit, panel } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
+import { screenPicture } from '../../screens/picture'
 import { accessPoint, barcodeScanner, cableTester, coatStand, filingCabinet, floorLamp, labelPrinter, noticeBoard, officeChair, palletShelving, receptionDesk, wallClock } from '../props'
 import { conveyor, deskPhone, loadingDoor, networkCabinet, ups } from '../equipment'
 import * as small from '../smallprops'
@@ -447,13 +448,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   place(0.16, 0.05, screenMaterial(sign('spare yellow', '#e9e6da', '#333', 256, 80, 38), 0.8), [-1.515, 1.07, -1.2], Math.PI / 2)
 
   // The console laptop's screen.
-  const laptop = painted(512, 340, (g, w, h) => {
-    g.fillStyle = '#0c1210'
-    g.fillRect(0, 0, w, h)
-    g.font = `20px ${MONO}`
-    ;['sw-bay# show interfaces status', ...(net ? interfaceTable(net).slice(1) : [])]
-      .forEach((line, i) => { g.fillStyle = i ? '#8fd4a5' : '#cfe0d3'; g.fillText(line, 16, 30 + i * 23) })
-  })
+  const laptop = screenPicture(() => ({
+    system: 'linux', name: 'Switch console', tiles: ['#6ea2f5', '#252b3a'],
+    panes: [{ title: 'sw-bay', at: [2, 0, 96, 100], terminal: true, lines: [['sw-bay# show interfaces status', 'said'], ...(net ? interfaceTable(net).slice(1) : [])] }],
+  }), 1024, 660)
   place(0.62, 0.4, screenMaterial(laptop.texture, 1), [2.45, 1.18, -4.607])
 
   // The bay camera's and access points' lights, port lights, tracer lights.

@@ -95,7 +95,8 @@ export default function NightPage() {
   const [last, setLast] = useState<Open>()
   if (open && open !== last) setLast(open)
   const kept = open ?? (last?.app === 'terminal' ? last : undefined)
-  const contents = kept && createPortal(<Screen open={kept} servers={servers} onShow={setOpen} onClose={close} />, panel)
+  const [covered, setCovered] = useState(false)
+  const contents = kept && createPortal(<Screen covered={setCovered} open={kept} servers={servers} onShow={setOpen} onClose={close} />, panel)
   useEffect(() => {
     if (!open) return
     const frame = requestAnimationFrame(() => panel.querySelector<HTMLElement>('.xterm-helper-textarea')?.focus())
@@ -135,7 +136,7 @@ export default function NightPage() {
       </Page>
     )
   } else {
-    view = <Office key={restarts} onClose={close} onRestart={() => setRestarts((n) => n + 1)} servers={servers} open={!!open} focus={open?.server} onRack={openRack} onThing={openThing}
+    view = <Office key={restarts} onClose={close} onRestart={() => setRestarts((n) => n + 1)} servers={servers} open={!!open} covered={!!open && covered} focus={open?.server} onRack={openRack} onThing={openThing}
     onPlain={() => set({ nightView: 'plain' })} still={still} drawer={screen}
     quality={prefs.nightQuality} fps={prefs.nightFps} onQuality={(nightQuality) => set({ nightQuality })} onFps={(nightFps) => set({ nightFps })} />
   }
@@ -179,8 +180,8 @@ function headline(servers: Server[], weather: string) {
   return `${down.length} alerts: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(down.map((s) => s.name))}.`
 }
 
-function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onPlain, onRestart, onClose }: {
-  servers: Server[]; open: boolean; focus: string | undefined; still: boolean; drawer: React.ReactNode
+function Office({ servers, open, covered, focus, still, drawer, quality, fps, onQuality, onFps, onRack, onThing, onPlain, onRestart, onClose }: {
+  servers: Server[]; open: boolean; covered: boolean; focus: string | undefined; still: boolean; drawer: React.ReactNode
   onRack: (name: string) => void; onThing: (id: string) => void; onPlain: () => void
   quality: Quality; fps: boolean; onQuality: (quality: Quality) => void; onFps: (show: boolean) => void; onRestart: () => void; onClose: () => void
 }) {
@@ -392,6 +393,7 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
     for (const [name, well] of JSON.parse(known) as [string, boolean][]) sound.current?.health(name, well)
   }, [known])
   useEffect(() => scene.current?.still(still), [still, ready])
+  useEffect(() => scene.current?.hide(covered), [covered, ready])
   const chosen = useRef(quality)
   useEffect(() => {
     if (chosen.current === quality) return
@@ -520,7 +522,7 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
         </div>
       )}
 
-      <div ref={side} className={cn('absolute inset-0 z-30', !open && 'invisible')}>
+      <div ref={side} className={cn('absolute inset-0 z-30', !open && 'desk-away invisible')}>
         {drawer}
       </div>
     </main>

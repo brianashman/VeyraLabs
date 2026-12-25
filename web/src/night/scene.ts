@@ -2,6 +2,7 @@ import { together } from './together'
 import { evenTurn, reports } from '../places/evenTurn'
 import { feel, pause } from '../places/feel'
 import * as THREE from 'three'
+import { repaintLaptops } from './laptops'
 import { warmShaders } from '../places/warm'
 import { bakeLights } from './bake'
 import { roomCulling } from './cells'
@@ -66,6 +67,8 @@ export type NightScene = {
   weather: string
   /** Pixels of the right edge covered by the terminal, so the rack stays in the open part. */
   cover: (pixels: number) => void
+  /** A computer's screen fills the view, so the office need not be drawn. */
+  hide: (yes: boolean) => void
   health: (name: string, healthy: boolean) => void
   still: (still: boolean) => void
   quality: (quality: Quality) => void
@@ -974,6 +977,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   }
   renderer.domElement.addEventListener('webglcontextlost', fail)
 
+  let hidden = false
   const due = everySoOften()
   const meter = rateMeter(host, renderer, () => level)
   let drawn = 0
@@ -985,6 +989,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     timer.update(stamp)
     if (!ready) return
     const real = timer.getDelta()
+    if (hidden) { smooth.clear(); return }
     if (walking && !taken) smooth.frame(stamp)
     else smooth.clear()
     update(Math.min(real, 0.05))
@@ -1063,6 +1068,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       pitch = -0.05
     },
     weather: night.weather,
+    hide: (yes) => { hidden = yes },
     cover: (pixels) => {
       covered = pixels
       // On foot the walker stays put; a panel only lies over the picture.
@@ -1072,6 +1078,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       if (next === (healed.get(name) !== Infinity)) return
       healed.set(name, next ? elapsed : Infinity)
       office.monitor.paint()
+      repaintLaptops()
     },
     quality: (next) => speed.choose(wanted = next, start3d),
     still: (next) => { still = next; if (next) { outside.flash.value = 0; moon.intensity = night.moonPower } },

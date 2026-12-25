@@ -1,0 +1,54 @@
+/*
+ * The Linux look: cool slate and one clear blue, light and dark. A program in a window uses only these variables:
+ *
+ * - a window: --face, --face-alt (side lists, toolbars), --face-line, --ink-face (text), --dim-face (quiet text)
+ * - fields and buttons: --field, --field-line, --hover, --press, --small (their corners), --round (bigger ones)
+ * - the accent: --accent, --accent-ink (text on it), --accent-soft (a chosen row), --accent-strong, --accent-press
+ * - trouble: --danger, and --warn with --warn-ink for a note
+ * - others: --term-back (behind a terminal), --folder and --folder-fill
+ */
+.os.os-linux {
+  --shell: #f7f9fce8; --shell-raised: #fbfcfe; --shell-line: #17233a1f; --shell-ink: #172033; --shell-dim: #55607a;
+  --face: #fbfcfe; --face-alt: #eef1f6; --face-line: #dbe0e9; --ink-face: #172033; --dim-face: #55607a;
+  --accent: #2763c4; --accent-ink: #fff; --accent-soft: #dce8fb; --accent-strong: #1f52a6; --accent-press: #c2d6f7;
+  --field: #fff; --field-line: #c3cbd8; --bar-front: #fbfcfe; --hover: #17233a12; --press: #17233a22;
+  --danger: #bb3a32; --warn: #fdecea; --warn-ink: #8a241c; --term-back: #111723; --folder: #2763c4; --folder-fill: #b9d0f5;
+  --round: 14px; --small: 8px; --scheme: light;
+  /* Where windows and menus come from, and where they go (motion.ts). */
+  --appear: translateY(22px) scale(.9); --leave: translateY(10px) scale(.92); --appear-menu: translateY(-12px) scale(.96);
+  --wall-top: #c9d8f2; --wall-mid: #f6dfd3; --wall-light: #fff1d6; --wall-line: #ffffff99; --frost-wash: #f7f9fccc;
+  --wall-1: #bcc3e4; --wall-1-low: #d9d3ea; --wall-2: #97abd8; --wall-2-low: #c0c6e4; --wall-3: #6f93c4; --wall-3-low: #9fb3da; --wall-4: #47759f; --wall-4-low: #7698c2; --wall-5: #27506f; --wall-5-low: #416f93;
+}
+.os.os-linux[data-dark] {
+  --shell: #1a2030e8; --shell-raised: #20273a; --shell-line: #ffffff1c; --shell-ink: #e8ecf4; --shell-dim: #a3adc0;
+  --face: #1d2331; --face-alt: #252c3d; --face-line: #323b4f; --ink-face: #e8ecf4; --dim-face: #a3adc0;
+  --accent: #6ea2f5; --accent-ink: #0c1424; --accent-soft: #2b3b5c; --accent-strong: #8ab5f8; --accent-press: #364a73;
+  --field: #171c28; --field-line: #3b455c; --bar-front: #262d3f; --hover: #ffffff14; --press: #ffffff24;
+  --danger: #ff8a7f; --warn: #44262a; --warn-ink: #ffc4bd; --term-back: #0e121b; --folder: #8ab5f8; --folder-fill: #33507f;
+  --scheme: dark;
+  --wall-top: #0b1026; --wall-mid: #2b2a5e; --wall-light: #c96f8a99; --wall-line: #ffffff1f; --frost-wash: #1a2030cc;
+  --wall-1: #4a447e; --wall-1-low: #2f2d5c; --wall-2: #35467a; --wall-2-low: #222b55; --wall-3: #22456a; --wall-3-low: #172a48; --wall-4: #163852; --wall-4-low: #0f2035; --wall-5: #0c2233; --wall-5-low: #081320;
+}
+
+/* What shell.css gives a fixed colour, from the variables instead. */
+.os.os-linux { background: var(--wall-5-low); color: var(--shell-ink); }
+.os-linux .os-window { border-color: var(--face-line); color-scheme: var(--scheme); box-shadow: 0 6px 18px #0b122033; }
+.os-linux .os-front { box-shadow: 0 16px 44px #0b122066; }
+.os-linux .os-window-dark > .os-body { background: var(--term-back); padding: 8px; }
+.os-linux .term { --back: var(--term-back); }
+.os-linux .os-window .os-btn, .os-linux .os-dialog button { border-color: var(--field-line); background: var(--field); color: var(--ink-face); }
+.os-linux .os-window .os-btn:hover:not(:disabled), .os-linux .os-dialog button:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+.os-linux .os-window .os-btn:active:not(:disabled), .os-linux .os-dialog button:active:not(:disabled) { background: var(--accent-press); }
+.os-linux .os-window .os-primary, .os-linux .os-dialog .os-primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.os-linux .os-window .os-primary:hover:not(:disabled), .os-linux .os-dialog .os-primary:hover:not(:disabled) { background: var(--accent-strong); }
+.os-linux .os-window :is(input[type='text'], input[type='password'], input[type='search'], input:not([type]), select, textarea), .os-linux .os-dialog input { border-color: var(--field-line); background: var(--field); color: var(--ink-face); }
+.os-linux .os-window .os-path { border-color: var(--face-line); background: var(--field); }
+.os-linux .os-tool:hover:not(:disabled), .os-linux .os-path button:hover:not(.os-path-edit) { background: var(--accent-soft); }
+.os-linux .os-tool:active:not(:disabled) { background: var(--accent-press); }
+.os-linux .os-places button:hover { background: var(--hover); }
+.os-linux .os-places button[aria-current='true'] { background: var(--accent-soft); }
+.os-linux .os-rows tbody tr:hover { background: var(--hover); }
+.os-linux .os-rows tbody tr[aria-selected='true'] { background: var(--accent-soft); }
+.os-linux .os-kind-folder { color: var(--folder); }
+.os-linux .os-kind-folder .os-icon { fill: var(--folder-fill); }
+.os-linux .os-warn { background: var(--warn); color: var(--warn-ink); }

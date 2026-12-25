@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Company } from './company'
 import { cupboardBody, keyboardBody, laptopBody, monitorBody, printerBody } from './gear'
 import { Kit, panel } from './kit'
+import { laptopScreen } from './laptops'
 import { codeScreen, logScreen, painted, screenMaterial, sign } from './textures'
 import type { Led } from './servers'
 
@@ -154,7 +155,9 @@ export function laptop(d: Draw, at: Kit, x: number, y: number, z: number, yaw = 
   const l = at.at(x, y, z, yaw)
   laptopBody(l, { open, w: 0.36, d: 0.25, lid: 0.24, tilt: -0.24, lidZ: -0.14 })
   if (!open) return
-  picture(d, l, 0, 0.137, -0.1325, 0.32, 0.2, screenMaterial(screenTexture(d.rng), 1), 0, -0.24)
+  // Drawn whether it is used or not, so every room after this one stays as its seed made it.
+  d.rng()
+  picture(d, l, 0, 0.137, -0.1325, 0.32, 0.2, screenMaterial(once('laptop', laptopScreen), 1), 0, -0.24)
   l.uses?.add(l, 'Laptop', 'Read the tickets and alerts', [0, 0.13, -0.08, 0.38, 0.28, 0.3], { opens: 'laptop' })
 }
 
