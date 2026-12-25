@@ -1,3 +1,4 @@
+import { copy } from './lib/copy'
 import { Fragment, lazy, Suspense, useEffect } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import ActivityCenter from './components/ActivityCenter'
@@ -65,7 +66,7 @@ export default function App() {
   useEffect(() => {
     jumpToTop()
     const section = sections.find((s) => s.to !== '/' && within(s, page))?.label
-    document.title = section ? `${section} · Veyra Labs` : 'Veyra Labs'
+    document.title = [section, copy, 'Veyra Labs'].filter(Boolean).join(' · ')
   }, [page])
   useLinkedSection()
   return (
