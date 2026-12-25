@@ -302,7 +302,8 @@ export default function WarehousePage() {
     : aim.kind === 'jack' ? (!tool.inHand ? `The ${device(aim.device).name.toLowerCase()} wall socket` : tool.sender === aim.device ? 'Take the sender back' : `Clip the sender on the ${device(aim.device).name.toLowerCase()} socket`)
     : aim.kind === 'person' ? (morning ? `Talk to ${PEOPLE[aim.who].name}` : 'Busy')
     : aim.kind === 'tracer' ? (tool.inHand ? 'Put the tracer down' : 'Take the cable tracer')
-    : aim.kind === 'panel' ? (tool.inHand ? `Probe socket A${aim.n}${near === 0 ? ': loud warble' : near === 1 ? ': faint warble' : ''}` : `Patch panel socket A${aim.n}`)
+    : aim.kind === 'panel' ? (tool.inHand ? `Probe socket A${aim.n}${near === 0 ? ': loud warble' : near === 1 ? ': faint warble' : ''}`
+      : !held && Object.values(net.devices).some((d) => d.panel === aim.n && net.cables[d.id]) ? `Tug the lead at A${aim.n}` : `Patch panel socket A${aim.n}`)
     : held && stayed && aim.kind !== 'spare' ? `The panel end goes into socket A${device(held).panel}`
     : aim.kind === 'spare' ? (state.spare ? 'Hang the spare lead back up' : net.spare?.length ? 'The spare lead’s hook' : 'Take the spare lead')
     : net.spare?.includes(aim.port) && !held ? `Unplug the spare lead from port ${aim.port}`

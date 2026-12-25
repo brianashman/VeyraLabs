@@ -615,7 +615,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   let morning = false, probing = false, out: DeviceId | undefined
   const panelLive = (n: number) => {
     const d = (Object.values(net!.devices) as Wired[]).find((v) => v.panel === n)
-    return probing || (!!d && (isBench(net!) || out === d.id || !net!.cables[d.id]))
+    // Every socket with a lead can be used: to take it, or to tug it and see which port moves.
+    return probing || !!d
   }
 
   const mood: Mood = { bloom: { strength: 0.3, radius: 0.4, threshold: 1.0 }, shade: 1.3, vignette: 0.25, exposure: 1.3 }
@@ -667,10 +668,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       const end = tugged && ends.get(tugged.id)
       if (tugged && end) {
         tugged.for += dt
-        // Three short jerks, dying away.
-        const pull = tugged.for < 0.9 ? 0.035 * Math.abs(Math.sin(tugged.for * 10.5)) * (1 - tugged.for / 0.9) : 0
-        end.plug.position.z += pull - (end.plug.userData.pull ?? 0)
-        end.curve.v3.z += pull - (end.plug.userData.pull ?? 0)
+        // Three short jerks, dying away. Up as well as out, or it could not be seen from straight in front.
+        const pull = tugged.for < 0.9 ? 0.05 * Math.abs(Math.sin(tugged.for * 10.5)) * (1 - tugged.for / 0.9) : 0
+        const more = pull - (end.plug.userData.pull ?? 0)
+        end.plug.position.y += more
+        end.plug.position.z += more
+        end.curve.v3.y += more
+        end.curve.v3.z += more
         end.plug.userData.pull = pull
         end.cord.geometry.dispose()
         end.cord.geometry = cordOf(end.curve)
