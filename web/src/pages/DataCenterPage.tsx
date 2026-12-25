@@ -331,7 +331,9 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             next: (place === 'hall' && driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0))) || (aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'),
             careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
             items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
-          }} sound={(next) => scene.current?.sound(next)} title={title} locked={locked} open={!!open} notebook={() => setOpen('desk')}
+          }} sound={(next) => scene.current?.sound(next)} title={title}
+          // The basement is under the night office; its lift goes back up.
+          actions={place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => ride(() => void navigate('/night'))}>Lift up to the Operations Room</Button>} locked={locked} open={!!open} notebook={() => setOpen('desk')}
           prompt={aim && (aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name)}
           sub={<>{line}{place === 'hall' && (inHand(held) || held.feed.key) && <p className="font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}</>} />
       )}
@@ -361,8 +363,6 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             </div>
           )}
           <div className="absolute top-4 right-4 flex gap-2">
-            {/* The basement is under the night office; its lift goes back up. */}
-            {place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => ride(() => void navigate('/night'))}>Lift up to the Operations Room</Button>}
             <SoundLevels change={(next) => scene.current?.sound(next)} />
           </div>
         </>
