@@ -51,7 +51,7 @@ const beacon: Incident = {
   id: 'secops-beacon',
   techniques: ['T1133', 'T1078.002', 'T1543.003'],
   title: 'The server that calls out',
-  brief: 'A review of the DNS records shows the remote desktop server asking for a name nobody recognises. Find out how someone got in, then shut them out without stopping people working.',
+  brief: 'A review of the DNS records shows the remote desktop server asking for a name nobody recognizes. Find out how someone got in, then shut them out without stopping people working.',
   site: () => ({
     ...emptySite(),
     clock: Date.UTC(2026, 2, 9, 20, 0),

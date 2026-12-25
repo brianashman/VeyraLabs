@@ -296,7 +296,7 @@ function Office({ servers, open, covered, focus, still, drawer, quality, fps, on
   }
   const tagless = locked || phone
   const room = useRoomMenu({
-    title: 'The office at night', open: input === 'screen' || input === 'phone' || printed || lost, locked, onResume: resume,
+    title: 'Wren House Operations Room', open: input === 'screen' || input === 'phone' || printed || lost, locked, onResume: resume,
     task: { goal: headline(servers, weather), next: down.length ? 'Walk to a server that needs you and open its terminal (E). P opens your phone.' : 'Nothing is waiting. Look around, or leave the room.' },
     extra: [
       { group: 'Picture', rows: (<>

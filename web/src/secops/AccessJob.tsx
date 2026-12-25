@@ -31,7 +31,7 @@ import { outside, type World } from '../world/engine'
 import { answerCall, greeting, learned, met, missedCalls, isCall, onTheLine, reply, ringing, tell } from '../world/people'
 import { book, failed, goals, home, overnight, report, start, techniques, tick } from '../world/remote'
 import { makeRoom } from './room'
-import { consoles, run, type Console } from './sim'
+import { asking, consoles, run, type Console } from './sim'
 import { clock, faces, Talk, useRing, Wire } from './live'
 import { accessSpots, type Spot } from './story'
 import { SiteLog } from './Tools'
@@ -53,7 +53,7 @@ const hints = [
   "Where to look: the help slip and the form on the manager’s desk. Look for who needs to get in, and the address they connect from.",
   "The firewall console is in the rack room. To see which connections are allowed now, type: show rules",
   "Let only that address through. At the firewall type: forward 3389 only <home address>   Do not use “any”: it lets the whole internet try to sign in.",
-  "The it.admin password is old, so it could be guessed. At the domain controller type: Set-ADAccountPassword it.admin -Reset   Or lock accounts after wrong guesses: Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5",
+  "The it.admin password is old, so it could be guessed. At the domain controller type: Set-ADAccountPassword it.admin -Reset   Or lock accounts after wrong guesses: Set-ADDefaultDomainPasswordPolicy -Identity corp.example -LockoutThreshold 5",
   "Only if a stranger is already signed in: keep the server’s log (wevtutil epl Security evidence.evtx on the server), then cut it off at the firewall (isolate STO-RDS01). Change the password, then type: restore STO-RDS01",
 ]
 const byPhone = ['ibrahim', 'marcus', 'devon']
@@ -172,9 +172,10 @@ export default function AccessJob() {
 
   /** One line at a console: the console answers, and the world takes note of anything it changed. */
   const type = (at: Console, line: string) => setSaved((had) => {
-    const result = run(at, line, had.world.site)
-    const next = result.site === had.world.site ? had.world : outside(had.world, book, result.site, `${consoles[at].title}: ${line}`)
-    const lines = [...(had.logs[at] ?? []), `${consoles[at].prompt} ${line}`, ...result.out].slice(-300)
+    const asked = asking(at, had.logs[at] ?? [])
+    const result = run(at, line, had.world.site, asked)
+    const next = result.site === had.world.site ? had.world : outside(had.world, book, result.site, `${consoles[at].title}: ${asked ? `${asked} -Identity ${line}` : line}`)
+    const lines = [...(had.logs[at] ?? []), `${asked ? 'Identity:' : consoles[at].prompt} ${line}`, ...result.out].slice(-300)
     return { world: next, calm: calm(next) ? next : had.calm, logs: { ...had.logs, [at]: lines } }
   })
 
@@ -311,10 +312,10 @@ export default function AccessJob() {
       )}
       {at && !over && (
         <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
-          { id: 'work', title: consoles[at].title, dark: true, wide: true,
+          { id: 'work', title: consoles[at].title, dark: true, wide: true, size: [880, 600],
             body: (
               <div className="flex min-h-0 flex-col gap-2">
-                <Computer key={at} prompt={consoles[at].prompt} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />
+                <Computer key={at} prompt={asking(at, logs[at] ?? []) ? 'Identity:' : consoles[at].prompt} book={at === 'dc' ? 'domain' : undefined} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />
                 <Wire world={world} holding={`${holding} of ${now.length}`} />
               </div>
             ) },

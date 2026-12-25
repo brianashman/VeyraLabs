@@ -18,6 +18,8 @@ export function rateMeter(host: HTMLElement, renderer: THREE.WebGLRenderer, qual
   /** A test copy's recording button, and across the top what the recording is doing, so neither can be missed. */
   const button = document.createElement('button'), sign = document.createElement('div')
   button.type = 'button'
+  // Hidden by index.css while a computer covers the view; F8 still records.
+  button.dataset.record = ''
   button.textContent = 'Record 20 seconds'
   button.title = 'Press Esc to free the mouse, click this, then play. F8 does the same.'
   button.style.cssText = 'position:absolute;left:4px;bottom:150px;z-index:30;cursor:pointer;font:600 12px/1.4 system-ui,sans-serif;color:#fff;background:#a3282c;border:1px solid #fff6;border-radius:4px;padding:5px 10px'

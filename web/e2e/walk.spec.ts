@@ -42,6 +42,8 @@ test('one scene, the walker stays put through a terminal and a reload, and a fir
   await page.keyboard.press('m')
   await expect(page.getByRole('status').filter({ hasText: /^Music (on|off)$/ })).toBeVisible()
   await page.evaluate(() => document.exitPointerLock())
+  // Letting go of the mouse brings the menu up a moment later.
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
 
   await goTo(page, 'web-01')
   await host.focus()

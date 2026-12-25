@@ -223,7 +223,7 @@ export const overnight = (w: World) => run(w, book, 1200)
 
 const advice: Record<string, string> = {
   reachable: 'Let in only the address that needs it. At the firewall: forward 3389 only <address>.',
-  guessable: 'Give it.admin a new password, or lock it after five wrong guesses: Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5.',
+  guessable: 'Give it.admin a new password, or lock it after five wrong guesses: Set-ADDefaultDomainPasswordPolicy -Identity corp.example -LockoutThreshold 5.',
   '!homeWorks': 'Allow the home address on the form, and check that it is the right one.',
 }
 

@@ -1107,7 +1107,7 @@
    "id": "n_08",
    "place": "Spare parts shelf",
    "kind": "delivery slip",
-   "text": "Received 2x 4TB SAS drives, lot 2026-11B. One installed in files-02 bay 1. One placed in drawer C2.",
+   "text": "Received 2x 4TB SATA drives, lot 2026-11B. One installed in files-02 bay 1. One placed in drawer C2.",
    "reliable": true
   },
   {
@@ -1693,7 +1693,7 @@
    "source": "files-02",
    "level": "critical",
    "when": "dataLost",
-   "text": "Filesystem media0 unmounted read-only after unrecoverable I/O error."
+   "text": "Filesystem media0 remounted read-only after unrecoverable I/O error."
   },
   {
    "id": "l_66",

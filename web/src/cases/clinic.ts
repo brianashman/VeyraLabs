@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { panel, random, type Kit } from '../night/kit'
 import { painted, screenMaterial, sign } from '../night/textures'
 import { coatStand, examBed, filingCabinet, laptop, medicineCabinet, officeChair, wallClock } from './props'
+import { MORNING } from './clinicSite'
 import { cable } from './dataprops'
 import { daylight, lamp, sunThrough } from '../places/look'
 import { bell, bin, coffee, cooler, duck, fishTank, handset, lights, oldServer } from '../places/things'
@@ -454,7 +455,7 @@ function build(kit: Kit, scene: THREE.Scene) {
   panel(scene, 1.8, 0.34, screenMaterial(sign('RIVERSIDE CLINIC', '#2f5c58', '#f4f1e8', 640, 120, 58), 0.9), new THREE.Vector3(-0.4, 2.35, 1.58))
   poster(scene, -5, 1.6, 1.58, 0, 0.6, 0.8, 'Be seen', ['Book online', 'or by phone'], '#3a7ac0')
   poster(scene, 4.6, 1.6, 1.58, 0, 0.6, 0.8, 'Quiet please', ['Patients resting'], '#4f8a52')
-  wallClock(kit.at(1.4, 2.18, 1.6, 0))
+  wallClock(kit.at(1.4, 2.18, 1.6, 0), MORNING.hour, MORNING.minute)
   furnish(kit, scene)
   deskThings(kit, scene)
 

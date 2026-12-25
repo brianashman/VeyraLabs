@@ -36,7 +36,7 @@ import { makeGear } from './gear'
 import { plain, raw } from '../world/plain'
 import { clock, Talk, useRing, Wire } from './live'
 import { makeRoom } from './room'
-import { consoles, run, type Console } from './sim'
+import { asking, consoles, run, type Console } from './sim'
 import type { Spot } from './story'
 import { SiteLog } from './Tools'
 
@@ -250,10 +250,11 @@ export default function Incident() {
 
   /** One line at a console: the console answers, and the world takes note of anything it changed. */
   const type = (at: Console, line: string) => setSaved((had) => {
-    const result = run(at, line, had.world.site)
-    let next = result.site === had.world.site ? had.world : outside(had.world, book, result.site, `${consoles[at].title}: ${line}`)
+    const asked = asking(at, had.logs[at] ?? [])
+    const result = run(at, line, had.world.site, asked)
+    let next = result.site === had.world.site ? had.world : outside(had.world, book, result.site, `${consoles[at].title}: ${asked ? `${asked} -Identity ${line}` : line}`)
     if (at === 'rds' || at === 'dc' || at === 'fw') next = { ...next, tally: { ...next.tally, looked: 1 } }
-    return { ...had, world: next, logs: { ...had.logs, [at]: [...(had.logs[at] ?? []), `${consoles[at].prompt} ${line}`, ...result.out].slice(-300) } }
+    return { ...had, world: next, logs: { ...had.logs, [at]: [...(had.logs[at] ?? []), `${asked ? 'Identity:' : consoles[at].prompt} ${line}`, ...result.out].slice(-300) } }
   })
   const pin = (e: SiteEvent) => setSaved((had) => ({
     ...had, pins: had.pins.some((p) => same(p, e)) ? had.pins.filter((p) => !same(p, e)) : [...had.pins, e],
@@ -418,10 +419,10 @@ export default function Incident() {
       )}
       {at && !over && (
         <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
-          { id: 'work', title: consoles[at].title, dark: true, wide: true,
+          { id: 'work', title: consoles[at].title, dark: true, wide: true, size: [880, 600],
             body: (
               <div className="flex min-h-0 flex-col gap-2">
-                <Computer key={at} prompt={consoles[at].prompt} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />
+                <Computer key={at} prompt={asking(at, logs[at] ?? []) ? 'Identity:' : consoles[at].prompt} book={at === 'dc' ? 'domain' : undefined} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />
                 <Wire world={world} holding={`${holding} of ${now.length}`} />
               </div>
             ) },

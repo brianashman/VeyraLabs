@@ -1,6 +1,6 @@
 import { setForward } from '../src/site/model'
 import { expect, test } from '@playwright/test'
-import { run as typed, type Console } from '../src/secops/sim'
+import { asking, run as typed, type Console } from '../src/secops/sim'
 import { FAIR, outside, run, step, type World } from '../src/world/engine'
 import { answerCall, missedCalls, onTheLine, ringing, trustIn } from '../src/world/people'
 import { book, goals, home, overnight, report, start, stranger, tick } from '../src/world/remote'
@@ -25,7 +25,7 @@ const missed = (w: World) => goals(w).filter((g) => !g.ok).map((g) => g.name)
 test('a careful player wins on every seed, and nothing bad ever happens', () => {
   for (const seed of seeds) {
     let world = run(start(seed), book, 20)
-    world = type(world, 'dc', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5')
+    world = type(world, 'dc', 'Set-ADDefaultDomainPasswordPolicy -Identity corp.example -LockoutThreshold 5')
     world = type(world, 'fw', `forward 3389 only ${home}`)
     world = overnight(run(world, book, 60))
     expect(missed(world), `seed ${seed}`).toEqual([])
@@ -121,7 +121,7 @@ test('left closed: the colleague calls, nobody breaks in, and the job is not don
 
 test('locked out by the guessing is a setback, not a break-in', () => {
   for (const seed of seeds) {
-    let world = type(start(seed), 'dc', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5')
+    let world = type(start(seed), 'dc', 'Set-ADDefaultDomainPasswordPolicy -Identity corp.example -LockoutThreshold 5')
     world = overnight(type(world, 'fw', 'forward 3389 any'))
     expect(happened(world, 'incident'), `seed ${seed}`).toBe(false)
     expect(happened(world, 'setback'), `seed ${seed}`).toBe(true)
@@ -218,4 +218,16 @@ test('on a screen the intruder goes on, the ending waits, and a moment is left a
     expect(happened(w, 'failed'), `seed ${seed}`).toBe(false)
     expect(happened(tick(w), 'failed'), `seed ${seed}`).toBe(true)
   }
+})
+
+test('the password policy asks for the domain when it is left out', () => {
+  const site = start(seeds[0]).site
+  const first = typed('dc', 'Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5', site)
+  expect(first.site.lockout).toBeUndefined()
+  const log = ['PS DC> Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5', ...first.out]
+  const asked = asking('dc', log)
+  expect(asked).toBe('Set-ADDefaultDomainPasswordPolicy -LockoutThreshold 5')
+  expect(typed('dc', 'corp.example', site, asked).site.lockout).toBe(5)
+  expect(typed('dc', '', site, asked).out.join()).toContain('Identity')
+  expect(typed('dc', 'Set-ADDefaultDomainPasswordPolicy wrong.example -LockoutThreshold 5', site).out.join()).toContain('Cannot find an object')
 })

@@ -306,3 +306,6 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 @keyframes room-loading { to { transform: translateX(12rem); } }
 /* A room that could not be drawn says so in the line after it, and nothing is on the way. */
 .room-host:has(+ .border-warn)::before, .room-host:has(+ .border-warn)::after { display: none; }
+
+/* A test copy's record button would lie over the windows of a computer. */
+main:has(section.os) [data-record] { display: none; }
