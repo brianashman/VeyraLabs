@@ -7,6 +7,7 @@
 import { keyOf, choose as remember, feel, onFeel, elsewhere } from './feel'
 import MadeSounds, { type MadeSound } from './madeSounds'
 import { createMusic } from '../night/playlist'
+import { rainBed, strike, thunder, untilStrike } from './rain'
 
 type Point = readonly [number, number, number]
 export type Floor = 'wood' | 'tile' | 'metal'
@@ -28,6 +29,8 @@ export type Scape = {
   /** Made sounds that go on from a place: a building, a conveyor. */
   loops?: { at: Point | null; sound: string; level?: number }[]
   events: { at: Point; sound: 'typing' | 'phone' | 'birds' | 'cooler' | 'tick' | 'voices'; every: [number, number] }[]
+  /** Rain on the windows of the place, and the lightning that comes with it. */
+  rain?: { amount: number; windows: Point[] }
 }
 
 export type Levels = { effects: number; ambience: number; calls: number; muted: boolean; music: boolean; musicVolume: number }
@@ -54,7 +57,7 @@ export function createPlaceSound(scape: Scape) {
   let ctx: AudioContext | undefined, actions: GainNode, ambience: GainNode, phones: GainNode, noise: AudioBuffer
   let walked: Point | undefined, stride = 0, ear: Point = [0, 1.6, 0]
   const decoded = new Map<string, AudioBuffer>()
-  const timers: number[] = []
+  const timers = new Set<number>()
   let room: ConvolverNode
   // Made sounds that are on now, by a name the place gives them; kept so one asked for early starts with the rest.
   const on = new Map<string, { sound: string; at: Point | null; level: number; made?: MadeSound; gain?: GainNode }>()
@@ -150,14 +153,15 @@ export function createPlaceSound(scape: Scape) {
 
   const happen = (event: Scape['events'][number]) => {
     const [low, high] = event.every
-    timers.push(window.setTimeout(() => {
-      timers.shift()
+    const timer = window.setTimeout(() => {
+      timers.delete(timer)
       if (ctx && ctx.state === 'running' && choice.ambience) {
         const place = from(event.at, ambience)
         window.setTimeout(() => place.disconnect(), happenings[event.sound](place) * 1000 + 200)
       }
       happen(event)
-    }, (low + Math.random() * (high - low)) * 1000))
+    }, (low + Math.random() * (high - low)) * 1000)
+    timers.add(timer)
   }
 
   const run = (id: string) => {
@@ -179,6 +183,20 @@ export function createPlaceSound(scape: Scape) {
     }
     on.set(id, { sound, at, level })
     run(id)
+  }
+
+  let rain: ReturnType<typeof rainBed> | undefined
+  const rainAt = () => scape.rain && rain?.(scape.rain.amount, Math.min(...scape.rain.windows.map((w) => Math.hypot(w[0] - ear[0], w[2] - ear[2]))))
+  const lightning = (after: number) => {
+    const timer = window.setTimeout(() => {
+      timers.delete(timer)
+      if (ctx && ctx.state === 'running') {
+        strike()
+        if (!choice.muted) thunder(ctx, noise, ambience)
+      }
+      lightning(untilStrike(false, Math.random()))
+    }, after * 1000)
+    timers.add(timer)
   }
 
   const start = () => {
@@ -222,6 +240,11 @@ export function createPlaceSound(scape: Scape) {
       tone.start()
     }
     for (const event of scape.events) happen(event)
+    if (scape.rain) {
+      rain = rainBed(context, noise, ambience)
+      rainAt()
+      lightning(30)
+    }
     scape.loops?.forEach((l, i) => loop(`scape${i}`, l.sound, l.at, true, l.level))
     for (const [id, l] of on) if (!l.made) run(id)
   }
@@ -249,6 +272,7 @@ export function createPlaceSound(scape: Scape) {
       const moved = walked ? Math.hypot(at[0] - walked[0], at[2] - walked[2]) : 0
       walked = [at[0], at[1], at[2]]
       ear = walked
+      if (moved > 0.02) rainAt()
       // A jump is a change of view, not a stride.
       if (moved < 1 && (stride += moved) > 0.72) {
         stride = 0

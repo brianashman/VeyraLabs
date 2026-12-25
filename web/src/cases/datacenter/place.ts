@@ -403,7 +403,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
 
   flat(1.9, 0.3, screenMaterial(sign('SERVER FLOOR · UBUNTU', '#1d5d85', '#f2f9ff', 1216, 192, 82), 0.95), door.x, 2.85, door.z + 0.06)
   AISLES.forEach((a, i) => flat(0.9, 0.2, screenMaterial(sign(`AISLE ${'AB'[i]}`, '#e8f4fb', '#1d5d85', 450, 100, 62), 0.95), a, 2.65, 1.87))
-  flat(2.2, 0.3, screenMaterial(sign('HOSTING HALL · SIMULATED BUILDING', '#e8edf1', '#24343f', 1320, 180, 66), 0.9), -3.6, 2.6, 8.926, Math.PI)
+  flat(2.2, 0.3, screenMaterial(sign('TIDEWATER COLOCATION · SIMULATED', '#e8edf1', '#24343f', 1320, 180, 66), 0.9), -3.6, 2.6, 8.926, Math.PI)
   flat(1.3, 0.24, screenMaterial(sign('CONTROL ROOM', '#1d5d85', '#f2f9ff', 640, 118, 66), 0.95), 5.6, 2.75, 3.592)
 
   const ledMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.022, 0.014), new THREE.MeshBasicMaterial(), leds.length)

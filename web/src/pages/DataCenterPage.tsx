@@ -1,7 +1,7 @@
 import { keyName, keyOf, walkNames, everyBeat, roomKeys } from '../places/feel'
 import { dev } from '../lib/dev'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
 import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
@@ -11,9 +11,12 @@ import { prompt } from '../places/hands'
 import * as power from '../site/feed'
 import * as shift from '../site/night'
 import { CALLS } from '../site/night-texts'
-import { Desk, Dial, Manual, Note, Phone, ShiftEnd } from '../cases/datacenter/NightSheets'
+import { Desk, Dial, Manual, Note, Ringing, ShiftEnd } from '../cases/datacenter/NightSheets'
 import { papers } from '../site/night-notes'
 import { SoundLevels } from '../places/SoundLevels'
+import { Phone as WorkPhone } from '../places/Phone'
+import { PhoneButton } from '../places/PhoneShell'
+import { ride } from '../places/ride'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
 import { Button } from '../components/ui'
@@ -38,11 +41,11 @@ type Held = Pick<NonNullable<ReturnType<ReturnType<typeof createDataCenter>['hel
 const words: Record<Look, string> = { broken: 'Needs work', healthy: 'Healthy' }
 const about = {
   hall: {
-    jobs, real: false, title: 'The hosting hall', line: 'Ubuntu · three servers with a ticket',
+    jobs, real: false, title: 'Tidewater Colocation', line: 'Ubuntu · three servers with a ticket',
     note: 'Each job is a server with something wrong. Walk to its rack, or open it here. The building is scenery, and the servers are the app’s simulated Ubuntu ones.',
   },
   basement: {
-    jobs: rockyJobs, real: true, title: 'The basement', line: 'Rocky Linux · one job needs no VM',
+    jobs: rockyJobs, real: true, title: 'Wren House Lower Ground', line: 'Rocky Linux · one job needs no VM',
     note: 'Each job is a server with something wrong. Walk to its cabinet, or open it here. These jobs run on your own Rocky Linux virtual machine. The firewall job on edge-01 also runs on a simulated server, so you can do that one without a VM.',
   },
 }
@@ -97,6 +100,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const main = useFill()
   const scene = useRef<ReturnType<typeof createDataCenter>>(undefined)
   const [asked] = useSearchParams()
+  const navigate = useNavigate()
   const [open, setOpen] = useState<string | undefined>(() => asked.get('job') ?? 'brief')
   const [aim, setAim] = useState<Spot>()
   const [locked, setLocked] = useState(false)
@@ -295,7 +299,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const press = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as Element).closest?.('.xterm')) return
       if (e.key === 'Escape') setOpen(undefined)
-      else if (keyOf(e) === 'p' && !open && inRoom.current && !(e.target as Element).closest?.('input, textarea')) setOpen(inRoom.current.screen.ringing ? 'phone' : 'dial')
+      else if (keyOf(e) === 'p' && !open && !(e.target as Element).closest?.('input, textarea')) setOpen(inRoom.current?.screen.ringing ? 'phone' : 'dial')
       else if (e.key === 'Tab' && !open) { e.preventDefault(); if (inRoom.current) setSaid('The control desk is in the glass room by the entrance.'); else setOpen('desk') }
     }
     return roomKeys(press, true)
@@ -326,11 +330,13 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw this room.</p>}
       {!running && (
         <Hud task={{
-            goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server in the basement that needs work.',
+            goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server on the lower ground that needs work.',
             next: (place === 'hall' && ((held.feed.key && cageStep) || driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0)) || cageStep)) || (aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'),
             careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
             items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
-          }} sound={(next) => scene.current?.sound(next)} title={title} locked={locked} open={!!open} notebook={() => setOpen('desk')}
+          }} sound={(next) => scene.current?.sound(next)} title={title}
+          // The basement is under the night office; its lift goes back up.
+          actions={place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => ride(() => void navigate('/night'))}>Lift up to the Operations Room</Button>} locked={locked} open={!!open} notebook={() => setOpen('desk')}
           prompt={aim && (aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name)}
           sub={<>{line}{place === 'hall' && (inHand(held) || held.feed.key) && <p className="font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}</>} />
       )}
@@ -413,20 +419,22 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       )}
       {night && open === 'console' && <Desk state={night.state} change={dial} lines={typed} setLines={setTyped}
         manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
-      {night && (open === 'manual' || open === 'dial' || open === 'note') && (
+      {!open && <PhoneButton unread={!!night?.state.night.ringing} raise={() => setOpen(night?.state.night.ringing ? 'phone' : 'dial')} />}
+      {(open === 'dial' || open === 'phone') && (
+        <WorkPhone key={open} title={title} task={night ? 'Keep the servers and their data safe until the morning shift arrives.' : 'Fix every server here that needs work.'} hints={[]} messages={[]}
+          sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)} first={night ? 'call' : 'ticket'}
+          answer={open === 'dial' && night?.state.night.ringing ? () => setOpen('phone') : undefined}
+          people={!night ? undefined : open === 'phone' && night.state.night.ringing
+            ? <Ringing call={night.state.night.ringing} say={(which) => { keep((was) => shift.answer(was, which)); setOpen(undefined) }} />
+            : <Dial state={night.state} change={dial} />}
+          check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{jobs.map((j) => <li key={j.id} className={stateOf(j).look === 'healthy' ? 'text-good' : 'text-warn'}>{stateOf(j).look === 'healthy' ? '✓' : '✗'} {j.server}: {j.title}</li>)}</ul>} />
+      )}
+      {night && (open === 'manual' || open === 'note') && (
         <section aria-label="Night shift" className={`${sheet} w-[min(40rem,94%)]`}>
           {open === 'manual' && <Manual close={() => setOpen(undefined)} />}
           {open === 'note' && <Note paper={papers(night.state.night.kind).find((p) => p.id === paper)!} close={() => setOpen(undefined)} />}
-          {open === 'dial' && (
-            <>
-              <h2 className="font-serif text-xl font-semibold">Work phone and radio · {shift.clock(night.state.night.t)}</h2>
-              <Dial state={night.state} change={dial} />
-              <Button onClick={() => setOpen(undefined)}>Put it away</Button>
-            </>
-          )}
         </section>
       )}
-      {night && open === 'phone' && night.state.night.ringing && <Phone call={night.state.night.ringing} say={(which) => { keep((was) => shift.answer(was, which)); setOpen(undefined) }} close={() => setOpen(undefined)} />}
       {night && open === 'report' && <ShiftEnd state={night.state}
         resume={night.state.night.ended === 'lost' ? () => { setNight({ state: night.calm, calm: night.calm }); setOpen(undefined) } : undefined}
         again={() => { const state = nextNight(); setNight({ state, calm: state }); setOpen(undefined) }}

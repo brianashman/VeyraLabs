@@ -1,4 +1,6 @@
 import { Help } from '../places/Help'
+import { Phone } from '../places/Phone'
+import { PhoneButton } from '../places/PhoneShell'
 import { dev } from '../lib/dev'
 import { HINTS } from '../cases/warehouse/story'
 import { keyName, keyOf as pressed, everyBeat, roomKeys } from '../places/feel'
@@ -46,7 +48,7 @@ function stored(job: Job): Saved {
   } catch { return fresh(job) }
 }
 
-type Open = { sheet: 'brief' | 'job' | 'console' } | { sheet: 'call'; message?: string } | { sheet: 'person'; who: Who } | { sheet: 'reading'; id: ReadId } | { sheet: 'setup'; id: DeviceId } | { sheet: 'ups' } | { sheet: 'end' }
+type Open = { sheet: 'brief' | 'job' | 'console' } | { sheet: 'call'; message?: string } | { sheet: 'phone' } | { sheet: 'person'; who: Who } | { sheet: 'reading'; id: ReadId } | { sheet: 'setup'; id: DeviceId } | { sheet: 'ups' } | { sheet: 'end' }
 type Terminal = { mode: Mode; lines: string[] }
 const newTerminal: Terminal = { mode: { at: 'exec' }, lines: ['sw-bay, a simulated switch. Type ? for the commands.'] }
 
@@ -256,7 +258,9 @@ export default function WarehousePage() {
   useRoomKeys(!!open, open?.sheet === 'reading', () => setOpen(undefined), () => setOpen({ sheet: 'job' }))
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
-      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && pressed(e) === 'c' && !open && morning?.ringing) setOpen({ sheet: 'call' })
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || pressed(e) !== 'p' || open) return
+      e.stopImmediatePropagation()
+      setOpen({ sheet: morning?.ringing ? 'call' : 'phone' })
     }
     return roomKeys(press, true)
   }, [open, morning?.ringing])
@@ -345,7 +349,14 @@ export default function WarehousePage() {
         setTerminal({ mode: out.mode, lines: [...terminal.lines, `${promptOf(terminal.mode)} ${line}`, ...out.out].slice(-300) })
       }} />}
       {open?.sheet === 'person' && morning && <PersonSheet key={open.who} who={open.who} m={morning} net={net} set={setMorning} close={() => setOpen(undefined)} />}
-      {open?.sheet === 'call' && morning && <CallSheet key={open.message ?? 'ringing'} m={morning} set={setMorning} message={open.message} close={() => setOpen(undefined)} />}
+      {!open && <PhoneButton unread={!!morning && !morning.ended && !!(morning.ringing || morning.unread?.length)} raise={() => setOpen({ sheet: morning?.ringing ? 'call' : 'phone' })} />}
+      {(open?.sheet === 'phone' || open?.sheet === 'call') && (
+        <Phone key={open.sheet === 'call' ? open.message ?? 'ringing' : 'phone'} title={JOBS[job].title} task={brief} hints={hints} first={open.sheet === 'call' ? 'call' : 'ticket'}
+          messages={(morning?.unread ?? []).map((id) => ({ from: PEOPLE[call(id).person].name, text: call(id).text, replies: [{ text: 'Reply', pick: () => setOpen({ sheet: 'call', message: id }) }] }))}
+          sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)} answer={open.sheet === 'phone' && morning?.ringing ? () => setOpen({ sheet: 'call' }) : undefined}
+          people={open.sheet === 'call' && morning ? <CallSheet m={morning} set={setMorning} message={open.message} close={() => setOpen(undefined)} /> : undefined}
+          check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{results.map((r) => <li key={r.name} className={r.ok ? 'text-good' : 'text-warn'}>{r.ok ? '✓' : '✗'} {r.name}</li>)}</ul>} />
+      )}
       {morning?.ended && open?.sheet !== 'brief' && <MorningEnd key={morning.variation} m={morning} net={net} again={() => choose('outage', true, morning.variation)} other={() => setOpen({ sheet: 'brief' })} />}
       {open?.sheet === 'end' && <JobEnd job={JOBS[job]} net={net} back={() => setOpen(undefined)} again={() => choose(job, true)} other={() => setOpen({ sheet: 'brief' })} />}
       {open?.sheet === 'setup' && <Setup key={open.id} net={net} id={open.id} close={() => setOpen(undefined)} apply={(a) => change(setAddress(net, open.id, a))} />}

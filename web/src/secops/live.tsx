@@ -1,6 +1,7 @@
 /** What the two live incidents in the security room share: talking, the ringing phone and the strip under a console. */
 import { useEffect, type RefObject, useState } from 'react'
 import { TalkScreen } from '../places/TalkScreen'
+import { PhoneCall } from '../places/PhoneCall'
 import { Button } from '../components/ui'
 import type { createCaseScene } from '../cases/scene'
 import { people, type Reply } from '../world/dialogue'
@@ -35,9 +36,12 @@ export function Speech(props: Parameters<typeof TalkScreen>[0]) {
 }
 
 /** Somebody, in person or on the phone: what they say, what to answer, and what else to ask. */
-export function Talk({ world, who, words, replies, say, answer, tell, close }: {
+export function Talk({ world, who, words, replies, say, answer, tell, close, phone }: {
   world: World; who: string; words: string; replies?: Reply[]; say: (words: string, replies?: Reply[]) => void; answer: (r: Reply) => void; tell: (fact: string) => void; close: () => void
+  /** They are on the line rather than in the room. */
+  phone?: boolean
 }) {
+  const As = phone ? PhoneCall : Speech
   const person = people[who], trust = trustIn(world, who)
   const hidden = secret(world, who)
   const ask = (when: 'askAboutServer' | 'askAboutPast', label: string) => {
@@ -45,12 +49,12 @@ export function Talk({ world, who, words, replies, say, answer, tell, close }: {
     return found && <Button size="sm" variant="secondary" onClick={() => say(found.text, found.replies)}>{label}</Button>
   }
   return (
-    <Speech leave={close} name={person.name} note={`${person.role} · trusts you ${trust >= 65 ? 'well' : trust >= 45 ? 'a fair amount' : 'very little'}`} text={words}>
+    <As leave={close} name={person.name} note={`${person.role} · trusts you ${trust >= 65 ? 'well' : trust >= 45 ? 'a fair amount' : 'very little'}`} text={words}>
       {replies?.map((r) => <Button key={r.text} size="sm" variant="secondary" onClick={() => answer(r)}>{r.text}</Button>)}
       {ask('askAboutServer', 'About the server')}
       {ask('askAboutPast', 'About how it was done before')}
       {hidden && <Button size="sm" variant="secondary" onClick={() => { tell(hidden); say(person.facts[hidden]) }}>Anything you have not told me?</Button>}
-    </Speech>
+    </As>
   )
 }
 

@@ -3,7 +3,7 @@ import { Help } from '../../places/Help'
 import { useState } from 'react'
 import { Button } from '../../components/ui'
 import { Ending, ShiftReport } from '../../places/Ending'
-import { TalkScreen } from '../../places/TalkScreen'
+import { PhoneCall } from '../../places/PhoneCall'
 import { useKept } from '../../places/reports'
 import { Told } from '../../places/Told'
 import Computer from '../../places/Computer'
@@ -163,12 +163,12 @@ export function Note({ paper, close }: { paper: Paper; close: () => void }) {
   )
 }
 
-export function Phone({ call, say, close }: { call: string; say: (which: number) => void; close: () => void }) {
+export function Ringing({ call, say }: { call: string; say: (which: number) => void }) {
   const c = CALLS[call]
   return (
-    <TalkScreen name={c.from} note="on the phone" text={c.says} leave={close}>
+    <PhoneCall name={c.from} text={c.says}>
       {c.replies.map((r, i) => <Button key={r.say} size="sm" variant="secondary" onClick={() => say(i)}>{r.say}</Button>)}
-    </TalkScreen>
+    </PhoneCall>
   )
 }
 
@@ -184,7 +184,7 @@ export function ShiftEnd({ state, again, resume, close }: { state: State; again:
   </>
   const mine = log.filter((l) => l.you).length, held = lines.filter((l) => l.ok).length
   const told = {
-    title: ending.title, job: 'The hosting hall', results: lines, said: people.map((p) => `${p.name}: ${p.says}`), stopped: hints, commands: [],
+    title: ending.title, job: 'Tidewater Colocation', results: lines, said: people.map((p) => `${p.name}: ${p.says}`), stopped: hints, commands: [],
     summary: [
       `${held} of ${lines.length} goals held. ${mine ? `The timeline shows the ${mine === 1 ? 'one thing' : `${mine} things`} you did.` : 'You changed nothing all night.'}`,
       `It started like this: ${log[0].text}`,
