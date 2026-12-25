@@ -140,7 +140,7 @@ function furnish(kit: Kit, scene: THREE.Scene) {
     for (let i = 0; i < 29; i++) k.box(0.04 - (i % 5 ? 0 : 0.02), 0.05 + i * 0.05, 0.012, i % 5 ? 0.05 : 0.09, 0.008, 0.004, dark)
   })
   cable(scene, Array.from({ length: 17 }, (_, i): [number, number, number] => { const a = (i / 16) * Math.PI * 2; return [-2.02 + Math.cos(a) * 0.09, 0.783, -3.62 + Math.sin(a) * 0.12] }), new THREE.MeshStandardMaterial({ color: 0x23262a, roughness: 0.5 }), 0.008).userData.object = 'stethoscope'
-  own('stethoscope', () => kit.box(-2.02, 0.775, -3.46, 0.06, 0.03, 0.06, steel, { surface: 'metal' }))
+  kit.box(-2.02, 0.775, -3.46, 0.06, 0.03, 0.06, steel, { surface: 'metal' })
   stage.thing('blood pressure cuff', { rel: { rest: [-1.0, 0.77, -3.75] }, mass: 0.4, name: 'the cuff' }, (k) => k.box(0, 0, 0, 0.2, 0.06, 0.14, 0x2f5c8a, { surface: 'satin' }))
   stage.thing('doctor’s cup', { rel: { rest: [-0.87, 0.77, -4.0] }, mass: 0.3, name: 'the cup' }, (k) => k.box(0, 0, 0, 0.09, 0.11, 0.09, 0xf4f1e8, { surface: 'satin' }))
   own('photo frame', () => kit.box(-2.15, 0.77, -4.02, 0.16, 0.2, 0.02, wood, { tilt: -0.15, surface: 'satin' }))

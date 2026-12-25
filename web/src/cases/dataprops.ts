@@ -164,6 +164,7 @@ export function plug(into: THREE.Object3D, x: number, y: number, z: number, boot
 export function cable(into: THREE.Object3D, points: V[], material: THREE.Material, r = 0.004) {
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'centripetal')
   const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, points.length * 7, r, 6), material)
+  mesh.userData.cable = true
   into.add(mesh)
   return mesh
 }
