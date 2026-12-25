@@ -16,8 +16,6 @@
   --round: 14px; --small: 8px; --scheme: light;
   /* Where windows and menus come from, and where they go (motion.ts). */
   --appear: translateY(22px) scale(.9); --leave: translateY(10px) scale(.92); --appear-menu: translateY(-12px) scale(.96);
-  --wall-top: #c9d8f2; --wall-mid: #f6dfd3; --wall-light: #fff1d6; --wall-line: #ffffff99; --frost-wash: #f7f9fccc;
-  --wall-1: #bcc3e4; --wall-1-low: #d9d3ea; --wall-2: #97abd8; --wall-2-low: #c0c6e4; --wall-3: #6f93c4; --wall-3-low: #9fb3da; --wall-4: #47759f; --wall-4-low: #7698c2; --wall-5: #27506f; --wall-5-low: #416f93;
 }
 .os.os-linux[data-dark] {
   --shell: #1a2030e8; --shell-raised: #20273a; --shell-line: #ffffff1c; --shell-ink: #e8ecf4; --shell-dim: #a3adc0;
@@ -26,12 +24,10 @@
   --field: #171c28; --field-line: #3b455c; --bar-front: #262d3f; --hover: #ffffff14; --press: #ffffff24;
   --danger: #ff8a7f; --warn: #44262a; --warn-ink: #ffc4bd; --term-back: #0e121b; --folder: #8ab5f8; --folder-fill: #33507f;
   --scheme: dark;
-  --wall-top: #0b1026; --wall-mid: #2b2a5e; --wall-light: #c96f8a99; --wall-line: #ffffff1f; --frost-wash: #1a2030cc;
-  --wall-1: #4a447e; --wall-1-low: #2f2d5c; --wall-2: #35467a; --wall-2-low: #222b55; --wall-3: #22456a; --wall-3-low: #172a48; --wall-4: #163852; --wall-4-low: #0f2035; --wall-5: #0c2233; --wall-5-low: #081320;
 }
 
 /* What shell.css gives a fixed colour, from the variables instead. */
-.os.os-linux { background: var(--wall-5-low); color: var(--shell-ink); }
+.os.os-linux { background: var(--wall-base, #416f93); color: var(--shell-ink); }
 .os-linux .os-window { border-color: var(--face-line); color-scheme: var(--scheme); box-shadow: 0 6px 18px #0b122033; }
 .os-linux .os-front { box-shadow: 0 16px 44px #0b122066; }
 .os-linux .os-window-dark > .os-body { background: var(--term-back); padding: 8px; }
