@@ -8,6 +8,7 @@ import { cn } from '../../components/ui'
 import { sizes, START, TextScale } from '../scale'
 import { DeskContext, Icon, type IconName, type MenuItem } from './kit'
 import { fade, glide, motionVars, still, timing, WINDOWS_MOTION, type Motion } from './motion'
+import { place } from './place'
 import { Wallpaper } from './Wallpaper'
 import '../desktop.css'
 import './shell.css'
@@ -104,10 +105,9 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     setMenu(undefined)
     setWins((all) => {
       if (all[id]) return { ...all, [id]: { ...all[id], min: false } }
-      const room = space.current!, [wide, high] = app.size ?? [620, 440], n = Object.keys(all).length % 6
+      const room = space.current!, [wide, high] = app.size ?? [620, 440]
       const w = Math.min(wide, room.clientWidth - 24), h = Math.min(high, room.clientHeight - 16)
-      // Each new window opens a step down and along from the last, and never off the screen.
-      return { ...all, [id]: { w, h, x: Math.max(8, Math.min(120 + n * 30, room.clientWidth - w - 8)), y: Math.max(8, Math.min(12 + n * 28, room.clientHeight - h - 8)) } }
+      return { ...all, [id]: { w, h, ...place(room.clientWidth, room.clientHeight, w, h, Object.values(all).filter((o) => !o.min && !o.snap)) } }
     })
     raise(id)
     focusWindow(id)
