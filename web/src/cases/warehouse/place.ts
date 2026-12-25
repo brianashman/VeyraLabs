@@ -611,8 +611,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
 
   const flood: boolean[] = []
 
-  // A panel socket takes a lead when one is out, and the tracer’s probe whenever it is in the hand.
-  let morning = false, probing = false, out: DeviceId | undefined
+  // A panel socket can be used when it has a lead, and the tracer’s probe whenever it is in the hand.
+  let morning = false, probing = false
   const panelLive = (n: number) => {
     const d = (Object.values(net!.devices) as Wired[]).find((v) => v.panel === n)
     // Every socket with a lead can be used: to take it, or to tug it and see which port moves.
@@ -699,7 +699,6 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     refresh: (next, found, held, spareInHand = false, stayed) => {
       drawSpare(next.spare ?? [], spareInHand)
       net = next
-      out = held
       traced = found
       for (const paint of redraws) paint()
       laptop.paint()
