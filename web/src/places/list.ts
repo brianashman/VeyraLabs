@@ -39,7 +39,7 @@ export const places: PlaceEntry[] = [
   },
   {
     id: 'hall', size: 'Large', name: 'The hosting hall', note: 'Ubuntu servers with something wrong, simulated, and a parts store.', system: 'linux',
-    jobs: jobs.map((j) => ({ id: j.id, title: j.title, brief: j.look, to: `/datacenter?job=${j.id}`, minutes: 10 })).concat({ id: 'hall-drive', title: 'A drive has failed', brief: 'Swap it by hand without touching a good one.', to: '/datacenter?job=drive', minutes: 10 }),
+    jobs: jobs.map((j) => ({ id: j.id, title: j.title, brief: j.look, to: `/datacenter?job=${j.id}`, minutes: 10 })).concat({ id: 'hall-drive', title: 'A drive has failed', brief: 'A drive in files-02 has failed. Swap it without pulling a good one.', to: '/datacenter?job=drive', minutes: 10 }),
   },
   {
     id: 'basement', size: 'Small', name: 'The basement', note: 'Rocky Linux in a small server room.', system: 'rocky',
