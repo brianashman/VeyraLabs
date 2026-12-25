@@ -38,8 +38,9 @@ rules) and `.\vl sim <problem> ...` (the simulated server). All are far quicker 
 Waiting on a browser or a test is where most agent time has gone.
 
 - Start a long check (`vl check`, `vl ui`, a playthrough) in the background and go on with the next independent piece.
-- Run browser tests with `.\vl ui`, not `npx playwright`: it uses this copy's ports and lets one whole run at a time on
-  the computer. Run `.\vl drive stop` when you are done; memory is what this computer runs short of.
+- Run browser tests with `.\vl ui`, not `npx playwright`: it uses this copy's ports and takes turns with the other
+  copies. Run `.\vl drive stop` when you are done; memory is what this computer runs short of.
+- The computer is shared by many copies. Run a heavy command that is not a `vl` one as `.\vl run dotnet test ...`.
 - Never run the whole browser suite twice for the same commit. While working, run only the file: `.\vl ui walk`.
 - Test a rule of a place without a browser where no picture or click is needed (`world-tests/`, `tests-stage/`).
 - To reach a late stage of a place, change its state through its own rules (`.\vl drive "hooks"`), do not play up to it.

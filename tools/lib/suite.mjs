@@ -1,8 +1,9 @@
 // The browser tests: which a change needs, a port of this copy's own, and one full run at a time on this computer.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { freemem, tmpdir } from 'node:os'
+import { freemem } from 'node:os'
 import { join } from 'node:path'
+import { heavy } from '../heavy.mjs'
 import { root, sleep, toolPort, veyraRoot, work } from './app.mjs'
 
 /** The port the browser tests use, unless VEYRALABS_UI_PORT says otherwise. */
@@ -101,7 +102,7 @@ const takes = { wcag: 60, people: 62, focus: 48, walk: 22, night: 2, app: 40, pa
 export async function runSpecs(specs, env) {
   const web = join(root, 'web')
   const names = specs ?? readdirSync(join(web, 'e2e')).flatMap(f => f.match(/^(\w+)\.spec\.ts$/)?.[1] ?? [])
-  const room = freemem() / 1e9, ways = Math.min(names.length, room > 6 ? 3 : room > 4 ? 2 : 1)
+  const room = freemem() / 1e9, ways = Math.min(names.length, room > 8 ? 2 : 1)
   const shares = Array.from({ length: ways }, () => ({ names: [], load: 0 }))
   for (const name of [...names].sort((a, b) => (takes[b] ?? 20) - (takes[a] ?? 20))) {
     const least = shares.reduce((a, b) => (b.load < a.load ? b : a))
@@ -136,12 +137,12 @@ export async function runSpecs(specs, env) {
 
 const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
 
-/** Waits for this run's turn. One run at a time in a copy, since they share its port; and for the whole suite, one at
- *  a time on the computer, which has memory for no more. */
-export async function turn(whole) {
+/** Waits for this run's turn: one at a time in a copy, since they share its port, and one heavy step on the computer. */
+export async function turn() {
   mkdirSync(work, { recursive: true })
+  // The computer's turn first, always: taking the two in the other order could leave two runs waiting on each other.
+  await heavy('browser tests')
   await take(join(work, 'ui.lock'), 'Another browser test run in this copy')
-  if (whole) await take(join(tmpdir(), 'veyralabs-full-suite.lock'), 'Another copy running the whole browser suite')
 }
 
 async function take(lock, what) {
