@@ -20,6 +20,7 @@ import { disposeScreens } from './parts'
 import type { OfficeSound } from './sound'
 import { buildOutside, SKY } from './outside'
 import { everySoOften, thrifty } from '../places/thrifty'
+import { rateMeter } from '../places/rate'
 import { governor, startingLevel, levels, type Level, type Quality } from './quality'
 import { rackX, realMachines } from './rackList'
 import { blind } from './blind'
@@ -72,7 +73,6 @@ type Options = {
   still: boolean
   quality: Quality
   /** Frames a second and the level being drawn, about once a second. */
-  onStats: (fps: number, level: Level) => void
   /** Even the lowest level is too slow here. */
   onStruggle: () => void
   /** Whether the mouse is held for looking around. */
@@ -953,6 +953,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   renderer.domElement.addEventListener('webglcontextlost', fail)
 
   const due = everySoOften()
+  const meter = rateMeter(host, renderer.domElement, () => level)
   const frame = (stamp: number) => {
     const frameStarted = performance.now()
     timer.update(stamp)
@@ -966,6 +967,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (due()) {
       if (levels[level].post) composer.render()
       else renderer.render(scene, camera)
+      meter.frame(stamp)
     }
     speed.frame(real)
     if (spare !== thrifty()) { spare = !spare; speed.choose(wanted, start3d) }
@@ -973,7 +975,6 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     frames++
     shown += real
     if (shown >= 1) {
-      options.onStats(Math.round(frames / shown), level)
       const { render, memory } = renderer.info
       const allLights: THREE.Light[] = []
       scene.traverse((o) => { if (o instanceof THREE.Light && o.visible) allLights.push(o) })
@@ -1079,6 +1080,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       for (const pass of composer.passes) pass.dispose()
       composer.dispose()
       gone = true
+      meter.dispose()
       renderer.domElement.remove()
       // Not while shaders are still being built: the wait for them looks at what would be gone.
       void warmed.then(() => {

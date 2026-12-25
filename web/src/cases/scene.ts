@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import { jointsNow } from '../places/people'
 import { feel, keyOf, roomKeys, elsewhere, takeMouse } from '../places/feel'
 import { keepDrawing } from '../places/quality'
+import { rateMeter } from '../places/rate'
+import { inUse } from '../places/inUse'
 import { everySoOften } from '../places/thrifty'
 import { prepareRoom } from '../places/warm'
 import { releaseRoom } from '../places/release'
@@ -269,6 +271,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
 
   const drawing = keepDrawing(renderer, scene, host, camera)
   const due = everySoOften()
+  const meter = rateMeter(host, renderer.domElement, () => inUse.name)
   amount = drawing.finish
   // The lights and shadows of the chosen quality first: they are part of what the shaders are built for.
   drawing.frame(0)
@@ -356,6 +359,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     if (best !== aimed) { aimed = best; on.aim(best) }
     if (due()) {
       draw()
+      meter.frame(now)
       host.dataset.drawn = 'true'
     }
   })
@@ -424,6 +428,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       window.removeEventListener('keyup', release)
       document.removeEventListener('pointerlockchange', changed)
       if (locked()) document.exitPointerLock()
+      meter.dispose()
       renderer.domElement.remove()
       // Not while shaders are still being built: the wait for them looks at what would be gone.
       void warmed.then(() => {

@@ -4,6 +4,7 @@ import { prefsSync } from './prefsSync'
 import { applyCursor } from './cursor'
 import { settings } from './settings'
 import { onAsked, setFeel, type Feel } from '../places/feel'
+import { copy } from './copy'
 import { themes, type ThemeId } from './themes'
 
 export type Prefs = {
@@ -112,6 +113,8 @@ export type Prefs = {
 export const defaults = {
   ...Object.fromEntries(settings.filter((s) => !s.store).map((s) => [s.id, s.default])),
   socSkip: '', version: 2,
+  // A test copy is there to be judged, so it says how fast it runs.
+  nightFps: !!copy,
 } as Prefs
 type Value = {
   prefs: Prefs; theme: ThemeId; set: (patch: Partial<Prefs>) => void

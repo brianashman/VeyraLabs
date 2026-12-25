@@ -4,14 +4,14 @@
  */
 export type Feel = {
   nightLook: number; nightWalk: number; invertLook: boolean; fieldOfView: number; keyForward: string; keyBack: string; keyLeft: string; keyRight: string; keyUse: string; keyThrow: string; keyPhone: string; keyHint: string; keyCheck: string; keyTask: string; keyMusic: string; placeShadows: boolean; /** Set while a new key is being chosen. */ binding: boolean
-  brightness: number; crosshair: boolean; aimOutline: boolean; nightQuality: 'auto' | 'high' | 'medium' | 'low'
+  brightness: number; crosshair: boolean; aimOutline: boolean; nightFps: boolean; nightQuality: 'auto' | 'high' | 'medium' | 'low'
   nightSound: boolean; nightVolume: number; roomVolume: number; callVolume: number; nightMusic: boolean; nightMusicVolume: number
   incidentPace: 'calm' | 'normal' | 'fast'; pauseHidden: boolean
 }
 
 export const feel: Feel = {
   nightLook: 1, nightWalk: 1, invertLook: false, fieldOfView: 72, keyForward: 'w', keyBack: 's', keyLeft: 'a', keyRight: 'd', keyUse: 'e', keyThrow: 'f', keyPhone: 'p', keyHint: 'h', keyCheck: 'c', keyTask: 'j', keyMusic: 'm', placeShadows: true, binding: false, brightness: 100, crosshair: true, aimOutline: true,
-  nightQuality: 'auto', nightSound: true, nightVolume: 50, roomVolume: 60, callVolume: 80, nightMusic: true, nightMusicVolume: 20,
+  nightFps: false, nightQuality: 'auto', nightSound: true, nightVolume: 50, roomVolume: 60, callVolume: 80, nightMusic: true, nightMusicVolume: 20,
   incidentPace: 'normal', pauseHidden: true,
 }
 

@@ -184,7 +184,6 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
   const [look, setLook] = useState<'free' | 'locked' | 'refused'>('free')
   const [lost, setLost] = useState(false)
   const mouse = useState(() => matchMedia('(pointer: fine)').matches)[0]
-  const [stats, setStats] = useState<{ fps: number; level: string }>()
   const [struggling, setStruggling] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const labels = useRef<Record<string, HTMLButtonElement | null>>({})
@@ -308,7 +307,6 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
         sound: { ...office, listen: (at, facing, walking = false) => { office.listen(at, facing, walking); hud.current?.where(at, facing, walking) } },
         quality: latest.current.quality,
         feel,
-        onStats: (fps, level) => setStats({ fps, level }),
         onStruggle: () => setStruggling(true),
         onLook: setLook,
         onDismiss: () => latest.current.dismiss(),
@@ -488,7 +486,6 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
             </div>
           </details>
           <HudMusic choice={volume} choose={choose} track={track} skip={() => sound.current?.skip()} small={false} />
-          {fps && stats && <span className="hud-small font-mono">{stats.fps} fps · {stats.level}</span>}
         </nav>
       )}
       {struggling && (
