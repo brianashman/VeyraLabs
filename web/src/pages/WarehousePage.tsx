@@ -103,6 +103,8 @@ export default function WarehousePage() {
   useEffect(() => { use.current = (spot) => {
     // Only the security room's visit has one, and it has its own page.
     if (spot.kind === 'box') return
+    // What was said about the last thing done does not stay over the next.
+    setSaid('')
     const again = spot.kind === 'panel' && tugged.current === spot.n
     tugged.current = undefined
     // With the panel end in the hand, the only place for it is the socket it came out of.
