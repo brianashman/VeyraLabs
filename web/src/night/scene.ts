@@ -946,6 +946,13 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     show('', new THREE.Vector3(racks[2].x, RACK.height + 0.42, RACK.z + 0.3), inSight && !near)
   }
 
+  // One material that draws both single and repeated things has its shader worked out again each time they alternate,
+  // some ten times a frame where the corners are shaded, which is half of what a frame threw away. Repeated things
+  // that hide what is behind them are therefore drawn together, after the rest.
+  scene.traverse((o) => {
+    if (o instanceof THREE.InstancedMesh && !o.renderOrder && ![o.material].flat().some((m) => m.transparent)) o.renderOrder = 1
+  })
+
   // The first picture draws the shadows, with every wall up and the ceiling on.
   let ready = false
   const warmed = warmShaders(renderer, scene, camera, levels[level].post).then(() => {
