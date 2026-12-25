@@ -42,16 +42,17 @@ for (const place of places) {
     const before = stage.poses(), problems = stage.layout.problems.map((p) => `${p.id} ${p.detail}`)
     const moved = stage.layout.placed && [...stage.layout.placed.values()].filter((p) => p.shifted > 0.03).map((p) => `${p.id} ${Math.round(p.shifted * 100)} cm`)
     const floating = el.loose().map((l) => `at ${l.at.join(', ')} size ${l.size.join(' x ')} ${l.why ?? 'floating'}`)
+    const audit = (el.audit?.() ?? []).map((f) => `${f.what}${f.depth ? ` by ${(f.depth * 100).toFixed(1)} cm` : ''} at ${f.at.join(', ')}`)
     const unseen = el.unseen().map((u) => `${u.name} at ${u.at.map((n) => n.toFixed(2)).join(', ')}: ${u.why}`)
     stage.wake()
     await new Promise((r) => setTimeout(r, 3500))
     const after = stage.poses()
     const jumped = Object.keys(before).map((id) => [id, Math.hypot(...after[id].pos.map((n, i) => n - before[id].pos[i]))]).filter(([, d]) => d > 0.008).map(([id, d]) => `${id} ${(d * 100).toFixed(1)} cm`)
     const crossed = stage.crossed().map(([a, b, d]) => `${a} in ${b} by ${(d * 100).toFixed(1)} cm`)
-    return { bodies: Object.keys(before).length, problems, moved, unseen, floating, jumped, crossed, stillAwake: stage.busy() }
+    return { bodies: Object.keys(before).length, problems, moved, audit, unseen, floating, jumped, crossed, stillAwake: stage.busy() }
   }, [host, place.hook])
   report.floating = report.floating.filter((f) => !place.meant?.some((m) => f.startsWith(m)))
-  const bad = report.problems.length + report.unseen.length + report.floating.length + report.jumped.length + report.crossed.length + errors.length + (report.stillAwake ? 1 : 0)
+  const bad = report.problems.length + report.unseen.length + report.audit.length + report.floating.length + report.jumped.length + report.crossed.length + errors.length + (report.stillAwake ? 1 : 0)
   failed += bad
   console.log(`${place.name}: ${report.bodies} bodies, ${bad ? 'FAULTS' : 'clean'}`)
   for (const [key, list] of Object.entries({ ...report, errors })) if (Array.isArray(list) && list.length) console.log(` ${key}:\n  ${list.slice(0, 40).join('\n  ')}`)

@@ -7,6 +7,8 @@ import { keyName } from '../places/feel'
 import * as THREE from 'three'
 import { Kit, type Surface } from '../night/kit'
 import { pieces } from '../places/loose'
+import { own } from '../night/kit'
+import { adoptable, keepClear, named, shift } from './adopt'
 import { boundsOf, depth, move, union, yawQ, type Part, type Q, type V3 } from './geom'
 import { layout, within, type Item, type Kind, type Layout, type Relation, type Support } from './layout'
 import { createPhysics, type Physics, type Pose } from './physics'
@@ -95,7 +97,7 @@ function solidMesh(o: THREE.Object3D): o is THREE.Mesh {
   // Boxes that only keep the walker out, or catch the pointer, are not there to be seen or stood on.
   const material = (o as THREE.Mesh).material
   if (!o.visible || (!Array.isArray(material) && !material.visible)) return false
-  for (let up: THREE.Object3D | null = o; up; up = up.parent) if (up.userData.person || up.userData.held || up.userData.loose || up.userData.door) return false
+  for (let up: THREE.Object3D | null = o; up; up = up.parent) if (up.userData.person || up.userData.held || up.userData.loose || up.userData.door || up.userData.adopted) return false
   return true
 }
 
@@ -108,6 +110,7 @@ function partsOf(root: THREE.Object3D): Part[] {
     if (o instanceof THREE.InstancedMesh) {
       // The builder's boxes, chamfered ones and posts all fill a box one unit on a side.
       for (let i = 0; i < o.count; i++) {
+        if (o.userData.adopted?.has?.(i)) continue
         o.getMatrixAt(i, matrix)
         out.push(asPart(matrix.premultiply(o.matrixWorld)))
       }
@@ -274,7 +277,8 @@ export function flicker(scene: THREE.Scene): Unseen[] {
 
 function draw(spec: Described): Drawn {
   const kit = new Kit(), group = new THREE.Group()
-  spec.draw(kit, group)
+  own(spec.id, () => spec.draw(kit, group))
+  group.userData.object = spec.id
   const boxes = kit.contents()
   const parts = [...boxes.values()].flat().map((b) => asPart(b.matrix)).concat(partsOf(group))
   const kind = spec.kind ?? 'dynamic'
@@ -332,9 +336,28 @@ function hang(scene: THREE.Scene, statics: Part[]) {
 export function settle(scene: THREE.Scene, host?: HTMLElement) {
   const stage = stageOf(scene)
   const drawn = stage.described.map(draw)
+  const found = named(scene)
+  const small = adoptable(found, partsOf(scene))
+  // What the engine is to place is left out of the room it is placed in.
+  for (const thing of small) {
+    for (const group of thing.groups) group.userData.adopted = true
+    for (const { mesh, index } of thing.instances) (mesh.userData.adopted ??= new Set<number>()).add(index)
+  }
   const statics = partsOf(scene)
   hang(scene, statics)
-  const result: Layout = layout(drawn.map((d) => d.item), stage.supports, statics)
+  const result: Layout = layout([...small.map((s) => s.item), ...drawn.map((d) => d.item)], stage.supports, [...statics, ...keepClear(scene)])
+  /** How far each named thing was moved, for whatever points at it. */
+  const movedBy: Record<string, V3> = {}
+  for (const thing of small) {
+    const to = result.placed.get(thing.item.id)
+    const by = to && shift(thing, to.pos)
+    if (by) movedBy[thing.name] = by
+    for (const group of thing.groups) delete group.userData.adopted
+    // It is part of the room again, where it now is.
+    for (const { mesh } of thing.instances) delete mesh.userData.adopted
+    statics.push(...(to?.parts ?? []))
+  }
+  scene.userData.moved = movedBy
   for (const problem of result.problems) console.warn(`placement: ${problem.id} ${problem.detail}`)
 
   const placedDrawn = drawn.filter((d) => result.placed.has(d.spec.id))

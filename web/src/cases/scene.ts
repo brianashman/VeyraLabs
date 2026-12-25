@@ -14,6 +14,7 @@ import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound, type Deed } from '../places/sound'
 import { loose } from '../places/loose'
 import { settle, flicker, snug, typists, unseen } from '../stage/stage'
+import { audit } from '../stage/audit'
 import type { Thing } from '../places/things'
 import { mover, type Actor } from '../places/actors'
 import type { Evidence, Place, Visit } from './types'
@@ -94,10 +95,16 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   const strides = people.map((who) => ({ far: 0, x: who.person.group.position.x, z: who.person.group.position.z }))
   const persons = everyone.map((who): Aimed => ({ id: `person:${who.id}`, name: `Talk to ${who.name}`, at: [who.person.group.position.x, 0.95, who.person.group.position.z], box: [0.55, 1.6, 0.55], who }))
   // What was built, to tell whether a wall or a cabinet is between the eye and a sheet.
+  // The sheets first, so that nothing is put on what is to be read.
+  const sheets = new Map(items.map((item) => [item.id as string, { shown: item.lines.join('\n'), mesh: paper(scene, item.sheet, item.lines) }]))
   // The loose things are placed now that the room stands, and before anything is worked out from its boxes.
   const stage = settle(scene, host)
+  // What the engine moved takes the place it can be used from with it.
+  for (const thing of things) {
+    const by = scene.userData.moved[thing.id]
+    if (by) thing.at = [thing.at[0] + by[0], thing.at[1] + by[1], thing.at[2] + by[2]]
+  }
   const solid = scene.children.filter((o) => o instanceof THREE.InstancedMesh && !o.userData.loose)
-  const sheets = new Map(items.map((item) => [item.id as string, { shown: item.lines.join('\n'), mesh: paper(scene, item.sheet, item.lines) }]))
   /** Writes something new on a spot, such as a screen; with nothing, what was there on arriving. */
   const write = (id: string, lines?: string[]) => {
     const item = items.find((i) => i.id === id), had = sheets.get(id)
@@ -264,7 +271,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   }
   const where = () => [camera.position.x, camera.position.z, yaw, pitch]
   const spotAt = (id: string) => boxes.find((b) => b.item.id === id)?.item.at
-  Object.assign(host, { people: () => jointsNow(scene), see, stand, where, spotAt, free: plan.free, bench, stage, attend: (face: [number, number, number], from: [number, number, number]) => handle.attend(face, from), unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away && !b.box.isEmpty()).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
+  Object.assign(host, { people: () => jointsNow(scene), see, stand, where, spotAt, free: plan.free, bench, stage, attend: (face: [number, number, number], from: [number, number, number]) => handle.attend(face, from), audit: () => audit(scene), unseen: () => flicker(scene).concat(typists(scene), unseen(scene, boxes.filter((b) => b.item.id !== away && !b.box.isEmpty()).map((b) => ({ name: 'who' in b.item ? 'person' : b.item.name, at: b.box.getCenter(new THREE.Vector3()).toArray(), box: b.box.getSize(new THREE.Vector3()).toArray() })))), loose: () => { const was = frame.visible; frame.visible = false; const found = loose(scene); frame.visible = was; return found } })
   let wasLocked = false
 
   const drawing = keepDrawing(renderer, scene, host, camera)
