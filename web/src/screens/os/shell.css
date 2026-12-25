@@ -10,22 +10,20 @@
 /* What the player chose: an accent, and dark windows. */
 .os-accent-teal { --accent: #2f7f73; --accent-soft: #d5e9e4; }
 .os-accent-blue { --accent: #2f66a8; --accent-soft: #d9e5f4; }
+.os-accent-green { --accent: #2c7a52; --accent-soft: #d7ecdf; }
+.os-accent-rose { --accent: #a8486a; --accent-soft: #f5dde5; }
 .os-accent-plum { --accent: #7a4d8c; --accent-soft: #eaddef; }
 .os-accent-amber { --accent: #8f6416; --accent-soft: #f2e6cc; }
 .os.os-dark { --face: #20282b; --face-alt: #283235; --face-line: #3b474a; --ink-face: #e8eeed; --dim-face: #9fb0ae; --field: #161d1f; --bar-front: #313c40; --scheme: dark; --accent-soft: color-mix(in srgb, var(--accent) 38%, #20282b); --danger: #e0695c; }
-.os.os-dark .os-window .bg-white, .os.os-dark .os-dialog .bg-white { background: var(--field); }
+/* The shared pieces set these as important, and only an earlier layer can answer that. */
+@layer base { .os.os-dark :is(.os-window:not(.os-window-dark), .os-dialog) [class*='bg-white'] { background: var(--field) !important; color: var(--ink-face) !important; } }
 .os.os-dark .os-window .pc-push { color: var(--ink-face); border-color: var(--face-line); }
 .os.os-dark .os-window [class*='bg-[#e1e1e1]']:not(.pc-push) { background: var(--face-alt); color: var(--ink-face); }
-.os.os-dark .os-window [class*='bg-[#c8ddd9]'], .os.os-dark .os-window [aria-pressed='true'][class*='bg-[#c8ddd9]'] { background: var(--accent-soft); }
+.os.os-dark .os-window [aria-pressed='true'][class*='bg-[#c8ddd9]'] { background: var(--accent-soft); }
 .os.os-dark .os-window [class*='text-[#555]'] { color: var(--dim-face); }
 .os.os-dark .os-window [class*='hover:bg-[#d5e9e4]']:hover { background: var(--accent-soft); }
 .os.os-dark .os-window [class*='bg-[#fdecea]'], .os.os-dark .os-warn { background: #4a2320; color: #ffd9d4; }
 .os.os-dark .os-good { color: #6fd3a0; }
-
-/* The wallpapers. */
-[class^='os-wall-']:not(.os-sample) { display: contents; }
-.os-wall-night .os-wall { filter: brightness(.55) saturate(.75); }
-.os-wall-plain .os-wall :is(path, circle) { display: none; }
 
 /* The settings window. */
 .os-settings { display: flex; flex-direction: column; gap: 14px; }
@@ -48,7 +46,7 @@
 .os-wall { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 .os-desktop { position: absolute; top: 10px; bottom: 10px; left: 10px; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.os-desktop button { display: flex; width: 88px; flex-direction: column; align-items: center; gap: 5px; border: 1px solid transparent; border-radius: var(--round); padding: 7px 2px; font-size: 12.5px; line-height: 1.25; text-align: center; text-shadow: 0 1px 3px #000a; }
+.os-desktop button { display: flex; width: 88px; flex-direction: column; align-items: center; gap: 5px; border: 1px solid transparent; border-radius: var(--round); padding: 7px 2px; font-size: 12.5px; line-height: 1.25; text-align: center; text-shadow: 0 1px 2px #000, 0 0 8px #000c; }
 .os-desktop button:hover { background: #ffffff1a; }
 .os-desktop button[aria-pressed='true'] { border-color: #ffffff55; background: #ffffff2b; }
 .os-tile { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 11px; background: #2b4446; box-shadow: 0 2px 6px #0005, inset 0 1px #ffffff22; }
@@ -97,7 +95,7 @@
 .os-window .os-btn:active:not(:disabled), .os-dialog button:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 32%, var(--face)); }
 .os-window .os-primary, .os-dialog .os-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
 .os-window .os-primary:hover:not(:disabled), .os-dialog .os-primary:hover:not(:disabled) { background: #276c62; }
-.os-window :is(input[type='text'], input[type='password'], input[type='search'], input:not([type]), select, textarea), .os-dialog input { border: 1px solid #b9c6c3; border-radius: var(--small); background: var(--field); padding: 4px 8px; color: var(--ink-face); }
+.os-window :is(input[type='text'], input[type='password'], input[type='search'], input:not([type]), select, textarea):not(.os-window-dark *), .os-dialog input { border: 1px solid #b9c6c3; border-radius: var(--small); background: var(--field); padding: 4px 8px; color: var(--ink-face); }
 .os-veil { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: #0d141666; }
 .os-dialog { display: flex; width: min(23rem, 90%); flex-direction: column; gap: 10px; border: 1px solid var(--face-line); border-radius: var(--round); background: var(--face); padding: 16px; color: var(--ink-face); box-shadow: 0 12px 36px #0007; }
 .os-dialog h3 { margin: 0; font-size: 1rem; font-weight: 600; }
@@ -144,6 +142,8 @@
 .os-body > .os-events, .os-body > .os-tasklist { display: flex; min-height: 0; flex: 1; flex-direction: column; margin: -12px; }
 .os-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 6px 10px; }
 .os-actions > :last-child { margin-left: auto; }
+.os-window .os-actions :is(input, select) { width: auto; }
+.os-window .os-actions input { flex: 1; min-width: 8rem; }
 .os-tasklist table { width: 100%; border-collapse: collapse; text-align: left; }
 .os-tasklist :is(th, td) { padding: 4px 12px; }
 .os-tasklist th { border-bottom: 1px solid var(--face-line); color: var(--dim-face); font-size: .85em; }
