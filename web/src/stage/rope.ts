@@ -51,10 +51,12 @@ export async function createRope(statics: Part[], anchor: V3, end: V3, length: n
   const points = (): V3[] => bodies.map((body) => { const p = body.translation(); return [p.x, p.y, p.z] })
   const measured = () => points().reduce((sum, p, i, all) => sum + (i ? gap(all[i - 1], p) : 0), 0)
 
-  let target: V3 = [...end], owed = 0, free = 0, still = 0
+  let target: V3 = [...end], owed = 0, free = 0, still = 0, before = points()
 
   return {
     points,
+    /** Where to draw it: between the last two steps, by the time not yet stepped, so it does not jitter on a fast screen. */
+    drawn: (): V3[] => points().map((p, i) => along(before[i], p, Math.min(1, Math.max(0, owed / STEP)))),
     /** How long the lead is drawn out, as a part of its true length: 1 when nothing is stretching it. */
     stretch: () => measured() / length,
     /** Moves the held end. Returns where it could get to, which is no further than the lead reaches. */
@@ -86,6 +88,7 @@ export async function createRope(statics: Part[], anchor: V3, end: V3, length: n
         // Caught on something and pulled long: the links pass through it until the lead is its own length again.
         if (free > 0) { if (--free === 0) for (const c of colliders) c.setSensor(false) }
         else if (measured() > length * 1.12) { free = 20; for (const c of colliders) c.setSensor(true) }
+        before = points()
         world.step()
         const moving = bodies.some((body) => { const v = body.linvel(); return Math.hypot(v.x, v.y, v.z) > 0.03 })
         still = moving ? 0 : still + 1

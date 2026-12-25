@@ -1,7 +1,7 @@
 /** What the hands-on parts of two jobs do to the shared models: no picture needed. */
 import { expect, test } from '@playwright/test'
 import { incidents } from '../src/secops/incidents'
-import { check, cutTie, hall, leadOf, openDoor, plugLead, slide, slideRisk, step } from '../src/site/hall'
+import { check, cutTie, hall, leadOf, openDoor, plugLead, slackNote, slide, slideRisk, step } from '../src/site/hall'
 import { cable } from '../src/site/model'
 
 const off = incidents.bay.tasks.find((t) => t.name === 'The box is off the network')!
@@ -17,6 +17,8 @@ const onNetwork = (site: ReturnType<typeof hall>) => check(site, 0).find((c) => 
 test('a server slid out with its lead tied short loses the plug, and the job says so', () => {
   const open = openDoor(hall(), true)
   expect(slideRisk(open, 'files-02')).toBeTruthy()
+  expect(slackNote(open)).toContain('no slack')
+  expect(slackNote(cutTie(open))).toContain('room')
   const out = slide(open, 'files-02')
   expect(leadOf(out)).toMatchObject({ in: false, drops: 1 })
   // It will not reach while the server is out and tied.

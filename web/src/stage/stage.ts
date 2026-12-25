@@ -461,6 +461,8 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
 
   const running = {
     layout: result,
+    /** The room's boxes as they stand now, loose things too, for anything that simulates on its own. */
+    statics: (): Part[] => [...statics, ...fixed, ...[...live.values()].flatMap((t) => t.item.parts.map((p) => move(p, t.pos, t.q)))],
     /** Done when the physics has taken over. */
     ready,
     /** Every frame. Says whether anything moved, so shadows that are only drawn on demand can be. */

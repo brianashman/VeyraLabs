@@ -41,11 +41,13 @@ for (const place of places) {
     const el = hook ? window[hook] : document.querySelector(h), stage = el.stage
     await stage.ready
     const opened = stage.poses()
-    await new Promise((r) => setTimeout(r, 10000))
-    const before = stage.poses(), problems = stage.layout.problems.map((p) => `${p.id} ${p.detail}`)
+    const problems = stage.layout.problems.map((p) => `${p.id} ${p.detail}`)
     const moved = stage.layout.placed && [...stage.layout.placed.values()].filter((p) => p.shifted > 0.03).map((p) => `${p.id} ${Math.round(p.shifted * 100)} cm`)
     const floating = el.loose().map((l) => `at ${l.at.join(', ')} size ${l.size.join(' x ')} ${l.why ?? 'floating'}`)
     const unseen = el.unseen().map((u) => `${u.name} at ${u.at.map((n) => n.toFixed(2)).join(', ')}: ${u.why}`)
+    // Looked at as it opens, before anybody has walked about carrying things; then left alone.
+    await new Promise((r) => setTimeout(r, 10000))
+    const before = stage.poses()
     stage.wake()
     await new Promise((r) => setTimeout(r, 3500))
     const after = stage.poses()
