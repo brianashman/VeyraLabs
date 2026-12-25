@@ -265,8 +265,6 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   meet.box(0, 0, 0, 0.1, 0.04, 0.8, 0x23262a, { surface: 'metal' })
   laptopBody(meet.at(-0.2, 0.77, 0.1), { w: 0.42, d: 0.3, lid: 0.27, tilt: -0.25, lidZ: -0.15 })
   panel(scene, 0.38, 0.2375, screenMaterial(laptopScreen(), 0.95), meet.point(-0.2, 0.923, -0.0408), 0, -0.25)
-  for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) meet.box(-0.36 + key * 0.029, 0.788, 0.03 + row * 0.033, 0.023, 0.004, 0.025, 0x23262a)
-  meet.box(-0.2, 0.788, 0.2, 0.13, 0.002, 0.07, 0x565c61, { surface: 'metal' })
   papers(meet, 0.32, 0.77, -0.15, 4)
   mug(meet, 0.42, 0.77, 0.3, 0x3b6478)
   chair(-1.45, 3.65, 0.3, 0x33302b)

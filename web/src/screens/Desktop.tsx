@@ -5,7 +5,7 @@
 import { useState, type ReactNode } from 'react'
 import { cn } from '../components/ui'
 import type { IconName } from './os/kit'
-import { linuxDesktopLook } from './os/linux/look'
+import { linuxLook } from './os/linux/look'
 import Shell, { type App } from './os/Shell'
 import { MachineColours } from './scale'
 import './desktop.css'
@@ -29,6 +29,9 @@ export type Program = {
 /** Which system the machine runs. A switch or firewall has no screen: its console is open on a technician's Linux laptop. */
 export type System = 'windows' | 'ubuntu' | 'rocky' | 'switch'
 const systemOf = (text: string): System => /rocky|alma|rhel/i.test(text) ? 'rocky' : /ubuntu|linux/i.test(text) ? 'ubuntu' : /switch|sw-|firewall|fw-/i.test(text) ? 'switch' : 'windows'
+
+/** The machines in the rooms are used at night and in dim rooms, so they start dark. */
+const linux = linuxLook({ dark: true })
 
 const icons: Record<string, IconName> = {
   alerts: 'info', tickets: 'ticket', ticket: 'ticket', about: 'ticket', security: 'users', status: 'monitor', load: 'monitor', services: 'services',
@@ -60,7 +63,7 @@ export function Desktop({ id, name, note, programs, close, system, ask, covered 
   }))
   const shared = { desk, name, note, apps, close, ask, covered, first: programs.filter((p) => !p.closed).map((p) => p.id) }
   if (windows) return <Shell {...shared} look="laptop" />
-  return <MachineColours value={colours}><Shell {...shared} {...linuxDesktopLook} look={`${linuxDesktopLook.look} laptop`} /></MachineColours>
+  return <MachineColours value={colours}><Shell {...shared} {...linux} look={`${linux.look} laptop`} /></MachineColours>
 }
 
 /** The same program several times over. Tabs not in front stay running. */
