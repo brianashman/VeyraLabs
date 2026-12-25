@@ -10,7 +10,7 @@ const seeds = Array.from({ length: 300 }, (_, i) => i + 1)
 /** Types a line at one of the room's consoles, as the player would. */
 function type(world: World, at: Console, line: string): World {
   const result = typed(at, line, world.site)
-  expect(result.out.join(' '), line).not.toContain('not recognised')
+  expect(result.out.join(' '), line).not.toMatch(/not recogni[sz]ed/)
   return result.site === world.site ? world : outside(world, book, result.site, `${at}> ${line}`)
 }
 

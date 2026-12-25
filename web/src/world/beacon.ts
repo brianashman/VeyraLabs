@@ -4,7 +4,7 @@
  * days and never closed, a password that was once sent by email, and the old contractor's account. The seed picks which
  * one was used, the address, the timing and one surprise. Papers show the weak spots; only the logs show which.
  */
-import { addAccount, byId, emptySite, fromOutside, record, setDevice, type Account, type Device, type Gear, type Site, type SiteEvent } from '../site/model'
+import { canReturn, addAccount, byId, emptySite, fromOutside, record, setDevice, type Account, type Device, type Gear, type Site, type SiteEvent } from '../site/model'
 import { beaconCalls } from './beaconCalls'
 import { calls, endings, papers, statements as texts, talk, type Phase, type Talking, type Way } from './callsOutText'
 import { people } from './dialogue'
@@ -72,7 +72,8 @@ function site(seed: number): Site {
 
 const rds = (s: Site) => s.devices[server]
 const running = (s: Site) => (rds(s).processes ?? []).includes('winhealth')
-const present = (s: Site) => rds(s).services?.WinHealthSvc !== undefined && rds(s).services!.WinHealthSvc.state !== 'deleted' || (rds(s).tasks ?? []).includes(task)
+/** Whether something of theirs would start again: the service, unless deleted or stopped and disabled, or the task. */
+const present = (s: Site) => { const service = rds(s).services?.WinHealthSvc; return (service !== undefined && canReturn(service)) || (rds(s).tasks ?? []).includes(task) }
 const usable = (s: Site, name: string) => !!s.accounts[name]?.enabled && !s.accounts[name].passwordReset
 const extra = (s: Site) => usable(s, shadow)
 const forward = (s: Site) => s.firewall.forwards[0].from

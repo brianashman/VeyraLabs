@@ -2,7 +2,7 @@
  * The clinic's equipment and accounts on the shared site model (../site). Every job starts from this one clinic with a
  * few things changed, and is graded on the state it is left in, so any way of getting there passes.
  */
-import { access, addAccount, byId, emptySite, expired, reaches, setAccount, setShare, type Device, type Site } from '../site/model'
+import { access, addAccount, byId, emptySite, expired, reaches, record, setAccount, setShare, type Device, type Site } from '../site/model'
 import type { Scenario, Task } from '../site/scenario'
 import { strong } from './powershell'
 
@@ -56,13 +56,16 @@ export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
       task('Ana can save a file over the share', (s) => access(s, 'ana', 'Projects') === 'change' && reaches(s, 'ana', 'server'), 'Over the network both lists apply, the share and the folder, and the stricter one wins. Both must let Project Team change files.'),
       task('Sam, who is not in the team, still cannot read it', (s) => access(s, 'sam', 'Projects') === undefined, 'Sam can open patient letters. Take away the entry that lets in people outside Project Team, on the share and on the folder.', true),
       task('Administrators can still manage the share', (s) => s.shares.Projects.access.Administrators === 'full' && s.shares.Projects.folder?.Administrators === 'full', 'Without their entry nobody can look after the share: no repairs and no restores.', true),
-      task('Neither the share nor the folder lets everyone write', (s) => !writes(s.shares.Projects.access) && !writes(s.shares.Projects.folder), 'Every account, including a locum’s or a stolen one, gets past that list. Only the other list still holds.', true),
+      // A wide share is accepted while the folder holds. The folder counts alone, as signing in at the server skips the share.
+      task('The folder does not let everyone write', (s) => !writes(s.shares.Projects.folder), 'Anyone who signs in at the server itself skips the share, and could change the files.', true),
     ],
   },
   account: {
     site: () => {
       const site = clinicSite()
-      return setAccount(site, 'jmorgan', { enabled: false, expires: site.clock - 1, groups: ['Users'] })
+      const left = setAccount(site, 'jmorgan', { enabled: false, expires: site.clock - 1, groups: ['Users'] })
+      // This morning's try at the sign-in screen, as the Security log has it.
+      return record(left, { computer: 'server', kind: 'logon-failed', user: 'jmorgan', fields: { reason: 'Account currently disabled.' } })
     },
     tasks: [
       task('The account is enabled', (s) => !!s.accounts.jmorgan?.enabled, 'A disabled account cannot sign in.'),

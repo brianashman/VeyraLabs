@@ -92,7 +92,7 @@ function Account({ site, change }: Props) {
         <legend className="px-1 font-semibold">General</legend>
         <label className="flex items-center gap-2"><input type="checkbox" checked={!user.enabled} onChange={(e) => change(setAccount(site, 'jmorgan', { enabled: !e.target.checked }))} /> Account is disabled</label>
         <label className="flex items-center gap-2">Account expires
-          <select value={expiry} onChange={(e) => change(setAccount(site, 'jmorgan', { expires: e.target.value === 'never' ? undefined : site.clock + (e.target.value === 'passed' ? -1 : 1e10) }))} className={field}>
+          <select value={expiry} onChange={(e) => change(setAccount(site, 'jmorgan', { expires: e.target.value === 'never' ? undefined : e.target.value === 'passed' ? site.clock - 1 : Date.UTC(new Date().getFullYear() + 1, 11, 31) }))} className={field}>
             <option value="never">Never</option><option value="passed">Two days ago</option><option value="future">End of next year</option>
           </select>
         </label>
@@ -136,16 +136,16 @@ export function ServerScreen({ job, ...props }: Props & { job: JobId }) {
 }
 
 /** What the server's PowerShell window has printed. */
-export type Terminal = { lines: string[]; pending?: Shell['pending'] }
+export type Terminal = { lines: string[]; pending?: Shell['pending']; vars?: Shell['vars'] }
 
 /** The same server, by typing. What it changes is what the windows show. */
 export function PowerShell({ site, change, terminal, show }: Props & { terminal: Terminal; show: (next: Terminal) => void }) {
   const prompt = terminal.pending ? 'Password:' : PROMPT
   return (
     <Computer book="clinic" prompt={prompt} secret={!!terminal.pending} lines={terminal.lines} send={(line) => {
-      const next = run(site, line, terminal.pending)
+      const next = run(site, line, terminal.pending, terminal.vars)
       if (next.site !== site) change(next.site)
-      show({ pending: next.pending, lines: [...terminal.lines, `${prompt} ${terminal.pending ? '*'.repeat(line.length) : line}`, ...next.out].slice(-300) })
+      show({ pending: next.pending, vars: next.vars, lines: [...terminal.lines, `${prompt} ${terminal.pending ? '*'.repeat(line.length) : line}`, ...next.out].slice(-300) })
     }} />
   )
 }

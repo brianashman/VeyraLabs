@@ -43,7 +43,7 @@
     {
       "id": "narrow",
       "type": "win_share_projects_narrow",
-      "label": "Neither the share nor the folder lets everyone write",
+      "label": "People outside the team cannot write to the files",
       "collateral": true
     }
   ],
@@ -61,7 +61,7 @@
   "rootCause": "The share gave Project Team only Read. NTFS allowed them to change files, but over the network both lists apply and the stricter one wins.",
   "takeaways": [
     "Over the network, share and NTFS permissions both have to allow something.",
-    "Giving Everyone full control of the share also works for the team, and leaves only one list between the data and every account."
+    "A wide share is safe only while the folder keeps people out. Microsoft’s guide “Configuring Share and NTFS Permissions” still takes Everyone off the share and names who needs access."
   ],
   "cause": "The share permission was read only, although the folder permissions allowed changes",
   "solution": [

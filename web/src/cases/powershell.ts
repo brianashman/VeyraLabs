@@ -1,187 +1,442 @@
 /**
- * The PowerShell window on the clinic's server: the commands its three jobs need, run against the same site model as
- * the graphical windows. `done` puts any change, typed or clicked, both ways for the report.
+ * The PowerShell window on the clinic's server: the commands its three jobs need, and the others an administrator
+ * reaches for around them, run against the same site model as the graphical windows. What is printed follows Windows
+ * Server. `done` puts any change, typed or clicked, both ways for the report.
  */
-import { addAccount, expired, removeAccount, setAccount, setShare, type Account, type Right, type Site } from '../site/model'
+import { addAccount, expired, removeAccount, setAccount, setShare, type Account, type Right, type Site, type SiteEvent } from '../site/model'
+import { args, flatten, list, notRecognized, parse, type Args, type Show, type Statement } from '../site/psline'
 
 export const PROMPT = 'PS C:\\>'
 export const FOLDER = 'C:\\Shares\\Projects'
 
-/** `pending` names whose password the next line is. */
-export type Shell = { site: Site; out: string[]; pending?: { name: string; create: boolean } }
+/** What the next line is asked for: a password, for an account or to keep under a name. `then` runs after it. */
+export type Pending = ({ name: string; create: boolean } | { variable: string }) & { then?: Statement[] }
+/** `vars` holds the passwords kept under a name, such as $pw. */
+export type Shell = { site: Site; out: string[]; pending?: Pending; vars?: Record<string, string> }
 
 const rights: Record<string, Right> = { read: 'read', change: 'change', full: 'full' }
 const titled: Record<Right, string> = { read: 'Read', change: 'Change', full: 'Full' }
 const letters: Record<Right, string> = { read: 'RX', change: 'M', full: 'F' }
+const ntfs: Record<Right, string> = { read: 'ReadAndExecute, Synchronize', change: 'Modify, Synchronize', full: 'FullControl' }
+const builtin = ['Administrators', 'Users', 'Remote Desktop Users']
 const known = ['Administrators', 'Project Team', 'Inventory Operators', 'Users', 'Remote Desktop Users', 'Everyone']
 
-/** The words of a line; quotes keep spaces together, and a bracketed expression is one word. */
-function words(line: string): string[] {
-  return (line.match(/\((?:[^()]|\([^()]*\))*\)|"[^"]*"(?::\S+)?|'[^']*'|[^\s"']+/g) ?? []).map((w) => w.replace(/^'(.*)'$/, '$1').replace(/^"([^"]*)"(.*)$/, '$1$2'))
-}
+/** Commands that Windows has and this server does not play out. */
+const absent = ['shutdown', 'restart-computer', 'ipconfig', 'ping', 'tracert', 'nslookup', 'test-netconnection', 'netstat', 'get-service',
+  'restart-service', 'get-process', 'new-smbshare', 'set-smbshare', 'remove-smbshare', 'block-smbshareaccess', 'unblock-smbshareaccess',
+  'set-acl', 'takeown', 'gpupdate', 'gpresult', 'new-localgroup', 'remove-localgroup', 'rename-localuser', 'get-command', 'get-content',
+  'set-location', 'cd', 'notepad', 'lusrmgr.msc', 'compmgmt.msc']
 
-/** A command's named values and the ones given by position, in order. */
-function args(rest: string[], switches: string[] = []) {
-  const named: Record<string, string> = {}, loose: string[] = []
-  for (let i = 0; i < rest.length; i++) {
-    const word = rest[i]
-    if (!word.startsWith('-')) { loose.push(word); continue }
-    const name = word.slice(1).toLowerCase()
-    named[name] = switches.includes(name) || rest[i + 1] === undefined || rest[i + 1].startsWith('-') ? '' : rest[++i]
-  }
-  return { named, loose }
-}
+const names: Record<string, string> = Object.fromEntries(['Get-SmbShare', 'Get-SmbShareAccess', 'Grant-SmbShareAccess', 'Revoke-SmbShareAccess',
+  'Get-LocalUser', 'New-LocalUser', 'Set-LocalUser', 'Enable-LocalUser', 'Disable-LocalUser', 'Remove-LocalUser', 'Get-LocalGroup',
+  'Get-LocalGroupMember', 'Add-LocalGroupMember', 'Remove-LocalGroupMember', 'Get-Acl', 'Get-ChildItem', 'Test-Path', 'Get-WinEvent',
+  'Get-EventLog'].map((n) => [n.toLowerCase(), n]))
 
-const bare = (name = '') => name.replace(/^(\.|server|builtin|nt authority)\\/i, '').trim()
+const bare = (name = '') => name.replace(/^(\.|server|builtin|nt authority|localhost)\\/i, '').trim()
 const principal = (site: Site, name?: string) => [...known, ...Object.keys(site.accounts)].find((p) => p.toLowerCase() === bare(name).toLowerCase())
 const account = (site: Site, name?: string): Account | undefined => site.accounts[bare(name).toLowerCase()]
+/** A name as Windows writes it in a permission list. */
+const full = (who: string) => (who === 'Everyone' ? who : builtin.includes(who) ? `BUILTIN\\${who}` : `SERVER\\${who}`)
 const table = (head: string[], rows: string[][]) => {
-  const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)) + 2)
+  const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)) + 1)
   const line = (cells: string[]) => cells.map((c, i) => c.padEnd(widths[i])).join('').trimEnd()
   return ['', line(head), line(head.map((h) => '-'.repeat(h.length))), ...rows.map(line), '']
 }
-
-const shareTable = (site: Site) => table(['Name', 'AccountName', 'AccessControlType', 'AccessRight'],
-  Object.entries(site.shares.Projects.access).map(([who, right]) => ['Projects', who, 'Allow', titled[right]]))
-
-const acl = (site: Site) => {
-  const lines = Object.entries(site.shares.Projects.folder ?? {}).map(([who, right]) => `${who}:(OI)(CI)(${letters[right]})`)
-  return [...(lines.length ? lines : ['(nobody has any permission)']).map((l, i) => (i ? ' '.repeat(FOLDER.length + 1) : `${FOLDER} `) + l), '']
+/** Format-List: one name and value to a line. */
+const listed = (rows: [string, string][][]) => {
+  const width = Math.max(...rows.flat().map(([name]) => name.length))
+  return ['', ...rows.flatMap((row) => [...row.map(([name, value]) => `${name.padEnd(width)} : ${value}`.trimEnd()), ''])]
+}
+/** A table, or a list when the pipe asks for one or for only some of the values. */
+const shown = (show: Show, rows: [string, string][][], columns: string[]) => {
+  const wanted = show.only?.map((n) => n.toLowerCase()) ?? (show.as ? undefined : columns.map((c) => c.toLowerCase()))
+  const picked = rows.map((row) => (wanted ? wanted.flatMap((n) => row.filter(([name]) => name.toLowerCase() === n)) : row))
+  if (!picked.length || !picked[0].length) return ['']
+  return show.as === 'list' || picked[0].length > 4 ? listed(picked) : table(picked[0].map(([name]) => name), picked.map((row) => row.map(([, value]) => value)))
 }
 
-const users = (site: Site, only?: Account) => table(['Name', 'Enabled', 'AccountExpires'],
-  (only ? [only] : Object.values(site.accounts)).map((a) => [a.name, a.enabled ? 'True' : 'False', a.expires === undefined ? '' : expired(site, a.name) ? '(a date that has passed)' : new Date(a.expires).toISOString().slice(0, 10)]))
+const expiry = (site: Site, a: Account) => (a.expires === undefined ? '' : expired(site, a.name) ? '(a date that has passed)' : new Date(a.expires).toISOString().slice(0, 10))
+const userRows = (site: Site, some: Account[]) => some.map((a): [string, string][] => [
+  ['AccountExpires', expiry(site, a)], ['Description', ''], ['Enabled', a.enabled ? 'True' : 'False'], ['FullName', ''],
+  ['PasswordRequired', 'True'], ['Name', a.name], ['PrincipalSource', 'Local'], ['ObjectClass', 'User'],
+])
+const users = (site: Site, some: Account[], show: Show = {}) => shown(show, userRows(site, some), ['Name', 'Enabled', 'Description'])
 
-/** A password typed at a prompt, for a new account or an old one. */
-function password(site: Site, pending: NonNullable<Shell['pending']>, text: string): Shell {
-  if (!text) return { site, out: ['No password was typed, so nothing changed.'] }
-  if (!pending.create) return { site: setAccount(site, pending.name, { password: text }), out: [] }
+const shareTable = (site: Site) => table(['Name', 'ScopeName', 'AccountName', 'AccessControlType', 'AccessRight'],
+  Object.entries(site.shares.Projects.access).map(([who, right]) => ['Projects', '*', full(who), 'Allow', titled[right]]))
+
+/** The folder's entries, with the one for Windows itself that nobody here changes. */
+const entries = (site: Site): [string, Right][] => [['NT AUTHORITY\\SYSTEM', 'full'], ...Object.entries(site.shares.Projects.folder ?? {}).map(([who, right]): [string, Right] => [full(who), right])]
+
+const acl = (site: Site) => [
+  ...entries(site).map(([who, right], i) => `${i ? ' '.repeat(FOLDER.length) : FOLDER} ${who}:(OI)(CI)(${letters[right]})`),
+  '', 'Successfully processed 1 files; Failed processing 0 files',
+]
+const processed = [`processed file: ${FOLDER}`, 'Successfully processed 1 files; Failed processing 0 files']
+
+/** What the server's Security log holds about accounts, newest first. */
+function securityLog(events: SiteEvent[]): [number, string][] {
+  return [...events].reverse().flatMap((e): [number, string][] => {
+    const who = e.user ?? '', f = e.fields ?? {}
+    if (e.kind === 'logon-failed') return [[4625, `An account failed to log on. Account: ${who}. Failure reason: ${f.reason}`]]
+    if (e.kind === 'account-created') return [[4720, `A user account was created: ${who}`]]
+    if (e.kind === 'account-deleted') return [[4726, `A user account was deleted: ${who}`]]
+    if (e.kind !== 'account-changed') return []
+    const found: [number, string][] = []
+    if (f.enabled) found.push(f.enabled === 'true' ? [4722, `A user account was enabled: ${who}`] : [4725, `A user account was disabled: ${who}`])
+    if (f.added) found.push([4732, `A member was added to a local group. Member: ${who}. Group: ${f.added}`])
+    if (f.removed) found.push([4733, `A member was removed from a local group. Member: ${who}. Group: ${f.removed}`])
+    if (f.password) found.push([4724, `An attempt was made to reset an account's password: ${who}`])
+    return found.length ? found : [[4738, `A user account was changed: ${who}`]]
+  })
+}
+
+/** The date -AccountExpires or /expires: names, kept so that a past one has passed. Nothing when it is not a date. */
+function date(site: Site, text: string): number | undefined {
+  const later = /(?:get-date|\[datetime\]::(?:now|today)).*?(?:\.add(days|months|years)\((-?\d+)\))?\)?$/i.exec(text)
+  const unit: Record<string, number> = { days: 1, months: 30, years: 365 }
+  const when = later ? Date.now() + Number(later[2] ?? 0) * (unit[later[1]?.toLowerCase()] ?? 0) * 86_400_000 : Date.parse(text)
+  return Number.isNaN(when) ? undefined : when <= Date.now() ? site.clock - 1 : when
+}
+
+/** The text inside ConvertTo-SecureString, or why it will not do. */
+function converted(words: string[]): { text: string } | { error: string } {
+  const { named, loose } = args(words.slice(1), ['string', 'asplaintext'], ['asplaintext'])
+  if (!('asplaintext' in named) || !('force' in named)) return { error: 'ConvertTo-SecureString needs -AsPlainText -Force to turn typed text into a password.' }
+  return { text: named.string ?? loose[0] ?? '' }
+}
+
+/** A password typed at a prompt: kept under a name, or given to a new account or an old one. */
+function password(site: Site, pending: Pending, text: string, vars: Record<string, string>): Shell {
+  if ('variable' in pending) return { site, out: [], vars: { ...vars, [pending.variable]: text } }
+  if (!text) return { site, out: ['No password was typed, so nothing changed.'], vars }
+  if (!pending.create) return { site: setAccount(site, pending.name, { password: text }), out: [], vars }
   const made: Account = { name: pending.name, enabled: true, passwordReset: false, groups: ['Users'], password: text }
-  return { site: addAccount(site, made), out: users(addAccount(site, made), made) }
+  const next = addAccount(site, made)
+  return { site: next, out: users(next, [made]), vars }
 }
 
-export function run(site: Site, line: string, pending?: Shell['pending']): Shell {
-  if (pending) return password(site, pending, line.trim())
-  const [first = '', ...rest] = words(line.trim())
-  if (!first) return { site, out: [] }
-  const command = first.toLowerCase()
-  const fail = (...out: string[]): Shell => ({ site, out: [`${first} : ${out[0]}`, ...out.slice(1)] })
-  const say = (out: string[], next = site): Shell => ({ site: next, out })
-  const { named, loose } = args(rest, ['force', 'accountneverexpires', 'nopassword', 'passwordneverexpires'])
-  const share = () => (named.name ?? loose[0] ?? '').toLowerCase() === 'projects'
-  const noShare = () => fail('No share was found with that name. Get-SmbShare lists the shares.')
-  const noUser = (name?: string) => fail(`User ${name || '(none given)'} was not found. Get-LocalUser lists the accounts.`)
+export function run(site: Site, line: string, pending?: Pending, vars: Record<string, string> = {}): Shell {
+  if (!pending) return each(site, parse(line), vars)
+  const first = password(site, pending, line.trim(), vars)
+  const rest = each(first.site, pending.then ?? [], first.vars ?? vars)
+  return { ...rest, out: [...first.out, ...rest.out] }
+}
 
-  if (command === 'help' || command === 'get-help') return say(['Type man to list the commands this server knows.'])
+/** Runs the commands of a line in turn, stopping where one has to ask for something. */
+function each(site: Site, statements: Statement[], vars: Record<string, string>): Shell {
+  let shell: Shell = { site, out: [], vars }
+  for (let i = 0; i < statements.length; i++) {
+    const flat = flatten(statements[i])
+    const next: Shell = 'error' in flat ? { site: shell.site, out: [flat.error] } : command(shell.site, flat.words, flat.show, shell.vars!)
+    shell = { site: next.site, out: [...shell.out, ...next.out], vars: next.vars ?? shell.vars }
+    if (next.pending) return { ...shell, pending: { ...next.pending, then: statements.slice(i + 1) } }
+  }
+  return shell
+}
 
-  if (command === 'get-smbshare') return say(table(['Name', 'Path'], [['Projects', FOLDER]]))
-  if (command === 'get-smbshareaccess') return share() ? say(shareTable(site)) : noShare()
+/** One command, after any pipe has been worked into it. */
+function command(site: Site, words: string[], show: Show, vars: Record<string, string>): Shell {
+  const [name, ...rest] = words
+  const title = names[name] ?? name
+  const say = (out: string[], next = site): Shell => ({ site: next, out, vars })
+  const fail = (...out: string[]): Shell => say([`${title} : ${out[0]}`, ...out.slice(1)])
 
-  if (command === 'grant-smbshareaccess' || command === 'revoke-smbshareaccess') {
-    if (!share()) return noShare()
-    const who = principal(site, named.accountname)
-    if (!who) return fail('Name an account or group with -AccountName, in quotes if it has a space: -AccountName "Project Team"')
-    const before = site.shares.Projects.access
-    let after: Record<string, Right>
-    if (command === 'grant-smbshareaccess') {
-      const right = rights[(named.accessright ?? 'full').toLowerCase()]
-      if (!right) return fail('-AccessRight is Read, Change or Full.')
-      after = { ...before, [who]: right }
-    } else {
-      if (!before[who]) return fail(`${who} has no entry on this share.`)
-      after = Object.fromEntries(Object.entries(before).filter(([p]) => p !== who))
+  // $pw = Read-Host -AsSecureString, or = ConvertTo-SecureString "..." -AsPlainText -Force
+  const kept = /^\$(\w+)(?:=(.*))?$/.exec(name)
+  if (kept && (kept[2] !== undefined || rest[0]?.startsWith('='))) {
+    const value = [kept[2] ?? '', ...rest].join(' ').replace(/^\s*=?\s*/, '').replace(/^\((.*)\)$/, '$1')
+    const [source = []] = parse(value)[0] ?? []
+    if (source[0] === 'read-host') return { site, out: [], vars, pending: { variable: kept[1] } }
+    if (source[0] === 'convertto-securestring') {
+      const made = converted(source)
+      return 'error' in made ? say([made.error]) : { site, out: [], vars: { ...vars, [kept[1]]: made.text } }
     }
-    const next = setShare(site, 'Projects', { access: after })
+    return say(['Only a password can be kept here: $pw = Read-Host -AsSecureString'])
+  }
+
+  if (name === 'net') return net(site, rest, vars)
+  if (name === 'icacls') return icacls(site, rest, vars)
+  if (name === 'whoami') return say(['server\\practiceadmin'])
+  if (name === 'hostname') return say(['SERVER'])
+  if (name === 'help' || name === 'get-help') return say(['Type man to list the commands this server knows, or man and a command.'])
+
+  const spec = params[name]
+  if (!spec) {
+    const acls = /^\(get-acl\s+(.*)\)\.access$/i.exec(name)
+    if (acls) return say(listed(entries(site).map(([who, right]) => [['FileSystemRights', ntfs[right]], ['AccessControlType', 'Allow'], ['IdentityReference', who]])))
+    if (absent.includes(name)) return say([`${name} is not simulated on this server.`])
+    return say([notRecognized(name), 'Type man for the commands this server knows.'])
+  }
+  const given = args(rest, spec[0], spec[1])
+  if (given.unknown) return fail(`A parameter cannot be found that matches parameter name '${given.unknown}'.`)
+  const result = cmdlet(site, name, given, show, vars, say, fail)
+  if (given.whatIf && (result.site !== site || result.pending)) return say([`What if: Performing the operation "${title}" on target "${given.named.name ?? given.loose[0] ?? ''}".`])
+  return result
+}
+
+const member = ['group', 'name', 'member']
+/** Each command's parameters that take a value, and its switches. */
+const params: Record<string, [string[], string[]?]> = {
+  'get-smbshare': [['name']],
+  'get-smbshareaccess': [['name']],
+  'grant-smbshareaccess': [['name', 'accountname', 'accessright']],
+  'revoke-smbshareaccess': [['name', 'accountname']],
+  'get-localuser': [['name']],
+  'get-localgroup': [['name']],
+  'enable-localuser': [['name']],
+  'disable-localuser': [['name']],
+  'remove-localuser': [['name']],
+  'set-localuser': [['name', 'password', 'accountexpires', 'description', 'fullname', 'passwordneverexpires', 'usermaychangepassword'], ['accountneverexpires']],
+  'new-localuser': [['name', 'password', 'accountexpires', 'description', 'fullname'], ['nopassword', 'accountneverexpires', 'passwordneverexpires', 'usermaynotchangepassword', 'disabled']],
+  'get-localgroupmember': [member],
+  'add-localgroupmember': [member],
+  'remove-localgroupmember': [member],
+  'get-acl': [['path']],
+  'get-childitem': [['path'], ['recurse']],
+  'test-path': [['path']],
+  'get-winevent': [['logname', 'filterhashtable', 'maxevents'], ['oldest']],
+  'get-eventlog': [['logname', 'instanceid', 'newest', 'entrytype']],
+}
+
+function cmdlet(site: Site, name: string, { named, loose }: Args, show: Show, vars: Record<string, string>,
+  say: (out: string[], next?: Site) => Shell, fail: (...out: string[]) => Shell): Shell {
+  const first = named.name ?? loose[0]
+  const noShare = () => fail('No MSFT_SMBShare objects found with property \'Name\' equal to that. Get-SmbShare lists the shares.')
+  const isShare = () => (first ?? '').toLowerCase() === 'projects'
+  const noUser = (who?: string) => fail(`User ${who || '(none given)'} was not found.`)
+
+  if (name === 'get-smbshare') {
+    const all: [string, string, string][] = [['ADMIN$', 'C:\\Windows', 'Remote Admin'], ['C$', 'C:\\', 'Default share'], ['IPC$', '', 'Remote IPC'], ['Projects', FOLDER, '']]
+    const some = first ? all.filter(([n]) => n.toLowerCase() === first.toLowerCase()) : all
+    if (!some.length) return noShare()
+    return say(shown(show, some.map(([n, path, about]) => [['Name', n], ['ScopeName', '*'], ['Path', path], ['Description', about]]), ['Name', 'ScopeName', 'Path', 'Description']))
+  }
+  if (name === 'get-smbshareaccess') return isShare() ? say(shareTable(site)) : noShare()
+
+  if (name === 'grant-smbshareaccess' || name === 'revoke-smbshareaccess') {
+    if (!isShare()) return noShare()
+    const asked = list(named.accountname)
+    const who = asked.map((w) => principal(site, w))
+    if (!asked.length || who.includes(undefined)) return fail(asked.length ? 'No mapping between account names and security IDs was done.' : 'Name an account or group with -AccountName, in quotes if it has a space: -AccountName "Project Team"')
+    let access = site.shares.Projects.access
+    for (const one of who as string[]) {
+      if (name === 'grant-smbshareaccess') {
+        const right = rights[(named.accessright ?? 'full').toLowerCase()]
+        if (!right) return fail('-AccessRight is Read, Change or Full.')
+        access = { ...access, [one]: right }
+      } else {
+        if (!access[one]) return fail(`${one} has no entry on this share.`)
+        access = Object.fromEntries(Object.entries(access).filter(([p]) => p !== one))
+      }
+    }
+    const next = setShare(site, 'Projects', { access })
     return say(shareTable(next), next)
   }
 
-  if (command === 'icacls') {
-    const [path = '', action, value = ''] = rest
-    if (path.replace(/\\$/, '').toLowerCase() !== FOLDER.toLowerCase()) return fail(`Only ${FOLDER} is on this server. Try: icacls ${FOLDER}`)
-    if (!action) return say(acl(site))
-    const folder = site.shares.Projects.folder ?? {}
-    const verb = action.toLowerCase()
-    if (verb === '/remove' || verb === '/remove:g') {
-      const who = principal(site, value)
-      if (!who || !folder[who]) return fail(`${value || '(nobody)'} has no entry on this folder.`)
-      return say([`processed file: ${FOLDER}`, 'Successfully processed 1 files'], setShare(site, 'Projects', { folder: Object.fromEntries(Object.entries(folder).filter(([p]) => p !== who)) }))
+  if (name === 'get-acl' || name === 'get-childitem' || name === 'test-path') {
+    const path = (named.path ?? loose[0] ?? 'C:\\').replace(/(?<!:)\\+$/, '').toLowerCase()
+    const here = path === FOLDER.toLowerCase()
+    if (name === 'test-path') return say([here || path === 'c:\\shares' || path === 'c:\\' ? 'True' : 'False'])
+    if (name === 'get-childitem') {
+      const inside: Record<string, string[]> = { 'c:\\': ['Shares', 'Windows'], 'c:\\shares': ['Projects'], [FOLDER.toLowerCase()]: ['referral.docx'] }
+      return inside[path] ? say(table(['Mode', 'Name'], inside[path].map((n) => [n.includes('.') ? '-a----' : 'd-----', n]))) : fail(`Cannot find path '${named.path ?? loose[0]}' because it does not exist.`)
     }
-    if (verb !== '/grant' && verb !== '/grant:r') return fail('Use /grant, /grant:r (replace) or /remove. Example: /grant:r "Project Team:(OI)(CI)M"')
-    const found = /^(.*?):(?:\((?:OI|CI|IO|NP|I)\))*\(?(F|M|RX|R)\)?$/i.exec(value)
-    const who = principal(site, found?.[1])
-    if (!found || !who) return fail('Say who and how much: "Project Team:(OI)(CI)M". F is full control, M is modify, R is read.')
-    const right: Right = found[2].toUpperCase() === 'F' ? 'full' : found[2].toUpperCase() === 'M' ? 'change' : 'read'
-    const order: Right[] = ['read', 'change', 'full']
-    // /grant adds to what is there; /grant:r replaces it, as on Windows.
-    const next = verb === '/grant' && folder[who] && order.indexOf(folder[who]) > order.indexOf(right) ? folder[who] : right
-    return say([`processed file: ${FOLDER}`, 'Successfully processed 1 files'], setShare(site, 'Projects', { folder: { ...folder, [who]: next } }))
+    if (!here) return fail(`Only ${FOLDER} has permissions to read on this server.`)
+    return say(listed([[['Path', FOLDER], ['Owner', 'BUILTIN\\Administrators'],
+      ...entries(site).map(([who, right], i): [string, string] => [i ? '' : 'Access', `${who} Allow  ${ntfs[right]}`])]]).map((l) => l.replace(/^(\s+):/, '$1 ')))
   }
 
-  if (command === 'get-localuser') {
-    const name = named.name ?? loose[0]
-    if (!name) return say(users(site))
-    const one = account(site, name)
-    return one ? say(users(site, one)) : noUser(name)
+  if (name === 'get-winevent' || name === 'get-eventlog') {
+    const asked = `${named.logname ?? named.filterhashtable ?? loose[0] ?? ''}`
+    if (!/security/i.test(asked)) return fail('Only the Security log is kept on this server: -LogName Security')
+    const ids = named.instanceid ?? /\bid\s*=\s*([\d,\s]+)/i.exec(named.filterhashtable ?? '')?.[1]
+    const wanted = ids && list(ids).join(' ').split(/[,\s]+/).filter(Boolean).map(Number)
+    const found = securityLog(site.events).filter(([id]) => !wanted || wanted.includes(id)).slice(0, Number(named.maxevents ?? named.newest) || 20)
+    return found.length ? say(table(['Id', 'Message'], found.map(([id, message]) => [String(id), message]))) : fail('No events were found that match the specified selection criteria.')
   }
-  if (command === 'get-localgroup') return say(table(['Name'], known.filter((g) => g !== 'Everyone').map((g) => [g])))
 
-  if (command === 'enable-localuser' || command === 'disable-localuser' || command === 'remove-localuser' || command === 'set-localuser') {
-    const name = named.name ?? loose[0], one = account(site, name)
-    if (!one) return noUser(name)
-    if (command === 'enable-localuser') return say([], setAccount(site, one.name, { enabled: true }))
-    if (command === 'disable-localuser') return say([], setAccount(site, one.name, { enabled: false }))
-    if (command === 'remove-localuser') return say([], removeAccount(site, one.name))
-    if ('accountneverexpires' in named) return say([], setAccount(site, one.name, { expires: undefined }))
-    if ('accountexpires' in named) {
-      const when = Date.parse(named.accountexpires)
-      return Number.isNaN(when) ? fail('Give a date, such as -AccountExpires "2027-12-31", or use -AccountNeverExpires.') : say([], setAccount(site, one.name, { expires: when }))
+  if (name === 'get-localuser') {
+    if (!first) return say(users(site, Object.values(site.accounts), show))
+    const one = account(site, first)
+    return one ? say(users(site, [one], show)) : noUser(first)
+  }
+  if (name === 'get-localgroup') return say(table(['Name'], known.filter((g) => g !== 'Everyone').map((g) => [g])))
+
+  if (name === 'enable-localuser' || name === 'disable-localuser' || name === 'remove-localuser' || name === 'set-localuser') {
+    const one = account(site, first)
+    if (!one) return noUser(first)
+    if (name === 'enable-localuser') return say([], setAccount(site, one.name, { enabled: true }))
+    if (name === 'disable-localuser') return say([], setAccount(site, one.name, { enabled: false }))
+    if (name === 'remove-localuser') return say([], removeAccount(site, one.name))
+    let next = site
+    if ('accountneverexpires' in named) next = setAccount(next, one.name, { expires: undefined })
+    else if ('accountexpires' in named) {
+      const expires = date(site, named.accountexpires)
+      if (expires === undefined) return fail(`Cannot convert value "${named.accountexpires}" to type "System.DateTime". Give a date such as "2027-12-31".`)
+      next = setAccount(next, one.name, { expires })
     }
-    if ('password' in named) return secret(site, named.password, { name: one.name, create: false }, fail)
-    return fail('Say what to set: -AccountNeverExpires, -AccountExpires <date> or -Password (Read-Host -AsSecureString).')
+    if ('password' in named) return secret(next, named.password, { name: one.name, create: false }, vars, fail)
+    if (next !== site || 'description' in named || 'fullname' in named || 'passwordneverexpires' in named || 'usermaychangepassword' in named) return say([], next)
+    return fail('Say what to set, for example -AccountNeverExpires, -AccountExpires <date> or -Password (Read-Host -AsSecureString).')
   }
 
-  if (command === 'new-localuser') {
-    const name = bare(named.name ?? loose[0]).toLowerCase()
-    if (!name) return fail('Give the user name: New-LocalUser <name> -Password (Read-Host -AsSecureString)')
-    if (site.accounts[name]) return fail(`User ${name} already exists.`)
-    if (name.length > 20 || /["/\\[\]:;|=,+*?<>@]/.test(name)) return fail('A local user name has at most 20 characters and none of " / \\ [ ] : ; | = , + * ? < > @')
-    if ('nopassword' in named) return say([], addAccount(site, { name, enabled: true, passwordReset: false, groups: ['Users'] }))
-    if (!('password' in named)) return fail('Add -Password (Read-Host -AsSecureString), which asks for the password without showing it.')
-    return secret(site, named.password, { name, create: true }, fail)
+  if (name === 'new-localuser') {
+    const who = bare(first).toLowerCase()
+    if (!who) return fail('Give the user name: New-LocalUser <name> -Password (Read-Host -AsSecureString)')
+    if (site.accounts[who]) return fail(`User ${who} already exists.`)
+    if (badName(who)) return fail('The name is not valid. A local user name has at most 20 characters and none of " / \\ [ ] : ; | = , + * ? < > @')
+    if ('nopassword' in named) {
+      const next = addAccount(site, { name: who, enabled: !('disabled' in named), passwordReset: false, groups: ['Users'] })
+      return say(users(next, [next.accounts[who]]), next)
+    }
+    if (!('password' in named)) return fail('Add -Password (Read-Host -AsSecureString), which asks for the password without showing it, or -NoPassword.')
+    return secret(site, named.password, { name: who, create: true }, vars, fail)
   }
 
-  if (command === 'net' && rest[0]?.toLowerCase() === 'user') {
-    const one = account(site, rest[1])
-    if (!rest[1]) return say(users(site))
-    if (!one) return noUser(rest[1])
-    const option = rest[2]?.toLowerCase()
-    if (option === '/logonpasswordchg:yes' || option === '/logonpasswordchg:no') return say(['The command completed successfully.', ''], setAccount(site, one.name, { mustChange: option.endsWith('yes') }))
-    if (option === '/active:yes' || option === '/active:no') return say(['The command completed successfully.', ''], setAccount(site, one.name, { enabled: option.endsWith('yes') }))
-    return say(users(site, one))
-  }
-
-  if (command === 'get-localgroupmember' || command === 'add-localgroupmember' || command === 'remove-localgroupmember') {
-    const given = named.group ?? named.name ?? loose[0]
-    const group = known.find((g) => g !== 'Everyone' && g.toLowerCase() === bare(given).toLowerCase())
-    if (!group) return fail(`Group ${given || '(none given)'} was not found. Put quotes round a name with a space: "Project Team"`)
+  // The group members: Get-, Add- and Remove-LocalGroupMember.
+  const asked = named.group ?? named.name ?? loose[0]
+  const group = known.find((g) => g !== 'Everyone' && g.toLowerCase() === bare(asked).toLowerCase())
+  if (!group) return fail(`Group ${asked || '(none given)'} was not found.`)
+  if (name === 'get-localgroupmember') {
     const members = Object.values(site.accounts).filter((a) => a.groups.includes(group))
-    if (command === 'get-localgroupmember') return say(table(['ObjectClass', 'Name'], members.map((m) => ['User', `SERVER\\${m.name}`])))
-    const who = named.member ?? loose[named.group ?? named.name ? 0 : 1], one = account(site, who)
-    if (!one) return fail(`Principal ${who || '(none given)'} was not found. Name the account with -Member.`)
-    const add = command === 'add-localgroupmember'
-    if (add === one.groups.includes(group)) return fail(add ? `${one.name} is already a member of ${group}.` : `${one.name} is not a member of ${group}.`)
-    return say([], setAccount(site, one.name, { groups: add ? [...one.groups, group] : one.groups.filter((g) => g !== group) }))
+    return say(table(['ObjectClass', 'Name', 'PrincipalSource'], members.map((m) => ['User', `SERVER\\${m.name}`, 'Local'])))
   }
-
-  return { site, out: [`${first} : The term is not recognised on this server. Type man for the commands it knows.`] }
+  const who = list(named.member ?? loose[named.group ?? named.name ? 0 : 1])
+  if (!who.length) return fail('Name the account with -Member.')
+  const add = name === 'add-localgroupmember'
+  let next = site
+  for (const each of who) {
+    const one = account(next, each)
+    if (!one) return fail(`Principal ${each} was not found.`)
+    if (add === one.groups.includes(group)) return fail(add ? `SERVER\\${one.name} is already a member of group ${group}.` : `Member SERVER\\${one.name} was not found in group ${group}.`)
+    next = setAccount(next, one.name, { groups: add ? [...one.groups, group] : one.groups.filter((g) => g !== group) })
+  }
+  return say([], next)
 }
 
-/** The value of -Password: asked for on the next line, or given in the line itself. */
-function secret(site: Site, value: string, pending: NonNullable<Shell['pending']>, fail: (...out: string[]) => Shell): Shell {
-  if (/^\(\s*read-host\b.*-assecurestring.*\)$/i.test(value)) return { site, out: [], pending }
-  const plain = /^\(\s*convertto-securestring\s+(?:-string\s+)?("[^"]*"|'[^']*'|\S+)\s.*\)$/i.exec(value)
-  if (plain) return password(site, pending, plain[1].replace(/^["']|["']$/g, ''))
-  return fail('A password cannot be given as plain text here. Use -Password (Read-Host -AsSecureString) and type it when asked.')
+const badName = (name: string) => name.length > 20 || /["/\\[\]:;|=,+*?<>@]/.test(name)
+
+/** The value of -Password: asked for on the next line, kept under a name, or converted in the line itself. */
+function secret(site: Site, value: string, pending: Pending, vars: Record<string, string>, fail: (...out: string[]) => Shell): Shell {
+  const variable = /^\$(\w+)$/.exec(value)?.[1].toLowerCase()
+  if (variable) {
+    const name = Object.keys(vars).find((v) => v.toLowerCase() === variable)
+    return name === undefined ? fail(`$${variable} is empty. Set it first: $${variable} = Read-Host -AsSecureString`) : password(site, pending, vars[name], vars)
+  }
+  const [inner = []] = parse(value.replace(/^\((.*)\)$/, '$1'))[0] ?? []
+  if (value.startsWith('(') && inner[0] === 'read-host' && inner.some((w) => /^-as/i.test(w))) return { site, out: [], pending, vars }
+  if (value.startsWith('(') && inner[0] === 'convertto-securestring') {
+    const made = converted(inner)
+    return 'error' in made ? fail(made.error) : password(site, pending, made.text, vars)
+  }
+  return fail('Cannot convert the text to type "System.Security.SecureString". A password cannot be given as plain text here.', 'Use -Password (Read-Host -AsSecureString) and type it when asked.')
+}
+
+const completed = ['The command completed successfully.', '']
+const netError = (code: number, text: string) => [`System error ${code} has occurred.`, '', text, '']
+const helpMsg = (code: number, text: string) => [text, '', `More help is available by typing NET HELPMSG ${code}.`, '']
+
+/** The old net commands: net user, net localgroup and net share. */
+function net(site: Site, rest: string[], vars: Record<string, string>): Shell {
+  const say = (out: string[], next = site): Shell => ({ site: next, out, vars })
+  const [what = '', ...after] = rest
+  const options = after.filter((w) => w.startsWith('/')).map((w) => w.toLowerCase())
+  const [who, value] = after.filter((w) => !w.startsWith('/'))
+  const adding = options.includes('/add'), removing = options.includes('/delete') || options.includes('/del')
+  const syntax = () => say(['The syntax of this command is incorrect or not simulated here. Type man net to see what is.'])
+
+  if (what.toLowerCase() === 'user') {
+    if (!who) return say(['', 'User accounts for \\\\SERVER', '', ...Object.keys(site.accounts), ...completed])
+    let one = account(site, who), next = site
+    const others = options.filter((o) => o !== '/add' && o !== '/delete' && o !== '/del')
+    if (removing) return one ? say(completed, removeAccount(site, one.name)) : say(helpMsg(2221, 'The user name could not be found.'))
+    if (adding) {
+      const name = bare(who).toLowerCase()
+      if (one) return say(helpMsg(2224, 'The account already exists.'))
+      if (badName(name)) return syntax()
+      next = addAccount(site, { name, enabled: true, passwordReset: false, groups: ['Users'], password: value === '*' ? undefined : value })
+      one = next.accounts[name]
+    }
+    if (!one) return say(helpMsg(2221, 'The user name could not be found.'))
+    for (const option of others) {
+      const [key, given = ''] = option.split(/:(.*)/)
+      if (key === '/active' && (given === 'yes' || given === 'no')) next = setAccount(next, one.name, { enabled: given === 'yes' })
+      else if (key === '/logonpasswordchg' && (given === 'yes' || given === 'no')) next = setAccount(next, one.name, { mustChange: given === 'yes' })
+      else if (key === '/expires') {
+        const expires = given === 'never' ? undefined : date(site, given)
+        if (given !== 'never' && expires === undefined) return syntax()
+        next = setAccount(next, one.name, { expires })
+      } else if (!['/fullname', '/comment', '/passwordreq', '/passwordchg', '/domain'].includes(key)) return syntax()
+    }
+    if (value === '*') return { site: next, out: ['Type a password for the user:'], vars, pending: { name: one.name, create: false } }
+    if (value && !adding) next = setAccount(next, one.name, { password: value })
+    if (next !== site) return say(completed, next)
+    const a = next.accounts[one.name]
+    const row = (name: string, text: string) => `${name.padEnd(29)}${text}`
+    return say(['', row('User name', a.name), row('Full Name', ''), row('Account active', a.enabled ? 'Yes' : 'No'), row('Account expires', expiry(next, a) || 'Never'),
+      '', row('Password required', 'Yes'), row('User may change password', 'Yes'), '',
+      row('Local Group Memberships', a.groups.map((g) => `*${g}`).join(' ') || '*None'), row('Global Group memberships', '*None'), ...completed])
+  }
+
+  if (what.toLowerCase() === 'localgroup') {
+    if (!who) return say(['', 'Aliases for \\\\SERVER', '', ...known.filter((g) => g !== 'Everyone').map((g) => `*${g}`), ...completed])
+    const group = known.find((g) => g !== 'Everyone' && g.toLowerCase() === bare(who).toLowerCase())
+    if (!group) return say(netError(1376, 'The specified local group does not exist.'))
+    const members = Object.values(site.accounts).filter((a) => a.groups.includes(group)).map((a) => a.name)
+    if (!adding && !removing) return say([`Alias name     ${group}`, '', 'Members', '', '-'.repeat(60), ...members, ...completed])
+    const one = account(site, value)
+    if (!one) return say(helpMsg(3783, `There is no such global user or group: ${value ?? ''}.`))
+    if (adding && members.includes(one.name)) return say(netError(1378, 'The specified account name is already a member of the group.'))
+    if (removing && !members.includes(one.name)) return say(netError(1377, 'The specified account name is not a member of the group.'))
+    return say(completed, setAccount(site, one.name, { groups: adding ? [...one.groups, group] : one.groups.filter((g) => g !== group) }))
+  }
+
+  if (what.toLowerCase() === 'share') {
+    if (!who) return say(['', 'Share name   Resource', '-'.repeat(60), 'C$           C:\\', 'IPC$', 'ADMIN$       C:\\Windows', `Projects     ${FOLDER}`, ...completed])
+    if (who.toLowerCase() !== 'projects') return say(helpMsg(2310, 'This shared resource does not exist.'))
+    if (options.length) return say(['An existing share is not changed with net share here. Use Grant-SmbShareAccess.'])
+    const allowed = Object.entries(site.shares.Projects.access).map(([w, right], i) => `${(i ? '' : 'Permission').padEnd(18)}${full(w)}, ${right.toUpperCase()}`)
+    return say(['Share name        Projects', `Path              ${FOLDER}`, ...allowed, ...completed])
+  }
+  return syntax()
+}
+
+/** icacls on the shared folder: shows its entries, grants and removes. */
+function icacls(site: Site, rest: string[], vars: Record<string, string>): Shell {
+  const say = (out: string[], next = site): Shell => ({ site: next, out, vars })
+  const [path = '', ...after] = rest
+  if (path.replace(/\\+$/, '').toLowerCase() !== FOLDER.toLowerCase()) return say([`${path}: The system cannot find the file specified.`, 'Successfully processed 0 files; Failed processing 1 files'])
+  const words = after.filter((w) => !/^\/[tcql]$/i.test(w))
+  if (!words.length) return say(acl(site))
+
+  let folder = site.shares.Projects.folder ?? {}, verb = ''
+  const unknown = (who: string) => say([`${who}: No mapping between account names and security IDs was done.`, 'Successfully processed 0 files; Failed processing 1 files'])
+  for (const word of words) {
+    if (word.startsWith('/')) {
+      verb = word.toLowerCase()
+      if (!['/grant', '/grant:r', '/remove', '/remove:g'].includes(verb)) return say([`${word} is not simulated here. Use /grant, /grant:r (replace) or /remove.`])
+      continue
+    }
+    for (const value of list(word)) {
+      if (verb.startsWith('/remove')) {
+        const who = principal(site, value)
+        if (!who && bare(value).toLowerCase() !== 'system') return unknown(value)
+        folder = Object.fromEntries(Object.entries(folder).filter(([p]) => p !== who))
+        continue
+      }
+      const found = /^(.*?):(?:\((?:OI|CI|IO|NP|I)\))*\(?(F|M|RX|R)\)?$/i.exec(value)
+      if (!verb || !found) return say([`Invalid parameter "${value}". Say who and how much, for example /grant "Project Team:(OI)(CI)M". F is full control, M is modify, R is read.`])
+      if (bare(found[1]).toLowerCase() === 'system') continue
+      const who = principal(site, found[1])
+      if (!who) return unknown(found[1])
+      const right: Right = found[2].toUpperCase() === 'F' ? 'full' : found[2].toUpperCase() === 'M' ? 'change' : 'read'
+      const order: Right[] = ['read', 'change', 'full']
+      // /grant adds to what is there; /grant:r replaces it, as on Windows.
+      folder = { ...folder, [who]: verb === '/grant' && folder[who] && order.indexOf(folder[who]) > order.indexOf(right) ? folder[who] : right }
+    }
+  }
+  return say(processed, setShare(site, 'Projects', { folder }))
 }
 
 /** Long enough, mixed, and not a word anyone would try first. */
