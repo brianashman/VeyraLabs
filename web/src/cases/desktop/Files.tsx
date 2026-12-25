@@ -1,23 +1,20 @@
-/** The file manager of the clinic's server. What it shows and does is the server's disk, as PowerShell sees it too. */
+/** The file manager of a simulated server. What it shows and does is the server's disk, as its command line sees it too. */
 import { useState, type KeyboardEvent } from 'react'
-import { children, create, entry, find, freeName, full, isFolder, join, nameOf, parent, remove, ROOT, transfer, type Change } from '../../site/disk'
+import { children, create, entry, find, freeName, full, isFolder, join, nameOf, parent, remove, rootOf, samePath, separator, transfer, type Change } from '../../site/disk'
 import type { Site } from '../../site/model'
 import { Dialog, Icon, typeOf, useDesk, type IconName, type MenuItem } from '../../screens/os/kit'
 
-const PLACES: [string, string, IconName][] = [
-  ['This server (C:)', ROOT, 'services'],
-  ['Desktop', 'C:\\Users\\practiceadmin\\Desktop', 'folder'],
-  ['Documents', 'C:\\Users\\practiceadmin\\Documents', 'folder'],
-  ['Shares', 'C:\\Shares', 'folder'],
-]
+/** A place in the list at the side: what it is called, where it is, and its icon. */
+export type Place = [string, string, IconName]
 const sizeOf = (length: number) => length < 1024 ? `${length} B` : `${(length / 1024).toFixed(1)} KB`
 
 type Ask = { kind: 'delete'; path: string } | { kind: 'note'; title: string; text: string } | { kind: 'properties'; path: string }
 /** What has been cut or copied, waiting to be pasted. */
 type Held = { path: string; cut: boolean }
 
-export function Files({ site, change, at, go, open, permissions }: {
+export function Files({ site, change, at, go, open, places, permissions }: {
   site: Site; change: (next: Site) => void
+  places: Place[]
   /** The folder shown, and how to show another. It is kept outside, so PowerShell and search can ask for one. */
   at: string; go: (path: string) => void
   /** Opens a file in the program for it. */
@@ -32,11 +29,12 @@ export function Files({ site, change, at, go, open, permissions }: {
   const [typed, setTyped] = useState<string>()
   const [held, setHeld] = useState<Held>()
   const [ask, setAsk] = useState<Ask>()
+  const root = rootOf(at)
   const here = find(site, 'server', at)
   const list = here === undefined ? [] : children(site, 'server', here)
   const chosen = list.find((p) => p === selected)
   const served = site.devices.server.services?.LanmanServer.state === 'running'
-  const shared = (path: string) => Object.values(site.shares).find((s) => s.path?.toLowerCase() === path.toLowerCase())
+  const shared = (path: string) => Object.values(site.shares).find((s) => s.path && samePath(path, s.path))
 
   const show = (path: string) => {
     if (path === at) return
@@ -44,7 +42,7 @@ export function Files({ site, change, at, go, open, permissions }: {
   }
   const back = () => { const to = trail.back.at(-1); if (to) { setTrail({ back: trail.back.slice(0, -1), on: [at, ...trail.on] }); setSelected(at); go(to) } }
   const forward = () => { const [to, ...rest] = trail.on; if (to) { setTrail({ back: [...trail.back, at], on: rest }); go(to) } }
-  const up = () => { if (at !== ROOT) { show(parent(at)); setSelected(at) } }
+  const up = () => { if (at !== root) { show(parent(at)); setSelected(at) } }
 
   /** Does it, or says why not. */
   const act = (what: Change, then?: () => void) => {
@@ -65,7 +63,7 @@ export function Files({ site, change, at, go, open, permissions }: {
   }
   const paste = () => {
     if (!held) return
-    const same = parent(held.path).toLowerCase() === at.toLowerCase()
+    const same = samePath(parent(held.path), at)
     if (held.cut && same) return setHeld(undefined)
     const to = join(at, held.cut ? nameOf(held.path) : freeName(site, 'server', at, nameOf(held.path)))
     act(transfer(site, 'server', held.path, to, held.cut), () => { setSelected(to); if (held.cut) setHeld(undefined) })
@@ -130,11 +128,11 @@ export function Files({ site, change, at, go, open, permissions }: {
       <div className="os-toolbar">
         {tool('back', 'Back', back, !trail.back.length)}
         {tool('forward', 'Forward', forward, !trail.on.length)}
-        {tool('up', 'Up one folder', up, at === ROOT)}
+        {tool('up', 'Up one folder', up, at === root)}
         {typed === undefined ? (
           <div className="os-path">
-            {at.split('\\').filter(Boolean).map((part, i, all) => (
-              <button key={i} type="button" onClick={() => show(i ? all.slice(0, i + 1).join('\\') : ROOT)}>{part}</button>
+            {[root, ...at.slice(root.length).split(separator(at)).filter(Boolean)].map((part, i, all) => (
+              <button key={i} type="button" onClick={() => show(all.slice(1, i + 1).reduce(join, root))}>{i ? part : part.replace(/\\$/, '')}</button>
             ))}
             <button type="button" className="os-path-edit" aria-label="Type a path" title="Type a path" onClick={() => setTyped(at)} />
           </div>
@@ -144,7 +142,7 @@ export function Files({ site, change, at, go, open, permissions }: {
               if (e.key === 'Escape') { e.stopPropagation(); setTyped(undefined) }
               if (e.key !== 'Enter') return
               const to = find(site, 'server', full(typed, at))
-              if (to !== undefined) { setTyped(undefined); enter(to) } else setAsk({ kind: 'note', title: 'Not found', text: `Windows can’t find '${typed}'. Check the spelling and try again.` })
+              if (to !== undefined) { setTyped(undefined); enter(to) } else setAsk({ kind: 'note', title: 'Not found', text: `Can’t find '${typed}'. Check the spelling and try again.` })
             }} />
         )}
         {tool('newFolder', 'New folder', () => make(true))}
@@ -152,7 +150,7 @@ export function Files({ site, change, at, go, open, permissions }: {
       </div>
       <div className="os-split">
         <ul className="os-places" aria-label="Places">
-          {PLACES.map(([label, path, icon]) => <li key={path}><button type="button" aria-current={at.toLowerCase() === path.toLowerCase()} onClick={() => show(path)}><Icon name={icon} />{label}</button></li>)}
+          {places.map(([label, path, icon]) => <li key={path}><button type="button" aria-current={samePath(at, path)} onClick={() => show(path)}><Icon name={icon} />{label}</button></li>)}
         </ul>
         <div className="os-rows" tabIndex={list.length ? -1 : 0} aria-label={`Inside ${at}`}
           onContextMenu={(e) => { setSelected(''); menu(e, folderMenu()) }} onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('tr')) setSelected('') }}>
@@ -206,7 +204,7 @@ export function Files({ site, change, at, go, open, permissions }: {
         <Dialog title={`${nameOf(ask.path)} properties`} cancel={() => setAsk(undefined)}>
           <dl className="os-facts">
             <dt>Type</dt><dd>{typeOf(ask.path, isFolder(entry(site, 'server', ask.path)))[0]}</dd>
-            <dt>Location</dt><dd>{ask.path === ROOT ? ROOT : parent(ask.path)}</dd>
+            <dt>Location</dt><dd>{parent(ask.path)}</dd>
             {shared(ask.path) && <><dt>Shared as</dt><dd>\\server\{shared(ask.path)!.name}</dd></>}
           </dl>
           {permissions(ask.path)}

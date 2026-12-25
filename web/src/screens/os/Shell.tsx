@@ -34,8 +34,11 @@ type Left = { wins: Record<string, Win>; order: string[] }
 const kept = new Map<string, Left>()
 const SIZE = 'veyralabs.screen.size'
 
-export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered }: {
+export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper }: {
   desk: string; name: string; note: string; apps: App[]; close: () => void
+  /** Another system's look: a class its style sheet hangs everything on, and its own wallpaper. */
+  look?: string
+  wallpaper?: ReactNode
   /** The window that is open the first time. */
   first: string
   /** What else the start menu can find, such as files by name. */
@@ -209,8 +212,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     { label: 'Close', run: () => shut(id), off: !wins[id] },
   ]
   const desktopMenu = (): MenuItem[] => [
-    { label: 'Open Files', run: () => open('files') },
-    { label: 'Open PowerShell', run: () => open('shell') },
+    ...apps.filter((a) => a.id === 'files' || a.id === 'shell').map((a) => ({ label: `Open ${a.title}`, run: () => open(a.id) })),
     'line',
     { label: 'Show the desktop', run: () => { Object.keys(wins).forEach(aim); setWins((all) => Object.fromEntries(Object.entries(all).map(([id, w]) => [id, { ...w, min: true }]))) } },
     { label: 'Larger text', run: () => setSize(sizes[Math.min(sizes.length - 1, sizes.indexOf(size) + 1)]), off: size === sizes.at(-1) },
@@ -221,7 +223,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   return (
     <TextScale value={size / START}>
       <DeskContext value={{ open, menu: at }}>
-        <section ref={root} tabIndex={-1} aria-label={name} className={cn('desk os', leaving && 'desk-leaving')} onKeyDown={keys}
+        <section ref={root} tabIndex={-1} aria-label={name} className={cn('desk os', look, leaving && 'desk-leaving')} onKeyDown={keys}
           onContextMenu={(e) => { if (!(e.target as HTMLElement).closest('input, textarea, .term-log')) e.preventDefault() }}
           onPointerDown={(e) => { const on = e.target as HTMLElement; if (!on.closest('.os-menu')) setMenu(undefined); if (!on.closest('.os-panel, [data-panel]')) setPanel(undefined) }}
           style={{ '--move': `${MOTION.ms}ms`, '--ease': MOTION.ease } as CSSProperties}
@@ -231,7 +233,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
           }}>
           <div ref={space} className="os-space" data-lenis-prevent onPointerDown={(e) => { if (e.target === e.currentTarget) setSelected('') }}
             onContextMenu={(e) => { if (e.target === e.currentTarget) at(e, desktopMenu()) }}>
-            <Wallpaper />
+            {wallpaper ?? <Wallpaper />}
             <ul className="os-desktop" aria-label="Desktop">
               {apps.filter((a) => !a.offDesktop).map((a) => (
                 <li key={a.id}>

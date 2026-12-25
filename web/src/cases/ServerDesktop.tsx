@@ -11,10 +11,17 @@ import { children, entry, isFolder, nameOf, parent, ROOT } from '../site/disk'
 import { addressFault, addressOf, setAccount, setService, type Service, type Site } from '../site/model'
 import { serviceAbout, serviceNames, setServerAddress, type JobId } from './clinicSite'
 import { Editor } from './desktop/Editor'
-import { Files } from './desktop/Files'
+import { Files, type Place } from './desktop/Files'
 import { securityLog, startNames, systemLog } from './powershell'
 
 type Props = { site: Site; change: (next: Site) => void }
+
+const places: Place[] = [
+  ['This server (C:)', ROOT, 'services'],
+  ['Desktop', 'C:\\Users\\practiceadmin\\Desktop', 'folder'],
+  ['Documents', 'C:\\Users\\practiceadmin\\Documents', 'folder'],
+  ['Shares', 'C:\\Shares', 'folder'],
+]
 
 const pick = 'cursor-pointer px-2 py-1 text-left hover:bg-[#d5e9e4] aria-pressed:bg-[#c8ddd9]'
 
@@ -166,7 +173,7 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
           </>
         ), { size: [520, 420] }),
         app('files', 'Files', 'files', (
-          <Files site={site} change={change} at={left.at} go={(at) => keep({ ...left, at })} open={edit}
+          <Files site={site} change={change} places={places} at={left.at} go={(at) => keep({ ...left, at })} open={edit}
             permissions={(path) => path.toLowerCase() === share.path?.toLowerCase() && <Share site={site} change={change} />} />
         ), { size: [720, 440] }),
         app('editor', left.file ? nameOf(left.file) : 'Text editor', 'text', <Editor key={left.file} site={site} change={change} path={left.file} drafts={left.drafts} />, { offDesktop: true, size: [600, 420] }),
