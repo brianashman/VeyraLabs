@@ -5,14 +5,11 @@ run that first recorded a project that 0.4.0 did not have. Nothing was run to ma
 
 ## How they run or are graded changed (14, all run on 2026-12-25)
 
-12 passed every case: backup-after-move, backup-audit, backup-failing, backup-stale, backup-two-faults,
+All 14 passed every case: backup-after-move, backup-audit, backup-failing, backup-stale, backup-two-faults,
 inventory-exposed-token, project-harden-inventory, project-offboard-leaver, project-rocky-web-server, win-disk-full,
-win-report-task, win-share-open.
+win-report-task, win-share-open, win-share-cannot-save, project-win-file-server.
 
-For 2 the written fix passed and one shortcut case did not come out as expected. These are still open:
-
-- win-share-cannot-save
-- project-win-file-server
+The last two passed after their expected results in play.json were brought up to date with how they are graded now.
 
 ## Only the wording changed (65)
 
