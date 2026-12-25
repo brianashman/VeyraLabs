@@ -172,7 +172,7 @@ function bay(): Site {
     log(at(day, 19, 15), { computer: 'doorcam', kind: 'camera-online' })
   }
   log(at(9, 19, 17), { computer: 'sw-bay', kind: 'link-up', fields: { port: String(boxPort), mac: 'b827.eb9f.4c21' } })
-  log(at(9, 19, 13), { computer: 'firewall', kind: 'dhcp-lease', source: box, fields: { mac: 'b827.eb9f.4c21', name: '(none)' } })
+  log(at(9, 19, 18), { computer: 'firewall', kind: 'dhcp-lease', source: box, fields: { mac: 'b827.eb9f.4c21', name: '(none)' } })
   for (const [i, port] of [22, 80, 135, 445, 3389].entries()) log(at(9, 19, 20) + i * 1000, { computer: 'stock', kind: 'connection', source: box, fields: { port: String(port) } })
   for (let i = 0; i < 14; i++) log(at(9, 19, 25) + i * 40_000, { computer: 'stock', kind: 'failed', source: box, user: 'scanner' })
   log(at(9, 19, 35), { computer: 'stock', kind: 'signin', source: box, user: 'scanner' })
