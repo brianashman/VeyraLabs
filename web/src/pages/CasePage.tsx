@@ -14,7 +14,7 @@ import { Talk } from '../places/TalkPanel'
 import { Ending, ShiftReport } from '../places/Ending'
 import { useKept } from '../places/reports'
 import { Told } from '../places/Told'
-import { bothWays, changed, newLog, note, results, summary, type Log } from '../cases/told'
+import { bothWays, changed, newLog, note, results, summary, worthSaving, type Log } from '../cases/told'
 import { done as stepsBetween } from '../cases/powershell'
 import { beats, canSignIn, LAST, leftOpen, screenNow, slow, waiting } from '../cases/later'
 import { Notice, type Message } from '../places/Phone'
@@ -167,7 +167,10 @@ function Room({ story }: { story: Case }) {
   useEffect(() => { finished.current = done }, [done])
   // What happens is noted as it goes, so the report is there the moment the job is done.
   const [log, setLog] = useState<Log>(() => { if (job && stale(localStorage.getItem(`${key}.site`))) return newLog(job, site); try { return (JSON.parse(localStorage.getItem(`${key}.log`) ?? 'null') as Log | null) ?? newLog(job, site) } catch { return newLog(job, site) } })
-  useEffect(() => { localStorage.setItem(`${key}.log`, JSON.stringify(log)) }, [log, key])
+  useEffect(() => {
+    if (worthSaving(log, localStorage.getItem(`${key}.site`) !== null, found.length, messages.some((m) => m.mine))) localStorage.setItem(`${key}.log`, JSON.stringify(log))
+    else localStorage.removeItem(`${key}.log`)
+  }, [log, key, found, messages])
   useEffect(() => { if (job && site) setLog((had) => changed(had, job, site)) }, [job, site])
   useEffect(() => { setLog((had) => items.filter((i) => found.includes(i.id) && i.clue).reduce((all, i) => note(all, `You found out: ${i.clue}`), had)) }, [found, items])
   useEffect(() => { setLog((had) => messages.reduce((all, m) => note(all, `${m.mine ? 'You to ' : ''}${m.from}: ${m.text}`), had)) }, [messages])

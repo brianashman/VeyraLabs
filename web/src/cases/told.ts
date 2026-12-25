@@ -19,6 +19,13 @@ const otherWays: Record<JobId, string> = {
 export const newLog = (job: JobId | undefined, site: Site | undefined): Log =>
   ({ since: Date.now(), facts: [], held: job && site ? jobs[job].tasks.filter((t) => t.check(site).ok).map((t) => t.name) : [] })
 
+/**
+ * Whether a case's log is saved yet. An untouched one is not, so an import can bring a saved one in with its job.
+ * What arrives by itself, such as a message, does not count as touching it.
+ */
+export const worthSaving = (log: Log, stateSaved: boolean, lookedAt: number, replied: boolean) =>
+  stateSaved || lookedAt > 0 || replied || !!log.steps?.length || !!log.ended
+
 export function note(log: Log, text: string, tone: Fact['tone'] = 'sign'): Log {
   if (log.facts.some((f) => f.text === text && f.tone === tone)) return log
   return { ...log, facts: [...log.facts, { at: Math.round((Date.now() - log.since) / 1000), text, tone }] }
