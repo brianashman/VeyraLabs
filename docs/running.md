@@ -51,7 +51,7 @@ VM creation has not.
 
 New here? [CONTRIBUTING.md](../CONTRIBUTING.md) goes from opening Visual Studio to your first change.
 
-The look and behaviour of the interface, and the reasons for them, are in [DESIGN.md](../DESIGN.md).
+The look and behavior of the interface, and the reasons for them, are in [DESIGN.md](../DESIGN.md).
 
 ```powershell
 dotnet test

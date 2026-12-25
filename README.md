@@ -10,7 +10,7 @@ put it right. Then what you did is checked, including for anything you broke on 
 **[Download for Windows](#start-in-a-few-minutes)** · [Linux](#start-in-a-few-minutes) ·
 [Run from source](#run-from-source) · [What is simulated](docs/what-is-simulated.md)
 
-It is for people learning IT support, system administration, networking or security. You practise reading the evidence,
+It is for people learning IT support, system administration, networking or security. You practice reading the evidence,
 finding the cause and proving the fix, on problems you can try again. It is practice, not a certificate.
 
 ## Small and quick

@@ -90,7 +90,7 @@ one the search matches words. Filter by difficulty, time and command, and filter
 Commands are listed by kind of problem, so a filter does not give the fault away.
 
 Each problem lists the broad skills it can use before you start. After you submit, **Skills learned** shows what you
-practised, how each skill level moved and what is worth remembering.
+practiced, how each skill level moved and what is worth remembering.
 
 ## Learn
 
