@@ -6,7 +6,7 @@
   "category": "Networking",
   "difficulty": 4,
   "estimatedMinutes": 45,
-  "ticket": "A security review of this server found three things. An old web server nobody owns (inventory-legacy) is running, hands out everything under /srv, and has taken the inventory API's port {port}. The API's settings file, which holds a token, can be read by every account. And the firewall lets in anything it was not told to drop. Fix all three: the API must answer on port {port} again, and from the network only SSH (port 22) may get in.",
+  "ticket": "A security review of this server found three problems. First, an old web server that nobody owns (inventory-legacy) is running. It lets anyone read everything under /srv, and it has taken port {port} from the inventory API. Second, every account can read the API's settings file, which holds a token (a secret key). Third, the firewall lets in everything it was not told to block. Fix all three. The API must answer on port {port} again, and from the network only SSH (port 22) may get in.",
   "learningObjectives": [
     "Find and permanently remove a service that should not be running",
     "Give a secret only to the account that needs it",

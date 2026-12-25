@@ -3,7 +3,7 @@
   "extends": "inventory",
   "title": "The warehouse dashboard shows unhealthy",
   "category": "Networking",
-  "ticket": "The inventory service on http://127.0.0.1:{port}/health has returned errors since the settings were edited yesterday. The database runs on this server under the name db.veyra.internal. Get the health check passing and explain the cause.",
+  "ticket": "Somebody edited the settings of the inventory service yesterday. Since then http://127.0.0.1:{port}/health returns errors, and the dashboard shows the warehouse as unhealthy. The database runs on this same server, under the name db.veyra.internal. Get the health check passing and explain the cause.",
   "learningObjectives": [
     "Follow a failing health check to the dependency it names",
     "Verify a configured hostname resolves"

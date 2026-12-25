@@ -3,7 +3,7 @@
   "extends": "inventory",
   "title": "The inventory API is down",
   "category": "Linux administration",
-  "ticket": "Warehouse staff report that the inventory API on this server stopped answering after last night's maintenance window. Monitoring expects http://127.0.0.1:{port}/health to return 200. Restore the service so that it also survives a reboot, then explain what was wrong.",
+  "ticket": "Since last night's maintenance, the inventory API on this server has not answered, and the warehouse staff cannot work with it. http://127.0.0.1:{port}/health should answer 200. Get the service working again, make sure it also starts after a restart, and explain what was wrong.",
   "learningObjectives": [
     "Read a failed systemd service's status and journal",
     "Reason about which user a service runs as and what it can read",

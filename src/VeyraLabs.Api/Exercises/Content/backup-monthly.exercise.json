@@ -5,7 +5,7 @@
   "category": "Scheduled jobs",
   "difficulty": 2,
   "estimatedMinutes": 15,
-  "ticket": "The newest copy of the {data} export in /var/backups/veyra is weeks old, although the veyra-backup job was meant to run every night and nothing has reported a failure. Put it back on a nightly schedule and explain the cause.",
+  "ticket": "The veyra-backup job should copy the {data} export to /var/backups/veyra every night. The newest copy there is weeks old, and nothing has reported a failure. Make it run every night again and explain the cause.",
   "learningObjectives": [
     "Read when a timer will next fire",
     "Correct a calendar expression and reload systemd"

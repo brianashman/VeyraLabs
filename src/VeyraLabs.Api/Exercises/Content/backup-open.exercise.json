@@ -5,7 +5,7 @@
   "category": "Scheduled jobs",
   "difficulty": 1,
   "estimatedMinutes": 10,
-  "ticket": "A security review found that any account on this server can delete or replace the copies of the {data} export in /var/backups/veyra. Close that without stopping the nightly job, then explain the risk.",
+  "ticket": "A security review found that any account on this server can delete or replace the copies of the {data} export in /var/backups/veyra. Close that gap, but keep the nightly job working. Then explain what could have gone wrong.",
   "learningObjectives": [
     "Keep backups from being altered by other accounts",
     "Harden a folder a service still has to write to"

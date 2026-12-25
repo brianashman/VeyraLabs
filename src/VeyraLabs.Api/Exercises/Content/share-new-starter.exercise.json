@@ -5,7 +5,7 @@
   "category": "Users and groups",
   "difficulty": 1,
   "estimatedMinutes": 10,
-  "ticket": "A colleague with the account {user} cannot open /srv/reports/summary.txt, although the rest of the team reads it without trouble. Give {user} the access their colleagues have, and no more, then explain what was wrong.",
+  "ticket": "A colleague with the account {user} cannot open /srv/reports/summary.txt. The rest of the team can. Give {user} the same access as the rest of the team, and no more. Then explain what was wrong.",
   "learningObjectives": [
     "Check which groups a user belongs to",
     "Grant access through group membership instead of opening a file to everyone"

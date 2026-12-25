@@ -5,7 +5,7 @@
   "category": "Processes and ports",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "The inventory service was down after last night's restart. Someone started it by hand before and it was gone again the next day. Get it answering on http://127.0.0.1:{port}/health, make sure it stays that way after a reboot, and explain the cause.",
+  "ticket": "After last night's restart, the inventory service was down. This has happened before: somebody started it by hand, and the next day it was down again. Get it answering on http://127.0.0.1:{port}/health, make sure it stays that way after a restart, and explain the cause.",
   "learningObjectives": [
     "Find what holds a port",
     "Make both the fix and the removal survive a reboot"

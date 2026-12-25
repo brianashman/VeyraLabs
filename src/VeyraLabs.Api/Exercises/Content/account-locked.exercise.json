@@ -2,7 +2,7 @@
   "id": "account-locked",
   "extends": "account",
   "title": "The password that stopped working",
-  "ticket": "{who}, who uses the account labuser, says their password is refused since a security review on Friday. They have not changed it. Get the account working without giving them a new password.",
+  "ticket": "{who} uses the account labuser. Since a security review on Friday, the server refuses their password, and they have not changed it. Get the account working again without giving them a new password.",
   "learningObjectives": [
     "Tell a locked password from a wrong one"
   ],

@@ -8,7 +8,7 @@
   "category": "Windows administration",
   "difficulty": 2,
   "estimatedMinutes": 30,
-  "ticket": "This server goes to the operations team on Monday. Before then they need to manage it from their own machine with PowerShell remoting, and Security wants failed and successful sign-ins recorded, with room for at least 64 MB of them.",
+  "ticket": "This server goes to the operations team on Monday. Two things have to be ready. The team must be able to manage it from their own computers with PowerShell remoting. And Security wants failed and successful sign-ins recorded, with room for at least 64 MB of them.",
   "learningObjectives": [
     "Turn on PowerShell remoting without weakening it",
     "Set what Windows audits and how much of it is kept"

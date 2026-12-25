@@ -4,7 +4,7 @@
   "title": "The team cannot open its own handbook",
   "category": "Permissions",
   "difficulty": 2,
-  "ticket": "{who} (account labuser, operations team) gets \"Permission denied\" opening /srv/handbook/guides/onboarding.txt, although the file is shared with the team. Let the team read it again, and nobody outside the team.",
+  "ticket": "{who} (account labuser, operations team) gets \"Permission denied\" when opening /srv/handbook/guides/onboarding.txt, although that file is shared with the team. Let the team read it again, but nobody outside the team.",
   "learningObjectives": [
     "Know what the execute bit means on a folder",
     "Check every folder on the way to a file"

@@ -14,7 +14,7 @@
   "skills": [
     "dnf"
   ],
-  "ticket": "This server has no internet and installs from a repository on its own disk, in /var/lib/veyralab/repo. I need the {package} package, and dnf says it cannot find it. Updates should keep coming from that repository.",
+  "ticket": "This server has no internet. It installs its software from a repository (a store of packages) on its own disk, in /var/lib/veyralab/repo. I need the package {package}, but dnf says it cannot find it. Please install it. Updates should keep coming from that repository.",
   "variables": {
     "package": [
       "tree"

@@ -4,7 +4,7 @@
   "title": "It fails before writing a single line",
   "category": "Services",
   "difficulty": 2,
-  "ticket": "The inventory service does not start after a clean-up of /etc/veyralab. It writes no Python error at all. Get it answering on http://127.0.0.1:{port}/health and explain the cause.",
+  "ticket": "Somebody cleaned up /etc/veyralab, and since then the inventory service does not start. It stops so early that there is not even a Python error in its log. Get it answering on http://127.0.0.1:{port}/health and explain the cause.",
   "learningObjectives": [
     "Tell a program's failure from a failure to launch it",
     "Make a unit setting optional"

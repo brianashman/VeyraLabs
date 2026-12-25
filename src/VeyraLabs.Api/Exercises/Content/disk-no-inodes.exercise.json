@@ -6,7 +6,7 @@
   "difficulty": 2,
   "estimatedMinutes": 15,
   "wholeVm": true,
-  "ticket": "{who} reports that checkout in the shop fails with \"No space left on device\", although monitoring shows the disk under /var/lib/shop as almost empty. Get checkout working again without losing the shop's settings, and explain what ran out.",
+  "ticket": "{who} reports that customers cannot check out in the shop. It fails with \"No space left on device\", but monitoring shows that the disk under /var/lib/shop is almost empty. Get checkout working again without losing the shop's settings, and explain what ran out.",
   "learningObjectives": [
     "Recognise a filesystem that has run out of inodes",
     "Remove many small files safely"

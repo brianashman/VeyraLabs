@@ -5,7 +5,7 @@
   "category": "Services",
   "difficulty": 2,
   "estimatedMinutes": 15,
-  "ticket": "A hardening script ran on this server overnight, and since then the inventory service will not stay up. Get http://127.0.0.1:{port}/health answering 200 again. The service must keep running as its own user, and its token must stay private.",
+  "ticket": "Last night a script ran on this server to make it more secure. Since then the inventory service does not stay up. Get http://127.0.0.1:{port}/health answering 200 again. The service must keep running as its own user, and its token must stay private. Then explain the cause.",
   "learningObjectives": [
     "Read a failure that happens before an application starts",
     "Give a service account the read access it needs and no more"

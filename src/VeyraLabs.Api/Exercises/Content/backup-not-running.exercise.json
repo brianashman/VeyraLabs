@@ -5,7 +5,7 @@
   "category": "Scheduled jobs",
   "difficulty": 1,
   "estimatedMinutes": 10,
-  "ticket": "The {data} export should be copied every night by veyra-backup, but nothing new has appeared in /var/backups/veyra. Make sure it runs on schedule again, including after a restart, and explain why it stopped.",
+  "ticket": "The veyra-backup job should copy the {data} export every night, but nothing new has appeared in /var/backups/veyra. Make it run on schedule again, also after a restart, and explain why it stopped.",
   "learningObjectives": [
     "Tell a systemd timer from the service it starts",
     "Make a scheduled job persist across reboots"

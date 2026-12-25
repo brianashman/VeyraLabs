@@ -5,7 +5,7 @@
   "category": "Users and groups",
   "difficulty": 1,
   "estimatedMinutes": 10,
-  "ticket": "Everyone in the reports team can open /srv/reports/summary.txt but nobody can save changes to it, the account {user} included. Make it editable by the team and nobody else, then explain the cause.",
+  "ticket": "Everyone in the reports team can open /srv/reports/summary.txt, but nobody can save changes to it, {user} included. Let the team edit it again, and nobody else. Then explain the cause.",
   "learningObjectives": [
     "Tell the permissions of a file from those of its folder",
     "Give a group write access to one file"
