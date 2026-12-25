@@ -418,14 +418,14 @@ public sealed class AiClient(HttpMessageHandler handler)
         CancellationToken limit, CancellationToken caller)
     {
         try { return await _http.SendAsync(request, option, limit); }
-        catch (HttpRequestException e)
+        catch (HttpRequestException)
         {
             throw new AiServerException($"Could not reach the AI server at {request.RequestUri?.GetLeftPart(UriPartial.Authority)}. " +
-                                   $"Start the server (in LM Studio, its local server), or check the address in Settings. ({e.Message})", 0);
+                                   "Start it (in LM Studio, its local server), or check the address in Settings.", 0);
         }
         catch (OperationCanceledException) when (!caller.IsCancellationRequested)
         {
-            throw new AiServerException("The AI server took too long. Raise the timeout or pick a smaller model.", 0, 504);
+            throw new AiServerException("The AI server took too long to answer. Raise the timeout or pick a smaller model.", 0, 504);
         }
     }
 
@@ -435,18 +435,34 @@ public sealed class AiClient(HttpMessageHandler handler)
         var detail = await response.Content.ReadAsStringAsync(cancel);
         // Some servers quote the key back when they refuse it.
         if (response.RequestMessage?.Headers.Authorization?.Parameter is { Length: > 0 } key) detail = detail.Replace(key, "(key)");
-        throw new AiServerException($"The AI server answered {(int)response.StatusCode}: {(detail.Length > 300 ? detail[..300] : detail)}", (int)response.StatusCode);
+        var status = (int)response.StatusCode;
+        throw new AiServerException(status is 401 or 403
+            ? $"The AI server did not accept the key (error {status}). Check the key in Settings."
+            : $"The AI server could not answer (error {status}).{LabException.Said("It", Reason(detail))} Try again or pick another model.", status);
+    }
+
+    // Servers explain a refusal as {"error":{"message":"..."}} or {"error":"..."}. Anything else is left out.
+    private static string Reason(string body)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(body);
+            if (json.RootElement.ValueKind != JsonValueKind.Object || !json.RootElement.TryGetProperty("error", out var error)) return "";
+            if (error.ValueKind == JsonValueKind.Object && !error.TryGetProperty("message", out error)) return "";
+            return error.ValueKind == JsonValueKind.String ? error.GetString() ?? "" : "";
+        }
+        catch (JsonException) { return ""; }
     }
 
     private static JsonDocument ParseLine(string data)
     {
         try { return JsonDocument.Parse(data); }
-        catch (JsonException) { throw new LabException("The AI server sent a reply that is not JSON.", 502); }
+        catch (JsonException) { throw new LabException("The AI server sent a reply that Veyra Labs could not read. Check the address in Settings.", 502); }
     }
 
     private static async Task<JsonDocument> ParseAsync(HttpResponseMessage response, CancellationToken cancel)
     {
         try { return JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancel)); }
-        catch (JsonException) { throw new LabException("The AI server sent a reply that is not JSON.", 502); }
+        catch (JsonException) { throw new LabException("The AI server sent a reply that Veyra Labs could not read. Check the address in Settings.", 502); }
     }
 }
