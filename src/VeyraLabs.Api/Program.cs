@@ -228,6 +228,9 @@ if (TestBuild.Active)
         return Results.Text(file);
     });
 
+// What a second start asks, so it never waits on the internet.
+api.MapGet("/running", Updates.Here);
+
 // The pages ask when they open. Only a person's yes makes that reach the internet.
 api.MapGet("/updates", (Updates updates, CancellationToken cancel) => updates.OpenAsync(cancel));
 api.MapPost("/updates/check", (Updates updates, CancellationToken cancel) => updates.CheckAsync(cancel));
