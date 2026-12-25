@@ -117,13 +117,13 @@ function Permissions({ file, users, command }: { file: FileInfo; users: string[]
         <dd><select id="lx-group" value={group} onChange={(e) => setGroup(e.target.value)}>{[...new Set([...names, 'sudo'])].map((n) => <option key={n}>{n}</option>)}</select></dd>
       </dl>
       <table className="lx-table">
-        <thead><tr><th /><th scope="col">Read</th><th scope="col">Write</th><th scope="col">Run</th></tr></thead>
+        <thead><tr><th /><th scope="col">Read</th><th scope="col">Write</th><th scope="col">{file.folder ? 'Enter' : 'Run'}</th></tr></thead>
         <tbody>
           {([['Owner', 6], ['Group', 3], ['Everyone else', 0]] as const).map(([who, shift]) => (
             <tr key={who}>
               <th scope="row">{who}</th>
               {([['read', 4], ['write', 2], ['run', 1]] as const).map(([what, bit]) => (
-                <td key={what}><input type="checkbox" aria-label={`${who} may ${what}`} checked={!!(mode & (bit << shift))} onChange={() => setMode(mode ^ (bit << shift))} /></td>
+                <td key={what}><input type="checkbox" aria-label={`${who} may ${file.folder && what === 'run' ? 'enter' : what}`} checked={!!(mode & (bit << shift))} onChange={() => setMode(mode ^ (bit << shift))} /></td>
               ))}
             </tr>
           ))}
