@@ -49,17 +49,18 @@ function lookNow() {
   }
 }
 
-const builds = /^(dotnet (build|publish|restore)|npm (run build|ci|install)|(npx )?(vite build|tsc))\b/
+// Work without a browser: builds, type checks, lint, unit and world tests. It may go on beside the owner, gently.
+const quiet = /^(cd \S+ (&&|;) )?(dotnet (build|publish|restore|test)|npm (run (build|lint|test)|ci|install|test)|node --test|(npx )?(vite build|tsc|eslint|oxlint|playwright test (-c|--config)[ =]\S*world)|(\.[\\/])?vl(\.cmd)? (rules|sim|lint))\b/
 
-/** Returns once the owner is not using the app. A build does not wait; it gets the lowest priority and a quarter of the
- *  cores. VEYRALABS_URGENT=1 skips all this, for the one thread it has been handed to. */
+/** Returns once the owner is not using the app. Quiet work does not wait; it gets the lowest priority and a quarter of
+ *  the cores. VEYRALABS_URGENT=1 skips all this, for the one thread it has been handed to. */
 export async function whilePlaying(what) {
   if (process.env.VEYRALABS_URGENT === '1') return
   for (let told = false; ;) {
     const why = playing()
     if (!why) return
-    if (builds.test(what)) {
-      console.log(`Building slowly: ${why}.`)
+    if (quiet.test(what)) {
+      console.log(`Going on slowly: ${why}.`)
       lowest()
       return
     }
@@ -111,13 +112,21 @@ export async function heavy(what) {
   // Started by a step that holds the turn already.
   if (process.env.VEYRALABS_HEAVY) return
   await whilePlaying(what)
+  const mine = JSON.stringify({ pid: process.pid, what, where: process.cwd() })
   for (let told = false; ;) {
     try {
-      writeFileSync(lock, JSON.stringify({ pid: process.pid, what, where: process.cwd() }), { flag: 'wx' })
+      writeFileSync(lock, mine, { flag: 'wx' })
       break
     } catch (e) { if (e.code !== 'EEXIST') throw e }
     let holder, age = 0
     try { age = Date.now() - statSync(lock).mtimeMs; holder = JSON.parse(readFileSync(lock, 'utf8')) } catch { /* going, or half written */ }
+    // A hold put on for the owner is no turn taken: quiet work takes the turn over it, so that it still goes one at a time.
+    if (quiet.test(what) && holder?.what?.startsWith('held:')) {
+      writeFileSync(lock, mine)
+      await new Promise((done) => setTimeout(done, 300))
+      try { if (readFileSync(lock, 'utf8') === mine) break } catch { /* taken back */ }
+      continue
+    }
     // Urgent work does not wait for a hold that was put on for the owner.
     if (process.env.VEYRALABS_URGENT === '1' && holder?.what?.startsWith('held:')) { process.env.VEYRALABS_HEAVY = '1'; return }
     if (holder ? !alive(holder.pid) || age > longest : age > 10_000) rmSync(lock, { force: true })
@@ -128,7 +137,7 @@ export async function heavy(what) {
     }
   }
   // The wait for the turn may have been long, and the owner may have sat down meanwhile.
-  if (playing() && process.env.VEYRALABS_URGENT !== '1' && !builds.test(what)) { done(); return heavy(what) }
+  if (playing() && process.env.VEYRALABS_URGENT !== '1' && !quiet.test(what)) { done(); return heavy(what) }
   process.env.VEYRALABS_HEAVY = '1'
   process.on('exit', () => { try { if (JSON.parse(readFileSync(lock, 'utf8')).pid === process.pid) rmSync(lock) } catch { /* already gone */ } })
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(130))

@@ -43,7 +43,8 @@ Waiting on a browser or a test is where most agent time has gone.
 - The computer is shared by many copies (the owner's rule). Threads that work side by side only write code; they do not
   each test everything. Every heavy step (build, test, browser run, measurement) goes through the queue: `vl` does that
   itself, and anything else is run as `.\vl run dotnet test ...`. The full run happens once, after the merge. While the
-  owner is using the app, the queue holds new work back; run long commands in the background and go on writing code.
+  owner is using the app, the queue holds browser runs, measurements and full checks back, and lets builds and unit tests through slowly. Run
+  long commands in the background and go on writing code.
 - Never run the whole browser suite twice for the same commit. While working, run only the file: `.\vl ui walk`.
 - Test a rule of a place without a browser where no picture or click is needed (`world-tests/`, `tests-stage/`).
 - To reach a late stage of a place, change its state through its own rules (`.\vl drive "hooks"`), do not play up to it.
