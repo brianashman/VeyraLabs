@@ -83,7 +83,7 @@ export const books: Record<string, Command[]> = {
     cmd('net share <share>', 'Shows a shared folder and who it lets in.', 'net share Projects'),
     cmd('Get-Acl <folder>', 'Shows the folder’s owner and permissions.', 'Get-Acl C:\\Shares\\Projects'),
     cmd('Get-WinEvent -LogName Security', 'Lists what the Security log holds about accounts, newest first.'),
-    cmd('Get-WinEvent -LogName System', 'Lists service and network changes, newest first.'),
+    cmd('Get-WinEvent -LogName System', 'Lists service changes, newest first.'),
     cmd('Get-Service <name>', 'Shows whether services are running. Leave the name out for all.'),
     cmd('Start-Service <name>', 'Starts a stopped service.', 'Start-Service ClinicStock'),
     cmd('Stop-Service <name>', 'Stops a service.'),
