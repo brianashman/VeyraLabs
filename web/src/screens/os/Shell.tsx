@@ -2,12 +2,12 @@
  * A whole desktop on a computer in a 3D place: a wallpaper, icons, windows that overlap, snap and minimise, a taskbar
  * with a start menu and search, a tray, and menus. A window's contents know nothing of where the window is.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { cn } from '../../components/ui'
 import { sizes, START, TextScale } from '../scale'
 import { DeskContext, Icon, type IconName, type MenuItem } from './kit'
-import { fade, glide, MOTION, still } from './motion'
+import { fade, glide, still, timing } from './motion'
 import { Wallpaper } from './Wallpaper'
 import '../desktop.css'
 import './shell.css'
@@ -83,7 +83,8 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   const task = (id: string) => root.current?.querySelector<HTMLElement>(`[data-task="${id}"]`)
   const raise = (id: string) => {
     // A window that was behind another comes forward with a small movement.
-    if (front !== id && wins[id] && !wins[id].min && !still()) element(id)?.animate([{ scale: .985 }, { scale: 1 }], { duration: MOTION.ms, easing: MOTION.ease })
+    const win = front !== id && wins[id] && !wins[id].min && !still() ? element(id) : undefined
+    win?.animate([{ scale: .98 }, { scale: 1 }], timing(win))
     setOrder((all) => all.at(-1) === id ? all : [...all.filter((o) => o !== id), id])
   }
   const change = (id: string, to: Partial<Win>) => setWins((all) => all[id] ? { ...all, [id]: { ...all[id], ...to } } : all)
@@ -237,7 +238,6 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
         <section ref={root} tabIndex={-1} aria-label={name} className={cn('desk os', look, leaving && 'desk-leaving')} onKeyDown={keys}
           onContextMenu={(e) => { if (!(e.target as HTMLElement).closest('input, textarea, .term-log')) e.preventDefault() }}
           onPointerDown={(e) => { const on = e.target as HTMLElement; if (!on.closest('.os-menu')) setMenu(undefined); if (!on.closest('.os-panel, [data-panel]')) setPanel(undefined) }}
-          style={{ '--move': `${MOTION.ms}ms`, '--ease': MOTION.ease } as CSSProperties}
           onAnimationEnd={(e) => {
             if (e.target !== e.currentTarget) return
             if (leaving) { setLeaving(false); close() } else covered?.(true)
