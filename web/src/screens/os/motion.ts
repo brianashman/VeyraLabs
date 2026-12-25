@@ -13,7 +13,8 @@ export const WINDOWS_MOTION: Motion = { ms: 220, ease: 'cubic-bezier(.16, 1, .3,
 /** The times and easings as the style sheets read them. */
 export const motionVars = ({ ms, ease, out }: Motion) => ({ '--move': `${ms}ms`, '--ease': ease, '--move-out': `${out.ms}ms`, '--ease-out': out.ease })
 
-export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Asked for by the system, or by the app's own setting (lib/prefs.tsx). */
+export const still = () => document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const styled = (el: Element, name: string, otherwise: string) => getComputedStyle(el).getPropertyValue(name).trim() || otherwise
 export const timing = (el: Element, out = '') => ({ duration: parseFloat(styled(el, `--move${out}`, '200')), easing: styled(el, `--ease${out}`, 'ease-out') })

@@ -1,4 +1,4 @@
-/** The terminal window: tabs, two shells side by side, and a choice of colours. All are shells on the same machine. */
+/** The terminal window: tabs, two shells side by side, and a choice of colors. All are shells on the same machine. */
 import { useState } from 'react'
 import Terminal from '../../../components/Terminal'
 import { terminalSchemes } from '../../../lib/terminal'
@@ -24,9 +24,9 @@ const KEPT = 'veyralabs.desk.terminal'
 export function Terminals({ attempt }: { attempt: string }) {
   const [choice, setChoice] = useState(() => { const kept = localStorage.getItem(KEPT) ?? ''; return kept in choices ? kept : 'Desktop' })
   return (
-    <Tabbed name="Shell" make={(key) => <div key={key}><Terminal attemptId={attempt} colours={choices[choice]} short /></div>}
+    <Tabbed name="Terminal" make={(key) => <div key={key}><Terminal attemptId={attempt} colours={choices[choice]} short /></div>}
       tools={(
-        <select aria-label="Terminal colours" value={choice} onChange={(e) => { setChoice(e.target.value); localStorage.setItem(KEPT, e.target.value) }}>
+        <select aria-label="Terminal colors" value={choice} onChange={(e) => { setChoice(e.target.value); localStorage.setItem(KEPT, e.target.value) }}>
           {Object.keys(choices).map((name) => <option key={name}>{name}</option>)}
         </select>
       )} />

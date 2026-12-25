@@ -141,8 +141,14 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     focusWindow(id)
   }
   const shut = (id: string) => {
+    // The keyboard goes on to the window now in front, or to the desktop.
+    const held = element(id)?.contains(document.activeElement)
+    const next = order.filter((o) => o !== id && here.includes(o) && !wins[o].min).at(-1)
     fade(element(id))
     setWins((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id)))
+    if (!held) return
+    if (next) focusWindow(next)
+    else root.current?.focus()
   }
   /** Where a window goes when it is minimised: into its own button on the taskbar. */
   const aim = (id: string) => {
@@ -309,8 +315,8 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   }
 
   const windowMenu = (id: string): MenuItem[] => [
-    wins[id]?.min ? { label: 'Restore', run: () => open(id) } : { label: 'Minimise', run: () => minimise(id), off: !wins[id] },
-    { label: wins[id]?.snap === 'full' ? 'Restore size' : 'Maximise', run: () => snap(id, wins[id].snap === 'full' ? undefined : 'full'), off: !wins[id] },
+    wins[id]?.min ? { label: 'Restore', run: () => open(id) } : { label: 'Minimize', run: () => minimise(id), off: !wins[id] },
+    { label: wins[id]?.snap === 'full' ? 'Restore size' : 'Maximize', run: () => snap(id, wins[id].snap === 'full' ? undefined : 'full'), off: !wins[id] },
     { label: 'Snap left', hint: 'Ctrl+←', run: () => snap(id, 'left'), off: !wins[id] },
     { label: 'Snap right', hint: 'Ctrl+→', run: () => snap(id, 'right'), off: !wins[id] },
     'line',
@@ -321,7 +327,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     ...apps.filter((a) => a.id === 'files' || a.id === 'shell').map((a) => ({ label: `Open ${a.title}`, run: () => open(a.id) })),
     'line',
     ...(manage ? [{ label: 'Show all windows', hint: 'Alt+↑', run: overview }, { label: tiled ? 'Stop tiling' : 'Tile windows', run: () => setTiled(!tiled) }] : []),
-    { label: 'Show the desktop', run: () => { Object.keys(wins).forEach(aim); setWins((all) => Object.fromEntries(Object.entries(all).map(([id, w]) => [id, { ...w, min: true }]))) } },
+    { label: 'Show desktop', run: () => { Object.keys(wins).forEach(aim); setWins((all) => Object.fromEntries(Object.entries(all).map(([id, w]) => [id, { ...w, min: true }]))) } },
     { label: 'Larger text', run: () => setSize(sizes[Math.min(sizes.length - 1, sizes.indexOf(size) + 1)]), off: size === sizes.at(-1) },
     { label: 'Smaller text', run: () => setSize(sizes[Math.max(0, sizes.indexOf(size) - 1)]), off: size === sizes[0] },
   ]
@@ -367,11 +373,11 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
                   className={cn('os-window', a.dark && 'os-window-dark', front === a.id && 'os-front', win.min && !spreading && 'os-min', win.snap && `os-snap-${win.snap}`, n >= 0 && 'os-tiled', away && 'os-away', spreading && !away && 'os-picking')}
                   style={{ zIndex: order.indexOf(a.id) + 1, ...({ '--away': away } as CSSProperties), ...(win.snap ? {} : n >= 0 ? tile(n, mine.length, manage!.gap) : { left: win.x, top: win.y, width: win.w, height: win.h }) } as CSSProperties}
                   onPointerDown={() => raise(a.id)} onFocus={() => raise(a.id)}>
-                  <h2 className="os-bar" tabIndex={0} aria-description="Arrows move, Shift and arrows resize, Control and arrows snap, Enter maximises"
+                  <h2 className="os-bar" tabIndex={0} aria-description="Arrows move, Shift and arrows resize, Control and arrows snap, Enter maximizes"
                     onKeyDown={barKeys(a.id)} onPointerDown={drag(a.id)} onDoubleClick={() => snap(a.id, win.snap ? undefined : 'full')} onContextMenu={(e) => at(e, windowMenu(a.id))}>
                     <Icon name={a.icon} /><span>{a.title}</span>
-                    <button type="button" aria-label={`Minimise ${a.title}`} onClick={() => minimise(a.id)}><Icon name="minimise" /></button>
-                    <button type="button" aria-label={win.snap ? `Restore ${a.title}` : `Maximise ${a.title}`} onClick={() => snap(a.id, win.snap ? undefined : 'full')}><Icon name={win.snap ? 'restore' : 'maximise'} /></button>
+                    <button type="button" aria-label={`Minimize ${a.title}`} onClick={() => minimise(a.id)}><Icon name="minimise" /></button>
+                    <button type="button" aria-label={win.snap ? `Restore ${a.title}` : `Maximize ${a.title}`} onClick={() => snap(a.id, win.snap ? undefined : 'full')}><Icon name={win.snap ? 'restore' : 'maximise'} /></button>
                     <button type="button" aria-label={`Close ${a.title}`} className="os-close" onClick={() => shut(a.id)}><Icon name="close" /></button>
                   </h2>
                   <div className="os-body" style={a.wide ? undefined : { zoom: size }}>{a.body}</div>
@@ -387,7 +393,8 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
               <button type="button" data-panel className="os-start" aria-label="Start" aria-expanded={panel === 'start'} onClick={() => setPanel(panel === 'start' ? undefined : 'start')}><Icon name="start" /></button>
               <button type="button" data-panel className="os-search" onClick={() => setPanel('start')}><Icon name="search" /><span>Search</span></button>
               {onTaskbar.map((a) => (
-                <button key={a.id} type="button" data-task={a.id} aria-label={a.title} title={a.title} aria-pressed={front === a.id} className={cn('os-task', wins[a.id] && 'os-running')}
+                <button key={a.id} type="button" data-task={a.id} aria-label={a.title} title={a.title} aria-pressed={front === a.id}
+                  aria-description={!wins[a.id] ? undefined : wins[a.id].min ? 'Minimized' : spaceOf(a.id) === space ? 'Open' : `Open on workspace ${spaceOf(a.id) + 1}`} className={cn('os-task', wins[a.id] && 'os-running')}
                   onClick={() => front === a.id ? minimise(a.id) : open(a.id)} onContextMenu={(e) => at(e, windowMenu(a.id))}><Icon name={a.icon} /></button>
               ))}
               {extra}
@@ -402,13 +409,24 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
             </div>
           </nav>
           {panel === 'start' && <Start apps={apps} open={open} search={search} leave={leave} close={() => { setPanel(undefined); root.current?.querySelector<HTMLElement>('.os-start')?.focus() }} />}
-          {!tray && panel === 'sound' && <div className="os-panel os-sound" data-own-keys onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setPanel(undefined) } }}>{sound}</div>}
+          {!tray && panel === 'sound' && <SoundPanel close={() => setPanel(undefined)}>{sound}</SoundPanel>}
           {over}
           {menu && <Context key={`${menu.x},${menu.y}`} {...menu} close={() => setMenu(undefined)} />}
         </section>
       </DeskContext>
     </TextScale>
   )
+}
+
+/** The room's sound controls. It takes the keyboard while open and puts it back when it closes. */
+function SoundPanel({ close, children }: { close: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = box.current!, before = document.activeElement as HTMLElement | null
+    el.querySelector<HTMLElement>('input, button')?.focus()
+    return () => { if (el.contains(document.activeElement)) before?.focus() }
+  }, [])
+  return <div ref={box} className="os-panel os-sound" role="dialog" aria-label="Sound" data-own-keys onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }}>{children}</div>
 }
 
 /** Fades what the ref is on when it is taken away. */
@@ -436,7 +454,7 @@ function Start({ apps, open, search, leave, close }: { apps: App[]; open: (id: s
       <input autoFocus aria-label="Search apps and files" placeholder="Search apps and files" value={words} autoComplete="off" onChange={(e) => setWords(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && found[0]) { e.preventDefault(); run(found[0]) } }} />
       <ul>{found.slice(0, 12).map((one) => <li key={one.id}><button type="button" data-app={one.id} onClick={() => run(one)}><Icon name={one.icon} />{one.label}</button></li>)}</ul>
-      {!found.length && <p>Nothing is called that.</p>}
+      {!found.length && <p>No apps or files match.</p>}
       <button type="button" className="os-off" onClick={leave}><Icon name="leave" />Step back from the computer</button>
     </div>
   )

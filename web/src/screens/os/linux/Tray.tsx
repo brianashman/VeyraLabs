@@ -37,11 +37,15 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
   // A notice slides in once, when it is new. It stays under the clock for as long as it is true.
   const [seen, setSeen] = useState<string[]>([])
   const fresh = notices.find((n) => !seen.includes(n.id))
+  // It stays while the pointer is on it or it has the keyboard.
+  const [over, setOver] = useState<string>()
+  const [inside, setInside] = useState<string>()
+  const held = !!fresh && (over === fresh.id || inside === fresh.id)
   useEffect(() => {
-    if (!fresh) return
+    if (!fresh || held) return
     const gone = setTimeout(() => setSeen((all) => [...all, fresh.id]), 6000)
     return () => clearTimeout(gone)
-  }, [fresh?.id])
+  }, [fresh?.id, held])
 
   const toggle = (which: string) => setPanel(panel === which ? undefined : which)
   const show = (notice: Notice) => { setSeen((all) => [...all, notice.id]); setPanel(undefined); open(notice.open) }
@@ -81,7 +85,7 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
             </button>
           )}
           <button type="button" role="switch" aria-checked={dark} className="lx-row" onClick={() => choose({ dark: !dark })}>
-            <span className="lx-badge"><Icon name="moon" /></span><span><b>Dark style</b></span><span className="lx-switch" />
+            <span className="lx-badge"><Icon name="moon" /></span><span><b>Dark windows</b></span><span className="lx-switch" />
           </button>
           <button type="button" className="lx-row" onClick={() => setPanel('wall')}>
             <span className="lx-badge"><Icon name="table" /></span><span><b>Wallpaper</b><small>{wallOf(wall).name}</small></span><Icon name="forward" />
@@ -112,7 +116,8 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
         </Popup>
       )}
       {fresh && !panel && (
-        <div className="lx-toast" role="status">
+        <div className="lx-toast" role="status" onPointerEnter={() => setOver(fresh.id)} onPointerLeave={() => setOver(undefined)}
+          onFocus={() => setInside(fresh.id)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setInside(undefined) }}>
           <button type="button" className="lx-note" onClick={() => show(fresh)}><b>{fresh.title}</b><small>{fresh.text}</small></button>
           <button type="button" className="lx-step" aria-label="Dismiss" onClick={() => setSeen((all) => [...all, fresh.id])}><Icon name="close" /></button>
         </div>
@@ -125,10 +130,11 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
 /** A pop-up above the panel. Escape closes it and puts the keyboard back on what opened it. */
 function Popup({ name, middle, close, children }: { name: string; middle?: boolean; close: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null
-    box.current?.querySelector<HTMLElement>('button')?.focus()
-    return () => { if (box.current?.contains(document.activeElement)) before?.focus() }
+  // Before it is taken off the page, so that it can still tell whether the keyboard was in it.
+  useLayoutEffect(() => {
+    const el = box.current!, before = document.activeElement as HTMLElement | null
+    el.querySelector<HTMLElement>('button')?.focus()
+    return () => { if (el.contains(document.activeElement)) before?.focus() }
   }, [])
   const keys = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }
   return <div ref={box} className={middle ? 'os-panel lx-popup lx-middle' : 'os-panel lx-popup'} role="dialog" aria-label={name} data-own-keys onKeyDown={keys}>{children}</div>
@@ -142,9 +148,9 @@ function Month({ today }: { today: Date }) {
   return (
     <div className="lx-month">
       <header>
-        <b>{first.toLocaleDateString([], { month: 'long', year: 'numeric' })}</b>
-        <button type="button" className="lx-step" aria-label="Month before" onClick={() => setBy(by - 1)}><Icon name="back" /></button>
-        <button type="button" className="lx-step" aria-label="Month after" onClick={() => setBy(by + 1)}><Icon name="forward" /></button>
+        <b aria-live="polite">{first.toLocaleDateString([], { month: 'long', year: 'numeric' })}</b>
+        <button type="button" className="lx-step" aria-label="Previous month" onClick={() => setBy(by - 1)}><Icon name="back" /></button>
+        <button type="button" className="lx-step" aria-label="Next month" onClick={() => setBy(by + 1)}><Icon name="forward" /></button>
       </header>
       <div className="lx-days">
         {/* 1 January 2024 was a Monday. */}

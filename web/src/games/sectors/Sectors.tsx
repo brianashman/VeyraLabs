@@ -15,7 +15,7 @@ const fresh = (level: Level, round: number): Saved => ({ disk: blank(level), ms:
 
 const clock = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 const say = {
-  new: 'Scan any sector. The first one is always good.',
+  new: 'Scan any sector. Your first scan is always safe.',
   playing: 'A number counts the bad sectors that touch it.',
   won: 'Disk mapped. You found every good sector.',
   lost: 'That sector was bad. Try again.',
@@ -93,7 +93,7 @@ export default function Sectors({ id = 'desktop', scores = browserScores }: { id
         <button type="button" className="sectors-new" title="New game (N)" onClick={() => restart()}>New game</button>
         <button type="button" aria-pressed={marking} title="Clicks place flags while this is on" onClick={() => setMarking(!marking)}><Flag />Flag mode</button>
         <span className="sectors-counts">
-          <span>Bad left <b>{disk.state === 'won' ? 0 : left}</b></span>
+          <span>Bad sectors left <b>{disk.state === 'won' ? 0 : left}</b></span>
           <span>Time <b>{clock(ms)}</b></span>
           <span>Best <b>{best === undefined ? '–' : clock(best)}</b></span>
         </span>
@@ -120,8 +120,8 @@ export default function Sectors({ id = 'desktop', scores = browserScores }: { id
           ))}
         </div>
       </div>
-      <p className="sectors-status" role="status">{record ? 'Disk mapped. A new best time.' : say[disk.state]}</p>
-      <p className="sectors-help">Click to scan. Right-click or F to flag. Arrows move, Enter scans, N starts over.</p>
+      <p className="sectors-status" role="status">{record ? 'Disk mapped. New best time.' : say[disk.state]}</p>
+      <p className="sectors-help">Click to scan. Right-click or F to flag. Arrows move, Enter scans, N starts a new game.</p>
     </div>
   )
 }

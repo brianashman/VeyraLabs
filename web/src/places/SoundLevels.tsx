@@ -112,7 +112,7 @@ export function KeyControls() {
       {actions.map((a) => (
         <div key={a.id} className="flex items-center justify-between gap-3 text-sm">
           {a.name}
-          <button type="button" aria-label={`${a.name}: ${prefs[a.id].toUpperCase()}. Change`} onClick={() => { setRefused(''); setWaiting(a.id) }} className="min-w-8 cursor-pointer border border-line px-2 py-0.5 uppercase">{waiting === a.id ? 'Press a letter' : prefs[a.id]}</button>
+          <button type="button" aria-label={waiting === a.id ? `${a.name}: press a letter` : `${a.name}: ${prefs[a.id].toUpperCase()}. Change`} onClick={() => { setRefused(''); setWaiting(a.id) }} className="min-w-8 cursor-pointer border border-line px-2 py-0.5 uppercase">{waiting === a.id ? 'Press a letter' : prefs[a.id]}</button>
         </div>
       ))}
       {waiting && refused && <p role="alert" className="text-xs text-warn">{refused}</p>}

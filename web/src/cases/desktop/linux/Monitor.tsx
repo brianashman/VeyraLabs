@@ -38,7 +38,7 @@ export function Monitor({ attempt }: { attempt: string }) {
             <tbody>
               {list.map((p) => (
                 <tr key={p.pid} aria-selected={p.pid === chosen} onClick={() => setChosen(p.pid)}>
-                  <td><button type="button" onClick={() => setChosen(p.pid)} title={p.command}>{p.name}</button></td>
+                  <td><button type="button" aria-pressed={p.pid === chosen} onClick={() => setChosen(p.pid)} title={p.command}>{p.name}</button></td>
                   <td>{p.pid}</td><td>{p.user}</td><td>{p.cpu.toFixed(1)}</td><td>{size(p.kib)}</td>
                 </tr>
               ))}
