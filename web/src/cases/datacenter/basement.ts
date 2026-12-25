@@ -337,7 +337,7 @@ export function build(scene: THREE.Scene) {
   // An old screen on the bench with the list of jobs.
   kit.box(bench.x, 0.93, 8.7, 0.3, 0.05, 0.26, beige, { surface: 'satin' })
   kit.box(bench.x, 0.98, 8.68, 0.74, 0.54, 0.34, beige, { surface: 'satin' })
-  keyboardBody(kit.at(bench.x, 0.93, 8.3, Math.PI), { w: 0.46, shell: 0x9d998f, keys: 0xd6d1c2 })
+  keyboardBody(kit.at(bench.x, 0.93, 8.3, Math.PI), { w: 0.46, shell: 0x827e74, keys: 0xaaa598 })
   // The old screen's surround, its knobs and light, and the vents down its sides.
   for (const [u, y, w, h] of [[0, 1.47, 0.74, 0.03], [0, 0.98, 0.74, 0.05], [-0.345, 1.03, 0.05, 0.44], [0.345, 1.03, 0.05, 0.44]]) kit.box(bench.x + u, y, 8.505, w, h, 0.012, 0x9d998f, { surface: 'satin' })
   for (const u of [-0.27, -0.21]) kit.box(bench.x + u, 0.99, 8.496, 0.028, 0.028, 0.012, 0x6b675d, { surface: 'satin' })

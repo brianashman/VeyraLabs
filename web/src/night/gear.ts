@@ -76,7 +76,7 @@ export function laptopBody(k: Kit, { open = true, w = 0.34, d = 0.23, lid = 0.22
   }
   k.box(0, 0.0165, -d * 0.3 + 4 * d * 0.092, step * 4 - 0.005, 0.004, d * 0.074, KEY)
   k.box(0, 0.016, d * 0.31, w * 0.31, 0.0012, d * 0.27, 0x40474d, metal)
-  k.box(0, 0.016, d * 0.31, w * 0.29, 0.002, d * 0.25, 0x565c61, metal)
+  k.box(0, 0.016, d * 0.31, w * 0.29, 0.002, d * 0.25, 0x8a9096, metal)
   for (const x of [-w * 0.3, w * 0.3]) k.box(x, 0.012, -d / 2 - 0.004, 0.05, 0.012, 0.016, DARK, metal)
   k.box(0, 0.016, lidZ, w, lid, 0.01, shell, { ...metal, tilt })
   // The screen's surround and camera, on the lid's near face.
@@ -113,7 +113,7 @@ export function serverBody(k: Kit, w: number, h: number, d: number, shell = 0x6b
     k.box(x, 0.03, front + 0.006, bay - 0.014, h * 0.45, 0.006, 0x2b3137, metal)
     for (let j = 0; j < 4; j++) k.box(x, 0.075 + j * 0.022, front + 0.0095, bay - 0.04, 0.008, 0.002, BLACK)
     k.box(x, 0.04, front + 0.012, bay - 0.03, 0.014, 0.008, 0xc27a2c, satin)
-    k.box(x + bay / 2 - 0.022, 0.03 + h * 0.45 - 0.022, front + 0.01, 0.008, 0.008, 0.002, LIT, { surface: 'glow', power: 1.8 })
+    k.box(x + bay / 2 - 0.022, 0.03 + h * 0.45 - 0.022, front + 0.01, 0.006, 0.006, 0.002, LIT, { surface: 'glow', power: 0.8 })
   }
   k.box(w / 2 - 0.035, h * 0.58, front + 0.006, 0.02, 0.02, 0.006, 0x8a9096, { ...metal, shape: 'soft' })
   for (let i = 0; i < 6; i++) k.box(-0.04, h - 0.1 + i * 0.012, front + 0.005, w * 0.55, 0.005, 0.002, BLACK)
