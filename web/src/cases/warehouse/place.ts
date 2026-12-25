@@ -288,9 +288,9 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   for (let i = 0; i < 4; i++) kit.box(-1.525, 1.27, -4.5 + i * 0.06, 0.006, 0.012, 0.012, 0x5dd68a, { surface: 'glow', power: 2 })
   table(kit, 2.55, -4.45, 1.1, 0.65, 0.95)
   own('console laptop', () => {
-    kit.box(2.45, 0.95, -4.4, 0.62, 0.025, 0.4, 0x6d7378, { surface: 'metal' })
-    kit.box(2.45, 0.96, -4.62, 0.66, 0.44, 0.02, 0x6d7378, { surface: 'metal' })
-    for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) kit.box(2.21 + key * 0.044, 0.975, -4.46 + row * 0.045, 0.034, 0.006, 0.033, 0x23262a)
+    kit.box(2.57, 0.95, -4.4, 0.62, 0.025, 0.4, 0x6d7378, { surface: 'metal' })
+    kit.box(2.57, 0.96, -4.62, 0.66, 0.44, 0.02, 0x6d7378, { surface: 'metal' })
+    for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) kit.box(2.33 + key * 0.044, 0.975, -4.46 + row * 0.045, 0.034, 0.006, 0.033, 0x23262a)
   })
   for (const y of [0.45, 1.05]) kit.box(-1.72, y, -1.2, 0.4, 0.04, 1, steel, { surface: 'metal' })
   for (const z of [-1.68, -0.72]) kit.box(-1.55, 0, z, 0.04, 1.5, 0.04, dark, { surface: 'metal' })
@@ -476,7 +476,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     ;['sw-bay# show interfaces status', ...(net ? interfaceTable(net).slice(1) : [])]
       .forEach((line, i) => { g.fillStyle = i ? '#8fd4a5' : '#cfe0d3'; g.fillText(line, 16, 30 + i * 23) })
   })
-  place(0.62, 0.4, screenMaterial(laptop.texture, 1), [2.45, 1.18, -4.607])
+  place(0.62, 0.4, screenMaterial(laptop.texture, 1), [2.57, 1.18, -4.607])
 
   // The bay camera's and access points' lights, port lights, tracer lights.
   const lamp = (w: number, h: number, at: [number, number, number]) => {
@@ -598,7 +598,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     { kind: 'tracer', name: '', at: [BENCH[0] + 0.05, BENCH[1] + 0.03, BENCH[2]], box: [0.3, 0.14, 0.22] },
     ...bench.map((id): Spot => ({ kind: 'setup', device: id, name: '', at: newBench[id]!, box: [0.3, 0.3, 0.3] })),
     ...PORTS.map((n): Spot => ({ kind: 'port', port: n, name: `Switch port ${n}`, at: [portX(n), CAB.switchY, CAB.z], box: [CAB.pitch - 0.004, 0.13, 0.1] })),
-    { kind: 'console', name: 'Laptop on the switch console', at: [2.45, 1.18, -4.6], box: [0.66, 0.44, 0.1] },
+    { kind: 'console', name: 'Laptop on the switch console', at: [2.57, 1.18, -4.6], box: [0.66, 0.44, 0.1] },
     { kind: 'spare', name: 'The spare lead on its hook', at: [SPARE, CAB.switchY + 0.1, CAB.z - 0.02], box: [0.16, 0.3, 0.1] },
   ]
 

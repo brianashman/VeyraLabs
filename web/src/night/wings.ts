@@ -223,8 +223,8 @@ export function buildWings(scene: THREE.Scene, kit: Kit) {
   box.box(0, 1.69, 0.05, 0.04, 0.03, 0.006, 0xffb765, { surface: 'glow', power: 2 })
 
   // Signs over the two doors.
-  panel(scene, 0.9, 0.2, screenMaterial(sign('RECEPTION', '#1c2226', '#c9d1c6', 512, 112, 56), 0.7), new THREE.Vector3(-2, 2.66, FLOOR.wing + 0.02))
-  panel(scene, 0.9, 0.2, screenMaterial(sign('NETWORK', '#1c2226', '#c9d1c6', 512, 112, 56), 0.7), new THREE.Vector3(3.1, 2.66, FLOOR.wing + 0.02))
+  panel(scene, 0.9, 0.2, screenMaterial(sign('RECEPTION', '#1c2226', '#c9d1c6', 512, 112, 56), 0.7), new THREE.Vector3(-2, 2.66, FLOOR.wing + 0.075))
+  panel(scene, 0.9, 0.2, screenMaterial(sign('NETWORK', '#1c2226', '#c9d1c6', 512, 112, 56), 0.7), new THREE.Vector3(3.1, 2.66, FLOOR.wing + 0.075))
   for (const x of [-2, 3.1]) kit.box(x, 2.54, FLOOR.wing - 0.02, 1.62, 0.26, 0.05, 0x23282b, { surface: 'metal' })
 
   return { effects, leds }

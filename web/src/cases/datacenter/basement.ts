@@ -243,11 +243,11 @@ export function build(scene: THREE.Scene) {
   // The tape library along the north wall, two cabinets wide.
   const moving: ((dt: number) => void)[] = []
   const lib = { x: -2.6, z: -4.16 }
-  const tapes = [props.put(scene, props.tapeLibrary(2), lib.x - 1.21, 0, lib.z), props.put(scene, props.tapeLibrary(2), lib.x + 1.21, 0, lib.z)]
+  const tapes = [props.put(scene, props.tapeLibrary(2), lib.x - 1.41, 0, lib.z), props.put(scene, props.tapeLibrary(2), lib.x + 1.41, 0, lib.z)]
   tapes.forEach((t, i) => { t.moveToSlot(i * 3); moving.push(t.tick) })
   board(1.3, 0.2, 'TAPE LIBRARY', '#2a2723', '#ffd9a0', lib.x, 1.86, lib.z + 0.03)
   kit.box(lib.x, 1.5, lib.z, 1.34, 0.48, 0.05, dark, { surface: 'satin' })
-  stops.push([lib.x, lib.z, 4.1, 0.62])
+  stops.push([lib.x, lib.z, 4.3, 0.62])
 
   // The cage: square bars with rails, its gate swung open into the room.
   const bars = (x: number, z0: number, z1: number) => {
@@ -264,7 +264,7 @@ export function build(scene: THREE.Scene) {
   kit.box(4.4, 0, -0.6, 0.09, 2.45, 0.09, 0xc9a227, { surface: 'metal' })
   badgeReader(scene, 4.34, 1.28, -2.2, -Math.PI / 2).set(true)
   kit.box(4.39, 2.33, -1.4, 0.04, 0.37, 0.94, dark, { surface: 'metal' })
-  board(0.9, 0.24, 'CAGE · EDGE', '#c9a227', '#201c12', 4.36, 2.55, -1.4, -Math.PI / 2)
+  board(0.9, 0.24, 'CAGE · EDGE', '#c9a227', '#201c12', 4.36, 2.76, -1.4, -Math.PI / 2)
   cabinet(5.2, -3.6, 0, 0.9, 1.8, 0x35332f, false)
   cabinet(7.4, -3.6, 0, 0.8, 1.4, beige, false)
 

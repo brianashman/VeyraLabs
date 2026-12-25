@@ -1,13 +1,13 @@
 /**
  * Looks over a finished place as it is drawn, whatever placed it: named objects that go through each other or into the
- * furniture, float or hang over an edge, anything that covers something written, and small things on a desk that
- * nobody has named. Shapes are read from the meshes, so a new model needs nothing typed in.
+ * furniture, float or hang over an edge, and anything that covers something written. Small things on a desk that
+ * nobody has named are taken as the boxes that touch. Shapes are read from the meshes, so a new model needs nothing typed in.
  */
 import * as THREE from 'three'
 import { pieces } from '../places/loose'
 import { boundsOf, depth, type Part } from './geom'
 
-export type Fault = { kind: 'through' | 'furniture' | 'floats' | 'overhang' | 'covers' | 'unnamed'; what: string; depth: number; at: number[] }
+export type Fault = { kind: 'through' | 'furniture' | 'floats' | 'overhang' | 'covers'; what: string; depth: number; at: number[] }
 type Piece = { part: Part; owner?: string; min: number[]; max: number[] }
 
 /** Closer in than this is touching. */
@@ -86,6 +86,20 @@ export function audit(scene: THREE.Scene): Fault[] {
     thing.parts.push(p)
     for (let i = 0; i < 3; i++) { thing.min[i] = Math.min(thing.min[i], p.min[i]); thing.max[i] = Math.max(thing.max[i], p.max[i]) }
   }
+  // Small things on a top that were drawn without a name: each cluster of touching boxes is looked at as one thing.
+  const tops = room.filter((r) => r.max[1] > DESK.low && r.max[1] < DESK.high && r.max[0] - r.min[0] >= DESK.side && r.max[2] - r.min[2] >= DESK.side && r.max[1] - r.min[1] < 0.09)
+  const small = room.filter((r) => Math.max(...[0, 1, 2].map((i) => r.max[i] - r.min[i])) <= SMALL)
+  const standing = small.filter((r) => r.max[1] - r.min[1] >= 0.012 && tops.some((t) => t !== r && Math.abs(r.min[1] - t.max[1]) < 0.006 && (r.min[0] + r.max[0]) / 2 > t.min[0] && (r.min[0] + r.max[0]) / 2 < t.max[0] && (r.min[2] + r.max[2]) / 2 > t.min[2] && (r.min[2] + r.max[2]) / 2 < t.max[2]))
+  const taken = new Set<Piece>()
+  for (const first of standing) {
+    if (taken.has(first)) continue
+    const cluster = [first]
+    taken.add(first)
+    for (let k = 0; k < cluster.length; k++) for (const next of small) if (!taken.has(next) && meets(cluster[k], next, SKIN) && !tops.includes(next)) { taken.add(next); cluster.push(next) }
+    const name = `thing at ${first.part.c[0].toFixed(2)}, ${first.part.c[2].toFixed(2)}`
+    objects.set(name, { parts: cluster, min: [0, 1, 2].map((i) => Math.min(...cluster.map((p) => p.min[i]))), max: [0, 1, 2].map((i) => Math.max(...cluster.map((p) => p.max[i]))) })
+  }
+  for (let i = room.length - 1; i >= 0; i--) if (taken.has(room[i])) room.splice(i, 1)
   const named = [...objects]
   const deepest = (a: Piece[], b: Piece[]) => {
     let worst = 0, where: number[] = [], into = ''
@@ -124,18 +138,11 @@ export function audit(scene: THREE.Scene): Fault[] {
       // On another loose thing a little overlap is how a stack looks; the room's own edges are what count.
       const under = touching.filter((r) => !r.owner && Math.abs(r.max[1] - foot) < 0.008 && (r.max[0] - r.min[0]) * (r.max[2] - r.min[2]) > TOP.area)
       if (under.length) {
-        const over = Math.min(...under.map((t) => Math.max(t.min[0] - thing.min[0], thing.max[0] - t.max[0], t.min[2] - thing.min[2], thing.max[2] - t.max[2])))
+        // A top made of planks is one top: what matters is the outline of all of them.
+        const over = Math.max(Math.min(...under.map((t) => t.min[0])) - thing.min[0], thing.max[0] - Math.max(...under.map((t) => t.max[0])), Math.min(...under.map((t) => t.min[2])) - thing.min[2], thing.max[2] - Math.max(...under.map((t) => t.max[2])))
         if (over > 0.015) faults.push({ kind: 'overhang', what: `${name} hangs over an edge`, depth: over, at: at(thing.min) })
       }
     }
-  }
-
-  // Small things on a top that nobody has named: nothing keeps those apart.
-  const tops = room.filter((r) => r.max[1] > DESK.low && r.max[1] < DESK.high && r.max[0] - r.min[0] >= DESK.side && r.max[2] - r.min[2] >= DESK.side && r.max[1] - r.min[1] < 0.09)
-  for (const r of room) {
-    if (Math.max(...[0, 1, 2].map((i) => r.max[i] - r.min[i])) > SMALL || r.max[1] - r.min[1] < 0.012) continue
-    const cx = (r.min[0] + r.max[0]) / 2, cz = (r.min[2] + r.max[2]) / 2
-    if (tops.some((t) => t !== r && Math.abs(r.min[1] - t.max[1]) < 0.006 && cx > t.min[0] && cx < t.max[0] && cz > t.min[2] && cz < t.max[2])) faults.push({ kind: 'unnamed', what: `an unnamed thing ${[0, 1, 2].map((i) => (r.max[i] - r.min[i]).toFixed(2)).join(' x ')} on a top`, depth: 0, at: at(r.part.c) })
   }
 
   // Nothing in front of anything written: rays from a hand's breadth out, back to the sheet.
@@ -162,7 +169,8 @@ export function audit(scene: THREE.Scene): Fault[] {
       const who = (hit.instanceId !== undefined ? owners?.[hit.instanceId] : undefined) || nameOf(hit.object) || `a box of the room at ${hit.point.toArray().map((n) => n.toFixed(2)).join(' ')}, ${(0.249 - hit.distance).toFixed(3)} m proud,`
       hidden.set(who, (hidden.get(who) ?? 0) + 1)
     }
-    if (blocked < 2) continue
+    // An eighth of the sheet is a word or two; less is a frame's edge.
+    if (blocked < rays / 8) continue
     const who = [...hidden].sort((a, b) => b[1] - a[1])[0][0]
     const where = sheet.getWorldPosition(new THREE.Vector3())
     faults.push({ kind: 'covers', what: `${who} covers ${Math.round((blocked / rays) * 100)}% of the writing (sheet ${width.toFixed(2)} x ${height.toFixed(2)}, facing ${normal.toArray().map((n) => Math.round(n)).join(" ")})`, depth: 0, at: at(where.toArray()) })

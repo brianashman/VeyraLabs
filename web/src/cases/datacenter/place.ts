@@ -140,6 +140,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   glass((door.x + door.width / 2 + 8) / 2, door.z, 8 - door.x - door.width / 2, 0.04)
   const moving: ((dt: number) => void)[] = []
   const entry = props.put(scene, props.aisleDoor(door.width * 1.8, 2.35), door.x, 0, door.z + 0.08)
+  entry.group.userData.object = 'fitted/entry door'
   entry.setOpen(1)
   moving.push(entry.tick)
   kit.box(door.x - door.width / 2 - 0.16, 0, door.z + 0.12, 0.1, 1.2, 0.1, frame, { surface: 'metal' })
