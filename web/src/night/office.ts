@@ -106,10 +106,10 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
 
   // The on-call desk, by the back windows.
   const main = desk(-4.7, -3.75, 0)
-  display(main, 0, -0.4, -0.18, 0.22, monitor.texture, 0.8, 0.47)
-  display(main, 0, 0.42, -0.19, -0.2, logs[0].texture)
+  display(main, 0, -0.392, -0.18, 0.22, monitor.texture, 0.8, 0.47)
+  display(main, 0, 0.41, -0.19, -0.2, logs[0].texture)
   keyboard(main, -0.08, 0.17)
-  const lampAt = lamp(main, -0.875, -0.2, true)
+  const lampAt = lamp(main, -0.882, -0.2, true)
   mug(main, 0.68, 0.77, 0.14, 0x9c3f2c, true)
   papers(main, -0.66, 0.77, 0.16, 5)
   own('stacked books', () => {
