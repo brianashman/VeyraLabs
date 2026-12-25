@@ -71,6 +71,9 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
   }))
 
   let owed = 0, held: { id: string; at: V3 } | undefined
+  /** Where each moving thing was before the latest step, and which were drawn part of the way from there. */
+  const before = new Map<string, Pose>()
+  let between = new Set<string>()
   /** The speed each thing walked into is being brought up to, until the next step has been taken. */
   const shoves = new Map<string, [number, number, boolean]>()
   /** Things being stood up again, and how far through it each is. */
@@ -79,7 +82,19 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
     const r = moving.get(id)!.rigid, p = r.translation(), q = r.rotation()
     return { pos: [p.x, p.y, p.z], q: [q.x, q.y, q.z, q.w] }
   }
+  /**
+   * Where to draw a thing now. Steps and frames do not keep time with each other, so it is drawn as far between the
+   * last two steps as the time since has got; drawn at the steps themselves it would move in jerks on a fast screen.
+   */
+  const drawn = (id: string): Pose => {
+    const now = pose(id), from = before.get(id)
+    if (!from) return now
+    const t = Math.min(1, owed / STEP), sign = from.q.reduce((sum, v, i) => sum + v * now.q[i], 0) < 0 ? -1 : 1
+    const q = from.q.map((v, i) => v * (1 - t) + sign * now.q[i] * t) as Q, long = Math.hypot(...q)
+    return { pos: from.pos.map((v, i) => v + (now.pos[i] - v) * t) as V3, q: q.map((v) => v / long) as Q }
+  }
   const put = (id: string) => {
+    before.delete(id)
     const { rigid, body } = moving.get(id)!
     rigid.setTranslation({ x: body.pos[0], y: body.pos[1], z: body.pos[2] }, false)
     rigid.setRotation(quat(body.q), false)
@@ -90,11 +105,11 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
 
   return {
     pose,
-    /** Advances in fixed steps. Returns what moved and has to be drawn again. */
+    drawn,
+    /** Advances in fixed steps. Returns what has to be drawn again, which may be so between two steps as well. */
     step(seconds: number): string[] {
       // Up to a quarter of a second is caught up, so a slow computer drops things as fast as a quick one.
       owed = Math.min(owed + seconds, STEP * 15)
-      let stepped = false
       while (owed >= STEP - 1e-9) {
         owed -= STEP
         if (held) {
@@ -103,7 +118,10 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
           const to = [held.at[0] - p.x, held.at[1] - p.y, held.at[2] - p.z], fast = Math.min(14, CARRY / Math.max(1e-6, Math.hypot(...to)))
           r.setLinvel({ x: to[0] * fast, y: to[1] * fast, z: to[2] * fast }, true)
           r.setAngvel({ x: 0, y: 0, z: 0 }, true)
-        } else if (!rising.size && !shoves.size && [...moving.values()].every((m) => m.rigid.isSleeping())) continue
+        } else if (!rising.size && !shoves.size && [...moving.values()].every((m) => m.rigid.isSleeping())) {
+          before.clear()
+          continue
+        }
         for (const [id, [vx, vz, topple]] of shoves) {
           const r = moving.get(id)!.rigid, v = r.linvel()
           const dx = vx - v.x, dz = vz - v.z, part = Math.min(1, SHOVE / Math.max(1e-6, Math.hypot(dx, dz)))
@@ -127,18 +145,20 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
           rigid.setAngvel({ x: 0, y: 0, z: 0 }, true)
           if (up.done === 1) rising.delete(id)
         }
+        before.clear()
+        for (const [id, { rigid }] of moving) if (!rigid.isSleeping()) before.set(id, pose(id))
         world.step()
-        stepped = true
+        shoves.clear()
       }
-      if (stepped) shoves.clear()
-      if (!stepped) return []
-      const out: string[] = []
+      // Those drawn part way last time are drawn once more, so that each ends where it came to rest.
+      const out = new Set(between)
       for (const [id, { rigid }] of moving) {
         if (rigid.translation().y < -0.5) put(id)
-        else if (rigid.isSleeping()) continue
-        out.push(id)
+        else if (rigid.isSleeping() && !before.has(id)) continue
+        out.add(id)
       }
-      return out
+      between = new Set(before.keys())
+      return [...out]
     },
     /** True while anything is still moving. */
     busy: () => !!held || [...moving.values()].some((m) => !m.rigid.isSleeping()),
@@ -182,6 +202,7 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
       held = undefined
       rising.clear()
       shoves.clear()
+      before.clear()
       owed = 0
       for (const id of moving.keys()) put(id)
     },
