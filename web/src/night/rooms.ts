@@ -32,7 +32,7 @@ function service(d: P.Draw, at: Kit, x: number, y: number, z: number) {
   const { name } = P.pick(d.rng, realMachines)
   at.box(x, y - 0.07, z - 0.012, 0.34, 0.14, 0.014, 0x23262a, { surface: 'metal' })
   at.box(x - 0.14, y - 0.012, z, 0.022, 0.022, 0.006, 0x6ab8ff, { surface: 'glow', power: 2 })
-  P.plaque(d, at, name, x + 0.02, y, z, 0.24, 0.085, '#d8d5c6', '#14170f')
+  P.plaque(d, at, name, x + 0.02, y, z + 0.014, 0.24, 0.085, '#d8d5c6', '#14170f')
   at.uses?.add(at, `${name}, from here`, 'Open its terminal', [x, y, z, 0.36, 0.18, 0.08], { server: name })
 }
 

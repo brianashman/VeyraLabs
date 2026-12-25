@@ -176,8 +176,8 @@ export function papers(d: Draw, at: Kit, x: number, y: number, z: number, count 
 }
 
 /** The small things that make a surface look used. A different handful each time. */
-export function clutter(d: Draw, at: Kit, x: number, y: number, z: number, w: number) {
-  const spots = [-0.4, -0.2, 0.2, 0.4].map((f) => x + f * w)
+export function clutter(d: Draw, at: Kit, x: number, y: number, z: number, w: number, across = [-0.4, -0.2, 0.2, 0.4]) {
+  const spots = across.map((f) => x + f * w)
   for (const u of spots) {
     const roll = d.rng()
     const depth = z + (d.rng() - 0.5) * 0.18
@@ -217,8 +217,12 @@ export function desk(d: Draw, at: Kit, style: DeskStyle = 'plank', w = 1.6) {
   else if (setup === 2) { monitor(d, at, -0.2, top, -0.18, 0.1); laptop(d, at, 0.45, top, -0.05, -0.35) }
   else laptop(d, at, (d.rng() - 0.5) * 0.3, top, -0.02, (d.rng() - 0.5) * 0.5)
   if (setup !== 3) keyboard(at, -0.06, top, 0.14, (d.rng() - 0.5) * 0.12)
-  clutter(d, at, 0, top, 0.08, w - 0.2)
-  if (d.rng() < 0.45) lamp(d, at, (d.rng() < 0.5 ? -1 : 1) * (w / 2 - 0.16), top, -0.22, d.rng() < 0.55)
+  clutter(d, at, 0, top, 0.08, w - 0.2, setup === 2 ? [-0.43, -0.31] : [-0.43, -0.31, 0.31, 0.43])
+  if (d.rng() < 0.45) {
+    // Two screens leave a lamp no room. Beside a screen and a laptop it goes on the screen's side.
+    const side = d.rng() < 0.5 ? -1 : 1, on = d.rng() < 0.55
+    if (setup !== 0) lamp(d, at, (setup === 2 ? -1 : side) * (w / 2 - 0.12), top, -0.22, on)
+  }
   // The computer underneath, and its cables.
   if (d.rng() < 0.7) {
     const x = (d.rng() < 0.5 ? -1 : 1) * (w / 2 - 0.3)

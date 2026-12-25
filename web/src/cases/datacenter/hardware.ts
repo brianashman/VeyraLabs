@@ -61,7 +61,7 @@ export function add(scene: THREE.Scene) {
     made.group.userData.object = `fitted/server ${id}`
     moving.push(made.tick)
     const tag = flat(0.078, 0.022, id, '#e8f4fb', '#14324a', 0, 0, 0, -Math.PI / 2)
-    tag.position.set(RACK.x - IN - 0.329, HEIGHT[id] + 0.041, RACK.z + 0.217)
+    tag.position.set(RACK.x - IN - 0.329, HEIGHT[id] + 0.041, RACK.z + 0.2)
     // A fault light under each bay, large enough to see from the aisle.
     const faults = [0, 1, 2, 3].map((bay) => {
       const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.022, 0.006), new THREE.MeshBasicMaterial({ color: 0xff1a0a, toneMapped: false }))

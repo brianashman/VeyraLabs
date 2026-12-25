@@ -33,7 +33,7 @@ const asPart = (matrix: THREE.Matrix4, box?: THREE.Box3): Part => {
 function nameOf(o: THREE.Object3D): string | undefined | false {
   let name: string | undefined
   for (let up: THREE.Object3D | null = o; up; up = up.parent) {
-    if (up.userData.person || up.userData.held || up.userData.door) return false
+    if (up.userData.person || up.userData.held || up.userData.door || up.userData.cable) return false
     name ??= up.userData.object as string | undefined
   }
   return name
@@ -125,7 +125,8 @@ export function audit(scene: THREE.Scene): Fault[] {
       if (worst > SKIN) faults.push({ kind: 'through', what: `${name} goes through ${other}`, depth: worst, at: at(where) })
     }
     // Into the room's own boxes. What is under its foot is what it stands on.
-    const near = room.filter((r) => meets(thing, r, -SKIN) && r.max[1] > thing.min[1] + SKIN + 0.002)
+    // A strip or a wire, under 1.6 cm two ways, is trim that runs behind or through things, not furniture.
+    const near = room.filter((r) => meets(thing, r, -SKIN) && r.max[1] > thing.min[1] + SKIN + 0.002 && [...r.part.h].sort((a, b) => a - b)[1] > 0.008)
     const sunk = deepest(thing.parts, near)
     if (!fitted && sunk.worst > SKIN + 0.004) faults.push({ kind: 'furniture', what: `${name} goes into the furniture (${sunk.into})`, depth: sunk.worst, at: at(sunk.where) })
     // Held up by something.

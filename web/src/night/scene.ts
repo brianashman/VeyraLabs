@@ -345,6 +345,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       if (k === 0) line.visible = false
     },
   }
+  // It lies on the phone drawn on the desk, as part of it.
+  handset.userData.object = 'desk phone'
   handset.visible = vary.has.phone!
   // A paper ball, thrown at the bin by the partition.
   const ball = loose(scene, [-3.0, 0.9, -2.6], (k) => k.box(0, 0, 0, 0.07, 0.07, 0.07, 0xd5d3c8))

@@ -30,6 +30,8 @@ function end(into: THREE.Object3D, port: Port, boot: THREE.Material) {
 /** A cable from `from` to `to`. `thick` is its radius: 3 mm for a network lead, more for power. */
 export function lead(into: THREE.Object3D, from: Port, to: Port, color: number, via: V[] = [], thick = 0.0032) {
   const g = new THREE.Group()
+  // A cable bends out of the way: the placement engine does not treat it as something solid.
+  g.userData.cable = true
   into.add(g)
   end(g, from, paint(color))
   end(g, to, paint(color))
@@ -39,6 +41,7 @@ export function lead(into: THREE.Object3D, from: Port, to: Port, color: number, 
 
 /** Joins the cables put in `group` into one piece for each colour, so a run of them costs little to draw. */
 export function bundle(group: THREE.Group) {
+  group.userData.cable = true
   const parts: THREE.Object3D[] = []
   group.updateMatrixWorld(true)
   group.traverse((o) => { if ((o as THREE.Mesh).isMesh) parts.push(o) })
