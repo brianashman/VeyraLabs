@@ -18,6 +18,7 @@ import { beats, canSignIn, LAST, leftOpen, screenNow, slow, waiting } from '../c
 import { Notice } from '../places/Phone'
 import type { PeopleState } from '../places/talk'
 import { KeyHelp, Phone } from '../places/Phone'
+import { PhoneButton } from '../places/PhoneShell'
 import { SoundLevels } from '../places/SoundLevels'
 import type { Case, Evidence } from '../cases/types'
 import type { Site } from '../site/model'
@@ -259,6 +260,7 @@ function Room({ story }: { story: Case }) {
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
           </>} />
       )}
+      {!open && !ending && <PhoneButton unread={messages.length > seen} raise={() => setOpen('phone')} />}
       {!open && !ending && (
         <>
           <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
@@ -270,7 +272,6 @@ function Room({ story }: { story: Case }) {
           <div className="absolute top-4 right-4 flex max-w-[48%] flex-wrap justify-end gap-2">
             <Button size="sm" variant="secondary" className="bg-surface" onClick={() => navigate('/building')}>Leave the clinic</Button>
             <Button size="sm" onClick={() => setOpen('notebook')}>Notebook</Button>
-            <Button size="sm" variant="secondary" className="bg-surface" onClick={() => setOpen('phone')}>Phone</Button>
             <SoundLevels change={(next) => scene.current?.sound(next)} />
           </div>
         </>

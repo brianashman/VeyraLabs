@@ -14,6 +14,8 @@ import { CALLS } from '../site/night-texts'
 import { Desk, Dial, Manual, Note, Phone, ShiftEnd } from '../cases/datacenter/NightSheets'
 import { papers } from '../site/night-notes'
 import { SoundLevels } from '../places/SoundLevels'
+import { Phone as WorkPhone } from '../places/Phone'
+import { PhoneButton } from '../places/PhoneShell'
 import SessionControls from '../components/SessionControls'
 import { Desktop } from '../screens/Desktop'
 import { Button } from '../components/ui'
@@ -294,7 +296,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const press = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as Element).closest?.('.xterm')) return
       if (e.key === 'Escape') setOpen(undefined)
-      else if (keyOf(e) === 'p' && !open && inRoom.current && !(e.target as Element).closest?.('input, textarea')) setOpen(inRoom.current.screen.ringing ? 'phone' : 'dial')
+      else if (keyOf(e) === 'p' && !open && !(e.target as Element).closest?.('input, textarea')) setOpen(inRoom.current?.screen.ringing ? 'phone' : 'dial')
       else if (e.key === 'Tab' && !open) { e.preventDefault(); if (inRoom.current) setSaid('The control desk is in the glass room by the entrance.'); else setOpen('desk') }
     }
     return roomKeys(press, true)
@@ -410,17 +412,17 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       )}
       {night && open === 'console' && <Desk state={night.state} change={dial} lines={typed} setLines={setTyped}
         manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
-      {night && (open === 'manual' || open === 'dial' || open === 'note') && (
+      {!open && <PhoneButton unread={!!night?.state.night.ringing} raise={() => setOpen(night?.state.night.ringing ? 'phone' : 'dial')} />}
+      {open === 'dial' && (
+        <WorkPhone title={title} task={night ? 'Keep the servers and their data safe until the morning shift arrives.' : 'Fix every server here that needs work.'} hints={[]} messages={[]}
+          sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)} first={night ? 'call' : 'ticket'}
+          people={night ? <Dial state={night.state} change={dial} /> : undefined}
+          check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{jobs.map((j) => <li key={j.id} className={stateOf(j).look === 'healthy' ? 'text-good' : 'text-warn'}>{stateOf(j).look === 'healthy' ? '✓' : '✗'} {j.server}: {j.title}</li>)}</ul>} />
+      )}
+      {night && (open === 'manual' || open === 'note') && (
         <section aria-label="Night shift" className={`${sheet} w-[min(40rem,94%)]`}>
           {open === 'manual' && <Manual close={() => setOpen(undefined)} />}
           {open === 'note' && <Note paper={papers(night.state.night.kind).find((p) => p.id === paper)!} close={() => setOpen(undefined)} />}
-          {open === 'dial' && (
-            <>
-              <h2 className="font-serif text-xl font-semibold">Work phone and radio · {shift.clock(night.state.night.t)}</h2>
-              <Dial state={night.state} change={dial} />
-              <Button onClick={() => setOpen(undefined)}>Put it away</Button>
-            </>
-          )}
         </section>
       )}
       {night && open === 'phone' && night.state.night.ringing && <Phone call={night.state.night.ringing} say={(which) => { keep((was) => shift.answer(was, which)); setOpen(undefined) }} close={() => setOpen(undefined)} />}

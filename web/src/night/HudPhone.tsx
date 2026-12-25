@@ -1,4 +1,4 @@
-import { Check, MessageSquare, Music, Server as ServerIcon, SkipForward, Smartphone, Ticket, TriangleAlert, Volume1, Volume2, Map as MapIcon, Settings } from 'lucide-react'
+import { Check, SkipForward, TriangleAlert, Volume1, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../components/ui'
 import { tracks } from './playlist'
@@ -6,17 +6,8 @@ import type { SoundChoice } from './sound'
 import HudReading from './HudReading'
 import type { Server } from './useServer'
 import { useTicket } from './useTicket'
-import PhoneShell from '../places/PhoneShell'
+import PhoneShell, { PhoneButton, type PhoneTab } from '../places/PhoneShell'
 import { keyName, keyOf } from '../places/feel'
-
-const apps = [
-  { id: 'ticket', name: 'Ticket', icon: Ticket },
-  { id: 'servers', name: 'Servers', icon: ServerIcon },
-  { id: 'map', name: 'Map', icon: MapIcon },
-  { id: 'music', name: 'Music', icon: Music },
-  { id: 'messages', name: 'Messages', icon: MessageSquare },
-  { id: 'settings', name: 'Settings', icon: Settings },
-] as const
 
 export type Sounds = { choice: SoundChoice; choose: (next: SoundChoice) => void; track: number; skip: () => void; progress: () => number }
 
@@ -30,8 +21,7 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
   up: boolean; setUp: (up: boolean) => void; still: boolean; servers: Server[]; current: Server
   onPick: (name: string) => void; sounds: Sounds; map: ReactNode; settings: ReactNode
 }) {
-  const [app, setApp] = useState(0)
-  const body = useRef<HTMLElement>(null)
+  const [app, setApp] = useState<PhoneTab>('ticket')
   const { note, hints, left, check, hint } = useTicket(current)
   const { choice, choose, track, skip, progress } = sounds
   const on = choice.music
@@ -42,13 +32,13 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
   const [read, setRead] = useState('')
   const all = messages.map((s) => s.ticket).join('\n')
   const unread = messages.some((s) => !read.split('\n').includes(s.ticket))
-  useEffect(() => { if (up && apps[app].id === 'messages') setRead(all) }, [up, app, all])
+  useEffect(() => { if (up && app === 'messages') setRead(all) }, [up, app, all])
 
   // How far the track has got, while it can be seen.
   const [done, setDone] = useState(0)
   const clock = useRef(progress)
   clock.current = progress
-  const listening = up && apps[app].id === 'music' && on
+  const listening = up && app === 'music' && on
   useEffect(() => {
     if (!listening) return
     const read = () => setDone(clock.current())
@@ -56,9 +46,6 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
     const every = setInterval(read, 500)
     return () => clearInterval(every)
   }, [listening, track])
-  // The line about the arrow keys is only needed until they have been used.
-  const [learned, setLearned] = useState(() => localStorage.getItem('veyralabs.night.phone') === 'used')
-
   // M while walking says what it did, for a moment.
   const [said, setSaid] = useState('')
   useEffect(() => {
@@ -67,7 +54,6 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
     return () => clearTimeout(away)
   }, [said])
 
-  const phoneBody = () => body.current?.querySelector<HTMLElement>('[data-phone-body]')
   const latest = useRef<(e: KeyboardEvent) => void>(undefined)
   latest.current = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
@@ -81,24 +67,13 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
       return setSaid(on ? 'Music off' : 'Music on')
     }
     if (!up) return
-    if (key.startsWith('arrow')) { localStorage.setItem('veyralabs.night.phone', 'used'); setLearned(true) }
     const step = key === ',' ? -0.1 : key === '.' ? 0.1 : 0
     if (key === 'escape') setUp(false)
-    else if (key === 'h') { setApp(0); void hint() }
-    else if (key === 'c') { setApp(0); void check() }
+    else if (key === 'h') { setApp('ticket'); void hint() }
+    else if (key === 'c') { setApp('ticket'); void check() }
     else if (servers[Number(key) - 1]) onPick(servers[Number(key) - 1].name)
     else if (key === 'n' && on) skip()
     else if (step && on) level(choice.musicVolume + step)
-    else if ((key === 'arrowleft' || key === 'arrowright') && !(e.target instanceof HTMLInputElement)) {
-      e.preventDefault()
-      setApp((app + (key === 'arrowleft' ? apps.length - 1 : 1)) % apps.length)
-      phoneBody()?.focus()
-    } else if (key === 'arrowup' || key === 'arrowdown') {
-      e.preventDefault()
-      const found = [...phoneBody()!.querySelectorAll<HTMLElement>('[data-page][aria-hidden=false] button, [data-page][aria-hidden=false] input')]
-      const at = found.indexOf(document.activeElement as HTMLElement)
-      found[(at + (key === 'arrowdown' ? 1 : found.length - (at < 0 ? 0 : 1))) % found.length]?.focus()
-    }
   }
   useEffect(() => {
     const down = (e: KeyboardEvent) => latest.current!(e)
@@ -111,14 +86,14 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
     : <TriangleAlert size={14} aria-hidden className="shrink-0 text-warn" />
   const { name, attempt, healthy, real } = current
 
-  const pages: Record<(typeof apps)[number]['id'], ReactNode> = {
+  const pages: Partial<Record<PhoneTab, ReactNode>> = {
     ticket: (
       <>
         <p className="hud-small flex items-center gap-2 text-muted">{mark(current)} <span className="font-mono font-semibold text-ink">{name}</span> <span key={String(healthy)} className="phone-changed">{healthy ? real.well : real.trouble}</span></p>
         <h2 className="hud-title">{attempt?.title ?? `${capital(real.thing)} on ${name}`}</h2>
         {current.ticket && <p className="font-semibold text-warn">{current.ticket}</p>}
         <p className="leading-relaxed">{attempt?.ticket ?? `Use the ${name} rack to open its terminal and read the ticket.`}</p>
-        <HudReading server={current} live={up && apps[app].id === 'ticket'} />
+        <HudReading server={current} live={up && app === 'ticket'} />
         {hints.length > 0 && (
           <ol aria-label="Hints" className="flex flex-col gap-2">
             {hints.map((h) => <li key={h.level} className="phone-card phone-in"><span className="font-semibold text-accent">Hint {h.level}.</span> {h.text}</li>)}
@@ -137,7 +112,7 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
       <>
         <h2 className="hud-title">Servers</h2>
         {servers.map((s, i) => (
-          <button key={s.name} type="button" aria-pressed={s.name === name} onClick={() => { onPick(s.name); setApp(0) }} className="phone-button">
+          <button key={s.name} type="button" aria-pressed={s.name === name} onClick={() => { onPick(s.name); setApp('ticket') }} className="phone-button">
             {mark(s)}
             <span className="flex min-w-0 flex-col"><span className="font-mono">{s.name}</span>
               <span key={String(s.healthy)} className="phone-changed hud-small text-muted">{s.off ? 'switched off' : s.healthy ? s.real.well : s.real.trouble}</span></span>
@@ -149,7 +124,7 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
     map: (
       <>
         <h2 className="hud-title">Map</h2>
-        {up && apps[app].id === 'map' ? <div className="phone-map">{map}</div> : null}
+        {up && app === 'map' ? <div className="phone-map">{map}</div> : null}
       </>
     ),
     music: (
@@ -172,7 +147,7 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
     settings: (
       <>
         <h2 className="hud-title">Settings</h2>
-        {up && apps[app].id === 'settings' ? <div className="flex flex-col items-stretch gap-3">{settings}</div> : null}
+        {up && app === 'settings' ? <div className="flex flex-col items-stretch gap-3">{settings}</div> : null}
       </>
     ),
     messages: (
@@ -180,7 +155,7 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
         <h2 className="hud-title">Messages</h2>
         {messages.length === 0 && <p className="text-muted">No new messages. A quiet night so far.</p>}
         {messages.map((s) => (
-          <button key={s.ticket} type="button" onClick={() => { onPick(s.name); setApp(0) }} className="phone-card phone-in cursor-pointer text-left">
+          <button key={s.ticket} type="button" onClick={() => { onPick(s.name); setApp('ticket') }} className="phone-card phone-in cursor-pointer text-left">
             <span className="hud-small flex items-center gap-2 text-muted">{mark(s)} <span className="font-mono">{s.name}</span></span>
             <span className="block">{s.ticket}</span>
           </button>
@@ -191,21 +166,8 @@ export default function HudPhone({ up, setUp, still, servers, current, onPick, s
 
   return (
     <>
-      {!up && (
-        <div className="night-hud absolute bottom-5 left-6 flex items-center gap-3">
-          <button type="button" onClick={() => { setApp(unread ? 4 : app); setUp(true) }} onMouseDown={(e) => e.preventDefault()} aria-label={unread ? 'Raise the phone: new message' : 'Raise the phone'}
-            className={cn('phone-icon hud-veil flex cursor-pointer items-center gap-2', unread && 'phone-pulse')}>
-            <Smartphone size={18} aria-hidden className={unread ? 'text-warn' : 'text-accent'} /> <kbd>{keyName('p')}</kbd>
-            {unread && <span className="text-warn">New message</span>}
-          </button>
-          <p role="status" className={said ? 'hud-veil hud-small' : 'sr-only'}>{said}</p>
-        </div>
-      )}
-      <div ref={body as React.RefObject<HTMLDivElement>} className="contents">
-        <PhoneShell up={up} title="On call" still={still} alert={messages.length > 0} app={apps[app].id} setApp={(id) => setApp(apps.findIndex((a) => a.id === id))}
-          apps={apps.map((a) => ({ ...a, page: pages[a.id], unread: a.id === 'messages' && unread }))} put={{ key: keyName('p'), away: () => setUp(false) }}
-          hint={!learned && <p aria-hidden className="pb-2 text-center text-[0.6875rem] text-muted">← → apps · ↑ ↓ move</p>} />
-      </div>
+      {!up && <PhoneButton unread={unread} said={said} raise={() => { if (unread) setApp('messages'); setUp(true) }} />}
+      <PhoneShell up={up} title="On call" still={still} alert={messages.length > 0} app={app} setApp={setApp} pages={pages} unread={unread} put={{ key: keyName('p'), away: () => setUp(false) }} />
     </>
   )
 }

@@ -15,6 +15,7 @@ import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
 import { Notice, Phone } from '../places/Phone'
+import { PhoneButton } from '../places/PhoneShell'
 import { Inbox } from '../places/Inbox'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
@@ -345,7 +346,8 @@ export default function Incident() {
         title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={aim && aim.id !== (atDoor ? 'elena' : 'elena_door') ? `${aim.tool ? 'Use: ' : 'Read: '}${aim.name}` : undefined}
         notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}{rds.isolated ? ' · server cut off' : ''}{s.gear!.imager === 'server' ? ' · copying the disk' : ''}</>}
-        actions={<Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>{keyName('p')}</kbd></Button>} />
+        />
+      {!open && !over && <PhoneButton raise={answerPhone} />}
       {refused && <p role="alert" className="absolute bottom-24 left-1/2 -translate-x-1/2 border border-warn bg-surface/95 px-3 py-1.5 text-sm">{refused}</p>}
       {open === 'call' && call && !over && (
         <Speech name={people[call.who].name} note="on the duty phone" text={call.text}>
@@ -395,7 +397,7 @@ export default function Incident() {
       )}
       {open === 'phone' && !over && (
         <Phone from={thread} title="The server that calls out" task="STO-RDS01 keeps contacting an internet domain nobody here recognizes. Find out how somebody got in, cut them off, restore the server from a clean backup, and keep proof of what happened." hints={hints} messages={messages}
-          first={waitingCalls.length || missed.length ? 'messages' : 'job'} answer={call ? answerPhone : undefined} close={() => setOpen(undefined)}
+          first={waitingCalls.length || missed.length ? 'messages' : 'ticket'} sound={(next) => scene.current?.sound(next)} answer={call ? answerPhone : undefined} close={() => setOpen(undefined)}
           people={<ul className="flex flex-col gap-2">
             <li><Button size="sm" variant="secondary" onClick={() => change((w) => ring(w, 'elena'))}>Warn Elena you are about to cut it off</Button></li>
             <li><Button size="sm" variant="secondary" onClick={() => change((w) => ring(w, 'ibrahim'))}>Tell Ibrahim it is safe to sign in</Button></li>

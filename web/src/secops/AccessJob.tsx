@@ -11,6 +11,7 @@ import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
 import { Notice, Phone } from '../places/Phone'
+import { PhoneButton } from '../places/PhoneShell'
 import { Inbox } from '../places/Inbox'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
@@ -258,9 +259,9 @@ export default function AccessJob() {
         notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}</>}
         actions={<>
-          <Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>{keyName('p')}</kbd>{unread > 0 && <span aria-label={`${unread} new messages`}> · {unread} new</span>}</Button>
           <Button size="sm" onClick={() => { setEnded(overnight(world)); setOpen('end') }}>End the shift</Button>
         </>} />
+      {!open && !over && <PhoneButton unread={unread > 0} raise={answerPhone} />}
       {open === 'brief' && !over && (
         <Speech name="Ibrahim Lindqvist" note="on the duty phone" hint="Start at the firewall console, in the rack room behind the glass wall. The clock starts when you hang up." text="I need to use remote desktop from home tonight, to the server STO-RDS01. Please let in my home connection and nobody else. My home address is on the form on Elena’s desk. Start with that form, then use the firewall laptop in the rack room.">
           <Button size="sm" onClick={() => { setPicked(true); setOpen(undefined) }}>I am on it</Button>
@@ -290,7 +291,7 @@ export default function AccessJob() {
       )}
       {open === 'phone' && !over && (
         <Phone from={thread} title="Home by remote desktop" task="Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home." hints={hints} messages={messages}
-          first={waitingCalls.length || missed.length ? 'messages' : 'job'} close={() => setOpen(undefined)}
+          first={waitingCalls.length || missed.length ? 'messages' : 'ticket'} sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)}
           people={<ul className="flex flex-col gap-2">{byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />
       )}

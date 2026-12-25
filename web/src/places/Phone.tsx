@@ -1,5 +1,4 @@
-import { MessageSquare, Music, PhoneCall, Settings, Ticket } from 'lucide-react'
-import PhoneShell, { type PhoneApp } from './PhoneShell'
+import PhoneShell, { type PhoneTab } from './PhoneShell'
 import { Words } from './Help'
 import { keyName, keyOf, walkNames, roomKeys } from './feel'
 import { usePrefs } from '../lib/prefs'
@@ -8,15 +7,14 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { SoundControls, ViewControls } from './SoundLevels'
 import type { Levels } from './sound'
 
-type App = 'job' | 'messages' | 'people' | 'sound' | 'settings'
 export { Notice, type Message } from './Inbox'
 
 /**
  * The job phone, the same in every place: what was asked, hints one at a time, a check of the work, what people send
  * while you work, and the sound where the room has it here. H asks for a hint, C checks, P or Escape puts it away.
  */
-export function Phone({ title, task, hints: offered, messages, check, sound, close, people, first = 'job', answer, from }: {
-  title: string; task: string; hints: string[]; messages: Message[]; check: () => ReactNode; sound?: (next: Levels) => void; close: () => void; people?: ReactNode; first?: App
+export function Phone({ title, task, hints: offered, messages, check, sound, close, people, first = 'ticket', answer, from }: {
+  title: string; task: string; hints: string[]; messages: Message[]; check: () => ReactNode; sound?: (next: Levels) => void; close: () => void; people?: ReactNode; first?: PhoneTab
   /** Set while somebody is ringing: P then answers instead of putting the phone away. */
   answer?: () => void
   /** The conversation to open at, from a notification or a ringing call. */
@@ -24,7 +22,7 @@ export function Phone({ title, task, hints: offered, messages, check, sound, clo
 }) {
   const { prefs } = usePrefs()
   const hints = prefs.placeHints === false ? [] : offered
-  const [app, setApp] = useState<App>(from ? 'messages' : first)
+  const [app, setApp] = useState<PhoneTab>(from ? 'messages' : first)
   const unread = useUnread(messages)
   const [given, setGiven] = useState(0)
   const [checked, setChecked] = useState(false)
@@ -33,8 +31,8 @@ export function Phone({ title, task, hints: offered, messages, check, sound, clo
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       const key = keyOf(e)
       if (key === 'p') (answer ?? close)()
-      else if (key === 'h') { setApp('job'); setGiven((n) => Math.min(hints.length, n + 1)) }
-      else if (key === 'c') { setApp('job'); setChecked(true) }
+      else if (key === 'h') { setApp('ticket'); setGiven((n) => Math.min(hints.length, n + 1)) }
+      else if (key === 'c') { setApp('ticket'); setChecked(true) }
     }
     return roomKeys(press)
   }, [close, answer, hints.length])
@@ -58,19 +56,20 @@ export function Phone({ title, task, hints: offered, messages, check, sound, clo
       </div>
     </>
   )
-  const apps: PhoneApp[] = [
-    { id: 'job', name: 'Task', icon: Ticket, page: task_ },
-    { id: 'messages', name: 'Messages', icon: MessageSquare, page: <Inbox messages={messages} from={from} shown={app === 'messages'} />, unread: unread.all > 0 },
-    ...(people ? [{ id: 'people', name: 'Call', icon: PhoneCall, page: <><h2 className="hud-title">Call</h2>{people}</> }] : []),
-    ...(sound ? [
-      { id: 'sound', name: 'Music', icon: Music, page: <><h2 className="hud-title">Music and sound</h2><SoundControls change={sound} /></> },
-      { id: 'settings', name: 'Settings', icon: Settings, page: <><h2 className="hud-title">Settings</h2><ViewControls /></> },
-    ] : []),
-  ]
+  const pages: Partial<Record<PhoneTab, ReactNode>> = {
+    ticket: task_,
+    messages: <Inbox messages={messages} from={from} shown={app === 'messages'} />,
+    ...(people ? { call: <><h2 className="hud-title">Call</h2>{people}</> } : {}),
+    ...(sound ? {
+      music: <><h2 className="hud-title">Music and sound</h2><SoundControls change={sound} /></>,
+      settings: <><h2 className="hud-title">Settings</h2><ViewControls /></>,
+    } : {}),
+  }
   return (
     <>
-      <div aria-hidden className="absolute inset-0 bg-black/45" onClick={close} />
-      <PhoneShell up={up} className="phone-read" title="Work phone" apps={apps} app={app} setApp={(id) => setApp(id as App)} put={{ key: keyName('p'), away: close }} still={prefs.reduceMotion} />
+      {/* The room stays in view; a click beside the phone puts it away. */}
+      <div aria-hidden className="absolute inset-0 z-20" onClick={close} />
+      <PhoneShell up={up} className="phone-over" title="On call" pages={pages} unread={unread.all > 0} app={app} setApp={setApp} put={{ key: keyName('p'), away: close }} still={prefs.reduceMotion} />
     </>
   )
 }
