@@ -226,11 +226,11 @@ function deskThings(kit: Kit, scene: THREE.Scene) {
   kit.box(-1.13, 0.77, -3.55, 0.2, 0.08, 0.11, 0x7fb3ad, { surface: 'satin' })
   kit.box(-1.13, 0.85, -3.55, 0.07, 0.04, 0.03, 0xf4f1e8, { roll: 0.2 })
   kit.box(-1.93, 0.77, -3.6, 0.21, 0.006, 0.28, 0xf4f1e8, { turn: 0.25 })
-  // The laptop's network lead, across the back of the desk to the socket on the wall.
-  kit.box(-1.8, 0.9, -4.422, 0.09, 0.09, 0.016, 0xeceee9, { surface: 'satin' })
+  // The laptop's network lead, to a socket box at the back of the desk.
+  kit.box(-1.8, 0.77, -4.09, 0.075, 0.045, 0.05, 0xeceee9, { surface: 'satin', shape: 'soft' })
   const run = new THREE.Group()
   scene.add(run)
-  lead(run, { at: [-1.67, 0.779, -3.82], out: [-1, 0, 0] }, { at: [-1.8, 0.945, -4.414], out: [0, 0, 1] }, 0x2f6fb0, [[-1.77, 0.776, -3.9], [-1.79, 0.776, -4.1], [-1.8, 0.79, -4.26]])
+  lead(run, { at: [-1.67, 0.779, -3.82], out: [-1, 0, 0] }, { at: [-1.8, 0.792, -4.064], out: [0, 0, 1] }, 0x2f6fb0, [[-1.79, 0.776, -3.9]])
   bundle(run)
 
   // The records desk: a lamp, folders waiting to be filed and a mug.
