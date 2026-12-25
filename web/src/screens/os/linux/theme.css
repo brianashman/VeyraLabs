@@ -16,7 +16,6 @@
   --round: 14px; --small: 8px; --scheme: light;
   /* Where windows and menus come from, and where they go (motion.ts). */
   --appear: translateY(22px) scale(.9); --leave: translateY(10px) scale(.92); --appear-menu: translateY(-12px) scale(.96);
-  --wall-top: #e9eef5; --wall-mid: #c3d3e8; --wall-1: #adc3e0; --wall-2: #92abcf; --wall-3: #7590b9; --wall-base: #5c76a0; --wall-line: #ffffffb0; --frost-wash: #f7f9fccc;
 }
 .os.os-linux[data-dark] {
   --shell: #1a2030e8; --shell-raised: #20273a; --shell-line: #ffffff1c; --shell-ink: #e8ecf4; --shell-dim: #a3adc0;
@@ -25,11 +24,10 @@
   --field: #171c28; --field-line: #3b455c; --bar-front: #262d3f; --hover: #ffffff14; --press: #ffffff24;
   --danger: #ff8a7f; --warn: #44262a; --warn-ink: #ffc4bd; --term-back: #0e121b; --folder: #8ab5f8; --folder-fill: #33507f;
   --scheme: dark;
-  --wall-top: #131a2b; --wall-mid: #1d2c48; --wall-1: #24385a; --wall-2: #1f304e; --wall-3: #1a2842; --wall-base: #141f34; --wall-line: #6ea2f540; --frost-wash: #1a2030cc;
 }
 
 /* What shell.css gives a fixed colour, from the variables instead. */
-.os.os-linux { background: var(--wall-base); color: var(--shell-ink); }
+.os.os-linux { background: var(--wall-base, #416f93); color: var(--shell-ink); }
 .os-linux .os-window { border-color: var(--face-line); color-scheme: var(--scheme); box-shadow: 0 6px 18px #0b122033; }
 .os-linux .os-front { box-shadow: 0 16px 44px #0b122066; }
 .os-linux .os-window-dark > .os-body { background: var(--term-back); padding: 8px; }

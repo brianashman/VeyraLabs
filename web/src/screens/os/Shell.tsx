@@ -9,8 +9,10 @@ import { sizes, START, TextScale } from '../scale'
 import { DeskContext, Icon, type IconName, type MenuItem } from './kit'
 import { fade, glide, motionVars, still, timing, WINDOWS_MOTION, type Motion } from './motion'
 import { Wallpaper } from './Wallpaper'
+import { spread, tile, type Manage, type Wm } from './manage'
 import '../desktop.css'
 import './shell.css'
+import './manage.css'
 
 export type App = {
   id: string
@@ -34,21 +36,32 @@ export type Tray = {
   network?: { fault?: string; open: string }; sound?: ReactNode; leave: () => void
   /** The text size steps, missing at the ends. */
   smaller?: () => void; larger?: () => void
+  /** Shown in place of the real time and date. */
+  clock?: string
+  /** Workspaces, overview and tiling, where the look asked for them. */
+  wm?: Wm
 }
 
 type Snap = 'left' | 'right' | 'full'
-type Win = { x: number; y: number; w: number; h: number; snap?: Snap; min?: boolean }
-type Left = { wins: Record<string, Win>; order: string[] }
+/** `float` marks a window taken out of the tiles by hand. */
+type Win = { x: number; y: number; w: number; h: number; snap?: Snap; min?: boolean; space?: number; float?: boolean }
+type Left = { wins: Record<string, Win>; order: string[]; space: number; tiled: boolean }
 const kept = new Map<string, Left>()
 const SIZE = 'veyralabs.screen.size'
 
-export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray, motion = WINDOWS_MOTION, over, ask }: {
+export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray, motion = WINDOWS_MOTION, over, ask, manage, extra, clock }: {
   desk: string; name: string; note: string; apps: App[]; close: () => void
   /** Another system's look: a class its style sheet hangs everything on, and its own wallpaper. */
   look?: string
   wallpaper?: ReactNode
   /** How it moves. */
   motion?: Motion
+  /** Gives it workspaces, an overview and tiling. */
+  manage?: Manage
+  /** One button of the app's own, such as the lab partner, at the end of the row of programs. */
+  extra?: ReactNode
+  /** What the bar says in place of the real time and date, for a computer whose story has its own hour. */
+  clock?: string
   /** Lies over the windows, such as notifications. It may open windows with useDesk(). */
   over?: ReactNode
   /** Draws the tray, and whatever pops up from it, in place of this one's. */
@@ -67,19 +80,29 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   covered?: (yes: boolean) => void
 }) {
   const root = useRef<HTMLElement>(null)
-  const space = useRef<HTMLDivElement>(null)
+  const area = useRef<HTMLDivElement>(null)
   const ghost = useRef<HTMLDivElement>(null)
   const [wins, setWins] = useState<Record<string, Win>>(() => kept.get(desk)?.wins ?? {})
   const [order, setOrder] = useState<string[]>(() => kept.get(desk)?.order ?? [])
+  const [space, setSpace] = useState(() => kept.get(desk)?.space ?? 0)
+  const [tiled, setTiling] = useState(() => kept.get(desk)?.tiled ?? false)
+  const [spreading, setSpreading] = useState(false)
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] }>()
   const [panel, setPanel] = useState<string>()
   const [selected, setSelected] = useState('')
   const [size, setSize] = useState(() => sizes.includes(Number(localStorage.getItem(SIZE))) ? Number(localStorage.getItem(SIZE)) : START)
   const [leaving, setLeaving] = useState(false)
-  useEffect(() => { kept.set(desk, { wins, order }) }, [desk, wins, order])
+  useEffect(() => { kept.set(desk, { wins, order, space, tiled }) }, [desk, wins, order, space, tiled])
   useEffect(() => { localStorage.setItem(SIZE, String(size)) }, [size])
 
-  const front = order.filter((id) => wins[id] && !wins[id].min).at(-1)
+  const spaceOf = (id: string) => wins[id]?.space ?? 0
+  const here = Object.keys(wins).filter((id) => spaceOf(id) === space)
+  const front = order.filter((id) => here.includes(id) && !wins[id].min).at(-1)
+  /** The windows sharing a workspace's tiles. Each workspace keeps its own, so one sliding away keeps its shape. */
+  const tilesOf = (on: number) => tiled && manage ? Object.keys(wins).filter((id) => spaceOf(id) === on && !wins[id].min && !wins[id].snap && !wins[id].float) : []
+  const tiles = Array.from({ length: manage?.spaces ?? 1 }, (_, n) => tilesOf(n)).flat()
+  /** Where a window is laid out now, which for a tile is not what is kept for it. */
+  const laid = (id: string) => { const el = element(id)!; return tiles.includes(id) ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : wins[id] }
   const leave = () => { if (still()) return close(); covered?.(false); setLeaving(true) }
   const cover = useRef(covered)
   useEffect(() => { cover.current = covered })
@@ -104,12 +127,14 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     if (!app) return
     setPanel(undefined)
     setMenu(undefined)
+    setSpreading(false)
+    if (wins[id]) setSpace(spaceOf(id))
     setWins((all) => {
       if (all[id]) return { ...all, [id]: { ...all[id], min: false } }
-      const room = space.current!, [wide, high] = app.size ?? [620, 440], n = Object.keys(all).length % 6
+      const room = area.current!, [wide, high] = app.size ?? [620, 440], n = Object.values(all).filter((o) => (o.space ?? 0) === space).length % 6
       const w = Math.min(wide, room.clientWidth - 24), h = Math.min(high, room.clientHeight - 16)
       // Each new window opens a step down and along from the last, and never off the screen.
-      return { ...all, [id]: { w, h, x: Math.max(8, Math.min(120 + n * 30, room.clientWidth - w - 8)), y: Math.max(8, Math.min(12 + n * 28, room.clientHeight - h - 8)) } }
+      return { ...all, [id]: { space, w, h, x: Math.max(8, Math.min(120 + n * 30, room.clientWidth - w - 8)), y: Math.max(8, Math.min(12 + n * 28, room.clientHeight - h - 8)) } }
     })
     raise(id)
     focusWindow(id)
@@ -133,6 +158,41 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     if (win && from) glide(win, from)
   }
 
+  const go = (to: number) => {
+    setSpace(to)
+    setPanel(undefined)
+    setMenu(undefined)
+    root.current?.focus()
+  }
+  const setTiled = (on: boolean) => {
+    setTiling(on)
+    // Turned on, every window takes its place again.
+    if (on) setWins((all) => Object.fromEntries(Object.entries(all).map(([id, w]) => [id, (w.space ?? 0) === space ? { ...w, snap: undefined, float: false } : w])))
+  }
+  const overview = () => { setPanel(undefined); setMenu(undefined); setSpreading(!spreading) }
+  const pick = (id: string) => { setSpreading(false); change(id, { min: false }); raise(id); focusWindow(id) }
+  // Every time the windows change while all are shown, they are shared out again.
+  useLayoutEffect(() => {
+    if (spreading) spread(area.current!, here.map((id) => element(id)!))
+  })
+  useEffect(() => { if (spreading) root.current?.querySelector<HTMLElement>('.os-pick, .os-overview button')?.focus() }, [spreading, space])
+
+  // Tiles make room for each other: each glides from where it was laid out to where it is now.
+  const places = useRef(new Map<string, DOMRect>())
+  const tiledBefore = useRef('')
+  useLayoutEffect(() => {
+    if (!manage) return
+    const room = area.current!.getBoundingClientRect(), now = tiles.join()
+    for (const id of Object.keys(wins)) {
+      const el = element(id)
+      if (!el) continue
+      const at = new DOMRect(room.x + el.offsetLeft, room.y + el.offsetTop, el.offsetWidth, el.offsetHeight), was = places.current.get(id)
+      if (was && now !== tiledBefore.current && !spreading && (was.x !== at.x || was.y !== at.y || was.width !== at.width || was.height !== at.height)) glide(el, was)
+      places.current.set(id, at)
+    }
+    tiledBefore.current = now
+  })
+
   // The first window is opened once the desktop has been measured.
   const started = useRef(false)
   useEffect(() => {
@@ -142,13 +202,21 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     const all = [first].flat()
     all.forEach(open)
     if (all.length < 2) return
-    // Each takes an equal column; two are halves, which stay halves when the screen changes.
+    // The Linux look shows a pair as halves, with its own margins. Otherwise they stand side by side in the middle, at
+    // the sizes they ask for, or narrower where the screen is, with the wallpaper round them.
     setWins((now) => {
-      const room = space.current!, wide = room.clientWidth / all.length
-      return Object.fromEntries(Object.entries(now).map(([id, win]) => {
-        const n = all.indexOf(id)
-        return [id, n < 0 ? win : all.length === 2 ? { ...win, snap: n ? 'right' : 'left' } : { ...win, x: n * wide + 4, y: 8, w: wide - 8, h: room.clientHeight - 16 }]
-      }))
+      const room = area.current!, gap = 16
+      const asked = all.map((id) => apps.find((a) => a.id === id)?.size?.[0] ?? 620)
+      const fit = Math.min(1, (room.clientWidth - gap * (all.length + 1)) / asked.reduce((sum, w) => sum + w, 0))
+      let x = (room.clientWidth - asked.reduce((sum, w) => sum + w * fit, 0) - gap * (all.length - 1)) / 2
+      const placed = { ...now }
+      all.forEach((id, n) => {
+        if (!placed[id]) return
+        const w = asked[n] * fit
+        placed[id] = look?.includes('os-linux') && all.length === 2 ? { ...placed[id], snap: n ? 'right' : 'left' } : { ...placed[id], x, y: Math.max(8, (room.clientHeight - placed[id].h) / 2), w }
+        x += w + gap
+      })
+      return placed
     })
   })
   const bring = useRef(open)
@@ -168,8 +236,8 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   /** The window follows the pointer by moving what is painted, and is only laid out again when it is let go. */
   const drag = (id: string) => (e: PointerEvent<HTMLElement>) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return
-    const bar = e.currentTarget, win = bar.parentElement!, room = space.current!.getBoundingClientRect()
-    const was = wins[id], from = { x: e.clientX, y: e.clientY }
+    const bar = e.currentTarget, win = bar.parentElement!, room = area.current!.getBoundingClientRect()
+    const was = laid(id) as Win, from = { x: e.clientX, y: e.clientY }
     // A snapped window comes away at its own size, under the pointer.
     const x = was.snap ? Math.max(0, e.clientX - room.left - was.w / 2) : was.x, y = was.snap ? Math.max(0, e.clientY - room.top - 16) : was.y
     let to: Snap | undefined, moved = false, dx = 0, dy = 0
@@ -191,7 +259,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
       const dropped = win.getBoundingClientRect()
       win.style.transform = ''
       if (!moved) return
-      flushSync(() => change(id, { x: x + dx, y: y + dy, snap: to }))
+      flushSync(() => change(id, { x: x + dx, y: y + dy, w: was.w, h: was.h, snap: to, float: true }))
       if (to) glide(win, dropped)
     }, { once: true })
   }
@@ -216,16 +284,22 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     if (!by) return
     e.preventDefault()
     e.stopPropagation()
-    const now = wins[id]
+    const now = laid(id)
     if (e.ctrlKey) snap(id, ({ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'full', ArrowDown: undefined } as const)[e.key as 'ArrowLeft'])
-    else if (e.shiftKey) change(id, { w: Math.max(300, now.w + by[0]), h: Math.max(200, now.h + by[1]), snap: undefined })
-    else change(id, { x: now.x + by[0], y: Math.max(0, now.y + by[1]), snap: undefined })
+    else if (e.shiftKey) change(id, { x: now.x, y: now.y, w: Math.max(300, now.w + by[0]), h: Math.max(200, now.h + by[1]), snap: undefined, float: true })
+    else change(id, { x: now.x + by[0], y: Math.max(0, now.y + by[1]), w: now.w, h: now.h, snap: undefined, float: true })
   }
   /** Alt and the key above Tab goes round the open windows; Alt and Tab belongs to the real computer. */
   const keys = (e: KeyboardEvent) => {
-    if (!e.altKey || e.code !== 'Backquote') return
+    if (spreading && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setSpreading(false); root.current?.focus(); return }
+    if (!e.altKey) return
+    const digit = manage ? Number(/^Digit([1-9])$/.exec(e.code)?.[1] ?? 0) : 0
+    if (digit && digit <= manage!.spaces) { e.preventDefault(); return go(digit - 1) }
+    // Alt and the arrows left and right are the browser's own, back and forward.
+    if (manage && e.key === 'ArrowUp') { e.preventDefault(); return overview() }
+    if (e.code !== 'Backquote') return
     e.preventDefault()
-    const open = apps.map((a) => a.id).filter((id) => wins[id])
+    const open = apps.map((a) => a.id).filter((id) => here.includes(id))
     if (!open.length) return
     const next = open[(open.indexOf(front ?? '') + (e.shiftKey ? open.length - 1 : 1)) % open.length]
     change(next, { min: false })
@@ -239,29 +313,32 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     { label: 'Snap left', hint: 'Ctrl+←', run: () => snap(id, 'left'), off: !wins[id] },
     { label: 'Snap right', hint: 'Ctrl+→', run: () => snap(id, 'right'), off: !wins[id] },
     'line',
+    ...(manage && wins[id] ? Array.from({ length: manage.spaces }, (_, n) => n).filter((n) => n !== spaceOf(id)).map((n) => ({ label: `Move to workspace ${n + 1}`, run: () => change(id, { space: n, float: false }) })) : []),
     { label: 'Close', run: () => shut(id), off: !wins[id] },
   ]
   const desktopMenu = (): MenuItem[] => [
     ...apps.filter((a) => a.id === 'files' || a.id === 'shell').map((a) => ({ label: `Open ${a.title}`, run: () => open(a.id) })),
     'line',
+    ...(manage ? [{ label: 'Show all windows', hint: 'Alt+↑', run: overview }, { label: tiled ? 'Stop tiling' : 'Tile windows', run: () => setTiled(!tiled) }] : []),
     { label: 'Show the desktop', run: () => { Object.keys(wins).forEach(aim); setWins((all) => Object.fromEntries(Object.entries(all).map(([id, w]) => [id, { ...w, min: true }]))) } },
     { label: 'Larger text', run: () => setSize(sizes[Math.min(sizes.length - 1, sizes.indexOf(size) + 1)]), off: size === sizes.at(-1) },
     { label: 'Smaller text', run: () => setSize(sizes[Math.max(0, sizes.indexOf(size) - 1)]), off: size === sizes[0] },
   ]
+  const wm: Wm | undefined = manage && { spaces: manage.spaces, space, used: [...new Set(Object.keys(wins).map(spaceOf))], go, over: spreading, overview, tiled, setTiled }
   const step = (by: number) => { const to = sizes[sizes.indexOf(size) + by]; return to === undefined ? undefined : () => setSize(to) }
   const onTaskbar = apps.filter((a) => !a.offDesktop || wins[a.id])
 
   return (
     <TextScale value={size / START}>
       <DeskContext value={{ open, menu: at }}>
-        <section ref={root} tabIndex={-1} aria-label={name} style={motionVars(motion) as CSSProperties} className={cn('desk os', look, leaving && 'desk-leaving')} onKeyDown={keys}
+        <section ref={root} tabIndex={-1} aria-label={name} style={motionVars(motion) as CSSProperties} className={cn('desk os', look, manage && 'os-managed', leaving && 'desk-leaving')} onKeyDown={keys}
           onContextMenu={(e) => { if (!(e.target as HTMLElement).closest('input, textarea, .term-log')) e.preventDefault() }}
           onPointerDown={(e) => { const on = e.target as HTMLElement; if (!on.closest('.os-menu')) setMenu(undefined); if (!on.closest('.os-panel, [data-panel]')) setPanel(undefined) }}
           onAnimationEnd={(e) => {
             if (e.target !== e.currentTarget) return
             if (leaving) { setLeaving(false); close() } else covered?.(true)
           }}>
-          <div ref={space} className="os-space" data-lenis-prevent onPointerDown={(e) => { if (e.target === e.currentTarget) setSelected('') }}
+          <div ref={area} className="os-space" data-own-keys={spreading || undefined} data-lenis-prevent onPointerDown={(e) => { if (e.target === e.currentTarget) setSelected('') }}
             onContextMenu={(e) => { if (e.target === e.currentTarget) at(e, desktopMenu()) }}>
             {wallpaper ?? <Wallpaper />}
             <ul className="os-desktop" aria-label="Desktop">
@@ -275,12 +352,19 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
               ))}
             </ul>
             <div ref={ghost} className="os-ghost" aria-hidden />
+            {spreading && manage && (
+              <div className="os-overview" onClick={(e) => { if (e.target === e.currentTarget) setSpreading(false) }}>
+                <div role="group" aria-label="Workspaces">
+                  {Array.from({ length: manage.spaces }, (_, n) => <button key={n} type="button" aria-pressed={n === space} onClick={() => go(n)}>Workspace {n + 1}</button>)}
+                </div>
+              </div>
+            )}
             {apps.filter((a) => wins[a.id]).map((a) => {
-              const win = wins[a.id]
+              const win = wins[a.id], mine = tilesOf(spaceOf(a.id)), n = mine.indexOf(a.id), away = spaceOf(a.id) - space
               return (
-                <article key={a.id} data-window={a.id} aria-label={a.title} tabIndex={-1} inert={win.min}
-                  className={cn('os-window', a.dark && 'os-window-dark', front === a.id && 'os-front', win.min && 'os-min', win.snap && `os-snap-${win.snap}`)}
-                  style={{ zIndex: order.indexOf(a.id) + 1, ...(win.snap ? {} : { left: win.x, top: win.y, width: win.w, height: win.h }) }}
+                <article key={a.id} data-window={a.id} aria-label={a.title} tabIndex={-1} inert={!!away || (win.min && !spreading)}
+                  className={cn('os-window', a.dark && 'os-window-dark', front === a.id && 'os-front', win.min && !spreading && 'os-min', win.snap && `os-snap-${win.snap}`, n >= 0 && 'os-tiled', away && 'os-away', spreading && !away && 'os-picking')}
+                  style={{ zIndex: order.indexOf(a.id) + 1, ...({ '--away': away } as CSSProperties), ...(win.snap ? {} : n >= 0 ? tile(n, mine.length, manage!.gap) : { left: win.x, top: win.y, width: win.w, height: win.h }) } as CSSProperties}
                   onPointerDown={() => raise(a.id)} onFocus={() => raise(a.id)}>
                   <h2 className="os-bar" tabIndex={0} aria-description="Arrows move, Shift and arrows resize, Control and arrows snap, Enter maximises"
                     onKeyDown={barKeys(a.id)} onPointerDown={drag(a.id)} onDoubleClick={() => snap(a.id, win.snap ? undefined : 'full')} onContextMenu={(e) => at(e, windowMenu(a.id))}>
@@ -290,7 +374,8 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
                     <button type="button" aria-label={`Close ${a.title}`} className="os-close" onClick={() => shut(a.id)}><Icon name="close" /></button>
                   </h2>
                   <div className="os-body" style={a.wide ? undefined : { zoom: size }}>{a.body}</div>
-                  {!win.snap && <span className="os-grip" aria-hidden onPointerDown={stretch(a.id)} />}
+                  {!win.snap && n < 0 && <span className="os-grip" aria-hidden onPointerDown={stretch(a.id)} />}
+                  {spreading && !away && <button type="button" className="os-pick" aria-label={`Show ${a.title}`} onClick={() => pick(a.id)} />}
                 </article>
               )
             })}
@@ -304,12 +389,13 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
                 <button key={a.id} type="button" data-task={a.id} aria-label={a.title} title={a.title} aria-pressed={front === a.id} className={cn('os-task', wins[a.id] && 'os-running')}
                   onClick={() => front === a.id ? minimise(a.id) : open(a.id)} onContextMenu={(e) => at(e, windowMenu(a.id))}><Icon name={a.icon} /></button>
               ))}
+              {extra}
             </div>
             <div className="os-tray">
-              {tray ? tray({ panel, setPanel, open, network, sound, leave, smaller: step(-1), larger: step(1) }) : (<>
+              {tray ? tray({ panel, setPanel, open, network, sound, leave, smaller: step(-1), larger: step(1), wm, clock }) : (<>
               {network && <button type="button" aria-label={network.fault ? `Network: ${network.fault}` : 'Network: connected'} title={network.fault ? `Not connected: ${network.fault}` : 'Connected'} onClick={() => open(network.open)}><Icon name={network.fault ? 'offline' : 'network'} /></button>}
               {sound && <button type="button" data-panel aria-label="Sound" aria-expanded={panel === 'sound'} onClick={() => setPanel(panel === 'sound' ? undefined : 'sound')}><Icon name="sound" /></button>}
-              <Clock />
+              {clock ? <span className="os-clock">{clock}</span> : <Clock />}
               <button type="button" className="os-leave" onClick={leave}>Step back <kbd>Esc</kbd></button>
               </>)}
             </div>
@@ -348,7 +434,7 @@ function Start({ apps, open, search, leave, close }: { apps: App[]; open: (id: s
       }}>
       <input autoFocus aria-label="Search apps and files" placeholder="Search apps and files" value={words} autoComplete="off" onChange={(e) => setWords(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && found[0]) { e.preventDefault(); run(found[0]) } }} />
-      <ul>{found.slice(0, 12).map((one) => <li key={one.id}><button type="button" onClick={() => run(one)}><Icon name={one.icon} />{one.label}</button></li>)}</ul>
+      <ul>{found.slice(0, 12).map((one) => <li key={one.id}><button type="button" data-app={one.id} onClick={() => run(one)}><Icon name={one.icon} />{one.label}</button></li>)}</ul>
       {!found.length && <p>Nothing is called that.</p>}
       <button type="button" className="os-off" onClick={leave}><Icon name="leave" />Step back from the computer</button>
     </div>
