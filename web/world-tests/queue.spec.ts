@@ -50,3 +50,11 @@ test('hall: the overload night has no bad lead to tag', () => {
   expect(names('supply')).toContain('The bad lead')
   expect(names('overload')).not.toContain('The bad lead')
 })
+
+test('the line about the truth says what failed it', () => {
+  const s = night.start('supply')
+  const down = { ...s, feed: { ...s.feed, breakers: { ...s.feed.breakers, B4: 'off' as const } } }
+  const truth = (state: typeof s) => night.report(state).lines.find((l) => l.name === 'The truth')!
+  expect(truth(down)).toMatchObject({ ok: false, detail: 'the shop was never told that a feed is still missing' })
+  expect(truth({ ...down, night: { ...down.night, told: true } })).toMatchObject({ ok: true, detail: 'nothing was hidden' })
+})
