@@ -1,5 +1,6 @@
+import { wire } from '../places/wired'
+import { bundle, lead } from '../places/lead'
 import { cupboardBody, keyboardBody, monitorBody, printerBody } from '../night/gear'
-import { lead } from '../places/lead'
 import { workstation } from '../stage/typing'
 import * as THREE from 'three'
 import type { Mood } from '../places/finish'
@@ -463,10 +464,16 @@ export function makeRoom(bay: boolean) {
     kit.box(3.0, 1.45, -4.41, 1.14, 0.74, 0.05, 0x0c0f13, { surface: 'metal' })
     panel(scene, 1.06, 0.66, screenMaterial(monitorNow.texture, 1), at(3.0, 1.82, -4.378))
 
+    // What the desks' screens run from.
+    const leads = new THREE.Group()
+    scene.add(leads)
+
     // Two consoles facing the wall, each with its screens towards the chair on the south side.
     for (const x of [-1.3, 1.3]) {
       desk(kit, x, -2.2, 0, 2.2, [scene, x < 0 ? 'left console' : 'right console'])
       loose.chair(stage, x < 0 ? 'chair at the left console' : 'chair at the right console', x, -1.35, 0)
+      const screens: [number, number][] = x < 0 ? [[0.3, -0.22], [-0.48, -0.16]] : [[0, -0.22], [-0.75, -0.16]]
+      wire(leads, kit.at(x, 0, -2.2), { screens, top: 0.77, back: -0.43, tower: [Math.sign(x) * 0.82, -0.1] })
     }
     floor.push(monitor(kit, scene, 1.3, -2.42, 0, screenText('Log search', bay ? ['> Kestrel Freight', 'sw-bay · firewall · stock', 'Press E to search the logs'] : ['> source: all   host: all', '03-07 09:04  dns  10.20.1.15', '03-07 09:01  7045 STO-RDS01', '03-07 08:58  4624 STO-RDS01', '03-05 03:58  4624 STO-RDS01', '03-04 02:29  4625 STO-RDS01', 'Press E to search the logs'])))
     floor.push(monitor(kit, scene, 0.55, -2.36, 0.25, screenText('Alert queue', bay ? ['HIGH  unknown name, every 10 min', 'MED   new device on stock', 'MED   failed sign-ins', 'LOW   printer toner'] : ['HIGH  unknown DNS name', 'MED   new service', 'MED   failed sign-ins', 'LOW   RDS slow (ticket)'])))
@@ -483,8 +490,7 @@ export function makeRoom(bay: boolean) {
     desk(kit, -6.4, -2.4, Math.PI / 2, 1.9, [scene, 'IT desk'])
     loose.chair(stage, 'IT chair', -5.55, -2.4, Math.PI / 2)
     floor.push(monitor(kit, scene, -6.55, -2.4, Math.PI / 2, screenText('STO-DC01 · PowerShell', ['PS STO-DC01> _', '', 'Press E to type'])))
-    kit.box(-6.45, 0.77, -3.0, 0.34, 0.42, 0.2, 0x252b31, { surface: 'metal' })
-    kit.box(-6.27, 1.12, -3.0, 0.006, 0.02, 0.02, 0x49d987, { surface: 'glow', power: 2 })
+    wire(leads, kit.at(-6.4, 0, -2.4, Math.PI / 2), { screens: [[0, -0.15]], top: 0.77, back: -0.43, tower: [0.62, -0.1] })
     loose.books(stage, 'books on the IT desk', [0x8e3b30, 0x2f6fb0, 0x4f8a52], { on: 'IT desk', at: [-0.72, 0.06] })
     loose.mug(stage, 'mug on the IT desk', 0x2f6fb0, { on: 'IT desk', at: [-0.5, 0.3] })
     kit.box(-6.91, 1.7, -2.4, 0.04, 0.5, 1.3, 0x6b5033, { surface: 'satin' })
@@ -567,6 +573,8 @@ export function makeRoom(bay: boolean) {
     floor.push(monitor(kit, scene, -5.2, 5.75, 0, bay ? screenText('Badges and doors', ['> Kestrel Freight', '4 badges, 3 doors', 'Press E to manage']) : screenText('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors']), post.keyboard[2] - 5.75))
     // Elena's own screen says so when her account is locked.
     if (!bay) elenas = { screen: floor[floor.length - 1], own: floor[floor.length - 1].material as THREE.Material, taken: screenMaterial(screenText('Sign-in', ['', 'elena.vance', '', 'Your account is locked.', 'Too many wrong passwords.']), 1) }
+    wire(leads, kit.at(-4.8, 0, 6.0), { screens: [[-0.4, -0.25]], top: 0.77, back: -0.43, tower: [0.55, -0.1] })
+    bundle(leads)
     loose.mug(stage, 'mug on the manager’s desk', 0x8e3b30, { on: 'manager desk', at: [0.6, -0.08] })
     kit.box(-5.9, 1.1, 7.91, 1.6, 1.0, 0.03, 0xd9dde0, { surface: 'satin' })
     for (const [i, c] of [0x2f6fb0, 0xc0453a, 0x23282e].entries()) kit.box(-5.5 - i * 0.22, 1.105, 7.862, 0.14, 0.025, 0.03, c)

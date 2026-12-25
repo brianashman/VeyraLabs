@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import type { Company } from './company'
-import { cupboardBody, keyboardBody, laptopBody, monitorBody, printerBody } from './gear'
+import { cupboardBody, keyboardBody, laptopBody, monitorBody, printerBody, towerBody } from './gear'
+import { bundle } from '../places/lead'
+import { wire } from '../places/wired'
 import { Kit, panel } from './kit'
 import { laptopScreen } from './laptops'
 import { codeScreen, logScreen, painted, screenMaterial, sign } from './textures'
@@ -219,13 +221,18 @@ export function desk(d: Draw, at: Kit, style: DeskStyle = 'plank', w = 1.6) {
   if (setup !== 3) keyboard(at, -0.06, top, 0.14, (d.rng() - 0.5) * 0.12)
   clutter(d, at, 0, top, 0.08, w - 0.2)
   if (d.rng() < 0.45) lamp(d, at, (d.rng() < 0.5 ? -1 : 1) * (w / 2 - 0.16), top, -0.22, d.rng() < 0.55)
-  // The computer underneath, and its cables.
-  if (d.rng() < 0.7) {
-    const x = (d.rng() < 0.5 ? -1 : 1) * (w / 2 - 0.3)
-    at.box(x, 0.03, -0.12, 0.2, 0.44, 0.44, 0x1c1f23, { surface: 'satin' })
-    for (let i = 0; i < 5; i++) at.box(x, 0.09 + i * 0.035, 0.102, 0.13, 0.012, 0.006, 0x0b0d0f)
-    led(d, at, x - 0.05, 0.43, 0.105, 'power', 0x57b7ff, 0.016, 0.016)
-  }
+  // The computer underneath. Always there where there is a screen to run; the rolls are made as before, so a room keeps
+  // the rest of what was in it.
+  const rolled = d.rng() < 0.7
+  const side = rolled ? (d.rng() < 0.5 ? -1 : 1) : 1
+  if (rolled) d.rng()
+  const screens: [number, number][] = setup === 0 ? [[-0.34, -0.18], [0.34, -0.18]] : setup === 1 ? [[0, -0.2]] : setup === 2 ? [[-0.2, -0.18]] : []
+  if (screens.length) {
+    const leads = new THREE.Group()
+    d.group.add(leads)
+    wire(leads, at, { screens, top, back: -0.45, tower: [side * (w / 2 - 0.3), -0.08] })
+    bundle(leads)
+  } else if (rolled) towerBody(at.at(side * (w / 2 - 0.3), 0, -0.08))
 }
 
 export function lamp(d: Draw, at: Kit, x: number, y: number, z: number, on: boolean) {

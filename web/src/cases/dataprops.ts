@@ -1084,7 +1084,12 @@ export function monitorWall(screens: THREE.Texture[]) {
     bev(g, [0.08, 1.2, 0.06], m.graphite, x, 0.63, -0.07)
     bev(g, [0.12, 0.035, 0.46], m.frame, x, 0.018, -0.04, 0.008)
     for (const z of [-0.24, 0.16]) cyl(g, 0.03, 0.012, m.rubber, x, 0.006, z)
-    cable(g, [[x * 0.6, 0.72, -0.06], [x * 0.9, 0.5, -0.11], [x, 0.04, -0.11]], m.rubber, 0.012)
+    cable(g, [[x * 0.6, 0.72, -0.06], [x * 0.9, 0.5, -0.11], [x * 0.6, 0.04, -0.12]], m.rubber, 0.012)
+  }
+  // The two small players the screens run from, where the stand's leads end.
+  for (const x of [-0.33, 0.33]) {
+    bev(g, [0.14, 0.045, 0.1], m.graphite, x, 0.023, -0.12, 0.006)
+    box(g, [0.008, 0.005, 0.002], m.lampOk, x + 0.05, 0.028, -0.171)
   }
   for (let i = 0; i < 6; i++) {
     const x = -0.54 + (i % 3) * 0.54, y = i < 3 ? 1.24 : 0.86

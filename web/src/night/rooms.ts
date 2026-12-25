@@ -1,3 +1,6 @@
+import * as THREE from 'three'
+import { bundle, run } from '../places/lead'
+import { behind } from '../places/wired'
 import * as P from './parts'
 import { battery, cableTray, cooling, rackRow, rackType } from './racktypes'
 import type { Kit } from './kit'
@@ -249,6 +252,10 @@ export const roomTemplates: RoomTemplate[] = [
       counter.box(0, 1.05, 0.06, 2.34, 0.05, 0.72, 0x8d8577, { surface: 'satin' })
       counter.box(0, 0.03, 0.31, 2.2, 0.025, 0.012, 0xffd9a0, { surface: 'glow', power: 1.2 })
       P.monitor(d, counter, -0.5, 1.1, -0.1, Math.PI)
+      const leads = new THREE.Group()
+      d.group.add(leads)
+      behind(leads, counter.at(-0.5, 1.1, -0.1, Math.PI))
+      bundle(leads)
       P.clutter(d, counter, 0.3, 1.1, 0.12, 1.4)
       P.chair(d, at.at(0.1, 0, -1.2, Math.PI))
       P.plaque(d, at, d.company.name, 0.5, 2.1, -1.97, 2.4, 0.5)
@@ -334,6 +341,10 @@ export const roomTemplates: RoomTemplate[] = [
       const tv = at.at(1.95, 0, 0.1, -Math.PI / 2)
       P.cabinet(d, tv, 1.4, 0.45, d.company.woodDark)
       P.monitor(d, tv, 0, 0.45, 0, 0, 1.1, 0.62)
+      // The television's lead, down into the unit.
+      const tvLead = new THREE.Group()
+      d.group.add(tvLead)
+      run(tvLead, { at: tv.point(0, 0.54, -0.05).toArray(), out: tv.point(0, 0, -1).sub(tv.point(0, 0, 0)).toArray() }, { at: tv.point(0, 0.452, -0.16).toArray(), out: [0, 1, 0] }, 0x1d2024)
       P.plant(d, at.at(1.9, 0, 1.45), 1.5)
       P.artwork(d, at, -0.3, 1.7, -1.98, 1.1, 0.65)
       P.light(d, at, 1.3, 1.1, 0.1, 0x7fa8d8, 2.5, 3)
