@@ -81,3 +81,6 @@
 
 /* Over a place's own cards. */
 .phone.phone-over { z-index: 25; }
+
+/* The lab partner's tab would lie over the phone's corner while the phone is up. */
+body:has(.phone-up) .partner[data-mode=closed] .partner-tab { visibility: hidden; }
