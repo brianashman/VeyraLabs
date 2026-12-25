@@ -13,9 +13,9 @@ const choices: Record<string, Colours | undefined> = {
   Dark: terminalSchemes.dark,
   Light: terminalSchemes.light,
   'High contrast': terminalSchemes.contrast,
-  Ocean: { bar: 'border-white/10 text-[#9fb6cc]', theme: { ...dark, background: '#0d1b2a', foreground: '#dbe7f3', cursor: '#7fd1ff', selectionBackground: '#27496d' } },
-  Amber: { bar: 'border-white/10 text-[#c9a66b]', theme: { ...dark, background: '#181206', foreground: '#ffcc73', cursor: '#ffcc73', selectionBackground: '#4a3a17' } },
-  Green: { bar: 'border-white/10 text-[#8fb996]', theme: { ...dark, background: '#06120a', foreground: '#8ef0a0', cursor: '#8ef0a0', selectionBackground: '#1d4a2b' } },
+  Ocean: { name: 'Ocean', bar: 'border-white/10 text-[#9fb6cc]', theme: { ...dark, background: '#0d1b2a', foreground: '#dbe7f3', cursor: '#7fd1ff', selectionBackground: '#27496d' } },
+  Amber: { name: 'Amber', bar: 'border-white/10 text-[#c9a66b]', theme: { ...dark, background: '#181206', foreground: '#ffcc73', cursor: '#ffcc73', selectionBackground: '#4a3a17' } },
+  Green: { name: 'Green', bar: 'border-white/10 text-[#8fb996]', theme: { ...dark, background: '#06120a', foreground: '#8ef0a0', cursor: '#8ef0a0', selectionBackground: '#1d4a2b' } },
 }
 const KEPT = 'veyralabs.desk.terminal'
 
