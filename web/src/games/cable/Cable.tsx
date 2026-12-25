@@ -17,7 +17,7 @@ const KEYS: Record<string, Way> = { arrowup: 'up', arrowdown: 'down', arrowleft:
 const say: Record<State, string> = {
   ready: 'Press an arrow key or click to start.',
   running: 'Plug the cable into the ports.',
-  paused: 'Paused. Press an arrow key or click to go on.',
+  paused: 'Paused. Press an arrow key or click to resume.',
   over: 'The cable got tangled. Press Enter or click to try again.',
 }
 
@@ -134,12 +134,12 @@ export default function Cable({ id = 'desktop', scores = browserScores }: { id?:
       <div className="cable-top">
         <button type="button" title="New game (N)" onClick={() => { restart(); root.current!.focus() }}>New game</button>
         <button type="button" title="Pause (P or Space)" disabled={state !== 'running' && state !== 'paused'} onClick={() => { if (state === 'running') setState('paused'); else go(); root.current!.focus() }}>
-          {state === 'paused' ? 'Go on' : 'Pause'}
+          {state === 'paused' ? 'Resume' : 'Pause'}
         </button>
         <span className="cable-counts"><span>Ports <b>{score}</b></span><span>Best <b>{best}</b></span></span>
       </div>
       <div className="cable-room"><canvas ref={canvas} onPointerDown={point} /></div>
-      <p className="cable-status" role="status">{state === 'over' && record ? 'A new best. Press Enter or click to try again.' : say[state]}</p>
+      <p className="cable-status" role="status">{state === 'over' && record ? 'New best score. Press Enter or click to try again.' : say[state]}</p>
       <p className="cable-help">Arrows or W A S D steer, or click where to turn. P pauses.</p>
     </div>
   )
