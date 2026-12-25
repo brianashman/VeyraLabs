@@ -23,8 +23,6 @@
   { "key": "veyralabs.screen.dark", "part": "preferences", "export": true },
   { "key": "veyralabs.desktop.windows", "part": "preferences", "export": true },
   { "key": "veyralabs.desktop.linux", "part": "preferences", "export": true },
-  { "key": "veyralabs.desk.terminal", "part": "preferences", "export": true },
-  { "key": "veyralabs.games.", "part": "preferences", "export": true },
   { "key": "veyralabs.building.list", "part": "preferences", "export": false },
 
   { "key": "veyralabs.from.", "part": "attempt", "export": false },
@@ -33,7 +31,6 @@
   { "key": "veyralabs.walk.", "part": "attempt", "export": false },
   { "key": "veyralabs.investigation.", "part": "attempt", "export": false },
   { "key": "veyralabs.board.", "part": "attempt", "export": true },
-  { "key": "veyralabs.desk.notes.", "part": "attempt", "export": true },
   { "key": "veyralabs.partner.threads", "part": "problems", "export": false },
 
   { "key": "veyralabs.prefs", "part": "preferences", "export": false },
