@@ -1,13 +1,17 @@
-// Shares the computer between copies. One heavy step (a build, a test run, a browser run, a measurement) at a time on
-// the whole machine, below normal priority, with a quarter of the cores left alone. Stands on its own, so any copy,
+// Shares the computer between copies. Heavy steps (builds, test runs, browser runs, measurements) take turns, first
+// come first served with the merge branch ahead: two at once while the computer is calm, else one. They run below normal priority, with a quarter of the cores left alone. Stands on its own, so any copy,
 // however old, can use it:   node <this file> <any command>
 import { execFile, execFileSync, spawn } from 'node:child_process'
-import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const lock = join(os.tmpdir(), 'veyralabs-heavy.lock')
+// Older copies of this file know only the first turn, and take it whenever it is free.
+const locks = ['veyralabs-heavy.lock', 'veyralabs-heavy-2.lock'].map((name) => join(os.tmpdir(), name))
+const queue = join(os.tmpdir(), 'veyralabs-queue')
+// The turn this process holds, and when it first asked, which it keeps if it has to start over.
+let held, since
 // Nothing here takes this long unless it is stuck, and a stuck one must not hold everyone up for ever.
 const longest = 20 * 60_000
 
@@ -193,7 +197,7 @@ function watch(what, stop) {
     busy = false
     if (!now || over) return
     const at = Date.now(), mine = ours(now, known)
-    try { if (JSON.parse(readFileSync(lock, 'utf8')).pid === process.pid) utimesSync(lock, new Date(), new Date()) } catch { /* not held */ }
+    try { if (JSON.parse(readFileSync(held, 'utf8')).pid === process.pid) utimesSync(held, new Date(), new Date()) } catch { /* not held */ }
     cpuSince = now.cpu > cpuMost ? cpuSince ?? at : undefined
     lowSince = now.free < freeLeast ? lowSince ?? at : undefined
     const cause = lowSince && at - lowSince >= Math.min(stepSeconds, 10) * 1000 ? `only ${now.free} MB of memory free`
@@ -218,18 +222,6 @@ function watch(what, stop) {
   return () => { over = true; clearInterval(timer) }
 }
 
-/** Waits out a spike before a step starts. Gives up after a quarter of an hour, so that work is never stuck for good. */
-async function whileHot() {
-  if (process.env.VEYRALABS_URGENT === '1') return
-  for (let waited = 0; ; waited += 10) {
-    const why = recent(hot, 0.5) ? readFileSync(hot, 'utf8') : os.freemem() / 1e6 < freeLeast ? 'memory is nearly full' : undefined
-    if (!why) return
-    if (waited >= (test.patience ?? 900)) return note(`waited ${waited} s on "${why}"; starting anyway.`)
-    if (!waited) console.log(`Waiting for the turn at heavy work: ${why}.`)
-    await new Promise((done) => setTimeout(done, 10_000))
-  }
-}
-
 /** Runs a command while it is its turn, watched by the guard. */
 async function run(line, what) {
   for (let stops = 0; ; ) {
@@ -248,7 +240,121 @@ async function run(line, what) {
   }
 }
 
-/** Waits for the computer's one turn at heavy work, held until this process ends. Also makes it gentle. */
+// One line for every turn taken: when, where, what, and whether the owner was using the app at its start and end.
+export const runLog = join(os.tmpdir(), 'veyralabs-runs.log')
+let turn
+const local = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 19).replace('T', ' ')
+const logRun = (run, end) => {
+  try { appendFileSync(runLog, `${local(run.start)}\t${end}\t${run.where}\t${run.what}\towner playing: ${run.playing ? 'yes' : 'no'} at start, ${run.after ?? '?'} at end\n`) } catch { /* a log, no more */ }
+}
+function record() {
+  if (!turn) return
+  logRun({ ...turn, after: playing() ? 'yes' : 'no' }, local(Date.now()))
+  turn = undefined
+}
+
+const read = (path) => { try { return JSON.parse(readFileSync(path, 'utf8')) } catch { return undefined } }
+const copyOf = (where) => (where?.match(/^.*?VeyraLabs[^\\/]*/i)?.[0] ?? where ?? '').toLowerCase()
+// Frame times mean nothing beside other work.
+const alone = (what) => process.env.VEYRALABS_ALONE === '1' || /perf|soak|measure|frame|bench/i.test(what ?? '')
+
+/** The turns taken now. One left by a process that died, or held past any sense, is cleared. */
+function taken() {
+  return locks.flatMap((path) => {
+    let age
+    try { age = Date.now() - statSync(path).mtimeMs } catch { return [] }
+    const holder = read(path)
+    if (holder ? alive(holder.pid) && age <= longest : age <= 10_000) return [{ path, ...holder, start: holder?.start ?? Date.now() - age }]
+    // One that was killed could not write its own line.
+    if (holder?.start) logRun({ ...holder, playing: false }, 'ended unrecorded')
+    rmSync(path, { force: true })
+    return []
+  })
+}
+
+/** Everyone waiting, in the order they are served. */
+function waiting() {
+  let names = []
+  try { names = readdirSync(queue) } catch { return [] }
+  return names.flatMap((name) => {
+    const one = read(join(queue, name))
+    if (one && alive(one.pid)) return [one]
+    if (one) rmSync(join(queue, name), { force: true })
+    return []
+  }).sort((a, b) => b.first - a.first || a.since - b.since || a.pid - b.pid)
+}
+
+/** When the oldest run still waiting with an older copy of this file began. It leaves no ticket, so it is found as a
+ *  process of this kind that has started nothing yet. The first turn is kept for it, so it does not lose its place. */
+function olderSince() {
+  if (test.older === false || process.platform !== 'win32') return Infinity
+  const stamp = join(os.tmpdir(), 'veyralabs-older.txt')
+  if (!recent(stamp, 0.15)) {
+    let found = ''
+    try {
+      found = execFileSync('powershell', ['-NoProfile', '-Command',
+        "$all = Get-CimInstance Win32_Process; $busy = @{}; $all | Where-Object { $_.Name -notin 'conhost.exe', 'powershell.exe' } | ForEach-Object { $busy[[int]$_.ParentProcessId] = 1 }; $all | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'tools[\\\\/](heavy\\.mjs\"? |vl\\.mjs\"? +(ui|check))' -and -not $busy[[int]$_.ProcessId] } | ForEach-Object { '{0} {1}' -f $_.ProcessId, ([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds() }"],
+        { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })
+    } catch { /* none found */ }
+    writeFileSync(stamp, found)
+  }
+  const ticketed = new Set([...waiting().map((w) => w.pid), ...taken().map((h) => h.pid)])
+  const starts = readFileSync(stamp, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => l.split(' ').map(Number))
+  return Math.min(Infinity, ...starts.filter(([pid, at]) => !ticketed.has(pid) && alive(pid) && Date.now() - at < 90 * 60_000).map(([, at]) => at))
+}
+
+const times = () => os.cpus().reduce(([idle, all], c) => [idle + c.times.idle, all + Object.values(c.times).reduce((a, b) => a + b, 0)], [0, 0])
+/** Whether a second step fits beside the running one. */
+async function calm() {
+  if (os.freemem() / 1e6 < (test.calmFreeMB ?? 6000)) return false
+  const [idle, all] = times()
+  await new Promise((done) => setTimeout(done, 1000))
+  const [idle2, all2] = times()
+  return 100 * (1 - (idle2 - idle) / (all2 - all || 1)) < (test.calmCpu ?? 50)
+}
+
+/** Why this one may not start yet, or undefined once it has taken a turn. */
+async function tryTake(ticket, urgent) {
+  const why = (!urgent && recent(hot, 0.5) && readFileSync(hot, 'utf8')) || (!urgent && os.freemem() / 1e6 < freeLeast && 'memory is nearly full')
+  // A spike or a full memory is waited out for a quarter of an hour at most, so that work is never stuck for good.
+  if (why && Date.now() - ticket.since < (test.patience ?? 900) * 1000) return why
+  const playingNow = urgent ? undefined : playing()
+  const blocked = playingNow && !quiet.test(ticket.what) ? playingNow : undefined
+  if (blocked !== ticket.blocked) {
+    ticket.blocked = blocked
+    writeFileSync(ticket.path, JSON.stringify(ticket))
+  }
+  if (blocked) return blocked
+  const running = taken(), mine = copyOf(ticket.where)
+  // Those ahead who cannot start now, for the owner or for their own copy being busy, do not hold the rest up.
+  const ahead = waiting().filter((w) => !(playingNow && w.blocked) && !running.some((h) => copyOf(h.where) === copyOf(w.where)))
+  const place = ahead.findIndex((w) => w.pid === process.pid)
+  if (place > 0) return `${place} ahead in the queue`
+  const same = running.find((h) => copyOf(h.where) === mine)
+  if (same) return `"${same.what}" runs in this copy`
+  if (running.length) {
+    const other = running[0]
+    if (running.length > 1 || playingNow || alone(ticket.what) || alone(other.what) || Date.now() - other.start < (test.settle ?? 20) * 1000 || !(await calm()))
+      return `"${other.what}" in ${other.where}`
+  }
+  const free = locks.filter((path) => !running.some((h) => h.path === path))
+  // The first turn is the only one an older copy can take: leave it to one that has waited longer.
+  if (running.length) ticket.idleSince = undefined
+  else ticket.idleSince ??= Date.now()
+  if (free[0] === locks[0] && !ticket.first && olderSince() < ticket.since) {
+    // It looks at least every fifteen seconds: a turn left lying for longer is not one it can use just now.
+    if (running.length && !alone(ticket.what) && (await calm())) free.shift()
+    else if (running.length || Date.now() - ticket.idleSince < (test.leftLying ?? 20) * 1000) return 'an older run that has waited longer'
+  }
+  if (!free.length) return 'an older run that has waited longer'
+  try { writeFileSync(free[0], JSON.stringify({ pid: process.pid, what: ticket.what, where: ticket.where, start: Date.now() }), { flag: 'wx' }) } catch (e) {
+    if (e.code !== 'EEXIST') throw e
+    return 'another took it just now'
+  }
+  held = free[0]
+}
+
+/** Waits for a turn at heavy work, held until this process ends. Also makes it gentle. */
 export async function heavy(what, { rerun = false } = {}) {
   gentle()
   // Started by a step that holds the turn already.
@@ -258,42 +364,38 @@ export async function heavy(what, { rerun = false } = {}) {
     const child = spawn(process.execPath, [fileURLToPath(import.meta.url), process.execPath, ...process.argv.slice(1)], { stdio: 'inherit', windowsHide: true, env: { ...process.env, VEYRALABS_WHAT: what } })
     process.exit(await new Promise((ended) => child.on('close', (status) => ended(status ?? 1))))
   }
-  await whileHot()
-  await whilePlaying(what)
-  const mine = JSON.stringify({ pid: process.pid, what, where: process.cwd() })
+  const urgent = process.env.VEYRALABS_URGENT === '1'
+  since ??= Date.now()
+  mkdirSync(queue, { recursive: true })
+  const ticket = { pid: process.pid, what, where: process.cwd(), since, first: /VeyraLabs-places6([\\/]|$)/i.test(process.cwd()), path: join(queue, `${process.pid}.json`) }
+  writeFileSync(ticket.path, JSON.stringify(ticket))
+  const leave = () => rmSync(ticket.path, { force: true })
+  process.on('exit', leave)
   for (let told = false; ;) {
-    try {
-      writeFileSync(lock, mine, { flag: 'wx' })
-      break
-    } catch (e) { if (e.code !== 'EEXIST') throw e }
-    let holder, age = 0
-    try { age = Date.now() - statSync(lock).mtimeMs; holder = JSON.parse(readFileSync(lock, 'utf8')) } catch { /* going, or half written */ }
-    // A hold put on for the owner is no turn taken: quiet work takes the turn over it, so that it still goes one at a time.
-    if (quiet.test(what) && holder?.what?.startsWith('held:')) {
-      writeFileSync(lock, mine)
-      await new Promise((done) => setTimeout(done, 300))
-      try { if (readFileSync(lock, 'utf8') === mine) break } catch { /* taken back */ }
-      continue
-    }
-    // Urgent work does not wait for a hold that was put on for the owner.
-    if (process.env.VEYRALABS_URGENT === '1' && holder?.what?.startsWith('held:')) { process.env.VEYRALABS_HEAVY = '1'; return }
-    if (holder ? !alive(holder.pid) || age > longest : age > 10_000) rmSync(lock, { force: true })
-    else {
-      if (!told) console.log(`Waiting for the turn at heavy work: ${holder ? `"${holder.what}" in ${holder.where}` : 'being taken'}.`)
-      told = true
-      await new Promise((done) => setTimeout(done, 2000))
-    }
+    const why = await tryTake(ticket, urgent)
+    if (!why) break
+    if (!told) console.log(`Waiting for the turn at heavy work: ${why}.`)
+    told = true
+    await new Promise((done) => setTimeout(done, test.poll ?? 3000))
   }
-  // The wait for the turn may have been long, and the owner may have sat down meanwhile.
-  if (playing() && process.env.VEYRALABS_URGENT !== '1' && !quiet.test(what)) { done(); return heavy(what) }
+  leave()
+  process.off('exit', leave)
+  const playingNow = playing()
+  if (playingNow && !urgent) {
+    console.log(`Going on slowly: ${playingNow}.`)
+    lowest()
+  }
   process.env.VEYRALABS_HEAVY = '1'
-  process.on('exit', () => { try { if (JSON.parse(readFileSync(lock, 'utf8')).pid === process.pid) rmSync(lock) } catch { /* already gone */ } })
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(130))
+  turn = { what, where: ticket.where, start: Date.now(), playing: !!playingNow }
+  process.once('exit', done)
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(130))
 }
 
-/** Lets the turn go before this process ends, for one that stays running. */
+/** Lets the turn go: at exit, or before for a process that stays running. */
 export function done() {
-  try { if (JSON.parse(readFileSync(lock, 'utf8')).pid === process.pid) rmSync(lock) } catch { /* already gone */ }
+  record()
+  if (held && read(held)?.pid === process.pid) rmSync(held, { force: true })
+  held = undefined
   delete process.env.VEYRALABS_HEAVY
 }
 
@@ -303,7 +405,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   else {
     warnOpen()
     const line = args.length === 1 ? args[0] : args.map((a) => (/[\s|&<>^"]/.test(a) ? `"${a.replaceAll('"', '\\"')}"` : a)).join(' ')
-    const what = process.env.VEYRALABS_WHAT ?? args.join(' ').slice(0, 80)
+    const what = process.env.VEYRALABS_WHAT ?? args.join(' ').slice(0, 300)
     delete process.env.VEYRALABS_WHAT
     await run(line, what)
   }
