@@ -300,7 +300,7 @@ export default function WarehousePage() {
       <Hud task={open?.sheet === 'brief' || morning?.ended ? undefined : {
         goal: brief,
         next: morning?.gone ? `The lorry has gone. ${checked && done === results.length ? 'Sign off' : 'Finish the repair, or sign off,'} in the notebook (Tab).`
-          : checked && done === results.length ? (morning ? 'Everything passes. In the notebook (Tab) you can wait for the lorry and end the morning.' : 'Everything passes. The job is done.')
+          : checked && done === results.length ? (morning ? 'Everything passes. In the notebook (Tab), wait for the lorry, then sign off the morning.' : 'Everything passes. The job is done.')
             : checked ? results.some((r) => !r.ok && /lost power|before its power/.test(r.name)) ? 'Something running lost power, and that cannot be undone. Repair the rest, or start this job again in the notebook (Tab).'
               : 'Some tests still fail. Read them in the notebook (Tab) and find out why.'
               : found.length === 0 && (morning ? !morning.moves : net.events.length === 0) ? job === 'bench' ? 'Read the work order and the address plan at the network cabinet.' : 'Find out what is not working. Start at the network cabinet and the benches.'
@@ -312,7 +312,7 @@ export default function WarehousePage() {
         sub={<>Simulated network · {net.power && !net.power.switchOn ? 'switch has no power' : storm(net) !== undefined ? 'every port light is flickering' : net.switch!.tripped.length ? `port ${net.switch!.tripped.join(', ')} shut by security` : 'switch up'}{held && <p className="font-semibold text-warn">In your hand: {lead(held)} ({device(held).lead})</p>}{state.spare && <p className="font-semibold text-warn">In your hand: the spare lead</p>}{tool.inHand && <p className="font-semibold text-warn">Cable tracer{tool.sender ? `: sender on the ${device(tool.sender).name.toLowerCase()} socket` : ''}</p>}{inHand(net) && <p className="font-semibold text-warn">In your hand: {inHand(net)!.name}</p>}</>} />
       {open?.sheet === 'brief' && (
         <Sheet label="Choose a job" title="Kestrel Freight">
-          <p className="text-sm text-muted">The mornings run on a clock: fifty minutes of the bay pass in about twelve of yours, and the lorry leaves whether you are done or not.</p>
+          <p className="text-sm text-muted">The morning jobs run against the clock. Fifty minutes in the warehouse take about twelve minutes of your time, and the lorry leaves even if you are not done.</p>
           {MORNINGS.map(([v, title, brief]) => (
             <div key={v} className="flex flex-col gap-2 border-t border-line pt-3">
               <p><strong>{title}.</strong> {brief}</p>
@@ -332,7 +332,7 @@ export default function WarehousePage() {
         <Sheet label={reading.title} title={reading.title}>
           {reading.text.map((line) => <p key={line}>{line}</p>)}
           {morning && open?.sheet === 'reading' && open.id === 'sticky' && !morning.restarted && !morning.ended && (
-            <Button variant="secondary" onClick={() => { setMorning(restart(morning)); setSaid(morning.got.serverSafe ? 'Priya has told everyone to leave it alone.' : 'You restart the server and wait. Six minutes. Nothing has changed.') }}>Do what it says: restart the server</Button>
+            <Button variant="secondary" onClick={() => { setMorning(restart(morning)); setSaid(morning.got.serverSafe ? 'Priya has told everyone to leave it alone.' : 'You restart the server and wait six minutes. Nothing has changed, so the server was not the cause.') }}>Do what it says: restart the server</Button>
           )}
           <Button onClick={() => setOpen(undefined)}>Back <kbd>{keyName('e')}</kbd></Button>
         </Sheet>
@@ -359,7 +359,7 @@ export default function WarehousePage() {
                 <ul className="flex flex-col gap-1 text-sm">
                   {results.map((c) => <li key={c.name} className={c.ok ? 'text-good' : 'text-warn'}><strong>{c.ok ? 'Pass' : 'Fail'}</strong> · {c.name}: {c.seen ?? c.detail}</li>)}
                 </ul>
-                {done === results.length && <p role="status" className="border-t border-line pt-3 font-semibold text-good">Job done. {{ outage: 'Labels print, the scanners sync, and visitors are off the stock network.', bench: 'Bench 2 is in service, secured and saved.', power: 'The comms room rides out a dip again, and nothing was pulled from under anybody.' }[job]}</p>}
+                {done === results.length && <p role="status" className="border-t border-line pt-3 font-semibold text-good">Job done. {{ outage: 'Labels print, the scanners sync, and visitors are off the stock network.', bench: 'Bench 2 is in service, secured and saved.', power: 'The comms room stays up through a short power cut again, and nothing lost power while it was running.' }[job]}</p>}
               </>}
           {found.length > 0 && <ul className="list-disc pl-5 text-sm text-muted">{found.map((id) => <li key={id}>{read(id, net).note}</li>)}</ul>}
           {traced.length > 0 && <p className="text-sm text-muted">Traced: {devices.filter((d) => traced.includes(d.id as DeviceId)).map((d) => `A${d.panel} ${d.name.toLowerCase()}`).join(', ')}.</p>}

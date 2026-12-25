@@ -15,7 +15,7 @@
     "selinux",
     "systemd"
   ],
-  "ticket": "We moved the website from port 80 to port {port}. Since then the web server does not start. Get it serving http://localhost:{port}/status.html, from this server and from others.",
+  "ticket": "We moved the website from port 80 to port {port}, and since then the web server does not start. Get it to serve http://localhost:{port}/status.html again, for this server and for other computers.",
   "variables": {
     "port": [
       "7080",

@@ -5,7 +5,7 @@
   "category": "Scheduled jobs",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "A quarterly restore test of the {data} export raised two findings: the saved copy does not match today's figures, and the auditor says accounts that have nothing to do with backups can change what is stored. The job itself reports success. Deal with both and explain each.",
+  "ticket": "Every three months we test whether the backup of the {data} export can be restored. This time there were two problems. The saved copy does not match today's figures, and accounts that have nothing to do with backups can change what is stored. The job itself reports success. Fix both and explain each cause.",
   "learningObjectives": [
     "Verify what a backup holds, not only that it ran",
     "Check who can change a backup folder"

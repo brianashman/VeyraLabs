@@ -15,7 +15,7 @@
     "windows-services",
     "log-analysis"
   ],
-  "ticket": "Warehouse staff say the inventory API on this server stopped answering after a maintenance window. Monitoring expects http://127.0.0.1:{port}/health to answer 200. Restore it so that it also comes back after a restart, then explain what was wrong.",
+  "ticket": "Since some maintenance work, the inventory API on this server has not answered, and the warehouse staff cannot work with it. http://127.0.0.1:{port}/health should answer 200. Get its service working again, make sure it also starts after a restart, and explain what was wrong.",
   "variables": {
     "port": [
       "8081",

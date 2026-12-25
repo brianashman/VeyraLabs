@@ -4,7 +4,7 @@
   "title": "Fixed one thing, still unhealthy",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "After a weekend of changes the inventory service will not start. Get http://127.0.0.1:{port}/health answering 200 without loosening any permissions, and explain everything that was wrong.",
+  "ticket": "Several things were changed on this server over the weekend, and now the inventory service does not start. Get http://127.0.0.1:{port}/health answering 200 without loosening any permissions. There may be more than one fault, so explain everything that was wrong.",
   "learningObjectives": [
     "Check the result again after each fix",
     "Tell a service that runs from a service that works"

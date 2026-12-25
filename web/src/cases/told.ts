@@ -42,9 +42,9 @@ export function summary(log: Log, clues: number, of: number, job?: JobId): strin
   const took = Math.max(1, Math.round((log.facts[log.facts.length - 1]?.at ?? 0) / 60))
   return [
     clues ? `You read ${clues} of the ${of} clues.` : 'You went straight to the computers without reading anything in the room.',
-    `The job was done in about ${took} minute${took > 1 ? 's' : ''}, and nothing was opened up that should not be.`,
-    broke ? `On the way, something that had worked stopped working for a while: “${broke.text.replace('No longer true: ', '')}”.` : 'Nothing that already worked was broken on the way.',
-    broke ? 'Next time, change one thing and check it before the next.' : clues < 2 ? 'Next time, ask the people first: they know what changed.' : '',
+    `You worked on it for about ${took} minute${took > 1 ? 's' : ''}.`,
+    broke ? `Along the way, your changes broke something that had been right: “${broke.text.replace('No longer true: ', '')}”.` : 'Your changes broke nothing that already worked.',
+    broke ? 'Next time, change one thing at a time, and check it before you change the next.' : clues < 2 ? 'Next time, read the notes and ask people first. They often know what changed.' : '',
     job ? otherWays[job] : '',
   ].filter(Boolean)
 }

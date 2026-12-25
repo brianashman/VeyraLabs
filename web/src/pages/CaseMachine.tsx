@@ -156,7 +156,7 @@ export function Graded({ job, site }: { job: JobId; site: Site }) {
   return (
     <div role="status" className="flex flex-col gap-1 border-t border-line pt-3 text-sm">
       <p className={cn('font-semibold', how === 'fixed' ? 'text-good' : 'text-warn')}>
-        {how === 'fixed' ? 'Done, and nothing was opened up that should not be.' : how === 'unsafe' ? 'It works, but it is unsafe.' : 'Not done yet.'}
+        {how === 'fixed' ? 'Done. It works, and it is safe.' : how === 'unsafe' ? 'It works, but it is not safe yet.' : 'Not done yet.'}
       </p>
       <ul>{jobs[job].tasks.map((t) => { const { ok, detail } = t.check(site); return <li key={t.name} className={ok ? 'text-muted' : 'text-warn'}>{ok ? '✓' : '✗'} {t.name}{!ok && <span className="block pl-4 text-muted">{detail}</span>}</li> })}</ul>
     </div>

@@ -5,7 +5,7 @@
   "category": "Scheduled jobs",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "A restore test of the {data} export came back with figures that are long out of date, yet the veyra-backup job reports success. Make the job save the current data and explain how it could succeed while being wrong.",
+  "ticket": "We restored the backup of the {data} export as a test, and the figures in it are long out of date. The veyra-backup job still reports success every night. Make it save the current data, and explain how it could succeed and still be wrong.",
   "learningObjectives": [
     "Verify what a backup holds, not only that it ran",
     "Trace a job to the file it really reads"

@@ -3,7 +3,7 @@
   "extends": "inventory",
   "title": "Monitoring cannot reach inventory",
   "category": "Networking",
-  "ticket": "Monitoring has had no answer from the inventory service on http://127.0.0.1:{port}/health since a change this morning, yet a colleague insists the service is up. Get it answering there and explain the cause.",
+  "ticket": "Something was changed this morning, and since then monitoring gets no answer from the inventory service on http://127.0.0.1:{port}/health. A colleague is sure that the service is running. Get it answering there and explain the cause.",
   "learningObjectives": [
     "Find which port a process really listens on",
     "Compare a setting with what is expected of it"

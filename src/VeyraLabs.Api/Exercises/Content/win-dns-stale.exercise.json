@@ -15,7 +15,7 @@
     "windows-dns",
     "networking"
   ],
-  "ticket": "The intranet moved to 10.66.1.25 yesterday, but {person} and everyone else who opens intranet.veyra.internal still reaches the old machine. This server is the DNS server for veyra.internal. Fix the answer it gives, for every client.",
+  "ticket": "The intranet moved to a new server, 10.66.1.25, yesterday. But when {person} or anyone else opens intranet.veyra.internal, they still reach the old one. This server answers the DNS lookups for veyra.internal (it turns names into addresses). Make it give the right answer to everyone.",
   "variables": {
     "person": [
       "Priya",

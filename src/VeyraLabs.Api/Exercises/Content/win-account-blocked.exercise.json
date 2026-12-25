@@ -14,7 +14,7 @@
   "skills": [
     "windows-accounts"
   ],
-  "ticket": "{manager} reports that J. Morgan (user jmorgan) is back from leave and cannot sign in, and needs to manage stock again as a member of Inventory Operators. Give the account back what the job needs and no more.",
+  "ticket": "{manager} reports that J. Morgan (user name jmorgan) is back from leave and cannot sign in. J. Morgan also has to manage stock again, as a member of the group Inventory Operators. Give the account what this job needs and nothing more.",
   "variables": {
     "manager": [
       "Priya",

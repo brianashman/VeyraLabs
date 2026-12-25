@@ -152,32 +152,32 @@ export const book: Book = {
       const [source, user] = [['10.20.10.21', 'elena.vance'], ['10.20.10.34', 'j.morgan'], ['10.20.10.57', 'marcus.thorne']][Math.floor(roll(w.seed, 'office', w.tally.office ?? 0) * 3)]
       return { site: record(w.site, { computer: 'STO-DC01', kind: 'signin', source, user }), tally: { office: (w.tally.office ?? 0) + 1 } }
     },
-    stirred: (w) => ({ tally: { noticed: 1 }, kind: 'them', sign: true, text: 'What you did reached them. The program sent a longer message out.', site: record(w.site, { computer: server, kind: 'outbound', fields: { name: domain, bytes: '48 KB', note: 'longer than usual' } }) }),
+    stirred: (w) => ({ tally: { noticed: 1 }, kind: 'them', sign: true, text: 'The intruder has noticed you. The program on the server sent out a longer message than usual.', site: record(w.site, { computer: server, kind: 'outbound', fields: { name: domain, bytes: '48 KB', note: 'longer than usual' } }) }),
     impatient: (w) => ({ tally: { noticed: 1 }, sign: true, text: 'The program has started listing the client folders.', site: record(w.site, { computer: server, kind: 'folder-list', fields: { path: 'D:\\Clients' } }) }),
     // They make a second way back.
     dig: (w) => {
       let next = setDevice(w.site, server, { tasks: [task] })
       next = record(next, { computer: server, kind: 'task-created', fields: { name: task, runs: 'winhealth.exe every 10 minutes' } })
       if (surprise(w.seed) === 'account') next = addAccount(next, { name: shadow, enabled: true, passwordReset: false, groups: ['Remote Desktop Users', 'Administrators'] })
-      return { site: next, sign: true, text: surprise(w.seed) === 'account' ? `A new account has appeared: ${shadow}. It is not the front desk’s.` : 'A scheduled task has appeared on the server.' }
+      return { site: next, sign: true, text: surprise(w.seed) === 'account' ? `A new account has appeared: ${shadow}. It does not belong to J. Morgan at the front desk.` : 'A scheduled task has appeared on the server.' }
     },
     restart: (w) => ({ site: startProgram(w.site), sign: true, text: 'The program you stopped is running again.' }),
     signBack: (w) => {
       const source = theirs(w), user = extra(w.site) ? shadow : used[way(w.seed)]
       const next = setDevice(w.site, server, { sessions: [{ id: 3, user, source }] })
-      return { site: record(next, { computer: server, kind: 'signin', source, user, fields: { logon: 'remote desktop' } }), harm: 'incident', text: `${source} signed in as ${user}. They are back on the server.` }
+      return { site: record(next, { computer: server, kind: 'signin', source, user, fields: { logon: 'remote desktop' } }), harm: 'incident', text: `${source} signed in as ${user}. The intruder is back on the server.` }
     },
-    moveOn: (w) => ({ tally: { moved: (w.tally.moved ?? 0) + 1 }, text: 'The guesses now come from a different address.', sign: true, site: record(w.site, { computer: server, kind: 'blocked', source: where(w.seed, (w.tally.moved ?? 0) + 1) }) }),
+    moveOn: (w) => ({ tally: { moved: (w.tally.moved ?? 0) + 1 }, text: 'You blocked one address. The intruder is trying again from a different one.', sign: true, site: record(w.site, { computer: server, kind: 'blocked', source: where(w.seed, (w.tally.moved ?? 0) + 1) }) }),
     copy: (w) => {
       const copied = (w.tally.copied ?? 0) + 14
       const next = record(w.site, { computer: server, kind: 'outbound', source: theirs(w), fields: { name: domain, bytes: '2 GB' } })
       return copied >= 100
-        ? { tally: { copied: 100 }, site: next, harm: 'failed', text: 'Every client folder has left the building.' }
-        : { tally: { copied }, site: next, harm: 'incident', text: `Client files are being sent out: ${copied}% of the folders.` }
+        ? { tally: { copied: 100 }, site: next, harm: 'failed', text: 'Every client folder has been copied out.' }
+        : { tally: { copied }, site: next, harm: 'incident', text: `Client files are being sent out: ${copied}% of the folders so far.` }
     },
     wipe: (w) => ({ site: record({ ...w.site, events: rds(w.site).logsSaved ? w.site.events : w.site.events.filter((e) => e.computer !== server) }, { computer: server, kind: 'log-cleared' }), sign: true, text: 'The security log on STO-RDS01 was cleared.' }),
     imaged: (w) => ({ site: record({ ...w.site, gear: { ...w.site.gear!, imager: 'copied' } }, { computer: server, kind: 'disk-imaged' }), kind: 'site', text: 'The copy of the server’s disk is finished. Take it to the evidence locker.' }),
-    safe: () => ({ kind: 'site', text: 'Nothing of theirs can run or sign in. Now make the server one you can trust again.' }),
+    safe: () => ({ kind: 'site', text: 'The intruder is shut out: their program cannot run, and they cannot sign in. Now restore the server from a backup you have checked.' }),
   },
   rules: [
     ...callRules,
@@ -211,9 +211,9 @@ export function promises(w: World): World {
 
 /** Ringing Elena before cutting the server off, or Ibrahim once it is safe. */
 export function ring(w: World, who: 'elena' | 'ibrahim'): World {
-  if (who === 'elena') return note({ ...w, tally: { ...w.tally, warned: 1 } }, person('elena'), 'Thank you for the warning. Give me two minutes and they will have saved.')
+  if (who === 'elena') return note({ ...w, tally: { ...w.tally, warned: 1 } }, person('elena'), 'Thank you for the warning. Give me two minutes, and everyone will have saved their work.')
   const safe = goals(w).slice(0, 3).every((g) => g.ok) && homeWorks(w.site)
-  if (!safe) return note({ ...w, tally: { ...w.tally, 'trust:ibrahim': moved(w, 'ibrahim', -8) } }, person('ibrahim'), 'I tried it and I am not convinced it is safe yet. Please ring me when it really is.')
+  if (!safe) return note({ ...w, tally: { ...w.tally, 'trust:ibrahim': moved(w, 'ibrahim', -8) } }, person('ibrahim'), 'I tried, and it is not ready yet. Please ring me when it is really safe to work.')
   const kept = w.tally.pIbrahim === 1
   return note({ ...w, tally: { ...w.tally, pIbrahim: 2, 'trust:ibrahim': moved(w, 'ibrahim', kept ? 15 : 5) } }, person('ibrahim'), 'Signed in from home, and it is just me. Thank you for ringing.')
 }
@@ -249,13 +249,13 @@ export const goals = (w: World) => {
   const goal = (name: string, ok: boolean, yes: string, no: string) => ({ name, ok, detail: ok ? yes : no })
   return [
     goal('Nobody from outside is signed in', !intruder(s), 'Only your own people.', 'Somebody is on the server now.'),
-    goal('The program is gone and cannot come back', clean(s), 'No service, task or process of theirs.', 'Something of theirs is still there.'),
-    goal('The way in is shut', closed(w), 'No account of theirs can sign in from outside.', forward(s) === 'any' ? 'Remote desktop is still open to anyone.' : extra(s) ? 'An account they made still works.' : 'The account they used still works.'),
-    goal('The server is restored from a backup you checked', !!gear.restored && gear.tested.includes(gear.restored) && !gear.infected.includes(gear.restored), 'It came from a clean backup.', !gear.restored ? 'It has not been rebuilt, and nobody knows what else was changed.' : gear.infected.includes(gear.restored) ? 'The backup you used already had the program in it.' : 'You did not look through the backup first.'),
-    goal('The server is back in service', !rds(s).isolated && gear.lead === 'in', 'People can work on it.', 'It is still cut off.'),
-    goal('Ibrahim can work from home', homeWorks(s), 'His address reaches it.', 'His address does not get in.'),
-    goal('There is evidence to show', !!rds(s).logsSaved || gear.imager === 'locker', gear.imager === 'locker' ? 'A copy of the disk is sealed in the locker.' : 'You kept the security log.', 'Neither the log nor a disk copy was kept.'),
-    goal('Client files stayed in the building', !w.tally.copied, 'Nothing was copied out.', `${w.tally.copied}% of the client folders went out.`),
+    goal('The program is gone and cannot come back', clean(s), 'Nothing the intruder installed is left.', 'Something the intruder installed is still on the server. Look at its services, processes and scheduled tasks.'),
+    goal('The way in is shut', closed(w), 'The intruder has no account that works from outside.', forward(s) === 'any' ? 'Remote desktop is still open to anyone on the internet.' : extra(s) ? 'An account the intruder made still works.' : 'The account the intruder used still works.'),
+    goal('The server is restored from a backup you checked', !!gear.restored && gear.tested.includes(gear.restored) && !gear.infected.includes(gear.restored), 'It came from a clean backup.', !gear.restored ? 'It has not been restored, so nobody knows what else the intruder changed on it.' : gear.infected.includes(gear.restored) ? 'The backup you used already had the program in it.' : 'You did not check the backup before you used it, so nobody can say it was clean.'),
+    goal('The server is back in service', !rds(s).isolated && gear.lead === 'in', 'People can work on it.', 'It is still cut off, so nobody can work on it.'),
+    goal('Ibrahim can work from home', homeWorks(s), 'Ibrahim’s home address reaches the server.', 'Ibrahim cannot reach the server from home.'),
+    goal('There is evidence to show', !!rds(s).logsSaved || gear.imager === 'locker', gear.imager === 'locker' ? 'A copy of the disk is sealed in the locker.' : 'You kept the security log.', 'You have kept neither the security log nor a copy of the disk, so there is nothing to show what happened.'),
+    goal('Client files stayed in the building', !w.tally.copied, 'Nothing was copied out.', `${w.tally.copied}% of the client folders were copied out.`),
   ]
 }
 
@@ -333,10 +333,10 @@ export function talkLine(w: World, who: string): Talking {
 export function aftermath(w: World) {
   const out: string[] = []
   if (w.tally.pElena === 2) out.push('You warned Elena before cutting the server off, as you said you would. She told the partners so.')
-  if (w.tally.pElena === 3) out.push('You told Elena you would warn her and did not. She told the partners that too.')
-  if (w.tally.pIbrahim === 2) out.push('Ibrahim worked from home that night, on your word.')
-  if (w.tally.pIbrahim === 1) out.push('You told Ibrahim you would ring. Nobody did, and Ibrahim drove in through the sleet.')
-  if (w.tally.toldMaintenance && w.tally.copied) out.push('Callers were told it was maintenance. Now clients must be told their files left, and J. Morgan has to take those calls.')
+  if (w.tally.pElena === 3) out.push('You told Elena you would warn her before cutting the server off, and you did not. She told the partners that too.')
+  if (w.tally.pIbrahim === 2) out.push('You rang Ibrahim when it was safe, and Ibrahim worked from home that night.')
+  if (w.tally.pIbrahim === 1) out.push('You told Ibrahim you would ring, and you did not. Ibrahim drove in through the sleet instead.')
+  if (w.tally.toldMaintenance && w.tally.copied) out.push('You had J. Morgan tell callers it was only maintenance. Now the same clients have to be told that their files were copied, and J. Morgan has to take those calls.')
   return out
 }
 
@@ -363,8 +363,8 @@ export function report(w: World) {
     story.sort((a, b) => a.id - b.id)
   }
   const tips: string[] = []
-  if (w.tally.noticed) tips.push('Read first, then cut everything at once: the lead or isolate, so nothing you do afterwards can be seen or answered.')
-  if (w.tally.copied) tips.push('Once files are moving, only cutting the server off stops them at once.')
+  if (w.tally.noticed) tips.push('Look first, then cut the server off in one go, by pulling its network lead or with isolate at the firewall. After that, the intruder cannot see what you do or react to it.')
+  if (w.tally.copied) tips.push('Once files are being sent out, only cutting the server off stops it at once.')
   if (w.site.accounts[shadow]) tips.push(`Remove the account ${shadow}. They made it, so nobody should be able to use it.`)
   return { outcome: worst ?? 'safe', story, warned: undefined as number | undefined, advice: tips, contained: false }
 }
@@ -402,7 +402,7 @@ export function handle(s: Site, thing: Thing): { site?: Site; why?: string } {
     if (bay === 'imager') return g.imager === 'server' ? { why: 'Still copying. Leave it in.' } : to({ imager: 'full' })
     return bay ? drive(bay, 'hand') : { why: 'Nothing is plugged in. Bring a disk from the shelf.' }
   }
-  return g.imager === 'full' ? to({ imager: 'locker' }, record(s, { computer: 'evidence', kind: 'sealed', fields: { item: 'disk copy of STO-RDS01' } })) : { why: 'You have nothing to seal.' }
+  return g.imager === 'full' ? to({ imager: 'locker' }, record(s, { computer: 'evidence', kind: 'sealed', fields: { item: 'disk copy of STO-RDS01' } })) : { why: 'You have nothing to put in here yet. A finished copy of the server’s disk belongs here.' }
 }
 
 /** A reply to a call or a question. What is said about Marcus is remembered by Marcus, and a promise is remembered. */
@@ -423,7 +423,7 @@ export function answer(w: World, id: string, index: number): World {
   next = { ...next, tally: { ...next.tally, [`answered:${id}`]: 1, [`missed:${id}`]: 0 } }
   // Clients told it was only maintenance, and a copy put back onto a server that may not be clean.
   if (id === 'call_05' && index === 0) next = { ...next, tally: { ...next.tally, toldMaintenance: 1 } }
-  if (id === 'call_14' && index === 1 && present(next.site)) next = note({ ...next, tally: { ...next.tally, copied: Math.min(99, (next.tally.copied ?? 0) + 14) } }, person('ibrahim'), 'I have put my copy back on the server. It is sending something.')
+  if (id === 'call_14' && index === 1 && present(next.site)) next = note({ ...next, tally: { ...next.tally, copied: Math.min(99, (next.tally.copied ?? 0) + 14) } }, person('ibrahim'), 'I have put my copy back on the server. Now the server is sending something out.')
   if (id === 'call_17' && index === 1) next = { ...next, tally: { ...next.tally, 'trust:marcus': 0 } }
   if (id !== 'b_blame') return next
   const trust = Math.max(0, Math.min(100, trustIn(w, 'marcus') + [10, -30, 25][index]))

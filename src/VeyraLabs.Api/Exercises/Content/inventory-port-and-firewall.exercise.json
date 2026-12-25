@@ -5,7 +5,7 @@
   "category": "Networking",
   "difficulty": 4,
   "estimatedMinutes": 25,
-  "ticket": "The inventory server was rebuilt from old notes, and monitoring gets nothing from http://127.0.0.1:{port}/health although the service reports that it is running. Get it answering on that port, keep it that way after a restart, leave the firewall on, and explain everything you found.",
+  "ticket": "The inventory server was rebuilt from old notes. The service says that it is running, but monitoring gets no answer from http://127.0.0.1:{port}/health. Get it answering on that port, also after a restart, and leave the firewall on. There may be more than one cause, so explain everything you find.",
   "learningObjectives": [
     "Check the result again after each fix",
     "Tell a port nobody listens on from a port a firewall blocks"

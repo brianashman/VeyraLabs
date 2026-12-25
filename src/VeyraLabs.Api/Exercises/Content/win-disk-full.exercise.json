@@ -15,7 +15,7 @@
     "windows-storage",
     "windows-scheduling"
   ],
-  "ticket": "Orders cannot be saved: drive V: has no space left. {person} needs at least half of it free, today, and it should not fill up again. The order data and the audit folder must be kept.",
+  "ticket": "Nobody can save orders, because drive V: is full. {person} needs at least half of the drive free today, and it must not fill up again. Do not delete the order data or the audit folder.",
   "variables": {
     "person": [
       "Priya",

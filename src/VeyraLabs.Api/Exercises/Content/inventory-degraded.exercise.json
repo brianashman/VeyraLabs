@@ -3,7 +3,7 @@
   "extends": "inventory",
   "title": "Inventory answers, but with errors",
   "category": "Networking",
-  "ticket": "The inventory API is running, yet http://127.0.0.1:{port}/health has been failing since this morning and the dashboard shows the warehouse as unhealthy. The database team says their side is fine: the database is served locally on this host. Find out why the health check fails, fix it, and explain the cause.",
+  "ticket": "The inventory service is running, but since this morning its health check at http://127.0.0.1:{port}/health has failed, and the dashboard shows the warehouse as unhealthy. The database runs on this same server, and the database team says it is fine. Find out why the health check fails, fix it, and explain the cause.",
   "learningObjectives": [
     "Use service logs to find which dependency is failing",
     "Check how a hostname actually resolves on a Linux host",

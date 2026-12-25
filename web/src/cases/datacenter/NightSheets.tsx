@@ -16,9 +16,9 @@ import { CALLS, MANUAL } from '../../site/night-texts'
 import type { Paper } from '../../site/night-notes'
 
 const NOTES: Record<Kind, string> = {
-  supply: 'Bay 3 of files-02 is dead, spare on the shelf. Bay 4 is fine, we replaced it last month. Don’t worry about B4, it’s always been touchy.',
-  overload: 'B4 went because shop-02’s supply is dying, so swap it. Bay 3 of files-02 is dead too, and bay 4 is on its last legs, be quick.',
-  label: 'shop-02’s supply is cooked. I stickered a spare for the shop and left it on the store table. Bay 4 of files-02 is fine.',
+  supply: 'The drive in bay 3 of files-02 is dead. There is a spare on the shelf. Bay 4 is fine, we replaced that drive last month. Don’t worry about breaker B4, it trips now and then.',
+  overload: 'Breaker B4 tripped because the power supply in shop-02 is failing, so swap it. The drive in bay 3 of files-02 is dead too, and bay 4 will not last long, so be quick.',
+  label: 'The power supply in shop-02 is broken. I put the shop’s sticker on a spare and left it on the store table. Bay 4 of files-02 is fine.',
 }
 
 /** Where to look, what to look for, then what to do. */
@@ -186,10 +186,10 @@ export function ShiftEnd({ state, again, resume, close }: { state: State; again:
   const told = {
     title: ending.title, job: 'The hosting hall', results: lines, said: people.map((p) => `${p.name}: ${p.says}`), stopped: hints, commands: [],
     summary: [
-      `${mine ? `You did ${mine} thing${mine === 1 ? '' : 's'} that changed the night` : 'You changed nothing all night'}, and ${held} of ${lines.length} goals held.`,
+      `${held} of ${lines.length} goals held. ${mine ? `The timeline shows the ${mine === 1 ? 'one thing' : `${mine} things`} you did.` : 'You changed nothing all night.'}`,
       `It started like this: ${log[0].text}`,
-      ...next.length ? [] : ['You left no handover, so the next shift starts from nothing.'],
-      ...hints.length ? ['What would have helped most is listed below.'] : [],
+      ...next.length ? [] : ['You left no notes for the next shift, so they start without knowing any of this.'],
+      ...hints.length ? ['What would have helped most is under “What would have stopped it”.'] : [],
     ],
     timeline: [...log.map((l) => ({ at: l.t, stamp: clock(l.t), text: l.text, tone: l.you ? 'you' as const : undefined })),
       ...next.map((n) => ({ at: state.night.t, stamp: 'Handover', text: `${n.text} ${n.after}`, tone: n.ok ? undefined : 'harm' as const }))],

@@ -5,7 +5,7 @@
   "category": "Users and groups",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "Two complaints arrived together about /srv/reports. A colleague with the account {user} cannot open the report at all. The others say that files one of them creates there cannot be edited by the rest. Fix both without letting outsiders in, and explain each cause.",
+  "ticket": "There are two complaints about /srv/reports. A new colleague with the account {user} cannot open the report at all. And when one person in the team creates a file there, the others cannot edit it. Fix both without letting anyone outside the team in, and explain each cause.",
   "learningObjectives": [
     "Separate two faults reported in one ticket",
     "Set up a folder so that new files are shared"

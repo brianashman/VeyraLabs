@@ -5,7 +5,7 @@
   "category": "Permissions",
   "difficulty": 1,
   "estimatedMinutes": 10,
-  "ticket": "A security review reports that accounts with no business on the inventory server can read its API token. The service on http://127.0.0.1:{port}/health is working and must keep working. Close the gap and explain what was wrong.",
+  "ticket": "A security review found that accounts which have nothing to do with the inventory service can read its API token (the secret key it signs in with). The service itself works on http://127.0.0.1:{port}/health, and it must keep working. Close the gap and explain what was wrong.",
   "learningObjectives": [
     "Restrict a secret to the account that needs it",
     "Harden a service without breaking it"

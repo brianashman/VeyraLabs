@@ -15,7 +15,7 @@
     "selinux",
     "web-server"
   ],
-  "ticket": "The web server forwards /inventory/ to our inventory service on port {port}. The service answers on the server, but http://localhost/inventory/health gives 503.",
+  "ticket": "The web server passes everything under /inventory/ on to our inventory service on port {port}. The service answers when I ask it directly on the server, but http://localhost/inventory/health gives error 503. Please get the page working, also after a restart.",
   "variables": {
     "port": [
       "8081",

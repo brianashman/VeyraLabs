@@ -58,22 +58,22 @@
    "when": "arrival",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Morning. It's 07:40, nothing prints, scanners are dead, and the lorry arrives at 08:30. Have a look around before I lose my voice.",
+   "text": "Morning. No labels are printing, the scanners are dead, and the lorry leaves at 08:30. Please find out what is wrong before you change anything.",
    "playerReplies": [
     {
-     "text": "On it. What stopped first?",
+     "text": "I will. What stopped first?",
      "trustChange": 5,
-     "followUp": "Dana flagged labels at 07:15, and the bay scanners were dark before I even unlocked."
+     "followUp": "Dana told me about the labels at 07:15. The bay scanners were already dark when I unlocked."
     },
     {
      "text": "Don't worry, I'll restart the server.",
      "trustChange": -10,
-     "followUp": "Hold off on touching the server until you know why the office PC is still happily online."
+     "followUp": "Please wait with that. My office PC still works with the server, so it may not be the server at all."
     },
     {
-     "text": "Give me five minutes to read the room.",
+     "text": "Give me five minutes to look around.",
      "trustChange": 3,
-     "followUp": "Take five, just don't make it fifteen."
+     "followUp": "Take five. Just do not make it fifteen."
     }
    ]
   },
@@ -83,22 +83,22 @@
    "when": "arrival",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Glad someone's here. My label printer has power, blinks politely, and spits out zero stickers. Kettle's warm if you need fuel.",
+   "text": "I am glad you are here. My label printer has power and its light blinks, but not a single label comes out.",
    "playerReplies": [
     {
-     "text": "Power light on, no jobs coming out?",
+     "text": "So it has power, but no jobs reach it?",
      "trustChange": 4,
-     "followUp": "Exactly—it acts alive, just ignoring everything the packing screen sends."
+     "followUp": "Exactly. I send labels from the packing screen, and nothing happens."
     },
     {
-     "text": "Thanks for the coffee tip.",
+     "text": "Thanks. I will come and look at it.",
      "trustChange": 2,
-     "followUp": "Mug's by the tray, just dodge the sticky one."
+     "followUp": "I will be here. There is tea if you need it."
     },
     {
      "text": "I'll just swap your printer.",
      "trustChange": -6,
-     "followUp": "No need to haul another box out before checking the one right here."
+     "followUp": "Please look at this one first. It worked fine at 17:00 yesterday."
     }
    ]
   },
@@ -108,22 +108,22 @@
    "when": "arrival",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Bay's quiet as a library. My handheld says no network, so I'm staring at forty pallets waiting for someone to wake the place up.",
+   "text": "It is very quiet in the bay. My handheld scanner says “no network”, and I have forty pallets to load.",
    "playerReplies": [
     {
-     "text": "Are all the handhelds showing the same?",
+     "text": "Do all the handhelds say the same?",
      "trustChange": 5,
-     "followUp": "Every single one on the charging table is sulking."
+     "followUp": "Every one of them."
     },
     {
-     "text": "Hang tight while I check the comms room.",
+     "text": "Wait here while I check the comms room.",
      "trustChange": 3,
-     "followUp": "I'll be right here polishing the forks."
+     "followUp": "I am not going anywhere."
     },
     {
      "text": "Just load by eye for now.",
      "trustChange": -8,
-     "followUp": "Load by eye and we'll be unpacking three counties worth of mistakes by noon."
+     "followUp": "Then half of it ends up on the wrong lorry. I need the scanners."
     }
    ]
   },
@@ -133,22 +133,22 @@
    "when": "arrival",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Morning. I'm waiting in reception for the 08:30 load. Weird thing—my phone joined guest Wi-Fi and popped up your stock sign-in page.",
+   "text": "Morning. I am waiting here for the 08:30 load. Something odd happened: I joined your guest Wi-Fi, and my phone showed your stock sign-in page.",
    "playerReplies": [
     {
-     "text": "Thank you for saying—please don't log in.",
+     "text": "Thank you for telling me. Please don't sign in.",
      "trustChange": 8,
-     "followUp": "Wouldn't dream of it, I just closed the tab and grabbed a seat."
+     "followUp": "I would not. I closed the page and sat down."
     },
     {
-     "text": "Probably just a cached page.",
+     "text": "That is probably just an old page on your phone.",
      "trustChange": -6,
-     "followUp": "Fresh phone, first visit here—definitely wasn't cached."
+     "followUp": "I have never been here before, so it cannot be."
     },
     {
-     "text": "Can I glance at the URL on your screen?",
+     "text": "Can I see the address on your screen?",
      "trustChange": 5,
-     "followUp": "Sure, just don't judge my cracked glass."
+     "followUp": "Sure. Mind the cracked glass."
     }
    ]
   },
@@ -158,22 +158,22 @@
    "when": "arrival",
    "minTrust": 0,
    "maxTrust": 60,
-   "text": "Vic was in late yesterday fitting a camera. If you're blaming the building's ghosts, start with the tray in dispatch instead.",
+   "text": "Vic was here late yesterday to fit a camera. Before you blame anyone, read the work order in the tray in dispatch.",
    "playerReplies": [
     {
-     "text": "Good tip, I'll check the dispatch tray.",
+     "text": "Good tip. I will read it.",
      "trustChange": 5,
-     "followUp": "Right next to my mug, under the stack of delivery notes."
+     "followUp": "It is next to my mug, under the delivery notes."
     },
     {
-     "text": "I don't jump to blaming people.",
+     "text": "I do not blame people before I know.",
      "trustChange": 4,
-     "followUp": "Fair enough—just bring me facts before 08:30."
+     "followUp": "Good. Then bring me facts before 08:30."
     },
     {
-     "text": "I'll call Vic straight away.",
+     "text": "I will call Vic straight away.",
      "trustChange": 0,
-     "followUp": "Good luck getting a straight answer before their second tea."
+     "followUp": "Good luck. Vic is hard to reach in the morning."
     }
    ]
   },
@@ -183,17 +183,17 @@
    "when": "arrival",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "If you find the button that makes forty-two parcel labels appear out of thin air, press it twice.",
+   "text": "I have forty-two parcels waiting for a label. If you find a button that prints them all at once, please press it.",
    "playerReplies": [
     {
-     "text": "First press gets you labels, second gets coffee.",
+     "text": "First the labels, then coffee.",
      "trustChange": 4,
-     "followUp": "Now you're speaking warehouse."
+     "followUp": "I like how you think."
     },
     {
-     "text": "Working on it—keep the bench clear.",
+     "text": "I am working on it. Please keep the bench clear.",
      "trustChange": 2,
-     "followUp": "Bench is clear, patience is wearing thin."
+     "followUp": "It is clear. I am only running out of patience."
     }
    ]
   },
@@ -203,17 +203,17 @@
    "when": "idle",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "I can hear the clock ticking from across dispatch. Anything worth telling me, or are you still hunting?",
+   "text": "The clock on my wall is very loud this morning. Do you know anything yet, or are you still looking?",
    "playerReplies": [
     {
-     "text": "Still checking live readings—nearly got the picture.",
+     "text": "Still looking, but I am getting closer.",
      "trustChange": 4,
-     "followUp": "Keep digging, just yell if you need a hand."
+     "followUp": "Go on, then. Call me if you need a hand."
     },
     {
      "text": "Nothing yet.",
      "trustChange": -3,
-     "followUp": "Right, well, shout when nothing turns into something."
+     "followUp": "All right. Tell me as soon as that changes."
     }
    ]
   },
@@ -223,17 +223,17 @@
    "when": "idle",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "I've tidied the tape guns three times. That's usually a sign I'm officially bored.",
+   "text": "I have tidied my tape guns three times. That is how bored I am.",
    "playerReplies": [
     {
-     "text": "Won't be long, I promise.",
+     "text": "It will not be long, I promise.",
      "trustChange": 2,
-     "followUp": "I'll hold you to that—lightly."
+     "followUp": "I will remember that you said that."
     },
     {
      "text": "Have you pressed the printer's test button?",
      "trustChange": 4,
-     "followUp": "Not since yesterday; give it a go if you want a slip of paper."
+     "followUp": "Not since yesterday. Try it, if you want a slip of paper."
     }
    ]
   },
@@ -243,17 +243,17 @@
    "when": "idle",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "I could stack these pallets in alphabetical order, except they're all cardboard.",
+   "text": "I could sort these pallets by name, but they are all just cardboard.",
    "playerReplies": [
     {
-     "text": "Save the creative sorting for lunch.",
+     "text": "Save that for lunch.",
      "trustChange": 3,
-     "followUp": "Fair call—I'll stick to watching the bay column."
+     "followUp": "All right. I will watch the bay instead."
     },
     {
-     "text": "Anything look dark up on the columns?",
+     "text": "Is anything dark up on the columns?",
      "trustChange": 5,
-     "followUp": "That white box above lane two hasn't got a single blink on it."
+     "followUp": "Yes. The white box on column two has no light at all."
     }
    ]
   },
@@ -263,17 +263,17 @@
    "when": "idle",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Your reception radiator makes a noise like a polite goat. Still warmer than the cab, though.",
+   "text": "The radiator in your reception sounds like a goat. It is still warmer than my cab.",
    "playerReplies": [
     {
-     "text": "Appreciate your patience, Rui.",
+     "text": "Thank you for waiting, Rui.",
      "trustChange": 4,
-     "followUp": "No rush—well, a small rush after 08:30."
+     "followUp": "No hurry. Well, a little, after 08:30."
     },
     {
-     "text": "Still seeing the stock page on guest Wi-Fi?",
+     "text": "Does the guest Wi-Fi still show the stock page?",
      "trustChange": 3,
-     "followUp": "Haven't refreshed it, didn't want to poke anything."
+     "followUp": "I have not looked again. I did not want to break anything."
     }
    ]
   },
@@ -283,17 +283,17 @@
    "when": "idle",
    "minTrust": 0,
    "maxTrust": 40,
-   "text": "Walking back and forth isn't a diagnostic plan. Tell me what you've actually ruled out.",
+   "text": "You walk up and down a lot. Tell me what you know for certain.",
    "playerReplies": [
     {
-     "text": "The office PC is online, so the server isn't dead.",
+     "text": "The office PC is online, so the server is running.",
      "trustChange": 8,
-     "followUp": "Okay, that's actually useful—keep going like that."
+     "followUp": "Now that helps me. Go on like that."
     },
     {
-     "text": "I'm doing my best here.",
+     "text": "I am doing my best.",
      "trustChange": -5,
-     "followUp": "Your best needs a bit more speed this morning."
+     "followUp": "I know. Please do it a bit faster today."
     }
    ]
   },
@@ -303,17 +303,17 @@
    "when": "idle",
    "minTrust": 60,
    "maxTrust": 100,
-   "text": "You move like you've fixed bad mornings before. Just shout if you want me to watch a light on the bench.",
+   "text": "You look as if you have done this before. Call me if you want me to watch a light on the printer.",
    "playerReplies": [
     {
-     "text": "Might take you up on that in a minute.",
+     "text": "I may need that in a minute.",
      "trustChange": 4,
-     "followUp": "Eyes are ready."
+     "followUp": "I am ready."
     },
     {
-     "text": "I'll spare you the suspense once it's sorted.",
+     "text": "I will tell you as soon as it works.",
      "trustChange": 3,
-     "followUp": "Suspense is overrated at 8am."
+     "followUp": "Good. I do not like surprises before nine."
     }
    ]
   },
@@ -323,22 +323,22 @@
    "when": "labelsStillDown",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Still nothing out of the label printer. I sent a test job and it vanished into thin air.",
+   "text": "Still no labels. I sent a test job, and nothing came out.",
    "playerReplies": [
     {
-     "text": "Hold off sending more—I'm tracing the line.",
+     "text": "Please do not send more. I am following the cable.",
      "trustChange": 4,
-     "followUp": "Stopping the button-mashing now."
+     "followUp": "All right. I will stop pressing buttons."
     },
     {
      "text": "Press the feed button for a test slip.",
      "trustChange": 3,
-     "followUp": "Done—there's a little strip of numbers sitting in the mouth of it."
+     "followUp": "Done. There is a small slip with numbers on it."
     },
     {
      "text": "Have you tried turning it off and on?",
      "trustChange": -5,
-     "followUp": "Twice, before you even parked."
+     "followUp": "Twice, before you came."
     }
    ]
   },
@@ -348,17 +348,17 @@
    "when": "labelsStillDown",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Dana's bench is piling up with unlabelled boxes. Without labels, nothing gets past the bay door.",
+   "text": "The boxes are piling up on Dana's bench. Without a label, nothing leaves the bay.",
    "playerReplies": [
     {
-     "text": "Labels are next on my list.",
+     "text": "The labels are next on my list.",
      "trustChange": 3,
-     "followUp": "Make them first if you can."
+     "followUp": "Do them first, if you can."
     },
     {
-     "text": "Could Dana start hand-writing emergency labels?",
+     "text": "Could Dana write some labels by hand?",
      "trustChange": 1,
-     "followUp": "Only if we're truly stuck—it's slow and error-prone."
+     "followUp": "Only if there is no other way. It is slow, and mistakes happen."
     }
    ]
   },
@@ -368,17 +368,17 @@
    "when": "labelsStillDown",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "I can bring the cages forward, just can't put mystery cardboard on a lorry without Dana's stickers.",
+   "text": "I can bring the boxes to the door, but I cannot load anything that has no label.",
    "playerReplies": [
     {
-     "text": "Good call, keep them staged safely.",
+     "text": "That is right. Just keep them ready.",
      "trustChange": 3,
-     "followUp": "Staged and waiting."
+     "followUp": "They are ready."
     },
     {
-     "text": "Give me a couple more minutes.",
+     "text": "Give me a few more minutes.",
      "trustChange": 2,
-     "followUp": "Clock's yours—well, mostly Priya's."
+     "followUp": "You have them. But Priya is counting."
     }
    ]
   },
@@ -388,17 +388,17 @@
    "when": "labelsStillDown",
    "minTrust": 0,
    "maxTrust": 55,
-   "text": "I'm not saying the printer hates me, I'm saying it worked fine at 17:00 yesterday.",
+   "text": "I do not think the printer hates me. It worked fine at 17:00 yesterday.",
    "playerReplies": [
     {
-     "text": "Nothing's broken inside it, I think it's elsewhere.",
+     "text": "I think the printer is fine, and the fault is somewhere else.",
      "trustChange": 5,
-     "followUp": "That'd be a relief—I'm fond of this old clunker."
+     "followUp": "That would be good. I like this old thing."
     },
     {
-     "text": "Maybe it just got tired overnight.",
+     "text": "Maybe it got tired overnight.",
      "trustChange": -3,
-     "followUp": "Wish I could blame sleep too."
+     "followUp": "So did I, but I am working."
     }
    ]
   },
@@ -408,17 +408,17 @@
    "when": "labelsStillDown",
    "minTrust": 50,
    "maxTrust": 100,
-   "text": "If the label printer's still silent by 08:15, I have to warn dispatch we might miss the first drop.",
+   "text": "If there are still no labels by 08:15, I have to tell dispatch that we may miss the first lorry.",
    "playerReplies": [
     {
-     "text": "I hear you. I won't let it drag past that.",
+     "text": "I understand. You will hear from me before that.",
      "trustChange": 5,
-     "followUp": "Thank you—honest deadlines keep me sane."
+     "followUp": "Thank you. I can plan with an honest answer."
     },
     {
-     "text": "Give me until 08:20 before calling anyone.",
+     "text": "Give me until 08:20 before you call anyone.",
      "trustChange": 0,
-     "followUp": "Five extra minutes, not a second more."
+     "followUp": "Five minutes more. Not longer."
     }
    ]
   },
@@ -428,17 +428,17 @@
    "when": "labelsStillDown",
    "minTrust": 50,
    "maxTrust": 100,
-   "text": "Notice the test label printed an address starting 192.168.20? Usually it's something else, though don't ask me what.",
+   "text": "The test label shows an address that starts with 192.168.20. I think it used to be a different number.",
    "playerReplies": [
     {
-     "text": "That's a huge clue—thanks for keeping it.",
+     "text": "That helps me a lot. Thank you for keeping it.",
      "trustChange": 8,
-     "followUp": "Glad I didn't bin it with the backing strips."
+     "followUp": "I am glad I did not throw it away."
     },
     {
-     "text": "I'll verify that in the comms room.",
+     "text": "I will check that in the comms room.",
      "trustChange": 4,
-     "followUp": "Take the slip with you if it helps."
+     "followUp": "Take the slip with you, if you like."
     }
    ]
   },
@@ -448,17 +448,17 @@
    "when": "labelsWork",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Music to my ears! Stickers are flying out of the printer like confetti.",
+   "text": "It works! The labels are coming out one after another.",
    "playerReplies": [
     {
-     "text": "Good to hear—shout if it drops again.",
+     "text": "Good. Tell me if it stops again.",
      "trustChange": 5,
-     "followUp": "Will do, I'm clearing the backlog now."
+     "followUp": "I will. Now I have a lot of boxes to do."
     },
     {
-     "text": "Are the right job numbers printing?",
+     "text": "Are they the right labels?",
      "trustChange": 4,
-     "followUp": "Spot on—first six match the manifest."
+     "followUp": "Yes. The first six match the list."
     }
    ]
   },
@@ -468,17 +468,17 @@
    "when": "labelsWork",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "I can hear Dana's printer singing from dispatch. That's half my morning saved.",
+   "text": "I can hear Dana's printer from here. That is half of my morning saved.",
    "playerReplies": [
     {
-     "text": "Still checking scanners and the rest of the cabinet.",
+     "text": "I still have to check the scanners and the rest.",
      "trustChange": 5,
-     "followUp": "Keep going—don't stop at halfway."
+     "followUp": "Then please go on. Half is not enough."
     },
     {
-     "text": "Feels good to get a win on the board.",
+     "text": "It is good to have one thing working.",
      "trustChange": 3,
-     "followUp": "Take two seconds to enjoy it, then fix the bay."
+     "followUp": "Enjoy it for two seconds. Then the bay, please."
     }
    ]
   },
@@ -488,17 +488,17 @@
    "when": "labelsWork",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Freshly labelled cages are rolling out of packing. Just waiting on my scanners now.",
+   "text": "The first boxes with labels are here. Now I only need my scanners.",
    "playerReplies": [
     {
-     "text": "Scanners are up next.",
+     "text": "The scanners are next.",
      "trustChange": 4,
-     "followUp": "I'll keep the pallet jack ready."
+     "followUp": "I will have everything ready."
     },
     {
-     "text": "Nice—no wasted motion.",
+     "text": "You do not waste any time.",
      "trustChange": 2,
-     "followUp": "That's the dream."
+     "followUp": "I have wasted enough of it this morning."
     }
    ]
   },
@@ -508,17 +508,17 @@
    "when": "labelsWork",
    "minTrust": 60,
    "maxTrust": 100,
-   "text": "You deserve a fresh mug of tea for that. Printer hasn't hiccupped once.",
+   "text": "The printer has not stopped once. You have earned a cup of tea.",
    "playerReplies": [
     {
-     "text": "Save it until the whole check passes.",
+     "text": "Later, when everything passes.",
      "trustChange": 5,
-     "followUp": "Sensible—kettle stays ready."
+     "followUp": "Good idea. I will keep the water hot."
     },
     {
-     "text": "Milk, no sugar, thanks.",
+     "text": "Yes, please. Milk, no sugar.",
      "trustChange": 3,
-     "followUp": "Noted on the back of a spare label."
+     "followUp": "I am writing that on a spare label."
     }
    ]
   },
@@ -528,17 +528,17 @@
    "when": "labelsWork",
    "minTrust": 0,
    "maxTrust": 50,
-   "text": "Labels are back, good. Still doesn't explain why the server didn't need restarting.",
+   "text": "The labels are back. Good. But what about the server? I was sure that it was the server.",
    "playerReplies": [
     {
-     "text": "The server was fine all along—just a wiring mix-up.",
+     "text": "The server was fine. Some cables were in the wrong place.",
      "trustChange": 6,
-     "followUp": "Right, I'll take that sticky note off my monitor later."
+     "followUp": "Then I will take my note down."
     },
     {
-     "text": "Happy accidents.",
+     "text": "It just started working again.",
      "trustChange": -6,
-     "followUp": "I don't pay IT for happy accidents."
+     "followUp": "That is not an answer. Things do not repair themselves."
     }
    ]
   },
@@ -548,15 +548,15 @@
    "when": "labelsWork",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "I hear a steady zip-zip from the warehouse side. Sounds like things are moving?",
+   "text": "I can hear the label printer. Does that mean we are getting somewhere?",
    "playerReplies": [
     {
-     "text": "Labels are back—still working on the loading bay.",
+     "text": "The labels are back. I am still working on the loading bay.",
      "trustChange": 4,
-     "followUp": "Progress is progress."
+     "followUp": "That is something."
     },
     {
-     "text": "Should have a firm time for you shortly.",
+     "text": "I will soon know when you can leave.",
      "trustChange": 3,
      "followUp": "Good to know, thanks."
     }
@@ -568,17 +568,17 @@
    "when": "scannersDown",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Handhelds are still dead to the world. Even standing right under the white box on column two.",
+   "text": "The handhelds still have no network, even right under the white box on column two.",
    "playerReplies": [
     {
-     "text": "Is any light glowing on that box?",
+     "text": "Is there a light on that box?",
      "trustChange": 5,
-     "followUp": "Not a single blink—completely dark."
+     "followUp": "No, none at all."
     },
     {
-     "text": "Hold off wandering around—it's not a signal spot.",
+     "text": "You can stop walking around. It is not a weak signal.",
      "trustChange": 4,
-     "followUp": "Figures, usually it covers the whole bay."
+     "followUp": "I thought so. Normally it reaches the whole bay."
     }
    ]
   },
@@ -588,17 +588,17 @@
    "when": "scannersDown",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "No scanners means no proof what went on the lorry. We can't guess our way through a manifest.",
+   "text": "Without scanners, nobody can prove what went on the lorry. We cannot guess that.",
    "playerReplies": [
     {
-     "text": "Agreed—I'll get the bay box powered properly.",
+     "text": "I agree. I will get that box on the column working.",
      "trustChange": 5,
-     "followUp": "Good, I'd rather be right than fast."
+     "followUp": "Good. I would rather be right than fast."
     },
     {
-     "text": "Could we tick them off on paper?",
+     "text": "Could you tick them off on paper?",
      "trustChange": 1,
-     "followUp": "Only as a last resort—takes twice as long."
+     "followUp": "Only if nothing else works. It takes twice as long."
     }
    ]
   },
@@ -608,17 +608,17 @@
    "when": "scannersDown",
    "minTrust": 0,
    "maxTrust": 50,
-   "text": "Look, I've restarted two handhelds already. Not doing all six just for exercise.",
+   "text": "I have restarted two handhelds already. I am not going to do all six for nothing.",
    "playerReplies": [
     {
-     "text": "Fair—save your thumbs, the problem's upstream.",
+     "text": "You do not have to. The handhelds are fine.",
      "trustChange": 6,
-     "followUp": "Glad someone finally said it."
+     "followUp": "Finally somebody says it."
     },
     {
-     "text": "Try one more time just in case.",
+     "text": "Try once more, just in case.",
      "trustChange": -7,
-     "followUp": "Already did it twice—still nothing."
+     "followUp": "I did, twice. Still nothing."
     }
    ]
   },
@@ -628,17 +628,17 @@
    "when": "scannersDown",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Efua's pacing the yellow line like a caged cat. Those scanners really matter, huh?",
+   "text": "Efua is walking up and down by the bay door. Are those scanners really so important?",
    "playerReplies": [
     {
-     "text": "They're how we confirm every pallet.",
+     "text": "Yes. They show which pallet went on which lorry.",
      "trustChange": 3,
-     "followUp": "I'll keep the cages neat until they wake up."
+     "followUp": "Then I will keep the boxes in order until they work."
     },
     {
-     "text": "Check the cabinet soon—that's where the lights are.",
+     "text": "I am going to look in the cabinet now.",
      "trustChange": 4,
-     "followUp": "Good luck in there, it's like a bowl of spaghetti."
+     "followUp": "Good luck. There are cables everywhere in there."
     }
    ]
   },
@@ -648,17 +648,17 @@
    "when": "scannersDown",
    "minTrust": 50,
    "maxTrust": 100,
-   "text": "That bay box didn't die of old age overnight. It was humming along fine when we locked up yesterday.",
+   "text": "That box on the column was fine when we locked up yesterday. It did not just get old overnight.",
    "playerReplies": [
     {
-     "text": "Checking the change log next to the cabinet.",
+     "text": "I will read the change log by the cabinet.",
      "trustChange": 6,
-     "followUp": "Good—trust ink over memory."
+     "followUp": "Good. Paper remembers better than people."
     },
     {
-     "text": "Did Vic touch the bay column?",
+     "text": "Did Vic touch it?",
      "trustChange": 2,
-     "followUp": "Only by the doors for the new camera, as far as I saw."
+     "followUp": "Vic only worked by the door, as far as I saw."
     }
    ]
   },
@@ -668,17 +668,17 @@
    "when": "scannersDown",
    "minTrust": 50,
    "maxTrust": 100,
-   "text": "Shout when you want me to look up at the column. I can see the light from the forklift seat.",
+   "text": "Tell me when I should look up at column two. I can see the light from my seat.",
    "playerReplies": [
     {
-     "text": "Thanks—I'll definitely use that extra pair of eyes.",
+     "text": "Thanks. I will ask you when I move a cable.",
      "trustChange": 5,
-     "followUp": "Just whistle or wave."
+     "followUp": "Just wave."
     },
     {
-     "text": "Keep safe on the aisle, I'll check from down here too.",
+     "text": "Thanks. I will look from here too.",
      "trustChange": 3,
-     "followUp": "Will do."
+     "followUp": "Two pairs of eyes are better."
     }
    ]
   },
@@ -688,17 +688,17 @@
    "when": "scannersWork",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Beep! First pallet scanned cleanly and the little green light on column two is grinning back at me.",
+   "text": "Beep! The first pallet is scanned, and the light on column two is green.",
    "playerReplies": [
     {
-     "text": "Brilliant—start clearing the staged lane.",
+     "text": "Very good. You can start loading what is ready.",
      "trustChange": 5,
-     "followUp": "Already rolling."
+     "followUp": "I have already started."
     },
     {
-     "text": "Let me know if any dead spots pop up.",
+     "text": "Tell me if it stops working anywhere.",
      "trustChange": 4,
-     "followUp": "Will keep an eye out."
+     "followUp": "I will."
     }
    ]
   },
@@ -708,17 +708,17 @@
    "when": "scannersWork",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Bay scanners are alive! First time all morning the warehouse sounds like a warehouse.",
+   "text": "The scanners work! Now it sounds like a warehouse again.",
    "playerReplies": [
     {
-     "text": "Still finishing the full check before we celebrate.",
+     "text": "I want to check everything before we celebrate.",
      "trustChange": 6,
-     "followUp": "Smart—I hate celebrating too early."
+     "followUp": "That is wise. I have celebrated too early before."
     },
     {
-     "text": "Ready for the lorry?",
+     "text": "Are you ready for the lorry?",
      "trustChange": 3,
-     "followUp": "Nearly—just keep checking the rest."
+     "followUp": "Almost. Please check the rest."
     }
    ]
   },
@@ -728,17 +728,17 @@
    "when": "scannersWork",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "I can hear the beeps from packing. Best tune on the radio today.",
+   "text": "I can hear the scanners from here. I never thought I would like that noise.",
    "playerReplies": [
     {
-     "text": "Beats silence.",
+     "text": "It is better than silence.",
      "trustChange": 3,
-     "followUp": "By a mile."
+     "followUp": "Much better."
     },
     {
-     "text": "Keep feeding Efua labels and we'll be golden.",
+     "text": "Keep the labels coming, and we will make it.",
      "trustChange": 4,
-     "followUp": "Stacks are ready."
+     "followUp": "They are ready for Efua."
     }
    ]
   },
@@ -748,17 +748,17 @@
    "when": "scannersWork",
    "minTrust": 60,
    "maxTrust": 100,
-   "text": "That was smooth. All six handhelds picked up the network inside ten seconds.",
+   "text": "All six handhelds found the network in ten seconds. That went well.",
    "playerReplies": [
     {
-     "text": "Appreciate the clear reporting earlier.",
+     "text": "You told me exactly what was wrong. That helped.",
      "trustChange": 5,
-     "followUp": "Easy to report when someone listens."
+     "followUp": "That is easy when somebody listens."
     },
     {
-     "text": "Stay sharp until the morning check passes.",
+     "text": "Keep an eye on them until I have tested everything.",
      "trustChange": 3,
-     "followUp": "Eyes open."
+     "followUp": "I will."
     }
    ]
   },
@@ -768,17 +768,17 @@
    "when": "scannersWork",
    "minTrust": 0,
    "maxTrust": 60,
-   "text": "Okay, credit where it's due—the bay is humming again. Don't forget the security side.",
+   "text": "All right, the bay is working again. That was good work. But is everything safe, too?",
    "playerReplies": [
     {
-     "text": "Definitely checking guest Wi-Fi and the camera.",
+     "text": "I am checking the guest Wi-Fi and the camera next.",
      "trustChange": 6,
-     "followUp": "Good—last thing we need is head office calling next."
+     "followUp": "Good. I do not want head office to call about that."
     },
     {
-     "text": "Everything looks fine to me.",
+     "text": "It looks fine to me.",
      "trustChange": -8,
-     "followUp": "Rui literally saw our stock sign-in page, so no, check again."
+     "followUp": "Rui saw our stock sign-in page. So please look again."
     }
    ]
   },
@@ -788,17 +788,17 @@
    "when": "scannersWork",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Heard a forklift reverse and a scanner beep. Good signs for my schedule?",
+   "text": "I heard a forklift and a scanner. Is that good news for me?",
    "playerReplies": [
     {
-     "text": "Good signs indeed—bay is moving again.",
+     "text": "Yes. The bay is moving again.",
      "trustChange": 4,
-     "followUp": "Lovely, I'll stop counting ceiling tiles."
+     "followUp": "Good. I can stop counting the ceiling tiles."
     },
     {
-     "text": "Still wrapping up one more check before I confirm.",
+     "text": "I have one more thing to check first.",
      "trustChange": 3,
-     "followUp": "Fair enough, I'll stay put."
+     "followUp": "That is fine. I will stay here."
     }
    ]
   },
@@ -808,22 +808,22 @@
    "when": "wrongCablePulled",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Whoa—something just blinked out in dispatch. Did you just unplug something in that cabinet?",
+   "text": "Something has just stopped working here in dispatch. Did you unplug a cable in the cabinet?",
    "playerReplies": [
     {
-     "text": "Sorry—putting it back right now.",
+     "text": "Yes, sorry. I am putting it back.",
      "trustChange": 2,
-     "followUp": "Please do, before my screen loses the manifest."
+     "followUp": "Please do, before I lose my list."
     },
     {
-     "text": "Tracing which lead goes where.",
+     "text": "I am finding out where each cable goes.",
      "trustChange": 4,
-     "followUp": "Fair, just warn me before pulling live ones."
+     "followUp": "All right. But warn me before you pull one that is in use."
     },
     {
-     "text": "Wasn't me.",
+     "text": "It was not me.",
      "trustChange": -12,
-     "followUp": "Only one person's standing in the comms room right now."
+     "followUp": "You are the only one in the comms room."
     }
    ]
   },
@@ -833,17 +833,17 @@
    "when": "wrongCablePulled",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "My screen just froze and shows a loading circle. Is everything all right at the network cabinet?",
+   "text": "My screen has stopped. Is everything all right at the network cabinet?",
    "playerReplies": [
     {
-     "text": "Yes—just pulled the wrong lead for a second, plugging it back.",
+     "text": "I pulled the wrong cable. I am putting it back.",
      "trustChange": 3,
-     "followUp": "Appreciate the honesty, I'll wait a tick."
+     "followUp": "Thank you for being honest. I will wait."
     },
     {
-     "text": "Checking the console now.",
+     "text": "I am looking at it now.",
      "trustChange": 2,
-     "followUp": "Right, I'll leave the mouse alone."
+     "followUp": "All right. I will not touch anything."
     }
    ]
   },
@@ -853,17 +853,17 @@
    "when": "wrongCablePulled",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Something went quiet on the radio side. You testing the kill switch in there?",
+   "text": "Something went quiet here a moment ago. Was that you?",
    "playerReplies": [
     {
-     "text": "Oops, wrong lead—restoring it.",
+     "text": "Yes, the wrong cable. I am putting it back.",
      "trustChange": 3,
-     "followUp": "All good, rather you test than guess."
+     "followUp": "No harm done. It is good that you tell me."
     },
     {
-     "text": "Just moving leads one at a time.",
+     "text": "I am moving the cables one at a time.",
      "trustChange": 2,
-     "followUp": "Shout when it's safe to retry."
+     "followUp": "Tell me when I can try again."
     }
    ]
   },
@@ -873,17 +873,17 @@
    "when": "wrongCablePulled",
    "minTrust": 0,
    "maxTrust": 45,
-   "text": "Please tell me you are using the cable tracer and not pulling leads at random.",
+   "text": "Please tell me that you are using the cable tracer, and not just pulling cables.",
    "playerReplies": [
     {
-     "text": "Grabbing the tracer properly now.",
+     "text": "I will use it from now on.",
      "trustChange": 5,
-     "followUp": "Thank goodness—one surprise at a time, please."
+     "followUp": "Thank you. One surprise a day is enough."
     },
     {
-     "text": "I know what I'm doing.",
+     "text": "I know what I am doing.",
      "trustChange": -8,
-     "followUp": "Then stop knocking things offline."
+     "followUp": "Then please stop cutting us off."
     }
    ]
   },
@@ -893,17 +893,17 @@
    "when": "wrongCablePulled",
    "minTrust": 50,
    "maxTrust": 100,
-   "text": "Haha, we've all grabbed the wrong plug before. Just tell me before I lose a half-typed batch.",
+   "text": "Everyone pulls the wrong plug sometimes. Just tell me before I lose half a page.",
    "playerReplies": [
     {
-     "text": "Will give a heads-up from now on.",
+     "text": "I will warn you next time.",
      "trustChange": 5,
-     "followUp": "Deal—my nerves thank you."
+     "followUp": "Good. My nerves thank you."
     },
     {
-     "text": "Back up in ten seconds.",
+     "text": "It will be back in ten seconds.",
      "trustChange": 2,
-     "followUp": "Holding my breath."
+     "followUp": "I am counting."
     }
    ]
   },
@@ -913,17 +913,17 @@
    "when": "wrongCablePulled",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Reception Wi-Fi just flickered completely off. Did someone trip over a cord?",
+   "text": "The Wi-Fi in reception has just gone off completely. Did somebody pull a cable?",
    "playerReplies": [
     {
-     "text": "I'm reorganising the switch cabinet—brief blip.",
+     "text": "That was me. It will only be off for a short time.",
      "trustChange": 3,
-     "followUp": "Good to know, thought it was my phone."
+     "followUp": "Good to know. I thought it was my phone."
     },
     {
-     "text": "Hold on a moment, checking reception's line.",
+     "text": "Give me a moment. I am looking at it.",
      "trustChange": 4,
-     "followUp": "No problem, I've got mobile data for now."
+     "followUp": "No problem. I can use my own data for now."
     }
    ]
   },
@@ -933,22 +933,22 @@
    "when": "officeWentOffline",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "My office PC just lost the stock system completely! That was the ONE thing working!",
+   "text": "My office PC has lost the stock system! That was the only thing that still worked!",
    "playerReplies": [
     {
-     "text": "Restoring the office PC lead immediately.",
+     "text": "I am plugging it back in now.",
      "trustChange": 2,
-     "followUp": "Good—make it fast, I need the manifest screen."
+     "followUp": "Good. Please hurry, I need my list."
     },
     {
-     "text": "Don't reboot the server—it's just the lead I touched.",
+     "text": "It is only the cable I touched. Please leave the server alone.",
      "trustChange": 4,
-     "followUp": "Okay, hands off the server, waiting on you."
+     "followUp": "All right. I will not touch the server."
     },
     {
-     "text": "Maybe the server finally crashed.",
+     "text": "Maybe the server has crashed after all.",
      "trustChange": -12,
-     "followUp": "No, it dropped the exact second you touched the cabinet."
+     "followUp": "No. It stopped the moment you touched the cabinet."
     }
    ]
   },
@@ -958,17 +958,17 @@
    "when": "officeWentOffline",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Priya just yelled something impressive from dispatch. Guessing the office PC went dark?",
+   "text": "Priya has just said something I will not repeat. Did the office PC go off?",
    "playerReplies": [
     {
-     "text": "Yeah, brief fumble—fixing it now.",
+     "text": "Yes, that was my mistake. I am fixing it.",
      "trustChange": 3,
-     "followUp": "I'll keep my head down until the storm passes."
+     "followUp": "I will stay over here until it works again."
     },
     {
-     "text": "Checking the patch panel right now.",
+     "text": "I am checking the cables now.",
      "trustChange": 2,
-     "followUp": "Good luck—bring a shield."
+     "followUp": "Good luck. Be quick."
     }
    ]
   },
@@ -978,17 +978,17 @@
    "when": "officeWentOffline",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "I can't print manifests, can't see the lorry booking, can't see anything. Fix dispatch first!",
+   "text": "I cannot see the lorry booking, I cannot print, I cannot do anything. Please fix my PC first!",
    "playerReplies": [
     {
-     "text": "Putting dispatch back on its right port now.",
+     "text": "I am putting it back on the right port.",
      "trustChange": 4,
-     "followUp": "Thank you—shout the second it blinks green."
+     "followUp": "Thank you. Tell me when I can work again."
     },
     {
      "text": "Give me thirty seconds.",
      "trustChange": 1,
-     "followUp": "Counting."
+     "followUp": "I am counting."
     }
    ]
   },
@@ -998,17 +998,17 @@
    "when": "officeWentOffline",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Priya's walking past the bay window looking like a thundercloud. Did dispatch drop out?",
+   "text": "Priya has just walked past, and did not look happy. Did something stop in dispatch?",
    "playerReplies": [
     {
-     "text": "Yep, my mistake—getting it back now.",
+     "text": "Yes. That was my mistake, and I am fixing it.",
      "trustChange": 4,
-     "followUp": "Good on you for owning it."
+     "followUp": "It is good that you say so."
     },
     {
-     "text": "Temporary blip.",
+     "text": "It is only for a moment.",
      "trustChange": 0,
-     "followUp": "Priya doesn't look temporary."
+     "followUp": "Priya did not look as if it was only for a moment."
     }
    ]
   },
@@ -1018,17 +1018,17 @@
    "when": "officeWentOffline",
    "minTrust": 50,
    "maxTrust": 100,
-   "text": "I know you're fixing a mess someone else left, just please put the office PC back on the right line.",
+   "text": "I know that you are cleaning up after somebody else. But please put my office PC back where it was.",
    "playerReplies": [
     {
-     "text": "Done in a moment—sorry for the scare.",
+     "text": "I am nearly done. I am sorry for the scare.",
      "trustChange": 5,
-     "followUp": "Fair enough, I'll breathe again once it reloads."
+     "followUp": "That is all right. I will relax when I see my screen."
     },
     {
-     "text": "Always verify before unplugging—lesson learned.",
+     "text": "From now on I check before I unplug anything.",
      "trustChange": 6,
-     "followUp": "That's what I like to hear."
+     "followUp": "That is what I like to hear."
     }
    ]
   },
@@ -1038,17 +1038,17 @@
    "when": "guestSeesStock",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Just to repeat—I joined your guest Wi-Fi and it's still handing me the Kestrel stock sign-in page.",
+   "text": "I am still on your guest Wi-Fi, and it still shows me your stock sign-in page.",
    "playerReplies": [
     {
-     "text": "Thanks for flagging it again—I'm moving that lead.",
+     "text": "Thank you for telling me again. I am working on it.",
      "trustChange": 7,
-     "followUp": "Glad you're taking it seriously."
+     "followUp": "I am glad that you take it seriously."
     },
     {
-     "text": "Please don't share that with anyone.",
+     "text": "Please do not tell anyone.",
      "trustChange": -4,
-     "followUp": "I'm a driver, not a gossip—still, you should lock it down."
+     "followUp": "I will not. But you should close it."
     }
    ]
   },
@@ -1058,17 +1058,17 @@
    "when": "guestSeesStock",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Visitors seeing our stock login on guest Wi-Fi? If head office audits that, we're finished.",
+   "text": "Visitors can see our stock sign-in page? If head office finds out, we are in real trouble.",
    "playerReplies": [
     {
-     "text": "I'm isolating guest Wi-Fi on its own port.",
+     "text": "I am putting the guest Wi-Fi back on its own network.",
      "trustChange": 8,
-     "followUp": "Do not let that slip even if the bay starts working."
+     "followUp": "Please do, even if the bay starts working first."
     },
     {
-     "text": "Nobody's logged in, it's probably fine.",
+     "text": "Nobody has signed in, so it is probably fine.",
      "trustChange": -12,
-     "followUp": "Not fine—another driver wrote it in the visitor book at 07:25."
+     "followUp": "It is not fine. Another driver wrote about it in the visitor book at 07:25."
     }
    ]
   },
@@ -1078,17 +1078,17 @@
    "when": "guestSeesStock",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Wait—anyone in reception can see our stock page? Doesn't guest Wi-Fi use a yellow cable?",
+   "text": "So anyone in reception can see our stock page? Does the guest Wi-Fi not have a yellow cable?",
    "playerReplies": [
     {
-     "text": "Usually, yes—good eye. I'm checking the shelf and the switch.",
+     "text": "Normally, yes. I will check that at the switch.",
      "trustChange": 7,
-     "followUp": "Someone must've run out again."
+     "followUp": "Maybe somebody ran out of yellow ones again."
     },
     {
-     "text": "Don't worry about the cables, I'll sort it.",
+     "text": "Do not worry about the cables. I will do that.",
      "trustChange": 2,
-     "followUp": "Alright, just feels weird knowing strangers see our login."
+     "followUp": "All right. I just do not like strangers seeing that page."
     }
    ]
   },
@@ -1098,17 +1098,17 @@
    "when": "guestSeesStock",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "For what it's worth, the visitor book has a note from an earlier driver saying the same thing at 07:25.",
+   "text": "There is a note in your visitor book from 07:25. Another driver saw the same page.",
    "playerReplies": [
     {
-     "text": "That's really helpful—two witnesses.",
+     "text": "That helps. So it is not only your phone.",
      "trustChange": 6,
-     "followUp": "Makes it clear it wasn't just my phone acting up."
+     "followUp": "No. I was starting to wonder."
     },
     {
-     "text": "I'll check the book right away.",
+     "text": "I will look at the book now.",
      "trustChange": 4,
-     "followUp": "Right by the pen on the counter."
+     "followUp": "It is on the counter, next to the pen."
     }
    ]
   },
@@ -1118,17 +1118,17 @@
    "when": "guestSeesStock",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Strangers sitting in reception looking at our stock login doesn't sound like a great Tuesday.",
+   "text": "People in reception can see our stock sign-in page? I do not like that at all.",
    "playerReplies": [
     {
-     "text": "Agreed—fixing it before we wrap up.",
+     "text": "Neither do I. I will fix it before I go.",
      "trustChange": 5,
-     "followUp": "Good, keep the yard secure."
+     "followUp": "Good."
     },
     {
-     "text": "Stay focused on loading for now.",
+     "text": "Please think about the loading for now.",
      "trustChange": 1,
-     "followUp": "Will do."
+     "followUp": "All right."
     }
    ]
   },
@@ -1138,17 +1138,17 @@
    "when": "guestFixed",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Refreshed guest Wi-Fi—normal welcome page now, no sign of your stock system. Nicely done.",
+   "text": "I tried your guest Wi-Fi again. Now I only get the normal welcome page. Well done.",
    "playerReplies": [
     {
-     "text": "Thanks for testing that for me, Rui.",
+     "text": "Thank you for testing it, Rui.",
      "trustChange": 6,
-     "followUp": "Anytime—feels much tidier now."
+     "followUp": "You are welcome. It looks better this way."
     },
     {
-     "text": "Enjoy the Wi-Fi while we load.",
+     "text": "Now you can use it while we load.",
      "trustChange": 3,
-     "followUp": "Cheers, I'll catch up on my route notes."
+     "followUp": "Thanks. I will plan my next stop."
     }
    ]
   },
@@ -1158,17 +1158,17 @@
    "when": "guestFixed",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Rui says reception Wi-Fi is back to normal and can't see stock. Huge relief.",
+   "text": "Rui says that the guest Wi-Fi no longer shows our stock page. That is a relief.",
    "playerReplies": [
     {
-     "text": "One less thing for head office to worry about.",
+     "text": "That is one thing less for head office.",
      "trustChange": 5,
-     "followUp": "Exactly—my blood pressure thanks you."
+     "followUp": "Exactly. I feel better already."
     },
     {
-     "text": "Checking the camera port next.",
+     "text": "I am checking the camera next.",
      "trustChange": 5,
-     "followUp": "Good, keep it thorough."
+     "followUp": "Good. Please check everything."
     }
    ]
   },
@@ -1178,17 +1178,17 @@
    "when": "guestFixed",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Reception's safe again? Glad we caught that before a chatty supplier rolled in.",
+   "text": "So reception is safe again? I am glad you noticed that before more visitors came.",
    "playerReplies": [
     {
-     "text": "Me too—guest network is properly fenced off.",
+     "text": "So am I. Guests are on their own network now.",
      "trustChange": 5,
-     "followUp": "Like a tidy yard."
+     "followUp": "As it should be."
     },
     {
-     "text": "Still got to double-check the morning check.",
+     "text": "I still have to test everything.",
      "trustChange": 3,
-     "followUp": "Always sensible."
+     "followUp": "That is always a good idea."
     }
    ]
   },
@@ -1198,17 +1198,17 @@
    "when": "guestFixed",
    "minTrust": 60,
    "maxTrust": 100,
-   "text": "If every depot fixed holes that quickly, my week would be half as stressful.",
+   "text": "If every place fixed things that fast, my week would be much easier.",
    "playerReplies": [
     {
-     "text": "Credit goes to you for speaking up early.",
+     "text": "You told us early. That helped.",
      "trustChange": 5,
-     "followUp": "Happy to help a friendly desk."
+     "followUp": "I am glad I said something."
     },
     {
-     "text": "We try our best at Kestrel.",
+     "text": "We do our best here.",
      "trustChange": 3,
-     "followUp": "Shows."
+     "followUp": "I can see that."
     }
    ]
   },
@@ -1218,17 +1218,17 @@
    "when": "guestFixed",
    "minTrust": 50,
    "maxTrust": 100,
-   "text": "Good—no more strangers peering at our stock login. I'll mention that in my shift note.",
+   "text": "Good. No more strangers on our sign-in page. I will write that in my notes for the next shift.",
    "playerReplies": [
     {
-     "text": "Please note the yellow reel was empty too.",
+     "text": "Please also write that the yellow reel was empty.",
      "trustChange": 6,
-     "followUp": "Will do—we're ordering spare yellow leads today."
+     "followUp": "I will. We are ordering new yellow cables today."
     },
     {
-     "text": "Just glad it's sorted.",
+     "text": "I am just glad it is fixed.",
      "trustChange": 3,
-     "followUp": "Same here."
+     "followUp": "So am I."
     }
    ]
   },
@@ -1238,17 +1238,17 @@
    "when": "cameraOnStock",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Wait, should the new camera be on the same network as the stock computers? Vic said cameras have their own network (a VLAN).",
+   "text": "Should the new camera be on the same network as our stock computers? Vic said that cameras have their own network (a VLAN).",
    "playerReplies": [
     {
-     "text": "Right—I'm moving it to a camera port.",
+     "text": "You are right. I am moving it to a camera port.",
      "trustChange": 6,
-     "followUp": "Good, keep the red cables where they belong."
+     "followUp": "Good. That is what those ports are for."
     },
     {
      "text": "If it records, does it matter?",
      "trustChange": -10,
-     "followUp": "Yes—we separate cameras from stock for a reason."
+     "followUp": "Yes. We keep cameras and stock apart for a reason."
     }
    ]
   },
@@ -1258,17 +1258,17 @@
    "when": "cameraOnStock",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "New camera above the door has a blinking light, though the switch console is where you'd know if it's happy.",
+   "text": "The light on the new camera blinks. But I suppose only the switch knows if it is on the right network.",
    "playerReplies": [
     {
-     "text": "Good catch—I'm checking its port on the console.",
+     "text": "That is right. I will look at its port there.",
      "trustChange": 5,
-     "followUp": "Thought it looked eager."
+     "followUp": "I thought it looked a bit too happy."
     },
     {
-     "text": "Keep loading clear of the doorway.",
+     "text": "Please keep the doorway clear.",
      "trustChange": 2,
-     "followUp": "Always do."
+     "followUp": "I always do."
     }
    ]
   },
@@ -1278,17 +1278,17 @@
    "when": "cameraOnStock",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Vic spent half of Monday afternoon wrestling red cable into that ceiling corner.",
+   "text": "Vic spent half of Monday afternoon pulling a red cable through that ceiling.",
    "playerReplies": [
     {
-     "text": "Red means cameras—helps narrow things down.",
+     "text": "Red means camera. That helps me find it.",
      "trustChange": 5,
-     "followUp": "Unless someone ran out of red too, hope not."
+     "followUp": "Unless somebody ran out of red as well."
     },
     {
-     "text": "Thanks, I'll check the cabinet labels.",
+     "text": "Thanks. I will look at the labels in the cabinet.",
      "trustChange": 3,
-     "followUp": "Good luck reading the faded ones."
+     "followUp": "Good luck. Some of them have faded."
     }
    ]
   },
@@ -1298,17 +1298,17 @@
    "when": "cameraOnStock",
    "minTrust": 50,
    "maxTrust": 100,
-   "text": "The camera colour poster is right on the comms wall if you need a sanity check.",
+   "text": "There is a poster with the cable colours on the wall of the comms room, if you need it.",
    "playerReplies": [
     {
-     "text": "Checking it—and checking what's actually plugged in.",
+     "text": "I will look at it, and at what is really plugged in.",
      "trustChange": 6,
-     "followUp": "Trust the live console over the stickers."
+     "followUp": "Good. The switch does not lie, but colours sometimes do."
     },
     {
-     "text": "Got it, thanks Priya.",
+     "text": "Thanks, Priya.",
      "trustChange": 3,
-     "followUp": "Anytime."
+     "followUp": "You are welcome."
     }
    ]
   },
@@ -1318,17 +1318,17 @@
    "when": "cameraOnStock",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "That new camera points straight at my forklift turning circle. Hope it's not judging my parking.",
+   "text": "That new camera points straight at the place where I turn round. I hope nobody is judging my driving.",
    "playerReplies": [
     {
-     "text": "Only if you clip the pallet rack.",
+     "text": "Only if you hit something.",
      "trustChange": 4,
-     "followUp": "No promises before coffee."
+     "followUp": "I promise nothing before my first coffee."
     },
     {
-     "text": "It'll live on its own quiet network shortly.",
+     "text": "It will soon be on its own network.",
      "trustChange": 3,
-     "followUp": "Good, keeps things tidy."
+     "followUp": "Good. Then only the right people laugh at me."
     }
    ]
   },
@@ -1338,17 +1338,17 @@
    "when": "lorryArrived",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "The 08:30 lorry just pulled onto the apron. It's showtime—tell me we're ready or tell me the truth.",
+   "text": "The lorry is here. Are we ready? Please tell me the truth.",
    "playerReplies": [
     {
-     "text": "Tell you the truth: almost there, need a moment.",
+     "text": "Almost. I need a little more time.",
      "trustChange": 6,
-     "followUp": "Thank you for not bluffing me."
+     "followUp": "Thank you for not making it sound better than it is."
     },
     {
-     "text": "We're completely fine.",
+     "text": "Everything is fine.",
      "trustChange": -5,
-     "followUp": "Don't say fine if the bay check isn't green."
+     "followUp": "Do not say that if the scanners or the labels are not working."
     }
    ]
   },
@@ -1358,17 +1358,17 @@
    "when": "lorryArrived",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Lorry's backing in now. That's my mate driving the rig—won't be happy if the bay door stays shut.",
+   "text": "The lorry is backing in. I know the driver, and nobody likes a door that stays shut.",
    "playerReplies": [
     {
-     "text": "We're pushing hard to get it moving.",
+     "text": "We are working as fast as we can.",
      "trustChange": 3,
-     "followUp": "I'll give them a wave so they don't panic."
+     "followUp": "I will wave, so the driver knows that somebody is here."
     },
     {
-     "text": "Appreciate you staying calm.",
+     "text": "Thank you for staying calm.",
      "trustChange": 4,
-     "followUp": "No point getting loud in reception."
+     "followUp": "Shouting does not load a lorry."
     }
    ]
   },
@@ -1378,17 +1378,17 @@
    "when": "lorryArrived",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Lorry's on the apron. Just give me the green light and I'll have those pallets aboard.",
+   "text": "The lorry is at the door. Tell me when I can start loading.",
    "playerReplies": [
     {
-     "text": "Nearly—finish one last check.",
+     "text": "Almost. I have one more thing to check.",
      "trustChange": 3,
-     "followUp": "Standing by."
+     "followUp": "I am ready."
     },
     {
-     "text": "Go slowly if anything isn't scanning.",
+     "text": "Go slowly if something does not scan.",
      "trustChange": 4,
-     "followUp": "Won't force a bad load."
+     "followUp": "I will. I am not loading anything twice."
     }
    ]
   },
@@ -1398,17 +1398,17 @@
    "when": "lorryArrived",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Saw the headlights hit the roller door. Heart's beating a little faster now!",
+   "text": "I can see the lorry at the door. Now I am a little nervous!",
    "playerReplies": [
     {
-     "text": "Steady hands—we've got this.",
+     "text": "We will manage this.",
      "trustChange": 4,
-     "followUp": "Breathing in, breathing out."
+     "followUp": "I am breathing. In and out."
     },
     {
-     "text": "Keep the final labels stacked in order.",
+     "text": "Keep the last labels in order.",
      "trustChange": 3,
-     "followUp": "Ready and waiting."
+     "followUp": "They are all here, in order."
     }
    ]
   },
@@ -1418,17 +1418,17 @@
    "when": "lorryArrived",
    "minTrust": 0,
    "maxTrust": 50,
-   "text": "Engine's idling outside and my phone's already buzzing. Make your next move count.",
+   "text": "The lorry is waiting outside, and my phone does not stop. What are you doing right now?",
    "playerReplies": [
     {
-     "text": "On the switch console right now.",
+     "text": "I am at the switch, looking at every port.",
      "trustChange": 5,
-     "followUp": "Good—no distractions."
+     "followUp": "Good. I will keep people away from you."
     },
     {
-     "text": "Working as fast as I can.",
+     "text": "I am working as fast as I can.",
      "trustChange": 0,
-     "followUp": "Make it smart, not just fast."
+     "followUp": "Better slow and right than fast and wrong."
     }
    ]
   },
@@ -1438,17 +1438,17 @@
    "when": "lorryWaiting",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Lorry's been sitting ten minutes on the yard. Driver's starting to tap the steering wheel.",
+   "text": "The lorry should have left by now. What do I tell the driver?",
    "playerReplies": [
     {
-     "text": "Give them an honest ETA—I'm almost done.",
+     "text": "Tell the driver the truth. I am almost done.",
      "trustChange": 5,
-     "followUp": "Honest buys us ten minutes more than excuses."
+     "followUp": "The truth gets us more time than an excuse."
     },
     {
-     "text": "Tell them to wait another twenty.",
+     "text": "Tell the driver to wait another twenty minutes.",
      "trustChange": -6,
-     "followUp": "I can't just say twenty without a reason."
+     "followUp": "Not without a good reason. Give me one."
     }
    ]
   },
@@ -1458,17 +1458,17 @@
    "when": "lorryWaiting",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "I can hear the air brakes hissing through the shutter. Still waiting on your say-so.",
+   "text": "I can hear the lorry through the door. I am still waiting for you.",
    "playerReplies": [
     {
-     "text": "Nearly clear—hold tight.",
+     "text": "I am nearly done. Please wait a little longer.",
      "trustChange": 3,
-     "followUp": "Holding."
+     "followUp": "I am waiting."
     },
     {
-     "text": "Start staging the front two pallets safely.",
+     "text": "You can bring the first two pallets to the door.",
      "trustChange": 2,
-     "followUp": "Moving them to the yellow box."
+     "followUp": "I am bringing them now."
     }
    ]
   },
@@ -1478,17 +1478,17 @@
    "when": "lorryWaiting",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Should I run a mug of tea out to the lorry driver? Might buy us goodwill.",
+   "text": "Shall I take the driver a cup of tea? That may make the waiting easier.",
    "playerReplies": [
     {
-     "text": "Yes, tea always buys five minutes.",
+     "text": "Yes, please. Tea always helps.",
      "trustChange": 5,
-     "followUp": "On it—two sugars?"
+     "followUp": "I am on my way. Two sugars, I think."
     },
     {
-     "text": "Stay at the bench for now, we're close.",
+     "text": "Please stay at the bench. We are almost there.",
      "trustChange": 2,
-     "followUp": "Okay, staying put."
+     "followUp": "All right, I will stay here."
     }
    ]
   },
@@ -1498,15 +1498,15 @@
    "when": "lorryWaiting",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Lorry's still idling. Every warehouse has one morning like this—hope yours wraps soon.",
+   "text": "The lorry is still waiting. Every warehouse has a morning like this. I hope yours is over soon.",
    "playerReplies": [
     {
-     "text": "Thanks for the patience, Rui.",
+     "text": "Thank you for being so patient, Rui.",
      "trustChange": 4,
-     "followUp": "No problem, I've got a podcast."
+     "followUp": "No problem. I have something to listen to."
     },
     {
-     "text": "Almost ready to open the bay.",
+     "text": "We are almost ready.",
      "trustChange": 3,
      "followUp": "Good to hear."
     }
@@ -1518,17 +1518,17 @@
    "when": "lorryWaiting",
    "minTrust": 50,
    "maxTrust": 100,
-   "text": "I'm stalling them at the gate as gracefully as I can. Just keep working clean.",
+   "text": "I am keeping the driver busy at the gate. Work carefully, and do not rush.",
    "playerReplies": [
     {
-     "text": "Appreciated—I'll verify before I call done.",
+     "text": "Thank you. I will test it before I say that it is done.",
      "trustChange": 6,
-     "followUp": "Do that. No half-fixes."
+     "followUp": "Please do. I do not want half a repair."
     },
     {
-     "text": "Nearly through the check.",
+     "text": "I am nearly through.",
      "trustChange": 3,
-     "followUp": "Go, go, go."
+     "followUp": "Then go on!"
     }
    ]
   },
@@ -1538,17 +1538,17 @@
    "when": "lorryLeftFull",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Shutter's down, lorry left full, manifest matches. That's a massive weight off my shoulders.",
+   "text": "The lorry has left, it was full, and the list is right. I can breathe again.",
    "playerReplies": [
     {
-     "text": "Glad we hit it—don't forget to double-check security.",
+     "text": "I am glad. But I still want to check that everything is safe.",
      "trustChange": 6,
-     "followUp": "Right, make sure the morning check is completely clean."
+     "followUp": "Yes, please. I want every check to pass."
     },
     {
-     "text": "Team effort.",
+     "text": "We did that together.",
      "trustChange": 4,
-     "followUp": "Especially Dana's sprint with the stickers."
+     "followUp": "And Dana was very fast with those labels."
     }
    ]
   },
@@ -1558,17 +1558,17 @@
    "when": "lorryLeftFull",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Full load rolled out neat as a pin. Bay's actually tidy for once.",
+   "text": "The lorry left full, and the bay is empty. I have not seen the floor for a long time.",
    "playerReplies": [
     {
-     "text": "Nice driving, Efua.",
+     "text": "You drove well, Efua.",
      "trustChange": 5,
-     "followUp": "Easy when the scanners actually talk back."
+     "followUp": "It is easy when the scanners work."
     },
     {
-     "text": "Next one should be a breeze.",
+     "text": "The next one will be easier.",
      "trustChange": 3,
-     "followUp": "Hope so."
+     "followUp": "I hope so."
     }
    ]
   },
@@ -1578,17 +1578,17 @@
    "when": "lorryLeftFull",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Every last box labelled and on board. I can finally feel my fingers again.",
+   "text": "Every box had a label, and every box is on the lorry. Now I can feel my fingers again.",
    "playerReplies": [
     {
-     "text": "Great work keeping up with the backlog.",
+     "text": "You were very fast.",
      "trustChange": 5,
-     "followUp": "Tea's officially earned."
+     "followUp": "I have earned my tea."
     },
     {
-     "text": "Let's make sure nothing else is hiding.",
+     "text": "Let us check that nothing else is wrong.",
      "trustChange": 4,
-     "followUp": "Agreed."
+     "followUp": "Good idea."
     }
    ]
   },
@@ -1598,17 +1598,17 @@
    "when": "lorryLeftFull",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Saw the rig pull out full. Nice recovery from a quiet morning.",
+   "text": "I saw the lorry leave, and it was full. That morning started much worse.",
    "playerReplies": [
     {
-     "text": "Safe trip out, Rui.",
+     "text": "Have a safe trip, Rui.",
      "trustChange": 4,
-     "followUp": "Take care, Kestrel crew."
+     "followUp": "Thanks. Take care, all of you."
     },
     {
-     "text": "Thanks for flagging reception Wi-Fi earlier.",
+     "text": "Thank you for telling us about the Wi-Fi.",
      "trustChange": 5,
-     "followUp": "Glad it helped."
+     "followUp": "I am glad that it helped."
     }
    ]
   },
@@ -1618,17 +1618,17 @@
    "when": "lorryLeftEmpty",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "It just pulled out empty. Couldn't wait any longer. I have to call head office and explain why.",
+   "text": "The lorry has left, and it was empty. It could not wait any longer. Now I have to call head office and explain.",
    "playerReplies": [
     {
-     "text": "I'm sorry—I'll make sure the cabinet is right for the next run.",
+     "text": "I am sorry. I will have it working before the next one.",
      "trustChange": 4,
-     "followUp": "Do that. We can't miss two in a row."
+     "followUp": "Please do. We cannot miss two in a row."
     },
     {
-     "text": "Not my fault Vic wired it wrong.",
+     "text": "It is not my fault that Vic mixed up the cables.",
      "trustChange": -10,
-     "followUp": "I'm not looking for excuses, I'm looking for a working bay."
+     "followUp": "I do not need somebody to blame. I need a bay that works."
     }
    ]
   },
@@ -1638,17 +1638,17 @@
    "when": "lorryLeftEmpty",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Forty pallets still sitting on the floor and the tail-lights are gone. Rough morning.",
+   "text": "Forty pallets are still on the floor, and the lorry is gone. That was a bad morning.",
    "playerReplies": [
     {
-     "text": "Let's get everything solid before the next slot.",
+     "text": "Let us get everything working before the next one.",
      "trustChange": 4,
-     "followUp": "Right, better late and right than rushing blind."
+     "followUp": "Yes. Better late and right."
     },
     {
-     "text": "Still got work to finish inside.",
+     "text": "I still have work to do in there.",
      "trustChange": 2,
-     "followUp": "I'll park the forklift and grab a breather."
+     "followUp": "Then I will park the forklift and have a coffee."
     }
    ]
   },
@@ -1658,17 +1658,17 @@
    "when": "lorryLeftEmpty",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Gutting to watch it go empty. Still, we shouldn't stop until we know the whole setup is fixed.",
+   "text": "It hurts to see it leave empty. But let us not stop until everything works.",
    "playerReplies": [
     {
-     "text": "Agreed—we'll catch the next lorry.",
+     "text": "I agree. The next lorry will be full.",
      "trustChange": 4,
-     "followUp": "I'll keep the bench ready."
+     "followUp": "My bench will be ready."
     },
     {
-     "text": "Sorry, Dana.",
+     "text": "I am sorry, Dana.",
      "trustChange": 3,
-     "followUp": "Hey, you didn't wire the cabinet yesterday."
+     "followUp": "You did not mix up those cables yesterday."
     }
    ]
   },
@@ -1678,17 +1678,17 @@
    "when": "lorryLeftEmpty",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Shame it had to leave empty. Tight schedules on the motorway don't leave much wiggle room.",
+   "text": "It is a pity that it left empty. A lorry cannot wait for long, I know that myself.",
    "playerReplies": [
     {
-     "text": "We'll be ready for the next run.",
+     "text": "We will be ready for the next one.",
      "trustChange": 3,
-     "followUp": "I'll pass that along to the yard."
+     "followUp": "I will tell the other drivers."
     },
     {
-     "text": "Safe driving, Rui.",
+     "text": "Drive safely, Rui.",
      "trustChange": 3,
-     "followUp": "Cheers, hope your afternoon's calmer."
+     "followUp": "Thanks. I hope your afternoon is better."
     }
    ]
   },
@@ -1698,17 +1698,17 @@
    "when": "playerPromised",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Okay, I'm putting that promise on my whiteboard. Don't make me wipe it off.",
+   "text": "You gave me a time, and I have written it on my board. Please do not make me wipe it off.",
    "playerReplies": [
     {
-     "text": "Fair—I'll stick to it.",
+     "text": "I will keep to it.",
      "trustChange": 4,
      "followUp": "Good."
     },
     {
-     "text": "I'll update you early if anything shifts.",
+     "text": "If something changes, I will tell you early.",
      "trustChange": 5,
-     "followUp": "That's all I ask."
+     "followUp": "That is all I ask."
     }
    ]
   },
@@ -1718,17 +1718,17 @@
    "when": "playerPromised",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Holding you to it! I've got the next stack of boxes lined up ready.",
+   "text": "You gave me a time, and I will remember it! The next boxes are ready.",
    "playerReplies": [
     {
-     "text": "Won't let you down.",
+     "text": "I will not let you down.",
      "trustChange": 4,
-     "followUp": "Music to my ears."
+     "followUp": "That is good to hear."
     },
     {
-     "text": "I'll shout the second I test it.",
+     "text": "I will call you as soon as I have tested it.",
      "trustChange": 3,
-     "followUp": "Listening."
+     "followUp": "I am listening."
     }
    ]
   },
@@ -1738,17 +1738,17 @@
    "when": "playerPromised",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Alright, I'm counting on that. Staging lane stays clear until you say go.",
+   "text": "All right, I will count on that. I am keeping the way to the door clear.",
    "playerReplies": [
     {
-     "text": "Thanks for the patience.",
+     "text": "Thank you for being patient.",
      "trustChange": 3,
-     "followUp": "Anytime."
+     "followUp": "No problem."
     },
     {
-     "text": "Appreciate the clear aisle.",
+     "text": "Thank you for keeping it clear.",
      "trustChange": 4,
-     "followUp": "Safe bay, fast bay."
+     "followUp": "It is safer for everyone."
     }
    ]
   },
@@ -1758,17 +1758,17 @@
    "when": "playerPromised",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Good to have a clear word. I'll stay in reception and wait for your shout.",
+   "text": "Good, now I know how long to wait. I will stay here until you call me.",
    "playerReplies": [
     {
-     "text": "Will update you shortly.",
+     "text": "You will hear from me soon.",
      "trustChange": 3,
-     "followUp": "Cheers."
+     "followUp": "Thanks."
     },
     {
      "text": "Enjoy the quiet.",
      "trustChange": 2,
-     "followUp": "The radiator keeps me company."
+     "followUp": "I am not alone. I have the radiator."
     }
    ]
   },
@@ -1778,17 +1778,17 @@
    "when": "promiseKept",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "You did what you said, when you said. That's rare enough I'm putting a gold star by your name.",
+   "text": "You did what you said, and when you said it. That does not happen often here.",
    "playerReplies": [
     {
-     "text": "Just glad it worked out cleanly.",
+     "text": "I am glad that it worked.",
      "trustChange": 5,
-     "followUp": "Next time you're the first person I call."
+     "followUp": "Next time I will call you first."
     },
     {
-     "text": "On to the next check.",
+     "text": "Now the next check.",
      "trustChange": 4,
-     "followUp": "Keep that energy."
+     "followUp": "Go on like that."
     }
    ]
   },
@@ -1798,17 +1798,17 @@
    "when": "promiseKept",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Bang on time! You officially beat the kettle.",
+   "text": "Exactly on time! You were faster than my kettle.",
    "playerReplies": [
     {
-     "text": "Best trophy I've won all week.",
+     "text": "That is the nicest thing I have heard all week.",
      "trustChange": 4,
-     "followUp": "Wait until you try the biscuit tin."
+     "followUp": "Wait until you see the biscuits."
     },
     {
-     "text": "Let's keep the pace steady.",
+     "text": "Let us go on like this.",
      "trustChange": 3,
-     "followUp": "On it."
+     "followUp": "I am ready."
     }
    ]
   },
@@ -1818,17 +1818,17 @@
    "when": "promiseKept",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Solid. When you say a minute, it actually means a minute.",
+   "text": "When you say five minutes, it really is five minutes. I like that.",
    "playerReplies": [
     {
-     "text": "Respect goes both ways.",
+     "text": "You keep your word too.",
      "trustChange": 5,
-     "followUp": "Amen to that."
+     "followUp": "I try."
     },
     {
-     "text": "Back to moving freight.",
+     "text": "Back to work, then.",
      "trustChange": 3,
-     "followUp": "Rolling."
+     "followUp": "I am on my way."
     }
    ]
   },
@@ -1838,17 +1838,17 @@
    "when": "promiseKept",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Right on your word. Wish half my stops kept time like that.",
+   "text": "You kept your word. I wish every place did that.",
    "playerReplies": [
     {
-     "text": "Happy to keep you moving.",
+     "text": "I am glad that we could help.",
      "trustChange": 4,
-     "followUp": "Much appreciated."
+     "followUp": "Thank you."
     },
     {
-     "text": "Shout if anything else crops up.",
+     "text": "Tell me if you need anything else.",
      "trustChange": 3,
-     "followUp": "Will do."
+     "followUp": "I will."
     }
    ]
   },
@@ -1858,17 +1858,17 @@
    "when": "promiseBroken",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "You missed what you promised. I don't mind a hard truth, I mind a broken timeline.",
+   "text": "You gave me a time, and it has passed. I can live with bad news, but not with silence.",
    "playerReplies": [
     {
-     "text": "You're right—no more guesses, only verified times.",
+     "text": "You are right. From now on you only get times I can keep.",
      "trustChange": 4,
-     "followUp": "Good. Rebuild that trust with results."
+     "followUp": "Good. Then show me."
     },
     {
-     "text": "Things got complicated.",
+     "text": "It got complicated.",
      "trustChange": -6,
-     "followUp": "Then tell me when it gets complicated, not after."
+     "followUp": "Then tell me when it gets complicated, and not afterwards."
     }
    ]
   },
@@ -1878,15 +1878,15 @@
    "when": "promiseBroken",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Oh, still waiting? I'll stop holding my breath and go back to tidying tape guns.",
+   "text": "So I am still waiting? Then I will go back to tidying my tape guns.",
    "playerReplies": [
     {
-     "text": "Sorry Dana, I underestimated the snag.",
+     "text": "I am sorry, Dana. It was harder than I thought.",
      "trustChange": 3,
-     "followUp": "Fair enough, just let me know straight next time."
+     "followUp": "That happens. Just tell me next time."
     },
     {
-     "text": "I'll be faster now.",
+     "text": "I will be faster now.",
      "trustChange": -2,
      "followUp": "Faster and honest, please."
     }
@@ -1898,17 +1898,17 @@
    "when": "promiseBroken",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Missed your window. Next time just tell me to park the forks.",
+   "text": "You said it would be done by now. Next time just tell me, and I will park the forklift.",
    "playerReplies": [
     {
-     "text": "Fair point—I'll call it earlier next time.",
+     "text": "You are right. I will tell you earlier.",
      "trustChange": 4,
-     "followUp": "Appreciated."
+     "followUp": "Thank you."
     },
     {
-     "text": "Almost there now.",
+     "text": "I am almost there.",
      "trustChange": -2,
-     "followUp": "I'll believe the beep when I hear it."
+     "followUp": "I will believe it when I hear the beep."
     }
    ]
   },
@@ -1918,17 +1918,17 @@
    "when": "promiseBroken",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Clock slid past what you said. I can still wait a bit, just keep me in the loop.",
+   "text": "It is later than you said. I can wait a bit longer, but please keep me informed.",
    "playerReplies": [
     {
-     "text": "My mistake—will give you real updates.",
+     "text": "That was my mistake. I will tell you more from now on.",
      "trustChange": 4,
-     "followUp": "Cheers, that helps."
+     "followUp": "Thanks, that helps."
     },
     {
-     "text": "Sorry for the wait.",
+     "text": "I am sorry that you have to wait.",
      "trustChange": 2,
-     "followUp": "Part of the job, I suppose."
+     "followUp": "It is part of the job, I suppose."
     }
    ]
   },
@@ -1938,15 +1938,15 @@
    "when": "allFixed",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Morning check's all green: labels, scanners, office, camera separated, guest locked out, internet up. That's proper work.",
+   "text": "Everything passes: labels, scanners, office PC, camera, guest Wi-Fi and internet. That is good work.",
    "playerReplies": [
     {
-     "text": "And let's update that old port map on the cabinet door.",
+     "text": "We should also change the old map on the cabinet door.",
      "trustChange": 8,
-     "followUp": "Putting it on today's list before Vic forgets again."
+     "followUp": "I will do it today, before Vic uses it again."
     },
     {
-     "text": "Happy to help, Priya.",
+     "text": "I was glad to help, Priya.",
      "trustChange": 4,
      "followUp": "You saved the morning."
     }
@@ -1958,17 +1958,17 @@
    "when": "allFixed",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Everything's humming! Printer's happy, scanners are beeping, and Priya actually smiled.",
+   "text": "Everything works! The printer prints, the scanners beep, and Priya even smiled.",
    "playerReplies": [
     {
-     "text": "Rare sighting—someone take a photo.",
+     "text": "That does not happen often. Somebody take a photo.",
      "trustChange": 5,
-     "followUp": "Quick, before the next lorry arrives."
+     "followUp": "Quick, before the next lorry comes."
     },
     {
-     "text": "Thanks for your sharp eyes with the test slip.",
+     "text": "Thank you for that test slip. It helped.",
      "trustChange": 6,
-     "followUp": "Anytime—team win."
+     "followUp": "You are welcome. We did that together."
     }
    ]
   },
@@ -1978,17 +1978,17 @@
    "when": "allFixed",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Green lights across the whole bay. Best recovery I've seen since the pallet rack collapsed in snow.",
+   "text": "Everything in the bay is green. I have not seen such a good repair since the pallet rack fell over in the snow.",
    "playerReplies": [
     {
-     "text": "Hopefully fewer snowdrifts next time.",
+     "text": "I hope there will be no snow next time.",
      "trustChange": 4,
-     "followUp": "And fewer colour-coded surprises."
+     "followUp": "And no cables in the wrong colour."
     },
     {
-     "text": "Take care out there, Efua.",
+     "text": "Take care, Efua.",
      "trustChange": 3,
-     "followUp": "See you on the next run."
+     "followUp": "See you next time."
     }
    ]
   },
@@ -1998,17 +1998,17 @@
    "when": "allFixed",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Normal guest Wi-Fi, humming warehouse, smiling shift manager. Think I'll keep Kestrel on my favourite stops list.",
+   "text": "The guest Wi-Fi is normal, the warehouse works, and the shift manager is smiling. I like coming here.",
    "playerReplies": [
     {
-     "text": "Always welcome—and thanks for speaking up.",
+     "text": "You are always welcome. And thank you for speaking up.",
      "trustChange": 6,
-     "followUp": "Anytime, safe morning to you all."
+     "followUp": "Any time. Have a good day, all of you."
     },
     {
-     "text": "Grab a cuppa before you head off.",
+     "text": "Have a cup of tea before you go.",
      "trustChange": 4,
-     "followUp": "Don't mind if I do."
+     "followUp": "I will not say no to that."
     }
    ]
   },
@@ -2018,17 +2018,17 @@
    "when": "allFixed",
    "minTrust": 60,
    "maxTrust": 100,
-   "text": "I'm throwing away that sticky note about restarting the server. Want to do the honours?",
+   "text": "I am throwing away my note about restarting the server. Do you want to do it?",
    "playerReplies": [
     {
-     "text": "With pleasure—bin it for good.",
+     "text": "With pleasure.",
      "trustChange": 6,
-     "followUp": "Gone. Good riddance."
+     "followUp": "Good. We will not need it again."
     },
     {
-     "text": "Frame it as a reminder.",
+     "text": "Keep it, as a reminder.",
      "trustChange": 4,
-     "followUp": "Ha—maybe on the comms room wall."
+     "followUp": "Ha! Maybe on the wall of the comms room."
     }
    ]
   },
@@ -2038,17 +2038,17 @@
    "when": "allFixed",
    "minTrust": 50,
    "maxTrust": 100,
-   "text": "I'm ordering a fresh reel of yellow patch leads right after this shift. Never again.",
+   "text": "I am going to order yellow cables right after this shift. I do not want this to happen again.",
    "playerReplies": [
     {
-     "text": "Best idea of the morning.",
+     "text": "That is the best idea of the morning.",
      "trustChange": 5,
-     "followUp": "And a permanent marker for the faded labels."
+     "followUp": "And a pen for the faded labels."
     },
     {
-     "text": "Make it two reels.",
+     "text": "Order twice as many.",
      "trustChange": 4,
-     "followUp": "Done."
+     "followUp": "I will."
     }
    ]
   },
@@ -2058,17 +2058,17 @@
    "when": "allFixed",
    "minTrust": 50,
    "maxTrust": 100,
-   "text": "Say, you ever want a forklift lesson, trade me for a crash course in blinking cupboard lights.",
+   "text": "If you ever want to learn to drive a forklift, I will teach you. Then you explain those blinking lights to me.",
    "playerReplies": [
     {
-     "text": "Deal—just keep the forks clear of the cabinet.",
+     "text": "Yes, but please stay away from the cabinet with it.",
      "trustChange": 5,
-     "followUp": "No promises."
+     "followUp": "I cannot promise that."
     },
     {
-     "text": "I'll bring the tea.",
+     "text": "I will bring the tea.",
      "trustChange": 3,
-     "followUp": "Sold."
+     "followUp": "Then it is a deal."
     }
    ]
   },
@@ -2078,17 +2078,17 @@
    "when": "allFixed",
    "minTrust": 0,
    "maxTrust": 100,
-   "text": "Ready to write up what happened for the morning report? Short, honest, no jargon.",
+   "text": "Shall we write down what happened? Short, honest, and in words that everyone understands.",
    "playerReplies": [
     {
-     "text": "Let's put it plainly so it doesn't happen again.",
+     "text": "Yes, so that it does not happen again.",
      "trustChange": 6,
-     "followUp": "Perfect—clear notes save the next shift."
+     "followUp": "Good. The next shift will be glad to have it."
     },
     {
-     "text": "Just glad it's behind us.",
+     "text": "I am just glad that it is over.",
      "trustChange": 2,
-     "followUp": "Write it down anyway—future us will thank us."
+     "followUp": "Write it down anyway. We will be glad about it later."
     }
    ]
   }
@@ -2098,22 +2098,22 @@
    "id": "call_001",
    "person": "vic",
    "when": "07:45",
-   "text": "Morning! Priya texted—something about the bay? I fitted that camera at 17:30 yesterday, tested the office PC, all green. Everything looked tidy.",
+   "text": "Morning! Priya wrote that something is wrong in the loading bay. I fitted a camera there yesterday at 17:30. I tested the office PC afterwards, and it was online.",
    "playerReplies": [
     {
-     "text": "Did you unplug anything else while fitting the camera?",
+     "text": "Did you unplug anything else while you fitted the camera?",
      "trustChange": 5,
-     "followUp": "Just a couple of blue leads to make room—put them back by colour and the door map."
+     "followUp": "A few leads, to make room. I put them back by colour, and by the map on the cabinet door."
     },
     {
      "text": "You left the place broken.",
      "trustChange": -10,
-     "followUp": "Hold on, I only touched what was in front of me and the office worked fine."
+     "followUp": "Hold on. I only touched what was in front of me, and the office PC worked."
     },
     {
-     "text": "Any chance you used a blue lead on something unusual?",
+     "text": "Did you use a blue lead for anything unusual?",
      "trustChange": 7,
-     "followUp": "Oh—yeah, yellow reel was empty so I grabbed blue for guest Wi-Fi, didn't think twice."
+     "followUp": "Yes, for the guest Wi-Fi. The box of yellow leads was empty, so I took a blue one."
     }
    ],
    "ifIgnored": "Vic texts: 'Assume you're sorted if you're not answering. Shout if you still need me.'"
@@ -2122,17 +2122,17 @@
    "id": "call_002",
    "person": "vic",
    "when": "07:55",
-   "text": "Just remembered, I followed the port map taped inside the cabinet door. Put the bay box back right where the March sheet said.",
+   "text": "I remember something else. I used the port map on the cabinet door. It says March, and I put the lead for the scanners where the map shows it.",
    "playerReplies": [
     {
-     "text": "Thanks Vic—did you check the change log on the wall?",
+     "text": "Thanks, Vic. Did you look at the change log on the wall?",
      "trustChange": 6,
-     "followUp": "Didn't even see a wall log, honestly—was rushing to beat traffic."
+     "followUp": "No. I did not know there was one."
     },
     {
      "text": "No wonder nothing matches.",
      "trustChange": -6,
-     "followUp": "I worked from the official map on the door, mate, not my fault it's old."
+     "followUp": "I used the map on the door. It is not my fault that it is old."
     }
    ],
    "ifIgnored": "Vic leaves a voicemail mentioning the cabinet door map and hangs up."
@@ -2141,17 +2141,17 @@
    "id": "call_003",
    "person": "priya",
    "when": "07:58",
-   "text": "Quick text from dispatch: head office just asked if we're clear for the 08:30 drop. What do I tell them?",
+   "text": "Head office is asking whether we will be ready for the lorry at 08:30. What do I tell them?",
    "playerReplies": [
     {
-     "text": "Tell them we're troubleshooting a wiring issue, update at 08:15.",
+     "text": "Tell them it is a cabling problem, and that they will hear more at 08:15.",
      "trustChange": 6,
-     "followUp": "Honest and calm—I can send that."
+     "followUp": "Honest and calm. I can send that."
     },
     {
-     "text": "Tell them we're fine.",
+     "text": "Tell them we are fine.",
      "trustChange": -8,
-     "followUp": "If we miss 08:30 after saying fine, that's on both of us."
+     "followUp": "If we then miss 08:30, that is on both of us."
     }
    ],
    "ifIgnored": "Priya replies 'Holding off sending anything yet, find me ASAP.'"
@@ -2160,17 +2160,17 @@
    "id": "call_004",
    "person": "dana",
    "when": "08:02",
-   "text": "Heads up—just pressed the feed button on the label printer. Spat out a little slip with '192.168.20.x' on it. Left it on the bench.",
+   "text": "I pressed the feed button on the label printer, and it printed a slip with its address on it. It starts with 192.168.20. I left the slip on the bench.",
    "playerReplies": [
     {
-     "text": "Leave that slip right there, gold dust.",
+     "text": "Please keep that slip. I want to look at the address.",
      "trustChange": 6,
-     "followUp": "Weighed down with a tape roll so it doesn't fly off."
+     "followUp": "It is under the tape roll, so it will not get lost."
     },
     {
-     "text": "Just bin it.",
+     "text": "Just throw it away.",
      "trustChange": -5,
-     "followUp": "Keeping it anyway just in case you change your mind."
+     "followUp": "I will keep it anyway, in case you change your mind."
     }
    ],
    "ifIgnored": "The test label stays sitting on the packing bench for you to spot."
@@ -2179,17 +2179,17 @@
    "id": "call_005",
    "person": "efua",
    "when": "08:05",
-   "text": "Radio check from bay two: every handheld still shows no network. The box on column two has zero lights.",
+   "text": "Every handheld scanner in the bay still says “no network”. The white box on column two, which gives them their Wi-Fi, has no lights on.",
    "playerReplies": [
     {
-     "text": "Thanks Efua—keep an eye on that light for me.",
+     "text": "Thanks, Efua. Please tell me if that light comes on.",
      "trustChange": 5,
-     "followUp": "Eyes peeled."
+     "followUp": "I will. I can see it from here."
     },
     {
-     "text": "Stop calling unless it turns green.",
+     "text": "Do not call again unless it turns green.",
      "trustChange": -6,
-     "followUp": "Fair enough, going quiet."
+     "followUp": "All right. I will be quiet, then."
     }
    ],
    "ifIgnored": "Efua shrugs and waits silently by the charging table."
@@ -2198,17 +2198,17 @@
    "id": "call_006",
    "person": "rui",
    "when": "08:08",
-   "text": "Text from reception: the visitor book has an entry from 07:25—another haulier saw the stock page on guest Wi-Fi too.",
+   "text": "I looked in your visitor book. Another driver wrote at 07:25 that your guest Wi-Fi opens your stock page. So it is not only my phone.",
    "playerReplies": [
     {
-     "text": "Appreciate the heads-up, checking it shortly.",
+     "text": "Thank you for telling me. I will look at it soon.",
      "trustChange": 6,
-     "followUp": "Still sitting right here if you need me."
+     "followUp": "I am in reception if you need me."
     },
     {
-     "text": "Thanks, I'll look later.",
+     "text": "Thanks, I will look later.",
      "trustChange": 1,
-     "followUp": "No rush from my chair."
+     "followUp": "No hurry on my side."
     }
    ],
    "ifIgnored": "Rui leaves the visitor book open to today's page on the counter."
@@ -2217,17 +2217,17 @@
    "id": "call_007",
    "person": "vic",
    "when": "08:10",
-   "text": "Checking in—I'm ten minutes out of town. Are you actually stuck, or just tidying up?",
+   "text": "I am ten minutes out of town. Are you really stuck, or only tidying up?",
    "playerReplies": [
     {
-     "text": "I've got the tools here, just stay by the phone.",
+     "text": "I have the tools here. Please just stay near your phone.",
      "trustChange": 5,
-     "followUp": "Right you are—ping if you want another memory jog."
+     "followUp": "I will. Call if you want to know what I did yesterday."
     },
     {
      "text": "Come back right now.",
      "trustChange": -4,
-     "followUp": "I can't turn the van round without Priya signing off an extra call-out."
+     "followUp": "I cannot turn round unless Priya agrees to pay for another visit."
     }
    ],
    "ifIgnored": "Vic switches focus to the next job; answering later takes longer."
@@ -2236,17 +2236,17 @@
    "id": "call_008",
    "person": "priya",
    "when": "08:12",
-   "text": "It's 08:12. The server's light is solid green in dispatch—starting to think my sticky note might be wrong.",
+   "text": "The stock system still works on my screen here in dispatch, so the server must be running. I think my note about restarting it was wrong.",
    "playerReplies": [
     {
-     "text": "Good eye—definitely don't reboot the server.",
+     "text": "You are right. Please do not restart the server.",
      "trustChange": 6,
-     "followUp": "Hands off the power button, promise."
+     "followUp": "I will not touch it."
     },
     {
-     "text": "Still couldn't hurt to reboot it.",
+     "text": "A restart cannot hurt.",
      "trustChange": -10,
-     "followUp": "Yes it could, don't touch it."
+     "followUp": "Yes, it can. Leave it alone, please."
     }
    ],
    "ifIgnored": "Priya leaves the sticky note on the monitor but stays clear of the server."
@@ -2255,17 +2255,17 @@
    "id": "call_009",
    "person": "dana",
    "when": "08:15",
-   "text": "Quick message: first lorry driver just pinged dispatch saying they're fifteen minutes out.",
+   "text": "The driver has just told dispatch that the lorry is nearly here.",
    "playerReplies": [
     {
-     "text": "Good warning, staying focused.",
+     "text": "Thanks for the warning. I will keep going.",
      "trustChange": 4,
-     "followUp": "Rooting for you from packing."
+     "followUp": "Good luck. Tell me if I can help."
     },
     {
-     "text": "Yikes.",
+     "text": "Oh no.",
      "trustChange": 1,
-     "followUp": "My feelings exactly."
+     "followUp": "That is what I thought too."
     }
    ],
    "ifIgnored": "Fifteen-minute warning passes without an extra reply."
@@ -2274,17 +2274,17 @@
    "id": "call_010",
    "person": "vic",
    "when": "08:18",
-   "text": "Oh! One thing I forgot—those patch panel labels on the right are rubbed half off. Might need your tracer on the sockets.",
+   "text": "One thing I forgot. Some labels on the patch panel are rubbed off. To see where those leads run, you need the cable tracer.",
    "playerReplies": [
     {
-     "text": "Good tip, tracer's already out.",
+     "text": "Good to know. I have the tracer here.",
      "trustChange": 5,
-     "followUp": "Smart—wish I'd borrowed one yesterday."
+     "followUp": "Smart. I should have used one yesterday."
     },
     {
-     "text": "A bit late to mention that!",
+     "text": "You could have told me that earlier!",
      "trustChange": -4,
-     "followUp": "Only just remembered when I stopped at the lights."
+     "followUp": "I only thought of it just now. Sorry."
     }
    ],
    "ifIgnored": "Vic sends a quick text: 'Sockets match the panel if you clip the tracer.'"
@@ -2293,17 +2293,17 @@
    "id": "call_011",
    "person": "efua",
    "when": "08:20",
-   "text": "Bay two check: the white box light hasn't flickered yet. Any chance of scanners before 08:30?",
+   "text": "The white box on column two is still dark. Will the scanners work before 08:30?",
    "playerReplies": [
     {
-     "text": "Working right on it—give me five minutes.",
+     "text": "I am working on it now. Give me five minutes.",
      "trustChange": 4,
-     "followUp": "Five minutes it is."
+     "followUp": "All right, five minutes."
     },
     {
-     "text": "Hard to promise right now.",
+     "text": "I cannot promise that yet.",
      "trustChange": 5,
-     "followUp": "Appreciate the honesty."
+     "followUp": "Thank you for being honest."
     }
    ],
    "ifIgnored": "Efua keeps waiting by the bay door."
@@ -2312,17 +2312,17 @@
    "id": "call_012",
    "person": "priya",
    "when": "08:22",
-   "text": "Eight minutes to lorry. Where are we on labels, scanners, and reception Wi-Fi?",
+   "text": "The lorry is meant to leave at 08:30. Where are we with the labels, the scanners and the guest Wi-Fi?",
    "playerReplies": [
     {
-     "text": "Check the morning check status soon—closing in.",
+     "text": "I am nearly there. I will test everything before I say it is done.",
      "trustChange": 5,
-     "followUp": "Show me green when you have it."
+     "followUp": "Good. Show me when it all passes."
     },
     {
      "text": "Almost done, trust me.",
      "trustChange": -3,
-     "followUp": "I'll trust the console readout."
+     "followUp": "I will trust it when I see the test."
     }
    ],
    "ifIgnored": "Priya starts walking toward the comms room to check in person."
@@ -2331,17 +2331,17 @@
    "id": "call_013",
    "person": "rui",
    "when": "08:24",
-   "text": "Reception update: coffee's cold, radiator's still clicking, stock page is still lurking if I refresh.",
+   "text": "I tried again just now. Your stock sign-in page still opens on the guest Wi-Fi.",
    "playerReplies": [
     {
-     "text": "Appreciate the patience—won't leave that open.",
+     "text": "Thank you for your patience. I will not leave it like that.",
      "trustChange": 6,
-     "followUp": "Glad to hear it."
+     "followUp": "Good to hear."
     },
     {
-     "text": "Almost cleared up.",
+     "text": "It is almost fixed.",
      "trustChange": 2,
-     "followUp": "Counting on you."
+     "followUp": "I hope so. Anyone in reception can open it."
     }
    ],
    "ifIgnored": "Rui closes the phone browser and waits quietly."
@@ -2350,17 +2350,17 @@
    "id": "call_014",
    "person": "dana",
    "when": "08:26",
-   "text": "If labels do not print within four minutes, shall I start writing them by hand with a marker?",
+   "text": "If the printer does not work in the next few minutes, shall I start writing labels by hand?",
    "playerReplies": [
     {
-     "text": "Hold off a couple minutes—I'd rather fix the printer.",
+     "text": "Please wait a little. I would rather fix the printer.",
      "trustChange": 4,
-     "followUp": "Marker stays in the drawer for now."
+     "followUp": "All right. The marker stays in the drawer for now."
     },
     {
-     "text": "Yes, start prepping a few just in case.",
+     "text": "Yes, get a few ready, just in case.",
      "trustChange": 2,
-     "followUp": "Getting the blank stickers ready."
+     "followUp": "I will get the blank labels out."
     }
    ],
    "ifIgnored": "Dana keeps the marker ready on the edge of the bench."
@@ -2372,14 +2372,14 @@
    "text": "One more thing: I plugged the new camera into port 3. I thought that port was empty, but I am not certain.",
    "playerReplies": [
     {
-     "text": "Wait, port 3 was occupied in November—thanks for confirming.",
+     "text": "That helps. Port 3 has belonged to the scanners since November.",
      "trustChange": 7,
-     "followUp": "Blimey, I'm buying a marker for that cabinet door."
+     "followUp": "Then I put it in the wrong place. I am sorry."
     },
     {
-     "text": "Never mind, I'll read the live switch.",
+     "text": "Never mind. I will look at the switch.",
      "trustChange": 4,
-     "followUp": "Fair—always better than my memory."
+     "followUp": "Do that. It knows better than I do."
     }
    ],
    "ifIgnored": "Vic texts: 'Actually I think the camera went into 3. Hope that helps.'"
@@ -2388,17 +2388,17 @@
    "id": "call_016",
    "person": "priya",
    "when": "08:30",
-   "text": "It's 08:30! Lorry's pulling up to the gate. Status right now?",
+   "text": "It is 08:30, and the lorry should be leaving. How far are you?",
    "playerReplies": [
     {
-     "text": "Still finishing—hold them briefly if you can.",
+     "text": "I am still working. Please hold it a little if you can.",
      "trustChange": 4,
-     "followUp": "Going out to meet the driver honestly."
+     "followUp": "I will go out and tell the driver the truth."
     },
     {
-     "text": "Give them the green light.",
+     "text": "Let them start loading.",
      "trustChange": 0,
-     "followUp": "Only opening the bay if scanners and labels are actually up."
+     "followUp": "Only when the scanners and the labels really work."
     }
    ],
    "ifIgnored": "Priya walks straight to the bay door to greet the lorry."
@@ -2407,17 +2407,17 @@
    "id": "call_017",
    "person": "efua",
    "when": "08:33",
-   "text": "Lorry driver just leaned out the window asking if we're loading or admiring the paint.",
+   "text": "The driver is asking whether we are going to load today.",
    "playerReplies": [
     {
-     "text": "Tell them we'll give a proper update shortly.",
+     "text": "Say that I will give a proper answer soon.",
      "trustChange": 4,
-     "followUp": "Passing it on calmly."
+     "followUp": "I will pass that on."
     },
     {
      "text": "Ignore them.",
      "trustChange": -7,
-     "followUp": "Not how a loading bay works."
+     "followUp": "I cannot do that. That is not how a loading bay works."
     }
    ],
    "ifIgnored": "Efua gives the driver a polite shrug."
@@ -2426,12 +2426,12 @@
    "id": "call_018",
    "person": "dana",
    "when": "08:36",
-   "text": "Dispatch sent a reminder about the afternoon manifest too—good thing whatever we fix now stays fixed.",
+   "text": "Dispatch says there is another lorry this afternoon. Whatever you fix now has to stay fixed.",
    "playerReplies": [
     {
-     "text": "We'll fix it properly, not just a patch.",
+     "text": "It will. I am not doing a quick patch.",
      "trustChange": 5,
-     "followUp": "That's the spirit."
+     "followUp": "Good. That is what I wanted to hear."
     },
     {
      "text": "One lorry at a time.",
@@ -2445,17 +2445,17 @@
    "id": "call_019",
    "person": "vic",
    "when": "08:40",
-   "text": "Got a spare minute at the lights—did you actually find what I swapped? I'll buy the biscuits next time.",
+   "text": "Did you find out which leads I mixed up? The biscuits are on me next time.",
    "playerReplies": [
     {
-     "text": "Nearly wrapped—definitely grabbing a fresh yellow reel.",
+     "text": "Nearly. And we need new yellow leads.",
      "trustChange": 6,
-     "followUp": "Chocolate digestives are on me."
+     "followUp": "I will bring some, and the biscuits."
     },
     {
-     "text": "I'll explain in the morning report.",
+     "text": "I will explain it in the report.",
      "trustChange": 4,
-     "followUp": "Fair enough, I earned that."
+     "followUp": "Fair enough. I earned that."
     }
    ],
    "ifIgnored": "Vic texts a thumbs-up and promises to check the wall log next visit."
@@ -2464,17 +2464,17 @@
    "id": "call_020",
    "person": "priya",
    "when": "08:45",
-   "text": "Last call from dispatch: make sure guest Wi-Fi and the camera check out before you sign off the morning.",
+   "text": "Before you finish: please check that the guest Wi-Fi and the camera are on the right networks.",
    "playerReplies": [
     {
-     "text": "Checking every single item on the morning check.",
+     "text": "I will test every one of them.",
      "trustChange": 6,
-     "followUp": "That's why I wanted you here."
+     "followUp": "Good. That is why I wanted you here."
     },
     {
-     "text": "Sure thing.",
+     "text": "Sure.",
      "trustChange": 2,
-     "followUp": "Show me when it's all green."
+     "followUp": "Show me when everything passes."
     }
    ],
    "ifIgnored": "Priya keeps the sign-off clipboard waiting in dispatch."
@@ -2527,7 +2527,7 @@
    "ask": "Leave the server alone and tell everyone not to reboot it.",
    "minTrust": 45,
    "answerYes": "Alright, pulling the sticky note down so nobody touches it.",
-   "answerNo": "Convince me first—office PC online isn't enough? Fine, wait, show me the console.",
+   "answerNo": "Not yet. I still think it is the server. Show me first that it is running.",
    "helps": "Prevents a pointless server restart that would waste time.",
    "costs": "Takes 2 minutes of Priya's attention away from the manifest desk."
   },
@@ -2626,7 +2626,7 @@
    "person": "priya",
    "ask": "Sign off on writing a fresh port map right after this.",
    "minTrust": 40,
-   "answerYes": "Absolutely—lamination machine's warming up in my head already.",
+   "answerYes": "Yes, please. An old map is how this happened. I will print the new one myself.",
    "answerNo": "Fix the morning first, stationery later.",
    "helps": "Boosts Priya's confidence and prevents repeat mistakes.",
    "costs": "Uses 2 minutes discussing follow-up documentation."
@@ -2932,62 +2932,62 @@
   {
    "id": "end_002",
    "title": "Full Load, Open Door",
-   "text": "The lorry left full, but visitors on the guest Wi-Fi can still open the stock sign-in page. The guest Wi-Fi is still on the stock network. The port map, the cable colours and the switch console show where it should go."
+   "text": "The lorry left full, but visitors on the guest Wi-Fi can still open the stock sign-in page, because that Wi-Fi is still on the stock network. The port map, the cable colours and the switch console show where its lead should go."
   },
   {
    "id": "end_003",
    "title": "Clean Fix, Tight Margin",
-   "text": "Every check passed and the lorry left full. It left late, because someone held it at the gate for you. Reading the change log and tracing the cables sooner would have saved that wait."
+   "text": "Every check passed and the lorry left full. It left late, because it was held at the gate for you. Reading the change log and tracing the leads earlier would have saved that wait."
   },
   {
    "id": "end_004",
    "title": "Clean Fix, Missed Lorry",
-   "text": "The network is right and every check passes, but the lorry left empty while you worked. Next time the fault is quicker to find, and telling people how long you need can hold the lorry at the gate."
+   "text": "The network is right and every check passes, but the lorry left empty while you were still working. Next time, get the label printer and the scanners going first. You can also ask Priya to hold the lorry, if you tell her what is wrong and how long you need."
   },
   {
    "id": "end_005",
    "title": "Labels Up, Camera Stray",
-   "text": "The parcels went and the guest Wi-Fi is safe, but the bay camera is still on the stock network. The cable colour poster and the switch console show where it belongs."
+   "text": "The parcels went and visitors are off the stock network, but the bay camera is still on it. The cable colour poster and the switch console show where the camera belongs."
   },
   {
    "id": "end_006",
    "title": "Hand-Written Survival",
-   "text": "The lorry left partly full, with labels written by hand. You bought time, but hand-written labels get parcels sent to the wrong place. The label printer needed to be back on the stock network."
+   "text": "The lorry left partly full, with labels written by hand. That bought time, but hand-written labels are slow, and some send a parcel to the wrong place. The label printer works again as soon as its lead is on the stock network."
   },
   {
    "id": "end_007",
    "title": "Office Blink",
-   "text": "The bay got going in the end, but dispatch lost the office PC on the way and the lorry had to wait. Tracing a cable before unplugging it keeps working things working."
+   "text": "The lorry left full in the end, but on the way the office PC lost the stock system, and the lorry had to wait. Trace a lead before you unplug it. Then you know what stops working."
   },
   {
    "id": "end_008",
    "title": "Server Reboot Detour",
-   "text": "Following Priya's sticky note, the server was restarted even though it was healthy. That burned precious minutes and left the lorry leaving empty while the same swapped leads remained. Checking the stock screen and switch console first would have ruled the server out immediately."
+   "text": "You restarted the stock server, as Priya’s note said. It had been working all along, so six minutes went by and nothing changed, and the lorry left without all its parcels. Next time, look at the stock system screen first. It shows whether the server is running."
   },
   {
    "id": "end_009",
    "title": "Broken Promises",
-   "text": "The morning ended with work still undone and a time you gave that passed without a word. A short, honest update keeps people with you, even when the news is that you need longer."
+   "text": "The morning ended with work still to do, and a time you had given somebody passed without a word from you. People can plan around bad news, but not around silence. Next time, tell them early that you need longer."
   },
   {
    "id": "end_010",
    "title": "The Bay Stayed Quiet",
-   "text": "The lorry left with nothing on it, and something is still broken. The notebook shows what each check found. The change log, the work order and the switch console show where to look next time."
+   "text": "The lorry left with nothing on it, and something is still broken. The report shows what each check found. The change log, the work order and the switch console show where to look next time."
   },
   {
    "id": "end_011",
    "title": "Half a Load",
-   "text": "The lorry left with some of the freight and not the rest. Head office will ask about the difference, and the bay will spend the afternoon catching up."
+   "text": "The lorry left with only some of the parcels. The rest have to wait for the next one, and head office will ask why. Next time, get the label printer and the scanners working before anything else."
   },
   {
    "id": "end_012",
    "title": "Full Load, Lucky Hands",
-   "text": "The lorry left full and every check passed. You moved leads without tracing where they ran, and this morning it happened to be fine."
+   "text": "The lorry left full and every check passed. But you moved leads without tracing where they ran, and only luck kept something else from stopping. Next time, use the cable tracer first."
   },
   {
    "id": "end_013",
    "title": "Full Lorry, Loose Ends",
-   "text": "Every parcel left on time, but the morning check is not green. Whatever is still wrong will be somebody’s afternoon."
+   "text": "Every parcel left on time, but at least one check still fails. The report shows which. Somebody will have to finish that this afternoon."
   }
  ]
 }

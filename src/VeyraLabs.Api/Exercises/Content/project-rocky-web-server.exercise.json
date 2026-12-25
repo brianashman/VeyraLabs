@@ -8,7 +8,7 @@
   "category": "Linux administration",
   "difficulty": 3,
   "estimatedMinutes": 40,
-  "ticket": "This server takes over next week. The team site in /srv/veyra-site has to be served at http://localhost:{port}/site/ and be reachable from other machines on port {port}. It stays in /srv. The reports volume, veyradata/reports, has to be available at /srv/reports, also after a restart.",
+  "ticket": "This server goes into service next week. The team site in /srv/veyra-site has to be served at http://localhost:{port}/site/, and other computers must be able to reach it on port {port}. Its files stay in /srv. The volume with the reports, veyradata/reports, has to be available at /srv/reports, also after a restart.",
   "variables": {
     "port": ["8081", "8088"]
   },

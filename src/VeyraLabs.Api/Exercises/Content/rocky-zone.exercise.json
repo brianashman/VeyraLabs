@@ -16,7 +16,7 @@
     "firewalld",
     "networking"
   ],
-  "ticket": "A colleague moved the website to port {port} and says they opened the firewall. It works on the server, but not from any other computer.",
+  "ticket": "A colleague moved the website to port {port} and says they opened the firewall for it. The site works on the server itself, but not from any other computer. Please make it reachable, also after a restart, and leave the firewall on.",
   "variables": {
     "port": [
       "7080",

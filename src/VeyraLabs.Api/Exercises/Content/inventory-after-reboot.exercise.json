@@ -5,7 +5,7 @@
   "category": "Service troubleshooting",
   "difficulty": 3,
   "estimatedMinutes": 20,
-  "ticket": "The server was rebooted for patching and the inventory API never recovered. http://127.0.0.1:{port}/health must return 200, and it must come back by itself next time. The database is served locally on this host. One fix may not be the end of it: verify your work, then explain everything you found.",
+  "ticket": "This server was restarted to install updates, and the inventory service has not worked since. http://127.0.0.1:{port}/health must answer 200 again, and the service must start by itself after the next restart. Its database runs on this same server. There may be more than one fault, so check your work and explain everything you find.",
   "learningObjectives": [
     "Work through more than one fault without stopping at the first fix",
     "Make a service persist across reboots",

@@ -16,7 +16,7 @@
     "windows-services",
     "log-analysis"
   ],
-  "ticket": "The inventory API on port {port} stops every few minutes. Whoever starts it again sees it die soon after. Find out what stops it and put an end to that, without losing any work that needs doing.",
+  "ticket": "The inventory API on port {port} stops every few minutes. When somebody starts its service again, it soon stops again. Find out what stops it and put an end to that. Any useful work that is done along the way must still get done.",
   "variables": {
     "port": [
       "8081",

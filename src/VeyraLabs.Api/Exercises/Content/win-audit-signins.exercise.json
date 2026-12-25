@@ -15,7 +15,7 @@
     "windows-logging",
     "log-analysis"
   ],
-  "ticket": "Security asked for the failed sign-ins on this server from last week, and there are none to show. Make sure failed and successful sign-ins are recorded from now on, and that the Security log can hold at least 64 MB before it starts overwriting.",
+  "ticket": "Security wanted to see last week's failed sign-ins on this server, but the server did not record any. From now on, record both failed and successful sign-ins. The Security log must be able to hold at least 64 MB before it starts to overwrite old entries.",
   "operations": [
     {
       "op": "win_audit_off"

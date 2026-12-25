@@ -431,7 +431,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
       {open === 'power' && (
         <section aria-label="Power job" className={`${sheet} w-[min(36rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold">Cage 2 · Power feed B is lost</h2>
-          <p className="text-sm">A customer&rsquo;s three web servers are running on feed A alone. Find out why feed B is down, fix it and leave everything as you should. The cage key hangs in this room, the power room is through the service corridor at the far end of the floor, and spares are in the parts store.</p>
+          <p className="text-sm">A customer&rsquo;s three web servers should have two power feeds each, A and B, so that one can fail. Feed B is down, and they are running on feed A alone. Find out why and fix it without cutting the power to a server. The cage key hangs in this room, the power room is through the service corridor at the far end of the floor, and spares are in the parts store.</p>
           <pre className="border border-line p-3 font-mono text-xs whitespace-pre-wrap">{'03:12  Board B, breaker B4 tripped: overcurrent\n03:14  B4 closed by night shift\n03:14  Board B, breaker B4 tripped: overcurrent\n03:15  Night shift: "left it off, something in cage 2"'}</pre>
           {power.check(feed).map((t) => <p key={t.name} className="text-sm"><b className={t.ok ? 'text-ok' : 'text-warn'}>{t.ok ? 'Pass' : 'Fail'}</b> · {t.name}: {t.detail}</p>)}
           <div className="flex gap-2">

@@ -74,7 +74,7 @@ export function start(variation: Variation = 'original'): Morning {
     variation, t: 0, trust: Object.fromEntries(texts.people.map((p) => [p.id, p.startingTrust])) as Record<Who, number>,
     ringing: null, waiting: [], rang: [], since: 0, heard: [], asked: [], got: {}, promise: null, kept: 0, broken: 0, hold: 0,
     labelled: 0, loaded: 0, gone: null, wrongPulls: 0, officeDown: null, guessed: 0, restarted: false, ended: false,
-    log: [{ t: 0, text: 'No labels, no bay scanners. The first lorry is due at 08:30.' }],
+    log: [{ t: 0, text: 'No labels print, and the scanners in the loading bay cannot connect. The first lorry leaves at 08:30.' }],
   }
 }
 
@@ -161,17 +161,17 @@ export function tick(was: Morning, net: Site, seconds = RATE): Morning {
 
   const flooded = storm(net) !== undefined
   if (flooded !== !!m.got.storm) {
-    m = note({ ...m, got: { ...m.got, storm: flooded } }, flooded ? 'Every light on the switch is flickering at once. Two of its ports are joined by one lead.' : 'The lights on the switch settle down.')
+    m = note({ ...m, got: { ...m.got, storm: flooded } }, flooded ? 'Every light on the switch is flickering at once. One lead joins two of its ports, and that floods the network.' : 'The lights on the switch are back to normal.')
   }
 
   // The office PC going dark is noticed at once.
   if (!f.office && m.officeDown === null) {
-    m = note(trusts({ ...m, officeDown: m.t }, 'priya', -8), 'Dispatch lost the stock system. Priya is shouting through the door.')
+    m = note(trusts({ ...m, officeDown: m.t }, 'priya', -8), 'The office PC in dispatch lost the stock system. Priya calls through the door that the screen went dead.')
   }
   if (f.office && m.officeDown !== null && m.officeDown >= 0) m.officeDown = -1
 
   if (m.promise && m.t > m.promise.by) {
-    m = note(trusts({ ...m, broken: m.broken + 1 }, m.promise.to, -10), `${PEOPLE[m.promise.to].name}: the time you gave has passed without a word.`)
+    m = note(trusts({ ...m, broken: m.broken + 1 }, m.promise.to, -10), `${PEOPLE[m.promise.to].name}: the time you gave has passed, and they have not heard from you.`)
     m.promise = null
   }
 
@@ -313,13 +313,13 @@ export function ask(was: Morning, net: Site, id: string): { morning: Morning; an
 export function moved(m: Morning, before: Site, device: string, known: boolean): Morning {
   const worked = device === 'router' || device === 'camera' ? false : device === 'guest' ? vlanOf(before, 'guest') === 20 : reaches(before, device, 'server')
   let next: Morning = { ...m, moves: (m.moves ?? 0) + 1, guessed: m.guessed + (known ? 0 : 1) }
-  if (worked) next = note(trusts({ ...next, wrongPulls: next.wrongPulls + 1 }, 'priya', -3), `You pulled a lead that was doing its job (${before.devices[device].name}).`, true)
+  if (worked) next = note(trusts({ ...next, wrongPulls: next.wrongPulls + 1 }, 'priya', -3), `You pulled a lead that was in the right place (${before.devices[device].name}).`, true)
   return next
 }
 
 /** Priya's sticky note says restart it. Doing so costs the minutes and fixes nothing. */
 export const restart = (m: Morning): Morning => m.restarted || m.got.serverSafe ? m
-  : note(spend(trusts({ ...m, restarted: true }, 'priya', -5), 6), 'You restarted the stock server. Six minutes later it is up again, and nothing has changed.', true)
+  : note(spend(trusts({ ...m, restarted: true }, 'priya', -5), 6), 'You restarted the stock server. Six minutes later it was up again, and nothing had changed. The server was not the cause.', true)
 
 /** Lets the clock run until the lorry has gone, for somebody with nothing left to do. */
 export function waitForLorry(m: Morning, net: Site): Morning {
@@ -351,23 +351,23 @@ export function report(m: Morning, net: Site) {
     { name: 'The lorry', ok: aboard >= PARCELS, detail: m.gone ? `left at ${clock(m.gone.at)} with ${aboard} of ${PARCELS}` : 'is still at the door' },
     ...grade(outage, net).map((r) => ({ name: r.name, ok: r.ok, detail: r.detail })),
     { name: 'Nothing pulled that was working', ok: m.wrongPulls === 0, detail: m.wrongPulls ? `${m.wrongPulls} working lead${m.wrongPulls > 1 ? 's' : ''} pulled` : m.moves ? 'every lead you pulled needed moving' : 'you pulled no leads' },
-    { name: 'Traced before moving', ok: m.guessed === 0, detail: m.guessed ? `${m.guessed} moved on a guess` : m.moves ? 'you knew where each one ran' : 'you moved no leads' },
-    { name: 'Your word', ok: m.broken === 0 && !m.promise, detail: m.broken ? 'a time you gave passed' : m.promise ? `${PEOPLE[m.promise.to].name} is still waiting to hear` : m.kept ? 'kept' : 'you promised nothing you missed' },
+    { name: 'Traced before moving', ok: m.guessed === 0, detail: m.guessed ? `${m.guessed} moved without knowing where ${m.guessed > 1 ? 'they' : 'it'} ran` : m.moves ? 'you knew where each one ran' : 'you moved no leads' },
+    { name: 'Your word', ok: m.broken === 0 && !m.promise, detail: m.broken ? 'a time you gave passed without a word' : m.promise ? `${PEOPLE[m.promise.to].name} is still waiting to hear` : m.kept ? 'kept' : 'you missed no promise' },
   ]
   const after = [
-    m.got.byHand && !facts(net).labels && 'One hand-written box went to the wrong town.',
-    m.got.paper && 'The paper tally and the manifest disagree by two pallets.',
+    m.got.byHand && !facts(net).labels && 'One box with a hand-written label went to the wrong town.',
+    m.got.paper && 'The pallets counted on paper and the loading list differ by two.',
     m.got.cameraWaits && facts(net).cameraOnStock && 'The camera you let wait is still on the stock network.',
     m.got.newMap && 'A new port map is on the cabinet door.',
-    unsaved(net) && 'The switch configuration was not saved. The next power cut undoes your work.',
+    unsaved(net) && 'The switch configuration was not saved, so the next power cut undoes your work.',
   ].filter(Boolean) as string[]
   const people = (['priya', 'dana', 'efua', 'rui'] as Who[]).map((who) => {
     // What they remember comes first from what you made them do, then from how you treated them.
     const good = m.trust[who] >= PEOPLE[who].startingTrust - 10, full = aboard >= PARCELS
-    const says = who === 'priya' ? m.officeDown !== null ? '“My screen went dark in the middle of the manifest. Do not do that again.”' : !good ? '“Next time, tell me what is happening before I have to ask.”' : full ? '“Gone, full, and nobody had to shout. Thank you.”' : '“You were straight with me. That counts.”'
-      : who === 'dana' ? m.got.byHand ? '“My hand still hurts from that marker.”' : !good ? '“Next time, ask before you fiddle with my printer.”' : facts(net).labels ? '“Stickers came out. You can have the good chair at break.”' : '“Still not a single sticker.”'
-      : who === 'efua' ? m.got.paper ? '“Counting pallets on paper. Never again.”' : full ? '“Lights on, forks moving. Good morning’s work.”' : '“I sat on that forklift a long while.”'
-      : m.got.driverTold ? '“Glad I could stall the other lad for you.”' : facts(net).exposed ? '“Your stock page is still on my phone, you know.”' : good ? '“Smooth stop. I will come in this door again.”' : '“I have had quicker mornings at a border.”'
+    const says = who === 'priya' ? m.officeDown !== null ? '“My screen went dark in the middle of the manifest. Do not do that again.”' : !good ? '“Next time, tell me what is happening before I have to ask.”' : full ? '“The lorry is gone, and it was full. Thank you.”' : '“You told me honestly how things stood. That counts.”'
+      : who === 'dana' ? m.got.byHand ? '“My hand still hurts from that marker.”' : !good ? '“Next time, talk to me before you touch my printer.”' : facts(net).labels ? '“The labels are printing again. You can have the good chair at break.”' : '“Still not a single label.”'
+      : who === 'efua' ? m.got.paper ? '“Counting pallets on paper. Never again.”' : full ? '“The scanners work and the lorry went out full. Good work.”' : '“I sat on that forklift a long while.”'
+      : m.got.driverTold ? '“I was glad to talk to the other driver for you.”' : facts(net).exposed ? '“Your stock page still opens on my phone, you know.”' : good ? '“You were friendly about it. I will be back.”' : '“I have waited in many places. This was one of the longer mornings.”'
     return { name: PEOPLE[who].name, says }
   })
   return { ending: ending(m, net), lines, after, people, log: m.log }
