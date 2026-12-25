@@ -11,6 +11,7 @@ export type Attempt = {
   environmentAvailable: boolean; needsRestore: boolean; boxed: boolean; investigation: boolean; writingOptional?: boolean; debrief: Debrief | null
   review: Review | null; tutor: { role: string; content: string }[]; failure: string; savedAt: string | null
   events: { at: string; action: string; result: string; failed: boolean }[]
+  countedUnder?: string | null
   skillChanges: { skill: string; before: number; after: number }[]
   project: { deliverables: string[]; constraints: string[]; requirements: string[] } | null
 }
