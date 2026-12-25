@@ -17,7 +17,7 @@ type Status = 'connecting' | 'connected' | 'closed' | 'error'
 const MONO = "'JetBrains Mono Variable', ui-monospace, monospace"
 
 /** `host` is what a simulated server calls itself where it stands, such as web-01. */
-export default function Terminal({ attemptId, host: name = 'veyra-sim', colours: chosen }: { attemptId: string; host?: string; colours?: ReturnType<typeof terminalScheme> }) {
+export default function Terminal({ attemptId, host: name = 'veyra-sim', colours: chosen, short }: { attemptId: string; host?: string; colours?: ReturnType<typeof terminalScheme>; /** One short line of hints, for a narrow window. */ short?: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('connecting')
   const [message, setMessage] = useState('')
@@ -179,7 +179,9 @@ export default function Terminal({ attemptId, host: name = 'veyra-sim', colours:
         <span className={cn('h-2 w-2', status === 'connected' ? 'bg-[#4f9a4c]' : status === 'connecting' ? 'animate-pulse bg-[#b98a2a]' : 'bg-[#cf5f45]')} />
         <span role="status">{status === 'connected' ? 'Connected' : status === 'connecting' ? 'Connecting…' : status === 'closed' ? 'Session ended' : 'Could not connect'}</span>
         {message && <span className="truncate text-[#cf5f45]">{message}</span>}
-        <span className="ml-auto hidden sm:inline">Ctrl+C copies a selection · Ctrl+V pastes<span className="hidden lg:inline"> · Ctrl+Shift+F, then Shift+Tab, leaves</span></span>
+        {short
+          ? <span className="ml-auto min-w-0 truncate" title="Ctrl+C copies a selection · Ctrl+V pastes · Ctrl+Shift+F, then Shift+Tab, leaves">Ctrl+Shift+F, Shift+Tab leaves</span>
+          : <span className="ml-auto hidden sm:inline">Ctrl+C copies a selection · Ctrl+V pastes<span className="hidden lg:inline"> · Ctrl+Shift+F, then Shift+Tab, leaves</span></span>}
         <span className="sr-only">Tab is used by the shell. To leave the terminal press Control Shift F, then Shift Tab.</span>
         <Button size="sm" variant="ghost" className="text-inherit hover:text-inherit max-sm:ml-auto" aria-expanded={finding}
           title="Find in the terminal (Ctrl+Shift+F)" onClick={() => (finding ? closeFind() : setFinding(true))}>

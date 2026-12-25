@@ -24,7 +24,7 @@ const KEPT = 'veyralabs.desk.terminal'
 export function Terminals({ attempt }: { attempt: string }) {
   const [choice, setChoice] = useState(() => { const kept = localStorage.getItem(KEPT) ?? ''; return kept in choices ? kept : 'Desktop' })
   return (
-    <Tabbed name="Shell" make={(key) => <div key={key}><Terminal attemptId={attempt} colours={choices[choice]} /></div>}
+    <Tabbed name="Shell" make={(key) => <div key={key}><Terminal attemptId={attempt} colours={choices[choice]} short /></div>}
       tools={(
         <select aria-label="Terminal colours" value={choice} onChange={(e) => { setChoice(e.target.value); localStorage.setItem(KEPT, e.target.value) }}>
           {Object.keys(choices).map((name) => <option key={name}>{name}</option>)}
