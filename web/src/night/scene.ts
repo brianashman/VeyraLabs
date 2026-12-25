@@ -1,3 +1,4 @@
+import { together } from './together'
 import { evenTurn, reports } from '../places/evenTurn'
 import { feel } from '../places/feel'
 import * as THREE from 'three'
@@ -945,6 +946,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     for (const r of racks) show(r.name, new THREE.Vector3(r.x, RACK.height + 0.42, RACK.z + 0.3), inSight && near)
     show('', new THREE.Vector3(racks[2].x, RACK.height + 0.42, RACK.z + 0.3), inSight && !near)
   }
+
+  together(scene)
 
   // The first picture draws the shadows, with every wall up and the ceiling on.
   let ready = false
