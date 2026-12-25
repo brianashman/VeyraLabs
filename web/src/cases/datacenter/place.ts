@@ -11,6 +11,10 @@ import { nightStudio, type Mood } from '../../places/finish'
 import type { Scape } from '../../places/sound'
 import { Kit, panel, random } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
+import { screenPicture } from '../../screens/picture'
+
+/** The programs on the control desk's computer, in the dock's order. */
+const DESK_TILES = ['#6ea2f5', '#252b3a', '#7a5a9e', '#23806f', '#5a7a3c', '#a6543f']
 import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy } from './front'
 import { jobs, type Shown } from './jobs'
 import * as props from '../dataprops'
@@ -438,7 +442,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   const changing = fronts.map(({ job, at, turn }) => ({ job, ...jobFront(scene, job, at, turn) }))
 
   // The control room's two screens: the job board, and the plan of the floor with a mark where each job's server is.
-  const board = painted(860, 500, (g) => {
+  const drawBoard = (g: CanvasRenderingContext2D) => {
     g.fillStyle = '#0f1f2b'
     g.fillRect(0, 0, 860, 500)
     g.textBaseline = 'top'
@@ -456,9 +460,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     g.fillStyle = state === 'healthy' ? '#35c97a' : state === 'lost' ? '#ff6b5f' : '#efb85f'
     g.fillText(`Shared files · ${FAILED.server}`, 36, 120 + jobs.length * 90, 580)
     g.fillText(state === 'rebuilding' && site ? `${progress(site, time())}%` : state === 'healthy' ? 'UP' : state === 'lost' ? 'LOST' : 'AT RISK', 650, 120 + jobs.length * 90)
-  })
+  }
+  const board = painted(860, 500, drawBoard)
   let night: Shift['screen'], shownNight = ''
-  const plan = painted(860, 500, (g) => {
+  const drawPlan = (g: CanvasRenderingContext2D) => {
     g.fillStyle = '#0f1f2b'
     g.fillRect(0, 0, 860, 500)
     if (night) {
@@ -490,7 +495,35 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     g.font = '700 34px ' + FONT
     g.fillText('A', 188, 484)
     g.fillText('B', 690, 484)
-  })
+  }
+  const plan = painted(860, 500, drawPlan)
+  /** The control desk's two screens. Through a shift they show what its computer opens with; before one, the services. */
+  const deskLeft = screenPicture(() => ({
+    system: 'linux', name: 'Control desk', tiles: DESK_TILES,
+    panes: night ? [
+      { title: 'Console', at: [0, 0, 38, 100], terminal: true, tabs: ['desk', '~'], size: 28, lines: [['desk> _', 'said']] },
+      { title: 'Live log', at: [39.5, 0, 60.5, 100], size: 30, lines: night.lines },
+    ] : [
+      { title: 'Services', at: [0, 0, 70, 100], art: { w: 860, h: 500, draw: drawBoard } },
+      { title: 'Console', at: [71.5, 0, 28.5, 46], terminal: true, tabs: ['desk', '~'], lines: [['desk> _', 'said']] },
+      { title: 'Mail', at: [71.5, 48, 28.5, 52], mail: [['Parts store', 'Stock count on Friday'], ['Reception', 'Badge for a visitor'], ['Rota', 'Swaps for next week']], unread: 1 },
+    ],
+  }))
+  const deskRight = screenPicture(() => ({
+    system: 'linux', name: 'Control desk', tiles: DESK_TILES, space: 1,
+    panes: [
+      { title: night ? 'Cage 2 load' : 'Floor plan', at: [0, 0, 70, 100], art: { w: 860, h: 500, draw: drawPlan } },
+      { title: 'Handover', at: [71.5, 0, 28.5, 100], doc: 14 },
+    ],
+  }))
+  // Painted again only when something on them is different, not each time the room is told how things stand.
+  let leftSaid = '', rightSaid = ''
+  const deskAnew = () => {
+    const looks = `${jobs.map((job) => shownBy(shown, job).look)} ${parts.health(time())} ${site ? progress(site, time()) : 0}`
+    const left = night ? night.lines.join() : looks, right = night ? `${night.time} ${night.ringing}` : looks
+    if (left !== leftSaid) { leftSaid = left; deskLeft.paint() }
+    if (right !== rightSaid) { rightSaid = right; deskRight.paint() }
+  }
   // The big board hung over the main aisle: the whole night at a glance, readable from the door.
   const status = painted(960, 420, (g) => {
     const made = night?.board, ink = !made ? '#8fa3b3' : made.level === 'fault' ? '#ff6b5f' : made.level === 'warning' ? '#efb85f' : '#35c97a'
@@ -588,8 +621,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   }).texture
   // A wall of screens at the end of the control room: the board, the plan, and the views of the floor.
   props.put(scene, props.monitorWall([board.texture, plan.texture, view('AISLE A'), view('MAIN AISLE'), view('AISLE B'), view('ENTRANCE', true)]), 7.86, 0.25, 6.6, -Math.PI / 2)
-  flat(0.82, 0.47, screenMaterial(board.texture, 0.92), 5.75, 1.2, 4.12)
-  flat(0.82, 0.47, screenMaterial(plan.texture, 0.92), 6.85, 1.2, 4.12)
+  flat(0.82, 0.47, screenMaterial(deskLeft.texture, 0.95), 5.75, 1.2, 4.12)
+  flat(0.82, 0.47, screenMaterial(deskRight.texture, 0.95), 6.85, 1.2, 4.12)
 
   const spots: Spot[] = [
     ...changing.map(({ job, spot }): Spot => ({ kind: 'job', id: job.id, name: `${job.server}: ${job.title}`, ...spot() })),
@@ -631,7 +664,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       tag.visible = !!next.tagged
       phone.setState(next.screen?.ringing ? 'ringing' : 'ok')
       const now = JSON.stringify(night ?? null)
-      if (now !== shownNight) { shownNight = now; plan.paint(); status.paint() }
+      if (now !== shownNight) { shownNight = now; plan.paint(); status.paint(); deskAnew() }
       clock = next.now
       parts.set(next.drive)
       power.set(next.feed)
@@ -641,6 +674,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       shown = next
       board.paint()
       plan.paint()
+      deskAnew()
       for (const c of changing) c.set(shownBy(next, c.job))
     },
     tick(now: number) {
@@ -704,7 +738,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
         real.lit.value = 1 - dim * 0.8
       }
       const state = `${parts.health(time())} ${site ? progress(site, time()) : 0}`
-      if (state !== painted2) { painted2 = state; board.paint() }
+      if (state !== painted2) { painted2 = state; board.paint(); deskAnew() }
     },
   }
 }

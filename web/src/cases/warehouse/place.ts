@@ -8,7 +8,7 @@ import * as THREE from 'three'
 import type { Scape } from '../../places/sound'
 import { Kit, panel } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
-import { screenPicture } from '../../screens/picture'
+import { paintScreen, screenPicture } from '../../screens/picture'
 import { accessPoint, barcodeScanner, cableTester, coatStand, filingCabinet, floorLamp, labelPrinter, noticeBoard, officeChair, palletShelving, receptionDesk, wallClock } from '../props'
 import { conveyor, deskPhone, loadingDoor, networkCabinet, ups } from '../equipment'
 import * as small from '../smallprops'
@@ -403,10 +403,14 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   let net: Site | undefined
   const redraws = (Object.keys(sheets) as ReadId[]).map((id) => {
     const s = sheets[id]
-    const width = 512, height = Math.round((width * s.h) / s.w)
+    const width = id === 'system' ? 768 : 512, height = Math.round((width * s.h) / s.w)
     const drawn = painted(width, height, (g) => {
       if (!net || !readable(id, net)) return void (g.fillStyle = '#d8d6cc', g.fillRect(0, 0, width, height))
       const r = read(id, net)
+      if (id === 'system') return paintScreen(g, width, height, { system: 'windows', name: 'Dispatch office', tiles: ['#2f7f73', '#8a6a2c', '#46628a'], panes: [
+        { title: 'Orders', at: [58, 3, 40, 60], table: [['Order', 'Lines'], ['4418', '12'], ['4419', '3'], ['4420', '7'], ['4421', '18']] },
+        { title: r.title, at: [2, 10, 74, 86], lines: r.lines.map((line, i) => i ? line : [line, 'dim']), size: 52 },
+      ] })
       g.fillStyle = r.paper ?? '#eeece0'
       g.fillRect(0, 0, width, height)
       g.fillStyle = '#1c211f'
@@ -456,7 +460,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   // The console laptop's screen.
   const laptop = screenPicture(() => ({
     system: 'linux', name: 'Switch console', tiles: ['#6ea2f5', '#252b3a'],
-    panes: [{ title: 'sw-bay', at: [2, 0, 96, 100], terminal: true, lines: [['sw-bay# show interfaces status', 'said'], ...(net ? interfaceTable(net).slice(1) : [])] }],
+    panes: [{ title: 'sw-bay', at: [2, 0, 96, 100], terminal: true, tabs: ['console', '~'], lines: [['sw-bay# show interfaces status', 'said'], ...(net ? interfaceTable(net).slice(1) : [])] }],
   }), 1024, 660)
   place(0.62, 0.4, screenMaterial(laptop.texture, 1), [2.45, 1.18, -4.607])
 

@@ -4,8 +4,10 @@ import * as THREE from 'three'
 import { coatStand } from '../cases/props'
 import { keyboardBody, laptopBody, monitorBody, phoneBody } from './gear'
 import { Kit, panel, random } from './kit'
-import { clockFace, codeScreen, logScreen, monitorScreen, painted, screenMaterial, sign, whiteboard } from './textures'
-import { laptopScreen, laptopsFollow } from './laptops'
+import { desks, type Desk } from '../screens/desks'
+import { screenPicture } from '../screens/picture'
+import { clockFace, painted, screenMaterial, sign, whiteboard } from './textures'
+import { laptopScreen, laptopsFollow, monitoringScreens } from './laptops'
 import { foliage } from './parts'
 import { FLOOR } from './floor'
 import type { Walls } from './room'
@@ -17,16 +19,15 @@ import { powerButtons } from './power'
 export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy: (name: string) => boolean, vary: Variation) {
   const rng = random(53)
   const steam: THREE.Vector3[] = []
-  const monitor = monitorScreen(healthy)
   laptopsFollow(healthy)
-  const logs = [logScreen('journalctl -f', 2), logScreen('access.log', 9)]
-  const code = codeScreen(4)
+  const monitoring = monitoringScreens()
+  const left = (desk: Desk) => screenPicture(() => desks[desk], 640, 400).texture
 
   /** A screen on a stand. The place and turn are the desk's, so the picture faces whoever sits there. */
   const display = (desk: Kit, turn: number, x: number, z: number, yaw: number, texture: THREE.Texture, w = 0.78, h = 0.46) => {
     const stand = desk.at(x, 0.77, z, yaw)
     const at = monitorBody(stand, w, h, 0.12)
-    panel(scene, w, h, screenMaterial(texture), stand.point(0, at.y, at.z), turn + yaw)
+    panel(scene, w, h, screenMaterial(texture, 1.05), stand.point(0, at.y, at.z), turn + yaw)
   }
 
   const keyboard = (desk: Kit, x: number, z: number) => keyboardBody(desk.at(x, 0.77, z), { w: 0.5 })
@@ -98,8 +99,8 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
 
   // The on-call desk, by the back windows.
   const main = desk(-4.7, -3.75, 0)
-  display(main, 0, -0.45, -0.18, 0.22, monitor.texture, 0.8, 0.47)
-  display(main, 0, 0.42, -0.19, -0.2, logs[0].texture)
+  display(main, 0, -0.45, -0.18, 0.22, monitoring.left, 0.8, 0.47)
+  display(main, 0, 0.42, -0.19, -0.2, monitoring.right)
   feed(main, [[-0.45, -0.18], [0.42, -0.19]])
   keyboard(main, -0.08, 0.17)
   const lampAt = lamp(main, -0.86, -0.2, true)
@@ -115,7 +116,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   if (!vary.secondDesk()) {
     // A second desk, its owner long gone home.
     const second = desk(-2.3, -3.75, 0)
-    display(second, 0, 0, -0.2, 0, code.texture, 0.9, 0.5)
+    display(second, 0, 0, -0.2, 0, left('developer'), 0.9, 0.5)
     feed(second, [[0, -0.2]])
     keyboard(second, 0, 0.16)
     lamp(second, 0.8, -0.18, false)
@@ -130,8 +131,8 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   if (!vary.thirdDesk()) {
     // A third desk turned to face the server room.
     const third = desk(-4.3, 0.35, -Math.PI / 2)
-    display(third, -Math.PI / 2, -0.4, -0.18, 0.2, logs[1].texture)
-    display(third, -Math.PI / 2, 0.45, -0.18, -0.2, monitor.texture)
+    display(third, -Math.PI / 2, -0.4, -0.18, 0.2, left('operations'))
+    display(third, -Math.PI / 2, 0.45, -0.18, -0.2, left('watching'))
     feed(third, [[-0.4, -0.18], [0.45, -0.18]])
     keyboard(third, 0, 0.16)
     mug(third, -0.72, 0.77, 0.14, 0xc9c5b8)
@@ -349,5 +350,5 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   eggs(scene, kit)
   powerButtons(scene, kit)
 
-  return { lampAt, floorLamp, steam, monitor, logs, clock, nextTip, watchClock }
+  return { lampAt, floorLamp, steam, monitoring, clock, nextTip, watchClock }
 }

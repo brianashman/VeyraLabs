@@ -417,7 +417,7 @@ export default function Incident() {
       )}
       {at && !over && (
         <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
-          { id: 'work', title: consoles[at].title, dark: true, wide: true, size: [880, 600],
+          { id: 'work', title: consoles[at].title, dark: true, wide: true, size: [780, 600],
             body: (
               <div className="flex min-h-0 flex-col gap-2">
                 <Computer key={at} prompt={asking(at, logs[at] ?? []) ? 'Identity:' : consoles[at].prompt} book={at === 'dc' ? 'domain' : undefined} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />
@@ -425,12 +425,12 @@ export default function Incident() {
               </div>
             ) },
           { id: 'log', title: 'Live log', closed: true, body: <SiteLog events={s.events} /> },
-          { id: 'messages', title: 'Messages', closed: true, body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
+          { id: 'messages', title: 'Messages', size: [390, 600], body: <div className="fill overflow-y-auto" data-lenis-prevent><Inbox messages={messages} /></div> },
         ]} />
       )}
       {tool === 'console' && !over && (
         <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name="Analyst console" note="Simulated" system="windows" close={() => setOpen(undefined)} programs={[
-          { id: 'log', title: 'The week’s log', size: [1040, 600], body: <>
+          { id: 'log', title: 'The week’s log', size: [780, 600], body: <>
           <label className="flex items-center gap-2 text-sm font-semibold">Show only <input className="flex-1 font-mono font-normal" value={filter} placeholder="for example apex, outbound, 03-07" onChange={(e) => setFilter(e.target.value)} /></label>
           <p className="text-sm text-muted">{pins.length} pinned to the evidence board. Pin what you could show somebody. Newest first.</p>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={asLogged} onChange={() => setAsLogged(!asLogged)} />Show the raw lines, as the machines wrote them</label>
@@ -446,7 +446,7 @@ export default function Incident() {
             })}
           </ul>
           </> },
-          { id: 'messages', title: 'Messages', closed: true, body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
+          { id: 'messages', title: 'Messages', size: [390, 600], body: <div className="fill overflow-y-auto" data-lenis-prevent><Inbox messages={messages} /></div> },
         ]} />
       )}
       {tool === 'report' && !over && (
