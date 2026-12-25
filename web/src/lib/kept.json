@@ -13,6 +13,8 @@
   { "key": "veyralabs.places.fitted", "part": "preferences", "export": false },
   { "key": "veyralabs.places.suggested", "part": "preferences", "export": false },
   { "key": "veyralabs.places.demanding", "part": "preferences", "export": false },
+  { "key": "veyralabs.places.anyway", "part": "preferences", "export": false },
+  { "key": "veyralabs.arrival", "part": "preferences", "export": false },
   { "key": "veyralabs.night.", "part": "places", "export": false },
   { "key": "veyralabs.night.sound", "part": "preferences", "export": true },
   { "key": "veyralabs.night.marks", "part": "preferences", "export": true },

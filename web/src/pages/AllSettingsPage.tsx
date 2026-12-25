@@ -168,13 +168,17 @@ function Control({ setting: s, value, change }: { setting: Setting; value: Value
   // A number is sent once it is finished, not at each key.
   const [typed, setTyped] = useState(String(value))
   useEffect(() => setTyped(String(value)), [value])
+  // Shift is taken as the key when it was pressed here and let go alone, so Shift+Tab only leaves the box.
+  const shiftAlone = useRef(false)
   if (s.type === 'toggle') return <>
     <input id={id} type="checkbox" aria-describedby={described} checked={value === true} onChange={(e) => change(e.target.checked)} />
     <span className="text-sm text-muted" aria-hidden>{value ? 'On' : 'Off'}</span>
   </>
+  if (s.type === 'order') return <Link id={id} aria-describedby={described} className="link text-sm" to="/settings/appearance#tabs">Change the order</Link>
   if (s.type === 'key') return (
     <input id={id} aria-describedby={described} className="w-12 text-center uppercase" value={String(value)} onFocus={(e) => e.target.select()}
-      onKeyDown={(e) => { if (e.key === 'Shift' && s.default === 'shift') change('shift') }}
+      onKeyDown={(e) => { shiftAlone.current = e.key === 'Shift' }}
+      onKeyUp={(e) => { if (e.key === 'Shift' && shiftAlone.current && s.default === 'shift') change('shift') }}
       onChange={(e) => { const letter = e.target.value.slice(-1).toLowerCase(); if (/^[a-z]$/.test(letter)) change(letter) }} />
   )
   if (s.type === 'choice') return (

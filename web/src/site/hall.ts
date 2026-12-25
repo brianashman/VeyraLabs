@@ -58,7 +58,8 @@ const last = (site: Hall, server: ServerId, bay: number) => !good(site.bays[serv
 /** What to ask before pulling a drive that is still working, or nothing when the pull is safe. */
 export function pullRisk(site: Hall, server: ServerId, bay: number): string | undefined {
   const there = site.bays[server][bay]
-  if (!site.out[server] || site.hand || !there || there.failed) return
+  // A drive the mirror never took in, such as one too small for it, comes out freely.
+  if (!site.out[server] || site.hand || !good(there)) return
   return last(site, server, bay)
     ? `Bay ${bay + 1} has a green light and it is the only good copy of its mirror. Pull it and that data is gone for good. Use it again to pull it anyway.`
     : `Bay ${bay + 1} has a green light: it is working. Pulling it leaves its mirror on one copy, and the job counts it. Use it again to pull it anyway.`
@@ -92,7 +93,7 @@ export function atBay(site: Hall, server: ServerId, bay: number, now: number): H
   if (there ? site.hand : !site.hand) return site
   const bays = { ...site.bays, [server]: site.bays[server].map((d, i) => i === bay ? site.hand : d) }
   if (there) {
-    const working = !there.failed
+    const working = good(there)
     const lost = site.lost || working && !good(site.bays[server][partner(bay)])
     return { ...site, bays, hand: there, pulled: site.pulled + (working ? 1 : 0), lost, rebuilding: null }
   }
@@ -145,7 +146,7 @@ export function check(site: Hall, now: number) {
   return [
     { name: 'files-02 has both mirrors whole', ok: state === 'healthy', detail: { healthy: 'rebuild finished', rebuilding: `rebuilding, ${progress(site, now)}%`, degraded: 'a mirror has only one good drive', lost: 'the data on a mirror is gone' }[state] },
     { name: 'The failed drive is in the returns bin', ok: binned, detail: binned ? 'ready to send back' : 'it is not in the bin' },
-    { name: 'No working drive was pulled', ok: site.pulled === 0, detail: site.pulled === 0 ? 'only the failed one came out' : 'a working drive was pulled' },
+    { name: 'No working drive was pulled', ok: site.pulled === 0, detail: site.pulled === 0 ? 'no working drive came out' : 'a working drive was pulled' },
     { name: 'files-02 stayed on the network', ok: leadOf(site).in && !leadOf(site).drops, detail: !leadOf(site).in ? 'its lead is still out' : leadOf(site).drops ? 'its lead was pulled out on the rails, and the file share went down' : 'the share never went down' },
     { name: 'The rack is left shut', ok: !site.door, detail: site.door ? 'the servers or the door are still out' : 'servers in, door closed' },
   ]

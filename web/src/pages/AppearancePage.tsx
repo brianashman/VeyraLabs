@@ -1,3 +1,4 @@
+import TabsSetting from '../components/TabsSetting'
 import { Choice, SettingsTabs, Toggle } from '../components/settings'
 import { Page, Section } from '../components/ui'
 import { usePrefs } from '../lib/prefs'
@@ -26,7 +27,7 @@ export default function AppearancePage() {
 
   return (
     <Page title="Settings" subtitle="Changes apply at once and are saved with your Veyra Labs data." actions={<SettingsTabs />}>
-      <Section title="Colour">
+      <Section title="Color">
         <div className="space-y-4">
           {group('light')}
           {group('dark')}
@@ -37,6 +38,10 @@ export default function AppearancePage() {
           <Choice legend="Mouse pointer" value={prefs.pointer} onChange={(pointer) => set({ pointer })}
             options={[{ value: 'lab', label: 'Veyra Labs' }, { value: 'system', label: 'System' }]} />
         </div>
+      </Section>
+
+      <Section id="tabs" title="Tabs">
+        <TabsSetting />
       </Section>
 
       <Section title="Reading">
@@ -66,7 +71,7 @@ export default function AppearancePage() {
 
       <Section title="Terminal">
         <div className="space-y-4">
-          <Choice legend="Colours" value={prefs.terminalColours} onChange={(terminalColours) => set({ terminalColours })}
+          <Choice legend="Colors" value={prefs.terminalColours} onChange={(terminalColours) => set({ terminalColours })}
             options={(['theme', 'dark', 'light', 'contrast'] as const).map((value) => { const s = terminalScheme(value, theme); return { value, label: s.name, swatch: s.theme.background } })} />
           <Choice legend="Text size" value={prefs.terminalFontSize} onChange={(terminalFontSize) => set({ terminalFontSize })}
             options={[...new Set([12, 13.5, 15, 17, prefs.terminalFontSize])].sort((a, b) => a - b).map((value) => ({ value, label: `${value} px` }))} />

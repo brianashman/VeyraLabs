@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { note, newLog, worthSaving } from '../src/cases/told'
 import { bringBack } from '../src/lib/kept'
 
 const items = new Map<string, string>()
@@ -29,4 +30,15 @@ test('an import joins the reports, lets a finished job beat a started one, and c
   const more = Array.from({ length: 25 }, (_, i) => report(`r${i}`, 10))
   expect(bringBack({ 'veyralabs.reports': JSON.stringify(more) })).toEqual({ added: 17, kept: 0, full: 8 })
   expect(items.get('veyralabs.reports')).toContain('"here"')
+})
+
+test('a job that was only opened keeps no log, so an import brings its whole record', () => {
+  items.clear()
+  // A message arriving by itself is noted, and is still not the player doing anything.
+  const opened = note(newLog('share', undefined), 'Ana: it still will not save')
+  expect(worthSaving(opened, false, 0, false)).toBe(false)
+  expect(worthSaving(opened, false, 1, false)).toBe(true)
+  expect(worthSaving(opened, true, 0, false)).toBe(true)
+
+  expect(bringBack({ 'veyralabs.case.share.site': '{"done":true}', 'veyralabs.case.share.log': JSON.stringify(opened) })).toEqual({ added: 2, kept: 0, full: 0 })
 })

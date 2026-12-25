@@ -114,8 +114,8 @@ export default function AttemptPage() {
           <span className="inline-flex items-center">
             <Badge className={attempt.labId ? 'border-good/60 text-good' : 'border-warn/60 text-warn'}>{attempt.environment}</Badge>
             {!attempt.labId && <Hint about="a simulated server">A practice machine built into Veyra Labs. It supports a limited set of commands; type help in the terminal.</Hint>}
-            {rack && <Link to="/night" className="link text-sm" onClick={() => localStorage.setItem(`veyralabs.night.${rack.name}`, attempt.id)}>See it in the office</Link>}
-            {attempt.exerciseId.startsWith('win-') && <Link to={`/case/${attempt.exerciseId}`} className="link text-sm">Investigate it in the clinic</Link>}
+            {rack && prefs.tabPlaces && <Link to="/night" className="link text-sm" onClick={() => localStorage.setItem(`veyralabs.night.${rack.name}`, attempt.id)}>See it in the office</Link>}
+            {attempt.exerciseId.startsWith('win-') && prefs.tabPlaces && <Link to={`/case/${attempt.exerciseId}`} className="link text-sm">Investigate it in the clinic</Link>}
           </span>
           {active ? prefs.showTimer && <Timer since={attempt.startedAt} /> : <Badge className="ml-auto capitalize">{attempt.status === 'completed' ? 'Submitted' : attempt.status}</Badge>}
         </div>

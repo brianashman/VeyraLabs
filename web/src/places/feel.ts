@@ -106,11 +106,13 @@ export const walkNames = () => ['w', 'a', 's', 'd'].map(keyName).join(' ')
 
 /** Set while the menu holds the place still. The notebook, the phone and the computers leave it running. */
 export const pause = { held: false }
+/** Set while the loading screen is up (Arrival.tsx): no time passes in a place nobody has entered. */
+export const arriving = { now: false }
 
 /** A place takes a moment to load. No time passes in it before its room can be seen, or when it cannot be drawn at all. */
 const seen = () => {
   const room = document.querySelector<HTMLElement>('.room-host')
-  return !room?.querySelector('canvas') || room.dataset.drawn === 'true'
+  return !arriving.now && (!room?.querySelector('canvas') || room.dataset.drawn === 'true')
 }
 
 /** A second of an incident's clock, over and over, at the chosen pace. Returns how to stop. */

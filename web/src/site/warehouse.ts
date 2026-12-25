@@ -83,7 +83,7 @@ export const visitorsApart: Task = {
   name: 'Visitors are kept apart',
   check: (site) => {
     const exposed = Object.values(site.devices).find((d) => d.id !== 'guest' && d.kind !== 'router' && reaches(site, 'guest', d.id))
-    return result(vlanOf(site, 'guest') === 20 && !exposed, 'guest Wi-Fi on GUEST', () => exposed ? `guest Wi-Fi can reach the ${exposed.name}` : why(site, 'guest'), () => dark(site, 'guest', exposed ? 'a phone on the guest Wi-Fi can open the stock system' : `the guest Wi-Fi has address ${addressOf(site, 'guest')}`))
+    return result(vlanOf(site, 'guest') === 20 && !exposed, 'guest Wi-Fi on GUEST', () => exposed ? `guest Wi-Fi can reach the ${exposed.name}` : why(site, 'guest'), () => dark(site, 'guest', exposed ? `a phone on the guest Wi-Fi can ${reaches(site, 'guest', 'server') ? 'open the stock system' : `find the ${exposed.name.toLowerCase()}`}` : `the guest Wi-Fi has address ${addressOf(site, 'guest')}`))
   },
 }
 export const internet: Task = { name: 'Internet link', check: (site) => result(vlanOf(site, 'router') === 'trunk', 'uplink up', () => why(site, 'router'), () => dark(site, 'router', 'the router has a link and passes nothing on')) }

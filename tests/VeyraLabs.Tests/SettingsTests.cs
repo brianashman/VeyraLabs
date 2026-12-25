@@ -60,6 +60,20 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(3, questions.GetProperty("questions").GetArrayLength());
     }
 
+    [Fact]
+    public async Task The_tabs_named_come_first_and_the_others_follow()
+    {
+        await Post("/api/settings/apply", new { changes = new { tabOrder = "SOC, places", tabPlaces = false } });
+        var values = await Values();
+        Assert.Equal("soc places today learn problems projects skills", values["tabOrder"].GetString());
+        Assert.False(values["tabPlaces"].GetBoolean());
+        foreach (var wrong in new[] { "soc soc", "settings", "nowhere" })
+        {
+            var refused = await _http.PostAsJsonAsync("/api/settings/apply", new { changes = new { tabOrder = wrong } });
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        }
+    }
+
     [Theory]
     [InlineData("terminalFontSize", "200")]
     [InlineData("terminalFontSize", "13.2")]

@@ -13,8 +13,10 @@ export const levels = {
 export type Level = keyof typeof levels
 export type Quality = 'auto' | Level
 
-/** Drawing in software, or on the stand-in card of a virtual machine: either way the places will be slow. */
-export const noCard = (chip: string) => /swiftshader|llvmpipe|softpipe|software|basic render|svga3d|virgl|virtualbox/i.test(chip)
+/** Drawn by the processor, with no card at all. */
+export const softwareOnly = (chip: string) => /swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip)
+/** Software, or the stand-in card of a virtual machine: either way the places will be slow. */
+export const noCard = (chip: string) => softwareOnly(chip) || /svga3d|virgl|virtualbox/i.test(chip)
 
 /**
  * Where to start before any frame has been timed, from the name the browser gives the graphics chip. Only a separate

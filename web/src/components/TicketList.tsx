@@ -18,7 +18,7 @@ function suggestions(all: Exercise[], dashboard?: Dashboard) {
   const next = dashboard?.next
   const picks = [
     ...step?.kind === 'problem' ? [{ id: step.id, why: step.why }] : [],
-    ...instead?.kind === 'problem' ? [{ id: instead.id, why: step?.kind === 'lesson' ? `It practises "${step.title}", the lesson Today suggests next.` : 'It practises the lesson Today suggests next.' }] : [],
+    ...instead?.kind === 'problem' ? [{ id: instead.id, why: step?.kind === 'lesson' ? `It practices "${step.title}", the lesson Today suggests next.` : 'It practices the lesson Today suggests next.' }] : [],
     ...next ? [{ id: next.exerciseId, why: next.reason }] : [],
     ...all.filter((e) => !e.solved).map((e) => ({ id: e.id, why: e.attempts ? 'You tried it and have not solved it yet.' : 'The easiest one you have not tried.' })),
   ]
@@ -127,7 +127,7 @@ function Ticket({ exercise, take, remove, heading }: { exercise: Exercise; take:
       <p className="label mt-4 mb-1">The ticket</p>
       <p className="reading">{exercise.ticket}</p>
       <dl className="mt-4 border-t border-line pt-3 text-sm text-muted">
-        <div><dt className="inline font-semibold">You will practise: </dt><dd className="inline">{exercise.skills.map(skillName).join(', ')}</dd></div>
+        <div><dt className="inline font-semibold">You will practice: </dt><dd className="inline">{exercise.skills.map(skillName).join(', ')}</dd></div>
         <div><dt className="inline font-semibold">You should know: </dt><dd className="inline">{exercise.prerequisites.join(', ')}</dd></div>
       </dl>
       <div className="mt-4 flex items-center justify-between gap-3">

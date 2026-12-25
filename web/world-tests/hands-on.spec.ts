@@ -1,7 +1,7 @@
 /** What the hands-on parts of two jobs do to the shared models: no picture needed. */
 import { expect, test } from '@playwright/test'
 import { incidents } from '../src/secops/incidents'
-import { check, cutTie, hall, leadOf, openDoor, plugLead, slackNote, slide, slideRisk, step } from '../src/site/hall'
+import { atBay, atShelf, check, cutTie, hall, leadOf, openDoor, plugLead, pullRisk, slackNote, slide, slideRisk, step, toBin } from '../src/site/hall'
 import { cable } from '../src/site/model'
 
 const off = incidents.bay.tasks.find((t) => t.name === 'The box is off the network')!
@@ -36,4 +36,23 @@ test('cutting the tie first keeps the share up', () => {
   // A shift saved before there was a lead counts as one with nothing wrong.
   const old = { ...hall(), lead: undefined }
   expect(onNetwork(old)).toBe(true)
+})
+
+// files-02 out on its rails with the failed drive gone from bay 3 and one off the shelf pushed in.
+const fitted = (shelf: number) => {
+  const open = slide(cutTie(openDoor(hall(), true)), 'files-02')
+  return atBay(atShelf(toBin(atBay(open, 'files-02', 2, 0)), shelf), 'files-02', 2, 0)
+}
+
+test('a drive the mirror never took in comes out freely', () => {
+  const small = fitted(0)
+  expect(pullRisk(small, 'files-02', 2)).toBeUndefined()
+  expect(atBay(small, 'files-02', 2, 0)).toMatchObject({ pulled: 0, lost: false })
+})
+
+test('pulling a working drive still counts', () => {
+  const open = slide(cutTie(openDoor(hall(), true)), 'files-02')
+  expect(pullRisk(open, 'files-02', 0)).toContain('working')
+  expect(atBay(open, 'files-02', 0, 0)).toMatchObject({ pulled: 1 })
+  expect(atBay(fitted(2), 'files-02', 2, 0)).toMatchObject({ pulled: 1 })
 })

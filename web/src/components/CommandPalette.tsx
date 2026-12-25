@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router'
 import { request, skillName, type Exercise } from '../lib/api'
 import type { InvestigationList } from '../lib/investigation'
 import type { LessonList } from '../lib/lessons'
-import { offered, sections } from '../lib/menus'
+import { sections } from '../lib/menus'
 import { usePrefs } from '../lib/prefs'
 import { settings } from '../lib/settings'
 import { cn } from './ui'
@@ -74,7 +74,7 @@ export default function CommandPalette() {
   const [entries, setEntries] = useState<Entry[]>([...pages, ...settingEntries])
   const [at, setAt] = useState(0)
   const navigate = useNavigate()
-  const { system, findShortcut } = usePrefs().prefs
+  const { findShortcut } = usePrefs().prefs
   const label = findShortcut === 'off' ? '' : findShortcut.toUpperCase()
 
   useEffect(() => {
@@ -100,7 +100,7 @@ export default function CommandPalette() {
     return () => { current = false }
   }, [open])
 
-  const found = matching(entries.filter((e) => offered(e.to, system)), query)
+  const found = matching(entries, query)
   const chosen = Math.min(at, Math.max(0, found.length - 1))
   useEffect(() => {
     if (open) document.getElementById(`palette-${chosen}`)?.scrollIntoView({ block: 'nearest' })

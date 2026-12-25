@@ -179,7 +179,7 @@ function one(at: Console, line: string, site: Site): Result {
   const words = low.split(' ')
   const same = (out: string[]) => ({ out, site })
   const to = (next: Site, out: string[] = []) => ({ out, site: next })
-  const unknown = () => same(windows.includes(at) ? [notRecognized(said.split(' ')[0]), 'Type help for the commands this server knows.'] : [`'${said}' is not recognised here. Type help.`])
+  const unknown = () => same(windows.includes(at) ? [notRecognized(said.split(' ')[0]), 'Type help for the commands this server knows.'] : [`'${said}' is not recognized here. Type help.`])
   if (!said) return same([])
   if (low === 'help' || low === '?') return same(consoles[at].help)
 

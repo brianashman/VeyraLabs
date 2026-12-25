@@ -17,7 +17,7 @@ import { simulationOf, systemName } from '../lib/systems'
 
 export default function ProblemsPage() {
   const { prefs, set } = usePrefs()
-  const { system, problemLevel, hideSolved } = prefs
+  const { system, problemLevel, hideSolved, tabPlaces } = prefs
   const [where, setWhere] = useState(() => localStorage.getItem('veyralabs.problem.where') ?? 'page')
   const { data, error, reload } = useApi<Exercise[]>('/api/exercises')
   const { data: allLabs } = useApi<Lab[]>('/api/labs')
@@ -41,13 +41,13 @@ export default function ProblemsPage() {
     localStorage.setItem('veyralabs.problem.where', 'page')
     setWhere('page')
     // A link that asks for one problem keeps its place.
-    if (!new URLSearchParams(window.location.search).has('start')) navigate('/places', { replace: true })
-  }, [navigate])
+    if (tabPlaces && !new URLSearchParams(window.location.search).has('start')) navigate('/places', { replace: true })
+  }, [navigate]) // eslint-disable-line react-hooks/exhaustive-deps
   // Create links here with ?start=id to open the new exercise straight away.
   const [search, setSearch] = useSearchParams()
   const wanted = search.get('start')
   const asking = search.get('view') === 'questions'
-  const drilling = search.get('view') === 'networking' && system === 'linux'
+  const drilling = search.get('view') === 'networking'
   // Investigations moved to SOC, so an old link to them follows.
   const moved = useLocation().hash === '#investigations'
   useEffect(() => {
@@ -86,7 +86,7 @@ export default function ProblemsPage() {
 
   const lab = labs?.find((l) => l.id === labId)
   // The office has a server for the built-in Linux simulation's problems; anything else is worked on its own page.
-  const machine = !labId && chosen ? realMachines.find((m) => suits(m, chosen.id)) : undefined
+  const machine = tabPlaces && !labId && chosen ? realMachines.find((m) => suits(m, chosen.id)) : undefined
   const open = (exercise: Exercise) => {
     setChosen(exercise)
     setApproved(false)
@@ -147,7 +147,7 @@ export default function ProblemsPage() {
   const deleted = removed.data?.filter((r) => !r.id.startsWith('veyra.')) ?? []
 
   return (
-    <Page title="Problems" subtitle={drilling ? 'Read Linux network output and work with IPv4.' : asking ? 'Short questions on what you have practiced.' : 'Realistic tickets. Find the cause, fix it, explain it.'}
+    <Page title="Problems" subtitle={drilling ? (system === 'linux' ? 'Read Linux network output and work with IPv4.' : 'Work with IPv4 addresses and subnets.') : asking ? 'Short questions on what you have practiced.' : 'Realistic tickets. Find the cause, fix it, explain it.'}
       actions={
         !asking && !drilling && <AddProblem added={refresh} />
       }>
@@ -205,7 +205,7 @@ export default function ProblemsPage() {
 
       <Modal open={!!chosen} onClose={() => !busy && setChosen(undefined)} title={chosen?.title ?? ''} description="Choose where to work.">
         <div className="space-y-4">
-          {chosen && <p className="text-sm"><span className="font-semibold">Skills you will practise:</span> {chosen.skills.map(skillName).join(', ')}</p>}
+          {chosen && <p className="text-sm"><span className="font-semibold">Skills you will practice:</span> {chosen.skills.map(skillName).join(', ')}</p>}
           <label className="block font-semibold">
             Environment
             <select className="mt-1 font-normal" value={labId} onChange={(e) => { setLabId(e.target.value); setApproved(false) }} disabled={busy}>
@@ -253,7 +253,7 @@ export default function ProblemsPage() {
               </div>
             </fieldset>
           )}
-          {chosen?.id.startsWith('win-') && (lab ? <Link to={`/case/${chosen.id}`} className="link text-sm">Investigate it in the clinic first</Link>
+          {tabPlaces && chosen?.id.startsWith('win-') && (lab ? <Link to={`/case/${chosen.id}`} className="link text-sm">Investigate it in the clinic first</Link>
             : <Button asChild variant="secondary" className="w-full"><Link to={`/case/${chosen.id}`}>Investigate it in the clinic instead</Link></Button>)}
           <WritingChoice />
           <Alert>{failure}</Alert>

@@ -28,6 +28,7 @@ import { preloaded } from '../lib/preload'
 import { useFill } from '../lib/useFill'
 import { reached } from '../places/progress'
 import { Hud, RoomMenu, TaskCard, PromptLine } from '../places/ui'
+import Arrival from '../places/Arrival'
 
 const Terminal = preloaded(() => import('../components/Terminal'))
 type Health = { status: string; healthy: boolean; ticket?: string; broke?: string[] }
@@ -343,6 +344,9 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
 
   // A night shift has its own list, and its own surprises to find.
   const cageStep = room ? undefined : power.step(held.feed)
+  // The two jobs done by hand in the hall, listed with the servers' wherever jobs are.
+  const driveDone = check(site, Math.max(now, site.rebuilding ?? 0)).every((t) => t.ok), powerDone = power.check(feed).every((t) => t.ok)
+  const byHand = place !== 'hall' ? [] : [{ name: `${FAILED.server}: A drive has failed (by hand)`, ok: driveDone }, { name: 'cage 2: Power feed B is lost (by hand)', ok: powerDone }]
   const job = jobs.find((j) => j.id === open)
   const goingTo = sentTo && stateOf(sentTo).look !== 'healthy' ? sentTo : undefined
   const attempt = job && attemptOf(job)
@@ -350,14 +354,15 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
 
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
-      <div ref={host} className="room-host absolute inset-0" />
+      <div ref={host} data-room className="room-host absolute inset-0" />
+      <Arrival key={place} id={place} />
       {failed && <NoRoom />}
       {!running && (
         <Hud task={{
             goal: place === 'hall' ? 'Fix every server and system on the floor that needs work.' : 'Fix every server on the lower ground that needs work.',
             next: goingTo ? <Aimed at={aim}>{(aim) => aim?.kind === 'job' && aim.id === goingTo.id ? `This is ${goingTo.server}. Use it (E).` : `${walk(goingTo)} Tab lists all the jobs.`}</Aimed> : (place === 'hall' && ((held.feed.key && cageStep) || driveStep(held.drive, Math.max(now, held.drive.rebuilding ?? 0)) || cageStep)) || <Aimed at={aim}>{(aim) => aim ? 'Look it over, then use it (E).' : 'Walk to something marked Needs work and use it (E). Tab lists all the jobs.'}</Aimed>,
             careful: 'These machines are in use. Change only what the fault needs, and leave healthy ones alone.',
-            items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
+            items: [...jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })), ...byHand],
           }} sound={(next) => scene.current?.sound(next)} title={title}
           // The basement is under the night office; its lift goes back up.
           actions={place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => ride(() => void navigate('/night'))}>Lift up to the Operations Room</Button>} locked={locked} open={!!open} notebook={() => setOpen('desk')} bookName="Jobs"
@@ -414,13 +419,13 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             {place === 'hall' && (
               <button type="button" onClick={() => setOpen('drive')} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
                 <span><strong className="font-mono">{FAILED.server}</strong> · A drive has failed (by hand)</span>
-                <span className="shrink-0 text-muted">{check(site, Math.max(now, site.rebuilding ?? 0)).every((t) => t.ok) ? 'Healthy' : 'Needs work'}</span>
+                <span className="shrink-0 text-muted">{driveDone ? 'Healthy' : 'Needs work'}</span>
               </button>
             )}
             {place === 'hall' && (
               <button type="button" onClick={() => setOpen('power')} className="flex cursor-pointer justify-between gap-3 border border-line px-3 py-2 text-left text-sm hover:border-ink">
                 <span><strong className="font-mono">cage 2</strong> · Power feed B is lost (by hand)</span>
-                <span className="shrink-0 text-muted">{power.check(feed).every((t) => t.ok) ? 'Healthy' : 'Needs work'}</span>
+                <span className="shrink-0 text-muted">{powerDone ? 'Healthy' : 'Needs work'}</span>
               </button>
             )}
           </div>

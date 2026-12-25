@@ -11,6 +11,7 @@ import PageFailure from './components/PageFailure'
 import RestartNotice from './components/RestartNotice'
 import SlowNotice from './components/SlowNotice'
 import GraphicsNotice from './components/GraphicsNotice'
+import NeedsCard, { OfficeNeedsCard } from './components/NeedsCard'
 import SystemSwitch from './components/SystemSwitch'
 import UpdateNotice from './components/UpdateNotice'
 import VmSwitch from './components/VmSwitch'
@@ -20,15 +21,14 @@ import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
 import ProblemsPage from './pages/ProblemsPage'
 import SkillsPage from './pages/SkillsPage'
-import { sections, within } from './lib/menus'
+import { sections, shownSections, within } from './lib/menus'
 import { usePrefs } from './lib/prefs'
+import { startPages } from './lib/startPages'
 import { preloadAll, preloaded } from './lib/preload'
 import { myPages } from './mine/pages'
 import { jumpToTop, useLinkedSection, useSmoothScrolling } from './lib/scroll'
 
 // The larger pages are fetched after the everyday ones, so those start sooner.
-const startPages = { today: '/', learn: '/learn', problems: '/problems', projects: '/projects', soc: '/soc', progress: '/skills', night: '/night' }
-
 const AdvancedSettingsPage = preloaded(() => import('./pages/AdvancedSettingsPage'))
 const AllSettingsPage = preloaded(() => import('./pages/AllSettingsPage'))
 const AppearancePage = preloaded(() => import('./pages/AppearancePage'))
@@ -59,9 +59,10 @@ export default function App() {
   useEffect(tellDone, [])
   // The chosen start page, when the app is opened at its front. Today stays where its tab leads.
   const navigate = useNavigate()
-  const { startPage } = usePrefs().prefs
+  const { prefs } = usePrefs()
+  const { startPage } = prefs
   useEffect(() => {
-    if (window.location.pathname === '/' && !window.location.search && startPage !== 'today') navigate(startPages[startPage] ?? '/', { replace: true })
+    if (window.location.pathname === '/' && !window.location.search && startPage !== 'today' && (startPage !== 'night' || prefs.tabPlaces)) navigate(startPages[startPage] ?? '/', { replace: true })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // Create keeps one page while moving between its sessions, so the list beside them does not blink.
   // A walked place fills the window, so the app's notices wait until it is left.
@@ -84,7 +85,7 @@ export default function App() {
         </NavLink>
         <SystemSwitch />
         <nav aria-label="Main" className="tabs order-last flex w-full min-w-0 flex-wrap items-stretch lg:order-none lg:w-auto lg:flex-nowrap lg:overflow-x-auto text-[0.9rem] lg:h-(--masthead) xl:text-base">
-          {sections.map((section) => {
+          {shownSections(prefs).map((section) => {
             const here = within(section, location.pathname)
             return (
               <Fragment key={section.label}>
@@ -120,14 +121,14 @@ export default function App() {
           <Route path="/ask" element={<AskPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/create" element={<CreatePage />} />
-          <Route path="/night" element={<NightPage />} />
+          <Route path="/night" element={<OfficeNeedsCard><NightPage /></OfficeNeedsCard>} />
           <Route path="/building" element={<BuildingPage />} />
-          <Route path="/case/:id" element={<CasePage />} />
-          <Route path="/case/warehouse" element={<WarehousePage />} />
+          <Route path="/case/:id" element={<NeedsCard><CasePage /></NeedsCard>} />
+          <Route path="/case/warehouse" element={<NeedsCard><WarehousePage /></NeedsCard>} />
           <Route path="/places" element={<PlacesPage />} />
-          <Route path="/secops" element={<SecOpsPage />} />
-          <Route path="/datacenter" element={<DataCenterPage key="hall" place="hall" />} />
-          <Route path="/basement" element={<DataCenterPage key="basement" place="basement" />} />
+          <Route path="/secops" element={<NeedsCard><SecOpsPage /></NeedsCard>} />
+          <Route path="/datacenter" element={<NeedsCard><DataCenterPage key="hall" place="hall" /></NeedsCard>} />
+          <Route path="/basement" element={<NeedsCard><DataCenterPage key="basement" place="basement" /></NeedsCard>} />
           <Route path="/soc" element={<SocPage />} />
           <Route path="/create/:id" element={<CreatePage />} />
           <Route path="/attempts/:id" element={<AttemptPage />} />

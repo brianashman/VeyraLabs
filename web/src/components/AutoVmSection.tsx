@@ -108,7 +108,7 @@ export default function AutoVmSection({ onCreated }: { onCreated: () => void }) 
           <form onSubmit={create} className="space-y-2">
             <label className="block">What should the VM be for?
               <textarea required maxLength={1000} rows={3} className="mt-1" value={description} onChange={(e) => setDescription(e.target.value)}
-                placeholder="A small web server behind a reverse proxy, to practise troubleshooting nginx" />
+                placeholder="A small web server behind a reverse proxy, to practice troubleshooting nginx" />
             </label>
             <ModelNeeded />
             {data.blocker && <p className="note text-sm [--note:var(--warn)]">{data.blocker}</p>}

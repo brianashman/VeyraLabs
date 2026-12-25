@@ -8,7 +8,7 @@ import { keepDrawing } from '../src/places/quality'
 const make = () => {
   Object.assign(globalThis, { window: { devicePixelRatio: 2 }, document: { hidden: false }, localStorage: { getItem: () => null, setItem: () => {} } })
   let ratio = 1.5
-  const renderer = { getPixelRatio: () => ratio, setPixelRatio: (r: number) => { ratio = r }, setSize: () => {}, shadowMap: {}, setRenderTarget: () => {}, getContext: () => ({ getExtension: () => null, getParameter: () => 'Intel UHD', RENDERER: 0 }) } as unknown as THREE.WebGLRenderer
+  const renderer = { domElement: { addEventListener: () => {} }, getPixelRatio: () => ratio, setPixelRatio: (r: number) => { ratio = r }, setSize: () => {}, shadowMap: {}, setRenderTarget: () => {}, getContext: () => ({ getExtension: () => null, getParameter: () => 'Intel UHD', RENDERER: 0 }) } as unknown as THREE.WebGLRenderer
   const drawing = keepDrawing(renderer, new THREE.Scene(), { clientWidth: 800, clientHeight: 600 } as HTMLElement)
   return { drawing, run: (ms: number, seconds: number) => { for (let t = 0; t < seconds * 1000; t += ms) drawing.frame(ms) }, ratio: () => ratio }
 }

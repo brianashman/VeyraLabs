@@ -26,6 +26,7 @@ import Computer from '../places/Computer'
 import { Desktop } from '../screens/Desktop'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys, PromptLine } from '../places/ui'
+import Arrival from '../places/Arrival'
 
 /** The cable tracer: in the hand or on the bench, and the socket its sender is clipped to. */
 type Tool = { inHand: boolean; sender?: DeviceId }
@@ -102,10 +103,12 @@ export default function WarehousePage() {
   useEffect(() => { use.current = (spot) => {
     // Only the security room's visit has one, and it has its own page.
     if (spot.kind === 'box') return
+    // What was said about the last thing done does not stay over the next.
+    setSaid('')
     const again = spot.kind === 'panel' && tugged.current === spot.n
     tugged.current = undefined
     // With the panel end in the hand, the only place for it is the socket it came out of.
-    if (held && stayed && (spot.kind === 'panel' || spot.kind === 'port')) {
+    if (held && stayed && ((spot.kind === 'panel' && !tool.inHand) || spot.kind === 'port')) {
       const home = device(held).panel!
       if (spot.kind === 'panel' && spot.n === home) {
         const shut = change(cable(net, held, stayed), { held: undefined })
@@ -156,16 +159,17 @@ export default function WarehousePage() {
     } else if (spot.kind === 'panel') {
       const d = devices.find((v) => v.panel === spot.n && v.id in net.devices)
       const id = d?.id as DeviceId | undefined
-      if (id && held === id) { setState((s) => ({ ...s, held: undefined })); setSaid(`You leave ${lead(id)} hanging.`) }
-      else if (id && !held && !net.cables[id]) take(id, `You take the lead from socket A${spot.n}.`)
-      else if (tool.inHand) {
+      // With the tracer in hand the socket is probed, as the prompt says, even if a lead hangs loose there.
+      if (tool.inHand) {
         if (!tool.sender) return setSaid('Silence. The sender is not clipped on anything.')
         const off = Math.abs(spot.n - device(tool.sender).panel!)
         if (off) return setSaid(off === 1 ? `A${spot.n}: a faint warble. Close.` : `A${spot.n}: nothing but hiss.`)
         const to = tool.sender
         setState((s) => ({ ...s, traced: s.traced.includes(to) ? s.traced : [...s.traced, to] }))
         setSaid(`Loud and steady. The ${device(to).name.toLowerCase()} socket comes out at A${spot.n}.`)
-      } else if (held) setSaid(`Put down ${lead(held)} first.`)
+      } else if (id && held === id) { setState((s) => ({ ...s, held: undefined })); setSaid(`You leave ${lead(id)} hanging.`) }
+      else if (id && !held && !net.cables[id]) take(id, `You take the lead from socket A${spot.n}.`)
+      else if (held) setSaid(`Put down ${lead(held)} first.`)
       else if (id && net.cables[id]) {
         if (again) return take(id, `You pull lead A${spot.n} out of the patch panel.`, true, net.cables[id])
         tugged.current = spot.n
@@ -370,7 +374,8 @@ export default function WarehousePage() {
 
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
-      <div ref={host} className="room-host absolute inset-0" />
+      <div ref={host} data-room className="room-host absolute inset-0" />
+      <Arrival id="warehouse" />
       {failed && <NoRoom what="3D warehouse" />}
       {/* A tug is watched at the switch ports, so its message goes to the top, out of the way. */}
       {said && <p role="status" className={`pointer-events-none absolute ${said.startsWith('You tug') ? 'top-16' : 'bottom-24'} left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm`}>{said}</p>}

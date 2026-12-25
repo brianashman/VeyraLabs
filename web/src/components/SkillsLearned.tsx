@@ -1,14 +1,14 @@
 import { skillName, type Attempt } from '../lib/api'
 import { Mastery } from './ui'
 
-/** What an attempt practised and how far each skill moved. Shown only once it has been checked. */
+/** What an attempt practiced and how far each skill moved. Shown only once it has been checked. */
 export default function SkillsLearned({ attempt }: { attempt: Attempt }) {
   const debrief = attempt.debrief
   if (!debrief) return null
   return (
     <section aria-labelledby="skills-learned">
       <h3 id="skills-learned" className="mt-6 font-serif text-lg font-semibold">
-        {debrief.card.resolved ? 'Skills learned' : 'Skills practised'}
+        {debrief.card.resolved ? 'Skills learned' : 'Skills practiced'}
       </h3>
       <ul className="mt-1 divide-y divide-line">
         {debrief.skills.map((skill) => {
@@ -31,7 +31,7 @@ export default function SkillsLearned({ attempt }: { attempt: Attempt }) {
         })}
       </ul>
       {attempt.countedUnder && <p className="mt-1 text-sm text-muted">These count under {attempt.countedUnder}. Choose it at the top of the page to see them in Progress.</p>}
-      <p className="label mt-4">You practised how to</p>
+      <p className="label mt-4">You practiced how to</p>
       <ul className="mt-1 list-disc pl-5">{debrief.learningObjectives.map((o) => <li key={o}>{o}</li>)}</ul>
       {!!debrief.approaches?.length && (
         <>
