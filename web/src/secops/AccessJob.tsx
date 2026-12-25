@@ -4,7 +4,8 @@
  */
 import { Aimed, useAim } from '../places/aim'
 import { keyName, keyOf, everyBeat, roomKeys } from '../places/feel'
-import { unlessOver, useScreen } from '../places/screen'
+import { screen, useScreen } from '../places/screen'
+import { LastWarning } from './LastWarning'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -102,7 +103,7 @@ export default function AccessJob() {
     if (waiting) return
     return everyBeat(() => {
       setSaved((had) => {
-        const next = unlessOver(had.world, tick({ ...had.world, tally: { ...had.world.tally, noEnd: practice.current ? 1 : 0 } }), failed)
+        const next = tick({ ...had.world, tally: { ...had.world.tally, noEnd: practice.current ? 1 : 0 } }, screen.up)
         return { ...had, world: next, calm: calm(next) ? next : had.calm }
       })
     })
@@ -258,6 +259,7 @@ export default function AccessJob() {
       {message && open !== 'phone' && open !== 'talk' && !over && <Notice key={message.id} from={message.from!} text={message.text} open={() => { setThread(message.from); setOpen('phone') }} />}
       {happening && !over && !open && <EventNote key={happening.key} event={happening} />}
       <Hud task={over ? undefined : task} notices={<>
+              {!!world.tally.held && !open && <LastWarning />}
               {picked && !open && line[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[line[1].call.who].name} is waiting on the line.</p>}
               {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
         </>}

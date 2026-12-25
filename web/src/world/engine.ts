@@ -101,10 +101,18 @@ export const failed = (world: World) => world.record.some((e) => e.harm === 'fai
 
 const holding = (world: World, rule: Rule) => rule.when.every((f) => f.startsWith('!') ? !world.holds[f.slice(1)] : world.holds[f])
 
-/** One second passes. */
-export function step(world: World, book: Book): World {
+/** Seconds after a screen is closed before the job can end badly, so that the last warning can be acted on. */
+export const FAIR = 30
+
+/**
+ * One second passes. While the player is on a screen everything goes on except the step that would end the job badly:
+ * that one waits, and for FAIR seconds more. `tally.held` says that it is waiting.
+ */
+export function step(world: World, book: Book, onScreen = false): World {
   if (failed(world)) return world
   let next: World = { ...world, at: world.at + 1, site: { ...world.site, clock: world.site.clock + 1000 } }
+  const fair = onScreen ? FAIR : Math.max(0, (world.tally.fair ?? 0) - 1)
+  if (fair || world.tally.fair || world.tally.held) next = { ...next, tally: { ...next.tally, fair, held: 0 } }
   for (const rule of book.rules) {
     const due = { ...next.due }, count = next.fired[rule.id] ?? 0
     if (!holding(next, rule) || (rule.times !== undefined && count >= rule.times) || (!rule.again && count > 0)) {
@@ -120,6 +128,11 @@ export function step(world: World, book: Book): World {
     }
     if (next.due[rule.id] < 0 || next.at < next.due[rule.id]) continue
     const change = book.effects[rule.then](next)
+    // Left armed, so it acts as soon as the player has had the time.
+    if (change?.harm === 'failed' && fair) {
+      next = { ...next, tally: { ...next.tally, held: 1 } }
+      continue
+    }
     const armed = { ...next.due }
     delete armed[rule.id]
     next = { ...next, due: armed, fired: { ...next.fired, [rule.id]: count + 1 } }

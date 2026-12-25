@@ -8,7 +8,8 @@ import { usePrefs } from '../lib/prefs'
  * shows them and passes on what is typed, handled, pinned and said.
  */
 import { keyName, keyOf, everyBeat, roomKeys } from '../places/feel'
-import { unlessOver, useScreen } from '../places/screen'
+import { screen, useScreen } from '../places/screen'
+import { LastWarning } from './LastWarning'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createCaseScene } from '../cases/scene'
@@ -126,7 +127,7 @@ export default function Incident() {
     if (waiting) return
     return everyBeat(() => {
       setSaved((had) => {
-        const next = unlessOver(had.world, tick(had.world), failed)
+        const next = tick(had.world, screen.up)
         return { ...had, world: next, calm: next.tally.noticed ? had.calm : next }
       })
     })
@@ -342,6 +343,7 @@ export default function Incident() {
       {failedDraw && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
       {latest && open !== 'phone' && open !== 'talk' && !over && <Notice key={latest.id} from={latest.from!} text={latest.text} open={() => { setThread(latest.from); setOpen('phone') }} />}
       <Hud task={over ? undefined : task} notices={<>
+          {!!world.tally.held && !open && <LastWarning />}
           {world.site.gear!.imager === 'server' && !open && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">Copying the server’s disk. Leave the blank disk in for about a minute.</p>}
           {world.site.gear!.imager === 'copied' && !open && <p role="status" className="border-l-3 border-good bg-surface/95 px-3 py-2 text-sm">The copy is ready. Take the disk out and put it in the evidence locker.</p>}
           {picked && !open && line[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[line[1].call.who].name} is waiting on the line.</p>}

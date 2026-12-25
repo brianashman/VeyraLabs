@@ -193,7 +193,7 @@ export const book: Book = {
 export const start = (seed: number) => begin(site(), seed, book, 'You took the job with remote desktop closed to everyone outside.')
 
 /** One second of the job as it is played: the world, and people noticing that they were not answered. */
-export const tick = (w: World) => ignored(arrange(step(w, book), callRules))
+export const tick = (w: World, onScreen = false) => ignored(arrange(step(w, book, onScreen), callRules))
 
 export const killSessions = (s: Site, source: string) => block(s, source)
 
