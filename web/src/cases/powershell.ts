@@ -3,7 +3,8 @@
  * reaches for around them, run against the same site model as the graphical windows. What is printed follows Windows
  * Server. `done` puts any change, typed or clicked, both ways for the report.
  */
-import { addAccount, expired, removeAccount, setAccount, setShare, type Account, type Right, type Site, type SiteEvent } from '../site/model'
+import { addAccount, addressOf, expired, removeAccount, setAccount, setService, setShare, type Account, type Right, type Service, type Site, type SiteEvent } from '../site/model'
+import { serviceNames, setServerAddress } from './clinicSite'
 import { args, flatten, list, notRecognized, parse, type Args, type Show, type Statement } from '../site/psline'
 
 export const PROMPT = 'PS C:\\>'
@@ -22,15 +23,15 @@ const builtin = ['Administrators', 'Users', 'Remote Desktop Users']
 const known = ['Administrators', 'Project Team', 'Inventory Operators', 'Users', 'Remote Desktop Users', 'Everyone']
 
 /** Commands that Windows has and this server does not play out. */
-const absent = ['shutdown', 'restart-computer', 'ipconfig', 'ping', 'tracert', 'nslookup', 'test-netconnection', 'netstat', 'get-service',
-  'restart-service', 'get-process', 'new-smbshare', 'set-smbshare', 'remove-smbshare', 'block-smbshareaccess', 'unblock-smbshareaccess',
+const absent = ['shutdown', 'restart-computer', 'ping', 'tracert', 'nslookup', 'test-netconnection', 'netstat',
+  'get-process', 'new-smbshare', 'set-smbshare', 'remove-smbshare', 'block-smbshareaccess', 'unblock-smbshareaccess',
   'set-acl', 'takeown', 'gpupdate', 'gpresult', 'new-localgroup', 'remove-localgroup', 'rename-localuser', 'get-command', 'get-content',
   'set-location', 'cd', 'notepad', 'lusrmgr.msc', 'compmgmt.msc']
 
 const names: Record<string, string> = Object.fromEntries(['Get-SmbShare', 'Get-SmbShareAccess', 'Grant-SmbShareAccess', 'Revoke-SmbShareAccess',
   'Get-LocalUser', 'New-LocalUser', 'Set-LocalUser', 'Enable-LocalUser', 'Disable-LocalUser', 'Remove-LocalUser', 'Get-LocalGroup',
   'Get-LocalGroupMember', 'Add-LocalGroupMember', 'Remove-LocalGroupMember', 'Get-Acl', 'Get-ChildItem', 'Test-Path', 'Get-WinEvent',
-  'Get-EventLog'].map((n) => [n.toLowerCase(), n]))
+  'Get-EventLog', 'Get-Service', 'Start-Service', 'Stop-Service', 'Restart-Service', 'Set-Service'].map((n) => [n.toLowerCase(), n]))
 
 const bare = (name = '') => name.replace(/^(\.|server|builtin|nt authority|localhost)\\/i, '').trim()
 const principal = (site: Site, name?: string) => [...known, ...Object.keys(site.accounts)].find((p) => p.toLowerCase() === bare(name).toLowerCase())
@@ -74,8 +75,20 @@ const acl = (site: Site) => [
 ]
 const processed = [`processed file: ${FOLDER}`, 'Successfully processed 1 files; Failed processing 0 files']
 
+export const startNames: Record<Service['start'], string> = { auto: 'Automatic', manual: 'Manual', disabled: 'Disabled' }
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1)
+
+/** What the server's System log holds, newest first. */
+export function systemLog(events: SiteEvent[]): [number, string][] {
+  return [...events].reverse().flatMap((e): [number, string][] => {
+    const f = e.fields ?? {}
+    if (e.kind === 'service') return [[7036, `The ${serviceNames[f.name] ?? f.name} service is now ${f.state}. Start type: ${startNames[f.start as Service['start']]}.`]]
+    return e.kind === 'network' ? [[10000, `Network settings changed. Address: ${f.address}`]] : []
+  })
+}
+
 /** What the server's Security log holds about accounts, newest first. */
-function securityLog(events: SiteEvent[]): [number, string][] {
+export function securityLog(events: SiteEvent[]): [number, string][] {
   return [...events].reverse().flatMap((e): [number, string][] => {
     const who = e.user ?? '', f = e.fields ?? {}
     if (e.kind === 'logon-failed') return [[4625, `An account failed to log on. Account: ${who}. Failure reason: ${f.reason}`]]
@@ -155,7 +168,10 @@ function command(site: Site, words: string[], show: Show, vars: Record<string, s
     return say(['Only a password can be kept here: $pw = Read-Host -AsSecureString'])
   }
 
+  if (name === 'net' && /^(start|stop)$/i.test(rest[0] ?? '')) return netService(site, rest, vars)
   if (name === 'net') return net(site, rest, vars)
+  if (name === 'ipconfig') return say(ipconfig(site))
+  if (name === 'netsh') return netsh(site, rest, vars)
   if (name === 'icacls') return icacls(site, rest, vars)
   if (name === 'whoami') return say(['server\\practiceadmin'])
   if (name === 'hostname') return say(['SERVER'])
@@ -197,6 +213,11 @@ const params: Record<string, [string[], string[]?]> = {
   'test-path': [['path']],
   'get-winevent': [['logname', 'filterhashtable', 'maxevents'], ['oldest']],
   'get-eventlog': [['logname', 'instanceid', 'newest', 'entrytype']],
+  'get-service': [['name', 'displayname']],
+  'start-service': [['name', 'displayname']],
+  'stop-service': [['name', 'displayname'], ['force']],
+  'restart-service': [['name', 'displayname'], ['force']],
+  'set-service': [['name', 'startuptype', 'status']],
 }
 
 function cmdlet(site: Site, name: string, { named, loose }: Args, show: Show, vars: Record<string, string>,
@@ -247,12 +268,15 @@ function cmdlet(site: Site, name: string, { named, loose }: Args, show: Show, va
       ...entries(site).map(([who, right], i): [string, string] => [i ? '' : 'Access', `${who} Allow  ${ntfs[right]}`])]]).map((l) => l.replace(/^(\s+):/, '$1 ')))
   }
 
+  if (name.endsWith('-service')) return services(site, name, named, first, show, say, fail)
+
   if (name === 'get-winevent' || name === 'get-eventlog') {
     const asked = `${named.logname ?? named.filterhashtable ?? loose[0] ?? ''}`
-    if (!/security/i.test(asked)) return fail('Only the Security log is kept on this server: -LogName Security')
+    if (!/security|system/i.test(asked)) return fail('Only the Security and System logs are kept on this server: -LogName Security')
+    const kept = /system/i.test(asked) ? systemLog(site.events) : securityLog(site.events)
     const ids = named.instanceid ?? /\bid\s*=\s*([\d,\s]+)/i.exec(named.filterhashtable ?? '')?.[1]
     const wanted = ids && list(ids).join(' ').split(/[,\s]+/).filter(Boolean).map(Number)
-    const found = securityLog(site.events).filter(([id]) => !wanted || wanted.includes(id)).slice(0, Number(named.maxevents ?? named.newest) || 20)
+    const found = kept.filter(([id]) => !wanted || wanted.includes(id)).slice(0, Number(named.maxevents ?? named.newest) || 20)
     return found.length ? say(table(['Id', 'Message'], found.map(([id, message]) => [String(id), message]))) : fail('No events were found that match the specified selection criteria.')
   }
 
@@ -313,6 +337,69 @@ function cmdlet(site: Site, name: string, { named, loose }: Args, show: Show, va
     next = setAccount(next, one.name, { groups: add ? [...one.groups, group] : one.groups.filter((g) => g !== group) })
   }
   return say([], next)
+}
+
+/** Get-, Start-, Stop-, Restart- and Set-Service. */
+function services(site: Site, name: string, named: Args['named'], first: string | undefined, show: Show,
+  say: (out: string[], next?: Site) => Shell, fail: (...out: string[]) => Shell): Shell {
+  const all = site.devices.server.services ?? {}
+  const asked = (named.displayname ?? first ?? '').toLowerCase()
+  const key = Object.keys(all).find((k) => k.toLowerCase() === asked || serviceNames[k].toLowerCase() === asked)
+  const rows = (some: string[], from: Site) => shown(show, some.map((k): [string, string][] => {
+    const s = from.devices.server.services![k]
+    return [['Status', capital(s.state)], ['Name', k], ['DisplayName', serviceNames[k]], ['StartType', startNames[s.start]]]
+  }), ['Status', 'Name', 'DisplayName'])
+  if (name === 'get-service' && !asked) return say(rows(Object.keys(all), site))
+  if (!key) return fail(asked ? `Cannot find any service with service name '${asked}'.` : 'Name the service, for example: Get-Service ClinicStock')
+  if (name === 'get-service') return say(rows([key], site))
+  let next = site
+  if (name === 'set-service') {
+    const start = (Object.keys(startNames) as Service['start'][]).find((s) => startNames[s].toLowerCase() === named.startuptype?.toLowerCase())
+    if (named.startuptype && !start) return fail('-StartupType is Automatic, Manual or Disabled.')
+    const state = named.status?.toLowerCase()
+    if (state && state !== 'running' && state !== 'stopped') return fail('-Status is Running or Stopped.')
+    if (!start && !state) return fail('Say what to set, for example -StartupType Automatic.')
+    if (start) next = setService(next, 'server', key, { start })
+    if (!state) return say([], next)
+  }
+  const stop = name === 'stop-service' || named.status?.toLowerCase() === 'stopped'
+  const now = next.devices.server.services![key]
+  if (!stop && now.start === 'disabled') return say([`Service '${serviceNames[key]} (${key})' cannot be started because it is disabled. Change its start type first.`], next)
+  const state = stop ? 'stopped' : 'running'
+  return say([], now.state === state && name !== 'restart-service' ? next : setService(next, 'server', key, { state }))
+}
+
+/** net start and net stop, by either name. */
+function netService(site: Site, rest: string[], vars: Record<string, string>): Shell {
+  const [verb, ...words] = rest, asked = words.join(' ').toLowerCase()
+  const say = (out: string[], next = site): Shell => ({ site: next, out, vars })
+  const all = site.devices.server.services ?? {}
+  if (!asked) return say(['These Windows services are started:', '', ...Object.keys(all).filter((k) => all[k].state === 'running').map((k) => `   ${serviceNames[k]}`), ...completed])
+  const key = Object.keys(all).find((k) => k.toLowerCase() === asked || serviceNames[k].toLowerCase() === asked)
+  if (!key) return say(helpMsg(2185, 'The service name is invalid.'))
+  const stop = verb.toLowerCase() === 'stop', service = all[key], title = serviceNames[key]
+  if ((service.state === 'stopped') === stop) return say(helpMsg(stop ? 3521 : 2182, `The ${title} service ${stop ? 'is not started' : 'has already been started'}.`))
+  if (!stop && service.start === 'disabled') return say(netError(1058, 'The service cannot be started because it is disabled.'))
+  return say([`The ${title} service was ${stop ? 'stopped' : 'started'} successfully.`, ''], setService(site, 'server', key, { state: stop ? 'stopped' : 'running' }))
+}
+
+function ipconfig(site: Site): string[] {
+  const address = site.devices.server.address, ip = addressOf(site, 'server')
+  const row = (name: string, value: string) => `   ${name.padEnd(34, ' .')}: ${value}`
+  return ['', 'Windows IP Configuration', '', 'Ethernet adapter Ethernet:', '', row('IPv4 Address', ip),
+    row('Subnet Mask', 'dhcp' in address ? '255.255.255.0' : address.mask), row('Default Gateway', 'dhcp' in address ? '192.168.10.1' : address.gateway), '']
+}
+
+/** netsh interface ip set address "Ethernet" dhcp, or static <address> <mask> <gateway>. */
+function netsh(site: Site, rest: string[], vars: Record<string, string>): Shell {
+  const say = (out: string[], next = site): Shell => ({ site: next, out, vars })
+  const words = rest.map((w) => w.replace(/^(name|source|address|mask|gateway)=/i, ''))
+  const [context, ip, verb, what, adapter, source, ...values] = words.map((w) => w.toLowerCase())
+  if (context !== 'interface' || !/^(ip|ipv4)$/.test(ip) || verb !== 'set' || what !== 'address' || adapter !== 'ethernet') return say(['Only one netsh command is simulated here: netsh interface ip set address "Ethernet" dhcp (or static <address> <mask> <gateway>).'])
+  if (source === 'dhcp') return say([''], setServerAddress(site, { dhcp: true, reserve: 10 }))
+  const [address, mask, gateway = ''] = values
+  if (source !== 'static' || !address || !mask) return say(['Give the address and the mask: static 192.168.10.10 255.255.255.0 192.168.10.1'])
+  return say([''], setServerAddress(site, { ip: address, mask, gateway }))
 }
 
 const badName = (name: string) => name.length > 20 || /["/\\[\]:;|=,+*?<>@]/.test(name)
@@ -476,6 +563,15 @@ export function done(before: Site, after: Site): Step[] {
     for (const g of groups) if (!a.groups.includes(g)) put(`Remove-LocalGroupMember -Group ${quote(g)} -Member ${a.name}`, `${a.name}, Member Of: remove ${g}`)
   }
   for (const name of Object.keys(before.accounts)) if (!after.accounts[name]) put(`Remove-LocalUser ${quote(name)}`, `Local Users and Groups: delete ${name}`)
+  for (const [key, is] of Object.entries(after.devices.server?.services ?? {})) {
+    const was = before.devices.server.services![key], name = serviceNames[key]
+    if (was.start !== is.start) put(`Set-Service ${key} -StartupType ${startNames[is.start]}`, `Services: ${name}, Startup type ${startNames[is.start]}`)
+    if (was.state !== is.state) put(`${is.state === 'running' ? 'Start' : 'Stop'}-Service ${key}`, `Services: ${name}, ${is.state === 'running' ? 'Start' : 'Stop'}`)
+  }
+  const address = after.devices.server?.address
+  if (address && JSON.stringify(address) !== JSON.stringify(before.devices.server.address)) {
+    put(`netsh interface ip set address "Ethernet" ${'dhcp' in address ? 'dhcp' : `static ${address.ip} ${address.mask} ${address.gateway}`}`, `Network: ${'dhcp' in address ? 'get an address automatically' : `use the address ${address.ip}`}`)
+  }
   const was = before.devices.grace, is = after.devices.grace
   if (was && is) {
     if (was.vlan !== is.vlan) put(is.vlan ? `netsh wlan connect name=${is.vlan === 10 ? 'Clinic-Staff' : 'Clinic-Guest'}` : 'netsh wlan disconnect', `Laptop: Network, ${is.vlan ? (is.vlan === 10 ? 'Clinic-Staff' : 'Clinic-Guest') : 'not connected'}`)
