@@ -357,7 +357,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       end.set(0, -upper - fore * Math.cos(bend), fore * Math.sin(bend)).normalize()
       arm.quaternion.setFromUnitVectors(end, goal.normalize())
       // Elbows stand out a little from the sides.
-      arm.quaternion.premultiply(swivel.setFromAxisAngle(goal, s * (lerp(lerp(0.3, 0.06, away), 0.42, lowered) + size.splay * (1 - away) + Math.max(0, size.front - 0.125) * 7 + (pose === 'armsCrossed' ? 0.85 : pose === 'lift' ? 0.3 : working ? 0.2 : keys ? 0 : 0.5))))
+      arm.quaternion.premultiply(swivel.setFromAxisAngle(goal, s * (lerp(lerp(0.3, 0.06, away), 0.42, lowered) + size.splay * (1 - away) + Math.max(0, size.front - 0.125) * 7 + (pose === 'armsCrossed' ? 0.85 : pose === 'lift' ? 0.3 : working ? 0.3 : keys ? 0 : 0.65))))
       elbow.rotation.set(-bend, 0, 0)
       // The hand is turned as it should be in the person's own space, whatever the arm does.
       wrist.quaternion.copy(swivel.copy(torso.quaternion).premultiply(hips.quaternion).multiply(arm.quaternion).multiply(elbow.quaternion).invert()).multiply(w.turn)
