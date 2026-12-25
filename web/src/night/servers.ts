@@ -154,7 +154,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls, extra: 
     // A drop for each rack below: the front row follows the list.
     for (let i = 0; i < (z === -1.3 ? machines.length : 5); i++) {
       const x = 3.02 + i * 0.74
-      for (let k = 0; k < 3; k++) kit.box(x - 0.08 + k * 0.05, 2.28, z - 0.05 - k * 0.04, 0.022, 0.42, 0.022, colors[(i + k) % 6])
+      for (let k = 0; k < 3; k++) kit.box(x - 0.08 + k * 0.05, 2.28, z - 0.05 - k * 0.04, 0.022, 0.42, 0.022, colors[(i + k) % 6], { shape: 'round' })
     }
     // Rods to the structure above.
     for (const x of [2.2, 4.6, 7.0]) for (const side of [-0.17, 0.17]) kit.box(x, 2.7, z + side, 0.016, 0.62, 0.016, 0x5b6065, { surface: 'metal' })
@@ -162,7 +162,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls, extra: 
   tray(-1.3)
   tray(-3.95)
   for (const side of [-0.14, 0.14]) kit.box(2.2 + side, 2.66, -2.62, 0.025, 0.05, 2.3, 0x777d82, { surface: 'metal' })
-  for (let k = 0; k < 4; k++) kit.box(2.11 + k * 0.05, 2.69, -2.62, 0.024, 0.024, 2.5, [0x2f6fb0, 0xb08a2a, 0x17191c, 0x8b9197][k])
+  for (let k = 0; k < 4; k++) kit.box(2.11 + k * 0.05, 2.69, -2.62, 0.024, 2.5, 0.024, [0x2f6fb0, 0xb08a2a, 0x17191c, 0x8b9197][k], { shape: 'round', tilt: Math.PI / 2 })
 
   // Cooling unit against the right wall.
   const cooling = kit.at(FLOOR.x - 0.45, 0, -3.6, -Math.PI / 2)

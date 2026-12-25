@@ -2,6 +2,7 @@
  * The Ubuntu hosting hall: bright and cool, two glass-walled aisles of thin identical servers either side of a main
  * aisle, tidy trays overhead, and a small glass control room by the entrance.
  */
+import { keyboardBody, monitorBody } from '../../night/gear'
 import * as THREE from 'three'
 import { contactShadows } from '../../places/look'
 import { nightStudio, type Mood } from '../../places/finish'
@@ -173,7 +174,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       if (y + tall < 1.09 || y > 1.16) kit.box(back - face * 0.016, y, z - 0.07, 0.004, tall - 0.035, 0.34, rng() < 0.5 ? 0x333f4a : 0x27313a, { surface: 'metal' })
       y += tall
     }
-    for (const [dz, c] of [[0.14, blue], [0.17, 0xf2c230], [0.2, 0xdfe5ea]]) kit.box(back - face * 0.02, 0.12, z + dz, 0.012, 1.98, 0.014, c, { surface: 'satin' })
+    for (const [dz, c] of [[0.14, blue], [0.17, 0xf2c230], [0.2, 0xdfe5ea]]) kit.box(back - face * 0.02, 0.12, z + dz, 0.013, 2.04, 0.013, c, { surface: 'satin', shape: 'round' })
     kit.box(back - face * 0.04, 0.96, z - 0.2, 0.022, 0.18, 0.026, 0xd5dce2, { surface: 'metal' })
     for (let y = 0.34; y < 2; y += 0.3) if (rng() < 0.75) leds.push({ x: back - face * 0.022, y, z: z - 0.16 + rng() * 0.2, turn: (-face * Math.PI) / 2, color: rng() < 0.7 ? green : blue, phase: rng() < 0.5 ? -1 : rng() * 100 })
     for (const y of [0, 2.16]) kit.box(x, y, z, 0.9, 0.05, 0.62, rackColor, { surface: 'metal' })
@@ -263,10 +264,8 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   kit.box(6.3, 0.72, 4.25, 2.6, 0.05, 0.8, 0xd5dce2, { surface: 'satin' })
   for (const x of [5.1, 7.5]) kit.box(x, 0, 4.25, 0.07, 0.72, 0.7, rackColor, { surface: 'metal' })
   for (const x of [5.75, 6.85]) {
-    kit.box(x, 0.77, 4.1, 0.2, 0.02, 0.16, rackColor, { surface: 'metal' })
-    kit.box(x, 0.79, 4.08, 0.04, 0.22, 0.03, rackColor, { surface: 'metal' })
-    kit.box(x, 0.95, 4.1, 0.86, 0.5, 0.03, 0x10151b, { surface: 'satin' })
-    kit.box(x, 0.77, 4.45, 0.46, 0.018, 0.16, 0x232b33, { surface: 'satin' })
+    monitorBody(kit.at(x, 0.77, 4.1), 0.83, 0.466, 0.18)
+    keyboardBody(kit.at(x, 0.77, 4.45), { shell: 0x232b33, keys: 0x3c4650 })
   }
   const stage = stageOf(scene)
   for (const [i, x, z, turn] of [[0, 5.6, 5.2, Math.PI - 0.3], [1, 7.1, 5.4, Math.PI + 0.5]]) {

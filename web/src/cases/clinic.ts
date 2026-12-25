@@ -1,3 +1,5 @@
+import { cupboardBody, keyboardBody, monitorBody, phoneBody, printerBody, serverBody, switchBody } from '../night/gear'
+import { bundle, lead } from '../places/lead'
 import { workstation } from '../stage/typing'
 import { stageOf } from '../stage/stage'
 import * as THREE from 'three'
@@ -84,14 +86,10 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   // Reception types on a shelf below the counter: the screen on top, the keys at sitting height in front of it.
   kit.box(2.6, 0.72, 3.08, 2.4, 0.04, 0.5, wood, { surface: 'satin' })
   ;(scene.userData.keyboards ??= []).push({ at: ana.keyboard, yaw: 0 })
-  kit.box(2.6, 1.1, 3.55, 0.2, 0.02, 0.16, dark, { surface: 'metal' })
-  kit.box(2.6, 1.12, 3.55, 0.04, 0.16, 0.03, dark, { surface: 'metal' })
-  kit.box(2.6, 1.22, 3.53, 0.56, 0.34, 0.03, dark, { surface: 'satin' })
+  monitorBody(kit.at(2.6, 1.1, 3.53, Math.PI), 0.53, 0.31, 0.12)
   poster(scene, 2.6, 1.39, 3.512, Math.PI, 0.52, 0.3, 'Tuesday', ['09:00  Mrs Patel', '09:20  J. Hughes'], '#2f5c58')
-  kit.box(ana.keyboard[0], 0.76, ana.keyboard[2], 0.4, 0.018, 0.14, 0x3c4147, { surface: 'satin' })
-  for (let row = 0; row < 3; row++) for (let key = 0; key < 11; key++) kit.box(ana.keyboard[0] - 0.165 + key * 0.033, 0.778, ana.keyboard[2] - 0.04 + row * 0.038, 0.026, 0.008, 0.028, 0x8a929c)
-  kit.box(1.65, 1.1, 3.5, 0.22, 0.06, 0.18, 0x2a2e33, { surface: 'satin' })
-  kit.box(1.62, 1.16, 3.5, 0.07, 0.035, 0.2, 0x2a2e33, { surface: 'satin', turn: 0.1 })
+  keyboardBody(kit.at(ana.keyboard[0], 0.76, ana.keyboard[2]), { w: 0.4, shell: 0x3c4147, keys: 0x8a929c })
+  phoneBody(kit.at(1.65, 1.1, 3.5))
   kit.box(3.3, 1.1, 3.55, 0.36, 0.03, 0.26, 0x8e3b30, { turn: -0.15 })
   const stage = stageOf(scene)
   stage.support('front desk', kit, 2.6, 1.1, 3.6, 2.55, 0.7)
@@ -141,17 +139,31 @@ function furnish(kit: Kit, scene: THREE.Scene) {
   // Records room: binders, a printer on its stand, the router with its cables, an extinguisher, boxes of forms.
   binders(kit, 0.78, -2.5, Math.PI / 2)
   binders(kit, 0.78, -0.9, Math.PI / 2)
-  kit.box(4.9, 0, 0.95, 0.7, 0.62, 0.5, 0xb9b4a6, { surface: 'satin' })
-  kit.box(4.9, 0.62, 0.95, 0.56, 0.26, 0.42, 0x3c4147, { surface: 'satin' })
-  kit.box(4.9, 0.88, 0.9, 0.5, 0.03, 0.3, 0x55595e, { surface: 'satin' })
-  kit.box(4.9, 0.74, 0.72, 0.34, 0.012, 0.12, 0xf4f1e8)
-  kit.box(1.95, 1.62, -4.34, 0.42, 0.1, 0.18, 0xe8e6dc, { surface: 'satin' })
-  for (let i = 0; i < 5; i++) {
-    kit.box(1.81 + i * 0.07, 1.65, -4.24, 0.012, 0.012, 0.006, 0x5dd68a, { surface: 'glow', power: 1.8 })
-    kit.box(1.81 + i * 0.07, 1.31, -4.36, 0.016, 0.32, 0.016, [0x2f6fb0, 0xd9a52e, 0x8b9197][i % 3])
-  }
+  cupboardBody(kit.at(4.9, 0, 0.95, Math.PI), 0.7, 0.62, 0.5, 0xb9b4a6)
+  printerBody(kit.at(4.9, 0.62, 0.95, Math.PI), 0.56, 0.26, 0.42, { shell: 0xb9bcb6 })
+  cabling(kit, scene)
   extinguisher(kit, scene, { x: 5.93, z: 1.0, turn: -Math.PI / 2 })
   for (let i = 0; i < 4; i++) stage.thing(`box of forms ${i + 1}`, { rel: { rest: [5.6, 1.053, -3.9 + i * 0.85] }, mass: 3, friction: 0.8, name: 'the box of forms' }, (k) => k.box(0, 0, 0, 0.5, 0.24, 0.42, 0x8a6a45, { jitter: 0.2 }))
+}
+
+/** The records room's switch on its brackets, and the cables from it to the server, its screen's computer and the wall. */
+function cabling(kit: Kit, scene: THREE.Scene) {
+  const at = kit.at(1.95, 1.6, -4.364)
+  const ports = switchBody(at, [true, true, true, true, false, false, false, false]).map(([x, y, z]): { at: [number, number, number]; out: [number, number, number] } => ({ at: [1.95 + x, 1.6 + y, -4.364 + z], out: [0, 0, 1] }))
+  // A small computer behind the server's screen, and two sockets on the wall.
+  kit.box(3.095, 0.95, -4.3, 0.1, 0.05, 0.16, 0x23262a, { surface: 'satin', shape: 'soft' })
+  kit.box(3.12, 0.972, -4.219, 0.006, 0.006, 0.002, 0x57b7ff, { surface: 'glow', power: 2 })
+  for (const [x, y] of [[1.5, 1.22], [2.62, 1.43]]) {
+    kit.box(x, y - 0.045, -4.422, 0.09, 0.09, 0.016, 0xeceee9, { surface: 'satin' })
+    for (const u of [-0.032, 0.032]) kit.box(x + u, y - 0.04, -4.413, 0.006, 0.006, 0.002, 0x8b9197, { surface: 'metal' })
+  }
+  const run = new THREE.Group()
+  scene.add(run)
+  lead(run, ports[0], { at: [1.923, 1.04, -4.3], out: [-1, 0, 0] }, 0x2f6fb0, [[1.8, 1.42, -4.24], [1.82, 1.14, -4.28]])
+  lead(run, ports[1], { at: [1.5, 1.22, -4.414], out: [0, 0, 1] }, 0xd9a52e, [[1.74, 1.45, -4.24], [1.57, 1.14, -4.3]])
+  lead(run, ports[2], { at: [2.62, 1.43, -4.414], out: [0, 0, 1] }, 0x8b9197, [[2.1, 1.48, -4.22], [2.4, 1.36, -4.27]])
+  lead(run, ports[3], { at: [3.095, 0.975, -4.22], out: [0, 0, 1] }, 0x2f6fb0, [[2.3, 1.36, -4.3], [2.62, 1.18, -4.39], [2.95, 1.05, -4.38], [3.14, 1.04, -4.2]])
+  bundle(run)
 }
 
 /** A desk lamp that is on: foot, stem, shade and the bulb under it. */
@@ -200,7 +212,7 @@ function pot(kit: Kit, x: number, y: number, z: number, seed: number) {
 }
 
 /** The small things that show a desk is somebody's, kept clear of what can be read. */
-function deskThings(kit: Kit) {
+function deskThings(kit: Kit, scene: THREE.Scene) {
   // Reception: a lamp over the keys, hand gel on the counter, a plant and a stand of leaflets.
   deskLamp(kit, 3.02, 0.74, 3.02, 0.5)
   kit.box(2.96, 1.1, 3.76, 0.07, 0.15, 0.05, 0xdcefe9, { surface: 'satin' })
@@ -214,7 +226,13 @@ function deskThings(kit: Kit) {
   kit.box(-1.13, 0.77, -3.55, 0.2, 0.08, 0.11, 0x7fb3ad, { surface: 'satin' })
   kit.box(-1.13, 0.85, -3.55, 0.07, 0.04, 0.03, 0xf4f1e8, { roll: 0.2 })
   kit.box(-1.93, 0.77, -3.6, 0.21, 0.006, 0.28, 0xf4f1e8, { turn: 0.25 })
-  kit.box(-1.86, 0.776, -3.58, 0.014, 0.012, 0.15, 0x2f6fb0, { turn: 0.55 })
+  // The laptop's network lead, to a socket box at the back of the desk.
+  kit.box(-1.8, 0.77, -4.09, 0.075, 0.045, 0.05, 0xeceee9, { surface: 'satin', shape: 'soft' })
+  const run = new THREE.Group()
+  scene.add(run)
+  lead(run, { at: [-1.67, 0.779, -3.82], out: [-1, 0, 0] }, { at: [-1.8, 0.792, -4.064], out: [0, 0, 1] }, 0x2f6fb0, [[-1.79, 0.776, -3.9]])
+  bundle(run)
+
   // The records desk: a lamp, folders waiting to be filed and a mug.
   deskLamp(kit, 3.55, 0.77, -0.42, -0.5)
   for (const [i, color] of [0xd9a52e, 0x2f6fb0, 0xd9a52e, 0x8e3b30].entries()) kit.box(3.42, 0.77 + i * 0.024, -0.04, 0.26, 0.022, 0.34, color, { turn: -0.1 + i * 0.07 })
@@ -414,14 +432,11 @@ function build(kit: Kit, scene: THREE.Scene) {
   for (let i = 0; i < 4; i++) filingCabinet(kit.at(5.6, 0, -3.9 + i * 0.85, -Math.PI / 2), i === 2)
   kit.box(2.4, 0.9, -4.2, 1.5, 0.05, 0.45, wood, { surface: 'satin' })
   for (const x of [1.75, 3.05]) kit.box(x, 0, -4.2, 0.05, 0.9, 0.4, dark, { surface: 'metal' })
-  kit.box(2.2, 0.95, -4.22, 0.55, 0.38, 0.36, 0x6b747c, { surface: 'satin' })
-  for (let i = 0; i < 3; i++) kit.box(2.04 + i * 0.16, 0.98, -4.038, 0.12, 0.17, 0.01, 0x2b3137, { surface: 'metal' })
-  kit.box(2.44, 1.17, -4.038, 0.02, 0.02, 0.01, 0x5dd68a, { surface: 'glow', power: 2 })
-  kit.box(1.86, 0.03, -4.1, 0.02, 0.98, 0.02, 0x2f6fb0)
-  kit.box(2.86, 0.95, -4.27, 0.14, 0.02, 0.12, steel, { surface: 'satin' })
-  kit.box(2.86, 0.97, -4.27, 0.03, 0.08, 0.03, steel, { surface: 'satin' })
-  kit.box(2.86, 1.03, -4.255, 0.44, 0.28, 0.03, 0x3c4147, { surface: 'satin' })
-  kit.box(2.84, 0.95, -4.06, 0.34, 0.018, 0.12, 0x3c4147, { surface: 'satin' })
+  serverBody(kit.at(2.2, 0.95, -4.22), 0.55, 0.38, 0.36)
+  kit.box(2.44, 1.17, -4.028, 0.02, 0.02, 0.006, 0x5dd68a, { surface: 'glow', power: 2 })
+
+  monitorBody(kit.at(2.86, 0.95, -4.255), 0.42, 0.26, 0.08)
+  keyboardBody(kit.at(2.82, 0.95, -4.08), { w: 0.34, shell: 0x3c4147, keys: 0x8a929c })
   desk(kit, 3, -0.2, Math.PI)
   stage.thing('records chair', { rel: { floor: [3, -1] }, mass: 9, friction: 0.35, name: 'the chair' }, (k) => officeChair(k))
   stage.thing('paper bin', { rel: { floor: [1.2, 0.9] }, mass: 1.5, name: 'the bin' }, (k) => {
@@ -441,7 +456,7 @@ function build(kit: Kit, scene: THREE.Scene) {
   poster(scene, 4.6, 1.6, 1.58, 0, 0.6, 0.8, 'Quiet please', ['Patients resting'], '#4f8a52')
   wallClock(kit.at(1.4, 2.18, 1.6, 0))
   furnish(kit, scene)
-  deskThings(kit)
+  deskThings(kit, scene)
 
   // Ceiling panels and the light they give, softer now that the windows do their share.
   const glow = new THREE.MeshBasicMaterial({ color: 0xfff6e2, fog: false })
@@ -563,6 +578,6 @@ export const clinic: Place = {
     board: { name: 'Staff board by the door', at: [-0.4, 1.6, 1.59], box: [0.74, 0.54, 0.1], sheet: { at: [-0.4, 1.6, 1.58], w: 0.7, h: 0.5, size: 40 } },
     console: { name: 'The server’s screen', at: [2.86, 1.17, -4.22], box: [0.46, 0.32, 0.12], sheet: { at: [2.86, 1.17, -4.232], w: 0.4, h: 0.25, size: 46, paper: '#dbe8f6' } },
     memo: { name: 'Sticky note on the consulting room wall', at: [-0.3, 1.45, -4.41], box: [0.34, 0.34, 0.08], sheet: { at: [-0.3, 1.45, -4.42], w: 0.28, h: 0.28, size: 54, paper: '#f2b8a0' } },
-    label: { name: 'Label on the server', at: [2.17, 1.23, -4.02], box: [0.56, 0.3, 0.1], sheet: { at: [2.17, 1.235, -4.035], w: 0.42, h: 0.12, size: 40, paper: '#e9edf2' } },
+    label: { name: 'Label on the server', at: [2.17, 1.23, -4.02], box: [0.56, 0.3, 0.1], sheet: { at: [2.17, 1.235, -4.031], w: 0.42, h: 0.12, size: 40, paper: '#e9edf2' } },
   },
 }

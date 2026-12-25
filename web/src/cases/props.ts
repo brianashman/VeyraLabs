@@ -1,3 +1,4 @@
+import { laptopBody } from '../night/gear'
 import * as THREE from 'three'
 import type { BoxOptions, Kit } from '../night/kit'
 
@@ -254,11 +255,8 @@ export function evidenceCabinet(k: Kit, open = false) {
 
 /** A laptop, open or shut. Returns its screen when open. */
 export function laptop(k: Kit, open = true): Face | undefined {
-  k.box(0, 0, 0, 0.34, 0.016, 0.23, c.steel, metal)
-  if (!open) return void k.box(0, 0.018, 0, 0.34, 0.012, 0.23, c.blue, satin)
-  for (let r = 0; r < 4; r++) for (let n = 0; n < 10; n++) k.box(-0.125 + n * 0.028, 0.016, -0.065 + r * 0.024, 0.023, 0.004, 0.018, c.black)
-  k.box(0, 0.016, 0.072, 0.095, 0.002, 0.062, c.steelLight, metal)
-  k.box(0, 0.016, -0.139, 0.34, 0.22, 0.012, c.steelDark, { ...metal, tilt: -0.2 })
+  laptopBody(k, { open, shell: open ? c.steel : c.blue })
+  if (!open) return
   k.box(0, 0.032, -0.135, 0.304, 0.185, 0.008, 0x22385c, { surface: 'glow', tilt: -0.2 })
   return face(k, 0, 0.127, -0.129, 0.304, 0.185)
 }
