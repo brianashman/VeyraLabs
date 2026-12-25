@@ -261,4 +261,13 @@ export function report(w: World): Report {
   return { contained, outcome: worst ?? 'safe', story, warned: sign && hit && sign !== hit ? hit.at - sign.at : undefined, advice: [...tips].map((t) => t.replace('<address>', home)) }
 }
 
+/** What was tried or done by the stranger, as ATT&CK ids. Nothing is named if nobody tried. */
+export function techniques(w: World) {
+  const did = (...rules: string[]) => w.record.some((e) => rules.includes(e.rule ?? ''))
+  return [
+    ...did('breakIn') ? ['T1133'] : [], ...did('guess') ? ['T1110.001'] : [], ...did('breakIn') ? ['T1078.002'] : [],
+    ...did('wipe') ? ['T1685.005'] : [], ...did('rename') ? ['T1486'] : [],
+  ]
+}
+
 export { failed }

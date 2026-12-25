@@ -96,6 +96,25 @@ public static class AttackPaths
         return new(file.Organization, true, [.. steps], []);
     }
 
+    private static string Line(LogEvent e) => DetectionRules.Value(e, "CommandLine") ?? "";
+
+    /// <summary>The ATT&CK discovery techniques the recorded commands really show, as ids with a space between.</summary>
+    private static string Seen(LogEvent[] events)
+    {
+        (string Id, Func<string, bool> Is)[] kinds =
+        [
+            ("T1033", c => c.Contains("whoami") || c.Contains("quser")),
+            ("T1087.002", c => c.Contains(" user ") && c.Contains("/domain")),
+            ("T1069.002", c => c.Contains(" group ") && c.Contains("/domain")),
+            ("T1016", c => c.Contains("ipconfig")),
+            ("T1018", c => c.Contains("nltest")),
+            ("T1049", c => c.Contains("/ss ")),
+            ("T1083", c => c.Contains("/find ")),
+        ];
+        var lines = events.Select(e => Line(e).ToLowerInvariant()).ToArray();
+        return string.Join(' ', kinds.Where(k => lines.Any(k.Is)).Select(k => k.Id));
+    }
+
     private static AttackStep Step(string stage, LogEvent[] events)
     {
         string[] Of(string field) => [.. events.Select(e => DetectionRules.Value(e, field)).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
@@ -118,7 +137,7 @@ public static class AttackPaths
             "signin" => ("Signed in",
                 $"A password worked{With(" for ", List(Of("TargetUserName")))}{With(" from ", List(Of("IpAddress")))}. From here the intruder looks like that user.", "T1078"),
             "look" => ("Looked around",
-                "Ran commands to learn who they were, who else is on the network and what they could reach next.", "T1087"),
+                "Ran commands to learn who they were, who else is on the network and what they could reach next.", Seen(events)),
             "callhome" => ("Called home",
                 $"The server kept asking for {List([.. Of("query").Union(Of("QueryName"), StringComparer.OrdinalIgnoreCase)])} at a steady interval, with nobody at the keyboard.", "T1071.004"),
             "tickets" => ("Collected tickets to crack",
@@ -129,7 +148,7 @@ public static class AttackPaths
                 $"Created a local administrator{With(" called ", List([.. events.Where(e => e.EventId == 4720).Select(e => DetectionRules.Value(e, "TargetUserName")).OfType<string>()]))}, which still works after the stolen password is changed.", "T1136.001"),
             "persist" => ("Left a way back in",
                 $"Installed a service{With(" called ", List(Of("ServiceName")))} that starts with Windows, so their program runs again after every restart.", "T1543.003"),
-            _ => ("Tried to cover their tracks", "Cleared an event log, so there would be less to find afterwards.", "T1070.001"),
+            _ => ("Tried to cover their tracks", "Cleared an event log, so there would be less to find afterwards.", "T1685.005"),
         };
         static (string, string, string) Linux(string stage, LogEvent[] events)
         {
@@ -140,14 +159,15 @@ public static class AttackPaths
             {
                 "guess" => ("Guessed passwords over SSH", $"sshd recorded failed passwords from {from}, one after another.", "T1110.001"),
                 "signin" => ("Signed in", $"SSH accepted {users} from {from}. From here the intruder looks like that account.", "T1078.003"),
-                "look" => ("Looked around", "Used sudo to read what is on the server and what it is connected to.", "T1083"),
+                "look" => ("Looked around", "Used sudo to read what is on the server and what it is connected to.", Seen(events)),
                 "persist" when Of("Unit").Length > 0 => ("Left a way back in",
                     $"Added {string.Join(", ", Of("Unit"))} under systemd, so their program runs again after every restart.", "T1543.002"),
                 "persist" => ("Made an account of their own",
-                    "Created an account, gave it sudo rights and an SSH key. It still works after the guessed password is changed.", "T1136.001"),
+                    "Created an account, gave it sudo rights and an SSH key. It still works after the guessed password is changed.",
+                    events.Any(e => Line(e).Contains("authorized_keys", StringComparison.Ordinal)) ? "T1136.001 T1098.004" : "T1136.001"),
                 "callhome" => ("Called out",
-                    $"The server connected to {string.Join(", ", Of("DestinationAddress").Take(3))} at a steady interval, with nobody signed in.", "T1071.001"),
-                _ => ("Tried to cover their tracks", "Removed log files, so there would be less to find afterwards.", "T1070.002"),
+                    $"The server connected to {string.Join(", ", Of("DestinationAddress").Take(3))} at a steady interval, with nobody signed in.", "T1071"),
+                _ => ("Tried to cover their tracks", "Removed log files, so there would be less to find afterwards.", "T1685.006"),
             };
         }
         // One of each command, or the records where each step began.

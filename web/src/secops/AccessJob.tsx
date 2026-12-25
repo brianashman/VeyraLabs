@@ -24,7 +24,7 @@ import { usePrefs } from '../lib/prefs'
 import { calls as allCalls, people, type Reply } from '../world/dialogue'
 import { outside, type World } from '../world/engine'
 import { answerCall, greeting, learned, met, missedCalls, isCall, onTheLine, reply, ringing, tell } from '../world/people'
-import { book, failed, goals, home, overnight, report, start, tick } from '../world/remote'
+import { book, failed, goals, home, overnight, report, start, techniques, tick } from '../world/remote'
 import { makeRoom } from './room'
 import { consoles, run, type Console } from './sim'
 import { clock, faces, Speech, Talk, useRing, Wire } from './live'
@@ -239,7 +239,7 @@ export default function AccessJob() {
   const told = last ? summary(after, worked, last.advice[0]) : []
   const shift = last ? {
     title: headline, job: 'Home by remote desktop', results: goals(after), summary: told, timeline: turningPoints(after),
-    stopped: last.advice, commands: after.record.filter((e) => e.kind === 'you' && !e.to).map((e) => e.text),
+    stopped: last.advice, commands: after.record.filter((e) => e.kind === 'you' && !e.to).map((e) => e.text), techniques: techniques(after),
   } : undefined
   const keptId = useKept(shift)
   return (
