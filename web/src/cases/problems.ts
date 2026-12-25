@@ -23,7 +23,7 @@ const cannotSave: Case = {
   hints: [
     'Opening works and saving does not, over the network. Which two permission lists apply to a file opened through a share?',
     'The server has a list on the share and another on the folder. The stricter one wins. Compare them for Project Team.',
-    'At the server, on the Share Permissions tab, set Project Team to Change. Leave Everyone off, so Sam still cannot get in.',
+    'At the server, on the Share Permissions tab, set Project Team to Change. Naming the team is enough. Everyone is not needed.',
     'The same in the server’s PowerShell window: Grant-SmbShareAccess -Name Projects -AccountName "Project Team" -AccessRight Change -Force',
   ],
   messages: [
@@ -52,7 +52,7 @@ const cannotSave: Case = {
       { text: 'The share only allows Project Team to read', right: true, why: 'The folder allows changes, the share does not, and the stricter one wins.' },
     ] },
     { ask: 'What is the right repair?', choices: [
-      { text: 'Give Everyone full control of the share', why: 'Saving would work, and so would people outside the team who reach the folder.' },
+      { text: 'Give Everyone full control of the share', why: 'Saving would work, but then only the folder list would keep other people out.' },
       { text: 'Grant Project Team Change on the share', right: true, why: 'Grant-SmbShareAccess -Name Projects -AccountName ‘Project Team’ -AccessRight Change' },
       { text: 'Make Ana an administrator', why: 'Far more than the job needs.' },
     ] },

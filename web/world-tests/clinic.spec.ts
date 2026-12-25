@@ -22,8 +22,11 @@ test('the share is fixed by granting Change', () => {
   expect(type('share', ['Revoke-SmbShareAccess -Name Projects -AccountName "Project Team" -Force', 'Grant-SmbShareAccess -Name Projects -AccountName "Project Team" -AccessRight Change']).how).toBe('fixed')
 })
 
-test('letting everyone in works and is judged unsafe', () => {
-  expect(type('share', ['Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full -Force']).how).toBe('unsafe')
+test('a wide share is accepted while the folder keeps people out', () => {
+  expect(type('share', ['Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full -Force']).how).toBe('fixed')
+})
+
+test('wide on the share and on the folder is judged unsafe', () => {
   expect(type('share', ['icacls C:\\Shares\\Projects /grant "Everyone:(OI)(CI)F"', 'Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full']).how).toBe('unsafe')
 })
 
@@ -76,7 +79,7 @@ test('what is not a command says so', () => {
 test('a repair that leaves something open is warned about twice and then once more, well apart', () => {
   const cases: [JobId, string[], string][] = [
     ['share', ['icacls C:\\Shares\\Projects /grant "Everyone:(OI)(CI)F"', 'Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full'], 'sam'],
-    ['share', ['Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full'], 'everyone'],
+    ['share', ['icacls C:\\Shares\\Projects /grant "Users:(OI)(CI)M"', 'Grant-SmbShareAccess -Name Projects -AccountName "Project Team" -AccessRight Change'], 'sam'],
     ['account', ['Enable-LocalUser jmorgan', 'Set-LocalUser jmorgan -AccountNeverExpires', 'Add-LocalGroupMember Administrators jmorgan'], 'admin'],
   ]
   for (const [job, lines, open] of cases) {
