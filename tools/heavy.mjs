@@ -49,7 +49,7 @@ function lookNow() {
   }
 }
 
-const builds = /^(dotnet (build|publish|restore)|npm (run build|ci|install)|(npx )?vite build)\b/
+const builds = /^(dotnet (build|publish|restore)|npm (run build|ci|install)|(npx )?(vite build|tsc))\b/
 
 /** Returns once the owner is not using the app. A build does not wait; it gets the lowest priority and a quarter of the
  *  cores. VEYRALABS_URGENT=1 skips all this, for the one thread it has been handed to. */
@@ -118,6 +118,8 @@ export async function heavy(what) {
     } catch (e) { if (e.code !== 'EEXIST') throw e }
     let holder, age = 0
     try { age = Date.now() - statSync(lock).mtimeMs; holder = JSON.parse(readFileSync(lock, 'utf8')) } catch { /* going, or half written */ }
+    // Urgent work does not wait for a hold that was put on for the owner.
+    if (process.env.VEYRALABS_URGENT === '1' && holder?.what?.startsWith('held:')) { process.env.VEYRALABS_HEAVY = '1'; return }
     if (holder ? !alive(holder.pid) || age > longest : age > 10_000) rmSync(lock, { force: true })
     else {
       if (!told) console.log(`Waiting for the turn at heavy work: ${holder ? `"${holder.what}" in ${holder.where}` : 'being taken'}.`)
