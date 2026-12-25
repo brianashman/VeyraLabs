@@ -217,16 +217,18 @@ api.MapPatch("/preferences", async (JsonElement preferences, SettingsService set
     return Results.NoContent();
 });
 
-// A test copy can keep a recording of how evenly a 3D place drew, for whoever is tuning it. No release has this.
-if (TestBuild.Active)
-    api.MapPost("/recording", async (HttpRequest request) =>
-    {
-        if (request.ContentLength is not (> 0 and < 4_000_000)) return Results.BadRequest();
-        var folder = Directory.CreateDirectory(Path.Combine(dataDirectory, "recordings"));
-        var file = Path.Combine(folder.FullName, $"frames-{DateTime.Now:yyyyMMdd-HHmmss}.json");
-        await using (var to = File.Create(file)) await request.Body.CopyToAsync(to, request.HttpContext.RequestAborted);
-        return Results.Text(file);
-    });
+#if TEST_BUILD
+// A test copy can keep a recording of how evenly a 3D place drew, for whoever is tuning it. A released version
+// is compiled without this (VeyraLabs.Api.csproj).
+api.MapPost("/recording", async (HttpRequest request) =>
+{
+    if (request.ContentLength is not (> 0 and < 4_000_000)) return Results.BadRequest();
+    var folder = Directory.CreateDirectory(Path.Combine(dataDirectory, "recordings"));
+    var file = Path.Combine(folder.FullName, $"frames-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+    await using (var to = File.Create(file)) await request.Body.CopyToAsync(to, request.HttpContext.RequestAborted);
+    return Results.Text(file);
+});
+#endif
 
 // What a second start asks, so it never waits on the internet.
 api.MapGet("/running", Updates.Here);
