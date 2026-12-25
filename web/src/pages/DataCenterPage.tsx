@@ -1,5 +1,6 @@
 import { Aimed, useAim } from '../places/aim'
 import { keyName, keyOf, walkNames, everyBeat, roomKeys } from '../places/feel'
+import { screen, useScreen } from '../places/screen'
 import { dev } from '../lib/dev'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -130,15 +131,18 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     if (placed && placed !== night?.state.night.ringing && (placed === 'c_38' || placed === 'c_43' || placed === 'c_13')) setOpen('phone')
   }
   const running = !!night && night.state.night.ended === 'no'
-  // The clocks wait while the manual is read and while on the phone.
-  const waiting = open === 'manual' || open === 'phone' || open === 'note' || open === 'brief' || open === 'desk'
+  // The night waits while the manual or a note is read. On any other screen only its clock does.
+  const waiting = open === 'manual' || open === 'note' || open === 'brief'
+  useScreen(!!open)
+  const onPhone = useRef(false)
+  useEffect(() => { onPhone.current = open === 'phone' }, [open])
   // For the headless playthrough only: lets the night run on without waiting for it.
   useEffect(() => {
     if (import.meta.env.DEV) (window as unknown as { __skip?: (n: number) => void }).__skip = (n) => keep((was) => { let s = was; for (let i = 0; i < n; i++) s = shift.tick(s); return s })
   }, [keep])
   useEffect(() => {
     if (!running || waiting) return
-    return everyBeat(() => keep(shift.tick))
+    return everyBeat(() => keep((was) => shift.tick(was, screen.up, onPhone.current)))
   }, [running, waiting, keep])
   useEffect(() => {
     if (night) localStorage.setItem(NIGHT, JSON.stringify(night))

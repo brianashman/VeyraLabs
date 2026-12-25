@@ -11,7 +11,7 @@ import { Desktop, type Program } from '../../screens/Desktop'
 import { LogView } from '../../screens/LogView'
 import { ROUND } from '../../site/round'
 import { FAILED } from '../../site/hall'
-import { backup, CALM, chatter, claim, CLAIMS, clock, dark, ERRANDS, EXPORT, handOver, LIMIT, pause, report, send as errand, update, wake, type Errand, type Kind, type State } from '../../site/night'
+import { backup, CALM, chatter, claim, CLAIMS, clock, dark, ERRANDS, EXPORT, handOver, LIMIT, pause, report, send as errand, update, wake, type Errand, type Kind, type State, rebuilding } from '../../site/night'
 import { CALLS, MANUAL } from '../../site/night-texts'
 import type { Paper } from '../../site/night-notes'
 
@@ -133,7 +133,7 @@ export function Desk({ state, change, manual, close, lines, setLines }: { state:
   // Four windows side by side on a laptop screen; each can be moved, resized or filled.
   return (
     <div className="contents [&_.desk-wide]:w-[min(40rem,100%)]! [&_.desk-window]:w-[min(30rem,100%)] [&_.logview-rows]:max-h-36! [&_.term]:h-72!">
-      <Desktop name={`Control desk · ${clock(night.t)}`} note={night.t < CALM ? 'A quiet minute to look round' : night.ringing ? 'The desk phone is ringing: step back and pick it up' : 'Night desk'} system="ubuntu" programs={programs} close={close} />
+      <Desktop name={`Control desk · ${clock(night.t)}`} note={(night.beat ?? night.t) < CALM ? 'A quiet minute to look round' : night.ringing ? 'The desk phone is ringing: step back and pick it up' : night.copying || rebuilding(state) ? 'The night waits while you are here. Step back to let it run.' : 'Night desk'} system="ubuntu" programs={programs} close={close} />
     </div>
   )
 }

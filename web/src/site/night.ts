@@ -16,7 +16,9 @@ export type Errand = 'panel' | 'cage' | 'room'
 export type Night = {
   kind: Kind
   /** Seconds since the shift began, not counting time spent reading or on the phone. */
+  /** The night's clock: the drive, the breaker, the export and your promises run on this. */
   t: number
+  beat?: number
   /** What is left of the surviving drive in the failed drive's mirror, from 100. */
   health: number
   copying: { what: Copy; done: number } | null
@@ -82,6 +84,8 @@ export const start = (kind: Kind = 'supply'): State => ({
   feed: kind === 'overload' ? { ...feed(), supply: 'new', rig: true } : kind === 'label' ? { ...feed(), odd: true } : feed(),
 })
 
+/** Seconds that have really gone by. Calls, the guard and the log go by this; `t` stands still while you are on a screen. */
+const beat = (night: Night) => night.beat ?? night.t
 export const clock = (t: number) => {
   const minutes = 2 * 60 + 50 + Math.floor(t / 60)
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
@@ -89,13 +93,13 @@ export const clock = (t: number) => {
 const note = (night: Night, text: string, you = false): Night => ({ ...night, log: [...night.log, { t: night.t, text, you }] })
 /** A call rings once a night. While another is ringing it waits its turn. */
 const ring = (night: Night, id: string): Night => night.rung.includes(id) ? night
-  : !night.ringing ? { ...night, rung: [...night.rung, id], ringing: id, since: night.t }
+  : !night.ringing ? { ...night, rung: [...night.rung, id], ringing: id, since: beat(night) }
   : !night.waiting.length ? { ...night, rung: [...night.rung, id], waiting: [id] }
   // The line is full: the rest leave a message.
   : missedToo(note({ ...night, rung: [...night.rung, id] }, `${CALLS[id].from} left a message: “${CALLS[id].says}”`), id)
 /** One missed call for each caller, the newest. */
 const missedToo = (night: Night, id: string): Night => ({ ...night, missed: [...(night.missed ?? []).filter((x) => CALLS[x].from !== CALLS[id].from), id] })
-const hungUp = (night: Night): Night => ({ ...night, ringing: night.waiting[0] ?? null, waiting: night.waiting.slice(1), since: night.t })
+const hungUp = (night: Night): Night => ({ ...night, ringing: night.waiting[0] ?? null, waiting: night.waiting.slice(1), since: beat(night) })
 const trusts = (night: Night, who: Who, change: number): Night => ({ ...night, trust: { ...night.trust, [who]: night.trust[who] + change } })
 
 export const rebuilding = (s: State) => array(s.drive, FAILED.server, s.night.t * 1000) === 'rebuilding'
@@ -110,28 +114,33 @@ function amps(night: Night, power: Feed, side: 'A4' | 'B4') {
   return (side === 'A4' ? shared ? 5.4 : 10.7 : shared ? 5.2 : 10.6) + exporting
 }
 
-/** One second of the night. */
-export function tick(s: State): State {
+/**
+ * One second of the night. On a screen the clock and everything that races it stand still: the drive, the backup, the
+ * rebuild, the hot breaker, the export and your promises. Calls and the guard go on. On the phone, nothing rings out.
+ */
+export function tick(s: State, onScreen = false, onPhone = false): State {
   if (s.night.ended !== 'no') return s
-  let night: Night = { ...s.night, t: s.night.t + 1 }, drive = s.drive, power = s.feed
-  const t = night.t
-  if (t === 8) night = ring(night, 'c_02')
-  if (t < CALM) return { night, drive, feed: power }
-  if (t === CALM) night = note(night, `Monitoring: breaker A4 now carries all of cage 2, at ${amps(night, power, 'A4')} A of 16. The shop’s sales export starts at ${clock(EXPORT)}.`)
-  if (t === CALM + 15) night = ring(night, 'c_03')
+  const passed = onScreen ? 0 : 1
+  let night: Night = { ...s.night, t: s.night.t + passed, beat: beat(s.night) + 1 }, drive = s.drive, power = s.feed
+  const t = night.t, real = beat(night)
+  if (onPhone) night.since = real
+  if (real === 8) night = ring(night, 'c_02')
+  if (real < CALM) return { night, drive, feed: power }
+  if (real === CALM) night = note(night, `Monitoring: breaker A4 now carries all of cage 2, at ${amps(night, power, 'A4')} A of 16. The shop’s sales export starts at ${clock(EXPORT)}.`)
+  if (real === CALM + 15) night = ring(night, 'c_03')
 
   night.load = amps(night, power, 'A4')
-  if (t % 5 === 0) night.trace = [...night.trace, [night.load, amps(night, power, 'B4')] as [number, number]].slice(-90)
-  if (t === EXPORT) night = note(night, night.paused ? 'The sales export did not start: the shop has it paused.' : night.load > LIMIT ? `The sales export started. A4 is at ${night.load.toFixed(1)} A, and the board smells warm.` : `The sales export started. A4 is at ${night.load.toFixed(1)} A.`)
-  night.over = night.load > LIMIT ? night.over + 1 : 0
+  if (real % 5 === 0) night.trace = [...night.trace, [night.load, amps(night, power, 'B4')] as [number, number]].slice(-90)
+  if (passed && t === EXPORT) night = note(night, night.paused ? 'The sales export did not start: the shop has it paused.' : night.load > LIMIT ? `The sales export started. A4 is at ${night.load.toFixed(1)} A, and the board smells warm.` : `The sales export started. A4 is at ${night.load.toFixed(1)} A.`)
+  night.over = night.load > LIMIT ? night.over + passed : 0
   // The last warning before the cage drops.
-  if (night.over === 45) night = note(night, 'A4 has been over 12 A for 45 seconds and is hot. It trips in about 45 seconds unless feed B comes back.')
+  if (passed && night.over === 45) night = note(night, 'A4 has been over 12 A for 45 seconds and is hot. It trips in about 45 seconds unless feed B comes back.')
   if (night.over === 90) {
     power = { ...power, breakers: { ...power.breakers, A4: 'tripped' } }
     night = note(night, 'A4 tripped, because it carried too much for too long.')
     night.over = 0
   }
-  if (dark(power) && !dark(s.feed) || dark(power) && t === CALM + 1) {
+  if (dark(power) && !dark(s.feed) || dark(power) && real === CALM + 1) {
     power = { ...power, dropped: true }
     night = ring(note(night, 'Cage 2 and the file servers have no power.'), 'c_07')
     if (rebuilding(s)) {
@@ -143,7 +152,7 @@ export function tick(s: State): State {
   // The surviving drive: it tires by itself, and reading all of it tires it fast.
   const busy = rebuilding({ night, drive, feed: power })
   // On the overload night the surviving drive is sound.
-  if (night.kind !== 'overload' && s.night.health > 0 && !(drive.rebuilding !== null && !busy)) {
+  if (passed && night.kind !== 'overload' && s.night.health > 0 && !(drive.rebuilding !== null && !busy)) {
     const copying = dark(power) ? null : night.copying
     const wear = 100 / LIFE + (copying ? WEAR[copying.what] / SECONDS[copying.what] : 0) + (busy ? REBUILD_WEAR / (REBUILD / 1000) : 0)
     night.health = Math.max(0, night.health - wear)
@@ -164,7 +173,7 @@ export function tick(s: State): State {
   if (night.copying) {
     if (dark(power)) { night = note(night, 'The backup stopped: no power.'); night.copying = null }
     else {
-      const done = night.copying.done + 1 / SECONDS[night.copying.what]
+      const done = night.copying.done + passed / SECONDS[night.copying.what]
       night.copying = { ...night.copying, done }
       if (done >= 1) {
         night.copied = [...night.copied, night.copying.what]
@@ -175,7 +184,7 @@ export function tick(s: State): State {
   }
 
   // Who rings, and why.
-  if (t === 4 * 60 && !redundant(power)) night = ring(night, 'c_13')
+  if (real === 4 * 60 && !redundant(power)) night = ring(night, 'c_13')
   if (night.copying?.what === 'all' && night.copying.done > 0.3) night = ring(night, 'c_25')
   if (busy) night = ring(night, 'c_29')
   if (busy && power.breakers.B4 !== 'on') night.risked = true
@@ -184,19 +193,19 @@ export function tick(s: State): State {
   if (power.breakers.A3 !== 'on' || power.breakers.B3 !== 'on') night = ring(night, 'c_17')
   if (power.retrips > 0) night = ring(night, 'c_19')
   if (drive.lost) night = ring(night, 'c_31')
-  if (night.lied && (dark(power) || drive.lost || t > 6 * 60 && !redundant(power))) night = ring(night, 'c_40')
+  if (night.lied && (dark(power) || drive.lost || real > 6 * 60 && !redundant(power))) night = ring(night, 'c_40')
   if (night.copied.length && redundant(power) && array(drive, FAILED.server, t * 1000) === 'healthy') night = ring(night, 'c_34')
 
   if (night.promise !== null && t > night.promise) {
     night = note(trusts({ ...night, promise: null, broken: night.broken + 1 }, 'customer', -10), 'The time you gave the shop has passed, and you have not called.')
     night = ring(night, 'c_46')
   }
-  if (night.ringing && t - night.since > PATIENCE) {
+  if (night.ringing && real - night.since > PATIENCE) {
     const was = night.ringing
     night = hungUp(note(trusts(night, CALLS[night.ringing].who, -5), `A call from ${CALLS[night.ringing].from} rang out unanswered. They wanted to say: “${CALLS[night.ringing].says}”`))
     night = missedToo(night, was)
   }
-  if (night.guard && t >= night.guard.back) {
+  if (night.guard && real >= night.guard.back) {
     const { errand } = night.guard
     night = note({ ...night, guard: null, doorUnwatched: true }, `Oskar, on the radio: “${found(night.kind, errand)}”`)
     night = note(night, 'The east door buzzed while Oskar was away from it. Nobody was there to answer.')
@@ -217,7 +226,7 @@ export const ERRANDS: Record<Errand, string> = { panel: 'Feel the panel B door a
 /** Sends the guard to look at something. It takes a minute, and nobody watches the east door meanwhile. */
 export function send(s: State, errand: Errand): State {
   if (s.night.guard || s.night.errands.includes(errand)) return s
-  return { ...s, night: note({ ...s.night, guard: { back: s.night.t + ERRAND, errand }, errands: [...s.night.errands, errand] }, `You asked Oskar to leave the door and check something.`, true) }
+  return { ...s, night: note({ ...s.night, guard: { back: beat(s.night) + ERRAND, errand }, errands: [...s.night.errands, errand] }, `You asked Oskar to leave the door and check something.`, true) }
 }
 
 /** What the on-call engineer would say to the night as it stands. There is one wake-up call. */
@@ -278,7 +287,7 @@ export function backup(s: State, what: Copy): State {
 }
 
 export const callBack = (s: State, id: string): State =>
-  s.night.ringing ? s : { ...s, night: { ...s.night, ringing: id, since: s.night.t, missed: s.night.missed?.filter((x) => x !== id) } }
+  s.night.ringing ? s : { ...s, night: { ...s.night, ringing: id, since: beat(s.night), missed: s.night.missed?.filter((x) => x !== id) } }
 
 export function answer(s: State, which: number): State {
   const id = s.night.ringing
