@@ -36,31 +36,6 @@
 .desk-tabs span.desk-tab-on { border-bottom-color: #8cc4f5; }
 .desk-tabs button { cursor: pointer; padding: .15rem .6rem; }
 
-/* A whole desktop: icons down the left, windows lying over one another, a menu and a taskbar. Its look is its own,
-   graphite and a muted teal, so it reads as a server's desktop without being anybody's. */
-.desk-os { --bar: #36403f; --wall: linear-gradient(165deg, #33484a, #1b2629 75%); --tray: #151a1c; --radius: 3px; }
-.desk-os .desk-space { display: block; padding: 0; }
-.desk-os .desk-window { position: absolute; width: min(31rem, calc(100% - 9rem)); box-shadow: 0 .75rem 2rem #0006; }
-.desk-os .desk-window[hidden] { display: none; }
-.desk-os .desk-wide { width: min(46rem, calc(100% - 9rem)); }
-.desk-os .logview-rows td:last-child { white-space: normal; }
-.desk-os .desk-window.desk-sized { max-height: none; }
-.desk-os .desk-window.desk-full { inset: .5rem; width: auto; max-height: none; }
-.desk-os .desk-window:not(.desk-front) > .desk-bar { background: #5b6362; }
-.desk-os .desk-front > .desk-bar { box-shadow: inset 0 -2px #6fb7a8; }
-.desk-os .desk-tasks button[aria-pressed='true'] { border-bottom-color: #6fb7a8; }
-.desk-icons { position: absolute; top: .5rem; bottom: .5rem; left: .5rem; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: .25rem; margin: 0; padding: 0; list-style: none; }
-.desk-icons button { display: flex; width: 6.5rem; cursor: pointer; flex-direction: column; align-items: center; gap: .3rem; border: 1px solid transparent; border-radius: var(--radius); padding: .5rem .25rem; color: #eef3f3; font-size: .8125rem; line-height: 1.25; text-align: center; }
-.desk-icons button:hover, .desk-icons button:focus-visible { border-color: #ffffff40; background: #ffffff14; }
-.desk-icons svg { width: 2rem; height: 2rem; }
-.desk-tasks svg { width: 1rem; height: 1rem; }
-.desk-os .desk-tasks button { display: inline-flex; align-items: center; gap: .4rem; }
-.desk-menu { position: relative; }
-.desk-menu ul { position: absolute; bottom: calc(100% + .5rem); left: 0; z-index: 30; display: flex; min-width: 13rem; flex-direction: column; margin: 0; border: 1px solid #ffffff33; border-radius: var(--radius); background: var(--tray); padding: .3rem; list-style: none; }
-.desk-os .desk-menu ul button { width: 100%; border-color: transparent; background: none; text-align: left; }
-.desk-os .desk-menu ul button:hover { background: #ffffff29; }
-.desk-clock { margin-left: auto; font-size: .875rem; font-variant-numeric: tabular-nums; color: #c3cfcf; }
-
 /* The typed consoles. */
 .term { --back: #0c1210; --ink-term: #d5e4d9; --dim: #93a89c; --edge: #2f413a; --mark: #8fe0b0; display: flex; gap: .75rem; height: min(30rem, 60vh); padding: .75rem; background: var(--back); color: var(--ink-term); font-family: 'JetBrains Mono Variable', ui-monospace, monospace; line-height: 1.5; color-scheme: dark; }
 .term-windows { --back: #0f2038; --ink-term: #e4ecf7; --dim: #9db1cc; --edge: #2c4266; --mark: #ffe08a; }

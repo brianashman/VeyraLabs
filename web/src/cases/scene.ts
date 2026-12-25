@@ -126,7 +126,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   scene.add(frame)
 
   camera.position.set(place.start.x, EYE, place.start.z)
-  let yaw = place.start.yaw, pitch = -0.08, aimed: Aimed | undefined, paused = false
+  let yaw = place.start.yaw, pitch = -0.08, aimed: Aimed | undefined, paused = false, covered = false
   const held = new Set<string>()
   const ray = new THREE.Raycaster(), ahead = new THREE.Vector2(), hit = new THREE.Vector3(), size = new THREE.Vector3(), mouth = new THREE.Vector3()
   let attending: THREE.Vector3 | undefined
@@ -352,7 +352,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     frame.visible = !!best && !paused && !eyeAt && feel.aimOutline
     if (best) frame.box.copy(outline(boxes.find((b) => b.item === best)!.box))
     if (best !== aimed) { aimed = best; on.aim(best) }
-    if (due()) {
+    // Nothing is painted that a whole screen lies over.
+    if (!covered && due()) {
       draw()
       host.dataset.drawn = 'true'
     }
@@ -373,6 +374,8 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     did: sound.did,
     /** The phone in the visitor's pocket. */
     buzz: () => sound.did('ring', [camera.position.x, 1, camera.position.z]),
+    /** A screen fills the view, so the room need not be drawn. */
+    cover: (yes: boolean) => { covered = yes },
     /** While something is being read the walker stands still and the mouse is free. */
     pause: (yes: boolean) => {
       paused = yes
