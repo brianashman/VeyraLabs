@@ -348,7 +348,9 @@ function ending(m: Morning, net: Site) {
     : !f.allFixed ? m.broken ? 'end_009' : 'end_013'
     : m.hold ? 'end_003'
     : m.guessed ? 'end_012' : 'end_001'
-  return texts.endings.find((e) => e.id === id)!
+  const end = texts.endings.find((e) => e.id === id)!
+  // An ending speaks of pulled cables only when some were.
+  return !m.moves && 'textNothingPulled' in end ? { ...end, text: end.textNothingPulled as string } : end
 }
 
 /** How the morning went: the tasks as the network stands, the lorry, and what each person has to say. */

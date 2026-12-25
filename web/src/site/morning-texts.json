@@ -2927,7 +2927,8 @@
   {
    "id": "end_001",
    "title": "Textbook Morning",
-   "text": "The lorry left full, and every check passed. You found where each cable ran before you pulled it, visitors are off the stock network, and the camera is where it belongs."
+   "text": "The lorry left full, and every check passed. You knew where each cable ran before you pulled it, visitors are off the stock network, and the camera is where it belongs.",
+   "textNothingPulled": "The lorry left full, and every check passed. Visitors are off the stock network, and the camera is where it belongs."
   },
   {
    "id": "end_002",

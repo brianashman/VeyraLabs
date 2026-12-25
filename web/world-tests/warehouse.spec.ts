@@ -35,3 +35,11 @@ test('the visitor check names what a guest can still get to', () => {
   expect(found.ok).toBe(false)
   expect(found.seen).toBe('a phone on the guest Wi-Fi can find the label printer')
 })
+
+test('the best ending speaks of pulled cables only when some were', () => {
+  const gone = { ...morning.start('original'), loaded: morning.PARCELS, gone: { at: 0, loaded: morning.PARCELS, ok: true } }
+  const told = (moves: number) => morning.report({ ...gone, moves }, warehouse()).ending
+  expect(told(0)).toMatchObject({ title: 'Textbook Morning' })
+  expect(told(0).text).not.toContain('pulled')
+  expect(told(1).text).toContain('before you pulled it')
+})
