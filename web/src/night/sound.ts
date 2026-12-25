@@ -19,9 +19,9 @@ export function soundChoice(): SoundChoice {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<SoundChoice>
     const level = (n: number) => Math.min(1, Math.max(0, n))
-    return { volume: level(saved.volume ?? 0.35), muted: saved.muted === true, music: saved.music !== false, musicVolume: level(saved.musicVolume ?? 0.3) }
+    return { volume: level(saved.volume ?? 0.35), muted: saved.muted === true, music: saved.music !== false, musicVolume: level(saved.musicVolume ?? 0.5) }
   } catch {
-    return { volume: 0.35, muted: false, music: true, musicVolume: 0.3 }
+    return { volume: 0.35, muted: false, music: true, musicVolume: 0.5 }
   }
 }
 
