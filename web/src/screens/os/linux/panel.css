@@ -41,12 +41,12 @@
 .os-linux .os-tasks > button:not([data-task], .os-start, .os-search) .os-icon, .os-linux .os-task .os-icon { width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: var(--tile, #4a5872); color: #fff; }
 .os-linux .os-task.os-running::after { content: ''; bottom: -5px; left: 20px; right: 20px; height: 6px; border-radius: 3px; background: var(--shell-dim); }
 .os-linux .os-task[aria-pressed='true']::after { left: 15px; right: 15px; background: var(--accent); }
-.os-linux :is([data-task='files'], [data-task='editor']) { --tile: #2f6fc4; }
-.os-linux :is([data-task='shell'], [data-task='terminal']) { --tile: #252b3a; }
-.os-linux [data-task='monitor'] { --tile: #23806f; }
-.os-linux :is([data-task='services'], [data-task='log']) { --tile: #7a5a9e; }
-.os-linux :is([data-task='network'], [data-task='settings']) { --tile: #5a6478; }
-.os-linux [data-task='users'] { --tile: #9a6a2f; }
+.os-linux :is([data-task='files'], [data-task='editor'], [data-app='files'], [data-app='editor']) { --tile: #2f6fc4; }
+.os-linux :is([data-task='shell'], [data-task='terminal'], [data-app='shell'], [data-app='terminal']) { --tile: #252b3a; }
+.os-linux :is([data-task='monitor'], [data-app='monitor']) { --tile: #23806f; }
+.os-linux :is([data-task='services'], [data-task='log'], [data-app='services'], [data-app='log']) { --tile: #7a5a9e; }
+.os-linux :is([data-task='network'], [data-task='settings'], [data-app='network'], [data-app='settings']) { --tile: #5a6478; }
+.os-linux :is([data-task='users'], [data-app='users']) { --tile: #9a6a2f; }
 
 /* Windows sit apart from the edges and each other, snapped or not. */
 .os-linux .os-snap-full { inset: 14px 14px 6px; border-radius: var(--round); }
@@ -61,7 +61,7 @@
 .os-linux .os-startmenu input { width: min(26rem, 100%); flex: none; border-radius: 999px; background: var(--field); padding: 11px 20px; font-size: 15px; }
 .os-linux .os-startmenu ul { display: grid; width: min(52rem, 100%); grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); align-content: start; gap: 10px; }
 .os-linux .os-startmenu li button { height: 100%; flex-direction: column; gap: 10px; border-radius: 18px; padding: 16px 6px; text-align: center; font-size: 13.5px; overflow-wrap: anywhere; }
-.os-linux .os-startmenu li .os-icon { width: 64px; height: 64px; padding: 14px; border-radius: 20px; background: #4a5872; color: #fff; }
+.os-linux .os-startmenu li .os-icon { width: 64px; height: 64px; padding: 14px; border-radius: 20px; background: var(--tile, #4a5872); color: #fff; }
 .os-linux .os-startmenu li button:hover, .os-linux .os-startmenu li button:focus-visible { background: var(--hover); }
 .os-linux .os-off { display: none; }
 .os-linux .os-panel { color: var(--shell-ink); color-scheme: var(--scheme); }
@@ -121,3 +121,9 @@
 
 @media (max-width: 900px) { .os-linux .os-machine small, .lx-clock small { display: none; } }
 @media (prefers-reduced-motion: reduce) { .lx-toast { animation: none; } .lx-switch::after, .os-linux .os-tasks button { transition: none !important; } }
+
+/* Wallpapers to choose from, each shown as it looks. */
+.lx-walls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.os.os-linux .os-taskbar .lx-popup .lx-walls button { display: flex; flex-direction: column; gap: 4px; border: 2px solid transparent; border-radius: 12px; padding: 4px; font-size: 13px; }
+.os.os-linux .os-taskbar .lx-popup .lx-walls button[aria-pressed='true'] { border-color: var(--accent); }
+.lx-walls canvas { display: block; width: 100%; height: auto; border-radius: 8px; }

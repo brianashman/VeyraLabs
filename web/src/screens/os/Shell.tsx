@@ -202,7 +202,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
     const all = [first].flat()
     all.forEach(open)
     if (all.length < 2) return
-    // Another look shows a pair as halves, with its own margins. Otherwise they stand side by side in the middle, at
+    // The Linux look shows a pair as halves, with its own margins. Otherwise they stand side by side in the middle, at
     // the sizes they ask for, or narrower where the screen is, with the wallpaper round them.
     setWins((now) => {
       const room = area.current!, gap = 16
@@ -213,7 +213,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
       all.forEach((id, n) => {
         if (!placed[id]) return
         const w = asked[n] * fit
-        placed[id] = look && all.length === 2 ? { ...placed[id], snap: n ? 'right' : 'left' } : { ...placed[id], x, y: Math.max(8, (room.clientHeight - placed[id].h) / 2), w }
+        placed[id] = look?.includes('os-linux') && all.length === 2 ? { ...placed[id], snap: n ? 'right' : 'left' } : { ...placed[id], x, y: Math.max(8, (room.clientHeight - placed[id].h) / 2), w }
         x += w + gap
       })
       return placed
@@ -434,7 +434,7 @@ function Start({ apps, open, search, leave, close }: { apps: App[]; open: (id: s
       }}>
       <input autoFocus aria-label="Search apps and files" placeholder="Search apps and files" value={words} autoComplete="off" onChange={(e) => setWords(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && found[0]) { e.preventDefault(); run(found[0]) } }} />
-      <ul>{found.slice(0, 12).map((one) => <li key={one.id}><button type="button" onClick={() => run(one)}><Icon name={one.icon} />{one.label}</button></li>)}</ul>
+      <ul>{found.slice(0, 12).map((one) => <li key={one.id}><button type="button" data-app={one.id} onClick={() => run(one)}><Icon name={one.icon} />{one.label}</button></li>)}</ul>
       {!found.length && <p>Nothing is called that.</p>}
       <button type="button" className="os-off" onClick={leave}><Icon name="leave" />Step back from the computer</button>
     </div>

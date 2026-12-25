@@ -10,7 +10,7 @@ export const linuxLook = ({ dark }: { dark?: boolean } = {}) => ({
   look: 'os-linux',
   manage: { spaces: 4, gap: 14 },
   motion: LINUX_MOTION,
-  wallpaper: <LinuxWallpaper />,
+  wallpaper: <LinuxWallpaper darkFirst={dark} />,
   tray: (parts: Tray) => <LinuxTray {...parts} darkFirst={dark} />,
 })
 export const linuxDesktopLook = linuxLook()
