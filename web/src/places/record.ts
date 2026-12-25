@@ -3,7 +3,7 @@
  * movement that came in for it (how many reports, how far, the largest one), and what else happened around the long ones, saved in the copy's data folder.
  */
 import type * as THREE from 'three'
-import { raw } from './feel'
+import { pause, raw } from './feel'
 
 const seconds = 20
 /** A frame longer than this is a hitch. */
@@ -18,7 +18,7 @@ export function recorder(renderer: THREE.WebGLRenderer, quality: () => string, s
   /** What a long frame may have been waiting for: each is noted when it changes. */
   const state = () => {
     const { programs, memory } = renderer.info, canvas = renderer.domElement
-    return `quality ${quality()}, drawn ${canvas.width}x${canvas.height}, shaders ${programs?.length ?? 0}, textures ${memory.textures}, shapes ${memory.geometries}, shadows ${renderer.shadowMap.needsUpdate ? 'redrawn' : 'kept'}`
+    return `${pause.held ? 'menu open, drawn ten times a second, ' : ''}quality ${quality()}, drawn ${canvas.width}x${canvas.height}, shaders ${programs?.length ?? 0}, textures ${memory.textures}, shapes ${memory.geometries}, shadows ${renderer.shadowMap.needsUpdate ? 'redrawn' : 'kept'}`
   }
   const heap = () => (performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0
   let used = 0

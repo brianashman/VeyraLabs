@@ -253,7 +253,9 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     const ask = async () => {
       const found = await Promise.all(watched.map((a) => request<Health>(`/api/attempts/${a.id}/health`).then((h) => [a.id, h] as const, () => undefined)))
       if (gone) return
-      setHealth(Object.fromEntries(found.flatMap((f) => f ? [f] : [])))
+      // The same answers leave the page as it is: drawing it again every two seconds made a slow frame each time.
+      const next = Object.fromEntries(found.flatMap((f) => f ? [f] : []))
+      setHealth((now) => JSON.stringify(now) === JSON.stringify(next) ? now : next)
       timer = window.setTimeout(ask, 2000)
     }
     void ask()
