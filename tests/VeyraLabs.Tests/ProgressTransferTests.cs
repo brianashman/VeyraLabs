@@ -61,7 +61,7 @@ public sealed class ProgressTransferTests : IDisposable
     public async Task Settings_exported_while_the_office_group_was_called_Night_office_all_come_back()
     {
         var old = Encoding.UTF8.GetBytes("""
-            {"format":"veyralabs-progress","version":2,"exportedAt":"2026-12-20T10:00:00+00:00","attempts":[],"questions":[],"lessons":[],"places":{},
+            {"format":"veyralabs-progress","version":2,"exported":"2026-12-20T10:00:00+00:00","attempts":[],"questions":[],"lessons":[],"places":{},
              "settings":{"nightView":"plain","nightStart":"window","nightFps":true,"consequences":"off"}}
             """);
         var to = New("to");
