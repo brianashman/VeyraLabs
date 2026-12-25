@@ -1,6 +1,7 @@
 # Terminal and desktop
 
-The computers used inside the 3D places. Everything here is shared: change it here, not in a place.
+The computers in the 3D places and the desktop of a simulated Linux server. Everything here is shared: change it here,
+not in a place. To add an app or a wallpaper, see [agents/desktop.md](agents/desktop.md).
 
 | Piece | File | What it is |
 |---|---|---|
@@ -42,5 +43,9 @@ drawn behind a full screen.
 Give `Desktop` an `os` key and an `icon` for each program, and it becomes a desktop: icons, windows that overlap and
 can be minimised, a menu and a taskbar. How it was left is kept under the key until the page is reloaded.
 
-The clinic's server has one in the J. Morgan job (`web/src/cases/ServerDesktop.tsx`). A window there keeps nothing of
-its own about the machine: it reads the site and changes it through the same functions as the terminal and the room.
+There are two:
+
+- The clinic's file server in the account job (`web/src/cases/ServerDesktop.tsx`), with the Windows look. Its windows
+  read the site and change it through the same functions as the terminal and the room.
+- A simulated Linux server (`web/src/cases/desktop/linux/`), opened with **Desktop** beside a problem's terminal. Its
+  windows read the attempt's own machine, and change it only by running commands as the learner.
