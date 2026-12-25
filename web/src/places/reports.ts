@@ -8,15 +8,27 @@ export type Report = { title: string; job: string; results: Result[]; summary: s
 export type Kept = Report & { id: string; when: string; ai?: string }
 
 const KEY = 'veyralabs.reports'
+const MOST = 20
 const listeners = new Set<() => void>()
 let cache: Kept[] | undefined
 const all = () => cache ??= (() => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as Kept[] } catch { return [] } })()
 function write(next: Kept[]) {
-  cache = next.slice(0, 20)
+  cache = next.slice(0, MOST)
   localStorage.setItem(KEY, JSON.stringify(cache))
   for (const l of listeners) l()
 }
 export const useReports = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, all)
+
+/** Adds a file's reports beside the ones here. A report here never makes way: what does not fit is counted. */
+export function addReports(json: string) {
+  let found: Kept[] = []
+  try { const read = JSON.parse(json) as Kept[]; if (Array.isArray(read)) found = read.filter((r) => r?.id && r.when) } catch { /* not a list of reports */ }
+  const here = all()
+  const missing = found.filter((r) => !here.some((h) => h.id === r.id)).sort((a, b) => b.when.localeCompare(a.when))
+  const added = missing.slice(0, Math.max(0, MOST - here.length))
+  if (added.length) write([...here, ...added].sort((a, b) => b.when.localeCompare(a.when)))
+  return { added: added.length, full: missing.length - added.length }
+}
 
 /** The same job ending the same way is the same report. */
 export function idOf(report: Report) {

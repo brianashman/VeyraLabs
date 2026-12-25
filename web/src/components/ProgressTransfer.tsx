@@ -48,8 +48,10 @@ export default function ProgressTransfer() {
       const places = bringBack(r.places ?? {})
       if (r.settings > 0) await reload()
       setDone([
-        r.attempts + r.questions + r.lessons + places + r.settings === 0 ? 'Nothing new to add.' : `Added ${count(r.attempts, 'attempt')}, ${count(r.questions, 'question answer')} and ${count(r.lessons, 'lesson check')}.`,
-        places > 0 ? `Added ${count(places, 'saved item')} from the 3D places.` : '',
+        r.attempts + r.questions + r.lessons + places.added + r.settings === 0 ? 'Nothing new to add.' : `Added ${count(r.attempts, 'attempt')}, ${count(r.questions, 'question answer')} and ${count(r.lessons, 'lesson check')}.`,
+        places.added > 0 ? `Added ${count(places.added, 'saved item')} from the 3D places.` : '',
+        places.kept > 0 ? `${count(places.kept, 'saved item')} from the 3D places ${places.kept === 1 ? 'is' : 'are'} different here, so yours ${places.kept === 1 ? 'was' : 'were'} kept.` : '',
+        places.full > 0 ? `${count(places.full, 'report')} left out: there is room for 20, and yours were kept.` : '',
         r.settings > 0 ? `Took ${count(r.settings, '3D setting')} from the file.` : '',
         r.alreadyHere > 0 ? `${count(r.alreadyHere, 'item')} already here, left as ${r.alreadyHere === 1 ? 'it was' : 'they were'}.` : '',
         r.unknown > 0 ? `${count(r.unknown, 'attempt')} left out: the problem is not in this copy of Veyra Labs.` : '',

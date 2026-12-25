@@ -72,7 +72,10 @@ function Room({ story }: { story: Case }) {
   const [site, setSite] = useState<Site | undefined>(() => job && load(job, localStorage.getItem(`${key}.site`)))
   const [tried, setTried] = useState(false)
   const [terminal, setTerminal] = useState<Terminal>({ lines: [] })
-  useEffect(() => { if (site) localStorage.setItem(`${key}.site`, JSON.stringify(site)) }, [site, key])
+  // An untouched job is not saved, so an import can still bring a saved one in.
+  useEffect(() => {
+    if (site && (localStorage.getItem(`${key}.site`) !== null || JSON.stringify(site) !== JSON.stringify(load(job!, null)))) localStorage.setItem(`${key}.site`, JSON.stringify(site))
+  }, [site, key, job])
   useEffect(() => dev('site', { get: () => site, set: setSite }))
   useEffect(() => dev('found', { get: () => found, set: setFound }))
   // What the people remember, kept with the case.
