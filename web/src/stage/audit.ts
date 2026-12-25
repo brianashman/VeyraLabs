@@ -125,8 +125,8 @@ export function audit(scene: THREE.Scene): Fault[] {
       if (worst > SKIN) faults.push({ kind: 'through', what: `${name} goes through ${other}`, depth: worst, at: at(where) })
     }
     // Into the room's own boxes. What is under its foot is what it stands on.
-    // A strip or a wire, under 1.6 cm two ways, is trim that runs behind or through things, not furniture.
-    const near = room.filter((r) => meets(thing, r, -SKIN) && r.max[1] > thing.min[1] + SKIN + 0.002 && [...r.part.h].sort((a, b) => a - b)[1] > 0.008)
+    // A strip or a wire, under 1.6 cm two ways, is trim that runs behind or through things, not furniture; and a flat piece, the cap of a rod, has no bulk.
+    const near = room.filter((r) => meets(thing, r, -SKIN) && r.max[1] > thing.min[1] + SKIN + 0.002 && [...r.part.h].sort((a, b) => a - b)[1] > 0.008 && Math.min(...r.part.h) > 0.0005)
     const sunk = deepest(thing.parts, near)
     if (!fitted && sunk.worst > SKIN + 0.004) faults.push({ kind: 'furniture', what: `${name} goes into the furniture (${sunk.into})`, depth: sunk.worst, at: at(sunk.where) })
     // Held up by something.

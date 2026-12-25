@@ -554,7 +554,7 @@ function build(kit: Kit, scene: THREE.Scene) {
     bin(kit, scene, { x: 1.0, z: 6.6, turn: Math.PI }),
     fishTank(kit, scene, { x: 5.72, z: 5.5, turn: -Math.PI / 2 }),
     duck(scene, { x: 1.2 + 0.25, z: 3.4, y: 1.1, turn: 0.5 }),
-    oldServer(kit, { x: 3.45, z: -4.2 }),
+    oldServer(kit, { x: 3.72, z: -4.2 }),
   ]
   return { people, things, ...visitors(scene) }
 }
