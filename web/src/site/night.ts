@@ -327,6 +327,11 @@ function ending(s: State, healthy: boolean) {
   return REPORTS[id]
 }
 
+/** The shift counts as solved when you hand over with the files whole, the shop never down and both feeds back. */
+export function solved({ night, drive, feed: power }: State) {
+  return night.ended === 'handed' && !drive.lost && !power.dropped && redundant(power) && array(drive, FAILED.server, night.t * 1000) === 'healthy'
+}
+
 /** What the night came to, what the people make of you, and what the next shift will know. */
 export function report(s: State) {
   const { night, drive, feed: power } = s

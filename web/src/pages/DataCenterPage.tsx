@@ -144,6 +144,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   useEffect(() => dev<shift.State | undefined>('night', { get: () => last.current?.state, set: (next) => keep((was) => next(was) ?? was), rules: () => import('../site/night') }), [keep])
   useEffect(() => {
     if (!ended) return
+    if (last.current && shift.solved(last.current.state)) reached('hall-shift', 'done')
     setOpen('report')
     if (last.current) shift.keepBehind(last.current.state)
   }, [ended])
@@ -207,6 +208,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
     if (place !== 'hall' || !(site.hand || site.bin.length || site.door)) return
     reached('hall-drive', check(site, Math.max(now, site.rebuilding ?? 0)).every((t) => t.ok) ? 'done' : 'started')
   }, [site, now, place])
+  useEffect(() => { if (place === 'hall' && power.check(feed).every((t) => t.ok)) reached('hall-power', 'done') }, [feed, place])
   // The check and the next step are read while a rebuild runs.
   useEffect(() => {
     if (open !== 'drive' && open !== 'desk' && !(site.rebuilding && Date.now() - site.rebuilding < 30_000)) return
