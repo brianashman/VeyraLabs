@@ -342,9 +342,9 @@ async function tryTake(ticket, urgent) {
   if (running.length) ticket.idleSince = undefined
   else ticket.idleSince ??= Date.now()
   if (free[0] === locks[0] && !ticket.first && olderSince() < ticket.since) {
-    // It looks every two seconds: a turn left lying for longer is not one it can use just now.
+    // It looks at least every fifteen seconds: a turn left lying for longer is not one it can use just now.
     if (running.length && !alone(ticket.what) && (await calm())) free.shift()
-    else if (running.length || Date.now() - ticket.idleSince < (test.leftLying ?? 15) * 1000) return 'an older run that has waited longer'
+    else if (running.length || Date.now() - ticket.idleSince < (test.leftLying ?? 20) * 1000) return 'an older run that has waited longer'
   }
   if (!free.length) return 'an older run that has waited longer'
   try { writeFileSync(free[0], JSON.stringify({ pid: process.pid, what: ticket.what, where: ticket.where, start: Date.now() }), { flag: 'wx' }) } catch (e) {
