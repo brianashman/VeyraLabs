@@ -4,39 +4,44 @@
  */
 import * as THREE from 'three'
 import { moodOf, type Face, type Mood } from './face'
+import { hold, touching, wristFor } from './grips'
 import { chance } from './hair'
+import { fans, postures, type PostureName } from './handShape'
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils
 type V = [number, number, number]
-export type Pose = 'stand' | 'sit' | 'type' | 'lean' | 'phone' | 'armsCrossed' | 'walk' | Job
-/** Work done with both hands: writing on a clipboard, standing or seated; scanning a parcel; lifting one; at the wheel. */
-export type Job = 'write' | 'note' | 'scan' | 'lift' | 'drive'
-export type Props = Partial<Record<'phone' | 'clipboard' | 'pen' | 'scanner' | 'parcel', THREE.Object3D>>
+export type Pose = 'stand' | 'sit' | 'type' | 'lean' | 'phone' | 'armsCrossed' | 'walk' | 'pockets' | Job
+/** Work done with both hands: writing on a clipboard, standing or seated; scanning a parcel; lifting one; at the wheel; on the phone; with a cup of coffee. */
+export type Job = 'write' | 'note' | 'scan' | 'lift' | 'drive' | 'phone' | 'cup'
+export type Props = Partial<Record<'phone' | 'cup' | 'clipboard' | 'pen' | 'scanner' | 'parcel', THREE.Object3D>>
 /** How somebody goes about things, each about 1: `tempo` a slower step, `sway` and `heavy` in it, `quick` hands, `upright` in radians, `two` fingers. */
 export type Way = { tempo?: number; sway?: number; heavy?: number; quick?: number; upright?: number; two?: boolean }
-const shown: Partial<Record<Pose, (keyof Props)[]>> = { phone: ['phone'], write: ['clipboard', 'pen'], note: ['clipboard', 'pen'], scan: ['parcel', 'scanner'], lift: ['parcel'] }
-const jobs = new Set<Pose>(['write', 'note', 'scan', 'lift', 'drive']), seats = new Set<Pose>(['sit', 'type', 'note', 'drive'])
+const shown: Partial<Record<Pose, (keyof Props)[]>> = { phone: ['phone'], cup: ['cup'], write: ['clipboard', 'pen'], note: ['clipboard', 'pen'], scan: ['parcel', 'scanner'], lift: ['parcel'] }
+const jobs = new Set<Pose>(['write', 'note', 'scan', 'lift', 'drive', 'phone', 'cup']), seats = new Set<Pose>(['sit', 'type', 'note', 'drive'])
 
 export type Skeleton = {
   group: THREE.Object3D
   hips: THREE.Object3D; torso: THREE.Object3D; head: THREE.Object3D
   /** The one at -x comes first in every pair. */
-  arms: { arm: THREE.Object3D; elbow: THREE.Object3D; wrist: THREE.Object3D; fingers: THREE.Object3D[] }[]
+  arms: { arm: THREE.Object3D; elbow: THREE.Object3D; roll: THREE.Object3D; wrist: THREE.Object3D; fingers: THREE.Object3D[] }[]
   legs: { hip: THREE.Object3D; knee: THREE.Object3D; ankle: THREE.Object3D }[]
 }
+/** Poses in which the hands are put somewhere: every job, in the pockets, and round each other. */
+const handy = new Set<Pose>([...jobs, 'pockets', 'armsCrossed'])
+
 /** Lengths in metres. `palm` is from the wrist to the fingertips; `eyes` from the head's joint up to the eyes, `front` how far the belly comes forward; `splay` is how far the arms hang out from the sides, as an angle. */
 export type Size = { upper: number; fore: number; palm: number; thigh: number; shin: number; foot: number; thick: number; eyes: number; seat: number; front: number; splay: number }
 
 /** `palm` is how far the hands are turned from facing the body to facing back. */
 type Stance = { palm: number; torso: V; head: V; arm: [V, V]; elbow: [V, V]; hip: [V, V]; knee: [V, V] }
-const still: Stance = { palm: 0.35, torso: [0, 0, 0], head: [0, 0, 0], arm: [[0.03, 0, -0.06], [0.03, 0, 0.06]], elbow: [[-0.16, 0, 0], [-0.16, 0, 0]], hip: [[0, 0, -0.03], [0, 0, 0.03]], knee: [[0, 0, 0], [0, 0, 0]] }
+const still: Stance = { palm: 0.2, torso: [0, 0, 0], head: [0, 0, 0], arm: [[0.07, 0, -0.05], [0.05, 0, 0.05]], elbow: [[-0.31, 0, 0], [-0.26, 0, 0]], hip: [[0, 0, -0.03], [0, 0, 0.03]], knee: [[0, 0, 0], [0, 0, 0]] }
 const poses: Record<Pose, Stance> = {
   stand: still,
   sit: { ...still, palm: 1.5, torso: [0.03, 0, 0] },
   type: { ...still, palm: 1.5, torso: [0.05, 0, 0] },
-  lean: { ...still, torso: [0.14, 0.06, 0.02], head: [-0.08, -0.05, 0], arm: [[-0.28, 0, -0.1], [-0.36, 0, 0.12]], elbow: [[-0.46, 0, 0], [-0.7, 0, 0]], hip: [[-0.1, 0, -0.04], [0.1, 0, 0.03]], knee: [[0.12, 0, 0], [0.02, 0, 0]] },
-  phone: { ...still, torso: [0.04, 0, 0], head: [0.3, 0, 0], arm: [[-0.06, 0, -0.08], [-0.42, 0, 0.06]], elbow: [[-0.3, 0, 0], [-1.6, 0, -0.35]] },
-  armsCrossed: { ...still, palm: 0.6, torso: [-0.03, 0, 0], arm: [[-0.42, 0, -0.1], [-0.52, 0, 0.1]], elbow: [[-1.5, 0, 1.15], [-1.36, 0, -1.15]] },
+  lean: { ...still, torso: [0.14, 0.06, 0.02], head: [-0.08, -0.05, 0], arm: [[-0.08, 0, -0.06], [-0.13, 0, 0.06]], elbow: [[-0.34, 0, 0], [-0.46, 0, 0]], hip: [[-0.1, 0, -0.04], [0.1, 0, 0.03]], knee: [[0.12, 0, 0], [0.02, 0, 0]] },
+  phone: { ...still, torso: [0.04, 0, 0], head: [0.06, 0, 0] }, cup: still, pockets: { ...still, torso: [-0.02, 0, 0] },
+  armsCrossed: { ...still, torso: [-0.03, 0, 0] },
   write: { ...still, torso: [0.03, 0, 0] }, note: { ...still, torso: [0.08, 0, 0] }, scan: { ...still, torso: [0.05, 0, 0] }, lift: still, drive: { ...still, torso: [-0.03, 0, 0] },
   walk: { ...still, torso: [0.05, 0, 0], head: [-0.03, 0, 0], elbow: [[-0.34, 0, 0], [-0.34, 0, 0]] },
 }
@@ -72,9 +77,7 @@ export type Mover = {
 }
 
 /** How far a head turns on its shoulders, and the shoulders over the hips of somebody sitting. Further round, the chair turns or the feet step. */
-const NECK = 1.2, WAIST = 0.3
-/** How far the curled fingertips hang below the line of the hand. */
-const CURL = 0.036
+const NECK = 1, WAIST = 0.3
 /**
  * How a mood shows in the whole body: how far they lean in, how long they rest between runs of typing, how fast the
  * keys go, and how quickly everything else does.
@@ -96,7 +99,7 @@ function sole(p: number) {
 
 export function move(on: Skeleton, size: Size, face: Face, seed: number, start: Pose, props: Props = {}, way: Way = {}): Mover {
   const { group, hips, torso, head, arms, legs } = on
-  const { upper, fore, palm, thigh, shin, foot } = size
+  const { upper, fore, palm, thigh, shin, foot } = size, torsoTop = head.position.y
   // Seated, the thighs rest on the seat and slope to where the feet reach the floor.
   const seatY = size.seat + size.thick * 0.8
   const slope = Math.asin(clamp((seatY - shin - foot) / thigh, -0.5, 0.8))
@@ -107,11 +110,11 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
   let target: THREE.Vector3 | undefined, spoken: THREE.Vector3 | undefined
   let brisk = 1, heard = 0, lean = 0, keys: [V, V] | undefined, mouse: V | undefined
   /** How much each of these is going on, 0 to 1, so that one runs into the next. */
-  let walked = start === 'walk' ? 1 : 0, sat = seats.has(start) ? 1 : 0, holding = jobs.has(start) ? 1 : 0, jobTime = seed % 7, squat = 0, worked = start === 'type' ? 1 : 0
+  let walked = start === 'walk' ? 1 : 0, sat = seats.has(start) ? 1 : 0, holding = handy.has(start) ? 1 : 0, jobTime = seed % 7, squat = 0, worked = start === 'type' ? 1 : 0
   let steps = seed, side = seed % 2 ? 1 : -1, weight = 0, shiftAt = 3 + (seed % 5), startled = 0, telling = 0
   const any = chance(seed + 3), between = (from: number, to: number) => from + (to - from) * any()
   /** Where the eyes rest: what on, until when, and the point, in the person's own space. The head follows by `share`. */
-  let focus: Focus = 'around', focusEnds = 0, share = 1, before = '', eyesMove = 0
+  let focus: Focus = 'around', focusEnds = 0, share = 1, before = '', movedAt = -9
   const at = new THREE.Vector3(), eyesOn = new THREE.Vector3(), offset = new THREE.Vector3(), other = new THREE.Vector3()
   /** Hands stop a moment after somebody speaks and start again a moment after they leave. */
   let chair: THREE.Object3D | undefined, swung = 0, away = 0, lowered = 0, rolled = 0, faced = group.rotation.y, spin = 0
@@ -128,48 +131,59 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     joint.rotation.set(v.x + x, v.y + y, v.z + z)
   }
 
-  const reachTo = new THREE.Vector3(), back = new THREE.Vector3(), tips = new THREE.Vector3(), aside = new THREE.Vector3(), swivel = new THREE.Quaternion(), end = new THREE.Vector3()
-  const hands = [new THREE.Vector3(), new THREE.Vector3()]
+  const reachTo = new THREE.Vector3(), back = new THREE.Vector3(), aside = new THREE.Vector3(), swivel = new THREE.Quaternion(), end = new THREE.Vector3()
+  /** Where each wrist is and how it is turned, in the person's own space, on its way to what it holds. */
+  const wrists = [0, 1].map(() => ({ at: new THREE.Vector3(), turn: new THREE.Quaternion() })), wanted = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), turning = new THREE.Quaternion(), held = [hold(), hold()]
   let handsSet = false
   /**
    * Seated, the hands are on something: the keys, the desk beside them while listening, or the thighs. Each arm is two
    * bones to a point: the elbow opens to the distance, then the shoulder turns the whole arm onto it.
    */
-  const placed = new THREE.Vector3(), before1 = new THREE.Quaternion(), task = new THREE.Vector3(0, 1, 0.4), slant = new THREE.Euler(-0.55, 0, 0), spot = new THREE.Vector3()
-  const curl = [0, 0], raised = [0, 0], inward = [0, 0]
-  /** Where a hand is for the work being done, into `reachTo` in the person's own space, and how its palm is turned. The thing worked on is put in place too. */
+  const placed = new THREE.Vector3(), armWas = new THREE.Quaternion(), wristWas = new THREE.Quaternion(), task = new THREE.Vector3(0, 1, 0.4), slant = new THREE.Euler(-0.55, 0, 0), spot = new THREE.Vector3()
+  /** What a hand does for the work being done. The thing worked on is put in place too. */
   const grip = (i: number) => {
-    raised[i] = 0
-    inward[i] = 0.3
-    const s = i ? 1 : -1, big = (thigh + shin) / 3.18, waist = hips.position.y + torso.position.y
+    const s = i ? 1 : -1, big = (thigh + shin) / 3.18, waist = hips.position.y + torso.position.y, h = held[i]
     if (pose === 'write' || pose === 'note') {
-      // Lines of writing, then a look up. The board rests on the left forearm, or on the knee of somebody sitting.
-      const at = pose === 'note' ? spot.set(0.05, waist + big * 0.3, size.front + 0.32) : spot.set(0.03, waist + big * 0.9, size.front + 0.275 + Math.max(0, size.front - 0.135) * 0.5)
+      // Lines of writing, then a look up. The board lies on the left hand, its edge under the thumb.
+      const at = pose === 'note' ? spot.set(0.05, waist + big * 0.36, size.front + 0.3) : spot.set(0.03, waist + big * 0.86, size.front + 0.25 + Math.max(0, size.front - 0.135) * 0.5)
       const line = (jobTime * 0.42 * (way.quick ?? 1)) % 6, along = line % 1
       props.clipboard?.position.copy(at)
       props.clipboard?.rotation.copy(slant)
       task.copy(at)
-      curl[i] = i ? 0.35 : 0.75
-      raised[0] = 0.035
-      inward[i] = i ? 1.15 : 0.7
-      if (i) reachTo.set(0.085, -0.03, -0.02)
-      // Small quick strokes along the line, and back to start the next.
-      else reachTo.set(lerp(-0.07, 0.05, along < 0.85 ? along / 0.85 : (1 - along) / 0.15) - 0.035, 0.03 + 0.002 * Math.sin(jobTime * 17), 0.06 - Math.floor(line) * 0.02 - 0.03 + 0.004 * Math.sin(jobTime * 23))
-      reachTo.applyEuler(slant).add(at)
-      return i ? -1.5 : 0.9
+      if (i) {
+        h.posture = 'under'; h.touch = 'palm'
+        h.at.set(0.062, -0.004, -0.045)
+        h.fingers.set(-0.9, 0, 0.42)
+        h.palm.set(0, 1, 0)
+      } else {
+        h.posture = 'pen'; h.touch = 'tip'
+        // Small quick strokes along the line, and back to start the next.
+        h.at.set(lerp(-0.07, 0.05, along < 0.85 ? along / 0.85 : (1 - along) / 0.15), 0.008 + (along > 0.85 ? 0.006 : 0.0015 * Math.max(0, Math.sin(jobTime * 9))), 0.07 - Math.floor(line) * 0.022 + 0.004 * Math.sin(jobTime * 23))
+        h.fingers.set(0.13, 0.26, 0.96)
+        h.palm.set(0.56, -0.71, -0.42)
+      }
+      for (const v of [h.at, h.fingers, h.palm]) v.applyEuler(slant)
+      h.at.add(at)
+      return
     }
     if (pose === 'scan') {
-      const round = jobTime % 8, turning = smoothstep(round, 5.6, 6) * (1 - smoothstep(round, 7, 7.5)), quarter = Math.floor(jobTime / 8) + smoothstep(round, 5.9, 7.1)
-      const at = spot.set(0.07, waist + big * 0.42 + turning * 0.02, size.front + 0.19)
+      // The parcel lies on one hand and is turned on it now and then; the other points the scanner at its label.
+      const quarter = Math.floor(jobTime / 8) + smoothstep(jobTime % 8, 5.9, 7.1), at = spot.set(0.05, waist + big * 0.42, size.front + 0.18)
       props.parcel?.position.copy(at)
       props.parcel?.rotation.set(0, -quarter * Math.PI, 0)
       task.copy(at)
-      curl[i] = i ? 0.15 : lerp(0.95, 0.3, turning)
-      raised[0] = 0.09 * (1 - turning)
-      inward[i] = i ? 1.1 : lerp(0.45, 0.8, turning)
-      if (i) reachTo.set(at.x + 0.05, at.y - 0.105, at.z + 0.01)
-      else reachTo.set(lerp(-0.13 + 0.03 * Math.sin(jobTime * 0.9), at.x - 0.16, turning), lerp(at.y + 0.24 + 0.012 * Math.sin(jobTime * 1.7), at.y + 0.02, turning), lerp(at.z - 0.01, at.z, turning))
-      return i ? -1.5 : 0.15
+      if (i) {
+        h.posture = 'under'; h.touch = 'palm'
+        h.at.set(at.x + 0.05, at.y - 0.091, at.z + 0.01)
+        h.fingers.set(-0.92, 0, 0.35)
+        h.palm.set(0, 1, 0)
+      } else {
+        h.posture = 'handle'; h.touch = 'fist'
+        h.at.set(at.x - 0.19 + 0.025 * Math.sin(jobTime * 0.9), at.y + 0.25 + 0.01 * Math.sin(jobTime * 1.7), at.z - 0.05)
+        h.fingers.set(0.5, -0.8, 0.22)
+        h.palm.set(0.85, 0.5, 0)
+      }
+      return
     }
     if (pose === 'lift') {
       // Down for it with the knees, up close to the body, set down high, and a moment's rest.
@@ -179,21 +193,63 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       props.parcel?.position.copy(at)
       props.parcel?.rotation.set(0, 0, 0)
       task.copy(at)
-      curl[i] = 0.12
-      inward[i] = 0.35
-      reachTo.set(s * 0.152, at.y - 0.05, at.z + 0.05)
-      return 0
+      h.posture = 'side'; h.touch = 'palm'
+      h.at.set(s * 0.141, at.y - 0.02, at.z + 0.01)
+      h.fingers.set(0, -0.45, 0.89)
+      h.palm.set(-s, 0, 0)
+      return
     }
-    // At the wheel: small corrections, both hands on the rim.
+    if (pose === 'pockets') {
+      // Down in the front pockets, which go with the hips.
+      const { x, y } = hips.position
+      h.posture = 'side'; h.touch = 'palm'
+      h.at.set(x + legs[i].hip.position.x * 1.38, y - big * 0.08, size.front * 0.36)
+      h.fingers.set(-s * 0.2, -0.95, 0.22)
+      h.palm.set(-s * 0.8, 0, -0.6)
+      return
+    }
+    if (pose === 'armsCrossed') {
+      // The right forearm lies over the left, its hand on the other arm; the left hand is tucked in behind the right arm.
+      const wide = arms[1].arm.position.x
+      h.posture = 'lie'; h.touch = 'palm'
+      h.at.set(i ? -wide * 0.7 : wide * 0.98, waist + big * (i ? 0.9 : 0.84), size.front + (i ? 0.004 : 0.085))
+      h.fingers.set(-s * 0.9, i ? 0.16 : 0.3, i ? -0.4 : -0.35)
+      h.palm.set(s * 0.3, i ? 0 : -0.2, -1)
+      // They go with the shoulders.
+      for (const v of [h.at, h.fingers, h.palm]) v.applyAxisAngle(up, torso.rotation.y)
+      h.at.x += hips.position.x
+      return
+    }
+    if (pose === 'phone') {
+      // Held up to read, the other arm hanging or its hand under the elbow.
+      const at = task.set(0.07, waist + big * 1.22 + 0.006 * drift(0.7, 30), size.front + 0.2)
+      h.posture = 'phone'; h.touch = 'phone'
+      h.at.copy(at)
+      h.palm.set(-0.07, 0.5, -0.85)
+      h.fingers.set(-0.863, 0.43, 0.25)
+      return
+    }
+    if (pose === 'cup') {
+      // A sip now and then; between them the cup is held at the chest.
+      const t = (jobTime / (way.tempo ?? 1)) % 13, sip = smoothstep(t, 8, 9.4) * (1 - smoothstep(t, 10.8, 12.2))
+      h.posture = 'cup'; h.touch = 'cup'
+      h.at.set(lerp(-0.09, -0.02, sip), lerp(waist + big * 0.92, waist + torsoTop + size.eyes * 0.5, sip), lerp(size.front + 0.16, size.front + 0.1, sip))
+      h.fingers.set(0.45, 0.35 * sip, 0.88)
+      h.palm.set(0.88, 0, -0.45)
+      task.set(0, waist + big * 1.6, 5)
+      return
+    }
+    // At the wheel: small corrections, both hands closed round the rim.
     const steer = 0.28 * drift(0.8, 20) + 0.1 * drift(2.1, 21), a = steer + (i ? 0.25 : Math.PI - 0.25)
     task.set(0, waist + big * 1.2, 6)
-    curl[i] = 0.9
-    reachTo.set(Math.cos(a) * 0.15, waist + big * 0.42 + Math.sin(a) * 0.15 * 0.55, size.front + 0.3 + Math.sin(a) * 0.15 * 0.8)
-    return 0.9
+    h.posture = 'wheel'; h.touch = 'fist'
+    h.at.set(Math.cos(a) * 0.17, waist + big * 0.42 + Math.sin(a) * 0.17 * 0.55, size.front + 0.32 + Math.sin(a) * 0.17 * 0.8)
+    h.fingers.set(0, -0.45, 0.89)
+    h.palm.set(-Math.cos(a), -Math.sin(a) * 0.55, -Math.sin(a) * 0.8)
   }
   /** Typing, stroke by stroke: words of a few keys, runs of a few words, then a rest to read or a reach for the mouse. */
   let strokeAt = 0, word = 0, words = 3, handAt = 0, posture = 0, mouseEnds = -9, toMouse = 0
-  const pressed = [0, 1].map(() => [-9, -9, -9, -9, -9]), over = [new THREE.Vector2(), new THREE.Vector2()], overTo = [new THREE.Vector2(), new THREE.Vector2()]
+  const pressed = [0, 1].map(() => [-9, -9, -9, -9, -9]), drifted = [new THREE.Vector2(), new THREE.Vector2()], overTo = [new THREE.Vector2(), new THREE.Vector2()]
   const strokes = (seconds: number, working: boolean) => {
     if (!working) { strokeAt = time + 0.35; mouseEnds = Math.min(mouseEnds, time) }
     const { rest, keys: pace } = manner[mood], quick = (pace * (way.two ? 1.9 : 1)) / (way.quick ?? 1)
@@ -223,81 +279,105 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       }
     }
     toMouse += ((time < mouseEnds ? 1 : 0) - toMouse) * (1 - Math.exp(-seconds * 6))
-    over.forEach((o, i) => o.lerp(overTo[i], 1 - Math.exp(-seconds * 5)))
-    arms.forEach(({ fingers }, i) => fingers.forEach((finger, k) => {
+    drifted.forEach((o, i) => o.lerp(overTo[i], 1 - Math.exp(-seconds * 5)))
+  }
+  /** Every finger on its way to how it should be bent: near joint and far joint of four fingers, then the thumb's four. */
+  const bends = [0, 1].map(() => [...postures.rest.fingers.flat(), ...postures.rest.thumb, 0])
+  const curl = (i: number, name: PostureName, ease: number) => {
+    const s = i ? 1 : -1, to = postures[name], now = bends[i], { fingers } = arms[i]
+    for (let k = 0; k < 8; k++) now[k] += (to.fingers[k >> 1][k & 1] + (name === 'rest' ? drift(0.4, 40 + k + i * 9) * 0.035 : 0) - now[k]) * ease
+    for (let k = 0; k < 4; k++) now[8 + k] += ((to.thumb[k] ?? 0) - now[8 + k]) * ease
+    for (let k = 0; k < 5; k++) {
+      // A key goes down a few millimetres, from the knuckle.
       const since = time - pressed[i][k], down = smoothstep(since, 0, 0.045) * (1 - smoothstep(since, 0.06, 0.17))
-      // A few millimetres at the tip.
-      finger.rotation.z = -(i ? 1 : -1) * (down * (k === 4 ? 0.1 : 0.13) + (k === 4 ? 0.13 : -0.03) * worked)
-      // At the keys the thumbs come in under the hands, over the space bar.
-      if (k === 4) finger.rotation.x = 0.26 * worked
-      if (jobs.has(pose)) finger.rotation.z = -(i ? 1 : -1) * curl[i] * (k === 4 ? 0.35 : 1) * holding
-    }))
+      if (k < 4) {
+        fingers[k * 2].rotation.set(fans[k], 0, -s * (now[k * 2] + down * 0.12))
+        fingers[k * 2 + 1].rotation.z = -s * now[k * 2 + 1]
+      } else {
+        fingers[8].rotation.set(now[8], 0, -s * (now[9] + down * 0.14))
+        fingers[9].rotation.set(now[10], 0, s * now[11])
+      }
+    }
   }
   const reach = (ease: number) => {
     // Put somewhere else at once, the hands are there at once too.
     if (placed.distanceTo(group.position) > 0.3) handsSet = false
     placed.copy(group.position)
-    const lower = fore
     group.updateMatrixWorld(true)
-    arms.forEach(({ arm, elbow, wrist }, i) => {
-      const s = i ? 1 : -1
-      const lap = (to: THREE.Vector3, along: number) => group.worldToLocal(legs[i].hip.localToWorld(to.set(s * (size.thick * 0.4 + Math.max(0, size.front - 0.135) * 1.5), -thigh * along, size.thick * 1.1)))
-      let twist = 1.5
-      if (jobs.has(pose)) {
-        twist = grip(i)
-        group.localToWorld(reachTo)
-      } else if (keys && pose !== 'walk') {
+    arms.forEach((joint, i) => {
+      const { arm, elbow, roll, wrist } = joint, s = i ? 1 : -1, h = held[i], working = handy.has(pose)
+      // One hand is enough for a phone or a cup.
+      if (free(i)) { curl(i, 'rest', ease); return }
+      const lap = (to: THREE.Vector3, along: number) => group.worldToLocal(legs[i].hip.localToWorld(to.set(-s * size.thick * 0.1, -thigh * along, size.thick * 1.04)))
+      if (working) grip(i)
+      else if (keys && pose !== 'walk') {
+        const over = toMouse > 0.5 && !i
+        h.posture = away > 0.4 ? 'lie' : over ? 'mouse' : worked > 0.3 ? 'keys' : 'lie'
+        h.touch = over ? 'mouse' : 'keys'
         reachTo.set(...keys[i])
-        reachTo.add(aside.set(s * lerp(0.03, 0, worked) + over[i].x * worked, 0, over[i].y * worked).applyQuaternion(group.quaternion))
+        reachTo.add(aside.set(s * lerp(0.03, 0, worked) + drifted[i].x * worked, 0.004, drifted[i].y * worked).applyQuaternion(group.quaternion))
         if (!i && mouse && toMouse > 0.001) {
           // Over to the mouse in a low arc, and resting on it.
           const lift = 0.02 * Math.sin(Math.PI * clamp(toMouse, 0, 1))
-          reachTo.lerp(aside.set(mouse[0] + drift(1.3, 11) * 0.004, mouse[1], mouse[2] + drift(1.1, 12) * 0.004), smoothstep(toMouse, 0, 1))
+          reachTo.lerp(aside.set(mouse[0] + drift(1.3, 11) * 0.004, mouse[1], mouse[2] + 0.02 + drift(1.1, 12) * 0.004), smoothstep(toMouse, 0, 1))
           reachTo.y += lift
         }
+        group.worldToLocal(reachTo)
+        h.fingers.set(-s * 0.1, -0.16, 1)
+        h.palm.set(0, -1, -0.16)
         if (away > 0.001) {
           // Off the desk: up and back first, and down to the lap only once the chair has turned clear of it.
-          group.worldToLocal(reachTo)
           back.set(s * 0.19, reachTo.y + 0.07, 0.36)
-          reachTo.lerp(back, smoothstep(away, 0, 1)).lerp(lap(aside, 1), smoothstep(lowered, 0, 1))
-          group.localToWorld(reachTo)
+          reachTo.lerp(back, smoothstep(away, 0, 1)).lerp(lap(aside, 0.8), smoothstep(lowered, 0, 1))
         }
-      } else group.localToWorld(lap(reachTo, 1))
+        h.at.copy(reachTo)
+      } else {
+        // The palm on the thigh, the fingers towards the knee and a little in.
+        h.posture = 'lie'; h.touch = 'lie'
+        lap(h.at, 0.72)
+        h.fingers.copy(lap(aside, 1)).sub(h.at).normalize()
+        h.palm.set(0, -1, 0)
+        h.fingers.x -= s * 0.22
+      }
       // Speaking, one hand lifts off now and then to go with the words.
-      const lift = telling * smoothstep(drift(1.7, i * 3), 0.1, 0.7) * (i ? 1 : 0.6)
-      if (!jobs.has(pose) || (i && pose !== 'lift')) reachTo.y += jobs.has(pose) ? 0 : lift * 0.06
-      group.worldToLocal(reachTo)
-      if (!handsSet) hands[i].copy(reachTo)
-      hands[i].lerp(reachTo, Math.min(1, ease * (worked > 0.9 ? 2.5 : 1)))
-      // The fingertips are where they should be; the wrist is behind them and a little higher.
-      tips.copy(hands[i])
-      if (!jobs.has(pose)) tips.y += CURL
-      before1.copy(arm.quaternion)
+      if (!working) h.at.y += telling * smoothstep(drift(1.7, i * 3), 0.1, 0.7) * (i ? 1 : 0.6) * 0.06
+      curl(i, h.posture, ease)
+      const w = wrists[i]
+      wristFor(h, s, palm, turning, wanted)
+      if (!handsSet) { w.at.copy(wanted); w.turn.copy(turning) }
+      const quick = Math.min(1, ease * (worked > 0.9 || working ? 2.5 : 1))
+      w.at.lerp(wanted, quick)
+      w.turn.slerp(turning, quick)
+      armWas.copy(arm.quaternion)
+      wristWas.copy(wrist.quaternion)
       const bentBefore = elbow.rotation.x
-      if (jobs.has(pose)) goal.set(s * Math.sin(inward[i]), 0, -Math.cos(inward[i]))
-      else goal.set(tips.x - s * 0.01, 0, 0).sub(tips).setY(0).normalize()
-      goal.multiplyScalar(palm * 0.86).add(tips)
-      goal.y += 0.01 + (jobs.has(pose) ? raised[i] : 0)
-      group.localToWorld(goal)
-      torso.worldToLocal(goal).sub(arm.position)
-      const far = clamp(goal.length(), Math.abs(upper - lower) + 0.001, upper + lower - 0.001)
-      const bend = Math.PI - Math.acos(clamp((upper * upper + lower * lower - far * far) / (2 * upper * lower), -1, 1))
-      end.set(0, -upper - lower * Math.cos(bend), lower * Math.sin(bend)).normalize()
+      torso.worldToLocal(group.localToWorld(goal.copy(w.at))).sub(arm.position)
+      const far = clamp(goal.length(), Math.abs(upper - fore) + 0.001, upper + fore - 0.001)
+      const bend = Math.PI - Math.acos(clamp((upper * upper + fore * fore - far * far) / (2 * upper * fore), -1, 1))
+      end.set(0, -upper - fore * Math.cos(bend), fore * Math.sin(bend)).normalize()
       arm.quaternion.setFromUnitVectors(end, goal.normalize())
       // Elbows stand out a little from the sides.
-      arm.quaternion.premultiply(swivel.setFromAxisAngle(goal, s * (lerp(lerp(0.32, 0.06, away), 0.42, lowered) + size.splay * (1 - away) + Math.max(0, size.front - 0.135) * 4.5 + (jobs.has(pose) ? 0.12 : 0))))
+      arm.quaternion.premultiply(swivel.setFromAxisAngle(goal, s * (lerp(lerp(0.3, 0.06, away), 0.42, lowered) + size.splay * (1 - away) + Math.max(0, size.front - 0.125) * 7 + (pose === 'armsCrossed' ? 0.85 : pose === 'lift' ? 0.3 : working ? 0.3 : keys ? 0.2 : 0.78))))
       elbow.rotation.set(-bend, 0, 0)
-      elbow.updateWorldMatrix(true, false)
-      elbow.worldToLocal(group.localToWorld(goal.copy(tips))).sub(wrist.position).normalize()
-      wrist.quaternion.setFromUnitVectors(end.set(0, -1, 0), goal).multiply(swivel.setFromAxisAngle(end.set(0, 1, 0), -s * twist))
-      if (jobs.has(pose) && holding < 0.999) {
+      // The hand is turned as it should be in the person's own space, whatever the arm does.
+      wrist.quaternion.copy(swivel.copy(torso.quaternion).premultiply(hips.quaternion).multiply(arm.quaternion).multiply(elbow.quaternion).invert()).multiply(w.turn)
+      if (working && holding < 0.999) {
         // Taken up from however the arms were.
-        arm.quaternion.copy(before1.slerp(arm.quaternion, holding))
+        arm.quaternion.copy(armWas.slerp(arm.quaternion, holding))
         elbow.rotation.x = lerp(bentBefore, elbow.rotation.x, holding)
+        wrist.quaternion.copy(wristWas.slerp(wrist.quaternion, holding))
       }
+      twist(roll, wrist)
     })
     handsSet = true
   }
+  /** Half of a hand's turn is taken up in the forearm. */
+  const twist = (roll: THREE.Object3D, wrist: THREE.Object3D) => {
+    const { y, w } = wrist.quaternion, turn = 2 * Math.atan2(y, w)
+    roll.rotation.y = Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.5
+  }
+  /** Whether a hand has nothing to do with what is being done. */
+  const free = (i: number) => (pose === 'phone' && !i) || (pose === 'cup' && !!i)
 
   /**
    * Where somebody standing has their feet, in the world. A foot stays exactly there while the body sways over it or
@@ -308,7 +388,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
   const STEP = 0.28, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
   /** Where a foot belongs for a body turned to `yaw`: under its hip, one a little ahead of the other. */
   const home = (i: number, yaw: number, into: THREE.Vector3) => {
-    const x = legs[i].hip.position.x * 1.12, z = (i ? 1 : -1) * 0.02 * (seed % 2 ? 1 : -1)
+    const x = legs[i].hip.position.x * 1.12, z = (i ? 1 : -1) * 0.035 * (seed % 2 ? 1 : -1)
     return into.set(group.position.x + x * Math.cos(yaw) + z * Math.sin(yaw), group.position.y + foot, group.position.z - x * Math.sin(yaw) + z * Math.cos(yaw))
   }
   const stand = (seconds: number) => {
@@ -361,27 +441,29 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
   const apply = (ease: number, seconds: number) => {
     // Nobody leans over keys they are not using.
     const p = poses[pose === 'type' && worked < 0.5 ? 'sit' : pose], seated = seats.has(pose), cycle = (steps / (CYCLE * (way.tempo ?? 1))) % 1, step = -Math.cos(cycle * Math.PI * 2) * walked
-    const free = (1 - walked) * (1 - sat), breath = Math.sin(time * 1.55), calm = mood === 'worried' ? 1.5 : 1
+    const loose = (1 - walked) * (1 - sat), breath = Math.sin(time * 1.55), calm = mood === 'worried' ? 1.5 : 1
     // On two feet the weight goes from one leg to the other: the hips move over it and tip, the shoulders tip back.
-    const over = weight * free
+    const over = weight * loose
     const heavy = mood === 'worried' ? 0.05 : mood === 'angry' ? -0.03 : 0
-    set(torso, p.torso, ease, breath * 0.012 * calm + heavy + squat * 2.1 + posture * lerp(0.35, 1, sat) - startled * 0.09 + drift(0.5, 1) * 0.012 * (1 - walked), lean + step * 0.06 * (way.sway ?? 1) + drift(0.31, 2) * 0.03 * (1 - walked), -over * 0.055 - Math.sin(cycle * Math.PI * 2) * 0.018 * ((way.sway ?? 1) - 0.6) * walked + drift(0.27, 3) * 0.012 * sat)
+    set(torso, p.torso, ease, breath * 0.012 * calm + heavy + squat * 2.1 + posture * lerp(0.35, 1, sat) - startled * 0.09 + drift(0.5, 1) * 0.012 * (1 - walked), lean + step * 0.06 * (way.sway ?? 1) + drift(0.31, 2) * 0.03 * (1 - walked), -over * 0.085 - Math.sin(cycle * Math.PI * 2) * 0.018 * ((way.sway ?? 1) - 0.6) * walked + drift(0.27, 3) * 0.012 * sat)
     set(head, p.head, ease, nod + face.chin() - breath * 0.006 - heavy * 0.6 - squat * 1.3 - posture * lerp(0.35, 0.75, sat) - startled * 0.06, yaw - step * 0.04, tilt + over * 0.02)
-    arms.forEach(({ arm, elbow, wrist }, i) => {
+    arms.forEach(({ arm, elbow, roll, wrist }, i) => {
       const s = i ? 1 : -1, swing = (i ? 1 : -1) * step
-      const wave = telling * free * smoothstep(drift(1.6, i * 3), 0.05, 0.7) * (i ? 1 : 0.5) * (pose === 'stand' ? 1 : 0)
+      const wave = telling * loose * smoothstep(drift(1.6, i * 3), 0.05, 0.7) * (i ? 1 : 0.5) * (pose === 'stand' ? 1 : 0)
       set(wrist, [0, -s * p.palm, 0], ease, 0, wave * s * 0.5)
       set(arm, p.arm[i], ease, swing * 0.3 + drift(0.6, i) * 0.014 - wave * 0.32 - over * s * 0.02, 0, s * (breath * 0.008 + 0.012 + size.splay))
-      set(elbow, p.elbow[i], ease, Math.min(0, swing * 0.16) - wave * 0.95 + drift(0.5, 4 + i) * 0.02 * free)
+      twist(roll, wrist)
+      if (!handy.has(pose) && !(seated && (keys || pose === 'sit'))) curl(i, 'rest', ease)
+      set(elbow, p.elbow[i], ease, Math.min(0, swing * 0.16) - wave * 0.95 + drift(0.5, 4 + i) * 0.02 * loose)
     })
-    const across = over * 0.028 + Math.sin(cycle * Math.PI * 2) * 0.012 * (way.sway ?? 1) * walked
+    const across = over * 0.045 + Math.sin(cycle * Math.PI * 2) * 0.012 * (way.sway ?? 1) * walked
     const leg = thigh + shin, tall: number[] = []
     // Walking, the hips rise and fall in one smooth wave: highest over the standing leg, lowest with both feet down.
     const carried = foot + leg * (0.978 - 0.004 * ((way.heavy ?? 1) - 1) + 0.012 * Math.cos(4 * Math.PI * (cycle - 0.29)))
     legs.forEach(({ hip, knee, ankle }, i) => {
       const s = i ? 1 : -1
       const idle = Math.max(0, -s * over) * 0.13
-      set(hip, seated ? [slope - Math.PI / 2, s * 0.05, 0] : p.hip[i], ease, -idle, 0, -across / leg - over * 0.045)
+      set(hip, seated ? [slope - Math.PI / 2, s * 0.05, 0] : p.hip[i], ease, -idle, 0, -across / leg - over * 0.065)
       set(knee, seated ? [Math.PI / 2 - slope, 0, 0] : p.knee[i], ease, idle * 2)
       let tip = 0
       tall.push(thigh * Math.cos(hip.rotation.x) + shin * Math.cos(hip.rotation.x + knee.rotation.x))
@@ -404,9 +486,9 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
         tip = lerp(tip, pitch, walked)
       }
       // The sole is held to the ground however the leg stands.
-      ankle.rotation.set(seated ? 0 : -(hip.rotation.x + knee.rotation.x) - tip, 0, -hip.rotation.z - over * 0.045)
+      ankle.rotation.set(seated ? 0 : -(hip.rotation.x + knee.rotation.x) - tip, 0, -hip.rotation.z - over * 0.065)
     })
-    hips.rotation.set(0, -step * 0.07, over * 0.045)
+    hips.rotation.set(0, -step * 0.07, over * 0.065)
     // Standing, the hips drop by however much the straighter leg is bent, which keeps that foot on the floor.
     if (pose !== 'lift') squat = 0
     let standing = lerp(foot + Math.max(...tall), carried, walked)
@@ -428,7 +510,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     sat += ((seated ? 1 : 0) - sat) * (seconds ? 1 - Math.exp(-seconds * 6) : 1)
     if (Math.abs(sat - (seated ? 1 : 0)) < 0.002) sat = seated ? 1 : 0
     hips.position.set(across, lerp(standing, seatY, sat), 0)
-    if (jobs.has(pose) || (seated && (keys || pose === 'sit'))) reach(ease)
+    if (handy.has(pose) || (seated && (keys || pose === 'sit'))) reach(ease)
     else handsSet = false
   }
   /** Only what is being used is in the hands. */
@@ -449,8 +531,6 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     const doing = pose === 'walk' ? 'walk' : listening ? 'talk' : target && sudden ? 'noise' : pose === 'type' || busy || jobs.has(pose) ? (time < breakEnds ? 'break' : 'work') : target ? 'near' : 'idle'
     const changed = doing !== before
     if (changed) {
-      // Called away from work, the head comes round first and the eyes a moment later.
-      if ((doing === 'talk' || doing === 'break') && before === 'work') eyesMove = time + 0.22
       before = doing
       focusEnds = 0
     }
@@ -464,7 +544,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     if (resting && !paused && doing === 'talk' && focus === 'you' && any() < 0.6) focusEnds = 0
     paused = resting
     if (time > focusEnds) {
-      const was = focus, choose = (to: Focus, from: number, until: number, follow: number, x = 0, y = 0) => { focus = to; focusEnds = time + between(from, until); share = follow; offset.set(x, y, 0) }
+      const was = focus, choose = (to: Focus, from: number, until: number, follow: number, x = 0, y = 0) => { focus = to; movedAt = time; focusEnds = time + between(from, until); share = follow; offset.set(x, y, 0) }
       if (doing === 'walk') choose(any() < 0.8 || was === 'around' ? 'ahead' : 'around', 1.2, 3.4, 0.7, between(-0.5, 0.5), 0)
       else if (doing === 'talk') {
         // Somebody busy answers half turned, and keeps an eye on the screen.
@@ -570,7 +650,7 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       const busy = spoken ? !listening && worked > 0.3 : pose === 'type' && !onBreak && time > resumeAt
       worked += ((busy ? 1 : 0) - worked) * (1 - Math.exp(-seconds * 5))
       strokes(seconds, busy && worked > 0.6)
-      holding += ((jobs.has(pose) ? 1 : 0) - holding) * (1 - Math.exp(-seconds * 6))
+      holding += ((handy.has(pose) ? 1 : 0) - holding) * (1 - Math.exp(-seconds * 6))
       // Talked to, they hold what they have and go on with it afterwards. A lift is finished first.
       if (jobs.has(pose) && (!listening || (pose === 'lift' && squat > 0.01)) && !onBreak) jobTime += seconds
       // Nobody leans in once they have turned from the desk.
@@ -582,23 +662,23 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
       attend(!!listening, busy)
       const { angle, up } = towards(at)
       // Only what is in front is looked at; nobody's head goes round.
-      const reachable = Math.abs(angle) < 1.9
+      const reachable = Math.abs(angle) < (listening ? 1.9 : 1.4)
       let turn = reachable ? angle * share : 0, tip = up * share, round = 0
       if (listening) {
         // Head and shoulders turn to whoever is talking, and stay so while the eyes wander.
         const to = towards(other.copy(spoken!)).angle, halfTurned = mood === 'busy' && sat > 0.5
         // Eyes first, then the head, and the shoulders only for what the neck does not reach.
         const waist = seats.has(pose) ? WAIST : 0.35
-        round = Math.sign(to) * Math.min(waist, Math.max(0, Math.abs(to) - (halfTurned ? 1.2 : 0.6)) * 0.5) * (worked < 0.15 ? 1 : 0)
-        turn = (focus === 'you' ? to * (halfTurned ? 0.72 : 1) : focus === 'aside' ? to + (angle - to) * share : angle * share) - round
+        round = Math.sign(to) * Math.min(waist, Math.max(0, Math.abs(to) - (halfTurned ? 1.2 : 0.4)) * 0.5) * (worked < 0.15 ? 1 : 0)
+        turn = (focus === 'you' ? to * (halfTurned ? 0.72 : 0.88) : focus === 'aside' ? to + (angle - to) * share : angle * share) - round
       }
       turn = clamp(turn, -NECK, NECK)
       swing(!!listening, seconds)
-      // The eyes reach a new thing on their own time: a little after the head when somebody is called from their work.
-      if (time > eyesMove) eyesOn.copy(at)
+      eyesOn.copy(at)
       // Heads nod along with what they say, and tip a little to one side to listen.
       tip += telling * (face.voice() * 0.05 + drift(2.1, 6) * 0.035)
-      const ease = 1 - Math.exp(-seconds * 4.5), slow = 1 - Math.exp(-seconds * 3)
+      // The eyes are there at once; the head follows a moment later, and the shoulders after that.
+      const since = time - movedAt, ease = 1 - Math.exp(-seconds * 4.5 * smoothstep(since, 0.08, 0.35)), slow = 1 - Math.exp(-seconds * 3 * smoothstep(since, 0.3, 0.8))
       lean += (round - lean) * slow
       yaw += (turn + drift(0.7, 7) * 0.02 - yaw) * ease
       nod += (tip + drift(0.6, 8) * 0.012 - nod) * ease
@@ -611,8 +691,9 @@ export function move(on: Skeleton, size: Size, face: Face, seed: number, start: 
     typist: () => {
       if (keys && placed.distanceTo(group.position) > 0.3) apply(1, 0)
       group.updateMatrixWorld(true)
-      const miss = Math.max(...arms.map(({ wrist }, i) => (jobs.has(pose) ? group.worldToLocal(wrist.localToWorld(new THREE.Vector3(0, -palm * 0.86, 0))).distanceTo(hands[i]) : 0)))
-      return { eyes: focus, miss, pose, tips: arms.filter((_, i) => i || (toMouse < 0.02 && time > mouseEnds + 1.2)).map(({ wrist }) => wrist.localToWorld(new THREE.Vector3(0, -palm * 0.92, 0)).setY(wrist.localToWorld(new THREE.Vector3(0, -palm * 0.92, 0)).y - CURL).toArray()) }
+      const touched = ({ wrist }: Skeleton['arms'][number], i: number) => wrist.localToWorld(touching(held[i].touch, i ? 1 : -1, palm, new THREE.Vector3()))
+      const miss = Math.max(...arms.map((a, i) => (handy.has(pose) && !free(i) ? group.worldToLocal(touched(a, i)).distanceTo(held[i].at) : 0)))
+      return { eyes: focus, miss, pose, tips: arms.flatMap((a, i) => (i || (toMouse < 0.02 && time > mouseEnds + 1.2) ? [touched(a, i).toArray()] : [])) }
     },
   }
 }

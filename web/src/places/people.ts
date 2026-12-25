@@ -4,12 +4,15 @@
  * The skeleton, the poses, the colours and the story's characters were first sketched with Gemini and rebuilt here.
  */
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { builder, cloth, frontOf, hand, knuckle, ribbon, tube, type Ring } from './body'
+import { builder, cloth, frontOf, ribbon, ringAt, tube, type Ring } from './body'
 import { makeFace, people } from './face'
 import { move, type Mover, type Pose, type Props, type Way } from './motion'
 export { spoke, type Pose } from './motion'
+import { inHand } from './grips'
 import { tinted } from './hair'
+import { joints } from './handShape'
 import type { Traits } from './head'
 
 type V = [number, number, number]
@@ -58,24 +61,29 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   group.name = spec.name
   // Not part of the room: placement and physics leave people out.
   group.userData.person = true
-  const { bone, where, skin, add, finish } = builder(group)
+  const { bone, where, skin, add, hand, finish } = builder(group), palm = u * 0.72
   const hips = bone(group, 0, stood), torso = bone(hips, 0, u * 0.44)
   const head = bone(torso, 0, torsoH + neck * 0.8)
   const waistY = where(torso).y, up = (part: number) => waistY + torsoH * part
   const shades = (color: string, by: number) => `#${new THREE.Color(color).multiplyScalar(by).getHexString()}`
 
-  const joint = { x: shoulder * 0.5 - armR * 1.16, y: up(0.838) }
+  const joint = { x: shoulder * 0.485 - armR * 1.16, y: up(0.826) }
   // The trunk from the seat to the neck, in the body's own space.
   const trunk: Ring[] = [
     [stood - u * 0.24, hipW * 0.34, depth * 0.28, depth * 0.33], [stood - u * 0.06, hipW * 0.475, depth * 0.41, depth * 0.47], [stood + u * 0.14, hipW * 0.485, depth * 0.42, depth * 0.47],
     [up(0.06), waist * 0.52, depth * (0.4 + belly * 0.17), depth * 0.39], [up(0.24), (waist * 0.6 + chest * 0.4) * 0.5, depth * (0.41 + belly * 0.24), depth * 0.38], [up(0.5), chest * 0.49, depth * (0.45 + bust * 0.08 + belly * 0.1), depth * 0.43],
     [up(0.63), chest * 0.52, depth * (0.47 + bust * 0.1), depth * 0.46], [up(0.75), chest * 0.55, depth * (0.43 + bust * 0.03), depth * 0.47], [up(0.855), joint.x * 1.1, depth * 0.35, depth * 0.43],
-    [up(0.925), joint.x * 0.88, depth * 0.27, depth * 0.36], [up(0.97), joint.x * 0.5, depth * 0.23, depth * 0.31], [up(1.01), u * 0.21, u * 0.17, u * 0.23],
+    [up(0.925), joint.x * 0.8, depth * 0.27, depth * 0.36], [up(0.97), joint.x * 0.47, depth * 0.23, depth * 0.31], [up(1.01), u * 0.21, u * 0.17, u * 0.23],
   ]
   const arms = ([-1, 1] as const).map((s) => {
     const arm = bone(torso, s * joint.x, joint.y - waistY, -u * 0.03), elbow = bone(arm, 0, -upper), wrist = bone(elbow, 0, -fore)
-    const fingers = [0, 1, 2, 3, 4].map((i) => bone(wrist, 0, ...knuckle(i, u * 1.18)))
-    return { arm, elbow, wrist, fingers }
+    // Halfway down the forearm, for the turn of the hand: it is spread along the arm and not all in the wrist.
+    const roll = bone(elbow, 0, -fore * 0.55), fingers: THREE.Bone[] = []
+    joints.forEach(([y, x, z], k) => {
+      const last = k % 2 ? joints[k - 1] : undefined
+      fingers.push(last ? bone(fingers[k - 1], (x - last[1]) * s * palm, (y - last[0]) * palm, (z - last[2]) * palm) : bone(wrist, x * s * palm, y * palm, z * palm))
+    })
+    return { arm, elbow, roll, wrist, fingers }
   })
   const legs = ([-1, 1] as const).map((s) => {
     const hip = bone(hips, s * hipW * 0.25), knee = bone(hip, 0, -thigh), ankle = bone(knee, 0, -shin)
@@ -109,7 +117,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   if (plain) wrap(spec.skin, under(-0.002), up(0.66), up(1.01))
   wrap(shirt, under(spec.belt || outer ? 0.003 : 0.008), spec.belt || outer ? waistY : stood + u * 0.16, up(plain ? 0.975 : 1.01), plain ? (y) => 0.52 * smoothstep(y, up(0.8), up(0.985)) : undefined, 0.002)
   let over = 0.004
-  const neckR = u * (b.neck ?? 0.2), neckTop = where(head).y + u * 0.32
+  const neckR = u * Math.max(b.neck ?? 0.2, 0.19), neckTop = where(head).y + u * 0.32
   /** How thick the neck is, from inside the head (0) to down in the shoulders (1). */
   const neckAt = (k: number) => Math.min(neckR * (1 + 3.2 * Math.max(0, k - 0.3) ** 1.6), neckR + u * 0.085)
   // A collar stands round the neck, higher behind, with two points in front.
@@ -155,7 +163,7 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     for (const s of [-1, 1]) strip('#d6dee8', [[s * 0.28, 0.465, 0.07], [s * 0.27, 0.86, 0.07]], 0.031)
     strip('#3a414a', [[0, 0.01, 0.022], [0, 0.66, 0.022]], 0.031)
   }
-  if (spec.belt) {
+  if (spec.belt && !outer) {
     wrap('#2b2119', 0.011, waistY - u * 0.02, waistY + u * 0.12)
     add(torso, new THREE.BoxGeometry(0.046, 0.034, 0.01), '#b8c0cc', 0, u * 0.05, frontOf(trunk, 0, waistY + u * 0.05) + 0.015)
   }
@@ -181,8 +189,8 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
     return [[torso, 1 - k], [head, k]]
   })
 
-  // Hands have the tone of the face, which is a little warmer and darker than the plain skin.
-  const handSkin = `#${new THREE.Color(spec.skin).lerp(new THREE.Color('#d8664c'), 0.07).multiplyScalar(0.9).getHexString()}`
+  // Arms and hands have the tone of the face, which is a little warmer and darker than the plain skin.
+  const flesh = new THREE.Color(spec.skin).lerp(new THREE.Color('#d8664c'), 0.07).multiplyScalar(0.94)
   const seed = [...spec.name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
   const face = makeFace(spec, u, head, material, seed)
 
@@ -197,46 +205,29 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   }
 
   const sleeve = outer ?? spec.top, loose = outer ? 1.07 : 1
-  let phone: THREE.Object3D | undefined
-  arms.forEach(({ arm, elbow, wrist, fingers }, i) => {
+  arms.forEach(({ arm, elbow, roll, wrist, fingers }, i) => {
     const s = i ? 1 : -1, at = where(arm).toArray() as V, long = upper + fore
     const bends = (p: THREE.Vector3): [THREE.Bone, number][] => {
-      const k = smoothstep(at[1] - p.y, upper - u * 0.2, upper + u * 0.2)
-      return [[arm, 1 - k], [elbow, k]]
+      const d = at[1] - p.y, k = smoothstep(d, upper - u * 0.2, upper + u * 0.2), r = smoothstep(d, upper + fore * 0.2, upper + fore * 0.62), w = smoothstep(d, upper + fore * 0.7, long + u * 0.02) * 0.92
+      return [[arm, 1 - k], [elbow, k * (1 - r)], [roll, k * r * (1 - w)], [wrist, k * r * w]]
     }
     // Thick at the shoulder, bent cloth at the elbow, narrow at the wrist.
-    const girth = (d: number) => armR * (d < upper ? lerp(1.02, 0.93, smoothstep(d, u * 0.1, upper)) : lerp(0.93, 0.72, smoothstep(d, upper + u * 0.15, long)))
+    const girth = (d: number) => armR * (d < upper ? lerp(1.02, 0.93, smoothstep(d, u * 0.1, upper)) : lerp(0.93, 0.68, smoothstep(d, upper + u * 0.15, long)))
     // The top of the sleeve leans in, so that it runs on from the slope of the shoulder.
     const rounded: [number, number, number, number, number][] = [0, 0.3, 0.6, 0.85].map((k) => [-armR * 0.72 * Math.cos(k * Math.PI / 2), armR * 1.02 * loose * Math.sin(k * Math.PI / 2) + 1e-4, armR * 1.06 * loose * Math.sin(k * Math.PI / 2) + 1e-4, 0, -s * armR * 0.75 * (1 - k) ** 1.5])
     const down = (from: number, to: number, by: number, n: number) => Array.from({ length: n }, (_, k) => { const d = lerp(from, to, k / (n - 1)); return [d, girth(d) * by, girth(d) * by * 1.04] as [number, number, number] })
     const crumple = (d: number, a: number) => 0.03 * Math.exp(-(((d - upper) / (u * 0.34)) ** 2)) * Math.sin(d * 95 + Math.cos(a) * 2) + 0.01 * Math.sin(d * 48 + a * 2)
     const end = spec.shortSleeves ? upper * 0.62 : long
     if (spec.shortSleeves) {
-      skin(tube(at, [...down(upper * 0.4, long - u * 0.06, 0.94, 16), [long + u * 0.05, armR * 0.6, armR * 0.6], [long + u * 0.12, armR * 0.5, armR * 0.58]]), (p, into) => into.copy(throat).multiplyScalar(lerp(0.8, 1, smoothstep(at[1] - p.y, end * 0.95, end * 1.15))), bends)
+      skin(tube(at, [...down(upper * 0.4, long - u * 0.22, 0.94, 14), [long - u * 0.08, palm * 0.118, palm * 0.162], [long, palm * 0.105, palm * 0.153], [long + u * 0.06, palm * 0.09, palm * 0.137], [long + u * 0.1, palm * 0.07, palm * 0.11]]), (p, into) => into.copy(flesh).multiplyScalar(lerp(0.8, 1, smoothstep(at[1] - p.y, end * 0.95, end * 1.15))), bends)
       const cuff = girth(end) * 1.2
       skin(tube(at, [...rounded, ...down(armR * 0.1, end, 1.14, 9), [end + 0.002, cuff, cuff * 1.04], [end - u * 0.05, cuff * 0.84, cuff * 0.86]], (d, a) => 0.02 * Math.sin(d * 50 + a * 2)), dyed(sleeve), bends)
     } else {
       const cuff = girth(long) * loose * 1.12
       skin(tube(at, [...rounded, ...down(armR * 0.1, long - u * 0.1, loose, 22), [long - u * 0.03, cuff, cuff], [long, cuff * 0.99, cuff * 0.99], [long - u * 0.04, cuff * 0.82, cuff * 0.82]], crumple), dyed(sleeve), bends)
-      if (outer) skin(tube([at[0], at[1], at[2]], [[long - u * 0.05, cuff * 0.84, cuff * 0.84], [long + u * 0.05, cuff * 0.86, cuff * 0.86], [long + u * 0.02, cuff * 0.7, cuff * 0.7]]), shirt, () => [[elbow, 1]])
+      if (outer) skin(tube([at[0], at[1], at[2]], [[long - u * 0.05, cuff * 0.84, cuff * 0.84], [long + u * 0.05, cuff * 0.86, cuff * 0.86], [long + u * 0.02, cuff * 0.7, cuff * 0.7]]), shirt, bends)
     }
-    add(wrist, new THREE.CylinderGeometry(armR * 0.56, armR * 0.56, u * 0.26, 14).scale(0.86, 1, 1.1), handSkin, 0, u * 0.03, 0)
-    hand(s, u * 1.18, (shape, x, y, z, turn, shade = 1, finger) => {
-      const [down, ahead] = finger === undefined ? [0, 0] : knuckle(finger, u * 1.18)
-      add(finger === undefined ? wrist : fingers[finger], shape, shades(handSkin, shade), x, y - down, z - ahead, turn)
-    })
-    if (s === 1) {
-      phone = new THREE.Group()
-      const box = (color: string, w: number, h: number, d: number, x: number) => {
-        const m = new THREE.Mesh(tinted(new RoundedBoxGeometry(w, h, d, 2, w * 0.45), new THREE.Color(color)), material)
-        m.position.x = x
-        phone!.add(m)
-      }
-      box('#1e242b', 0.01, 0.145, 0.072, 0)
-      box('#5fa4e8', 0.003, 0.13, 0.064, -0.005)
-      phone.position.set(-u * 0.15, -u * 0.42, u * 0.05)
-      wrist.add(phone)
-    }
+    hand(s, palm, flesh, wrist, fingers)
   })
 
   legs.forEach(({ hip, ankle, knee }) => {
@@ -271,10 +262,12 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
   group.add(blob)
 
   // How far the belly comes forward, and how far the arms hang out to clear the sides.
-  const front = Math.max(...trunk.slice(0, 7).map((r) => r[2])), splay = 0.03 * belly + 0.25 * Math.max(0, (b.hip ?? 1.36) - 1.5)
-  const props = things(group, arms[0].wrist, u, material)
-  if (phone) props.phone = phone
-  const mover = move({ group, hips, torso, head, arms, legs }, { upper, fore, palm: u * 0.65, thigh, shin, foot, thick: thighR, eyes: u * 0.5, front, splay, seat: options.seat ?? 0.49 }, face, seed, options.pose ?? 'stand', props, spec.way)
+  const front = Math.max(...trunk.slice(0, 7).map((r) => r[2]))
+  // An arm hangs just clear of the widest part beside it.
+  const beside = Math.max(ringAt(trunk, joint.y - upper)[1], ringAt(trunk, joint.y - upper * 0.7)[1]) + armR * (outer ? 1.02 : 0.9)
+  const splay = Math.max(0, Math.asin(THREE.MathUtils.clamp((beside - joint.x) / upper, 0, 0.4)) - 0.06) + (spec.coat ? 0.05 : 0)
+  const props = things(group, arms, palm, material)
+  const mover = move({ group, hips, torso, head, arms, legs }, { upper, fore, palm, thigh, shin, foot, thick: thighR, eyes: u * 0.5, front, splay, seat: options.seat ?? 0.49 }, face, seed, options.pose ?? 'stand', props, spec.way)
   const made: Person = Object.assign(mover, { group })
   group.userData.typist = made.typist
   // For the check that arms stay out of the body: its rings, and what they are measured from.
@@ -284,30 +277,34 @@ export function createPerson(spec: Spec, options: { pose?: Pose; seat?: number }
 }
 
 /** What people work with. They are there all along and shown by what somebody is doing. */
-function things(group: THREE.Object3D, hand: THREE.Object3D, u: number, material: THREE.Material): Props {
+function things(group: THREE.Object3D, arms: { wrist: THREE.Object3D }[], palm: number, material: THREE.Material): Props {
+  const [right, left] = arms.map((a) => a.wrist)
   const made = (into: THREE.Object3D, parts: [color: string, shape: THREE.BufferGeometry, x: number, y: number, z: number][]) => {
-    const g = new THREE.Group()
-    for (const [color, shape, x, y, z] of parts) {
-      const m = new THREE.Mesh(tinted(shape.translate(x, y, z), new THREE.Color(color)), material)
-      m.receiveShadow = true
-      g.add(m)
-    }
+    // One piece for each thing, however many colours it has.
+    const shapes = parts.map(([color, shape, x, y, z]) => { const g = tinted(shape.translate(x, y, z), new THREE.Color(color)); return g.index ? g.toNonIndexed() : g })
+    const g = new THREE.Mesh(mergeGeometries(shapes), material)
+    g.receiveShadow = true
     g.visible = false
     into.add(g)
     return g
   }
   const slab = (w: number, h: number, d: number, r = 0.004) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 3, h / 3, d / 3))
   const lines = Array.from({ length: 7 }, (_, i): [string, THREE.BufferGeometry, number, number, number] => ['#8d97a3', new THREE.BoxGeometry(0.15 - (i % 3) * 0.03, 0.0006, 0.003), -(i % 3) * 0.015, 0.0078, 0.075 - i * 0.026])
-  const pen = made(hand, [['#23446f', new THREE.CylinderGeometry(0.0042, 0.0036, 0.13, 8), 0, 0.03, 0], ['#c9ced6', new THREE.ConeGeometry(0.0036, 0.014, 8).rotateX(Math.PI), 0, -0.042, 0]])
-  // Between thumb and index, its point just past their tips.
-  pen.position.set(u * 0.13, -u * 0.55, u * 0.12)
-  pen.rotation.set(-0.5, 0, 0.5)
-  const scanner = made(hand, [['#e0a321', slab(0.046, 0.12, 0.042, 0.014), 0, -0.1, 0.05], ['#22272e', slab(0.03, 0.036, 0.1, 0.01), 0, -0.065, -0.005], ['#c23b32', slab(0.036, 0.006, 0.03), 0, -0.161, 0.05]])
-  scanner.position.set(u * 0.09, -u * 0.12, 0)
+  const pen = made(right, [['#23446f', new THREE.CylinderGeometry(0.0042, 0.0036, 0.13, 8), 0, 0.03, 0], ['#c9ced6', new THREE.ConeGeometry(0.0036, 0.014, 8).rotateX(Math.PI), 0, -0.042, 0]])
+  inHand(pen, 'pen', -1, palm, 0.049)
+  // A grip the hand closes round, with the scanner along the top of it.
+  const scanner = made(right, [['#22272e', slab(0.028, 0.034, 0.115, 0.012), 0, 0, 0], ['#e0a321', slab(0.046, 0.13, 0.044, 0.015), 0, -0.02, 0.072], ['#c23b32', slab(0.036, 0.006, 0.03), 0, -0.086, 0.072]])
+  inHand(scanner, 'scanner', -1, palm)
+  const phone = made(left, [['#1e242b', slab(0.009, 0.145, 0.072, 0.004), 0, 0, 0], ['#5fa4e8', slab(0.002, 0.13, 0.064, 0.001), -0.0048, 0, 0]])
+  inHand(phone, 'phone', 1, palm)
+  const cup = made(right, [['#d9d4c8', new THREE.CylinderGeometry(0.037, 0.03, 0.095, 18), 0, 0, 0], ['#4a2f20', new THREE.CircleGeometry(0.033, 16).rotateX(-Math.PI / 2), 0, 0.0478, 0], ['#7a5a3c', new THREE.CylinderGeometry(0.0375, 0.034, 0.04, 18, 1, true), 0, 0.004, 0]])
+  inHand(cup, 'cup', -1, palm)
+  // It stands upright in a hand that reaches round it: the hand's own thumb side is up.
+  cup.rotation.x = Math.PI / 2
   return {
     clipboard: made(group, [['#6b4a30', slab(0.23, 0.006, 0.31), 0, 0, 0], ['#eceae2', slab(0.205, 0.002, 0.27, 0.001), 0, 0.005, -0.008], ['#a9b0b8', slab(0.09, 0.014, 0.024), 0, 0.009, 0.14], ...lines]),
     parcel: made(group, [['#b08a5a', slab(0.28, 0.18, 0.21, 0.006), 0, 0, 0], ['#c9ae82', new THREE.BoxGeometry(0.281, 0.181, 0.045), 0, 0, 0], ['#f1efe8', new THREE.BoxGeometry(0.09, 0.001, 0.06), -0.07, 0.0912, -0.055], ['#23262b', new THREE.BoxGeometry(0.06, 0.0012, 0.018), -0.07, 0.0914, -0.05]]),
-    pen, scanner,
+    pen, scanner, phone, cup,
   }
 }
 

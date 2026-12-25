@@ -498,8 +498,8 @@ function build(kit: Kit, scene: THREE.Scene) {
   // The people of the practice: Ana at the front desk, the doctor by her sink, the locum waiting on his phone.
   const people = [
     atKeys(person(scene, 'ana', cast.ana, [ana.person[0], ana.person[1], 0, 'type', 0])),
-    person(scene, 'okafor', cast.okafor, [-4.3, 0.1, 1.9, 'write', 14], [-2.4, -1.7, 2.9, 'lean', 9]),
-    person(scene, 'sam', cast.sam, [-4.5, 5.6, 2.4, 'phone', 18], [-3.6, 6.15, 0, 'stand', 8]),
+    person(scene, 'okafor', cast.okafor, [-4.3, 0.1, 1.9, 'write', 14], [-2.4, -1.7, 2.9, 'pockets', 9]),
+    person(scene, 'sam', cast.sam, [-4.5, 5.6, 2.4, 'phone', 18], [-3.6, 6.15, 0, 'cup', 8]),
   ]
   // A coffee table by the records door, then the small things a surgery has.
   kit.box(4.55, 0.72, 1.82, 0.7, 0.04, 0.4, 0x9a7552, { surface: 'satin' })

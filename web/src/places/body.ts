@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { keep } from './face'
+import { COARSE, FINE, handSkin } from './handShape'
 
 const { lerp, smoothstep, clamp } = THREE.MathUtils
 
@@ -100,12 +101,15 @@ export function tube(at: [number, number, number], rings: [down: number, x: numb
   return closed(surface(spots, rings.length, around), rings.length, around)
 }
 
+/** From how many metres the simpler hands are drawn. */
+const AWAY = 4.5
+
 type Weigh = (p: THREE.Vector3) => [bone: THREE.Bone, share: number][]
 type Color = THREE.ColorRepresentation | ((p: THREE.Vector3, into: THREE.Color) => THREE.Color)
 
 /** Collects the pieces of a body and makes one skinned mesh of them. */
 export function builder(group: THREE.Group) {
-  const bones: THREE.Bone[] = [], places = new Map<THREE.Object3D, THREE.Vector3>(), pieces: THREE.BufferGeometry[] = []
+  const bones: THREE.Bone[] = [], places = new Map<THREE.Object3D, THREE.Vector3>(), pieces: THREE.BufferGeometry[] = [], close: THREE.BufferGeometry[] = [], distant: THREE.BufferGeometry[] = []
   const bone = (into: THREE.Object3D, x = 0, y = 0, z = 0) => {
     const b = new THREE.Bone()
     b.position.set(x, y, z)
@@ -141,9 +145,37 @@ export function builder(group: THREE.Group) {
     shape.translate(x + at.x, y + at.y, z + at.z)
     skin(shape, color, () => [[on, 1]])
   }
+  /** A hand on its wrist, following its own joints: once for close by and once, simpler, for further off. */
+  const hand = (s: number, long: number, color: THREE.Color, wrist: THREE.Bone, fingers: THREE.Bone[]) => { for (const cell of [FINE, COARSE]) {
+    const { spots, normals, index, tint, joint, share } = handSkin(cell), n = tint.length, at = where(wrist), follow = [wrist, ...fingers].map((b) => bones.indexOf(b))
+    const place = new Float32Array(n * 3), lie = new Float32Array(n * 3), colors = new Float32Array(n * 3), who = new Uint16Array(n * 4), much = new Float32Array(n * 4)
+    for (let i = 0; i < n; i++) {
+      place.set([at.x + spots[i * 3] * long * s, at.y + spots[i * 3 + 1] * long, at.z + spots[i * 3 + 2] * long], i * 3)
+      lie.set([normals[i * 3] * s, normals[i * 3 + 1], normals[i * 3 + 2]], i * 3)
+      colors.set([color.r * tint[i], color.g * tint[i], color.b * tint[i]], i * 3)
+      for (let k = 0; k < 3; k++) { who[i * 4 + k] = follow[joint[i * 3 + k]]; much[i * 4 + k] = share[i * 3 + k] }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(place, 3))
+    g.setAttribute('normal', new THREE.BufferAttribute(lie, 3))
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(who, 4))
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(much, 4))
+    // The other hand is a mirror image, so its faces are wound the other way.
+    g.setIndex(s > 0 ? index : index.map((_, i) => index[i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i]))
+    ;(cell === FINE ? close : distant).push(g)
+  } }
   const finish = (material: THREE.Material, whose: object) => {
-    const mesh = new THREE.SkinnedMesh(keep(`${JSON.stringify(whose)} body`, () => mergeGeometries(pieces)), material)
-    pieces.forEach((g) => g.dispose())
+    // The detailed hands come first and the simple ones last, so that either can be left out of what is drawn.
+    const all = [...close, ...pieces, ...distant], length = (list: THREE.BufferGeometry[]) => list.reduce((n, g) => n + g.index!.count, 0)
+    const first = length(close), last = first + length(pieces), end = last + length(distant)
+    const mesh = new THREE.SkinnedMesh(keep(`${JSON.stringify(whose)} body`, () => mergeGeometries(all)), material)
+    all.forEach((g) => g.dispose())
+    mesh.geometry.setDrawRange(0, last)
+    mesh.onBeforeRender = (_, __, camera, geometry) => {
+      const far = group.position.distanceToSquared(camera.position) > AWAY * AWAY
+      geometry.setDrawRange(far ? first : 0, far ? end - first : last)
+    }
     group.updateMatrixWorld(true)
     group.add(mesh)
     mesh.bind(new THREE.Skeleton(bones), new THREE.Matrix4())
@@ -152,34 +184,5 @@ export function builder(group: THREE.Group) {
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.3)
     return mesh
   }
-  return { bone, where, skin, add, finish }
-}
-
-/** Where a finger starts on a hanging hand, the index first and the thumb last: how far down, and how far forward. */
-export const knuckle = (i: number, u: number) => (i === 4 ? [-u * 0.07, u * 0.1] : [-u * 0.27, (1.5 - i) * u * 0.069]) as [number, number]
-
-/** A hand hanging down, palm turned in to the body, a little curled. `s` is which side it is on. */
-export function hand(s: number, u: number, put: (shape: THREE.BufferGeometry, x: number, y: number, z: number, turn?: [number, number, number], shade?: number, finger?: number) => void) {
-  const palm = new THREE.SphereGeometry(1, 14, 12), at = palm.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)]
-    const soft = (Math.abs(x) ** 3 + Math.abs(y) ** 3 + Math.abs(z) ** 3) ** (-1 / 3)
-    at.setXYZ(i, x * soft * u * 0.058, y * soft * u * 0.165, z * soft * u * 0.135 * (1 - 0.22 * Math.max(0, y)))
-  }
-  palm.computeVertexNormals()
-  put(palm, 0, -u * 0.13, 0)
-  const joint = (x: number, y: number, z: number, long: number, r: number, bend: number, tilt: number, shade: number, finger: number) => {
-    // Hangs from its top, bent in towards the palm.
-    const g = new THREE.CapsuleGeometry(r, long, 3, 8).translate(0, -long / 2, 0)
-    put(g, x, y, z, [tilt, 0, -s * bend], shade, finger)
-    return [x - s * Math.sin(bend) * long, y - Math.cos(bend) * long] as const
-  }
-  ;[0.155, 0.18, 0.165, 0.125].forEach((long, i) => {
-    const z = knuckle(i, u)[1], r = u * (i === 3 ? 0.031 : 0.036), spread = (i - 1.5) * 0.045
-    const [x, y] = joint(0, -u * 0.27, z, u * long, r, 0.2 + i * 0.05, spread, 0.98, i)
-    joint(x, y, z - spread * u * long, u * long * 0.72, r * 0.9, 0.62 + i * 0.07, spread, 1.03, i)
-  })
-  const g = new THREE.CapsuleGeometry(u * 0.042, u * 0.13, 3, 8).translate(0, -u * 0.065, 0)
-  put(g, -s * u * 0.02, -u * 0.07, u * 0.1, [-0.62, 0, -s * 0.25], 0.98, 4)
-  put(new THREE.CapsuleGeometry(u * 0.036, u * 0.08, 3, 8).translate(0, -u * 0.04, 0), -s * u * 0.05, -u * 0.175, u * 0.178, [-0.2, 0, -s * 0.35], 1.03, 4)
+  return { bone, where, skin, add, hand, finish }
 }
