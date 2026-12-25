@@ -145,7 +145,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     camera.updateProjectionMatrix()
   }
   let last = performance.now()
-  const drawing = keepDrawing(renderer, scene, host, camera)
+  const drawing = keepDrawing(renderer, scene, host)
   const due = everySoOften()
   const meter = rateMeter(host, renderer, () => inUse.name)
   const draw = () => finish ? finish.render(drawing.finish()) : renderer.render(scene, camera)

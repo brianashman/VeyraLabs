@@ -2,6 +2,7 @@ import { together } from './together'
 import { evenTurn, reports } from '../places/evenTurn'
 import { feel, keyOf, pause } from '../places/feel'
 import { createPlayer } from '../places/player'
+import { inUse } from '../places/inUse'
 import * as THREE from 'three'
 import { repaintLaptops } from './laptops'
 import { warmShaders } from '../places/warm'
@@ -745,13 +746,12 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     for (const lamp of lamps) lamp.light.visible = lamp.tier <= l.tier
     // What the missing lamps gave is put back as plain light.
     flat = next === 'low' ? 0.5 : 0
-    if (next !== 'low') localStorage.setItem('veyralabs.night.level2', next)
     resize()
-  }, () => options.onStruggle())
-  const remembered = () => (Object.keys(levels) as Level[]).find((l) => l === localStorage.getItem('veyralabs.night.level2'))
+  }, () => options.onStruggle(), () => { inUse.slow = true; inUse.slowAt = performance.now() })
   const context = renderer.getContext(), named = context.getExtension('WEBGL_debug_renderer_info')
   const start3d = startingLevel(String(context.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : context.RENDERER)))
-  speed.choose(options.quality, remembered() ?? start3d)
+  speed.choose(options.quality, start3d)
+  inUse.slow = false
   // A tool asks for the real picture for a moment, then lets it go again.
   let wanted = options.quality, spare = thrifty()
 

@@ -416,7 +416,7 @@ function Office({ servers, open, covered, focus, still, drawer, quality, fps, on
         <label className="flex items-center gap-2 text-muted">
           Quality
           <select value={quality} onChange={(e) => onQuality(e.target.value as Quality)} className="rounded border-0 bg-sunk px-2 py-1 text-ink">
-            <option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+            <option value="auto">For this computer</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
           </select>
         </label>
         <label className="flex items-center gap-2 text-muted">

@@ -1,5 +1,5 @@
 /**
- * How much the 3D office draws. It starts where the graphics chip suggests and steps down by itself while frames are slow; the budget every room
+ * How much the 3D office draws. It starts where the graphics chip suggests and stays there until the player changes it; the budget every room
  * has to stay inside is in docs/agents/office.md.
  */
 export const levels = {
@@ -12,8 +12,6 @@ export const levels = {
 }
 export type Level = keyof typeof levels
 export type Quality = 'auto' | Level
-
-const order: Level[] = ['high', 'medium', 'low']
 
 /**
  * Where to start before any frame has been timed, from the name the browser gives the graphics chip. Only a separate
@@ -28,21 +26,19 @@ export function startingLevel(chip: string): Level {
 /** Milliseconds a frame: slower than about 40 a second steps down; slower than 30 at the lowest is too slow. */
 const slow = 25, tooSlow = 34
 
-/** Watches frame times and says when to step down, or that even the lowest level is not enough. */
-export function governor(change: (level: Level) => void, struggle: () => void) {
-  let level: Level = 'high', auto = true, total = 0, count = 0, settling = 2
+/** Sets the level asked for, and watches frame times to say when it is too much. It never changes the level itself. */
+export function governor(change: (level: Level) => void, struggle: () => void, slowly: () => void = () => {}) {
+  let level: Level = 'high', total = 0, count = 0, settling = 2, bad = 0
   const set = (next: Level) => {
     level = next
-    total = count = 0
+    total = count = bad = 0
     // The frames after a change pay for building the new shaders.
     settling = 1
     change(next)
   }
   return {
-    choose: (quality: Quality, remembered: Level = 'high') => {
-      auto = quality === 'auto'
-      set(quality === 'auto' ? remembered : quality)
-    },
+    /** `own` is what suits this computer, for automatic. */
+    choose: (quality: Quality, own: Level = 'high') => set(quality === 'auto' ? own : quality),
     /** One frame's time in seconds. */
     frame: (seconds: number) => {
       // The timer drops time spent hidden, so a long frame really was that slow. One may not count for more than a second.
@@ -53,7 +49,9 @@ export function governor(change: (level: Level) => void, struggle: () => void) {
       if (total < 2000 || count < 3) return
       const average = total / count
       total = count = 0
-      if (auto && level !== 'low' && average > slow) set(order[order.indexOf(level) + 1])
+      // One bad stretch is a stutter; two in a row is the machine.
+      bad = average > slow ? bad + 1 : 0
+      if (level !== 'low' && bad >= 2) slowly()
       else if (level === 'low' && average > tooSlow) struggle()
     },
   }

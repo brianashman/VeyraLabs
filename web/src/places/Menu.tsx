@@ -135,7 +135,7 @@ function Settings({ extra, start }: { extra?: Extra; start: string }) {
       </div>
       <div key={group} className="turn">
         {chosen.ids.map((id) => <Row key={id} id={id} />)}
-        {group === 'Picture' && prefs.nightQuality === 'auto' && <p className="pt-2 text-sm text-muted">Drawing now: {inUse.name}{inUse.lowered && ', lowered because play was slow'}.</p>}
+        {group === 'Picture' && prefs.nightQuality === 'auto' && <p className="pt-2 text-sm text-muted">Drawing: {inUse.name}. It stays so until you change it.</p>}
         {extra?.filter((e) => e.group === group).map((e, i) => <div key={i}>{e.rows}</div>)}
         {group === 'Controls' && <div className="pt-4"><KeyControls /></div>}
       </div>
