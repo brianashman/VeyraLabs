@@ -1,3 +1,4 @@
+import { pause } from '../places/feel'
 import * as THREE from 'three'
 import { warmShaders } from '../places/warm'
 import { bakeLights } from './bake'
@@ -953,7 +954,11 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   renderer.domElement.addEventListener('webglcontextlost', fail)
 
   const due = everySoOften()
+  let drawn = 0
   const frame = (stamp: number) => {
+    // Behind the menu ten pictures a second show a changed setting, and say nothing about speed.
+    if (pause.held && stamp - drawn < 100) return
+    drawn = stamp
     const frameStarted = performance.now()
     timer.update(stamp)
     if (!ready) return
@@ -967,7 +972,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       if (levels[level].post) composer.render()
       else renderer.render(scene, camera)
     }
-    speed.frame(real)
+    if (!pause.held) speed.frame(real)
     if (spare !== thrifty()) { spare = !spare; speed.choose(wanted, start3d) }
     cpuMs += performance.now() - frameStarted
     frames++

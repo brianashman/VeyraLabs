@@ -116,7 +116,7 @@ export function KeyControls() {
       ))}
       {waiting && refused && <p role="alert" className="text-xs text-warn">{refused}</p>}
       {twice.length > 0 && <p role="alert" className="text-xs text-warn">One letter has two uses: {twice.map((a) => a.name).join(' and ')}. Only the first works.</p>}
-      <p className="text-xs text-muted">The arrows also walk. Tab opens the notebook and ? shows the keys.</p>
+      <p className="text-xs text-muted">The arrows also walk. Esc opens the menu, Tab the notebook and ? this list. N takes the next track; comma and full stop change its volume.</p>
       <button type="button" className="link cursor-pointer self-start text-sm" onClick={() => set(Object.fromEntries(actions.map((a) => [a.id, settings.find((s) => s.id === a.id)!.default as string])))}>Reset the keys</button>
     </fieldset>
   )

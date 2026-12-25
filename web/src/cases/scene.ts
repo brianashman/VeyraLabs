@@ -1,7 +1,7 @@
 import { talkEye } from '../places/converse'
 import * as THREE from 'three'
 import { jointsNow } from '../places/people'
-import { feel, keyOf, roomKeys, elsewhere, takeMouse } from '../places/feel'
+import { feel, keyOf, roomKeys, elsewhere, takeMouse, pause } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { everySoOften } from '../places/thrifty'
 import { prepareRoom } from '../places/warm'
@@ -277,7 +277,9 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
   let last = performance.now()
   renderer.setAnimationLoop((now) => {
     if (!ready) { last = now; return }
-    drawing.frame(now - last)
+    // Behind the menu ten pictures a second show a changed setting, and say nothing about speed.
+    if (pause.held && now - last < 100) return
+    drawing.frame(pause.held ? Infinity : now - last)
     renderer.toneMappingExposure = place.look.exposure * feel.brightness / 100
     if (camera.fov !== feel.fieldOfView) {
       camera.fov = feel.fieldOfView

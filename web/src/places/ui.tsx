@@ -1,6 +1,6 @@
 import { useLeaving } from '../lib/useLeaving'
 import { keyName, keyOf, roomKeys, takeMouse } from './feel'
-import { PlaceMenu, type Pane } from './Menu'
+import { PlaceMenu, type Extra, type Pane } from './Menu'
 import type { Levels } from './sound'
 /**
  * What every place shows over its 3D room, so moving between places feels the same: the title corner, the two buttons,
@@ -11,38 +11,70 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, cn } from '../components/ui'
 
-export function Hud({ title, sub, prompt, locked, open, notebook, book, actions, notices, task }:
-  { title: string; sub: ReactNode; prompt?: string; locked: boolean; open: boolean; notebook: () => void; actions?: ReactNode; sound?: (next: Levels) => void; notices?: ReactNode; task?: Task; book?: Book }) {
-  const { menu, show, resume } = useMenu(open, locked)
-  const [pane, leaving] = useLeaving<Pane>(book?.shown ? 'notebook' : menu)
+export function Hud({ title, sub, prompt, locked, open, notebook, book, bookName, actions, notices, task }:
+  { title: string; sub: ReactNode; prompt?: string; locked: boolean; open: boolean; notebook: () => void; actions?: ReactNode; sound?: (next: Levels) => void; notices?: ReactNode; task?: Task; book?: Book; bookName?: string }) {
+  const room = useRoomMenu({ title, open, locked, task, book, bookName, notebook })
   return (
     <>
       {/* Notices stack under the title, on the side that has no controls, so they never cover one. */}
-      {!menu && !book?.shown && (
-        <Corner notices={<>{task && !open && <TaskCard task={task} full={() => show('task')} />}{notices}</>}>
+      {!room.up && (
+        <Corner notices={<>{task && !open && <TaskCard task={task} full={() => room.show('task')} />}{notices}</>}>
           <h1 className="font-serif text-lg font-semibold">{title}</h1>
           <div className="text-sm text-muted">{sub}</div>
         </Corner>
       )}
-      {!open && !menu && (
+      {!open && !room.up && (
         <>
           <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
           {prompt && <p className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>{keyName('e')}</kbd> {prompt}</p>}
           {!locked && <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">Click to look around</p>}
           <div className="absolute top-4 right-4 flex gap-2">
             {actions}
-            <Button size="sm" variant="secondary" className="bg-surface" onClick={() => show('settings')}>Menu <kbd>Esc</kbd></Button>
+            {room.button}
           </div>
         </>
       )}
-      {pane && <PlaceMenu leaving={leaving} title={title} pane={pane} task={task} book={book?.page}
-        onPane={(pane) => { book?.close(); show(pane) }} onResume={() => { book?.close(); resume() }} onNotebook={() => { show(undefined); notebook() }} />}
+      {room.menu}
     </>
   )
 }
 
 /** A notebook drawn as a page of the menu: whether it is the page being looked at, what is on it, and how to put it away. */
 export type Book = { shown: boolean; page: ReactNode; close: () => void }
+
+type Room = {
+  title: string; open: boolean; locked: boolean; task?: Task
+  /** The notebook as a page of the menu, or, for a place that draws its own, only how to open it. */
+  book?: Book; bookName?: string; notebook?: () => void
+  extra?: Extra; here?: ReactNode
+  /** Instead of only taking the mouse again, for a place with more to put away. */
+  onResume?: () => void
+}
+
+/** The menu of a place: the button that opens it, the menu itself while it is up, and a way to open a page of it. */
+export function useRoomMenu({ title, open, locked, task, book, bookName, notebook, extra, here, onResume }: Room) {
+  const { menu, show, resume } = useMenu(open, locked)
+  const [pane, leaving] = useLeaving<Pane>(book?.shown ? 'notebook' : menu)
+  const back = () => {
+    book?.close()
+    if (!onResume) return resume()
+    show(undefined)
+    onResume()
+  }
+  return {
+    up: !!(menu || book?.shown),
+    show,
+    button: <Button size="sm" variant="secondary" className="bg-surface" onClick={() => show('settings')}>Menu <kbd>Esc</kbd></Button>,
+    menu: pane && <PlaceMenu leaving={leaving} title={title} pane={pane} task={task} book={book?.page} bookName={bookName} extra={extra} here={here}
+      onPane={(next) => { book?.close(); show(next) }} onResume={back} onNotebook={notebook && (() => { show(undefined); notebook() })} />,
+  }
+}
+
+/** The same, for where a hook cannot be: a part of a place that is only there some of the time. */
+export function RoomMenu(room: Room) {
+  const { up, button, menu } = useRoomMenu(room)
+  return <>{!room.open && !up && <div className="absolute top-4 right-4 flex gap-2">{button}</div>}{menu}</>
+}
 
 /**
  * The menu comes up on Escape, and when the browser gives the mouse back with nothing else open. Resume takes the
@@ -57,9 +89,13 @@ export function useMenu(open: boolean, locked: boolean) {
   }, [locked, open])
   useEffect(() => { if (open) show(undefined) }, [open])
   // Listening from the start, and before the page does: the Escape that closes a sheet must not also open this.
-  const up = useRef(open)
+  const up = useRef(open), closed = useRef(0)
+  if (up.current && !open) closed.current = performance.now()
   up.current = open
-  useEffect(() => roomKeys((e) => { if (e.key === 'Escape' && !up.current && !e.repeat) show('task') }, true), [])
+  useEffect(() => roomKeys((e) => {
+    if ((e.key !== 'Escape' && e.key !== '?') || up.current || e.repeat || closed.current >= e.timeStamp) return
+    show(e.key === '?' ? 'keys' : 'task')
+  }, true), [])
   const resume = () => {
     show(undefined)
     const view = document.querySelector<HTMLCanvasElement>('main canvas')

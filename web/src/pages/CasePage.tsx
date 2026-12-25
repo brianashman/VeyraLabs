@@ -1,4 +1,4 @@
-import { keyName, keyOf, walkNames, roomKeys } from '../places/feel'
+import { keyName, keyOf, roomKeys, pause } from '../places/feel'
 import { dev } from '../lib/dev'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -17,8 +17,7 @@ import { done as stepsBetween } from '../cases/powershell'
 import { beats, canSignIn, LAST, leftOpen, screenNow, slow, waiting } from '../cases/later'
 import { Notice } from '../places/Phone'
 import type { PeopleState } from '../places/talk'
-import { KeyHelp, Phone } from '../places/Phone'
-import { SoundLevels } from '../places/SoundLevels'
+import { Phone } from '../places/Phone'
 import type { Case, Evidence } from '../cases/types'
 import type { Site } from '../site/model'
 import { Button, Loading, Page } from '../components/ui'
@@ -26,7 +25,7 @@ import { useApi, type Exercise } from '../lib/api'
 import { usePrefs } from '../lib/prefs'
 import { useFill } from '../lib/useFill'
 import { reached } from '../places/progress'
-import { Sheet, Corner, TaskCard } from '../places/ui'
+import { Sheet, Corner, TaskCard, useRoomMenu } from '../places/ui'
 import { Desktop, type Program } from '../screens/Desktop'
 import { Graded, PowerShell, ServerScreen, TryIt, type Terminal } from './CaseMachine'
 
@@ -54,7 +53,7 @@ function Room({ story }: { story: Case }) {
   const [messages, setMessages] = useState<{ from: string; text: string }[]>([])
   const [seen, setSeen] = useState(0)
   const [locked, setLocked] = useState(false)
-  const [open, setOpen] = useState<Evidence | 'notebook' | 'brief' | 'phone' | 'keys' | { talk: string } | undefined>('brief')
+  const [open, setOpen] = useState<Evidence | 'notebook' | 'brief' | 'phone' | { talk: string } | undefined>('brief')
   const talk = typeof open === 'object' && 'talk' in open ? open.talk : undefined
   const sheetOpen = typeof open === 'object' && !('talk' in open) ? open : undefined
   const key = `veyralabs.case.${story.exercise?.id ?? story.id}`
@@ -140,7 +139,6 @@ function Room({ story }: { story: Case }) {
       if (e.key === 'Escape') setOpen(undefined)
       else if (e.key === 'Tab' && !open) { e.preventDefault(); setOpen('notebook') }
       else if (keyOf(e) === 'p' && !open) { e.stopImmediatePropagation(); setOpen('phone') }
-      else if (e.key === '?' && !open) setOpen('keys')
       else if (keyOf(e) === 'e' && sheetOpen && !computer) { e.stopImmediatePropagation(); setOpen(undefined) }
     }
     return roomKeys(press, true)
@@ -171,7 +169,7 @@ function Room({ story }: { story: Case }) {
   const busy = computer || !!ending || open === 'brief'
   useEffect(() => {
     if (busy) return
-    const each = window.setInterval(() => setClock((c) => ({ all: c.all + 1, open: c.wrong === wrong ? c.open + 1 : 0, wrong })), 1000)
+    const each = window.setInterval(() => !pause.held && setClock((c) => ({ all: c.all + 1, open: c.wrong === wrong ? c.open + 1 : 0, wrong })), 1000)
     return () => window.clearInterval(each)
   }, [busy, wrong])
   const since = clock.wrong === wrong ? clock.open : 0
@@ -227,20 +225,53 @@ function Room({ story }: { story: Case }) {
   }
   const report = ending ? { title: story.title, job: place.name, results: outcome, summary: summary(log, found.length, clues, job), timeline: log.facts, stopped: [], commands: bothWays(log), commandsTitle: 'What you changed, both ways' } : undefined
   const kept = useKept(report)
+  /** The notebook's page of the menu. */
+  function notebook() {
+    return (
+      <section aria-label="Notebook" className="flex max-w-xl flex-col gap-3">
+        <h2 className="font-serif text-2xl font-semibold">Notebook</h2>
+        {found.length === 0 && <p className="text-muted">Nothing yet. Look around and ask around.</p>}
+        <ul className="list-disc pl-5 text-sm">{items.filter((e) => found.includes(e.id)).map((e) => <li key={e.id}>{e.clue}</li>)}</ul>
+        {found.length < story.enough ? <p className="text-sm text-muted">Read {story.enough - found.length} more, then say here what you think is wrong.</p> : story.questions.map((q, i) => {
+          if (i > 0 && !story.questions[i - 1].choices[picked[i - 1]]?.right) return null
+          const choice = q.choices[picked[i]]
+          return (
+            <fieldset key={q.ask} className="flex flex-col gap-1.5">
+              <legend className="mb-1 font-semibold">{q.ask}</legend>
+              {q.choices.map((c, j) => (
+                <label key={c.text} className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input type="radio" name={q.ask} checked={picked[i] === j} onChange={() => setPicked([...picked.slice(0, i), j])} /> {c.text}
+                </label>
+              ))}
+              {choice && <p role="status" className={choice.right ? 'text-sm font-semibold text-good' : 'text-sm font-semibold text-warn'}>{choice.right ? 'Yes. ' : 'No. '}{choice.why}</p>}
+            </fieldset>
+          )
+        })}
+        {job && site && (tried || done) && <Graded job={job} site={site} />}
+        {story.exercise && (solved || (job && site && verdict(job, site) === 'fixed')) && (
+          <div className="flex flex-col gap-2 border-t border-line pt-3">
+            <p className="text-sm">Now prove it on a real machine. “{story.exercise!.name}” breaks a server the same way; it needs your own lab VM.</p>
+            <Button onClick={() => { set({ system: story.exercise!.system }); navigate(`/problems?open=${story.exercise!.id}`) }}>Fix it on a server</Button>
+          </div>
+        )}
+      </section>
+    )
+  }
+  const task = { goal: story.brief, next: next(), careful: 'People are working here. Change only what the fault needs.' }
+  const room = useRoomMenu({
+    title: story.title, open: !!open || !!ending, locked, task, notebook: () => setOpen('notebook'),
+    book: { shown: open === 'notebook', close: () => setOpen(undefined), page: notebook() },
+  })
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
       <div ref={host} className="room-host absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <Corner notices={<>{open !== 'brief' && <TaskCard task={{
-        goal: story.brief,
-        next: next(),
-        careful: 'People are working here. Change only what the fault needs.',
-      }} />}</>}>
+      {!room.up && <Corner notices={<>{!open && <TaskCard task={task} full={() => room.show('task')} />}</>}>
         <h1 className="font-serif text-lg font-semibold">{story.title}</h1>
         {done
           ? <p className="text-sm font-semibold text-good">Job done, and it is safe.</p>
           : <p className="text-sm text-muted">{story.questions.length ? `${found.length} of ${clues} clues read` : 'P shows the job on your phone'}</p>}
-      </Corner>
+      </Corner>}
       {!open && !ending && messages.length > seen && <Notice key={messages.length} from={messages[messages.length - 1].from} text={messages[messages.length - 1].text} open={() => setOpen('phone')} />}
       {ending === 'shown' && !open && (
         <Ending wait={5000} bad={left} stamp={left ? 'Not safe' : 'Job done'} title={left ? 'It works, but it was not left safe' : job ? 'Fixed, and safe' : 'You found the fault'}
@@ -259,19 +290,15 @@ function Room({ story }: { story: Case }) {
             <Button size="sm" variant="secondary" onClick={() => navigate('/places')}>All places</Button>
           </>} />
       )}
-      {!open && !ending && (
+      {!open && !ending && !room.up && (
         <>
           <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
           {aim && <p className="pointer-events-none absolute top-[calc(50%+11rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>{keyName('e')}</kbd> {'deed' in aim || 'who' in aim ? aim.name : `Read: ${aim.name}`}</p>}
           {said && <p role="status" className="pointer-events-none absolute top-[calc(50%+8rem)] left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
-          <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
-            {locked ? walkNames() + ' walk' + ' · ' + keyName('e') + ' use · ' + keyName('p') + ' phone · Tab notebook · ? keys' : 'Click to look around · ' + keyName('p') + ' phone · ? keys'}
-          </p>
-          <div className="absolute top-4 right-4 flex max-w-[48%] flex-wrap justify-end gap-2">
-            <Button size="sm" variant="secondary" className="bg-surface" onClick={() => navigate('/building')}>Leave the clinic</Button>
-            <Button size="sm" onClick={() => setOpen('notebook')}>Notebook</Button>
-            <Button size="sm" variant="secondary" className="bg-surface" onClick={() => setOpen('phone')}>Phone</Button>
-            <SoundLevels change={(next) => scene.current?.sound(next)} />
+          {!locked && <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">Click to look around</p>}
+          <div className="absolute top-4 right-4 flex gap-2">
+            <Button size="sm" variant="secondary" className="bg-surface" onClick={() => setOpen('phone')}>Phone <kbd>{keyName('p')}</kbd></Button>
+            {room.button}
           </div>
         </>
       )}
@@ -288,7 +315,6 @@ function Room({ story }: { story: Case }) {
           check={() => job && site ? <Graded job={job} site={site} />
             : <p role="status">{solved ? 'Your theory holds.' : 'Read more, then give your theory.'} <button type="button" className="link cursor-pointer" onClick={() => setOpen('notebook')}>Open the notebook</button></p>} />
       )}
-      {open === 'keys' && <KeyHelp close={() => setOpen(undefined)} />}
       {talk && site && characters[talk] && (
         <Talk key={talk} character={{ ...characters[talk], moments: job ? moments[job][talk] : undefined }} world={{ site, read: found, waiting: done ? 0 : waiting(clock.all) }} memory={people[talk]} remember={(memory) => setPeople((had) => ({ ...had, [talk]: memory }))} close={() => setOpen(undefined)} />
       )}
@@ -324,36 +350,7 @@ function Room({ story }: { story: Case }) {
           <Button onClick={() => setOpen(undefined)}>Put it back <kbd>{keyName('e')}</kbd></Button>
         </section>
       )}
-      {open === 'notebook' && (
-        <section aria-label="Notebook" className={sheet}>
-          <h2 className="font-serif text-xl font-semibold">Notebook</h2>
-          {found.length === 0 && <p className="text-muted">Nothing yet. Look around and ask around.</p>}
-          <ul className="list-disc pl-5 text-sm">{items.filter((e) => found.includes(e.id)).map((e) => <li key={e.id}>{e.clue}</li>)}</ul>
-          {found.length < story.enough ? <p className="text-sm text-muted">Read {story.enough - found.length} more, then say here what you think is wrong.</p> : story.questions.map((q, i) => {
-            if (i > 0 && !story.questions[i - 1].choices[picked[i - 1]]?.right) return null
-            const choice = q.choices[picked[i]]
-            return (
-              <fieldset key={q.ask} className="flex flex-col gap-1.5">
-                <legend className="mb-1 font-semibold">{q.ask}</legend>
-                {q.choices.map((c, j) => (
-                  <label key={c.text} className="flex cursor-pointer items-center gap-2 text-sm">
-                    <input type="radio" name={q.ask} checked={picked[i] === j} onChange={() => setPicked([...picked.slice(0, i), j])} /> {c.text}
-                  </label>
-                ))}
-                {choice && <p role="status" className={choice.right ? 'text-sm font-semibold text-good' : 'text-sm font-semibold text-warn'}>{choice.right ? 'Yes. ' : 'No. '}{choice.why}</p>}
-              </fieldset>
-            )
-          })}
-          {job && site && (tried || done) && <Graded job={job} site={site} />}
-          {story.exercise && (solved || (job && site && verdict(job, site) === 'fixed')) && (
-            <div className="flex flex-col gap-2 border-t border-line pt-3">
-              <p className="text-sm">Now prove it on a real machine. “{story.exercise!.name}” breaks a server the same way; it needs your own lab VM.</p>
-              <Button onClick={() => { set({ system: story.exercise!.system }); navigate(`/problems?open=${story.exercise!.id}`) }}>Fix it on a server</Button>
-            </div>
-          )}
-          <Button variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
-        </section>
-      )}
+      {room.menu}
     </main>
   )
 }

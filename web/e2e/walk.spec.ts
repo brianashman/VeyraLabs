@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { inputOf } from '../src/night/input'
 
 test.use({ launchOptions: { args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] } })
@@ -16,6 +17,13 @@ test.beforeEach(({ page }) => page.addInitScript(() => {
   Document.prototype.exitPointerLock = () => change(null)
   Element.prototype.requestPointerLock = function (this: Element) { change(this); return Promise.resolve() }
 }))
+
+/** Rooms and servers to go to are in the menu, under Places. */
+async function goTo(page: Page, where: string) {
+  await page.getByRole('button', { name: /^Menu/ }).click()
+  await page.getByRole('button', { name: 'Places', exact: true }).click()
+  await page.getByLabel('Go to').selectOption(where)
+}
 
 test('one scene, the walker stays put through a terminal and a reload, and a first click only takes the mouse', async ({ page }) => {
   await page.goto('/night?seed=7')
@@ -35,7 +43,7 @@ test('one scene, the walker stays put through a terminal and a reload, and a fir
   await expect(page.getByRole('status').filter({ hasText: /^Music (on|off)$/ })).toBeVisible()
   await page.evaluate(() => document.exitPointerLock())
 
-  await page.getByLabel('Go to').selectOption('web-01')
+  await goTo(page, 'web-01')
   await host.focus()
   await page.keyboard.down('a')
   await page.waitForTimeout(250)
@@ -126,7 +134,7 @@ test('one thing has the input at a time: walking, a terminal or screen, paused',
   /** Steps back from the open screen, then clicks the office. */
   const away = async () => { await screen.getByRole('button', { name: /Step back/ }).click(); await expect(screen).toBeHidden(); await beside() }
 
-  await page.getByLabel('Go to').selectOption('web-01')
+  await goTo(page, 'web-01')
   await host.focus()
   await expect(prompt).toBeVisible()
   // paused -> walking -> screen
@@ -193,7 +201,7 @@ test('the phone takes the input from walking and from paused, and gives it back 
   const press = (key: string) => page.keyboard.press(key)
 
   const start = await host.getAttribute('data-at')
-  await page.getByLabel('Go to').selectOption('web-01')
+  await goTo(page, 'web-01')
   // The jump shows on the next drawn frame, so wait for it before remembering the place.
   await expect(host).not.toHaveAttribute('data-at', start!)
   await host.focus()
@@ -276,7 +284,7 @@ test('a mouse the browser would not give back is not taken by the phone later', 
     await expect(up).toHaveCount(shown)
   }
 
-  await page.getByLabel('Go to').selectOption('web-01')
+  await goTo(page, 'web-01')
   await host.focus()
   await page.mouse.click(200, 400)
   await expect.poll(locked).toBe(true)

@@ -15,7 +15,10 @@ import { KeyControls } from './SoundLevels'
 import type { Task } from './ui'
 import '../night/hud.css'
 
-export type Pane = 'task' | 'notebook' | 'settings' | 'places'
+/** `keys` is the settings, open at the keys. */
+export type Pane = 'task' | 'notebook' | 'settings' | 'keys' | 'places'
+/** What only one place has: rows under a kind of setting. */
+export type Extra = { group: string; rows: ReactNode }[]
 
 const groups: { name: string; ids: (keyof Prefs)[] }[] = [
   { name: 'Picture', ids: ['nightQuality', 'brightness', 'fieldOfView', 'placeShadows', 'crosshair', 'aimOutline', 'nightFps'] },
@@ -44,14 +47,16 @@ function useMarker(list: RefObject<HTMLElement | null>, chosen: string, side: 'l
   return <span ref={mark} aria-hidden className={cn('marker bg-accent', side === 'left' ? 'h-px w-[3px]' : 'h-0.5 w-px')} />
 }
 
-export function PlaceMenu({ title, pane, onPane, task, book, onResume, onNotebook, extra, leaving = false }: {
+export function PlaceMenu({ title, pane, onPane, task, book, onResume, onNotebook, bookName = 'Notebook', extra, here, leaving = false }: {
   /** Only there to be watched going: it takes no input and holds nothing still. */
   leaving?: boolean
   title: string; pane: Pane; onPane: (pane: Pane) => void; task?: Task; onResume: () => void
   /** The notebook as a page of the menu. A place that has none opens its own with onNotebook. */
   book?: ReactNode; onNotebook?: () => void
-  /** What only this place has, under the settings group it names. */
-  extra?: { group: string; rows: ReactNode }[]
+  bookName?: string
+  extra?: Extra
+  /** Where else to go within this place, above the other places. */
+  here?: ReactNode
 }) {
   // Looking at the menu stops the clock; writing in the notebook is part of the job, so that does not.
   const held = !leaving && pane !== 'notebook'
@@ -79,8 +84,8 @@ export function PlaceMenu({ title, pane, onPane, task, book, onResume, onNoteboo
           <nav ref={nav} aria-label="Menu" className="relative flex shrink-0 flex-wrap gap-1 border-b border-line p-3 sm:w-48 sm:flex-col sm:border-r sm:border-b-0">
             <Button autoFocus onClick={onResume} className="mb-2 justify-center">Resume</Button>
             {task && item('task', 'Task')}
-            {onNotebook && item('notebook', 'Notebook', onNotebook)}
-            {item('settings', 'Settings')}
+            {onNotebook && item('notebook', bookName, onNotebook)}
+            {item(pane === 'keys' ? 'keys' : 'settings', 'Settings', () => onPane('settings'))}
             {item('places', 'Places')}
             <Link to="/" className={cn(entry, 'hover:bg-sunk sm:mt-auto')}>Leave the room</Link>
             {marker}
@@ -88,8 +93,8 @@ export function PlaceMenu({ title, pane, onPane, task, book, onResume, onNoteboo
           <div key={pane} className="turn min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">
             {pane === 'task' && task && <TaskPane task={task} />}
             {pane === 'notebook' && book}
-            {pane === 'settings' && <Settings extra={extra} />}
-            {pane === 'places' && <Places />}
+            {(pane === 'settings' || pane === 'keys') && <Settings extra={extra} start={pane === 'keys' ? 'Controls' : 'Picture'} />}
+            {pane === 'places' && <Places here={here} />}
           </div>
         </div>
         <p className="border-t border-line px-4 py-2 text-sm text-muted">In this menu, Tab moves to the next item and Enter chooses it. Esc goes back to the room, where Tab opens the notebook.</p>
@@ -112,8 +117,8 @@ function TaskPane({ task }: { task: Task }) {
   )
 }
 
-function Settings({ extra }: { extra?: { group: string; rows: ReactNode }[] }) {
-  const [group, setGroup] = useState(groups[0].name)
+function Settings({ extra, start }: { extra?: Extra; start: string }) {
+  const [group, setGroup] = useState(start)
   const { prefs } = usePrefs()
   const chosen = groups.find((g) => g.name === group)!
   const tabs = useRef<HTMLDivElement>(null)
@@ -140,7 +145,7 @@ function Settings({ extra }: { extra?: { group: string; rows: ReactNode }[] }) {
 }
 
 /** One setting as settings.json describes it, so that names and ranges are written once. */
-function Row({ id }: { id: keyof Prefs }) {
+export function Row({ id }: { id: keyof Prefs }) {
   const { prefs, set } = usePrefs()
   const s = settings.find((one) => one.id === id)
   if (!s) return null
@@ -167,9 +172,10 @@ function Row({ id }: { id: keyof Prefs }) {
   )
 }
 
-function Places() {
+function Places({ here }: { here?: ReactNode }) {
   return (
     <div className="flex max-w-xl flex-col gap-2">
+      {here}
       <h2 className="font-serif text-2xl font-semibold">Places</h2>
       <ul>
         {places.map((p) => (
