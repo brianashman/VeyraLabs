@@ -163,6 +163,21 @@ export function verdict(job: JobId, site: Site): Verdict {
   return failed.some((t) => !t.safety) ? 'broken' : failed.length ? 'unsafe' : 'fixed'
 }
 
+/** What stands for a password the player typed, once saved. Each passes or fails the strength check as theirs did. */
+const HIDDEN = { strong: 'Kept-Hidden-0!', weak: 'hidden' }
+
+/**
+ * The state as it is saved and exported. Somebody may type a password they really use, so only whether it was strong is
+ * kept. Passwords the job itself offers stay.
+ */
+export function saved(job: JobId, site: Site): Site {
+  const known = new Set([...passwords, ...Object.values(HIDDEN), ...Object.values(jobs[job].site().accounts).map((a) => a.password)])
+  return {
+    ...site,
+    accounts: Object.fromEntries(Object.entries(site.accounts).map(([name, a]) => [name, a.password && !known.has(a.password) ? { ...a, password: strong(a.password, name) ? HIDDEN.strong : HIDDEN.weak } : a])),
+  }
+}
+
 /** A saved state from an earlier visit, or the clinic as the job finds it. */
 export function load(job: JobId, saved: string | null): Site {
   try {

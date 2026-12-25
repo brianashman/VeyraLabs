@@ -4,7 +4,7 @@ import { dev } from '../lib/dev'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
-import { jobs, load, titles, verdict } from '../cases/clinicSite'
+import { jobs, load, saved, titles, verdict } from '../cases/clinicSite'
 import { createCaseScene, type Aimed } from '../cases/scene'
 import { cannotSaveTalk } from '../cases/talk/cannotSave'
 import { useDeskPeople } from '../cases/desktop/people'
@@ -74,7 +74,7 @@ function Room({ story }: { story: Case }) {
   const [terminal, setTerminal] = useState<Terminal>({ lines: [] })
   // An untouched job is not saved, so an import can still bring a saved one in.
   useEffect(() => {
-    if (site && (localStorage.getItem(`${key}.site`) !== null || JSON.stringify(site) !== JSON.stringify(load(job!, null)))) localStorage.setItem(`${key}.site`, JSON.stringify(site))
+    if (site && (localStorage.getItem(`${key}.site`) !== null || JSON.stringify(site) !== JSON.stringify(load(job!, null)))) localStorage.setItem(`${key}.site`, JSON.stringify(saved(job!, site)))
   }, [site, key, job])
   useEffect(() => dev('site', { get: () => site, set: setSite }))
   useEffect(() => dev('found', { get: () => found, set: setFound }))
