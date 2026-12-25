@@ -7,19 +7,23 @@ import { frost } from './Wallpaper'
 const DARK = 'veyralabs.screen.dark'
 type Notice = { id: string; title: string; text: string; open: string }
 
-export function LinuxTray({ panel, setPanel, open, network, sound, leave, smaller, larger }: Tray) {
+export function LinuxTray({ panel, setPanel, open, network, sound, leave, smaller, larger, darkFirst }: Tray & {
+  /** Dark until the player chooses. */
+  darkFirst?: boolean
+}) {
   const here = useRef<HTMLDivElement>(null)
-  const [dark, setDark] = useState(() => localStorage.getItem(DARK) === 'yes')
+  const [dark, setDark] = useState(() => { const saved = localStorage.getItem(DARK); return saved ? saved === 'yes' : !!darkFirst })
   // The whole desktop takes the style, so it is marked on the desktop, before it is painted.
   useLayoutEffect(() => {
     const desk = here.current?.closest<HTMLElement>('.os')
     desk?.toggleAttribute('data-dark', dark)
     desk?.style.setProperty('--frost', `url(${frost(desk)})`)
-    localStorage.setItem(DARK, dark ? 'yes' : 'no')
   }, [dark])
+  // Only a choice is saved, so another computer can still begin its own way.
+  const choose = (to: boolean) => { localStorage.setItem(DARK, to ? 'yes' : 'no'); setDark(to) }
   const now = useNow()
 
-  const notices: Notice[] = network.fault ? [{ id: `net ${network.fault}`, title: 'No network', text: network.fault, open: network.open }] : []
+  const notices: Notice[] = network?.fault ? [{ id: `net ${network.fault}`, title: 'No network', text: network.fault, open: network.open }] : []
   // A notice slides in once, when it is new. It stays under the clock for as long as it is true.
   const [seen, setSeen] = useState<string[]>([])
   const fresh = notices.find((n) => !seen.includes(n.id))
@@ -31,12 +35,12 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
 
   const toggle = (which: string) => setPanel(panel === which ? undefined : which)
   const show = (notice: Notice) => { setSeen((all) => [...all, notice.id]); setPanel(undefined); open(notice.open) }
-  const status = network.fault ? `Not connected: ${network.fault}` : 'Connected'
+  const status = network && (network.fault ? `Not connected: ${network.fault}` : 'Connected')
 
   return (
     <div ref={here} className="lx-tray">
-      <button type="button" data-panel className="lx-pill" aria-label={`Quick settings. Network: ${status}`} aria-expanded={panel === 'quick'} onClick={() => toggle('quick')}>
-        <Icon name={network.fault ? 'offline' : 'network'} />{sound && <Icon name="sound" />}<Icon name="power" />
+      <button type="button" data-panel className="lx-pill" aria-label={status ? `Quick settings. Network: ${status}` : 'Quick settings'} aria-expanded={panel === 'quick'} onClick={() => toggle('quick')}>
+        {network && <Icon name={network.fault ? 'offline' : 'network'} />}{sound && <Icon name="sound" />}<Icon name="power" />
       </button>
       <button type="button" data-panel className="lx-clock" aria-expanded={panel === 'time'} onClick={() => { setSeen(notices.map((n) => n.id)); toggle('time') }}>
         <time><b>{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</b><small>{now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</small></time>
@@ -45,17 +49,17 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
 
       {panel === 'quick' && (
         <Popup name="Quick settings" close={() => setPanel(undefined)}>
-          <button type="button" className="lx-row" onClick={() => { setPanel(undefined); open(network.open) }}>
+          {network && <button type="button" className="lx-row" onClick={() => { setPanel(undefined); open(network.open) }}>
             <span className="lx-badge" data-off={network.fault ? '' : undefined}><Icon name={network.fault ? 'offline' : 'network'} /></span>
             <span><b>Network</b><small>{status}</small></span><Icon name="forward" />
-          </button>
+          </button>}
           {sound && <div className="lx-sound">{sound}</div>}
           <div className="lx-row">
             <span className="lx-badge"><Icon name="size" /></span><span><b>Text size</b></span>
             <button type="button" className="lx-step" aria-label="Smaller text" disabled={!smaller} onClick={smaller}>A−</button>
             <button type="button" className="lx-step" aria-label="Larger text" disabled={!larger} onClick={larger}>A+</button>
           </div>
-          <button type="button" role="switch" aria-checked={dark} className="lx-row" onClick={() => setDark(!dark)}>
+          <button type="button" role="switch" aria-checked={dark} className="lx-row" onClick={() => choose(!dark)}>
             <span className="lx-badge"><Icon name="moon" /></span><span><b>Dark style</b></span><span className="lx-switch" />
           </button>
           <button type="button" className="lx-row" onClick={leave}>

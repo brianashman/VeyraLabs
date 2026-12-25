@@ -1,12 +1,15 @@
-/** The Linux look of the shared desktop: `<Shell {...linuxDesktopLook} />`. */
+/** The Linux look of the shared desktop: `<Shell {...linuxDesktopLook} />`, or `{...linuxLook({ dark: true })}`. */
+import { LINUX_MOTION } from './motion'
 import { LinuxTray } from './Tray'
 import { LinuxWallpaper } from './Wallpaper'
 import './theme.css'
 import './panel.css'
 import type { Tray } from '../Shell'
 
-export const linuxDesktopLook = {
+export const linuxLook = ({ dark }: { dark?: boolean } = {}) => ({
   look: 'os-linux',
+  motion: LINUX_MOTION,
   wallpaper: <LinuxWallpaper />,
-  tray: (parts: Tray) => <LinuxTray {...parts} />,
-}
+  tray: (parts: Tray) => <LinuxTray {...parts} darkFirst={dark} />,
+})
+export const linuxDesktopLook = linuxLook()
