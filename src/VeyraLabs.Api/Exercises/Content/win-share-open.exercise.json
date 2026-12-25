@@ -37,7 +37,7 @@
     {
       "id": "narrow",
       "type": "win_share_payroll_narrow",
-      "label": "Neither the share nor the folder lets everyone write"
+      "label": "People outside payroll cannot write to the files"
     },
     {
       "id": "write",
@@ -65,7 +65,8 @@
   "rootCause": "The share gave Everyone full control and the folder let every user modify, so any account could read and change payroll.",
   "takeaways": [
     "Grant access to the group that needs it, then remove the wide entries.",
-    "Fixing only one of the two lists leaves the other door open to people signed in on the server itself."
+    "Fixing only the share leaves the folder open to people signed in on the server itself.",
+    "A wide share is safe only while the folder keeps people out. Microsoft’s guide “Configuring Share and NTFS Permissions” still takes Everyone off the share and names who needs access."
   ],
   "cause": "The share and the folder both gave everyone write access to private data",
   "solution": [

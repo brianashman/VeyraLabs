@@ -37,11 +37,11 @@ export function beats(open: string, job: JobId): Beat[] {
     last('I sign the audit at noon. If Sam can still read patient letters, it goes in. Close it now.'),
   ]
   if (job === 'share') return [
-    { at: 12, from: 'Dr. Okafor', text: 'The audit person comes at noon. Look at who both lists let in before then.' },
+    { at: 12, from: 'Dr. Okafor', text: 'The audit person comes at noon. Look at who the folder lets in before then.' },
     open === 'locked'
       ? { at: 40, from: 'Ana', text: 'The backup program says it cannot get into Projects any more. It runs as an administrator.' }
-      : { at: 40, from: 'Ana', text: 'The auditor’s draft note has come in: “Projects: every account may write on one of the two lists. Only the other one keeps them out.”' },
-    last(open === 'locked' ? 'No backup tonight means no audit pass. Give Administrators full control again, on both lists.' : 'Last chance before I sign the audit. Take the entry for everybody off.'),
+      : { at: 40, from: 'Ana', text: 'The auditor’s draft note has come in: “Projects: the folder lets every account write. Only the share stops them over the network.”' },
+    last(open === 'locked' ? 'No backup tonight means no audit pass. Give Administrators full control again, on both lists.' : 'Last chance before I sign the audit. Take the entry for everybody off the folder.'),
   ]
   if (job === 'account') return [
     { at: 12, from: 'J. Morgan', screen: ['jmorgan', 'Server Manager', 'Add or remove users', 'Delete shared folders'], text: 'It is offering me “Add or remove users”. Am I meant to have that?' },

@@ -56,7 +56,8 @@ export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
       task('Ana can save a file over the share', (s) => access(s, 'ana', 'Projects') === 'change' && reaches(s, 'ana', 'server'), 'Over the network both lists apply, the share and the folder, and the stricter one wins. Both must let Project Team change files.'),
       task('Sam, who is not in the team, still cannot read it', (s) => access(s, 'sam', 'Projects') === undefined, 'Sam can open patient letters. Take away the entry that lets in people outside Project Team, on the share and on the folder.', true),
       task('Administrators can still manage the share', (s) => s.shares.Projects.access.Administrators === 'full' && s.shares.Projects.folder?.Administrators === 'full', 'Without their entry nobody can look after the share: no repairs and no restores.', true),
-      task('Neither the share nor the folder lets everyone write', (s) => !writes(s.shares.Projects.access) && !writes(s.shares.Projects.folder), 'Every account, including a locum’s or a stolen one, gets past that list. Only the other list still holds.', true),
+      // A wide share is accepted while the folder holds. The folder counts alone, as signing in at the server skips the share.
+      task('The folder does not let everyone write', (s) => !writes(s.shares.Projects.folder), 'Anyone who signs in at the server itself skips the share, and could change the files.', true),
     ],
   },
   account: {
