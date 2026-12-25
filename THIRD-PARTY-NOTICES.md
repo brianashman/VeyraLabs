@@ -12,6 +12,13 @@ Veyra Labs is under the MIT License (see LICENSE). What is listed here keeps its
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The wording was changed, placeholders were filled in, and
 wrong answers, hints and explanations were added. **That file is under CC BY 4.0, not the MIT License.**
 
+### Music
+
+The six tracks in `web/public/night/music` were made with Stable Audio and are under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **They are not under the MIT License.** You may reuse them,
+also commercially, if you give credit, link to the license and say what you changed. Credit them as
+**Veyra Labs by Vylera**, with a link to <https://github.com/vylera/veyra-labs>.
+
 ### Kenney Impact Sounds and Interface Sounds (CC0 1.0)
 
 Some of the night office's footsteps, switches and knocks (`web/public/night/sfx`) are recordings from

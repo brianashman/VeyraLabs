@@ -142,7 +142,9 @@ of commands; type `help` in its terminal.
 
 Veyra and Veyra Labs were built with AI agents under Brian's direction.
 
-Veyra Labs is under the [MIT License](LICENSE), except `src/VeyraLabs.Api/Questions/commands.txt`, which adapts
+Veyra Labs is under the [MIT License](LICENSE), except the music and one question file. The music in
+`web/public/night/music` was made with Stable Audio and is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+with [the credit named here](THIRD-PARTY-NOTICES.md#music). `src/VeyraLabs.Api/Questions/commands.txt` adapts
 [tldr-pages](https://github.com/tldr-pages/tldr) and stays under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Port questions use the IANA port registry, review scheduling
 follows py-fsrs, and investigations use MITRE ATT&CK technique names, (c) The MITRE Corporation.
