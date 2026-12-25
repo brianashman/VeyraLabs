@@ -7,7 +7,7 @@ wrong, and fix it with your own hands.
 
 ## Small and quick
 
-The Windows download is **24.5 MB**: one program, with nothing else to install, and the six 3D places, the music and the
+The Windows download is **about 24 MB**: one program, with nothing else to install, and the six 3D places, the music and the
 simulated servers all in it. The first page answers in under a second. On our test PC, with an RTX 4070 Ti SUPER graphics
 card at 1920x1080, most places are ready in about 3 seconds and Tidewater Colocation in about 4. Everything 3D is built in
 code, with no model files.
