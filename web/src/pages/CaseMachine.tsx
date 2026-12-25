@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { createStarter, groups, jobs, passwords, principals, stockFault, verdict, GUEST, STAFF, type JobId } from '../cases/clinicSite'
 import { cn } from '../components/ui'
 import Computer from '../places/Computer'
-import { PROMPT, run, type Shell } from '../cases/powershell'
+import { prompt as promptIn, run, type Shell } from '../cases/powershell'
 import { access, expired, reaches, removeAccount, setAccount, setDevice, setShare, type Right, type Site } from '../site/model'
 
 type Props = { site: Site; change: (next: Site) => void }
 
 // What goes inside the windows of the two computers, drawn in the grey of a Windows dialog.
 export const field = '!w-auto !border-[#8a8a8a] !bg-white !px-2 !py-1 !text-sm !text-[#111]'
-export const push = 'cursor-pointer border border-[#8a8a8a] bg-[#e1e1e1] px-3 py-1 text-[#111] hover:border-[#0067c0] hover:bg-[#e5f1fb] disabled:cursor-default disabled:opacity-50'
+export const push = 'pc-push cursor-pointer border border-[#8a8a8a] bg-[#e1e1e1] px-3 py-1 text-[#111] hover:border-[#0067c0] hover:bg-[#e5f1fb] disabled:cursor-default disabled:opacity-50'
 
 const rights: [Right, string][] = [['read', 'Read'], ['change', 'Change'], ['full', 'Full control']]
 
@@ -136,16 +136,16 @@ export function ServerScreen({ job, ...props }: Props & { job: JobId }) {
 }
 
 /** What the server's PowerShell window has printed. */
-export type Terminal = { lines: string[]; pending?: Shell['pending']; vars?: Shell['vars'] }
+export type Terminal = { lines: string[]; pending?: Shell['pending']; vars?: Shell['vars']; cwd?: string }
 
 /** The same server, by typing. What it changes is what the windows show. */
 export function PowerShell({ site, change, terminal, show }: Props & { terminal: Terminal; show: (next: Terminal) => void }) {
-  const prompt = terminal.pending ? 'Password:' : PROMPT
+  const prompt = terminal.pending ? 'Password:' : promptIn(terminal.cwd)
   return (
     <Computer book="clinic" prompt={prompt} secret={!!terminal.pending} lines={terminal.lines} send={(line) => {
-      const next = run(site, line, terminal.pending, terminal.vars)
+      const next = run(site, line, terminal.pending, terminal.vars, terminal.cwd)
       if (next.site !== site) change(next.site)
-      show({ pending: next.pending, vars: next.vars, lines: [...terminal.lines, `${prompt} ${terminal.pending ? '*'.repeat(line.length) : line}`, ...next.out].slice(-300) })
+      show({ pending: next.pending, vars: next.vars, cwd: next.cwd ?? terminal.cwd, lines: [...terminal.lines, `${prompt} ${terminal.pending ? '*'.repeat(line.length) : line}`, ...next.out].slice(-300) })
     }} />
   )
 }
