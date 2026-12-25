@@ -113,8 +113,6 @@ export type Prefs = {
 export const defaults = {
   ...Object.fromEntries(settings.filter((s) => !s.store).map((s) => [s.id, s.default])),
   socSkip: '', version: 2,
-  // A test copy is there to be judged, so it says how fast it runs.
-  nightFps: !!copy,
 } as Prefs
 type Value = {
   prefs: Prefs; theme: ThemeId; set: (patch: Partial<Prefs>) => void
@@ -166,6 +164,13 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     // Choices from an early version are written back once in their present form.
     if (!saved.version) app.save(complete(saved))
     const next = complete(saved)
+    // A test copy is there to be judged, so each new one switches the frame rate on, once. The choice saved by the
+    // app already says off, so a default could not do it, and switching it off again stays.
+    if (copy && localStorage.getItem('veyralabs.copy.frameRate') !== copy) {
+      localStorage.setItem('veyralabs.copy.frameRate', copy)
+      next.nightFps = true
+      app.save({ nightFps: true })
+    }
     // Unchanged choices keep the same object, so an open terminal is left alone.
     setPrefs((p) => (Object.entries(next).every(([k, v]) => p[k as keyof Prefs] === v) ? p : next))
   }, [])
