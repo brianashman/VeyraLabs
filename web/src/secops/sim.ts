@@ -52,18 +52,26 @@ export function asking(at: Console, log: string[]) {
 
 /** One typed line: what it prints, and the site after it. `asked` is the command this line answers. */
 export function run(at: Console, line: string, site: Site, asked?: string): Result {
+  if (asked && !line.trim()) return { out: ["Set-ADDefaultDomainPasswordPolicy : Cannot bind argument to parameter 'Identity' because it is null."], site }
+  if (!asked && (!windows.includes(at) || /^\s*(help|\?)?\s*$/i.test(line))) return one(at, line, site)
+  let statements = parse(asked ?? line).map((statement) => {
+    const flat = flatten(statement)
+    return 'error' in flat ? flat : { words: flat.words.map((w) => w.replaceAll('\u0001', ',')) }
+  })
   if (asked) {
-    return line.trim() ? run(at, `${asked} -Identity "${line.trim()}"`, site)
-      : { out: ["Set-ADDefaultDomainPasswordPolicy : Cannot bind argument to parameter 'Identity' because it is null."], site }
+    // Only the command that asked runs again, then what came after it. What came before has already run.
+    const from = statements.findIndex((s) => 'words' in s && command(at, s.words, site).out.at(-1) === supply)
+    const [first, ...rest] = statements.slice(Math.max(0, from))
+    statements = 'words' in first ? [{ words: [...first.words, '-Identity', line.trim().replace(/^(["'])(.*)\1$/, '$2')] }, ...rest] : rest
   }
-  if (!windows.includes(at) || /^\s*(help|\?)?\s*$/i.test(line)) return one(at, line, site)
   const out: string[] = []
   let next = site
-  for (const statement of parse(line)) {
-    const flat = flatten(statement)
-    const result = 'error' in flat ? { out: [flat.error], site: next } : command(at, flat.words.map((w) => w.replaceAll('\u0001', ',')), next)
+  for (const statement of statements) {
+    const result = 'error' in statement ? { out: [statement.error], site: next } : command(at, statement.words, next)
     out.push(...result.out)
     next = result.site
+    // The rest of the line waits for the answer.
+    if (result.out.at(-1) === supply) break
   }
   return { out, site: next }
 }

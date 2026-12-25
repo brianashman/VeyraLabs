@@ -4,6 +4,7 @@
  */
 import { access, addAccount, addressFault, addressOf, byId, emptySite, expired, reaches, record, setAccount, setAddress, setDevice, setService, setShare, type Addressing, type Device, type Site } from '../site/model'
 import type { Scenario, Task } from '../site/scenario'
+import { entry, isFolder } from '../site/disk'
 import { strong } from './powershell'
 
 export const STAFF = 10, GUEST = 20
@@ -21,6 +22,7 @@ export const serviceAbout: Record<string, string> = { ClinicStock: 'Runs the sto
 const running = { state: 'running', start: 'auto' } as const
 
 export const STOCK = 'C:\\Stock\\stock.csv'
+const STOCK_HEADING = 'item,shelf,count'
 const folder = { dir: true } as const
 /** What is on the server's disk. */
 const disk: Device['disk'] = {
@@ -43,7 +45,12 @@ export function stockFault(site: Site): string | undefined {
   if (addressFault(site, 'server')) return 'The server cannot be reached.'
   if (services?.LanmanServer.state !== 'running') return 'The server is not answering the network.'
   if (services.ClinicStock.state !== 'running') return 'The stock list is not responding.'
-  if (site.devices.server.disk && !site.devices.server.disk[STOCK]) return 'The stock list file is missing.'
+  if (!site.devices.server.disk) return
+  const stock = entry(site, 'server', STOCK)
+  if (!stock || isFolder(stock)) return 'The stock list file is missing.'
+  // Counts may change. The first line must stay, and there must still be stock under it.
+  const [heading, ...items] = stock.text.split(/\r?\n/)
+  if (heading.trim() !== STOCK_HEADING || !items.some((line) => line.trim())) return 'The stock list file cannot be read.'
 }
 
 /** The server's network settings, changed by hand or by typing. It is noted in the System log. */
@@ -80,7 +87,8 @@ export const processes = (site: Site) => [
 export function clinicSite(): Site {
   return {
     ...emptySite(),
-    clock: 1_000_000,
+    // Today at the clinic's morning, so the event log agrees with the clock. It is read back as written, in UTC.
+    clock: new Date().setUTCHours(MORNING.hour, MORNING.minute, 0, 0),
     devices: byId([
       { ...device('server', 'File server', 'server', 10, STAFF), services: { ClinicStock: running, LanmanServer: running }, disk },
       device('ana', 'Ana’s laptop', 'pc', 11, STAFF),
@@ -136,7 +144,7 @@ export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
       // Nobody counted stock while J. was away, and the program's service was stopped and left to be started by hand.
       const left = setService(shut, 'server', 'ClinicStock', { state: 'stopped', start: 'manual' })
       // This morning's try at the sign-in screen, as the Security log has it.
-      return record(left, { computer: 'server', kind: 'logon-failed', user: 'jmorgan', fields: { reason: 'Account currently disabled.' } })
+      return record(left, { computer: 'server', kind: 'logon-failed', user: 'jmorgan', time: left.clock - 14 * 60_000, fields: { reason: 'Account currently disabled.' } })
     },
     tasks: [
       task('The account is enabled', (s) => !!s.accounts.jmorgan?.enabled, 'The account is still disabled, and a disabled account cannot sign in. Look at its settings on the server.'),

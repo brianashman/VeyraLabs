@@ -108,6 +108,8 @@ function Room({ story }: { story: Case }) {
   const [tested, setTested] = useState(site)
   const now = useRef(site)
   const reported = useRef('')
+  // Counts the times the job was started again, so what people send in their own time comes again.
+  const [tries, setTries] = useState(0)
   useEffect(() => { now.current = site }, [site])
   // What somebody sends while the job is still broken. Nobody complains about a thing that already works.
   useEffect(() => {
@@ -117,7 +119,7 @@ function Room({ story }: { story: Case }) {
       scene.current?.message()
     }, m.after * 1000))
     return () => { for (const t of due) window.clearTimeout(t) }
-  }, [story, job])
+  }, [story, job, tries])
   useEffect(() => {
     const report = reports[story.exercise?.id ?? story.id ?? '']
     if (!report || !site || site === tested || sheetOpen?.id === 'console' || sheetOpen?.id === 'screen') return
@@ -339,7 +341,13 @@ function Room({ story }: { story: Case }) {
           setLog((had) => ({ ...had, steps: [...(had.steps ?? []), ...stepsBetween(site, to).map((s) => ({ ...s, typed }))] }))
           setSite(to)
         }
-        const restart = () => { const fresh = jobs[job].site(); setSite(fresh); setLog(newLog(job, fresh)); setTerminal({ lines: [] }); setEnding(undefined); setLeft(false) }
+        const restart = () => {
+          const fresh = jobs[job].site()
+          setSite(fresh); setTested(fresh); setLog(newLog(job, fresh)); setTerminal({ lines: [] }); setEnding(undefined); setLeft(false)
+          // What was said belongs to the last try.
+          setMessages([]); setSeen(0); setPeople({}); setSaid(''); setSeeing(undefined); setClock({ all: 0, open: 0, wrong: undefined })
+          reported.current = ''; noticed.current.clear(); finished.current = false; setTries((n) => n + 1)
+        }
         // The first job whose server has a whole desktop.
         if (serving && job === 'account') return <Suspense><ServerDesktop covered={(yes) => scene.current?.cover(yes)} sound={<SoundControls change={(next) => scene.current?.sound(next)} />} job={job} messages={messages} brief={story.brief} asks={accountAsks}
           tried={tried} restart={restart} site={site} change={change(false)} typed={change(true)} terminal={terminal} show={setTerminal} close={() => setOpen(undefined)} /></Suspense>

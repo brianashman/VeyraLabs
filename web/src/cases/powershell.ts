@@ -14,7 +14,8 @@ export const prompt = (cwd = 'C:\\') => `PS ${cwd}>`
 export const FOLDER = 'C:\\Shares\\Projects'
 
 /** What the next line is asked for: a password, for an account or to keep under a name. `then` runs after it. */
-export type Pending = ({ name: string; create: boolean } | { variable: string }) & { then?: Statement[] }
+/** `set` is what a new account is given besides its password. */
+export type Pending = ({ name: string; create: boolean; set?: Partial<Account> } | { variable: string }) & { then?: Statement[] }
 /** `vars` holds the passwords kept under a name, such as $pw. */
 /** `cwd` is the folder the window is in. */
 export type Shell = { site: Site; out: string[]; pending?: Pending; vars?: Record<string, string>; cwd?: string }
@@ -133,7 +134,7 @@ function password(site: Site, pending: Pending, text: string, vars: Record<strin
   if ('variable' in pending) return { site, out: [], vars: { ...vars, [pending.variable]: text } }
   if (!text) return { site, out: ['No password was typed, so nothing changed.'], vars }
   if (!pending.create) return { site: setAccount(site, pending.name, { password: text }), out: [], vars }
-  const made: Account = { name: pending.name, enabled: true, passwordReset: false, groups: ['Users'], password: text }
+  const made: Account = { name: pending.name, enabled: true, passwordReset: false, groups: ['Users'], ...pending.set, password: text }
   const next = addAccount(site, made)
   return { site: next, out: users(next, [made]), vars }
 }
@@ -320,12 +321,15 @@ function cmdlet(site: Site, name: string, { named, loose }: Args, show: Show, va
     if (!who) return fail('Give the user name: New-LocalUser <name> -Password (Read-Host -AsSecureString)')
     if (site.accounts[who]) return fail(`User ${who} already exists.`)
     if (badName(who)) return fail('The name is not valid. A local user name has at most 20 characters and none of " / \\ [ ] : ; | = , + * ? < > @')
+    const expires = 'accountexpires' in named ? date(site, named.accountexpires) : undefined
+    if ('accountexpires' in named && expires === undefined) return fail(`Cannot convert value "${named.accountexpires}" to type "System.DateTime". Give a date such as "2027-12-31".`)
+    const set = { enabled: !('disabled' in named), ...(expires === undefined ? {} : { expires }) }
     if ('nopassword' in named) {
-      const next = addAccount(site, { name: who, enabled: !('disabled' in named), passwordReset: false, groups: ['Users'] })
+      const next = addAccount(site, { name: who, passwordReset: false, groups: ['Users'], ...set })
       return say(users(next, [next.accounts[who]]), next)
     }
     if (!('password' in named)) return fail('Add -Password (Read-Host -AsSecureString), which asks for the password without showing it, or -NoPassword.')
-    return secret(site, named.password, { name: who, create: true }, vars, fail)
+    return secret(site, named.password, { name: who, create: true, set }, vars, fail)
   }
 
   // The group members: Get-, Add- and Remove-LocalGroupMember.
