@@ -1,5 +1,7 @@
 /* A server's desktop of its own: graphite and teal, light windows on a dark shell. One set of values for both. */
 .os {
+  /* How it moves (see motion.ts). Another look sets its own. */
+  --move: 220ms; --ease: cubic-bezier(.16, 1, .3, 1); --appear: translateY(14px) scale(.93); --leave: translateY(10px) scale(.95); --appear-menu: translateY(14px) scale(.97);
   --shell: #172023; --shell-raised: #222e31; --shell-line: #ffffff1f; --shell-ink: #eaf1f0; --shell-dim: #a3b4b3;
   --face: #f7f9f8; --face-alt: #eaefee; --face-line: #d3dcda; --ink-face: #1a2422; --dim-face: #5b6a68;
   --accent: #2f7f73; --accent-soft: #d5e9e4; --danger: #b3362b; --round: 8px; --small: 5px;
@@ -33,7 +35,7 @@
 /* Into its button on the taskbar; where that is, is measured as it goes. */
 .os-min { visibility: hidden; opacity: 0; scale: .15; translate: var(--to-x, 0) var(--to-y, 90px); transition: opacity var(--move) ease-in, scale var(--move) var(--ease), translate var(--move) var(--ease), visibility 0s var(--move); }
 .os-gone { pointer-events: none; }
-@keyframes os-open { from { opacity: 0; scale: .95; } }
+@keyframes os-open { from { opacity: 0; transform: var(--appear); } }
 .os-snap-full { inset: 0; border-radius: 0; }
 .os-snap-left { inset: 0 50% 0 0; border-radius: 0; }
 .os-snap-right { inset: 0 0 0 50%; border-radius: 0; }
@@ -69,6 +71,14 @@
 .os-window .pc-push { border-color: #b9c6c3; border-radius: var(--small); background: #fff; }
 .os-window .pc-push:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 
+/* Small answers to the pointer: what is pointed at lifts, what is pressed gives. */
+.os-tile, .os-taskbar button .os-icon { transition: transform var(--move) var(--ease); }
+.os-desktop button:hover .os-tile { transform: translateY(-3px) scale(1.06); }
+.os-desktop button:active .os-tile { transform: scale(.94); }
+.os-taskbar .os-task:hover .os-icon { transform: translateY(-2px) scale(1.12); }
+.os-taskbar button:active .os-icon { transform: scale(.85); }
+@media (prefers-reduced-motion: reduce) { .os-tile, .os-taskbar button .os-icon { transition: none; } }
+
 /* The taskbar. */
 .os-taskbar { position: relative; z-index: 30; display: flex; flex: none; align-items: center; gap: 10px; height: 48px; padding: 0 10px; border-top: 1px solid var(--shell-line); background: var(--shell); }
 .os-machine { display: flex; min-width: 0; flex-direction: column; line-height: 1.2; }
@@ -94,7 +104,7 @@
 
 /* The start menu, the sound panel and the menus: dark, as the taskbar is. */
 .os-panel, .os-menu { position: absolute; z-index: 60; border: 1px solid var(--shell-line); border-radius: var(--round); background: var(--shell-raised); color: var(--shell-ink); box-shadow: 0 14px 40px #000a; animation: os-rise var(--move) var(--ease); color-scheme: dark; }
-@keyframes os-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes os-rise { from { opacity: 0; transform: var(--appear-menu); } }
 .os-gone:is(.os-panel, .os-menu) { animation: none; }
 .os-startmenu { bottom: 56px; left: 50%; translate: -50% 0; display: flex; width: min(22rem, 92%); max-height: calc(100% - 70px); flex-direction: column; gap: 8px; padding: 12px; }
 .os-startmenu input { border: 1px solid var(--shell-line); border-radius: var(--small); background: var(--shell); padding: 7px 10px; color: inherit; }
