@@ -28,6 +28,7 @@ import { preloaded } from '../lib/preload'
 import { useFill } from '../lib/useFill'
 import { reached } from '../places/progress'
 import { Hud, RoomMenu, TaskCard, PromptLine } from '../places/ui'
+import Arrival from '../places/Arrival'
 
 const Terminal = preloaded(() => import('../components/Terminal'))
 type Health = { status: string; healthy: boolean; ticket?: string; broke?: string[] }
@@ -350,7 +351,8 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
 
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
-      <div ref={host} className="room-host absolute inset-0" />
+      <div ref={host} data-room className="room-host absolute inset-0" />
+      <Arrival key={place} id={place} />
       {failed && <NoRoom />}
       {!running && (
         <Hud task={{

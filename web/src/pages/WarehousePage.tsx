@@ -26,6 +26,7 @@ import Computer from '../places/Computer'
 import { Desktop } from '../screens/Desktop'
 import { reached } from '../places/progress'
 import { Hud, Sheet, useRoomKeys, PromptLine } from '../places/ui'
+import Arrival from '../places/Arrival'
 
 /** The cable tracer: in the hand or on the bench, and the socket its sender is clipped to. */
 type Tool = { inHand: boolean; sender?: DeviceId }
@@ -370,7 +371,8 @@ export default function WarehousePage() {
 
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
-      <div ref={host} className="room-host absolute inset-0" />
+      <div ref={host} data-room className="room-host absolute inset-0" />
+      <Arrival id="warehouse" />
       {failed && <NoRoom what="3D warehouse" />}
       {/* A tug is watched at the switch ports, so its message goes to the top, out of the way. */}
       {said && <p role="status" className={`pointer-events-none absolute ${said.startsWith('You tug') ? 'top-16' : 'bottom-24'} left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm`}>{said}</p>}

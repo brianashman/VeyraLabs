@@ -969,8 +969,9 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     })
     lid.visible = false
     ready = true
-    // The other way of drawing, which a change of quality needs, is built while the room is already in use.
-    return Promise.all([warmShaders(renderer, scene, camera, !levels[level].post), wet && warmShaders(renderer, wet.scene, camera, true)])
+    // The page holds its loading screen up until this. The other way of drawing is built only if it is chosen:
+    // building it now would stall the first moments in the room.
+    host.dataset.drawn = 'true'
   })
 
   let lost = false

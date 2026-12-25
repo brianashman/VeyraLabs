@@ -32,6 +32,8 @@ import { reached } from '../places/progress'
 import { Sheet, Corner, TaskCard, useRoomMenu } from '../places/ui'
 import { Desktop, type Program } from '../screens/Desktop'
 import { Graded, PowerShell, ServerScreen, TryIt, type Terminal } from './CaseMachine'
+import Arrival from '../places/Arrival'
+import { places } from '../places/list'
 
 // Only the computer in the clinic needs it, so it is fetched when someone sits down there.
 const ServerDesktop = lazy(() => import('../cases/ServerDesktop').then((m) => ({ default: m.ServerDesktop })))
@@ -285,7 +287,8 @@ function Room({ story }: { story: Case }) {
   })
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
-      <div ref={host} className="room-host absolute inset-0" />
+      <div ref={host} data-room className="room-host absolute inset-0" />
+      <Arrival id={places.find((p) => p.jobs.some((j) => j.id === (story.exercise?.id ?? story.id)))?.id ?? 'clinic'} />
       {failed && <NoRoom />}
       {!room.up && <Corner notices={<>{!open && <TaskCard task={task} full={() => room.show('task')} />}</>}>
         <h1 className="font-serif text-lg font-semibold">{story.title}</h1>

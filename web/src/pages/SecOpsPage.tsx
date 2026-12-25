@@ -31,6 +31,7 @@ import type { Site, SiteEvent } from '../site/model'
 import { swipe } from '../site/physical'
 import { grade, type Graded } from '../site/scenario'
 import { cable } from '../site/model'
+import Arrival from '../places/Arrival'
 
 // The warehouse is only loaded by somebody who walks over to it.
 const BaySearch = lazy(() => import('../secops/BaySearch'))
@@ -200,7 +201,8 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
       </Suspense>
     )}
     <main ref={main} id={searching ? undefined : 'main'} data-lenis-prevent className={searching ? 'hidden' : 'relative overflow-hidden bg-[#0d121b]'}>
-      <div ref={host} className="room-host absolute inset-0" />
+      <div ref={host} data-room className="room-host absolute inset-0" />
+      <Arrival id="security" />
       {failed && <NoRoom />}
       {noWeek && <p role="alert" className="absolute inset-x-5 bottom-24 z-10 border border-warn bg-surface p-3 text-sm">This week’s records did not load, so the night cannot run yet. Your work is kept. Reload the page.</p>}
       {/* Gone while the bay is walked, so that it hears no keys and cannot pause anything out of sight. */}
