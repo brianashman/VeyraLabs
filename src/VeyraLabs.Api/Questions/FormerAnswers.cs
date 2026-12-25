@@ -63,5 +63,7 @@ public static class FormerAnswers
         ("bank.win-cleared-before", "In copies forwarded elsewhere and in other logs, such as Sysmon or network records"),
         ("bank.win-new-service", "Services are a common way to run code and to stay on a machine"),
         ("bank.win-log-size", "Increase the log's maximum size or forward it elsewhere"),
+        ("bank.iana-ntp-port", "Clock synchronisation with NTP"),
+        ("bank.win-new-disk", "Initialise it and create a partition"),
     ];
 }

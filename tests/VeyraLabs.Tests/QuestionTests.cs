@@ -169,6 +169,20 @@ public sealed class QuestionTests : IDisposable
         Assert.Equal(0, After(Answered(bank[0], true), Answered(bank[0], false)).Proficiency);
     }
 
+    [Theory]
+    [InlineData("bank.iana-ntp-port", "Clock synchronisation with NTP")]
+    [InlineData("bank.win-new-disk", "Initialise it and create a partition")]
+    public void A_reworded_question_answered_in_0_4_0_keeps_its_point(string original, string answerThen)
+    {
+        var question = QuestionBank.All.Single(q => q.Id == original);
+        var reworded = new QuestionAnswer("model.reworded", question.Skill, question.Difficulty, true, DateTimeOffset.UtcNow,
+            "Asked another way", "", answerThen, "model");
+        var library = new ExerciseLibrary();
+        library.Chosen = () => question.Os;
+
+        Assert.Equal(1, Scoring.Skills([], library, [reworded]).Single(s => s.Skill == question.Skill).Known);
+    }
+
     [Fact]
     public async Task A_hinted_answer_is_recorded()
     {
