@@ -1,7 +1,7 @@
 /* A server's desktop of its own: graphite and teal, light windows on a dark shell. One set of values for both. */
 .os {
   /* How it moves (see motion.ts). Another look sets its own. */
-  --move: 220ms; --ease: cubic-bezier(.16, 1, .3, 1); --appear: translateY(14px) scale(.93); --leave: translateY(10px) scale(.95); --appear-menu: translateY(14px) scale(.97);
+  --appear: translateY(14px) scale(.93); --leave: translateY(10px) scale(.95); --appear-menu: translateY(14px) scale(.97);
   --shell: #172023; --shell-raised: #222e31; --shell-line: #ffffff1f; --shell-ink: #eaf1f0; --shell-dim: #a3b4b3;
   --face: #f7f9f8; --face-alt: #eaefee; --face-line: #d3dcda; --ink-face: #1a2422; --dim-face: #5b6a68;
   --accent: #2f7f73; --accent-soft: #d5e9e4; --danger: #b3362b; --round: 8px; --small: 5px;
@@ -28,6 +28,8 @@
 .os-tile-log { background: #7d4f46; }
 .os-tile-shell { background: #101a2e; }
 .os-tile-text { background: #5a6b70; }
+.os-tile-web { background: #2c6e9b; }
+.os-tile-mail { background: #8a4f7d; }
 
 .os-window { position: absolute; display: flex; min-width: 300px; min-height: 200px; flex-direction: column; overflow: clip; border: 1px solid #0006; border-radius: var(--round); background: var(--face); color: var(--ink-face); box-shadow: 0 4px 14px #0004; color-scheme: light; animation: os-open var(--move) var(--ease); transition: opacity var(--move) ease, scale var(--move) var(--ease), translate var(--move) var(--ease), visibility 0s; }
 .os-window:focus { outline: none; }
@@ -79,6 +81,31 @@
 .os-taskbar button:active .os-icon { transform: scale(.85); }
 @media (prefers-reduced-motion: reduce) { .os-tile, .os-taskbar button .os-icon { transition: none; } }
 
+/* Cards over the windows, in the corner above the tray. */
+.os-notices { position: absolute; right: 10px; bottom: 58px; z-index: 50; display: flex; width: min(20rem, 80%); flex-direction: column; gap: 8px; }
+.os-notice { display: flex; align-items: flex-start; border: 1px solid var(--shell-line); border-radius: var(--round); background: var(--shell-raised); color: var(--shell-ink); box-shadow: 0 12px 32px #0008; animation: os-note var(--move) var(--ease); }
+@keyframes os-note { from { opacity: 0; transform: translateX(40px); } }
+.os-notice button:first-child { display: grid; min-width: 0; flex: 1; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; text-align: left; }
+.os-notice .os-icon { grid-row: span 2; margin-top: 2px; }
+.os-notice span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--shell-dim); font-size: 13px; }
+.os-notice button:last-child { padding: 10px; }
+.os-notice button:hover { background: #ffffff12; }
+@media (prefers-reduced-motion: reduce) { .os-notice { animation: none; } }
+.os-window-dark > .os-body > .os-mail { border-radius: var(--small); }
+
+/* The browser. */
+.os-body > .os-browser { display: flex; min-height: 0; flex: 1; flex-direction: column; margin: -12px; }
+.os-page { flex: 1; min-height: 0; overflow: auto; background: #fff; padding: 16px 22px; }
+.os-page h3 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 600; }
+.os-page h4 { margin: 14px 0 4px; font-weight: 600; }
+.os-page p { margin: 6px 0; }
+.os-page ul { margin: 0; padding-left: 20px; }
+.os-page table { width: 100%; margin-top: 8px; border-collapse: collapse; text-align: left; }
+.os-page :is(th, td) { border-bottom: 1px solid var(--face-line); padding: 5px 10px 5px 0; }
+.os-link { color: var(--accent); text-decoration: underline; }
+.os-good { color: #1d7a4f; }
+.os-bad { color: var(--danger); }
+
 /* The taskbar. */
 .os-taskbar { position: relative; z-index: 30; display: flex; flex: none; align-items: center; gap: 10px; height: 48px; padding: 0 10px; border-top: 1px solid var(--shell-line); background: var(--shell); }
 .os-machine { display: flex; min-width: 0; flex-direction: column; line-height: 1.2; }
@@ -103,7 +130,7 @@
 @media (max-width: 1100px) { .os-machine, .os-search { display: none; } }
 
 /* The start menu, the sound panel and the menus: dark, as the taskbar is. */
-.os-panel, .os-menu { position: absolute; z-index: 60; border: 1px solid var(--shell-line); border-radius: var(--round); background: var(--shell-raised); color: var(--shell-ink); box-shadow: 0 14px 40px #000a; animation: os-rise var(--move) var(--ease); color-scheme: dark; }
+.os-panel, .os-menu { position: absolute; z-index: 60; border: 1px solid var(--shell-line); border-radius: var(--round); background: var(--shell-raised); color: var(--shell-ink); box-shadow: 0 14px 40px #000a; animation: os-rise var(--move-out) var(--ease-out); color-scheme: dark; }
 @keyframes os-rise { from { opacity: 0; transform: var(--appear-menu); } }
 .os-gone:is(.os-panel, .os-menu) { animation: none; }
 .os-startmenu { bottom: 56px; left: 50%; translate: -50% 0; display: flex; width: min(22rem, 92%); max-height: calc(100% - 70px); flex-direction: column; gap: 8px; padding: 12px; }

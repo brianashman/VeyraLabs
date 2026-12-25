@@ -2,12 +2,12 @@
  * A whole desktop on a computer in a 3D place: a wallpaper, icons, windows that overlap, snap and minimise, a taskbar
  * with a start menu and search, a tray, and menus. A window's contents know nothing of where the window is.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { cn } from '../../components/ui'
 import { sizes, START, TextScale } from '../scale'
 import { DeskContext, Icon, type IconName, type MenuItem } from './kit'
-import { fade, glide, still, timing } from './motion'
+import { fade, glide, motionVars, still, timing, WINDOWS_MOTION, type Motion } from './motion'
 import { Wallpaper } from './Wallpaper'
 import '../desktop.css'
 import './shell.css'
@@ -42,11 +42,15 @@ type Left = { wins: Record<string, Win>; order: string[] }
 const kept = new Map<string, Left>()
 const SIZE = 'veyralabs.screen.size'
 
-export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray }: {
+export default function Shell({ desk, name, note, apps, first, close, search, network, sound, covered, look, wallpaper, tray, motion = WINDOWS_MOTION, over }: {
   desk: string; name: string; note: string; apps: App[]; close: () => void
   /** Another system's look: a class its style sheet hangs everything on, and its own wallpaper. */
   look?: string
   wallpaper?: ReactNode
+  /** How it moves. */
+  motion?: Motion
+  /** Lies over the windows, such as notifications. It may open windows with useDesk(). */
+  over?: ReactNode
   /** Draws the tray, and whatever pops up from it, in place of this one's. */
   tray?: (p: Tray) => ReactNode
   /** The window that is open the first time. */
@@ -235,7 +239,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
   return (
     <TextScale value={size / START}>
       <DeskContext value={{ open, menu: at }}>
-        <section ref={root} tabIndex={-1} aria-label={name} className={cn('desk os', look, leaving && 'desk-leaving')} onKeyDown={keys}
+        <section ref={root} tabIndex={-1} aria-label={name} style={motionVars(motion) as CSSProperties} className={cn('desk os', look, leaving && 'desk-leaving')} onKeyDown={keys}
           onContextMenu={(e) => { if (!(e.target as HTMLElement).closest('input, textarea, .term-log')) e.preventDefault() }}
           onPointerDown={(e) => { const on = e.target as HTMLElement; if (!on.closest('.os-menu')) setMenu(undefined); if (!on.closest('.os-panel, [data-panel]')) setPanel(undefined) }}
           onAnimationEnd={(e) => {
@@ -297,6 +301,7 @@ export default function Shell({ desk, name, note, apps, first, close, search, ne
           </nav>
           {panel === 'start' && <Start apps={apps} open={open} search={search} leave={leave} close={() => { setPanel(undefined); root.current?.querySelector<HTMLElement>('.os-start')?.focus() }} />}
           {!tray && panel === 'sound' && <div className="os-panel os-sound" data-own-keys onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setPanel(undefined) } }}>{sound}</div>}
+          {over}
           {menu && <Context key={`${menu.x},${menu.y}`} {...menu} close={() => setMenu(undefined)} />}
         </section>
       </DeskContext>

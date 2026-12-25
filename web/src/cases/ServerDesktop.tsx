@@ -3,15 +3,18 @@
  * reads the site the room and the terminal read, and changes it through the same functions.
  */
 import { useState, type ReactNode } from 'react'
+import { Inbox, useUnread, type Message } from '../places/Inbox'
 import { LogView } from '../screens/LogView'
 import { typeOf, type IconName } from '../screens/os/kit'
 import Shell, { type App, type Found } from '../screens/os/Shell'
 import { Account, field, Graded, PowerShell, push, Share, type Terminal } from '../pages/CaseMachine'
 import { children, entry, isFolder, nameOf, parent, ROOT } from '../site/disk'
 import { addressFault, addressOf, setAccount, setService, type Service, type Site } from '../site/model'
-import { serviceAbout, serviceNames, setServerAddress, type JobId } from './clinicSite'
+import { serviceAbout, serviceNames, setServerAddress, stockFault, type JobId } from './clinicSite'
+import { Browser, HOME, PAGES } from './desktop/Browser'
 import { Editor } from './desktop/Editor'
 import { Files, type Place } from './desktop/Files'
+import { Notices } from './desktop/Notices'
 import { siteDrive } from './desktop/siteDrive'
 import { securityLog, startNames, systemLog } from './powershell'
 
@@ -27,8 +30,8 @@ const places: Place[] = [
 const pick = 'cursor-pointer px-2 py-1 text-left hover:bg-[#d5e9e4] aria-pressed:bg-[#c8ddd9]'
 
 /** Where Files is, the file in the editor and its unsaved typing. They stay when the player steps back. */
-type Left = { at: string; file?: string; drafts: Map<string, string> }
-const start = (): Left => ({ at: 'C:\\Shares', drafts: new Map() })
+type Left = { at: string; file?: string; page: string; drafts: Map<string, string> }
+const start = (): Left => ({ at: 'C:\\Shares', page: HOME, drafts: new Map() })
 const kept = new Map<string, Left>()
 
 function Users({ site, change }: Props) {
@@ -130,7 +133,7 @@ function Network({ site, change }: Props) {
   )
 }
 
-export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show, close, change, typed, site, sound, covered }: Props & {
+export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show, close, change, typed, site, sound, covered, messages }: Props & {
   job: JobId; brief: string; asks: string[]; tried: boolean; restart: () => void; close: () => void
   terminal: Terminal; show: (next: Terminal) => void
   /** A change made by typing, noted as such in the report. */
@@ -138,6 +141,8 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
   /** The room's sound controls, for the taskbar. */
   sound?: ReactNode
   covered: (yes: boolean) => void
+  /** The job's messages, the same ones the phone shows. */
+  messages: Message[]
 }) {
   const desk = `clinic.${job}`
   const [checked, setChecked] = useState(tried)
@@ -148,21 +153,29 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
   /** Files and folders by name, wherever they are on the disk. */
   const search = (words: string, open: (id: string) => void): Found[] => {
     const all = (folder: string): string[] => children(site, 'server', folder).flatMap((path) => [path, ...(isFolder(entry(site, 'server', path)) ? all(path) : [])])
-    return all(ROOT).filter((path) => nameOf(path).toLowerCase().includes(words)).map((path) => {
+    const pages = PAGES.filter(([host, title]) => `${host} ${title}`.toLowerCase().includes(words))
+      .map(([host, title]): Found => ({ id: host, label: `${title} · web page`, icon: 'web', run: () => { keep({ ...left, page: host }); open('browser') } }))
+    return [...pages, ...all(ROOT).filter((path) => nameOf(path).toLowerCase().includes(words)).map((path) => {
       const folder = isFolder(entry(site, 'server', path)), text = !folder && !/\.docx$/i.test(path)
       return { id: path, label: `${nameOf(path)} · ${parent(path)}`, icon: typeOf(path, folder)[1], run: () => {
         keep({ ...left, ...(text ? { file: path } : { at: folder ? path : parent(path) }) })
         open(text ? 'editor' : 'files')
       } }
-    })
+    })]
   }
 
   const app = (id: string, title: string, icon: IconName, body: ReactNode, more?: Partial<App>): App => ({ id, title, icon, body, ...more })
   const share = site.shares.Projects
+  const unread = useUnread(messages)
+  const fault = addressFault(site, 'server')
   const drive = siteDrive(site, change, (path) => path.toLowerCase() === share.path?.toLowerCase() && <Share site={site} change={change} />)
   return (
     <Shell desk={desk} name="File server" note="Simulated computer" close={close} first="ticket" search={search} sound={sound} covered={covered}
-      network={{ fault: addressFault(site, 'server'), open: 'network' }} apps={[
+      network={{ fault, open: 'network' }}
+      over={<Notices messages={messages} watched={[
+        { id: 'network', title: 'Network', icon: 'network', app: 'network', wrong: fault && `The server is off the network: ${fault}.`, right: 'The server is back on the network.' },
+        { id: 'stock', title: 'Clinic Stock', icon: 'services', app: 'services', wrong: fault ? undefined : stockFault(site), right: 'The stock list is answering.' },
+      ]} />} apps={[
         app('ticket', 'Work ticket', 'ticket', (
           <>
             <p>{brief}</p>
@@ -174,10 +187,14 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
             {checked && <Graded job={job} site={site} />}
           </>
         ), { size: [520, 420] }),
+        app('messages', unread.all ? `Messages (${unread.all})` : 'Messages', 'mail', (
+          <div className="night-hud os-mail flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div>
+        ), { dark: true, size: [440, 480] }),
         app('files', 'Files', 'files', (
           <Files drive={drive} places={places} at={left.at} go={(at) => keep({ ...left, at })} open={edit} />
         ), { size: [720, 440] }),
         app('editor', left.file ? nameOf(left.file) : 'Text editor', 'text', <Editor key={left.file} drive={drive} path={left.file} drafts={left.drafts} />, { offDesktop: true, size: [600, 420] }),
+        app('browser', 'Browser', 'web', <Browser site={site} at={left.page} go={(page) => keep({ ...left, page })} />, { size: [700, 460] }),
         app('users', 'Users', 'users', <Users site={site} change={change} />),
         app('services', 'Services', 'services', <Services site={site} change={change} />),
         app('log', 'Event log', 'log', <Events site={site} />, { wide: true, size: [760, 440] }),

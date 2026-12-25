@@ -16,8 +16,8 @@ import { Told } from '../places/Told'
 import { bothWays, changed, newLog, note, results, summary, type Log } from '../cases/told'
 import { done as stepsBetween } from '../cases/powershell'
 import { beats, canSignIn, LAST, leftOpen, screenNow, slow, waiting } from '../cases/later'
-import { Notice } from '../places/Phone'
-import type { PeopleState } from '../places/talk'
+import { Notice, type Message } from '../places/Phone'
+import { heard, pending, stranger, type PeopleState } from '../places/talk'
 import { KeyHelp, Phone } from '../places/Phone'
 import { PhoneButton } from '../places/PhoneShell'
 import { SoundControls, SoundLevels } from '../places/SoundLevels'
@@ -56,7 +56,7 @@ function Room({ story }: { story: Case }) {
   // The line a used thing gave, and what has reached the phone.
   const [said, setSaid] = useState('')
   // What has reached the phone, in the order it came.
-  const [messages, setMessages] = useState<{ from: string; text: string }[]>([])
+  const [messages, setMessages] = useState<Message[]>([])
   const [seen, setSeen] = useState(0)
   const [locked, setLocked] = useState(false)
   const [open, setOpen] = useState<Evidence | 'notebook' | 'brief' | 'phone' | 'keys' | { talk: string } | undefined>('brief')
@@ -101,7 +101,9 @@ function Room({ story }: { story: Case }) {
     return () => window.clearTimeout(gone)
   }, [said])
   const finished = useRef(false)
-  if (open === 'phone' && seen !== messages.length) setSeen(messages.length)
+  // Only what others wrote is news.
+  const incoming = messages.filter((m) => !m.mine)
+  if (open === 'phone' && seen !== incoming.length) setSeen(incoming.length)
   const [tested, setTested] = useState(site)
   const now = useRef(site)
   const reported = useRef('')
@@ -117,9 +119,15 @@ function Room({ story }: { story: Case }) {
   }, [story, job])
   useEffect(() => {
     const report = reports[story.exercise?.id ?? story.id ?? '']
-    if (!report || !site || site === tested || sheetOpen?.id === 'console' || sheetOpen?.id === 'screen') return
+    const desk = job === 'account' && sheetOpen?.id === 'console'
+    if (!report || !site || site === tested || !desk && (sheetOpen?.id === 'console' || sheetOpen?.id === 'screen')) return
     const due = window.setTimeout(() => {
       if (report.say({ site, read: [] }) === reported.current) return setTested(site)
+      if (desk) {
+        reported.current = report.say({ site, read: [] })
+        setMessages((had) => [...had, { from: report.from, text: reported.current }])
+        return setTested(site)
+      }
       // Ana gets up and goes to try it. What is said is what is true when she gets there.
       const sent = scene.current?.send(() => {
         const at = now.current!
@@ -131,9 +139,31 @@ function Room({ story }: { story: Case }) {
         scene.current?.message()
       })
       if (sent) setTested(site)
-    }, 1500)
+    }, desk ? 7000 : 1500)
     return () => window.clearTimeout(due)
-  }, [site, tested, sheetOpen, story])
+  }, [site, tested, sheetOpen, story, job])
+  // What somebody there would come out with, sent to the desktop as a message that can be answered.
+  const atDesktop = job === 'account' && sheetOpen?.id === 'console'
+  useEffect(() => {
+    if (!atDesktop || !site) return
+    const due = window.setTimeout(() => {
+      for (const [id, list] of Object.entries(moments.account)) {
+        const memory = people[id] ?? stranger
+        const moment = pending({ ...accountTalk[id], moments: list }, { site, read: found, waiting: 0 }, memory)
+        if (!moment) continue
+        const from = id === 'ana' ? 'Ana' : id === 'okafor' ? 'Dr. Okafor' : accountTalk[id].name
+        const message: Message = { from, text: moment.say }
+        message.replies = moment.replies.map(([ask, answer, mood]) => ({ text: ask, pick: () => {
+          setMessages((had) => [...had.map((m) => m === message ? { from, text: m.text } : m), { from, text: ask, mine: true }, { from, text: answer }])
+          setPeople((all) => ({ ...all, [id]: heard(moment, all[id] ?? stranger, mood) }))
+        } }))
+        setMessages((had) => [...had, message])
+        setPeople((all) => ({ ...all, [id]: heard(moment, all[id] ?? stranger) }))
+        return
+      }
+    }, 4000)
+    return () => window.clearTimeout(due)
+  }, [atDesktop, site, people, found])
   // The server and the user's computer are used full size; everything else is a sheet to read.
   const sheet = 'absolute top-1/2 left-1/2 flex max-h-[85%] w-[min(36rem,92%)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto border border-line bg-surface p-5'
   const computer = !!job && (sheetOpen?.id === 'console' || sheetOpen?.id === 'screen')
@@ -161,7 +191,7 @@ function Room({ story }: { story: Case }) {
   useEffect(() => { localStorage.setItem(`${key}.log`, JSON.stringify(log)) }, [log, key])
   useEffect(() => { if (job && site) setLog((had) => changed(had, job, site)) }, [job, site])
   useEffect(() => { setLog((had) => items.filter((i) => found.includes(i.id) && i.clue).reduce((all, i) => note(all, `You found out: ${i.clue}`), had)) }, [found, items])
-  useEffect(() => { setLog((had) => messages.reduce((all, m) => note(all, `${m.from}: ${m.text}`), had)) }, [messages])
+  useEffect(() => { setLog((had) => messages.reduce((all, m) => note(all, `${m.mine ? 'You to ' : ''}${m.from}: ${m.text}`), had)) }, [messages])
   // The ending comes once, when the job is done and the player has stepped back from whatever they were doing.
   const [ending, setEnding] = useState<'shown' | 'report'>()
   const [left, setLeft] = useState(false)
@@ -203,7 +233,7 @@ function Room({ story }: { story: Case }) {
   if (wrong && since >= LAST && !left && !open && !ending) { setLeft(true); setEnding('shown') }
   if (!wrong && left) setLeft(false)
   // Said over the ending: the last warning when it was left open, and otherwise how it stands now, never an old warning.
-  const word = left ? messages[messages.length - 1]?.text : job && site ? reports[story.exercise?.id ?? story.id ?? '']?.say({ site, read: [] }) : undefined
+  const word = left ? messages.findLast((m) => !m.mine)?.text : job && site ? reports[story.exercise?.id ?? story.id ?? '']?.say({ site, read: [] }) : undefined
   // The room shows how things stand.
   useEffect(() => {
     if (!job || !site) return
@@ -248,7 +278,7 @@ function Room({ story }: { story: Case }) {
           ? <p className="text-sm font-semibold text-good">Job done, and it is safe.</p>
           : <p className="text-sm text-muted">{story.questions.length ? `${found.length} of ${clues} clues read` : 'P shows the job on your phone'}</p>}
       </Corner>
-      {!open && !ending && messages.length > seen && <Notice key={messages.length} from={messages[messages.length - 1].from} text={messages[messages.length - 1].text} open={() => setOpen('phone')} />}
+      {!open && !ending && incoming.length > seen && <Notice key={incoming.length} from={incoming[incoming.length - 1].from} text={incoming[incoming.length - 1].text} open={() => setOpen('phone')} />}
       {ending === 'shown' && !open && (
         <Ending wait={5000} bad={left} stamp={left ? 'Not safe' : 'Job done'} title={left ? 'It works, but it was not left safe' : job ? 'Fixed, and safe' : 'You found the fault'}
           sentence={word ? `“${word}”` : job ? 'Every check passes. The people here can get on with their work.' : 'You were right about the cause, and you found what shows it.'}
@@ -309,7 +339,7 @@ function Room({ story }: { story: Case }) {
         }
         const restart = () => { const fresh = jobs[job].site(); setSite(fresh); setLog(newLog(job, fresh)); setTerminal({ lines: [] }); setEnding(undefined); setLeft(false) }
         // The first job whose server has a whole desktop.
-        if (serving && job === 'account') return <Suspense><ServerDesktop covered={(yes) => scene.current?.cover(yes)} sound={<SoundControls change={(next) => scene.current?.sound(next)} />} job={job} brief={story.brief} asks={['J. Morgan can sign in.', 'J. Morgan can open the stock list on the server.', 'Nobody is given more than they need.']}
+        if (serving && job === 'account') return <Suspense><ServerDesktop covered={(yes) => scene.current?.cover(yes)} sound={<SoundControls change={(next) => scene.current?.sound(next)} />} job={job} messages={messages} brief={story.brief} asks={['J. Morgan can sign in.', 'J. Morgan can open the stock list on the server.', 'Nobody is given more than they need.']}
           tried={tried} restart={restart} site={site} change={change(false)} typed={change(true)} terminal={terminal} show={setTerminal} close={() => setOpen(undefined)} /></Suspense>
         // The shell comes first, so that on opening it is at the top, with its command line in view.
         const programs: Program[] = [
