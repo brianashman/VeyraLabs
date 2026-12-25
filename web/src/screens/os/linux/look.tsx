@@ -4,6 +4,7 @@ import { LinuxTray } from './Tray'
 import { LinuxWallpaper } from './Wallpaper'
 import './theme.css'
 import './panel.css'
+import './apps.css'
 import type { Tray } from '../Shell'
 
 export const linuxLook = ({ dark }: { dark?: boolean } = {}) => ({

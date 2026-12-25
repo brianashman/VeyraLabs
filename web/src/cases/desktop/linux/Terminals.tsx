@@ -9,6 +9,8 @@ const dark = terminalSchemes.dark.theme
 
 /** Kept in this browser for the desktop only; the app's own terminal setting is left alone. */
 const choices: Record<string, Colours | undefined> = {
+  // The desktop's own, the colour behind a terminal window (--term-back), so the window is one surface.
+  Desktop: { name: 'Desktop', bar: 'border-white/10 text-[#9fa9bd]', theme: { ...dark, background: '#111723', foreground: '#e3e8f2', cursor: '#e3e8f2', selectionBackground: '#2b3b5c' } },
   'As in the app': undefined,
   Dark: terminalSchemes.dark,
   Light: terminalSchemes.light,
@@ -20,7 +22,7 @@ const choices: Record<string, Colours | undefined> = {
 const KEPT = 'veyralabs.desk.terminal'
 
 export function Terminals({ attempt }: { attempt: string }) {
-  const [choice, setChoice] = useState(() => { const kept = localStorage.getItem(KEPT) ?? ''; return kept in choices ? kept : 'As in the app' })
+  const [choice, setChoice] = useState(() => { const kept = localStorage.getItem(KEPT) ?? ''; return kept in choices ? kept : 'Desktop' })
   return (
     <Tabbed name="Shell" make={(key) => <div key={key}><Terminal attemptId={attempt} colours={choices[choice]} /></div>}
       tools={(
