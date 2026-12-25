@@ -62,7 +62,7 @@ public sealed partial class ProgressTransfer(Store store, ExerciseLibrary librar
     private static partial Regex StoredKey();
 
     /// <summary>The settings groups that belong to the 3D places.</summary>
-    private static readonly string[] PlaceSettings = ["3D places and office", "Night office"];
+    private static readonly string[] PlaceSettings = ["3D places and office", "Operations room"];
 
     public byte[] Export(Dictionary<string, string>? places = null) =>
         JsonSerializer.SerializeToUtf8Bytes(Snapshot(places), ProgressJson.Default.Progress);

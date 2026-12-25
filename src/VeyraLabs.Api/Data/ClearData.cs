@@ -129,7 +129,7 @@ public sealed partial class DataCleaner(string folder, Store store, ExerciseLibr
                 "Your progress on every job, the rooms as you left them, saved reports and what people remember. Attempts started in a room are under problem history or investigations.",
                 PlaceTables.Sum(t => store.Measure(t).Bytes), PlaceTables.Sum(t => store.Measure(t).Rows) == 0),
             Tabled("questions", Work, "Questions", Count(answers, "answer"), "Answers, the review schedule and questions your model wrote.", answers, QuestionTables),
-            Tabled("lessons", Work, "Lessons", Count(lessons, "knowledge check"), "Your results on lesson checks.", lessons, LessonTables),
+            Tabled("lessons", Work, "Lessons", Count(lessons, "knowledge check"), "Your results on lesson checks, and the place jobs you solved by hand.", lessons, LessonTables),
             Tabled("create", Work, "Create chats", Count(chats, "session"), "The conversations and attached pictures. Problems you added from them stay.", chats, ChatTables),
             Tabled("made", Work, "Problems and projects you made", Count(made, "item"), "Ones you keep history for are only hidden, so History still reads.", made, "custom_exercises"),
             new("preferences", Setup, "Appearance and preferences", "Theme, layout, 3D and VM options",

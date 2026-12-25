@@ -2,7 +2,10 @@ import { jointsNow, type Person } from '../places/people'
 import { talkEye } from '../places/converse'
 import * as THREE from 'three'
 import { feel, keyOf, roomKeys, elsewhere, takeMouse, pause } from '../places/feel'
+import { evenTurn, reports } from '../places/evenTurn'
 import { keepDrawing } from '../places/quality'
+import { rateMeter } from '../places/rate'
+import { inUse } from '../places/inUse'
 import { everySoOften } from '../places/thrifty'
 import { prepareRoom } from '../places/warm'
 import { releaseRoom } from '../places/release'
@@ -87,7 +90,12 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     pitch = THREE.MathUtils.clamp(pitch - dy * turn * (feel.invertLook ? -1 : 1), -1.3, 1.3)
   }
   let dragging = false
-  const move = (e: PointerEvent) => { if (!paused && (locked() || dragging)) look(e.movementX, e.movementY) }
+  const smooth = evenTurn(look)
+  const move = (e: PointerEvent) => {
+    if (paused || !(locked() || dragging)) return
+    if (feel.evenMouse && locked()) reports(e, smooth.add)
+    else look(e.movementX, e.movementY)
+  }
   const down = () => {
     // A click in the room takes the keys back from whatever had them.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -137,6 +145,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   let last = performance.now()
   const drawing = keepDrawing(renderer, scene, host, camera)
   const due = everySoOften()
+  const meter = rateMeter(host, renderer, () => inUse.name)
   const draw = () => finish ? finish.render(drawing.finish()) : renderer.render(scene, camera)
   // The lights and shadows of the chosen quality first: they are part of what the shaders are built for.
   drawing.frame(0)
@@ -145,9 +154,11 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   const warmed = prepareRoom(renderer, scene, camera, drawing, draw, !!finish).then(() => { ready = true })
   renderer.setAnimationLoop((now) => {
     if (!ready) { last = now; return }
-    // Behind the menu ten pictures a second are enough to show a changed setting, and they say nothing about speed.
+    // Behind the menu ten pictures a second show a changed setting, and say nothing about speed.
     if (pause.held && now - last < 100) return
     drawing.frame(pause.held ? Infinity : now - last)
+    if (paused || pause.held) smooth.clear()
+    else smooth.frame(now)
     asSet()
     const delta = Math.min(0.05, (now - last) / 1000)
     // What falls is given the time that really passed.
@@ -211,6 +222,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     place.tick?.(now)
     if (due()) {
       draw()
+      meter.frame(now)
       host.dataset.drawn = 'true'
     }
   })
@@ -357,6 +369,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       window.removeEventListener('keyup', release)
       document.removeEventListener('pointerlockchange', changed)
       if (locked()) document.exitPointerLock()
+      meter.dispose()
       renderer.domElement.remove()
       // Not while shaders are still being built: the wait for them looks at what would be gone.
       void warmed.then(() => {

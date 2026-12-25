@@ -60,7 +60,7 @@ const made = (wet: boolean) => {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: wet ? 0.18 : 0.72, side: wet ? THREE.FrontSide : THREE.DoubleSide })
   // People stay below what makes a place's lamps glow, however bright the lamp over them.
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  float most = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));\n  if (most > 0.5) gl_FragColor.rgb *= (0.5 + (most - 0.5) / (1.0 + (most - 0.5) * 3.2)) / most;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.rgb += diffuseColor.rgb * 0.035;\n  float most = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));\n  if (most > 0.5) gl_FragColor.rgb *= (0.5 + (most - 0.5) / (1.0 + (most - 0.5) * 3.2)) / most;')
   }
   material.customProgramCacheKey = () => 'person'
   return material

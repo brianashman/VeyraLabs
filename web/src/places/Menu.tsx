@@ -73,7 +73,7 @@ export function PlaceMenu({ title, pane, onPane, task, book, onResume, onNoteboo
   )
   return (
     // Keys pressed in here are the menu's own: the room does not walk on them.
-    <div data-own-keys data-lenis-prevent inert={leaving} className={cn('night-hud place-window pressable absolute inset-0 z-30 flex items-center justify-center bg-[#070b12]/70 p-3 sm:p-8', leaving ? 'shade-out' : 'shade')}
+    <div data-own-keys data-lenis-prevent inert={leaving} className={cn('night-hud place-window pressable absolute inset-0 z-40 flex items-center justify-center bg-[#070b12]/70 p-3 sm:p-8', leaving ? 'shade-out' : 'shade')}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onResume() } }}>
       <section role={leaving ? undefined : 'dialog'} aria-label="Menu" className={cn(leaving ? 'sink' : 'rise', 'flex h-full max-h-[40rem] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-2xl')}>
         <header className="flex items-center justify-between gap-3 bg-sunk px-4 py-2 text-sm font-semibold">
@@ -104,7 +104,7 @@ export function PlaceMenu({ title, pane, onPane, task, book, onResume, onNoteboo
 }
 
 function TaskPane({ task }: { task: Task }) {
-  const part = (name: string, text?: string) => text && <div><h3 className="font-semibold text-muted">{name}</h3><p className="mt-0.5 text-base">{text}</p></div>
+  const part = (name: string, text?: ReactNode) => text && <div><h3 className="font-semibold text-muted">{name}</h3><p className="mt-0.5 text-base">{text}</p></div>
   return (
     <div className="flex max-w-xl flex-col gap-4">
       <h2 className="font-serif text-2xl font-semibold">Task</h2>

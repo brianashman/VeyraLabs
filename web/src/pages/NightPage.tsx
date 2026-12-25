@@ -1,5 +1,6 @@
 import { Row } from '../places/Menu'
 import { useRoomMenu } from '../places/ui'
+import { useAim } from '../places/aim'
 import { Check, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -9,6 +10,7 @@ import { usePrefs } from '../lib/prefs'
 import { useFill } from '../lib/useFill'
 import type { Open } from '../night/devices'
 import Hud, { type HudHandle } from '../night/Hud'
+import type { Over } from '../night/Hud'
 import HudMusic from '../night/HudMusic'
 import { rooms, type Room, type Through } from '../night/floor'
 import { eggNames } from '../night/eggNames'
@@ -19,6 +21,7 @@ import Screen, { State } from '../night/Screen'
 import { inputOf } from '../night/input'
 import { marksChoice, marksKey, type Marks } from '../night/marks'
 import { createOfficeSound, type OfficeSound, type SoundChoice } from '../night/sound'
+import { ride } from '../places/ride'
 import { things } from '../night/things'
 import { useServer, type Server } from '../night/useServer'
 
@@ -104,7 +107,7 @@ export default function NightPage() {
   let view
   if (plain) {
     view = (
-      <Page title="The office at night" subtitle="The same servers as a list."
+      <Page title="Wren House Operations Room" subtitle="The same servers as a list."
         actions={<Button variant="secondary" size="sm" onClick={() => { setAnyway(true); set({ nightView: 'scene' }) }}>3D office</Button>}>
         {!able && <p className="mb-3 text-sm text-muted">This browser has no graphics card for 3D, so the office starts as a list.</p>}
         <table className="w-full border-collapse">
@@ -184,7 +187,6 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
   const [look, setLook] = useState<'free' | 'locked' | 'refused'>('free')
   const [lost, setLost] = useState(false)
   const mouse = useState(() => matchMedia('(pointer: fine)').matches)[0]
-  const [stats, setStats] = useState<{ fps: number; level: string }>()
   const [struggling, setStruggling] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const labels = useRef<Record<string, HTMLButtonElement | null>>({})
@@ -219,7 +221,10 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
   const chooseMap = (next: boolean) => { setMap(next); localStorage.setItem('veyralabs.night.map', next ? 'on' : 'off') }
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState('')
-  const [over, setOver] = useState<{ id: string; x: number; y: number; label?: { name: string; tip: string } }>()
+  // On foot only the overlay follows what is looked at; over the map this page draws the name beside it.
+  const aimAt = useAim<Over>()
+  const [over, setOver] = useState<Over>()
+  const onFoot = useRef(true)
   const [printed, setPrinted] = useState(false)
   const [wing, setWing] = useState<Room[]>([])
   const [weather, setWeather] = useState('')
@@ -274,10 +279,12 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
   }, [tickets])
   const views: [ViewName, string][] = [['overview', 'Whole building'], ...[...rooms, ...wing].map((r): [ViewName, string] => [r.id, r.name]),
     ...realMachines.map((m): [ViewName, string] => [m.name, m.name]), ['desk', 'On-call desk'], ['window', 'Window']]
-  const aimed = servers.find((s) => s.name === over?.id)
   const thing = over?.label
-  const aim = aimed ? { name: aimed.name, tip: 'Open its terminal' } : thing
   const walking = at !== 'overview'
+  useEffect(() => {
+    onFoot.current = walking
+    setOver(walking ? undefined : aimAt.get())
+  }, [walking, aimAt])
   /** Back into the view with the mouse captured, from wherever you were standing. */
   const resume = () => {
     dismiss()
@@ -337,15 +344,19 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
         sound: { ...office, listen: (at, facing, walking = false) => { office.listen(at, facing, walking); hud.current?.where(at, facing, walking) } },
         quality: latest.current.quality,
         feel,
-        onStats: (fps, level) => setStats({ fps, level }),
         onStruggle: () => setStruggling(true),
         onLook: setLook,
         onDismiss: () => latest.current.dismiss(),
         onLost: () => setLost(true),
         onSelect: (name) => latest.current.onRack(name),
-        onOpen: (id) => (id === 'printout' ? setPrinted(true) : id === 'building' ? void latest.current.navigate('/building') : latest.current.onThing(id)),
+        onOpen: (id) => (id === 'printout' ? setPrinted(true) : id === 'basement' ? ride(() => void latest.current.navigate('/basement')) : latest.current.onThing(id)),
         // Told every frame while something is aimed at; only a change is worth drawing again.
-        onHover: (id, x, y, label) => setOver((was) => (!id ? undefined : was?.id === id && was.x === x && was.y === y ? was : { id, x, y, label })),
+        onHover: (id, x, y, label) => {
+          const was = aimAt.get()
+          const next = !id ? undefined : was?.id === id && was.x === x && was.y === y ? was : { id, x, y, label }
+          aimAt.set(next)
+          if (!onFoot.current) setOver(next)
+        },
         onLabel: (name, x, y, visible) => {
           const tag = labels.current[name]
           if (!tag) return
@@ -429,7 +440,7 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
 
   return (
     <main ref={main} id="main" data-lenis-prevent className={cn('relative overflow-hidden bg-[#0a0f19]', (locked || (phone && held.current)) && 'fixed inset-0 z-50 h-dvh!')}>
-      <div ref={host} tabIndex={0} aria-label="The office at night, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
+      <div ref={host} tabIndex={0} aria-label="Wren House Operations Room, on foot. W, A, S and D walk, the arrow keys walk and turn, Page Up and Page Down look up and down, E or Enter uses what is in front of you. A click captures the mouse to look around, and Escape releases it."
         className="absolute inset-0 outline-offset-[-3px]" />
       {!ready && !failure && <p className="delayed absolute inset-0 grid place-items-center font-serif text-[#aab3bf] italic">Switching the lights on…</p>}
       {lost && (
@@ -486,10 +497,10 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
         </p>
       )}
 
-      <h1 className="sr-only">The office at night</h1>
+      <h1 className="sr-only">Wren House Operations Room</h1>
       <p role="status" className="sr-only">{headline(servers, weather)}</p>
-      <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={input === 'screen'}
-        map={map} settings={onPhone} phone={input === 'phone'} setPhone={lift} still={still} sounds={{ choice: volume, choose, track, skip: () => sound.current?.skip(), progress: () => sound.current?.progress() ?? 0 }} aim={aim} allWell={headline(servers, weather)} onTicket={setAbout} />
+      <Hud ref={hud} servers={servers} focus={focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={input === 'screen'}
+        map={map} settings={onPhone} phone={input === 'phone'} setPhone={lift} still={still} sounds={{ choice: volume, choose, track, skip: () => sound.current?.skip(), progress: () => sound.current?.progress() ?? 0 }} aimAt={aimAt} allWell={headline(servers, weather)} onTicket={setAbout} />
       {!room.up && input !== 'screen' && input !== 'phone' && <div className="absolute top-4 right-4 flex items-center gap-2">
         {!walking && <Button size="sm" onClick={resume}>Walk</Button>}
         <span className="night-hud">{room.button}</span>
@@ -498,7 +509,6 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
       <div className="night-hud absolute bottom-4 left-4 [&_button]:sr-only [&_span[title]]:sr-only">
         <HudMusic choice={volume} choose={choose} track={track} skip={() => sound.current?.skip()} small />
       </div>
-      {fps && stats && <span className="night-hud hud-small absolute right-4 bottom-4 font-mono">{stats.fps} fps · {stats.level}</span>}
       {room.menu}
       {struggling && (
         <div role="alert" className="absolute bottom-28 left-4 max-w-sm border border-warn bg-surface px-4 py-3 text-sm sm:left-6">

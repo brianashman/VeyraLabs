@@ -412,7 +412,7 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
     shade(thing)
   }
 
-  let physics: Physics | undefined, gone = false, frames = 0, stale = false
+  let physics: Physics | undefined, gone = false, unshaded = 0, stale = false
   const ready = !live.size ? Promise.resolve() : createPhysics([...statics, ...fixed], [...live.values()].map((t) => ({ id: t.spec.id, parts: t.item.parts, pos: t.pos, q: t.q, mass: t.spec.mass, friction: t.spec.friction })))
     .then((made) => { if (gone) made.dispose(); else physics = made })
 
@@ -461,6 +461,8 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
 
   const running = {
     layout: result,
+    /** The room's boxes as they stand now, loose things too, for anything that simulates on its own. */
+    statics: (): Part[] => [...statics, ...fixed, ...[...live.values()].flatMap((t) => t.item.parts.map((p) => move(p, t.pos, t.q)))],
     /** Done when the physics has taken over. */
     ready,
     /** Every frame. Says whether anything moved, so shadows that are only drawn on demand can be. */
@@ -472,11 +474,12 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
         else physics.drag(carry(camera))
       }
       const moved = physics.step(seconds)
-      for (const id of moved) show(live.get(id)!, physics.pose(id))
+      for (const id of moved) show(live.get(id)!, physics.drawn(id))
       // Shadows are dear to redraw: now and then while things move, and once when they come to rest.
       if (moved.length) {
         stale = true
-        if (++frames % 8 === 0) renderer.shadowMap.needsUpdate = true
+        // By the clock, since a faster screen moves them more often.
+        if ((unshaded += seconds) >= 0.13) { unshaded = 0; renderer.shadowMap.needsUpdate = true }
       } else if (stale) {
         stale = false
         renderer.shadowMap.needsUpdate = true

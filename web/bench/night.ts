@@ -7,7 +7,7 @@ const scene = createNightScene(document.getElementById('host')!, {
   healthy: Object.fromEntries(realMachines.map((m, i) => [m.name, i > 0])),
   still: false,
   quality: (new URLSearchParams(location.search).get('q') ?? 'high') as 'high',
-  onStats: () => {}, onStruggle: () => {}, onLook: () => {}, onLost: () => {}, onDismiss: () => {},
+  onStruggle: () => {}, onLook: () => {}, onLost: () => {}, onDismiss: () => {},
   onSelect: () => {}, onOpen: () => {}, onHover: () => {}, onLabel: () => {},
 })
 const view = new URLSearchParams(location.search).get('view')

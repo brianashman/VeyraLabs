@@ -35,6 +35,8 @@ public sealed record AttemptView(string Id, string ExerciseId, string Title, int
 {
     public ProjectBrief? Project { get; init; }
     public bool WritingOptional { get; init; }
+    /// <summary>The system this problem's skills count under, when it is not the one chosen.</summary>
+    public string? CountedUnder { get; init; }
 }
 
 /// <summary>Whether a simulated server does what its ticket asks right now. No labels, which would give the cause away.</summary>
@@ -134,15 +136,25 @@ public sealed partial class AttemptService(Store store, ExerciseLibrary library,
     {
         var view = View(Find(id));
         if (view.Debrief is null) return view;
-        return view with { SkillChanges = Scoring.SkillChanges(store.Attempts(), library, store.QuestionAnswers(), store.LessonRuns()).GetValueOrDefault(id) ?? [] };
+        var os = SystemOf(view.ExerciseId);
+        return view with
+        {
+            SkillChanges = Scoring.SkillChanges(store.Attempts(), library, store.QuestionAnswers(), store.LessonRuns(), os).GetValueOrDefault(id) ?? [],
+            CountedUnder = os == library.Os ? null : OperatingSystems.Get(os).Name,
+        };
     }
+
+    // An investigation or a shift counts under every system, so it is read under the chosen one.
+    private string SystemOf(string exerciseId) => library.Find(exerciseId)?.Os ?? library.Os;
 
     public AttemptView[] History()
     {
         var attempts = store.Attempts();
-        var changes = Scoring.SkillChanges(attempts, library, store.QuestionAnswers(), store.LessonRuns());
+        var (answers, lessons) = (store.QuestionAnswers(), store.LessonRuns());
+        var changes = attempts.Select(a => SystemOf(a.ExerciseId)).Distinct()
+            .ToDictionary(os => os, os => Scoring.SkillChanges(attempts, library, answers, lessons, os));
         var rows = AllRows();
-        return attempts.AsEnumerable().Reverse().Select(a => View(a, rows) with { SkillChanges = changes.GetValueOrDefault(a.Id) ?? [] }).ToArray();
+        return attempts.AsEnumerable().Reverse().Select(a => View(a, rows) with { SkillChanges = changes[SystemOf(a.ExerciseId)].GetValueOrDefault(a.Id) ?? [] }).ToArray();
     }
 
     /// <summary>What a view of an attempt reads besides the attempt itself: for one attempt, or loaded once for all of them.</summary>

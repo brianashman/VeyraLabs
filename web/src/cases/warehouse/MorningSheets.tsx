@@ -7,6 +7,7 @@ import { lessons } from '../../site/warehouse'
 import { Button } from '../../components/ui'
 import { Ending, ShiftReport } from '../../places/Ending'
 import { TalkScreen } from '../../places/TalkScreen'
+import { PhoneCall } from '../../places/PhoneCall'
 import { useKept } from '../../places/reports'
 import { Told } from '../../places/Told'
 
@@ -21,7 +22,7 @@ export function MorningBar({ m, answerPhone, read }: { m: Morning; answerPhone: 
       <p className="border border-line bg-surface/90 px-3 py-1.5 font-mono text-sm">
         <strong>{clock(m.t)}</strong> · {m.gone ? 'lorry gone' : `lorry ${clock(departs(m))}`} · {Math.floor(m.labelled)}/{PARCELS} labelled, {Math.floor(m.gone?.loaded ?? m.loaded)} aboard
       </p>
-      {m.ringing && <Button size="sm" onClick={answerPhone}>{PEOPLE[call(m.ringing).person].name} is calling <kbd>{keyName('c')}</kbd></Button>}
+      {m.ringing && <Button size="sm" onClick={answerPhone}>{PEOPLE[call(m.ringing).person].name} is calling <kbd>{keyName('p')}</kbd></Button>}
       {newest && <Button size="sm" variant="secondary" className="pointer-events-auto bg-surface" onClick={() => read(newest)}>Message from {PEOPLE[call(newest).person].name.split(' ')[0]}{unread.length > 1 ? ` and ${unread.length - 1} more` : ''}</Button>}
     </div>
   )
@@ -34,10 +35,10 @@ export function CallSheet({ m, set, close, message }: { m: Morning; set: (next: 
   if (!id) return null
   const c = call(id), name = PEOPLE[c.person].name
   return (
-    <TalkScreen name={name} note={message ? 'sent you a message' : 'on the phone'} text={after || c.text} leave={close}>
+    <PhoneCall name={name} note={message ? 'sent you a message' : 'on the phone'} text={after || c.text}>
       {after ? <Button size="sm" variant="secondary" onClick={close}>{message ? 'Put the phone away' : 'Hang up'}</Button>
         : c.playerReplies.map((r, i) => <Button key={r.text} size="sm" variant="secondary" onClick={() => { set(answer(m, i, message)); setAfter(r.followUp) }}>{r.text}</Button>)}
-    </TalkScreen>
+    </PhoneCall>
   )
 }
 

@@ -105,7 +105,7 @@ public sealed partial class AttemptService
             {
                 if (!rack.WasUp || rack.Ticket.Length > 0) throw new LabException($"{server} is already in trouble. Leave it running.", 409);
                 store.SaveRack(server, rack with { Off = true, Ticket = $"{server} is switched off. Please turn it back on." });
-                store.AddEvent(id, "Switched off", $"{server} lost its power in the night office.");
+                store.AddEvent(id, "Switched off", $"{server} lost its power in the Operations Room at Wren House.");
             }
             else if (rack.Off)
             {
@@ -160,11 +160,11 @@ public sealed partial class AttemptService
     private void RequirePower(AttemptRecord attempt)
     {
         if (attempt.LabId is null && store.Consequences() && Consequences.ServerOf(attempt.ExerciseId) is { } server && Rack(server, attempt.Id).Off)
-            throw new LabException($"{server} is switched off. Turn it back on in the night office first.", 409);
+            throw new LabException($"{server} is switched off. Turn it back on in the Operations Room at Wren House first.", 409);
     }
 
     /// <summary>
-    /// What a screen in the night office shows about a server: one fixed command for each view, run on a copy of the
+    /// What a screen in the Operations Room at Wren House shows about a server: one fixed command for each view, run on a copy of the
     /// simulated server, so the text is what its terminal would print.
     /// </summary>
     public async Task<ScreenText> LookAsync(string id, string view, string unit)

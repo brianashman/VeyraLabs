@@ -4,6 +4,9 @@ import { Check, Loader2, X } from 'lucide-react'
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { realMachines, suits } from '../night/rackList'
+import { jobs, rockyJobs } from '../cases/datacenter/jobs'
+import { openedFrom, remember } from '../lib/openedFrom'
+import { places } from '../places/list'
 import Recovered from '../components/Recovered'
 import { Score, reveal } from '../components/visuals'
 import SkillsLearned from '../components/SkillsLearned'
@@ -71,12 +74,18 @@ export default function AttemptPage() {
     }
   }
   const active = attempt.status === 'active'
+  const from = openedFrom(attempt.id)
+  const host = from?.server ?? [...jobs, ...rockyJobs].find((j) => j.id === attempt.exerciseId)?.server
+  // A hall or basement job does not belong to the office, even though an office server could have the same fault.
+  const inOffice = from ? from.path === '/night' : !places.some((p) => p.id !== 'office' && p.jobs.some((j) => j.id === attempt.exerciseId))
+  const rack = inOffice && !attempt.labId ? realMachines.find((m) => suits(m, attempt.exerciseId)) : undefined
   // Simulated servers can be rebuilt at once; a real VM goes through restore and approval first.
   const replay = async (seed: number | null) => {
     setBusy('replay')
     setFailure('')
     try {
       const next = await post<Attempt>('/api/attempts', { exerciseId: attempt.exerciseId, seed })
+      if (from) remember(next.id, from)
       navigate(`/attempts/${next.id}`)
     } catch (e) {
       setFailure((e as Error).message)
@@ -97,12 +106,13 @@ export default function AttemptPage() {
     <main id="main" className="flex flex-col lg:h-[calc(100vh-var(--masthead)-1px)] lg:min-h-[600px] lg:flex-row">
       <section aria-label="Worksheet" className={cn('relative min-h-0 bg-surface px-5 py-6 sm:px-7 lg:shrink-0 lg:overflow-y-auto lg:border-line',
         worksheetWidths[prefs.worksheetWidth], prefs.worksheetSide === 'right' ? 'lg:order-last lg:border-l' : 'lg:border-r')}>
+        {from && <Link to={from.path} className="link mb-3 inline-block text-sm">Back to {from.name}</Link>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Difficulty level={attempt.difficulty} />
           <span className="inline-flex items-center">
             <Badge className={attempt.labId ? 'border-good/60 text-good' : 'border-warn/60 text-warn'}>{attempt.environment}</Badge>
             {!attempt.labId && <Hint about="a simulated server">A practice machine built into Veyra Labs. It supports a limited set of commands; type help in the terminal.</Hint>}
-            {!attempt.labId && realMachines.some((m) => suits(m, attempt.exerciseId)) && <Link to="/night" className="link text-sm" onClick={() => localStorage.setItem(`veyralabs.night.${realMachines.find((m) => suits(m, attempt.exerciseId))!.name}`, attempt.id)}>See it in the office</Link>}
+            {rack && <Link to="/night" className="link text-sm" onClick={() => localStorage.setItem(`veyralabs.night.${rack.name}`, attempt.id)}>See it in the office</Link>}
             {attempt.exerciseId.startsWith('win-') && <Link to={`/case/${attempt.exerciseId}`} className="link text-sm">Investigate it in the clinic</Link>}
           </span>
           {active ? prefs.showTimer && <Timer since={attempt.startedAt} /> : <Badge className="ml-auto capitalize">{attempt.status === 'completed' ? 'Submitted' : attempt.status}</Badge>}
@@ -262,14 +272,14 @@ export default function AttemptPage() {
                   <Button variant="secondary" disabled={!!busy} onClick={() => replay(attempt.seed)}>Replay this one</Button>
                 </>
               )}
-              <Button asChild variant="ghost"><Link to={project ? '/projects' : '/problems'}>Back to {project ? 'projects' : 'problems'}</Link></Button>
+              <Button asChild variant="ghost"><Link to={from?.path ?? (project ? '/projects' : '/problems')}>Back to {from?.name ?? (project ? 'projects' : 'problems')}</Link></Button>
             </div>
           )}
         </div>
       </section>
 
       <section aria-label="Terminal" className="h-[30rem] min-w-0 lg:h-auto lg:flex-1">
-        {attempt.environmentAvailable ? <Suspense fallback={<p className="delayed p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal key={`${attempt.savedAt}-${attempt.events.filter((e) => e.action === 'Started over').length}`} attemptId={attempt.id} /></Suspense> : (
+        {attempt.environmentAvailable ? <Suspense fallback={<p className="delayed p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal key={`${attempt.savedAt}-${attempt.events.filter((e) => e.action === 'Started over').length}`} attemptId={attempt.id} host={host} /></Suspense> : (
           <div className="grid h-full place-items-center bg-sunk p-6 text-center font-serif text-muted italic">{attempt.status === 'paused' ? 'Saved. Resume to get your terminal back.' : 'This environment has ended.'}</div>
         )}
       </section>

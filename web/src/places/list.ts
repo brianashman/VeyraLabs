@@ -10,7 +10,7 @@ export type PlaceEntry = { id: string; name: string; note: string; size: 'Small'
 
 export const places: PlaceEntry[] = [
   {
-    id: 'office', size: 'Medium', name: 'The Linux office', note: 'Ubuntu servers with tickets to work, on real or simulated machines.', system: 'linux',
+    id: 'office', size: 'Medium', name: 'Wren House Operations Room', note: 'Ubuntu servers with tickets to work, on real or simulated machines.', system: 'linux',
     jobs: [{ id: 'night', title: 'The night shift', brief: 'Walk the office and fix what is broken.', to: '/night?view=3d', minutes: 30 }],
   },
   {
@@ -38,11 +38,11 @@ export const places: PlaceEntry[] = [
     ],
   },
   {
-    id: 'hall', size: 'Large', name: 'The hosting hall', note: 'Ubuntu servers with something wrong, simulated, and a parts store.', system: 'linux',
-    jobs: jobs.map((j) => ({ id: j.id, title: j.title, brief: j.look, to: `/datacenter?job=${j.id}`, minutes: 10 })).concat({ id: 'hall-drive', title: 'A drive has failed', brief: 'Swap it by hand without touching a good one.', to: '/datacenter?job=drive', minutes: 10 }),
+    id: 'hall', size: 'Large', name: 'Tidewater Colocation', note: 'Ubuntu servers with something wrong, simulated, and a parts store.', system: 'linux',
+    jobs: jobs.map((j) => ({ id: j.id, title: j.title, brief: j.look, to: `/datacenter?job=${j.id}`, minutes: 10 })).concat({ id: 'hall-drive', title: 'A drive has failed', brief: 'A drive in files-02 has failed. Swap it without pulling a good one.', to: '/datacenter?job=drive', minutes: 10 }),
   },
   {
-    id: 'basement', size: 'Small', name: 'The basement', note: 'Rocky Linux in a small server room.', system: 'rocky',
+    id: 'basement', size: 'Small', name: 'Wren House Lower Ground', note: 'Rocky Linux in a small server room.', system: 'rocky',
     // The ones anyone can play come first.
     jobs: [...rockyJobs].sort((a, b) => Number(!!b.simulated) - Number(!!a.simulated))
       .map((j) => ({ id: j.id, title: j.title, brief: j.look, to: `/basement?job=${j.id}`, minutes: 10, vm: j.simulated ? 'optional' as const : 'needed' as const })),

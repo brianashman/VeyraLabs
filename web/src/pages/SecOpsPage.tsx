@@ -1,3 +1,4 @@
+import { Aimed, useAim } from '../places/aim'
 import { usePrefs } from '../lib/prefs'
 import { Ending, ShiftReport } from '../places/Ending'
 import { useKept } from '../places/reports'
@@ -21,7 +22,7 @@ import { bayStep, incidents, type IncidentKey } from '../secops/incidents'
 import { consoles } from '../secops/sim'
 import { baySpots, investigation, seed, spots, type Spot } from '../secops/story'
 import { reached } from '../places/progress'
-import { Hud, Sheet, useRoomKeys } from '../places/ui'
+import { Hud, Sheet, useRoomKeys, PromptLine } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import Incident from '../secops/Incident'
 import { CameraReplay, RuleEditor, SiteLog, Terminal, weekOf } from '../secops/Tools'
@@ -90,7 +91,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   const places = bay ? baySpots : spots
   const [room] = useState(() => makeRoom(bay))
   const scene = useRef<ReturnType<typeof createCaseScene>>(undefined)
-  const [aim, setAim] = useState<Spot>()
+  const aim = useAim<Spot>()
   const [locked, setLocked] = useState(false)
   const [open, setOpen] = useState<Spot | 'notebook' | 'brief' | 'night' | undefined>('brief')
   /** Next door, looking for the box. The security room waits as it was. */
@@ -139,7 +140,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   useEffect(() => {
     try {
       scene.current = createCaseScene(host.current!, room.place as unknown as Place, places as unknown as Evidence[], {
-        aim: (item) => setAim(item as unknown as Spot | undefined),
+        aim: (item) => aim.set(item as unknown as Spot | undefined),
         use: (item) => setOpen(item as unknown as Spot),
         locked: setLocked,
       })
@@ -198,13 +199,13 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
     <main ref={main} id={searching ? undefined : 'main'} data-lenis-prevent className={searching ? 'hidden' : 'relative overflow-hidden bg-[#0d121b]'}>
       <div ref={host} className="room-host absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <Hud task={open === 'brief' ? undefined : task} title={incident.title} locked={locked} open={!!open} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`} notebook={() => setOpen('notebook')} book={{ shown: open === 'notebook', close: () => setOpen(undefined), page: (
+      <Hud task={open === 'brief' ? undefined : task} title={incident.title} locked={locked} open={!!open} prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}</PromptLine>}</Aimed>} notebook={() => setOpen('notebook')} book={{ shown: open === 'notebook', close: () => setOpen(undefined), page: (
         <section aria-label="Notebook" className="flex max-w-xl flex-col gap-3">
           <h2 className="font-serif text-2xl font-semibold">Notebook</h2>
           {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
           <ul className="list-disc pl-5">{sheets.filter((s) => found.includes(s.id)).map((s) => <li key={s.id}>{s.clue}</li>)}</ul>
         </section>
-      ) }} sound={(next) => scene.current?.sound(next)}
+      ) }} sound={(next) => scene.current?.sound(next)} 
         sub={<>{found.length} of {sheets.length} things read{bay ? '' : ` · ${board.pins.length} records pinned`}</>}
         actions={<>
           {bay && <Button size="sm" variant="secondary" onClick={() => setSearching(true)}>Look in the loading bay</Button>}

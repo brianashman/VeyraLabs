@@ -1,3 +1,4 @@
+import { Aimed, useAim } from '../places/aim'
 import { Ending, ShiftReport } from '../places/Ending'
 import { useKept } from '../places/reports'
 import { Told } from '../places/Told'
@@ -15,9 +16,11 @@ import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
 import { Notice, Phone } from '../places/Phone'
+import { PhoneButton } from '../places/PhoneShell'
+import { PhoneCall } from '../places/PhoneCall'
 import { Inbox } from '../places/Inbox'
 import { reached } from '../places/progress'
-import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
+import { Hud, Sheet, useRoomKeys, type Task, PromptLine } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import type { Gear, SiteEvent } from '../site/model'
 import { beaconCalls } from '../world/beaconCalls'
@@ -29,7 +32,7 @@ import { learned, met, isCall, onTheLine, ringing, tell, trustIn, missedCalls } 
 import { beaconSpots, papersAt } from './beaconStory'
 import { makeGear } from './gear'
 import { plain, raw } from '../world/plain'
-import { clock, Speech, Talk, useRing, Wire } from './live'
+import { clock, Talk, useRing, Wire } from './live'
 import { makeRoom } from './room'
 import { consoles, run, type Console } from './sim'
 import type { Spot } from './story'
@@ -90,7 +93,7 @@ export default function Incident() {
   const [room] = useState(() => makeRoom(false))
   const [gear] = useState(makeGear)
   const scene = useRef<ReturnType<typeof createCaseScene>>(undefined)
-  const [aim, setAim] = useState<Spot>()
+  const aim = useAim<Spot>()
   const [locked, setLocked] = useState(false)
   const [open, setOpen] = useState<Spot | 'notebook' | 'phone' | 'end' | 'talk' | 'call'>()
   const [talking, setTalking] = useState<{ who: string; words: string; replies?: Reply[] }>()
@@ -108,6 +111,8 @@ export default function Incident() {
   const [question, setQuestion] = useState(0)
   // Time starts when the ringing phone is first picked up.
   const [picked, setPicked] = useState(() => world.at > 0)
+  // Somebody rung from the phone is talked to on it; somebody standing there is not.
+  const onLine = open === 'talk' && !!talking && byPhone.includes(talking.who)
   const over = failed(world) || !!ended
   const after = ended?.world ?? world
   const change = (next: (w: World) => World) => setSaved((had) => ({ ...had, world: next(had.world) }))
@@ -128,7 +133,7 @@ export default function Incident() {
   useEffect(() => {
     try {
       scene.current = createCaseScene(host.current!, room.place as unknown as Place, beaconSpots as unknown as Evidence[], {
-        aim: (item) => setAim(item as unknown as Spot | undefined),
+        aim: (item) => aim.set(item as unknown as Spot | undefined),
         use: (item) => setOpen(item as unknown as Spot),
         locked: setLocked,
       }, gear.attach)
@@ -342,20 +347,12 @@ export default function Incident() {
           {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
               {picked && call && open !== 'call' && !over && <p role="status" className="max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer.</p>}
         </>}
-        title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={aim && aim.id !== (atDoor ? 'elena' : 'elena_door') ? `${aim.tool ? 'Use: ' : 'Read: '}${aim.name}` : undefined}
+        title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && aim.id !== (atDoor ? 'elena' : 'elena_door') ? `${aim.tool ? 'Use: ' : 'Read: '}${aim.name}` : undefined}</PromptLine>}</Aimed>}
         notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}{rds.isolated ? ' · server cut off' : ''}{s.gear!.imager === 'server' ? ' · copying the disk' : ''}</>}
-        actions={<Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>{keyName('p')}</kbd></Button>} />
+        />
+      {!open && !over && <PhoneButton raise={answerPhone} />}
       {refused && <p role="alert" className="absolute bottom-24 left-1/2 -translate-x-1/2 border border-warn bg-surface/95 px-3 py-1.5 text-sm">{refused}</p>}
-      {open === 'call' && call && !over && (
-        <Speech name={people[call.who].name} note="on the duty phone" text={call.text}>
-          {call.replies.map((r, i) => <Button key={r.text} size="sm" variant="secondary" onClick={() => { change((w) => answer(w, call.id, i)); const after = (r as Reply).followUp; setBack(after ? { name: people[call.who].name, words: after } : undefined); setOpen(undefined) }}>{r.text}</Button>)}
-          <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Let it ring</Button>
-        </Speech>
-      )}
-      {back && !open && !over && (
-        <Speech name={back.name} note="on the duty phone" text={back.words}><Button size="sm" variant="secondary" onClick={() => setBack(undefined)}>Hang up</Button></Speech>
-      )}
       {spot?.id.startsWith('p_') && (
         <Sheet label={spot.title} size="broad">
           <h2 className="font-serif text-xl font-semibold">{spot.title}</h2>
@@ -393,16 +390,27 @@ export default function Incident() {
           <Button variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
         </Sheet>
       )}
-      {open === 'phone' && !over && (
-        <Phone from={thread} title="The server that calls out" task="STO-RDS01 keeps contacting an internet domain nobody here recognizes. Find out how somebody got in, cut them off, restore the server from a clean backup, and keep proof of what happened." hints={hints} messages={messages}
-          first={waitingCalls.length || missed.length ? 'messages' : 'job'} answer={call ? answerPhone : undefined} close={() => setOpen(undefined)}
-          people={<ul className="flex flex-col gap-2">
+      {(open === 'phone' || open === 'call' || onLine) && !over && (
+        <Phone key={open} from={thread} title="The server that calls out" task="STO-RDS01 keeps contacting an internet domain nobody here recognizes. Find out how somebody got in, cut them off, restore the server from a clean backup, and keep proof of what happened." hints={hints} messages={messages}
+          first={open === 'call' || onLine ? 'call' : waitingCalls.length || missed.length ? 'messages' : 'ticket'} sound={(next) => scene.current?.sound(next)} answer={open === 'phone' && call ? answerPhone : undefined} close={() => { setBack(undefined); setOpen(undefined) }}
+          people={onLine ? (
+            <Talk world={world} who={talking.who} words={talking.words} replies={talking.replies} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
+            phone say={(words, replies) => setTalking({ ...talking, words, replies })}
+            answer={(r) => { setTalking({ who: talking.who, words: r.followUp ?? talking.words }); change((w) => sayIt(w, talking.who, r)) }} />
+          ) : open === 'call' && back ? (
+            <PhoneCall name={back.name} text={back.words}><Button size="sm" variant="secondary" onClick={() => { setBack(undefined); setOpen(undefined) }}>Hang up</Button></PhoneCall>
+          ) : open === 'call' && call ? (
+            <PhoneCall name={people[call.who].name} text={call.text}>
+              {call.replies.map((r, i) => <Button key={r.text} size="sm" variant="secondary" onClick={() => { change((w) => answer(w, call.id, i)); const after = (r as Reply).followUp; if (after) setBack({ name: people[call.who].name, words: after }); else setOpen(undefined) }}>{r.text}</Button>)}
+              <Button size="sm" variant="secondary" onClick={() => setOpen(undefined)}>Let it ring</Button>
+            </PhoneCall>
+          ) : <ul className="flex flex-col gap-2">
             <li><Button size="sm" variant="secondary" onClick={() => change((w) => ring(w, 'elena'))}>Warn Elena you are about to cut it off</Button></li>
             <li><Button size="sm" variant="secondary" onClick={() => change((w) => ring(w, 'ibrahim'))}>Tell Ibrahim it is safe to sign in</Button></li>
             {byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />
       )}
-      {open === 'talk' && talking && !over && (
+      {open === 'talk' && talking && !onLine && !over && (
         <Talk world={world} who={talking.who} words={talking.words} replies={talking.replies} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
           say={(words, replies) => setTalking({ ...talking, words, replies })}
           answer={(r) => { setTalking({ who: talking.who, words: r.followUp ?? talking.words }); change((w) => sayIt(w, talking.who, r)) }} />

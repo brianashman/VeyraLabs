@@ -75,6 +75,11 @@ export function slide(site: Hall, server: ServerId): Hall {
 export const slideRisk = (site: Hall, server: ServerId) => server === FAILED.server && site.door && !site.out[server] && leadOf(site).tied && leadOf(site).in
   ? 'The network lead of files-02 is cable-tied short to the rack post. Slide the server out and the plug pulls out. Cut the tie at the back first, or use it again to slide it anyway.'
   : undefined
+/** What the rails prompt says about the lead behind files-02, so nobody finds out by pulling it. */
+export function slackNote(site: Hall): string | undefined {
+  const { tied, in: plugged } = leadOf(site)
+  return !plugged ? 'its network lead is out' : tied ? 'its network lead is tied short, with no slack' : 'its network lead has room to follow'
+}
 export const cutTie = (site: Hall): Hall => ({ ...site, lead: { ...leadOf(site), tied: false } })
 /** Why the plug will not reach, when it will not. */
 export const plugRefusal = (site: Hall) => site.out[FAILED.server] && leadOf(site).tied ? 'It will not reach: the tie holds it short while the server is out.' : undefined
@@ -108,12 +113,12 @@ export const toBin = (site: Hall): Hall => site.hand ? { ...site, bin: [...site.
 export function step(site: Hall, now: number): string | undefined {
   if (JSON.stringify(site) === JSON.stringify(hall())) return
   if (site.lost) return 'files-02 has lost data. Press Tab, open the drive job and start it again.'
-  if (site.pulled) return 'A working drive came out, and the job counts it. Press Tab, open the drive job to start again.'
+  if (site.pulled) return 'You pulled a working drive, and the report will say so. Press Tab, open the drive job to start again.'
   const { server, bay } = FAILED, there = site.bays[server][bay], inHand = site.hand
   const lead = leadOf(site)
   if (!lead.in) return plugRefusal(site) ? 'files-02 is off the network. Cut the cable tie at the back of the rack, then plug its lead in.' : 'files-02 is off the network. Plug its lead back in at the back of the rack.'
   if (inHand?.id === 'f2-3') return 'Put the failed drive in the returns bin, in the parts store.'
-  if (inHand && !good(inHand)) return 'That drive will not do. Put it back and take a new 4 TB drive.'
+  if (inHand && !good(inHand)) return 'That drive is too small or faulty. Put it back and take a new 4 TB drive.'
   if (!good(there)) {
     if (!site.door) return 'Open the rack door, in aisle B.'
     if (!site.out[server]) return lead.tied ? 'Cut the cable tie on the lead at the back of the rack, then slide out files-02.' : 'Slide out files-02.'

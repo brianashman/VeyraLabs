@@ -2,6 +2,7 @@
  * The remote access job: the security room, with a world that goes on while you work. The rules are in world/remote.ts;
  * this only shows them and passes on what is typed.
  */
+import { Aimed, useAim } from '../places/aim'
 import { keyName, keyOf, everyBeat, roomKeys } from '../places/feel'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -11,9 +12,11 @@ import { Button } from '../components/ui'
 import { useFill } from '../lib/useFill'
 import Computer from '../places/Computer'
 import { Notice, Phone } from '../places/Phone'
+import { PhoneButton } from '../places/PhoneShell'
+import { PhoneCall } from '../places/PhoneCall'
 import { Inbox } from '../places/Inbox'
 import { reached } from '../places/progress'
-import { Hud, Sheet, useRoomKeys, type Task } from '../places/ui'
+import { Hud, Sheet, useRoomKeys, type Task, PromptLine } from '../places/ui'
 import { Desktop } from '../screens/Desktop'
 import { Ending, ShiftReport } from '../places/Ending'
 import { EventNote } from '../places/EventNote'
@@ -27,7 +30,7 @@ import { answerCall, greeting, learned, met, missedCalls, isCall, onTheLine, rep
 import { book, failed, goals, home, overnight, report, start, techniques, tick } from '../world/remote'
 import { makeRoom } from './room'
 import { consoles, run, type Console } from './sim'
-import { clock, faces, Speech, Talk, useRing, Wire } from './live'
+import { clock, faces, Talk, useRing, Wire } from './live'
 import { accessSpots, type Spot } from './story'
 import { SiteLog } from './Tools'
 
@@ -69,7 +72,7 @@ export default function AccessJob() {
   const [{ world, calm: kept, logs }, setSaved] = useState(load)
   const [room] = useState(() => makeRoom(false))
   const scene = useRef<ReturnType<typeof createCaseScene>>(undefined)
-  const [aim, setAim] = useState<Spot>()
+  const aim = useAim<Spot>()
   const [locked, setLocked] = useState(false)
   const [open, setOpen] = useState<Spot | 'notebook' | 'brief' | 'phone' | 'end' | 'talk' | undefined>()
   // The job starts when the ringing phone is picked up.
@@ -80,6 +83,8 @@ export default function AccessJob() {
   const [failedDraw, setFailedDraw] = useState(false)
   const [ended, setEnded] = useState<World>()
   const [seen, setSeen] = useState(() => world.record.length)
+  // Somebody rung from the phone is talked to on it; somebody standing there is not.
+  const onLine = open === 'talk' && !!talking && byPhone.includes(talking.who)
   const over = failed(world) || !!ended
   const after = ended ?? world
 
@@ -104,7 +109,7 @@ export default function AccessJob() {
   useEffect(() => {
     try {
       scene.current = createCaseScene(host.current!, room.place as unknown as Place, accessSpots as unknown as Evidence[], {
-        aim: (item) => setAim(item as unknown as Spot | undefined),
+        aim: (item) => aim.set(item as unknown as Spot | undefined),
         use: (item) => setOpen(item as unknown as Spot),
         locked: setLocked,
       })
@@ -254,18 +259,13 @@ export default function AccessJob() {
               {picked && !open && line[1] && <p role="status" className="border-l-3 border-line bg-surface/95 px-3 py-2 text-sm">{people[line[1].call.who].name} is waiting on the line.</p>}
               {!picked && !open && <p role="status" className="border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">The duty phone is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer it.</p>}
         </>}
-        title="Home by remote desktop" locked={locked} open={!!open || over} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}
+        title="Home by remote desktop" locked={locked} open={!!open || over} prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}</PromptLine>}</Aimed>}
         notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}</>}
         actions={<>
-          <Button size="sm" variant="secondary" onClick={answerPhone}>Phone <kbd>{keyName('p')}</kbd>{unread > 0 && <span aria-label={`${unread} new messages`}> · {unread} new</span>}</Button>
           <Button size="sm" onClick={() => { setEnded(overnight(world)); setOpen('end') }}>End the shift</Button>
         </>} />
-      {open === 'brief' && !over && (
-        <Speech name="Ibrahim Lindqvist" note="on the duty phone" hint="The rack room is behind the glass wall. Time starts when you hang up." text="I need to use remote desktop from home tonight, to the server STO-RDS01. Please let in my home connection and nobody else. My home address is on the form on Elena’s desk. Start with that form, then use the firewall laptop in the rack room.">
-          <Button size="sm" onClick={() => { setPicked(true); setOpen(undefined) }}>I am on it</Button>
-        </Speech>
-      )}
+      {!open && !over && <PhoneButton unread={unread > 0} raise={answerPhone} />}
       {open && typeof open !== 'string' && !open.tool && (
         <Sheet label={open.title}>
           <h2 className="font-serif text-xl font-semibold">{open.title}</h2>
@@ -288,13 +288,21 @@ export default function AccessJob() {
           <Button variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
         </Sheet>
       )}
-      {open === 'phone' && !over && (
-        <Phone from={thread} title="Home by remote desktop" task="Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home." hints={hints} messages={messages}
-          first={waitingCalls.length || missed.length ? 'messages' : 'job'} close={() => setOpen(undefined)}
-          people={<ul className="flex flex-col gap-2">{byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
+      {(open === 'phone' || open === 'brief' || onLine) && !over && (
+        <Phone key={open as string} from={open === 'brief' ? undefined : thread} title="Home by remote desktop" task="Let Ibrahim, and nobody else, reach the server STO-RDS01 by remote desktop from home." hints={hints} messages={messages}
+          first={open === 'brief' || onLine ? 'call' : waitingCalls.length || missed.length ? 'messages' : 'ticket'} sound={(next) => scene.current?.sound(next)} close={() => setOpen(undefined)}
+          people={open === 'brief' ? (
+            <PhoneCall name="Ibrahim Lindqvist" hint="The rack room is behind the glass wall. Time starts when you hang up." text="I need to use remote desktop from home tonight, to the server STO-RDS01. Please let in my home connection and nobody else. My home address is on the form on Elena’s desk. Start with that form, then use the firewall laptop in the rack room.">
+              <Button size="sm" onClick={() => { setPicked(true); setOpen(undefined) }}>I am on it</Button>
+            </PhoneCall>
+          ) : onLine && talking ? (
+            <Talk world={world} who={talking.who} words={talking.words} replies={talking.replies} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
+            phone say={(words, replies) => setTalking({ ...talking, words, replies })}
+            answer={(r) => { setTalking({ who: talking.who, words: r.followUp ?? talking.words }); change((w) => reply(w, talking.who, r)) }} />
+          ) : <ul className="flex flex-col gap-2">{byPhone.map((who) => <li key={who}><button type="button" onClick={() => talkTo(who)} className="w-full cursor-pointer border border-line px-2 py-1.5 text-left hover:text-accent">{people[who].name}<span className="block text-xs text-muted">{people[who].role}</span></button></li>)}</ul>}
           check={() => <ul aria-label="The job now" className="flex flex-col gap-1">{now.map((g) => <li key={g.name} className={g.ok ? 'text-good' : 'text-warn'}>{g.ok ? '✓' : '✗'} {g.name}<span className="block text-muted">{g.detail}</span></li>)}</ul>} />
       )}
-      {open === 'talk' && talking && !over && (
+      {open === 'talk' && talking && !onLine && !over && (
         <Talk world={world} who={talking.who} words={talking.words} replies={talking.replies} close={() => setOpen(undefined)} tell={(fact) => change((w) => tell(w, fact))}
           say={(words, replies) => setTalking({ ...talking, words, replies })}
           answer={(r) => { setTalking({ who: talking.who, words: r.followUp ?? talking.words }); change((w) => reply(w, talking.who, r)) }} />

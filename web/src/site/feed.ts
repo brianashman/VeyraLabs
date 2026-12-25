@@ -73,6 +73,27 @@ export const takeOdd = (f: Feed): Feed => f.odd && !f.hand ? { ...f, odd: false,
 export const unplugRig = (f: Feed): Feed => f.gate && f.rig !== undefined ? settle({ ...f, rig: !f.rig }) : f
 export const giveBack = (f: Feed): Feed => f.hand === 'faulty' ? { ...f, hand: null, returned: true } : f
 
+/** The next thing to do, or nothing before the job is started and once it is done. */
+export function step(f: Feed): string | undefined {
+  if (JSON.stringify(f) === JSON.stringify(feed()) || check(f).every((t) => t.ok)) return
+  if (f.dropped) return 'A customer server lost all power. Press Tab, open the cage job and start it again.'
+  if (f.retrips) return 'B4 was closed onto the fault. Press Tab, open the cage job to start again.'
+  if (f.hand === 'faulty') return 'Put the failed supply in the returns tray.'
+  if (f.hand === 'odd') return 'That part number is wrong. Put it back and take a PS-550A.'
+  const cordsOut = (['a', 'b'] as const).some((side) => SERVERS.some((s) => !f.cords[side][s] && !(side === 'b' && s === FAULTY && f.supply !== 'new')))
+  const inCage = f.supply !== 'new' || cordsOut || f.rig
+  if (inCage && !f.gate) return f.key ? 'Unlock the cage gate.' : 'Take the cage 2 key.'
+  if (f.supply === 'faulty') return f.cords.b[FAULTY] ? 'Look for the bad supply lamp. Unplug that server’s cord B first.' : 'Slide the failed supply out.'
+  if (f.supply === 'odd') return f.cords.b[FAULTY] ? 'That is the wrong supply. Unplug cord B from shop-02.' : 'Slide the wrong supply out.'
+  if (f.supply === 'none') return f.hand ? 'Slide the new supply into shop-02.' : 'Take a spare PS-550A from the parts store.'
+  if (f.rig) return 'A test rig is still on feed B. Unplug it.'
+  if (cordsOut) return 'A power cord is still out. Plug it back in.'
+  const open = BREAKERS.find((id) => f.breakers[id] !== 'on')
+  if (open) return f.breakers[open] === 'tripped' ? `In the power room, push ${open} fully off.` : `In the power room, close ${open}.`
+  if (!f.returned) return 'Put the failed supply in the returns tray.'
+  return f.gate ? 'Close and lock the cage gate.' : 'Hang the cage key back up.'
+}
+
 export function check(f: Feed) {
   const both = SERVERS.filter((s) => fed(f, 'a', s) && fed(f, 'b', s)).length
   return [
