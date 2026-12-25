@@ -1,7 +1,7 @@
 import { talkEye } from '../places/converse'
 import * as THREE from 'three'
 import { jointsNow } from '../places/people'
-import { feel, keyOf, roomKeys, elsewhere } from '../places/feel'
+import { feel, keyOf, roomKeys, elsewhere, takeMouse } from '../places/feel'
 import { keepDrawing } from '../places/quality'
 import { everySoOften } from '../places/thrifty'
 import { prepareRoom } from '../places/warm'
@@ -162,7 +162,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     if (paused) return
     dragging = true
-    if (locked()) { if (aimed) take(aimed) } else void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
+    if (locked()) { if (aimed) take(aimed) } else void takeMouse(renderer.domElement).catch(() => {})
   }
   const up = () => { dragging = false }
   const key = (e: KeyboardEvent) => {
@@ -385,7 +385,7 @@ export function createCaseScene(host: HTMLElement, place: Place, items: Evidence
       } else if (!yes && wasLocked) {
         // The mouse was taken to read, not let go by the reader, so it goes back.
         wasLocked = false
-        void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {})
+        void takeMouse(renderer.domElement).catch(() => {})
       }
     },
     /** Sends someone to try things out. False if they are already on their way. */
