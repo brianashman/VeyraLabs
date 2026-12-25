@@ -4,6 +4,7 @@
  * side by side and the page goes on answering.
  */
 import * as THREE from 'three'
+import './lean'
 
 /**
  * Resolves when everything now in the scene can be drawn without waiting. `finished` says that the picture goes
