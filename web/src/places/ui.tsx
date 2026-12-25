@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router'
 import { Button, cn } from '../components/ui'
 
 export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound, notices, task }:
-  { title: string; sub: ReactNode; prompt?: string; locked: boolean; open: boolean; notebook: () => void; actions?: ReactNode; sound?: (next: Levels) => void; notices?: ReactNode; task?: Task }) {
+  { title: string; sub: ReactNode; prompt?: ReactNode; locked: boolean; open: boolean; notebook: () => void; actions?: ReactNode; sound?: (next: Levels) => void; notices?: ReactNode; task?: Task }) {
   const navigate = useNavigate()
   return (
     <>
@@ -23,7 +23,7 @@ export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound
       {!open && (
         <>
           <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {prompt && <p className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>{keyName('e')}</kbd> {prompt}</p>}
+          {typeof prompt === 'string' ? <PromptLine>{prompt}</PromptLine> : prompt}
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
             {locked ? walkNames() + ' walk' + ' · ' + keyName('e') + ' use · Tab notebook · Esc free the mouse' : 'Click to look around · Tab opens the notebook'}
           </p>
@@ -39,11 +39,16 @@ export function Hud({ title, sub, prompt, locked, open, notebook, actions, sound
   )
 }
 
+/** What E would do just now; nothing without words. */
+export function PromptLine({ children }: { children: ReactNode }) {
+  return children ? <p className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>{keyName('e')}</kbd> {children}</p> : null
+}
+
 /** What the player is doing, in words that do not depend on having heard anybody say it. */
 export type Task = {
   goal: string
   /** The next thing to find out or get done, never the command that does it. */
-  next: string
+  next: ReactNode
   happened?: string
   careful?: string
   items?: { name: string; ok: boolean }[]

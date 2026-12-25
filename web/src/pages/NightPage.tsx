@@ -1,3 +1,4 @@
+import { useAim } from '../places/aim'
 import { keyName } from '../places/feel'
 import { Check, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -8,6 +9,7 @@ import { usePrefs } from '../lib/prefs'
 import { useFill } from '../lib/useFill'
 import type { Open } from '../night/devices'
 import Hud, { type HudHandle } from '../night/Hud'
+import type { Over } from '../night/Hud'
 import HudKeyList from '../night/HudKeyList'
 import HudMusic from '../night/HudMusic'
 import { rooms, type Room, type Through } from '../night/floor'
@@ -219,7 +221,10 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
   const chooseMap = (next: boolean) => { setMap(next); localStorage.setItem('veyralabs.night.map', next ? 'on' : 'off') }
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState('')
-  const [over, setOver] = useState<{ id: string; x: number; y: number; label?: { name: string; tip: string } }>()
+  // On foot only the overlay follows what is looked at; over the map this page draws the name beside it.
+  const aimAt = useAim<Over>()
+  const [over, setOver] = useState<Over>()
+  const onFoot = useRef(true)
   const [printed, setPrinted] = useState(false)
   const [wing, setWing] = useState<Room[]>([])
   const [weather, setWeather] = useState('')
@@ -274,10 +279,12 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
   }, [tickets])
   const views: [ViewName, string][] = [['overview', 'Whole building'], ...[...rooms, ...wing].map((r): [ViewName, string] => [r.id, r.name]),
     ...realMachines.map((m): [ViewName, string] => [m.name, m.name]), ['desk', 'On-call desk'], ['window', 'Window']]
-  const aimed = servers.find((s) => s.name === over?.id)
   const thing = over?.label
-  const aim = aimed ? { name: aimed.name, tip: 'Open its terminal' } : thing
   const walking = at !== 'overview'
+  useEffect(() => {
+    onFoot.current = walking
+    setOver(walking ? undefined : aimAt.get())
+  }, [walking, aimAt])
   /** Back into the view with the mouse captured, from wherever you were standing. */
   const resume = () => {
     dismiss()
@@ -314,7 +321,12 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
         onSelect: (name) => latest.current.onRack(name),
         onOpen: (id) => (id === 'printout' ? setPrinted(true) : id === 'building' ? void latest.current.navigate('/building') : latest.current.onThing(id)),
         // Told every frame while something is aimed at; only a change is worth drawing again.
-        onHover: (id, x, y, label) => setOver((was) => (!id ? undefined : was?.id === id && was.x === x && was.y === y ? was : { id, x, y, label })),
+        onHover: (id, x, y, label) => {
+          const was = aimAt.get()
+          const next = !id ? undefined : was?.id === id && was.x === x && was.y === y ? was : { id, x, y, label }
+          aimAt.set(next)
+          if (!onFoot.current) setOver(next)
+        },
         onLabel: (name, x, y, visible) => {
           const tag = labels.current[name]
           if (!tag) return
@@ -457,8 +469,8 @@ function Office({ servers, open, focus, still, drawer, quality, fps, onQuality, 
 
       <h1 className="sr-only">The office at night</h1>
       <p role="status" className="sr-only">{headline(servers, weather)}</p>
-      <Hud ref={hud} servers={servers} focus={aimed?.name ?? focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={input === 'screen'}
-        map={map} settings={onPhone} phone={input === 'phone'} setPhone={lift} still={still} sounds={{ choice: volume, choose, track, skip: () => sound.current?.skip(), progress: () => sound.current?.progress() ?? 0 }} aim={aim} allWell={headline(servers, weather)} onTicket={setAbout} />
+      <Hud ref={hud} servers={servers} focus={focus} wing={wing} doors={doors} walking={walking} locked={locked} covered={input === 'screen'}
+        map={map} settings={onPhone} phone={input === 'phone'} setPhone={lift} still={still} sounds={{ choice: volume, choose, track, skip: () => sound.current?.skip(), progress: () => sound.current?.progress() ?? 0 }} aimAt={aimAt} allWell={headline(servers, weather)} onTicket={setAbout} />
       <HudKeyList ready={ready} shown={keys} setShown={setKeys} />
       {locked && !phone && !keys && (
         <p aria-hidden className="night-hud hud-veil hud-small pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-4 whitespace-nowrap text-muted max-md:hidden">

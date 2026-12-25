@@ -1,3 +1,4 @@
+import { Aimed as Shown, useAim } from '../places/aim'
 import { keyName, keyOf, walkNames, roomKeys } from '../places/feel'
 import { dev } from '../lib/dev'
 import { useEffect, useRef, useState } from 'react'
@@ -47,7 +48,7 @@ function Room({ story }: { story: Case }) {
   const main = useFill()
   const [items] = useState(() => evidenceOf(story))
   const scene = useRef<ReturnType<typeof createCaseScene>>(undefined)
-  const [aim, setAim] = useState<Aimed>()
+  const aim = useAim<Aimed>()
   // The line a used thing gave, and what has reached the phone.
   const [said, setSaid] = useState('')
   // What has reached the phone, in the order it came.
@@ -78,7 +79,7 @@ function Room({ story }: { story: Case }) {
 
   useEffect(() => {
     try {
-      scene.current = createCaseScene(host.current!, place, items, { aim: setAim, use: setOpen, talk: (id) => setOpen({ talk: id }), said: setSaid, locked: setLocked })
+      scene.current = createCaseScene(host.current!, place, items, { aim: aim.set, use: setOpen, talk: (id) => setOpen({ talk: id }), said: setSaid, locked: setLocked })
     } catch { setFailed(true) }
     return () => { scene.current?.dispose(); scene.current = undefined }
   }, [items])
@@ -262,7 +263,7 @@ function Room({ story }: { story: Case }) {
       {!open && !ending && (
         <>
           <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
-          {aim && <p className="pointer-events-none absolute top-[calc(50%+11rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>{keyName('e')}</kbd> {'deed' in aim || 'who' in aim ? aim.name : `Read: ${aim.name}`}</p>}
+          <Shown at={aim}>{(aim) => aim && <p className="pointer-events-none absolute top-[calc(50%+11rem)] left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap"><kbd>{keyName('e')}</kbd> {'deed' in aim || 'who' in aim ? aim.name : `Read: ${aim.name}`}</p>}</Shown>
           {said && <p role="status" className="pointer-events-none absolute top-[calc(50%+8rem)] left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/92 px-3 py-1.5 text-sm">{said}</p>}
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
             {locked ? walkNames() + ' walk' + ' · ' + keyName('e') + ' use · ' + keyName('p') + ' phone · Tab notebook · ? keys' : 'Click to look around · ' + keyName('p') + ' phone · ? keys'}
