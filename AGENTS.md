@@ -40,6 +40,8 @@ Waiting on a browser or a test is where most agent time has gone.
 - Start a long check (`vl check`, `vl ui`, a playthrough) in the background and go on with the next independent piece.
 - Run browser tests with `.\vl ui`, not `npx playwright`: it uses this copy's ports and takes turns with the other
   copies. Run `.\vl drive stop` when you are done; memory is what this computer runs short of.
+- A browser that a tool starts must never take the real mouse: `web/src/lib/driven.ts` fakes pointer lock in it. Keep
+  it the first import of `main.tsx`. A script that opens any other page with pointer lock needs the same stand-in.
 - The computer is shared by many copies (the owner's rule). Threads that work side by side only write code; they do not
   each test everything. Every heavy step (build, test, browser run, measurement) goes through the queue: `vl` does that
   itself, and anything else is run as `.\vl run dotnet test ...`. The full run happens once, after the merge. While the
