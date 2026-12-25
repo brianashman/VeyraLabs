@@ -1,5 +1,6 @@
 /** What the two live incidents in the security room share: talking, the ringing phone and the strip under a console. */
-import { useEffect, type RefObject, useState } from 'react'
+import { useContext, useEffect, type RefObject, useState } from 'react'
+import { TextScale } from '../screens/scale'
 import { TalkScreen } from '../places/TalkScreen'
 import { PhoneCall } from '../places/PhoneCall'
 import { Button } from '../components/ui'
@@ -61,12 +62,14 @@ export function Talk({ world, who, words, replies, say, answer, tell, close, pho
 /** What is happening while a console is in front: the newest records, the newest word, and how the job stands. */
 export function Wire({ world, holding }: { world: World; holding: string }) {
   const [asLogged, setAsLogged] = useState(false)
+  // As large as the console above it, whatever size the computer's text is set to.
+  const scale = useContext(TextScale)
   const said = [...world.record].reverse().find((e) => e.from || e.harm || e.sign)
   return (
-    <section aria-label="Happening now" className="border-t border-line pt-2 text-xs">
+    <section aria-label="Happening now" className="border-t border-line px-3 pt-2" style={{ fontSize: `${0.875 * scale}rem` }}>
       <p className="flex justify-between gap-3 font-semibold"><span>Job: {holding} hold{world.holds.inside ? ' · SOMEONE IS INSIDE' : ''}</span>
         <button type="button" aria-pressed={asLogged} onClick={() => setAsLogged(!asLogged)} className="link cursor-pointer">{asLogged ? 'Show in plain words' : 'Show raw lines'}</button></p>
-      <ol className={asLogged ? 'font-mono opacity-80' : 'opacity-90'}>{world.site.events.slice(-6).map((e, i) => <li key={i}><span className="font-mono">{clock(e.time)}</span> {asLogged ? raw(e) : plain(e)}</li>)}</ol>
+      <ol className={asLogged ? 'font-mono opacity-80' : 'opacity-90'}>{world.site.events.slice(-4).map((e, i) => <li key={i}><span className="font-mono">{clock(e.time)}</span> {asLogged ? raw(e) : plain(e)}</li>)}</ol>
       {!world.site.events.length && <p className="opacity-80">Nothing on the wire yet.</p>}
       {said && <p role="status" className="text-warn">{said.from ? `${said.from}: ` : ''}{said.text}</p>}
     </section>

@@ -309,7 +309,7 @@ export default function AccessJob() {
       )}
       {at && !over && (
         <Desktop covered={(yes) => scene.current?.cover(yes)} clock={`${clock(s.clock).slice(0, 5)} UTC`} name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
-          { id: 'work', title: consoles[at].title, dark: true, wide: true,
+          { id: 'work', title: consoles[at].title, dark: true, wide: true, size: [880, 600],
             body: (
               <div className="flex min-h-0 flex-col gap-2">
                 <Computer key={at} prompt={consoles[at].prompt} lines={logs[at] ?? ['Type help for the commands. Simulated.']} send={(line) => type(at, line)} />

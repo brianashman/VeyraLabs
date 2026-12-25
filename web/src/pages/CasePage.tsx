@@ -4,7 +4,7 @@ import { dev } from '../lib/dev'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
-import { jobs, load, titles, verdict } from '../cases/clinicSite'
+import { clinicTime, jobs, load, titles, verdict } from '../cases/clinicSite'
 import { createCaseScene, type Aimed } from '../cases/scene'
 import { cannotSaveTalk } from '../cases/talk/cannotSave'
 import { useDeskPeople } from '../cases/desktop/people'
@@ -330,7 +330,7 @@ function Room({ story }: { story: Case }) {
             </>
           ) },
         ]
-        return <Desktop system="windows" covered={(yes) => scene.current?.cover(yes)} name={serving ? 'File server' : open.title} note="Simulated computer" programs={programs} close={() => setOpen(undefined)} />
+        return <Desktop system="windows" clock={clinicTime} covered={(yes) => scene.current?.cover(yes)} name={serving ? 'File server' : open.title} note="Simulated computer" programs={programs} close={() => setOpen(undefined)} />
       })()}
       {sheetOpen && !computer && (
         <section aria-label={sheetOpen.title} className={sheet}>

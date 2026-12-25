@@ -112,6 +112,10 @@ const writes = (rules: Record<string, string> = {}) => ['Everyone', 'Users'].som
 
 export type JobId = 'share' | 'account' | 'starter'
 
+/** The clinic's morning: what the clock on the wall and the computers say. */
+export const MORNING = { hour: 9, minute: 42 }
+export const clinicTime = `${String(MORNING.hour).padStart(2, '0')}:${MORNING.minute}`
+
 export const jobs: Record<JobId, Pick<Scenario, 'site' | 'tasks'>> = {
   share: {
     site: () => setShare(clinicSite(), 'Projects', { access: { Administrators: 'full', 'Project Team': 'read' } }),
