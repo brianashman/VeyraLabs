@@ -1,5 +1,5 @@
 import { Aimed, useAim } from '../places/aim'
-import { keyName, keyOf, walkNames, everyBeat, roomKeys } from '../places/feel'
+import { keyName, keyOf, everyBeat, roomKeys, pause } from '../places/feel'
 import { screen, useScreen } from '../places/screen'
 import { dev } from '../lib/dev'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
@@ -15,7 +15,6 @@ import * as shift from '../site/night'
 import { CALLS } from '../site/night-texts'
 import { Desk, Dial, Manual, Note, Ringing, ShiftEnd } from '../cases/datacenter/NightSheets'
 import { papers } from '../site/night-notes'
-import { SoundLevels } from '../places/SoundLevels'
 import { Phone as WorkPhone } from '../places/Phone'
 import { PhoneButton } from '../places/PhoneShell'
 import { ride } from '../places/ride'
@@ -27,7 +26,7 @@ import { post, request, type Attempt, type Lab } from '../lib/api'
 import { preloaded } from '../lib/preload'
 import { useFill } from '../lib/useFill'
 import { reached } from '../places/progress'
-import { Hud, TaskCard, PromptLine } from '../places/ui'
+import { Hud, RoomMenu, TaskCard, PromptLine } from '../places/ui'
 
 const Terminal = preloaded(() => import('../components/Terminal'))
 type Health = { status: string; healthy: boolean; ticket?: string; broke?: string[] }
@@ -167,7 +166,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   const ringing = !!room?.screen.ringing && open !== 'phone'
   useEffect(() => {
     if (!ringing) return
-    const ring = () => { scene.current?.heard('phone', [7.4, 0.85, 4.15]); scene.current?.heard('buzz') }
+    const ring = () => { if (pause.held) return; scene.current?.heard('phone', [7.4, 0.85, 4.15]); scene.current?.heard('buzz') }
     ring()
     const timer = window.setInterval(ring, 4500)
     return () => clearInterval(timer)
@@ -179,6 +178,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
   useEffect(() => {
     if (!clicking && !overload) return
     const timer = window.setInterval(() => {
+      if (pause.held) return
       if (clicking) scene.current?.heard('click', [5.25, 1, -2.17])
       if (overload) scene.current?.heard('alarm', [-12.9, 1.6, -18.1])
       if (failing) scene.current?.heard('alarm', [5.25, 1.4, -2.17])
@@ -343,7 +343,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             items: jobs.map((j) => ({ name: `${j.server}: ${j.title}`, ok: stateOf(j).look === 'healthy' })),
           }} sound={(next) => scene.current?.sound(next)} title={title}
           // The basement is under the night office; its lift goes back up.
-          actions={place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => ride(() => void navigate('/night'))}>Lift up to the Operations Room</Button>} locked={locked} open={!!open} notebook={() => setOpen('desk')}
+          actions={place === 'basement' && <Button size="sm" variant="secondary" className="bg-surface" onClick={() => ride(() => void navigate('/night'))}>Lift up to the Operations Room</Button>} locked={locked} open={!!open} notebook={() => setOpen('desk')} bookName="Jobs"
           prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && (aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name)}</PromptLine>}</Aimed>}
           sub={<>{line}{place === 'hall' && (inHand(held) || held.feed.key) && <p className="font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}</>} />
       )}
@@ -352,9 +352,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         <>
           <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
           <Aimed at={aim}>{(aim) => aim && <p className="pointer-events-none absolute bottom-12 left-1/2 w-max max-w-[92%] -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold"><kbd>{keyName('e')}</kbd> {aim.kind === 'hand' ? prompt(things.find((i) => i.id === aim.id)!, held) : aim.name}</p>}</Aimed>
-          <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm text-muted">
-            {locked ? walkNames() + ' walk' + ' · ' + keyName('e') + ' use · Tab job list · Esc free the mouse' : 'Click to look around · Tab opens the job list'}
-          </p>
+          {!locked && <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm text-muted">Click to look around</p>}
           {place === 'hall' && (inHand(held) || held.feed.key) && <p className="pointer-events-none absolute bottom-24 left-1/2 w-max max-w-[92%] -translate-x-1/2 bg-surface/85 px-3 py-1 text-sm font-semibold text-warn">You have: {[inHand(held)?.name, held.feed.key && 'the cage 2 key'].filter(Boolean).join(' and ')}</p>}
           {/* One thin line in the corner: the clock stays, news fades, so signs and lamps are never covered. */}
           {night && running && (
@@ -372,11 +370,10 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             }} />
             </div>
           )}
-          <div className="absolute top-4 right-4 flex gap-2">
-            <SoundLevels change={(next) => scene.current?.sound(next)} />
-          </div>
         </>
       )}
+      {running && <RoomMenu title={title} open={!!open} locked={locked} notebook={() => setOpen('desk')} bookName="Jobs"
+        task={{ goal: 'Keep the servers and their data safe until the morning shift arrives.', next: night?.state.night.ringing ? 'Answer the phone (P).' : 'Check the alerts at the control desk, then deal with the most urgent one.', careful: 'The shop depends on these servers. Read before you change anything.' }} />}
       {(open === 'desk' || open === 'brief') && (
         <section aria-label="Job list" className={`${sheet} w-[min(38rem,94%)]`}>
           <h2 className="font-serif text-xl font-semibold">Jobs on the floor</h2>

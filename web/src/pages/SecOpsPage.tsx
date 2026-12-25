@@ -199,7 +199,13 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
     <main ref={main} id={searching ? undefined : 'main'} data-lenis-prevent className={searching ? 'hidden' : 'relative overflow-hidden bg-[#0d121b]'}>
       <div ref={host} className="room-host absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
-      <Hud task={open === 'brief' ? undefined : task} title={incident.title} locked={locked} open={!!open} prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}</PromptLine>}</Aimed>} notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
+      <Hud task={open === 'brief' ? undefined : task} title={incident.title} locked={locked} open={!!open} prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`}</PromptLine>}</Aimed>} notebook={() => setOpen('notebook')} book={{ shown: open === 'notebook', close: () => setOpen(undefined), page: (
+        <section aria-label="Notebook" className="flex max-w-xl flex-col gap-3">
+          <h2 className="font-serif text-2xl font-semibold">Notebook</h2>
+          {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
+          <ul className="list-disc pl-5">{sheets.filter((s) => found.includes(s.id)).map((s) => <li key={s.id}>{s.clue}</li>)}</ul>
+        </section>
+      ) }} sound={(next) => scene.current?.sound(next)} 
         sub={<>{found.length} of {sheets.length} things read{bay ? '' : ` · ${board.pins.length} records pinned`}</>}
         actions={<>
           {bay && <Button size="sm" variant="secondary" onClick={() => setSearching(true)}>Look in the loading bay</Button>}
@@ -238,14 +244,6 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
           {open.text.map((line) => <p key={line}>{line}</p>)}
           <p className="text-sm text-muted">Added to your notebook.</p>
           <Button onClick={() => setOpen(undefined)}>Put it back <kbd>{keyName('e')}</kbd></Button>
-        </Sheet>
-      )}
-      {open === 'notebook' && (
-        <Sheet label="Notebook">
-          <h2 className="font-serif text-xl font-semibold">Notebook</h2>
-          {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
-          <ul className="list-disc pl-5 text-sm">{sheets.filter((s) => found.includes(s.id)).map((s) => <li key={s.id}>{s.clue}</li>)}</ul>
-          <Button variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
         </Sheet>
       )}
       {tool === 'console' && (

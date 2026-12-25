@@ -1,6 +1,6 @@
 import { together } from './together'
 import { evenTurn, reports } from '../places/evenTurn'
-import { feel } from '../places/feel'
+import { feel, pause } from '../places/feel'
 import * as THREE from 'three'
 import { warmShaders } from '../places/warm'
 import { bakeLights } from './bake'
@@ -976,7 +976,11 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
 
   const due = everySoOften()
   const meter = rateMeter(host, renderer, () => level)
+  let drawn = 0
   const frame = (stamp: number) => {
+    // Behind the menu ten pictures a second show a changed setting, and say nothing about speed.
+    if (pause.held && stamp - drawn < 100) return
+    drawn = stamp
     const frameStarted = performance.now()
     timer.update(stamp)
     if (!ready) return
@@ -993,7 +997,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       else renderer.render(scene, camera)
       meter.frame(stamp)
     }
-    speed.frame(real)
+    if (!pause.held) speed.frame(real)
     if (spare !== thrifty()) { spare = !spare; speed.choose(wanted, start3d) }
     cpuMs += performance.now() - frameStarted
     frames++
