@@ -415,7 +415,9 @@ export async function heavy(what, { rerun = false } = {}) {
   const asked = process.env.VEYRALABS_FIRST === '1', urgent = asked || process.env.VEYRALABS_URGENT === '1'
   since ??= Date.now()
   mkdirSync(queue, { recursive: true })
-  const ticket = { pid: process.pid, what, where: process.cwd(), since, first: asked ? 3 : rank(process.cwd()), path: join(queue, `${process.pid}.json`) }
+  // A review fix's type check and unit tests are short and the release waits for them: between two recordings.
+  const first = asked ? 3 : /VeyraLabs-fix\d/i.test(process.cwd()) && !draws(what) ? 2.5 : rank(process.cwd())
+  const ticket = { pid: process.pid, what, where: process.cwd(), since, first, path: join(queue, `${process.pid}.json`) }
   writeFileSync(ticket.path, JSON.stringify(ticket))
   const leave = () => rmSync(ticket.path, { force: true })
   process.on('exit', leave)
