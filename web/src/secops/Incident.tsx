@@ -350,7 +350,19 @@ export default function Incident() {
               {picked && call && open !== 'call' && !over && <p role="status" className="max-w-80 border-l-3 border-warn bg-surface/95 px-3 py-2 text-sm"><strong className="block">{people[call.who].name} is ringing</strong>Press <kbd>{keyName('p')}</kbd> to answer.</p>}
         </>}
         title="The server that calls out" locked={locked} open={!!open && !handled || over} prompt={<Aimed at={aim}>{(aim) => <PromptLine>{aim && aim.id !== (atDoor ? 'elena' : 'elena_door') ? `${aim.tool ? 'Use: ' : 'Read: '}${aim.name}` : undefined}</PromptLine>}</Aimed>}
-        notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
+        notebook={() => setOpen('notebook')} book={{ shown: open === 'notebook', close: () => setOpen(undefined), page: (
+          <section aria-label="Notebook" className="flex max-w-xl flex-col gap-3">
+          <h2 className="font-serif text-2xl font-semibold">Notebook</h2>
+          {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
+          <ul className="list-disc pl-5">{beaconSpots.filter((x) => found.includes(x.id) && x.clue).map((x) => <li key={x.id}>{x.clue}</li>)}{papers.filter((x) => found.includes(x.id)).map((x) => <li key={x.id}><b>{x.place}:</b> {x.text}</li>)}</ul>
+          {learned(world).length > 0 && (
+            <>
+              <h3 className="font-serif font-semibold">What people told you</h3>
+              <ul className="list-disc pl-5">{learned(world).map((x) => <li key={x}>{x}</li>)}</ul>
+            </>
+          )}
+          </section>
+        ) }} sound={(next) => scene.current?.sound(next)}
         sub={<>{clock(s.clock).slice(0, 5)} UTC · job: {holding} of {now.length} hold{world.holds.inside ? <b className="text-warn"> · someone is inside</b> : ''}{rds.isolated ? ' · server cut off' : ''}{s.gear!.imager === 'server' ? ' · copying the disk' : ''}</>}
         />
       {!open && !over && <PhoneButton raise={answerPhone} />}
@@ -376,20 +388,6 @@ export default function Incident() {
           {spot.text.map((line) => <p key={line}>{line}</p>)}
           <p>{world.site.gear!.imager === 'locker' ? 'One sealed disk: the copy of STO-RDS01.' : 'It is empty.'}</p>
           <Button onClick={() => setOpen(undefined)}>Close it <kbd>{keyName('e')}</kbd></Button>
-        </Sheet>
-      )}
-      {open === 'notebook' && (
-        <Sheet label="Notebook">
-          <h2 className="font-serif text-xl font-semibold">Notebook</h2>
-          {found.length === 0 && <p className="text-muted">Nothing yet. What can be read is outlined when you look at it.</p>}
-          <ul className="list-disc pl-5 text-sm">{beaconSpots.filter((x) => found.includes(x.id) && x.clue).map((x) => <li key={x.id}>{x.clue}</li>)}{papers.filter((x) => found.includes(x.id)).map((x) => <li key={x.id}><b>{x.place}:</b> {x.text}</li>)}</ul>
-          {learned(world).length > 0 && (
-            <>
-              <h3 className="font-serif font-semibold">What people told you</h3>
-              <ul className="list-disc pl-5 text-sm">{learned(world).map((x) => <li key={x}>{x}</li>)}</ul>
-            </>
-          )}
-          <Button variant="secondary" onClick={() => setOpen(undefined)}>Close</Button>
         </Sheet>
       )}
       {(open === 'phone' || open === 'call' || onLine) && !over && (
