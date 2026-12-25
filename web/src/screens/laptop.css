@@ -22,12 +22,22 @@
 
 /* A computer's programs use the plain face throughout: the book face belongs to the app's own pages. */
 .laptop .os-body :is(.font-serif, .reading) { font-family: var(--font-sans); }
+.laptop .os-body :is(.reading, .text-lg, .text-base) { font-size: .9375rem; line-height: 1.5; }
+.laptop .os-body h3 { font-size: 1rem; }
+
+/* The lab partner's button, in the desktop's style. The app's own steps aside while a computer is open. */
+.laptop { --partner-lift: 0px; }
+.lap-partner { position: absolute; right: 14px; bottom: 17px; z-index: 31; display: flex; align-items: center; gap: 8px; height: 46px; border: 1px solid var(--shell-line); border-radius: 16px; background: var(--shell-raised); padding: 0 16px; color: var(--shell-ink); font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px #0b12204d; transition: translate var(--move) var(--ease); }
+.lap-partner:hover { translate: 0 -3px; }
+:root:has(.laptop):not(:has(.desk-away .laptop)) .partner[data-mode='closed'] { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .lap-partner { transition: none; } }
 
 /* A list of things that need somebody, each on its own card with its state down the edge. */
 .lap-cards { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.lap-cards > * { position: relative; border: 1px solid var(--line); border-radius: var(--round); background: var(--hover, #0000000a); padding: 10px 14px 10px 20px; animation: lap-arrive var(--move) var(--ease) backwards; }
-.lap-cards > ::before { content: ''; position: absolute; top: 12px; bottom: 12px; left: 8px; width: 4px; border-radius: 2px; background: var(--good); }
-.lap-cards > [data-state='ill']::before { background: var(--warn); }
+.lap-cards > * { position: relative; border: 1px solid var(--line); border-radius: var(--round); background: var(--hover, #0000000a); padding: 10px 14px; animation: lap-arrive var(--move) var(--ease) backwards; }
+/* The one mark: a stripe on what needs somebody. The words beside it say the same. */
+.lap-cards > [data-state='ill'] { padding-left: 20px; }
+.lap-cards > [data-state='ill']::before { content: ''; position: absolute; top: 12px; bottom: 12px; left: 8px; width: 4px; border-radius: 2px; background: var(--warn); }
 .lap-cards > :nth-child(2) { animation-delay: 35ms; }
 .lap-cards > :nth-child(3) { animation-delay: 70ms; }
 .lap-cards > :nth-child(4) { animation-delay: 105ms; }

@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { useLocation } from 'react-router'
 import { Hint } from '../disclosure'
 import { Button } from '../ui'
-import { onAskPartner, onTerminalSelection, pickedText, type Picked } from '../../lib/labContext'
+import { onAskPartner, onOpenPartner, onTerminalSelection, pickedText, type Picked } from '../../lib/labContext'
 import { usePrefs } from '../../lib/prefs'
 import { morph, rectFor, saveLayout, loadLayout, pageSpace, clampFloat, DOCK_LIMITS, type Mode, type Layout, cornerLift, viewport } from './geometry'
 import './partner.css'
@@ -159,6 +159,8 @@ export default function LabPartner() {
     setExplain({ id: Date.now(), text })
     if (shown.current === 'closed') open()
   }), [open])
+
+  useEffect(() => onOpenPartner(() => shown.current === 'closed' ? open() : focusInside()), [open])
 
   // Offers to explain whatever is selected, once the selection has settled.
   useEffect(() => {

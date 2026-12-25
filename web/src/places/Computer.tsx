@@ -5,6 +5,7 @@
 import { useContext, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { bookFor, books, closest, complete, elsewhere, known } from '../screens/manuals'
 import { TextScale } from '../screens/scale'
+import { Hint } from '../components/disclosure'
 import '../screens/desktop.css'
 
 type Note = { after: number; lines: string[] }
@@ -132,12 +133,13 @@ export default function Computer({ prompt, lines, send, side, book: named, secre
     <div className={`desk-term term ${look}`} style={{ fontSize: `${0.875 * scale}rem` }}>
       <div className="term-main">
         <div className="term-tools">
-          <span>{finding ? '' : 'Tab completes · ↑ history · man explains · Ctrl+L clears'}</span>
+          <span />
           {finding && (
             <input autoFocus aria-label="Find in the console" placeholder="Find" value={find} onChange={(e) => setFind(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setFinding(false); setFind(''); input.current?.focus() } }} />
           )}
           {finding && <span role="status">{find ? `${shown.length} lines` : ''}</span>}
+          <Hint about="the list of keys">Tab completes a command, ↑ brings back the last one, man explains one, and Ctrl+L clears the screen.</Hint>
           <button type="button" aria-pressed={finding} onClick={() => { setFinding(!finding); setFind('') }}>Find</button>
           <button type="button" onClick={() => void navigator.clipboard.writeText(shown.map((l) => l.text).join('\n'))}>Copy all</button>
         </div>

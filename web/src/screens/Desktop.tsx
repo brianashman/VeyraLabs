@@ -3,7 +3,9 @@
  * windows: a Linux machine gets the Linux look, a Windows one the Windows look. Give it the windows to show.
  */
 import { useState, type ReactNode } from 'react'
+import { MessageCircleQuestion } from 'lucide-react'
 import { cn } from '../components/ui'
+import { openPartner } from '../lib/labContext'
 import type { IconName } from './os/kit'
 import { linuxLook } from './os/linux/look'
 import Shell, { type App } from './os/Shell'
@@ -46,7 +48,9 @@ const colours = {
   brightBlack: '#8592ab', brightRed: '#ffa79f', brightGreen: '#aae3bf', brightYellow: '#f5d9a6', brightBlue: '#a6c8ff', brightMagenta: '#dcc5f5', brightCyan: '#a1e0e8', brightWhite: '#f3f6fb',
 }
 
-export function Desktop({ id, name, note, programs, close, system, ask, covered }: {
+export function Desktop({ id, name, note, programs, close, system, ask, covered, partner }: {
+  /** The lab partner has its button on this computer, in place of the app's own. */
+  partner?: boolean
   /** What its windows are remembered by, for a name that changes as it is used. */
   id?: string
   name: string; note: string; programs: Program[]; close: () => void; system?: System
@@ -61,7 +65,8 @@ export function Desktop({ id, name, note, programs, close, system, ask, covered 
     id: p.id, title: p.title, icon: p.icon ?? icons[p.id] ?? (p.wide ? 'shell' : 'settings'), dark: p.dark && p.wide, wide: p.wide,
     size: p.wide ? [820, 500] : [470, 480], body: p.tabs ? <Tabs title={p.title} body={p.body} /> : p.body,
   }))
-  const shared = { desk, name, note, apps, close, ask, covered, first: programs.filter((p) => !p.closed).map((p) => p.id) }
+  const over = partner && <button type="button" className="lap-partner" onClick={openPartner}><MessageCircleQuestion size={18} aria-hidden />Lab partner</button>
+  const shared = { desk, name, note, apps, close, ask, covered, over, first: programs.filter((p) => !p.closed).map((p) => p.id) }
   if (windows) return <Shell {...shared} look="laptop" />
   return <MachineColours value={colours}><Shell {...shared} {...linux} look={`${linux.look} laptop`} /></MachineColours>
 }

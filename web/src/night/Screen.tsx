@@ -16,12 +16,14 @@ const Terminal = preloaded(() => import('../components/Terminal'))
 
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 
+/** What the checks say, not how it fails: a server can answer perfectly and still have its ticket open. */
+const stateWord = (server: Server) => server.ticket || (server.healthy ? capital(server.real.well) : server.attempt ? 'Ticket open' : 'Not started')
+
 export function State({ server }: { server: Server }) {
   return (
     <span className={cn('inline-flex items-center gap-1.5 font-semibold', server.healthy ? 'text-good' : 'text-warn')}>
       {server.healthy ? <Check size={14} strokeWidth={3} aria-hidden /> : <TriangleAlert size={14} aria-hidden />}
-      {/* What the checks say, not how it fails: a server can answer perfectly and still have its ticket open. */}
-      {server.ticket || (server.healthy ? capital(server.real.well) : server.attempt ? 'Ticket open' : 'Not started')}
+      {stateWord(server)}
     </span>
   )
 }
@@ -83,7 +85,7 @@ export default function Screen({ open, servers, onShow, onClose, covered }: {
         const shell = e.key === 'Escape' && (e.target as Element).closest('.xterm') && !(e.target as Element).closest('[data-full=true]')
         if (shell || (e.ctrlKey && e.key === '.')) { e.preventDefault(); e.stopPropagation(); onClose() }
       }}>
-      <Desktop key={open.device} id={`night.${open.device}`} covered={covered} name={device.name} system={open.device === 'switch' ? 'switch' : 'ubuntu'}
+      <Desktop partner key={open.device} id={`night.${open.device}`} covered={covered} name={device.name} system={open.device === 'switch' ? 'switch' : 'ubuntu'}
         note={`${server.name} · ${server.healthy ? 'Healthy' : 'Needs work'} · Ctrl+. steps back`} programs={programs} ask={ask} close={onClose} />
     </div>
   )
@@ -128,7 +130,7 @@ function Alerts({ servers, show }: AppProps) {
   const down = servers.filter((s) => !s.healthy).length
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-1">
-      <p className="px-2 text-lg font-semibold">{down === 0 ? 'Every server is well' : down === 1 ? '1 server needs you' : `${down} servers need you`}</p>
+      <p className="px-2 font-semibold">{down === 0 ? 'Every server is well' : down === 1 ? '1 server needs you' : `${down} servers need you`}</p>
       <ul className="lap-cards mt-2">
         {servers.map((s) => (
           <li key={s.name} className="flex flex-wrap items-center gap-x-4 gap-y-1" data-state={s.healthy ? 'well' : 'ill'}>
@@ -136,7 +138,7 @@ function Alerts({ servers, show }: AppProps) {
               <span className="block font-mono font-semibold">{s.name}</span>
               <span className="block text-sm text-muted">{s.job}</span>
             </span>
-            <span className="text-sm"><State server={s} /></span>
+            <span className="text-sm text-muted">{stateWord(s)}</span>
             <Button size="sm" variant="secondary" onClick={() => show('terminal', s.name)}>Look at it</Button>
           </li>
         ))}
@@ -150,8 +152,8 @@ function Tickets({ servers, show }: AppProps) {
     <div className="lap-cards min-h-0 flex-1 overflow-y-auto p-1">
       {servers.map((s) => (
         <article key={s.name} data-state={s.healthy ? 'well' : 'ill'}>
-          <p className="flex flex-wrap items-center justify-between gap-x-3 text-sm"><span className="font-mono">{s.name}</span><State server={s} /></p>
-          <h3 className="mt-1 text-lg font-semibold">{s.attempt?.title ?? capital(s.healthy ? s.real.well : s.real.trouble)}</h3>
+          <p className="flex flex-wrap items-center justify-between gap-x-3 text-sm"><span className="font-mono">{s.name}</span><span className="text-muted">{stateWord(s)}</span></p>
+          <h3 className="mt-1 font-semibold">{s.attempt?.title ?? capital(s.healthy ? s.real.well : s.real.trouble)}</h3>
           {!s.attempt && <Button size="sm" className="mt-2" onClick={() => show('terminal', s.name)}>Open the terminal</Button>}
           {s.attempt && (
             <>
