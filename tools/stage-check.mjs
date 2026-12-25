@@ -9,6 +9,8 @@ const shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : und
 const base = args.find((a) => a.startsWith('http')) ?? 'http://localhost:5173'
 const only = process.env.ONLY
 const places = [
+  // The night office has no physics stage, so only what is drawn is checked.
+  { path: '/night', name: 'night', hook: '__night', views: [], drawnOnly: true },
   { path: '/secops?job=beacon', name: 'security', views: [[-1.3, 0.2, 0, -0.45], [1.3, 0.2, 0, -0.45], [-4.6, -2.0, 1.75, -0.5], [0.1, 3.4, 0, -0.55], [4.9, 3.0, -0.15, -0.5], [3.0, 3.4, Math.PI, -0.4], [5.0, 5.6, -2.6, -0.3], [-2.4, 5.9, Math.PI, -0.55]] },
   { path: '/secops?job=bay', name: 'security-bay', views: [] },
   { path: '/secops?job=access', name: 'security-access', views: [] },
@@ -30,6 +32,16 @@ for (const place of places) {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|negotiation/.test(m.text())) errors.push(m.text()) })
   await page.goto(base + place.path)
+  if (place.drawnOnly) {
+    await page.waitForFunction((h) => window[h]?.audit, place.hook, { timeout: 180000 })
+    await page.waitForTimeout(3000)
+    const audit = (await page.evaluate((h) => window[h].audit(), place.hook)).map((f) => `${f.what}${f.depth ? ` by ${(f.depth * 100).toFixed(1)} cm` : ''} at ${f.at.join(', ')}`)
+    failed += audit.length + errors.length
+    console.log(`${place.name}: ${audit.length + errors.length ? 'FAULTS' : 'clean'}`)
+    for (const line of [...audit.slice(0, 60), ...errors]) console.log(`  ${line}`)
+    await page.close()
+    continue
+  }
   const host = 'main > div'
   const found = ([h, hook]) => (hook ? window[hook] : document.querySelector(h))?.stage
   await page.waitForFunction(([h, hook]) => (hook ? window[hook] : document.querySelector(h))?.stage || [...document.querySelectorAll('button')].some((b) => b.textContent === 'Go in'), [host, place.hook], { timeout: 60000 })

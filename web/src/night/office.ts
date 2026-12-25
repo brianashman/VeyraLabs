@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { coatStand } from '../cases/props'
-import { Kit, panel, random } from './kit'
+import { own, Kit, panel, random } from './kit'
 import { clockFace, codeScreen, logScreen, monitorScreen, painted, screenMaterial, sign, whiteboard } from './textures'
 import { foliage } from './parts'
 import { FLOOR } from './floor'
@@ -16,9 +16,12 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   const monitor = monitorScreen(healthy)
   const logs = [logScreen('journalctl -f', 2), logScreen('access.log', 9)]
   const code = codeScreen(4)
+  // Each desk thing is drawn under its own name, so that the placement check can tell them apart.
+  let made = 0
+  const named = <A extends unknown[], R>(name: string, draw: (...a: A) => R) => (...a: A): R => { const id = `${name} ${++made}`; return own(id, () => draw(...a)) }
 
   /** A screen on a stand. The place and turn are the desk's, so the picture faces whoever sits there. */
-  const display = (desk: Kit, turn: number, x: number, z: number, yaw: number, texture: THREE.Texture, w = 0.78, h = 0.46) => {
+  const display = named('screen', (desk: Kit, turn: number, x: number, z: number, yaw: number, texture: THREE.Texture, w: number = 0.78, h: number = 0.46) => {
     const stand = desk.at(x, 0.77, z, yaw)
     stand.box(0, 0, 0, 0.24, 0.018, 0.17, 0x1a1d20, { surface: 'metal' })
     stand.box(0, 0.018, -0.03, 0.05, 0.19, 0.035, 0x1a1d20, { surface: 'metal' })
@@ -26,25 +29,25 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
     panel(scene, w, h, screenMaterial(texture), stand.point(0, 0.138 + h / 2, 0.019), turn + yaw)
     // The stand's back and vents.
     stand.box(0, 0.2, -0.03, 0.3, 0.2, 0.03, 0x1b1e22, { surface: 'satin' })
-  }
+  })
 
-  const keyboard = (desk: Kit, x: number, z: number) => {
+  const keyboard = named('keyboard', (desk: Kit, x: number, z: number) => {
     desk.box(x, 0.77, z, 0.5, 0.022, 0.18, 0x23262a, { surface: 'satin' })
     for (let row = 0; row < 5; row++)
       for (let key = 0; key < 14; key++) desk.box(x - 0.222 + key * 0.034, 0.792, z - 0.067 + row * 0.033, 0.027, 0.012, 0.026, 0x3c4147, { jitter: 0.2 })
     desk.box(x + 0.37, 0.77, z + 0.01, 0.07, 0.032, 0.11, 0x2a2e33, { surface: 'satin' })
-  }
+  })
 
-  const mug = (at: Kit, x: number, y: number, z: number, color: number, hot = false) => {
+  const mug = named('mug', (at: Kit, x: number, y: number, z: number, color: number, hot: boolean = false) => {
     at.box(x, y, z, 0.085, 0.1, 0.085, color, { surface: 'satin' })
     at.box(x, y + 0.092, z, 0.062, 0.01, 0.062, 0x2b170c, { surface: 'satin' })
     at.box(x + 0.058, y + 0.025, z, 0.02, 0.055, 0.025, color, { surface: 'satin' })
     if (hot) steam.push(at.point(x, y + 0.13, z))
-  }
+  })
 
-  const papers = (at: Kit, x: number, y: number, z: number, count: number) => {
+  const papers = named('papers', (at: Kit, x: number, y: number, z: number, count: number) => {
     for (let i = 0; i < count; i++) at.box(x + (rng() - 0.5) * 0.05, y + i * 0.004, z + (rng() - 0.5) * 0.05, 0.21, 0.004, 0.29, 0xb9b8ae, { turn: (rng() - 0.5) * 0.5, jitter: 0.1 })
-  }
+  })
 
   const desk = (x: number, z: number, turn: number) => {
     const d = kit.at(x, 0, z, turn)
@@ -92,14 +95,14 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   }
 
   /** A desk lamp, on. */
-  const lamp = (at: Kit, x: number, z: number, on: boolean) => {
+  const lamp = named('desk lamp', (at: Kit, x: number, z: number, on: boolean) => {
     at.box(x, 0.77, z, 0.16, 0.025, 0.16, 0x1f3a30, { surface: 'metal' })
     at.box(x, 0.79, z, 0.028, 0.34, 0.028, 0x1f3a30, { surface: 'metal', roll: 0.22 })
     at.box(x - 0.01, 1.1, z + 0.02, 0.025, 0.028, 0.22, 0x1f3a30, { surface: 'metal' })
     at.box(x - 0.03, 1.08, z + 0.14, 0.2, 0.09, 0.16, 0x254a3c, { surface: 'metal' })
     at.box(x - 0.03, 1.07, z + 0.14, 0.15, 0.012, 0.11, on ? 0xffd9a0 : 0x444444, { surface: on ? 'glow' : 'matte', power: on ? 1.3 : 1 })
     return at.point(x - 0.03, 1.06, z + 0.14)
-  }
+  })
 
   // The on-call desk, by the back windows.
   const main = desk(-4.7, -3.75, 0)
@@ -109,11 +112,15 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   const lampAt = lamp(main, -0.86, -0.2, true)
   mug(main, 0.68, 0.77, 0.14, 0x9c3f2c, true)
   papers(main, -0.66, 0.77, 0.16, 5)
-  for (let i = 0; i < 4; i++) main.box(0.83 + (i % 2) * 0.01, 0.77 + i * 0.045, -0.2, 0.16, 0.043, 0.22, [0x32506b, 0x6a3b32, 0x43604a, 0x8a7a52][i], { turn: (rng() - 0.5) * 0.3 })
+  own('stacked books', () => {
+    for (let i = 0; i < 4; i++) main.box(0.83 + (i % 2) * 0.01, 0.77 + i * 0.045, -0.2, 0.16, 0.043, 0.22, [0x32506b, 0x6a3b32, 0x43604a, 0x8a7a52][i], { turn: (rng() - 0.5) * 0.3 })
+  })
   // Headphones left on the desk.
-  main.box(0.52, 0.775, 0.22, 0.09, 0.05, 0.1, 0x15171a, { surface: 'satin' })
-  main.box(0.66, 0.775, 0.3, 0.09, 0.05, 0.1, 0x15171a, { surface: 'satin' })
-  main.box(0.59, 0.79, 0.26, 0.2, 0.02, 0.025, 0x2b2f34, { surface: 'metal', turn: -0.52 })
+  own('headphones', () => {
+    main.box(0.52, 0.775, 0.22, 0.09, 0.05, 0.1, 0x15171a, { surface: 'satin' })
+    main.box(0.66, 0.775, 0.3, 0.09, 0.05, 0.1, 0x15171a, { surface: 'satin' })
+    main.box(0.59, 0.79, 0.26, 0.2, 0.02, 0.025, 0x2b2f34, { surface: 'metal', turn: -0.52 })
+  })
   chair(-3.95, -2.55, 0.95, 0x2b3234, true)
 
   if (!vary.secondDesk()) {
@@ -123,11 +130,15 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
     keyboard(second, 0, 0.16)
     lamp(second, 0.8, -0.18, false)
     mug(second, -0.6, 0.77, 0.1, 0x3b6478)
-    second.box(-0.82, 0.77, -0.18, 0.15, 0.14, 0.15, 0x8c5a3c)
-    for (let i = 0; i < 14; i++) second.box(-0.82 + (rng() - 0.5) * 0.14, 0.9 + rng() * 0.1, -0.18 + (rng() - 0.5) * 0.14, 0.06, 0.05, 0.06, 0x3f7a4a, { jitter: 0.4, turn: rng() * 3 })
+    own('pot plant', () => {
+      second.box(-0.82, 0.77, -0.18, 0.15, 0.14, 0.15, 0x8c5a3c)
+      for (let i = 0; i < 14; i++) second.box(-0.82 + (rng() - 0.5) * 0.14, 0.9 + rng() * 0.1, -0.18 + (rng() - 0.5) * 0.14, 0.06, 0.05, 0.06, 0x3f7a4a, { jitter: 0.4, turn: rng() * 3 })
+    })
     // Its desk phone.
-    second.box(0.55, 0.77, 0.14, 0.2, 0.05, 0.22, 0x23262a, { surface: 'satin' })
-    second.box(0.58, 0.82, 0.14, 0.09, 0.006, 0.12, 0x6b7378, { surface: 'metal' })
+    own('desk phone', () => {
+      second.box(0.55, 0.77, 0.14, 0.2, 0.05, 0.22, 0x23262a, { surface: 'satin' })
+      second.box(0.58, 0.82, 0.14, 0.09, 0.006, 0.12, 0x6b7378, { surface: 'metal' })
+    })
     chair(-2.3, -2.95, -0.15)
   }
 
@@ -268,11 +279,13 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   meet.box(0, 0, 0, 0.12, 0.72, 0.12, 0x23262a, { surface: 'metal' })
   meet.box(0, 0, 0, 0.8, 0.04, 0.1, 0x23262a, { surface: 'metal' })
   meet.box(0, 0, 0, 0.1, 0.04, 0.8, 0x23262a, { surface: 'metal' })
-  meet.box(-0.2, 0.77, 0.1, 0.42, 0.018, 0.3, 0x6d7378, { surface: 'metal' })
-  meet.box(-0.2, 0.788, -0.05, 0.42, 0.27, 0.014, 0x6d7378, { surface: 'metal', tilt: -0.25 })
-  panel(scene, 0.38, 0.23, screenMaterial(logs[1].texture, 0.9), meet.point(-0.2, 0.923, -0.0408), 0, -0.25)
-  for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) meet.box(-0.36 + key * 0.029, 0.788, 0.03 + row * 0.033, 0.023, 0.004, 0.025, 0x23262a)
-  meet.box(-0.2, 0.788, 0.2, 0.13, 0.002, 0.07, 0x565c61, { surface: 'metal' })
+  own('meeting laptop', () => {
+    meet.box(-0.2, 0.77, 0.1, 0.42, 0.018, 0.3, 0x6d7378, { surface: 'metal' })
+    meet.box(-0.2, 0.788, -0.05, 0.42, 0.27, 0.014, 0x6d7378, { surface: 'metal', tilt: -0.25 })
+    panel(scene, 0.38, 0.23, screenMaterial(logs[1].texture, 0.9), meet.point(-0.2, 0.923, -0.0408), 0, -0.25)
+    for (let row = 0; row < 4; row++) for (let key = 0; key < 12; key++) meet.box(-0.36 + key * 0.029, 0.788, 0.03 + row * 0.033, 0.023, 0.004, 0.025, 0x23262a)
+    meet.box(-0.2, 0.788, 0.2, 0.13, 0.002, 0.07, 0x565c61, { surface: 'metal' })
+  })
   papers(meet, 0.32, 0.77, -0.15, 4)
   mug(meet, 0.42, 0.77, 0.3, 0x3b6478)
   chair(-1.45, 3.65, 0.3, 0x33302b)

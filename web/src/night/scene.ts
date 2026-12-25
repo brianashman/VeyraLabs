@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { audit } from '../stage/audit'
 import { warmShaders } from '../places/warm'
 import { bakeLights } from './bake'
 import { roomCulling } from './cells'
@@ -58,6 +59,7 @@ export type NightScene = {
   wing: Room[]
   doors: Through[]
   stand: (x: number, z: number, heading: number) => void
+  audit: () => ReturnType<typeof audit>
   weather: string
   /** Pixels of the right edge covered by the terminal, so the rack stays in the open part. */
   cover: (pixels: number) => void
@@ -1025,6 +1027,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
       hover(undefined, 0, 0)
     },
     wing: annex.rooms,
+    /** For tools/stage-check.mjs: what goes through, floats or covers writing. */
+    audit: () => audit(scene),
     doors: [...through, ...annex.through],
     /** For the measuring scripts: stand somewhere at eye height, facing a heading. */
     stand: (x, z, heading) => {
