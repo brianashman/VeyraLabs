@@ -2,7 +2,7 @@
  * The clinic's equipment and accounts on the shared site model (../site). Every job starts from this one clinic with a
  * few things changed, and is graded on the state it is left in, so any way of getting there passes.
  */
-import { access, addAccount, addressFault, byId, emptySite, expired, reaches, record, setAccount, setAddress, setService, setShare, type Addressing, type Device, type Site } from '../site/model'
+import { access, addAccount, addressFault, addressOf, byId, emptySite, expired, reaches, record, setAccount, setAddress, setDevice, setService, setShare, type Addressing, type Device, type Site } from '../site/model'
 import type { Scenario, Task } from '../site/scenario'
 import { strong } from './powershell'
 
@@ -50,6 +50,32 @@ export function stockFault(site: Site): string | undefined {
 export const setServerAddress = (site: Site, address: Addressing) =>
   record(setAddress(site, 'server', address), { computer: 'server', kind: 'network', fields: { address: 'dhcp' in address ? 'DHCP' : address.ip } })
 
+/** The router answers names on the clinic's network. */
+export const NAME_SERVER = '192.168.10.1'
+export const dnsOf = (site: Site) => site.devices.server.dns ?? NAME_SERVER
+
+/** The address a name stands for, as the server would find it, or why it does not. */
+export function lookUp(site: Site, name: string): { address: string } | { error: string } {
+  const asked = name.trim().toLowerCase()
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(asked)) return { address: asked }
+  if (asked === 'localhost' || asked === 'server') return { address: addressOf(site, 'server') }
+  const fault = addressFault(site, 'server')
+  if (fault) return { error: `The server is off the network: ${fault}.` }
+  if (dnsOf(site) !== NAME_SERVER) return { error: `The DNS server ${dnsOf(site)} did not answer.` }
+  const address = site.dns[asked]
+  return address ? { address } : { error: `There is no name ${asked} on this network.` }
+}
+
+/** The server's DNS setting, changed by hand or by typing. An empty one goes back to what the network gives out. */
+export const setServerDns = (site: Site, dns: string) =>
+  record(setDevice(site, 'server', { dns: dns && dns !== NAME_SERVER ? dns : undefined }), { computer: 'server', kind: 'network', fields: { dns: dns || NAME_SERVER } })
+
+/** The processes of the services that are running. */
+export const processes = (site: Site) => [
+  { id: 2140, name: 'ClinicStock', service: 'ClinicStock' },
+  { id: 892, name: 'svchost', service: 'LanmanServer' },
+].filter((p) => site.devices.server.services?.[p.service]?.state === 'running')
+
 /** The clinic in working order. */
 export function clinicSite(): Site {
   return {
@@ -62,6 +88,7 @@ export function clinicSite(): Site {
       device('reception', 'Reception printer', 'printer', 20, STAFF),
       device('records', 'Records printer', 'printer', 21),
     ]),
+    dns: { intranet: '192.168.10.10', server: '192.168.10.10', router: NAME_SERVER },
     subnets: { [STAFF]: { base: '192.168.10', gateway: 1, static: [2, 99], dhcp: [100, 199] } },
     accounts: {
       ana: account('ana', ['Users', 'Project Team']),

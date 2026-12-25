@@ -4,9 +4,41 @@
   --appear: translateY(14px) scale(.93); --leave: translateY(10px) scale(.95); --appear-menu: translateY(14px) scale(.97);
   --shell: #172023; --shell-raised: #222e31; --shell-line: #ffffff1f; --shell-ink: #eaf1f0; --shell-dim: #a3b4b3;
   --face: #f7f9f8; --face-alt: #eaefee; --face-line: #d3dcda; --ink-face: #1a2422; --dim-face: #5b6a68;
-  --accent: #2f7f73; --accent-soft: #d5e9e4; --danger: #b3362b; --round: 8px; --small: 5px;
+  --accent: #2f7f73; --accent-soft: #d5e9e4; --field: #fff; --bar-front: #e1e9e7; --scheme: light; --danger: #b3362b; --round: 8px; --small: 5px;
   display: flex; flex-direction: column; background: var(--shell); color: var(--shell-ink); font-size: 14px; user-select: none;
 }
+/* What the player chose: an accent, and dark windows. */
+.os-accent-teal { --accent: #2f7f73; --accent-soft: #d5e9e4; }
+.os-accent-blue { --accent: #2f66a8; --accent-soft: #d9e5f4; }
+.os-accent-plum { --accent: #7a4d8c; --accent-soft: #eaddef; }
+.os-accent-amber { --accent: #8f6416; --accent-soft: #f2e6cc; }
+.os.os-dark { --face: #20282b; --face-alt: #283235; --face-line: #3b474a; --ink-face: #e8eeed; --dim-face: #9fb0ae; --field: #161d1f; --bar-front: #313c40; --scheme: dark; --accent-soft: color-mix(in srgb, var(--accent) 38%, #20282b); --danger: #e0695c; }
+.os.os-dark .os-window .bg-white, .os.os-dark .os-dialog .bg-white { background: var(--field); }
+.os.os-dark .os-window .pc-push { color: var(--ink-face); border-color: var(--face-line); }
+.os.os-dark .os-window [class*='bg-[#e1e1e1]']:not(.pc-push) { background: var(--face-alt); color: var(--ink-face); }
+.os.os-dark .os-window [class*='bg-[#c8ddd9]'], .os.os-dark .os-window [aria-pressed='true'][class*='bg-[#c8ddd9]'] { background: var(--accent-soft); }
+.os.os-dark .os-window [class*='text-[#555]'] { color: var(--dim-face); }
+.os.os-dark .os-window [class*='hover:bg-[#d5e9e4]']:hover { background: var(--accent-soft); }
+.os.os-dark .os-window [class*='bg-[#fdecea]'], .os.os-dark .os-warn { background: #4a2320; color: #ffd9d4; }
+.os.os-dark .os-good { color: #6fd3a0; }
+
+/* The wallpapers. */
+[class^='os-wall-']:not(.os-sample) { display: contents; }
+.os-wall-night .os-wall { filter: brightness(.55) saturate(.75); }
+.os-wall-plain .os-wall :is(path, circle) { display: none; }
+
+/* The settings window. */
+.os-settings { display: flex; flex-direction: column; gap: 14px; }
+.os-settings fieldset { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; border: 0; padding: 0; }
+.os-settings legend { margin-bottom: 6px; font-weight: 600; }
+.os-choice { display: flex; cursor: pointer; flex-direction: column; align-items: center; gap: 5px; border: 1px solid var(--face-line); border-radius: var(--round); padding: 8px; font-size: 13px; }
+.os-choice:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.os-choice:has(:focus-visible) { outline: 2px solid #f0c15a; }
+.os-choice input { position: absolute; opacity: 0; }
+.os-sample { position: relative; display: block; width: 112px; height: 63px; overflow: hidden; border-radius: var(--small); }
+.os-dot { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); }
+.os-switch { display: flex; align-items: center; gap: 8px; }
+
 .os button { cursor: pointer; }
 .os button:disabled { cursor: default; opacity: .45; }
 .os :is(button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid #f0c15a; outline-offset: -2px; }
@@ -31,7 +63,7 @@
 .os-tile-web { background: #2c6e9b; }
 .os-tile-mail { background: #8a4f7d; }
 
-.os-window { position: absolute; display: flex; min-width: 300px; min-height: 200px; flex-direction: column; overflow: clip; border: 1px solid #0006; border-radius: var(--round); background: var(--face); color: var(--ink-face); box-shadow: 0 4px 14px #0004; color-scheme: light; animation: os-open var(--move) var(--ease); transition: opacity var(--move) ease, scale var(--move) var(--ease), translate var(--move) var(--ease), visibility 0s; }
+.os-window { position: absolute; display: flex; min-width: 300px; min-height: 200px; flex-direction: column; overflow: clip; border: 1px solid #0006; border-radius: var(--round); background: var(--face); color: var(--ink-face); box-shadow: 0 4px 14px #0004; color-scheme: var(--scheme); animation: os-open var(--move) var(--ease); transition: opacity var(--move) ease, scale var(--move) var(--ease), translate var(--move) var(--ease), visibility 0s; }
 .os-window:focus { outline: none; }
 .os-front { box-shadow: 0 14px 40px #0008; }
 /* Into its button on the taskbar; where that is, is measured as it goes. */
@@ -46,7 +78,7 @@
 @media (prefers-reduced-motion: reduce) { .os-window, .os-min, .os-panel, .os-menu { animation: none; transition: none; } }
 
 .os-bar { display: flex; flex: none; align-items: center; gap: 8px; height: 34px; margin: 0; padding-left: 10px; background: var(--face-alt); color: var(--dim-face); font-size: 13px; font-weight: 600; cursor: default; touch-action: none; }
-.os-front > .os-bar { color: var(--ink-face); background: #e1e9e7; }
+.os-front > .os-bar { color: var(--ink-face); background: var(--bar-front); }
 .os-bar > span { margin-right: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .os-bar button { display: grid; width: 40px; height: 100%; place-items: center; }
 .os-bar button:hover { background: #00000014; }
@@ -58,19 +90,19 @@
 .os-grip { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; }
 
 /* Fields, buttons and lists inside a window. */
-.os-window .os-btn, .os-dialog button { border: 1px solid #b9c6c3; border-radius: var(--small); background: #fff; padding: 4px 12px; color: var(--ink-face); }
+.os-window .os-btn, .os-dialog button { border: 1px solid #b9c6c3; border-radius: var(--small); background: var(--field); padding: 4px 12px; color: var(--ink-face); }
 .os-window .os-btn:hover:not(:disabled), .os-dialog button:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
-.os-window .os-btn:active:not(:disabled), .os-dialog button:active:not(:disabled) { background: #bcdcd4; }
+.os-window .os-btn:active:not(:disabled), .os-dialog button:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 32%, var(--face)); }
 .os-window .os-primary, .os-dialog .os-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
 .os-window .os-primary:hover:not(:disabled), .os-dialog .os-primary:hover:not(:disabled) { background: #276c62; }
-.os-window :is(input[type='text'], input[type='password'], input[type='search'], input:not([type]), select, textarea), .os-dialog input { border: 1px solid #b9c6c3; border-radius: var(--small); background: #fff; padding: 4px 8px; color: var(--ink-face); }
+.os-window :is(input[type='text'], input[type='password'], input[type='search'], input:not([type]), select, textarea), .os-dialog input { border: 1px solid #b9c6c3; border-radius: var(--small); background: var(--field); padding: 4px 8px; color: var(--ink-face); }
 .os-veil { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: #0d141666; }
 .os-dialog { display: flex; width: min(23rem, 90%); flex-direction: column; gap: 10px; border: 1px solid var(--face-line); border-radius: var(--round); background: var(--face); padding: 16px; color: var(--ink-face); box-shadow: 0 12px 36px #0007; }
 .os-dialog h3 { margin: 0; font-size: 1rem; font-weight: 600; }
 .os-dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* The dialogs shared with the other computers take this desktop's buttons here. */
-.os-window .pc-push { border-color: #b9c6c3; border-radius: var(--small); background: #fff; }
+.os-window .pc-push { border-color: #b9c6c3; border-radius: var(--small); background: var(--field); }
 .os-window .pc-push:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 
 /* Small answers to the pointer: what is pointed at lifts, what is pressed gives. */
@@ -95,7 +127,7 @@
 
 /* The browser. */
 .os-body > .os-browser { display: flex; min-height: 0; flex: 1; flex-direction: column; margin: -12px; }
-.os-page { flex: 1; min-height: 0; overflow: auto; background: #fff; padding: 16px 22px; }
+.os-page { flex: 1; min-height: 0; overflow: auto; background: var(--field); padding: 16px 22px; }
 .os-page h3 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 600; }
 .os-page h4 { margin: 14px 0 4px; font-weight: 600; }
 .os-page p { margin: 6px 0; }
@@ -105,6 +137,20 @@
 .os-link { color: var(--accent); text-decoration: underline; }
 .os-good { color: #1d7a4f; }
 .os-bad { color: var(--danger); }
+
+/* The task manager and the event log. */
+.os-body > .os-events, .os-body > .os-tasklist { display: flex; min-height: 0; flex: 1; flex-direction: column; margin: -12px; }
+.os-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 6px 10px; }
+.os-actions > :last-child { margin-left: auto; }
+.os-tasklist table { width: 100%; border-collapse: collapse; text-align: left; }
+.os-tasklist :is(th, td) { padding: 4px 12px; }
+.os-tasklist th { border-bottom: 1px solid var(--face-line); color: var(--dim-face); font-size: .85em; }
+.os-tasklist tr[aria-selected='true'] { background: var(--accent-soft); }
+.os-tasklist > p:not(.os-actions) { padding: 0 12px; color: var(--dim-face); }
+.os-tasklist .os-actions { margin-top: auto; border-top: 1px solid var(--face-line); }
+.os-events .os-rows td:last-child { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; }
+.os-detail { max-height: 45%; overflow: auto; border-top: 1px solid var(--face-line); background: var(--face-alt); padding: 8px 12px; }
+.os-detail p { margin: 0 0 8px; }
 
 /* The taskbar. */
 .os-taskbar { position: relative; z-index: 30; display: flex; flex: none; align-items: center; gap: 10px; height: 48px; padding: 0 10px; border-top: 1px solid var(--shell-line); background: var(--shell); }
@@ -152,8 +198,8 @@
 .os-toolbar { display: flex; flex: none; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--face-line); }
 .os-tool { display: grid; width: 30px; height: 30px; flex: none; place-items: center; border-radius: var(--small); }
 .os-tool:hover:not(:disabled) { background: var(--accent-soft); }
-.os-tool:active:not(:disabled) { background: #bcdcd4; }
-.os-window .os-path { display: flex; min-width: 0; flex: 1; align-items: center; height: 30px; margin: 0 4px; overflow: hidden; border: 1px solid var(--face-line); border-radius: var(--small); background: #fff; padding: 0 4px; }
+.os-tool:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 32%, var(--face)); }
+.os-window .os-path { display: flex; min-width: 0; flex: 1; align-items: center; height: 30px; margin: 0 4px; overflow: hidden; border: 1px solid var(--face-line); border-radius: var(--small); background: var(--field); padding: 0 4px; }
 .os-window input.os-path { padding: 0 8px; }
 .os-path button { flex: none; border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
 .os-path button:hover { background: var(--accent-soft); }
