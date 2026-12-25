@@ -106,7 +106,7 @@ export default function WarehousePage() {
     const again = spot.kind === 'panel' && tugged.current === spot.n
     tugged.current = undefined
     // With the panel end in the hand, the only place for it is the socket it came out of.
-    if (held && stayed && (spot.kind === 'panel' || spot.kind === 'port')) {
+    if (held && stayed && ((spot.kind === 'panel' && !tool.inHand) || spot.kind === 'port')) {
       const home = device(held).panel!
       if (spot.kind === 'panel' && spot.n === home) {
         const shut = change(cable(net, held, stayed), { held: undefined })
@@ -157,16 +157,17 @@ export default function WarehousePage() {
     } else if (spot.kind === 'panel') {
       const d = devices.find((v) => v.panel === spot.n && v.id in net.devices)
       const id = d?.id as DeviceId | undefined
-      if (id && held === id) { setState((s) => ({ ...s, held: undefined })); setSaid(`You leave ${lead(id)} hanging.`) }
-      else if (id && !held && !net.cables[id]) take(id, `You take the lead from socket A${spot.n}.`)
-      else if (tool.inHand) {
+      // With the tracer in hand the socket is probed, as the prompt says, even if a lead hangs loose there.
+      if (tool.inHand) {
         if (!tool.sender) return setSaid('Silence. The sender is not clipped on anything.')
         const off = Math.abs(spot.n - device(tool.sender).panel!)
         if (off) return setSaid(off === 1 ? `A${spot.n}: a faint warble. Close.` : `A${spot.n}: nothing but hiss.`)
         const to = tool.sender
         setState((s) => ({ ...s, traced: s.traced.includes(to) ? s.traced : [...s.traced, to] }))
         setSaid(`Loud and steady. The ${device(to).name.toLowerCase()} socket comes out at A${spot.n}.`)
-      } else if (held) setSaid(`Put down ${lead(held)} first.`)
+      } else if (id && held === id) { setState((s) => ({ ...s, held: undefined })); setSaid(`You leave ${lead(id)} hanging.`) }
+      else if (id && !held && !net.cables[id]) take(id, `You take the lead from socket A${spot.n}.`)
+      else if (held) setSaid(`Put down ${lead(held)} first.`)
       else if (id && net.cables[id]) {
         if (again) return take(id, `You pull lead A${spot.n} out of the patch panel.`, true, net.cables[id])
         tugged.current = spot.n
