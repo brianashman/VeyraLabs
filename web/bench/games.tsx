@@ -1,6 +1,7 @@
 // The games alone, in a window of a given size: /bench/games.html?game=sectors&w=540&h=520&dark&min
 import { createRoot } from 'react-dom/client'
 import { useState } from 'react'
+import Cable from '../src/games/cable/Cable'
 import Sectors from '../src/games/sectors/Sectors'
 
 const asked = new URLSearchParams(location.search)
@@ -13,7 +14,7 @@ function Bench() {
     <div style={{ ...(asked.has('dark') ? dark : light), padding: 16, fontFamily: 'system-ui, sans-serif' }}>
       <button type="button" onClick={() => setAway(!away)}>{away ? 'Restore' : 'Minimize'}</button>
       <div inert={away} style={{ visibility: away ? 'hidden' : undefined, display: 'flex', flexDirection: 'column', width: Number(asked.get('w') ?? 540), height: Number(asked.get('h') ?? 520), marginTop: 8, padding: 12, border: '1px solid var(--face-line)', borderRadius: 8, background: 'var(--face)' }}>
-        <Sectors id="bench" />
+        {asked.get('game') === 'cable' ? <Cable id="bench" /> : <Sectors id="bench" />}
       </div>
     </div>
   )
