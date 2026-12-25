@@ -101,7 +101,8 @@ export function step(site: Hall, now: number): string | undefined {
   if (!site.bin.some((d) => d.id === 'f2-3')) return 'Put the failed drive in the returns bin, in the parts store.'
   if (site.out['files-01'] || site.out['files-02']) return 'Slide the server back into the rack.'
   if (site.door) return 'Shut the rack door.'
-  return array(site, server, now) === 'healthy' ? 'The drive job is done.' : 'Wait while the mirror rebuilds.'
+  // Once it is done, the step goes back to the other jobs.
+  return array(site, server, now) === 'healthy' ? undefined : 'Wait while the mirror rebuilds.'
 }
 export function check(site: Hall, now: number) {
   const state = array(site, FAILED.server, now)
