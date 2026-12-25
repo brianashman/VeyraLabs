@@ -1,5 +1,6 @@
 import { workstation } from '../../stage/typing'
 import { stageOf } from '../../stage/stage'
+import { createHeldLead } from './held-lead'
 import * as THREE from 'three'
 import type { Scape } from '../../places/sound'
 import { Kit, panel } from '../../night/kit'
@@ -473,9 +474,16 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   scene.add(leads)
   const drawLeads = (held?: DeviceId) => {
     for (const child of [...leads.children] as THREE.Mesh[]) { child.geometry.dispose(); (child.material as THREE.Material).dispose(); leads.remove(child) }
+    let inHand = false
     for (const d of Object.values(net!.devices) as Wired[]) {
+      // The lead in the hand is drawn by itself, as it moves.
+      if (d.id === held) {
+        inHand = true
+        heldLead.take(d.id, [portX(d.panel), CAB.panelY, CAB.z - 0.01], leadColor[d.lead])
+        continue
+      }
       // A new device's lead stays in its panel socket until it is first taken.
-      const out = d.id === held || !net!.cables[d.id]
+      const out = !net!.cables[d.id]
       const from = new THREE.Vector3(portX(d.panel), CAB.panelY, CAB.z - 0.01)
       // A lead that is out hangs from its panel socket.
       const to = out ? new THREE.Vector3(portX(d.panel), 1.56, CAB.z + 0.05) : new THREE.Vector3(portX(net!.cables[d.id]), CAB.switchY, CAB.z - 0.01)
@@ -489,7 +497,9 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
         leads.add(plug)
       }
     }
+    if (!inHand) heldLead.take(undefined)
   }
+  const heldLead = createHeldLead(scene, body.camera)
 
   // A spare lead: coiled on its hook beside the cabinet, or with its ends wherever somebody has put them.
   const green_ = new THREE.MeshStandardMaterial({ color: 0x3f9a5c, roughness: 0.55 })
@@ -638,6 +648,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
       for (const machine of [belt, cabinet, backup, ...doors]) machine.tick(dt)
       for (const person of people) person.update(dt)
       hidden?.tick(now)
+      heldLead.tick(dt)
       packer(dt, errand, body.camera.position)
       const at = people[dana].group.position
       spot.at[0] = at.x

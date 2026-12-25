@@ -461,6 +461,8 @@ export function settle(scene: THREE.Scene, host?: HTMLElement) {
 
   const running = {
     layout: result,
+    /** The boxes that never move, for anything that simulates on its own. */
+    statics: (): Part[] => [...statics, ...fixed],
     /** Done when the physics has taken over. */
     ready,
     /** Every frame. Says whether anything moved, so shadows that are only drawn on demand can be. */
