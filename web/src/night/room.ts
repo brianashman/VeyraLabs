@@ -185,6 +185,7 @@ function wall(upper: THREE.Group, stub: Kit, side: Side, time: { value: number }
       along ? new THREE.Vector3(o.at, o.sill + height / 2, line) : new THREE.Vector3(line, o.sill + height / 2, o.at),
       along ? 0 : Math.PI / 2)
     pane.userData.glass = true
+    pane.userData.window = true
   }
   if (openings.length) {
     // Radiators under the windows.

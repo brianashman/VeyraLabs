@@ -24,6 +24,8 @@ import { governor, startingLevel, levels, type Level, type Quality } from './qua
 import { rackX, realMachines } from './rackList'
 import { blind } from './blind'
 import { buildRoom, windows, type Side } from './room'
+import { shadersOn } from '../places/shadersOn'
+import { WetGlass } from './wetGlass'
 import { stackTag } from './tags'
 import { Uses, type Use } from './use'
 import { buildServers, RACK, type Led } from './servers'
@@ -629,6 +631,11 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   // ---- picture ----
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }))
   composer.addPass(new RenderPass(scene, camera))
+  // On a night with rain the windows are drawn after the room, so that they can blur what is behind them.
+  const panes: THREE.Mesh[] = []
+  if (shadersOn() && night.fall.length) scene.traverse((o) => { if (o.userData.window) panes.push(o as THREE.Mesh) })
+  const wet = panes.length ? new WetGlass(panes, camera, time) : undefined
+  if (wet) composer.addPass(wet)
   const occlusion = new GTAOPass(scene, camera, 1, 1)
   occlusion.updateGtaoMaterial({ radius: 0.42, distanceExponent: 1.4, thickness: 0.6, scale: 1.35, samples: 16 })
   occlusion.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 })
@@ -706,6 +713,8 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     level = next
     const l = levels[next]
     occlusion.enabled = l.occlusion
+    // Low has no finishing passes, and keeps the plain panes.
+    wet?.use(l.post)
     ratio = Math.min(window.devicePixelRatio, l.ratio)
     // Low draws straight to the screen at less than full size.
     if (next === 'low') ratio = thrifty() ? 0.35 : l.ratio
@@ -930,7 +939,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     lid.visible = false
     ready = true
     // The other way of drawing, which a change of quality needs, is built while the room is already in use.
-    return warmShaders(renderer, scene, camera, !levels[level].post)
+    return Promise.all([warmShaders(renderer, scene, camera, !levels[level].post), wet && warmShaders(renderer, wet.scene, camera, true)])
   })
 
   let lost = false
