@@ -1,5 +1,5 @@
 /** The picture on the open laptops: the on-call laptop as it opens (Screen.tsx), with the servers as they are now. */
-import { screenPicture, type Line } from '../screens/picture'
+import { screenPicture } from '../screens/picture'
 import { realMachines } from './rackList'
 
 let healthy: (name: string) => boolean = () => true
@@ -7,6 +7,7 @@ const made = new Map<string, ReturnType<typeof screenPicture>>()
 
 /** Where the laptops read the servers' health. */
 export const laptopsFollow = (read: (name: string) => boolean) => { healthy = read; made.clear() }
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 export const repaintLaptops = () => made.forEach((one) => one.paint())
 const tiles = ['#6ea2f5', '#a6543f', '#2f6fc4', '#9a6a2f', '#252b3a']
 
@@ -14,13 +15,11 @@ export function laptopScreen() {
   const had = made.get('laptop')
   if (had) return had.texture
   const screen = screenPicture(() => {
-    const down = realMachines.filter((m) => !healthy(m.name))
     return {
       system: 'linux', name: 'On-call laptop', tiles,
       panes: [
-        { title: 'Alerts', at: [0, 0, 57, 100], lines: [[down.length ? `${down.length} open` : 'Nothing is open', 'dim'], '',
-          ...realMachines.flatMap((m): Line[] => [m.name, healthy(m.name) ? [`✓  ${m.real.well}`, 'good'] : ['▲  Ticket open', 'warn'], ''])] },
-        { title: 'Tickets', at: [58.5, 0, 41.5, 100], lines: down.length ? down.flatMap((m): Line[] => [m.name, [m.real.trouble, 'warn'], [m.job, 'dim'], '']) : [['No open tickets', 'dim']] },
+        { title: 'Alerts', at: [0, 0, 57, 100], lines: [], cards: realMachines.map((m) => ({ title: m.name, text: healthy(m.name) ? m.real.well : m.real.trouble, colour: healthy(m.name) ? 'good' : 'warn', button: true })) },
+        { title: 'Tickets', at: [58.5, 0, 41.5, 100], lines: [], cards: realMachines.map((m) => ({ title: capital(healthy(m.name) ? m.real.well : m.real.trouble), text: m.name, colour: healthy(m.name) ? 'good' : 'warn' })) },
       ],
     }
   })

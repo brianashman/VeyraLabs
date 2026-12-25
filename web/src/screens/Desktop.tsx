@@ -34,7 +34,7 @@ const systemOf = (text: string): System => /rocky|alma|rhel/i.test(text) ? 'rock
 const linux = linuxLook({ dark: true })
 
 const icons: Record<string, IconName> = {
-  alerts: 'info', tickets: 'ticket', ticket: 'ticket', about: 'ticket', security: 'users', status: 'monitor', load: 'monitor', services: 'services',
+  alerts: 'monitor', tickets: 'ticket', ticket: 'info', about: 'ticket', security: 'users', status: 'services', load: 'monitor', services: 'services',
   logs: 'log', log: 'log', disk: 'files', ports: 'network', messages: 'text', notes: 'text', round: 'table', calls: 'sound',
 }
 

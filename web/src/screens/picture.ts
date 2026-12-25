@@ -4,9 +4,13 @@
  */
 import { painted } from '../night/textures'
 
-export type Line = string | [text: string, colour: 'good' | 'warn' | 'bad' | 'dim' | 'said']
+type Colour = 'good' | 'warn' | 'bad' | 'dim' | 'said'
+export type Line = string | [text: string, colour: Colour]
 /** A window: its place in hundredths of the room between the bar and the dock, and what is in it. */
-export type Pane = { title: string; at: [x: number, y: number, w: number, h: number]; lines: Line[]; terminal?: boolean
+export type Pane = {
+  title: string; at: [x: number, y: number, w: number, h: number]; lines: Line[]; terminal?: boolean
+  /** In place of lines: a card for each thing, its state down the edge. */
+  cards?: { title: string; text: string; colour: Colour; button?: boolean }[]
   /** Larger letters than the real screen's, where they must be read from across the room. */
   size?: number
 }
@@ -77,6 +81,14 @@ export function paintScreen(g: CanvasRenderingContext2D, w: number, h: number, {
     g.beginPath()
     g.rect(x, y + 40, pw, ph - 44)
     g.clip()
+    pane.cards?.forEach((card, i) => {
+      const cy = y + 54 + i * 92
+      box(x + 14, cy, pw - 28, 82, 14, system === 'linux' ? '#ffffff14' : '#0000000d')
+      box(x + 23, cy + 13, 5, 56, 3, look[card.colour])
+      text(card.title, x + 42, cy + 27, `600 22px ${SANS}`, look.ink, pw - 80)
+      text(card.text, x + 42, cy + 56, `600 20px ${SANS}`, look[card.colour], pw - 80)
+      if (card.button) box(x + pw - 132, cy + 22, 104, 38, 9, '#ffffff1f')
+    })
     const size = pane.size ?? 22
     pane.lines.forEach((line, i) => {
       const [words, colour] = typeof line === 'string' ? [line, undefined] : line

@@ -20,6 +20,30 @@
 .laptop .desk-tab > * { flex: 1; min-height: 0; }
 .laptop .logview-rows { max-height: none; }
 
+/* A computer's programs use the plain face throughout: the book face belongs to the app's own pages. */
+.laptop .os-body :is(.font-serif, .reading) { font-family: var(--font-sans); }
+
+/* A list of things that need somebody, each on its own card with its state down the edge. */
+.lap-cards { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lap-cards > * { position: relative; border: 1px solid var(--line); border-radius: var(--round); background: var(--hover, #0000000a); padding: 10px 14px 10px 20px; animation: lap-arrive var(--move) var(--ease) backwards; }
+.lap-cards > ::before { content: ''; position: absolute; top: 12px; bottom: 12px; left: 8px; width: 4px; border-radius: 2px; background: var(--good); }
+.lap-cards > [data-state='ill']::before { background: var(--warn); }
+.lap-cards > :nth-child(2) { animation-delay: 35ms; }
+.lap-cards > :nth-child(3) { animation-delay: 70ms; }
+.lap-cards > :nth-child(4) { animation-delay: 105ms; }
+.lap-cards > :nth-child(n + 5) { animation-delay: 140ms; }
+@keyframes lap-arrive { from { opacity: 0; translate: 0 14px; } }
+@media (prefers-reduced-motion: reduce) { .lap-cards > * { animation: none; } }
+
+/* Linux windows are dark glass: a tint over the wallpaper's one blurred copy (--frost, made by the look). The one in
+   front has the accent round it, which is also how the keyboard's window shows. */
+.laptop.os-linux[data-dark] .os-window { background: linear-gradient(#1a2030d9, #1a2030e6), var(--frost) center / cover; }
+.laptop.os-linux[data-dark] .os-bar, .laptop.os-linux[data-dark] .os-front > .os-bar { border-bottom-color: #ffffff12; background: transparent; }
+.laptop.os-linux .os-window-dark > .os-body { background: #0b0f17c4; }
+.laptop.os-linux .os-window-dark .term { --back: transparent; }
+.laptop.os-linux .os-window.os-front { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 16px 44px #0b122066; }
+.laptop.os .os-window:focus-visible { outline: none; }
+
 /* A colour for each program, all of one strength. */
 .laptop :is([data-task='alerts'], [data-task='calls']) { --tile: #a6543f; }
 .laptop :is([data-task='tickets'], [data-task='ticket'], [data-task='about']) { --tile: #2f6fc4; }
