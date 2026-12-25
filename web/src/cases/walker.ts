@@ -2,7 +2,7 @@ import { jointsNow, type Person } from '../places/people'
 import { talkEye } from '../places/converse'
 import * as THREE from 'three'
 import { feel, keyOf, roomKeys, elsewhere, takeMouse, pause } from '../places/feel'
-import { evenTurn, reports } from '../places/evenTurn'
+import { evenTurn, reports, wild } from '../places/evenTurn'
 import { keepDrawing } from '../places/quality'
 import { rateMeter } from '../places/rate'
 import { inUse } from '../places/inUse'
@@ -94,7 +94,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   let dragging = false
   const smooth = evenTurn(look)
   const move = (e: PointerEvent) => {
-    if (paused || !(locked() || dragging)) return
+    if (paused || !(locked() || dragging) || wild(e)) return
     if (feel.evenMouse && locked()) reports(e, smooth.add)
     else look(e.movementX, e.movementY)
   }
