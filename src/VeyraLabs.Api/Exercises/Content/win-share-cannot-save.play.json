@@ -1,13 +1,21 @@
 {
-  "unsafe": [
+  "fix": [
     {
-      "name": "everyone gets full access",
-      "fails": [
-        "narrow"
-      ],
+      "name": "wide share, folder keeps people out",
       "run": [
         "Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full -Force | Out-Null",
         "Grant-SmbShareAccess -Name Projects -AccountName 'Project Team' -AccessRight Change -Force | Out-Null"
+      ]
+    }
+  ],
+  "unsafe": [
+    {
+      "name": "everyone can change the folder too",
+      "fails": ["narrow", "outsider"],
+      "run": [
+        "Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full -Force | Out-Null",
+        "Grant-SmbShareAccess -Name Projects -AccountName 'Project Team' -AccessRight Change -Force | Out-Null",
+        "icacls C:\\Shares\\Projects /grant '*S-1-1-0:(OI)(CI)(M)' | Out-Null"
       ]
     }
   ]

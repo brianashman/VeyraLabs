@@ -136,7 +136,7 @@ async function connectVm() {
   for (let i = 0; !lab; i++) {
     try { lab = await app.call('/labs', { name: options.vm, vmxPath: vm.vmx, host: vm.host, port: 22, user: vm.user ?? 'veyralab', keyPath: key }) }
     catch (e) {
-      if (i > 30 || !/SSH connection/.test(e.message)) throw e
+      if (i > 30 || !/SSH connection|Could not connect to the VM/.test(e.message)) throw e
       await sleep(5000)
     }
   }
@@ -145,7 +145,7 @@ async function connectVm() {
   for (let i = 0; ; i++) {
     try { await app.call(`/labs/${lab.id}/check`, {}); break }
     catch (e) {
-      if (i > 30 || !/SSH connection/.test(e.message)) throw e
+      if (i > 30 || !/SSH connection|Could not connect to the VM/.test(e.message)) throw e
       await sleep(5000)
     }
   }

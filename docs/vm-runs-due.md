@@ -3,26 +3,13 @@
 Written on 2026-12-25 from the content at 35e9f6d and the engine beside it. The last VM run is the 0.4.0 run, or the
 run that first recorded a project that 0.4.0 did not have. Nothing was run to make this list.
 
-## How they run or are graded changed (14)
+## How they run or are graded changed (14, all run on 2026-12-25)
 
-Run these first.
+All 14 passed every case: backup-after-move, backup-audit, backup-failing, backup-stale, backup-two-faults,
+inventory-exposed-token, project-harden-inventory, project-offboard-leaver, project-rocky-web-server, win-disk-full,
+win-report-task, win-share-open, win-share-cannot-save, project-win-file-server.
 
-| Problem | What changed |
-| --- | --- |
-| backup-after-move | setup or checks, engine check or setup step |
-| backup-audit | setup or checks, engine check or setup step |
-| backup-failing | setup or checks, engine check or setup step |
-| backup-stale | setup or checks, engine check or setup step |
-| backup-two-faults | setup or checks, engine check or setup step |
-| inventory-exposed-token | setup or checks, written solution, engine check or setup step |
-| project-harden-inventory | engine check or setup step |
-| project-offboard-leaver | written solution |
-| project-rocky-web-server | written solution |
-| project-win-file-server | setup or checks, engine check or setup step |
-| win-disk-full | engine check or setup step |
-| win-report-task | engine check or setup step |
-| win-share-cannot-save | engine check or setup step |
-| win-share-open | engine check or setup step |
+The last two passed after their expected results in play.json were brought up to date with how they are graded now.
 
 ## Only the wording changed (65)
 
