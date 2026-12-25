@@ -21,9 +21,6 @@ export function monitorBody(k: Kit, w: number, h: number, lift = 0.11) {
   k.box(w / 2 - 0.02, lift + 0.005, 0.0142, 0.008, 0.005, 0.001, LIT, { surface: 'glow', power: 1.8 })
   k.box(0, lift + h * 0.18, -0.022, w * 0.56, h * 0.6, 0.022, CASE, satin)
   for (let i = 0; i < 5; i++) k.box(0, lift + h * 0.56 + i * 0.016, -0.0335, w * 0.36, 0.006, 0.002, BLACK)
-  // Its lead, down the back of the neck to the desk.
-  k.box(0.035, 0.008, -0.055, 0.009, lift + h * 0.2, 0.009, BLACK)
-  k.box(0.035, 0.001, -0.055, 0.03, 0.005, 0.03, BLACK, { shape: 'round' })
   return { y: lift + 0.015 + h / 2, z: 0.019 }
 }
 

@@ -1,7 +1,8 @@
-import { bundle, lead } from '../places/lead'
+import { bundle } from '../places/lead'
+import { wire } from '../places/wired'
 import * as THREE from 'three'
 import { coatStand } from '../cases/props'
-import { keyboardBody, laptopBody, monitorBody, phoneBody, towerBody } from './gear'
+import { keyboardBody, laptopBody, monitorBody, phoneBody } from './gear'
 import { Kit, panel, random } from './kit'
 import { desks, type Desk } from '../screens/desks'
 import { screenPicture } from '../screens/picture'
@@ -39,8 +40,13 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   }
 
   const papers = (at: Kit, x: number, y: number, z: number, count: number) => {
-    for (let i = 0; i < count; i++) at.box(x + (rng() - 0.5) * 0.05, y + i * 0.004, z + (rng() - 0.5) * 0.05, 0.21, 0.004, 0.29, 0xb9b8ae, { turn: (rng() - 0.5) * 0.5, jitter: 0.1 })
+    for (let i = 0; i < count; i++) at.box(x + (rng() - 0.5) * 0.05, y + i * 0.004, z + (rng() - 0.5) * 0.05, 0.21, 0.004, 0.29, 0x8c8a80, { turn: (rng() - 0.5) * 0.5, jitter: 0.1 })
   }
+
+  // The leads of every desk, joined at the end so they cost little to draw.
+  const leads = new THREE.Group()
+  scene.add(leads)
+  const feed = (d: Kit, screens: [number, number][]) => wire(leads, d, { screens, top: 0.77, back: -0.53, tower: [0.68, -0.1] })
 
   const desk = (x: number, z: number, turn: number) => {
     const d = kit.at(x, 0, z, turn)
@@ -51,13 +57,6 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
       d.box(lx, 0, 0, 0.09, 0.04, 0.82, 0x23262a, { surface: 'metal' })
     }
     d.box(0, 0.42, -0.36, 1.8, 0.24, 0.025, 0x23262a, { surface: 'metal' })
-    // Computer underneath, with its cables.
-    towerBody(d.at(0.68, 0.04, -0.14))
-    const port = (x: number, y: number, z: number, out: [number, number, number]) => ({ at: d.point(x, y, z).toArray() as [number, number, number], out: d.point(...out).sub(d.point(0, 0, 0)).toArray() as [number, number, number] })
-    const run = new THREE.Group()
-    scene.add(run)
-    lead(run, port(0.68, 0.16, -0.38, [0, 0, -1]), port(-0.02, 0.718, -0.33, [0, -1, 0]), 0x202226, [d.point(0.55, 0.03, -0.44).toArray() as [number, number, number], d.point(0.1, 0.02, -0.4).toArray() as [number, number, number]], 0.007)
-    bundle(run)
     return d
   }
 
@@ -102,6 +101,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   const main = desk(-4.7, -3.75, 0)
   display(main, 0, -0.45, -0.18, 0.22, monitoring.left, 0.8, 0.47)
   display(main, 0, 0.42, -0.19, -0.2, monitoring.right)
+  feed(main, [[-0.45, -0.18], [0.42, -0.19]])
   keyboard(main, -0.08, 0.17)
   const lampAt = lamp(main, -0.86, -0.2, true)
   mug(main, 0.68, 0.77, 0.14, 0x9c3f2c, true)
@@ -117,6 +117,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
     // A second desk, its owner long gone home.
     const second = desk(-2.3, -3.75, 0)
     display(second, 0, 0, -0.2, 0, left('developer'), 0.9, 0.5)
+    feed(second, [[0, -0.2]])
     keyboard(second, 0, 0.16)
     lamp(second, 0.8, -0.18, false)
     mug(second, -0.6, 0.77, 0.1, 0x3b6478)
@@ -132,6 +133,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
     const third = desk(-4.3, 0.35, -Math.PI / 2)
     display(third, -Math.PI / 2, -0.4, -0.18, 0.2, left('operations'))
     display(third, -Math.PI / 2, 0.45, -0.18, -0.2, left('watching'))
+    feed(third, [[-0.4, -0.18], [0.45, -0.18]])
     keyboard(third, 0, 0.16)
     mug(third, -0.72, 0.77, 0.14, 0xc9c5b8)
     papers(third, 0.7, 0.77, 0.14, 8)
@@ -142,6 +144,8 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
       kit.box(-6.0 + ix * 0.16, 0, -1.1 + iz * 0.16, 0.158, 0.012, 0.158, edge ? 0x5e4a38 : inner ? 0x78654a : 0x2f4540, { jitter: 0.12 })
     }
   }
+
+  bundle(leads)
 
   // Waste bin with crumpled paper.
   for (const [dx, dz, w, d] of [[0, 0.13, 0.28, 0.02], [0, -0.13, 0.28, 0.02], [0.13, 0, 0.02, 0.28], [-0.13, 0, 0.02, 0.28]]) kit.box(-3.55 + dx, 0, -3.1 + dz, w, 0.34, d, 0x2d3236, { surface: 'metal' })

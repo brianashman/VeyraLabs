@@ -1,5 +1,6 @@
+import { wire } from '../places/wired'
+import { bundle, lead, run as along } from '../places/lead'
 import { cupboardBody, keyboardBody, monitorBody, printerBody } from '../night/gear'
-import { lead } from '../places/lead'
 import { workstation } from '../stage/typing'
 import * as THREE from 'three'
 import type { Mood } from '../places/finish'
@@ -488,10 +489,16 @@ export function makeRoom(bay: boolean) {
     kit.box(3.0, 1.45, -4.41, 1.14, 0.74, 0.05, 0x0c0f13, { surface: 'metal' })
     panel(scene, 1.06, 0.66, screenMaterial(monitorNow.texture, 1), at(3.0, 1.82, -4.378))
 
+    // What the desks' screens run from.
+    const leads = new THREE.Group()
+    scene.add(leads)
+
     // Two consoles facing the wall, each with its screens towards the chair on the south side.
     for (const x of [-1.3, 1.3]) {
       desk(kit, x, -2.2, 0, 2.2, [scene, x < 0 ? 'left console' : 'right console'])
       loose.chair(stage, x < 0 ? 'chair at the left console' : 'chair at the right console', x, -1.35, 0)
+      const screens: [number, number][] = x < 0 ? [[0.3, -0.22], [-0.48, -0.16]] : [[0, -0.22], [-0.75, -0.16]]
+      wire(leads, kit.at(x, 0, -2.2), { screens, top: 0.77, back: -0.43, tower: [Math.sign(x) * 0.82, -0.1] })
     }
     floor.push(monitor(kit, scene, 1.3, -2.42, 0, desks.log.texture))
     floor.push(monitor(kit, scene, 0.55, -2.36, 0.25, desks.queue.texture))
@@ -512,8 +519,17 @@ export function makeRoom(bay: boolean) {
     desk(kit, -6.4, -2.4, Math.PI / 2, 1.9, [scene, 'IT desk'])
     loose.chair(stage, 'IT chair', -5.55, -2.4, Math.PI / 2)
     floor.push(monitor(kit, scene, -6.55, -2.4, Math.PI / 2, deskPicture('Domain controller', [['PS DC> _', 'said'], '', 'Press E to type']).texture))
+    // The IT computer stands on the desk with its label on it; the screen runs from it, and it from a strip on the floor.
     kit.box(-6.45, 0.77, -3.0, 0.34, 0.42, 0.2, 0x252b31, { surface: 'metal' })
     kit.box(-6.27, 1.12, -3.0, 0.006, 0.02, 0.02, 0x49d987, { surface: 'glow', power: 2 })
+    const it = kit.at(-6.4, 0, -2.4, Math.PI / 2)
+    const spot = (x: number, y: number, z: number) => it.point(x, y, z).toArray() as [number, number, number]
+    const rearward = it.point(0, 0, -1).sub(it.point(0, 0, 0)).toArray() as [number, number, number]
+    const sideways = it.point(1, 0, 0).sub(it.point(0, 0, 0)).toArray() as [number, number, number]
+    along(leads, { at: spot(0, 0.86, -0.2), out: rearward }, { at: spot(0.56, 0.85, -0.22), out: rearward }, 0x1d2024, [spot(0, 0.7745, -0.265), spot(0.56, 0.7745, -0.265)])
+    it.box(0.3, 0, -0.48, 0.26, 0.036, 0.055, 0xd8dad6, { surface: 'satin' })
+    it.box(0.2, 0.036, -0.48, 0.018, 0.004, 0.018, 0xff5b3a, { surface: 'glow', power: 1.6 })
+    along(leads, { at: spot(0.64, 0.83, -0.22), out: rearward }, { at: spot(0.43, 0.02, -0.48), out: sideways }, 0x0e0f11, [spot(0.64, 0.7745, -0.3), spot(0.64, 0.7745, -0.43), spot(0.64, 0.0045, -0.43), spot(0.49, 0.0045, -0.48)])
     loose.books(stage, 'books on the IT desk', [0x8e3b30, 0x2f6fb0, 0x4f8a52], { on: 'IT desk', at: [-0.72, 0.06] })
     loose.mug(stage, 'mug on the IT desk', 0x2f6fb0, { on: 'IT desk', at: [-0.5, 0.3] })
     kit.box(-6.91, 1.7, -2.4, 0.04, 0.5, 1.3, 0x6b5033, { surface: 'satin' })
@@ -596,6 +612,8 @@ export function makeRoom(bay: boolean) {
     floor.push(monitor(kit, scene, -5.2, 5.75, 0, bay ? deskPicture('Badges and doors', ['> Kestrel Freight', '4 badges, 3 doors', '', 'Press E to manage']).texture : deskPicture('Calendar', ['Mon  09:00  incident review', 'Mon  11:00  IT: suspend?', 'Tue  10:00  auditors'], [{ title: 'Mail', at: [58, 4, 40, 74], mail: [['Partners', ''], ['Auditors', ''], ['Reception', ''], ['Travel', '']] }], 'Elena Vance').texture, post.keyboard[2] - 5.75))
     // Elena's own screen says so when her account is locked.
     if (!bay) elenas = { screen: floor[floor.length - 1], own: floor[floor.length - 1].material as THREE.Material, taken: screenMaterial(deskPicture('Sign-in', ['elena.vance', '', 'Your account is locked.', 'Too many wrong passwords.'], [], 'Sign-in').texture, 1) }
+    wire(leads, kit.at(-4.8, 0, 6.0), { screens: [[-0.4, -0.25]], top: 0.77, back: -0.43, tower: [0.55, -0.1] })
+    bundle(leads)
     loose.mug(stage, 'mug on the manager’s desk', 0x8e3b30, { on: 'manager desk', at: [0.6, -0.08] })
     kit.box(-5.9, 1.1, 7.91, 1.6, 1.0, 0.03, 0xd9dde0, { surface: 'satin' })
     for (const [i, c] of [0x2f6fb0, 0xc0453a, 0x23282e].entries()) kit.box(-5.5 - i * 0.22, 1.105, 7.862, 0.14, 0.025, 0.03, c)

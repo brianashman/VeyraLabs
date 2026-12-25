@@ -2,6 +2,8 @@
  * The Ubuntu hosting hall: bright and cool, two glass-walled aisles of thin identical servers either side of a main
  * aisle, tidy trays overhead, and a small glass control room by the entrance.
  */
+import { bundle } from '../../places/lead'
+import { wire } from '../../places/wired'
 import { keyboardBody, monitorBody } from '../../night/gear'
 import * as THREE from 'three'
 import { contactShadows } from '../../places/look'
@@ -271,6 +273,11 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     monitorBody(kit.at(x, 0.77, 4.1), 0.83, 0.466, 0.18)
     keyboardBody(kit.at(x, 0.77, 4.45), { shell: 0x232b33, keys: 0x3c4650 })
   }
+  // Both screens run from one PC under the desk.
+  const leads = new THREE.Group()
+  scene.add(leads)
+  wire(leads, kit.at(6.3, 0, 4.25), { screens: [[-0.55, -0.15], [0.55, -0.15]], top: 0.77, back: -0.45, tower: [0.93, -0.1] })
+  bundle(leads)
   const stage = stageOf(scene)
   for (const [i, x, z, turn] of [[0, 5.6, 5.2, Math.PI - 0.3], [1, 7.1, 5.4, Math.PI + 0.5]]) {
     stage.thing(i ? 'other control room chair' : 'control room chair', { rel: { floor: [x, z], yaw: turn }, mass: 9, friction: 0.35, name: 'the chair' }, (_, group) => chair(group as unknown as THREE.Scene, 0, 0, 0))

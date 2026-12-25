@@ -208,7 +208,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     scene.add(light)
     return light
   }
-  spot(0xffac5c, 5.5, office.lampAt, office.lampAt.clone().add(new THREE.Vector3(0.25, -1, 0.2)), 1.2, 6)
+  spot(0xffac5c, 3.8, office.lampAt, office.lampAt.clone().add(new THREE.Vector3(0.25, -1, 0.2)), 1.2, 6)
   const deskLamp = scene.children.filter((o) => o instanceof THREE.SpotLight).at(-1)!
   const floor = point(0xffa552, 9, office.floorLamp.x + 0.05, office.floorLamp.y, office.floorLamp.z, 8)
   // The moon and desk lamp carry the room's shadows. Point-light shadows cost six shadow views.

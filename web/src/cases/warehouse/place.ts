@@ -1,3 +1,5 @@
+import { bundle } from '../../places/lead'
+import { wire } from '../../places/wired'
 import { keyboardBody, monitorBody, towerBody } from '../../night/gear'
 import { workstation } from '../../stage/typing'
 import { stageOf } from '../../stage/stage'
@@ -245,6 +247,10 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   keyboardBody(kit.at(kx, 0.8, kz), { w: 0.42, shell: 0x4a525c, keys: 0xd5dbe2 })
   kit.box(-4.15, 0.8, -3.45, 0.36, 0.004, 0.28, 0x3a3f44, { surface: 'metal' })
   towerBody(kit.at(-5.55, 0, -3.7), 0x4f5860)
+  const deskLeads = new THREE.Group()
+  scene.add(deskLeads)
+  wire(deskLeads, kit.at(-4.8, 0, -3.6), { screens: [[-0.25, -0.185]], top: 0.8, back: -0.44, tower: [-0.75, -0.1], pc: false })
+  bundle(deskLeads)
   for (let i = 0; i < 3; i++) filingCabinet(kit.at(-6.62, 0, -1.3 - i * 0.55, Math.PI / 2))
   const seat = (kit: Kit, x: number, z: number, color: number) => { kit.box(x, 0, z, 0.4, 0.035, 0.4, steel, { surface: 'metal' }); kit.box(x, 0.035, z, 0.07, 0.415, 0.07, steel, { surface: 'metal' }); kit.box(x, 0.45, z, 0.46, 0.08, 0.46, color, { surface: 'satin' }); kit.box(x, 0.53, z - 0.22, 0.46, 0.5, 0.05, color, { surface: 'satin' }) }
   const stage = stageOf(scene)

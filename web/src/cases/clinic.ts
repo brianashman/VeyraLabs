@@ -1,5 +1,6 @@
+import { behind } from '../places/wired'
 import { cupboardBody, keyboardBody, monitorBody, phoneBody, printerBody, serverBody, switchBody } from '../night/gear'
-import { bundle, lead } from '../places/lead'
+import { bundle, lead, run as wires } from '../places/lead'
 import { workstation } from '../stage/typing'
 import { stageOf } from '../stage/stage'
 import * as THREE from 'three'
@@ -169,6 +170,12 @@ function cabling(kit: Kit, scene: THREE.Scene) {
   lead(run, ports[1], { at: [1.5, 1.22, -4.414], out: [0, 0, 1] }, 0xd9a52e, [[1.74, 1.45, -4.24], [1.57, 1.14, -4.3]])
   lead(run, ports[2], { at: [2.62, 1.43, -4.414], out: [0, 0, 1] }, 0x8b9197, [[2.1, 1.48, -4.22], [2.4, 1.36, -4.27]])
   lead(run, ports[3], { at: [3.095, 0.975, -4.22], out: [0, 0, 1] }, 0x2f6fb0, [[2.3, 1.36, -4.3], [2.62, 1.18, -4.39], [2.95, 1.05, -4.38], [3.14, 1.04, -4.2]])
+  // The server screen runs from the small computer, and that from a strip on the floor past the shelf's end.
+  lead(run, { at: [2.86, 1.04, -4.303], out: [0, 0, -1] }, { at: [3.045, 0.975, -4.33], out: [-1, 0, 0] }, 0x1d2024, [[2.9, 0.975, -4.36]])
+  kit.box(3.42, 0, -4.36, 0.26, 0.036, 0.055, 0xd8dad6, { surface: 'satin' })
+  kit.box(3.52, 0.036, -4.36, 0.018, 0.004, 0.018, 0xff5b3a, { surface: 'glow', power: 1.6 })
+  wires(run, { at: [3.145, 0.975, -4.32], out: [1, 0, 0] }, { at: [3.29, 0.02, -4.36], out: [-1, 0, 0] }, 0x0e0f11, [[3.21, 0.975, -4.32], [3.21, 0.006, -4.34]])
+  behind(run, kit.at(2.6, 1.1, 3.53, Math.PI))
   bundle(run)
 }
 
