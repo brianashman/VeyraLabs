@@ -7,6 +7,7 @@ import { cases, evidenceOf, fromTicket, place } from '../cases/problems'
 import { jobs, load, titles, verdict } from '../cases/clinicSite'
 import { createCaseScene, type Aimed } from '../cases/scene'
 import { cannotSaveTalk } from '../cases/talk/cannotSave'
+import { useDeskPeople } from '../cases/desktop/people'
 import { accountTalk, reports, starterTalk } from '../cases/talk/others'
 import { moments } from '../cases/talk/moments'
 import { Talk } from '../places/TalkPanel'
@@ -17,7 +18,7 @@ import { bothWays, changed, newLog, note, results, summary, type Log } from '../
 import { done as stepsBetween } from '../cases/powershell'
 import { beats, canSignIn, LAST, leftOpen, screenNow, slow, waiting } from '../cases/later'
 import { Notice, type Message } from '../places/Phone'
-import { heard, pending, stranger, type PeopleState } from '../places/talk'
+import type { PeopleState } from '../places/talk'
 import { KeyHelp, Phone } from '../places/Phone'
 import { PhoneButton } from '../places/PhoneShell'
 import { SoundControls, SoundLevels } from '../places/SoundLevels'
@@ -119,15 +120,9 @@ function Room({ story }: { story: Case }) {
   }, [story, job])
   useEffect(() => {
     const report = reports[story.exercise?.id ?? story.id ?? '']
-    const desk = job === 'account' && sheetOpen?.id === 'console'
-    if (!report || !site || site === tested || !desk && (sheetOpen?.id === 'console' || sheetOpen?.id === 'screen')) return
+    if (!report || !site || site === tested || sheetOpen?.id === 'console' || sheetOpen?.id === 'screen') return
     const due = window.setTimeout(() => {
       if (report.say({ site, read: [] }) === reported.current) return setTested(site)
-      if (desk) {
-        reported.current = report.say({ site, read: [] })
-        setMessages((had) => [...had, { from: report.from, text: reported.current }])
-        return setTested(site)
-      }
       // Ana gets up and goes to try it. What is said is what is true when she gets there.
       const sent = scene.current?.send(() => {
         const at = now.current!
@@ -139,31 +134,11 @@ function Room({ story }: { story: Case }) {
         scene.current?.message()
       })
       if (sent) setTested(site)
-    }, desk ? 7000 : 1500)
+    }, 1500)
     return () => window.clearTimeout(due)
-  }, [site, tested, sheetOpen, story, job])
-  // What somebody there would come out with, sent to the desktop as a message that can be answered.
-  const atDesktop = job === 'account' && sheetOpen?.id === 'console'
-  useEffect(() => {
-    if (!atDesktop || !site) return
-    const due = window.setTimeout(() => {
-      for (const [id, list] of Object.entries(moments.account)) {
-        const memory = people[id] ?? stranger
-        const moment = pending({ ...accountTalk[id], moments: list }, { site, read: found, waiting: 0 }, memory)
-        if (!moment) continue
-        const from = id === 'ana' ? 'Ana' : id === 'okafor' ? 'Dr. Okafor' : accountTalk[id].name
-        const message: Message = { from, text: moment.say }
-        message.replies = moment.replies.map(([ask, answer, mood]) => ({ text: ask, pick: () => {
-          setMessages((had) => [...had.map((m) => m === message ? { from, text: m.text } : m), { from, text: ask, mine: true }, { from, text: answer }])
-          setPeople((all) => ({ ...all, [id]: heard(moment, all[id] ?? stranger, mood) }))
-        } }))
-        setMessages((had) => [...had, message])
-        setPeople((all) => ({ ...all, [id]: heard(moment, all[id] ?? stranger) }))
-        return
-      }
-    }, 4000)
-    return () => window.clearTimeout(due)
-  }, [atDesktop, site, people, found])
+  }, [site, tested, sheetOpen, story])
+  // At the server's desktop people write there instead of getting up to go and try.
+  useDeskPeople({ on: job === 'account' && sheetOpen?.id === 'console', site, found, report: reports[story.exercise?.id ?? story.id ?? ''], reported, people, setPeople, setMessages })
   // The server and the user's computer are used full size; everything else is a sheet to read.
   const sheet = 'absolute top-1/2 left-1/2 flex max-h-[85%] w-[min(36rem,92%)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto border border-line bg-surface p-5'
   const computer = !!job && (sheetOpen?.id === 'console' || sheetOpen?.id === 'screen')

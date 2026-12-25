@@ -1,0 +1,13 @@
+/* Workspaces slide sideways and the overview shrinks the windows themselves: only position, size and opacity. */
+.os-managed .os-space { container-type: size; }
+.os-managed .os-window:not(.os-min) { translate: calc(var(--away, 0) * (100cqw + 40px)) 0; }
+.os-managed .os-window.os-away:not(.os-min) { visibility: hidden; transition: translate var(--move) var(--ease), visibility 0s var(--move); }
+.os-managed .os-window.os-picking { visibility: visible; opacity: 1; translate: var(--ov-x, 0) var(--ov-y, 0); scale: var(--ov-s, 1); transition: translate var(--move) var(--ease), scale var(--move) var(--ease), opacity var(--move) ease; }
+.os-pick { position: absolute; inset: 0; z-index: 3; border: 0; border-radius: inherit; background: transparent; }
+.os-pick:hover, .os-pick:focus-visible { box-shadow: inset 0 0 0 5px var(--accent); }
+.os-overview { position: absolute; inset: 0; background: #0b122066; animation: os-veil-in var(--move-out) var(--ease-out); }
+.os-overview > div { display: flex; justify-content: center; gap: 10px; padding-top: 14px; }
+.os-overview button { min-width: 7rem; border: 1px solid var(--shell-line); border-radius: 999px; background: var(--shell-raised); padding: 6px 14px; color: var(--shell-ink); }
+.os-overview button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink, #fff); }
+@keyframes os-veil-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .os-overview { animation: none; } .os-managed .os-window { transition: none !important; } }

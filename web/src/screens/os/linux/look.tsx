@@ -8,6 +8,7 @@ import type { Tray } from '../Shell'
 
 export const linuxLook = ({ dark }: { dark?: boolean } = {}) => ({
   look: 'os-linux',
+  manage: { spaces: 4, gap: 8 },
   motion: LINUX_MOTION,
   wallpaper: <LinuxWallpaper />,
   tray: (parts: Tray) => <LinuxTray {...parts} darkFirst={dark} />,
