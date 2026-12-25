@@ -9,9 +9,6 @@ export const tabs = {
   SOC: [['Alert queue', '/soc'], ['Investigations', '/soc?view=investigations'], ['Rule tuning', '/soc?view=tuning'], ['Shift settings', '/soc?view=settings']],
 }
 
-/** Whether a link has content for this system. The networking drills are about Linux tools. */
-export const offered = (to: string, system: string) => system === 'linux' || to !== '/problems?view=networking'
-
 /** The handmade place that suits a system, where one has been built. */
 export const placeOf = (system: string) => ({ linux: '/datacenter', rocky: '/basement', windows: '/case/win-share-cannot-save' } as Record<string, string | undefined>)[system]
 
@@ -45,7 +42,7 @@ export const sections = [
       { to: '/problems', label: 'Tickets', note: 'Fix a broken server' },
       { to: '/ask', label: 'Ask for a lab', note: 'Say what you want to practice' },
       { to: '/problems?view=questions', label: 'Questions', note: 'Short checks on what you practiced' },
-      { to: '/problems?view=networking', label: 'Networking', note: 'Drills on Linux tools and IPv4' },
+      { to: '/problems?view=networking', label: 'Networking', note: 'IPv4 and network drills' },
       { to: '/create', label: 'Create a problem', note: 'Draft one with your AI model' },
     ],
   },

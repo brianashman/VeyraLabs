@@ -1,6 +1,7 @@
 import { Check, X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { post, request, useApi } from '../lib/api'
+import { usePrefs } from '../lib/prefs'
 import { Alert, Button, Section, cn } from './ui'
 
 type Kind = { id: string; topic: string; title: string }
@@ -21,9 +22,14 @@ function choose(kinds: Kind[], pick: string, last?: string) {
   return pool[Math.floor(Math.random() * pool.length)]
 }
 
-/** Short exercises in reading Linux network output and working with IPv4 addresses. The server holds the answers. */
+/**
+ * Short exercises in reading Linux network output and working with IPv4 addresses. The server holds the answers.
+ * The output is from Linux tools, so the other systems get the address work only.
+ */
 export default function Networking() {
-  const { data: kinds, error } = useApi<Kind[]>('/api/drills')
+  const { data: all, error } = useApi<Kind[]>('/api/drills')
+  const { system } = usePrefs().prefs
+  const kinds = useMemo(() => (system === 'linux' ? all : all?.filter((k) => k.topic === 'Subnetting')), [all, system])
   const [pick, setPick] = useState(() => localStorage.getItem(PICKED) ?? '')
   const [drill, setDrill] = useState<Drill>()
   const [answers, setAnswers] = useState<string[]>([])

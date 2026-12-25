@@ -47,7 +47,7 @@ export default function ProblemsPage() {
   const [search, setSearch] = useSearchParams()
   const wanted = search.get('start')
   const asking = search.get('view') === 'questions'
-  const drilling = search.get('view') === 'networking' && system === 'linux'
+  const drilling = search.get('view') === 'networking'
   // Investigations moved to SOC, so an old link to them follows.
   const moved = useLocation().hash === '#investigations'
   useEffect(() => {
@@ -147,7 +147,7 @@ export default function ProblemsPage() {
   const deleted = removed.data?.filter((r) => !r.id.startsWith('veyra.')) ?? []
 
   return (
-    <Page title="Problems" subtitle={drilling ? 'Read Linux network output and work with IPv4.' : asking ? 'Short questions on what you have practiced.' : 'Realistic tickets. Find the cause, fix it, explain it.'}
+    <Page title="Problems" subtitle={drilling ? (system === 'linux' ? 'Read Linux network output and work with IPv4.' : 'Work with IPv4 addresses and subnets.') : asking ? 'Short questions on what you have practiced.' : 'Realistic tickets. Find the cause, fix it, explain it.'}
       actions={
         !asking && !drilling && <AddProblem added={refresh} />
       }>
