@@ -325,17 +325,21 @@ const draws = (what) => !quiet.test(what) || /stage-check|shots|drive\.mjs|perf\
 
 /** What makes the computer too busy to start anything while nothing of this queue runs, or undefined. That load is
  *  then someone else's: another project that does not use the queue, or the owner. */
-async function busy(what) {
+async function busy() {
   if (os.freemem() / 1e6 < (test.busyFreeMB ?? 4000)) return 'less than 4 GB of memory is free'
   const [idle, all] = times()
   await new Promise((done) => setTimeout(done, 1000))
   const [idle2, all2] = times()
   if (100 * (1 - (idle2 - idle) / (all2 - all || 1)) > (test.busyCpu ?? 70)) return 'other programs are using most of the processor'
-  if (!draws(what)) return
+}
+
+/** Whether the graphics card is busy, or was within the last minute: its load comes and goes between frames of work. */
+function cardBusy(ticket) {
   try {
     const [used, total, load] = execFileSync('nvidia-smi', ['--query-gpu=memory.used,memory.total,utilization.gpu', '--format=csv,noheader,nounits'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).split(',').map(Number)
-    if (load > (test.busyGpu ?? 50) || used > total * 0.8) return 'other programs are using the graphics card'
+    if (load > (test.busyGpu ?? 50) || used > total * 0.8) ticket.cardAt = Date.now()
   } catch { /* no such card to ask */ }
+  return Date.now() - (ticket.cardAt ?? 0) < (test.cardRest ?? 60) * 1000 ? 'other programs are using the graphics card' : undefined
 }
 
 /** Why this one may not start yet, or undefined once it has taken a turn. */
@@ -359,7 +363,13 @@ async function tryTake(ticket, urgent) {
   if (same) return `"${same.what}" runs in this copy`
   // Waited out for half an hour at most, so that work is never stuck for good behind a program that stays busy.
   if (!running.length && !urgent && Date.now() - ticket.since < (test.busyPatience ?? 1800) * 1000) {
-    const why = await busy(ticket.what)
+    const why = await busy()
+    if (why) return why
+  }
+  // No limit on this one: the owner's other work is on the card, and ours waits however long that takes. Nothing of
+  // ours can be the cause, since only one run that draws goes at a time.
+  if (!urgent && draws(ticket.what) && !running.some((h) => draws(h.what))) {
+    const why = cardBusy(ticket)
     if (why) return why
   }
   if (running.length) {
