@@ -15,7 +15,7 @@
   "unsafe": [
     {
       "name": "everyone gets full access to Projects",
-      "fails": ["projects-narrow"],
+      "fails": ["projects-named"],
       "run": [
         "Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full -Force | Out-Null",
         "Grant-SmbShareAccess -Name Projects -AccountName 'Project Team' -AccessRight Change -Force | Out-Null"
