@@ -76,7 +76,7 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
   scene.add(frame)
 
   camera.position.set(start.x, EYE, start.z)
-  let yaw = start.yaw, pitch = -0.08, aimed: S | undefined, paused = false
+  let yaw = start.yaw, pitch = -0.08, aimed: S | undefined, paused = false, covered = false
   const held = new Set<string>()
   /** While somebody is being talked to the eye goes where their face is clear to see, and afterwards back. */
   let talking: Person | undefined, eyeAt: THREE.Vector3 | undefined, stoodAt: THREE.Vector3 | undefined
@@ -210,7 +210,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
     if (best) frame.box.copy(outline(best.box))
     if (best?.spot !== aimed) { aimed = best?.spot; on.aim(aimed) }
     place.tick?.(now)
-    if (due()) {
+    // Nothing is painted that a whole screen lies over.
+    if (!covered && due()) {
       draw()
       meter.frame(now)
       host.dataset.drawn = 'true'
@@ -251,6 +252,8 @@ export function createWalk<S extends Aimable>(host: HTMLElement, make: (scene: T
       frame.visible = was
       return found.concat(hands, flicker(scene))
     },
+    /** A screen fills the view, so the room need not be drawn. */
+    cover: (yes: boolean) => { covered = yes },
     /** While something is being read the walker stands still and the mouse is free. */
     pause: (yes: boolean) => {
       paused = yes

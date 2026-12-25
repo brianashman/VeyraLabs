@@ -1,0 +1,31 @@
+/*
+ * What the programs of the 3D places need inside the shared desktop's windows. They are made of the app's own pieces
+ * (text-ink, border-line, bg-surface), so those take the computer's colours here and nothing looks pasted in.
+ */
+.laptop .os-body {
+  --bg: var(--face); --surface: var(--face); --sunk: var(--face-alt); --line: var(--face-line); --rule: var(--field-line, #b9c6c3);
+  --ink: var(--ink-face); --muted: var(--dim-face); --on-accent: var(--accent-ink, #fff);
+  --good: #24683f; --warn: #7d5700; --bad: #a1341d;
+}
+.laptop.os-linux[data-dark] .os-body, .laptop .os-window-dark > .os-body { --good: #8fd1a8; --warn: #e8c589; --bad: #f28b82; }
+/* A console on a Windows machine is dark in a light desktop. */
+.laptop:not(.os-linux) .os-window-dark > .os-body { --bg: #0f2038; --surface: #0f2038; --sunk: #17304f; --line: #2c4266; --rule: #4a6590; --ink: #e4ecf7; --muted: #9db1cc; --accent: #8cc4f5; --on-accent: #0f2038; color: var(--ink); color-scheme: dark; }
+.laptop.os-linux .os-window-dark > .os-body { --bg: var(--term-back); --surface: var(--term-back); --sunk: #1d2331; --line: #ffffff1c; --rule: #ffffff38; --ink: #e8ecf4; --muted: #a3adc0; --accent: #8ab5f8; --on-accent: #0c1424; color: var(--ink); color-scheme: dark; }
+.laptop .os-body :is(button, .btn) { border-radius: var(--small); }
+
+/* What a program shows fills its window and scrolls inside it. */
+.laptop .os-body > div { min-width: 0; }
+.laptop .fill { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 8px; }
+.laptop .desk-tab:not([hidden]) { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.laptop .desk-tab > * { flex: 1; min-height: 0; }
+.laptop .logview-rows { max-height: none; }
+
+/* A colour for each program, all of one strength. */
+.laptop :is([data-task='alerts'], [data-task='calls']) { --tile: #a6543f; }
+.laptop :is([data-task='tickets'], [data-task='ticket'], [data-task='about']) { --tile: #2f6fc4; }
+.laptop :is([data-task='security'], [data-task='messages']) { --tile: #9a6a2f; }
+.laptop :is([data-task='status'], [data-task='load']) { --tile: #23806f; }
+.laptop :is([data-task='logs'], [data-task='notes']) { --tile: #7a5a9e; }
+.laptop :is([data-task='disk'], [data-task='round']) { --tile: #5a7a3c; }
+.laptop [data-task='ports'] { --tile: #5a6478; }
+.laptop [data-task='work'] { --tile: #252b3a; }

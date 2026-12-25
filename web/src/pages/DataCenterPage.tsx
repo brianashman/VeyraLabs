@@ -455,11 +455,10 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
         </section>
       )}
       {job && attempt && (
-        // The terminal and the ticket side by side on a laptop screen, so the help is in sight.
-        <div className="contents [&_.desk-wide]:w-[min(44rem,100%)]! [&_.desk-window:not(.desk-wide)]:w-[min(24rem,100%)]!">
-        <Desktop key={attempt.id} name={job.server} note={`${attempt.labId ? attempt.environment : `Simulated ${real ? 'Rocky' : 'Ubuntu'} server`} · ${words[stateOf(job).look]}`} close={() => setOpen(undefined)} programs={[
+        // The terminal and the ticket side by side, so the help is in sight.
+        <Desktop covered={(yes) => scene.current?.cover(yes)} key={attempt.id} name={job.server} note={`${attempt.labId ? attempt.environment : `Simulated ${real ? 'Rocky' : 'Ubuntu'} server`} · ${words[stateOf(job).look]}`} close={() => setOpen(undefined)} programs={[
           { id: 'terminal', title: 'Terminal', dark: true, wide: true, tabs: true, body: (
-            <div className="h-[clamp(19rem,calc(100vh-22rem),30rem)]">
+            <div className="fill">
               <Suspense fallback={<p className="p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal attemptId={attempt.id} host={job.server} /></Suspense>
             </div>
           ) },
@@ -473,7 +472,6 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
             </>
           ) },
         ]} />
-        </div>
       )}
       {job && !attempt && (
         <section aria-label={job.server} className={`${sheet} w-[min(34rem,94%)]`}>

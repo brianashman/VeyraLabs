@@ -4,6 +4,7 @@ import { coatStand } from '../cases/props'
 import { keyboardBody, monitorBody, phoneBody, towerBody } from './gear'
 import { Kit, panel, random } from './kit'
 import { clockFace, codeScreen, logScreen, monitorScreen, painted, screenMaterial, sign, whiteboard } from './textures'
+import { laptopsFollow } from './laptops'
 import { foliage } from './parts'
 import { FLOOR } from './floor'
 import type { Walls } from './room'
@@ -16,6 +17,7 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
   const rng = random(53)
   const steam: THREE.Vector3[] = []
   const monitor = monitorScreen(healthy)
+  laptopsFollow(healthy)
   const logs = [logScreen('journalctl -f', 2), logScreen('access.log', 9)]
   const code = codeScreen(4)
 

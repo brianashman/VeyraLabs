@@ -8,7 +8,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { registerTerminal, terminalSelectionChanged } from '../lib/labContext'
 import { usePrefs } from '../lib/prefs'
 import { terminalScheme } from '../lib/terminal'
-import { TextScale } from '../screens/scale'
+import { MachineColours, TextScale } from '../screens/scale'
 import { Button, cn } from './ui'
 
 type Status = 'connecting' | 'connected' | 'closed' | 'error'
@@ -23,7 +23,10 @@ export default function Terminal({ attemptId, host: name = 'veyra-sim' }: { atte
   const [message, setMessage] = useState('')
   const [session, setSession] = useState(0)
   const { prefs, theme } = usePrefs()
-  const scheme = terminalScheme(prefs.terminalColours, theme)
+  // A computer in a 3D place has colours of its own, which give way to a choice made in Settings.
+  const machine = useContext(MachineColours)
+  const chosen = terminalScheme(prefs.terminalColours, theme)
+  const scheme = machine && prefs.terminalColours === 'theme' ? { ...chosen, bar: 'border-white/10 text-[#a3adc0]', theme: { ...chosen.theme, ...machine } } : chosen
   const { terminalBlink, terminalCursor, terminalFontSize, terminalLineHeight, terminalScrollback, reduceMotion } = prefs
   const xterm = useRef<Xterm>(null)
   const fitter = useRef<FitAddon>(null)
@@ -64,6 +67,7 @@ export default function Terminal({ attemptId, host: name = 'veyra-sim' }: { atte
 
   useEffect(() => {
     const term = new Xterm({
+      allowTransparency: true,
       cursorBlink: terminalBlink && !reduceMotion,
       cursorStyle: terminalCursor,
       fontFamily: MONO,

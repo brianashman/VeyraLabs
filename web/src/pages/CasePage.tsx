@@ -325,7 +325,7 @@ function Room({ story }: { story: Case }) {
             </>
           ) },
         ]
-        return <Desktop name={serving ? 'File server' : open.title} note="Simulated computer" programs={programs} close={() => setOpen(undefined)} />
+        return <Desktop system="windows" covered={(yes) => scene.current?.cover(yes)} name={serving ? 'File server' : open.title} note="Simulated computer" programs={programs} close={() => setOpen(undefined)} />
       })()}
       {sheetOpen && !computer && (
         <section aria-label={sheetOpen.title} className={sheet}>

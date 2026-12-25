@@ -94,7 +94,7 @@ export function Dial({ state, change }: { state: State; change: (next: State) =>
 }
 
 /** The computer on the control desk. The player walks there and sits down at it; the room goes on around them. */
-export function Desk({ state, change, manual, close, lines, setLines }: { state: State; change: (next: State) => void; manual: () => void; close: () => void; lines: string[]; setLines: (next: string[]) => void }) {
+export function Desk({ state, change, manual, close, lines, setLines, covered }: { covered?: (yes: boolean) => void; state: State; change: (next: State) => void; manual: () => void; close: () => void; lines: string[]; setLines: (next: string[]) => void }) {
   const { night } = state
   const send = (line: string) => {
     if (!line.trim()) return
@@ -130,11 +130,8 @@ export function Desk({ state, change, manual, close, lines, setLines }: { state:
       </>
     ) },
   ]
-  // Four windows side by side on a laptop screen; each can be moved, resized or filled.
   return (
-    <div className="contents [&_.desk-wide]:w-[min(40rem,100%)]! [&_.desk-window]:w-[min(30rem,100%)] [&_.logview-rows]:max-h-36! [&_.term]:h-72!">
-      <Desktop name={`Control desk · ${clock(night.t)}`} note={night.t < CALM ? 'A quiet minute to look round' : night.ringing ? 'The desk phone is ringing: step back and pick it up' : 'Night desk'} system="ubuntu" programs={programs} close={close} />
-    </div>
+      <Desktop id="night-desk" covered={covered} name={`Control desk · ${clock(night.t)}`} note={night.t < CALM ? 'A quiet minute to look round' : night.ringing ? 'The desk phone is ringing: step back and pick it up' : 'Night desk'} system="ubuntu" programs={programs} close={close} />
   )
 }
 
