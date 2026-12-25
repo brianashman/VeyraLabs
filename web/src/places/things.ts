@@ -103,6 +103,7 @@ export function bin(kit: Kit, scene: THREE.Scene, at: At): Thing {
 /** A fish tank on its stand. Feeding it brings the fish up. */
 export function fishTank(kit: Kit, scene: THREE.Scene, at: At): Thing {
   const turn = at.turn ?? 0, k = kit.at(at.x, 0, at.z, turn)
+  own('fish tank', () => {
   k.box(0, 0, 0, 0.8, 0.82, 0.34, 0x9a7552, { surface: 'satin' })
   k.box(0, 0.82, 0, 0.76, 0.03, 0.32, dark, { surface: 'satin' })
   k.box(0, 0.85, 0, 0.72, 0.04, 0.28, 0xb9a47c)
@@ -110,12 +111,15 @@ export function fishTank(kit: Kit, scene: THREE.Scene, at: At): Thing {
   for (const u of [-0.368, 0.368]) for (const v of [-0.148, 0.148]) k.box(u, 0.85, v, 0.022, 0.42, 0.022, dark, { surface: 'satin' })
   k.box(0, 1.255, 0, 0.6, 0.012, 0.06, 0xbfe6ff, { surface: 'glow', power: 1.2 })
   for (let i = 0; i < 5; i++) k.box(-0.28 + i * 0.05, 0.89, -0.07 + (i % 2) * 0.03, 0.012, 0.12 + (i % 3) * 0.05, 0.012, 0x4f8a52, { jitter: 0.3 })
+  })
   const water = mesh(scene, new THREE.BoxGeometry(0.73, 0.38, 0.29), new THREE.MeshStandardMaterial({ color: 0x6fc3df, transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false }), at.x, 1.07, at.z)
   water.rotation.y = turn
+  water.userData.object = 'fish tank'
   const body = new THREE.ConeGeometry(0.022, 0.075, 6).rotateX(Math.PI / 2)
   const tail = new THREE.ConeGeometry(0.018, 0.03, 4).rotateX(Math.PI / 2).translate(0, 0, -0.048)
   const fish = [0xe8833a, 0xe8833a, 0xf2c14e, 0x4a90d9, 0xd9534f].map((color, i) => {
     const one = new THREE.Group()
+    one.userData.object = 'fish tank'
     one.add(new THREE.Mesh(body, solid(color)), new THREE.Mesh(tail, solid(color)))
     scene.add(one)
     return { one, speed: 0.5 + i * 0.13, phase: i * 1.7, y: 0.97 + (i % 3) * 0.08, z: -0.07 + (i % 4) * 0.045 }

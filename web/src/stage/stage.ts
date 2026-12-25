@@ -97,7 +97,7 @@ function solidMesh(o: THREE.Object3D): o is THREE.Mesh {
   // Boxes that only keep the walker out, or catch the pointer, are not there to be seen or stood on.
   const material = (o as THREE.Mesh).material
   if (!o.visible || (!Array.isArray(material) && !material.visible)) return false
-  for (let up: THREE.Object3D | null = o; up; up = up.parent) if (up.userData.person || up.userData.held || up.userData.loose || up.userData.door || up.userData.adopted) return false
+  for (let up: THREE.Object3D | null = o; up; up = up.parent) if (up.userData.person || up.userData.held || up.userData.loose || up.userData.door || up.userData.adopted === true) return false
   return true
 }
 

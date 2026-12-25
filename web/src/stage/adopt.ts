@@ -65,7 +65,8 @@ export function adoptable(found: Found[], room: Part[]) {
   return found.filter((f) => {
     const b = union(f.parts)
     if (Math.max(...[0, 1, 2].map((i) => b.max[i] - b.min[i])) > SMALL || b.min[1] < 0.3 || b.min[1] > 1.8) return false
-    return tops.some((t) => Math.abs(t.max[1] - b.min[1]) < 0.012 && t.min[0] < b.max[0] && t.max[0] > b.min[0] && t.min[2] < b.max[2] && t.max[2] > b.min[2])
+    // Sunk a little into its top still counts: the engine lifts it out.
+    return tops.some((t) => t.max[1] - b.min[1] > -0.012 && t.max[1] - b.min[1] < 0.03 && t.min[0] < b.max[0] && t.max[0] > b.min[0] && t.min[2] < b.max[2] && t.max[2] > b.min[2])
   }).map((f) => {
     const b = union(f.parts)
     const anchor: V3 = [(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2]
