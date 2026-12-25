@@ -7,7 +7,7 @@ import { frost } from './Wallpaper'
 const DARK = 'veyralabs.screen.dark'
 type Notice = { id: string; title: string; text: string; open: string }
 
-export function LinuxTray({ panel, setPanel, open, network, sound, leave, smaller, larger, darkFirst }: Tray & {
+export function LinuxTray({ panel, setPanel, open, network, sound, leave, smaller, larger, wm, darkFirst }: Tray & {
   /** Dark until the player chooses. */
   darkFirst?: boolean
 }) {
@@ -39,6 +39,12 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
 
   return (
     <div ref={here} className="lx-tray">
+      {wm && (
+        <div className="lx-spaces" role="group" aria-label="Workspaces">
+          {Array.from({ length: wm.spaces }, (_, n) => <button key={n} type="button" aria-label={`Workspace ${n + 1}${wm.used.includes(n) ? ', in use' : ''}`} title={`Workspace ${n + 1} (Alt+${n + 1})`} aria-pressed={n === wm.space} data-used={wm.used.includes(n) || undefined} onClick={() => wm.go(n)} />)}
+          <button type="button" className="lx-all" aria-label="Show all windows" title="Show all windows (Alt+↑)" aria-expanded={wm.over} onClick={wm.overview}><Icon name="restore" /></button>
+        </div>
+      )}
       <button type="button" data-panel className="lx-pill" aria-label={status ? `Quick settings. Network: ${status}` : 'Quick settings'} aria-expanded={panel === 'quick'} onClick={() => toggle('quick')}>
         {network && <Icon name={network.fault ? 'offline' : 'network'} />}{sound && <Icon name="sound" />}<Icon name="power" />
       </button>
@@ -59,6 +65,11 @@ export function LinuxTray({ panel, setPanel, open, network, sound, leave, smalle
             <button type="button" className="lx-step" aria-label="Smaller text" disabled={!smaller} onClick={smaller}>A−</button>
             <button type="button" className="lx-step" aria-label="Larger text" disabled={!larger} onClick={larger}>A+</button>
           </div>
+          {wm && (
+            <button type="button" role="switch" aria-checked={wm.tiled} className="lx-row" onClick={() => wm.setTiled(!wm.tiled)}>
+              <span className="lx-badge"><Icon name="apps" /></span><span><b>Tile windows</b><small>Open windows share the screen</small></span><span className="lx-switch" />
+            </button>
+          )}
           <button type="button" role="switch" aria-checked={dark} className="lx-row" onClick={() => choose(!dark)}>
             <span className="lx-badge"><Icon name="moon" /></span><span><b>Dark style</b></span><span className="lx-switch" />
           </button>

@@ -53,6 +53,9 @@
 .os-linux .os-snap-left { inset: 8px calc(50% + 4px) 4px 8px; border-radius: var(--round); }
 .os-linux .os-snap-right { inset: 8px 8px 4px calc(50% + 4px); border-radius: var(--round); }
 
+/* The keyboard's ring takes the accent here. */
+.os.os-linux :is(button, input, select, textarea, [tabindex]):focus-visible { outline-color: var(--accent); }
+
 /* The launcher: the whole screen, frosted, with a search box over a wide grid. */
 .os-linux .os-startmenu { inset: 36px 0 0; translate: none; width: auto; max-height: none; align-items: center; gap: 28px; padding: 36px 16px 96px; border: 0; border-radius: 0; background: var(--frost) center / 100vw 100vh, var(--shell-raised); box-shadow: none; }
 .os-linux .os-startmenu input { width: min(26rem, 100%); flex: none; border-radius: 999px; background: var(--field); padding: 11px 20px; font-size: 15px; }
@@ -64,6 +67,15 @@
 .os-linux .os-panel { color: var(--shell-ink); color-scheme: var(--scheme); }
 .os-linux .os-menu { border-radius: 12px; background: var(--shell-raised); }
 .os-linux .os-menu button:hover:not(:disabled), .os-linux .os-menu button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+
+/* Workspaces as dots, the one shown drawn long. */
+.lx-spaces { display: flex; align-items: center; gap: 2px; margin-right: 8px; }
+.os-linux .os-taskbar .lx-spaces button:not(.lx-all) { width: 22px; min-width: 22px; background: none; }
+.lx-spaces button:not(.lx-all)::after { content: ''; width: 8px; height: 8px; border-radius: 999px; background: var(--shell-line); box-shadow: inset 0 0 0 1px var(--shell-dim); transition: scale var(--move) var(--ease); }
+.lx-spaces button[data-used]::after { background: var(--shell-dim); }
+.os-linux .os-taskbar .lx-spaces button[aria-pressed='true'] { width: 34px; }
+.lx-spaces button[aria-pressed='true']:not(.lx-all)::after { width: 26px; background: var(--accent); box-shadow: none; }
+.lx-all .os-icon { width: 15px; height: 15px; }
 
 /* The end of the bar, and the clock in its middle. */
 .lx-tray { display: flex; align-items: center; gap: 6px; }
@@ -77,7 +89,11 @@
 
 .lx-popup { top: 44px; right: 10px; display: flex; width: 20rem; max-height: calc(100% - 130px); flex-direction: column; gap: 6px; overflow: auto; padding: 12px; border-radius: 20px; background: var(--frost) right top / 100vw 100vh, var(--shell-raised); box-shadow: 0 18px 48px #0b122052; transform-origin: top right; }
 .lx-popup.lx-middle { right: auto; left: 50%; translate: -50% 0; transform-origin: top center; }
-.lx-popup button, .lx-toast button { height: auto; }
+/* They hang from the bar in the markup, so its button sizes and lettering are undone. */
+.os.os-linux .lx-popup button, .os.os-linux .lx-toast button { height: auto; min-height: 32px; flex: none; }
+.os.os-linux .lx-popup .lx-row { justify-content: flex-start; padding: 8px; }
+.os.os-linux .lx-popup .lx-note, .os.os-linux .lx-toast .lx-note { flex: 1; align-items: flex-start; }
+.lx-popup, .lx-toast { font-family: 'Source Sans 3 Variable', system-ui, sans-serif; font-size: 14px; }
 .lx-popup h3 { margin: 0 4px; font-size: 13px; font-weight: 600; color: var(--shell-dim); }
 .lx-row { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 8px; text-align: left; }
 .lx-row > span:nth-child(2) { display: flex; flex: 1; min-width: 0; flex-direction: column; line-height: 1.3; }
