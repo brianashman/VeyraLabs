@@ -18,7 +18,6 @@ export function createHeldLead(scene: THREE.Scene, camera: THREE.Camera) {
   shown.visible = false
   // It moves all over the room, so where it was first drawn says nothing about where it is.
   cord.frustumCulled = false
-  scene.add(shown)
   let rope: Rope | undefined, held: string | undefined
 
   /** Where the hand is: low and to the right of the eye. */
@@ -31,6 +30,8 @@ export function createHeldLead(scene: THREE.Scene, camera: THREE.Camera) {
     plug.position.copy(points[points.length - 1])
     plug.lookAt(points[points.length - 2])
     shown.visible = true
+    // Added only now: the place is finished and measured while there is still nothing here to stumble on.
+    if (!shown.parent) scene.add(shown)
   }
 
   return {
