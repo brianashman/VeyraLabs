@@ -4,7 +4,7 @@ import { useKept } from '../places/reports'
 import { Told } from '../places/Told'
 import { keyName } from '../places/feel'
 import { dev } from '../lib/dev'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { createCaseScene } from '../cases/scene'
 import type { Evidence, Place } from '../cases/types'
@@ -28,6 +28,10 @@ import { CameraReplay, RuleEditor, SiteLog, Terminal, weekOf } from '../secops/T
 import type { Site, SiteEvent } from '../site/model'
 import { swipe } from '../site/physical'
 import { grade, type Graded } from '../site/scenario'
+import { cable } from '../site/model'
+
+// The warehouse is only loaded by somebody who walks over to it.
+const BaySearch = lazy(() => import('../secops/BaySearch'))
 
 const key = 'veyralabs.secops'
 let starting: Promise<string> | undefined
@@ -89,6 +93,8 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
   const [aim, setAim] = useState<Spot>()
   const [locked, setLocked] = useState(false)
   const [open, setOpen] = useState<Spot | 'notebook' | 'brief' | 'night' | undefined>('brief')
+  /** Next door, looking for the box. The security room waits as it was. */
+  const [searching, setSearching] = useState(false)
   const navigate = useNavigate()
   const readKey = bay ? `${key}.read.bay` : `${key}.read`
   const [found, setFound] = useState(() => stored(readKey))
@@ -145,16 +151,16 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
     room.setPins(board.pins.map((p) => ({ when: stamp(p.time), host: p.host, summary: p.summary, shows: story.stages.find((s) => s.id === p.stage)?.text ?? '' })))
   }, [board.pins, story.stages, room])
   useEffect(() => {
-    scene.current?.pause(!!open)
+    scene.current?.pause(!!open || searching)
     if (open && typeof open !== 'string' && open.tool === 'console') setReadLog(true)
     if (open && typeof open !== 'string') room.openUp(open.id)
     if (open && typeof open !== 'string' && !open.tool) setFound((had) => had.includes(open.id) ? had : [...had, open.id])
-  }, [open, room])
+  }, [open, room, searching])
   useEffect(() => {
     localStorage.setItem(readKey, JSON.stringify(found))
   }, [found, readKey])
   const reading = !!open && typeof open !== 'string' && !open.tool
-  useRoomKeys(!!open, reading, () => setOpen(undefined), () => setOpen('notebook'))
+  useRoomKeys(!!open, reading, () => setOpen(undefined), () => { if (!searching) setOpen('notebook') })
   useEffect(() => {
     if (found.length || site.events.length > incident.site().events.length) reached(incident.id, result?.every((c) => c.ok) ? 'done' : 'started')
   }, [found, site, result, incident])
@@ -183,13 +189,21 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
     careful: 'Jo, the scanners and the staff still have to work tomorrow.',
   } : undefined
   const opened = tool ? incident.consoles[tool] : undefined
-  return (
-    <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
+  return (<>
+    {searching && (
+      <Suspense fallback={<Loading />}>
+        <BaySearch site={site} pull={() => setSite((s) => cable(s, 'box', 0))} back={() => setSearching(false)} />
+      </Suspense>
+    )}
+    <main ref={main} id={searching ? undefined : 'main'} data-lenis-prevent className={searching ? 'hidden' : 'relative overflow-hidden bg-[#0d121b]'}>
       <div ref={host} className="room-host absolute inset-0" />
       {failed && <p className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">This computer could not draw the 3D room.</p>}
       <Hud task={open === 'brief' ? undefined : task} title={incident.title} locked={locked} open={!!open} prompt={aim && `${aim.tool ? 'Use' : 'Read'}: ${aim.name}`} notebook={() => setOpen('notebook')} sound={(next) => scene.current?.sound(next)}
         sub={<>{found.length} of {sheets.length} things read{bay ? '' : ` · ${board.pins.length} records pinned`}</>}
-        actions={<Button size="sm" disabled={!bay && !week.length} onClick={pass}>Let the night pass</Button>} />
+        actions={<>
+          {bay && <Button size="sm" variant="secondary" onClick={() => setSearching(true)}>Look in the loading bay</Button>}
+          <Button size="sm" disabled={!bay && !week.length} onClick={pass}>Let the night pass</Button>
+        </>} />
       {open === 'brief' && (
         <Sheet label="The call">
           <h2 className="font-serif text-xl font-semibold">{incident.title}</h2>
@@ -288,6 +302,7 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
         </Sheet>
       )}
     </main>
+  </>
   )
 }
 

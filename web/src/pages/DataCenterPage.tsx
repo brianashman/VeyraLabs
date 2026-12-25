@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router'
 import { jobs, rockyJobs, type Job, type Look, type Shown } from '../cases/datacenter/jobs'
 import type { Spot } from '../cases/datacenter/place'
 import { createDataCenter, type PlaceName } from '../cases/datacenter/scene'
-import { step as driveStep, check, FAILED, hall, type Hall } from '../site/hall'
+import { step as driveStep, check, FAILED, hall, leadOf, type Hall } from '../site/hall'
 import { inHand, items } from '../cases/datacenter/items'
 import { prompt } from '../places/hands'
 import * as power from '../site/feed'
@@ -28,6 +28,7 @@ const Terminal = preloaded(() => import('../components/Terminal'))
 type Health = { status: string; healthy: boolean; ticket?: string; broke?: string[] }
 /** What a step by hand has just broken for good, in words, or nothing. */
 function harm(before: Held, next: Held) {
+  if (leadOf(next.drive).drops > leadOf(before.drive).drops) return 'The network plug pulled out of files-02 on its rails. The file share is down until the lead is back in.'
   if (next.drive.lost && !before.drive.lost) return 'files-02 has lost data. In a mirror of two, once one drive has failed the other holds the only copy, and that one came out.'
   if (next.feed.dropped && !before.feed.dropped) return 'A customer server has gone down: it lost both its power feeds. Each server has two so that one can fail. Restore one, then the other.'
   if (next.feed.retrips > before.feed.retrips) return 'The breaker tripped again as you closed it. The fault is still connected: find it and unplug it first.'

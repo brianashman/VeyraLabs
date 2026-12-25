@@ -29,7 +29,7 @@ export function shapes(parts: Part[]): Part[] {
 
 let library: Promise<typeof RAPIER_NS> | undefined
 /** Loaded once, and only when a place has something to move: starting it twice would pull it from under the first. */
-const rapier = () => library ??= import('@dimforge/rapier3d-compat').then(async (module) => {
+export const rapier = () => library ??= import('@dimforge/rapier3d-compat').then(async (module) => {
   const R = module.default as typeof RAPIER_NS
   await R.init()
   return R
