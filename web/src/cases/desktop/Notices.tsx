@@ -7,6 +7,14 @@ import { Icon, useDesk, type IconName } from '../../screens/os/kit'
 export type Watched = { id: string; title: string; icon: IconName; app: string; wrong?: string; right: string }
 type Card = { key: number; title: string; text: string; icon: IconName; app: string }
 
+/** Whether what somebody wrote is in front of the player already: the Messages window, on top, at their words or the list. */
+function onScreen(from: string) {
+  const box = document.querySelector('[data-window="messages"]')
+  if (!box?.checkVisibility()) return false
+  const { x, y, width, height } = box.getBoundingClientRect()
+  return box.contains(document.elementFromPoint(x + width / 2, y + height / 2)) && !!box.querySelector(`[aria-label="Conversation with ${from}"], .phone-card`)
+}
+
 export function Notices({ messages, watched }: { messages: Message[]; watched: Watched[] }) {
   const { open } = useDesk()
   const [cards, setCards] = useState<Card[]>([])
@@ -17,7 +25,7 @@ export function Notices({ messages, watched }: { messages: Message[]; watched: W
   const had = useRef({ messages: incoming.length, wrong: new Map(watched.map((w) => [w.id, w.wrong])) })
   const drop = (key: number) => setCards((all) => all.filter((c) => c.key !== key))
   useEffect(() => {
-    const fresh: Omit<Card, 'key'>[] = incoming.slice(had.current.messages).map((m) => ({ title: m.from, text: m.text, icon: 'mail', app: 'messages' }))
+    const fresh: Omit<Card, 'key'>[] = incoming.slice(had.current.messages).filter((m) => !onScreen(m.from)).map((m) => ({ title: m.from, text: m.text, icon: 'mail', app: 'messages' }))
     had.current.messages = incoming.length
     for (const w of watched) {
       if (had.current.wrong.get(w.id) === w.wrong) continue

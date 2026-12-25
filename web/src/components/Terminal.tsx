@@ -18,7 +18,7 @@ type Status = 'connecting' | 'connected' | 'closed' | 'error'
 const MONO = "'JetBrains Mono Variable', ui-monospace, monospace"
 
 /** `host` is what a simulated server calls itself where it stands, such as web-01. */
-export default function Terminal({ attemptId, host: name = 'veyra-sim' }: { attemptId: string; host?: string }) {
+export default function Terminal({ attemptId, host: name = 'veyra-sim', colours: chosen, short }: { attemptId: string; host?: string; colours?: ReturnType<typeof terminalScheme>; /** The list of keys sits behind a help button, for a narrow window. */ short?: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('connecting')
   const [message, setMessage] = useState('')
@@ -26,8 +26,8 @@ export default function Terminal({ attemptId, host: name = 'veyra-sim' }: { atte
   const { prefs, theme } = usePrefs()
   // A computer in a 3D place has colours of its own, which give way to a choice made in Settings.
   const machine = useContext(MachineColours)
-  const chosen = terminalScheme(prefs.terminalColours, theme)
-  const scheme = machine && prefs.terminalColours === 'theme' ? { ...chosen, bar: 'border-white/10 text-[#a3adc0]', theme: { ...chosen.theme, ...machine } } : chosen
+  const set = terminalScheme(prefs.terminalColours, theme)
+  const scheme = chosen ?? (machine && prefs.terminalColours === 'theme' ? { ...set, bar: 'border-white/10 text-[#a3adc0]', theme: { ...set.theme, ...machine } } : set)
   const { terminalBlink, terminalCursor, terminalFontSize, terminalLineHeight, terminalScrollback, reduceMotion } = prefs
   const xterm = useRef<Xterm>(null)
   const fitter = useRef<FitAddon>(null)
@@ -184,7 +184,7 @@ export default function Terminal({ attemptId, host: name = 'veyra-sim' }: { atte
         <span className={cn('h-2 w-2', status === 'connected' ? 'bg-[#4f9a4c]' : status === 'connecting' ? 'animate-pulse bg-[#b98a2a]' : 'bg-[#cf5f45]')} />
         <span role="status">{status === 'connected' ? 'Connected' : status === 'connecting' ? 'Connecting…' : status === 'closed' ? 'Session ended' : 'Could not connect'}</span>
         {message && <span className="truncate text-[#cf5f45]">{message}</span>}
-        {machine ? <span className="ml-auto"><Hint about="the list of keys">Ctrl+C copies a selection, Ctrl+V pastes, and Ctrl+Shift+F then Shift+Tab leaves the terminal.</Hint></span>
+        {short || machine ? <span className="ml-auto"><Hint about="the list of keys">Ctrl+C copies a selection, Ctrl+V pastes, and Ctrl+Shift+F then Shift+Tab leaves the terminal.</Hint></span>
           : <span className="ml-auto hidden sm:inline">Ctrl+C copies a selection · Ctrl+V pastes<span className="hidden lg:inline"> · Ctrl+Shift+F, then Shift+Tab, leaves</span></span>}
         <span className="sr-only">Tab is used by the shell. To leave the terminal press Control Shift F, then Shift Tab.</span>
         <Button size="sm" variant="ghost" className="text-inherit hover:text-inherit max-sm:ml-auto" aria-expanded={finding}

@@ -1,0 +1,52 @@
+/* Colours come from the desktop's variables, so each system, accent and dark windows carry over. */
+.sectors { display: flex; flex: 1; width: 100%; height: 100%; min-width: 0; min-height: 0; flex-direction: column; gap: 8px; color: var(--ink-face, #1a2422); font-size: 13px; user-select: none; }
+.sectors-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sectors-top label { display: flex; align-items: center; gap: 6px; }
+.sectors-top :is(select, button) { display: flex; align-items: center; gap: 5px; border: 1px solid var(--face-line, #d3dcda); border-radius: 6px; background: var(--field, #fff); padding: 3px 10px; color: inherit; font: inherit; cursor: pointer; }
+.sectors-top button:hover { border-color: var(--accent, #2f7f73); background: var(--accent-soft, #d5e9e4); }
+.sectors-top button[aria-pressed='true'] { border-color: var(--accent, #2f7f73); background: var(--accent, #2f7f73); color: #fff; }
+.sectors-top button svg { width: 13px; height: 13px; }
+.sectors-top button[aria-pressed='true'] :is(.sectors-pole, .sectors-pennant) { stroke: #fff; fill: #fff; }
+.sectors-counts { display: flex; margin-left: auto; gap: 14px; color: var(--dim-face, #5b6a68); }
+.sectors-counts b { display: inline-block; min-width: 2.2em; color: var(--ink-face, #1a2422); font-variant-numeric: tabular-nums; }
+
+/* The board takes the largest square cells that fit. */
+.sectors-room { container-type: size; display: flex; flex: 1; min-height: 120px; overflow: auto; }
+.sectors-board { --cell: clamp(15px, min(calc((100cqw - 12px) / var(--width)), calc((100cqh - 12px) / var(--height))), 36px); margin: auto; border: 1px solid var(--face-line, #d3dcda); border-radius: 8px; background: var(--face-alt, #eaefee); padding: 5px; }
+.sectors-board [role='row'] { display: flex; }
+.sectors-board button { display: grid; width: var(--cell); height: var(--cell); flex: none; place-items: center; border: 1px solid var(--face-alt, #eaefee); border-radius: 22%; background: color-mix(in srgb, var(--accent, #2f7f73) 30%, var(--face, #f7f9f8)); padding: 0; box-shadow: inset 0 1px #ffffff55, inset 0 -2px #00000022; color: var(--ink-face, #1a2422); font: 700 calc(var(--cell) * .56) / 1 inherit; font-family: inherit; cursor: pointer; transition: background-color .12s, translate .12s; }
+.sectors-board button:hover:not(.open, .bad) { background: color-mix(in srgb, var(--accent, #2f7f73) 48%, var(--face, #f7f9f8)); }
+.sectors-board button:active:not(.open) { translate: 0 1px; }
+.sectors-board button:focus-visible { position: relative; z-index: 1; outline: 2px solid #f0c15a; outline-offset: -1px; }
+.sectors-board button.open { background: var(--field, #fff); box-shadow: none; animation: sectors-open .18s ease-out var(--delay) backwards; }
+.sectors-board svg { width: 72%; height: 72%; }
+.sectors-pole { fill: none; stroke: var(--ink-face, #1a2422); stroke-width: 1.5; stroke-linecap: round; }
+.sectors-pennant { fill: var(--danger, #b3362b); }
+.sectors-board button.flag svg { animation: sectors-drop .22s cubic-bezier(.2, 1.6, .4, 1); }
+.sectors-board button.bad { background: color-mix(in srgb, var(--danger, #b3362b) 24%, var(--field, #fff)); box-shadow: none; animation: sectors-open .2s ease-out var(--delay) backwards; }
+.sectors-board button.bad svg { fill: var(--ink-face, #1a2422); stroke: var(--danger, #b3362b); stroke-width: 1.3; stroke-linejoin: round; }
+.sectors-board button.hit { background: var(--danger, #b3362b); }
+.sectors-board button.hit svg { stroke: #fff; }
+.sectors-board button.wrong { outline: 2px dashed var(--danger, #b3362b); outline-offset: -3px; }
+.sectors-lost .sectors-board { animation: sectors-shake .3s; }
+.sectors-won .sectors-board button.open { animation: sectors-wave .5s ease var(--wave); }
+
+/* Each number has its own hue, mixed with the ink so that it reads on light and dark. */
+.sectors-board .n1 { color: color-mix(in srgb, #2f6fc0 72%, var(--ink-face, #1a2422)); }
+.sectors-board .n2 { color: color-mix(in srgb, #2b8a4b 72%, var(--ink-face, #1a2422)); }
+.sectors-board .n3 { color: color-mix(in srgb, #cc4437 72%, var(--ink-face, #1a2422)); }
+.sectors-board .n4 { color: color-mix(in srgb, #7b52b8 72%, var(--ink-face, #1a2422)); }
+.sectors-board .n5 { color: color-mix(in srgb, #b3701a 72%, var(--ink-face, #1a2422)); }
+.sectors-board .n6 { color: color-mix(in srgb, #17858c 72%, var(--ink-face, #1a2422)); }
+.sectors-board :is(.n7, .n8) { color: var(--ink-face, #1a2422); }
+
+.sectors-status { margin: 0; text-align: center; font-weight: 600; }
+.sectors-help { margin: 0; text-align: center; color: var(--dim-face, #5b6a68); font-size: 12px; }
+
+@keyframes sectors-open { from { opacity: .2; scale: .6; } }
+@keyframes sectors-drop { from { translate: 0 -40%; opacity: 0; scale: 1.3; } }
+@keyframes sectors-shake { 20% { translate: -5px 0; } 40% { translate: 5px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
+@keyframes sectors-wave { 40% { background: var(--accent-soft, #d5e9e4); scale: 1.08; } }
+/* Nothing moves while the window is put away. */
+[inert] .sectors * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .sectors * { animation: none !important; transition: none !important; } }

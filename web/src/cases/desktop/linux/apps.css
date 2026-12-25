@@ -1,0 +1,31 @@
+/* The machine's windows. Colours come from the desktop's look, so they follow it light and dark. */
+.os-body > .lx-app { display: flex; flex: 1; min-height: 0; flex-direction: column; margin: -12px; }
+.lx-app > .os-rows { min-height: 6em; }
+.lx-app th button { font-weight: 600; }
+.lx-tabs button { border-radius: var(--small); padding: 3px 12px; }
+.lx-tabs button[aria-pressed='true'] { background: var(--accent-soft); font-weight: 600; }
+.lx-actions { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--face-line); }
+.lx-actions > span { flex: 1; min-width: 8em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--dim-face); }
+.lx-scroll { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
+.lx-scroll h3 { margin: 16px 0 6px; font-size: .95em; font-weight: 600; }
+.lx-table { border-collapse: collapse; text-align: left; }
+.lx-table :is(th, td) { padding: 2px 16px 2px 0; }
+.lx-table th { color: var(--dim-face); font-size: .85em; }
+.lx-text { margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: .82em; line-height: 1.55; }
+.lx-app > .lx-text { flex: none; max-height: 40%; padding: 8px 12px; border-top: 1px solid var(--face-line); }
+.lx-meter { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin-bottom: 10px; }
+.lx-meter span:last-of-type { color: var(--dim-face); }
+.lx-meter progress { grid-column: 1 / -1; width: 100%; height: 8px; accent-color: var(--accent); }
+.lx-state::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border: 1.5px solid currentcolor; border-radius: 50%; }
+.lx-running::before, .lx-waiting::before { background: currentcolor; color: var(--accent); }
+.lx-failed { color: var(--danger, #b3362b); font-weight: 600; }
+.lx-failed::before { background: currentcolor; border-radius: 1px; }
+.lx-grow { flex: 1; min-width: 0; }
+/* Turned over twice, so that the view starts at the newest line and stays there. */
+.lx-log { display: flex; flex: 1; min-height: 0; flex-direction: column-reverse; overflow: auto; padding: 6px 12px; font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: .8em; line-height: 1.6; }
+.lx-log p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lx-bad { color: var(--danger, #b3362b); }
+.lx-app > :is(.os-files, .os-editor) { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.lx-admin { display: flex; flex: none; align-items: center; gap: 6px; padding: 4px 10px; border-top: 1px solid var(--face-line); font-size: .85em; color: var(--dim-face); }
+.lx-admin-on { color: var(--danger, #b3362b); font-weight: 600; }
+.os-status code { margin-left: .4em; }

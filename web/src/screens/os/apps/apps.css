@@ -1,0 +1,37 @@
+/* Programs that any computer's desktop can have. Colours come from the desktop's look. */
+.os-body > .ax-app { display: flex; flex: 1; min-height: 0; flex-direction: column; margin: -12px; }
+.os-body > .ax-tabbed { margin: 0; }
+.ax-end { margin-left: auto; }
+/* While a window's words are copied, its controls are left out. */
+.ax-copying :is(.os-toolbar, .os-places, .os-status, select) { visibility: hidden; }
+.os-window .ax-app .os-btn[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); }
+
+.os-window .ax-notes textarea { flex: 1; min-width: 0; resize: none; border: 0; border-radius: 0; padding: 10px 12px; line-height: 1.55; }
+.ax-notes .os-places button { overflow: hidden; white-space: nowrap; }
+
+.ax-music { align-items: center; gap: 10px; overflow: auto; padding: 16px; }
+.ax-music > * { flex: none; }
+.ax-now { margin: 0; font-size: 1.3em; font-weight: 600; }
+.ax-seek, .ax-volume { display: flex; width: min(100%, 22em); align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.ax-seek input, .ax-volume input { flex: 1; accent-color: var(--accent); }
+.ax-buttons { display: flex; gap: 8px; }
+.ax-tracks { width: min(100%, 22em); margin: 0; padding: 0; list-style: none; }
+.ax-tracks button { width: 100%; border-radius: var(--small); padding: 4px 10px; text-align: left; }
+.ax-tracks button:hover { background: var(--face-alt); }
+.ax-tracks button[aria-current='true'] { background: var(--accent-soft); font-weight: 600; }
+
+
+.ax-tabbed { gap: 4px; }
+.ax-tabbed > .os-toolbar { flex-wrap: wrap; border: 0; padding: 0; }
+.ax-tab { display: inline-flex; border-radius: var(--small); }
+.ax-tab button { padding: 3px 8px; }
+.ax-tab-on { background: var(--accent-soft); }
+.ax-panes { display: flex; flex: 1; min-height: 0; gap: 4px; }
+.ax-panes > div:not([hidden]) { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.ax-panes > div > * { flex: 1; min-height: 0; }
+.os-window-dark .ax-tabbed > .os-toolbar { color: #e8ecf4; }
+.os-window-dark .ax-tabbed :is(.os-btn, select) { border-color: #ffffff33; background: transparent; color: #e8ecf4; }
+.os-window-dark .ax-tabbed option { color: #000; }
+/* Another look's own hover and pressed colours are light, which would hide the words here. */
+.os-window.os-window-dark .ax-tabbed .os-btn:is(:hover, :active, [aria-pressed='true']):not(:disabled) { border-color: #ffffff66; background: #ffffff22; color: #e8ecf4; }
+.os-window-dark .ax-tab-on { background: #ffffff22; }

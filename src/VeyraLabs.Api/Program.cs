@@ -239,6 +239,7 @@ api.MapPost("/updates/check", (Updates updates, CancellationToken cancel) => upd
 api.MapPut("/updates", (UpdateChoice r, Updates updates, CancellationToken cancel) => updates.ChooseAsync(r.Automatic, cancel));
 
 api.MapAttempts();
+api.MapDesk();
 api.MapLabs(keyPath, dataDirectory);
 api.MapAi();
 api.MapStudio();
@@ -391,6 +392,13 @@ namespace VeyraLabs.Api
 [JsonSerializable(typeof(PowerRequest))]
 [JsonSerializable(typeof(RackState))]
 [JsonSerializable(typeof(ScreenText))]
+[JsonSerializable(typeof(Veyra.Labs.Simulated.DeskMachine))]
+[JsonSerializable(typeof(Veyra.Labs.Simulated.DeskFile[]))]
+[JsonSerializable(typeof(Veyra.Labs.Simulated.DeskText))]
+[JsonSerializable(typeof(DeskRun))]
+[JsonSerializable(typeof(DeskRan))]
+[JsonSerializable(typeof(DeskSave))]
+[JsonSerializable(typeof(DeskSaved))]
 [JsonSerializable(typeof(Dictionary<string, string[]>))]
     [JsonSerializable(typeof(string))]
     [JsonSerializable(typeof(int))]

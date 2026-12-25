@@ -3,8 +3,12 @@
  * reads the site the room and the terminal read, and changes it through the same functions.
  */
 import { useState, type ReactNode } from 'react'
+import '../night/hud.css'
+import '../screens/laptop.css'
 import { Inbox, useUnread, type Message } from '../places/Inbox'
 import { typeOf, type IconName } from '../screens/os/kit'
+import { Appearance } from '../screens/os/Appearance'
+import { ACCENTS, usePersonal } from '../screens/os/personal'
 import Shell, { type App, type Found } from '../screens/os/Shell'
 import { Account, field, Graded, PowerShell, push, Share, type Terminal } from '../pages/CaseMachine'
 import { children, entry, isFolder, nameOf, parent, ROOT } from '../site/disk'
@@ -14,11 +18,12 @@ import { Browser, HOME, PAGES } from './desktop/Browser'
 import { Editor } from './desktop/Editor'
 import { Events } from './desktop/Events'
 import { Files, type Place } from './desktop/Files'
-import { ACCENTS, Settings, usePersonal, WALLS } from './desktop/Personal'
+import { WALLS } from './desktop/walls'
 import { Notices } from './desktop/Notices'
 import { siteDrive } from './desktop/siteDrive'
 import { TaskManager } from './desktop/TaskManager'
 import { startNames } from './powershell'
+import { games } from '../games/apps'
 
 type Props = { site: Site; change: (next: Site) => void }
 
@@ -157,7 +162,7 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
     const all = (folder: string): string[] => children(site, 'server', folder).flatMap((path) => [path, ...(isFolder(entry(site, 'server', path)) ? all(path) : [])])
     const pages = PAGES.filter(([host, title]) => `${host} ${title}`.toLowerCase().includes(words))
       .map(([host, title]): Found => ({ id: host, label: `${title} · web page`, icon: 'web', run: () => { keep({ ...left, page: host }); open('browser') } }))
-    const settings = [...WALLS.map(([, name]) => `Wallpaper: ${name}`), ...ACCENTS.map(([, name]) => `Accent color: ${name}`), 'Dark windows']
+    const settings = [...WALLS.map((w) => `Wallpaper: ${w.name}`), ...ACCENTS.map(([, name]) => `Accent color: ${name}`), 'Dark windows']
       .filter((name) => name.toLowerCase().includes(words)).map((name): Found => ({ id: name, label: `${name} · Settings`, icon: 'settings', run: () => open('settings') }))
     return [...settings, ...pages, ...all(ROOT).filter((path) => nameOf(path).toLowerCase().includes(words)).map((path) => {
       const folder = isFolder(entry(site, 'server', path)), text = !folder && !/\.docx$/i.test(path)
@@ -171,7 +176,7 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
   const app = (id: string, title: string, icon: IconName, body: ReactNode, more?: Partial<App>): App => ({ id, title, icon, body, ...more })
   const share = site.shares.Projects
   const unread = useUnread(messages)
-  const { personal, change: personalize, look, wallpaper } = usePersonal('veyralabs.desktop.windows')
+  const { personal, change: personalize, look, wallpaper } = usePersonal('veyralabs.desktop.windows', WALLS)
   const fault = addressFault(site, 'server')
   const drive = siteDrive(site, change, (path) => path.toLowerCase() === share.path?.toLowerCase() && <Share site={site} change={change} />)
   return (
@@ -194,8 +199,8 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
           </>
         ), { size: [520, 420] }),
         app('messages', unread.all ? `Messages (${unread.all})` : 'Messages', 'mail', (
-          <div className="night-hud os-mail flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div>
-        ), { dark: true, size: [440, 480] }),
+          <div className="os-mail flex min-h-0 grow flex-col gap-3 overflow-y-auto" data-lenis-prevent><Inbox messages={messages} /></div>
+        ), { size: [440, 480] }),
         app('files', 'Files', 'files', (
           <Files drive={drive} places={places} at={left.at} go={(at) => keep({ ...left, at })} open={edit} />
         ), { size: [720, 440] }),
@@ -206,8 +211,9 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
         app('log', 'Event log', 'log', <Events site={site} />, { size: [760, 460] }),
         app('tasks', 'Task manager', 'tasks', <TaskManager site={site} change={change} />, { size: [520, 340] }),
         app('network', 'Network', 'network', <Network site={site} change={change} />, { size: [460, 420] }),
-        app('settings', 'Settings', 'settings', <Settings personal={personal} change={personalize} />, { size: [520, 440] }),
+        app('settings', 'Settings', 'settings', <Appearance walls={WALLS} personal={personal} change={personalize} />, { size: [540, 540] }),
         app('shell', 'PowerShell', 'shell', <PowerShell site={site} change={typed} terminal={terminal} show={show} />, { dark: true, wide: true, size: [760, 440] }),
+        ...games(desk),
       ]} /></div>
   )
 }

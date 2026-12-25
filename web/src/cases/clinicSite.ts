@@ -111,6 +111,8 @@ const inGroup = (site: Site, user: string, group: string) => !!site.accounts[use
 const writes = (rules: Record<string, string> = {}) => ['Everyone', 'Users'].some((p) => rules[p] !== undefined && rules[p] !== 'read')
 
 export type JobId = 'share' | 'account' | 'starter'
+/** What the account job's ticket asks for. */
+export const accountAsks = ['J. Morgan can sign in.', 'J. Morgan can open the stock list on the server.', 'Nobody is given more than they need.']
 
 /** The clinic's morning: what the clock on the wall and the computers say. */
 export const MORNING = { hour: 9, minute: 42 }
