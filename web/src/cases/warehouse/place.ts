@@ -184,7 +184,7 @@ function secondBench(kit: Kit) {
   kit.box(7.05, 1.125, 1.275, 0.06, 0.06, 0.02, 0x0b0d10, { surface: 'metal' })
 }
 
-export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; box: (plugged: boolean) => void; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId, spareInHand?: boolean, stayed?: number) => void; tug: (id: DeviceId) => void; mood: Mood; finish: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void }
+export type Built = { bay: (view: BayView) => void; trace: (tracer: Tracer) => void; lift: () => [number, number, number]; jack: (id: DeviceId) => { at: [number, number, number]; turn: number }; box: (plugged: boolean) => void; drop: () => void; use: (id: string) => { next?: Site; why?: string }; spots: Spot[]; active: (spot: Spot) => boolean; tick: (now: number) => void; refresh: (net: Site, traced: DeviceId[], held?: DeviceId, spareInHand?: boolean, stayed?: number) => void; tug: (id: DeviceId) => void; mood: Mood; finish: (renderer: THREE.WebGLRenderer, solid: THREE.Object3D[]) => void }
 
 /** `search` is the security room's visit: the same building, with the box hidden in it and nothing else to use. */
 export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (deed: Deed, at: [number, number, number]) => void }, search = false): Built {
@@ -653,6 +653,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     jack: (id) => jacks[id]!,
     box: (plugged) => hidden?.set(plugged),
     use: hands.use,
+    drop: () => heldLead.take(undefined),
     active: (spot) => hidden ? spot.kind === 'box' && !hidden.covered() : !net || spot.kind === 'box' ? false : spot.kind === 'read' ? readable(spot.id, net) : spot.kind === 'setup' ? isBench(net) : spot.kind === 'panel' ? panelLive(spot.n) : spot.kind === 'person' ? (spot.who === 'vic' ? !morning : morning || (spot.who !== 'rui' && spot.who !== 'efua')) : spot.kind === 'hand' ? !!net.power && hands.active(spot.id) : true,
     tick: (now) => {
       const dt = Math.min(0.05, (now - last) / 1000 || 0)
