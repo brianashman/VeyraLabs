@@ -36,6 +36,8 @@ export function prefsSync(kept: () => Kept, send: Send) {
   }
   /** What the app has saved, with anything still waiting here on top. Nothing while the app cannot be reached. */
   const pull = async (current: Values): Promise<Values | null> => {
+    // An earlier version noted only that something had not reached the app, so everything it held is sent once.
+    if (kept().getItem(UNSAVED) === '1') save(current)
     await flush()
     const saved = await send<Values>('GET').catch(() => null)
     if (!saved) return null

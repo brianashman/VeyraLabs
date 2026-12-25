@@ -80,7 +80,16 @@ public static partial class Scoring
         IEnumerable<LessonRun>? lessons = null) => Replay(attempts, library, answers, lessons).Overall;
 
     // A model's rewording of a bank question keeps its skill and answer, so it earns what the original would, once.
-    private static readonly Dictionary<(string, string), string> Originals = QuestionBank.All.DistinctBy(q => (q.Skill, q.Answer)).ToDictionary(q => (q.Skill, q.Answer), q => q.Id);
+    private static readonly Dictionary<(string, string), string> Originals = ByAnswer();
+
+    // Today's wording first, then the earlier ones that saved answers may still carry.
+    private static Dictionary<(string, string), string> ByAnswer()
+    {
+        var skills = QuestionBank.All.DistinctBy(q => q.Id).ToDictionary(q => q.Id, q => q.Skill);
+        return QuestionBank.All.Select(q => (q.Skill, q.Answer, q.Id))
+            .Concat(FormerAnswers.All.Where(f => skills.ContainsKey(f.Id)).Select(f => (Skill: skills[f.Id], f.Answer, f.Id)))
+            .DistinctBy(q => (q.Skill, q.Answer)).ToDictionary(q => (q.Skill, q.Answer), q => q.Id);
+    }
 
     /// <summary>
     /// What each submitted attempt did to the skill estimates, keyed by attempt id. A problem only counts among its own
