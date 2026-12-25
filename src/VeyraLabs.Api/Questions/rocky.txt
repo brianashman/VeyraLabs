@@ -31,7 +31,7 @@ e SELinux denials are AVC records in the audit log, and ausearch reads it.
 - It only works for root
 - It turns enforcing off
 h Think about restorecon.
-e chcon changes the file only. semanage fcontext changes what the policy expects, so relabelling keeps it.
+e chcon changes the file only. semanage fcontext changes what the policy expects, so relabeling keeps it.
 = rocky-port-label 2
 ? A service moved to a new port gets "Permission denied" at start, even as root. What is a likely cause?
 + SELinux has no label for that port and service
@@ -39,7 +39,7 @@ e chcon changes the file only. semanage fcontext changes what the policy expects
 - The firewall is switched off on that server
 - The disk that holds the logs is full
 h Root passes file permissions, but not every check.
-e SELinux lets a restricted service listen only on ports labelled for it. semanage port -a adds the label.
+e SELinux lets a restricted service listen only on ports labeled for it. semanage port -a adds the label.
 = rocky-se-getenforce 1
 ? Which command prints only the current SELinux mode?
 + getenforce

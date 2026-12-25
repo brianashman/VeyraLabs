@@ -15,7 +15,7 @@
     "selinux",
     "web-server"
   ],
-  "ticket": "We put a new team site in /srv/veyra-site. It should be at http://{host}/site/, but it answers \"403 Forbidden\". Please get it working. The files have to stay in /srv, and the site must keep working after the system is relabelled.",
+  "ticket": "We put a new team site in /srv/veyra-site. It should be at http://{host}/site/, but it answers \"403 Forbidden\". Please get it working. The files have to stay in /srv, and the site must keep working after the system is relabeled.",
   "variables": {
     "host": [
       "localhost",

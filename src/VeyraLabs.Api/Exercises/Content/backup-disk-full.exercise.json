@@ -7,7 +7,7 @@
   "estimatedMinutes": 15,
   "ticket": "The nightly copy of the {data} export has failed since yesterday. Nobody changed the job. Make it work again and explain why it stopped.",
   "learningObjectives": [
-    "Recognise a full filesystem from a failing program",
+    "Recognize a full filesystem from a failing program",
     "Find what is using the space before deleting anything"
   ],
   "skills": [

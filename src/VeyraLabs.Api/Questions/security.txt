@@ -100,7 +100,7 @@ e Base64 is a way to write bytes as text. It uses no key.
 h It helps when only the database is stolen.
 e Without the pepper, the stolen hashes cannot be tested.
 = sec-length 2
-? Which change does current NIST guidance favour?
+? Which change does current NIST guidance favor?
 + Long passwords, checked against leaked ones
 - At least one symbol in every password
 - A new password at the start of each month

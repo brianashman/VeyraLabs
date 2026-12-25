@@ -27,7 +27,7 @@
     {
       "title": "What SELinux says",
       "text": [
-        "The audit log records the refusal. Read **comm** (the program), **path** (what it wanted), **scontext** (who asked) and **tcontext** (the label of the thing). A web page labelled **admin_home_t** kept the label of the place it came from."
+        "The audit log records the refusal. Read **comm** (the program), **path** (what it wanted), **scontext** (who asked) and **tcontext** (the label of the thing). A web page labeled **admin_home_t** kept the label of the place it came from."
       ],
       "walk": [
         {

@@ -21,7 +21,7 @@
     {
       "title": "What survives",
       "text": [
-        "Records already sent to a **log collector** cannot be removed from the server that made them. That is why organisations forward logs, and why the time of a 1102 is where to start reading, not where the evidence ends.",
+        "Records already sent to a **log collector** cannot be removed from the server that made them. That is why organizations forward logs, and why the time of a 1102 is where to start reading, not where the evidence ends.",
         "Administrators clear logs too. Ask who, from which address, at what hour, and whether it was planned."
       ]
     }
