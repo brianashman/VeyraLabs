@@ -39,6 +39,7 @@ import { makeRoom } from './room'
 import { asking, consoles, run, type Console } from './sim'
 import type { Spot } from './story'
 import { SiteLog } from './Tools'
+import Arrival from '../places/Arrival'
 
 const KEY = 'veyralabs.secops.calls-out'
 type Saved = { world: World; calm: World; logs: Record<string, string[]>; pins: SiteEvent[]; found: string[] }
@@ -340,7 +341,8 @@ export default function Incident() {
   const shown = [...s.events].reverse().filter((e) => `${when(e.time)} ${raw(e)} ${plain(e)}`.toLowerCase().includes(filter.toLowerCase())).slice(0, 200)
   return (
     <main ref={main} id="main" data-lenis-prevent className="relative overflow-hidden bg-[#0d121b]">
-      <div ref={host} className="room-host absolute inset-0" />
+      <div ref={host} data-room className="room-host absolute inset-0" />
+      <Arrival id="security" />
       {failedDraw && <NoRoom />}
       {latest && open !== 'phone' && open !== 'talk' && !over && <Notice key={latest.id} from={latest.from!} text={latest.text} open={() => { setThread(latest.from); setOpen('phone') }} />}
       <Hud task={over ? undefined : task} notices={<>

@@ -37,7 +37,7 @@ export default function Arrival({ id }: { id: string }) {
     const look = window.setInterval(() => {
       const room = document.querySelector<HTMLElement>('[data-room]')
       // A room that cannot be drawn says why itself, so this gets out of its way.
-      if (!room || room.nextElementSibling?.classList.contains('border-warn')) return setEntered(true)
+      if (!room || document.querySelector('[data-noroom]')) return setEntered(true)
       const drawn = room.dataset.drawn === 'true'
       if (drawn && been.has(id) && performance.now() - from < 2500) return setEntered(true)
       setState((was) => (was.drawn === drawn && was.stage === room.dataset.stage ? was : { drawn, stage: room.dataset.stage }))

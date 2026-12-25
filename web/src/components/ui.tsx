@@ -186,7 +186,7 @@ export function Alert({ children }: { children: ReactNode }) {
 /** Shown over a 3D place that cannot be drawn. */
 export function NoRoom({ what = '3D room' }: { what?: string }) {
   return (
-    <p role="alert" className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">
+    <p role="alert" data-noroom className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">
       This computer could not start 3D graphics, so the {what} cannot be drawn. Your saved work is safe. Turning on hardware acceleration in your browser and reloading may help. <Without3d />
     </p>
   )
