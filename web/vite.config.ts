@@ -68,7 +68,7 @@ function brotli(): Plugin {
 export default defineConfig({
   plugins: [react(), tailwindcss(), physicsFile(), noRecorder(), brotli()],
   // Lets a page tell whether the running server started before the page was built.
-  define: { __BUILT__: Date.now(), __VERSION__: JSON.stringify(version), __COPY__: JSON.stringify(commit ? `${folder} · ${commit}` : folder) },
+  define: { __BUILT__: Date.now(), __VERSION__: JSON.stringify(version), __COPY__: JSON.stringify(!version.includes('-') ? '' : commit ? `${folder} · ${commit}` : folder) },
   // The Host header is left as the browser sent it, so the backend's same-origin check still holds.
   server: { port: 5173, proxy: { '/api': process.env.VEYRALABS_BACKEND ? { target: backend } : backend, '/hubs': { target: backend, ws: true } } },
   build: { outDir: '../src/VeyraLabs.Api/wwwroot', rollupOptions: { input: process.env.DESKTOP_PAGE ? ['index.html', 'desktop.html'] : 'index.html' }, license: { fileName: 'third-party-licenses.md' }, emptyOutDir: true, chunkSizeWarningLimit: 1000 },

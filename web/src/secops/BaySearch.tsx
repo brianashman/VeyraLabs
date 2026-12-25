@@ -49,7 +49,7 @@ export default function BaySearch({ site, pull, back }: { site: Site; pull: () =
           ? 'The cleaner saw a blinking light behind the cartons by the east wall. Move them and have a look.'
           : 'The lead is out. The security room’s switch port is now empty. Shut it there.'}</p>
       </div>
-      <div className="absolute top-4 right-4"><Button size="sm" variant="secondary" onClick={back}>Back to the security room</Button></div>
+      <div className="absolute top-4 right-4"><Button size="sm" variant="secondary" className="bg-surface" onClick={back}>Back to the security room</Button></div>
       <span aria-hidden className="crosshair pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />
       {aimed && <p className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 border border-line bg-surface/92 px-3 py-1.5 text-sm font-semibold whitespace-nowrap">{plugged ? <><kbd>{keyName('e')}</kbd> Pull the box’s lead</> : 'The box, with its lead out'}</p>}
       <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-surface/80 px-3 py-1 text-sm whitespace-nowrap text-muted">
