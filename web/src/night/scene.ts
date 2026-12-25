@@ -707,7 +707,14 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     camera.updateProjectionMatrix()
   }
   resize()
-  const observer = new ResizeObserver(() => { resize(); if (current === 'overview' && !flight) view('overview', 0) })
+  const observer = new ResizeObserver(() => {
+    resize()
+    if (current === 'overview' && !flight) view('overview', 0)
+    // A new size empties the picture, and this is after the frame's drawing: draw it again before it is shown.
+    if (!ready) return
+    if (levels[level].post) composer.render()
+    else renderer.render(scene, camera)
+  })
   observer.observe(host)
 
   // ---- quality ----
