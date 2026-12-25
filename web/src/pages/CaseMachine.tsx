@@ -13,7 +13,8 @@ export const push = 'pc-push cursor-pointer border border-[#8a8a8a] bg-[#e1e1e1]
 
 const rights: [Right, string][] = [['read', 'Read'], ['change', 'Change'], ['full', 'Full control']]
 
-function Entries({ label, acl, change }: { label: string; acl: Record<string, Right>; change: (next: Record<string, Right>) => void }) {
+/** `ntfs` marks the folder's own list, where Windows calls the change right Modify. */
+function Entries({ label, acl, change, ntfs }: { label: string; acl: Record<string, Right>; change: (next: Record<string, Right>) => void; ntfs?: boolean }) {
   const others = principals.filter((p) => !(p in acl))
   const [add, setAdd] = useState('')
   const chosen = others.includes(add) ? add : others[0]
@@ -25,7 +26,7 @@ function Entries({ label, acl, change }: { label: string; acl: Record<string, Ri
           {Object.entries(acl).map(([who, right]) => (
             <tr key={who}>
               <td className="px-2 py-0.5">{who}</td>
-              <td className="px-2 py-0.5"><select aria-label={`${who} on ${label}`} value={right} onChange={(e) => change({ ...acl, [who]: e.target.value as Right })} className={field}>{rights.map(([r, name]) => <option key={r} value={r}>{name}</option>)}</select></td>
+              <td className="px-2 py-0.5"><select aria-label={`${who} on ${label}`} value={right} onChange={(e) => change({ ...acl, [who]: e.target.value as Right })} className={field}>{rights.map(([r, name]) => <option key={r} value={r}>{ntfs && r === 'change' ? 'Modify' : name}</option>)}</select></td>
               <td className="px-2 py-0.5 text-right"><button type="button" className={push} aria-label={`Remove ${who} from ${label}`} onClick={() => change(Object.fromEntries(Object.entries(acl).filter(([p]) => p !== who)))}>Remove</button></td>
             </tr>
           ))}
@@ -53,7 +54,7 @@ export function Share({ site, change }: Props) {
       </div>
       {tab === 'share'
         ? <Entries key="share" label="Share permissions" acl={share.access} change={(access) => change(setShare(site, 'Projects', { access }))} />
-        : <Entries key="folder" label="Folder permissions" acl={share.folder ?? {}} change={(folder) => change(setShare(site, 'Projects', { folder }))} />}
+        : <Entries key="folder" ntfs label="Folder permissions" acl={share.folder ?? {}} change={(folder) => change(setShare(site, 'Projects', { folder }))} />}
     </>
   )
 }
