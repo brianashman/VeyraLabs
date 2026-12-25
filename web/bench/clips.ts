@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { ringAt, SQUARE, type Ring } from '../src/places/body'
 import { createPerson, type Pose, type Spec } from '../src/places/people'
 
-type Trunk = { rings: Ring[]; waist: number; hips: THREE.Object3D; torso: THREE.Object3D; arms: { arm: THREE.Object3D; elbow: THREE.Object3D; wrist: THREE.Object3D; fingers: THREE.Object3D[] }[] }
+type Trunk = { rings: Ring[]; waist: number; hips: THREE.Object3D; torso: THREE.Object3D; arms: { arm: THREE.Object3D; elbow: THREE.Object3D; wrist: THREE.Object3D; roll: THREE.Object3D; fingers: THREE.Object3D[] }[] }
 const DEEP = 0.012
 
 /** How deep, in metres, the worst point of an arm is in each thing; nothing listed is fine. `solids` are boxes, turned as they are. */
@@ -14,7 +14,7 @@ export function clips(person: THREE.Object3D, solids: { name: string; mesh: THRE
   person.traverse((o) => { if (o instanceof THREE.SkinnedMesh) body = o })
   const mesh = body!, bones = mesh.skeleton.bones as THREE.Object3D[], who = mesh.geometry.attributes.skinIndex, share = mesh.geometry.attributes.skinWeight
   const rest = mesh.geometry.attributes.position, world = new THREE.Vector3(), p = new THREE.Vector3()
-  const lower = new Set(trunk.arms.flatMap((a) => [bones.indexOf(a.elbow), bones.indexOf(a.wrist), ...a.fingers.map((f) => bones.indexOf(f))]))
+  const lower = new Set(trunk.arms.flatMap((a) => [bones.indexOf(a.elbow), bones.indexOf(a.roll), bones.indexOf(a.wrist), ...a.fingers.map((f) => bones.indexOf(f))]))
   const note = (name: string, deep: number) => { if (deep > DEEP) found[name] = Math.max(found[name] ?? 0, +deep.toFixed(3)) }
   const boxes = solids.map((s) => {
     s.mesh.geometry.computeBoundingBox()
@@ -51,7 +51,7 @@ export function clips(person: THREE.Object3D, solids: { name: string; mesh: THRE
  */
 export function arms(spec: Spec) {
   const worst = new Map<string, number>(), missed = new Map<string, number>()
-  for (const pose of ['stand', 'armsCrossed', 'phone', 'sit', 'write', 'note', 'scan', 'lift', 'drive'] as Pose[]) {
+  for (const pose of ['stand', 'armsCrossed', 'phone', 'sit', 'write', 'note', 'scan', 'lift', 'drive', 'cup'] as Pose[]) {
     const person = createPerson(spec, { pose })
     for (let i = 0; i < 8; i++) {
       const angle = (i / 8) * Math.PI * 2, eye = new THREE.Vector3(Math.sin(angle) * 1.3, 1.5, Math.cos(angle) * 1.3)
