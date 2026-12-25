@@ -6,6 +6,7 @@ import { X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { Button, cn } from '../components/ui'
+import { keepTab } from '../lib/keepTab'
 import { usePrefs, type Prefs } from '../lib/prefs'
 import { settings } from '../lib/settings'
 import { pause } from './feel'
@@ -75,7 +76,7 @@ export function PlaceMenu({ title, pane, onPane, task, book, onResume, onNoteboo
     // Keys pressed in here are the menu's own: the room does not walk on them.
     <div data-own-keys data-lenis-prevent inert={leaving} className={cn('night-hud place-window pressable absolute inset-0 z-40 flex items-center justify-center bg-[#070b12]/70 p-3 sm:p-8', leaving ? 'shade-out' : 'shade')}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onResume() } }}>
-      <section role={leaving ? undefined : 'dialog'} aria-label="Menu" className={cn(leaving ? 'sink' : 'rise', 'flex h-full max-h-[40rem] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-2xl')}>
+      <section role={leaving ? undefined : 'dialog'} aria-label="Menu" tabIndex={-1} onKeyDown={keepTab} className={cn(leaving ? 'sink' : 'rise', 'outline-none flex h-full max-h-[40rem] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-2xl')}>
         <header className="flex items-center justify-between gap-3 bg-sunk px-4 py-2 text-sm font-semibold">
           <span>{pane !== 'notebook' && 'Paused · '}{title}</span>
           <button type="button" onClick={onResume} aria-label="Close the menu" className="cursor-pointer p-1"><X size={16} aria-hidden /></button>

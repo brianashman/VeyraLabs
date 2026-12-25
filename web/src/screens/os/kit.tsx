@@ -1,5 +1,6 @@
 /** What the windows of a whole desktop share: the icons, and how to reach the desktop from inside a window. */
 import { createContext, useContext, useEffect, useRef, type ReactNode, type MouseEvent } from 'react'
+import { keepTab } from '../../lib/keepTab'
 
 /** Line drawings of our own, all on one grid and one weight, so the desktop borrows nobody's. */
 const paths = {
@@ -73,9 +74,9 @@ export function Dialog({ title, children, cancel }: { title: string; children: R
     return () => before?.focus()
   }, [])
   return (
-    <div className="os-veil">
-      <form ref={box} role="dialog" aria-label={title} data-own-keys className="os-dialog" onSubmit={(e) => e.preventDefault()}
-        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); cancel() } }}>
+    <div className="os-veil" onPointerDown={(e) => { if (e.target === e.currentTarget) e.preventDefault() }}>
+      <form ref={box} role="dialog" aria-label={title} tabIndex={-1} data-own-keys className="os-dialog" onSubmit={(e) => e.preventDefault()}
+        onKeyDown={(e) => { keepTab(e); if (e.key === 'Escape') { e.stopPropagation(); cancel() } }}>
         <h3>{title}</h3>
         {children}
       </form>
