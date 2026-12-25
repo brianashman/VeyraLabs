@@ -105,8 +105,9 @@ export function Desk({ state, change, manual, close, lines, setLines, covered }:
   const programs: Program[] = [
     { id: 'work', title: 'Console', dark: true, wide: true, body: <Computer book="nightdesk" prompt="desk>" lines={lines} send={send} /> },
     { id: 'log', title: 'Live log', dark: true, body: <LogView columns={[{ name: 'Time' }, { name: 'From', filter: true }, { name: 'Message' }]} rows={[...night.log.map((l) => ({ t: l.t, from: l.you ? 'you' : 'desk', text: l.text })), ...chatter(state).map((l) => ({ t: l.t, from: l.source, text: l.text }))].sort((a, b) => a.t - b.t).map((l) => [clock(l.t), l.from, l.text])} /> },
-    { id: 'load', title: 'Cage 2 load', dark: true, body: <Load trace={night.trace} /> },
-    { id: 'round', title: 'Round sheet', dark: true, body: (
+    // The rest wait in the dock, so that what is open can be read.
+    { id: 'load', title: 'Cage 2 load', dark: true, closed: true, body: <Load trace={night.trace} /> },
+    { id: 'round', title: 'Round sheet', dark: true, closed: true, body: (
       <>
         <p className="text-sm">Read each one where it is, with your own eyes, and write it here.</p>
         {ROUND.map((r) => (
@@ -116,7 +117,7 @@ export function Desk({ state, change, manual, close, lines, setLines, covered }:
         ))}
       </>
     ) },
-    { id: 'calls', title: 'Phone and radio', dark: true, body: <Dial state={state} change={change} /> },
+    { id: 'calls', title: 'Phone and radio', dark: true, closed: true, body: <Dial state={state} change={change} /> },
     { id: 'notes', title: 'Handover', dark: true, body: (
       <>
         <p className="border-l-3 border-warn pl-3 text-sm italic">Day shift’s note: “{NOTES[night.kind]}”</p>

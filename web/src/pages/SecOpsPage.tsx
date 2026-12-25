@@ -249,20 +249,18 @@ function Room({ attempt, story, onChanged, reload, again, which, choose }:
         </Sheet>
       )}
       {tool === 'console' && (
-        <Sheet label="Analyst console" size="wide">
-          <div className="flex items-center justify-between gap-3"><h2 className="font-serif text-xl font-semibold">Analyst console{bay ? '' : ` · ${board.pins.length} pinned`}</h2>{close}</div>
-          {bay ? <SiteLog events={site.events} /> : <div className="min-h-0 flex-1">
+        <Desktop covered={(yes) => scene.current?.cover(yes)} name="Analyst console" note={bay ? 'Simulated' : `${board.pins.length} pinned`} system="windows" close={() => setOpen(undefined)} programs={[{ id: 'log', title: bay ? 'Live log' : 'Log search', size: [1120, 610],
+          body: bay ? <SiteLog events={site.events} /> : <div className="min-h-0 flex-1">
             <LogExplorer explain={{ attemptId: attempt.id }} url={`/api/investigations/${attempt.id}/logs`} sources={story.sources} hosts={story.hosts}
               actions={(event) => attempt.status === 'active' && (
                 <Button size="sm" variant="secondary" className="mt-2" disabled={board.full && !board.has(event.id)} onClick={() => board.has(event.id) ? board.remove(event.id) : board.pin(event)}>
                   {board.has(event.id) ? 'Remove from board' : 'Add to board'}
                 </Button>
               )} />
-          </div>}
-        </Sheet>
+          </div> }]} />
       )}
       {opened && (
-        <Desktop name={consoles[opened].title} note="Simulated" close={() => setOpen(undefined)} programs={[{ id: 'work', title: consoles[opened].title, dark: true, wide: true,
+        <Desktop covered={(yes) => scene.current?.cover(yes)} name={consoles[opened].title} note="Simulated" close={() => setOpen(undefined)} programs={[{ id: 'work', title: consoles[opened].title, dark: true, wide: true,
           body: <Terminal key={opened} device={opened} site={site} onSite={setSite} lines={logs[opened] ?? []} onLines={(lines) => setLogs((all) => ({ ...all, [opened]: lines }))} /> }]} />
       )}
       {tool === 'cameras' && (

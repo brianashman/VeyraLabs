@@ -308,7 +308,7 @@ export default function AccessJob() {
           answer={(r) => { setTalking({ who: talking.who, words: r.followUp ?? talking.words }); change((w) => reply(w, talking.who, r)) }} />
       )}
       {at && !over && (
-        <Desktop name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
+        <Desktop covered={(yes) => scene.current?.cover(yes)} name={consoles[at].title} note="Simulated" close={() => setOpen(undefined)} programs={[
           { id: 'work', title: consoles[at].title, dark: true, wide: true,
             body: (
               <div className="flex min-h-0 flex-col gap-2">
@@ -321,7 +321,7 @@ export default function AccessJob() {
         ]} />
       )}
       {tool === 'console' && !over && (
-        <Desktop name="Your computer" note="Simulated" close={() => setOpen(undefined)} programs={[
+        <Desktop covered={(yes) => scene.current?.cover(yes)} name="Your computer" note="Simulated" close={() => setOpen(undefined)} programs={[
           { id: 'log', title: 'Live log', wide: true, body: <SiteLog events={s.events} /> },
           { id: 'messages', title: 'Messages', body: <div className="night-hud flex h-full min-h-80 flex-col gap-3 overflow-y-auto bg-surface p-3" data-lenis-prevent><Inbox messages={messages} /></div> },
         ]} />

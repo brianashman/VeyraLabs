@@ -420,7 +420,7 @@ export default function DataCenterPage({ place }: { place: PlaceName }) {
           </div>
         </section>
       )}
-      {night && open === 'console' && <Desk state={night.state} change={dial} lines={typed} setLines={setTyped}
+      {night && open === 'console' && <Desk covered={(yes) => scene.current?.cover(yes)} state={night.state} change={dial} lines={typed} setLines={setTyped}
         manual={() => setOpen('manual')} close={() => setOpen(undefined)} />}
       {!open && <PhoneButton unread={!!night?.state.night.ringing} raise={() => setOpen(night?.state.night.ringing ? 'phone' : 'dial')} />}
       {(open === 'dial' || open === 'phone') && (

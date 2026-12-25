@@ -19,6 +19,7 @@
 .laptop .desk-tab:not([hidden]) { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 .laptop .desk-tab > * { flex: 1; min-height: 0; }
 .laptop .logview-rows { max-height: none; }
+.laptop .logview-rows td:last-child { white-space: normal; overflow-wrap: anywhere; }
 
 /* A computer's programs use the plain face throughout: the book face belongs to the app's own pages. */
 .laptop .os-body :is(.font-serif, .reading) { font-family: var(--font-sans); }

@@ -26,6 +26,8 @@ export type Program = {
   /** Starts in the dock, not open. */
   closed?: boolean
   icon?: IconName
+  /** The room it asks for, in pixels. */
+  size?: [number, number]
 }
 
 /** Which system the machine runs. A switch or firewall has no screen: its console is open on a technician's Linux laptop. */
@@ -63,7 +65,7 @@ export function Desktop({ id, name, note, programs, close, system, ask, covered,
   const windows = (system ?? systemOf(`${note} ${name}`)) === 'windows'
   const apps = programs.map((p): App => ({
     id: p.id, title: p.title, icon: p.icon ?? icons[p.id] ?? (p.wide ? 'shell' : 'settings'), dark: p.dark && p.wide, wide: p.wide,
-    size: p.wide ? [820, 500] : [470, 480], body: p.tabs ? <Tabs title={p.title} body={p.body} /> : p.body,
+    size: p.size ?? (p.wide ? [820, 500] : [470, 480]), body: p.tabs ? <Tabs title={p.title} body={p.body} /> : p.body,
   }))
   const over = partner && <button type="button" className="lap-partner" onClick={openPartner}><MessageCircleQuestion size={18} aria-hidden />Lab partner</button>
   const shared = { desk, name, note, apps, close, ask, covered, over, first: programs.filter((p) => !p.closed).map((p) => p.id) }

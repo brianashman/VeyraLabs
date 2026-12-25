@@ -376,7 +376,7 @@ export default function WarehousePage() {
           <Button onClick={() => setOpen(undefined)}>Back <kbd>{keyName('e')}</kbd></Button>
         </Sheet>
       )}
-      {open?.sheet === 'console' && <Console net={net} terminal={terminal} close={() => setOpen(undefined)} send={(line) => {
+      {open?.sheet === 'console' && <Console covered={(yes) => scene.current?.cover(yes)} net={net} terminal={terminal} close={() => setOpen(undefined)} send={(line) => {
         const out = net.power && !net.power.switchOn ? { site: net, mode: terminal.mode, out: ['(no response: the switch has no power)'] } : run(net, terminal.mode, line)
         change(out.site)
         setTerminal({ mode: out.mode, lines: [...terminal.lines, `${promptOf(terminal.mode)} ${line}`, ...out.out].slice(-300) })
@@ -465,10 +465,10 @@ function Setup({ net, id, apply, close }: { net: Site; id: DeviceId; apply: (a: 
   )
 }
 
-function Console({ net, terminal, send, close }: { net: Site; terminal: Terminal; send: (line: string) => void; close: () => void }) {
+function Console({ net, terminal, send, close, covered }: { covered: (yes: boolean) => void; net: Site; terminal: Terminal; send: (line: string) => void; close: () => void }) {
   const side = ['Ports now', ...interfaceTable(net).map((l) => l.slice(0, 30))].join('\n')
   return (
-    <Desktop name="Switch console" note="Simulated switch" close={close}
+    <Desktop name="Switch console" note="Simulated switch" covered={covered} close={close}
       programs={[{ id: 'work', title: 'sw-bay', dark: true, wide: true, body: <Computer book="switch" prompt={promptOf(terminal.mode)} lines={terminal.lines} send={send} side={side} /> }]} />
   )
 }
