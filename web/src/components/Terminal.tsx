@@ -17,13 +17,13 @@ type Status = 'connecting' | 'connected' | 'closed' | 'error'
 const MONO = "'JetBrains Mono Variable', ui-monospace, monospace"
 
 /** `host` is what a simulated server calls itself where it stands, such as web-01. */
-export default function Terminal({ attemptId, host: name = 'veyra-sim' }: { attemptId: string; host?: string }) {
+export default function Terminal({ attemptId, host: name = 'veyra-sim', colours: chosen }: { attemptId: string; host?: string; colours?: ReturnType<typeof terminalScheme> }) {
   const host = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('connecting')
   const [message, setMessage] = useState('')
   const [session, setSession] = useState(0)
   const { prefs, theme } = usePrefs()
-  const scheme = terminalScheme(prefs.terminalColours, theme)
+  const scheme = chosen ?? terminalScheme(prefs.terminalColours, theme)
   const { terminalBlink, terminalCursor, terminalFontSize, terminalLineHeight, terminalScrollback, reduceMotion } = prefs
   const xterm = useRef<Xterm>(null)
   const fitter = useRef<FitAddon>(null)
