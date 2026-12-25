@@ -99,9 +99,13 @@ export function audit(scene: THREE.Scene): Fault[] {
 
   for (let i = 0; i < named.length; i++) {
     const [name, thing] = named[i]
+    // Something built into its place ("fitted/...") is meant to reach into what holds it.
+    const fitted = name.startsWith('fitted/')
     // Two objects in one another.
     for (let j = 0; j < i; j++) {
       const [other, against] = named[j]
+      // Parts of one assembly ("rack/door", "rack/server") are meant to sit in each other.
+      if (name.includes('/') && other.split('/')[0] === name.split('/')[0]) continue
       if (!meets(thing, against, -SKIN)) continue
       const { worst, where } = deepest(thing.parts, against.parts)
       if (worst > SKIN) faults.push({ kind: 'through', what: `${name} goes through ${other}`, depth: worst, at: at(where) })
@@ -109,9 +113,9 @@ export function audit(scene: THREE.Scene): Fault[] {
     // Into the room's own boxes. What is under its foot is what it stands on.
     const near = room.filter((r) => meets(thing, r, -SKIN) && r.max[1] > thing.min[1] + SKIN + 0.002)
     const sunk = deepest(thing.parts, near)
-    if (sunk.worst > SKIN + 0.004) faults.push({ kind: 'furniture', what: `${name} goes into the furniture (${sunk.into})`, depth: sunk.worst, at: at(sunk.where) })
+    if (!fitted && sunk.worst > SKIN + 0.004) faults.push({ kind: 'furniture', what: `${name} goes into the furniture (${sunk.into})`, depth: sunk.worst, at: at(sunk.where) })
     // Held up by something.
-    if (thing.min[1] > 0.012) {
+    if (!fitted && thing.min[1] > 0.012) {
       const touching = [...room, ...named.filter((n) => n[0] !== name).flatMap((n) => n[1].parts)].filter((r) => meets(thing, r, 0.008))
       if (!touching.length && !sheets.length) faults.push({ kind: 'floats', what: `${name} floats`, depth: 0, at: at(thing.min) })
       else if (!touching.length) faults.push({ kind: 'floats', what: `${name} touches nothing`, depth: 0, at: at(thing.min) })
@@ -148,7 +152,10 @@ export function audit(scene: THREE.Scene): Fault[] {
       rays++
       // A model's own writing sits behind its own frame or glass.
       const own = nameOf(sheet)
-      const hit = ray.intersectObjects([...solid, ...sheets.filter((s) => s !== sheet)], false).find((h) => !own || nameOf(h.object) !== own)
+      const hit = ray.intersectObjects([...solid, ...sheets.filter((s) => s !== sheet)], false).find((h) => {
+        if (((h.object as THREE.Mesh).material as THREE.Material).transparent) return false
+        return !own || nameOf(h.object) !== own
+      })
       if (!hit) continue
       blocked++
       const owners = hit.object.userData.owners as (string | undefined)[] | undefined

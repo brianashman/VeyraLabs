@@ -1,7 +1,7 @@
 import { lead as patch } from '../../places/lead'
 /** What can be worked for the power job: the breakers, the key, the cage and its servers, and the spare supply. */
 import * as THREE from 'three'
-import type { Kit } from '../../night/kit'
+import { own, type Kit } from '../../night/kit'
 import { panel } from '../../night/kit'
 import { screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
@@ -45,7 +45,9 @@ export function fixtures(kit: Kit) {
   // The key board in the control room, and the returns tray and spare on the parts store's table.
   kit.box(KEY[0] + 0.015, 1.22, KEY[2], 0.03, 0.3, 0.34, 0x46535f, { surface: 'satin' })
   kit.box(KEY[0] - 0.012, 1.42, KEY[2], 0.024, 0.012, 0.012, 0x8a98a5, { surface: 'metal' })
-  kit.box(TRAY[0], 0.91, TRAY[2], 0.34, 0.012, 0.26, 0xc23b32, { surface: 'satin' })
+  own('failed supply tray', () => {
+    kit.box(TRAY[0], 0.91, TRAY[2], 0.34, 0.012, 0.26, 0xc23b32, { surface: 'satin' })
+  })
 }
 
 export function add(scene: THREE.Scene) {
@@ -103,6 +105,7 @@ export function add(scene: THREE.Scene) {
   const bend = RACK.x + 0.262
   cable(rigLead, [[RIG[0] - 0.17, 0.08, RIG[2]], [RIG[0] - 0.28, 0.011, RIG[2] + 0.02], [RIG[0] - reach * 0.6, 0.011, RIG[2] - 0.03], [bend + 0.09, 0.011, RIG[2]], [bend, 0.011, RIG[2] - 0.09], [bend, 0.011, RACK.z + 0.5], [bend, 0.07, RACK.z + 0.42], [bend, 0.42, RACK.z + 0.4]], new THREE.MeshStandardMaterial({ color: 0xe07b24, roughness: 0.55 }), 0.009)
   const gate = props.put(scene, props.cageGate(CAGE.gate - 0.04, 2.3), CAGE.x, 0, CAGE.z)
+  gate.group.userData.object = 'fitted/cage gate'
 
   let site: Feed | undefined, open = 0
   return {

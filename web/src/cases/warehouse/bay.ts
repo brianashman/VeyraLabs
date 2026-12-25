@@ -17,7 +17,7 @@ export type BayView = {
 export type Tracer = { inHand: boolean; sender?: [number, number, number]; turn?: number; signal: 0 | 1 | 2 }
 
 /** Where the tracer lies when nobody has it. */
-export const BENCH: [number, number, number] = [2.1, 0.975, -4.24]
+export const BENCH: [number, number, number] = [1.98, 0.975, -4.24]
 const card = 0xa47c50
 /** How far across the yard the lorry is when it is not at the dock. */
 const AWAY = 11
@@ -115,6 +115,8 @@ export function createBay(scene: THREE.Scene, camera: THREE.Camera) {
   // The tracer: probe and sender lie together on the bench until one is taken or clipped on.
   const tracer = createCableTracer(THREE)
   const bench = new THREE.Vector3(...BENCH)
+  tracer.probe.userData.object = 'tracer probe'
+  tracer.sender.userData.object = 'tracer sender'
   scene.add(tracer.probe, tracer.sender)
 
   let held: Tracer = { inHand: false, signal: 0 }

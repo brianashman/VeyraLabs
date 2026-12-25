@@ -8,7 +8,7 @@ const piles: { id: string; name: string; at: [number, number, number]; turn?: nu
   { id: 'p_cabinet', name: 'Folders on the filing cabinet', at: [6.55, 1.1, 0.9], turn: -Math.PI / 2, match: /filing cabinet|welcome packet/i },
   { id: 'p_closet', name: 'Papers in the rack room', at: [5.8, 0.47, 1.22], match: /(closet|rack room) (shelf|binder|door|safe)/i },
   { id: 'p_marcus', name: 'Marcus’s old desk', at: [-6.22, 0.817, -3.2], turn: Math.PI / 2, match: /marcus/i },
-  { id: 'p_reception', name: 'Papers at the front desk', at: [2.35, 1.147, 5.0], match: /reception|front desk|morgan/i },
+  { id: 'p_reception', name: 'Papers at the front desk', at: [2.35, 1.147, 4.86], match: /reception|front desk|morgan/i },
   { id: 'p_elena', name: 'Elena’s desk', at: [-5.45, 0.82, 6.0], match: /elena/i },
   { id: 'p_ibrahim', name: 'Ibrahim’s things on the bench', at: [-2.4, 0.54, 7.6], match: /ibrahim/i },
   { id: 'p_break', name: 'The break table', at: [5.1, 1.107, 6.85], match: /breakroom/i },

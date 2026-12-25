@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { contactShadows } from '../../places/look'
 import { nightStudio, type Mood } from '../../places/finish'
 import type { Scape } from '../../places/sound'
-import { Kit, panel, random } from '../../night/kit'
+import { own, Kit, panel, random } from '../../night/kit'
 import { painted, screenMaterial, sign } from '../../night/textures'
 import { blue, COLOR, FONT, green, INK, jobFront, jobRecess, off, shownBy } from './front'
 import { jobs, type Shown } from './jobs'
@@ -262,11 +262,13 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
   slidingDoor(scene, 3.2, 6.22, 1.55, () => true)
   kit.box(6.3, 0.72, 4.25, 2.6, 0.05, 0.8, 0xd5dce2, { surface: 'satin' })
   for (const x of [5.1, 7.5]) kit.box(x, 0, 4.25, 0.07, 0.72, 0.7, rackColor, { surface: 'metal' })
-  for (const x of [5.75, 6.85]) {
-    kit.box(x, 0.77, 4.1, 0.2, 0.02, 0.16, rackColor, { surface: 'metal' })
-    kit.box(x, 0.79, 4.08, 0.04, 0.22, 0.03, rackColor, { surface: 'metal' })
-    kit.box(x, 0.95, 4.1, 0.86, 0.5, 0.03, 0x10151b, { surface: 'satin' })
-    kit.box(x, 0.77, 4.45, 0.46, 0.018, 0.16, 0x232b33, { surface: 'satin' })
+  own('control monitors', () => {
+    for (const x of [5.75, 6.85]) {
+      kit.box(x, 0.77, 4.1, 0.2, 0.02, 0.16, rackColor, { surface: 'metal' })
+      kit.box(x, 0.79, 4.08, 0.04, 0.22, 0.03, rackColor, { surface: 'metal' })
+      kit.box(x, 0.95, 4.1, 0.86, 0.5, 0.03, 0x10151b, { surface: 'satin' })
+      kit.box(x, 0.77, 4.45, 0.46, 0.018, 0.16, 0x232b33, { surface: 'satin' })
+  })
   }
   const stage = stageOf(scene)
   for (const [i, x, z, turn] of [[0, 5.6, 5.2, Math.PI - 0.3], [1, 7.1, 5.4, Math.PI + 0.5]]) {
@@ -581,7 +583,7 @@ export function build(scene: THREE.Scene, body: { camera: THREE.Camera; play: (d
     g.fillText('LIVE', 408, 32)
   }).texture
   // A wall of screens at the end of the control room: the board, the plan, and the views of the floor.
-  props.put(scene, props.monitorWall([board.texture, plan.texture, view('AISLE A'), view('MAIN AISLE'), view('AISLE B'), view('ENTRANCE', true)]), 7.86, 0.25, 6.6, -Math.PI / 2)
+  props.put(scene, props.monitorWall([board.texture, plan.texture, view('AISLE A'), view('MAIN AISLE'), view('AISLE B'), view('ENTRANCE', true)]), 7.66, 0.25, 6.6, -Math.PI / 2)
   flat(0.82, 0.47, screenMaterial(board.texture, 0.92), 5.75, 1.2, 4.12)
   flat(0.82, 0.47, screenMaterial(plan.texture, 0.92), 6.85, 1.2, 4.12)
 

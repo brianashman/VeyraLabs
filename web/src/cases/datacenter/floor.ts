@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three'
 import { stageOf } from '../../stage/stage'
-import { Kit, panel, random } from '../../night/kit'
+import { own, Kit, panel, random } from '../../night/kit'
 import { screenMaterial, sign } from '../../night/textures'
 import * as props from '../dataprops'
 import { slidingDoor } from '../fittings'
@@ -211,7 +211,9 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds, 
   for (let i = 0; i < 4; i++) kit.box(2.6, 0.24 + i * 0.15, -17.255, 0.62, 0.025, 0.02, steel, { surface: 'metal' })
   for (const z of [-17.68, -17.32]) kit.box(3.08, 0.74, z, 0.12, 0.03, 0.03, steel, { surface: 'metal' })
   kit.box(3.14, 0.74, -17.5, 0.03, 0.03, 0.4, tyre)
-  for (const [x, c] of [[2.35, 0xf2c230], [2.62, blueSteel], [2.85, steel]] as const) kit.box(x, 0.86, -17.52, 0.16, 0.05, 0.1, c, { surface: 'satin' })
+  own('cart tools', () => {
+    for (const [x, c] of [[2.35, 0xf2c230], [2.62, blueSteel], [2.85, steel]] as const) kit.box(x, 0.86, -17.52, 0.16, 0.05, 0.1, c, { surface: 'satin' })
+  })
   // Floor cleaner: tank, deck with its brush, and a tall handle.
   wheels(-4.6, -17.5, 0.2, 0.22)
   kit.box(-4.6, 0.06, -17.5, 0.5, 0.12, 0.7, tyre)
@@ -232,7 +234,7 @@ export function build(scene: THREE.Scene, main: Kit, { wall, pane, stops, leds, 
   }
   slidingDoor(scene, -7, CORRIDOR.z, CORRIDOR.width, () => true)
   kit.box(-6.9, 2.45, CORRIDOR.z, 0.05, 0.34, 1.44, dark, { surface: 'metal' })
-  board(1.36, 0.3, 'SERVICE · POWER ROOM', '#1d5d85', '#f2f9ff', -6.884, 2.62, CORRIDOR.z, Math.PI / 2)
+  board(1.36, 0.3, 'SERVICE · POWER ROOM', '#1d5d85', '#f2f9ff', -6.868, 2.62, CORRIDOR.z, Math.PI / 2)
 
   // The power room: its floor, walls and battery cabinets.
   for (let x = -13; x < -7.1; x += 0.6) for (let z = -21; z < -13.1; z += 0.6) kit.box(x + 0.3, -0.052, z + 0.3, 0.588, 0.05, 0.588, 0x767f86, { jitter: 0.05, surface: 'satin' })
