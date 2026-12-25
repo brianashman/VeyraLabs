@@ -56,6 +56,22 @@ public sealed class ProgressTransferTests : IDisposable
         Assert.Single(to.QuestionAnswers());
     }
 
+    // A file names a setting by its id, never by the group it is listed under, so renaming a group cannot lose one.
+    [Fact]
+    public async Task Settings_exported_while_the_office_group_was_called_Night_office_all_come_back()
+    {
+        var old = Encoding.UTF8.GetBytes("""
+            {"format":"veyralabs-progress","version":2,"exportedAt":"2026-12-20T10:00:00+00:00","attempts":[],"questions":[],"lessons":[],"places":{},
+             "settings":{"nightView":"plain","nightStart":"window","nightFps":true,"consequences":"off"}}
+            """);
+        var to = New("to");
+
+        await Import(to, _library, old);
+
+        var saved = System.Text.Json.Nodes.JsonNode.Parse(to.Preferences())!;
+        Assert.Equal(("plain", "window", true, "off"), ((string)saved["nightView"]!, (string)saved["nightStart"]!, (bool)saved["nightFps"]!, (string)saved["consequences"]!));
+    }
+
     [Fact]
     public async Task An_import_that_is_cut_off_leaves_nothing_half_there()
     {
