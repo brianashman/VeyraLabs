@@ -15,6 +15,7 @@ import * as loose from './loose'
 import { carpet, office } from './office'
 import { calm, drawWall, type Trouble } from './videowall'
 import { painted, screenMaterial, sign } from '../night/textures'
+import { paintScreen, screenPicture } from '../screens/picture'
 import { badgeReader, securityCamera, slidingDoor } from '../cases/fittings'
 import { mayEnter } from '../site/physical'
 import { inPort, type Site } from '../site/model'
@@ -54,6 +55,9 @@ function desk(kit: Kit, x: number, z: number, turn: number, w = 1.6, top?: [THRE
   for (const u of [-w / 2 + 0.05, w / 2 - 0.05]) d.box(u, 0, 0, 0.06, 0.72, 0.72, dark, { surface: 'satin' })
   d.box(0, 0.3, -0.33, w - 0.16, 0.38, 0.03, dark, { surface: 'satin' })
 }
+
+/** The programs on a machine's bar: its console, the live log and messages. */
+const SERVER = ['#2f7f73', '#252b3a', '#7a5a9e', '#9a6a2f']
 
 /** Lines of small text on a dark screen, so no screen in the room is blank. */
 function screenText(title: string, lines: string[], accent = '#6fd3b0') {
@@ -322,8 +326,7 @@ export function makeRoom(bay: boolean) {
       g.moveTo(330, 132 + at * 38); g.lineTo(330, 160 + at * 38); g.lineTo(350, 152 + at * 38)
       g.fill()
     } else {
-      line('PS STO-RDS01> _', 80)
-      line('Press E', 130)
+      paintScreen(g, w, h, { system: 'windows', name: 'STO-RDS01', tiles: SERVER, panes: [{ title: 'STO-RDS01 · remote desktop server', at: [5, 3, 90, 92], terminal: true, size: 44, lines: [['PS STO-RDS01> _', 'said'], '', ['Press E', 'dim']] }] })
     }
   })
 
@@ -546,12 +549,12 @@ export function makeRoom(bay: boolean) {
     // The bench with the laptop on the firewall's console cable, and a cart with the server's.
     desk(kit, 4.6, -3.85, 0, 1.2, [scene, 'bench'])
     const bench = laptop(kit.at(4.6, 0.77, -3.85))!
-    panel(scene, bench.w, bench.h, screenMaterial(screenText('fw-edge-01', ['fw-edge-01> _', 'Press E']), 1), bench.at, 0, -0.2)
+    panel(scene, bench.w, bench.h, screenMaterial(screenPicture(() => ({ system: 'linux', name: 'Firewall', tiles: SERVER, panes: [{ title: 'Firewall', at: [2, 0, 96, 100], terminal: true, size: 44, lines: [['firewall> _', 'said'], '', ['Press E', 'dim']] }] })).texture, 1), bench.at, 0, -0.2)
     kit.box(4.75, 0, -0.8, 0.5, 0.04, 0.6, dark, { surface: 'metal' })
     kit.box(4.75, 0.04, -0.8, 0.06, 0.82, 0.06, steel, { surface: 'metal' })
     kit.box(4.75, 0.86, -0.8, 0.5, 0.03, 0.6, steel, { surface: 'metal' })
     const cart = laptop(kit.at(4.75, 0.89, -0.8, -Math.PI / 2))!
-    panel(scene, cart.w, cart.h, screenMaterial(bay ? screenText('STOCK SERVER', ['PS> _', 'Press E'], '#ffb65c') : serverScreen.texture, 1), cart.at, -Math.PI / 2, -0.2)
+    panel(scene, cart.w, cart.h, screenMaterial(bay ? screenPicture(() => ({ system: 'windows', name: 'Stock server', tiles: SERVER, panes: [{ title: 'Stock server', at: [5, 3, 90, 92], terminal: true, size: 44, lines: [['PS STOCK> _', 'said'], '', ['Press E', 'dim']] }] })).texture : serverScreen.texture, 1), cart.at, -Math.PI / 2, -0.2)
     networkSwitch(kit.at(6.0, 1.82, -2.0, -Math.PI / 2))
     // Two patch leads from the switch, each led down a post of the rack: to the firewall, and to the server beside it.
     const faces: [number, number, number] = [-1, 0, 0]

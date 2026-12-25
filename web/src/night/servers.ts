@@ -1,7 +1,8 @@
 import type { Variation } from './variants'
 import * as THREE from 'three'
 import { Kit, panel, random } from './kit'
-import { screenMaterial, sign, logScreen } from './textures'
+import { screenMaterial, sign } from './textures'
+import { consoleScreen } from './laptops'
 import { machines, rackX } from './rackList'
 import { FLOOR } from './floor'
 import type { Walls } from './room'
@@ -199,7 +200,7 @@ export function buildServers(scene: THREE.Scene, kit: Kit, walls: Walls, extra: 
   for (const y of [0.3, 0.9]) cart.box(0, y, 0, 0.76, 0.035, 0.54, 0x50565c, { surface: 'metal' })
   cart.box(0, 0.935, 0.05, 0.44, 0.022, 0.3, 0x2a2e33, { surface: 'metal' })
   cart.box(0, 0.955, -0.11, 0.44, 0.29, 0.016, 0x2a2e33, { surface: 'metal', tilt: -0.22 })
-  panel(scene, 0.4, 0.25, screenMaterial(logScreen('ssh web-01', 21).texture, 1.2), cart.point(0, 1.1, -0.11), -0.55, -0.22)
+  panel(scene, 0.4, 0.25, screenMaterial(consoleScreen(), 1), cart.point(0, 1.1, -0.11), -0.55, -0.22)
   cart.box(-0.2, 0.335, 0, 0.24, 0.12, 0.3, 0x9c3f2c, { surface: 'satin' })
   cart.box(0.17, 0.335, 0.04, 0.3, 0.06, 0.2, 0x2f5c8a, { surface: 'satin' })
   // Its cable runs back into the rack.

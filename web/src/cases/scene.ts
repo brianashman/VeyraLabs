@@ -12,6 +12,7 @@ import { Kit, panel } from '../night/kit'
 import { contactShadows, dress, glints } from '../places/look'
 import { createFinish } from '../places/finish'
 import { painted, screenMaterial } from '../night/textures'
+import { screenPicture } from '../screens/picture'
 import { EYE, floorPlan } from '../night/walk'
 import { createPlaceSound, type Deed } from '../places/sound'
 import { loose } from '../places/loose'
@@ -26,7 +27,9 @@ function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]): THREE
   const width = 512, height = Math.round((width * p.h) / p.w)
   // Smaller writing where the sheet is too short for all of it, so no line is cut off.
   const size = Math.min(p.size, Math.floor((height - 30) / (1.35 * lines.length - 0.2)))
-  const drawn = painted(width, height, (g) => {
+  const computer = p.desktop
+  const drawn = computer ? screenPicture(() => ({ system: 'windows', name: computer, tiles: ['#2f7f73', '#8a6a2c', '#46628a'],
+    panes: [{ title: lines[0], at: [8, 4, 84, 92], lines, size: Math.min(74, Math.floor(560 / (1.45 * lines.length))) }] })) : painted(width, height, (g) => {
     g.fillStyle = p.paper ?? '#eeece0'
     g.fillRect(0, 0, width, height)
     g.fillStyle = '#1c211f'
