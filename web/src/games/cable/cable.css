@@ -1,0 +1,16 @@
+/* Colours come from the desktop's variables, so each system, accent and dark windows carry over. */
+.cable { display: flex; flex: 1; width: 100%; height: 100%; min-width: 0; min-height: 0; flex-direction: column; gap: 8px; color: var(--ink-face, #1a2422); font-size: 13px; user-select: none; }
+/* The keyboard is shown on the board, not as a frame round the whole game. */
+.cable.cable[tabindex]:focus, .cable.cable[tabindex]:focus-visible { outline: none; }
+.cable:focus-visible canvas { outline: 2px solid #f0c15a; outline-offset: 1px; }
+.cable-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cable-top button { border: 1px solid var(--face-line, #d3dcda); border-radius: 6px; background: var(--field, #fff); padding: 3px 10px; color: inherit; font: inherit; cursor: pointer; }
+.cable-top button:hover:not(:disabled) { border-color: var(--accent, #2f7f73); background: var(--accent-soft, #d5e9e4); }
+.cable-top button:disabled { cursor: default; opacity: .45; }
+.cable-counts { display: flex; margin-left: auto; gap: 14px; color: var(--dim-face, #5b6a68); }
+.cable-counts b { display: inline-block; min-width: 1.6em; color: var(--ink-face, #1a2422); font-variant-numeric: tabular-nums; }
+/* The canvas is sized by the game to the largest whole cells that fit this box, and so must not stretch it. */
+.cable-room { position: relative; flex: 1; min-height: 100px; overflow: hidden; }
+.cable-room canvas { position: absolute; inset: 0; margin: auto; border: 1px solid var(--face-line, #d3dcda); border-radius: 6px; cursor: pointer; }
+.cable-status { margin: 0; text-align: center; font-weight: 600; }
+.cable-help { margin: 0; text-align: center; color: var(--dim-face, #5b6a68); font-size: 12px; }

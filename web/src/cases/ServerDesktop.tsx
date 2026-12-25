@@ -19,6 +19,7 @@ import { Notices } from './desktop/Notices'
 import { siteDrive } from './desktop/siteDrive'
 import { TaskManager } from './desktop/TaskManager'
 import { startNames } from './powershell'
+import { games } from '../games/apps'
 
 type Props = { site: Site; change: (next: Site) => void }
 
@@ -207,6 +208,7 @@ export function ServerDesktop({ job, brief, asks, tried, restart, terminal, show
         app('network', 'Network', 'network', <Network site={site} change={change} />, { size: [460, 420] }),
         app('settings', 'Settings', 'settings', <Settings personal={personal} change={personalize} />, { size: [520, 440] }),
         app('shell', 'PowerShell', 'shell', <PowerShell site={site} change={typed} terminal={terminal} show={show} />, { dark: true, wide: true, size: [760, 440] }),
+        ...games(desk),
       ]} />
   )
 }
