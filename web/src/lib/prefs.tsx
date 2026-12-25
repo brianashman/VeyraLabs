@@ -94,6 +94,7 @@ export type Prefs = {
   keyPhone: string
   keyHint: string
   keyCheck: string
+  keyRun: string
   keyTask: string
   keyMusic: string
   placeShadows: boolean
@@ -160,6 +161,11 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     return () => media.removeEventListener('change', follow)
   }, [])
 
+  // The same function on every draw: an effect that depends on it would otherwise run again after each change.
+  const set = useCallback((patch: Partial<Prefs>) => {
+    Object.assign(changed.current, patch)
+    setPrefs((p) => ({ ...p, ...patch }))
+  }, [])
   const reload = useCallback(async () => {
     const saved = await app.pull(current.current)
     if (!saved) return
@@ -214,7 +220,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, [prefs, theme])
 
   return (
-    <Context.Provider value={{ prefs, theme, set: (patch) => { Object.assign(changed.current, patch); setPrefs((p) => ({ ...p, ...patch })) }, reload, saved }}>
+    <Context.Provider value={{ prefs, theme, set, reload, saved }}>
       {children}
     </Context.Provider>
   )
