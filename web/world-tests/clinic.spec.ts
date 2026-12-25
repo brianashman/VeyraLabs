@@ -60,7 +60,7 @@ test('what is not a command says so', () => {
 test('a repair that leaves something open is warned about twice and then once more, well apart', () => {
   const cases: [JobId, string[], string][] = [
     ['share', ['icacls C:\\Shares\\Projects /grant "Everyone:(OI)(CI)F"', 'Grant-SmbShareAccess -Name Projects -AccountName Everyone -AccessRight Full'], 'sam'],
-    ['share', ['icacls C:\\Shares\\Projects /grant "Users:(OI)(CI)M"', 'Grant-SmbShareAccess -Name Projects -AccountName "Project Team" -AccessRight Change'], 'sam'],
+    ['share', ['icacls C:\\Shares\\Projects /grant "Users:(OI)(CI)M"', 'Grant-SmbShareAccess -Name Projects -AccountName "Project Team" -AccessRight Change'], 'everyone'],
     ['account', ['Enable-LocalUser jmorgan', 'Set-LocalUser jmorgan -AccountNeverExpires', 'Add-LocalGroupMember Administrators jmorgan'], 'admin'],
   ]
   for (const [job, lines, open] of cases) {
