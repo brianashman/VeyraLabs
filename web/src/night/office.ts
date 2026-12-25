@@ -1,3 +1,4 @@
+import { bundle, lead } from '../places/lead'
 import * as THREE from 'three'
 import { coatStand } from '../cases/props'
 import { keyboardBody, monitorBody, phoneBody, towerBody } from './gear'
@@ -49,8 +50,11 @@ export function buildOffice(scene: THREE.Scene, kit: Kit, walls: Walls, healthy:
     d.box(0, 0.42, -0.36, 1.8, 0.24, 0.025, 0x23262a, { surface: 'metal' })
     // Computer underneath, with its cables.
     towerBody(d.at(0.68, 0.04, -0.14))
-    for (let i = 0; i < 9; i++) d.box(0.55 - i * 0.075, 0.03 + Math.sin(i * 0.8) * 0.012, -0.3 + Math.sin(i * 1.7) * 0.06, 0.09, 0.022, 0.022, 0x101214)
-    d.box(-0.02, 0.05, -0.33, 0.022, 0.68, 0.022, 0x101214)
+    const port = (x: number, y: number, z: number, out: [number, number, number]) => ({ at: d.point(x, y, z).toArray() as [number, number, number], out: d.point(...out).sub(d.point(0, 0, 0)).toArray() as [number, number, number] })
+    const run = new THREE.Group()
+    scene.add(run)
+    lead(run, port(0.68, 0.16, -0.38, [0, 0, -1]), port(-0.02, 0.718, -0.33, [0, -1, 0]), 0x202226, [d.point(0.55, 0.03, -0.44).toArray() as [number, number, number], d.point(0.1, 0.02, -0.4).toArray() as [number, number, number]], 0.007)
+    bundle(run)
     return d
   }
 

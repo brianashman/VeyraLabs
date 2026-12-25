@@ -23,7 +23,7 @@ export function monitorBody(k: Kit, w: number, h: number, lift = 0.11) {
   for (let i = 0; i < 5; i++) k.box(0, lift + h * 0.56 + i * 0.016, -0.0335, w * 0.36, 0.006, 0.002, BLACK)
   // Its lead, down the back of the neck to the desk.
   k.box(0.035, 0.008, -0.055, 0.009, lift + h * 0.2, 0.009, BLACK)
-  k.box(0.035, 0.002, -0.11, 0.009, 0.007, 0.11, BLACK)
+  k.box(0.035, 0.001, -0.055, 0.03, 0.005, 0.03, BLACK, { shape: 'round' })
   return { y: lift + 0.015 + h / 2, z: 0.019 }
 }
 
@@ -52,7 +52,6 @@ export function keyboardBody(k: Kit, { w = 0.46, shell = CASE, keys = KEY, mouse
   m.box(0, 0.016, 0.008, 0.054, 0.014, 0.066, shell, { ...satin, shape: 'soft' })
   m.box(0, 0.027, -0.022, 0.002, 0.003, 0.036, BLACK)
   m.box(0, 0.026, -0.024, 0.01, 0.008, 0.02, 0x8a9096, metal)
-  m.box(0, 0.004, -0.075, 0.007, 0.006, 0.05, BLACK)
 }
 
 /** A laptop, open or shut. The lid leans back by `tilt` about its own middle, which is `lidZ` from the middle of the base. */
@@ -145,10 +144,8 @@ export function printerBody(k: Kit, w: number, h: number, d: number, { shell = 0
   k.box(0, h + 0.01, -0.02, w - 0.02, 0.035, d - 0.05, trim, { ...satin, shape: 'soft' })
   k.box(0, h + 0.02, front - 0.045, w * 0.2, 0.012, 0.008, BLACK)
   for (const x of [-1, 1]) k.box(x * w * 0.3, h, -d / 2 + 0.02, 0.05, 0.05, 0.02, CASE, metal)
-  // Side vents and the leads out of the back.
+  // Side vents.
   for (const x of [-1, 1]) for (let i = 0; i < 6; i++) k.box(x * (w / 2 + 0.001), h * 0.5 + i * 0.018, -d * 0.12, 0.002, 0.007, d * 0.36, BLACK)
-  k.box(w * 0.3, 0.05, -d / 2 - 0.008, 0.03, 0.02, 0.016, 0x3a70a8, satin)
-  k.box(w * 0.3, 0.004, -d / 2 - 0.012, 0.008, 0.05, 0.008, 0x3a70a8)
 }
 
 /** The cupboard a printer stands on: two doors with handles over a recessed foot. */
@@ -177,5 +174,26 @@ export function phoneBody(k: Kit, shell = 0x2a2e33) {
   }
   // The curly lead, and the line out of the back.
   for (let i = 0; i < 11; i++) k.box(-0.11 - Math.sin((i / 10) * Math.PI) * 0.028 + (i % 2) * 0.006, 0.004, 0.075 - i * 0.012, 0.012, 0.008, 0.007, BLACK)
-  k.box(0.05, 0.004, -0.11, 0.007, 0.007, 0.05, BLACK)
+  k.box(0.05, 0.001, -0.087, 0.022, 0.012, 0.022, BLACK, { shape: 'round' })
+}
+
+/**
+ * A small network switch screwed to a wall on two brackets, its sockets facing +z. `lit` says which of them have a
+ * cable in and a link. Gives back where each socket's face is.
+ */
+export function switchBody(k: Kit, lit: boolean[]) {
+  for (const x of [-0.228, 0.228]) {
+    k.box(x, -0.008, -0.064, 0.036, 0.1, 0.006, 0x8a9096, metal)
+    for (const y of [0.002, 0.074]) k.box(x, y, -0.058, 0.012, 0.012, 0.005, CASE, { ...metal, shape: 'soft' })
+  }
+  k.box(0, 0, 0, 0.42, 0.085, 0.128, 0xd4d7d2, { ...satin, shape: 'soft' })
+  k.box(0, 0.006, 0.065, 0.4, 0.073, 0.003, CASE, satin)
+  for (let i = 0; i < 7; i++) k.box(-0.11 + i * 0.037, 0.0848, -0.01, 0.014, 0.002, 0.08, 0x6b7378)
+  return lit.map((on, i): [number, number, number] => {
+    const x = -0.1575 + i * 0.045
+    k.box(x, 0.016, 0.067, 0.03, 0.028, 0.003, 0x8a9096, metal)
+    k.box(x, 0.019, 0.069, 0.022, 0.019, 0.002, BLACK)
+    k.box(x, 0.055, 0.068, 0.009, 0.007, 0.002, on ? LIT : 0x39413c, on ? { surface: 'glow', power: 1.8 } : satin)
+    return [x, 0.03, 0.07]
+  })
 }

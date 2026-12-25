@@ -3,6 +3,7 @@
  * bench of spare parts, the main room with two rows of mixed cabinets and a tape library, and a caged corner.
  * Low ceiling, warm light, raised floor. Deliberately nothing like the hosting hall.
  */
+import { bundle, lead } from '../../places/lead'
 import { keyboardBody } from '../../night/gear'
 import * as THREE from 'three'
 import { nightStudio, type Mood } from '../../places/finish'
@@ -203,6 +204,8 @@ export function build(scene: THREE.Scene) {
   // The cabinets have a builder of their own, so that their fronts can be lifted out of the dark without the room.
   const faces = new Kit()
   gear.kit = faces
+  const loops = new THREE.Group()
+  scene.add(loops)
   const cabinet = (x: number, z: number, turn: number, w: number, h: number, color: number, job: boolean) => {
     const at = faces.at(x, 0, z, turn)
     posts(at, w, 0.9, h - 0.05, color)
@@ -214,9 +217,10 @@ export function build(scene: THREE.Scene) {
     at.box(-w / 2 + 0.16, h - 0.045, 0.454, 0.18, 0.035, 0.004, 0xd8d2bc)
     if (rng() < 0.5) {
       const c = [0x2f6fb0, 0xc9a227, 0x9c3f2c][Math.floor(rng() * 3)], side = w / 2 - 0.035, top = Math.min(h - 0.3, 1.5)
-      at.box(side, top - 0.7, 0.454, 0.012, 0.71, 0.012, c, { shape: 'round' })
-      at.box(side - 0.07, top - 0.779, 0.454, 0.012, 0.15, 0.012, c, { shape: 'round', roll: Math.PI / 2 })
-      at.box(side - 0.07, top - 0.069, 0.454, 0.012, 0.15, 0.012, c, { shape: 'round', roll: Math.PI / 2 })
+      const port = (y: number) => ({ at: at.point(side - 0.13, y, 0.452).toArray() as [number, number, number], out: at.point(0, 0, 1).sub(at.point(0, 0, 0)).toArray() as [number, number, number] })
+      for (const y of [top - 0.07, top - 0.78]) at.box(side - 0.13, y - 0.015, 0.449, 0.035, 0.03, 0.006, 0x15181c, { surface: 'metal' })
+      const via = [[side - 0.02, top - 0.16, 0.5], [side, top - 0.45, 0.47], [side - 0.02, top - 0.72, 0.5]].map(([x, y, z]) => at.point(x, y, z).toArray() as [number, number, number])
+      lead(loops, port(top - 0.07), port(top - 0.78), c, via)
     }
     return at
   }
@@ -329,6 +333,7 @@ export function build(scene: THREE.Scene) {
   moving.push(box1.tick)
   stage.prop('bin by the door', small.bin(), [-5.6, 0, 8.6], 0, { mass: 1.5, name: 'the bin' })
 
+  bundle(loops)
   // An old screen on the bench with the list of jobs.
   kit.box(bench.x, 0.93, 8.7, 0.3, 0.05, 0.26, beige, { surface: 'satin' })
   kit.box(bench.x, 0.98, 8.68, 0.74, 0.54, 0.34, beige, { surface: 'satin' })

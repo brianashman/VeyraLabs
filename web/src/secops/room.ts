@@ -533,7 +533,7 @@ export function makeRoom(bay: boolean) {
     // The tray over the row, on rods from the ceiling, dropping leads into each rack.
     const over: Draw = { kit, group: undefined as never, rng: random(9), company: undefined as never, lights: [], leds: [] }
     cableTray(over, kit.at(6.45, 0, -1.7, Math.PI / 2), 4.3, 2.505)
-    for (const z of [-3.4, -2.0, -0.6]) for (let i = 0; i < 5; i++) kit.box(6.34 + i * 0.05, 2.1, z - 0.12 + i * 0.06, 0.018, 0.42, 0.018, [0x2f6fb0, 0xc8903d, 0x8b9197, 0x2f6fb0, 0x23262a][i])
+    for (const z of [-3.4, -2.0, -0.6]) for (let i = 0; i < 5; i++) kit.box(6.34 + i * 0.05, 2.04, z - 0.12 + i * 0.06, 0.016, 0.48, 0.016, [0x2f6fb0, 0xc8903d, 0x8b9197, 0x2f6fb0, 0x23262a][i], { shape: 'round' })
     kit.box(6.02, 1.1, -2.0, 0.14, 0.14, 0.62, 0xb4472f, { surface: 'satin' })
     slidingDoor(scene, 3.6, 0.8, 1.2, rackOpen, (open) => doorRead?.(open))
     reader = badgeReader(scene, 3.548, 1.25, 1.52, -Math.PI / 2)
