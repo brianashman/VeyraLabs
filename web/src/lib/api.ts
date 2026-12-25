@@ -37,24 +37,46 @@ export type LabState = { id: string; name: string; running: boolean; baseline: b
 export type SystemStatus = { vmrunFound: boolean; keyExists: boolean; keyPath: string; publicKey: string; dataDirectory: string; snapshotName: string }
 export type Inspection = { displayName: string; safe: boolean; findings: { id: string; label: string; passed: boolean; detail: string }[]; snapshots: string[] }
 
-export const restartNeeded = 'Veyra Labs was updated since it started. Restart it: press Ctrl+C in its window, then run .\\start.ps1.'
+export const restartNeeded = 'Veyra Labs was updated while it was running. Your saved work is safe. Close it and start it again.'
+const unreachable = 'Veyra Labs is not answering. What you just did may not be saved. Check that it is still running, then try again.'
+
+/** `fetch`, with any failure thrown as a message a learner can act on. */
+export async function reach(url: string, init?: RequestInit, failure?: string): Promise<Response> {
+  const response = await fetch(url, init).catch((e: Error) => {
+    throw e.name === 'AbortError' ? e : new Error(unreachable)
+  })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null)
+    throw new Error(problem?.error ?? failure ?? `That did not work (error ${response.status}). Try again, and restart Veyra Labs if it happens again.`)
+  }
+  // Only a server without this route answers with the app's own page.
+  if (response.headers.get('content-type')?.includes('text/html')) throw new Error(restartNeeded)
+  return response
+}
+
+/** The words of an answer as they arrive. */
+export async function* words(response: Response) {
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+  for (;;) {
+    const chunk = await reader.read().catch((e: Error) => {
+      throw e.name === 'AbortError' ? e : new Error('The answer was cut off before it finished. Try again.')
+    })
+    if (chunk.done) return
+    yield chunk.value
+  }
+}
 
 export async function request<T>(url: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(url, {
+  const response = await reach(url, {
     method,
     signal,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
-  }).catch(() => {
-    throw new Error('The Veyra Labs server is not reachable. Is it running?')
   })
-  if (!response.ok) {
-    const problem = await response.json().catch(() => null)
-    throw new Error(problem?.error ?? `The request failed (${response.status}).`)
-  }
-  // Only a server without this route answers with the app's own page.
-  if (response.headers.get('content-type')?.includes('text/html')) throw new Error(restartNeeded)
-  return (response.status === 204 ? undefined : await response.json()) as T
+  if (response.status === 204) return undefined as T
+  return await response.json().catch((e: Error) => {
+    throw e.name === 'AbortError' ? e : new Error('The reply from Veyra Labs was cut off. Reload the page to see what was saved.')
+  }) as T
 }
 
 export const post = <T>(url: string, body: unknown = {}, signal?: AbortSignal) => request<T>(url, 'POST', body, signal)

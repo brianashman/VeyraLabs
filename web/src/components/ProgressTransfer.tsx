@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { bringBack, toExport } from '../lib/kept'
 import { usePrefs } from '../lib/prefs'
 import { Alert, Button } from './ui'
+import { reach } from '../lib/api'
 
 type Result = {
   attempts: number; questions: number; lessons: number; alreadyHere: number; unknown: number
@@ -23,8 +24,8 @@ export default function ProgressTransfer() {
   const save = async () => {
     setFailure('')
     try {
-      const response = await fetch('/api/progress/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(toExport()) })
-      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? `The export failed (${response.status}).`)
+      const response = await reach('/api/progress/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(toExport()) },
+        'The export did not work, so no file was saved. Your progress is unchanged. Try again.')
       const link = document.createElement('a')
       link.href = URL.createObjectURL(await response.blob())
       link.download = `veyralabs-progress-${new Date().toLocaleDateString('en-CA')}.json`
@@ -41,10 +42,9 @@ export default function ProgressTransfer() {
     setFailure('')
     try {
       // Sent as it is, so the server checks exactly what is in the file.
-      const response = await fetch('/api/progress/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: file })
-      const body = await response.json().catch(() => null)
-      if (!response.ok) throw new Error(body?.error ?? `The import failed (${response.status}). Nothing was changed.`)
-      const r = body as Result
+      const response = await reach('/api/progress/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: file },
+        'The import did not work, and nothing was changed. Try the file again.')
+      const r = await response.json() as Result
       const places = bringBack(r.places ?? {})
       if (r.settings > 0) await reload()
       setDone([

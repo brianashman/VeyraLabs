@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import CopyButton from './CopyButton'
 import { useAiReady } from '../lib/models'
 import { ModelNeeded } from './ModelPicker'
-import { post, type Attempt, type Review } from '../lib/api'
+import { post, reach, words, type Attempt, type Review } from '../lib/api'
 import { Alert, Button, cn } from './ui'
 
 /** The model's view of the written explanation. The machine checks above stay authoritative. */
@@ -93,15 +93,10 @@ export function TutorChat({ attempt, onAnswered }: { attempt: Attempt; onAnswere
     setFailure('')
     setPending({ question: text, answer: '' })
     try {
-      const response = await fetch(`/api/attempts/${attempt.id}/chat`, {
+      const response = await reach(`/api/attempts/${attempt.id}/chat`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: controller.signal,
       })
-      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? `The request failed (${response.status}).`)
-      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
-      for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
-        const piece = chunk.value
-        setPending((p) => p && { ...p, answer: p.answer + piece })
-      }
+      for await (const piece of words(response)) setPending((p) => p && { ...p, answer: p.answer + piece })
     } catch (e) {
       if (!controller.signal.aborted) {
         setFailure((e as Error).message)

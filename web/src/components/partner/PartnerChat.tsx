@@ -4,7 +4,7 @@ import {
 } from '@assistant-ui/react'
 import { ArrowDown, ArrowUp, Check, Copy, RotateCcw, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { request } from '../../lib/api'
+import { reach, request, words } from '../../lib/api'
 import { readTerminal } from '../../lib/labContext'
 import { asksAboutScreen, hasPicture, screenPicture, screenText } from '../../lib/screen'
 import { useAiReady } from '../../lib/models'
@@ -143,7 +143,7 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
         const shown = sent
         update(thread, (list) => list.map((m) => (m.id === asked ? { ...m, sent: shown } : m)))
       }
-      const response = await fetch('/api/helper/chat', {
+      const response = await reach('/api/helper/chat', {
         method: 'POST', signal: abort.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode: mode === 'screen' ? 'ask' : mode, screen: sent?.text, picture: sent?.picture || undefined, question, attemptId, lessonId, page, terminal: lines, ticket: include.ticket, hypothesis: include.hypothesis, records, succinct: prefs.aiSuccinct,
@@ -152,12 +152,10 @@ export default function PartnerChat({ attemptId, lessonId, page, open, explain, 
           history: earlier.map((m) => ({ role: m.role, content: m.text })),
         }),
       })
-      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? `The request failed (${response.status}).`)
       const used = decodeURIComponent(response.headers.get('X-Partner-Used') ?? '').split('\n').filter(Boolean)
       update(thread, (list) => list.map((m) => (m.id === reply ? { ...m, used } : m)))
-      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
-      for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
-        answer += chunk.value
+      for await (const piece of words(response)) {
+        answer += piece
         const text = answer
         update(thread, (list) => list.map((m) => (m.id === reply ? { ...m, text } : m)))
       }
