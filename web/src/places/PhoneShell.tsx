@@ -53,7 +53,7 @@ export default function PhoneShell({ up, title, pages, unread, app, setApp, put,
   const latest = useRef<(e: KeyboardEvent) => void>(undefined)
   latest.current = (e) => {
     if (!up || e.ctrlKey || e.metaKey || e.altKey || e.repeat || !e.key.startsWith('Arrow')) return
-    if (e.target instanceof Element && e.target.closest('textarea, select, [contenteditable=true], .xterm')) return
+    if (e.target instanceof Element && e.target.closest('input:not([type=range], [type=checkbox]), textarea, select, [contenteditable=true], .xterm')) return
     localStorage.setItem('veyralabs.night.phone', 'used')
     setLearned(true)
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -98,7 +98,7 @@ export default function PhoneShell({ up, title, pages, unread, app, setApp, put,
             </button>
           ))}
         </nav>
-        {!learned && <p aria-hidden className="pb-2 text-center text-[0.6875rem] text-muted">← → tabs · ↑ ↓ move</p>}
+        {!learned && <p aria-hidden className="pb-2 text-center text-[0.6875rem] text-muted">← → apps · ↑ ↓ move</p>}
       </div>
     </section>
   )
