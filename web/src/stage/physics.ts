@@ -10,6 +10,10 @@ export type Body = { id: string; parts: Part[]; pos: V3; q: Q; mass?: number; fr
 export type Pose = { pos: V3; q: Q }
 
 const STEP = 1 / 60
+/** A thing in the hand moves no faster than this, so it cannot launch whatever it meets. */
+const CARRY = 2.5
+/** The most a shove adds to a thing's speed in one step: firm, but it gives up against whatever will not move. */
+const SHOVE = 0.25
 /** Rapier is happier with nothing thinner than this; thinner parts are thickened (see `raised`). */
 const THIN = 0.004
 
@@ -54,7 +58,7 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
     return R.ColliderDesc.cuboid(...h).setTranslation(p.c[0], p.c[1] + raised(p, h[1], foot), p.c[2]).setRotation(quat(p.q))
   }
   // The floor, deep enough that nothing falls through it.
-  world.createCollider(R.ColliderDesc.cuboid(200, 1, 200).setTranslation(0, -1, 0).setFriction(0.8))
+  world.createCollider(R.ColliderDesc.cuboid(200, 1, 200).setTranslation(0, -1, 0).setFriction(0.4))
   for (const p of statics) if (boundsOf(p).max[1] > 0.03) world.createCollider(shaped(p, 0).setFriction(0.7))
 
   const moving = new Map(bodies.map((body) => {
@@ -67,6 +71,8 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
   }))
 
   let owed = 0, held: { id: string; at: V3 } | undefined
+  /** The speed each thing walked into is being brought up to, until the next step has been taken. */
+  const shoves = new Map<string, [number, number, boolean]>()
   /** Things being stood up again, and how far through it each is. */
   const rising = new Map<string, { from: Pose; done: number }>()
   const pose = (id: string): Pose => {
@@ -75,7 +81,6 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
   }
   const put = (id: string) => {
     const { rigid, body } = moving.get(id)!
-    rigid.setEnabledRotations(true, true, true, false)
     rigid.setTranslation({ x: body.pos[0], y: body.pos[1], z: body.pos[2] }, false)
     rigid.setRotation(quat(body.q), false)
     rigid.setLinvel({ x: 0, y: 0, z: 0 }, false)
@@ -95,9 +100,19 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
         if (held) {
           // Drawn to the hand by its speed, so it still bumps into things on the way.
           const r = moving.get(held.id)!.rigid, p = r.translation()
-          r.setLinvel({ x: (held.at[0] - p.x) * 14, y: (held.at[1] - p.y) * 14, z: (held.at[2] - p.z) * 14 }, true)
+          const to = [held.at[0] - p.x, held.at[1] - p.y, held.at[2] - p.z], fast = Math.min(14, CARRY / Math.max(1e-6, Math.hypot(...to)))
+          r.setLinvel({ x: to[0] * fast, y: to[1] * fast, z: to[2] * fast }, true)
           r.setAngvel({ x: 0, y: 0, z: 0 }, true)
-        } else if (!rising.size && [...moving.values()].every((m) => m.rigid.isSleeping())) continue
+        } else if (!rising.size && !shoves.size && [...moving.values()].every((m) => m.rigid.isSleeping())) continue
+        for (const [id, [vx, vz, topple]] of shoves) {
+          const r = moving.get(id)!.rigid, v = r.linvel()
+          const dx = vx - v.x, dz = vz - v.z, part = Math.min(1, SHOVE / Math.max(1e-6, Math.hypot(dx, dz)))
+          // Never upwards: a shove into a desk would otherwise climb it a little more every step, and fly off.
+          r.setLinvel({ x: v.x + dx * part, y: Math.min(v.y, 0), z: v.z + dz * part }, true)
+          // A chair rolls or slides along and does not go over. Taking its tip away, rather than locking it, means
+          // that once let go it still settles on its feet as anything would.
+          if (!topple) r.setAngvel({ x: 0, y: r.angvel().y, z: 0 }, true)
+        }
         for (const [id, up] of rising) {
           const { rigid, body } = moving.get(id)!
           up.done = Math.min(1, up.done + STEP / 0.45)
@@ -115,6 +130,7 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
         world.step()
         stepped = true
       }
+      if (stepped) shoves.clear()
       if (!stepped) return []
       const out: string[] = []
       for (const [id, { rigid }] of moving) {
@@ -142,7 +158,6 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
     grab(id: string, at: V3) {
       held = { id, at }
       const r = moving.get(id)!.rigid
-      r.setEnabledRotations(true, true, true, true)
       r.enableCcd(true)
       r.wakeUp()
     },
@@ -158,15 +173,15 @@ export async function createPhysics(statics: Part[], bodies: Body[]) {
     holding: () => held?.id,
     /** A shove along the floor, from walking into something. */
     push(id: string, vx: number, vz: number, topple = false) {
-      const r = moving.get(id)!.rigid, v = r.linvel()
-      // Walked into, a chair rolls or slides along and does not go over. A small thing may.
-      r.setEnabledRotations(topple, true, topple, true)
-      r.setLinvel({ x: vx, y: v.y, z: vz }, true)
+      const r = moving.get(id)!.rigid
+      r.wakeUp()
+      shoves.set(id, [vx, vz, topple])
     },
     /** Puts everything back where the layout stood it. */
     reset() {
       held = undefined
       rising.clear()
+      shoves.clear()
       owed = 0
       for (const id of moving.keys()) put(id)
     },
