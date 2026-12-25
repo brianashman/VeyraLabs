@@ -1,0 +1,20 @@
+/** A simulated Linux server's desktop, over its attempt: the same machine as the terminal beside it. */
+import { useEffect, useRef } from 'react'
+import Shell from '../../../screens/os/Shell'
+import { linuxApps } from './apps'
+import { useMachine } from './machine'
+
+export default function LinuxDesktop({ attempt, close }: { attempt: string; close: () => void }) {
+  const { machine, problem } = useMachine(attempt)
+  const box = useRef<HTMLDialogElement>(null)
+  // A modal dialog keeps the keyboard on the desktop and the page behind out of reach.
+  useEffect(() => box.current?.showModal(), [])
+  const down = machine?.units.filter((u) => u.active === 'failed').length
+  return (
+    <dialog ref={box} aria-label="Desktop" className="m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0"
+      onCancel={(e) => { e.preventDefault(); close() }}>
+      <Shell desk={`linux:${attempt}`} name={machine?.name ?? 'veyra-sim'} note={down ? `${down} failed ${down === 1 ? 'service' : 'services'}` : machine?.system ?? ''}
+        apps={linuxApps(attempt)} first="shell" close={close} look="os-linux" network={{ fault: problem, open: 'settings' }} />
+    </dialog>
+  )
+}

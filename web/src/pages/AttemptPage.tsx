@@ -32,6 +32,7 @@ export const worksheetWidths = {
 
 // Only exercises with a machine need the terminal, so investigations never download it.
 const Terminal = preloaded(() => import('../components/Terminal'))
+const LinuxDesktop = preloaded(() => import('../cases/desktop/linux/LinuxDesktop'))
 
 export default function AttemptPage() {
   const { id } = useParams()
@@ -43,6 +44,7 @@ export default function AttemptPage() {
   const [failure, setFailure] = useState('')
   // Set when the result on screen was earned just now, so it is brought into view.
   const [graded, setGraded] = useState(false)
+  const [desktop, setDesktop] = useState(false)
   const navigate = useNavigate()
   const { prefs } = usePrefs()
   // Which attempt the learner has taken over from the walkthrough, remembered in this browser.
@@ -268,10 +270,18 @@ export default function AttemptPage() {
         </div>
       </section>
 
-      <section aria-label="Terminal" className="h-[30rem] min-w-0 lg:h-auto lg:flex-1">
+      <section aria-label="Terminal" className="flex h-[30rem] min-w-0 flex-col lg:h-auto lg:flex-1">
+        {attempt.environmentAvailable && !attempt.labId && !walking && !attempt.exerciseId.startsWith('win-') && (
+          <div className="flex justify-end border-b border-line px-3 py-1">
+            <Button size="sm" variant="ghost" onClick={() => setDesktop(true)}>Desktop</Button>
+          </div>
+        )}
+        {desktop && attempt.environmentAvailable && <Suspense fallback={null}><LinuxDesktop attempt={attempt.id} close={() => setDesktop(false)} /></Suspense>}
+        <div className="min-h-0 flex-1">
         {attempt.environmentAvailable ? <Suspense fallback={<p className="delayed p-4 font-serif text-muted italic">Opening the terminal…</p>}><Terminal key={`${attempt.savedAt}-${attempt.events.filter((e) => e.action === 'Started over').length}`} attemptId={attempt.id} /></Suspense> : (
           <div className="grid h-full place-items-center bg-sunk p-6 text-center font-serif text-muted italic">{attempt.status === 'paused' ? 'Saved. Resume to get your terminal back.' : 'This environment has ended.'}</div>
         )}
+        </div>
       </section>
 
     </main>
