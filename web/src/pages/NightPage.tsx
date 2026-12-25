@@ -44,7 +44,7 @@ export default function NightPage() {
   useEffect(() => {
     if (asked === '3d') {
       setAnyway(true)
-      set({ nightView: 'scene' })
+      if (prefs.nightView !== 'scene') set({ nightView: 'scene' })
       setQuery({}, { replace: true })
     } else if (leaving) {
       if (prefs.nightView === 'flat') set({ nightView: 'scene' })
