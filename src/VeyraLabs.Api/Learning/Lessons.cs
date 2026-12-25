@@ -37,7 +37,7 @@ public sealed record Practice(string Id, string Title, int Difficulty, bool Proj
 public sealed record LessonLink(string Id, string Title);
 public sealed record LessonView(string Id, string Title, string Skill, int Difficulty, int Minutes, string Summary,
     LessonPart[] Parts, CheckQuestion[] Checks, Practice[] Practice, LessonLink[] After, LessonLink? Following,
-    bool Completed, int Points);
+    bool Completed, int Points, string Source);
 public sealed record CheckRequest(string[] Choices);
 public sealed record CheckedAnswer(bool Correct, string Answer, string Why);
 public sealed record LessonResult(int Right, int Total, CheckedAnswer[] Answers, string Skill, double Before, double After);
@@ -137,7 +137,7 @@ public sealed class LessonService(Store store, ExerciseLibrary library)
         return new(lesson.Id, lesson.Title, lesson.Skill, lesson.Difficulty, lesson.Minutes, lesson.Summary, lesson.Parts, checks, practice,
             lesson.After.Select(a => new LessonLink(a, Get(a).Title)).ToArray(),
             index + 1 < course.Length ? new(course[index + 1].Id, course[index + 1].Title) : null,
-            store.LessonRuns().Any(r => r.LessonId == id && r.Passed), Scoring.LessonPoints);
+            store.LessonRuns().Any(r => r.LessonId == id && r.Passed), Scoring.LessonPoints, Sources.Lesson(lesson.Id));
     }
 
     public LessonResult Check(string id, CheckRequest request)

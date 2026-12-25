@@ -4,11 +4,12 @@ import { useSearchParams } from 'react-router'
 import { post, request, skillName } from '../lib/api'
 import { useAiReady } from '../lib/models'
 import { ModelNeeded } from './ModelPicker'
+import SourceLink from './SourceLink'
 import { Alert, Button, Difficulty, Section, cn } from './ui'
 
 type Question = { id: string; category: string; difficulty: number; prompt: string; options: string[]; reason: string; source: string; hint: string }
 type QuestionSet = { categories: { id: string; count: number }[]; fromHistory: number; questions: Question[]; answered: number; correct: number; held: number; writing: boolean; every: number; due: number }
-type Result = { correct: boolean; answer: string; explanation: string; skill: string; before: number; after: number }
+type Result = { correct: boolean; answer: string; explanation: string; skill: string; before: number; after: number; source: string }
 
 const TOPIC = 'veyralabs.questions.topic'
 const frequencies = [[5, '5 minutes'], [10, '10 minutes'], [20, '20 minutes'], [60, 'hour'], [240, '4 hours'], [1440, 'day']] as const
@@ -149,6 +150,7 @@ export default function Questions() {
               <div role="status" className={cn('note appear mt-3', result.correct ? '[--note:var(--good)]' : '[--note:var(--warn)]')}>
                 <p className="font-semibold">{result.correct ? 'Right.' : 'Not quite.'}</p>
                 <p className="reading">{result.explanation}</p>
+                <SourceLink url={result.source} />
                 {result.before !== result.after && <p className="text-sm text-muted">{skillName(result.skill)}: {result.before} to {result.after}</p>}
               </div>
             )}
