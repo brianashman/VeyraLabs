@@ -13,12 +13,15 @@ export const levels = {
 export type Level = keyof typeof levels
 export type Quality = 'auto' | Level
 
+/** Drawing in software, or on the stand-in card of a virtual machine: either way the places will be slow. */
+export const noCard = (chip: string) => /swiftshader|llvmpipe|softpipe|software|basic render|svga3d|virgl|virtualbox/i.test(chip)
+
 /**
  * Where to start before any frame has been timed, from the name the browser gives the graphics chip. Only a separate
  * graphics card starts high: built-in graphics, and anything not recognised, starts at medium.
  */
 export function startingLevel(chip: string): Level {
-  if (/swiftshader|llvmpipe|software|basic render/i.test(chip)) return 'low'
+  if (noCard(chip)) return 'low'
   // AMD names some built-in chips after its cards, such as "RX Vega 10 Graphics".
   if (/vega \d+ graphics|radeon.*\b\d{3}m\b/i.test(chip)) return 'medium'
   return /nvidia|geforce|quadro|radeon(\(tm\))? (rx|pro)\b|arc(\(tm\))? [ab]\d{3}/i.test(chip) ? 'high' : 'medium'

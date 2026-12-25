@@ -1,3 +1,4 @@
+import Without3d from './Without3d'
 // Small shadcn-style building blocks: Radix for behaviour, Tailwind for looks.
 import * as Dialog from '@radix-ui/react-dialog'
 import { Slot } from '@radix-ui/react-slot'
@@ -186,7 +187,7 @@ export function Alert({ children }: { children: ReactNode }) {
 export function NoRoom({ what = '3D room' }: { what?: string }) {
   return (
     <p role="alert" className="absolute inset-x-5 top-5 border border-warn bg-surface p-4">
-      This computer could not draw the {what}. Your saved work is safe. Turn on hardware acceleration in your browser, then reload the page.
+      This computer could not start 3D graphics, so the {what} cannot be drawn. Your saved work is safe. Turning on hardware acceleration in your browser and reloading may help. <Without3d />
     </p>
   )
 }

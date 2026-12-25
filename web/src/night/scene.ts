@@ -28,7 +28,7 @@ import type { OfficeSound } from './sound'
 import { buildOutside, SKY } from './outside'
 import { everySoOften, thrifty } from '../places/thrifty'
 import { rateMeter } from '../places/rate'
-import { governor, startingLevel, levels, type Level, type Quality } from './quality'
+import { governor, noCard, startingLevel, levels, type Level, type Quality } from './quality'
 import { rackX, realMachines } from './rackList'
 import { blind } from './blind'
 import { buildRoom, windows, type Side } from './room'
@@ -753,9 +753,13 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     resize()
   }, () => options.onStruggle(), () => { inUse.slow = true; inUse.slowAt = performance.now() })
   const context = renderer.getContext(), named = context.getExtension('WEBGL_debug_renderer_info')
-  const start3d = startingLevel(String(context.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : context.RENDERER)))
+  const chip = String(context.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : context.RENDERER))
+  const start3d = startingLevel(chip)
   speed.choose(options.quality, start3d)
   inUse.slow = false
+  inUse.drawn = true
+  inUse.software = noCard(chip)
+  inUse.lost = false
   // A tool asks for the real picture for a moment, then lets it go again.
   let wanted = options.quality, spare = thrifty()
 

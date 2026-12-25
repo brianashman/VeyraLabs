@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import { feel } from './feel'
 import { thrifty } from './thrifty'
 import { inUse } from './inUse'
-import { startingLevel } from '../night/quality'
+import { noCard, startingLevel } from '../night/quality'
 
 const steps = [
   { name: 'high', sharp: 1.5, window: true, shadows: true, finish: 'full' },
@@ -35,8 +35,20 @@ const remembered = () => {
 /** The step to begin at, from the milliseconds one frame on High took the graphics chip. */
 const fitting = (ms: number) => ms > 45 ? 4 : ms > 28 ? 3 : ms > 19 ? 2 : 0
 
+const chipOf = (renderer: THREE.WebGLRenderer) => {
+  const gl = renderer.getContext(), named = gl.getExtension('WEBGL_debug_renderer_info')
+  return String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+}
+
 export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, host: HTMLElement) {
-  let own = remembered() ?? 0, at: number = own, total = 0, count = 0, settling = 2, bad = 0, applied = '', lit = 'true true'
+  // With no real graphics card, automatic is Low from the first frame and no timing is needed.
+  const weak = noCard(chipOf(renderer))
+  inUse.drawn = true
+  inUse.software = weak
+  inUse.lost = false
+  // A place that has been left no longer stands in the page, and losing its graphics then is no news.
+  renderer.domElement.addEventListener('webglcontextlost', () => { if (host.isConnected) inUse.lost = true })
+  let own = weak ? steps.length - 1 : remembered() ?? 0, at: number = own, total = 0, count = 0, settling = 2, bad = 0, applied = '', lit = 'true true'
   inUse.slow = false
   // Lamps are only touched when what is drawn of them changes: a place may have turned one off itself, and turning
   // them all back on can ask for more shadow textures than the card gives.
@@ -73,11 +85,10 @@ export function keepDrawing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, h
     /** How much is drawn after the room itself, at the step in use. */
     finish: () => (thrifty() ? least : steps[at]).finish,
     /** True on the first visit on automatic, when nothing is known about the machine yet. */
-    unmeasured: () => feel.nightQuality === 'auto' && remembered() === undefined,
+    unmeasured: () => !weak && feel.nightQuality === 'auto' && remembered() === undefined,
     measured: (ms: number) => {
       // A separate graphics card draws High whatever else was busy while it was timed.
-      const gl = renderer.getContext(), named = gl.getExtension('WEBGL_debug_renderer_info')
-      const card = startingLevel(String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) === 'high'
+      const card = startingLevel(chipOf(renderer)) === 'high'
       own = at = card ? 0 : fitting(ms)
       localStorage.setItem(kept, String(own))
     },

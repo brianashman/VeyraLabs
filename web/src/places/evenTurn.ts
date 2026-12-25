@@ -40,6 +40,12 @@ export function evenTurn(apply: (x: number, y: number) => void) {
   }
 }
 
+/**
+ * Some browsers, and virtual machines above all, now and then report one huge jump that no hand made. A quick flick of a
+ * fine mouse is a few hundred in one event, so this is never reached by one.
+ */
+export const wild = (e: { movementX: number; movementY: number }) => Math.abs(e.movementX) >= 1000 || Math.abs(e.movementY) >= 1000
+
 /** A pointer event's reports, each with its own time; the event as a whole where the browser's parts do not add up. */
 export function reports(e: PointerEvent, add: (x: number, y: number, at: number) => void) {
   const parts = e.getCoalescedEvents?.() ?? []

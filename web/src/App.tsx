@@ -10,6 +10,7 @@ import ModelPicker from './components/ModelPicker'
 import PageFailure from './components/PageFailure'
 import RestartNotice from './components/RestartNotice'
 import SlowNotice from './components/SlowNotice'
+import GraphicsNotice from './components/GraphicsNotice'
 import SystemSwitch from './components/SystemSwitch'
 import UpdateNotice from './components/UpdateNotice'
 import VmSwitch from './components/VmSwitch'
@@ -106,6 +107,7 @@ export default function App() {
       {!inRoom && <RestartNotice />}
       {!inRoom && <UpdateNotice />}
       <SlowNotice />
+      <GraphicsNotice />
       <div className="partner-room min-w-0 flex-1" key={page}>
         <PageFailure>
         <Suspense fallback={<Loading />}>
