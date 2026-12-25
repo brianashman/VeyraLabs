@@ -58,6 +58,8 @@ public static partial class Scoring
         foreach (var k in InvestigationKind.All.Append(InvestigationKind.Shift)) items[k.ExerciseId] = new(k.Skills, k.Difficulty * PointsPerLevel);
         foreach (var q in QuestionBank.All.Where(q => q.Os == os)) items[q.Id] = new([q.Skill], 1);
         foreach (var l in LessonLibrary.For(os)) items["lesson." + l.Id] = new([l.Skill], LessonPoints);
+        foreach (var j in PlaceJobs.All.Where(j => j.Os is null || j.Os == os))
+            items[PlaceJobs.Prefix + j.Id] = new(j.Skills, j.Difficulty * PointsPerLevel);
         if (os == OperatingSystems.Linux)
             foreach (var d in Drills.Drills.All) items["drill." + d.Id] = new(["networking"], 1);
         return items;
@@ -122,15 +124,18 @@ public static partial class Scoring
             while (checks.TryPeek(out var run) && run.At <= until)
             {
                 checks.Dequeue();
-                var id = "lesson." + run.LessonId;
-                if (!content.TryGetValue(id, out var lesson)) continue;
+                // A solved place job is kept with the lesson results.
+                var job = run.LessonId.StartsWith(PlaceJobs.Prefix, StringComparison.Ordinal);
+                var id = job ? PlaceJobs.Counts(run.LessonId[PlaceJobs.Prefix.Length..]) : "lesson." + run.LessonId;
+                if (id is null || !content.TryGetValue(id, out var lesson)) continue;
                 // Only the first go can earn everything, as the check shows its answers afterwards.
                 var first = tried.Add(id);
-                if (run.Passed) Earn(id, Math.Max(earned.GetValueOrDefault(id), first ? LessonPoints : LessonPoints / 2.0));
+                if (run.Passed) Earn(id, Math.Max(earned.GetValueOrDefault(id), first ? lesson.Points : lesson.Points / 2.0));
                 foreach (var skill in lesson.Skills)
                 {
                     var v = values.GetValueOrDefault(skill);
                     v.Last = v.Last > run.At ? v.Last : run.At;
+                    if (job) (v.Attempts, v.Resolved) = (v.Attempts + 1, v.Resolved + 1);
                     values[skill] = v;
                 }
             }
