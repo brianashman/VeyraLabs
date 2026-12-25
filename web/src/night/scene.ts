@@ -917,7 +917,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     if (!still) {
       servers.rotor.rotation.z -= delta * fan
       outside.drive(delta)
-      if (t - logged > 1.3) { logged = t; office.logs[rng() < 0.5 ? 0 : 1].advance() }
+      if (t - logged > 2.5) { logged = t; office.monitoring.step() }
     }
     // Lightning, far off and not often. Somebody who has asked for less movement still hears the thunder.
     const since = t - strike
@@ -1039,7 +1039,7 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
   if (!document.hidden) renderer.setAnimationLoop(draw)
 
   // Text painted before the fonts arrived is painted again.
-  void document.fonts.load("16px 'JetBrains Mono Variable'").then(() => office.monitor.paint())
+  void document.fonts.load("16px 'JetBrains Mono Variable'").then(repaintLaptops)
 
   return {
     view: (name) => view(name),
@@ -1077,7 +1077,6 @@ export function createNightScene(host: HTMLElement, options: Options): NightScen
     health: (name, next) => {
       if (next === (healed.get(name) !== Infinity)) return
       healed.set(name, next ? elapsed : Infinity)
-      office.monitor.paint()
       repaintLaptops()
     },
     quality: (next) => speed.choose(wanted = next, start3d),

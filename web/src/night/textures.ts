@@ -1,9 +1,6 @@
 import * as THREE from 'three'
-import { random } from './kit'
-import { machines, realMachines } from './rackList'
 
 /** Everything written or drawn in the office is painted on a canvas here, so nothing is downloaded. */
-const MONO = "'JetBrains Mono Variable', ui-monospace, monospace"
 const SANS = "'Source Sans 3 Variable', system-ui, sans-serif"
 
 export function painted(width: number, height: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) {
@@ -28,94 +25,6 @@ export function screenMaterial(texture: THREE.Texture, power = 1.25) {
   const material = new THREE.MeshBasicMaterial({ map: texture, fog: false })
   material.color.setScalar(power)
   return material
-}
-
-function screenBase(g: CanvasRenderingContext2D, w: number, h: number, title: string) {
-  g.fillStyle = '#0c1210'
-  g.fillRect(0, 0, w, h)
-  g.fillStyle = '#18211e'
-  g.fillRect(0, 0, w, 30)
-  g.fillStyle = '#8fa398'
-  g.font = `600 17px ${SANS}`
-  g.fillText(title, 14, 21)
-}
-
-/** The monitoring screen, which follows the real servers. */
-export function monitorScreen(healthy: (name: string) => boolean) {
-  return painted(512, 300, (g, w, h) => {
-    screenBase(g, w, h, 'Monitoring · this office')
-    const down = realMachines.filter((m) => !healthy(m.name))
-    machines.forEach((machine, i) => {
-      const ok = !machine.real || healthy(machine.name)
-      const y = 66 + i * 38
-      if (!ok) {
-        g.fillStyle = '#3a2a10'
-        g.fillRect(8, y - 24, w - 16, 34)
-      }
-      g.fillStyle = ok ? '#6fbf8a' : '#f0a63a'
-      g.fillRect(20, y - 14, 12, 12)
-      g.font = `600 18px ${MONO}`
-      g.fillStyle = '#d5ded6'
-      g.fillText(machine.name, 46, y - 2)
-      g.font = `15px ${MONO}`
-      g.fillStyle = '#7f9187'
-      g.fillText(machine.check, 176, y - 2)
-      g.fillStyle = ok ? '#6fbf8a' : '#f0a63a'
-      g.fillText(ok ? 'UP' : 'DOWN', 440, y - 2)
-    })
-    g.fillStyle = down.length ? '#f0a63a' : '#5f7569'
-    g.font = `15px ${MONO}`
-    const summary = down.length === 0 ? 'all checks passing'
-      : down.length === 1 ? `1 alert open · ${down[0].name} ${down[0].real.trouble}` : `${down.length} alerts open · ${down.map((m) => m.name).join(', ')}`
-    g.fillText(summary, 20, h - 18)
-  })
-}
-
-/** A terminal that keeps a log scrolling. */
-export function logScreen(title: string, seed: number) {
-  const rng = random(seed)
-  const hosts = machines.map((m) => m.name)
-  const things = ['sshd: session opened for deploy', 'systemd: Started Daily apt activities', 'cron: (root) CMD run-parts', 'kernel: eth0 link up 1000Mbps',
-    'sudo: ops : COMMAND=/usr/bin/journalctl', 'chronyd: Selected source 10.0.0.1', 'nginx: GET /health 200', 'rsync: sent 48.2M bytes', 'postgres: checkpoint complete']
-  const clock = new Date()
-  let seconds = clock.getHours() * 3600 + clock.getMinutes() * 60
-  const line = () => {
-    seconds += 1 + Math.floor(rng() * 40)
-    const at = [seconds / 3600 % 24, seconds / 60 % 60, seconds % 60].map((v) => String(Math.floor(v)).padStart(2, '0')).join(':')
-    return `${at} ${hosts[Math.floor(rng() * hosts.length)]} ${things[Math.floor(rng() * things.length)]}`
-  }
-  const lines = Array.from({ length: 15 }, line)
-  const screen = painted(512, 300, (g, w, h) => {
-    screenBase(g, w, h, title)
-    g.font = `14px ${MONO}`
-    lines.forEach((text, i) => {
-      g.fillStyle = i === lines.length - 1 ? '#cfe0d3' : '#6f8f7d'
-      g.fillText(text, 12, 50 + i * 16.4)
-    })
-    g.fillStyle = '#cfe0d3'
-    g.fillRect(12, h - 14, 9, 3)
-  })
-  return { ...screen, advance: () => { lines.shift(); lines.push(line()); screen.paint() } }
-}
-
-export function codeScreen(seed: number) {
-  const rng = random(seed)
-  return painted(512, 300, (g, w, h) => {
-    screenBase(g, w, h, 'inventory.service')
-    const colors = ['#8fb6a0', '#c9b98a', '#7f9ab5', '#a9b2ac']
-    for (let i = 0; i < 14; i++) {
-      let x = 40 + (rng() < 0.4 ? 24 : 0)
-      g.fillStyle = '#46544d'
-      g.font = `13px ${MONO}`
-      g.fillText(String(i + 1).padStart(2), 10, 56 + i * 17)
-      for (let part = 0; part < 1 + rng() * 3; part++) {
-        const length = 30 + rng() * 90
-        g.fillStyle = colors[Math.floor(rng() * colors.length)]
-        g.fillRect(x, 48 + i * 17, length, 7)
-        x += length + 12
-      }
-    }
-  })
 }
 
 /** Short, checked facts that the whiteboard steps through when clicked. Page 0 is the office network. */

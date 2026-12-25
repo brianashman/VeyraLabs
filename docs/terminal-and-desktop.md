@@ -7,6 +7,7 @@ The computers used inside the 3D places. Everything here is shared: change it he
 | Computer in a room | `web/src/screens/Desktop.tsx` | Puts a place's programs on the shared desktop, with the look of the machine's system |
 | Shared desktop | `web/src/screens/os/Shell.tsx` | Windows, menus and movements; `os/linux/` is the Linux look |
 | Its picture | `web/src/screens/picture.ts` | The same desktop painted for a screen seen across the room |
+| Other people's desks | `web/src/screens/desks.ts` | What is on the screens nobody sits down at, by whose desk it is |
 | App pieces in a window | `web/src/screens/laptop.css` | Gives `text-ink`, `border-line` and the others the computer's colours |
 | Typed console | `web/src/places/Computer.tsx` | A simulated switch, firewall or server prompt |
 | Manuals | `web/src/screens/manuals.ts` | What each console command does; drives `man`, Tab and hints |
@@ -29,6 +30,9 @@ The computers used inside the 3D places. Everything here is shared: change it he
 The machine's system comes from its name and note, or from `system`. When what a computer opens with changes, change its
 picture too (`web/src/night/laptops.ts` for the office), so the room and the screen agree. Pass `covered` so the room is not
 drawn behind a full screen.
+
+A picture may show only what the player could already know. In the security room that is the video wall's rule
+(`web/src/secops/videowall.ts`). Paint a picture again only when something on it has changed.
 
 ## Keys
 

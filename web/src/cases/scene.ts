@@ -29,8 +29,9 @@ function paper(scene: THREE.Scene, p: Evidence['sheet'], lines: string[]): THREE
   // Smaller writing where the sheet is too short for all of it, so no line is cut off.
   const size = Math.min(p.size, Math.floor((height - 30) / (1.35 * lines.length - 0.2)))
   const computer = p.desktop
-  const drawn = computer ? screenPicture(() => ({ system: 'windows', name: computer, tiles: ['#2f7f73', '#8a6a2c', '#46628a'],
-    panes: [{ title: lines[0], at: [8, 4, 84, 92], lines, size: Math.min(74, Math.floor(560 / (1.45 * lines.length))) }] })) : painted(width, height, (g) => {
+  const drawn = computer ? screenPicture(() => ({ system: 'windows', name: computer, tiles: ['#2f7f73', '#8a6a2c', '#46628a'], locked: lines[0] === 'Locked' ? computer : undefined,
+    // The window that matters is in front and large enough to read; the other lies half behind it.
+    panes: [{ title: 'Work ticket', at: [60, 4, 38, 62], doc: lines.length + computer.length }, { title: lines[0], at: [2, 12, 74, 84], lines, size: Math.min(58, Math.floor(480 / (1.45 * lines.length))) }] })) : painted(width, height, (g) => {
     g.fillStyle = p.paper ?? '#eeece0'
     g.fillRect(0, 0, width, height)
     g.fillStyle = '#1c211f'
